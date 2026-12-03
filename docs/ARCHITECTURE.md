@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **pre-alpha (0.1.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **pre-alpha (0.2.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -486,10 +486,12 @@ to the maintainer**; without a license, "open source" is not a given. Points for
    on 2026-12-03: `tools/build_app.py`, `--self-test`, built and verified on Windows ARM64),
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application,
-   ✅ **publication** (2026-12-03): public repository on GitHub, version 0.1.0, continuous integration (tests
-   under Python 3.11 and 3.15, strict typing with mypy, Windows x64 application built and verified by its
-   self-test), ✅ **documentation in English** (2026-12-03: README and `docs/`; code comments remain in
-   French).
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0 and 0.2.0, continuous
+   integration (tests under Python 3.11 and 3.15, strict typing with mypy, Windows x64 application built
+   and verified by its self-test), ✅ **repository in English** (2026-12-03): README and `docs/`, then
+   code comments, docstrings, tool messages and commit messages (the interface source strings stay in
+   French, translated by the catalogs), ✅ **menu editor**: copy / cut / paste, alignment and
+   distribution (2026-12-03).
    **Left**, before distributing the application: license, Qt's LGPL/GPL text, code signing, installer,
    and macOS and Linux builds (never tried); on Windows x64, the application has only been through its
    self-test. The English translations (interface and documentation) have only been reviewed by their
