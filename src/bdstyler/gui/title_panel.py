@@ -18,7 +18,7 @@ le début du titre (aucune par défaut).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, Signal
@@ -48,7 +48,14 @@ from bdstyler.core.chapters import format_timecode
 from bdstyler.core.media_import import title_status
 from bdstyler.core.tracks import TrackError, disc_numbers
 from bdstyler.i18n import tr, tr_noop, trn
-from bdstyler.models import Action, ActionKind, EncodingMode, SubtitleTrack, Title
+from bdstyler.models import (
+    Action,
+    ActionKind,
+    EncodingMode,
+    SubtitleStreamInfo,
+    SubtitleTrack,
+    Title,
+)
 
 from . import operations as ops
 from .chapter_editor import ChapterEditor
@@ -485,15 +492,13 @@ class TitlePanel(QScrollArea):
         self._update_subtitle_buttons()
 
     @staticmethod
-    def _subtitle_name(track: SubtitleTrack, streams: dict[int, object]) -> str:
+    def _subtitle_name(track: SubtitleTrack, streams: Mapping[int, SubtitleStreamInfo]) -> str:
         if track.path is not None:
             name = tr("Fichier · {name}").format(name=track.path.name)
             return name if track.path.is_file() else tr("{name} (introuvable)").format(name=name)
         stream = streams.get(track.stream_index) if track.stream_index is not None else None
         description = (
-            describe_subtitle(stream)  # type: ignore[arg-type]
-            if stream is not None
-            else track.label or tr("non analysée")
+            describe_subtitle(stream) if stream is not None else track.label or tr("non analysée")
         )
         return f"#{track.stream_index} · {description}"
 

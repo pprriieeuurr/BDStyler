@@ -73,7 +73,7 @@ class ProjectTree(QTreeWidget):
                 continue
             for row in range(root.childCount()):
                 child = root.child(row)
-                if self._kind_and_id(child) == wanted:
+                if child is not None and self._kind_and_id(child) == wanted:
                     self.setCurrentItem(child)
                     return
 

@@ -402,6 +402,7 @@ def install(language: str | None, directory: Path = LOCALE_DIR) -> str:
     if not language or language == SOURCE_LANGUAGE:
         _state.translations, _state.language = SourceTranslations(), SOURCE_LANGUAGE
         return _state.language
+    translations: gettext.NullTranslations
     try:
         translations = load_catalog(language, directory)
     except (OSError, ValueError):  # absent, illisible, mal formé (PoError, en-tête Plural-Forms)

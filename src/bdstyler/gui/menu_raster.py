@@ -106,6 +106,7 @@ def render_menu_assets(project: Project, plan: DiscPlan, directory: Path) -> lis
 
 def _save(image: QImage, path: Path, written: list[Path]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    if not image.save(str(path), "PNG"):
+    # Les stubs de PySide6 6.12 veulent le format en octets, mais Qt ne l'accepte qu'en texte.
+    if not image.save(str(path), "PNG"):  # type: ignore[call-overload]
         raise RasterError(tr("Impossible d'écrire l'image « {path} ».").format(path=path))
     written.append(path)

@@ -67,7 +67,8 @@ def png_bytes(image: QImage) -> bytes:
     """``image`` encodée en PNG, en mémoire."""
     buffer = QBuffer()
     buffer.open(QIODevice.OpenModeFlag.WriteOnly)
-    if not image.save(buffer, "PNG"):
+    # Les stubs de PySide6 6.12 veulent le format en octets, mais Qt ne l'accepte qu'en texte.
+    if not image.save(buffer, "PNG"):  # type: ignore[call-overload]
         raise RuntimeError(tr("Qt n'a pas pu encoder l'image en PNG."))
     return bytes(buffer.data().data())
 

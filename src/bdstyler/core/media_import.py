@@ -226,8 +226,8 @@ def describe_title(title: Title) -> list[str]:
         )
     selected = {t.stream_index for t in title.audio_tracks if t.enabled}
     for stream in info.audio:
-        check = report.audio_check(stream.index)
-        assert check is not None
+        audio_check = report.audio_check(stream.index)
+        assert audio_check is not None
         if title.audio_tracks and stream.index not in selected:
             action = tr("non retenue")
         else:
@@ -237,10 +237,13 @@ def describe_title(title: Title) -> list[str]:
                 if plan.copy
                 else tr("encodée en AC-3 {channels} canaux").format(channels=plan.channels)
             )
-        reasons = f" ({join_list(check.reasons)})" if check.reasons else ""
+        reasons = f" ({join_list(audio_check.reasons)})" if audio_check.reasons else ""
         lines.append(
             tr("Audio #{index} : {description} — {action}{reasons}").format(
-                index=stream.index, description=check.description, action=action, reasons=reasons
+                index=stream.index,
+                description=audio_check.description,
+                action=action,
+                reasons=reasons,
             )
         )
     lines.extend(

@@ -167,7 +167,7 @@ class MainWindow(QMainWindow):
     def _make_action(
         self,
         text: str,
-        slot: Callable[..., None],
+        slot: Callable[..., object],
         *,
         shortcut: str | QKeySequence.StandardKey | None = None,
         checkable: bool = False,

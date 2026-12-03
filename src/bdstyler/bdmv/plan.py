@@ -598,6 +598,7 @@ def _audio_plans(title: Title) -> tuple[tuple[AudioPlan, ...], list[Issue]]:
             )
         )
     selected = [track for track in title.audio_tracks if track.enabled]
+    chosen: list[tuple[AudioStreamInfo | None, str, int | None]]
     if selected:
         chosen = [
             (media_audio.get(track.stream_index), track.language, track.stream_index)

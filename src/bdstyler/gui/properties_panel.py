@@ -11,6 +11,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 from collections.abc import Callable, Sequence
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -239,7 +240,8 @@ class ActionsEditor(QWidget):
         row = max(self._list.currentRow(), 0)
         self._refresh_list(select=min(row, len(self._actions) - 1))
 
-    def actions(self) -> list[Action]:
+    def current_actions(self) -> list[Action]:
+        """Copie des actions en cours d'édition."""
         return copy.deepcopy(self._actions)
 
     def _emit(self) -> None:
@@ -577,11 +579,13 @@ class PropertiesPanel(QScrollArea):
     ) -> QLineEdit:
         edit = QLineEdit(str(self._read(path) or ""))
         edit.textEdited.connect(lambda text, p=path, t=label: self._push_element(p, text, t))
-        self._refreshers.append(
-            lambda e=edit, p=path: (
-                (e.text() != (v := str(self._read(p) or "")) and e.setText(v)) or None
-            )
-        )
+
+        def refresh() -> None:
+            value = str(self._read(path) or "")
+            if edit.text() != value:
+                edit.setText(value)
+
+        self._refreshers.append(refresh)
         if primary:
             self._primary_field = edit
         form.addRow(label, edit)
@@ -595,7 +599,7 @@ class PropertiesPanel(QScrollArea):
         spin.setSuffix(suffix)
         spin.setValue(int(self._read(path)))
         spin.valueChanged.connect(lambda value, p=path, t=label: self._push_element(p, value, t))
-        self._refreshers.append(lambda s=spin, p=path: _quiet(s, s.setValue, int(self._read(p))))
+        self._refreshers.append(lambda: _quiet(spin, spin.setValue, int(self._read(path))))
         form.addRow(label, spin)
         return spin
 
@@ -605,7 +609,7 @@ class PropertiesPanel(QScrollArea):
         box.toggled.connect(
             lambda checked, p=path, t=label: self._push_element(p, checked, t, mergeable=False)
         )
-        self._refreshers.append(lambda b=box, p=path: _quiet(b, b.setChecked, bool(self._read(p))))
+        self._refreshers.append(lambda: _quiet(box, box.setChecked, bool(self._read(path))))
         form.addRow(label, box)
         return box
 
@@ -620,7 +624,11 @@ class PropertiesPanel(QScrollArea):
                 p, c.value_at(index), t, mergeable=False
             )
         )
-        self._refreshers.append(lambda c=combo, p=path: c.select_value(self._read(p)) and None)
+
+        def refresh() -> None:
+            combo.select_value(self._read(path))
+
+        self._refreshers.append(refresh)
         form.addRow(label, combo)
         return combo
 
@@ -629,7 +637,7 @@ class PropertiesPanel(QScrollArea):
         button.colorChanged.connect(
             lambda color, p=path, t=label: self._push_element(p, color, t, mergeable=False)
         )
-        self._refreshers.append(lambda b=button, p=path: b.set_color(self._read(p)))
+        self._refreshers.append(lambda: button.set_color(self._read(path)))
         form.addRow(label, button)
         return button
 
@@ -642,7 +650,7 @@ class PropertiesPanel(QScrollArea):
             )
         )
         self._refreshers.append(
-            lambda c=family: _quiet(c, c.setCurrentFont, QFont(self._read(f"{base}.family")))
+            lambda: _quiet(family, family.setCurrentFont, QFont(self._read(f"{base}.family")))
         )
         form.addRow(tr("Police"), family)
         self._add_spin(form, tr("Taille"), f"{base}.size", 1, 600)
@@ -672,11 +680,17 @@ class PropertiesPanel(QScrollArea):
 
         edit.editingFinished.connect(commit)
         browse.clicked.connect(lambda _checked=False: choose())
-        self._refreshers.append(
-            lambda e=edit, p=path: e.hasFocus() or _quiet(e, e.setText, str(self._read(p) or ""))
-        )
+
+        def refresh() -> None:
+            if not edit.hasFocus():  # ne pas écraser une saisie en cours
+                _quiet(edit, edit.setText, str(self._read(path) or ""))
+
+        self._refreshers.append(refresh)
         form.addRow(label, host)
         return edit
+
+    def _refresh_rect_spin(self, spin: QSpinBox, attr: str) -> None:
+        _quiet(spin, spin.setValue, getattr(self._read("rect"), attr))
 
     def _add_rect_spins(self, form: QFormLayout, menu: Menu) -> None:
         width, height = menu.size
@@ -695,9 +709,7 @@ class PropertiesPanel(QScrollArea):
             spin.setSuffix(tr(" px"))
             spin.setValue(getattr(self._read("rect"), attr))
             spin.valueChanged.connect(lambda value, a=attr: self._set_rect(a, value))
-            self._refreshers.append(
-                lambda s=spin, a=attr: _quiet(s, s.setValue, getattr(self._read("rect"), a))
-            )
+            self._refreshers.append(partial(self._refresh_rect_spin, spin, attr))
             row, column = divmod(index, 2)
             grid.addWidget(QLabel(label), row, column * 2)
             grid.addWidget(spin, row, column * 2 + 1)
@@ -851,12 +863,12 @@ class PropertiesPanel(QScrollArea):
         editor.textChanged.connect(
             lambda: self._push_element("text", editor.toPlainText(), tr("Modifier le texte"))
         )
-        self._refreshers.append(
-            lambda: (
-                editor.toPlainText() == self._read("text")
-                or _quiet(editor, editor.setPlainText, self._read("text"))
-            )
-        )
+
+        def refresh_text() -> None:
+            if editor.toPlainText() != self._read("text"):
+                _quiet(editor, editor.setPlainText, self._read("text"))
+
+        self._refreshers.append(refresh_text)
         self._primary_field = editor
         form.addRow(tr("Contenu"), editor)
         self._add_font_controls(form, "font")
@@ -930,9 +942,8 @@ class PropertiesPanel(QScrollArea):
         auto.clicked.connect(lambda _checked=False: self._auto_navigation())
         navigation.addRow(auto)
         is_default = QCheckBox(tr("Sélectionné à l'ouverture du menu"))
-        is_default.setChecked(
-            menu.default_button() is not None and menu.default_button().id == button.id
-        )  # type: ignore[union-attr]
+        default = menu.default_button()
+        is_default.setChecked(default is not None and default.id == button.id)
         is_default.toggled.connect(lambda checked: self._toggle_default(checked, button.id))
         self._refreshers.append(
             lambda: _quiet(
@@ -993,12 +1004,12 @@ class PropertiesPanel(QScrollArea):
             _quiet(moment, moment.setText, format_timecode(value))
 
         moment.editingFinished.connect(commit_moment)
-        self._refreshers.append(
-            lambda: (
-                moment.hasFocus()
-                or _quiet(moment, moment.setText, format_timecode(self._read("thumbnail_time_ms")))
-            )
-        )
+
+        def refresh_moment() -> None:
+            if not moment.hasFocus():  # ne pas écraser une saisie en cours
+                _quiet(moment, moment.setText, format_timecode(self._read("thumbnail_time_ms")))
+
+        self._refreshers.append(refresh_moment)
         thumb.addRow(tr("Instant"), moment)
 
     def _add_navigation_combo(self, form: QFormLayout, direction: Direction) -> None:

@@ -401,7 +401,7 @@ class TestActionsEditor:
         editor._number.setValue(2)
         assert emitted[-1][0].chapter_number == 2
         emitted[-1][0].chapter_number = 99  # modifier la copie ne touche pas l'éditeur
-        assert editor.actions()[0].chapter_number == 2
+        assert editor.current_actions()[0].chapter_number == 2
 
     def test_order_remove_and_menu_target(
         self, qapp: QApplication, sample_project: Project

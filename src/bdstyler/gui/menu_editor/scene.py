@@ -7,7 +7,7 @@ import math
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from PySide6.QtCore import QLineF, QObject, QPointF, QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QLineF, QObject, QPointF, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QKeyEvent, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import QGraphicsScene, QGraphicsSceneMouseEvent
 
@@ -408,7 +408,7 @@ class MenuScene(QGraphicsScene):
         self._sim_activate()
 
     # --------------------------------------------------------------------- dessin
-    def drawBackground(self, painter: QPainter, rect: QRectF) -> None:
+    def drawBackground(self, painter: QPainter, rect: QRectF | QRect) -> None:
         menu = self.menu()
         if menu is None:
             return
@@ -448,7 +448,7 @@ class MenuScene(QGraphicsScene):
             y += step
         painter.drawLines(lines)
 
-    def drawForeground(self, painter: QPainter, rect: QRectF) -> None:
+    def drawForeground(self, painter: QPainter, rect: QRectF | QRect) -> None:
         painter.save()
         pen = QPen(QColor(255, 255, 255, 90), 1.0)
         pen.setCosmetic(True)

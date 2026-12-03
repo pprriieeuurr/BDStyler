@@ -17,7 +17,6 @@ légère), champs absents remplacés par leur valeur par défaut.
 from __future__ import annotations
 
 import dataclasses
-import functools
 import types
 from enum import Enum
 from pathlib import PurePath
@@ -42,9 +41,15 @@ class SerializationError(ValueError):
         self.reason = message
 
 
-@functools.cache
+#: Annotations résolues de chaque classe de données, calculées une seule fois.
+_TYPE_HINTS: dict[type[Any], dict[str, Any]] = {}
+
+
 def _type_hints(cls: type[Any]) -> dict[str, Any]:
-    return get_type_hints(cls)
+    hints = _TYPE_HINTS.get(cls)
+    if hints is None:
+        hints = _TYPE_HINTS[cls] = get_type_hints(cls)
+    return hints
 
 
 # --------------------------------------------------------------------------- #
