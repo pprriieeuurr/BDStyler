@@ -2058,6 +2058,15 @@ msgstr ""
 "promised."
 
 #: bdstyler/gui/main_window.py
+msgid ""
+"Logiciel libre : vous pouvez le redistribuer et le modifier selon les termes "
+"de la licence publique générale GNU (GPL), version 3 ou ultérieure. Il est "
+"fourni sans aucune garantie."
+msgstr ""
+"Free software: you can redistribute it and modify it under the terms of the "
+"GNU General Public License, version 3 or later. It comes with no warranty."
+
+#: bdstyler/gui/main_window.py
 #, python-brace-format
 msgid "&Annuler {action}"
 msgstr "&Undo {action}"

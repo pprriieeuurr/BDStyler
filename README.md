@@ -150,9 +150,12 @@ test also walks through the English interface looking for text left in French.
 
 ## License
 
-**No license has been chosen yet.** Until then, default copyright applies: you may read this code, but not
-reuse, modify or redistribute it. What the choice depends on is in the “License” section of
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+BDStyler is free software: you can redistribute it and modify it under the terms of the
+[GNU General Public License](LICENSE), version 3 or (at your option) any later version. It comes with no
+warranty. Copyright © 2026 the BDStyler authors.
 
-BDStyler relies on PySide6 (Qt; LGPL-3.0, GPL-2.0 or GPL-3.0), `bdmvkit` (LGPL-3.0 or later) and `udfkit`
-(Apache-2.0), installed by `pip`, and calls ffmpeg, which is not provided.
+Why this license: BDStyler sits next to programs under the GPL (DVDStyler, which inspired it, ffmpeg and
+x264), and every component it embeds allows it: PySide6/Qt (used under the LGPL-3.0), `bdmvkit` (LGPL-3.0 or
+later), `udfkit` (Apache-2.0, compatible with version 3 of the GPL but not with version 2) and the bootloader
+of PyInstaller (GPL with an exception for the programs it packages). The standalone application carries
+their license texts in its `licences/` folder. ffmpeg is not provided: install it yourself.

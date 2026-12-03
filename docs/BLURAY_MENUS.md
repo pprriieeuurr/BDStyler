@@ -468,7 +468,7 @@ PNGs, maximum error of **8/255** per channel (`ig_reconstruct.py`).
 * **Licenses**: `bdmvkit` LGPL-3.0-or-later (its README allows use "in programs under any license"; changes
   to the library's code remain LGPL); `udfkit` Apache-2.0; tsMuxeR / ffmpeg called as **subprocesses**
   impose nothing on BDStyler's code (to be checked against the bundled ffmpeg build if it is
-  redistributed).
+  redistributed). BDStyler itself is GPL-3.0-or-later since 2026-12-03 (ARCHITECTURE §8).
 
 ## 12. Sources
 

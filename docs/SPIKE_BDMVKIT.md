@@ -242,8 +242,8 @@ Consequences to handle in BDStyler:
 3. ✅ **Home-made ATS fix** (`bdmv/ats.py`), applied after `Disc.write` on each `.m2ts`.
 4. ✅ **No `fast`** outside tests: it is now called `WriteOptions.draft`, is never enabled by default and the
    result carries a "NOT compliant" warning.
-5. ⏳ **License**: still not chosen; `bdmvkit` is LGPL-3.0-or-later and `udfkit` Apache-2.0
-   (BLURAY_MENUS §11) — to be decided; the source code has been public, without a license, since 2026-12-03.
+5. ✅ **License**: GPL-3.0-or-later since 2026-12-03 (`LICENSE`, ARCHITECTURE §8), compatible with
+   `bdmvkit` (LGPL-3.0-or-later) and `udfkit` (Apache-2.0) (BLURAY_MENUS §11).
 
 **Next steps, in order:**
 

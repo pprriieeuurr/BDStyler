@@ -257,7 +257,7 @@ gui/menu_raster ─▶ bdmv.plan (types only)             gui/subtitle_raster �
 | **`BdmvWriter` / `IsoBackend` / (future) `Muxer` interfaces** | The Blu-ray tools are young or archived (see BLURAY_MENUS): we must be able to change them without touching the application. *Confirmed by the spike* (option D). |
 | **"Neutral plan" boundary (`DiscPlan`)** between the application and the disc libraries | The spike already practiced it (`plan.json` + PNG): the BDStyler half (models, Qt rasterization) does not know `bdmvkit`, the library half does not know Qt. The plan carries BD numbers, resolved actions and images — nothing else. |
 | **`bdmvkit` / `udfkit` as optional extras, pinned with hashes** | Young libraries (one maintainer, `bdmvkit` API declared experimental): the core stays "Qt only" and replacing a backend only touches an adapter. Pure Python, without dependencies: direct import possible. |
-| **Standalone application with PyInstaller, as a folder** (`tools/build_app.py`) | A `BDStyler.exe` that starts without Python installed. A folder rather than a single file: immediate startup (nothing to unpack) and the Qt libraries left as separate files, replaceable by the user. PyInstaller is a build tool only (`package` extra, pinned with hashes, never imported by BDStyler). `bdmvkit` and `udfkit` are loaded through `importlib` at compile time: PyInstaller does not see them on its own, hence `--collect-submodules` and `--copy-metadata` (a test checks that the `DISC_MODULES` list covers every call). **ffmpeg is not bundled**: the license of a build with libx264 is the GPL, and BDStyler's license has not been chosen; the user installs it and points to it in the Preferences. |
+| **Standalone application with PyInstaller, as a folder** (`tools/build_app.py`) | A `BDStyler.exe` that starts without Python installed. A folder rather than a single file: immediate startup (nothing to unpack) and the Qt libraries left as separate files, replaceable by the user. PyInstaller is a build tool only (`package` extra, pinned with hashes, never imported by BDStyler). `bdmvkit` and `udfkit` are loaded through `importlib` at compile time: PyInstaller does not see them on its own, hence `--collect-submodules` and `--copy-metadata` (a test checks that the `DISC_MODULES` list covers every call). **ffmpeg is not bundled**: each release would then have to provide the exact source code of that GPL build with libx264, follow its security updates on every system, and H.264 is covered by patents in some countries; the user installs it and points to it in the Preferences. |
 | **Self-test built into the application** (`BDStyler --self-test report.json`, `gui/self_test.py`) | A build can succeed while a module loaded on demand, a Qt plugin (JPEG, WebP, TIFF images) or a translation is missing: only the application actually launched can tell. The self-test displays nothing, writes only its JSON report, and `build_app.py` judges it (standalone application, embedded versions, native Qt platform). If Windows refuses to launch the unsigned executable, the application is reported as "built, but not checked": Smart App Control is never bypassed. |
 | **gettext translations read in Python** (`i18n.py`, `.po` catalogs) rather than `QTranslator` / Qt Linguist | Messages also originate outside Qt (`models/`, `core/`, `bdmv/`, `encoders/`, worker thread): a standard-library mechanism translates them everywhere. The `.po` files are read at startup and compiled in memory to the `.mo` format for `gettext.GNUTranslations`: no Babel, no `msgfmt`, no binary file under version control; Poedit and the gettext tools edit them. French stays in the code (the tests read it), English is a catalog. Rules: named fields (`{count}`) that the translator can move, `trn()` for every plural (the catalog's rule, `Plural-Forms`), whole sentences (never "text" + variable: word order changes from one language to another), and the code never compares a translated string (the import summary counts by symbol, the toolbars keep a fixed identifier). One test requires up-to-date and complete catalogs, another walks through the interface in English looking for leftover French; it found three compositions that had escaped extraction. The name of a new project, of the main menu or of a created chapter is taken in the interface language *at creation time*: from then on, it is data. Changing the language takes effect at the next startup (open windows are not retranslated live). |
 | **Installation checked before building** (files of the `RECORD`) | On the test machine, two PyInstaller files disappeared after an installation verified by hashes (cause not identified, neither Defender nor Smart App Control), and PyInstaller failed on an obscure assertion. `importlib.metadata` may not show it (on Python 3.15, `Distribution.files` omits missing files): `build_app.py` reads the `RECORD` of PyInstaller, `bdmvkit` and `udfkit` itself and asks for a reinstall if a file is missing. |
@@ -420,27 +420,30 @@ Running the checks:
 .\.venv\Scripts\python -m mypy        # on a machine that allows it; CI runs it on every push
 ```
 
-## 8. License (open decision)
+## 8. License: GPL-3.0-or-later
 
-No license is set in the repository, which was published on GitHub on 2026-12-03 without one: default
-copyright applies (reading the code, yes; reusing, modifying or redistributing it, no). **The choice is up
-to the maintainer**; without a license, "open source" is not a given. Points for the decision:
+Chosen on 2026-12-03: the **GNU General Public License, version 3 or later** (`LICENSE`, `license` field of
+`pyproject.toml`, Help → About). Reasons:
 
-* PySide6: LGPL; ffmpeg, tsMuxeR: called as **subprocesses**, which imposes nothing on BDStyler's code (to be
-  reviewed if an ffmpeg binary is redistributed: its license depends on the build);
-* `bdmvkit`: LGPL-3.0-or-later (use "in programs under any license", modifications to the library remaining
-  LGPL); `udfkit`: Apache-2.0. They are now **imported into BDStyler's process**, but only if they are
-  installed (optional extras, libraries replaceable by a simple `pip` install): consequences to be validated
-  by the maintainer before any distribution;
-* DVDStyler (which BDStyler is inspired by) is under the GPL; nothing requires the same license as long as
-  none of its code is reused.
-* **Standalone application** (`tools/build_app.py`): it bundles Python (PSF-2.0), PySide6/Qt and shiboken6,
-  `bdmvkit`, `udfkit` and PyInstaller's bootloader (GPL with an exception: no obligation for the
-  application), but not ffmpeg. The script copies the license texts that ship with them into `licences/`,
-  with an inventory. **Missing**: the PySide6 and shiboken6 packages declare "LGPL-3.0-only OR GPL-2.0-only
-  OR GPL-3.0-only" but only ship the pointer to Qt's commercial license — attach the text of the chosen
-  license before any distribution. The Qt libraries stay separate files (`_internal/PySide6`), replaceable by
-  the user.
+* copyleft, like the programs BDStyler sits next to: DVDStyler (its inspiration; none of its code is
+  reused), ffmpeg and x264 (GPL builds);
+* compatible with every embedded component: PySide6/Qt (offered under LGPL-3.0, GPL-2.0 or GPL-3.0; used
+  under the LGPL-3.0), `bdmvkit` (LGPL-3.0-or-later), `udfkit` (Apache-2.0: compatible with version 3 of
+  the GPL, **not** with version 2, hence version 3), Python (PSF-2.0), the bootloader of PyInstaller (GPL
+  with an exception that leaves the packaged program free of obligations);
+* it leaves the door open to shipping, later, an ffmpeg built with libx264 next to the application (its
+  source would then have to be offered as well). Today ffmpeg is called as a **subprocess** and is not
+  embedded.
+
+**Standalone application** (`tools/build_app.py`): it bundles Python, PySide6/Qt and shiboken6, `bdmvkit`,
+`udfkit` and the bootloader of PyInstaller, but not ffmpeg; on Linux, also libraries of the build system
+(glib, fontconfig, xcb…). The script copies into `licences/` BDStyler's `LICENSE`, the texts that ship with
+each component, for PySide6 and shiboken6 (whose packages only ship a pointer to Qt's commercial license)
+the texts of the LGPL-3.0 (`packaging/licenses/LGPL-3.0.txt`) and of the GPL-3.0 it builds on, and on Linux
+the Debian `copyright` file of each system library. `licences/README.txt` is the inventory: versions,
+where the source code is (tag of BDStyler, tags of Qt and Qt for Python, Debian source packages) and a link
+to the licenses of the third-party code inside Qt. The Qt libraries stay separate files that the user can
+replace, as the LGPL requires.
 
 ## 9. Proposed roadmap
 

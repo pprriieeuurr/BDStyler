@@ -1980,6 +1980,13 @@ msgid ""
 msgstr ""
 
 #: bdstyler/gui/main_window.py
+msgid ""
+"Logiciel libre : vous pouvez le redistribuer et le modifier selon les termes "
+"de la licence publique générale GNU (GPL), version 3 ou ultérieure. Il est "
+"fourni sans aucune garantie."
+msgstr ""
+
+#: bdstyler/gui/main_window.py
 #, python-brace-format
 msgid "&Annuler {action}"
 msgstr ""

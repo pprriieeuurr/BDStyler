@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.24"]
+requires = ["hatchling>=1.27"]  # 1.27: license expression (PEP 639)
 build-backend = "hatchling.build"
 
 [project]
@@ -8,8 +8,8 @@ dynamic = ["version"]
 description = "Blu-ray authoring with interactive HDMV menus, chapters and BDMV/ISO output, inspired by DVDStyler."
 readme = "README.md"
 requires-python = ">=3.11"
-# The license is deliberately not set here: it is the maintainer's decision
-# (see docs/ARCHITECTURE.md, "License" section). Add `license = "..."` afterwards.
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
 keywords = ["blu-ray", "bluray", "bdmv", "hdmv", "authoring", "dvdstyler", "pyside6"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
