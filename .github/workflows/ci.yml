@@ -1,19 +1,25 @@
-# Continuous integration of BDStyler, on Windows (the development platform):
+# Continuous integration and releases of BDStyler:
 #
-# * "tests": lint (ruff), translation catalogs and pytest suite, on the oldest and the newest
-#   supported Python versions. Without ffmpeg on the machine, the integration tests
-#   (real encodings) are skipped, as their marker intends.
+# * "tests": lint (ruff), translation catalogs and pytest suite, on Windows (the development
+#   platform) with the oldest and the newest supported Python versions, on Linux and macOS with
+#   the newest. Without ffmpeg on the machines, the integration tests (real encodings) are
+#   skipped, as their marker intends.
 # * "typing": strict typing with mypy (settings in pyproject.toml). The development machine cannot
 #   run it (Smart App Control refuses its compiled libraries): only the CI checks it.
-# * "app": builds the standalone application with tools/build_app.py (PyInstaller), which checks it
-#   by starting it (--self-test). The built folder is NOT uploaded: no executable is distributed
-#   as long as the BDStyler license and the Qt license text are missing (README, "License").
+# * "app": on each system and architecture, builds the standalone application with
+#   tools/build_app.py (PyInstaller), which checks it by starting it (--self-test), makes its
+#   packages with tools/package_app.py, then installs them and starts the installed application
+#   (on Linux, also on a clean Debian, in a container). The packages are kept 14 days as
+#   artifacts of the run.
+# * "release": for a "v*" tag, once everything has passed, attaches the packages and their
+#   SHA-256 sums to the GitHub release of the tag (created as a draft if it does not exist yet).
 
 name: CI
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -22,28 +28,46 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A release run is never cancelled.
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 defaults:
   run:
     # bash ("-eo pipefail"): a failing command stops the step, even in the middle of a block.
     shell: bash
 
+env:
+  # What Qt needs on the Linux machines: EGL and OpenGL, the libraries of its xcb platform, and
+  # an X server without screen (xvfb-run) for the self-test of the application.
+  LINUX_QT_PACKAGES: >-
+    libegl1 libgl1 libopengl0 libfontconfig1 libdbus-1-3 libxkbcommon-x11-0 libxcb-cursor0
+    libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0
+    libxcb-shape0 libxcb-xinerama0 libxcb-xfixes0 libxcb-xkb1 xvfb xauth
+  XVFB_SCREEN: -screen 0 1280x800x24
+
 jobs:
   tests:
-    name: Tests (Python ${{ matrix.python }})
-    runs-on: windows-latest
+    name: Tests (${{ matrix.system }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.15"]
+        include:
+          - { system: Windows, os: windows-latest, python: "3.11" }
+          - { system: Windows, os: windows-latest, python: "3.15" }
+          - { system: Linux, os: ubuntu-24.04, python: "3.15" }
+          - { system: macOS, os: macos-15, python: "3.15" }
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
+
+      - name: Qt libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_QT_PACKAGES
 
       - name: Install BDStyler, bdmvkit, udfkit and the test tools
         run: |
@@ -81,10 +105,22 @@ jobs:
         run: python -m mypy
 
   app:
-    name: Standalone application (Windows)
+    name: Application (${{ matrix.target }})
     needs: tests
-    runs-on: windows-latest
-    timeout-minutes: 30
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: windows-x64, os: windows-latest }
+          - { target: windows-arm64, os: windows-11-arm }
+          - { target: macos-arm64, os: macos-15 }
+          - { target: macos-x64, os: macos-15-intel }
+          # Linux: the application needs a C library at least as recent as the build machine's
+          # (Qt for Python's wheels ask for 2.34 on x64, 2.39 on arm64).
+          - { target: linux-x64, os: ubuntu-22.04, clean: "debian:12" }
+          - { target: linux-arm64, os: ubuntu-24.04-arm, clean: "debian:13" }
     steps:
       - uses: actions/checkout@v7
 
@@ -92,10 +128,126 @@ jobs:
         with:
           python-version: "3.15"
 
+      - name: Qt libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_QT_PACKAGES
+
       - name: Install BDStyler, then bdmvkit, udfkit and PyInstaller (verified hashes)
         run: |
           python -m pip install -e .
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt -r requirements-package.txt
 
       - name: Build and check the application (self-test)
-        run: python tools/build_app.py
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a -s "$XVFB_SCREEN" python tools/build_app.py
+          else
+            python tools/build_app.py
+          fi
+
+      - name: Make the packages
+        run: python tools/package_app.py
+
+      - name: Install the packages and start the installed application (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m zipfile -t (Get-Item packages\*-portable.zip).FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $folder = Join-Path $env:RUNNER_TEMP 'BDStyler'
+          $setup = (Get-Item packages\*-setup.exe).FullName
+          $arguments = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', "/DIR=$folder"
+          $process = Start-Process -FilePath $setup -ArgumentList $arguments -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "installer: code $($process.ExitCode)" }
+          python tools/build_app.py --installed (Join-Path $folder 'BDStyler.exe')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $arguments = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+          $process = Start-Process -FilePath (Join-Path $folder 'unins000.exe') -ArgumentList $arguments -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "uninstaller: code $($process.ExitCode)" }
+          # The uninstaller goes on from a copy of itself: wait until the application is gone.
+          for ($second = 0; $second -lt 60 -and (Test-Path (Join-Path $folder 'BDStyler.exe')); $second++) {
+            Start-Sleep -Seconds 1
+          }
+          if (Test-Path (Join-Path $folder 'BDStyler.exe')) { throw 'BDStyler.exe is still there after uninstallation' }
+
+      - name: Install the package and start the installed application (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          image=$(ls packages/*.dmg)
+          hdiutil verify "$image"
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/image" "$image"
+          test -L "$RUNNER_TEMP/image/Applications"
+          mkdir -p "$RUNNER_TEMP/Applications"
+          ditto "$RUNNER_TEMP/image/BDStyler.app" "$RUNNER_TEMP/Applications/BDStyler.app"
+          hdiutil detach "$RUNNER_TEMP/image"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/Applications/BDStyler.app"
+          python tools/build_app.py --installed "$RUNNER_TEMP/Applications/BDStyler.app/Contents/MacOS/BDStyler"
+
+      - name: Install the packages and start the installed application (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          tar -tzf packages/*.tar.gz > /dev/null
+          sudo apt-get install -y ./packages/bdstyler_*.deb
+          xvfb-run -a -s "$XVFB_SCREEN" python tools/build_app.py --installed /usr/bin/bdstyler
+          sudo apt-get remove -y bdstyler
+          test ! -e /opt/bdstyler/BDStyler
+
+      - name: Install the Debian package on a clean ${{ matrix.clean }}
+        if: matrix.clean
+        env:
+          IMAGE: ${{ matrix.clean }}
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w -e XVFB_SCREEN "$IMAGE" bash -eo pipefail -c '
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ./packages/bdstyler_*.deb xvfb xauth > /dev/null
+            xvfb-run -a -s "$XVFB_SCREEN" bdstyler --self-test /w/self-test-clean.json || true
+          '
+          python tools/build_app.py --judge self-test-clean.json
+
+      - name: Keep the logs of a failed build
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-${{ matrix.target }}
+          path: |
+            build/*.log
+            build/*.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-${{ matrix.target }}
+          path: packages/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [tests, typing, app]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write  # attach the packages to the release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: packages-*
+          path: packages
+          merge-multiple: true
+
+      - name: SHA-256 sums
+        working-directory: packages
+        run: sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Attach the packages to the release of the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+              --title "BDStyler ${TAG#v}" --notes "Packages of $TAG; release notes to come."
+          fi
+          gh release upload "$TAG" packages/* --repo "$GITHUB_REPOSITORY" --clobber

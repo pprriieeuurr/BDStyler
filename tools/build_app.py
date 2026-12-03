@@ -1,6 +1,6 @@
 """Builds BDStyler as a standalone application with PyInstaller, then checks it.
 
-    .venv\\Scripts\\python tools\\build_app.py [--out FOLDER] [--work FOLDER] [--no-self-test]
+    python tools/build_app.py [--out FOLDER] [--work FOLDER] [--no-self-test]
 
 Prerequisites, installed with their hashes:
 
@@ -11,27 +11,39 @@ Steps:
 
 1. **prerequisites**: PyInstaller, bdmvkit and udfkit at the versions pinned in pyproject.toml,
    and complete (no installed file has disappeared since);
-2. **icon and version resource** (Windows): ``BDStyler.ico`` painted by Qt (``gui/icon.py``),
-   name and version readable in the file properties;
-3. **PyInstaller**: ``dist/BDStyler/`` folder (``BDStyler.exe`` and ``_internal/``). A folder
-   rather than a single file: immediate startup, and the Qt libraries stay separate,
-   replaceable files. Windowed application, without a console;
-4. **licenses**: ``licences/`` receives the texts shipped by each embedded component, with a
-   ``README.txt`` inventory that reports what is missing;
+2. **icon and version resource**: ``BDStyler.ico`` and the version resource of ``BDStyler.exe``
+   (Windows), ``BDStyler.icns`` (macOS), painted by Qt (``gui/icon.py``);
+3. **PyInstaller**: a windowed application in a folder rather than a single file: immediate
+   startup, and the Qt libraries stay separate, replaceable files. ``dist/BDStyler/``
+   (``BDStyler.exe`` or ``BDStyler``, and ``_internal/``) on Windows and Linux, the
+   ``dist/BDStyler.app`` bundle on macOS;
+4. **licenses**: ``licences/`` (in ``Contents/Resources`` on macOS) receives BDStyler's license,
+   the texts shipped by each embedded component, the LGPL and GPL texts under which Qt is used
+   and, on Linux, the copyright files of the system libraries that PyInstaller copied, with a
+   ``README.txt`` inventory that reports what is missing. On macOS, ``Info.plist`` then receives
+   the version, and the bundle is signed again (ad hoc signature, without an Apple identity);
 5. **checks**: expected files (Qt platform plugin, catalog of each interface language and the
-   matching Qt translations, metadata of the libraries), then ``BDStyler.exe --self-test``
-   actually started (``gui/self_test.py``): modules loaded on demand, image plugins, readable
-   catalogs, main window, embedded versions.
+   matching Qt translations, metadata of the libraries, signature on macOS), then
+   ``BDStyler --self-test`` actually started (``gui/self_test.py``): modules loaded on demand,
+   image plugins, readable catalogs, main window, embedded versions, native Qt platform.
 
 The ``src/bdstyler/locale/<language>.po`` catalogs are copied as they are into
-``_internal/bdstyler/locale``: the application reads them at startup (``bdstyler/i18n.py``).
+``bdstyler/locale``: the application reads them at startup (``bdstyler/i18n.py``).
 
 ffmpeg is not embedded: the user installs it and points to it in Edit → Preferences. The
 application only works on the system and architecture that built it (Windows ARM64 → Windows
-ARM64), and it is not signed: Smart App Control or SmartScreen may block it.
+ARM64), on Linux with a C library at least as recent as the build machine's. It is not signed
+with a publisher identity: SmartScreen, Smart App Control or Gatekeeper may block it. On Linux
+without a display (DISPLAY, WAYLAND_DISPLAY), the self-test runs on Qt's "offscreen" platform and
+the native platform is not checked: ``xvfb-run`` gives it one.
+
+``--installed EXECUTABLE`` builds nothing: it starts the self-test of an application installed
+from a package and judges it like that of a built application; ``--judge REPORT`` judges a
+report written elsewhere (in a container, for example).
 
 Return codes: 0 built and checked; 1 built, but a check fails; 2 nothing built (prerequisites,
-PyInstaller); 3 built, but the self-test could not run.
+PyInstaller); 3 built, but the self-test could not run. With ``--installed`` or ``--judge``:
+0 checked, 1 a check fails, 3 no report.
 """
 
 from __future__ import annotations
@@ -42,6 +54,7 @@ import io
 import json
 import os
 import platform
+import plistlib
 import re
 import shutil
 import stat
@@ -49,7 +62,7 @@ import subprocess
 import sys
 import time
 import tomllib
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from importlib import metadata
@@ -64,6 +77,10 @@ from bdstyler.gui.self_test import DISC_DISTRIBUTIONS, REPORT_FORMAT
 ROOT = Path(__file__).resolve().parent.parent
 ENTRY = ROOT / "src" / "bdstyler" / "__main__.py"
 APP_NAME = "BDStyler"
+COPYRIGHT = "Copyright © 2026 the BDStyler authors"
+PROJECT_URL = "https://github.com/pprriieeuurr/BDStyler"
+#: Identifier of the macOS bundle: the reverse domain name of the project's home.
+BUNDLE_ID = "io.github.pprriieeuurr.bdstyler"
 CONTENTS = "_internal"  # dependencies, next to the executable (PyInstaller ≥ 6)
 LICENCES = "licences"
 #: Translation catalogs (``<language>.po``) and their place in the application, as in the package.
@@ -71,14 +88,27 @@ LOCALE_SOURCE = ROOT / "src" / "bdstyler" / "locale"
 LOCALE_TARGET = "bdstyler/locale"
 #: Qt platform plugin that the application must embed, per system.
 PLATFORM_PLUGINS = {"win32": "qwindows.dll", "darwin": "libqcocoa.dylib", "linux": "libqxcb.so"}
+#: Qt platforms that the self-test may report, per system: the real ones, never "offscreen".
+NATIVE_PLATFORMS = {"win32": ("windows",), "darwin": ("cocoa",), "linux": ("xcb", "wayland")}
 #: Embedded components whose license texts are copied (along with Python's).
 LICENSED_COMPONENTS = ("PySide6_Essentials", "shiboken6", *DISC_DISTRIBUTIONS, "pyinstaller")
+#: Qt for Python, used under the LGPL v3: its packages only ship a pointer to Qt's commercial
+#: license, so the application receives the LGPL v3 and the GPL v3 that it completes.
+QT_COMPONENTS = ("PySide6_Essentials", "shiboken6")
+QT_LICENCE_TEXTS = {
+    "LGPL-3.0.txt": ROOT / "packaging" / "licenses" / "LGPL-3.0.txt",
+    "GPL-3.0.txt": ROOT / "LICENSE",
+}
 SELF_TEST_TIMEOUT = 120.0
 _LICENCE_NAME = re.compile(r"(licen[cs]e|copying|notice|authors)", re.IGNORECASE)
 _GPL_TEXT = re.compile(r"GNU (LESSER |AFFERO )?GENERAL PUBLIC LICENSE")
+_MACOS_TAG = re.compile(r"macosx_(\d+)_(\d+)_")
+_DPKG_FORMAT = "${Version}\t${source:Package} ${source:Version}"
 #: Start refused by Windows: antivirus (225, 226), software restriction policy (1260), system
 #: integrity — Smart App Control, WDAC (ERROR_SYSTEM_INTEGRITY_*, 4550 to 4589).
 _REFUSED_BY_WINDOWS = frozenset({225, 226, 1260, *range(4550, 4590)})
+
+Runner = Callable[..., subprocess.CompletedProcess[str]]
 
 
 class BuildError(RuntimeError):
@@ -99,6 +129,55 @@ class SelfCheck:
     report: dict[str, Any] | None
     problem: str | None = None
     refused: bool = False  # Windows refused to start the executable
+
+
+@dataclass(frozen=True)
+class SystemLibrary:
+    """A library of the build machine that PyInstaller copied into the application (Linux)."""
+
+    name: str  # file name in the application
+    package: str = ""  # Debian package that installed it; empty: origin unknown
+    version: str = ""
+    source: str = ""  # source package and its version
+    copyright: Path | None = None  # /usr/share/doc/<package>/copyright
+
+
+# --------------------------------------------------------------------------- #
+# Layout of the application, per system
+# --------------------------------------------------------------------------- #
+def executable_name(system: str = sys.platform) -> str:
+    return f"{APP_NAME}.exe" if system == "win32" else APP_NAME
+
+
+def app_path(out: Path, system: str = sys.platform) -> Path:
+    """The application built in ``out``: ``BDStyler.app`` bundle on macOS, folder elsewhere."""
+    return out / (f"{APP_NAME}.app" if system == "darwin" else APP_NAME)
+
+
+def executable_path(app: Path, system: str = sys.platform) -> Path:
+    if system == "darwin":
+        return app / "Contents" / "MacOS" / APP_NAME
+    return app / executable_name(system)
+
+
+def runtime_dir(app: Path, system: str = sys.platform) -> Path:
+    """Where the application finds its modules and data (``sys._MEIPASS``)."""
+    return app / "Contents" / "Frameworks" if system == "darwin" else app / CONTENTS
+
+
+def licences_dir(app: Path, system: str = sys.platform) -> Path:
+    """``licences/`` next to the executable; in ``Contents/Resources`` in a macOS bundle."""
+    return (app / "Contents" / "Resources" if system == "darwin" else app) / LICENCES
+
+
+def previous_outputs(out: Path, system: str = sys.platform) -> list[tuple[Path, str]]:
+    """What PyInstaller replaces in ``out``, with the folder that proves it built it: the
+    ``BDStyler`` folder, and on macOS the ``BDStyler.app`` bundle made from it.
+    """
+    outputs = [(out / APP_NAME, CONTENTS)]
+    if system == "darwin":
+        outputs.append((app_path(out, system), "Contents"))
+    return outputs
 
 
 # --------------------------------------------------------------------------- #
@@ -166,11 +245,13 @@ def check_prerequisites(pins: Mapping[str, str]) -> None:
         )
 
 
-def check_target(app_dir: Path) -> None:
-    """PyInstaller replaces ``app_dir``: refuse if it is not an application already built."""
-    if app_dir.is_dir() and any(app_dir.iterdir()) and not (app_dir / CONTENTS).is_dir():
+def check_target(folder: Path, marker: str = CONTENTS) -> None:
+    """PyInstaller replaces ``folder``: refuse if it is not an application already built
+    (recognised by its ``marker`` subfolder).
+    """
+    if folder.is_dir() and any(folder.iterdir()) and not (folder / marker).is_dir():
         raise BuildError(
-            f"'{app_dir}' exists and does not contain a built application: PyInstaller "
+            f"'{folder}' exists and does not contain a built application: PyInstaller "
             "would erase it. Choose another folder with --out."
         )
 
@@ -210,10 +291,6 @@ def clear_previous_build(*folders: Path) -> None:
 # --------------------------------------------------------------------------- #
 # Icon, version resource, PyInstaller
 # --------------------------------------------------------------------------- #
-def executable_name(system: str = sys.platform) -> str:
-    return f"{APP_NAME}.exe" if system == "win32" else APP_NAME
-
-
 def version_numbers(version: str) -> tuple[int, int, int, int]:
     """``0.1.0.dev0`` → (0, 1, 0, 0): the four numbers of a Windows version resource."""
     match = re.match(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?", version)
@@ -234,6 +311,7 @@ def version_resource(version: str) -> str:
         "FileDescription": f"{APP_NAME} — Blu-ray authoring",
         "FileVersion": version,
         "InternalName": APP_NAME,
+        "LegalCopyright": f"{COPYRIGHT}. GNU GPL v3 or later.",
         "OriginalFilename": executable_name("win32"),
         "ProductName": APP_NAME,
         "ProductVersion": version,
@@ -255,15 +333,22 @@ def version_resource(version: str) -> str:
 
 
 def write_resources(work: Path, *, system: str = sys.platform) -> tuple[Path | None, Path | None]:
-    """``.ico`` icon and version resource of the executable (Windows only)."""
-    if system != "win32":
+    """Icon of the application and version resource of the executable: ``.ico`` and version
+    resource on Windows, ``.icns`` on macOS; nothing on Linux (the icon of its menus comes with
+    the packages, ``tools/package_app.py``).
+    """
+    if system not in ("win32", "darwin"):
         return None, None
     from PySide6.QtGui import QGuiApplication
 
-    from bdstyler.gui.icon import ico_bytes
+    from bdstyler.gui.icon import icns_bytes, ico_bytes
 
     app = QGuiApplication.instance() or QGuiApplication([APP_NAME, "-platform", "offscreen"])
     assert app is not None
+    if system == "darwin":
+        icon = work / f"{APP_NAME}.icns"
+        icon.write_bytes(icns_bytes())
+        return icon, None
     icon = work / f"{APP_NAME}.ico"
     icon.write_bytes(ico_bytes())
     version_file = work / "version.txt"
@@ -272,7 +357,12 @@ def write_resources(work: Path, *, system: str = sys.platform) -> tuple[Path | N
 
 
 def pyinstaller_arguments(
-    *, dist: Path, work: Path, icon: Path | None = None, version_file: Path | None = None
+    *,
+    dist: Path,
+    work: Path,
+    icon: Path | None = None,
+    version_file: Path | None = None,
+    system: str = sys.platform,
 ) -> list[str]:
     """PyInstaller arguments: windowed application in a folder, with the disc libraries.
 
@@ -300,6 +390,8 @@ def pyinstaller_arguments(
         arguments += ["--icon", str(icon)]
     if version_file is not None:
         arguments += ["--version-file", str(version_file)]
+    if system == "darwin":
+        arguments += ["--osx-bundle-identifier", BUNDLE_ID]
     return [*arguments, str(ENTRY)]
 
 
@@ -330,6 +422,81 @@ def run_pyinstaller(arguments: Sequence[str], log: Path, *, timeout: float = 360
             f"PyInstaller failed (code {done.returncode}), log: {log}\n" + output.strip()[-1500:]
         )
     return [line.strip() for line in output.splitlines() if "WARNING" in line or "ERROR" in line]
+
+
+# --------------------------------------------------------------------------- #
+# macOS bundle: Info.plist and signature
+# --------------------------------------------------------------------------- #
+def minimum_macos(tags: Iterable[str]) -> str | None:
+    """Oldest macOS that wheels tagged ``tags`` accept (``macosx_14_0_universal2`` → "14.0")."""
+    versions = [
+        (int(match[1]), int(match[2])) for tag in tags for match in _MACOS_TAG.finditer(tag)
+    ]
+    return "{}.{}".format(*max(versions)) if versions else None
+
+
+def wheel_tags(name: str) -> list[str]:
+    """Tags of the installed wheel of a distribution (``Tag:`` lines of its WHEEL file)."""
+    try:
+        text = metadata.distribution(name).read_text("WHEEL") or ""
+    except metadata.PackageNotFoundError:
+        return []
+    return [line.partition(":")[2].strip() for line in text.splitlines() if line.startswith("Tag:")]
+
+
+def bundle_information(version: str, minimum: str | None = None) -> dict[str, Any]:
+    """What ``Info.plist`` gets on top of what PyInstaller writes: versions (three numbers, as
+    macOS wants them), copyright, category, and the oldest macOS that Qt accepts.
+    """
+    numbers = ".".join(str(number) for number in version_numbers(version)[:3])
+    information: dict[str, Any] = {
+        "CFBundleDisplayName": APP_NAME,
+        "CFBundleIdentifier": BUNDLE_ID,
+        "CFBundleShortVersionString": numbers,
+        "CFBundleVersion": numbers,
+        "NSHumanReadableCopyright": f"{COPYRIGHT}. GNU GPL v3 or later.",
+        "LSApplicationCategoryType": "public.app-category.video",
+        "NSHighResolutionCapable": True,
+    }
+    if minimum is not None:
+        information["LSMinimumSystemVersion"] = minimum
+    return information
+
+
+def _run(command: Sequence[str], run: Runner) -> subprocess.CompletedProcess[str]:
+    try:
+        return run(list(command), capture_output=True, text=True, check=False)
+    except OSError as exc:
+        raise BuildError(f"cannot start {command[0]}: {exc}") from exc
+
+
+def finish_bundle(
+    app: Path, *, version: str, minimum: str | None, run: Runner = subprocess.run
+) -> None:
+    """Completes ``Info.plist``, then signs the bundle again, ad hoc: PyInstaller signed it
+    before ``Info.plist`` and ``licences/`` changed, and macOS refuses a broken signature.
+    """
+    plist = app / "Contents" / "Info.plist"
+    try:
+        information = plistlib.loads(plist.read_bytes())
+    except (OSError, plistlib.InvalidFileException) as exc:
+        raise BuildError(f"unreadable Info.plist: {exc}") from exc
+    information.update(bundle_information(version, minimum))
+    plist.write_bytes(plistlib.dumps(information))
+    done = _run(["codesign", "--force", "--deep", "--sign", "-", str(app)], run)
+    if done.returncode != 0:
+        raise BuildError(f"codesign failed (code {done.returncode}): {done.stderr.strip()}")
+
+
+def signature_check(app: Path, *, run: Runner = subprocess.run) -> Check:
+    """The signature of the bundle covers all its files (``codesign --verify --strict``)."""
+    try:
+        done = _run(["codesign", "--verify", "--deep", "--strict", str(app)], run)
+    except BuildError as exc:
+        return Check("signature (ad hoc)", False, str(exc))
+    detail = (done.stderr or done.stdout).strip().splitlines()
+    shown = detail[-1] if detail else "valid"
+    return Check("signature (ad hoc)", done.returncode == 0, shown)
 
 
 # --------------------------------------------------------------------------- #
@@ -382,24 +549,96 @@ def missing_licence_text(component: str, declared: str, files: Sequence[Path]) -
     )
 
 
+def _dpkg_query(arguments: Sequence[str], run: Runner) -> str:
+    """What dpkg-query answers; nothing if it fails or is missing (not a Debian system)."""
+    try:
+        done = run(["dpkg-query", *arguments], capture_output=True, text=True, check=False)
+    except OSError:
+        return ""
+    return done.stdout if done.returncode == 0 else ""
+
+
+def system_libraries(
+    runtime: Path, *, run: Runner = subprocess.run, documentation: Path = Path("/usr/share/doc")
+) -> list[SystemLibrary]:
+    """Shared libraries at the root of ``runtime``, where PyInstaller copies those of the system
+    (Linux), each with its Debian package (``dpkg-query``). Python's own library is not one, nor
+    the links to the libraries of Python packages.
+    """
+    libraries = []
+    for path in sorted(runtime.glob("*.so*")):
+        if path.is_symlink() or not path.is_file() or path.name.startswith("libpython"):
+            continue
+        # "libglib2.0-0:amd64: /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0"
+        found = _dpkg_query(["--search", f"*/{path.name}"], run).splitlines()
+        owner = found[0].partition(": ")[0].split(",")[0].strip() if found else ""
+        if not owner:
+            libraries.append(SystemLibrary(path.name))
+            continue
+        shown = _dpkg_query(["--show", f"--showformat={_DPKG_FORMAT}", owner], run)
+        version, _, source = shown.partition("\t")
+        package = owner.split(":")[0]
+        copyright_file = documentation / package / "copyright"
+        libraries.append(
+            SystemLibrary(
+                path.name,
+                package,
+                version.strip(),
+                source.strip(),
+                copyright_file if copyright_file.is_file() else None,
+            )
+        )
+    return libraries
+
+
+def system_name() -> str:
+    """Name of the build machine's system: "Ubuntu 22.04.5 LTS" rather than "Linux"."""
+    try:
+        return platform.freedesktop_os_release().get("PRETTY_NAME") or platform.system()
+    except OSError:
+        return f"{platform.system()} {platform.release()}"
+
+
+def qt_note(version: str | None) -> list[str]:
+    """How Qt is used, and where its source code is: the LGPL v3 asks for both."""
+    shown = version or "(version not found)"
+    return [
+        "Qt and Qt for Python (PySide6, shiboken6) are used under the GNU Lesser General Public",
+        "License, version 3: LGPL-3.0.txt, which completes GPL-3.0.txt, next to their license",
+        "files. Their libraries stay separate files of the application, which can be replaced",
+        f"with another build of Qt {shown}. Source code: tag v{shown} of",
+        "https://code.qt.io/cgit/qt/qt5.git (Qt) and of",
+        "https://code.qt.io/cgit/pyside/pyside-setup.git (Qt for Python). Licenses of the",
+        "third-party code inside Qt: https://doc.qt.io/qt-6/licenses-used-in-qt.html",
+    ]
+
+
 def collect_licences(
-    app_dir: Path, *, made: datetime, components: Sequence[str] = LICENSED_COMPONENTS
+    folder: Path,
+    *,
+    made: datetime,
+    components: Sequence[str] = LICENSED_COMPONENTS,
+    libraries: Sequence[SystemLibrary] = (),
 ) -> list[str]:
-    """Copies the license texts into ``licences/``, writes the inventory; returns the gaps."""
-    folder = app_dir / LICENCES
+    """Copies the license texts into ``folder`` (``licences/``), writes the inventory; returns
+    the gaps.
+    """
     rows: list[tuple[str, str, str, list[str]]] = []
     notes: list[str] = []
 
-    def copy(component: str, files: Sequence[Path]) -> list[str]:
+    def copy(component: str, files: Mapping[str, Path]) -> list[str]:
         (folder / component).mkdir(parents=True, exist_ok=True)
-        for path in files:
-            shutil.copy2(path, folder / component / path.name)
-        return [f"{component}/{path.name}" for path in files]
+        for name, path in files.items():
+            shutil.copy2(path, folder / component / name)
+        return [f"{component}/{name}" for name in files]
 
+    rows.append(
+        (APP_NAME, __version__, "GPL-3.0-or-later", copy(APP_NAME, {"LICENSE": ROOT / "LICENSE"}))
+    )
     python_text = python_licence()
     if python_text is None:
         notes.append(f"Python: LICENSE.txt not found in {sys.base_prefix}.")
-    python_files = copy("Python", [] if python_text is None else [python_text])
+    python_files = copy("Python", {} if python_text is None else {python_text.name: python_text})
     rows.append(("Python", platform.python_version(), "PSF-2.0", python_files))
     for component in components:
         try:
@@ -407,10 +646,12 @@ def collect_licences(
         except metadata.PackageNotFoundError:
             notes.append(f"{component}: not installed, license not copied.")
             continue
-        files = licence_files(distribution)
+        files = {path.name: path for path in licence_files(distribution)}
+        if component in QT_COMPONENTS:
+            files.update(QT_LICENCE_TEXTS)
         declared = declared_licence(distribution)
         rows.append((component, distribution.version, declared, copy(component, files)))
-        note = missing_licence_text(component, declared, files)
+        note = missing_licence_text(component, declared, list(files.values()))
         if note is not None:
             notes.append(note)
 
@@ -419,7 +660,10 @@ def collect_licences(
         f"Made on {made:%Y-%m-%d at %H:%M} with PyInstaller {installed_version('pyinstaller')}, "
         f"Python {platform.python_version()}, {platform.system()} {platform.machine()}.",
         "",
-        f"{APP_NAME}: license not chosen yet (development pre-release, do not distribute).",
+        f"{APP_NAME} is free software: you can redistribute it and modify it under the terms of",
+        "the GNU General Public License, version 3 or later (BDStyler/LICENSE). It comes with",
+        f"no warranty. {COPYRIGHT}.",
+        f"Source code: {PROJECT_URL} (tag v{__version__}).",
         "ffmpeg is not embedded: the user installs it.",
         "",
         f"{'Component':<20}{'Version':<12}Declared license",
@@ -427,8 +671,31 @@ def collect_licences(
     for component, version, declared, copied in rows:
         lines.append(f"{component:<20}{version:<12}{declared}")
         lines += [f"    {name}" for name in copied] or ["    (no file)"]
-    lines += ["", "To settle before any distribution:", f"- the license of {APP_NAME};"]
-    lines += [f"- {note}" for note in notes]
+    lines += ["", *qt_note(installed_version("PySide6_Essentials"))]
+    if libraries:
+        lines += [
+            "",
+            f"System libraries copied from {system_name()} by PyInstaller: license in",
+            "system/<package>.txt, source code in the source package (apt-get source).",
+            f"{'File':<32}{'Package':<28}Source package",
+        ]
+        for library in libraries:
+            if not library.package:
+                lines.append(f"{library.name:<32}(origin unknown)")
+                notes.append(f"{library.name}: system library of unknown origin.")
+                continue
+            package = f"{library.package} {library.version}".strip()
+            lines.append(f"{library.name:<32}{package:<28}{library.source}")
+            if library.copyright is None:
+                notes.append(
+                    f"{library.name}: the package {library.package} has no copyright file."
+                )
+            else:
+                (folder / "system").mkdir(parents=True, exist_ok=True)
+                shutil.copy2(library.copyright, folder / "system" / f"{library.package}.txt")
+                lines.append(f"    system/{library.package}.txt")
+    if notes:
+        lines += ["", "Gaps found by tools/build_app.py:", *[f"- {note}" for note in notes]]
     (folder / "README.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return notes
 
@@ -441,7 +708,7 @@ def _dist_info(name: str, version: str) -> str:
 
 
 def check_bundle(
-    app_dir: Path,
+    app: Path,
     pins: Mapping[str, str],
     *,
     system: str = sys.platform,
@@ -450,40 +717,57 @@ def check_bundle(
     """The files that the application must contain; ``languages``: those of the interface
     (by default, those of the sources).
     """
-    internal = app_dir / CONTENTS
-    exe = app_dir / executable_name(system)
-    checks = [Check("executable", exe.is_file(), exe.name)]
+    runtime = runtime_dir(app, system)
+    # Everything besides the executable: Frameworks and Resources of a macOS bundle.
+    contents = app / "Contents" if system == "darwin" else runtime
+    exe = executable_path(app, system)
+    checks = [Check("executable", exe.is_file(), exe.relative_to(app).as_posix())]
     plugin = PLATFORM_PLUGINS.get(system)
     if plugin is not None:
-        found = next(internal.rglob(plugin), None) if internal.is_dir() else None
+        found = next(contents.rglob(plugin), None) if contents.is_dir() else None
         checks.append(Check("Qt platform plugin", found is not None, plugin))
     for language in languages if languages is not None else interface_languages():
         if language != i18n.SOURCE_LANGUAGE:  # French is in the code
-            catalog = internal / LOCALE_TARGET / f"{language}.po"
+            catalog = runtime / LOCALE_TARGET / f"{language}.po"
             name = f"BDStyler catalog ({language})"
             checks.append(Check(name, catalog.is_file(), f"{LOCALE_TARGET}/{language}.po"))
         if language != QT_SOURCE_LANGUAGE:  # standard buttons, Qt dialogs
             qm = f"qtbase_{language}.qm"
-            found = next(internal.rglob(qm), None) if internal.is_dir() else None
+            found = next(contents.rglob(qm), None) if contents.is_dir() else None
             checks.append(Check(f"Qt translations ({language})", found is not None, qm))
-    present = {path.name.lower(): path for path in internal.glob("*.dist-info")}
+    present = {path.name.lower(): path for path in runtime.glob("*.dist-info")}
     for name in DISC_DISTRIBUTIONS:
         wanted = _dist_info(name, pins[name])
         folder = present.get(wanted.lower())
         found = folder is not None and (folder / "METADATA").is_file()  # read for the version
         checks.append(Check(f"metadata of {name}", found, wanted))
-    inventory = app_dir / LICENCES / "README.txt"
-    checks.append(Check("license inventory", inventory.is_file(), f"{LICENCES}/README.txt"))
+    inventory = licences_dir(app, system) / "README.txt"
+    shown = inventory.relative_to(app).as_posix()
+    checks.append(Check("license inventory", inventory.is_file(), shown))
     return checks
 
 
-def self_test_environment(system: str = sys.platform) -> dict[str, str]:
-    """Environment of the self-test: the user's; on Windows, the real Qt platform
-    ("windows") even if QT_QPA_PLATFORM is set.
+def has_display(system: str = sys.platform, environ: Mapping[str, str] | None = None) -> bool:
+    """A native Qt platform can start: always on Windows and macOS, with an X11 or Wayland
+    display elsewhere.
     """
-    environment = dict(os.environ)
-    if system == "win32":
+    if system in ("win32", "darwin"):
+        return True
+    environ = os.environ if environ is None else environ
+    return bool(environ.get("DISPLAY") or environ.get("WAYLAND_DISPLAY"))
+
+
+def self_test_environment(
+    system: str = sys.platform, environ: Mapping[str, str] | None = None
+) -> dict[str, str]:
+    """Environment of the self-test: the user's, with the real Qt platform even if
+    QT_QPA_PLATFORM is set; "offscreen" without a display, where no other can start.
+    """
+    environment = dict(os.environ if environ is None else environ)
+    if has_display(system, environment):
         environment.pop("QT_QPA_PLATFORM", None)
+    else:
+        environment["QT_QPA_PLATFORM"] = "offscreen"
     return environment
 
 
@@ -514,10 +798,19 @@ def run_self_check(
     if not report.is_file():
         error = (done.stderr or done.stdout).strip()[-600:]
         return SelfCheck(None, f"no report (code {done.returncode}) {error}".strip())
+    return read_report(report)
+
+
+def read_report(report: Path) -> SelfCheck:
+    """A self-test report already written (by an application started elsewhere)."""
     try:
         data = json.loads(report.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return SelfCheck(None, f"no report: {report}")
     except (OSError, ValueError) as exc:
         return SelfCheck(None, f"unreadable report: {exc}")
+    if not isinstance(data, dict):
+        return SelfCheck(None, "unreadable report: not a JSON object")
     return SelfCheck(data)
 
 
@@ -527,9 +820,11 @@ def assess_report(
     *,
     system: str = sys.platform,
     languages: Sequence[str] | None = None,
+    native: bool = True,
 ) -> list[Check]:
     """Checks of the self-test report of the built application; ``languages``: those that the
-    interface must offer (by default, those of the sources).
+    interface must offer (by default, those of the sources); ``native``: the report must name
+    a real Qt platform of the system (not when the self-test ran without a display).
     """
     if report.get("format") != REPORT_FORMAT:
         return [Check("self-test", False, f"unexpected report (format {report.get('format')!r})")]
@@ -557,14 +852,38 @@ def assess_report(
     shown = ", ".join(map(str, offered)) if isinstance(offered, list) else repr(offered)
     detail = shown if offered == expected else f"{shown} instead of {', '.join(expected)}"
     checks.append(Check("self-test: interface languages", offered == expected, detail))
-    if system == "win32":
+    if native and system in NATIVE_PLATFORMS:
         name = report.get("platform")
-        checks.append(Check("self-test: native Qt platform", name == "windows", f"'{name}'"))
+        checks.append(
+            Check("self-test: native Qt platform", name in NATIVE_PLATFORMS[system], f"'{name}'")
+        )
     return checks
 
 
 def folder_size(folder: Path) -> int:
-    return sum(path.stat().st_size for path in folder.rglob("*") if path.is_file())
+    """Bytes of the files of ``folder``; the links of a macOS bundle count for nothing."""
+    files = (path for path in folder.rglob("*") if path.is_file() and not path.is_symlink())
+    return sum(path.stat().st_size for path in files)
+
+
+def judge_installed(result: SelfCheck, *, system: str = sys.platform, native: bool = True) -> int:
+    """Verdict on the self-test of an application installed from a package, or started
+    elsewhere: 0 checked, 1 a check fails, 3 no report.
+    """
+    if result.report is None:
+        print(f"RESULT: not checked, the self-test could not run — {result.problem}")
+        return 3
+    checks = assess_report(result.report, required_versions(), system=system, native=native)
+    for check in checks:
+        print(f"  {'✓' if check.ok else '✗'} {check.name} — {check.detail}", flush=True)
+    for line in result.report.get("information", []):
+        print(f"  ℹ {line}")
+    failed = [check for check in checks if not check.ok]
+    if failed:
+        print(f"RESULT: {len(failed)} check(s) failed")
+        return 1
+    print("RESULT: installed application checked")
+    return 0
 
 
 # --------------------------------------------------------------------------- #
@@ -576,16 +895,43 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--work", type=Path, default=ROOT / "build", help="work folder")
     parser.add_argument("--no-self-test", action="store_true", help="do not start the application")
     parser.add_argument("--timeout", type=float, default=SELF_TEST_TIMEOUT, help="self-test (s)")
+    checks_only = parser.add_mutually_exclusive_group()
+    checks_only.add_argument(
+        "--installed",
+        type=Path,
+        metavar="EXECUTABLE",
+        help="build nothing: start the self-test of an application installed from a package",
+    )
+    checks_only.add_argument(
+        "--judge",
+        type=Path,
+        metavar="REPORT",
+        help="build nothing: judge a self-test report written elsewhere (container, machine)",
+    )
     args = parser.parse_args(argv)
     out: Path = args.out.resolve()
     work: Path = args.work.resolve()
-    app_dir = out / APP_NAME
+    system = sys.platform
+    if args.judge is not None:
+        return judge_installed(read_report(args.judge), system=system)
+    if args.installed is not None:
+        work.mkdir(parents=True, exist_ok=True)
+        result = run_self_check(
+            [str(args.installed)],
+            work / "self-test-installed.json",
+            timeout=args.timeout,
+            env=self_test_environment(system),
+        )
+        return judge_installed(result, system=system, native=has_display(system))
+    app = app_path(out, system)
+    replaced = previous_outputs(out, system)
     started, made = time.monotonic(), datetime.now()
     try:
         print("1/5 Prerequisites", flush=True)
         pins = required_versions()
         check_prerequisites(pins)
-        check_target(app_dir)
+        for folder, marker in replaced:
+            check_target(folder, marker)
         print(
             "  "
             + ", ".join(f"{name} {version}" for name, version in pins.items())
@@ -593,37 +939,52 @@ def main(argv: list[str] | None = None) -> int:
             flush=True,
         )
         print("2/5 Icon and version resource", flush=True)
-        clear_previous_build(work / APP_NAME, app_dir)  # app_dir: checked by check_target
+        # The folders of ``replaced`` were checked by check_target.
+        clear_previous_build(work / APP_NAME, *(folder for folder, _ in replaced))
         work.mkdir(parents=True, exist_ok=True)
-        icon, version_file = write_resources(work)
+        icon, version_file = write_resources(work, system=system)
         print("3/5 PyInstaller (a few minutes)", flush=True)
-        arguments = pyinstaller_arguments(dist=out, work=work, icon=icon, version_file=version_file)
+        arguments = pyinstaller_arguments(
+            dist=out, work=work, icon=icon, version_file=version_file, system=system
+        )
         warnings = run_pyinstaller(arguments, work / "pyinstaller.log")
         for line in warnings[:15]:
             print(f"  ⚠ {line}")
         if len(warnings) > 15:
             print(f"  … {len(warnings) - 15} more: {work / 'pyinstaller.log'}")
         print("4/5 Licenses", flush=True)
-        for note in collect_licences(app_dir, made=made):
+        libraries = system_libraries(runtime_dir(app, system)) if system == "linux" else []
+        for note in collect_licences(licences_dir(app, system), made=made, libraries=libraries):
             print(f"  ⚠ {note}")
+        if system == "darwin":
+            minimum = minimum_macos(wheel_tags("PySide6_Essentials"))
+            finish_bundle(app, version=__version__, minimum=minimum)
     except BuildError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
     print("5/5 Checks", flush=True)
-    checks = check_bundle(app_dir, pins)
+    checks = check_bundle(app, pins, system=system)
+    if system == "darwin":
+        checks.append(signature_check(app))
     unverified: str | None = "self-test not run (--no-self-test)" if args.no_self_test else None
     information: list[str] = []
     if not args.no_self_test:
+        native = has_display(system)
         result = run_self_check(
-            [str(app_dir / executable_name())],
+            [str(executable_path(app, system))],
             work / "self-test.json",
             timeout=args.timeout,
-            env=self_test_environment(),
+            env=self_test_environment(system),
         )
         if result.report is not None:
-            checks += assess_report(result.report, pins)
+            checks += assess_report(result.report, pins, system=system, native=native)
             information = [str(line) for line in result.report.get("information", [])]
+            if not native:
+                information.append(
+                    "native Qt platform not checked: no display (DISPLAY, WAYLAND_DISPLAY), "
+                    "the self-test ran on 'offscreen' — xvfb-run gives it a display"
+                )
         else:
             unverified = f"self-test could not run — {result.problem}"
             if result.refused:
@@ -639,8 +1000,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  ℹ {line}")
 
     elapsed = time.monotonic() - started
-    size = folder_size(app_dir) / 1e6 if app_dir.is_dir() else 0.0
-    print(f"\nApplication: {app_dir} ({size:.0f} MB, built in {elapsed:.0f} s)")
+    size = folder_size(app) / 1e6 if app.is_dir() else 0.0
+    print(f"\nApplication: {app} ({size:.0f} MB, built in {elapsed:.0f} s)")
     print(f"It only starts on {platform.system()} {platform.machine()}.")
     failed = [check for check in checks if not check.ok]
     if failed:

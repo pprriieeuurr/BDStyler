@@ -30,6 +30,7 @@ def create_application(argv: Sequence[str] | None = None) -> QApplication:
     app.setApplicationName("BDStyler")
     app.setOrganizationName("BDStyler")
     app.setApplicationVersion(__version__)
+    app.setDesktopFileName("bdstyler")  # menu entry of the Linux packages (icon under Wayland)
     app.setStyle("Fusion")  # identical rendering on Windows, macOS and Linux
     app.setWindowIcon(app_icon())
     return app

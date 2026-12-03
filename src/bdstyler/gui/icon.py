@@ -3,9 +3,9 @@
 A blue disc with iridescent highlights, pierced in its center, and an orange badge marked
 with a "play" triangle. Each size is painted on its own: the strokes stay sharp at 16 px.
 
-:func:`ico_bytes` turns it into an ``.ico`` file for the Windows executable
-(``tools/build_app.py``): Explorer reads the icon from the program's resources, before Qt
-starts.
+:func:`ico_bytes` turns it into an ``.ico`` file for the Windows executable, and
+:func:`icns_bytes` into an ``.icns`` file for the macOS application (``tools/build_app.py``):
+Explorer and the Finder read the icon from the application's resources, before Qt starts.
 """
 
 from __future__ import annotations
@@ -27,7 +27,15 @@ from PySide6.QtGui import (
 
 from bdstyler.i18n import tr
 
-__all__ = ["ICON_SIZES", "app_icon", "ico_bytes", "png_bytes", "render_icon"]
+__all__ = [
+    "ICNS_IMAGES",
+    "ICON_SIZES",
+    "app_icon",
+    "icns_bytes",
+    "ico_bytes",
+    "png_bytes",
+    "render_icon",
+]
 
 #: Painted sizes (taskbar, window title, Alt+Tab, Explorer).
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
@@ -36,6 +44,15 @@ ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
 # (width, height — 0 for 256 —, colors, reserved, planes, bits per pixel, bytes, offset).
 _ICO_HEADER = struct.Struct("<HHH")
 _ICO_ENTRY = struct.Struct("<BBBBHHII")
+#: Images of the macOS ``.icns`` file, all PNG: type and size in pixels. The "@2x" types (ic11 to
+#: ic14, ic10) are the Retina versions of the size half as large.
+ICNS_IMAGES = (
+    (b"icp4", 16), (b"icp5", 32), (b"icp6", 64), (b"ic07", 128), (b"ic08", 256), (b"ic09", 512),
+    (b"ic11", 32), (b"ic12", 64), (b"ic13", 256), (b"ic14", 512), (b"ic10", 1024),
+)  # fmt: skip
+# .icns file: "icns" and the length of the file, then each image behind its type and its length
+# (8-byte header included), big-endian.
+_ICNS_ELEMENT = struct.Struct(">4sI")
 
 _DISC_EDGE = QColor("#0B3D91")
 _SHEEN = ("#1D4ED8", "#60A5FA", "#A78BFA", "#2563EB", "#38BDF8", "#1E40AF")
@@ -88,6 +105,20 @@ def ico_bytes(sizes: Sequence[int] = ICON_SIZES) -> bytes:
         entries.append(_ICO_ENTRY.pack(side, side, 0, 0, 1, 32, len(image), offset))
         offset += len(image)
     return _ICO_HEADER.pack(0, 1, len(images)) + b"".join(entries) + b"".join(images)
+
+
+def icns_bytes() -> bytes:
+    """The icon in macOS ``.icns`` format: the PNG images of :data:`ICNS_IMAGES`, 16 to
+    1024 px (Finder, Dock, Retina screens)."""
+    rendered: dict[int, bytes] = {}
+    elements = []
+    for kind, size in ICNS_IMAGES:
+        if size not in rendered:
+            rendered[size] = png_bytes(render_icon(size))
+        image = rendered[size]
+        elements.append(_ICNS_ELEMENT.pack(kind, _ICNS_ELEMENT.size + len(image)) + image)
+    body = b"".join(elements)
+    return _ICNS_ELEMENT.pack(b"icns", _ICNS_ELEMENT.size + len(body)) + body
 
 
 def _paint(painter: QPainter, s: float) -> None:

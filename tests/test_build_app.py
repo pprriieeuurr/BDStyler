@@ -1,14 +1,17 @@
 """Build script of the standalone application (``tools/build_app.py``), without PyInstaller.
 
-The build itself (several minutes) is started by hand; these tests cover what prepares it and
-judges it: arguments, resources, licenses, checks of the folder, reading of the self-test.
+The build itself (several minutes) is started by hand or by the continuous integration; these
+tests cover what prepares it and judges it, on each system: layout of the application,
+arguments, resources, macOS bundle, licenses, checks of the folder, reading of the self-test.
 """
 
 from __future__ import annotations
 
 import importlib.util
 import itertools
+import json
 import os
+import plistlib
 import stat
 import subprocess
 import sys
@@ -22,6 +25,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PINS = {"pyinstaller": "6.22.3", "bdmvkit": "0.8.0", "udfkit": "0.2.1"}
+SYSTEMS = ("win32", "darwin", "linux")
 
 
 def load_tool() -> ModuleType:
@@ -39,17 +43,20 @@ build_app = load_tool()
 
 
 def fake_app(folder: Path, *, system: str = "win32") -> Path:
-    """An application folder as PyInstaller leaves it, without the real files."""
-    app = folder / "BDStyler"
-    internal = app / "_internal"
+    """An application as PyInstaller leaves it, without the real files: a folder, or on macOS
+    a bundle (modules in Contents/Frameworks, data in Contents/Resources).
+    """
+    app = build_app.app_path(folder, system)
+    runtime = build_app.runtime_dir(app, system)
+    data = app / "Contents" / "Resources" if system == "darwin" else runtime
     files = [
-        app / build_app.executable_name(system),
-        internal / "PySide6" / "plugins" / "platforms" / "qwindows.dll",
-        internal / "PySide6" / "translations" / "qtbase_fr.qm",
-        internal / "bdstyler" / "locale" / "en.po",
-        internal / "bdmvkit-0.8.0.dist-info" / "METADATA",
-        internal / "udfkit-0.2.1.dist-info" / "METADATA",
-        app / "licences" / "README.txt",
+        build_app.executable_path(app, system),
+        runtime / "PySide6" / "plugins" / "platforms" / build_app.PLATFORM_PLUGINS[system],
+        data / "PySide6" / "translations" / "qtbase_fr.qm",
+        runtime / "bdstyler" / "locale" / "en.po",
+        runtime / "bdmvkit-0.8.0.dist-info" / "METADATA",
+        runtime / "udfkit-0.2.1.dist-info" / "METADATA",
+        build_app.licences_dir(app, system) / "README.txt",
     ]
     for path in files:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -72,6 +79,43 @@ def report(**changes: Any) -> dict[str, Any]:
     }
     data.update(changes)
     return data
+
+
+def answer(code: int = 0, stdout: str = "", stderr: str = "") -> Any:
+    """A ``subprocess.run`` replacement that records the commands and always answers the same."""
+
+    def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        run.commands.append(command)  # type: ignore[attr-defined]
+        return subprocess.CompletedProcess(command, code, stdout, stderr)
+
+    run.commands = []  # type: ignore[attr-defined]
+    return run
+
+
+class TestLayout:
+    def test_a_folder_on_windows_and_linux(self, tmp_path: Path) -> None:
+        for system, executable in (("win32", "BDStyler.exe"), ("linux", "BDStyler")):
+            app = build_app.app_path(tmp_path, system)
+            assert app == tmp_path / "BDStyler"
+            assert build_app.executable_path(app, system) == app / executable
+            assert build_app.runtime_dir(app, system) == app / "_internal"
+            assert build_app.licences_dir(app, system) == app / "licences"
+
+    def test_a_bundle_on_macos(self, tmp_path: Path) -> None:
+        app = build_app.app_path(tmp_path, "darwin")
+        assert app == tmp_path / "BDStyler.app"
+        contents = app / "Contents"
+        assert build_app.executable_path(app, "darwin") == contents / "MacOS" / "BDStyler"
+        assert build_app.runtime_dir(app, "darwin") == contents / "Frameworks"
+        assert build_app.licences_dir(app, "darwin") == contents / "Resources" / "licences"
+
+    def test_pyinstaller_also_replaces_the_bundle_on_macos(self, tmp_path: Path) -> None:
+        folder = (tmp_path / "BDStyler", "_internal")
+        assert build_app.previous_outputs(tmp_path, "linux") == [folder]
+        assert build_app.previous_outputs(tmp_path, "darwin") == [
+            folder,
+            (tmp_path / "BDStyler.app", "Contents"),
+        ]
 
 
 class TestPrerequisites:
@@ -137,6 +181,15 @@ class TestPrerequisites:
         (target / "_internal").mkdir()  # an application already built: replaceable
         build_app.check_target(target)
 
+    def test_a_bundle_is_recognised_by_its_contents(self, tmp_path: Path) -> None:
+        bundle = tmp_path / "BDStyler.app"
+        bundle.mkdir()
+        (bundle / "notes.txt").write_text("à garder", encoding="utf-8")
+        with pytest.raises(build_app.BuildError, match="--out"):
+            build_app.check_target(bundle, "Contents")
+        (bundle / "Contents").mkdir()
+        build_app.check_target(bundle, "Contents")
+
 
 class TestPreviousBuild:
     @pytest.mark.skipif(sys.platform != "win32", reason="Windows 'read-only' attribute")
@@ -163,10 +216,14 @@ class TestPyInstallerArguments:
     def test_a_windowed_folder_with_the_disc_libraries(self, tmp_path: Path) -> None:
         icon, version = tmp_path / "BDStyler.ico", tmp_path / "version.txt"
         arguments = build_app.pyinstaller_arguments(
-            dist=tmp_path / "dist", work=tmp_path / "build", icon=icon, version_file=version
+            dist=tmp_path / "dist",
+            work=tmp_path / "build",
+            icon=icon,
+            version_file=version,
+            system="win32",
         )
         assert {"--noconfirm", "--clean", "--onedir", "--windowed"} <= set(arguments)
-        assert "--onefile" not in arguments
+        assert "--onefile" not in arguments and "--osx-bundle-identifier" not in arguments
         pairs = set(itertools.pairwise(arguments))
         for library in ("bdmvkit", "udfkit"):
             assert ("--collect-submodules", library) in pairs
@@ -185,10 +242,23 @@ class TestPyInstallerArguments:
         assert added == [f"{path}:bdstyler/locale" for path in catalogs]
         assert catalogs and "bdstyler.pot" not in " ".join(added)  # the template stays in sources
 
-    def test_no_icon_nor_version_outside_windows(self, tmp_path: Path) -> None:
+    def test_linux_gets_neither_icon_nor_version_resource(self, tmp_path: Path) -> None:
         assert build_app.write_resources(tmp_path, system="linux") == (None, None)
-        arguments = build_app.pyinstaller_arguments(dist=tmp_path, work=tmp_path)
+        arguments = build_app.pyinstaller_arguments(dist=tmp_path, work=tmp_path, system="linux")
         assert "--icon" not in arguments and "--version-file" not in arguments
+
+    def test_macos_gets_an_icns_icon_and_a_bundle_identifier(
+        self, qapp: object, tmp_path: Path
+    ) -> None:
+        icon, version = build_app.write_resources(tmp_path, system="darwin")
+        assert icon == tmp_path / "BDStyler.icns" and icon.read_bytes()[:4] == b"icns"
+        assert version is None
+        arguments = build_app.pyinstaller_arguments(
+            dist=tmp_path, work=tmp_path, icon=icon, system="darwin"
+        )
+        pairs = set(itertools.pairwise(arguments))
+        assert ("--osx-bundle-identifier", "io.github.pprriieeuurr.bdstyler") in pairs
+        assert ("--icon", str(icon)) in pairs
 
 
 class TestVersionResource:
@@ -213,6 +283,7 @@ class TestVersionResource:
         assert info.ffi.fileFlags == 0x2  # pre-release
         text = str(info)
         assert "'BDStyler.exe'" in text and "'0.1.0.dev0'" in text and "040904B0" in text
+        assert "GNU GPL v3 or later" in text  # LegalCopyright
 
     def test_resources_are_written_for_windows(self, qapp: object, tmp_path: Path) -> None:
         icon, version = build_app.write_resources(tmp_path, system="win32")
@@ -222,27 +293,114 @@ class TestVersionResource:
         )
 
 
+class TestMacBundle:
+    def test_the_oldest_macos_comes_from_the_wheel_tags(self) -> None:
+        assert build_app.minimum_macos(["cp310-abi3-macosx_14_0_universal2"]) == "14.0"
+        tags = ["cp310-abi3-macosx_11_0_arm64", "cp310-abi3-macosx_13_5_x86_64"]
+        assert build_app.minimum_macos(tags) == "13.5"
+        assert build_app.minimum_macos(["cp310-abi3-win_arm64"]) is None
+
+    def test_wheel_tags_of_an_installed_package(self) -> None:
+        pytest.importorskip("PySide6")
+        tags = build_app.wheel_tags("PySide6_Essentials")
+        assert tags and all(tag.startswith("cp") for tag in tags)
+        assert build_app.wheel_tags("absent-pour-le-test") == []
+
+    def test_information_of_the_bundle(self) -> None:
+        information = build_app.bundle_information("0.3.0.dev1", "14.0")
+        assert information["CFBundleShortVersionString"] == "0.3.0"  # three numbers
+        assert information["CFBundleVersion"] == "0.3.0"
+        assert information["CFBundleIdentifier"] == build_app.BUNDLE_ID
+        assert information["LSMinimumSystemVersion"] == "14.0"
+        assert "GPL" in information["NSHumanReadableCopyright"]
+        assert "LSMinimumSystemVersion" not in build_app.bundle_information("1.0")
+
+    def test_info_plist_is_completed_then_the_bundle_signed_again(self, tmp_path: Path) -> None:
+        app = tmp_path / "BDStyler.app"
+        plist = app / "Contents" / "Info.plist"
+        plist.parent.mkdir(parents=True)
+        written = {"CFBundleExecutable": "BDStyler", "CFBundleShortVersionString": "0.0.0"}
+        plist.write_bytes(plistlib.dumps(written))
+        run = answer()
+        build_app.finish_bundle(app, version="0.3.0", minimum="14.0", run=run)
+        information = plistlib.loads(plist.read_bytes())
+        assert information["CFBundleExecutable"] == "BDStyler"  # PyInstaller's keys stay
+        assert information["CFBundleShortVersionString"] == "0.3.0"
+        assert information["LSMinimumSystemVersion"] == "14.0"
+        assert run.commands == [["codesign", "--force", "--deep", "--sign", "-", str(app)]]
+
+    def test_a_failed_signature_stops_the_build(self, tmp_path: Path) -> None:
+        app = tmp_path / "BDStyler.app"
+        (app / "Contents").mkdir(parents=True)
+        (app / "Contents" / "Info.plist").write_bytes(plistlib.dumps({}))
+        with pytest.raises(build_app.BuildError, match=r"codesign failed.*no identity"):
+            build_app.finish_bundle(
+                app, version="0.3.0", minimum=None, run=answer(1, stderr="no identity")
+            )
+        with pytest.raises(build_app.BuildError, match=r"unreadable Info.plist"):
+            build_app.finish_bundle(tmp_path / "absent.app", version="0.3.0", minimum=None)
+
+    def test_the_signature_is_checked(self, tmp_path: Path) -> None:
+        app = tmp_path / "BDStyler.app"
+        run = answer(stderr=f"{app}: valid on disk\n{app}: satisfies its Designated Requirement")
+        check = build_app.signature_check(app, run=run)
+        assert check.ok and check.detail.endswith("satisfies its Designated Requirement")
+        assert run.commands == [["codesign", "--verify", "--deep", "--strict", str(app)]]
+        broken = answer(1, stderr="a sealed resource is missing or invalid")
+        check = build_app.signature_check(app, run=broken)
+        assert not check.ok and check.detail == "a sealed resource is missing or invalid"
+
+    def test_without_codesign_the_signature_fails(self, tmp_path: Path) -> None:
+        def missing(command: list[str], **kwargs: Any) -> None:
+            raise FileNotFoundError(2, "No such file or directory", command[0])
+
+        check = build_app.signature_check(tmp_path / "BDStyler.app", run=missing)
+        assert not check.ok and check.detail.startswith("cannot start codesign")
+
+
 class TestLicences:
     def test_texts_are_copied_and_listed(self, tmp_path: Path) -> None:
         pytest.importorskip("bdmvkit")
         pytest.importorskip("udfkit")
-        app = tmp_path / "BDStyler"
+        folder = tmp_path / "BDStyler" / "licences"
         made = datetime(2026, 12, 3, 14, 30)
         notes = build_app.collect_licences(
-            app, made=made, components=("bdmvkit", "udfkit", "absent-pour-le-test")
+            folder, made=made, components=("bdmvkit", "udfkit", "absent-pour-le-test")
         )
-        folder = app / "licences"
+        assert (folder / "BDStyler" / "LICENSE").read_bytes() == (ROOT / "LICENSE").read_bytes()
         assert (folder / "bdmvkit" / "COPYING.LESSER").is_file()
         assert (folder / "udfkit" / "LICENSE").is_file() and (
             folder / "udfkit" / "NOTICE"
         ).is_file()
         inventory = (folder / "README.txt").read_text(encoding="utf-8")
         assert "Made on 2026-12-03 at 14:30" in inventory
+        version = build_app.__version__
+        assert f"{'BDStyler':<20}{version:<12}GPL-3.0-or-later" in inventory
+        assert "GNU General Public License, version 3 or later" in inventory
+        assert f"https://github.com/pprriieeuurr/BDStyler (tag v{version})" in inventory
         assert f"{'bdmvkit':<20}{'0.8.0':<12}LGPL-3.0-or-later" in inventory
         assert f"{'udfkit':<20}{'0.2.1':<12}Apache-2.0" in inventory
-        assert "license not chosen yet" in inventory
+        assert "https://doc.qt.io/qt-6/licenses-used-in-qt.html" in inventory
+        assert "not chosen" not in inventory
         assert "absent-pour-le-test: not installed, license not copied." in notes
         assert all(f"- {note}" in inventory for note in notes)
+
+    def test_qt_receives_the_lgpl_and_the_gpl_it_completes(self, tmp_path: Path) -> None:
+        pytest.importorskip("PySide6")
+        folder = tmp_path / "licences"
+        components = ("PySide6_Essentials", "shiboken6")
+        notes = build_app.collect_licences(
+            folder, made=datetime(2026, 12, 3), components=components
+        )
+        for component in components:
+            lesser = (folder / component / "LGPL-3.0.txt").read_text(encoding="utf-8")
+            assert "GNU LESSER GENERAL PUBLIC LICENSE" in lesser and "Version 3" in lesser
+            gpl = (folder / component / "GPL-3.0.txt").read_bytes()
+            assert gpl == (ROOT / "LICENSE").read_bytes()
+        assert not [note for note in notes if note.startswith(components)]
+        inventory = (folder / "README.txt").read_text(encoding="utf-8")
+        qt = metadata.version("PySide6_Essentials")
+        assert f"another build of Qt {qt}" in inventory and f"tag v{qt} of" in inventory
 
     def test_a_declared_gpl_without_its_text_is_flagged(self, tmp_path: Path) -> None:
         commercial = tmp_path / "LicenseRef-Qt-Commercial.txt"
@@ -257,11 +415,88 @@ class TestLicences:
         assert "no license file" in str(build_app.missing_licence_text("x", "MIT", []))
 
 
+class TestSystemLibraries:
+    """Linux: the libraries of the build machine that PyInstaller copies, and their licenses."""
+
+    def test_each_library_gets_its_debian_package(self, tmp_path: Path) -> None:
+        runtime = tmp_path / "_internal"
+        (runtime / "PySide6").mkdir(parents=True)  # a folder, not a library
+        for name in ("libglib-2.0.so.0", "libpython3.15.so.1.0", "libmystere.so.1", "x.zip"):
+            (runtime / name).write_bytes(b"")
+        documentation = tmp_path / "doc"
+        (documentation / "libglib2.0-0").mkdir(parents=True)
+        (documentation / "libglib2.0-0" / "copyright").write_text("GLib", encoding="utf-8")
+        answers = {
+            ("--search", "*/libglib-2.0.so.0"): (
+                "libglib2.0-0:amd64: /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0\n"
+            ),
+            ("--show", f"--showformat={build_app._DPKG_FORMAT}", "libglib2.0-0:amd64"): (
+                "2.72.4-0ubuntu2.6\tglib2.0 2.72.4-0ubuntu2.6"
+            ),
+        }
+
+        def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            assert command[0] == "dpkg-query"
+            output = answers.get(tuple(command[1:]))
+            return subprocess.CompletedProcess(command, 0 if output else 1, output or "", "")
+
+        found = build_app.system_libraries(runtime, run=run, documentation=documentation)
+        assert found == [
+            build_app.SystemLibrary(
+                "libglib-2.0.so.0",
+                "libglib2.0-0",
+                "2.72.4-0ubuntu2.6",
+                "glib2.0 2.72.4-0ubuntu2.6",
+                documentation / "libglib2.0-0" / "copyright",
+            ),
+            build_app.SystemLibrary("libmystere.so.1"),  # Python's own library is not listed
+        ]
+
+    def test_without_dpkg_their_origin_is_unknown(self, tmp_path: Path) -> None:
+        (tmp_path / "libz.so.1").write_bytes(b"")
+
+        def missing(command: list[str], **kwargs: Any) -> None:
+            raise FileNotFoundError(2, "No such file or directory", command[0])
+
+        assert build_app.system_libraries(tmp_path, run=missing) == [
+            build_app.SystemLibrary("libz.so.1")
+        ]
+
+    def test_their_licenses_are_copied_and_the_gaps_noted(self, tmp_path: Path) -> None:
+        copyright_file = tmp_path / "copyright"
+        copyright_file.write_text("zlib License", encoding="utf-8")
+        libraries = [
+            build_app.SystemLibrary(
+                "libz.so.1", "zlib1g", "1:1.2.11", "zlib 1:1.2.11", copyright_file
+            ),
+            build_app.SystemLibrary("libmystere.so.1"),
+            build_app.SystemLibrary("libbof.so.2", "libbof2", "1.0", "bof 1.0"),
+        ]
+        folder = tmp_path / "licences"
+        notes = build_app.collect_licences(
+            folder, made=datetime(2026, 12, 3), components=(), libraries=libraries
+        )
+        assert (folder / "system" / "zlib1g.txt").read_text(encoding="utf-8") == "zlib License"
+        inventory = (folder / "README.txt").read_text(encoding="utf-8")
+        assert f"{'libz.so.1':<32}{'zlib1g 1:1.2.11':<28}zlib 1:1.2.11" in inventory
+        assert "    system/zlib1g.txt" in inventory
+        assert "libmystere.so.1: system library of unknown origin." in notes
+        assert "libbof.so.2: the package libbof2 has no copyright file." in notes
+
+
 class TestBundle:
-    def test_a_complete_folder_passes(self, tmp_path: Path) -> None:
-        checks = build_app.check_bundle(fake_app(tmp_path), PINS, system="win32")
+    @pytest.mark.parametrize("system", SYSTEMS)
+    def test_a_complete_application_passes(self, tmp_path: Path, system: str) -> None:
+        checks = build_app.check_bundle(fake_app(tmp_path, system=system), PINS, system=system)
         assert all(check.ok for check in checks), checks
         assert len(checks) == 7
+
+    def test_the_bundle_is_described_from_its_root(self, tmp_path: Path) -> None:
+        checks = build_app.check_bundle(fake_app(tmp_path, system="darwin"), PINS, system="darwin")
+        details = {check.name: check.detail for check in checks}
+        assert details["executable"] == "Contents/MacOS/BDStyler"
+        assert details["Qt platform plugin"] == "libqcocoa.dylib"
+        assert details["license inventory"] == "Contents/Resources/licences/README.txt"
 
     def test_each_missing_file_is_named(self, tmp_path: Path) -> None:
         app = fake_app(tmp_path)
@@ -284,8 +519,9 @@ class TestBundle:
             "Qt translations (de)": "qtbase_de.qm",
         }
 
-    def test_an_empty_folder_fails_without_crashing(self, tmp_path: Path) -> None:
-        checks = build_app.check_bundle(tmp_path / "rien", PINS, system="win32")
+    @pytest.mark.parametrize("system", SYSTEMS)
+    def test_an_empty_folder_fails_without_crashing(self, tmp_path: Path, system: str) -> None:
+        checks = build_app.check_bundle(tmp_path / "rien", PINS, system=system)
         assert not any(check.ok for check in checks)
 
 
@@ -301,13 +537,38 @@ class TestSelfTestReport:
             libraries={"bdmvkit": "0.8.0", "udfkit": None},
             checks=[{"name": "icon", "ok": False, "detail": "no application icon"}],
         )
-        failed = {c.name: c.detail for c in build_app.assess_report(bad, PINS) if not c.ok}
+        checks = build_app.assess_report(bad, PINS, system="win32")
+        failed = {c.name: c.detail for c in checks if not c.ok}
         assert "self-test: interface languages" not in failed
         assert failed["self-test: icon"] == "no application icon"
         assert "self-test: standalone application" in failed
         assert failed["self-test: embedded versions"] == "udfkit None instead of 0.2.1"
-        if sys.platform == "win32":
-            assert failed["self-test: native Qt platform"] == "'offscreen'"
+        assert failed["self-test: native Qt platform"] == "'offscreen'"
+
+    @pytest.mark.parametrize(
+        ("system", "platform", "native"),
+        [
+            ("win32", "windows", True),
+            ("darwin", "cocoa", True),
+            ("linux", "xcb", True),
+            ("linux", "wayland", True),
+            ("linux", "offscreen", False),
+            ("darwin", "windows", False),
+        ],
+    )
+    def test_each_system_has_its_native_platforms(
+        self, system: str, platform: str, native: bool
+    ) -> None:
+        checks = build_app.assess_report(report(platform=platform), PINS, system=system)
+        found = [c for c in checks if c.name == "self-test: native Qt platform"]
+        assert [c.ok for c in found] == [native]
+
+    def test_without_a_display_the_platform_is_not_judged(self) -> None:
+        checks = build_app.assess_report(
+            report(platform="offscreen"), PINS, system="linux", native=False
+        )
+        assert all(check.ok for check in checks)
+        assert "self-test: native Qt platform" not in [check.name for check in checks]
 
     def test_an_application_without_its_catalogs_is_reported(self) -> None:
         checks = build_app.assess_report(report(languages=["fr"]), PINS, languages=["en", "fr"])
@@ -363,10 +624,71 @@ class TestRunSelfCheck:
         result = build_app.run_self_check(command, tmp_path / "r.json")
         assert result.report is None and str(result.problem).startswith("no report (code 3)")
 
-    def test_windows_runs_the_real_qt_platform(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-        assert "QT_QPA_PLATFORM" not in build_app.self_test_environment("win32")
-        assert build_app.self_test_environment("linux")["QT_QPA_PLATFORM"] == "offscreen"
+    def test_the_real_qt_platform_runs_wherever_there_is_a_display(self) -> None:
+        user = {"PATH": "x", "QT_QPA_PLATFORM": "offscreen"}
+        for system in ("win32", "darwin"):
+            assert build_app.self_test_environment(system, user) == {"PATH": "x"}
+        for display in ({"DISPLAY": ":99"}, {"WAYLAND_DISPLAY": "wayland-0"}):
+            environment = build_app.self_test_environment("linux", {**user, **display})
+            assert environment == {"PATH": "x", **display}
+
+    def test_without_a_display_the_self_test_runs_offscreen(self) -> None:
+        assert not build_app.has_display("linux", {"PATH": "x"})
+        environment = build_app.self_test_environment("linux", {"PATH": "x"})
+        assert environment == {"PATH": "x", "QT_QPA_PLATFORM": "offscreen"}
+
+
+class TestInstalledApplication:
+    """``--installed`` and ``--judge``: an application installed from a package, judged
+    without building anything.
+    """
+
+    NATIVE = build_app.NATIVE_PLATFORMS.get(sys.platform, ("offscreen",))[0]
+
+    def test_a_report_written_elsewhere_is_judged(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        path = tmp_path / "report.json"
+        path.write_text(json.dumps(report(platform=self.NATIVE)), encoding="utf-8")
+        assert build_app.main(["--judge", str(path)]) == 0
+        assert "RESULT: installed application checked" in capsys.readouterr().out
+
+    def test_a_failed_check_is_reported(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        path = tmp_path / "report.json"
+        failing = report(platform=self.NATIVE, frozen=False)
+        path.write_text(json.dumps(failing), encoding="utf-8")
+        assert build_app.main(["--judge", str(path)]) == 1
+        assert "✗ self-test: standalone application" in capsys.readouterr().out
+
+    @pytest.mark.parametrize("content", [None, "pas du JSON", "[1, 2]"])
+    def test_without_a_readable_report_there_is_no_verdict(
+        self, tmp_path: Path, content: str | None
+    ) -> None:
+        path = tmp_path / "report.json"
+        if content is not None:
+            path.write_text(content, encoding="utf-8")
+        assert build_app.main(["--judge", str(path)]) == 3
+
+    def test_the_installed_executable_is_started(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        started: list[list[str]] = []
+
+        def self_check(command: list[str], report_path: Path, **kwargs: Any) -> Any:
+            started.append(command)
+            return build_app.SelfCheck(report(platform=self.NATIVE))
+
+        monkeypatch.setattr(build_app, "run_self_check", self_check)
+        monkeypatch.setattr(build_app, "has_display", lambda *arguments: True)
+        executable = tmp_path / "opt" / "BDStyler"
+        code = build_app.main(["--installed", str(executable), "--work", str(tmp_path)])
+        assert code == 0 and started == [[str(executable)]]
+
+    def test_a_built_application_cannot_also_be_judged(self) -> None:
+        with pytest.raises(SystemExit):
+            build_app.main(["--installed", "a", "--judge", "b"])
 
 
 def test_nothing_is_built_when_prerequisites_are_missing(

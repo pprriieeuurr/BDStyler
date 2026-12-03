@@ -10,7 +10,7 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QImage, QImageReader
 from PySide6.QtWidgets import QApplication
 
-from bdstyler.gui.icon import ICON_SIZES, app_icon, ico_bytes, render_icon
+from bdstyler.gui.icon import ICNS_IMAGES, ICON_SIZES, app_icon, icns_bytes, ico_bytes, render_icon
 
 
 @pytest.mark.parametrize("size", ICON_SIZES)
@@ -67,3 +67,29 @@ class TestIcoFile:
     ) -> None:
         with pytest.raises(ValueError, match="entre 1 et 256"):
             ico_bytes(sizes)
+
+
+class TestIcnsFile:
+    """The .icns file of the macOS application: one PNG image per type, 16 to 1024 px."""
+
+    def test_each_type_holds_a_png_of_its_size(self, qapp: QApplication) -> None:
+        data = icns_bytes()
+        assert data[:4] == b"icns" and struct.unpack_from(">I", data, 4)[0] == len(data)
+        found = []
+        position = 8
+        while position < len(data):
+            kind, length = struct.unpack_from(">4sI", data, position)
+            png = data[position + 8 : position + length]
+            image = QImage.fromData(png, "PNG")
+            found.append((kind, image.width(), image.height()))
+            assert png.startswith(b"\x89PNG") and image.hasAlphaChannel()
+            position += length
+        assert position == len(data)  # elements one after the other, up to the end
+        assert found == [(kind, size, size) for kind, size in ICNS_IMAGES]
+
+    def test_retina_types_double_their_base_size(self) -> None:
+        sizes = dict(ICNS_IMAGES)
+        retina = {b"ic11": b"icp4", b"ic12": b"icp5", b"ic13": b"ic07", b"ic14": b"ic08"}
+        for double, base in retina.items():
+            assert sizes[double] == 2 * sizes[base]
+        assert sizes[b"ic10"] == 2 * sizes[b"ic09"] == 1024

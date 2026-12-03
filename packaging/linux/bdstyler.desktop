@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=BDStyler
+GenericName=Blu-ray Authoring
+GenericName[fr]=Création de Blu-ray
+Comment=Make Blu-ray discs with interactive menus
+Comment[fr]=Créer des disques Blu-ray avec des menus interactifs
+Exec=bdstyler %f
+Icon=bdstyler
+Terminal=false
+Categories=AudioVideo;Video;DiscBurning;
+Keywords=Blu-ray;BluRay;BDMV;authoring;menu;disc;
+StartupWMClass=BDStyler

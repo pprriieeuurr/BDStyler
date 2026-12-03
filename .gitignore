@@ -7,10 +7,11 @@ __pycache__/
 venv/
 env/
 
-# Build: work folder and standalone application (tools/build_app.py), PyInstaller .spec
-# file, wheels and source archives
+# Build: work folder, standalone application (tools/build_app.py) and its packages
+# (tools/package_app.py), PyInstaller .spec file, wheels and source archives
 build/
 dist/
+/packages/
 *.spec
 
 # Development tools
