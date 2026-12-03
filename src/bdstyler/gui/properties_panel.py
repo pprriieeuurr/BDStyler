@@ -320,7 +320,7 @@ class ActionsEditor(QWidget):
             options = [(t.id, t.name) for t in project.titles]
             current = action.title_id
         if current is not None and all(value != current for value, _ in options):
-            options.append((current, "(introuvable)"))  # broken reference: show it
+            options.append((current, tr("(introuvable)")))  # broken reference: show it
         self._target.set_options(options)
         if not self._target.select_value(current):
             self._target.setCurrentIndex(0 if options else -1)
@@ -1022,7 +1022,7 @@ class PropertiesPanel(QScrollArea):
             if menu is None or not self._ids:
                 return
             current = self._read(path)
-            options: list[tuple[Any, str]] = [(None, "(aucun)")]
+            options: list[tuple[Any, str]] = [(None, tr("(aucun)"))]
             for number, other in enumerate(menu.buttons(), 1):
                 if other.id != self._ids[0]:
                     options.append((other.id, f"{number}. {other.label}"))

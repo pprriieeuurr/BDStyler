@@ -1062,6 +1062,10 @@ msgid ""
 "ajoutez-le au PATH"
 msgstr ""
 
+#: bdstyler/encoders/tools.py bdstyler/gui/preferences_dialog.py
+msgid "introuvable"
+msgstr ""
+
 #: bdstyler/encoders/tools.py
 msgid ""
 "construit sans l'encodeur libx264 : les films ne pourraient pas être encodés"
@@ -2109,10 +2113,6 @@ msgid ""
 msgstr ""
 
 #: bdstyler/gui/preferences_dialog.py
-msgid "introuvable"
-msgstr ""
-
-#: bdstyler/gui/preferences_dialog.py
 #, python-brace-format
 msgid "✗ {tool} : {problem}"
 msgstr ""
@@ -2278,6 +2278,10 @@ msgstr ""
 
 #: bdstyler/gui/properties_panel.py
 msgid "(menu principal)"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid "(introuvable)"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
@@ -2537,6 +2541,10 @@ msgstr ""
 
 #: bdstyler/gui/properties_panel.py
 msgid "Instant"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid "(aucun)"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py

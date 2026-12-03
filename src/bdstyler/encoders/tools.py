@@ -117,7 +117,7 @@ def inspect_tool(
         search = os.pathsep.join([str(tools_dir), search]) if search else str(tools_dir)
     found = shutil.which(name, path=search)
     if found is None:
-        return ToolInfo(name, problem="introuvable")
+        return ToolInfo(name, problem=tr("introuvable"))
     path = Path(found)
     output, problem = _run([found, "-version"], timeout)
     if problem is not None:

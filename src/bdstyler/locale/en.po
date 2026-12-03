@@ -1111,6 +1111,10 @@ msgstr ""
 "install ffmpeg, then set its folder in Edit → Preferences or add it to the "
 "PATH"
 
+#: bdstyler/encoders/tools.py bdstyler/gui/preferences_dialog.py
+msgid "introuvable"
+msgstr "not found"
+
 #: bdstyler/encoders/tools.py
 msgid ""
 "construit sans l'encodeur libx264 : les films ne pourraient pas être encodés"
@@ -2194,10 +2198,6 @@ msgstr ""
 "automatically), or leave empty to use those on the PATH."
 
 #: bdstyler/gui/preferences_dialog.py
-msgid "introuvable"
-msgstr "not found"
-
-#: bdstyler/gui/preferences_dialog.py
 #, python-brace-format
 msgid "✗ {tool} : {problem}"
 msgstr "✗ {tool}: {problem}"
@@ -2364,6 +2364,10 @@ msgstr "Menu"
 #: bdstyler/gui/properties_panel.py
 msgid "(menu principal)"
 msgstr "(main menu)"
+
+#: bdstyler/gui/properties_panel.py
+msgid "(introuvable)"
+msgstr "(not found)"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Chapitre"
@@ -2625,6 +2629,10 @@ msgstr "Thumbnail time"
 #: bdstyler/gui/properties_panel.py
 msgid "Instant"
 msgstr "Time"
+
+#: bdstyler/gui/properties_panel.py
+msgid "(aucun)"
+msgstr "(none)"
 
 #: bdstyler/gui/properties_panel.py
 msgid "(bouton introuvable)"

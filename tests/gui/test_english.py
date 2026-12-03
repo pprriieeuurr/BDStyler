@@ -1,9 +1,9 @@
 """The interface in English: every displayed text comes from the catalog, with no French left.
 
 The real windows (main window and its panels, preferences, compilation) are walked through
-with English installed, on a project with English names: an accented letter, « » quotes or a
-space before a double punctuation mark betray a text that ``tr()`` did not mark (or an
-incomplete catalog).
+with English installed, on a project with English names: an accented letter, « » quotes, a
+space before a double punctuation mark or a common French word betray a text that ``tr()``
+did not mark (or an incomplete catalog).
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteResult
 from bdstyler.core import media_import
 from bdstyler.core.settings import SettingsStore
-from bdstyler.encoders.tools import ToolInfo
+from bdstyler.encoders.tools import ToolInfo, inspect_tool
 from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
@@ -64,8 +64,14 @@ from bdstyler.models import (
 )
 
 #: What is not written in English: French accented letters, « » quotes, a space before
-#: a double punctuation mark or a "%".
-FRENCH = re.compile(r"[àâçéèêëîïôûùüÿœæ«»]| [:;?!%](?=\s|$)", re.IGNORECASE)
+#: a double punctuation mark or a "%", and common French words without an accent (a label
+#: such as "(aucun)" would get through otherwise).
+FRENCH = re.compile(
+    r"[àâçéèêëîïôûùüÿœæ«»]| [:;?!%](?=\s|$)"
+    r"|\b(?:aucune?|introuvable|fichiers?|dossiers?|boutons?|titres?|pistes?|chapitres?"
+    r"|avec|dans|une|des|les|sur|projet|disque|langue)\b",
+    re.IGNORECASE,
+)
 
 
 @pytest.fixture
@@ -216,6 +222,13 @@ def test_the_title_report_is_in_english(project: Project) -> None:
 
 
 def test_the_main_window_is_in_english(qapp: QApplication, project: Project) -> None:
+    lost = Button(
+        id="btn-lost",
+        label="Lost",
+        rect=Rect(160, 520, 480, 90),
+        actions=[Action(kind=ActionKind.JUMP_TITLE, title_id="gone")],  # broken reference
+    )
+    project.menus[0].elements.append(lost)
     window = MainWindow(ProjectDocument(project), restore_state=False)
     window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
     window.resize(1400, 850)
@@ -224,7 +237,7 @@ def test_the_main_window_is_in_english(qapp: QApplication, project: Project) -> 
     seen = texts(window)  # form of the menu (nothing selected)
     scene = window.current_scene()
     assert scene is not None
-    for element_id in ("band", "heading", "btn-play"):  # form of each kind of item
+    for element_id in ("band", "heading", "btn-play", "btn-lost"):  # form of each kind of item
         scene.select_ids([element_id])
         qapp.processEvents()
         seen += texts(window)
@@ -236,20 +249,21 @@ def test_the_main_window_is_in_english(qapp: QApplication, project: Project) -> 
     window.show_title(project.titles[0].id)  # panel of the title: chapters, tracks, playback
     qapp.processEvents()
     seen += texts(window)
-    # The forms were indeed built (menu, button, multiple selection, title):
+    # The forms were indeed built (menu, button, multiple selection, title), with the
+    # placeholders of the lists: no navigation neighbor, target of a broken action.
     built = {"Default button", "Content", "Source title", "Audio tracks", "&Undo Duplicate"}
-    assert built <= set(seen)
+    assert built | {"(none)", "(not found)"} <= set(seen)
     assert "2 items selected.\nUse the Edit menu to manage them together." in seen
     assert french_leftovers(seen) == []
     window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
     assert window.close()
 
 
-def test_the_preferences_are_in_english(qapp: QApplication, english: None) -> None:
+def test_the_preferences_are_in_english(qapp: QApplication, english: None, tmp_path: Path) -> None:
     def inspect(folder: Path | None) -> list[ToolInfo]:
         return [
             ToolInfo("ffmpeg", Path("tools") / "ffmpeg", "7.1", libx264=True),
-            ToolInfo("ffprobe"),
+            inspect_tool("ffprobe", tmp_path, environ={"PATH": ""}),  # really looked for
         ]
 
     dialog = PreferencesDialog(SettingsStore(environ={"PATH": ""}), inspect=inspect)
