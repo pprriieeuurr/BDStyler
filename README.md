@@ -1,5 +1,7 @@
 # BDStyler
 
+[![CI](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml/badge.svg)](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml)
+
 **Créer des Blu-ray avec de vrais menus interactifs**, comme DVDStyler le fait pour les DVD : importer ses
 vidéos, dessiner les menus à la souris, régler chapitres, pistes audio et sous-titres, puis compiler un
 dossier `BDMV/` et une image ISO à graver.
@@ -114,6 +116,11 @@ principale, versions embarquées).
 ```
 
 Les tests d'intégration lancent les vrais ffmpeg, `bdmvkit` et `udfkit`, et sont ignorés s'ils manquent.
+
+**Intégration continue.** À chaque push sur `main` et à chaque pull request, GitHub Actions
+([`ci.yml`](.github/workflows/ci.yml)) lance sous Windows le lint, le contrôle des catalogues et les tests
+(Python 3.11 et 3.15), puis fabrique l'application autonome et la vérifie par son auto-test. L'exécutable
+fabriqué n'est pas mis en ligne.
 
 **Traductions.** Les textes de l'interface sont écrits en français dans le code et passent par `tr()`
 (`trn()` pour un pluriel) de `bdstyler.i18n`. Chaque langue est un catalogue gettext

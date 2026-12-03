@@ -98,6 +98,7 @@ imports se font toujours par `bdstyler.…`, ce qui évite les collisions de nom
 
 ```text
 BDStyler/
+├─ .github/workflows/ci.yml          intégration continue (Windows) : lint, catalogues, tests, application
 ├─ pyproject.toml                    métadonnées, dépendances, extras facultatifs (disc, package), réglages
 ├─ requirements-disc.txt             extras du disque épinglés avec empreintes SHA-256 (--require-hashes)
 ├─ requirements-package.txt          PyInstaller et ses dépendances, épinglés avec empreintes (fabrication)
@@ -399,6 +400,10 @@ navigation des menus et l'horodatage du flux IG (SPIKE_BDMVKIT §7).
   refuse sa DLL compilée. La configuration `strict` est dans `pyproject.toml` ; le code est annoté et a été
   écrit pour le satisfaire, mais **ce n'est pas vérifié** — premier réflexe à avoir sur une autre machine :
   `mypy`.
+* **Intégration continue** (`.github/workflows/ci.yml`, GitHub Actions, Windows x64) : à chaque push sur
+  `main` et à chaque pull request, ruff, `tools/i18n.py check` et pytest sous Python 3.11 et 3.15 (sans
+  ffmpeg : tests d'intégration ignorés), puis `tools/build_app.py` (application fabriquée et vérifiée par
+  son auto-test, jamais mise en ligne). `mypy` n'y tourne pas encore.
 * Aucune compatibilité matérielle n'est affirmée : le disque du spike n'a été lu que par des logiciels (libbluray,
   Windows, analyseurs écrits pour l'occasion) — voir SPIKE_BDMVKIT §2.
 

@@ -1,0 +1,80 @@
+# Intégration continue de BDStyler, sous Windows (plate-forme de développement) :
+#
+# * « tests » : lint (ruff), catalogues de traduction et suite pytest, sur la plus ancienne et la plus
+#   récente des versions de Python prises en charge. Sans ffmpeg sur la machine, les tests
+#   d'intégration (vrais encodages) sont ignorés, comme prévu par leur marqueur.
+# * « app » : fabrique l'application autonome avec tools/build_app.py (PyInstaller), qui la vérifie
+#   en la lançant (--self-test). Le dossier fabriqué n'est PAS mis en ligne : aucun exécutable n'est
+#   diffusé tant que la licence de BDStyler et le texte de licence de Qt manquent (README, « Licence »).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    # bash (« -eo pipefail ») : une commande en échec arrête l'étape, même au milieu d'un bloc.
+    shell: bash
+
+jobs:
+  tests:
+    name: Tests (Python ${{ matrix.python }})
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.15"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Installer BDStyler, bdmvkit, udfkit et les outils de test
+        run: |
+          python -m pip install -e . pytest==9.2.0 ruff==0.17.6
+          python -m pip install --require-hashes --no-deps -r requirements-disc.txt
+
+      - name: Lint et mise en forme (ruff)
+        run: |
+          ruff check src tests spikes tools
+          ruff format --check src tests spikes tools
+
+      - name: Catalogues de traduction à jour et complets
+        run: python tools/i18n.py check
+
+      - name: Tests (pytest)
+        run: python -m pytest -q
+
+  app:
+    name: Application autonome (Windows)
+    needs: tests
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - name: Installer BDStyler, puis bdmvkit, udfkit et PyInstaller (empreintes vérifiées)
+        run: |
+          python -m pip install -e .
+          python -m pip install --require-hashes --no-deps -r requirements-disc.txt -r requirements-package.txt
+
+      - name: Fabriquer et vérifier l'application (auto-test)
+        run: python tools/build_app.py
