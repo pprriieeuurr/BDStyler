@@ -396,14 +396,16 @@ navigation des menus et l'horodatage du flux IG (SPIKE_BDMVKIT §7).
   PlayLists de moins de 180 s.
 * `ruff` (lint + format, 100 colonnes) : sans erreur sur `src`, `tests`, `spikes` et `tools` (les scripts du spike
   bénéficient d'une tolérance `E501` / `RUF059` dans `pyproject.toml`).
-* **`mypy` n'a pas pu être exécuté** sur la machine d'essai : une stratégie de contrôle d'application Windows
-  refuse sa DLL compilée. La configuration `strict` est dans `pyproject.toml` ; le code est annoté et a été
-  écrit pour le satisfaire, mais **ce n'est pas vérifié** — premier réflexe à avoir sur une autre machine :
-  `mypy`.
+* **`mypy` (strict, configuration dans `pyproject.toml`)** : aucune erreur sur les 68 fichiers de
+  `src/bdstyler`, vérifié par l'intégration continue depuis le 2026-12-03. Le premier passage a relevé 33
+  erreurs, corrigées sans changement de comportement (dont une méthode `actions()` qui masquait celle de
+  `QWidget`). Les stubs de PySide6 6.12 demandent le format de `QImage.save` en octets, que Qt refuse à
+  l'exécution : deux `type: ignore[call-overload]` commentés. La machine d'essai ne peut toujours pas lancer
+  mypy : une stratégie de contrôle d'application Windows refuse ses bibliothèques compilées.
 * **Intégration continue** (`.github/workflows/ci.yml`, GitHub Actions, Windows x64) : à chaque push sur
   `main` et à chaque pull request, ruff, `tools/i18n.py check` et pytest sous Python 3.11 et 3.15 (sans
-  ffmpeg : tests d'intégration ignorés), puis `tools/build_app.py` (application fabriquée et vérifiée par
-  son auto-test, jamais mise en ligne). `mypy` n'y tourne pas encore.
+  ffmpeg : tests d'intégration ignorés), mypy strict (mypy 2.4.1 épinglé), puis `tools/build_app.py`
+  (application fabriquée et vérifiée par son auto-test, jamais mise en ligne).
 * Aucune compatibilité matérielle n'est affirmée : le disque du spike n'a été lu que par des logiciels (libbluray,
   Windows, analyseurs écrits pour l'occasion) — voir SPIKE_BDMVKIT §2.
 
@@ -414,7 +416,7 @@ Lancer les contrôles :
 .\.venv\Scripts\python -m pytest                                # --run-slow : ajoute la lecture par libbluray
 .\.venv\Scripts\ruff check src tests spikes tools
 .\.venv\Scripts\ruff format --check src tests spikes tools
-.\.venv\Scripts\python -m mypy        # à lancer sur une machine qui l'autorise
+.\.venv\Scripts\python -m mypy        # sur une machine qui l'autorise ; la CI le lance à chaque push
 ```
 
 ## 8. Licence (décision ouverte)
@@ -481,7 +483,8 @@ revient au mainteneur** ; sans licence, « open source » n'est pas acquis. Él�
    ✅ **traductions** (2026-12-03) : interface en français et en anglais, langue au choix dans les
    Préférences (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogues embarqués dans l'application,
    ✅ **publication** (2026-12-03) : dépôt public sur GitHub, version 0.1.0, intégration continue (tests sous
-   Python 3.11 et 3.15, application Windows x64 fabriquée et vérifiée par son auto-test).
+   Python 3.11 et 3.15, typage strict par mypy, application Windows x64 fabriquée et vérifiée par son
+   auto-test).
    **Reste**, avant de diffuser l'application : licence, texte LGPL/GPL de Qt, signature de code,
    installateur, et des fabrications macOS et Linux (jamais essayées) ; sous Windows x64, l'application n'a
    connu que son auto-test. La traduction anglaise est relue par son seul auteur : une relecture par un

@@ -113,14 +113,15 @@ principale, versions embarquées).
 .\.venv\Scripts\python -m pytest --run-slow                   # + les tests qui encodent plusieurs minutes
 .\.venv\Scripts\ruff check src tests spikes tools             # lint
 .\.venv\Scripts\ruff format --check src tests spikes tools    # mise en forme
+.\.venv\Scripts\python -m mypy                                # typage strict (réglages de pyproject.toml)
 ```
 
 Les tests d'intégration lancent les vrais ffmpeg, `bdmvkit` et `udfkit`, et sont ignorés s'ils manquent.
 
 **Intégration continue.** À chaque push sur `main` et à chaque pull request, GitHub Actions
-([`ci.yml`](.github/workflows/ci.yml)) lance sous Windows le lint, le contrôle des catalogues et les tests
-(Python 3.11 et 3.15), puis fabrique l'application autonome et la vérifie par son auto-test. L'exécutable
-fabriqué n'est pas mis en ligne.
+([`ci.yml`](.github/workflows/ci.yml)) lance sous Windows le lint, le typage strict (mypy), le contrôle des
+catalogues et les tests (Python 3.11 et 3.15), puis fabrique l'application autonome et la vérifie par son
+auto-test. L'exécutable fabriqué n'est pas mis en ligne.
 
 **Traductions.** Les textes de l'interface sont écrits en français dans le code et passent par `tr()`
 (`trn()` pour un pluriel) de `bdstyler.i18n`. Chaque langue est un catalogue gettext
