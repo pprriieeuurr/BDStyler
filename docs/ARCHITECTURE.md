@@ -35,8 +35,8 @@
 * **Application autonome** (`tools/build_app.py`, extra `package`) : PyInstaller fabrique `dist/BDStyler/`
   (`BDStyler.exe` fenêtré avec icône et ressource de version, `_internal/`, `licences/`), puis le script
   vérifie les fichiers attendus et lance l'application avec `--self-test` (`gui/self_test.py` : rapport JSON,
-  rien d'affiché). Fabriquée et vérifiée sur la machine d'essai (Windows ARM64, 105 Mo, ≈ 1 min) ; ffmpeg
-  n'est pas embarqué. L'exécutable n'est pas signé : Smart App Control en a laissé s'exécuter deux
+  rien d'affiché). Fabriquée et vérifiée sur la machine d'essai (Windows ARM64, 105 Mo, ≈ 1 min) et par
+  l'intégration continue (Windows x64, 130 Mo) ; ffmpeg n'est pas embarqué. L'exécutable n'est pas signé : Smart App Control en a laissé s'exécuter deux
   fabrications, puis a refusé la suivante (même code à une ligne près), déclarée « fabriquée, mais non
   vérifiée ».
 * **Du projet au disque** : `bdmv.compile_project` traduit un projet en `DiscPlan` (numéros de films, de
@@ -479,7 +479,10 @@ revient au mainteneur** ; sans licence, « open source » n'est pas acquis. Él�
    ✅ icône, ✅ boutons standard de Qt en français, ✅ **application autonome** (PyInstaller 6.22.3, accepté
    le 2026-12-03 : `tools/build_app.py`, auto-test `--self-test`, fabriquée et vérifiée sous Windows ARM64),
    ✅ **traductions** (2026-12-03) : interface en français et en anglais, langue au choix dans les
-   Préférences (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogues embarqués dans l'application.
+   Préférences (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogues embarqués dans l'application,
+   ✅ **publication** (2026-12-03) : dépôt public sur GitHub, version 0.1.0, intégration continue (tests sous
+   Python 3.11 et 3.15, application Windows x64 fabriquée et vérifiée par son auto-test).
    **Reste**, avant de diffuser l'application : licence, texte LGPL/GPL de Qt, signature de code,
-   installateur, et des fabrications Windows x64, macOS et Linux (jamais essayées). La traduction anglaise
-   est relue par son seul auteur : une relecture par un anglophone reste à faire.
+   installateur, et des fabrications macOS et Linux (jamais essayées) ; sous Windows x64, l'application n'a
+   connu que son auto-test. La traduction anglaise est relue par son seul auteur : une relecture par un
+   anglophone reste à faire.
