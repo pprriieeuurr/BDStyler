@@ -1,0 +1,442 @@
+"""Plan de disque : numérotation, destinations, avertissements, erreurs, JSON."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from bdstyler.bdmv.plan import (
+    STOP,
+    Destination,
+    DestinationKind,
+    DiscPlan,
+    PlanError,
+    compile_project,
+    normalize_volume_label,
+    plan_from_json,
+    plan_to_json,
+)
+from bdstyler.models import (
+    Action,
+    ActionKind,
+    AudioStreamInfo,
+    Background,
+    BackgroundKind,
+    Button,
+    Chapter,
+    EncodingMode,
+    MediaInfo,
+    Project,
+    Rect,
+    SerializationError,
+    SubtitleTrack,
+    Title,
+    TrackSelection,
+)
+
+
+def codes(plan: DiscPlan) -> set[str]:
+    return {issue.code for issue in plan.warnings}
+
+
+def error_codes(error: pytest.ExceptionInfo[PlanError]) -> set[str]:
+    return {issue.code for issue in error.value.issues}
+
+
+def single_title_project(
+    chapters_ms: list[int], chapter_number: int = 1, source: str | None = "film.mkv"
+) -> Project:
+    """Un titre et un menu dont un bouton lance son chapitre ``chapter_number``."""
+    project = Project.new("Mini")
+    title = Title(
+        name="Film",
+        source_path=Path(source) if source else None,
+        chapters=[Chapter(time_ms=t) for t in chapters_ms],
+    )
+    project.add_title(title)
+    project.menus[0].elements.append(
+        Button(
+            id="go",
+            label="Aller",
+            rect=Rect(100, 100, 300, 80),
+            actions=[
+                Action(
+                    kind=ActionKind.PLAY_CHAPTER, title_id=title.id, chapter_number=chapter_number
+                )
+            ],
+        )
+    )
+    return project
+
+
+class TestNumberingAndDestinations:
+    def test_films_and_menus_are_numbered_from_one(self, sample_project: Project) -> None:
+        plan = compile_project(sample_project)
+        assert [title.number for title in plan.titles] == [1, 2]
+        assert [(menu.number, menu.slug) for menu in plan.menus] == [(1, "m1"), (2, "m2")]
+        assert plan.menu_title_number(2) == 4  # films d'abord, puis menus
+
+    def test_disc_entry_points_default_to_the_main_menu(self, sample_project: Project) -> None:
+        plan = compile_project(sample_project)
+        assert plan.first_play == Destination.to_menu(1)
+        assert plan.top_menu == Destination.to_menu(1)
+        assert [title.end for title in plan.titles] == [Destination.to_menu(1)] * 2
+
+    def test_button_destinations(self, sample_project: Project) -> None:
+        plan = compile_project(sample_project)
+        main, chapters = plan.menus
+        assert {b.id: b.jump for b in main.buttons} == {
+            "btn-play": Destination.to_title(1),
+            "btn-scenes": Destination.to_menu(2),
+            "btn-extras": Destination.to_title(2),
+        }
+        assert {b.id: b.jump for b in chapters.buttons} == {
+            "btn-ch1": Destination.to_chapter(1, 1),
+            "btn-ch2": Destination.to_chapter(1, 2),
+        }
+
+    def test_the_designated_main_menu_comes_first(self, sample_project: Project) -> None:
+        chapters_menu = sample_project.menus[1]
+        sample_project.top_menu_id = chapters_menu.id
+        plan = compile_project(sample_project)
+        assert plan.menus[0].source_id == chapters_menu.id and plan.menus[0].slug == "m1"
+        assert plan.first_play == Destination.to_menu(1)
+        # le bouton « Chapitres » du (nouveau) deuxième menu vise désormais le menu n° 1
+        scenes = next(b for b in plan.menus[1].buttons if b.id == "btn-scenes")
+        assert scenes.jump == Destination.to_menu(1)
+
+    def test_default_button_neighbors_and_asset_names(self, sample_project: Project) -> None:
+        plan = compile_project(sample_project)
+        main, chapters = plan.menus
+        assert main.default_button == "btn-play"
+        assert chapters.default_button == "btn-ch1"  # aucun désigné : le premier
+        scenes = main.buttons[1]
+        assert (scenes.neighbors.up, scenes.neighbors.down) == ("btn-play", "btn-extras")
+        assert (scenes.neighbors.left, scenes.neighbors.right) == (None, None)
+        assert main.background == "menus/m1/background.png"
+        assert main.buttons[0].images.normal == "menus/m1/button01_normal.png"
+        assert main.buttons[2].images.activated == "menus/m1/button03_activated.png"
+        assert chapters.buttons[1].images.selected == "menus/m2/button02_selected.png"
+        assert (main.width, main.height) == (1920, 1080)
+
+    def test_an_explicit_default_button_is_kept(self, sample_project: Project) -> None:
+        sample_project.menus[0].default_button_id = "btn-extras"
+        assert compile_project(sample_project).menus[0].default_button == "btn-extras"
+
+    def test_project_without_menu_but_with_explicit_entry(self) -> None:
+        project = Project(name="Sans menu")
+        title = Title(name="Film", source_path=Path("film.mkv"))
+        title.end_action = Action(kind=ActionKind.NONE)
+        project.add_title(title)
+        project.first_play = Action(kind=ActionKind.JUMP_TITLE, title_id=title.id)
+        plan = compile_project(project)
+        assert plan.menus == () and plan.top_menu is None
+        assert plan.first_play == Destination.to_title(1) and plan.titles[0].end == STOP
+
+
+class TestChapters:
+    def test_chapter_at_zero_is_not_duplicated(self) -> None:
+        plan = compile_project(single_title_project([0, 600_000], chapter_number=2))
+        assert plan.titles[0].chapters == (0.0, 600.0)
+        assert plan.menus[0].buttons[0].jump == Destination.to_chapter(1, 2)
+
+    def test_missing_chapter_at_zero_shifts_the_numbers(self) -> None:
+        plan = compile_project(single_title_project([5_000], chapter_number=1))
+        assert plan.titles[0].chapters == (0.0, 5.0)
+        # « chapitre 1 » de l'utilisateur = 5 s = chapitre 2 du disque
+        assert plan.menus[0].buttons[0].jump == Destination.to_chapter(1, 2)
+
+    def test_no_chapter_at_all_means_the_whole_title(self) -> None:
+        plan = compile_project(single_title_project([], chapter_number=1))
+        assert plan.titles[0].chapters == (0.0,)
+        assert plan.menus[0].buttons[0].jump == Destination.to_chapter(1, 1)
+
+    def test_chapters_are_sorted_in_seconds(self) -> None:
+        plan = compile_project(single_title_project([90_500, 0, 30_000]))
+        assert plan.titles[0].chapters == (0.0, 30.0, 90.5)
+        assert "title.chapters_unsorted" in codes(plan)  # signalé, mais compilable
+
+
+class TestButtonActions:
+    def button(self, project: Project, button_id: str) -> Button:
+        found = project.menus[0].get_button(button_id)
+        assert found is not None
+        return found
+
+    def test_audio_and_subtitle_settings_come_with_the_jump(self, sample_project: Project) -> None:
+        film = sample_project.titles[0]
+        self.button(sample_project, "btn-play").actions = [
+            Action(kind=ActionKind.SET_AUDIO, stream_number=2),
+            Action(kind=ActionKind.SET_SUBTITLE, stream_number=None),
+            Action(kind=ActionKind.JUMP_TITLE, title_id=film.id),
+        ]
+        play = compile_project(sample_project).menus[0].buttons[0]
+        assert (play.audio, play.subtitle, play.jump) == (2, 0, Destination.to_title(1))
+
+    def test_a_setting_alone_has_no_jump(self, sample_project: Project) -> None:
+        self.button(sample_project, "btn-play").actions = [
+            Action(kind=ActionKind.SET_SUBTITLE, stream_number=3)
+        ]
+        play = compile_project(sample_project).menus[0].buttons[0]
+        assert (play.audio, play.subtitle, play.jump) == (None, 3, None)
+
+    def test_only_the_first_jump_is_kept_and_the_rest_is_reported(
+        self, sample_project: Project
+    ) -> None:
+        film, bonus = sample_project.titles
+        self.button(sample_project, "btn-play").actions = [
+            Action(kind=ActionKind.JUMP_TITLE, title_id=film.id),
+            Action(kind=ActionKind.JUMP_TITLE, title_id=bonus.id),
+        ]
+        plan = compile_project(sample_project)
+        assert plan.menus[0].buttons[0].jump == Destination.to_title(1)
+        extra = [w for w in plan.warnings if w.code == "button.extra_jump_ignored"]
+        assert len(extra) == 1 and extra[0].element_id == "btn-play"
+
+    def test_a_button_without_action_stays_in_the_menu(self, sample_project: Project) -> None:
+        self.button(sample_project, "btn-play").actions = [Action(kind=ActionKind.NONE)]
+        play = compile_project(sample_project).menus[0].buttons[0]
+        assert (play.jump, play.audio, play.subtitle) == (None, None, None)
+
+    def test_a_setting_as_title_end_is_ignored_with_a_warning(
+        self, sample_project: Project
+    ) -> None:
+        sample_project.titles[0].end_action = Action(kind=ActionKind.SET_AUDIO, stream_number=1)
+        plan = compile_project(sample_project)
+        assert plan.titles[0].end == STOP
+        assert any(w.code == "action.setting_ignored" for w in plan.warnings)
+
+
+class TestHiddenElements:
+    def test_a_hidden_button_is_dropped_and_neighbors_are_rewired(
+        self, sample_project: Project
+    ) -> None:
+        scenes = sample_project.menus[0].get_button("btn-scenes")
+        assert scenes is not None
+        scenes.visible = False
+        plan = compile_project(sample_project)
+        main = plan.menus[0]
+        assert [b.id for b in main.buttons] == ["btn-play", "btn-extras"]
+        assert main.buttons[0].neighbors.down is None  # visait le bouton masqué
+        assert main.buttons[1].neighbors.up is None
+        assert main.buttons[1].images.normal == "menus/m1/button02_normal.png"  # renumérotés
+        hidden = [w for w in plan.warnings if w.code == "button.hidden_skipped"]
+        assert [w.element_id for w in hidden] == ["btn-scenes"]
+
+    def test_a_hidden_default_button_falls_back_to_the_first_visible_one(
+        self, sample_project: Project
+    ) -> None:
+        main = sample_project.menus[0]
+        play = main.get_button("btn-play")
+        assert play is not None
+        play.visible = False
+        main.default_button_id = "btn-play"
+        assert compile_project(sample_project).menus[0].default_button == "btn-scenes"
+
+    def test_a_menu_with_only_hidden_buttons_cannot_be_compiled(
+        self, sample_project: Project
+    ) -> None:
+        for button in sample_project.menus[1].buttons():
+            button.visible = False
+        with pytest.raises(PlanError) as error:
+            compile_project(sample_project)
+        assert "menu.no_buttons" in error_codes(error)
+
+
+class TestErrors:
+    def test_a_project_without_title_cannot_be_compiled(self) -> None:
+        with pytest.raises(PlanError) as error:
+            compile_project(Project.new())
+        assert "project.no_title" in error_codes(error)
+
+    def test_a_title_without_source_is_an_error_not_a_warning(self) -> None:
+        with pytest.raises(PlanError) as error:
+            compile_project(single_title_project([0], source=None))
+        assert "title.no_source" in error_codes(error)
+        assert all(i.severity.value == "error" for i in error.value.issues)
+
+    def test_validation_errors_are_propagated(self, sample_project: Project) -> None:
+        sample_project.remove_menu(sample_project.menus[1].id)  # « Chapitres » vise un menu absent
+        with pytest.raises(PlanError) as error:
+            compile_project(sample_project)
+        assert "action.target_missing" in error_codes(error)
+        assert "Le projet ne peut pas être compilé" in str(error.value)
+
+    def test_no_menu_and_default_entry_is_an_error(self) -> None:
+        project = Project(name="Sans menu")
+        project.add_title(Title(name="Film", source_path=Path("film.mkv")))
+        with pytest.raises(PlanError) as error:
+            compile_project(project)
+        assert "action.target_missing" in error_codes(error)
+
+    def test_the_error_message_summarises_many_issues(self, sample_project: Project) -> None:
+        sample_project.titles.clear()
+        with pytest.raises(PlanError, match=r"\(\+ 2 autres\)$"):
+            compile_project(sample_project)
+
+
+class TestWarnings:
+    def test_unsupported_features_are_reported_not_fatal(self, sample_project: Project) -> None:
+        film = sample_project.titles[0]
+        film.subtitle_tracks = [SubtitleTrack(stream_index=3)]  # titre non analysé : inconnue
+        film.encoding = EncodingMode.REMUX
+        sample_project.menus[0].background = Background(
+            kind=BackgroundKind.VIDEO, video_path=Path("fond.mp4")
+        )
+        found = codes(compile_project(sample_project))
+        assert {
+            "title.subtitle_unknown",
+            "title.remux_unsupported",
+            "menu.video_background_unsupported",
+        } <= found
+
+    def test_validation_warnings_are_forwarded(self, sample_project: Project) -> None:
+        main = sample_project.menus[0]
+        main.get_button("btn-extras").navigation.up = None  # type: ignore[union-attr]
+        main.get_button("btn-scenes").navigation.down = None  # type: ignore[union-attr]
+        assert "button.unreachable" in codes(compile_project(sample_project))
+
+    def test_a_clean_project_has_only_the_audio_analysis_warnings(
+        self, sample_project: Project
+    ) -> None:
+        # le projet d'exemple n'a pas été analysé : seul cet avertissement est attendu
+        assert codes(compile_project(sample_project)) == {"title.audio_not_analyzed"}
+
+
+class TestAudio:
+    def test_unanalyzed_title_gets_stereo_ac3_from_its_first_audio_stream(
+        self, sample_project: Project
+    ) -> None:
+        plan = compile_project(sample_project)
+        audio = plan.titles[0].audio
+        assert len(audio) == 1
+        assert (audio[0].codec, audio[0].channels, audio[0].stream_index) == ("ac3", 2, None)
+        assert any(w.code == "title.audio_not_analyzed" and w.title_id for w in plan.warnings)
+
+    def test_selected_tracks_keep_their_absolute_index_and_language(
+        self, sample_project: Project
+    ) -> None:
+        film = sample_project.titles[0]
+        film.audio_tracks = [
+            TrackSelection(stream_index=2, language="eng"),
+            TrackSelection(stream_index=1, language="fre", enabled=False),
+            TrackSelection(stream_index=3, language="spa"),
+        ]
+        audio = compile_project(sample_project).titles[0].audio
+        assert [(a.stream_index, a.language) for a in audio] == [(2, "eng"), (3, "spa")]
+
+    def test_analyzed_surround_source_keeps_six_channels(self, sample_project: Project) -> None:
+        film = sample_project.titles[0]
+        film.media = MediaInfo(
+            path=Path("film.mkv"),
+            duration_ms=3_600_000,
+            audio=[
+                AudioStreamInfo(index=1, channels=8, language="fre"),
+                AudioStreamInfo(index=2, channels=2, language="eng"),
+            ],
+        )
+        film.audio_tracks = [TrackSelection(stream_index=1, language="fre")]
+        plan = compile_project(sample_project)
+        assert plan.titles[0].audio[0].channels == 6  # 7.1 → 5.1 (maximum de l'AC-3)
+        assert not any(
+            w.code == "title.audio_not_analyzed" and w.title_id == film.id for w in plan.warnings
+        )
+
+    def test_analyzed_title_without_selection_takes_the_first_stream(
+        self, sample_project: Project
+    ) -> None:
+        film = sample_project.titles[0]
+        film.media = MediaInfo(
+            path=Path("film.mkv"),
+            duration_ms=3_600_000,
+            audio=[AudioStreamInfo(index=4, channels=6, language="ger")],
+        )
+        audio = compile_project(sample_project).titles[0].audio[0]
+        assert (audio.stream_index, audio.channels, audio.language) == (4, 6, "ger")
+
+    def test_selecting_a_stream_the_analysis_does_not_know_is_an_error(
+        self, sample_project: Project
+    ) -> None:
+        film = sample_project.titles[0]
+        film.media = MediaInfo(
+            path=Path("film.mkv"), duration_ms=3_600_000, audio=[AudioStreamInfo(index=1)]
+        )
+        film.audio_tracks = [TrackSelection(stream_index=9)]
+        with pytest.raises(PlanError) as error:
+            compile_project(sample_project)
+        assert error_codes(error) == {"title.audio_stream_missing"}
+
+
+class TestVolumeLabel:
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("BDSTYLER_SPIKE", "BDSTYLER_SPIKE"),
+            ("Mon Disque", "MON_DISQUE"),
+            ("Évasion — vol.2!", "EVASION_VOL_2"),
+            ("", "BDSTYLER"),
+            ("!!!", "BDSTYLER"),
+            ("a" * 40, "A" * 32),
+            ("a" * 31 + " b", "A" * 31),  # pas de « _ » final après la coupe
+        ],
+    )
+    def test_normalization(self, text: str, expected: str) -> None:
+        assert normalize_volume_label(text) == expected
+
+    def test_a_changed_label_is_reported_and_a_valid_one_is_not(
+        self, sample_project: Project
+    ) -> None:
+        sample_project.disc.volume_label = "Mon Disque"
+        plan = compile_project(sample_project)
+        assert plan.volume_label == "MON_DISQUE" and "disc.label_normalized" in codes(plan)
+        sample_project.disc.volume_label = "MON_DISQUE"
+        assert "disc.label_normalized" not in codes(compile_project(sample_project))
+
+
+class TestDestinationAndJson:
+    def test_destination_validation(self) -> None:
+        with pytest.raises(ValueError, match="commencent à 1"):
+            Destination(kind=DestinationKind.TITLE, number=0)
+        with pytest.raises(ValueError, match="chapitres"):
+            Destination(kind=DestinationKind.CHAPTER, number=1, chapter=0)
+        assert STOP.kind is DestinationKind.STOP
+
+    def test_json_roundtrip_is_lossless(self, sample_project: Project) -> None:
+        film = sample_project.titles[0]
+        film.audio_tracks = [TrackSelection(stream_index=2, language="eng")]
+        sample_project.menus[0].get_button("btn-play").actions.insert(  # type: ignore[union-attr]
+            0, Action(kind=ActionKind.SET_AUDIO, stream_number=2)
+        )
+        plan = compile_project(sample_project)
+        assert plan_from_json(plan_to_json(plan)) == plan
+
+    def test_json_is_readable(self, sample_project: Project) -> None:
+        text = plan_to_json(compile_project(sample_project))
+        assert '"kind": "menu"' in text and '"slug": "m1"' in text
+        assert "Début" in text  # accents écrits tels quels, pas en é
+
+    def test_json_errors_name_the_field(self, sample_project: Project) -> None:
+        import json
+
+        data = json.loads(plan_to_json(compile_project(sample_project)))
+        del data["menus"][0]["background"]
+        with pytest.raises(SerializationError, match=r"menus\[0\]\.background"):
+            plan_from_json(json.dumps(data))
+
+    def test_menu_ids_are_unique_in_the_plan(self, sample_project: Project) -> None:
+        plan = compile_project(sample_project)
+        assert len({menu.slug for menu in plan.menus}) == len(plan.menus)
+        names = [
+            name
+            for menu in plan.menus
+            for name in (
+                menu.background,
+                *(
+                    n
+                    for b in menu.buttons
+                    for n in (b.images.normal, b.images.selected, b.images.activated)
+                ),
+            )
+        ]
+        assert len(set(names)) == len(names)

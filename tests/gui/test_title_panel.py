@@ -1,0 +1,407 @@
+"""Panneau « Titre » : opérations annulables, éditeur de chapitres, pistes audio, fenêtre."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication
+
+from bdstyler.core import media_import
+from bdstyler.core.chapters import ChapterError
+from bdstyler.core.tracks import TrackError
+from bdstyler.gui import operations as ops
+from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.title_panel import TitlePanel
+from bdstyler.models import (
+    FPS_23_976,
+    Action,
+    ActionKind,
+    AudioStreamInfo,
+    EncodingMode,
+    MediaInfo,
+    Project,
+    SourceChapter,
+    SubtitleStreamInfo,
+    Title,
+    VideoStreamInfo,
+)
+
+
+def film_media(path: Path = Path("films/demo.mkv")) -> MediaInfo:
+    """Une heure de film : AC-3 5.1 conforme, TrueHD 7.1, sous-titres PGS, deux chapitres."""
+    return MediaInfo(
+        path=path,
+        duration_ms=3_600_000,
+        video=VideoStreamInfo(
+            index=0,
+            codec="h264",
+            profile="High",
+            level="4.1",
+            width=1920,
+            height=1080,
+            frame_rate=FPS_23_976,
+            pixel_format="yuv420p",
+        ),
+        audio=[
+            AudioStreamInfo(index=1, codec="ac3", channels=6, bit_rate=448_000, language="fre"),
+            AudioStreamInfo(index=2, codec="truehd", channels=8, language="eng"),
+        ],
+        subtitles=[SubtitleStreamInfo(index=3, codec="hdmv_pgs_subtitle", language="fre")],
+        chapters=[SourceChapter(time_ms=0, title="Ouverture"), SourceChapter(time_ms=300_000)],
+    )
+
+
+@pytest.fixture
+def doc(qapp: QApplication, sample_project: Project) -> ProjectDocument:
+    film = sample_project.titles[0]
+    film.media = film_media()
+    film.audio_tracks = media_import.audio_tracks_for(film.media)
+    film.subtitle_tracks = media_import.subtitle_tracks_for(film.media)
+    return ProjectDocument(sample_project)
+
+
+@pytest.fixture
+def film(doc: ProjectDocument) -> Title:
+    return doc.project.titles[0]
+
+
+@pytest.fixture
+def panel(doc: ProjectDocument, film: Title) -> TitlePanel:
+    widget = TitlePanel()
+    doc.titleChanged.connect(widget.on_title_changed)  # ce que fait la fenêtre principale
+    widget.set_context(doc, film.id)
+    return widget
+
+
+def chapter_rows(panel: TitlePanel) -> list[tuple[str, str]]:
+    table = panel.chapters.table
+    rows = []
+    for row in range(table.rowCount()):
+        time_item, name_item = table.item(row, 0), table.item(row, 1)
+        assert time_item is not None and name_item is not None
+        rows.append((time_item.text(), name_item.text()))
+    return rows
+
+
+def audio_cell(panel: TitlePanel, row: int, column: int) -> str:
+    item = panel.audio_table.item(row, column)
+    assert item is not None
+    return item.text()
+
+
+# --------------------------------------------------------------------------- #
+class TestOperations:
+    def test_each_chapter_operation_is_one_undo_step(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        steps = doc.undo_stack.count()
+        assert ops.add_chapter(doc, film.id, 300_000, "Quart") == 1
+        assert [c.time_ms for c in film.chapters] == [0, 300_000, 600_000]
+        assert ops.update_chapter(doc, film.id, 1, time_ms=900_000) == 2
+        ops.delete_chapters(doc, film.id, [0])
+        assert [c.time_ms for c in film.chapters] == [600_000, 900_000]
+        assert doc.undo_stack.count() == steps + 3
+        for _ in range(3):
+            doc.undo_stack.undo()
+        assert [c.time_ms for c in doc.require_title(film.id).chapters] == [0, 600_000]
+
+    def test_refusals_push_nothing(self, doc: ProjectDocument, film: Title) -> None:
+        steps = doc.undo_stack.count()
+        with pytest.raises(ChapterError, match="commence déjà"):
+            ops.add_chapter(doc, film.id, 600_000)
+        with pytest.raises(ChapterError, match="au-delà de la fin"):
+            ops.add_chapter(doc, film.id, 4_000_000)
+        ops.update_chapter(doc, film.id, 0, name="Début")  # rien ne change : pas d'étape
+        assert doc.undo_stack.count() == steps
+
+    def test_auto_and_source_chapters(self, doc: ProjectDocument, film: Title) -> None:
+        assert ops.auto_chapter_title(doc, film.id, 5) == 12  # une heure, toutes les 5 min
+        assert [c.name for c in film.chapters][:2] == ["Chapitre 1", "Chapitre 2"]
+        assert ops.import_source_chapters(doc, film.id) == 2
+        assert [(c.time_ms, c.name) for c in film.chapters] == [
+            (0, "Ouverture"),
+            (300_000, "Chapitre 2"),
+        ]
+
+    def test_auto_chapters_need_a_known_duration(self, doc: ProjectDocument) -> None:
+        bonus = doc.project.titles[1]  # jamais analysé
+        with pytest.raises(ChapterError, match="Durée inconnue"):
+            ops.auto_chapter_title(doc, bonus.id, 5)
+        with pytest.raises(ChapterError, match="aucun chapitre"):
+            ops.import_source_chapters(doc, bonus.id)
+
+    def test_track_operations(self, doc: ProjectDocument, film: Title) -> None:
+        ops.set_audio_track_enabled(doc, film.id, 2, False)
+        with pytest.raises(TrackError):
+            ops.set_audio_track_enabled(doc, film.id, 1, False)  # la dernière cochée
+        ops.move_audio_track(doc, film.id, 2, -1)
+        ops.set_audio_track_language(doc, film.id, 2, "ENG")
+        assert [(t.stream_index, t.enabled, t.language) for t in film.audio_tracks] == [
+            (2, False, "eng"),
+            (1, True, "fre"),
+        ]
+        steps = doc.undo_stack.count()
+        ops.move_audio_track(doc, film.id, 2, -1)  # déjà en tête : rien
+        ops.set_audio_track_language(doc, film.id, 2, "eng")  # inchangée : rien
+        assert doc.undo_stack.count() == steps
+
+
+class TestChapterEditor:
+    def test_table_lists_chapters_with_timecodes(self, panel: TitlePanel) -> None:
+        assert chapter_rows(panel) == [("00:00:00.000", "Début"), ("00:10:00.000", "Milieu")]
+        assert panel.chapters_box.title() == "Chapitres (2)"
+        assert "durée de la vidéo : 01:00:00.000" in panel.chapters.info_label.text()
+
+    def test_adding_at_a_typed_time(self, panel: TitlePanel, doc: ProjectDocument) -> None:
+        editor = panel.chapters
+        editor.time_input.setText("0:05:00,5")
+        editor.add_button.click()
+        assert chapter_rows(panel)[1] == ("00:05:00.500", "")
+        assert editor.table.currentRow() == 1 and editor.time_input.text() == ""
+        assert panel.chapters_box.title() == "Chapitres (3)"
+        doc.undo_stack.undo()
+        assert len(chapter_rows(panel)) == 2
+
+    def test_adding_without_a_time_goes_after_the_last(self, panel: TitlePanel) -> None:
+        panel.chapters.add_button.click()
+        assert chapter_rows(panel)[-1][0] == "00:11:00.000"
+
+    def test_bad_input_is_explained_and_changes_nothing(
+        self, panel: TitlePanel, doc: ProjectDocument
+    ) -> None:
+        steps = doc.undo_stack.count()
+        editor = panel.chapters
+        editor.time_input.setText("demain")
+        editor.add_button.click()
+        assert "Timecode invalide" in editor.message_label.text()
+        editor.time_input.setText("00:10:00")
+        editor.add_button.click()
+        assert "commence déjà à 00:10:00.000" in editor.message_label.text()
+        assert doc.undo_stack.count() == steps
+
+    def test_editing_a_time_cell_moves_the_chapter(
+        self, panel: TitlePanel, qapp: QApplication
+    ) -> None:
+        item = panel.chapters.table.item(0, 0)
+        assert item is not None
+        item.setText("00:20:00.000")  # « Début » passe après « Milieu »
+        qapp.processEvents()  # relecture différée du tableau
+        assert chapter_rows(panel) == [("00:10:00.000", "Milieu"), ("00:20:00.000", "Début")]
+        assert panel.chapters.table.currentRow() == 1
+
+    def test_an_invalid_cell_is_reverted(self, panel: TitlePanel, qapp: QApplication) -> None:
+        item = panel.chapters.table.item(1, 0)
+        assert item is not None
+        item.setText("99:99")
+        qapp.processEvents()
+        assert chapter_rows(panel)[1] == ("00:10:00.000", "Milieu")
+        assert panel.chapters.message_label.text() == "Timecode hors limites : '99:99'"
+
+    def test_renaming_in_the_table(
+        self, panel: TitlePanel, film: Title, qapp: QApplication
+    ) -> None:
+        item = panel.chapters.table.item(1, 1)
+        assert item is not None
+        item.setText("Poursuite")
+        qapp.processEvents()
+        assert film.chapters[1].name == "Poursuite"
+
+    def test_removing_selected_rows(self, panel: TitlePanel, film: Title) -> None:
+        panel.chapters.table.selectRow(0)
+        panel.chapters.remove_button.click()
+        assert [c.name for c in film.chapters] == ["Milieu"]
+
+    def test_automatic_and_source_chapters(self, panel: TitlePanel) -> None:
+        editor = panel.chapters
+        editor.interval_input.setValue(10)
+        editor.auto_button.click()
+        assert len(chapter_rows(panel)) == 6
+        assert "6 chapitres créés" in editor.message_label.text()
+        assert editor.import_button.isEnabled()
+        editor.import_button.click()
+        assert chapter_rows(panel) == [
+            ("00:00:00.000", "Ouverture"),
+            ("00:05:00.000", "Chapitre 2"),
+        ]
+
+    def test_unanalyzed_title_cannot_be_chaptered_automatically(
+        self, panel: TitlePanel, doc: ProjectDocument
+    ) -> None:
+        panel.set_context(doc, doc.project.titles[1].id)  # le bonus, jamais analysé
+        assert not panel.chapters.auto_button.isEnabled()
+        assert not panel.chapters.import_button.isEnabled()
+        assert "analysez" in panel.chapters.auto_button.toolTip()
+
+    def test_missing_start_chapter_is_announced(
+        self, panel: TitlePanel, doc: ProjectDocument, film: Title
+    ) -> None:
+        ops.delete_chapters(doc, film.id, [0])
+        assert "00:00:00.000 sera ajouté" in panel.chapters.info_label.text()
+
+
+class TestTracksAndPlayback:
+    def test_identity_and_status(self, panel: TitlePanel) -> None:
+        assert panel.name_edit.text() == "Film"
+        assert panel.source_label.text() == "demo.mkv"
+        assert panel.source_label.toolTip().replace("\\", "/") == "films/demo.mkv"
+        assert panel.status_label.text() == "↻ à convertir · 01:00:00.000"  # à cause du TrueHD
+
+    def test_audio_table_says_what_each_track_becomes(self, panel: TitlePanel) -> None:
+        assert panel.audio_table.rowCount() == 2
+        assert audio_cell(panel, 0, 1) == "#1 · AC-3 5.1 · 448 kb/s · 48 kHz"  # langue : à côté
+        assert audio_cell(panel, 0, 3) == "1 · copiée"
+        assert audio_cell(panel, 1, 3) == "2 · AC-3 5.1"
+        assert panel.subtitle_table.item(0, 1).text() == "#3 · PGS · fre"
+        assert panel.subtitle_table.item(0, 3).text() == "1 · copiée"
+
+    def test_unchecking_renumbers_and_the_last_track_stays_checked(
+        self, panel: TitlePanel, film: Title, qapp: QApplication
+    ) -> None:
+        first = panel.audio_table.item(0, 0)
+        assert first is not None
+        first.setCheckState(Qt.CheckState.Unchecked)
+        qapp.processEvents()
+        assert audio_cell(panel, 0, 3) == "—" and audio_cell(panel, 1, 3) == "1 · AC-3 5.1"
+        second = panel.audio_table.item(1, 0)
+        assert second is not None
+        second.setCheckState(Qt.CheckState.Unchecked)
+        qapp.processEvents()
+        assert [t.enabled for t in film.audio_tracks] == [False, True]
+        assert "Au moins une piste" in panel.audio_message.text()
+        restored = panel.audio_table.item(1, 0)
+        assert restored is not None and restored.checkState() == Qt.CheckState.Checked
+
+    def test_reordering_with_the_arrows(self, panel: TitlePanel, film: Title) -> None:
+        assert not panel.up_button.isEnabled()
+        panel.audio_table.selectRow(1)
+        assert panel.up_button.isEnabled() and not panel.down_button.isEnabled()
+        panel.up_button.click()
+        assert [t.stream_index for t in film.audio_tracks] == [2, 1]
+        assert audio_cell(panel, 0, 3) == "1 · AC-3 5.1"
+        assert panel.audio_table.currentRow() == 0  # la piste suit la sélection
+
+    def test_language_edits(self, panel: TitlePanel, film: Title, qapp: QApplication) -> None:
+        item = panel.audio_table.item(1, 2)
+        assert item is not None
+        item.setText("français")
+        qapp.processEvents()
+        assert "trois lettres" in panel.audio_message.text()
+        assert audio_cell(panel, 1, 2) == "eng"
+        item = panel.audio_table.item(1, 2)
+        assert item is not None
+        item.setText("GER")
+        qapp.processEvents()
+        assert film.audio_tracks[1].language == "ger" and panel.audio_message.text() == ""
+
+    def test_renaming_merges_keystrokes(
+        self, panel: TitlePanel, doc: ProjectDocument, film: Title
+    ) -> None:
+        steps = doc.undo_stack.count()
+        panel.name_edit.textEdited.emit("Le")
+        panel.name_edit.textEdited.emit("Le film")
+        assert film.name == "Le film" and doc.undo_stack.count() == steps + 1
+
+    def test_end_of_title_choices(
+        self, panel: TitlePanel, doc: ProjectDocument, film: Title
+    ) -> None:
+        labels = [panel.end_combo.itemText(i) for i in range(panel.end_combo.count())]
+        assert labels == [
+            "Retour au menu principal",
+            "Menu « Menu principal »",
+            "Menu « Chapitres »",
+            "Lire « Bonus »",
+            "Arrêter la lecture",
+        ]
+        assert panel.end_combo.currentIndex() == 0
+        panel.end_combo.activated.emit(3)
+        assert film.end_action == Action(
+            kind=ActionKind.JUMP_TITLE, title_id=doc.project.titles[1].id
+        )
+
+    def test_an_unusual_end_action_is_shown_not_lost(
+        self, panel: TitlePanel, doc: ProjectDocument, film: Title
+    ) -> None:
+        film.end_action = Action(kind=ActionKind.PLAY_CHAPTER, title_id=film.id, chapter_number=2)
+        panel.refresh()
+        assert panel.end_combo.currentText() == "Lire « Film » au chapitre 2"
+
+    def test_video_handling(self, panel: TitlePanel, film: Title) -> None:
+        panel.encoding_combo.activated.emit(1)
+        assert film.encoding is EncodingMode.TRANSCODE
+
+    def test_unanalyzed_title_explains_why_there_are_no_tracks(
+        self, panel: TitlePanel, doc: ProjectDocument
+    ) -> None:
+        panel.set_context(doc, doc.project.titles[1].id)
+        assert panel.audio_table.rowCount() == 0
+        assert "analysez la vidéo" in panel.audio_message.text()
+        assert panel.status_label.text() == "? non analysé"
+
+    def test_buttons_ask_for_analysis_and_report(self, panel: TitlePanel, film: Title) -> None:
+        asked: list[tuple[str, str]] = []
+        panel.analyzeRequested.connect(lambda tid: asked.append(("analyse", tid)))
+        panel.reportRequested.connect(lambda tid: asked.append(("rapport", tid)))
+        panel.analyze_button.click()
+        panel.report_button.click()
+        assert asked == [("analyse", film.id), ("rapport", film.id)]
+
+    def test_outside_changes_are_reflected(
+        self, panel: TitlePanel, doc: ProjectDocument, film: Title
+    ) -> None:
+        ops.add_chapter(doc, film.id, 1_200_000)
+        assert len(chapter_rows(panel)) == 3
+        doc.undo_stack.undo()
+        assert len(chapter_rows(panel)) == 2
+
+    def test_empty_panel(self, qapp: QApplication) -> None:
+        panel = TitlePanel()
+        assert panel.title_id is None and not panel.content.isVisibleTo(panel)
+
+
+class TestWindow:
+    @pytest.fixture
+    def window(self, qapp: QApplication, doc: ProjectDocument) -> MainWindow:
+        win = MainWindow(doc, restore_state=False)
+        win.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+        win.resize(1400, 850)
+        win.show()
+        qapp.processEvents()
+        return win
+
+    def test_selecting_a_title_in_the_tree_shows_its_panel(
+        self, window: MainWindow, film: Title
+    ) -> None:
+        window._tree.select_title(film.id)
+        assert window._title_panel.title_id == film.id
+        assert window._title_panel.isVisible()  # l'onglet « Titre » est passé devant
+
+    def test_tree_selection_survives_a_rebuild(
+        self, window: MainWindow, doc: ProjectDocument, film: Title
+    ) -> None:
+        window._tree.select_title(film.id)
+        ops.add_chapter(doc, film.id, 1_200_000)  # l'arbre se reconstruit
+        current = window._tree.currentItem()
+        assert current is not None
+        assert current.data(0, Qt.ItemDataRole.UserRole) == ("title", film.id)
+
+    def test_removing_the_shown_title_clears_the_panel(
+        self, window: MainWindow, doc: ProjectDocument, film: Title
+    ) -> None:
+        window.show_title(film.id)
+        ops.delete_title(doc, film.id)
+        assert window._title_panel.title_id is None
+
+    def test_panel_buttons_reach_the_window(
+        self, window: MainWindow, film: Title, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        shown: list[str] = []
+        window.show_information = lambda title, text: shown.append(title)
+        window.show_title(film.id)
+        window._title_panel.report_button.click()
+        assert shown == ["Analyse de « Film »"]
+        monkeypatch.setattr(media_import, "probe_media", lambda path: film_media(path))
+        window._title_panel.analyze_button.click()
+        assert "analysé" in window.statusBar().currentMessage()

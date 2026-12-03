@@ -1,0 +1,381 @@
+"""Boîte « Compiler le disque » : réglages, vérifications, fil de travail, annulation.
+
+L'écrivain et l'image ISO sont simulés (aucun encodage) mais la boîte est la vraie : vrai
+``QThread``, vrais signaux entre fils, vraie rasterisation des menus. La chaîne réelle est
+exercée par ``tests/integration/test_disc_pipeline.py``.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import threading
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+from PySide6.QtWidgets import QApplication, QDialog
+
+from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
+from bdstyler.core.pipeline import CompileJob, CompileReport, Outcome
+from bdstyler.encoders.iso import IsoConformance, IsoResult
+from bdstyler.gui.compile_dialog import CompileDialog, CompileWorker, Phase
+from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.main_window import MainWindow
+from bdstyler.models import Project
+from bdstyler.tasks import CancelCheck, ProgressCallback, TaskContext
+
+# Le projet d'exemple cite des vidéos : elles doivent exister pour être compilées.
+pytestmark = pytest.mark.usefixtures("sample_media")
+
+MESSAGE = "Encodage du film 1/2 : Film"
+
+
+@dataclasses.dataclass
+class SlowWriter:
+    """Faux écrivain : rend compte de sa progression ; ``block`` le fait durer jusqu'à l'arrêt."""
+
+    name: str = "simulé"
+    missing: list[str] = dataclasses.field(default_factory=list)
+    block: bool = False
+    crash: bool = False
+    threads: list[int] = dataclasses.field(default_factory=list)
+    images: list[Path] = dataclasses.field(default_factory=list)
+
+    def missing_requirements(self) -> list[str]:
+        return list(self.missing)
+
+    def unsupported(self, plan: DiscPlan) -> list[str]:
+        return []
+
+    def write(
+        self,
+        plan: DiscPlan,
+        assets_dir: Path,
+        out_dir: Path,
+        *,
+        options: WriteOptions | None = None,
+        progress: ProgressCallback | None = None,
+        cancel: CancelCheck | None = None,
+    ) -> WriteResult:
+        self.threads.append(threading.get_ident())
+        self.images = sorted(assets_dir.rglob("*.png"))
+        context = TaskContext(progress, cancel)
+        (out_dir / "BDMV").mkdir(parents=True)
+        if self.crash:
+            raise RuntimeError("défaut simulé")
+        deadline = time.monotonic() + 20  # garde-fou : un test ne reste jamais bloqué
+        step = 0
+        while self.block and time.monotonic() < deadline:  # jusqu'à l'annulation
+            step += 1
+            context.report(MESSAGE, min(0.5, step / 1000))
+            time.sleep(0.005)
+        for fraction in (0.25, 0.5, 1.0):
+            context.report(MESSAGE, fraction)
+        return WriteResult(disc_dir=out_dir, clips=())
+
+
+@dataclasses.dataclass
+class QuickIso:
+    name: str = "iso simulée"
+    conformance: IsoConformance = IsoConformance.BD_ROM
+    missing: list[str] = dataclasses.field(default_factory=list)
+
+    def missing_requirements(self) -> list[str]:
+        return list(self.missing)
+
+    def build(
+        self,
+        folder: Path,
+        label: str,
+        out_iso: Path,
+        *,
+        progress: ProgressCallback | None = None,
+        cancel: CancelCheck | None = None,
+    ) -> IsoResult:
+        TaskContext(progress, cancel).report("Écriture de l'image ISO", 1.0)
+        out_iso.write_bytes(b"\0" * 4096)
+        return IsoResult(out_iso, 4096, 2, 1, 1, "abc", verified=True)
+
+
+@pytest.fixture
+def make_dialog(
+    qapp: QApplication, sample_project: Project, tmp_path: Path
+) -> Callable[..., CompileDialog]:
+    created: list[CompileDialog] = []
+
+    def make(
+        project: Project | None = None,
+        writer: SlowWriter | None = None,
+        iso: QuickIso | None = None,
+    ) -> CompileDialog:
+        dialog = CompileDialog(
+            project or sample_project,
+            base_dir=tmp_path,
+            writer=writer or SlowWriter(),
+            iso_backend=iso or QuickIso(),
+        )
+        dialog.confirm_cancel = lambda: pytest.fail("confirmation inattendue")
+        dialog.show()
+        created.append(dialog)
+        return dialog
+
+    yield make  # type: ignore[misc]
+    for dialog in created:  # jamais de fil de travail encore vivant à la fin d'un test
+        dialog.wait()
+
+
+def checks(dialog: CompileDialog) -> list[str]:
+    return [dialog.checks_list.item(row).text() for row in range(dialog.checks_list.count())]
+
+
+def process_until(condition: Callable[[], bool], timeout: float = 10.0) -> None:
+    deadline = time.monotonic() + timeout
+    while not condition():
+        assert time.monotonic() < deadline, "délai dépassé"
+        QApplication.processEvents()
+        time.sleep(0.005)
+
+
+# --------------------------------------------------------------------------- #
+class TestSetup:
+    def test_outputs_are_suggested_and_the_project_is_ready(
+        self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
+    ) -> None:
+        dialog = make_dialog()
+        assert Path(dialog.folder_edit.text()) == tmp_path / "BDSTYLER"
+        assert Path(dialog.iso_edit.text()) == tmp_path / "BDSTYLER.iso"
+        assert dialog.iso_check.isChecked() and not dialog.draft_check.isChecked()
+        assert dialog.compile_button.isEnabled() and dialog.phase is Phase.SETUP
+        assert any(line.startswith("✓  Prêt : 2 films, 2 menus") for line in checks(dialog))
+        assert any(line.startswith("⚠") for line in checks(dialog))  # titres non analysés
+        assert not dialog.progress_box.isVisible()
+
+    def test_a_project_that_cannot_be_compiled(
+        self, make_dialog: Callable[..., CompileDialog], sample_project: Project
+    ) -> None:
+        sample_project.titles.clear()
+        dialog = make_dialog(sample_project)
+        assert not dialog.compile_button.isEnabled()
+        assert any(line.startswith("✗") for line in checks(dialog))
+
+    def test_a_missing_tool_blocks_and_says_so(
+        self, make_dialog: Callable[..., CompileDialog]
+    ) -> None:
+        dialog = make_dialog(
+            writer=SlowWriter(missing=["« ffmpeg » (doit se trouver dans le PATH)"])
+        )
+        assert not dialog.compile_button.isEnabled()
+        assert "✗  Il manque « ffmpeg » (doit se trouver dans le PATH)." in checks(dialog)
+
+    def test_a_missing_iso_tool_only_blocks_the_image(
+        self, make_dialog: Callable[..., CompileDialog]
+    ) -> None:
+        dialog = make_dialog(iso=QuickIso(missing=["la bibliothèque Python « udfkit »"]))
+        assert not dialog.iso_check.isChecked() and dialog.compile_button.isEnabled()
+        assert not dialog.iso_edit.isEnabled()
+        dialog.iso_check.setChecked(True)
+        assert not dialog.compile_button.isEnabled()
+        assert "✗  Il manque la bibliothèque Python « udfkit »." in checks(dialog)
+
+    def test_a_folder_that_is_not_empty_blocks(
+        self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
+    ) -> None:
+        dialog = make_dialog()
+        busy = tmp_path / "occupé"
+        busy.mkdir()
+        (busy / "notes.txt").write_text("à moi")
+        dialog.folder_edit.setText(str(busy))
+        assert not dialog.compile_button.isEnabled()
+        assert dialog.output_label.isVisible() and "n'est pas vide" in dialog.output_label.text()
+        dialog.folder_edit.setText(str(tmp_path / "libre"))
+        assert dialog.compile_button.isEnabled() and not dialog.output_label.isVisible()
+
+    def test_draft_mode_is_flagged(self, make_dialog: Callable[..., CompileDialog]) -> None:
+        dialog = make_dialog()
+        dialog.draft_check.setChecked(True)
+        assert any("NON conforme" in line for line in checks(dialog))
+        assert dialog.settings().draft
+
+    def test_browse_buttons_fill_the_paths(
+        self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
+    ) -> None:
+        dialog = make_dialog()
+        dialog.choose_folder = lambda start: tmp_path / "ailleurs"
+        dialog.choose_iso = lambda start: tmp_path / "ailleurs.iso"
+        dialog.folder_button.click()
+        dialog.iso_button.click()
+        assert dialog.settings().disc_dir == tmp_path / "ailleurs"
+        assert dialog.settings().iso_path == tmp_path / "ailleurs.iso"
+
+
+class TestCompilation:
+    def test_it_runs_in_a_worker_thread_and_reports(
+        self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
+    ) -> None:
+        writer = SlowWriter()
+        dialog = make_dialog(writer=writer)
+        reports: list[CompileReport] = []
+        dialog.compiled.connect(reports.append)
+        assert dialog.start()
+        assert dialog.phase is Phase.RUNNING and not dialog.close_button.isEnabled()
+        assert dialog.cancel_button.isVisible() and not dialog.folder_edit.isEnabled()
+        assert dialog.wait()
+        report = dialog.report
+        assert report is not None and report.outcome is Outcome.SUCCEEDED
+        assert reports == [report] and dialog.phase is Phase.FINISHED
+        assert writer.threads and writer.threads[0] != threading.get_ident()  # autre fil
+        assert writer.images  # les menus ont été rasterisés pour de vrai, avant le départ
+        assert dialog.progress_bar.value() == 1000 and dialog.progress_bar.format() == "100,0 %"
+        assert dialog.result_label.text().startswith("✓  Disque compilé en ")
+        assert dialog.close_button.isEnabled() and not dialog.compile_button.isVisible()
+        log = dialog.log_view.toPlainText()
+        assert MESSAGE in log and "Écriture de l'image ISO" in log
+        assert (tmp_path / "BDSTYLER.iso").is_file()
+        opened: list[Path] = []
+        dialog.open_folder = opened.append
+        dialog.open_button.click()
+        assert opened == [tmp_path]  # le dossier qui contient le disque et son image
+
+    def test_progress_and_remaining_time_are_shown(
+        self, make_dialog: Callable[..., CompileDialog]
+    ) -> None:
+        dialog = make_dialog(writer=SlowWriter(block=True))
+        dialog.start()
+        process_until(lambda: dialog.progress_bar.value() >= 20)
+        assert dialog.step_label.text() == MESSAGE
+        assert "%" in dialog.windowTitle()  # la progression se lit même fenêtre réduite
+        dialog._update_times()
+        assert dialog.time_label.text().startswith("Écoulé : 0:0")
+        dialog.request_cancel()
+        assert dialog.wait()
+
+    def test_cancel_stops_the_work_and_removes_what_was_written(
+        self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
+    ) -> None:
+        dialog = make_dialog(writer=SlowWriter(block=True))
+        dialog.start()
+        process_until(lambda: dialog.progress_bar.value() > 0)
+        dialog.cancel_button.click()
+        assert not dialog.cancel_button.isEnabled() and "Arrêt en cours" in dialog.step_label.text()
+        assert dialog.wait()
+        report = dialog.report
+        assert report is not None and report.outcome is Outcome.CANCELLED
+        assert dialog.result_label.text().startswith("■  Compilation annulée")
+        assert not (tmp_path / "BDSTYLER").exists() and not (tmp_path / "BDSTYLER.iso").exists()
+        assert "Annulation demandée." in dialog.log_view.toPlainText()
+        assert not dialog.open_button.isVisible()
+
+    def test_escape_while_running_asks_before_cancelling(
+        self, make_dialog: Callable[..., CompileDialog]
+    ) -> None:
+        dialog = make_dialog(writer=SlowWriter(block=True))
+        dialog.start()
+        asked: list[bool] = []
+        dialog.confirm_cancel = lambda: asked.append(False) or False
+        dialog.reject()  # Échap : « non, continuer »
+        assert dialog.phase is Phase.RUNNING and dialog.isVisible() and asked == [False]
+        dialog.confirm_cancel = lambda: asked.append(True) or True
+        dialog.close()  # la croix : « oui, arrêter »
+        assert asked == [False, True] and dialog.isVisible()  # ouverte jusqu'à l'arrêt
+        assert dialog.wait()
+        assert dialog.report is not None and dialog.report.outcome is Outcome.CANCELLED
+        dialog.reject()
+        assert not dialog.isVisible() and dialog.result() == QDialog.DialogCode.Rejected
+
+    def test_a_defect_in_the_worker_is_reported_not_frozen(
+        self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
+    ) -> None:
+        dialog = make_dialog(writer=SlowWriter(crash=True))
+        dialog.start()
+        assert dialog.wait()
+        report = dialog.report
+        assert report is not None and report.outcome is Outcome.FAILED
+        assert "Erreur interne" in report.message
+        assert "RuntimeError: défaut simulé" in dialog.log_view.toPlainText()
+        assert not (tmp_path / "BDSTYLER").exists()  # nettoyé malgré le défaut
+
+    def test_a_refusal_at_preparation_keeps_the_settings_open(
+        self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
+    ) -> None:
+        dialog = make_dialog()
+        (tmp_path / "BDSTYLER").mkdir()
+        (tmp_path / "BDSTYLER" / "arrivé-entre-temps.txt").write_text("x")
+        dialog.compile_button.setEnabled(True)  # état affiché pas encore rafraîchi
+        assert not dialog.start()
+        assert dialog.phase is Phase.SETUP and "n'est pas vide" in dialog.output_label.text()
+
+
+class TestWorker:
+    def test_progress_signals_are_throttled_but_keep_steps_and_end(
+        self, qapp: QApplication
+    ) -> None:
+        def execute(job: Any, *, progress: ProgressCallback, cancel: CancelCheck) -> CompileReport:
+            for n in range(1000):
+                progress("Encodage", n / 2000)
+            progress("ATS", 0.9)
+            progress("ATS", 1.0)
+            return CompileReport(Outcome.SUCCEEDED, "fini")
+
+        worker = CompileWorker(job=None, execute=execute)  # type: ignore[arg-type]
+        seen: list[tuple[str, float]] = []
+        reports: list[CompileReport] = []
+        worker.progressed.connect(lambda message, fraction: seen.append((message, fraction)))
+        worker.reported.connect(reports.append)
+        worker.run()  # directement, dans ce fil : signaux livrés sur-le-champ
+        assert len(seen) < 20 and seen[0] == ("Encodage", 0.0)
+        assert ("ATS", 0.9) in seen and seen[-1] == ("ATS", 1.0)
+        assert [report.message for report in reports] == ["fini"]
+
+    def test_cancel_is_seen_by_the_compilation(self, qapp: QApplication) -> None:
+        answers: list[bool] = []
+
+        def execute(job: CompileJob, *, progress: ProgressCallback, cancel: CancelCheck) -> Any:
+            answers.append(cancel())
+            worker.cancel()
+            answers.append(cancel())
+            return CompileReport(Outcome.CANCELLED, "annulé")
+
+        worker = CompileWorker(job=None, execute=execute)  # type: ignore[arg-type]
+        worker.run()
+        assert answers == [False, True] and worker.cancel_requested
+
+
+class TestMainWindow:
+    @pytest.fixture
+    def window(self, qapp: QApplication, sample_project: Project, tmp_path: Path) -> MainWindow:
+        win = MainWindow(
+            ProjectDocument(sample_project, tmp_path / "demo.bdstyler"), restore_state=False
+        )
+        win.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+        win.disc_writer = lambda: SlowWriter(block=True)
+        win.iso_backend = QuickIso
+        win.show()
+        qapp.processEvents()
+        return win
+
+    def test_the_action_opens_a_modal_dialog_next_to_the_project(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        assert window.act_compile.shortcut().toString() == "Ctrl+Shift+B"
+        window.act_compile.trigger()
+        dialog = window.compile_dialog
+        assert dialog is not None and dialog.isVisible() and dialog.isModal()
+        assert Path(dialog.folder_edit.text()) == tmp_path / "BDSTYLER"  # à côté du projet
+        dialog.reject()
+
+    def test_quitting_is_refused_while_compiling(self, window: MainWindow) -> None:
+        dialog = window.compile_disc()
+        dialog.start()
+        told: list[str] = []
+        window.show_information = lambda title, text: told.append(title)
+        window.close()
+        assert window.isVisible() and told == ["Compilation en cours"]
+        assert window.compile_disc() is dialog  # une seule compilation à la fois
+        dialog.request_cancel()
+        assert dialog.wait()
+        assert window.statusBar().currentMessage().startswith("Compilation annulée")
+        window.document.mark_saved()
+        window.close()
+        assert not window.isVisible()

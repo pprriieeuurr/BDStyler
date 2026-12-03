@@ -1,0 +1,102 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bdstyler"
+dynamic = ["version"]
+description = "Authoring Blu-ray libre (menus HDMV interactifs, chapitres, BDMV/ISO) inspiré de DVDStyler."
+readme = "README.md"
+requires-python = ">=3.11"
+# La licence n'est volontairement pas fixée ici : c'est une décision du mainteneur
+# (voir docs/ARCHITECTURE.md, section « Licence »). Ajouter `license = "..."` ensuite.
+keywords = ["blu-ray", "bluray", "bdmv", "hdmv", "authoring", "dvdstyler", "pyside6"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Video :: Conversion",
+    "Typing :: Typed",
+]
+# Cœur : uniquement Qt. ffmpeg, tsMuxeR et l'outil d'ISO sont des programmes externes
+# (appelés via subprocess), donc absents de cette liste.
+dependencies = [
+    "PySide6>=6.6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+# Écriture du disque : deux bibliothèques Python pures, sans dépendance, mais jeunes (un seul
+# mainteneur, API déclarée expérimentale). Elles restent FACULTATIVES et épinglées à la version
+# exacte relue par le spike (docs/SPIKE_BDMVKIT.md). Un extra ne peut pas porter d'empreinte :
+# pour une installation vérifiée, utiliser requirements-disc.txt (--require-hashes).
+bdmvkit = ["bdmvkit==0.8.0"]  # dossier BDMV : MPLS, CLPI, index, MovieObject, flux IG
+udfkit = ["udfkit==0.2.1"]  # image ISO UDF 2.50 avec partition de métadonnées
+disc = ["bdmvkit==0.8.0", "udfkit==0.2.1"]
+# Fabrication de l'application autonome (tools/build_app.py) : outil de construction seulement,
+# jamais importé par BDStyler. Version exacte ; installation vérifiée par empreintes, dépendances
+# comprises : requirements-package.txt (--require-hashes).
+package = ["pyinstaller==6.22.3"]
+
+[project.gui-scripts]
+bdstyler = "bdstyler.gui.app:main"
+
+[tool.hatch.version]
+path = "src/bdstyler/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bdstyler"]
+
+# --------------------------------------------------------------------------- #
+# Outils de qualité
+# --------------------------------------------------------------------------- #
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# importlib : pas besoin de __init__.py dans tests/, deux fichiers de même nom ne se heurtent pas.
+addopts = "-ra --strict-markers --import-mode=importlib"
+markers = [
+    "integration: lance les vrais outils externes (ffmpeg, bdmvkit, udfkit) ; ignoré s'ils manquent",
+    "slow: encode plusieurs minutes de vidéo ; ignoré sauf avec --run-slow (ou BDSTYLER_RUN_SLOW=1)",
+]
+# QT_QPA_PLATFORM=offscreen est positionné dans tests/conftest.py.
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",  # pycodestyle + pyflakes
+    "I",            # tri des imports
+    "B",            # bugbear
+    "UP",           # pyupgrade
+    "SIM",          # simplifications
+    "C4",           # compréhensions
+    "RET",          # return
+    "PIE", "RUF",
+]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # texte français : apostrophes/espaces insécables légitimes
+    "RUF012",                      # attributs de classe mutables : faux positifs avec dataclass
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Scripts d'expérimentation (spikes/) : la lisibilité d'un script d'analyse prime sur la longueur de ligne.
+"spikes/**" = ["E501", "RUF059"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+files = ["src/bdstyler"]
+warn_unreachable = true

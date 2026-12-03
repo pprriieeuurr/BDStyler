@@ -1,0 +1,223 @@
+"""Chapitres, navigation automatique et fichiers projet."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+import bdstyler
+from bdstyler.core.chapters import auto_chapters, format_timecode, parse_timecode
+from bdstyler.core.locations import map_paths
+from bdstyler.core.navigation import auto_navigation
+from bdstyler.core.project_io import (
+    FILE_EXTENSION,
+    ProjectFormatError,
+    load_project,
+    project_to_dict,
+    save_project,
+)
+from bdstyler.models import Button, Direction, Project, Rect
+
+# --------------------------------------------------------------------------- #
+# Chapitres
+# --------------------------------------------------------------------------- #
+
+
+class TestTimecode:
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("00:00:00.000", 0),
+            ("01:02:03.456", 3_723_456),
+            ("1:02:03", 3_723_000),
+            ("12:34.5", 754_500),  # 12 min 34,5 s
+            ("00:00:01,25", 1_250),
+            ("  00:10:00.000  ", 600_000),
+            ("120:00", 7_200_000),  # minutes > 59 permises sans heures
+        ],
+    )
+    def test_parse(self, text: str, expected: int) -> None:
+        assert parse_timecode(text) == expected
+
+    @pytest.mark.parametrize(
+        "bad", ["", "abc", "1:2:3:4", "00:00:60", "01:60:00", "00:00:00.1234", "-1:00"]
+    )
+    def test_parse_rejects(self, bad: str) -> None:
+        with pytest.raises(ValueError):
+            parse_timecode(bad)
+
+    @pytest.mark.parametrize("ms", [0, 1, 999, 1_000, 61_001, 3_723_456, 86_400_000])
+    def test_format_parse_roundtrip(self, ms: int) -> None:
+        assert parse_timecode(format_timecode(ms)) == ms
+
+    def test_format(self) -> None:
+        assert format_timecode(3_723_456) == "01:02:03.456"
+        with pytest.raises(ValueError):
+            format_timecode(-1)
+
+
+class TestAutoChapters:
+    def test_every_five_minutes(self) -> None:
+        chapters = auto_chapters(23 * 60_000, 5)
+        assert [c.time_ms for c in chapters] == [0, 300_000, 600_000, 900_000, 1_200_000]
+        assert chapters[1].name == "Chapitre 2"
+
+    def test_last_chapter_starts_before_the_end(self) -> None:
+        assert [c.time_ms for c in auto_chapters(600_000, 5)] == [
+            0,
+            300_000,
+        ]  # pas de chapitre à 600 000
+
+    def test_empty_duration_gives_no_chapter(self) -> None:
+        assert auto_chapters(0, 5) == []
+
+    @pytest.mark.parametrize("interval", [0, -1, 0.001])
+    def test_rejects_unreasonable_interval(self, interval: float) -> None:
+        with pytest.raises(ValueError):
+            auto_chapters(60_000, interval)
+
+
+# --------------------------------------------------------------------------- #
+# Navigation automatique
+# --------------------------------------------------------------------------- #
+
+
+def _button(label: str, x: int, y: int, w: int = 200, h: int = 80) -> Button:
+    return Button(id=label, label=label, rect=Rect(x, y, w, h))
+
+
+class TestAutoNavigation:
+    def test_vertical_list(self) -> None:
+        a, b, c = _button("a", 100, 100), _button("b", 100, 200), _button("c", 100, 300)
+        nav = auto_navigation([a, b, c])
+        assert nav["a"].down == "b" and nav["a"].up is None
+        assert nav["b"].up == "a" and nav["b"].down == "c"
+        assert nav["c"].down is None
+        assert (
+            nav["b"].left is None and nav["b"].right is None
+        )  # même colonne : pas de voisin latéral
+
+    def test_two_by_two_grid(self) -> None:
+        a, b = _button("a", 0, 0), _button("b", 300, 0)
+        c, d = _button("c", 0, 200), _button("d", 300, 200)
+        nav = auto_navigation([a, b, c, d])
+        assert (nav["a"].right, nav["a"].down) == ("b", "c")
+        assert (nav["d"].left, nav["d"].up) == ("c", "b")
+
+    def test_prefers_aligned_button_over_slightly_closer_diagonal(self) -> None:
+        source = _button("s", 0, 0)
+        aligned = _button("aligned", 400, 0)
+        diagonal = _button("diag", 300, 150)
+        assert auto_navigation([source, aligned, diagonal])["s"].right == "aligned"
+
+    def test_result_covers_every_button_and_is_deterministic(self) -> None:
+        buttons = [_button(str(i), 100 * (i % 3), 150 * (i // 3)) for i in range(7)]
+        first = auto_navigation(buttons)
+        assert set(first) == {b.id for b in buttons}
+        assert first == auto_navigation(buttons)
+
+    def test_never_points_to_itself(self) -> None:
+        buttons = [_button(str(i), 120 * i, 90 * i) for i in range(5)]
+        for button_id, navigation in auto_navigation(buttons).items():
+            assert button_id not in navigation.targets()
+
+    def test_single_button_has_no_neighbours(self) -> None:
+        only = _button("only", 10, 10)
+        assert auto_navigation([only])["only"].targets() == []
+
+    def test_all_directions_are_assigned_by_enum(self) -> None:
+        a, b = _button("a", 0, 0), _button("b", 500, 0)
+        nav = auto_navigation([a, b])["a"]
+        assert nav.get(Direction.RIGHT) == "b"
+        assert nav.get(Direction.LEFT) is None
+
+
+# --------------------------------------------------------------------------- #
+# Fichiers projet
+# --------------------------------------------------------------------------- #
+
+
+class TestProjectIO:
+    def test_save_then_load_is_lossless(self, sample_project: Project, tmp_path: Path) -> None:
+        # Les chemins relatifs d'un projet partent de son dossier (core/locations.py) : ceux de
+        # l'exemple désignent donc, une fois enregistrés, des fichiers voisins du projet.
+        path = tmp_path / f"demo{FILE_EXTENSION}"
+        save_project(sample_project, path)
+        expected = map_paths(sample_project, lambda p: tmp_path / p)
+        assert load_project(path) == expected
+        save_project(expected, path)
+        assert load_project(path) == expected
+
+    def test_file_is_readable_json_with_envelope(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "demo.bdstyler"
+        save_project(sample_project, path)
+        text = path.read_text(encoding="utf-8")
+        assert text.endswith("\n")
+        data = json.loads(text)
+        assert data["format"] == "bdstyler-project"
+        assert data["schema_version"] == Project.SCHEMA_VERSION
+        assert data["app_version"] == bdstyler.__version__
+        assert "Démo" in text  # UTF-8 conservé, pas d'échappement é
+
+    def test_save_leaves_no_temporary_file_and_creates_folders(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "sous" / "dossier" / "p.bdstyler"
+        save_project(sample_project, path)
+        assert [p.name for p in path.parent.iterdir()] == ["p.bdstyler"]
+
+    def test_failed_save_keeps_previous_version(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "p.bdstyler"
+        save_project(sample_project, path)
+        before = path.read_bytes()
+        sample_project.titles[0].source_path = object()  # type: ignore[assignment]  # non sérialisable
+        with pytest.raises(TypeError):
+            save_project(sample_project, path)
+        assert path.read_bytes() == before
+        assert [p.name for p in tmp_path.iterdir()] == ["p.bdstyler"]
+
+    def test_rejects_foreign_json(self, tmp_path: Path) -> None:
+        path = tmp_path / "x.bdstyler"
+        path.write_text('{"hello": "world"}', encoding="utf-8")
+        with pytest.raises(ProjectFormatError, match="pas un projet"):
+            load_project(path)
+
+    def test_rejects_invalid_json(self, tmp_path: Path) -> None:
+        path = tmp_path / "x.bdstyler"
+        path.write_text("{ pas du json", encoding="utf-8")
+        with pytest.raises(ProjectFormatError, match="JSON invalide"):
+            load_project(path)
+
+    def test_rejects_binary_garbage(self, tmp_path: Path) -> None:
+        path = tmp_path / "x.bdstyler"
+        path.write_bytes(b"\xff\xfe\x00\x01")
+        with pytest.raises(ProjectFormatError):
+            load_project(path)
+
+    def test_rejects_newer_schema(self, sample_project: Project, tmp_path: Path) -> None:
+        data = project_to_dict(sample_project)
+        data["schema_version"] = Project.SCHEMA_VERSION + 1
+        path = tmp_path / "x.bdstyler"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with pytest.raises(ProjectFormatError, match="plus récente"):
+            load_project(path)
+
+    def test_invalid_content_reports_the_field(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        data = project_to_dict(sample_project)
+        data["project"]["menus"][0]["elements"][1]["rect"]["width"] = "large"
+        path = tmp_path / "x.bdstyler"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with pytest.raises(ProjectFormatError, match=r"menus\[0\]\.elements\[1\]\.rect\.width"):
+            load_project(path)
+
+    def test_missing_file_raises_oserror(self, tmp_path: Path) -> None:
+        with pytest.raises(OSError):
+            load_project(tmp_path / "absent.bdstyler")

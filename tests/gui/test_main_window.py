@@ -1,0 +1,566 @@
+"""Fenêtre principale pilotée de bout en bout, sans boîte de dialogue modale."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QKeyEvent
+from PySide6.QtWidgets import QApplication, QMessageBox
+
+from bdstyler.core.locations import map_paths
+from bdstyler.core.project_io import FILE_EXTENSION, load_project, save_project
+from bdstyler.core.settings import SettingsStore
+from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.preferences_dialog import PreferencesDialog
+from bdstyler.gui.properties_panel import ActionsEditor, PropertiesPanel
+from bdstyler.models import (
+    Action,
+    ActionKind,
+    Button,
+    ButtonState,
+    ElementKind,
+    Menu,
+    Project,
+    TextElement,
+    Title,
+)
+
+
+@pytest.fixture
+def window(qapp: QApplication, sample_project: Project) -> MainWindow:
+    win = MainWindow(ProjectDocument(sample_project), restore_state=False)
+    win.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    win.resize(1400, 850)
+    win.show()
+    qapp.processEvents()
+    return win
+
+
+def key(k: Qt.Key) -> QKeyEvent:
+    return QKeyEvent(QEvent.Type.KeyPress, k, Qt.KeyboardModifier.NoModifier)
+
+
+class TestStartup:
+    def test_opens_main_menu_in_a_tab(self, window: MainWindow) -> None:
+        assert window.open_menu_ids() == [window.document.project.menus[0].id]
+        scene = window.current_scene()
+        assert scene is not None and scene.menu().name == "Menu principal"  # type: ignore[union-attr]
+
+    def test_empty_default_project(self, qapp: QApplication) -> None:
+        win = MainWindow(restore_state=False)
+        assert len(win.open_menu_ids()) == 1
+        assert not win.document.is_modified
+        assert "Nouveau projet" in win.windowTitle()
+
+    def test_all_actions_have_text_and_menus_are_populated(self, window: MainWindow) -> None:
+        titles = [a.text() for a in window.menuBar().actions()]
+        assert titles == ["&Fichier", "&Édition", "&Menu", "&Titres", "&Affichage", "A&ide"]
+        # Chaque action de l'application doit être libellée (sinon un bouton de barre d'outils
+        # serait vide). On ne regarde que les nôtres : Qt crée aussi ses propres QAction internes.
+        ours = {n: a for n, a in vars(window).items() if n.startswith("act_")}
+        ours.update({f"state_{s.value}": a for s, a in window.state_actions.items()})
+        assert len(ours) > 30
+        assert [n for n, a in ours.items() if not a.text()] == []
+
+
+class TestEditing:
+    def test_add_each_kind_selects_it_and_updates_panel(self, window: MainWindow) -> None:
+        scene = window.current_scene()
+        assert scene is not None
+        for kind in (ElementKind.TEXT, ElementKind.SHAPE, ElementKind.BUTTON):
+            element_id = window.add_element(kind)
+            assert element_id is not None
+            assert scene.selected_ids() == [element_id]
+            assert window.document.is_modified
+        assert window.document.undo_stack.count() == 3
+
+    def test_new_element_appears_in_view_center_area(self, window: MainWindow) -> None:
+        element_id = window.add_element(ElementKind.BUTTON)
+        assert element_id is not None
+        menu = window.document.project.menus[0]
+        element = menu.get_element(element_id)
+        assert element is not None and menu.bounds.contains(element.rect)
+
+    def test_delete_duplicate_and_undo(self, window: MainWindow) -> None:
+        scene = window.current_scene()
+        assert scene is not None
+        menu = window.document.project.menus[0]
+        before = len(menu.elements)
+        scene.select_ids(["btn-play"])
+        window.duplicate_selection()
+        assert len(menu.elements) == before + 1 and len(scene.selected_ids()) == 1
+        window.delete_selection()
+        assert len(menu.elements) == before
+        window.document.undo_stack.undo()
+        window.document.undo_stack.undo()
+        assert len(menu.elements) == before
+
+    def test_reorder_actions_enabled_only_with_selection(self, window: MainWindow) -> None:
+        scene = window.current_scene()
+        assert scene is not None
+        scene.clearSelection()
+        assert not window.act_delete.isEnabled() and not window.act_front.isEnabled()
+        scene.select_ids(["btn-play"])
+        assert window.act_delete.isEnabled() and window.act_front.isEnabled()
+
+    def test_auto_navigation_and_status_message(self, window: MainWindow) -> None:
+        menu = window.document.project.menus[0]
+        for button in menu.buttons():
+            button.navigation.up = button.navigation.down = None
+        window.auto_navigation()
+        assert menu.get_button("btn-scenes").navigation.down == "btn-extras"  # type: ignore[union-attr]
+        assert "3 bouton" in window.statusBar().currentMessage()
+
+    def test_background_is_one_undo_step(self, window: MainWindow) -> None:
+        menu = window.document.project.menus[0]
+        window.set_background(color="#FF0000FF")
+        assert menu.background.color == "#FF0000FF"
+        assert window.document.undo_stack.count() == 1
+        window.document.undo_stack.undo()
+        assert menu.background.color != "#FF0000FF"
+
+    def test_dropped_images_become_image_elements(self, window: MainWindow, tmp_path: Path) -> None:
+        from PySide6.QtCore import QPointF
+        from PySide6.QtGui import QImage
+
+        path = tmp_path / "logo.png"
+        image = QImage(400, 200, QImage.Format.Format_ARGB32)
+        image.fill(0xFF00AA00)
+        assert image.save(str(path))
+        view = window.current_view()
+        assert view is not None
+        view.filesDropped.emit([path], QPointF(800, 500))
+        menu = window.document.project.menus[0]
+        added = menu.elements[-1]
+        assert added.KIND is ElementKind.IMAGE and added.rect.center == (800.0, 500.0)
+        assert (added.rect.width, added.rect.height) == (400, 200)  # taille naturelle
+
+    def test_add_titles_in_one_step(self, window: MainWindow) -> None:
+        count = len(window.document.project.titles)
+        window.add_title_paths([Path("a.mkv"), Path("b.mp4")])
+        assert len(window.document.project.titles) == count + 2
+        window.document.undo_stack.undo()
+        assert len(window.document.project.titles) == count
+
+
+class TestMenusAndTabs:
+    def test_new_menu_opens_a_tab_and_removal_closes_it(self, window: MainWindow) -> None:
+        window.new_menu()
+        assert len(window.open_menu_ids()) == 2
+        new_id = window.open_menu_ids()[-1]
+        assert window.current_scene().menu_id == new_id  # type: ignore[union-attr]
+        window.document.undo_stack.undo()  # annule la création : l'onglet disparaît
+        assert new_id not in window.open_menu_ids()
+
+    def test_closing_a_tab_keeps_the_menu(self, window: MainWindow) -> None:
+        window.new_menu()
+        window._on_tab_close_requested(1)
+        assert len(window.open_menu_ids()) == 1
+        assert len(window.document.project.menus) == 3  # principal + Chapitres + nouveau
+
+    def test_renaming_updates_tab_and_tree(self, window: MainWindow) -> None:
+        menu = window.document.project.menus[0]
+        window.document.apply_menu_field(menu.id, "name", "Accueil")
+        assert window._tabs.tabText(0) == "Accueil"
+        labels = []
+        root = window._tree.topLevelItem(1)
+        for i in range(root.childCount()):
+            labels.append(root.child(i).text(0))
+        assert "★ Accueil" in labels  # le menu principal est marqué
+
+    def test_set_main_menu_and_tree_content(self, window: MainWindow) -> None:
+        second = window.document.project.menus[1]
+        window.set_main_menu(second.id)
+        assert window.document.project.top_menu_id == second.id
+        tree = window._tree
+        assert tree.topLevelItem(0).text(0).startswith("Titres (2)")
+        assert tree.topLevelItem(1).text(0).startswith("Menus (2)")
+
+    def test_tree_double_click_opens_menu(self, window: MainWindow) -> None:
+        second = window.document.project.menus[1]
+        window._tree.menuActivated.emit(second.id)
+        assert window.current_scene().menu_id == second.id  # type: ignore[union-attr]
+        assert len(window.open_menu_ids()) == 2
+
+
+class TestFiles:
+    def test_save_open_roundtrip_and_clean_state(self, window: MainWindow, tmp_path: Path) -> None:
+        window.add_element(ElementKind.TEXT)
+        assert window.document.is_modified and window.isWindowModified()
+        target = tmp_path / f"disque{FILE_EXTENSION}"
+        assert window.save_to(target)
+        assert not window.document.is_modified and not window.isWindowModified()
+        assert window.document.path == target
+
+        saved = load_project(target)
+        # Les chemins relatifs de l'exemple partent, une fois enregistrés, du dossier du projet.
+        assert saved == map_paths(window.document.project, lambda path: tmp_path / path)
+
+        other = MainWindow(restore_state=False)
+        asked: list[list[Path]] = []
+        other.ask_missing_folder = lambda missing, note: asked.append(missing)  # ouvrir sans eux
+        assert other.open_project_path(target)
+        assert other.document.project == saved
+        assert not other.document.is_modified
+        films, image = tmp_path / "films", tmp_path / "img" / "logo.png"
+        assert asked == [[films / "demo.mkv", films / "bonus.mp4", image]]
+        assert other.windowTitle().startswith("disque.bdstyler")
+        assert "3 fichiers introuvables" in other.statusBar().currentMessage()
+
+    def test_opening_garbage_reports_error_and_keeps_current_project(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        errors: list[tuple[str, str]] = []
+        window.report_error = lambda title, text: errors.append((title, text))
+        bad = tmp_path / "x.bdstyler"
+        bad.write_text("pas du json", encoding="utf-8")
+        before = window.document
+        assert not window.open_project_path(bad)
+        assert errors and "Ouverture impossible" in errors[0][0]
+        assert window.document is before
+
+    def test_unsaved_changes_prompt_and_choices(self, window: MainWindow, tmp_path: Path) -> None:
+        window.add_element(ElementKind.TEXT)
+        asked: list[bool] = []
+
+        def answer(choice: QMessageBox.StandardButton):  # type: ignore[no-untyped-def]
+            def ask() -> QMessageBox.StandardButton:
+                asked.append(True)
+                return choice
+
+            return ask
+
+        window.ask_save_changes = answer(QMessageBox.StandardButton.Cancel)
+        assert not window._confirm_discard_changes()
+        window.ask_save_changes = answer(QMessageBox.StandardButton.Discard)
+        assert window._confirm_discard_changes()
+        # « Enregistrer » sans chemin ouvrirait un sélecteur de fichier : on le simule.
+        target = tmp_path / "p.bdstyler"
+        window.save_as = lambda: window.save_to(target)  # type: ignore[method-assign]
+        window.ask_save_changes = answer(QMessageBox.StandardButton.Save)
+        assert window._confirm_discard_changes()
+        assert target.exists() and len(asked) == 3
+        # Projet propre : aucune question.
+        window.ask_save_changes = lambda: pytest.fail("ne doit pas demander")  # type: ignore[assignment,return-value]
+        assert window._confirm_discard_changes()
+
+    def test_close_event_is_refused_when_user_cancels(self, window: MainWindow) -> None:
+        window.add_element(ElementKind.TEXT)
+        window.ask_save_changes = lambda: QMessageBox.StandardButton.Cancel
+        assert not window.close()
+        assert window.isVisible()
+        window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard
+        assert window.close()
+
+
+class TestViewSettings:
+    def test_toggles_reach_every_open_scene(self, window: MainWindow) -> None:
+        window.new_menu()
+        window.act_grid.setChecked(True)
+        window.act_links.setChecked(True)
+        window.act_snap.setChecked(False)
+        window.state_actions[ButtonState.SELECTED].setChecked(True)
+        for scene in window._scenes.values():
+            assert scene.show_grid and scene.show_navigation and not scene.snap_enabled
+            assert scene.preview_state is ButtonState.SELECTED
+        window.new_menu()  # une scène créée après coup reçoit les mêmes réglages
+        assert window.current_scene().show_grid  # type: ignore[union-attr]
+
+    def test_zoom_actions(self, window: MainWindow, qapp: QApplication) -> None:
+        view = window.current_view()
+        assert view is not None
+        window.zoom_100()
+        assert view.zoom == pytest.approx(1.0)
+        window.zoom_in()
+        assert view.zoom == pytest.approx(1.25)
+        window.zoom_out()
+        window.zoom_out()
+        assert view.zoom == pytest.approx(0.8)
+        window.zoom_fit()
+        qapp.processEvents()
+        assert 0.1 < view.zoom < 1.0
+        assert window._zoom_label.text().endswith("%")
+
+    def test_simulation_follows_menu_jumps(self, window: MainWindow) -> None:
+        window.act_simulation.setChecked(True)
+        scene = window.current_scene()
+        assert scene is not None and scene.simulation
+        assert not window.act_add_text.isEnabled()  # édition désactivée
+        scene.keyPressEvent(key(Qt.Key.Key_Down))  # « Chapitres »
+        scene.keyPressEvent(key(Qt.Key.Key_Return))
+        chapters_menu = window.document.project.menus[1]
+        assert window.current_scene().menu_id == chapters_menu.id  # type: ignore[union-attr]
+        assert window.current_scene().simulation_focus() == "btn-ch1"  # type: ignore[union-attr]
+        assert "Aller au menu" in window.statusBar().currentMessage()
+        window.act_simulation.setChecked(False)
+        assert not window.current_scene().simulation  # type: ignore[union-attr]
+        assert window.act_add_text.isEnabled()
+
+
+class TestPropertiesPanel:
+    def test_menu_form_when_nothing_selected(self, window: MainWindow) -> None:
+        scene = window.current_scene()
+        assert scene is not None
+        scene.clearSelection()
+        panel = window._props
+        assert panel.findChildren(type(panel.widget()))  # le formulaire est construit
+        assert any(w.text() == "Menu principal" for w in panel.findChildren(_line_edit()))
+
+    def test_editing_a_field_pushes_one_merged_undo_step(self, window: MainWindow) -> None:
+        scene = window.current_scene()
+        assert scene is not None
+        scene.select_ids(["btn-play"])
+        panel = window._props
+        label_edit = next(e for e in panel.findChildren(_line_edit()) if e.text() == "Lire le film")
+        for text in ("L", "Li", "Lis"):
+            label_edit.setText(text)
+            label_edit.textEdited.emit(text)
+        button = window.document.project.menus[0].get_button("btn-play")
+        assert button is not None and button.label == "Lis"
+        assert window.document.undo_stack.count() == 1
+        window.document.undo_stack.undo()
+        assert button.label == "Lire le film"
+        # après annulation le panneau reflète le modèle
+        assert any(e.text() == "Lire le film" for e in panel.findChildren(_line_edit()))
+
+    def test_geometry_spinboxes_follow_canvas_moves(self, window: MainWindow) -> None:
+        from PySide6.QtWidgets import QSpinBox
+
+        scene = window.current_scene()
+        assert scene is not None
+        scene.select_ids(["btn-play"])
+        panel = window._props
+        spins = panel.findChildren(QSpinBox)
+        x_spin = spins[0]
+        assert x_spin.value() == 160
+        from bdstyler.gui import operations as ops
+
+        ops.nudge_elements(window.document, scene.menu_id, ["btn-play"], 5, 0)
+        assert x_spin.value() == 165  # rafraîchi sans reconstruction
+
+    def test_navigation_combo_and_default_checkbox(self, window: MainWindow) -> None:
+        from PySide6.QtWidgets import QCheckBox
+
+        scene = window.current_scene()
+        assert scene is not None
+        scene.select_ids(["btn-extras"])
+        panel = window._props
+        default_box = next(
+            c for c in panel.findChildren(QCheckBox) if c.text().startswith("Sélectionné")
+        )
+        assert not default_box.isChecked()
+        default_box.setChecked(True)
+        assert window.document.project.menus[0].default_button_id == "btn-extras"
+        default_box.setChecked(False)
+        assert window.document.project.menus[0].default_button_id is None
+
+    def test_multiple_selection_shows_message(self, window: MainWindow) -> None:
+        scene = window.current_scene()
+        assert scene is not None
+        scene.select_ids(["btn-play", "btn-extras"])
+        assert window._selection_label.text() == "2 sélectionnés"
+
+    def test_text_element_panel_edits_text(self, window: MainWindow) -> None:
+        from PySide6.QtWidgets import QPlainTextEdit
+
+        menu = window.document.project.menus[0]
+        text = next(e for e in menu.elements if isinstance(e, TextElement))
+        window.current_scene().select_ids([text.id])  # type: ignore[union-attr]
+        editor = window._props.findChild(QPlainTextEdit)
+        assert editor is not None and editor.toPlainText() == "Mon disque Blu-ray"
+        editor.setPlainText("Autre titre")
+        assert text.text == "Autre titre"
+
+
+class TestActionsEditor:
+    def make(self, qapp: QApplication, project: Project, actions: list[Action]) -> ActionsEditor:
+        editor = ActionsEditor()
+        editor.set_data(actions, project)
+        return editor
+
+    def test_edit_flow_emits_copies(self, qapp: QApplication, sample_project: Project) -> None:
+        editor = self.make(qapp, sample_project, [])
+        emitted: list[list[Action]] = []
+        editor.changed.connect(emitted.append)
+        editor._add()
+        assert emitted[-1][0].kind is ActionKind.JUMP_TITLE
+        assert emitted[-1][0].title_id == sample_project.titles[0].id
+
+        editor._kind.activated.emit(
+            [
+                k
+                for k, _ in __import__(
+                    "bdstyler.gui.properties_panel", fromlist=["x"]
+                )._ACTION_KINDS
+            ].index(ActionKind.PLAY_CHAPTER)
+        )
+        assert emitted[-1][0].kind is ActionKind.PLAY_CHAPTER
+        editor._number.setValue(2)
+        assert emitted[-1][0].chapter_number == 2
+        emitted[-1][0].chapter_number = 99  # modifier la copie ne touche pas l'éditeur
+        assert editor.actions()[0].chapter_number == 2
+
+    def test_order_remove_and_menu_target(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        first = Action(kind=ActionKind.SET_AUDIO, stream_number=2)
+        second = Action(kind=ActionKind.JUMP_MENU)
+        editor = self.make(qapp, sample_project, [first, second])
+        emitted: list[list[Action]] = []
+        editor.changed.connect(emitted.append)
+        editor._list.setCurrentRow(1)
+        editor._move(-1)
+        assert [a.kind for a in emitted[-1]] == [ActionKind.JUMP_MENU, ActionKind.SET_AUDIO]
+        editor._remove()
+        assert [a.kind for a in emitted[-1]] == [ActionKind.SET_AUDIO]
+
+    def test_subtitle_zero_means_disabled(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        editor = self.make(
+            qapp, sample_project, [Action(kind=ActionKind.SET_SUBTITLE, stream_number=3)]
+        )
+        emitted: list[list[Action]] = []
+        editor.changed.connect(emitted.append)
+        editor._number.setValue(0)
+        assert emitted[-1][0].stream_number is None
+
+    def test_broken_reference_is_displayed_not_hidden(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        editor = self.make(
+            qapp, sample_project, [Action(kind=ActionKind.JUMP_TITLE, title_id="disparu")]
+        )
+        assert editor._target.currentText() == "(introuvable)"
+
+
+def _line_edit():  # type: ignore[no-untyped-def]
+    from PySide6.QtWidgets import QLineEdit
+
+    return QLineEdit
+
+
+def test_main_function_creates_application_once(qapp: QApplication) -> None:
+    from bdstyler.gui.app import create_application
+
+    assert create_application([]) is qapp
+
+
+def test_qt_standard_buttons_speak_french(qapp: QApplication) -> None:
+    from PySide6.QtCore import QCoreApplication
+
+    from bdstyler.gui.app import install_qt_translations
+
+    translator = install_qt_translations(qapp, "fr")
+    assert translator is not None
+    try:
+        assert QCoreApplication.translate("QPlatformTheme", "Cancel") == "Annuler"
+        assert QCoreApplication.translate("QPlatformTheme", "Save") == "Enregistrer"
+    finally:
+        qapp.removeTranslator(translator)  # les autres essais gardent les textes d'origine
+
+
+def test_qt_needs_no_translation_in_english(qapp: QApplication) -> None:
+    from bdstyler.gui.app import install_qt_translations
+
+    assert install_qt_translations(qapp, "en") is None  # Qt est écrit en anglais
+
+
+def test_unused_imports_for_type_checkers(qapp: QApplication) -> None:
+    # Garde les noms importés pour les annotations ci-dessus (Button, Menu, PropertiesPanel).
+    assert Button and Menu and PropertiesPanel
+
+
+class TestRecentProjects:
+    def test_saving_fills_the_recent_menu_most_recent_first(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        first, second = tmp_path / "a.bdstyler", tmp_path / "b & c.bdstyler"
+        assert window.save_to(first) and window.save_to(second)
+        assert [action.text() for action in window.recent_actions()] == [
+            "&1  b && c.bdstyler",
+            "&2  a.bdstyler",
+        ]
+        assert window.settings_store.settings.recent_projects == [second, first]
+
+    def test_a_recent_entry_opens_its_project(self, window: MainWindow, tmp_path: Path) -> None:
+        target = tmp_path / "a.bdstyler"
+        assert window.save_to(target)
+        window.ask_missing_folder = lambda missing, note: None
+        window.new_project()
+        assert window.document.path is None
+        window.recent_actions()[0].trigger()
+        assert window.document.path == target
+
+    def test_a_vanished_project_leaves_the_list(self, window: MainWindow, tmp_path: Path) -> None:
+        errors: list[str] = []
+        window.report_error = lambda title, text: errors.append(title)
+        target = tmp_path / "a.bdstyler"
+        assert window.save_to(target)
+        target.unlink()
+        assert not window.open_recent(target)
+        assert errors == ["Projet introuvable"]
+        assert window.recent_actions() == []
+        assert not window._recent_menu.menuAction().isEnabled()
+
+    def test_the_list_can_be_cleared(self, window: MainWindow, tmp_path: Path) -> None:
+        assert window.save_to(tmp_path / "a.bdstyler")
+        window.act_clear_recent.trigger()
+        assert window.recent_actions() == []
+
+    def test_recent_projects_are_kept_in_the_settings_file(
+        self, qapp: QApplication, sample_project: Project, tmp_path: Path
+    ) -> None:
+        settings_file = tmp_path / "config" / "settings.json"
+        win = MainWindow(
+            ProjectDocument(sample_project),
+            restore_state=False,
+            settings=SettingsStore(settings_file),
+        )
+        assert win.save_to(tmp_path / "p.bdstyler")
+        assert SettingsStore(settings_file).settings.recent_projects == [tmp_path / "p.bdstyler"]
+
+
+class TestMissingFiles:
+    def test_missing_files_are_searched_in_the_chosen_folders(
+        self, qapp: QApplication, tmp_path: Path
+    ) -> None:
+        lost = tmp_path / "ancien" / "film.mkv"
+        project = Project.new("Déplacé")
+        project.add_title(Title(name="Film", source_path=lost))
+        target = tmp_path / "projet" / "p.bdstyler"
+        save_project(project, target)
+        found = tmp_path / "nouveau" / "sous-dossier" / "film.mkv"
+        found.parent.mkdir(parents=True)
+        found.write_bytes(b"x")
+        (tmp_path / "vide").mkdir()
+
+        win = MainWindow(restore_state=False)
+        asked: list[tuple[list[Path], str]] = []
+        answers = iter([tmp_path / "vide", tmp_path / "nouveau"])
+
+        def ask(missing: list[Path], note: str) -> Path | None:
+            asked.append((missing, note))
+            return next(answers)
+
+        win.ask_missing_folder = ask
+        assert win.open_project_path(target)
+        assert win.document.project.titles[0].source_path == found
+        assert win.document.is_modified  # chemin corrigé : à enregistrer
+        assert asked == [
+            ([lost], ""),
+            ([lost], f"Aucun n'a été retrouvé dans « {tmp_path / 'vide'} »."),
+        ]
+        assert "1 fichier retrouvé" in win.statusBar().currentMessage()
+
+
+class TestPreferences:
+    def test_preferences_are_in_the_edit_menu(self, window: MainWindow) -> None:
+        edit = next(a.menu() for a in window.menuBar().actions() if a.text() == "&Édition")
+        assert window.act_preferences in edit.actions()  # type: ignore[union-attr]
+        dialog = window.edit_preferences()
+        assert isinstance(dialog, PreferencesDialog) and dialog.isVisible()
+        dialog.reject()

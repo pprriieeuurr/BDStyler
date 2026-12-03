@@ -1,0 +1,319 @@
+"""Traduction de l'interface : lecture des catalogues, langue choisie, outil ``tools/i18n.py``, et
+catalogues du dépôt complets et à jour."""
+
+from __future__ import annotations
+
+import gettext
+import importlib.util
+import io
+import sys
+from collections.abc import Iterator
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+from bdstyler import i18n
+from bdstyler.i18n import Message, PoError, compile_catalog, parse_po
+
+ROOT = Path(__file__).resolve().parents[1]
+
+EN_HEADER = (
+    'msgid ""\n'
+    'msgstr ""\n'
+    '"Language: en\\n"\n'
+    '"Content-Type: text/plain; charset=UTF-8\\n"\n'
+    '"Plural-Forms: nplurals=2; plural=(n != 1);\\n"\n'
+)
+SAMPLE = (
+    "# Commentaire du traducteur\n"
+    + EN_HEADER
+    + """
+#: bdstyler/gui/a.py bdstyler/gui/b.py
+#, python-brace-format
+msgid "Titre {number}"
+msgstr "Title {number}"
+
+msgctxt "menu"
+msgid "Titre"
+msgstr "Heading"
+
+msgid "{count} titre"
+msgid_plural "{count} titres"
+msgstr[0] "{count} title"
+msgstr[1] "{count} titles"
+
+#, fuzzy
+msgid "Flou"
+msgstr "Fuzzy"
+
+msgid "Vide"
+msgstr ""
+
+msgid ""
+"Deux lignes\\n"
+"et des \\"guillemets\\" é"
+msgstr ""
+"Two lines\\n"
+"and \\"quotes\\" e"
+
+#~ msgid "Ancien"
+#~ msgstr "Old"
+"""
+)
+
+
+def load_tool() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("bdstyler_i18n_tool", ROOT / "tools" / "i18n.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # dataclasses le cherche là
+    spec.loader.exec_module(module)
+    return module
+
+
+tool = load_tool()
+
+
+@pytest.fixture
+def catalogs(tmp_path: Path) -> Iterator[Path]:
+    """Un dossier de catalogues avec ``en.po`` ; la langue source est rétablie après l'essai."""
+    (tmp_path / "en.po").write_text(SAMPLE, encoding="utf-8")
+    yield tmp_path
+    i18n.install(None)
+
+
+class TestParse:
+    def test_entries_fields_and_comments(self) -> None:
+        messages = parse_po(SAMPLE)
+        header, titled, menu, plural, fuzzy, empty, lines, old = messages
+        assert header.is_header and header.comments == ["Commentaire du traducteur"]
+        assert i18n.header_fields(messages)["Language"] == "en"
+        assert titled.references == ["bdstyler/gui/a.py", "bdstyler/gui/b.py"]
+        assert titled.flags == ["python-brace-format"] and titled.translated
+        assert (menu.msgctxt, menu.msgid, menu.translations) == ("menu", "Titre", ["Heading"])
+        assert plural.msgid_plural == "{count} titres"
+        assert plural.translations == ["{count} title", "{count} titles"]
+        assert fuzzy.fuzzy and not fuzzy.translated
+        assert not empty.translated
+        assert lines.msgid == 'Deux lignes\net des "guillemets" é'
+        assert lines.translations == ['Two lines\nand "quotes" e']
+        assert old.obsolete and old.translations == ["Old"]
+
+    @pytest.mark.parametrize(
+        ("text", "line", "reason"),
+        [
+            ('msgid "a"\nmsgstr "b"\nfoo\n', 3, "ligne illisible"),
+            ('msgid "a\\"\nmsgstr ""\n', 1, "guillemet"),
+            ('msgid "a"b"\nmsgstr ""\n', 1, "guillemet"),
+            ('msgid "\\q"\nmsgstr ""\n', 1, "séquence inconnue"),
+            ('msgid "a"\nmsgstr[0] "b"\n', 1, "sans msgid_plural"),
+            ('msgid "a"\nmsgid_plural "b"\nmsgstr[1] "c"\n', 1, "mal numérotées"),
+            ('msgstr "a"\n', 1, "sans msgid"),
+            ('"suite"\n', 1, "sans mot-clé"),
+        ],
+    )
+    def test_errors_name_the_line(self, text: str, line: int, reason: str) -> None:
+        with pytest.raises(PoError, match=rf"^cat\.po:{line} : .*{reason}"):
+            parse_po(text, source="cat.po")
+
+    def test_placeholders(self) -> None:
+        assert i18n.placeholders("{b} et {a:.1f}, {{littéral}} {a:.1f}") == [
+            "{a:.1f}",
+            "{a:.1f}",
+            "{b}",
+        ]
+
+
+class TestCatalog:
+    def translations(self, text: str = SAMPLE) -> gettext.GNUTranslations:
+        catalog = gettext.GNUTranslations(io.BytesIO(compile_catalog(parse_po(text))))
+        catalog.add_fallback(i18n.SourceTranslations())
+        return catalog
+
+    def test_translated_entries(self) -> None:
+        catalog = self.translations()
+        assert catalog.gettext("Titre {number}") == "Title {number}"
+        assert catalog.pgettext("menu", "Titre") == "Heading"
+        assert catalog.gettext("Titre") == "Titre"  # sans contexte : un autre texte
+        assert catalog.gettext('Deux lignes\net des "guillemets" é') == 'Two lines\nand "quotes" e'
+
+    def test_english_plural_rule(self) -> None:
+        catalog = self.translations()
+        forms = [catalog.ngettext("{count} titre", "{count} titres", n) for n in (0, 1, 2)]
+        assert forms == ["{count} titles", "{count} title", "{count} titles"]
+
+    def test_fuzzy_empty_and_obsolete_entries_stay_in_french(self) -> None:
+        catalog = self.translations()
+        assert [catalog.gettext(text) for text in ("Flou", "Vide", "Ancien")] == [
+            "Flou",
+            "Vide",
+            "Ancien",
+        ]
+
+    def test_source_language_uses_the_french_plural_rule(self) -> None:
+        source = i18n.SourceTranslations()
+        assert [source.ngettext("titre", "titres", n) for n in (0, 1, 2)] == [
+            "titre",
+            "titre",
+            "titres",
+        ]
+
+    def test_missing_plural_falls_back_to_french_rule(self) -> None:
+        catalog = self.translations(EN_HEADER)
+        assert catalog.ngettext("{count} titre", "{count} titres", 0) == "{count} titre"
+
+    def test_a_header_without_charset_still_reads_utf8(self) -> None:
+        text = 'msgid ""\nmsgstr "Language: en\\n"\n\nmsgid "Été"\nmsgstr "Summer"\n'
+        assert self.translations(text).gettext("Été") == "Summer"
+
+
+class TestLanguage:
+    def test_install_translates_every_marker(self, catalogs: Path) -> None:
+        assert i18n.install("en", catalogs) == "en"
+        assert i18n.current_language() == "en"
+        assert i18n.tr("Titre {number}").format(number=3) == "Title 3"
+        assert i18n.trc("menu", "Titre") == "Heading"
+        assert i18n.trn("{count} titre", "{count} titres", 1).format(count=1) == "1 title"
+        assert i18n.tr_noop("Titre {number}") == "Titre {number}"  # marque seulement
+        assert i18n.tr("Absent du catalogue") == "Absent du catalogue"
+
+    def test_back_to_the_source_language(self, catalogs: Path) -> None:
+        i18n.install("en", catalogs)
+        assert i18n.install(None) == "fr"
+        assert i18n.tr("Titre {number}") == "Titre {number}"
+        assert i18n.trn("{count} titre", "{count} titres", 0) == "{count} titre"
+
+    def test_a_missing_or_broken_catalog_keeps_french(self, catalogs: Path) -> None:
+        assert i18n.install("de", catalogs) == "fr"
+        (catalogs / "en.po").write_text('msgid "cassé\n', encoding="utf-8")
+        assert i18n.install("en", catalogs) == "fr"
+        assert i18n.current_language() == "fr"
+
+    def test_decimal_separator_follows_the_language(self, catalogs: Path) -> None:
+        assert i18n.format_decimal(1.25, 2) == "1,25"
+        (catalogs / "en.po").write_text(
+            EN_HEADER + '\nmsgctxt "séparateur décimal"\nmsgid ","\nmsgstr "."\n', encoding="utf-8"
+        )
+        i18n.install("en", catalogs)
+        assert i18n.format_decimal(1.25, 2) == "1.25"
+
+    @pytest.mark.parametrize(
+        ("preferred", "system", "expected"),
+        [
+            ("en", ["fr-FR"], "en"),  # le choix des Préférences d'abord
+            (None, ["fr-FR", "en-US"], "fr"),
+            (None, ["de-DE", "en_GB"], "en"),  # première langue du système qui a un catalogue
+            (None, ["de-DE"], "en"),  # aucune : l'anglais, plus répandu que le français
+            ("de", ["FR"], "fr"),  # langue enregistrée dont le catalogue a disparu
+        ],
+    )
+    def test_choose_language(self, preferred: str | None, system: list[str], expected: str) -> None:
+        assert i18n.choose_language(preferred, system, ("en", "fr")) == expected
+
+    def test_without_any_catalog_french_is_the_only_choice(self, tmp_path: Path) -> None:
+        assert i18n.available_languages(tmp_path) == ("fr",)
+        assert i18n.choose_language(None, ["de-DE"], ("fr",)) == "fr"
+
+    def test_every_language_has_a_name_of_its_own(self) -> None:
+        languages = i18n.available_languages()
+        assert languages == ("en", "fr")
+        assert [i18n.language_name(language) for language in languages] == ["English", "Français"]
+
+
+class TestTool:
+    def write_source(self, root: Path, name: str, code: str) -> None:
+        path = root / "bdstyler" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(code, encoding="utf-8")
+
+    def test_extraction(self, tmp_path: Path) -> None:
+        self.write_source(
+            tmp_path,
+            "gui/a.py",
+            "LABEL = tr_noop('Étiquette')\n"
+            "def f(n, x):\n"
+            "    tr(LABEL)\n"  # traduit à l'affichage : rien à extraire
+            "    tr('Titre {number}').format(number=n)\n"
+            "    trn('{count} titre', '{count} titres', n)\n"
+            "    trc('menu', 'Titre')\n"
+            "    tr(f'Calculé {x}')\n"
+            "    trc('menu', x)\n",
+        )
+        self.write_source(tmp_path, "z.py", "tr('Titre {number}')\n")
+        extraction = tool.extract(tmp_path)
+        messages = {(m.msgctxt, m.msgid): m for m in extraction.messages}
+        assert list(messages) == [
+            (None, "Étiquette"),
+            (None, "Titre {number}"),
+            (None, "{count} titre"),
+            ("menu", "Titre"),
+        ]
+        titled = messages[None, "Titre {number}"]
+        assert titled.references == ["bdstyler/gui/a.py", "bdstyler/z.py"]
+        assert titled.flags == ["python-brace-format"]
+        assert messages[None, "{count} titre"].msgid_plural == "{count} titres"
+        assert [problem.split(" : ")[0] for problem in extraction.problems] == [
+            "bdstyler/gui/a.py:7",
+            "bdstyler/gui/a.py:8",
+        ]
+
+    def test_written_catalog_reads_back_the_same(self) -> None:
+        messages = parse_po(SAMPLE)
+        long = Message(
+            msgid="Un texte assez long pour être coupé en plusieurs lignes dans le catalogue, "
+            "après une espace, sans rien perdre.",
+            translations=["A text long enough\nto be cut, \\ kept"],
+            references=[f"bdstyler/gui/module_{n}.py" for n in range(8)],
+        )
+        written = tool.format_po([*messages, long])
+        assert max(len(line) for line in written.splitlines()) <= tool.WIDTH
+        *current, old = messages
+        assert parse_po(written) == [*current, long, old]  # les entrées obsolètes à la fin
+        assert tool.format_po(parse_po(written)) == written
+
+    def test_merge_keeps_translations_and_puts_old_ones_aside(self) -> None:
+        existing = parse_po(SAMPLE)
+        pot = [
+            Message(msgid=""),
+            Message(msgid="Nouveau"),
+            Message(msgid="Titre {number}", references=["bdstyler/c.py"]),
+            Message(
+                msgid="{count} titre", msgid_plural="{count} titres (changé)", translations=["", ""]
+            ),
+        ]
+        merged = {m.key: m for m in tool.merge(pot, existing)}
+        assert merged[None, ""].translations == existing[0].translations  # en-tête gardé
+        assert merged[None, "Nouveau"].translations == [""]
+        assert merged[None, "Titre {number}"].translations == ["Title {number}"]
+        assert merged[None, "Titre {number}"].references == ["bdstyler/c.py"]
+        changed = merged[None, "{count} titre"]
+        assert changed.fuzzy and changed.translations == ["{count} title", "{count} titles"]
+        assert merged["menu", "Titre"].obsolete  # disparu du code, traduction gardée
+        assert (None, "Vide") not in merged  # disparu et jamais traduit : oublié
+
+    def test_problems_of_a_catalog(self) -> None:
+        pot = [
+            Message(msgid=""),
+            Message(msgid="Titre {number}"),
+            Message(msgid="Absent"),
+            Message(msgid="Vide"),
+            Message(msgid="Flou"),
+        ]
+        po = parse_po(SAMPLE.replace('msgstr "Title {number}"', 'msgstr "Title {numero}"'))
+        problems = tool.catalog_problems("en", po, pot)
+        assert problems == [
+            "en : « Titre {number} » : champs ['{numero}'] ≠ ['{number}']",
+            "en : « Absent » absent (tools/i18n.py update)",
+            "en : « Vide » : non traduit",
+            "en : « Flou » : traduction floue, à revoir",
+        ]
+        assert tool.catalog_problems("de", po, [Message(msgid="")]) == [
+            "de : en-tête « Language: en »"
+        ]
+
+
+def test_the_catalogs_of_the_repository_are_up_to_date_and_complete() -> None:
+    """Chaque texte marqué du code a sa traduction anglaise, aux mêmes champs ``{…}`` ;
+    sinon : ``python tools/i18n.py update``, puis traduire dans ``src/bdstyler/locale/en.po``."""
+    assert tool.check() == []

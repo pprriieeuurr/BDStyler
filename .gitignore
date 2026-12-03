@@ -1,0 +1,70 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+
+# Fabrication : dossier de travail et application autonome (tools/build_app.py), fichier .spec
+# de PyInstaller, roues et archives de sources
+build/
+dist/
+*.spec
+
+# Outils de développement
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Réglages et secrets locaux : jamais versionnés
+.env
+.env.*
+# Réglages locaux de Claude Code (peuvent contenir des chemins personnels)
+.claude/settings.local.json
+
+# IDE / système
+.idea/
+.vscode/
+*.swp
+*~
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Sorties de compilation : disques, images, flux et journaux (volumineux, régénérables)
+*.iso
+*.m2ts
+*.mts
+*.sup
+*.log
+/out/
+/work/
+/BDMV/
+/CERTIFICATE/
+
+# Médias de travail : les vidéos et sons d'un projet restent hors du dépôt
+*.mkv
+*.mp4
+*.m4v
+*.mov
+*.avi
+*.mpg
+*.mpeg
+*.vob
+*.264
+*.h264
+*.hevc
+*.wav
+*.flac
+*.ac3
+*.eac3
+*.dts
+*.thd
+
+# Captures de contrôle générées par les scripts de vérification
+/screenshots/

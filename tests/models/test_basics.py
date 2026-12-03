@@ -1,0 +1,173 @@
+"""Briques de base : géométrie, couleurs, cadences, menus, navigation."""
+
+from __future__ import annotations
+
+import pytest
+
+from bdstyler.models import (
+    FPS_23_976,
+    FPS_24,
+    FPS_25,
+    FPS_29_97,
+    FPS_50,
+    FPS_59_94,
+    RGBA,
+    Button,
+    Direction,
+    FrameRate,
+    Menu,
+    MenuResolution,
+    Navigation,
+    Project,
+    Rect,
+    ShapeElement,
+    normalize_color,
+    with_alpha,
+)
+
+
+class TestRect:
+    def test_rejects_empty_size(self) -> None:
+        with pytest.raises(ValueError):
+            Rect(0, 0, 0, 10)
+        with pytest.raises(ValueError):
+            Rect(0, 0, 10, -1)
+
+    def test_edges_and_center(self) -> None:
+        rect = Rect(10, 20, 100, 50)
+        assert (rect.right, rect.bottom) == (110, 70)
+        assert rect.center == (60.0, 45.0)
+
+    def test_contains_and_intersects(self) -> None:
+        frame = Rect(0, 0, 1920, 1080)
+        assert frame.contains(Rect(0, 0, 1920, 1080))
+        assert not frame.contains(Rect(1900, 0, 100, 10))
+        assert Rect(0, 0, 10, 10).intersects(Rect(5, 5, 10, 10))
+        assert not Rect(0, 0, 10, 10).intersects(Rect(10, 0, 10, 10))  # bords jointifs
+
+    def test_clamped_into_moves_without_resizing(self) -> None:
+        frame = Rect(0, 0, 1920, 1080)
+        assert Rect(1900, -30, 100, 50).clamped_into(frame) == Rect(1820, 0, 100, 50)
+
+    def test_clamped_into_larger_than_bounds_aligns_top_left(self) -> None:
+        assert Rect(50, 50, 300, 300).clamped_into(Rect(0, 0, 100, 100)) == Rect(0, 0, 300, 300)
+
+
+class TestColor:
+    def test_parse_with_and_without_alpha(self) -> None:
+        assert RGBA.from_hex("#112233") == RGBA(0x11, 0x22, 0x33, 255)
+        assert RGBA.from_hex("#11223344") == RGBA(0x11, 0x22, 0x33, 0x44)
+
+    @pytest.mark.parametrize("bad", ["", "112233", "#12345", "#GGGGGG", "#1122334455"])
+    def test_rejects_invalid(self, bad: str) -> None:
+        with pytest.raises(ValueError):
+            RGBA.from_hex(bad)
+
+    def test_normalize_is_canonical_uppercase_with_alpha(self) -> None:
+        assert normalize_color("#abcdef") == "#ABCDEFFF"
+
+    def test_with_alpha_clamps(self) -> None:
+        assert with_alpha("#112233FF", 300) == "#112233FF"
+        assert with_alpha("#112233FF", -5) == "#11223300"
+
+
+class TestFrameRate:
+    def test_parse_fraction_and_decimals_snap_to_standard(self) -> None:
+        assert FrameRate.parse("24000/1001") == FPS_23_976
+        assert FrameRate.parse("23.976") == FPS_23_976
+        assert FrameRate.parse("24") == FPS_24
+        assert FrameRate.parse("25/1") == FPS_25
+        assert FrameRate.parse("29.97") == FPS_29_97
+        assert FrameRate.parse("50") == FPS_50
+        assert FrameRate.parse("59.94") == FPS_59_94
+
+    def test_non_standard_rate_is_kept(self) -> None:
+        assert FrameRate.parse("30").label == "30.000"
+
+    def test_canonical_form(self) -> None:
+        assert FrameRate(48000, 2002) == FPS_23_976
+
+    def test_labels(self) -> None:
+        assert [r.label for r in (FPS_23_976, FPS_24, FPS_29_97, FPS_59_94)] == [
+            "23.976",
+            "24",
+            "29.97",
+            "59.94",
+        ]
+
+    @pytest.mark.parametrize("bad", ["", "abc", "0", "-5", "10/0"])
+    def test_rejects_invalid(self, bad: str) -> None:
+        with pytest.raises(ValueError):
+            FrameRate.parse(bad)
+
+
+class TestResolution:
+    def test_sizes(self) -> None:
+        assert MenuResolution.HD_1080.size == (1920, 1080)
+        assert MenuResolution.HD_720.size == (1280, 720)
+
+
+class TestNavigation:
+    def test_get_set_targets_and_clear(self) -> None:
+        nav = Navigation(up="a", down="b")
+        nav.set(Direction.LEFT, "a")
+        assert nav.get(Direction.UP) == "a"
+        assert nav.targets() == ["a", "b", "a"]
+        assert nav.clear_target("a") is True
+        assert nav.targets() == ["b"]
+        assert nav.clear_target("zzz") is False
+
+
+class TestMenu:
+    def test_default_button_falls_back_to_first(self) -> None:
+        first, second = Button(label="1"), Button(label="2")
+        menu = Menu(elements=[ShapeElement(), first, second])
+        assert menu.default_button() is first
+        menu.default_button_id = second.id
+        assert menu.default_button() is second
+        menu.default_button_id = "inconnu"
+        assert menu.default_button() is first  # référence cassée → repli sur le premier
+
+    def test_get_button_ignores_non_buttons(self) -> None:
+        shape = ShapeElement()
+        menu = Menu(elements=[shape])
+        assert menu.get_element(shape.id) is shape
+        assert menu.get_button(shape.id) is None
+        assert menu.get_button(None) is None
+
+    def test_reachable_buttons_follow_navigation(self) -> None:
+        a, b, c = Button(label="a"), Button(label="b"), Button(label="c")
+        a.navigation = Navigation(down=b.id)
+        b.navigation = Navigation(up=a.id)
+        menu = Menu(elements=[a, b, c])
+        assert menu.reachable_buttons() == {a.id, b.id}  # c est isolé
+        assert Menu().reachable_buttons() == set()
+
+    def test_index_of(self) -> None:
+        button = Button()
+        menu = Menu(elements=[ShapeElement(), button])
+        assert menu.index_of(button.id) == 1
+        with pytest.raises(ValueError):
+            menu.index_of("absent")
+
+
+class TestProject:
+    def test_new_has_main_menu(self) -> None:
+        project = Project.new("X")
+        assert len(project.menus) == 1
+        assert project.top_menu_id == project.menus[0].id
+        assert project.main_menu() is project.menus[0]
+
+    def test_main_menu_falls_back_to_first_menu(self) -> None:
+        project = Project.new()
+        project.top_menu_id = "disparu"
+        assert project.main_menu() is project.menus[0]
+
+    def test_add_remove(self) -> None:
+        project = Project()
+        menu = Menu(name="A")
+        project.add_menu(menu)
+        assert project.top_menu_id == menu.id  # le premier menu ajouté devient le principal
+        assert project.remove_menu(menu.id) is menu
+        with pytest.raises(KeyError):
+            project.remove_menu(menu.id)

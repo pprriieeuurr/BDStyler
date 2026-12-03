@@ -1,0 +1,100 @@
+"""Menu interactif : fond, éléments empilés, bouton par défaut."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from bdstyler.i18n import tr
+
+from .base import new_id
+from .button import Button
+from .color import normalize_color
+from .elements import ImageElement, ShapeElement, TextElement
+from .enums import BackgroundKind, FitMode, MenuResolution
+from .geometry import Rect
+
+#: Tout ce qui peut être posé sur un menu. Le champ JSON ``kind`` discrimine le type.
+MenuElement = TextElement | ImageElement | ShapeElement | Button
+
+
+@dataclass(kw_only=True)
+class Background:
+    """Fond du menu : couleur unie, image fixe ou vidéo en boucle."""
+
+    kind: BackgroundKind = BackgroundKind.COLOR
+    color: str = "#0B1220FF"
+    image_path: Path | None = None
+    video_path: Path | None = None
+    fit: FitMode = FitMode.COVER
+
+    def __post_init__(self) -> None:
+        self.color = normalize_color(self.color)
+
+
+@dataclass(kw_only=True)
+class Menu:
+    """Un menu = une page IGS (boutons) + son fond (vidéo/image) dans un clip dédié."""
+
+    id: str = field(default_factory=new_id)
+    name: str = "Menu"
+    resolution: MenuResolution = MenuResolution.HD_1080
+    background: Background = field(default_factory=Background)
+    #: Ordre d'empilement : le dernier élément est au premier plan.
+    elements: list[MenuElement] = field(default_factory=list)
+    #: Bouton sélectionné à l'affichage du menu (``None`` → premier bouton).
+    default_button_id: str | None = None
+
+    @property
+    def size(self) -> tuple[int, int]:
+        return self.resolution.size
+
+    @property
+    def bounds(self) -> Rect:
+        width, height = self.size
+        return Rect(0, 0, width, height)
+
+    # -- accès ---------------------------------------------------------------
+    def buttons(self) -> list[Button]:
+        return [e for e in self.elements if isinstance(e, Button)]
+
+    def get_element(self, element_id: str) -> MenuElement | None:
+        for element in self.elements:
+            if element.id == element_id:
+                return element
+        return None
+
+    def get_button(self, button_id: str | None) -> Button | None:
+        element = self.get_element(button_id) if button_id is not None else None
+        return element if isinstance(element, Button) else None
+
+    def index_of(self, element_id: str) -> int:
+        """Position dans l'ordre d'empilement ; ``ValueError`` si absent."""
+        for index, element in enumerate(self.elements):
+            if element.id == element_id:
+                return index
+        raise ValueError(tr("Élément introuvable : {element_id}").format(element_id=element_id))
+
+    def default_button(self) -> Button | None:
+        """Bouton effectivement sélectionné à l'ouverture (le premier si aucun n'est désigné)."""
+        explicit = self.get_button(self.default_button_id)
+        if explicit is not None:
+            return explicit
+        buttons = self.buttons()
+        return buttons[0] if buttons else None
+
+    def reachable_buttons(self) -> set[str]:
+        """Boutons atteignables à la télécommande depuis le bouton par défaut."""
+        start = self.default_button()
+        if start is None:
+            return set()
+        by_id = {button.id: button for button in self.buttons()}
+        seen = {start.id}
+        pending = [start.id]
+        while pending:
+            current = by_id[pending.pop()]
+            for target in current.navigation.targets():
+                if target in by_id and target not in seen:
+                    seen.add(target)
+                    pending.append(target)
+        return seen

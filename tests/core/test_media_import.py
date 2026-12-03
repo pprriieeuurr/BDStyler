@@ -1,0 +1,237 @@
+"""Import d'une vidéo dans un titre : analyse, pistes, chapitres, rapports."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from bdstyler.core import media_import
+from bdstyler.core.media_import import (
+    Analysis,
+    analyze,
+    audio_tracks_for,
+    chapters_for,
+    describe_title,
+    new_title,
+    refreshed_fields,
+    subtitle_tracks_for,
+    summarize,
+    title_status,
+)
+from bdstyler.encoders.ffprobe import ProbeError
+from bdstyler.models import (
+    FPS_23_976,
+    AudioStreamInfo,
+    Chapter,
+    EncodingMode,
+    MediaInfo,
+    SourceChapter,
+    SubtitleStreamInfo,
+    SubtitleTrack,
+    TrackSelection,
+    VideoStreamInfo,
+)
+from bdstyler.tasks import BackendUnavailableError
+
+FILM = Path("films/film.mkv")
+
+
+def media(**changes: object) -> MediaInfo:
+    """Un film conforme (H.264 + AC-3) avec une piste TrueHD, des sous-titres et des chapitres."""
+    info = MediaInfo(
+        path=FILM,
+        container="matroska,webm",
+        duration_ms=3_600_000,
+        size_bytes=8_000_000_000,
+        video=VideoStreamInfo(
+            index=0,
+            codec="h264",
+            profile="High",
+            level="4.1",
+            width=1920,
+            height=1080,
+            frame_rate=FPS_23_976,
+            pixel_format="yuv420p",
+        ),
+        audio=[
+            AudioStreamInfo(index=1, codec="ac3", channels=6, bit_rate=448_000, language="fre"),
+            AudioStreamInfo(index=2, codec="truehd", channels=8, language="eng", title="VO"),
+        ],
+        subtitles=[SubtitleStreamInfo(index=3, codec="hdmv_pgs_subtitle", language="fre")],
+        chapters=[
+            SourceChapter(time_ms=0, title="Début"),
+            SourceChapter(time_ms=1_200_000, title=""),
+            SourceChapter(time_ms=1_200_000, title="doublon"),
+            SourceChapter(time_ms=9_000_000, title="après la fin"),
+        ],
+    )
+    for name, value in changes.items():
+        setattr(info, name, value)
+    return info
+
+
+class TestAnalyze:
+    def test_success(self) -> None:
+        analysis = analyze(FILM, probe=lambda path: media())
+        assert analysis.info is not None and analysis.error is None
+        assert analysis.report is not None and analysis.report.video is not None
+
+    def test_tool_errors_are_captured_not_raised(self) -> None:
+        def broken(path: Path) -> MediaInfo:
+            raise ProbeError("fichier abîmé")
+
+        analysis = analyze(FILM, probe=broken)
+        assert (analysis.info, analysis.error, analysis.report) == (None, "fichier abîmé", None)
+
+        def missing(path: Path) -> MediaInfo:
+            raise BackendUnavailableError("ffprobe introuvable")
+
+        assert analyze(FILM, probe=missing).error == "ffprobe introuvable"
+
+    def test_programming_errors_are_not_hidden(self) -> None:
+        def bug(path: Path) -> MediaInfo:
+            raise TypeError("bogue")
+
+        with pytest.raises(TypeError):
+            analyze(FILM, probe=bug)
+
+    def test_default_probe_is_looked_up_at_call_time(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(media_import, "probe_media", lambda path: media())
+        assert analyze(FILM).info is not None
+
+
+class TestFromMediaToTitle:
+    def test_every_audio_track_is_selected_the_first_by_default(self) -> None:
+        tracks = audio_tracks_for(media())
+        assert [(t.stream_index, t.enabled, t.default, t.language) for t in tracks] == [
+            (1, True, True, "fre"),
+            (2, True, False, "eng"),
+        ]
+        assert tracks[0].label == "AC-3 5.1 · 448 kb/s · 48 kHz · fre"
+        assert tracks[1].label == "VO"  # le titre du flux, quand il existe
+
+    def test_burnable_subtitles_are_checked_the_others_listed(self) -> None:
+        info = media(
+            subtitles=[
+                SubtitleStreamInfo(index=3, codec="hdmv_pgs_subtitle", language="fre"),
+                SubtitleStreamInfo(index=4, codec="subrip", language="eng"),
+                SubtitleStreamInfo(index=5, codec="dvd_subtitle", language="ger"),
+            ]
+        )
+        tracks = subtitle_tracks_for(info)
+        assert [(t.stream_index, t.enabled, t.language, t.path) for t in tracks] == [
+            (3, True, "fre", None),
+            (4, True, "eng", None),
+            (5, False, "ger", None),  # images DVD : pas encore converties
+        ]
+        assert not any(t.default for t in tracks)
+
+    def test_a_forced_track_is_shown_at_start(self) -> None:
+        info = media(
+            subtitles=[
+                SubtitleStreamInfo(index=3, codec="dvd_subtitle", forced=True),  # non gravable
+                SubtitleStreamInfo(index=4, codec="subrip", language="fre"),
+                SubtitleStreamInfo(index=5, codec="subrip", language="fre", forced=True),
+                SubtitleStreamInfo(index=6, codec="ass", language="eng", forced=True),
+            ]
+        )
+        assert [t.default for t in subtitle_tracks_for(info)] == [False, False, True, False]
+
+    def test_source_chapters_are_cleaned(self) -> None:
+        chapters = chapters_for(media())
+        assert [(c.time_ms, c.name) for c in chapters] == [(0, "Début"), (1_200_000, "Chapitre 2")]
+
+    def test_new_title_carries_the_analysis(self) -> None:
+        title = new_title(FILM, Analysis(FILM, info=media()))
+        assert (title.name, title.source_path) == ("film", FILM)
+        assert title.media is not None and len(title.audio_tracks) == 2
+        assert len(title.subtitle_tracks) == 1 and len(title.chapters) == 2
+
+    def test_new_title_without_analysis_is_bare(self) -> None:
+        for analysis in (None, Analysis(FILM, error="échec")):
+            title = new_title(FILM, analysis)
+            assert title.media is None and title.audio_tracks == [] and title.chapters == []
+
+
+class TestRefresh:
+    def test_valid_user_choices_are_kept(self) -> None:
+        title = new_title(FILM, Analysis(FILM, info=media()))
+        title.audio_tracks = [TrackSelection(stream_index=2, language="eng")]
+        title.chapters = [Chapter(time_ms=5_000)]
+        fields = refreshed_fields(title, media())
+        assert set(fields) == {"media"}
+
+    def test_stale_selections_are_rebuilt_and_missing_chapters_imported(self) -> None:
+        title = new_title(FILM)  # titre jamais analysé
+        title.audio_tracks = [TrackSelection(stream_index=7)]  # flux qui n'existe pas
+        fields = refreshed_fields(title, media())
+        assert set(fields) == {"media", "audio_tracks", "subtitle_tracks", "chapters"}
+        assert [t.stream_index for t in fields["audio_tracks"]] == [1, 2]
+
+    def test_subtitle_files_added_by_hand_survive_a_new_analysis(self) -> None:
+        title = new_title(FILM)  # jamais analysé, mais un SRT a été ajouté
+        title.subtitle_tracks = [
+            SubtitleTrack(path=Path("film.fr.srt"), language="fre", default=True)
+        ]
+        tracks = refreshed_fields(title, media())["subtitle_tracks"]
+        assert [(t.stream_index, t.path) for t in tracks] == [
+            (3, None),
+            (None, Path("film.fr.srt")),
+        ]
+        assert [t.default for t in tracks] == [False, True]  # une seule piste au lancement
+
+    def test_a_file_without_subtitles_keeps_the_srt_files_untouched(self) -> None:
+        title = new_title(FILM)
+        title.subtitle_tracks = [SubtitleTrack(path=Path("film.srt"))]
+        assert "subtitle_tracks" not in refreshed_fields(title, media(subtitles=[]))
+
+
+class TestPresentation:
+    def test_status(self) -> None:
+        assert title_status(new_title(FILM)) == ("?", "non analysé")
+        conformant = media(audio=[media().audio[0]])
+        assert title_status(new_title(FILM, Analysis(FILM, info=conformant))) == ("✓", "conforme")
+        assert title_status(new_title(FILM, Analysis(FILM, info=media()))) == ("↻", "à convertir")
+        no_video = media(video=None)
+        assert title_status(new_title(FILM, Analysis(FILM, info=no_video)))[0] == "✗"
+
+    def test_report_of_an_unanalyzed_title(self) -> None:
+        lines = describe_title(new_title(FILM))
+        assert lines[0] == f"Fichier : {FILM}" and "Non analysé" in lines[1]
+
+    def test_report_says_what_will_happen_to_each_stream(self) -> None:
+        title = new_title(FILM, Analysis(FILM, info=media()))
+        text = "\n".join(describe_title(title))
+        assert "matroska,webm · 1:00:00 · 8,0 Go" in text
+        assert "Vidéo : H.264 High@4.1 · 1920×1080 · 23.976p — conforme — ré-encodée" in text
+        assert "Audio #1 : AC-3 5.1 · 448 kb/s · 48 kHz · fre — copiée telle quelle" in text
+        assert "Audio #2 : TrueHD 7.1 · 48 kHz · eng — encodée en AC-3 6 canaux (TrueHD" in text
+        assert "Sous-titres #3 : PGS · fre — pas encore gravés" in text
+        assert "Chapitres dans le fichier : 4" in text
+
+    def test_report_marks_unselected_tracks_and_forced_transcoding(self) -> None:
+        title = new_title(FILM, Analysis(FILM, info=media()))
+        title.audio_tracks[1].enabled = False
+        title.encoding = EncodingMode.TRANSCODE
+        text = "\n".join(describe_title(title))
+        assert "Audio #2 : TrueHD 7.1 · 48 kHz · eng — non retenue" in text
+        assert "— conforme\n" in text + "\n" and "ré-encodée quand même" not in text
+
+    def test_report_lists_file_notes(self) -> None:
+        title = new_title(FILM, Analysis(FILM, info=media(audio=[])))
+        assert "Remarque : aucune piste audio : un silence sera ajouté" in describe_title(title)
+
+    def test_summary_of_an_import(self) -> None:
+        conformant = media(audio=[media().audio[0]])
+        analyses = [
+            Analysis(Path("a.mkv"), info=conformant),
+            Analysis(Path("b.mkv"), info=media()),
+            Analysis(Path("c.mkv"), error="ffprobe introuvable"),
+        ]
+        assert summarize(analyses) == (
+            "3 titres ajoutés — 1 conforme, 1 à convertir, 1 non analysé. ffprobe introuvable"
+        )
+        assert summarize([Analysis(Path("a.mkv"), info=conformant)]) == (
+            "1 titre ajouté — 1 conforme"
+        )

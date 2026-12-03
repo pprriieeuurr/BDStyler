@@ -1,0 +1,225 @@
+"""Conformité Blu-ray : verdicts par flux, descriptions, rapport d'ensemble."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from bdstyler.bdmv.compliance import (
+    Verdict,
+    check_audio,
+    check_media,
+    check_subtitle,
+    check_video,
+    describe_audio,
+    describe_video,
+    is_lossless,
+)
+from bdstyler.models import (
+    FPS_23_976,
+    FPS_24,
+    FPS_25,
+    FPS_29_97,
+    FPS_50,
+    FPS_59_94,
+    AudioStreamInfo,
+    FrameRate,
+    MediaInfo,
+    ScanType,
+    SubtitleStreamInfo,
+    VideoStreamInfo,
+)
+
+INTER, PROG = ScanType.INTERLACED, ScanType.PROGRESSIVE
+
+
+def video(**changes: Any) -> VideoStreamInfo:
+    """Un flux vidéo conforme, à modifier champ par champ."""
+    fields: dict[str, Any] = {
+        "index": 0,
+        "codec": "h264",
+        "profile": "High",
+        "level": "4.1",
+        "width": 1920,
+        "height": 1080,
+        "frame_rate": FPS_23_976,
+        "scan_type": PROG,
+        "bit_rate": 25_000_000,
+        "pixel_format": "yuv420p",
+    }
+    return VideoStreamInfo(**{**fields, **changes})
+
+
+def audio(**changes: Any) -> AudioStreamInfo:
+    fields: dict[str, Any] = {
+        "index": 1,
+        "codec": "ac3",
+        "channels": 6,
+        "sample_rate": 48_000,
+        "bit_rate": 448_000,
+        "language": "fre",
+    }
+    return AudioStreamInfo(**{**fields, **changes})
+
+
+class TestVideo:
+    def test_a_typical_blu_ray_stream_is_kept(self) -> None:
+        check = check_video(video())
+        assert check.verdict is Verdict.KEEP and check.reasons == ()
+        assert check.description == "H.264 High@4.1 · 1920×1080 · 23.976p · 25.0 Mb/s"
+
+    @pytest.mark.parametrize(
+        ("size", "rate", "scan"),
+        [
+            ((1920, 1080), FPS_23_976, PROG),
+            ((1920, 1080), FPS_24, PROG),
+            ((1920, 1080), FPS_25, INTER),
+            ((1920, 1080), FPS_29_97, INTER),
+            ((1440, 1080), FPS_23_976, PROG),
+            ((1280, 720), FPS_50, PROG),
+            ((1280, 720), FPS_59_94, PROG),
+            ((720, 576), FPS_25, INTER),
+            ((720, 480), FPS_29_97, INTER),
+        ],
+    )
+    def test_admitted_formats(self, size: tuple[int, int], rate: FrameRate, scan: ScanType) -> None:
+        width, height = size
+        check = check_video(video(width=width, height=height, frame_rate=rate, scan_type=scan))
+        assert check.verdict is Verdict.KEEP, check.reasons
+
+    @pytest.mark.parametrize(
+        ("changes", "fragment"),
+        [
+            ({"codec": "hevc", "profile": "Main"}, "codec HEVC non admis"),
+            ({"profile": "High 10"}, "profil High 10"),
+            ({"profile": "Constrained Baseline"}, "profil Constrained Baseline"),
+            ({"level": "5.1"}, "niveau 5.1"),
+            ({"level": None}, "niveau inconnu"),
+            ({"pixel_format": "yuv420p10le"}, "échantillonnage yuv420p10le"),
+            ({"pixel_format": "yuvj420p"}, "échantillonnage yuvj420p"),
+            ({"width": 1920, "height": 800}, "résolution 1920×800"),
+            ({"frame_rate": FPS_25, "scan_type": PROG}, "cadence 25 progressive"),
+            ({"frame_rate": FPS_50}, "cadence 50 progressive non admise en 1920×1080"),
+            ({"frame_rate": None}, "cadence inconnue"),
+            ({"bit_rate": 45_000_000}, "débit 45.0 Mb/s"),
+        ],
+    )
+    def test_each_rule_explains_itself(self, changes: dict[str, Any], fragment: str) -> None:
+        check = check_video(video(**changes))
+        assert check.verdict is Verdict.CONVERT
+        assert any(fragment in reason for reason in check.reasons), check.reasons
+
+    def test_mpeg2_main_profile_is_kept(self) -> None:
+        assert check_video(video(codec="mpeg2video", profile="Main", level="High")).verdict is (
+            Verdict.KEEP
+        )
+
+    def test_description_of_an_interlaced_stream(self) -> None:
+        described = describe_video(video(frame_rate=FPS_29_97, scan_type=INTER, bit_rate=None))
+        assert described == "H.264 High@4.1 · 1920×1080 · 29.97i"
+
+
+class TestAudio:
+    def test_conformant_ac3_is_kept(self) -> None:
+        check = check_audio(audio())
+        assert check.verdict is Verdict.KEEP
+        assert check.description == "AC-3 5.1 · 448 kb/s · 48 kHz · fre"
+
+    @pytest.mark.parametrize(
+        ("changes", "fragment"),
+        [
+            ({"sample_rate": 44_100}, "44.1 kHz"),
+            ({"channels": 8}, "8 canaux"),
+            ({"bit_rate": 768_000}, "768 kb/s"),
+            ({"codec": "eac3"}, "secondaires"),
+            ({"codec": "truehd", "channels": 8}, "TrueHD"),
+            ({"codec": "pcm_s24le"}, "LPCM"),
+            ({"codec": "aac"}, "codec AAC non admis"),
+            ({"codec": "opus"}, "codec Opus non admis"),
+            ({"codec": "dts", "profile": "DTS Express"}, "DTS Express"),
+            ({"codec": "dts", "profile": "DTS", "sample_rate": 44_100}, "44.1 kHz"),
+        ],
+    )
+    def test_each_rule_explains_itself(self, changes: dict[str, Any], fragment: str) -> None:
+        check = check_audio(audio(**changes))
+        assert check.verdict is Verdict.CONVERT
+        assert any(fragment in reason for reason in check.reasons), check.reasons
+
+    @pytest.mark.parametrize("profile", ["DTS", "DTS-ES", "DTS-HD MA", "DTS-HD HRA"])
+    def test_dts_family_is_conformant(self, profile: str) -> None:
+        check = check_audio(audio(codec="dts", profile=profile, bit_rate=None))
+        assert check.verdict is Verdict.KEEP
+        assert check.description.startswith(f"{profile} 5.1")
+
+    @pytest.mark.parametrize(
+        ("changes", "lossless"),
+        [
+            ({"codec": "truehd"}, True),
+            ({"codec": "flac"}, True),
+            ({"codec": "pcm_s16le"}, True),
+            ({"codec": "dts", "profile": "DTS-HD MA"}, True),
+            ({"codec": "dts", "profile": "DTS"}, False),
+            ({"codec": "ac3"}, False),
+            ({"codec": "aac"}, False),
+        ],
+    )
+    def test_lossless_sources(self, changes: dict[str, Any], lossless: bool) -> None:
+        assert is_lossless(audio(**changes)) is lossless
+
+    def test_layout_names(self) -> None:
+        assert describe_audio(audio(channels=1, bit_rate=None)).startswith("AC-3 mono · 48 kHz")
+        assert describe_audio(audio(codec="aac", channels=2)).startswith("AAC stéréo")
+        assert describe_audio(audio(channels=3)).startswith("AC-3 3 canaux")
+
+
+class TestSubtitles:
+    @pytest.mark.parametrize(
+        ("codec", "verdict", "fragment"),
+        [
+            ("hdmv_pgs_subtitle", Verdict.KEEP, ""),
+            ("subrip", Verdict.CONVERT, "texte"),
+            ("ass", Verdict.CONVERT, "texte"),
+            ("dvd_subtitle", Verdict.CONVERT, "image"),
+            ("eia_608", Verdict.CONVERT, "non admis"),
+        ],
+    )
+    def test_formats(self, codec: str, verdict: Verdict, fragment: str) -> None:
+        check = check_subtitle(
+            SubtitleStreamInfo(index=3, codec=codec, language="eng", forced=True)
+        )
+        assert check.verdict is verdict
+        assert all(fragment in reason for reason in check.reasons)
+        assert check.description.endswith("eng · forcés")
+
+
+class TestReport:
+    def media(self, **changes: Any) -> MediaInfo:
+        fields: dict[str, Any] = {
+            "path": Path("film.mkv"),
+            "duration_ms": 60_000,
+            "video": video(),
+            "audio": [audio(index=1), audio(index=2, codec="dts", profile="DTS")],
+            "subtitles": [SubtitleStreamInfo(index=3, codec="hdmv_pgs_subtitle")],
+        }
+        return MediaInfo(**{**fields, **changes})
+
+    def test_remux_is_possible_when_video_and_audio_are_conformant(self) -> None:
+        report = check_media(self.media())
+        assert report.remux_possible and report.notes == ()
+        assert report.audio_check(2) is not None and report.audio_check(9) is None
+
+    def test_one_non_conformant_audio_track_prevents_remux(self) -> None:
+        report = check_media(self.media(audio=[audio(index=1), audio(index=2, codec="aac")]))
+        assert not report.remux_possible
+
+    def test_subtitles_do_not_prevent_remux(self) -> None:
+        report = check_media(self.media(subtitles=[SubtitleStreamInfo(index=3, codec="subrip")]))
+        assert report.remux_possible
+
+    def test_notes_for_odd_files(self) -> None:
+        report = check_media(self.media(video=None, audio=[], duration_ms=0))
+        assert not report.remux_possible and report.video is None
+        assert len(report.notes) == 3
+        assert "aucune piste vidéo" in report.notes[0] and "silence" in report.notes[1]

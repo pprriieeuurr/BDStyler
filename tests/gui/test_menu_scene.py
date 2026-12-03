@@ -1,0 +1,329 @@
+"""Scène d'édition : synchronisation avec le modèle, interactions, simulation, rendu."""
+
+from __future__ import annotations
+
+import pytest
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt
+from PySide6.QtGui import QImage, QKeyEvent, QPainter
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
+
+from bdstyler.gui import operations as ops
+from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.menu_editor.geometry import HandleAnchor, resized_rect
+from bdstyler.gui.menu_editor.items import ButtonItem
+from bdstyler.gui.menu_editor.scene import MenuScene
+from bdstyler.gui.menu_editor.view import MenuView
+from bdstyler.gui.painting import paint_button
+from bdstyler.models import Button, ButtonState, ElementKind, MenuResolution, Rect
+
+
+@pytest.fixture
+def scene(doc: ProjectDocument) -> MenuScene:
+    return MenuScene(doc, doc.project.menus[0].id)
+
+
+def key_event(
+    key: Qt.Key, modifiers: Qt.KeyboardModifier = Qt.KeyboardModifier.NoModifier
+) -> QKeyEvent:
+    return QKeyEvent(QEvent.Type.KeyPress, key, modifiers)
+
+
+class TestSync:
+    def test_builds_one_item_per_element_at_the_right_place(self, scene: MenuScene) -> None:
+        menu = scene.menu()
+        assert menu is not None
+        assert scene.sceneRect() == QRectF(0, 0, 1920, 1080)
+        assert len(scene.items()) == len(menu.elements)
+        for z, element in enumerate(menu.elements):
+            item = scene.item_for(element.id)
+            assert item is not None
+            assert (item.pos().x(), item.pos().y()) == (element.rect.x, element.rect.y)
+            assert item.zValue() == z
+
+    def test_follows_model_changes(self, doc: ProjectDocument, scene: MenuScene) -> None:
+        menu_id = scene.menu_id
+        new = ops.new_element(ElementKind.SHAPE, doc.require_menu(menu_id), (500, 500))
+        ops.add_element(doc, menu_id, new)
+        item = scene.item_for(new.id)
+        assert item is not None and item.zValue() == len(doc.require_menu(menu_id).elements) - 1
+
+        ops.nudge_elements(doc, menu_id, [new.id], 15, 0)
+        assert item.pos().x() == new.rect.x
+
+        doc.undo_stack.undo()
+        doc.undo_stack.undo()  # annule le déplacement puis l'ajout
+        assert scene.item_for(new.id) is None
+        doc.undo_stack.redo()
+        assert scene.item_for(new.id) is not None  # nouvel item, même élément
+
+    def test_resolution_change_resizes_scene(self, doc: ProjectDocument, scene: MenuScene) -> None:
+        doc.apply_menu_field(scene.menu_id, "resolution", MenuResolution.HD_720)
+        assert scene.sceneRect() == QRectF(0, 0, 1280, 720)
+
+    def test_reorder_updates_z_values(self, doc: ProjectDocument, scene: MenuScene) -> None:
+        ops.reorder_elements(doc, scene.menu_id, ["btn-play"], "front")
+        item = scene.item_for("btn-play")
+        assert item is not None
+        assert item.zValue() == len(doc.require_menu(scene.menu_id).elements) - 1
+
+    def test_dispose_disconnects(self, doc: ProjectDocument, scene: MenuScene) -> None:
+        scene.dispose()
+        menu = doc.require_menu(scene.menu_id)
+        ops.add_element(doc, scene.menu_id, ops.new_element(ElementKind.TEXT, menu, (100, 100)))
+        assert len(scene.items()) == len(menu.elements) - 1  # plus synchronisée
+
+
+class TestSelection:
+    def test_selected_ids_follow_stacking_order(self, scene: MenuScene) -> None:
+        scene.select_ids(["btn-extras", "btn-play"])
+        assert scene.selected_ids() == ["btn-play", "btn-extras"]
+        scene.clearSelection()
+        assert scene.selected_ids() == []
+
+    def test_handles_only_for_single_selection(self, scene: MenuScene) -> None:
+        scene.select_ids(["btn-play"])
+        item = scene.item_for("btn-play")
+        assert item is not None and len(item.handles()) == 8
+        assert all(h.isVisible() for h in item.handles())
+        scene.select_ids(["btn-play", "btn-scenes"])
+        assert not any(h.isVisible() for h in item.handles())
+
+    def test_locked_element_has_no_handles(self, doc: ProjectDocument, scene: MenuScene) -> None:
+        button = doc.require_menu(scene.menu_id).get_button("btn-play")
+        assert button is not None
+        button.locked = True
+        doc.elementChanged.emit(scene.menu_id, "btn-play")
+        scene.select_ids(["btn-play"])
+        item = scene.item_for("btn-play")
+        assert item is not None and not any(h.isVisible() for h in item.handles())
+        assert not item.flags() & item.GraphicsItemFlag.ItemIsMovable
+
+
+class TestConstraints:
+    def test_snaps_to_grid_and_stays_inside(self, scene: MenuScene) -> None:
+        item = scene.item_for("btn-play")
+        assert item is not None
+        assert scene.constrain_position(item, QPointF(103, 207)) == QPointF(100, 210)
+        far = scene.constrain_position(item, QPointF(5000, -40))
+        assert far == QPointF(1920 - item.size().width(), 0)
+
+    def test_snap_can_be_disabled(self, scene: MenuScene) -> None:
+        item = scene.item_for("btn-play")
+        assert item is not None
+        scene.set_snap(False)
+        assert scene.constrain_position(item, QPointF(103, 207)) == QPointF(103, 207)
+
+
+class TestCommit:
+    def test_move_then_commit_is_one_undoable_step(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        item = scene.item_for("btn-play")
+        assert item is not None
+        before = item.element.rect
+        item.setPos(item.pos() + QPointF(40, 30))
+        scene.commit_geometries([item])
+        assert item.element.rect == before.moved(40, 30)
+        assert doc.undo_stack.undoText() == "Déplacer"
+        doc.undo_stack.undo()
+        assert item.element.rect == before and item.pos() == QPointF(before.x, before.y)
+
+    def test_commit_without_change_adds_no_command(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        item = scene.item_for("btn-play")
+        assert item is not None
+        scene.commit_geometries([item])
+        assert doc.undo_stack.count() == 0
+
+    def test_resize_preview_is_painted_at_preview_size_and_commit_names_the_step(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        item = scene.item_for("btn-play")
+        assert item is not None
+        rect = item.scene_rect()
+        item.apply_scene_rect(QRectF(rect.left(), rect.top(), 300, 120))
+        assert item.display_element().rect.width == 300  # le contenu suit l'aperçu
+        assert item.element.rect.width == 480  # le modèle n'a pas bougé
+        scene.commit_geometries([item])
+        assert item.element.rect.width == 300 and item.element.rect.height == 120
+        assert doc.undo_stack.undoText() == "Redimensionner"
+
+    def test_resized_rect_pure_function(self) -> None:
+        start = QRectF(100, 100, 200, 100)
+        bounds = QRectF(0, 0, 1920, 1080)
+        se = resized_rect(start, HandleAnchor.SE, QPointF(50, 30), bounds=bounds)
+        assert se == QRectF(100, 100, 250, 130)
+        nw = resized_rect(start, HandleAnchor.NW, QPointF(-30, -20), bounds=bounds)
+        assert nw == QRectF(70, 80, 230, 120)
+        # taille minimale : le bord mobile s'arrête
+        tiny = resized_rect(start, HandleAnchor.E, QPointF(-500, 0), bounds=bounds, min_size=16)
+        assert tiny.width() == 16 and tiny.left() == 100
+        # limites du cadre
+        clamped = resized_rect(start, HandleAnchor.SE, QPointF(5000, 5000), bounds=bounds)
+        assert (clamped.right(), clamped.bottom()) == (1920, 1080)
+        # aimantation des seuls bords qui bougent
+        snapped = resized_rect(start, HandleAnchor.E, QPointF(13, 99), bounds=bounds, grid=10)
+        assert snapped == QRectF(100, 100, 210, 100)
+
+
+class TestRealMouse:
+    def test_dragging_an_item_with_the_mouse_moves_it_and_is_undoable(
+        self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        view = MenuView(scene)
+        view.resize(1100, 700)
+        view.show()
+        qapp.processEvents()
+        view.set_zoom(0.5)
+        item = scene.item_for("btn-scenes")
+        assert item is not None
+        before = item.element.rect
+        start = view.mapFromScene(item.mapToScene(item.boundingRect().center()))
+        end = start + QPoint(40, 20)  # 40 px écran à 50 % = 80 px de menu
+        viewport = view.viewport()
+        QTest.mousePress(viewport, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+        QTest.mouseMove(viewport, end)
+        QTest.mouseRelease(viewport, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, end)
+        qapp.processEvents()
+        assert item.element.rect == before.moved(80, 40)
+        assert scene.selected_ids() == ["btn-scenes"]
+        doc.undo_stack.undo()
+        assert item.element.rect == before
+        view.close()
+
+    def test_dragging_a_resize_handle_resizes_the_element(
+        self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        view = MenuView(scene)
+        view.resize(1100, 700)
+        view.show()
+        qapp.processEvents()
+        view.set_zoom(0.5)
+        scene.select_ids(["btn-extras"])
+        item = scene.item_for("btn-extras")
+        assert item is not None
+        handle = next(h for h in item.handles() if h.anchor is HandleAnchor.E)
+        before = item.element.rect
+        start = view.mapFromScene(handle.mapToScene(handle.rect().center()))
+        end = start + QPoint(30, 0)  # 60 px de menu
+        viewport = view.viewport()
+        QTest.mousePress(viewport, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+        QTest.mouseMove(viewport, end)
+        QTest.mouseRelease(viewport, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, end)
+        qapp.processEvents()
+        assert item.element.rect.width == before.width + 60
+        assert item.element.rect.x == before.x
+        view.close()
+
+
+class TestKeyboard:
+    def test_arrows_nudge_and_shift_moves_by_ten(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        scene.select_ids(["btn-play"])
+        x = doc.require_menu(scene.menu_id).get_button("btn-play").rect.x  # type: ignore[union-attr]
+        scene.keyPressEvent(key_event(Qt.Key.Key_Right))
+        scene.keyPressEvent(key_event(Qt.Key.Key_Right, Qt.KeyboardModifier.ShiftModifier))
+        assert doc.require_menu(scene.menu_id).get_button("btn-play").rect.x == x + 11  # type: ignore[union-attr]
+        assert doc.undo_stack.count() == 1  # fusionné
+
+    def test_delete_removes_selection_and_escape_clears_it(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        scene.select_ids(["btn-extras"])
+        scene.keyPressEvent(key_event(Qt.Key.Key_Delete))
+        assert doc.require_menu(scene.menu_id).get_element("btn-extras") is None
+        scene.select_ids(["btn-play"])
+        scene.keyPressEvent(key_event(Qt.Key.Key_Escape))
+        assert scene.selected_ids() == []
+
+
+class TestSimulation:
+    def test_remote_navigation_and_activation(self, scene: MenuScene) -> None:
+        activated: list[str] = []
+        scene.buttonActivated.connect(activated.append)
+        scene.set_simulation(True)
+        assert scene.simulation_focus() == "btn-play"  # bouton par défaut
+        play = scene.item_for("btn-play")
+        scenes_item = scene.item_for("btn-scenes")
+        assert isinstance(play, ButtonItem) and isinstance(scenes_item, ButtonItem)
+        assert scene.display_state_for(play) is ButtonState.SELECTED
+        assert scene.display_state_for(scenes_item) is ButtonState.NORMAL
+
+        scene.keyPressEvent(key_event(Qt.Key.Key_Down))
+        assert scene.simulation_focus() == "btn-scenes"
+        scene.keyPressEvent(key_event(Qt.Key.Key_Left))  # pas de voisin à gauche : on reste
+        assert scene.simulation_focus() == "btn-scenes"
+        scene.keyPressEvent(key_event(Qt.Key.Key_Return))
+        assert activated == ["btn-scenes"]
+        assert scene.display_state_for(scenes_item) is ButtonState.ACTIVATED
+
+        scene.set_simulation(False)
+        assert scene.display_state_for(scenes_item) is ButtonState.NORMAL
+
+    def test_items_are_not_editable_in_simulation(self, scene: MenuScene) -> None:
+        scene.select_ids(["btn-play"])
+        scene.set_simulation(True)
+        item = scene.item_for("btn-play")
+        assert item is not None
+        assert scene.selected_ids() == []
+        assert not item.flags() & item.GraphicsItemFlag.ItemIsMovable
+        assert not item.flags() & item.GraphicsItemFlag.ItemIsSelectable
+
+    def test_click_selects_and_activates(self, scene: MenuScene) -> None:
+        activated: list[str] = []
+        scene.buttonActivated.connect(activated.append)
+        scene.set_simulation(True)
+        scene.simulate_click("btn-extras")
+        assert scene.simulation_focus() == "btn-extras" and activated == ["btn-extras"]
+
+    def test_preview_state_applies_to_every_button_in_edit_mode(self, scene: MenuScene) -> None:
+        item = scene.item_for("btn-play")
+        assert isinstance(item, ButtonItem)
+        scene.set_preview_state(ButtonState.ACTIVATED)
+        assert scene.display_state_for(item) is ButtonState.ACTIVATED
+
+
+class TestRendering:
+    def render(self, scene: MenuScene) -> QImage:
+        image = QImage(960, 540, QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(0)
+        painter = QPainter(image)
+        scene.render(painter, QRectF(0, 0, 960, 540), scene.sceneRect())
+        painter.end()
+        return image
+
+    def test_scene_renders_with_every_overlay_enabled(self, scene: MenuScene) -> None:
+        scene.set_show_grid(True)
+        scene.set_show_safe_area(True)
+        scene.set_show_navigation(True)
+        scene.select_ids(["btn-scenes"])
+        image = self.render(scene)
+        assert not image.isNull()
+        assert image.pixelColor(480, 270).alpha() == 255  # le fond couvre tout le cadre
+
+    def test_button_states_render_differently(self, qapp: QApplication) -> None:
+        button = Button(rect=Rect(0, 0, 200, 80), label="OK")
+        images = []
+        for state in ButtonState:
+            image = QImage(200, 80, QImage.Format.Format_ARGB32_Premultiplied)
+            image.fill(0)
+            painter = QPainter(image)
+            paint_button(painter, button, state)
+            painter.end()
+            images.append(image.bits().tobytes())
+        assert len(set(images)) == 3  # trois apparences distinctes
+
+    def test_transparent_button_style_leaves_alpha_zero(self, qapp: QApplication) -> None:
+        button = Button(rect=Rect(0, 0, 100, 60), label="")
+        for style in (button.style.normal, button.style.selected, button.style.activated):
+            style.fill = "#00000000"
+            style.border_width = 0
+        image = QImage(100, 60, QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(0)
+        painter = QPainter(image)
+        paint_button(painter, button, ButtonState.SELECTED)
+        painter.end()
+        assert image.pixelColor(50, 30).alpha() == 0

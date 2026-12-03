@@ -1,0 +1,1056 @@
+"""Panneau de propriétés : édite l'élément sélectionné, ou le menu quand rien n'est sélectionné.
+
+Toute modification passe par une commande annulable (:class:`SetFieldCommand`). Le panneau
+n'est jamais la source de vérité : il se *rafraîchit* depuis le modèle (:meth:`refresh`) quand
+celui-ci change ailleurs (glisser dans la scène, annuler/rétablir), sans se reconstruire — ce
+qui conserve le focus clavier pendant la frappe.
+"""
+
+from __future__ import annotations
+
+import copy
+import dataclasses
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import Any
+
+from PySide6.QtCore import QSignalBlocker, Qt, Signal
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QColorDialog,
+    QComboBox,
+    QFileDialog,
+    QFontComboBox,
+    QFormLayout,
+    QFrame,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QPlainTextEdit,
+    QPushButton,
+    QScrollArea,
+    QSpinBox,
+    QTabWidget,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from bdstyler.core.chapters import format_timecode, parse_timecode
+from bdstyler.i18n import tr, tr_noop, trn
+from bdstyler.models import (
+    Action,
+    ActionKind,
+    BackgroundKind,
+    Button,
+    ButtonState,
+    Direction,
+    FitMode,
+    ImageElement,
+    Menu,
+    MenuElement,
+    MenuResolution,
+    Project,
+    ShapeElement,
+    ShapeKind,
+    TextAlign,
+    TextElement,
+)
+
+from . import operations as ops
+from .commands import SetFieldCommand
+from .descriptions import describe_action
+from .document import ProjectDocument, get_by_path
+from .qt_utils import IMAGE_FILTER, VIDEO_FILTER, color_swatch_icon, from_qcolor, to_qcolor
+
+# Libellés traduits à l'affichage (tr()), une fois la langue de l'interface installée.
+_DIRECTION_LABELS = {
+    Direction.UP: tr_noop("Haut"),
+    Direction.DOWN: tr_noop("Bas"),
+    Direction.LEFT: tr_noop("Gauche"),
+    Direction.RIGHT: tr_noop("Droite"),
+}
+_STATE_LABELS = {
+    ButtonState.NORMAL: tr_noop("Normal"),
+    ButtonState.SELECTED: tr_noop("Sélectionné"),
+    ButtonState.ACTIVATED: tr_noop("Activé"),
+}
+
+
+def _quiet(widget: QWidget, setter: Callable[..., Any], *args: Any) -> None:
+    """Applique ``setter`` sans que ``widget`` n'émette de signal (mise à jour depuis le modèle)."""
+    blocker = QSignalBlocker(widget)
+    try:
+        setter(*args)
+    finally:
+        blocker.unblock()
+
+
+class ValueCombo(QComboBox):
+    """``QComboBox`` associant à chaque entrée une valeur Python arbitraire.
+
+    On évite ``itemData`` : PySide convertit un ``StrEnum`` en simple ``str`` en le passant par
+    ``QVariant``, ce qui ferait perdre le type énuméré (et casserait les tests ``is``).
+    """
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._values: list[Any] = []
+
+    def set_options(self, options: Sequence[tuple[Any, str]]) -> None:
+        _quiet(self, self.clear)
+        self._values = [value for value, _ in options]
+        for _, text in options:
+            _quiet(self, self.addItem, text)
+
+    def value_at(self, index: int) -> Any:
+        return self._values[index] if 0 <= index < len(self._values) else None
+
+    def current_value(self) -> Any:
+        return self.value_at(self.currentIndex())
+
+    def select_value(self, value: Any) -> bool:
+        try:
+            index = self._values.index(value)
+        except ValueError:
+            return False
+        _quiet(self, self.setCurrentIndex, index)
+        return True
+
+
+class ColorButton(QPushButton):
+    """Bouton affichant une couleur ``#RRGGBBAA`` ; un clic ouvre le sélecteur (alpha compris)."""
+
+    colorChanged = Signal(str)
+
+    def __init__(self, color: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._color = color
+        self.setMinimumWidth(120)
+        self.clicked.connect(self._choose)
+        self._update_look()
+
+    def color(self) -> str:
+        return self._color
+
+    def set_color(self, color: str, *, notify: bool = False) -> None:
+        if color == self._color:
+            return
+        self._color = color
+        self._update_look()
+        if notify:
+            self.colorChanged.emit(color)
+
+    def _update_look(self) -> None:
+        self.setIcon(color_swatch_icon(self._color))
+        self.setText(self._color)
+
+    def _choose(self) -> None:
+        chosen = QColorDialog.getColor(
+            to_qcolor(self._color),
+            self,
+            tr("Choisir une couleur"),
+            QColorDialog.ColorDialogOption.ShowAlphaChannel,
+        )
+        if chosen.isValid():
+            self.set_color(from_qcolor(chosen), notify=True)
+
+
+# --------------------------------------------------------------------------- #
+# Éditeur de la liste d'actions d'un bouton
+# --------------------------------------------------------------------------- #
+_ACTION_KINDS: list[tuple[ActionKind, str]] = [
+    (ActionKind.NONE, tr_noop("Aucune action")),
+    (ActionKind.JUMP_TITLE, tr_noop("Lire un titre")),
+    (ActionKind.JUMP_MENU, tr_noop("Aller à un menu")),
+    (ActionKind.PLAY_CHAPTER, tr_noop("Lire à partir d'un chapitre")),
+    (ActionKind.SET_AUDIO, tr_noop("Choisir la piste audio")),
+    (ActionKind.SET_SUBTITLE, tr_noop("Choisir les sous-titres")),
+]
+
+
+class ActionsEditor(QWidget):
+    """Liste ordonnée d'actions + formulaire de l'action courante.
+
+    Émet ``changed(list[Action])`` (copie) à chaque modification ; ne touche jamais le modèle.
+    """
+
+    changed = Signal(list)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._project: Project | None = None
+        self._actions: list[Action] = []
+        self._loading = False
+
+        self._list = QListWidget()
+        self._list.setMaximumHeight(96)
+        self._list.currentRowChanged.connect(self._on_row_changed)
+
+        self._add_button = self._tool_button("+", tr("Ajouter une action"), self._add)
+        self._remove_button = self._tool_button("−", tr("Supprimer l'action"), self._remove)
+        self._up_button = self._tool_button("↑", tr("Monter"), lambda: self._move(-1))
+        self._down_button = self._tool_button("↓", tr("Descendre"), lambda: self._move(1))
+        buttons = QHBoxLayout()
+        buttons.setContentsMargins(0, 0, 0, 0)
+        for button in (self._add_button, self._remove_button, self._up_button, self._down_button):
+            buttons.addWidget(button)
+        buttons.addStretch(1)
+
+        self._kind = ValueCombo()
+        self._kind.set_options([(kind, tr(text)) for kind, text in _ACTION_KINDS])
+        self._kind.activated.connect(self._on_kind_activated)
+        self._target_label = QLabel()
+        self._target = ValueCombo()
+        self._target.activated.connect(self._on_target_activated)
+        self._number_label = QLabel()
+        self._number = QSpinBox()
+        self._number.valueChanged.connect(self._on_number_changed)
+
+        form = QFormLayout()
+        form.setContentsMargins(0, 0, 0, 0)
+        form.addRow(tr("Action"), self._kind)
+        form.addRow(self._target_label, self._target)
+        form.addRow(self._number_label, self._number)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self._list)
+        layout.addLayout(buttons)
+        layout.addLayout(form)
+        self._load_current()
+
+    @staticmethod
+    def _tool_button(text: str, tip: str, slot: Callable[[], None]) -> QToolButton:
+        button = QToolButton()
+        button.setText(text)
+        button.setToolTip(tip)
+        button.clicked.connect(lambda _checked=False: slot())
+        return button
+
+    # -- données -------------------------------------------------------------
+    def set_data(self, actions: Sequence[Action], project: Project) -> None:
+        self._project = project
+        self._actions = copy.deepcopy(list(actions))
+        row = max(self._list.currentRow(), 0)
+        self._refresh_list(select=min(row, len(self._actions) - 1))
+
+    def actions(self) -> list[Action]:
+        return copy.deepcopy(self._actions)
+
+    def _emit(self) -> None:
+        self.changed.emit(copy.deepcopy(self._actions))
+
+    def _text_for(self, action: Action) -> str:
+        return describe_action(self._project, action) if self._project else action.kind.value
+
+    def _refresh_list(self, select: int) -> None:
+        self._loading = True
+        try:
+            self._list.clear()
+            for action in self._actions:
+                self._list.addItem(self._text_for(action))
+            if self._actions:
+                self._list.setCurrentRow(max(0, min(select, len(self._actions) - 1)))
+        finally:
+            self._loading = False
+        self._load_current()
+
+    def _refresh_item(self, row: int) -> None:
+        item = self._list.item(row)
+        if item is not None:
+            item.setText(self._text_for(self._actions[row]))
+
+    # -- formulaire de l'action courante ---------------------------------------
+    def _current(self) -> Action | None:
+        row = self._list.currentRow()
+        return self._actions[row] if 0 <= row < len(self._actions) else None
+
+    def _load_current(self) -> None:
+        self._loading = True
+        try:
+            action = self._current()
+            has_action = action is not None
+            for widget in (self._kind, self._remove_button):
+                widget.setEnabled(has_action)
+            row = self._list.currentRow()
+            self._up_button.setEnabled(has_action and row > 0)
+            self._down_button.setEnabled(has_action and row < len(self._actions) - 1)
+            if action is None:
+                self._set_target_visible(False)
+                self._set_number_visible(False)
+                return
+            self._kind.select_value(action.kind)
+            self._populate_target(action)
+            self._configure_number(action)
+        finally:
+            self._loading = False
+
+    def _set_target_visible(self, visible: bool) -> None:
+        self._target_label.setVisible(visible)
+        self._target.setVisible(visible)
+
+    def _set_number_visible(self, visible: bool) -> None:
+        self._number_label.setVisible(visible)
+        self._number.setVisible(visible)
+
+    def _populate_target(self, action: Action) -> None:
+        project = self._project
+        shows_target = project is not None and action.kind in (
+            ActionKind.JUMP_TITLE,
+            ActionKind.PLAY_CHAPTER,
+            ActionKind.JUMP_MENU,
+        )
+        self._set_target_visible(shows_target)
+        if not shows_target or project is None:
+            return
+        options: list[tuple[Any, str]]
+        if action.kind is ActionKind.JUMP_MENU:
+            self._target_label.setText(tr("Menu"))
+            options = [(None, tr("(menu principal)"))] + [(m.id, m.name) for m in project.menus]
+            current = action.menu_id
+        else:
+            self._target_label.setText(tr("Titre"))
+            options = [(t.id, t.name) for t in project.titles]
+            current = action.title_id
+        if current is not None and all(value != current for value, _ in options):
+            options.append((current, "(introuvable)"))  # référence cassée : on la montre
+        self._target.set_options(options)
+        if not self._target.select_value(current):
+            self._target.setCurrentIndex(0 if options else -1)
+
+    def _configure_number(self, action: Action) -> None:
+        kind = action.kind
+        shows_number = kind in (
+            ActionKind.PLAY_CHAPTER,
+            ActionKind.SET_AUDIO,
+            ActionKind.SET_SUBTITLE,
+        )
+        self._set_number_visible(shows_number)
+        if not shows_number:
+            return
+        self._number.setSpecialValueText("")
+        if kind is ActionKind.PLAY_CHAPTER:
+            self._number_label.setText(tr("Chapitre"))
+            self._number.setRange(1, 999)
+            self._number.setValue(action.chapter_number)
+        elif kind is ActionKind.SET_AUDIO:
+            self._number_label.setText(tr("Piste audio"))
+            self._number.setRange(1, 32)
+            self._number.setValue(action.stream_number or 1)
+        else:
+            self._number_label.setText(tr("Sous-titres"))
+            self._number.setRange(0, 32)
+            self._number.setSpecialValueText(tr("Désactivés"))
+            self._number.setValue(action.stream_number or 0)
+
+    # -- réactions de l'utilisateur ----------------------------------------------
+    def _default_action(self, kind: ActionKind) -> Action:
+        titles = self._project.titles if self._project is not None else []
+        first_title = titles[0].id if titles else None
+        if kind in (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER):
+            return Action(kind=kind, title_id=first_title)
+        if kind is ActionKind.SET_AUDIO:
+            return Action(kind=kind, stream_number=1)
+        return Action(kind=kind)  # NONE, JUMP_MENU (menu principal), SET_SUBTITLE (désactivés)
+
+    def _add(self) -> None:
+        kind = ActionKind.JUMP_TITLE if self._project and self._project.titles else ActionKind.NONE
+        self._actions.append(self._default_action(kind))
+        self._refresh_list(select=len(self._actions) - 1)
+        self._emit()
+
+    def _remove(self) -> None:
+        row = self._list.currentRow()
+        if 0 <= row < len(self._actions):
+            del self._actions[row]
+            self._refresh_list(select=row)
+            self._emit()
+
+    def _move(self, delta: int) -> None:
+        row = self._list.currentRow()
+        target = row + delta
+        if 0 <= row < len(self._actions) and 0 <= target < len(self._actions):
+            self._actions[row], self._actions[target] = self._actions[target], self._actions[row]
+            self._refresh_list(select=target)
+            self._emit()
+
+    def _on_row_changed(self, _row: int) -> None:
+        if not self._loading:
+            self._load_current()
+
+    def _on_kind_activated(self, index: int) -> None:
+        row = self._list.currentRow()
+        if self._loading or not 0 <= row < len(self._actions):
+            return
+        self._actions[row] = self._default_action(self._kind.value_at(index))
+        self._refresh_list(select=row)
+        self._emit()
+
+    def _on_target_activated(self, index: int) -> None:
+        action = self._current()
+        if self._loading or action is None:
+            return
+        value = self._target.value_at(index)
+        if action.kind is ActionKind.JUMP_MENU:
+            action.menu_id = value
+        else:
+            action.title_id = value
+        self._refresh_item(self._list.currentRow())
+        self._emit()
+
+    def _on_number_changed(self, value: int) -> None:
+        action = self._current()
+        if self._loading or action is None:
+            return
+        if action.kind is ActionKind.PLAY_CHAPTER:
+            action.chapter_number = max(1, value)
+        elif action.kind is ActionKind.SET_AUDIO:
+            action.stream_number = max(1, value)
+        elif action.kind is ActionKind.SET_SUBTITLE:
+            action.stream_number = value or None
+        self._refresh_item(self._list.currentRow())
+        self._emit()
+
+
+# --------------------------------------------------------------------------- #
+# Panneau principal
+# --------------------------------------------------------------------------- #
+class PropertiesPanel(QScrollArea):
+    """Inspecteur : menu (aucune sélection), élément (une sélection) ou message (plusieurs)."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setMinimumWidth(310)
+        self._doc: ProjectDocument | None = None
+        self._menu_id: str | None = None
+        self._ids: list[str] = []
+        self._refreshers: list[Callable[[], None]] = []
+        self._primary_field: QWidget | None = None
+        self._pushing = False  # vrai pendant que le panneau pousse lui-même une commande
+        self._host = QWidget()
+        self._layout = QVBoxLayout(self._host)
+        self._layout.setContentsMargins(8, 8, 8, 8)
+        self._layout.setSpacing(8)
+        self.setWidget(self._host)
+        self._show_message(tr("Aucun menu ouvert."))
+
+    # ----------------------------------------------------------------- contexte
+    def set_context(
+        self, doc: ProjectDocument | None, menu_id: str | None, element_ids: Sequence[str]
+    ) -> None:
+        """(Re)construit le formulaire pour la sélection donnée."""
+        self._doc, self._menu_id, self._ids = doc, menu_id, list(element_ids)
+        self._clear()
+        menu = self._menu()
+        if doc is None or menu is None:
+            self._show_message(tr("Aucun menu ouvert."))
+        elif not self._ids:
+            self._build_menu_form(menu)
+        elif len(self._ids) == 1 and (element := self._element()) is not None:
+            self._build_element_form(element)
+        else:
+            self._show_message(
+                tr(
+                    "{count} éléments sélectionnés.\nUtilisez le menu Édition pour les gérer "
+                    "ensemble."
+                ).format(count=len(self._ids))
+            )
+
+    def refresh(self) -> None:
+        """Relit les valeurs du modèle dans les widgets existants (sans reconstruire)."""
+        if self._ids and self._element() is None:
+            return  # l'élément a disparu : la scène va nous renvoyer un nouveau contexte
+        for refresher in self._refreshers:
+            refresher()
+
+    def on_element_changed(self, menu_id: str, element_id: str) -> None:
+        if not self._pushing and menu_id == self._menu_id and element_id in self._ids:
+            self.refresh()
+        elif not self._pushing and menu_id == self._menu_id and self._doc is not None:
+            self._refresh_menu_lists()
+
+    def on_menu_changed(self, menu_id: str) -> None:
+        if self._pushing or menu_id != self._menu_id:
+            return
+        if self._ids:
+            self.refresh()
+        else:  # formulaire du menu : certaines lignes dépendent du type de fond
+            self.set_context(self._doc, self._menu_id, [])
+
+    def on_project_changed(self) -> None:
+        """Titres / menus ajoutés, renommés ou supprimés : les listes de cibles changent."""
+        if not self._pushing:
+            self.refresh()
+
+    def focus_primary_field(self) -> None:
+        if self._primary_field is not None:
+            self._primary_field.setFocus()
+            if isinstance(self._primary_field, QLineEdit):
+                self._primary_field.selectAll()
+
+    def _refresh_menu_lists(self) -> None:
+        if self._ids and self._element() is not None:
+            self.refresh()  # les libellés d'autres boutons apparaissent dans les voisins
+
+    # ------------------------------------------------------------------- accès
+    def _menu(self) -> Menu | None:
+        if self._doc is None or self._menu_id is None:
+            return None
+        return self._doc.project.get_menu(self._menu_id)
+
+    def _element(self) -> MenuElement | None:
+        menu = self._menu()
+        return menu.get_element(self._ids[0]) if menu is not None and self._ids else None
+
+    def _read(self, path: str) -> Any:
+        element = self._element()
+        assert element is not None
+        return get_by_path(element, path)
+
+    def _read_menu(self, path: str) -> Any:
+        menu = self._menu()
+        assert menu is not None
+        return get_by_path(menu, path)
+
+    def _push_element(self, path: str, value: Any, text: str, *, mergeable: bool = True) -> None:
+        if self._doc is None or self._menu_id is None or not self._ids:
+            return
+        command = SetFieldCommand.for_element(
+            self._doc, self._menu_id, self._ids[0], path, value, text, mergeable=mergeable
+        )
+        self._push(command)
+
+    def _push_menu(self, path: str, value: Any, text: str, *, mergeable: bool = False) -> None:
+        if self._doc is None or self._menu_id is None:
+            return
+        self._push(
+            SetFieldCommand.for_menu(
+                self._doc, self._menu_id, path, value, text, mergeable=mergeable
+            )
+        )
+
+    def _push(self, command: SetFieldCommand) -> None:
+        assert self._doc is not None
+        self._pushing = True
+        try:
+            self._doc.undo_stack.push(command)
+        finally:
+            self._pushing = False
+
+    # -------------------------------------------------------------- construction
+    def _clear(self) -> None:
+        while self._layout.count():
+            item = self._layout.takeAt(0)
+            widget = item.widget() if item is not None else None
+            if widget is not None:
+                widget.setParent(None)
+                widget.deleteLater()
+        self._refreshers.clear()
+        self._primary_field = None
+
+    def _show_message(self, text: str) -> None:
+        self._clear()
+        label = QLabel(text)
+        label.setWordWrap(True)
+        label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        label.setEnabled(False)
+        self._layout.addWidget(label)
+        self._layout.addStretch(1)
+
+    def _group(self, title: str, parent_layout: QVBoxLayout | None = None) -> QFormLayout:
+        box = QGroupBox(title)
+        form = QFormLayout(box)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        (parent_layout or self._layout).addWidget(box)
+        return form
+
+    # -- widgets liés à un champ d'élément ---------------------------------------
+    def _add_line(
+        self, form: QFormLayout, label: str, path: str, *, primary: bool = False
+    ) -> QLineEdit:
+        edit = QLineEdit(str(self._read(path) or ""))
+        edit.textEdited.connect(lambda text, p=path, t=label: self._push_element(p, text, t))
+        self._refreshers.append(
+            lambda e=edit, p=path: (
+                (e.text() != (v := str(self._read(p) or "")) and e.setText(v)) or None
+            )
+        )
+        if primary:
+            self._primary_field = edit
+        form.addRow(label, edit)
+        return edit
+
+    def _add_spin(
+        self, form: QFormLayout, label: str, path: str, low: int, high: int, suffix: str = " px"
+    ) -> QSpinBox:
+        spin = QSpinBox()
+        spin.setRange(low, high)
+        spin.setSuffix(suffix)
+        spin.setValue(int(self._read(path)))
+        spin.valueChanged.connect(lambda value, p=path, t=label: self._push_element(p, value, t))
+        self._refreshers.append(lambda s=spin, p=path: _quiet(s, s.setValue, int(self._read(p))))
+        form.addRow(label, spin)
+        return spin
+
+    def _add_check(self, form: QFormLayout, label: str, path: str) -> QCheckBox:
+        box = QCheckBox()
+        box.setChecked(bool(self._read(path)))
+        box.toggled.connect(
+            lambda checked, p=path, t=label: self._push_element(p, checked, t, mergeable=False)
+        )
+        self._refreshers.append(lambda b=box, p=path: _quiet(b, b.setChecked, bool(self._read(p))))
+        form.addRow(label, box)
+        return box
+
+    def _add_combo(
+        self, form: QFormLayout, label: str, path: str, options: Sequence[tuple[Any, str]]
+    ) -> ValueCombo:
+        combo = ValueCombo()
+        combo.set_options(options)
+        combo.select_value(self._read(path))
+        combo.activated.connect(
+            lambda index, c=combo, p=path, t=label: self._push_element(
+                p, c.value_at(index), t, mergeable=False
+            )
+        )
+        self._refreshers.append(lambda c=combo, p=path: c.select_value(self._read(p)) and None)
+        form.addRow(label, combo)
+        return combo
+
+    def _add_color(self, form: QFormLayout, label: str, path: str) -> ColorButton:
+        button = ColorButton(self._read(path))
+        button.colorChanged.connect(
+            lambda color, p=path, t=label: self._push_element(p, color, t, mergeable=False)
+        )
+        self._refreshers.append(lambda b=button, p=path: b.set_color(self._read(p)))
+        form.addRow(label, button)
+        return button
+
+    def _add_font_controls(self, form: QFormLayout, base: str) -> None:
+        family = QFontComboBox()
+        family.setCurrentFont(QFont(self._read(f"{base}.family")))
+        family.activated.connect(
+            lambda _i, c=family: self._push_element(
+                f"{base}.family", c.currentFont().family(), tr("Police"), mergeable=False
+            )
+        )
+        self._refreshers.append(
+            lambda c=family: _quiet(c, c.setCurrentFont, QFont(self._read(f"{base}.family")))
+        )
+        form.addRow(tr("Police"), family)
+        self._add_spin(form, tr("Taille"), f"{base}.size", 1, 600)
+        self._add_check(form, tr("Gras"), f"{base}.bold")
+        self._add_check(form, tr("Italique"), f"{base}.italic")
+
+    def _add_path(self, form: QFormLayout, label: str, path: str, file_filter: str) -> QLineEdit:
+        host = QWidget()
+        row = QHBoxLayout(host)
+        row.setContentsMargins(0, 0, 0, 0)
+        edit = QLineEdit(str(self._read(path) or ""))
+        browse = QToolButton()
+        browse.setText("…")
+        browse.setToolTip(tr("Parcourir"))
+        row.addWidget(edit, 1)
+        row.addWidget(browse)
+
+        def commit() -> None:
+            text = edit.text().strip()
+            self._push_element(path, Path(text) if text else None, label, mergeable=False)
+
+        def choose() -> None:
+            chosen, _ = QFileDialog.getOpenFileName(self, label, edit.text(), file_filter)
+            if chosen:
+                edit.setText(chosen)
+                commit()
+
+        edit.editingFinished.connect(commit)
+        browse.clicked.connect(lambda _checked=False: choose())
+        self._refreshers.append(
+            lambda e=edit, p=path: e.hasFocus() or _quiet(e, e.setText, str(self._read(p) or ""))
+        )
+        form.addRow(label, host)
+        return edit
+
+    def _add_rect_spins(self, form: QFormLayout, menu: Menu) -> None:
+        width, height = menu.size
+        host = QWidget()
+        grid = QGridLayout(host)
+        grid.setContentsMargins(0, 0, 0, 0)
+        fields = (
+            ("X", "x", 0, width),
+            ("Y", "y", 0, height),
+            (tr("Largeur"), "width", 1, width),
+            (tr("Hauteur"), "height", 1, height),
+        )
+        for index, (label, attr, low, high) in enumerate(fields):
+            spin = QSpinBox()
+            spin.setRange(low, high)
+            spin.setSuffix(tr(" px"))
+            spin.setValue(getattr(self._read("rect"), attr))
+            spin.valueChanged.connect(lambda value, a=attr: self._set_rect(a, value))
+            self._refreshers.append(
+                lambda s=spin, a=attr: _quiet(s, s.setValue, getattr(self._read("rect"), a))
+            )
+            row, column = divmod(index, 2)
+            grid.addWidget(QLabel(label), row, column * 2)
+            grid.addWidget(spin, row, column * 2 + 1)
+        form.addRow(host)
+
+    def _set_rect(self, attr: str, value: int) -> None:
+        element = self._element()
+        if element is None:
+            return
+        rect = dataclasses.replace(element.rect, **{attr: value})
+        self._push_element("rect", rect, tr("Géométrie"))
+
+    # -------------------------------------------------------------- formulaire : menu
+    def _build_menu_form(self, menu: Menu) -> None:
+        form = self._group(tr("Menu"))
+        name = QLineEdit(menu.name)
+        name.textEdited.connect(
+            lambda text: self._push_menu("name", text, tr("Renommer le menu"), mergeable=True)
+        )
+        self._primary_field = name
+        form.addRow(tr("Nom"), name)
+
+        resolution = ValueCombo()
+        resolution.set_options(
+            [(MenuResolution.HD_1080, "1920 × 1080"), (MenuResolution.HD_720, "1280 × 720")]
+        )
+        resolution.select_value(menu.resolution)
+        resolution.activated.connect(
+            lambda i: self._push_menu(
+                "resolution", resolution.value_at(i), tr("Résolution du menu")
+            )
+        )
+        form.addRow(tr("Résolution"), resolution)
+
+        buttons = menu.buttons()
+        default = ValueCombo()
+        default.set_options(
+            [(None, tr("(premier bouton)"))]
+            + [(b.id, f"{n}. {b.label}") for n, b in enumerate(buttons, 1)]
+        )
+        default.select_value(menu.default_button_id)
+        default.activated.connect(lambda i: self._set_default_button(default.value_at(i)))
+        form.addRow(tr("Bouton par défaut"), default)
+
+        background = self._group(tr("Fond"))
+        kind = ValueCombo()
+        kind.set_options(
+            [
+                (BackgroundKind.COLOR, tr("Couleur unie")),
+                (BackgroundKind.IMAGE, tr("Image fixe")),
+                (BackgroundKind.VIDEO, tr("Vidéo en boucle")),
+            ]
+        )
+        kind.select_value(menu.background.kind)
+        kind.activated.connect(
+            lambda i: self._push_menu("background.kind", kind.value_at(i), tr("Type de fond"))
+        )
+        background.addRow(tr("Type"), kind)
+        color = ColorButton(menu.background.color)
+        color.colorChanged.connect(
+            lambda c: self._push_menu("background.color", c, tr("Couleur de fond"))
+        )
+        background.addRow(tr("Couleur"), color)
+        if menu.background.kind is BackgroundKind.IMAGE:
+            self._menu_path_row(background, tr("Image"), "background.image_path", tr(IMAGE_FILTER))
+            fit = ValueCombo()
+            fit.set_options(
+                [
+                    (FitMode.COVER, tr("Remplir (rogner)")),
+                    (FitMode.CONTAIN, tr("Contenir")),
+                    (FitMode.STRETCH, tr("Étirer")),
+                ]
+            )
+            fit.select_value(menu.background.fit)
+            fit.activated.connect(
+                lambda i: self._push_menu(
+                    "background.fit", fit.value_at(i), tr("Ajustement du fond")
+                )
+            )
+            background.addRow(tr("Ajustement"), fit)
+        elif menu.background.kind is BackgroundKind.VIDEO:
+            self._menu_path_row(background, tr("Vidéo"), "background.video_path", tr(VIDEO_FILTER))
+
+        info = QLabel(
+            tr("{elements} dont {buttons}").format(
+                elements=trn("{count} élément", "{count} éléments", len(menu.elements)).format(
+                    count=len(menu.elements)
+                ),
+                buttons=trn("{count} bouton", "{count} boutons", len(buttons)).format(
+                    count=len(buttons)
+                ),
+            )
+        )
+        info.setEnabled(False)
+        self._layout.addWidget(info)
+        self._layout.addStretch(1)
+
+    def _menu_path_row(self, form: QFormLayout, label: str, path: str, file_filter: str) -> None:
+        host = QWidget()
+        row = QHBoxLayout(host)
+        row.setContentsMargins(0, 0, 0, 0)
+        edit = QLineEdit(str(self._read_menu(path) or ""))
+        browse = QToolButton()
+        browse.setText("…")
+        row.addWidget(edit, 1)
+        row.addWidget(browse)
+
+        def commit() -> None:
+            text = edit.text().strip()
+            self._push_menu(path, Path(text) if text else None, label)
+
+        def choose() -> None:
+            chosen, _ = QFileDialog.getOpenFileName(self, label, edit.text(), file_filter)
+            if chosen:
+                edit.setText(chosen)
+                commit()
+
+        edit.editingFinished.connect(commit)
+        browse.clicked.connect(lambda _checked=False: choose())
+        form.addRow(label, host)
+
+    # ------------------------------------------------------------ formulaire : élément
+    def _build_element_form(self, element: MenuElement) -> None:
+        menu = self._menu()
+        assert menu is not None
+        titles = {
+            TextElement: tr("Texte"),
+            ImageElement: tr("Image"),
+            ShapeElement: tr("Forme"),
+            Button: tr("Bouton"),
+        }
+        form = self._group(titles[type(element)])
+        self._add_line(form, tr("Nom"), "name")
+        self._add_rect_spins(form, menu)
+        self._add_check(form, tr("Visible"), "visible")
+        self._add_check(form, tr("Verrouillé"), "locked")
+        if isinstance(element, TextElement):
+            self._build_text(element)
+        elif isinstance(element, ImageElement):
+            self._build_image()
+        elif isinstance(element, ShapeElement):
+            self._build_shape()
+        elif isinstance(element, Button):
+            self._build_button(element, menu)
+        self._layout.addStretch(1)
+
+    def _build_text(self, element: TextElement) -> None:
+        form = self._group(tr("Texte"))
+        editor = QPlainTextEdit(element.text)
+        editor.setFixedHeight(76)
+        editor.textChanged.connect(
+            lambda: self._push_element("text", editor.toPlainText(), tr("Modifier le texte"))
+        )
+        self._refreshers.append(
+            lambda: (
+                editor.toPlainText() == self._read("text")
+                or _quiet(editor, editor.setPlainText, self._read("text"))
+            )
+        )
+        self._primary_field = editor
+        form.addRow(tr("Contenu"), editor)
+        self._add_font_controls(form, "font")
+        self._add_color(form, tr("Couleur"), "color")
+        self._add_combo(
+            form,
+            tr("Alignement"),
+            "align",
+            [
+                (TextAlign.LEFT, tr("Gauche")),
+                (TextAlign.CENTER, tr("Centré")),
+                (TextAlign.RIGHT, tr("Droite")),
+            ],
+        )
+
+    def _build_image(self) -> None:
+        form = self._group(tr("Image"))
+        self._add_path(form, tr("Fichier"), "path", tr(IMAGE_FILTER))
+        self._add_combo(
+            form,
+            tr("Ajustement"),
+            "fit",
+            [
+                (FitMode.CONTAIN, tr("Contenir")),
+                (FitMode.COVER, tr("Remplir (rogner)")),
+                (FitMode.STRETCH, tr("Étirer")),
+            ],
+        )
+
+    def _build_shape(self) -> None:
+        form = self._group(tr("Forme"))
+        self._add_combo(
+            form,
+            tr("Type"),
+            "shape",
+            [(ShapeKind.RECTANGLE, tr("Rectangle")), (ShapeKind.ELLIPSE, tr("Ellipse"))],
+        )
+        self._add_color(form, tr("Remplissage"), "fill")
+        self._add_color(form, tr("Contour"), "stroke_color")
+        self._add_spin(form, tr("Épaisseur"), "stroke_width", 0, 100)
+        self._add_spin(form, tr("Rayon des coins"), "corner_radius", 0, 500)
+
+    def _build_button(self, button: Button, menu: Menu) -> None:
+        assert self._doc is not None
+        doc = self._doc
+        form = self._group(tr("Contenu"))
+        self._add_line(form, tr("Libellé"), "label", primary=True)
+        self._add_font_controls(form, "font")
+
+        # -- les trois états visuels d'un bouton Blu-ray
+        states = QTabWidget()
+        for state in ButtonState:
+            page = QWidget()
+            sub = QFormLayout(page)
+            base = f"style.{state.value}"
+            self._add_color(sub, tr("Fond"), f"{base}.fill")
+            self._add_color(sub, tr("Bordure"), f"{base}.border_color")
+            self._add_spin(sub, tr("Épaisseur"), f"{base}.border_width", 0, 50)
+            self._add_color(sub, tr("Texte"), f"{base}.text_color")
+            states.addTab(page, tr(_STATE_LABELS[state]))
+        look = self._group(tr("Apparence (3 états)"))
+        look.addRow(states)
+        self._add_spin(look, tr("Rayon des coins"), "style.corner_radius", 0, 200)
+
+        # -- navigation directionnelle
+        navigation = self._group(tr("Navigation"))
+        for direction in Direction:
+            self._add_navigation_combo(navigation, direction)
+        auto = QPushButton(tr("Calculer la navigation du menu"))
+        auto.setToolTip(tr("Recalcule les voisins de tous les boutons d'après leur position"))
+        auto.clicked.connect(lambda _checked=False: self._auto_navigation())
+        navigation.addRow(auto)
+        is_default = QCheckBox(tr("Sélectionné à l'ouverture du menu"))
+        is_default.setChecked(
+            menu.default_button() is not None and menu.default_button().id == button.id
+        )  # type: ignore[union-attr]
+        is_default.toggled.connect(lambda checked: self._toggle_default(checked, button.id))
+        self._refreshers.append(
+            lambda: _quiet(
+                is_default,
+                is_default.setChecked,
+                (m := self._menu()) is not None
+                and (d := m.default_button()) is not None
+                and d.id == button.id,
+            )
+        )
+        navigation.addRow(is_default)
+
+        # -- actions
+        actions_box = self._group(tr("Actions à la validation"))
+        editor = ActionsEditor()
+        editor.set_data(button.actions, doc.project)
+        editor.changed.connect(
+            lambda actions: self._push_element(
+                "actions", actions, tr("Actions du bouton"), mergeable=False
+            )
+        )
+        self._refreshers.append(lambda: editor.set_data(self._read("actions"), doc.project))
+        actions_box.addRow(editor)
+
+        # -- vignette vidéo
+        thumb = self._group(tr("Vignette vidéo"))
+        title_combo = ValueCombo()
+
+        def fill_titles() -> None:
+            options: list[tuple[Any, str]] = [(None, tr("(aucune — texte seul)"))]
+            options += [(t.id, t.name) for t in doc.project.titles]
+            current = self._read("thumbnail_title_id")
+            if current is not None and all(v != current for v, _ in options):
+                options.append((current, tr("(titre introuvable)")))
+            title_combo.set_options(options)
+            title_combo.select_value(current)
+
+        fill_titles()
+        title_combo.activated.connect(
+            lambda i: self._push_element(
+                "thumbnail_title_id", title_combo.value_at(i), tr("Vignette"), mergeable=False
+            )
+        )
+        self._refreshers.append(fill_titles)
+        thumb.addRow(tr("Titre source"), title_combo)
+        moment = QLineEdit(format_timecode(button.thumbnail_time_ms))
+        moment.setPlaceholderText(tr("HH:MM:SS.mmm"))
+
+        def commit_moment() -> None:
+            try:
+                value = parse_timecode(moment.text())
+            except ValueError:
+                _quiet(moment, moment.setText, format_timecode(self._read("thumbnail_time_ms")))
+                return
+            self._push_element(
+                "thumbnail_time_ms", value, tr("Instant de la vignette"), mergeable=False
+            )
+            _quiet(moment, moment.setText, format_timecode(value))
+
+        moment.editingFinished.connect(commit_moment)
+        self._refreshers.append(
+            lambda: (
+                moment.hasFocus()
+                or _quiet(moment, moment.setText, format_timecode(self._read("thumbnail_time_ms")))
+            )
+        )
+        thumb.addRow(tr("Instant"), moment)
+
+    def _add_navigation_combo(self, form: QFormLayout, direction: Direction) -> None:
+        path = f"navigation.{direction.value}"
+        label = tr(_DIRECTION_LABELS[direction])
+        combo = ValueCombo()
+
+        def populate() -> None:
+            menu = self._menu()
+            if menu is None or not self._ids:
+                return
+            current = self._read(path)
+            options: list[tuple[Any, str]] = [(None, "(aucun)")]
+            for number, other in enumerate(menu.buttons(), 1):
+                if other.id != self._ids[0]:
+                    options.append((other.id, f"{number}. {other.label}"))
+            if current is not None and all(value != current for value, _ in options):
+                options.append((current, tr("(bouton introuvable)")))
+            combo.set_options(options)
+            combo.select_value(current)
+
+        populate()
+        combo.activated.connect(
+            lambda i: self._push_element(
+                path,
+                combo.value_at(i),
+                tr("Navigation {direction}").format(direction=label.lower()),
+                mergeable=False,
+            )
+        )
+        self._refreshers.append(populate)
+        form.addRow(label, combo)
+
+    def _auto_navigation(self) -> None:
+        if self._doc is None or self._menu_id is None:
+            return
+        self._pushing = True
+        try:
+            ops.apply_auto_navigation(self._doc, self._menu_id)
+        finally:
+            self._pushing = False
+        self.refresh()
+
+    def _toggle_default(self, checked: bool, button_id: str) -> None:
+        self._set_default_button(button_id if checked else None)
+
+    def _set_default_button(self, button_id: str | None) -> None:
+        if self._doc is None or self._menu_id is None:
+            return
+        self._pushing = True
+        try:
+            ops.set_default_button(self._doc, self._menu_id, button_id)
+        finally:
+            self._pushing = False
+        self.refresh()

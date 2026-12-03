@@ -1,0 +1,113 @@
+"""Rendu des sous-titres : placement, styles, coupure des lignes, fil de travail."""
+
+from __future__ import annotations
+
+import threading
+
+import pytest
+from PySide6.QtWidgets import QApplication
+
+from bdstyler.gui import subtitle_raster
+from bdstyler.gui.subtitle_raster import RasterError, render_screen
+from bdstyler.subtitles import Block, Picture, Span, SubtitleStyle
+
+STYLE = SubtitleStyle()
+
+
+def lines(*texts: str, italic: bool = False) -> tuple[tuple[Span, ...], ...]:
+    return tuple((Span(text, italic=italic),) for text in texts)
+
+
+def render(*blocks: Block, style: SubtitleStyle = STYLE) -> Picture:
+    picture = render_screen(blocks, style)
+    assert picture is not None
+    return picture
+
+
+def centre_x(picture: Picture) -> float:
+    return picture.x + picture.width / 2
+
+
+@pytest.fixture(autouse=True)
+def _app(qapp: QApplication) -> None:
+    """Une application Qt (et une police : voir ``tests/conftest.py``) pour chaque test."""
+
+
+class TestPlacement:
+    def test_bottom_centre_by_default(self) -> None:
+        picture = render(Block(2, lines("Bonjour")))
+        assert abs(centre_x(picture) - STYLE.frame_width / 2) < 3
+        bottom = picture.y + picture.height
+        assert STYLE.frame_height - STYLE.margin_bottom - 5 < bottom < STYLE.frame_height
+        assert len(picture.rgba) == picture.width * picture.height * 4
+
+    def test_top_alignment(self) -> None:
+        picture = render(Block(8, lines("En haut")))
+        assert STYLE.margin_top - 10 < picture.y < STYLE.margin_top + 10
+
+    def test_left_and_right_alignments(self) -> None:
+        left = render(Block(1, lines("Gauche")))
+        right = render(Block(3, lines("Droite")))
+        assert left.x < STYLE.margin_side
+        assert right.x + right.width > STYLE.frame_width - STYLE.margin_side
+
+    def test_two_blocks_make_one_tall_picture(self) -> None:
+        picture = render(Block(2, lines("Bas")), Block(8, lines("Haut")))
+        assert picture.y < 100 and picture.y + picture.height > 900
+
+    def test_more_lines_take_more_height(self) -> None:
+        one = render(Block(2, lines("Une")))
+        two = render(Block(2, lines("Une", "Deux")))
+        assert two.height > one.height * 1.6
+        assert one.y + one.height == pytest.approx(two.y + two.height, abs=3)  # même bas
+
+    def test_long_lines_are_wrapped_inside_the_safe_area(self) -> None:
+        text = " ".join(["mot"] * 80)
+        picture = render(Block(2, lines(text)))
+        assert picture.width <= STYLE.frame_width - 2 * STYLE.margin_side + 2 * STYLE.outline_px + 6
+        assert picture.height > 3 * STYLE.size_px  # plusieurs lignes
+
+    def test_the_picture_stays_inside_the_frame(self) -> None:
+        style = SubtitleStyle(margin_bottom=-30)  # à moitié sous le cadre : rogné
+        picture = render(Block(2, lines("Rogné")), style=style)
+        assert picture.y + picture.height <= style.frame_height
+
+
+class TestLook:
+    def test_white_text_with_a_black_outline(self) -> None:
+        picture = render(Block(2, lines("H")))
+        pixels = {picture.rgba[k : k + 4] for k in range(0, len(picture.rgba), 4)}
+        assert bytes([255, 255, 255, 255]) in pixels and bytes([0, 0, 0, 255]) in pixels
+        assert all(p[0] == p[1] == p[2] for p in pixels)  # niveaux de gris seulement
+
+    def test_italic_differs_from_upright(self) -> None:
+        upright = render(Block(2, lines("Penché")))
+        italic = render(Block(2, lines("Penché", italic=True)))
+        assert upright.rgba != italic.rgba
+
+    def test_bold_and_underline_change_the_drawing(self) -> None:
+        plain = render(Block(2, ((Span("Texte"),),)))
+        bold = render(Block(2, ((Span("Texte", bold=True),),)))
+        underlined = render(Block(2, ((Span("Texte", underline=True),),)))
+        assert len({plain.rgba, bold.rgba, underlined.rgba}) == 3
+
+    def test_nothing_to_draw(self) -> None:
+        assert render_screen([], STYLE) is None
+        assert render_screen([Block(2, ())], STYLE) is None
+
+
+class TestThreads:
+    def test_a_worker_thread_draws_exactly_the_same_pixels(self) -> None:
+        block = Block(2, lines("Rendu dans un fil", "de travail", italic=True))
+        reference = render(block)
+        results: list[Picture | None] = []
+        worker = threading.Thread(target=lambda: results.append(render_screen([block], STYLE)))
+        worker.start()
+        worker.join(timeout=30)
+        assert results == [reference]
+
+
+def test_without_any_font_rendering_refuses(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(subtitle_raster.QFontDatabase, "families", staticmethod(list))
+    with pytest.raises(RasterError, match="Aucune police"):
+        render_screen([Block(2, lines("x"))], STYLE)

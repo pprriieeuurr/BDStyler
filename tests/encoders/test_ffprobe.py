@@ -1,0 +1,328 @@
+"""Analyse ffprobe : réponse JSON, erreurs, et un vrai fichier (si ffmpeg est installé)."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from bdstyler.bdmv.compliance import Verdict, check_media
+from bdstyler.encoders.ffprobe import ProbeError, parse_probe, probe_command, probe_media
+from bdstyler.models import FPS_23_976, FPS_25, ScanType
+from bdstyler.tasks import BackendUnavailableError
+
+#: Réponse type de ffprobe pour un MKV issu d'un Blu-ray (abrégée, champs réels).
+MKV: dict[str, Any] = {
+    "streams": [
+        {
+            "index": 0,
+            "codec_name": "h264",
+            "profile": "High",
+            "codec_type": "video",
+            "width": 1920,
+            "height": 1080,
+            "pix_fmt": "yuv420p",
+            "level": 41,
+            "field_order": "progressive",
+            "r_frame_rate": "24000/1001",
+            "avg_frame_rate": "24000/1001",
+            "display_aspect_ratio": "16:9",
+            "disposition": {"default": 1, "attached_pic": 0},
+            "tags": {"BPS": "25000000", "DURATION": "01:58:12.000000000"},
+        },
+        {
+            "index": 1,
+            "codec_name": "ac3",
+            "codec_type": "audio",
+            "sample_rate": "48000",
+            "channels": 6,
+            "bit_rate": "448000",
+            "tags": {"language": "fre", "title": "VF 5.1"},
+        },
+        {
+            "index": 2,
+            "codec_name": "truehd",
+            "codec_type": "audio",
+            "sample_rate": "48000",
+            "channels": 8,
+            "tags": {"language": "eng", "BPS-eng": "3500000"},
+        },
+        {
+            "index": 3,
+            "codec_name": "dts",
+            "profile": "DTS-HD MA",
+            "codec_type": "audio",
+            "sample_rate": "48000",
+            "channels": 8,
+            "tags": {"LANGUAGE": "ENG"},
+        },
+        {
+            "index": 4,
+            "codec_name": "hdmv_pgs_subtitle",
+            "codec_type": "subtitle",
+            "disposition": {"forced": 1},
+            "tags": {"language": "fre"},
+        },
+        {"index": 5, "codec_name": "subrip", "codec_type": "subtitle", "tags": {"language": "eng"}},
+        {
+            "index": 6,
+            "codec_name": "mjpeg",
+            "codec_type": "video",
+            "width": 600,
+            "height": 900,
+            "disposition": {"attached_pic": 1},
+            "tags": {"filename": "cover.jpg"},
+        },
+    ],
+    "chapters": [
+        {"id": 2, "start_time": "600.500000", "tags": {"title": "Milieu"}},
+        {"id": 1, "start_time": "0.000000", "tags": {"title": "Début"}},
+    ],
+    "format": {
+        "format_name": "matroska,webm",
+        "duration": "7092.000000",
+        "size": "12345678901",
+        "bit_rate": "13926000",
+    },
+}
+
+
+class TestParse:
+    def test_container_and_duration(self) -> None:
+        info = parse_probe(json.dumps(MKV), Path("film.mkv"))
+        assert info.path == Path("film.mkv")
+        assert (info.container, info.duration_ms, info.size_bytes) == (
+            "matroska,webm",
+            7_092_000,
+            12_345_678_901,
+        )
+
+    def test_video_skips_the_cover_picture(self) -> None:
+        video = parse_probe(MKV, Path("film.mkv")).video
+        assert video is not None
+        assert (video.index, video.codec, video.profile, video.level) == (0, "h264", "High", "4.1")
+        assert (video.width, video.height, video.frame_rate) == (1920, 1080, FPS_23_976)
+        assert video.scan_type is ScanType.PROGRESSIVE
+        assert (video.pixel_format, video.display_aspect_ratio) == ("yuv420p", "16:9")
+        assert video.bit_rate == 25_000_000  # statistique « BPS » de Matroska
+
+    def test_the_video_stream_has_its_own_length(self) -> None:
+        mkv = parse_probe(MKV, Path("film.mkv")).video
+        assert mkv is not None and mkv.duration_ms == 7_092_000  # étiquette DURATION (Matroska)
+        field = {"streams": [{"codec_type": "video", "codec_name": "h264", "duration": "59.5"}]}
+        video = parse_probe(field, Path("x")).video
+        assert video is not None and video.duration_ms == 59_500
+        unknown = {
+            "streams": [
+                {"codec_type": "video", "duration": "N/A", "tags": {"DURATION": "bientôt"}},
+            ]
+        }
+        video = parse_probe(unknown, Path("x")).video
+        assert video is not None and video.duration_ms is None
+
+    def test_audio_streams(self) -> None:
+        audio = parse_probe(MKV, Path("film.mkv")).audio
+        assert [(a.index, a.codec, a.channels, a.language) for a in audio] == [
+            (1, "ac3", 6, "fre"),
+            (2, "truehd", 8, "eng"),
+            (3, "dts", 8, "eng"),  # étiquette en majuscules : clé et valeur normalisées
+        ]
+        assert (audio[0].bit_rate, audio[0].title, audio[0].sample_rate) == (
+            448_000,
+            "VF 5.1",
+            48_000,
+        )
+        assert audio[1].bit_rate == 3_500_000  # « BPS-eng »
+        assert audio[2].profile == "DTS-HD MA"
+
+    def test_subtitles_and_chapters(self) -> None:
+        info = parse_probe(MKV, Path("film.mkv"))
+        assert [(s.index, s.codec, s.language, s.forced) for s in info.subtitles] == [
+            (4, "hdmv_pgs_subtitle", "fre", True),
+            (5, "subrip", "eng", False),
+        ]
+        assert [(c.time_ms, c.title) for c in info.chapters] == [(0, "Début"), (600_500, "Milieu")]
+
+    @pytest.mark.parametrize(
+        ("codec", "level", "expected"),
+        [
+            ("h264", 41, "4.1"),
+            ("h264", 40, "4.0"),
+            ("h264", 51, "5.1"),
+            ("hevc", 123, "4.1"),
+            ("hevc", 150, "5.0"),
+            ("mpeg2video", 4, "High"),
+            ("mpeg2video", 8, "Main"),
+            ("vc1", 3, "3"),
+            ("h264", -99, None),
+        ],
+    )
+    def test_levels_are_readable(self, codec: str, level: int, expected: str | None) -> None:
+        data = {"streams": [{"codec_type": "video", "codec_name": codec, "level": level}]}
+        video = parse_probe(data, Path("x"))
+        assert video.video is not None and video.video.level == expected
+
+    def test_interlaced_and_fallback_frame_rate(self) -> None:
+        data = {
+            "streams": [
+                {
+                    "codec_type": "video",
+                    "codec_name": "h264",
+                    "field_order": "tt",
+                    "r_frame_rate": "0/0",
+                    "avg_frame_rate": "25/1",
+                }
+            ]
+        }
+        video = parse_probe(data, Path("x")).video
+        assert video is not None
+        assert video.scan_type is ScanType.INTERLACED and video.frame_rate == FPS_25
+
+    def test_missing_and_na_fields_do_not_break_the_analysis(self) -> None:
+        data = {
+            "format": {"duration": "N/A", "size": "N/A", "format_name": "N/A"},
+            "streams": [
+                {"codec_type": "video", "codec_name": "h264", "duration": "12.5"},
+                {"codec_type": "audio", "codec_name": "aac", "tags": {"language": "French"}},
+                {"codec_type": "data", "codec_name": "bin_data"},
+                "pas un objet",
+            ],
+        }
+        info = parse_probe(data, Path("x"))
+        assert info.container is None and info.size_bytes is None
+        assert info.duration_ms == 12_500  # repli sur la durée du flux vidéo
+        assert info.video is not None and info.video.frame_rate is None
+        assert info.audio[0].language == "und"  # « French » n'est pas un code ISO 639
+        assert info.audio[0].channels == 2 and info.audio[0].sample_rate == 48_000
+
+    def test_a_file_without_video_has_none(self) -> None:
+        info = parse_probe({"streams": [{"codec_type": "audio", "codec_name": "flac"}]}, Path("x"))
+        assert info.video is None and len(info.audio) == 1
+
+    def test_bad_answers_are_probe_errors(self) -> None:
+        with pytest.raises(ProbeError, match="illisible"):
+            parse_probe("{pas du json", Path("x.mkv"))
+        with pytest.raises(ProbeError, match="inattendue"):
+            parse_probe("[1, 2]", Path("x.mkv"))
+
+
+class TestRun:
+    def test_command_is_an_argument_list_ending_with_the_file(self) -> None:
+        command = probe_command(Path("dossier avec espaces/film.mkv"), "/opt/ffprobe")
+        assert command[0] == "/opt/ffprobe" and command[-1].endswith("film.mkv")
+        assert {"-show_format", "-show_streams", "-show_chapters"} <= set(command)
+
+    def test_missing_ffprobe(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        monkeypatch.setattr(shutil, "which", lambda *a, **k: None)
+        with pytest.raises(BackendUnavailableError, match="ffprobe"):
+            probe_media(tmp_path / "x.mkv")
+
+    def test_missing_file(self, tmp_path: Path) -> None:
+        with pytest.raises(ProbeError, match="introuvable"):
+            probe_media(tmp_path / "absent.mkv", ffprobe="ffprobe")
+
+    def test_success_decodes_utf8(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        source = tmp_path / "film.mkv"
+        source.write_bytes(b"x")
+        seen: dict[str, Any] = {}
+
+        def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            seen.update(kwargs, command=command)
+            return subprocess.CompletedProcess(command, 0, json.dumps(MKV), "")
+
+        monkeypatch.setattr(subprocess, "run", run)
+        info = probe_media(source, ffprobe="ffprobe", timeout=5)
+        assert info.video is not None and len(info.audio) == 3
+        assert seen["encoding"] == "utf-8" and seen["timeout"] == 5 and "shell" not in seen
+
+    def test_failure_reports_the_last_line_of_ffprobe(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        source = tmp_path / "abime.mkv"
+        source.write_bytes(b"x")
+        monkeypatch.setattr(
+            subprocess,
+            "run",
+            lambda command, **kw: subprocess.CompletedProcess(
+                command, 1, "", "ligne 1\nInvalid data found when processing input\n"
+            ),
+        )
+        with pytest.raises(ProbeError, match=r"« abime\.mkv » : Invalid data found"):
+            probe_media(source, ffprobe="ffprobe")
+
+    def test_timeout_and_launch_errors(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        source = tmp_path / "lent.mkv"
+        source.write_bytes(b"x")
+
+        def too_slow(command: list[str], **kwargs: Any) -> Any:
+            raise subprocess.TimeoutExpired(command, 1)
+
+        monkeypatch.setattr(subprocess, "run", too_slow)
+        with pytest.raises(ProbeError, match="n'a pas répondu"):
+            probe_media(source, ffprobe="ffprobe", timeout=1)
+
+        def cannot_start(command: list[str], **kwargs: Any) -> Any:
+            raise OSError("accès refusé")
+
+        monkeypatch.setattr(subprocess, "run", cannot_start)
+        with pytest.raises(BackendUnavailableError, match="accès refusé"):
+            probe_media(source, ffprobe="ffprobe")
+
+
+FFMPEG = shutil.which("ffmpeg")
+FFPROBE = shutil.which("ffprobe")
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(not (FFMPEG and FFPROBE), reason="ffmpeg et ffprobe requis")
+def test_a_real_file_is_analyzed_and_judged(tmp_path: Path) -> None:
+    """Un MKV fabriqué ici : H.264 1080p23.976, AC-3 5.1, AAC stéréo, SRT, deux chapitres."""
+    assert FFMPEG is not None
+    metadata = tmp_path / "chapitres.txt"
+    metadata.write_text(
+        ";FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=500\ntitle=Début\n"
+        "[CHAPTER]\nTIMEBASE=1/1000\nSTART=500\nEND=1000\ntitle=Fin\n",
+        encoding="utf-8",
+    )
+    subtitles = tmp_path / "st.srt"
+    subtitles.write_text("1\n00:00:00,000 --> 00:00:00,800\nBonjour\n", encoding="utf-8")
+    source = tmp_path / "essai.mkv"
+    command = [
+        FFMPEG, "-hide_banner", "-v", "error", "-y",
+        "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=24000/1001:duration=1",
+        "-f", "lavfi", "-i", "sine=frequency=440:duration=1",
+        "-i", str(subtitles), "-i", str(metadata),
+        "-map", "0:v", "-map", "1:a", "-map", "1:a", "-map", "2:s", "-map_chapters", "3",
+        # « ultrafast » renoncerait aux outils High (CABAC…) : x264 déclarerait du Baseline
+        "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "high", "-pix_fmt", "yuv420p",
+        "-ar", "48000",  # « sine » produit du 44,1 kHz, que le Blu-ray n'admet pas en AC-3
+        "-c:a:0", "ac3", "-ac:a:0", "6", "-b:a:0", "448k",
+        "-c:a:1", "aac", "-ac:a:1", "2",
+        "-c:s", "srt",
+        "-metadata:s:a:0", "language=fre", "-metadata:s:a:1", "language=eng",
+        str(source),
+    ]  # fmt: skip
+    subprocess.run(command, check=True, timeout=120)
+
+    info = probe_media(source)
+    assert info.container is not None and "matroska" in info.container
+    assert info.video is not None
+    assert (info.video.codec, info.video.profile) == ("h264", "High")
+    assert (info.video.width, info.video.height, info.video.frame_rate) == (1920, 1080, FPS_23_976)
+    assert [(a.codec, a.channels, a.language) for a in info.audio] == [
+        ("ac3", 6, "fre"),
+        ("aac", 2, "eng"),
+    ]
+    assert [s.codec for s in info.subtitles] == ["subrip"]
+    assert [(c.time_ms, c.title) for c in info.chapters] == [(0, "Début"), (500, "Fin")]
+
+    report = check_media(info)
+    assert report.video is not None and report.video.verdict is Verdict.KEEP
+    assert [check.verdict for check in report.audio] == [Verdict.KEEP, Verdict.CONVERT]
+    assert report.subtitles[0].verdict is Verdict.CONVERT
