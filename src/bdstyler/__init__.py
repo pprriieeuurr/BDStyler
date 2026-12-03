@@ -9,4 +9,4 @@ Layout of the subpackages (details in ``docs/ARCHITECTURE.md``):
 * :mod:`bdstyler.gui`      — PySide6 interface (WYSIWYG menu editor, main window).
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
