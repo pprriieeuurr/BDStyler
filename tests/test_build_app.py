@@ -119,10 +119,10 @@ class TestPrerequisites:
             encoding="utf-8",
         )
         found = metadata.PathDistribution(info)
-        assert [str(path) for path in found.files or []] == [
-            "demo/present.py",
-            "demo-1.0.dist-info/RECORD",
-        ]  # ce que montre importlib.metadata : le fichier disparu n'y est plus
+        # Ce que montre importlib.metadata dépend de la version de Python : la 3.15 omet le
+        # fichier disparu, la 3.11 le garde. build_app relit donc le RECORD lui-même.
+        shown = {str(path) for path in found.files or []}
+        assert {"demo/present.py", "demo-1.0.dist-info/RECORD"} <= shown
         monkeypatch.setattr(build_app.metadata, "distribution", lambda name: found)
         assert build_app.missing_files("demo") == ["demo/disparu.py"]
 

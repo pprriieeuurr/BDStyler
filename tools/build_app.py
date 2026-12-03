@@ -131,7 +131,8 @@ def installed_version(name: str) -> str | None:
 def missing_files(name: str) -> list[str]:
     """Fichiers installés d'une distribution qui ont disparu du disque, d'après son RECORD.
 
-    ``Distribution.files`` ne les montre pas : il omet les fichiers absents (Python ≥ 3.12).
+    ``Distribution.files`` ne suffit pas : selon la version de Python, il omet les fichiers absents
+    (constaté sous Python 3.15 ; la 3.11 les montre encore).
     """
     distribution = metadata.distribution(name)
     record = distribution.read_text("RECORD") or ""

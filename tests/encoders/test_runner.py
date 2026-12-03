@@ -22,8 +22,9 @@ REAL_POPEN = subprocess.Popen
 
 
 def python(code: str, *arguments: str) -> list[str]:
-    """Commande qui exécute ``code`` dans un interpréteur neuf et isolé."""
-    return [sys.executable, "-I", "-c", code, *arguments]
+    """Commande qui exécute ``code`` dans un interpréteur neuf et isolé, qui écrit en UTF-8 comme
+    ffmpeg : ``-X utf8``, car avant Python 3.15, un tube reçoit l'encodage ANSI de Windows."""
+    return [sys.executable, "-I", "-X", "utf8", "-c", code, *arguments]
 
 
 @pytest.fixture
