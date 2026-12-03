@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QPointF, QSettings, Qt
+from PySide6.QtCore import QByteArray, QPoint, QPointF, QSettings, Qt
 from PySide6.QtGui import (
     QAction,
     QActionGroup,
@@ -34,22 +34,27 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QTabWidget,
+    QToolBar,
+    QToolButton,
     QWidget,
 )
 from shiboken6 import isValid
 
 from bdstyler import __version__
 from bdstyler.core import locations, media_import, pipeline
+from bdstyler.core.alignment import AlignMode, Axis
 from bdstyler.core.project_io import FILE_EXTENSION, ProjectFormatError, load_project, save_project
 from bdstyler.core.settings import SettingsStore
 from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import ActionKind, BackgroundKind, ButtonState, ElementKind, Project
 
+from . import clipboard
 from . import operations as ops
 from .commands import SetFieldCommand
 from .compile_dialog import CompileDialog, default_output_base
 from .descriptions import describe_actions
 from .document import ProjectDocument
+from .menu_editor.items import ElementItem
 from .menu_editor.scene import MenuScene
 from .menu_editor.view import MenuView
 from .preferences_dialog import PreferencesDialog
@@ -119,6 +124,7 @@ class MainWindow(QMainWindow):
         self._build_menus()
         self._build_toolbars()
         self._build_statusbar()
+        QApplication.clipboard().dataChanged.connect(self._on_clipboard_changed)
 
         self._tabs.currentChanged.connect(self._on_tab_changed)
         self._tabs.tabCloseRequested.connect(self._on_tab_close_requested)
@@ -206,9 +212,29 @@ class MainWindow(QMainWindow):
         # Edit
         self.act_undo = a(tr("&Annuler"), self._undo, shortcut=SK.Undo)
         self.act_redo = a(tr("&Rétablir"), self._redo, shortcut=SK.Redo)
+        self.act_cut = a(tr("Co&uper"), self.cut_selection, shortcut=SK.Cut)
+        self.act_copy = a(tr("&Copier"), self.copy_selection, shortcut=SK.Copy)
+        self.act_paste = a(tr("C&oller"), self.paste, shortcut=SK.Paste)
+        # Their keys only act in the menu editor: in a list, a table or a field, Ctrl+X, Ctrl+C
+        # and Ctrl+V keep handling text. The entries of the Edit menu work from anywhere.
+        for action in (self.act_cut, self.act_copy, self.act_paste):
+            action.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self._tabs.addActions([self.act_cut, self.act_copy, self.act_paste])
         self.act_delete = a(tr("&Supprimer"), self.delete_selection, shortcut=SK.Delete)
         self.act_duplicate = a(tr("&Dupliquer"), self.duplicate_selection, shortcut="Ctrl+D")
-        self.act_select_all = a(tr("Tout &sélectionner"), self.select_all, shortcut=SK.SelectAll)
+        self.act_select_all = a(tr("&Tout sélectionner"), self.select_all, shortcut=SK.SelectAll)
+        align_tip = tr("Sur l'ensemble de la sélection ; un élément seul s'aligne sur le menu")
+        self.align_actions: dict[AlignMode, QAction] = {
+            mode: a(tr(label), partial(self.align, mode), tip=align_tip)
+            for mode, label in ops.ALIGN_LABELS.items()
+        }
+        distribute_tip = tr(
+            "Espaces égaux entre au moins trois éléments ; les deux extrêmes ne bougent pas"
+        )
+        self.distribute_actions: dict[Axis, QAction] = {
+            axis: a(tr(label), partial(self.distribute, axis), tip=distribute_tip)
+            for axis, label in ops.DISTRIBUTE_LABELS.items()
+        }
         self.act_front = a(
             tr("Premier plan"), partial(self.reorder, "front"), shortcut="Ctrl+Shift+]"
         )
@@ -324,7 +350,25 @@ class MainWindow(QMainWindow):
         edit_menu = bar.addMenu(tr("&Édition"))
         edit_menu.addActions([self.act_undo, self.act_redo])
         edit_menu.addSeparator()
-        edit_menu.addActions([self.act_delete, self.act_duplicate, self.act_select_all])
+        edit_menu.addActions(
+            [
+                self.act_cut,
+                self.act_copy,
+                self.act_paste,
+                self.act_duplicate,
+                self.act_delete,
+                self.act_select_all,
+            ]
+        )
+        edit_menu.addSeparator()
+        self._align_menu = QMenu(tr("Ali&gner"), self)
+        aligns = list(self.align_actions.values())
+        self._align_menu.addActions(aligns[:3])  # horizontally
+        self._align_menu.addSeparator()
+        self._align_menu.addActions(aligns[3:])  # vertically
+        self._align_menu.addSeparator()
+        self._align_menu.addActions(list(self.distribute_actions.values()))
+        edit_menu.addMenu(self._align_menu)
         edit_menu.addSeparator()
         edit_menu.addActions([self.act_front, self.act_forward, self.act_backward, self.act_back])
         edit_menu.addSeparator()
@@ -367,12 +411,13 @@ class MainWindow(QMainWindow):
         help_menu.addActions([self.act_about, self.act_about_qt])
 
     def _build_toolbars(self) -> None:
-        def bar(name: str, title: str, actions: list[QAction | None]) -> None:
+        def bar(name: str, title: str, actions: list[QAction | None]) -> QToolBar:
             toolbar = self.addToolBar(title)
             toolbar.setObjectName(f"toolbar-{name}")  # stable: finds the saved state again
             toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
             for action in actions:
                 toolbar.addSeparator() if action is None else toolbar.addAction(action)
+            return toolbar
 
         bar(
             "fichier",
@@ -380,11 +425,22 @@ class MainWindow(QMainWindow):
             [self.act_new, self.act_open, self.act_save, None, self.act_compile],
         )
         bar("édition", tr("Édition"), [self.act_undo, self.act_redo])
-        bar(
+        align = self._align_menu.menuAction()
+        items = bar(
             "éléments",
             tr("Éléments"),
-            [self.act_add_text, self.act_add_image, self.act_add_shape, self.act_add_button],
+            [
+                self.act_add_text,
+                self.act_add_image,
+                self.act_add_shape,
+                self.act_add_button,
+                None,
+                align,
+            ],
         )
+        button = items.widgetForAction(align)
+        if isinstance(button, QToolButton):  # one click opens the list of alignments
+            button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         bar(
             "affichage",
             tr("Affichage"),
@@ -535,6 +591,8 @@ class MainWindow(QMainWindow):
             view.zoomChanged.connect(self._on_zoom_changed)
             view.cursorMoved.connect(self._on_cursor_moved)
             view.filesDropped.connect(self._on_files_dropped)
+            view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            view.customContextMenuRequested.connect(self._on_context_menu_requested)
             self._scenes[menu_id] = scene
             self._views[menu_id] = view
             self._tabs.addTab(view, menu.name)
@@ -603,6 +661,10 @@ class MainWindow(QMainWindow):
         if self._alive():
             self._props.focus_primary_field()
 
+    def _on_clipboard_changed(self) -> None:
+        if self._alive():
+            self._update_actions()  # "Paste" follows what the clipboard holds
+
     def _on_zoom_changed(self, zoom: float) -> None:
         view = self.sender()
         if self._alive() and isinstance(view, MenuView) and view is self.current_view():
@@ -633,7 +695,8 @@ class MainWindow(QMainWindow):
             return
         scene = self.current_scene()
         editing = scene is not None and not self._view_settings.simulation
-        has_selection = editing and bool(scene.selected_ids())  # type: ignore[union-attr]
+        selected = scene.selected_ids() if scene is not None and editing else []
+        has_selection = bool(selected)
         for action in (
             self.act_add_text,
             self.act_add_image,
@@ -646,14 +709,21 @@ class MainWindow(QMainWindow):
         ):
             action.setEnabled(editing)
         for action in (
+            self.act_cut,
+            self.act_copy,
             self.act_delete,
             self.act_duplicate,
             self.act_front,
             self.act_forward,
             self.act_backward,
             self.act_back,
+            self._align_menu.menuAction(),
+            *self.align_actions.values(),
         ):
             action.setEnabled(has_selection)
+        for action in self.distribute_actions.values():
+            action.setEnabled(len(selected) >= 3)
+        self.act_paste.setEnabled(editing and clipboard.has_elements())
         for action in (self.act_rename_menu, self.act_delete_menu, self.act_set_main):
             action.setEnabled(scene is not None)
         for action in (self.act_zoom_in, self.act_zoom_out, self.act_zoom_fit, self.act_zoom_100):
@@ -986,10 +1056,102 @@ class MainWindow(QMainWindow):
                 ops.duplicate_elements(self.document, scene.menu_id, scene.selected_ids())
             )
 
+    def _copy_selected(self) -> int:
+        scene = self.current_scene()
+        menu = scene.menu() if scene is not None else None
+        if scene is None or menu is None:
+            return 0
+        selected = set(scene.selected_ids())
+        elements = [element for element in menu.elements if element.id in selected]
+        if elements:
+            clipboard.copy_elements(elements)
+        return len(elements)
+
+    def copy_selection(self) -> int:
+        """Puts the selected elements on the clipboard; returns their number."""
+        count = self._copy_selected()
+        if count:
+            self.statusBar().showMessage(
+                trn("{count} élément copié", "{count} éléments copiés", count).format(count=count),
+                4000,
+            )
+        return count
+
+    def cut_selection(self) -> None:
+        scene = self.current_scene()
+        if scene is not None and self._copy_selected():
+            ops.cut_elements(self.document, scene.menu_id, scene.selected_ids())
+
+    def paste(self) -> list[str]:
+        """Pastes the elements of the clipboard into the current menu and selects them."""
+        scene, view = self.current_scene(), self.current_view()
+        if scene is None or view is None or self._view_settings.simulation:
+            return []
+        pasted = ops.paste_elements(self.document, scene.menu_id, clipboard.clipboard_elements())
+        if pasted:
+            scene.select_ids(pasted)
+            view.setFocus()
+        return pasted
+
+    def align(self, mode: AlignMode) -> int:
+        """Aligns the selection (see :func:`operations.align_elements`); returns the number of
+        elements moved."""
+        scene = self.current_scene()
+        if scene is None:
+            return 0
+        moved = ops.align_elements(self.document, scene.menu_id, scene.selected_ids(), mode)
+        if not moved:
+            self.statusBar().showMessage(tr("Rien à déplacer"), 3000)
+        return moved
+
+    def distribute(self, axis: Axis) -> int:
+        """Spaces the selection evenly; returns the number of elements moved."""
+        scene = self.current_scene()
+        if scene is None:
+            return 0
+        moved = ops.distribute_elements(self.document, scene.menu_id, scene.selected_ids(), axis)
+        if not moved:
+            self.statusBar().showMessage(tr("Rien à déplacer"), 3000)
+        return moved
+
     def select_all(self) -> None:
         scene = self.current_scene()
         if scene is not None:
             scene.select_all()
+
+    def context_menu(self, view: MenuView, pos: QPoint) -> QMenu | None:
+        """Menu of a right click on the canvas at ``pos`` (viewport coordinates).
+
+        A click on an element outside the selection selects that element alone; a click beside
+        the elements clears the selection. No menu in simulation mode.
+        """
+        if self._view_settings.simulation:
+            return None
+        item = _element_item_at(view, pos)
+        scene = view.menu_scene
+        if item is None:
+            scene.clearSelection()
+        elif not item.isSelected():
+            scene.select_ids([item.element_id])
+        menu = QMenu(view)
+        menu.addActions(
+            [self.act_cut, self.act_copy, self.act_paste, self.act_duplicate, self.act_delete]
+        )
+        menu.addSeparator()
+        menu.addAction(self.act_select_all)
+        menu.addMenu(self._align_menu)
+        menu.addSeparator()
+        menu.addActions([self.act_front, self.act_forward, self.act_backward, self.act_back])
+        return menu
+
+    def _on_context_menu_requested(self, pos: QPoint) -> None:
+        view = self.sender()
+        if not self._alive() or not isinstance(view, MenuView) or view is not self.current_view():
+            return
+        menu = self.context_menu(view, pos)
+        if menu is not None:
+            menu.exec(view.viewport().mapToGlobal(pos))
+            menu.deleteLater()
 
     def reorder(self, mode: ops.ReorderMode) -> None:
         scene = self.current_scene()
@@ -1328,3 +1490,13 @@ def _undo_label(action: str) -> str:
 def _redo_label(action: str) -> str:
     """Redo text: "&Redo Move" for the action to redo, "&Redo" without one."""
     return tr("&Rétablir {action}").format(action=action) if action else tr("&Rétablir")
+
+
+def _element_item_at(view: MenuView, pos: QPoint) -> ElementItem | None:
+    """The element under ``pos`` (viewport coordinates), its resize handles included."""
+    item = view.itemAt(pos)
+    while item is not None:
+        if isinstance(item, ElementItem):
+            return item
+        item = item.parentItem()
+    return None

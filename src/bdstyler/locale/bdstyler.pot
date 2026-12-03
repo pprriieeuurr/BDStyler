@@ -1499,6 +1499,18 @@ msgid "&Rétablir"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
+msgid "Co&uper"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
+msgid "&Copier"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
+msgid "C&oller"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
 msgid "&Supprimer"
 msgstr ""
 
@@ -1507,7 +1519,17 @@ msgid "&Dupliquer"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
-msgid "Tout &sélectionner"
+msgid "&Tout sélectionner"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
+msgid "Sur l'ensemble de la sélection ; un élément seul s'aligne sur le menu"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
+msgid ""
+"Espaces égaux entre au moins trois éléments ; les deux extrêmes ne bougent "
+"pas"
 msgstr ""
 
 #: bdstyler/gui/main_window.py bdstyler/gui/operations.py
@@ -1657,6 +1679,10 @@ msgstr ""
 
 #: bdstyler/gui/main_window.py
 msgid "&Édition"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
+msgid "Ali&gner"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
@@ -1836,6 +1862,17 @@ msgstr ""
 
 #: bdstyler/gui/main_window.py
 #, python-brace-format
+msgid "{count} élément copié"
+msgid_plural "{count} éléments copiés"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/main_window.py
+msgid "Rien à déplacer"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
 msgid "Navigation recalculée pour {count} bouton"
 msgid_plural "Navigation recalculée pour {count} boutons"
 msgstr[0] ""
@@ -2006,6 +2043,46 @@ msgstr ""
 
 #: bdstyler/gui/operations.py
 msgid "Dupliquer"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Coller"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Couper"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Aligner à gauche"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Centrer horizontalement"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Aligner à droite"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Aligner en haut"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Centrer verticalement"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Aligner en bas"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Répartir horizontalement"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Répartir verticalement"
 msgstr ""
 
 #: bdstyler/gui/operations.py

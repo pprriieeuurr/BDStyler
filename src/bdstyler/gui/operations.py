@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, Literal
 
+from bdstyler.core.alignment import AlignMode, Axis, aligned, distributed, enclosing
 from bdstyler.core.chapters import (
     ChapterError,
     auto_chapters,
@@ -120,6 +121,48 @@ def delete_elements(doc: ProjectDocument, menu_id: str, element_ids: Sequence[st
         doc.undo_stack.push(RemoveElementsCommand(doc, menu_id, element_ids))
 
 
+def _selected(menu: Menu, element_ids: Sequence[str]) -> list[MenuElement]:
+    """The elements of ``menu`` designated by ``element_ids``, in stacking order."""
+    wanted = set(element_ids)
+    return [element for element in menu.elements if element.id in wanted]
+
+
+def _copies(
+    sources: Sequence[MenuElement], offset: tuple[int, int], bounds: Rect
+) -> list[MenuElement]:
+    """Copies of ``sources`` with new identifiers, moved by ``offset`` and kept in ``bounds``.
+
+    The navigation of the copied buttons is remapped between copies; the links to buttons that
+    are *not* copied are cleared so as not to create surprising cross links.
+    """
+    id_map = {source.id: new_id() for source in sources}
+    copies: list[MenuElement] = []
+    for source in sources:
+        clone = copy.deepcopy(source)
+        clone.id = id_map[source.id]
+        clone.rect = source.rect.moved(*offset).clamped_into(bounds)
+        if isinstance(clone, Button):
+            old = clone.navigation
+            clone.navigation = Navigation(
+                up=id_map.get(old.up or ""),
+                down=id_map.get(old.down or ""),
+                left=id_map.get(old.left or ""),
+                right=id_map.get(old.right or ""),
+            )
+        copies.append(clone)
+    return copies
+
+
+def _add_all(
+    doc: ProjectDocument, menu_id: str, elements: Sequence[MenuElement], text: str
+) -> list[str]:
+    """Adds ``elements`` in the foreground, in a single undo step; returns their identifiers."""
+    with doc.macro(text):
+        for element in elements:
+            doc.undo_stack.push(AddElementCommand(doc, menu_id, element, text=text))
+    return [element.id for element in elements]
+
+
 def duplicate_elements(
     doc: ProjectDocument,
     menu_id: str,
@@ -132,29 +175,52 @@ def duplicate_elements(
     are *not* duplicated are cleared so as not to create surprising cross links.
     """
     menu = doc.require_menu(menu_id)
-    wanted = set(element_ids)
-    sources = [element for element in menu.elements if element.id in wanted]
+    sources = _selected(menu, element_ids)
     if not sources:
         return []
-    id_map = {source.id: new_id() for source in sources}
-    copies: list[MenuElement] = []
-    for source in sources:
-        clone = copy.deepcopy(source)
-        clone.id = id_map[source.id]
-        clone.rect = source.rect.moved(*offset).clamped_into(menu.bounds)
-        if isinstance(clone, Button):
-            old = clone.navigation
-            clone.navigation = Navigation(
-                up=id_map.get(old.up or ""),
-                down=id_map.get(old.down or ""),
-                left=id_map.get(old.left or ""),
-                right=id_map.get(old.right or ""),
-            )
-        copies.append(clone)
-    with doc.macro(tr("Dupliquer")):
-        for clone in copies:
-            doc.undo_stack.push(AddElementCommand(doc, menu_id, clone, text=tr("Dupliquer")))
-    return [clone.id for clone in copies]
+    return _add_all(doc, menu_id, _copies(sources, offset, menu.bounds), tr("Dupliquer"))
+
+
+#: Shift of a paste that would land exactly on elements already in place (a paste into the
+#: menu that was copied from, several pastes in a row): one more step for each layer.
+PASTE_STEP = 24
+
+
+def paste_elements(
+    doc: ProjectDocument, menu_id: str, elements: Sequence[MenuElement]
+) -> list[str]:
+    """Adds copies of ``elements`` in the foreground of the menu; returns their identifiers.
+
+    The pasted group keeps its layout and its place, unless one of its elements would land
+    exactly on an element already there: the group then moves by :data:`PASTE_STEP` pixels
+    as many times as needed, without leaving the frame (against its edge, it stops where it
+    can go no further). As for a duplication, the navigation between pasted buttons is kept
+    and the links to other buttons are cleared. The actions keep their targets: a title or a
+    menu that this project lacks is shown as not found.
+    """
+    if not elements:
+        return []
+    menu = doc.require_menu(menu_id)
+    taken = {element.rect for element in menu.elements}
+
+    def placed(shift: int) -> list[Rect]:
+        return [element.rect.moved(shift, shift).clamped_into(menu.bounds) for element in elements]
+
+    shift, rects = 0, placed(0)
+    while any(rect in taken for rect in rects):
+        further = placed(shift + PASTE_STEP)
+        if further == rects:  # against the edge of the frame: no other place
+            break
+        shift, rects = shift + PASTE_STEP, further
+    return _add_all(doc, menu_id, _copies(elements, (shift, shift), menu.bounds), tr("Coller"))
+
+
+def cut_elements(doc: ProjectDocument, menu_id: str, element_ids: Sequence[str]) -> None:
+    """Deletes elements like :func:`delete_elements`, as a "Cut" undo step (the caller has
+    already put them on the clipboard).
+    """
+    if element_ids:
+        doc.undo_stack.push(RemoveElementsCommand(doc, menu_id, element_ids, text=tr("Couper")))
 
 
 def _reordered(order: list[str], selected: set[str], mode: ReorderMode) -> list[str]:
@@ -242,6 +308,60 @@ def nudge_elements(
         if element is not None and not element.locked:
             rects[element_id] = element.rect.moved(dx, dy).clamped_into(menu.bounds)
     return set_geometries(doc, menu_id, rects, text=tr("Déplacer"), mergeable=True)
+
+
+#: Name of each alignment, for the actions and the undo steps (translated when displayed).
+ALIGN_LABELS: Mapping[AlignMode, str] = {
+    "left": tr_noop("Aligner à gauche"),
+    "hcenter": tr_noop("Centrer horizontalement"),
+    "right": tr_noop("Aligner à droite"),
+    "top": tr_noop("Aligner en haut"),
+    "vcenter": tr_noop("Centrer verticalement"),
+    "bottom": tr_noop("Aligner en bas"),
+}
+DISTRIBUTE_LABELS: Mapping[Axis, str] = {
+    "horizontal": tr_noop("Répartir horizontalement"),
+    "vertical": tr_noop("Répartir verticalement"),
+}
+
+
+def align_elements(
+    doc: ProjectDocument, menu_id: str, element_ids: Sequence[str], mode: AlignMode
+) -> int:
+    """Aligns elements in a single undo step; returns the number of elements moved.
+
+    Several elements align on the rectangle that encloses them all, a single one on the menu.
+    Locked elements do not move but count in the enclosing rectangle: the others can be
+    aligned on them.
+    """
+    menu = doc.require_menu(menu_id)
+    elements = _selected(menu, element_ids)
+    if not elements:
+        return 0
+    reference = menu.bounds if len(elements) == 1 else enclosing(e.rect for e in elements)
+    movable = {element.id: element.rect for element in elements if not element.locked}
+    targets = aligned(movable, mode, reference)
+    rects = {element_id: rect.clamped_into(menu.bounds) for element_id, rect in targets.items()}
+    return set_geometries(doc, menu_id, rects, text=tr(ALIGN_LABELS[mode]))
+
+
+def distribute_elements(
+    doc: ProjectDocument, menu_id: str, element_ids: Sequence[str], axis: Axis
+) -> int:
+    """Leaves equal gaps between at least three elements, in a single undo step; returns the
+    number of elements moved. The two outermost ones stay in place, locked ones do not move.
+    """
+    menu = doc.require_menu(menu_id)
+    elements = _selected(menu, element_ids)
+    if len(elements) < 3:
+        return 0
+    targets = distributed({element.id: element.rect for element in elements}, axis)
+    rects = {
+        element.id: targets[element.id].clamped_into(menu.bounds)
+        for element in elements
+        if not element.locked
+    }
+    return set_geometries(doc, menu_id, rects, text=tr(DISTRIBUTE_LABELS[axis]))
 
 
 def apply_auto_navigation(doc: ProjectDocument, menu_id: str) -> int:

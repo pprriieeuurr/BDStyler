@@ -216,6 +216,118 @@ class TestElements:
         assert (a.rect, b.rect) == (old_a, old_b)
 
 
+def require_button(doc: ProjectDocument, menu_id: str, button_id: str) -> Button:
+    button = doc.require_menu(menu_id).get_button(button_id)
+    assert button is not None
+    return button
+
+
+class TestPasteAndCut:
+    def test_paste_into_another_menu_keeps_places_actions_and_links_between_copies(
+        self, doc: ProjectDocument
+    ) -> None:
+        main_id, chapters = main_menu_id(doc), doc.project.menus[1]
+        play, scenes = (require_button(doc, main_id, i) for i in ("btn-play", "btn-scenes"))
+        before = len(chapters.elements)
+        new_ids = ops.paste_elements(doc, chapters.id, [play, scenes])
+        assert len(new_ids) == 2 and not {play.id, scenes.id} & set(new_ids)
+        assert [e.id for e in chapters.elements][before:] == new_ids  # in the foreground
+        copy_play, copy_scenes = (require_button(doc, chapters.id, i) for i in new_ids)
+        assert (copy_play.rect, copy_scenes.rect) == (play.rect, scenes.rect)  # nothing there
+        assert copy_play.actions == play.actions and copy_play.actions is not play.actions
+        assert copy_play.navigation.down == copy_scenes.id  # remapped to the copy
+        assert copy_scenes.navigation.down is None  # "extras" was not pasted
+        assert doc.undo_stack.count() == 1 and doc.undo_stack.undoText() == "Coller"
+        doc.undo_stack.undo()
+        assert len(chapters.elements) == before
+        assert play.navigation.down == "btn-scenes"  # the sources are untouched
+
+    def test_a_paste_on_the_originals_moves_one_step_per_layer(self, doc: ProjectDocument) -> None:
+        menu_id = main_menu_id(doc)
+        play = require_button(doc, menu_id, "btn-play")
+        first = ops.paste_elements(doc, menu_id, [play])
+        second = ops.paste_elements(doc, menu_id, [play])
+        step = ops.PASTE_STEP
+        assert require_button(doc, menu_id, first[0]).rect == play.rect.moved(step, step)
+        assert require_button(doc, menu_id, second[0]).rect == play.rect.moved(2 * step, 2 * step)
+
+    def test_a_pasted_element_stays_in_the_frame(self, doc: ProjectDocument) -> None:
+        menu = doc.require_menu(main_menu_id(doc))
+        huge = TextElement(name="large", rect=Rect(3000, 2000, 400, 100), text="Ailleurs")
+        corner = TextElement(name="corner", rect=Rect(1820, 980, 100, 100), text="Coin")
+        menu.elements.append(corner)
+        pasted = ops.paste_elements(doc, menu.id, [huge, corner])
+        rects = [element.rect for element in menu.elements if element.id in pasted]
+        assert all(menu.bounds.contains(rect) for rect in rects)
+        assert rects[0] == Rect(1520, 980, 400, 100)  # pushed back into a 1920 × 1080 frame
+
+    def test_nothing_to_paste(self, doc: ProjectDocument) -> None:
+        assert ops.paste_elements(doc, main_menu_id(doc), []) == []
+        assert doc.undo_stack.count() == 0
+
+    def test_cut_deletes_as_a_cut_step(self, doc: ProjectDocument) -> None:
+        menu_id = main_menu_id(doc)
+        menu = doc.require_menu(menu_id)
+        ops.cut_elements(doc, menu_id, ["btn-play"])
+        assert menu.get_element("btn-play") is None and menu.default_button_id is None
+        assert require_button(doc, menu_id, "btn-scenes").navigation.up is None
+        assert doc.undo_stack.undoText() == "Couper"
+        doc.undo_stack.undo()
+        assert menu.get_element("btn-play") is not None and menu.default_button_id == "btn-play"
+        ops.cut_elements(doc, menu_id, [])
+        assert doc.undo_stack.count() == 1  # nothing selected: no step
+
+
+class TestAlignment:
+    def test_a_single_element_aligns_on_the_menu(self, doc: ProjectDocument) -> None:
+        menu_id = main_menu_id(doc)
+        play = require_button(doc, menu_id, "btn-play")
+        assert ops.align_elements(doc, menu_id, ["btn-play"], "right") == 1
+        assert play.rect == Rect(1440, 400, 480, 90)
+        assert ops.align_elements(doc, menu_id, ["btn-play"], "vcenter") == 1
+        assert play.rect == Rect(1440, 495, 480, 90)
+        assert doc.undo_stack.undoText() == "Centrer verticalement"
+        doc.undo_stack.undo()
+        doc.undo_stack.undo()
+        assert play.rect == Rect(160, 400, 480, 90)
+
+    def test_several_elements_align_on_the_rectangle_around_them(
+        self, doc: ProjectDocument
+    ) -> None:
+        menu_id = main_menu_id(doc)
+        ids = ["btn-play", "btn-scenes", "btn-extras"]
+        assert ops.align_elements(doc, menu_id, ids, "bottom") == 2  # "extras" is already there
+        assert [require_button(doc, menu_id, i).rect.y for i in ids] == [640, 640, 640]
+        assert doc.undo_stack.count() == 1  # a single step
+        doc.undo_stack.undo()
+        assert [require_button(doc, menu_id, i).rect.y for i in ids] == [400, 520, 640]
+
+    def test_locked_elements_stay_but_still_count(self, doc: ProjectDocument) -> None:
+        menu = doc.require_menu(main_menu_id(doc))
+        title, logo = menu.elements[1], menu.elements[2]  # x 160 to 1360, x 1500 to 1800
+        logo.locked = True
+        assert ops.align_elements(doc, menu.id, [title.id, logo.id], "right") == 1
+        assert (title.rect.right, logo.rect.x) == (1800, 1500)  # aligned on the locked logo
+        assert ops.align_elements(doc, menu.id, [title.id, logo.id], "right") == 0
+        assert doc.undo_stack.count() == 1  # nothing moved: no step
+
+    def test_distribute_leaves_equal_gaps_between_the_outer_ones(
+        self, doc: ProjectDocument
+    ) -> None:
+        menu_id = main_menu_id(doc)
+        ids = ["btn-play", "btn-scenes", "btn-extras"]
+        assert ops.distribute_elements(doc, menu_id, ids, "vertical") == 0  # already even
+        scenes = require_button(doc, menu_id, "btn-scenes")
+        scenes.rect = Rect(160, 430, 480, 90)
+        assert ops.distribute_elements(doc, menu_id, ids, "vertical") == 1
+        assert scenes.rect == Rect(160, 520, 480, 90)  # 30 pixels above and below
+        assert doc.undo_stack.undoText() == "Répartir verticalement"
+        assert ops.distribute_elements(doc, menu_id, ids[:2], "vertical") == 0  # needs three
+        scenes.rect = Rect(160, 430, 480, 90)
+        scenes.locked = True
+        assert ops.distribute_elements(doc, menu_id, ids, "vertical") == 0
+
+
 class TestNavigationOps:
     def test_auto_navigation_is_one_step_and_idempotent(self, doc: ProjectDocument) -> None:
         menu_id = main_menu_id(doc)

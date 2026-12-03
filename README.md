@@ -28,7 +28,8 @@ an ISO image ready to burn.
 ## Features
 
 * **WYSIWYG menu editor** (1920×1080 or 1280×720): text, images, shapes and buttons; moving, resizing,
-  snapping, zoom, undo/redo. Each button has its three states (normal, selected, activated), its
+  snapping, alignment and even spacing, copy and paste (from one menu or project to another), zoom,
+  undo/redo. Each button has its three states (normal, selected, activated), its
   remote-control navigation (manual or automatic) and its actions: play a title or a chapter, go to a menu,
   choose the audio track or the subtitles. A **simulation mode** lets you try the menu as with a remote
   control.

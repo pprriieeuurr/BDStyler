@@ -1553,16 +1553,39 @@ msgid "&Rétablir"
 msgstr "&Redo"
 
 #: bdstyler/gui/main_window.py
+msgid "Co&uper"
+msgstr "Cu&t"
+
+#: bdstyler/gui/main_window.py
+msgid "&Copier"
+msgstr "&Copy"
+
+#: bdstyler/gui/main_window.py
+msgid "C&oller"
+msgstr "&Paste"
+
+#: bdstyler/gui/main_window.py
 msgid "&Supprimer"
 msgstr "&Delete"
 
 #: bdstyler/gui/main_window.py
 msgid "&Dupliquer"
-msgstr "Dupli&cate"
+msgstr "Dupl&icate"
 
 #: bdstyler/gui/main_window.py
-msgid "Tout &sélectionner"
+msgid "&Tout sélectionner"
 msgstr "Select &all"
+
+#: bdstyler/gui/main_window.py
+msgid "Sur l'ensemble de la sélection ; un élément seul s'aligne sur le menu"
+msgstr "Relative to the whole selection; a single item aligns with the menu"
+
+#: bdstyler/gui/main_window.py
+msgid ""
+"Espaces égaux entre au moins trois éléments ; les deux extrêmes ne bougent "
+"pas"
+msgstr ""
+"Equal gaps between at least three items; the two outer ones stay in place"
 
 #: bdstyler/gui/main_window.py bdstyler/gui/operations.py
 msgid "Premier plan"
@@ -1582,7 +1605,7 @@ msgstr "Send to back"
 
 #: bdstyler/gui/main_window.py
 msgid "&Préférences…"
-msgstr "&Preferences…"
+msgstr "Prefere&nces…"
 
 #: bdstyler/gui/main_window.py bdstyler/gui/preferences_dialog.py
 msgid "Dossier de ffmpeg et ffprobe"
@@ -1712,6 +1735,10 @@ msgstr "&Recent projects"
 #: bdstyler/gui/main_window.py
 msgid "&Édition"
 msgstr "&Edit"
+
+#: bdstyler/gui/main_window.py
+msgid "Ali&gner"
+msgstr "Ali&gn"
 
 #: bdstyler/gui/main_window.py
 msgid "&Menu"
@@ -1904,6 +1931,17 @@ msgstr "Add an image"
 
 #: bdstyler/gui/main_window.py
 #, python-brace-format
+msgid "{count} élément copié"
+msgid_plural "{count} éléments copiés"
+msgstr[0] "{count} item copied"
+msgstr[1] "{count} items copied"
+
+#: bdstyler/gui/main_window.py
+msgid "Rien à déplacer"
+msgstr "Nothing to move"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
 msgid "Navigation recalculée pour {count} bouton"
 msgid_plural "Navigation recalculée pour {count} boutons"
 msgstr[0] "Navigation recomputed for {count} button"
@@ -2086,6 +2124,46 @@ msgstr "Button {number}"
 #: bdstyler/gui/operations.py
 msgid "Dupliquer"
 msgstr "Duplicate"
+
+#: bdstyler/gui/operations.py
+msgid "Coller"
+msgstr "Paste"
+
+#: bdstyler/gui/operations.py
+msgid "Couper"
+msgstr "Cut"
+
+#: bdstyler/gui/operations.py
+msgid "Aligner à gauche"
+msgstr "Align left"
+
+#: bdstyler/gui/operations.py
+msgid "Centrer horizontalement"
+msgstr "Center horizontally"
+
+#: bdstyler/gui/operations.py
+msgid "Aligner à droite"
+msgstr "Align right"
+
+#: bdstyler/gui/operations.py
+msgid "Aligner en haut"
+msgstr "Align top"
+
+#: bdstyler/gui/operations.py
+msgid "Centrer verticalement"
+msgstr "Center vertically"
+
+#: bdstyler/gui/operations.py
+msgid "Aligner en bas"
+msgstr "Align bottom"
+
+#: bdstyler/gui/operations.py
+msgid "Répartir horizontalement"
+msgstr "Distribute horizontally"
+
+#: bdstyler/gui/operations.py
+msgid "Répartir verticalement"
+msgstr "Distribute vertically"
 
 #: bdstyler/gui/operations.py
 msgid "Navigation automatique"

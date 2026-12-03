@@ -14,7 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from PySide6.QtGui import QAction
+from PySide6.QtCore import QPoint
+from PySide6.QtGui import QAction, QClipboard
 from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
@@ -254,6 +255,35 @@ def test_the_main_window_is_in_english(qapp: QApplication, project: Project) -> 
     built = {"Default button", "Content", "Source title", "Audio tracks", "&Undo Duplicate"}
     assert built | {"(none)", "(not found)"} <= set(seen)
     assert "2 items selected.\nUse the Edit menu to manage them together." in seen
+    assert french_leftovers(seen) == []
+    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
+    assert window.close()
+
+
+def test_copy_paste_and_alignment_are_in_english(
+    qapp: QApplication, offscreen_clipboard: QClipboard, project: Project
+) -> None:
+    window = MainWindow(ProjectDocument(project), restore_state=False)
+    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    scene, view = window.current_scene(), window.current_view()
+    assert scene is not None and view is not None
+    scene.select_ids(["band", "heading"])
+    assert window.copy_selection() == 2
+    seen = [window.statusBar().currentMessage()]
+    window.paste()
+    seen.append(window.act_undo.text())
+    scene.select_ids(["band", "heading"])
+    window.align("left")
+    seen.append(window.act_undo.text())
+    window.align("left")
+    seen.append(window.statusBar().currentMessage())
+    assert seen == ["2 items copied", "&Undo Paste", "&Undo Align left", "Nothing to move"]
+    menu = window.context_menu(view, QPoint(0, 0))
+    assert menu is not None
+    seen += [action.text() for action in menu.actions()]
+    seen += [action.statusTip() for action in window.align_actions.values()]
+    seen += [action.statusTip() for action in window.distribute_actions.values()]
+    assert {"Cu&t", "&Copy", "&Paste", "Ali&gn"} <= set(seen)
     assert french_leftovers(seen) == []
     window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
     assert window.close()

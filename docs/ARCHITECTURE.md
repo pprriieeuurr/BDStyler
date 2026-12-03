@@ -10,9 +10,11 @@
 * Data models `Project`, `Title`, `Menu`, `Button` (+ text, image, shape): typed, validatable, serialized to
   JSON (`.bdstyler`), without any dependency on Qt.
 * WYSIWYG menu editor (PySide6, `QGraphicsScene` / `QGraphicsView`) at 1920×1080 or 1280×720: adding,
-  moving, resizing with handles, snapping, zoom, stacking, duplication, unlimited undo/redo, preview of the
-  **three button states**, **directional navigation** (manual or computed), button **actions**,
-  remote-control **simulation mode**, guides (grid, safe areas, navigation arrows, numbered badges).
+  moving, resizing with handles, snapping, **alignment and distribution**, zoom, stacking, duplication,
+  **copy / cut / paste** (between menus, projects and windows; right-click menu), unlimited undo/redo,
+  preview of the **three button states**, **directional navigation** (manual or computed), button
+  **actions**, remote-control **simulation mode**, guides (grid, safe areas, navigation arrows, numbered
+  badges).
 * Atomic saving / opening of projects; **recent projects** (File → Recent projects, ten at most; a project
   that has disappeared is removed from the list when it is chosen).
 * **Movable projects** (`core/locations.py`, schema 2 of the project file): a file stored in the project
@@ -147,6 +149,7 @@ BDStyler/
 │  │  ├─ tracks.py                   ✅ audio and subtitle tracks: check, order (= numbers), language, SRT
 │  │  ├─ languages.py                ✅ ISO 639-2/B codes; language guessed from a file name
 │  │  ├─ navigation.py               ✅ automatic directional neighbors
+│  │  ├─ alignment.py                ✅ aligning and evenly spacing rectangles (pure geometry)
 │  │  ├─ media_import.py             ✅ ffprobe analysis → title (tracks, chapters), status, analysis report
 │  │  ├─ qualification.py            ✅ qualification disc project (content that describes itself)
 │  │  ├─ pipeline.py                 ✅ compilation: check, prepare (Qt), execute (worker thread), clean up
@@ -176,10 +179,11 @@ BDStyler/
 │     ├─ self_test.py                ✅ --self-test: on-demand modules, Qt plugins, catalogs, Qt translations, window
 │     ├─ icon.py                     ✅ icon drawn by Qt (16 to 256 px) and the executable's .ico file
 │     ├─ preferences_dialog.py       ✅ "Preferences": ffmpeg folder, status of the tools found, language
-│     ├─ main_window.py              ✅ menu tabs, docks, 42 actions, status bar, drag and drop
+│     ├─ main_window.py              ✅ menu tabs, docks, 55 actions, right-click menu, status bar, drag and drop
 │     ├─ document.py                 ✅ ProjectDocument: model + QUndoStack + signals
 │     ├─ commands.py                 ✅ QUndoCommand (mergeable SetField, Add/Remove/Reorder…)
 │     ├─ operations.py               ✅ high-level editing operations (testable without widgets)
+│     ├─ clipboard.py                ✅ menu elements on the clipboard (JSON under a private MIME type)
 │     ├─ painting.py                 ✅ element painters (shared by the editor and the rasterization)
 │     ├─ menu_raster.py              ✅ rasterization: background + 3 states per button → PNG (reads a DiscPlan)
 │     ├─ subtitle_raster.py          ✅ subtitles rendered to images (QImage: usable in a worker thread)
@@ -339,7 +343,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **983 tests** without a display, **6 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1026 tests** without a display, **6 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation, main window driven end to end,
   and for the disc: plan (numbering, shifted chapters, hidden buttons, warnings, JSON), ATS (synthetic

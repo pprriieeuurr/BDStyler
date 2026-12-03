@@ -5,9 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QEvent, Qt
-from PySide6.QtGui import QKeyEvent
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtCore import QEvent, QPointF, Qt
+from PySide6.QtGui import QClipboard, QKeyEvent
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QMessageBox, QTableWidget, QTableWidgetItem
 
 from bdstyler.core.locations import map_paths
 from bdstyler.core.project_io import FILE_EXTENSION, load_project, save_project
@@ -62,6 +63,8 @@ class TestStartup:
         # empty). We only look at ours: Qt also creates its own internal QActions.
         ours = {n: a for n, a in vars(window).items() if n.startswith("act_")}
         ours.update({f"state_{s.value}": a for s, a in window.state_actions.items()})
+        ours.update({f"align_{mode}": a for mode, a in window.align_actions.items()})
+        ours.update({f"distribute_{axis}": a for axis, a in window.distribute_actions.items()})
         assert len(ours) > 30
         assert [n for n, a in ours.items() if not a.text()] == []
 
@@ -144,6 +147,131 @@ class TestEditing:
         assert len(window.document.project.titles) == count + 2
         window.document.undo_stack.undo()
         assert len(window.document.project.titles) == count
+
+
+class TestCopyPasteAndAlignment:
+    def test_copy_then_paste_into_another_menu(
+        self, offscreen_clipboard: QClipboard, window: MainWindow
+    ) -> None:
+        scene = window.current_scene()
+        assert scene is not None
+        scene.select_ids(["btn-play", "btn-scenes"])
+        assert window.copy_selection() == 2
+        assert window.statusBar().currentMessage() == "2 éléments copiés"
+        assert window.act_paste.isEnabled()
+        chapters = window.document.project.menus[1]
+        assert window.open_menu(chapters.id) is not None
+        pasted = window.paste()
+        target = window.current_scene()
+        assert target is not None and target.menu_id == chapters.id
+        assert len(pasted) == 2 and target.selected_ids() == pasted
+        assert [element.id for element in chapters.elements][-2:] == pasted
+        assert window.document.undo_stack.undoText() == "Coller"
+
+    def test_cut_then_paste_puts_the_element_back_in_place(
+        self, offscreen_clipboard: QClipboard, window: MainWindow
+    ) -> None:
+        scene = window.current_scene()
+        assert scene is not None
+        menu = window.document.project.menus[0]
+        logo = menu.elements[2]
+        scene.select_ids([logo.id])
+        window.cut_selection()
+        assert menu.get_element(logo.id) is None
+        assert window.document.undo_stack.undoText() == "Couper"
+        (pasted,) = window.paste()
+        element = menu.get_element(pasted)
+        assert element is not None and element.rect == logo.rect  # its place is free again
+        assert scene.selected_ids() == [pasted]
+
+    def test_paste_needs_elements_on_the_clipboard(
+        self, offscreen_clipboard: QClipboard, window: MainWindow
+    ) -> None:
+        assert not window.act_paste.isEnabled()
+        offscreen_clipboard.setText("texte d'une autre application")
+        assert not window.act_paste.isEnabled() and window.paste() == []
+        scene = window.current_scene()
+        assert scene is not None
+        scene.select_ids(["btn-play"])
+        window.copy_selection()
+        assert window.act_paste.isEnabled()  # follows the clipboard
+        window.set_simulation(True)
+        assert not window.act_paste.isEnabled() and window.paste() == []
+
+    def test_the_keys_copy_elements_in_the_editor_and_text_elsewhere(
+        self, qapp: QApplication, offscreen_clipboard: QClipboard, window: MainWindow
+    ) -> None:
+        window.activateWindow()
+        qapp.processEvents()
+        assert QApplication.activeWindow() is window
+        scene, view = window.current_scene(), window.current_view()
+        assert scene is not None and view is not None
+        scene.select_ids(["btn-play"])
+        table = QTableWidget(1, 1)
+        table.setItem(0, 0, QTableWidgetItem("Chapitre 1"))
+        window.statusBar().addWidget(table)  # a table of the window, like the chapter list
+        table.setCurrentCell(0, 0)
+        table.setFocus()
+        qapp.processEvents()
+        QTest.keyClick(table, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
+        assert offscreen_clipboard.text() == "Chapitre 1"  # the table copied its cell
+        assert not window.act_paste.isEnabled()
+        view.setFocus()
+        qapp.processEvents()
+        QTest.keyClick(view, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
+        assert window.act_paste.isEnabled()  # the canvas copied the selected element
+        QTest.keyClick(view, Qt.Key.Key_V, Qt.KeyboardModifier.ControlModifier)
+        assert len(scene.selected_ids()) == 1 and scene.selected_ids() != ["btn-play"]
+
+    def test_actions_follow_the_selection(self, window: MainWindow) -> None:
+        scene = window.current_scene()
+        assert scene is not None
+        scene.clearSelection()
+        assert not window.act_copy.isEnabled() and not window.act_cut.isEnabled()
+        assert not any(action.isEnabled() for action in window.align_actions.values())
+        scene.select_ids(["btn-play"])
+        assert window.act_copy.isEnabled() and window.act_cut.isEnabled()
+        assert all(action.isEnabled() for action in window.align_actions.values())
+        assert not any(action.isEnabled() for action in window.distribute_actions.values())
+        scene.select_ids(["btn-play", "btn-scenes", "btn-extras"])
+        assert all(action.isEnabled() for action in window.distribute_actions.values())
+
+    def test_align_and_distribute(self, window: MainWindow) -> None:
+        scene = window.current_scene()
+        assert scene is not None
+        menu = window.document.project.menus[0]
+        play = menu.get_button("btn-play")
+        assert play is not None
+        scene.select_ids(["btn-play"])
+        assert window.align("hcenter") == 1  # alone: on the menu
+        assert play.rect.center[0] == menu.bounds.center[0]
+        assert window.align("hcenter") == 0
+        assert window.statusBar().currentMessage() == "Rien à déplacer"
+        scene.select_ids(["btn-play", "btn-scenes", "btn-extras"])
+        assert window.align("left") == 1 and play.rect.x == 160
+        assert window.document.undo_stack.undoText() == "Aligner à gauche"
+        play.rect = play.rect.moved(0, -50)
+        assert window.distribute("vertical") == 1 and play.rect.y == 350
+        assert window.distribute("horizontal") == 0  # the same column
+
+    def test_right_click_menu(self, window: MainWindow) -> None:
+        view, scene = window.current_view(), window.current_scene()
+        assert view is not None and scene is not None
+        play = window.document.project.menus[0].get_button("btn-play")
+        assert play is not None
+        on_play = view.mapFromScene(QPointF(*play.rect.center))
+        scene.select_ids(["btn-scenes"])
+        menu = window.context_menu(view, on_play)
+        assert menu is not None
+        assert scene.selected_ids() == ["btn-play"]  # the element under the cursor, alone
+        assert {window.act_cut, window.act_copy, window.act_paste} <= set(menu.actions())
+        scene.select_ids(["btn-play", "btn-scenes"])
+        window.context_menu(view, on_play)
+        assert scene.selected_ids() == ["btn-play", "btn-scenes"]  # kept: it includes it
+        window.context_menu(view, view.mapFromScene(QPointF(1200, 900)))  # beside them
+        assert scene.selected_ids() == [] and not window.act_cut.isEnabled()
+        window.set_simulation(True)
+        assert window.context_menu(view, on_play) is None
 
 
 class TestMenusAndTabs:

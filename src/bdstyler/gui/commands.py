@@ -191,11 +191,21 @@ class RemoveElementsCommand(QUndoCommand):
     is reset; ``undo`` restores everything identically.
     """
 
-    def __init__(self, doc: ProjectDocument, menu_id: str, element_ids: Sequence[str]) -> None:
+    def __init__(
+        self,
+        doc: ProjectDocument,
+        menu_id: str,
+        element_ids: Sequence[str],
+        text: str | None = None,
+    ) -> None:
         count = len(element_ids)
-        super().__init__(
-            tr("Supprimer") if count == 1 else tr("Supprimer {count} éléments").format(count=count)
-        )
+        if text is None:
+            text = (
+                tr("Supprimer")
+                if count == 1
+                else tr("Supprimer {count} éléments").format(count=count)
+            )
+        super().__init__(text)
         self._doc = doc
         self._menu_id = menu_id
         wanted = set(element_ids)
