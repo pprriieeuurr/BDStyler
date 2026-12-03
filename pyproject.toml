@@ -5,11 +5,11 @@ build-backend = "hatchling.build"
 [project]
 name = "bdstyler"
 dynamic = ["version"]
-description = "Authoring Blu-ray libre (menus HDMV interactifs, chapitres, BDMV/ISO) inspiré de DVDStyler."
+description = "Blu-ray authoring with interactive HDMV menus, chapters and BDMV/ISO output, inspired by DVDStyler."
 readme = "README.md"
 requires-python = ">=3.11"
 # La licence n'est volontairement pas fixée ici : c'est une décision du mainteneur
-# (voir docs/ARCHITECTURE.md, section « Licence »). Ajouter `license = "..."` ensuite.
+# (voir docs/ARCHITECTURE.md, section « License »). Ajouter `license = "..."` ensuite.
 keywords = ["blu-ray", "bluray", "bdmv", "hdmv", "authoring", "dvdstyler", "pyside6"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",

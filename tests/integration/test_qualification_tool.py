@@ -37,7 +37,7 @@ def test_the_quick_disc_is_built_checked_and_documented(tmp_path: Path) -> None:
     assert "RÉSULTAT : tout passe" in done.stdout
     assert (out / "BDSTYLER_ESSAI.iso").is_file() and (out / "essai.bdstyler").is_file()
     sheet = (out / "fiche-de-test.md").read_text(encoding="utf-8")
-    assert "| SHA-256 |" in sheet and "## Grille de vérification" in sheet
+    assert "| SHA-256 |" in sheet and "## Test checklist" in sheet
     assert "✗" not in sheet.split("## Platine")[0]  # aucun contrôle logiciel en échec
 
 

@@ -1,491 +1,492 @@
-# Architecture de BDStyler
+# BDStyler architecture
 
-> Statut : **pré-alpha (0.1.0)**. Légende : ✅ implémenté et testé · 🔜 prévu (non écrit).
-> Ce document décrit l'architecture visée et l'état exact du code. Pour la partie Blu-ray (menus IGS,
-> `index.bdmv`, UDF) voir [BLURAY_MENUS.md](BLURAY_MENUS.md) ; le spike `bdmvkit` + `udfkit` (disque produit
-> et relu) est rapporté dans [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
+> Status: **pre-alpha (0.1.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> This document describes the intended architecture and the exact state of the code. For the Blu-ray part
+> (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
+> produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
 
-## 1. Ce que fait le code aujourd'hui
+## 1. What the code does today
 
-* Modèles de données `Project`, `Title`, `Menu`, `Button` (+ texte, image, forme) : typés, validables,
-  sérialisés en JSON (`.bdstyler`), sans aucune dépendance à Qt.
-* Éditeur WYSIWYG de menu (PySide6, `QGraphicsScene` / `QGraphicsView`) en 1920×1080 ou 1280×720 :
-  ajout, déplacement, redimensionnement par poignées, magnétisme, zoom, empilement, duplication, annuler/rétablir
-  illimité, aperçu des **trois états** de bouton, **navigation directionnelle** (manuelle ou calculée),
-  **actions** de bouton, **mode simulation** à la télécommande, repères (grille, zones de sécurité, flèches
-  de navigation, pastilles numérotées).
-* Enregistrement / ouverture atomiques des projets ; **projets récents** (Fichier → Projets récents, dix au
-  plus ; un projet disparu est retiré de la liste quand on le choisit).
-* **Projets déplaçables** (`core/locations.py`, schéma 2 du fichier projet) : un fichier rangé dans le dossier
-  du projet y est noté relativement ; les autres gardent leur chemin complet, retrouvé à l'ouverture s'il a
-  suivi le projet (même vers un autre disque ou un autre système). Ce qui reste introuvable est annoncé à
-  l'ouverture, avec la possibilité de le **chercher dans un dossier** (par le nom, en préférant les mêmes
-  dossiers parents) ; la boîte « Compiler » refuse une vidéo introuvable *avant* tout encodage et annonce les
-  images de menu manquantes.
-* **Préférences** (`core/settings.py`, `gui/preferences_dialog.py`, Édition → Préférences) : dossier de ffmpeg
-  et ffprobe, vérifié en les lançant (version, encodeur libx264) et trouvé dans le sous-dossier `bin` d'une
-  archive ; fichier `settings.json` dans le dossier de configuration de l'utilisateur (`BDSTYLER_CONFIG_DIR`
-  le remplace), et langue de l'interface. **Icône** de l'application dessinée par Qt à chaque taille
-  (`gui/icon.py`).
-* **Interface en français et en anglais** (`i18n.py`, `locale/`) : textes du code en français, langue
-  source, marqués `tr()` / `trn()` (pluriels) / `trc()` (contexte) ; catalogues gettext `.po` lus au
-  démarrage, sans compilation ; langue choisie dans les Préférences, sinon la première du système qui a un
-  catalogue, sinon l'anglais. Boutons et boîtes standard de Qt dans la même langue (traductions de
-  PySide6). `tools/i18n.py` extrait les textes (`bdstyler.pot`), met à jour et contrôle les catalogues.
-* **Application autonome** (`tools/build_app.py`, extra `package`) : PyInstaller fabrique `dist/BDStyler/`
-  (`BDStyler.exe` fenêtré avec icône et ressource de version, `_internal/`, `licences/`), puis le script
-  vérifie les fichiers attendus et lance l'application avec `--self-test` (`gui/self_test.py` : rapport JSON,
-  rien d'affiché). Fabriquée et vérifiée sur la machine d'essai (Windows ARM64, 105 Mo, ≈ 1 min) et par
-  l'intégration continue (Windows x64, 130 Mo) ; ffmpeg n'est pas embarqué. L'exécutable n'est pas signé : Smart App Control en a laissé s'exécuter deux
-  fabrications, puis a refusé la suivante (même code à une ligne près), déclarée « fabriquée, mais non
-  vérifiée ».
-* **Du projet au disque** : `bdmv.compile_project` traduit un projet en `DiscPlan` (numéros de films, de
-  menus et de chapitres, destinations des boutons, avertissements) ; `gui.menu_raster` rasterise le fond et
-  les trois états de chaque bouton en PNG ; `BdmvkitWriter` encode les films (ffmpeg + x264, **notre propre
-  appel** : progression réelle, arrêt immédiat), écrit le dossier `BDMV/` avec `bdmvkit` puis **corrige les
-  ATS** ; `UdfkitBackend` en fait une image ISO UDF 2.50 avec partition de métadonnées, relue et vérifiée.
-  `bdmvkit` et `udfkit` sont des **extras facultatifs, épinglés avec hash** (`pip install -e ".[dev,disc]"`) ;
-  sans eux, tout le reste fonctionne et la boîte de compilation dit ce qui manque.
-* **Compilation depuis l'interface** (Fichier → « Compiler le disque… », `Ctrl+Maj+B`, et la barre d'outils) :
-  dossier du disque et image ISO proposés à côté du projet (noms libres trouvés d'office), vérifications avant
-  de commencer (projet gravable, outils présents, dégradations annoncées), mode brouillon signalé « NON
-  conforme ». La compilation tourne dans un **fil de travail** (`QThread`) : barre de progression au dixième de
-  pour cent — chaque film y pèse selon sa durée —, étape en cours, temps écoulé et restant estimé, journal.
-  **Annuler** arrête ffmpeg sur-le-champ ; Échap ou la croix demandent confirmation ; quitter BDStyler est
-  refusé tant qu'une compilation tourne. Rien ne reste d'une écriture échouée ou annulée, un dossier complet
-  est conservé si seule l'image échoue, et aucun fichier qui ne vient pas de BDStyler n'est jamais supprimé.
-* **Import réel des vidéos** : chaque fichier ajouté est analysé par `ffprobe` (`encoders/ffprobe.py`) ; le titre
-  reçoit le média, toutes ses pistes audio, ses sous-titres (cochés s'ils sont gravables) et les chapitres du
-  fichier. `bdmv/compliance.py` juge chaque flux selon les règles du BD-ROM (vidéo, audio, sous-titres) ; l'arbre
-  du projet affiche l'état de chaque titre (✓ conforme, ↻ à convertir, ✗ inutilisable, ? non analysé), son
-  rapport en info-bulle et dans « Rapport d'analyse… », et permet de relancer l'analyse. Le plan s'en sert :
-  l'**AC-3 conforme est copié** tel quel, le reste est encodé en AC-3 (5.1 ou stéréo), et il avertit des
-  conversions de cadence, des sources entrelacées, des pertes (TrueHD, DTS-HD MA, PCM → AC-3) et des vidéos
-  conformes ré-encodées.
+* Data models `Project`, `Title`, `Menu`, `Button` (+ text, image, shape): typed, validatable, serialized to
+  JSON (`.bdstyler`), without any dependency on Qt.
+* WYSIWYG menu editor (PySide6, `QGraphicsScene` / `QGraphicsView`) at 1920×1080 or 1280×720: adding,
+  moving, resizing with handles, snapping, zoom, stacking, duplication, unlimited undo/redo, preview of the
+  **three button states**, **directional navigation** (manual or computed), button **actions**,
+  remote-control **simulation mode**, guides (grid, safe areas, navigation arrows, numbered badges).
+* Atomic saving / opening of projects; **recent projects** (File → Recent projects, ten at most; a project
+  that has disappeared is removed from the list when it is chosen).
+* **Movable projects** (`core/locations.py`, schema 2 of the project file): a file stored in the project
+  folder is recorded relative to it; the others keep their full path, found again on opening if they followed
+  the project (even to another drive or another system). Whatever remains missing is reported on opening,
+  with the option to **search a folder** for it (by name, preferring the same parent folders); the "Compile"
+  dialog refuses a missing video *before* any encoding and reports missing menu images.
+* **Preferences** (`core/settings.py`, `gui/preferences_dialog.py`, Edit → Preferences): ffmpeg and ffprobe
+  folder, checked by running them (version, libx264 encoder) and found in the `bin` subfolder of an archive;
+  `settings.json` file in the user's configuration folder (`BDSTYLER_CONFIG_DIR` replaces it), and the
+  interface language. Application **icon** drawn by Qt at each size (`gui/icon.py`).
+* **French and English interface** (`i18n.py`, `locale/`): the code's strings are in French, the source
+  language, marked with `tr()` / `trn()` (plurals) / `trc()` (context); gettext `.po` catalogs read at
+  startup, without compilation; language chosen in the Preferences, otherwise the first system language that
+  has a catalog, otherwise English. Qt's standard buttons and dialogs in the same language (PySide6's
+  translations). `tools/i18n.py` extracts the strings (`bdstyler.pot`), updates and checks the catalogs.
+* **Standalone application** (`tools/build_app.py`, `package` extra): PyInstaller builds `dist/BDStyler/`
+  (windowed `BDStyler.exe` with icon and version resource, `_internal/`, `licences/`), then the script checks
+  the expected files and launches the application with `--self-test` (`gui/self_test.py`: JSON report,
+  nothing displayed). Built and verified on the test machine (Windows ARM64, 105 MB, ≈ 1 min) and by
+  continuous integration (Windows x64, 130 MB); ffmpeg is not bundled. The executable is not signed: Smart App
+  Control let two builds of it run, then refused the next one (same code but for one line), reported as
+  "built, but not verified".
+* **From project to disc**: `bdmv.compile_project` translates a project into a `DiscPlan` (movie, menu and
+  chapter numbers, button targets, warnings); `gui.menu_raster` rasterizes the background and the three
+  states of each button to PNG; `BdmvkitWriter` encodes the movies (ffmpeg + x264, **our own call**: real
+  progress, immediate stop), writes the `BDMV/` folder with `bdmvkit`, then **fixes the ATS**;
+  `UdfkitBackend` turns it into a UDF 2.50 ISO image with a metadata partition, read back and verified.
+  `bdmvkit` and `udfkit` are **optional extras, pinned with hashes** (`pip install -e ".[dev,disc]"`);
+  without them, everything else works and the compile dialog says what is missing.
+* **Compilation from the interface** (File → "Compile disc…", `Ctrl+Shift+B`, and the toolbar): disc folder
+  and ISO image suggested next to the project (free names found automatically), checks before starting
+  (burnable project, tools present, degradations announced), draft mode flagged "NOT compliant". Compilation
+  runs in a **worker thread** (`QThread`): progress bar to a tenth of a percent — each movie weighs in
+  according to its duration —, current step, elapsed time and estimated time left, log. **Cancel** stops
+  ffmpeg on the spot; Esc or the close button ask for confirmation; quitting BDStyler is refused while a
+  compilation is running. Nothing is left of a failed or cancelled write, a complete folder is kept if only
+  the image fails, and no file that does not come from BDStyler is ever deleted.
+* **Real video import**: each added file is analyzed by `ffprobe` (`encoders/ffprobe.py`); the title receives
+  the media, all its audio tracks, its subtitles (checked if they can go on the disc) and the file's
+  chapters. `bdmv/compliance.py` judges each stream against the BD-ROM rules (video, audio, subtitles); the
+  project tree shows each title's status (✓ compliant, ↻ to convert, ✗ unusable, ? not analyzed), its report
+  in a tooltip and in "Analysis report…", and can rerun the analysis. The plan uses it: **compliant AC-3 is
+  copied** as is, the rest is encoded to AC-3 (5.1 or stereo), and it warns about frame-rate conversions,
+  interlaced sources, losses (TrueHD, DTS-HD MA, PCM → AC-3) and compliant videos that get re-encoded.
 
-* **Panneau « Titre »** (onglet à côté de « Propriétés », ouvert en sélectionnant un titre dans l'arbre) :
-  nom, fichier et analyse ; fin de lecture (menu principal, un menu, un autre titre, arrêt) et traitement de la
-  vidéo ; **éditeur de chapitres** (saisie `HH:MM:SS.mmm` dans le tableau ou au clavier, ajout après le dernier,
-  suppression, **chapitrage automatique** toutes les N minutes, reprise des chapitres du fichier) ; **pistes
-  audio** (cocher, ordonner, code de langue) avec, pour chacune, son numéro sur le disque et ce qu'elle devient
-  (copiée ou AC-3) ; **sous-titres** (voir ci-dessous). Chaque modification est une étape d'annulation ; les
-  refus (doublon, instant hors de la vidéo, dernière piste décochée, langue invalide) s'affichent dans le panneau.
-* **Sous-titres** : pistes de la vidéo (texte SRT/ASS/WebVTT/mov_text, ou PGS) et **fichiers SRT** ajoutés au
-  titre (langue devinée d'après le nom : `film.fr.srt` → `fre`), cochés, ordonnés (= numéros du disque, visés par
-  « Choisir les sous-titres n ») et, au choix, une piste **affichée au lancement** du titre. À la compilation, le
-  texte est lu (SRT tolérant : encodages, blocs mal séparés, italique, gras, `{\an8}`), les chevauchements sont
-  fusionnés en écrans, chaque écran est **dessiné par Qt dans le fil de travail** puis encodé en flux **PGS** par
-  notre propre encodeur (`bdmv/pgs.py`) ; les pistes PGS de la vidéo sont recopiées. Le plan prévient de ce qui
-  n'est pas gravé (images DVD/DVB, PGS d'une autre taille d'image) et des pièges de navigation : un choix de
-  sous-titres fait dans un menu sans lancer de titre ne tient pas ; un « Choisir l'audio » sans sous-titres les
-  coupe dans libbluray.
+* **"Title" panel** (tab next to "Properties", opened by selecting a title in the tree): name, file and
+  analysis; end of playback (main menu, a menu, another title, stop) and video processing; **chapter editor**
+  (`HH:MM:SS.mmm` input in the table or with the keyboard, adding after the last one, deletion, **automatic
+  chapters** every N minutes, chapters taken from the file); **audio tracks** (check, order, language code)
+  with, for each one, its number on the disc and what it becomes (copied or AC-3); **subtitles** (see
+  below). Each change is an undo step; refusals (duplicate, instant outside the video, last track unchecked,
+  invalid language) are shown in the panel.
+* **Subtitles**: the video's tracks (SRT/ASS/WebVTT/mov_text text, or PGS) and **SRT files** added to the
+  title (language guessed from the name: `film.fr.srt` → `fre`), checked, ordered (= numbers on the disc,
+  targeted by "Choose subtitles n") and, optionally, one track **shown when the title starts**. At compile
+  time, the text is read (tolerant SRT: encodings, badly separated blocks, italics, bold, `{\an8}`), overlaps
+  are merged into screens, each screen is **drawn by Qt in the worker thread** then encoded into a **PGS**
+  stream by our own encoder (`bdmv/pgs.py`); the video's PGS tracks are copied over. The plan warns about
+  what is not burned (DVD/DVB images, PGS for another frame size) and about navigation traps: a subtitle
+  choice made in a menu without starting a title does not hold; a "Choose audio track" without subtitles
+  turns them off in libbluray.
 
-**Pas encore** : remux de la vidéo, copie des pistes DTS, sous-titres image (DVD/DVB), couleurs et polices ASS,
-style des sous-titres réglable, sous-titres « forcés », fonds vidéo, désentrelacement, vignettes vidéo. L'écriture du dossier par `bdmvkit` (encodage des menus, lecture des clips) reste un appel bloquant : une
-annulation demandée pendant cette étape prend effet à sa fin.
-Limites de `bdmvkit` 0.8.0, signalées avant toute écriture par `BdmvkitWriter.unsupported` : disque 1080 seulement
-(cadences 23.976, 25, 29.97 ; menus 1920×1080).
+**Not yet**: video remux, copying DTS tracks, image subtitles (DVD/DVB), ASS colors and fonts, adjustable
+subtitle style, "forced" subtitles, video backgrounds, deinterlacing, video thumbnails. Writing the folder
+with `bdmvkit` (menu encoding, clip reading) remains a blocking call: a cancellation requested during that
+step takes effect at its end.
+Limits of `bdmvkit` 0.8.0, reported before anything is written by `BdmvkitWriter.unsupported`: 1080 discs
+only (frame rates 23.976, 25, 29.97; menus 1920×1080).
 
-**Validé sans platine** : la chaîne du paquet reproduit le disque du spike — mêmes 109 contrôles contre le plan,
-UDF 2.50 relu par un analyseur indépendant, dossier et image ouverts par libbluray
-(`spikes/bdmvkit/validate_pipeline.py`, [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md) §12). **Aucune platine** n'a lu
-un disque BDStyler.
+**Validated without a player**: the package's pipeline reproduces the spike's disc — the same 109 checks
+against the plan, UDF 2.50 read back by an independent parser, folder and image opened by libbluray
+(`spikes/bdmvkit/validate_pipeline.py`, [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md) §12). **On a player**: a single
+one so far, an older Panasonic, has played qualification discs 1 and 2 (2026-12-03): menus, playback, sound,
+chapters and most subtitles work there, three defects are being investigated
+([QUALIFICATION.md](QUALIFICATION.md) §5).
 
-## 2. Arborescence
+## 2. Source tree
 
-Le dépôt utilise une disposition **`src/`** avec un paquet `bdstyler` (et non `src/gui/` à la racine) : les
-imports se font toujours par `bdstyler.…`, ce qui évite les collisions de noms et permet `pip install -e .`.
+The repository uses a **`src/`** layout with a `bdstyler` package (rather than `src/gui/` at the root):
+imports always go through `bdstyler.…`, which avoids name collisions and allows `pip install -e .`.
 
 ```text
 BDStyler/
-├─ .github/workflows/ci.yml          intégration continue (Windows) : lint, catalogues, tests, application
-├─ pyproject.toml                    métadonnées, dépendances, extras facultatifs (disc, package), réglages
-├─ requirements-disc.txt             extras du disque épinglés avec empreintes SHA-256 (--require-hashes)
-├─ requirements-package.txt          PyInstaller et ses dépendances, épinglés avec empreintes (fabrication)
+├─ .github/workflows/ci.yml          continuous integration (Windows): lint, catalogs, tests, application
+├─ pyproject.toml                    metadata, dependencies, optional extras (disc, package), settings
+├─ requirements-disc.txt             disc extras pinned with SHA-256 hashes (--require-hashes)
+├─ requirements-package.txt          PyInstaller and its dependencies, pinned with hashes (build)
 ├─ README.md
 ├─ docs/
-│  ├─ ARCHITECTURE.md                (ce fichier)
-│  ├─ BLURAY_MENUS.md                vérification : IGS, index/MovieObject, outils, UDF
-│  ├─ QUALIFICATION.md               disque de qualification : fabrication, gravure, grille d'essai sur platine
-│  ├─ SPIKE_BDMVKIT.md               rapport du spike : disque produit avec bdmvkit + udfkit, relu, risques
-│  └─ images/                        capture de la fenêtre principale (README)
-├─ tools/make_qualification_disc.py  disque de qualification : médias d'essai, compilation, contrôles, fiche
-├─ tools/build_app.py                application autonome (PyInstaller) : icône, licences, contrôles, auto-test
-├─ tools/i18n.py                     traductions : extraction des textes (modèle .pot), mise à jour, contrôle
-├─ spikes/bdmvkit/                   scripts du spike — HORS paquet, contrôlés par ruff seulement
-│  ├─ README.md · requirements-spike.txt   (dépendances épinglées avec hash, pour un venv ISOLÉ)
-│  ├─ make_source_media.py · make_plan.py · build_disc.py · fix_ats.py      (spike d'origine)
-│  ├─ bdparse.py · check_semantics.py · udfcheck.py · ig_reconstruct.py     (juges indépendants)
+│  ├─ ARCHITECTURE.md                (this file)
+│  ├─ BLURAY_MENUS.md                verification: IGS, index/MovieObject, tools, UDF
+│  ├─ QUALIFICATION.md               qualification disc: building, burning, test checklist on a player
+│  ├─ SPIKE_BDMVKIT.md               spike report: disc produced with bdmvkit + udfkit, read back, risks
+│  └─ images/                        main window screenshot (README)
+├─ tools/make_qualification_disc.py  qualification disc: test media, compilation, checks, test sheet
+├─ tools/build_app.py                standalone application (PyInstaller): icon, licenses, checks, self-test
+├─ tools/i18n.py                     translations: string extraction (.pot template), update, check
+├─ spikes/bdmvkit/                   spike scripts — OUTSIDE the package, checked by ruff only
+│  ├─ README.md · requirements-spike.txt   (dependencies pinned with hashes, for an ISOLATED venv)
+│  ├─ make_source_media.py · make_plan.py · build_disc.py · fix_ats.py      (original spike)
+│  ├─ bdparse.py · check_semantics.py · udfcheck.py · ig_reconstruct.py     (independent judges)
 │  ├─ big_file_test.py · measure_inproc.py
-│  └─ validate_pipeline.py           chaîne DU PAQUET → disque → juges (à relancer après tout changement)
+│  └─ validate_pipeline.py           THE PACKAGE's pipeline → disc → judges (rerun after any change)
 ├─ src/bdstyler/
 │  ├─ __init__.py                    ✅ __version__
 │  ├─ __main__.py                    ✅ python -m bdstyler
-│  ├─ tasks.py                       ✅ contrat des tâches longues : progression, annulation, erreurs d'outil
-│  ├─ subtitles.py                   ✅ sous-titres texte : lecture SRT tolérante, styles, écrans sans chevauchement
-│  ├─ i18n.py                        ✅ tr/trn/trc/tr_noop, lecture des .po, choix de la langue, nombres et tailles
-│  ├─ locale/                        ✅ bdstyler.pot (modèle, généré) · en.po (anglais) — le français est dans le code
+│  ├─ tasks.py                       ✅ long-task contract: progress, cancellation, tool errors
+│  ├─ subtitles.py                   ✅ text subtitles: tolerant SRT reading, styles, non-overlapping screens
+│  ├─ i18n.py                        ✅ tr/trn/trc/tr_noop, .po reading, language choice, numbers and sizes
+│  ├─ locale/                        ✅ bdstyler.pot (template, generated) · en.po (English) — French is in the code
 │  │
-│  ├─ models/                        ✅ données pures — AUCUN import Qt
+│  ├─ models/                        ✅ pure data — NO Qt import
 │  │  ├─ base.py                       new_id()
 │  │  ├─ enums.py                      ButtonState, Direction, MenuResolution, FitMode, …
-│  │  ├─ geometry.py                   Rect (entier, immuable)
-│  │  ├─ color.py                      RGBA, couleurs « #RRGGBBAA »
+│  │  ├─ geometry.py                   Rect (integer, immutable)
+│  │  ├─ color.py                      RGBA, "#RRGGBBAA" colors
 │  │  ├─ action.py                     Action / ActionKind (JUMP_TITLE, JUMP_MENU, PLAY_CHAPTER, SET_AUDIO, SET_SUBTITLE)
-│  │  ├─ media.py                      FrameRate (fraction exacte), MediaInfo, flux vidéo/audio/sous-titres
+│  │  ├─ media.py                      FrameRate (exact fraction), MediaInfo, video/audio/subtitle streams
 │  │  ├─ title.py                      Title, Chapter, TrackSelection
 │  │  ├─ elements.py                   ElementBase, TextElement, ImageElement, ShapeElement, FontStyle
-│  │  ├─ button.py                     Button, ButtonStyle (3 états), Navigation
+│  │  ├─ button.py                     Button, ButtonStyle (3 states), Navigation
 │  │  ├─ menu.py                       Menu, Background, MenuElement
 │  │  ├─ project.py                    Project, DiscSettings
 │  │  ├─ validation.py                 validate_project() → [Issue]
-│  │  └─ serialization.py              to_jsonable / from_jsonable génériques (dataclasses, unions discriminées)
+│  │  └─ serialization.py              generic to_jsonable / from_jsonable (dataclasses, discriminated unions)
 │  │
-│  ├─ core/                          logique métier, sans interface
-│  │  ├─ project_io.py               ✅ .bdstyler : enveloppe versionnée, écriture atomique, migrations
-│  │  ├─ locations.py                ✅ chemins relatifs au projet, projet déplacé, fichiers retrouvés
-│  │  ├─ chapters.py                 ✅ timecodes HH:MM:SS.mmm, chapitrage automatique, édition d'une liste
-│  │  ├─ tracks.py                   ✅ pistes audio et sous-titres : cocher, ordonner (= numéros), langue, SRT
-│  │  ├─ languages.py                ✅ codes ISO 639-2/B ; langue devinée d'après un nom de fichier
-│  │  ├─ navigation.py               ✅ voisins directionnels automatiques
-│  │  ├─ media_import.py             ✅ analyse ffprobe → titre (pistes, chapitres), état, rapport d'analyse
-│  │  ├─ qualification.py            ✅ projet du disque de qualification (contenu qui se décrit lui-même)
-│  │  ├─ pipeline.py                 ✅ compilation : vérifier, préparer (Qt), exécuter (fil de travail), nettoyer
-│  │  └─ settings.py                 ✅ préférences (JSON) : dossier de ffmpeg, projets récents
+│  ├─ core/                          business logic, without an interface
+│  │  ├─ project_io.py               ✅ .bdstyler: versioned envelope, atomic write, migrations
+│  │  ├─ locations.py                ✅ paths relative to the project, moved project, files found again
+│  │  ├─ chapters.py                 ✅ HH:MM:SS.mmm timecodes, automatic chapters, editing a list
+│  │  ├─ tracks.py                   ✅ audio and subtitle tracks: check, order (= numbers), language, SRT
+│  │  ├─ languages.py                ✅ ISO 639-2/B codes; language guessed from a file name
+│  │  ├─ navigation.py               ✅ automatic directional neighbors
+│  │  ├─ media_import.py             ✅ ffprobe analysis → title (tracks, chapters), status, analysis report
+│  │  ├─ qualification.py            ✅ qualification disc project (content that describes itself)
+│  │  ├─ pipeline.py                 ✅ compilation: check, prepare (Qt), execute (worker thread), clean up
+│  │  └─ settings.py                 ✅ preferences (JSON): ffmpeg folder, recent projects
 │  │
-│  ├─ encoders/                      enveloppes autour des outils externes (importés à la demande)
-│  │  ├─ iso.py                      ✅ IsoBackend + UdfkitBackend : UDF 2.50 + métadonnées, manifeste SHA-256, relecture
-│  │  ├─ runner.py                   ✅ processus annulable : sortie ligne à ligne, fin des erreurs, terminate/kill
-│  │  ├─ ffprobe.py                  ✅ analyse → MediaInfo (commande pure, réponse JSON tolérante, délai)
-│  │  ├─ ffmpeg.py                   ✅ lancement suivi par -progress (fraction, échec expliqué, annulation)
-│  │  ├─ tools.py                    ✅ où sont ffmpeg et ffprobe : dossier en tête du PATH, version, libx264
-│  │  └─ tsmuxer.py                  🔜 fichier .meta + exécution (titres sans menu)
+│  ├─ encoders/                      wrappers around the external tools (imported on demand)
+│  │  ├─ iso.py                      ✅ IsoBackend + UdfkitBackend: UDF 2.50 + metadata, SHA-256 manifest, read-back
+│  │  ├─ runner.py                   ✅ cancellable process: line-by-line output, error tail, terminate/kill
+│  │  ├─ ffprobe.py                  ✅ analysis → MediaInfo (pure command, tolerant JSON reply, timeout)
+│  │  ├─ ffmpeg.py                   ✅ run followed through -progress (fraction, explained failure, cancellation)
+│  │  ├─ tools.py                    ✅ where ffmpeg and ffprobe are: folder at the head of PATH, version, libx264
+│  │  └─ tsmuxer.py                  🔜 .meta file + execution (titles without menus)
 │  │
-│  ├─ bdmv/                          format disque derrière l'interface BdmvWriter — AUCUN import Qt
-│  │  ├─ plan.py                     ✅ DiscPlan + compile_project : la frontière « plan neutre » (JSON)
-│  │  ├─ compliance.py               ✅ conformité BD-ROM d'un MediaInfo : verdict et raisons par flux
+│  ├─ bdmv/                          disc format behind the BdmvWriter interface — NO Qt import
+│  │  ├─ plan.py                     ✅ DiscPlan + compile_project: the "neutral plan" boundary (JSON)
+│  │  ├─ compliance.py               ✅ BD-ROM compliance of a MediaInfo: verdict and reasons per stream
 │  │  ├─ backend.py                  ✅ BdmvWriter (Protocol), WriteOptions, WriteResult
-│  │  ├─ bdmvkit_writer.py           ✅ BdmvkitWriter : adaptateur de la bibliothèque facultative
-│  │  ├─ ats.py                      ✅ réécriture des ATS d'après les PCR (en flux, idempotente)
-│  │  ├─ pgs.py                      ✅ flux de sous-titres PGS (.sup) à partir d'images : palette, RLE, compositions, DTS
-│  │  ├─ pes_check.py                ✅ juges : PES non bornés hors vidéo (C9 sur platine), PTS/DTS d'un flux
+│  │  ├─ bdmvkit_writer.py           ✅ BdmvkitWriter: adapter for the optional library
+│  │  ├─ ats.py                      ✅ ATS rewritten from the PCRs (streamed, idempotent)
+│  │  ├─ pgs.py                      ✅ PGS subtitle stream (.sup) from images: palette, RLE, compositions, DTS
+│  │  ├─ pes_check.py                ✅ judges: unbounded non-video PES (C9 on a player), PTS/DTS of a stream
 │  │  └─ hdmv.py · index.py · movie_object.py · playlist.py · clipinfo.py · igs.py · m2ts.py
-│  │                                 🔜 écrivain natif, seulement si l'audit ou les tests l'exigent
+│  │                                 🔜 native writer, only if the audit or the tests call for it
 │  │
-│  └─ gui/                           PySide6 — seul paquet qui importe Qt
-│     ├─ app.py                      ✅ QApplication, style Fusion, icône, préférences, projet en argument
-│     ├─ self_test.py                ✅ --self-test : modules à la demande, greffons Qt, catalogues, traductions Qt, fenêtre
-│     ├─ icon.py                     ✅ icône dessinée par Qt (16 à 256 px) et fichier .ico de l'exécutable
-│     ├─ preferences_dialog.py       ✅ « Préférences » : dossier de ffmpeg, état des outils trouvés, langue
-│     ├─ main_window.py              ✅ onglets de menus, docks, 42 actions, barre d'état, glisser-déposer
-│     ├─ document.py                 ✅ ProjectDocument : modèle + QUndoStack + signaux
-│     ├─ commands.py                 ✅ QUndoCommand (SetField fusionnable, Add/Remove/Reorder…)
-│     ├─ operations.py               ✅ opérations d'édition de haut niveau (testables sans widget)
-│     ├─ painting.py                 ✅ peintres des éléments (partagés éditeur / rasterisation)
-│     ├─ menu_raster.py              ✅ rasterisation : fond + 3 états par bouton → PNG (lit un DiscPlan)
-│     ├─ subtitle_raster.py          ✅ rendu des sous-titres en images (QImage : utilisable dans un fil de travail)
-│     ├─ properties_panel.py         ✅ inspecteur : menu, texte, image, forme, bouton, éditeur d'actions
-│     ├─ project_tree.py             ✅ arbre titres / menus
+│  └─ gui/                           PySide6 — the only package that imports Qt
+│     ├─ app.py                      ✅ QApplication, Fusion style, icon, preferences, project as an argument
+│     ├─ self_test.py                ✅ --self-test: on-demand modules, Qt plugins, catalogs, Qt translations, window
+│     ├─ icon.py                     ✅ icon drawn by Qt (16 to 256 px) and the executable's .ico file
+│     ├─ preferences_dialog.py       ✅ "Preferences": ffmpeg folder, status of the tools found, language
+│     ├─ main_window.py              ✅ menu tabs, docks, 42 actions, status bar, drag and drop
+│     ├─ document.py                 ✅ ProjectDocument: model + QUndoStack + signals
+│     ├─ commands.py                 ✅ QUndoCommand (mergeable SetField, Add/Remove/Reorder…)
+│     ├─ operations.py               ✅ high-level editing operations (testable without widgets)
+│     ├─ painting.py                 ✅ element painters (shared by the editor and the rasterization)
+│     ├─ menu_raster.py              ✅ rasterization: background + 3 states per button → PNG (reads a DiscPlan)
+│     ├─ subtitle_raster.py          ✅ subtitles rendered to images (QImage: usable in a worker thread)
+│     ├─ properties_panel.py         ✅ inspector: menu, text, image, shape, button, action editor
+│     ├─ project_tree.py             ✅ titles / menus tree
 │     ├─ descriptions.py · qt_utils.py   ✅
 │     ├─ menu_editor/
-│     │  ├─ scene.py                 ✅ MenuScene : modèle → items, sélection, aimantation, simulation
-│     │  ├─ view.py                  ✅ MenuView : zoom, panoramique, ajustement, dépôt d'images
-│     │  ├─ items.py                 ✅ Text/Image/Shape/ButtonItem + poignées
-│     │  └─ geometry.py              ✅ calcul de redimensionnement (pur)
-│     ├─ title_panel.py              ✅ panneau « Titre » : identité, fin de lecture, vidéo, pistes audio
-│     ├─ chapter_editor.py           ✅ éditeur de chapitres (saisie, ajout, suppression, automatique)
-│     ├─ media_browser.py            🔜 explorateur / timeline des médias (aperçu, vignettes)
-│     └─ compile_dialog.py           ✅ « Compiler le disque » : sorties, vérifications, QThread, progression, annulation
-└─ tests/                            sans écran (Qt « offscreen ») ; voir §7 pour les effectifs
-   ├─ conftest.py                      projet d'exemple, QApplication de session, option --run-slow
-   ├─ models/ · core/ · test_tasks.py  logique pure
-   ├─ bdmv/                            plan, ATS (flux synthétiques), adaptateur bdmvkit simulé, extras
-   ├─ encoders/                        image ISO avec le vrai udfkit (Python pur, rapide)
-   ├─ gui/                             document, commandes, scène (vrais événements souris), fenêtre, rasterisation
-   └─ integration/                     chaîne complète avec ffmpeg, bdmvkit et udfkit réels (libbluray : --run-slow)
+│     │  ├─ scene.py                 ✅ MenuScene: model → items, selection, snapping, simulation
+│     │  ├─ view.py                  ✅ MenuView: zoom, panning, fitting, image drop
+│     │  ├─ items.py                 ✅ Text/Image/Shape/ButtonItem + handles
+│     │  └─ geometry.py              ✅ resize computation (pure)
+│     ├─ title_panel.py              ✅ "Title" panel: identity, end of playback, video, audio tracks
+│     ├─ chapter_editor.py           ✅ chapter editor (input, adding, deleting, automatic)
+│     ├─ media_browser.py            🔜 media browser / timeline (preview, thumbnails)
+│     └─ compile_dialog.py           ✅ "Compile disc": outputs, checks, QThread, progress, cancellation
+└─ tests/                            without a display (Qt "offscreen"); see §7 for the counts
+   ├─ conftest.py                      sample project, session QApplication, --run-slow option
+   ├─ models/ · core/ · test_tasks.py  pure logic
+   ├─ bdmv/                            plan, ATS (synthetic streams), simulated bdmvkit adapter, extras
+   ├─ encoders/                        ISO image with the real udfkit (pure Python, fast)
+   ├─ gui/                             document, commands, scene (real mouse events), window, rasterization
+   └─ integration/                     full pipeline with the real ffmpeg, bdmvkit and udfkit (libbluray: --run-slow)
 ```
 
-### Règles de dépendance
+### Dependency rules
 
 ```text
-gui ─────▶ core ─────▶ models          models ne connaît personne
+gui ─────▶ core ─────▶ models          models knows no one
  │          │
- │          └─▶ encoders, bdmv         (via core.pipeline uniquement — la gui ne les appelle pas directement)
+ │          └─▶ encoders, bdmv         (through core.pipeline only — the gui does not call them directly)
  └────────────────────▶ models
-                       bdmv ─▶ encoders (ffprobe, ffmpeg, runner)    encoders ne connaît pas bdmv
+                       bdmv ─▶ encoders (ffprobe, ffmpeg, runner)    encoders does not know bdmv
 
-tasks.py, subtitles.py, i18n.py (feuilles, sans dépendance) ◀── models, core, encoders, bdmv, gui
-gui/menu_raster ─▶ bdmv.plan (types seulement)        gui/subtitle_raster ─▶ subtitles (types seulement)
+tasks.py, subtitles.py, i18n.py (leaves, without dependencies) ◀── models, core, encoders, bdmv, gui
+gui/menu_raster ─▶ bdmv.plan (types only)             gui/subtitle_raster ─▶ subtitles (types only)
 ```
 
-* `models/`, `core/`, `encoders/`, `bdmv/` **ne doivent jamais importer PySide6** : la compilation tournera
-  dans un thread/processus de travail et doit rester testable sans écran. Un test lance un interpréteur neuf
-  et vérifie que l'import du paquet ne charge ni Qt, ni `bdmvkit`, ni `udfkit` (`tests/bdmv/test_packaging.py`).
-* `i18n.py` ne dépend que de la bibliothèque standard (gettext) : les messages de `models/`, `core/`,
-  `encoders/` et `bdmv/` sont traduits sans Qt, dans le fil de travail comme dans l'interface.
-* Les bibliothèques facultatives (`bdmvkit`, `udfkit`) ne sont importées qu'**à l'écriture**, via
-  `importlib` ; `missing_requirements()` dit ce qui manque sans rien lancer.
-* Les seules exceptions à « la gui n'appelle pas `bdmv` » sont des lectures **pures** : les types du plan par
-  `gui/menu_raster.py` (qui rasterise exactement ce que le plan nomme), et les verdicts de conformité, que
-  l'arbre affiche via `core/media_import.py`. La boîte de compilation ne connaît que `core/pipeline.py`, qui
-  réexporte les interfaces `BdmvWriter` / `IsoBackend` dont elle a besoin.
-* `bdmv` peut employer `encoders` (l'écrivain analyse ses sources avec `ffprobe` et lance ffmpeg par
-  `encoders/ffmpeg.py`) ; l'inverse est interdit : un encodeur ne sait rien du format disque.
-* La conformité vit dans `bdmv/compliance.py` et non dans `core/` (comme prévu au départ) : le plan en a
-  besoin, et `bdmv` ne doit pas dépendre de `core` (c'est `core` qui dépend de `bdmv`).
-* Les programmes externes sont **toujours** appelés via `subprocess` (jamais via `shell=True`), avec une
-  liste d'arguments ; les chemins viennent des réglages, jamais d'une chaîne concaténée.
+* `models/`, `core/`, `encoders/`, `bdmv/` **must never import PySide6**: compilation runs in a worker
+  thread/process and must stay testable without a display. A test starts a fresh interpreter and checks that
+  importing the package loads neither Qt, nor `bdmvkit`, nor `udfkit` (`tests/bdmv/test_packaging.py`).
+* `i18n.py` depends only on the standard library (gettext): the messages of `models/`, `core/`, `encoders/`
+  and `bdmv/` are translated without Qt, in the worker thread as in the interface.
+* The optional libraries (`bdmvkit`, `udfkit`) are only imported **when writing**, through `importlib`;
+  `missing_requirements()` says what is missing without running anything.
+* The only exceptions to "the gui does not call `bdmv`" are **pure** reads: the plan's types by
+  `gui/menu_raster.py` (which rasterizes exactly what the plan names), and the compliance verdicts, which the
+  tree shows through `core/media_import.py`. The compile dialog only knows `core/pipeline.py`, which
+  re-exports the `BdmvWriter` / `IsoBackend` interfaces it needs.
+* `bdmv` may use `encoders` (the writer analyzes its sources with `ffprobe` and runs ffmpeg through
+  `encoders/ffmpeg.py`); the reverse is forbidden: an encoder knows nothing about the disc format.
+* Compliance lives in `bdmv/compliance.py` and not in `core/` (as originally planned): the plan needs it, and
+  `bdmv` must not depend on `core` (it is `core` that depends on `bdmv`).
+* External programs are **always** called through `subprocess` (never with `shell=True`), with a list of
+  arguments; paths come from the settings, never from a concatenated string.
 
-## 3. Décisions de conception
+## 3. Design decisions
 
-| Décision | Pourquoi |
+| Decision | Why |
 | --- | --- |
-| **Dataclasses + sérialiseur maison** (`models/serialization.py`) plutôt que pydantic | Zéro dépendance supplémentaire, donc zéro extension native à installer (la machine d'essai bloque les DLL non signées : `mypy` compilé y est refusé). Le sérialiseur localise l'erreur (`menus[0].elements[2].rect.width : entier attendu`), gère les unions d'éléments via un champ `kind`, ignore les champs inconnus. |
-| **Références par identifiant** (`uuid`), numéros BD calculés à la compilation | Les liens (cible d'action, voisin, bouton par défaut) survivent aux insertions/suppressions/réordonnancements. Les numéros imposés par le format (titre, `button_id` 16 bits, PlayList) ne sont jamais stockés. |
-| **Un seul `QUndoStack` par projet**, toute modification via `QUndoCommand` | Annuler/rétablir cohérent entre menus, titres et structure ; l'indicateur « modifié » vient gratuitement de `isClean()`. Les modifications répétées d'un même champ (frappe, flèches) **fusionnent** en une étape. |
-| **Document = seul à muter le modèle**, il émet des signaux ; scène et panneaux écoutent | Pas d'état dupliqué : un item graphique reflète l'élément, il ne le possède pas. Glisser ou redimensionner n'écrit dans le modèle (commande annulable) qu'au **relâchement** de la souris. |
-| **`gui/painting.py` partagé** | Le rendu d'un bouton dans un état est une fonction pure d'un `QPainter` : l'éditeur et la rasterisation (`gui/menu_raster.py` : un PNG par état → objets `ODS`) l'utilisent à l'identique — ce qu'on voit est ce qu'on grave. |
-| **Combos à valeurs Python** (`ValueCombo`) | `QComboBox.itemData` convertit un `StrEnum` en `str` via `QVariant` : le type énuméré serait perdu en silence. |
-| **Connexions par méthodes liées + garde `isValid`** | Qt détruit les widgets enfants *avant* de couper les connexions de la fenêtre ; des lambdas/`partial` appelleraient des objets supprimés (erreurs `already deleted` constatées puis corrigées). |
-| **Fichier projet JSON versionné, écriture atomique** | Lisible en diff, migrable (`_MIGRATIONS`), jamais de projet à moitié écrit. |
-| **Chemins stockés en `/`, relatifs au dossier du projet quand ils y sont** (`core/locations.py`) | Portabilité Windows / Linux, et un projet qui se déplace avec ses vidéos. Les autres fichiers gardent leur chemin complet (un projet déplacé seul les retrouve) ; le dossier d'enregistrement (`saved_in`) permet de retrouver ceux qui ont suivi le projet (`../vidéos`, autre disque, autre système). En mémoire, tous les chemins sont complets ; un parcours générique des dataclasses (`map_paths`) traite tout champ `Path`, présent ou à venir. |
-| **Dossier de ffmpeg placé en tête du PATH du processus** (`encoders/tools.py`) | `bdmvkit` cherche ffmpeg et ffprobe lui-même (`shutil.which`, et une substitution de nom fragile) : passer un chemin à nos seuls appels ne suffirait pas. Le dossier choisi est donc mis en tête du PATH — nos appels, ceux de la bibliothèque et les programmes lancés emploient le même exécutable — puis retiré ou remplacé proprement (repère `BDSTYLER_TOOLS_DIR`). |
-| **Préférences en JSON hors de Qt** (`core/settings.py`) | Lisibles sans l'interface (outils en ligne de commande, essais), installation portable par `BDSTYLER_CONFIG_DIR` ; un fichier illisible ne bloque jamais le démarrage. La géométrie des fenêtres reste dans `QSettings`, propre à Qt. |
-| **Interfaces `BdmvWriter` / `IsoBackend` / (futur) `Muxer`** | Les outils Blu-ray sont jeunes ou archivés (voir BLURAY_MENUS) : on doit pouvoir en changer sans toucher à l'application. *Confirmé par le spike* (option D). |
-| **Frontière « plan neutre » (`DiscPlan`)** entre l'application et les bibliothèques de disque | Le spike l'a déjà pratiquée (`plan.json` + PNG) : la moitié BDStyler (modèles, rasterisation Qt) ne connaît pas `bdmvkit`, la moitié bibliothèque ne connaît pas Qt. Le plan porte des numéros BD, des actions résolues et des images — rien d'autre. |
-| **`bdmvkit` / `udfkit` en extras optionnels, épinglés avec hash** | Bibliothèques jeunes (un mainteneur, API `bdmvkit` déclarée expérimentale) : le cœur reste « Qt seulement » et le remplacement d'un backend ne touche qu'un adaptateur. Pur Python, sans dépendance : import direct possible. |
-| **Application autonome par PyInstaller, en dossier** (`tools/build_app.py`) | Un `BDStyler.exe` qui démarre sans Python installé. Un dossier plutôt qu'un fichier unique : démarrage immédiat (rien à décompresser) et bibliothèques Qt laissées en fichiers distincts, remplaçables par l'utilisateur. PyInstaller est un outil de fabrication seulement (extra `package`, épinglé avec empreintes, jamais importé par BDStyler). `bdmvkit` et `udfkit` sont chargés par `importlib` au moment de compiler : PyInstaller ne les voit pas seul, d'où `--collect-submodules` et `--copy-metadata` (un test vérifie que la liste `DISC_MODULES` couvre chaque appel). **ffmpeg n'est pas embarqué** : la licence d'une build avec libx264 est la GPL, et celle de BDStyler n'est pas choisie ; l'utilisateur l'installe et le désigne dans les Préférences. |
-| **Auto-test intégré à l'application** (`BDStyler --self-test rapport.json`, `gui/self_test.py`) | Une fabrication peut réussir alors qu'il manque un module chargé à la demande, un greffon Qt (images JPEG, WebP, TIFF) ou une traduction : seule l'application lancée pour de bon peut le dire. L'auto-test n'affiche rien, n'écrit que son rapport JSON, et `build_app.py` le juge (application autonome, versions embarquées, plate-forme Qt native). Si Windows refuse de lancer l'exécutable non signé, l'application est déclarée « fabriquée, mais non vérifiée » : on ne contourne jamais Smart App Control. |
-| **Traductions gettext lues en Python** (`i18n.py`, catalogues `.po`) plutôt que `QTranslator` / Qt Linguist | Les messages naissent aussi hors de Qt (`models/`, `core/`, `bdmv/`, `encoders/`, fil de travail) : un mécanisme de la bibliothèque standard les traduit partout. Les `.po` sont lus au démarrage et compilés en mémoire au format `.mo` pour `gettext.GNUTranslations` : ni Babel, ni `msgfmt`, ni fichier binaire versionné ; Poedit et les outils gettext les éditent. Le français reste dans le code (les tests le lisent), l'anglais est un catalogue. Règles : des champs nommés (`{count}`) que le traducteur peut déplacer, `trn()` pour tout pluriel (règle du catalogue, `Plural-Forms`), des phrases entières (jamais « texte » + variable : l'ordre des mots change d'une langue à l'autre), et le code ne compare jamais un texte traduit (le résumé d'import compte par symbole, les barres d'outils gardent un identifiant fixe). Un test exige des catalogues à jour et complets, un autre parcourt l'interface en anglais à la recherche d'un reste de français ; il a trouvé trois compositions qui avaient échappé à l'extraction. Le nom d'un projet neuf, du menu principal ou d'un chapitre créé est pris dans la langue de l'interface *au moment de la création* : ce sont ensuite des données. Changer de langue prend effet au démarrage suivant (pas de retraduction à chaud des fenêtres ouvertes). |
-| **Installation vérifiée avant de fabriquer** (fichiers du `RECORD`) | Sur la machine d'essai, deux fichiers de PyInstaller ont disparu après une installation vérifiée par empreintes (cause non identifiée, ni Defender ni Smart App Control), et PyInstaller a échoué sur une assertion obscure. `importlib.metadata` ne le montre pas (`Distribution.files` omet les fichiers absents) : `build_app.py` relit le `RECORD` de PyInstaller, `bdmvkit` et `udfkit` et demande une réinstallation si un fichier manque. |
-| **Post-traitement des ATS maison** (`bdmv/ats.py`) | ffmpeg écrit des ATS sans rapport avec le temps (constaté, mesuré). Le correctif du spike (ATS = PCR interpolé) est intégré : **en flux** (deux passes, mémoire constante : un clip de plusieurs dizaines de Gio ne se charge jamais), **idempotent** (relancer répare une écriture interrompue), bits de copie conservés. Reste à l'éprouver sur platine. |
-| **Progression et annulation par rappels Python** (`tasks.TaskContext`) | Les écrivains ne connaissent ni Qt ni les signaux : ils reçoivent `progress(message, fraction)` et `cancel()` ; chaque rapport est aussi un point d'annulation. `gui/compile_dialog.py` traduit ces rappels en signaux (débit limité à 10 par seconde, sans perdre un changement d'étape) ; l'annulation est un `threading.Event`. |
-| **Encodage des films par notre propre appel à ffmpeg**, commande identique à celle de `bdmvkit.encode.encode_clip` | `encode_clip` est un `subprocess.run` bloquant : ni progression, ni arrêt avant la fin d'un encodage de plusieurs heures. `BdmvkitWriter` construit la même commande à partir des fonctions de `bdmvkit.encode` (`video_args`, `audio_args`, `fit_filter`) et des PID de `bdmvkit.formats`, puis la lance par `encoders/ffmpeg.py` (`-progress pipe:1`). Un test exécute le vrai `encode_clip` de la version épinglée, `subprocess.run` simulé, et compare les deux commandes : une mise à jour de `bdmvkit` qui changerait ses réglages le fera échouer. Seul écart voulu : les flux désignés par leur index absolu (`0:2`), ce qui écarte les images de couverture. |
-| **Processus lancés par `encoders/runner.py`** | Liste d'arguments, aucune entrée standard, pas de console sous Windows ; sortie lue ligne à ligne dans un fil, erreurs vidées par un autre (un tube plein ne bloque jamais l'outil) ; `cancel` consulté toutes les 0,1 s ; `terminate` puis `kill` ; une exception du rappel arrête aussi le programme. Mesuré : un encodage 1080p d'une heure s'arrête en moins d'une seconde. |
-| **Nettoyage limité à ce que la compilation a créé** (`core/pipeline.py`) | En cas d'échec ou d'annulation, on retire `BDMV/`, `CERTIFICATE/` et le dossier de travail — seulement si la sortie était vide ou absente au départ —, le dossier s'il a été créé, l'image et ses compagnons (`.sha256`, `.manifest.json`) qui n'existaient pas avant. Jamais rien d'autre. Si seule l'image ISO échoue, le dossier complet reste : des heures d'encodage ne se jettent pas pour un disque plein. |
-| **Préparation dans le fil de l'interface, exécution dans un `QThread`** | Les peintres (`QPixmap`) imposent de rasteriser les menus dans le fil de l'interface ; `prepare` le fait (quelques dixièmes de seconde) et rend un `CompileJob` de données immuables : le projet peut changer ensuite sans effet. `CompileWorker` est un `QThread` dont `run` exécute `execute` — rien n'est déplacé d'un fil à l'autre — et ses signaux arrivent dans le fil de l'interface par file d'attente. |
-| **La boîte de compilation ne se ferme pas pendant le travail** | Échap ou la croix demandent s'il faut interrompre : des heures d'encodage ne se perdent pas sur une touche. La fenêtre principale refuse de quitter tant qu'une compilation tourne. |
-| **Notre propre encodeur PGS** (`bdmv/pgs.py`) plutôt que `bdmvkit.pgs` | L'API de `bdmvkit` reste confinée à l'écrivain, et l'écrivain natif à venir en aura besoin. Il est jugé par **deux décodeurs indépendants** : `bdmvkit.pgs.decode` (tests unitaires) et celui de ffmpeg, qui affiche nos sous-titres au bon instant sur le clip gravé (tests d'intégration) ; libbluray liste la piste. Choix notables : une composition vide à 0 s ouvre le flux (ffmpeg ramène chaque entrée à 0 : sans elle, tout serait décalé), 0,2 s au moins entre deux compositions, objet recadré d'au moins 8 × 8, segments d'au plus 0xFFEF octets (chaque PES reste borné : un segment plus long a fait perdre ses sous-titres à une platine, QUALIFICATION §5), horodatage PTS/DTS du modèle de décodeur comme tsMuxeR — décodage commencé le temps d'effacer le plan (64,8 ms) et de transférer la fenêtre avant l'affichage ; sans DTS, une platine n'a montré qu'un éclair des sous-titres à gros objet et des suivants (QUALIFICATION §5). |
-| **Sous-titres dessinés par Qt dans le fil de travail** | `QImage` + `QPainter` + `QFont` sont permis hors du fil de l'interface (un test compare octet pour octet un rendu fait dans un fil) : 1 500 sous-titres se rendent pendant la compilation, avec progression et annulation, sans geler l'interface. Le contour vient du texte noir **décalé dans seize directions** (≈ 3 ms par écran, contre ≈ 26 ms pour un vrai tracé de contour). Une plateforme sans police (« offscreen ») est refusée explicitement : jamais de sous-titres vides en silence. |
-| **Sous-titres qui se chevauchent fusionnés en écrans** (`subtitles.screens`) | Un flux PGS n'affiche qu'une composition à la fois : pendant un chevauchement, les deux textes sont dessinés ensemble (le plus récent au-dessus, comme libass) ; les écrans de moins de 0,2 s sont écartés, sans clignotement. |
-| **Pistes de sous-titres désignées par leur rang** | Un fichier SRT n'a pas de flux dans la source : les opérations (cocher, ordonner, langue, au lancement) visent un rang ; la règle « ce que devient la piste » (`plan.subtitle_source_for`) est la même pour le panneau et pour le plan (un test le vérifie). |
-| **Pièges de navigation signalés, pas cachés** | Avec `bdmvkit`, un titre démarre avec *sa* piste « au lancement » sauf si le bouton qui le lance a choisi les pistes, et un « Choisir l'audio » sans sous-titres les coupe dans libbluray : le plan l'annonce bouton par bouton (`action.subtitle_choice_reset`, `action.audio_clears_subtitles`) plutôt que de promettre ce que le disque ne fera pas. |
-| **Sortie vide obligatoire ; dossier de travail caché *dans* la sortie** | On n'écrit jamais dans un dossier qui contient déjà quelque chose. Les clips encodés sont créés sur le même volume que le disque (déplacement instantané vers `BDMV/STREAM`, pas de doublon de dizaines de Gio) et le dossier de travail est supprimé à la fin, sauf s'il a été fourni par l'appelant. |
-| **Un élément décoché « Visible » n'est ni dessiné ni gravé** | Un bouton masqué est écarté du plan (ni image, ni sélectionnable) et les voisins qui le visaient deviennent « ne bouge pas » ; un avertissement le signale. |
-| **Mode « brouillon » explicite** (`WriteOptions.draft`) | L'encodage rapide produit du H.264 Baseline, non conforme : réservé aux essais, jamais par défaut, et le résultat porte un avertissement. |
-| **L'ordre des pistes audio cochées fait leur numéro sur le disque** ; pas de case « par défaut » | Les actions « Choisir la piste audio n » visent ce numéro. `bdmvkit` ne connaît qu'*une* piste par défaut pour tout le disque (la première marquée, appliquée au lancement) : une case par titre aurait promis ce qu'il ne fait pas. La première piste est celle par laquelle un lecteur commence en général. |
-| **Au moins une piste audio cochée** | Sans piste cochée, le plan reprendrait d'office la première du fichier : on refuse plutôt de décocher la dernière, avec un message. |
-| **Tableaux relus après leur signal, jamais pendant** (`QTimer.singleShot(0, …)`) | Reconstruire un `QTableWidget` dans son propre `itemChanged` détruit l'élément encore en cours d'édition : la relecture du modèle est différée d'un tour de boucle. |
+| **Dataclasses + home-made serializer** (`models/serialization.py`) rather than pydantic | No extra dependency, hence no native extension to install (the test machine blocks unsigned DLLs: compiled `mypy` is refused there). The serializer pinpoints the error (`menus[0].elements[2].rect.width: integer expected`), handles unions of elements through a `kind` field, ignores unknown fields. |
+| **References by identifier** (`uuid`), BD numbers computed at compile time | Links (action target, neighbor, default button) survive insertions, deletions and reorderings. The numbers imposed by the format (title, 16-bit `button_id`, PlayList) are never stored. |
+| **A single `QUndoStack` per project**, every change through a `QUndoCommand` | Consistent undo/redo across menus, titles and structure; the "modified" flag comes for free from `isClean()`. Repeated changes to the same field (typing, arrow keys) **merge** into one step. |
+| **The document is the only one to mutate the model**, it emits signals; scene and panels listen | No duplicated state: a graphics item reflects the element, it does not own it. Dragging or resizing only writes to the model (undoable command) when the mouse is **released**. |
+| **Shared `gui/painting.py`** | Rendering a button in a given state is a pure function of a `QPainter`: the editor and the rasterization (`gui/menu_raster.py`: one PNG per state → `ODS` objects) use it identically — what you see is what you burn. |
+| **Combos with Python values** (`ValueCombo`) | `QComboBox.itemData` converts a `StrEnum` to `str` through `QVariant`: the enumerated type would be silently lost. |
+| **Connections through bound methods + `isValid` guard** | Qt destroys child widgets *before* cutting the window's connections; lambdas/`partial` would call deleted objects (`already deleted` errors seen, then fixed). |
+| **Versioned JSON project file, atomic write** | Readable in a diff, migratable (`_MIGRATIONS`), never a half-written project. |
+| **Paths stored with `/`, relative to the project folder when they are inside it** (`core/locations.py`) | Windows / Linux portability, and a project that moves along with its videos. The other files keep their full path (a project moved alone finds them again); the folder it was saved in (`saved_in`) makes it possible to find those that followed the project (`../videos`, another drive, another system). In memory, all paths are full; a generic walk over the dataclasses (`map_paths`) handles every `Path` field, present or future. |
+| **ffmpeg folder put at the head of the process's PATH** (`encoders/tools.py`) | `bdmvkit` looks for ffmpeg and ffprobe itself (`shutil.which`, and a fragile name substitution): passing a path to our own calls only would not be enough. The chosen folder is therefore put at the head of the PATH — our calls, the library's and the programs they launch use the same executable — then removed or replaced cleanly (`BDSTYLER_TOOLS_DIR` marker). |
+| **Preferences in JSON, outside Qt** (`core/settings.py`) | Readable without the interface (command-line tools, experiments), portable installation through `BDSTYLER_CONFIG_DIR`; an unreadable file never blocks startup. Window geometry stays in `QSettings`, which belongs to Qt. |
+| **`BdmvWriter` / `IsoBackend` / (future) `Muxer` interfaces** | The Blu-ray tools are young or archived (see BLURAY_MENUS): we must be able to change them without touching the application. *Confirmed by the spike* (option D). |
+| **"Neutral plan" boundary (`DiscPlan`)** between the application and the disc libraries | The spike already practiced it (`plan.json` + PNG): the BDStyler half (models, Qt rasterization) does not know `bdmvkit`, the library half does not know Qt. The plan carries BD numbers, resolved actions and images — nothing else. |
+| **`bdmvkit` / `udfkit` as optional extras, pinned with hashes** | Young libraries (one maintainer, `bdmvkit` API declared experimental): the core stays "Qt only" and replacing a backend only touches an adapter. Pure Python, without dependencies: direct import possible. |
+| **Standalone application with PyInstaller, as a folder** (`tools/build_app.py`) | A `BDStyler.exe` that starts without Python installed. A folder rather than a single file: immediate startup (nothing to unpack) and the Qt libraries left as separate files, replaceable by the user. PyInstaller is a build tool only (`package` extra, pinned with hashes, never imported by BDStyler). `bdmvkit` and `udfkit` are loaded through `importlib` at compile time: PyInstaller does not see them on its own, hence `--collect-submodules` and `--copy-metadata` (a test checks that the `DISC_MODULES` list covers every call). **ffmpeg is not bundled**: the license of a build with libx264 is the GPL, and BDStyler's license has not been chosen; the user installs it and points to it in the Preferences. |
+| **Self-test built into the application** (`BDStyler --self-test report.json`, `gui/self_test.py`) | A build can succeed while a module loaded on demand, a Qt plugin (JPEG, WebP, TIFF images) or a translation is missing: only the application actually launched can tell. The self-test displays nothing, writes only its JSON report, and `build_app.py` judges it (standalone application, embedded versions, native Qt platform). If Windows refuses to launch the unsigned executable, the application is reported as "built, but not verified": Smart App Control is never bypassed. |
+| **gettext translations read in Python** (`i18n.py`, `.po` catalogs) rather than `QTranslator` / Qt Linguist | Messages also originate outside Qt (`models/`, `core/`, `bdmv/`, `encoders/`, worker thread): a standard-library mechanism translates them everywhere. The `.po` files are read at startup and compiled in memory to the `.mo` format for `gettext.GNUTranslations`: no Babel, no `msgfmt`, no binary file under version control; Poedit and the gettext tools edit them. French stays in the code (the tests read it), English is a catalog. Rules: named fields (`{count}`) that the translator can move, `trn()` for every plural (the catalog's rule, `Plural-Forms`), whole sentences (never "text" + variable: word order changes from one language to another), and the code never compares a translated string (the import summary counts by symbol, the toolbars keep a fixed identifier). One test requires up-to-date and complete catalogs, another walks through the interface in English looking for leftover French; it found three compositions that had escaped extraction. The name of a new project, of the main menu or of a created chapter is taken in the interface language *at creation time*: from then on, it is data. Changing the language takes effect at the next startup (open windows are not retranslated live). |
+| **Installation checked before building** (files of the `RECORD`) | On the test machine, two PyInstaller files disappeared after an installation verified by hashes (cause not identified, neither Defender nor Smart App Control), and PyInstaller failed on an obscure assertion. `importlib.metadata` may not show it (on Python 3.15, `Distribution.files` omits missing files): `build_app.py` reads the `RECORD` of PyInstaller, `bdmvkit` and `udfkit` itself and asks for a reinstall if a file is missing. |
+| **Home-made ATS post-processing** (`bdmv/ats.py`) | ffmpeg writes ATS unrelated to time (seen, measured). The spike's fix (ATS = interpolated PCR) is built in: **streamed** (two passes, constant memory: a clip of several tens of GiB is never loaded), **idempotent** (rerunning repairs an interrupted write), copy bits preserved. Playback is smooth on the only player tried so far (QUALIFICATION §5). |
+| **Progress and cancellation through Python callbacks** (`tasks.TaskContext`) | The writers know neither Qt nor signals: they receive `progress(message, fraction)` and `cancel()`; each report is also a cancellation point. `gui/compile_dialog.py` turns these callbacks into signals (rate limited to 10 per second, without losing a change of step); cancellation is a `threading.Event`. |
+| **Movies encoded by our own call to ffmpeg**, with a command identical to that of `bdmvkit.encode.encode_clip` | `encode_clip` is a blocking `subprocess.run`: no progress, no way to stop before the end of an encode that lasts hours. `BdmvkitWriter` builds the same command from the functions of `bdmvkit.encode` (`video_args`, `audio_args`, `fit_filter`) and the PIDs of `bdmvkit.formats`, then runs it through `encoders/ffmpeg.py` (`-progress pipe:1`). A test runs the real `encode_clip` of the pinned version, with `subprocess.run` mocked, and compares the two commands: a `bdmvkit` update that changed its settings would make it fail. Only intended difference: streams designated by their absolute index (`0:2`), which leaves cover images out. |
+| **Processes launched by `encoders/runner.py`** | List of arguments, no standard input, no console on Windows; output read line by line in one thread, errors drained by another (a full pipe never blocks the tool); `cancel` checked every 0.1 s; `terminate` then `kill`; an exception in the callback also stops the program. Measured: a one-hour 1080p encode stops in less than a second. |
+| **Cleanup limited to what the compilation created** (`core/pipeline.py`) | On failure or cancellation, we remove `BDMV/`, `CERTIFICATE/` and the work folder — only if the output was empty or absent at the start —, the folder if it was created, the image and its companions (`.sha256`, `.manifest.json`) that did not exist before. Never anything else. If only the ISO image fails, the complete folder stays: hours of encoding are not thrown away because a disk is full. |
+| **Preparation in the interface thread, execution in a `QThread`** | The painters (`QPixmap`) require the menus to be rasterized in the interface thread; `prepare` does it (a few tenths of a second) and returns a `CompileJob` of immutable data: the project can change afterwards without effect. `CompileWorker` is a `QThread` whose `run` calls `execute` — nothing is moved from one thread to another — and its signals reach the interface thread through a queue. |
+| **The compile dialog does not close while working** | Esc or the close button ask whether to interrupt: hours of encoding are not lost to a keystroke. The main window refuses to quit while a compilation is running. |
+| **Our own PGS encoder** (`bdmv/pgs.py`) rather than `bdmvkit.pgs` | `bdmvkit`'s API stays confined to the writer, and the future native writer will need one. It is judged by **two independent decoders**: `bdmvkit.pgs.decode` (unit tests) and ffmpeg's, which shows our subtitles at the right moment on the burned clip (integration tests); libbluray lists the track. Notable choices: an empty composition at 0 s opens the stream (ffmpeg brings each input back to 0: without it, everything would be shifted), at least 0.2 s between two compositions, cropped object of at least 8 × 8, segments of at most 0xFFEF bytes (every PES stays bounded: a longer segment made a player lose its subtitles, QUALIFICATION §5), PTS/DTS timestamps following the decoder model like tsMuxeR — decoding starts early enough to clear the plane (64.8 ms) and transfer the window before display; without DTS, a player showed only a flash of the subtitles with a large object and of those after them (QUALIFICATION §5). |
+| **Subtitles drawn by Qt in the worker thread** | `QImage` + `QPainter` + `QFont` are allowed outside the interface thread (a test compares a rendering made in a thread byte for byte): 1,500 subtitles are rendered during compilation, with progress and cancellation, without freezing the interface. The outline comes from black text **offset in sixteen directions** (≈ 3 ms per screen, against ≈ 26 ms for a real outline stroke). A platform without fonts ("offscreen") is explicitly refused: never silently empty subtitles. |
+| **Overlapping subtitles merged into screens** (`subtitles.screens`) | A PGS stream shows only one composition at a time: during an overlap, both texts are drawn together (the most recent on top, like libass); screens shorter than 0.2 s are dropped, so nothing flickers. |
+| **Subtitle tracks designated by their rank** | An SRT file has no stream in the source: the operations (check, order, language, at start) target a rank; the rule "what the track becomes" (`plan.subtitle_source_for`) is the same for the panel and for the plan (a test checks it). |
+| **Navigation traps reported, not hidden** | With `bdmvkit`, a title starts with *its* "at start" track unless the button that starts it chose the tracks, and a "Choose audio track" without subtitles turns them off in libbluray: the plan says so button by button (`action.subtitle_choice_reset`, `action.audio_clears_subtitles`) rather than promising what the disc will not do. |
+| **Empty output required; hidden work folder *inside* the output** | We never write into a folder that already contains something. Encoded clips are created on the same volume as the disc (instant move into `BDMV/STREAM`, no duplicate of tens of GiB) and the work folder is deleted at the end, unless the caller provided it. |
+| **An element with "Visible" unchecked is neither drawn nor burned** | A hidden button is left out of the plan (no image, not selectable) and the neighbors that targeted it become "does not move"; a warning reports it. |
+| **Explicit "draft" mode** (`WriteOptions.draft`) | Fast encoding produces H.264 Baseline, which is not compliant: reserved for trials, never the default, and the result carries a warning. |
+| **The order of the checked audio tracks gives their number on the disc**; no "default" checkbox | The "Choose audio track n" actions target that number. `bdmvkit` knows only *one* default track for the whole disc (the first one marked, applied at startup): a checkbox per title would have promised what it does not do. The first track is the one a player usually starts with. |
+| **At least one audio track checked** | With no track checked, the plan would silently take the file's first one: unchecking the last one is refused instead, with a message. |
+| **Tables re-read after their signal, never during it** (`QTimer.singleShot(0, …)`) | Rebuilding a `QTableWidget` inside its own `itemChanged` destroys the item still being edited: re-reading the model is deferred by one turn of the event loop. |
 
-## 4. Flux d'une modification
+## 4. Flow of a change
 
 ```text
-souris / panneau ─▶ operations.* ─▶ undo_stack.push(Command)
+mouse or a panel ─▶ operations.* ─▶ undo_stack.push(Command)
                                       └▶ Command.redo()
-                                           └▶ ProjectDocument.apply_*()   ← seule mutation du modèle
+                                           └▶ ProjectDocument.apply_*()   ← the only mutation of the model
                                                 └▶ signal (elementChanged, menuChanged…)
                                                      ├▶ MenuScene   : item.sync_from_model()
-                                                     ├▶ Properties  : refresh() sans reconstruction
-                                                     └▶ ProjectTree : reconstruction (légère)
+                                                     ├▶ Properties  : refresh() without rebuilding
+                                                     └▶ ProjectTree : rebuilt (cheap)
 ```
 
-Ce qui se passe quand on supprime un bouton (`RemoveElementsCommand`) : les voisins de navigation qui le
-visaient sont effacés, le bouton par défaut est réinitialisé ; `undo` restaure tout à l'identique.
+What happens when a button is deleted (`RemoveElementsCommand`): the navigation neighbors that targeted it
+are cleared, the default button is reset; `undo` restores everything exactly.
 
-## 5. Compilation (✅ chaîne de bout en bout, depuis l'interface, sous-titres compris · 🔜 remux)
+## 5. Compilation (✅ end-to-end pipeline, from the interface, subtitles included · 🔜 remux)
 
 ```text
-Project ─▶ validate_project ─▶ compile_project ─▶ DiscPlan (numéros BD, destinations)          ✅
-   ├─ analyse     : ffprobe → MediaInfo → bdmv.compliance (verdict par flux)                ✅
-   │                (AC-3 conforme copié ; vidéo toujours ré-encodée : le remux est 🔜)
-   ├─ menus       : gui.menu_raster (fond + 3 états/bouton → PNG)                           ✅
-   │                (la palette ≤ 255 couleurs et le flux IG sont faits par bdmvkit)
-   ├─ titres      : ffmpeg → H.264 High@4.1 + AC-3 → .m2ts (+ chapitres)                    ✅ commande de bdmvkit,
-   │                (encoders/ffmpeg.py : -progress, arrêt immédiat ; part ∝ durée)            lancée par nous
-   ├─ sous-titres : SRT / texte de la vidéo → écrans → images (Qt) → PGS (bdmv/pgs.py)       ✅
-   │                (PGS de la vidéo recopiés ; produits avant l'écriture, dans le fil de travail)
+Project ─▶ validate_project ─▶ compile_project ─▶ DiscPlan (BD numbers, targets)               ✅
+   ├─ analysis    : ffprobe → MediaInfo → bdmv.compliance (verdict per stream)              ✅
+   │                (compliant AC-3 copied; video always re-encoded: remux is 🔜)
+   ├─ menus       : gui.menu_raster (background + 3 states/button → PNG)                    ✅
+   │                (the ≤ 255-color palette and the IG stream are made by bdmvkit)
+   ├─ titles      : ffmpeg → H.264 High@4.1 + AC-3 → .m2ts (+ chapters)                     ✅ bdmvkit's command,
+   │                (encoders/ffmpeg.py: -progress, immediate stop; share ∝ duration)          run by us
+   ├─ subtitles   : SRT / video's text → screens → images (Qt) → PGS (bdmv/pgs.py)           ✅
+   │                (the video's PGS copied; produced before writing, in the worker thread)
    └─ BdmvWriter  : index.bdmv · MovieObject.bdmv · MPLS · CLPI · BACKUP/ · CERTIFICATE/    ✅ bdmvkit
-                       ├─▶ bdmv/ats.py : réécriture des ATS d'après les PCR (chaque .m2ts)  ✅
-                       └─▶ IsoBackend  : image UDF 2.50 + manifeste + relecture             ✅ udfkit
+                       ├─▶ bdmv/ats.py : ATS rewritten from the PCRs (each .m2ts)           ✅
+                       └─▶ IsoBackend  : UDF 2.50 image + manifest + read-back              ✅ udfkit
 ```
 
-`core/pipeline.py` orchestre le tout ; c'est ce qu'emploie la boîte « Compiler le disque » :
+`core/pipeline.py` orchestrates it all; it is what the "Compile disc" dialog uses:
 
 ```python
 writer, iso = default_writer(), default_iso_backend()
-assessment = assess(project, writer=writer, iso_backend=iso)     # gravable ? que manque-t-il ? (instantané)
-settings = CompileSettings(disc_dir, iso_path, draft=False)      # check_outputs(settings) : sorties libres ?
+assessment = assess(project, writer=writer, iso_backend=iso)     # burnable? what is missing? (instant)
+settings = CompileSettings(disc_dir, iso_path, draft=False)      # check_outputs(settings): outputs free?
 job = prepare(project, settings, render_assets=render_menu_assets,
-              writer=writer, iso_backend=iso)                    # fil de l'interface : plan + images (Qt)
-report = execute(job, progress=..., cancel=...)                  # fil de travail : disque, ATS, ISO
+              writer=writer, iso_backend=iso)                    # interface thread: plan + images (Qt)
+report = execute(job, progress=..., cancel=...)                  # worker thread: disc, ATS, ISO
 report.outcome, report.message, report.disc_dir, report.iso      # SUCCEEDED / CANCELLED / FAILED
 ```
 
-Progression globale : 90 % pour le dossier (dont 80 % d'encodage des films, au prorata de leurs durées, puis
-l'écriture par `bdmvkit` et la correction des ATS), 10 % pour l'image ISO. La chaîne du paquet a été validée de
-bout en bout avec des juges logiciels indépendants (SPIKE_BDMVKIT §12) ; restent à prouver, **sur platine**, la
-navigation des menus et l'horodatage du flux IG (SPIKE_BDMVKIT §7).
+Overall progress: 90 % for the folder (80 % of it for encoding the movies, in proportion to their durations,
+then writing by `bdmvkit` and fixing the ATS), 10 % for the ISO image. The package's pipeline was validated
+end to end with independent software judges (SPIKE_BDMVKIT §12). **On a player**, a single model has so far
+shown and navigated the menus, despite an IG stream without DTS (QUALIFICATION §5); nothing is proven for
+the others (SPIKE_BDMVKIT §7).
 
-## 6. Écarts avec le cahier des charges (détail dans BLURAY_MENUS §3)
+## 6. Differences from the original specification (details in BLURAY_MENUS §3)
 
-| Cahier des charges | Constat | Conséquence |
+| Specification | Finding | Consequence |
 | --- | --- | --- |
-| `genisoimage` / `mkisofs` → **UDF 2.50** | `genisoimage` écrit de l'UDF **1.02** en pont Joliet | Interface `IsoBackend` ; **`udfkit` retenu** (spike : UDF 2.50 + métadonnées, relu par libbluray et Windows) ; `genisoimage` = repli signalé « non conforme » |
-| tsMuxeR → `.m2ts`, `.mpls`, `.clpi` | Vrai, **sans menus** ; dépôt **archivé** | Réservé aux titres ; ne pas en faire une dépendance structurante |
-| `index.bdmv` / `MovieObject.bdmv` via « libbluray » | libbluray **lit**, elle n'écrit pas | Écriture native ou `bdmvkit` ; libbluray sert d'oracle de test |
-| Meta tsMuxeR avec `text-align` | Non documenté | Retiré des gabarits prévus |
-| Cadences 25 / 29.97 « conformes » | En BD, elles se codent en 1080i (25p / 29.97p non natifs) | Traité par `bdmv/compliance.py` (25p et 29.97p en 1080 : « à convertir ») |
-| Arborescence `src/gui/`… | `src/bdstyler/gui/`… | Voir §2 |
+| `genisoimage` / `mkisofs` → **UDF 2.50** | `genisoimage` writes UDF **1.02** in a Joliet bridge | `IsoBackend` interface; **`udfkit` chosen** (spike: UDF 2.50 + metadata, read back by libbluray and Windows); `genisoimage` = fallback flagged "not compliant" |
+| tsMuxeR → `.m2ts`, `.mpls`, `.clpi` | True, **without menus**; repository **archived** | Reserved for titles; not to become a structural dependency |
+| `index.bdmv` / `MovieObject.bdmv` through "libbluray" | libbluray **reads**, it does not write | Native writing or `bdmvkit`; libbluray serves as a test oracle |
+| tsMuxeR meta with `text-align` | Undocumented | Removed from the planned templates |
+| Frame rates 25 / 29.97 "compliant" | On BD, they are coded as 1080i (25p / 29.97p not native) | Handled by `bdmv/compliance.py` (25p and 29.97p in 1080: "to convert") |
+| `src/gui/`… tree | `src/bdstyler/gui/`… | See §2 |
 
-## 7. Qualité et tests
+## 7. Quality and tests
 
-* `pytest` : **983 tests** sans écran, dont **6 lents** (`--run-slow`) — modèles, sérialisation (erreurs
-  localisées, tuples), E/S projet, navigation automatique, commandes d'annulation, scène, **vraies
-  interactions souris** (déplacement et redimensionnement par poignée via `QTest`), simulation, fenêtre
-  principale pilotée de bout en bout, et pour le disque : plan (numérotation, chapitres décalés, boutons
-  masqués, avertissements, JSON), ATS (flux synthétiques, bouclage modulo 2³⁰, annulation puis reprise),
-  adaptateur `bdmvkit` *simulé* (ce qu'il demande à la bibliothèque, erreurs, annulation, nettoyage), image
-  ISO avec le vrai `udfkit`, rasterisation, cohérence des extras (`pyproject.toml` ↔ `requirements-disc.txt`) ;
-  pour l'analyse : traduction de réponses ffprobe enregistrées (champs « N/A », niveaux, image de couverture),
-  erreurs et délais de ffprobe, règles de conformité (une par cas), import et nouvelle analyse dans l'interface
-  (une seule étape d'annulation), et un vrai MKV fabriqué par ffmpeg puis analysé.
-  Pour la compilation : le lanceur de processus avec de **vrais processus** (ordre des lignes, UTF-8, tube
-  d'erreurs saturé, aucun shell, arrêt à l'annulation même sans sortie, `kill` après le délai de grâce), la
-  lecture de `-progress` et de vrais encodages ffmpeg (un encodage 1080p d'une heure arrêté en moins d'une
-  seconde), la commande d'encodage de l'écrivain — **comparée à celle du vrai `encode_clip`** —, l'orchestration
-  (enchaînement, parts de progression, nettoyage qui ne touche jamais à un fichier étranger) et la boîte
-  « Compiler » avec un vrai `QThread` (réglages, vérifications, annulation, Échap, défaut du programme, refus
-  de quitter).
-  Pour les sous-titres : lecture SRT (variantes de minutage, encodages, styles, `{\anN}`, blocs ignorés),
-  fusion des chevauchements, langues devinées, plan (sources, numérotation, piste au lancement, pièges des
-  boutons, règle commune avec le panneau), encodeur PGS relu par `bdmvkit.pgs` (palette, recadrage, plages,
-  compositions, segments découpés), rendu Qt (placement, styles, coupure des lignes, **fil de travail
-  identique octet pour octet**), production dans la compilation (une extraction par fichier, annulation,
-  rendu en panne refusé), commande de l'écrivain **comparée à `encode_clip(sups=…)`**, extraction réelle d'une
-  piste SRT et d'une piste ASS par ffmpeg, panneau « Titre ». La plateforme « offscreen » n'ayant aucune police,
-  `tests/conftest.py` en charge une vraie (Arial, DejaVu Sans…).
-  Pour les finitions : préférences (emplacement par système, lecture tolérante, écriture atomique, échec
-  d'écriture), dossier de ffmpeg dans le PATH (placé, remplacé, retiré sans toucher au PATH de l'utilisateur),
-  outils (sous-dossier `bin`, version et libx264, programme qui ne se lance pas, vrai ffmpeg), projets
-  déplaçables (projet déplacé seul, avec ses vidéos, avec un dossier voisin, venu d'un autre système, ancien
-  schéma ; recherche par nom qui préfère les mêmes dossiers parents), vidéo introuvable refusée avant
-  l'encodage, boîte « Préférences », projets récents, fichiers retrouvés à l'ouverture, icône, boutons de Qt
-  en français. Les essais qui compilent le projet d'exemple lui fournissent de vrais fichiers
-  (`sample_media`).
-  Pour l'application autonome : extra `package` ↔ `requirements-package.txt` (empreintes, marqueurs de
-  plate-forme, **dépendances déclarées toutes présentes** puisque l'installation se fait en `--no-deps`),
-  fichier `.ico` relu par Qt, auto-test (installation complète, module manquant nommé, traductions, icône ou
-  format d'image absents, fenêtre en panne, aiguillage de `--self-test`, et liste `DISC_MODULES` comparée aux
-  `import_module` de `src/`), arguments de PyInstaller, ressource de version **relue par PyInstaller**,
-  licences recopiées et manques signalés, contrôles du dossier, lancement de l'auto-test (le vrai
-  `python -m bdstyler --self-test`, programme absent, refusé par Windows, muet, sans rapport), installation
-  abîmée repérée avant de fabriquer, catalogues embarqués et langues annoncées par l'auto-test, dossiers
-  « lecture seule » d'une fabrication précédente effacés.
-  Pour les traductions : lecture des `.po` (erreurs situées à la ligne), catalogue compilé relu par
-  `gettext`, pluriels (règle anglaise du catalogue, règle française de la source), entrées floues, vides ou
-  obsolètes ignorées, choix de la langue, extraction (appels non littéraux signalés) et fusion, catalogues
-  du dépôt **à jour et complets**, et l'interface **parcourue en anglais** (fenêtre, formulaires de chaque
-  élément, panneau « Titre », Préférences, « Compiler ») : aucun reste de français.
-* **Tests d'intégration** (`tests/integration/`, marqueur `integration`) : la chaîne complète avec les vrais
-  ffmpeg, `bdmvkit` et `udfkit` (≈ 10 s, ignorés si l'un manque), dont la compilation par `core.pipeline` avec
-  sa progression réelle et une **annulation réelle** en cours d'encodage (rien ne reste), et un film portant
-  une piste SRT et une piste PGS, plus un fichier SRT : les trois flux PGS sont dans le clip (PID 0x1200 à
-  0x1202) et **le décodeur de ffmpeg affiche chaque piste à son instant, et seulement alors**. Avec `--run-slow`
-  (ou `BDSTYLER_RUN_SLOW=1`), des films de 3 min 05 sont encodés pour que **libbluray** (via `ffprobe bluray:`)
-  liste et ouvre le dossier et l'image, et voie la piste de sous-titres : sa liste de titres ignore les
-  PlayLists de moins de 180 s.
-* `ruff` (lint + format, 100 colonnes) : sans erreur sur `src`, `tests`, `spikes` et `tools` (les scripts du spike
-  bénéficient d'une tolérance `E501` / `RUF059` dans `pyproject.toml`).
-* **`mypy` (strict, configuration dans `pyproject.toml`)** : aucune erreur sur les 68 fichiers de
-  `src/bdstyler`, vérifié par l'intégration continue depuis le 2026-12-03. Le premier passage a relevé 33
-  erreurs, corrigées sans changement de comportement (dont une méthode `actions()` qui masquait celle de
-  `QWidget`). Les stubs de PySide6 6.12 demandent le format de `QImage.save` en octets, que Qt refuse à
-  l'exécution : deux `type: ignore[call-overload]` commentés. La machine d'essai ne peut toujours pas lancer
-  mypy : une stratégie de contrôle d'application Windows refuse ses bibliothèques compilées.
-* **Intégration continue** (`.github/workflows/ci.yml`, GitHub Actions, Windows x64) : à chaque push sur
-  `main` et à chaque pull request, ruff, `tools/i18n.py check` et pytest sous Python 3.11 et 3.15 (sans
-  ffmpeg : tests d'intégration ignorés), mypy strict (mypy 2.4.1 épinglé), puis `tools/build_app.py`
-  (application fabriquée et vérifiée par son auto-test, jamais mise en ligne).
-* Aucune compatibilité matérielle n'est affirmée : le disque du spike n'a été lu que par des logiciels (libbluray,
-  Windows, analyseurs écrits pour l'occasion) — voir SPIKE_BDMVKIT §2.
+* `pytest`: **983 tests** without a display, **6 of them slow** (`--run-slow`) — models, serialization
+  (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
+  interactions** (moving and resizing by handle through `QTest`), simulation, main window driven end to end,
+  and for the disc: plan (numbering, shifted chapters, hidden buttons, warnings, JSON), ATS (synthetic
+  streams, wrap-around modulo 2³⁰, cancellation then resumption), *simulated* `bdmvkit` adapter (what it asks
+  of the library, errors, cancellation, cleanup), ISO image with the real `udfkit`, rasterization,
+  consistency of the extras (`pyproject.toml` ↔ `requirements-disc.txt`); for analysis: translation of
+  recorded ffprobe replies ("N/A" fields, levels, cover image), ffprobe errors and timeouts, compliance rules
+  (one per case), import and re-analysis in the interface (a single undo step), and a real MKV made by
+  ffmpeg then analyzed.
+  For compilation: the process launcher with **real processes** (line order, UTF-8, saturated error pipe, no
+  shell, stop on cancellation even without output, `kill` after the grace period), reading `-progress` and
+  real ffmpeg encodes (a one-hour 1080p encode stopped in less than a second), the writer's encoding command —
+  **compared with that of the real `encode_clip`** —, orchestration (sequence, shares of progress, cleanup
+  that never touches a foreign file) and the "Compile" dialog with a real `QThread` (settings, checks,
+  cancellation, Esc, program failure, refusal to quit).
+  For subtitles: SRT reading (timing variants, encodings, styles, `{\anN}`, skipped blocks), merging of
+  overlaps, guessed languages, plan (sources, numbering, track at start, button traps, rule shared with the
+  panel), PGS encoder read back by `bdmvkit.pgs` (palette, cropping, ranges, compositions, split segments), Qt
+  rendering (placement, styles, line wrapping, **worker thread identical byte for byte**), production during
+  compilation (one extraction per file, cancellation, broken rendering refused), writer command **compared
+  with `encode_clip(sups=…)`**, real extraction of an SRT track and of an ASS track by ffmpeg, "Title" panel.
+  Since the "offscreen" platform has no fonts, `tests/conftest.py` loads a real one (Arial, DejaVu Sans…).
+  For the finishing touches: preferences (location per system, tolerant reading, atomic writing, write
+  failure), ffmpeg folder in the PATH (placed, replaced, removed without touching the user's PATH), tools
+  (`bin` subfolder, version and libx264, program that does not start, real ffmpeg), movable projects (project
+  moved alone, with its videos, with a sibling folder, coming from another system, old schema; search by name
+  that prefers the same parent folders), missing video refused before encoding, "Preferences" dialog, recent
+  projects, files found again on opening, icon, Qt buttons in French. The tests that compile the sample
+  project give it real files (`sample_media`).
+  For the standalone application: `package` extra ↔ `requirements-package.txt` (hashes, platform markers,
+  **all declared dependencies present**, since the installation uses `--no-deps`), `.ico` file read back by
+  Qt, self-test (complete installation, missing module named, translations, missing icon or image format,
+  broken window, `--self-test` dispatch, and the `DISC_MODULES` list compared with the `import_module` calls
+  in `src/`), PyInstaller arguments, version resource **read back by PyInstaller**, licenses copied and gaps
+  reported, checks of the folder, running the self-test (the real `python -m bdstyler --self-test`, missing
+  program, refused by Windows, silent, without a report), damaged installation spotted before building,
+  bundled catalogs and languages reported by the self-test, "read-only" folders from a previous build
+  deleted.
+  For translations: reading `.po` files (errors located at their line), compiled catalog read back by
+  `gettext`, plurals (the catalog's English rule, the source's French rule), fuzzy, empty or obsolete entries
+  ignored, choice of language, extraction (non-literal calls reported) and merging, the repository's catalogs
+  **up to date and complete**, and the interface **walked through in English** (window, forms of each
+  element, "Title" panel, Preferences, "Compile"): no leftover French.
+* **Integration tests** (`tests/integration/`, `integration` marker): the full pipeline with the real
+  ffmpeg, `bdmvkit` and `udfkit` (≈ 10 s, skipped if one is missing), including compilation through
+  `core.pipeline` with its real progress and a **real cancellation** in the middle of encoding (nothing is
+  left), and a movie carrying an SRT track and a PGS track, plus an SRT file: the three PGS streams are in the
+  clip (PIDs 0x1200 to 0x1202) and **ffmpeg's decoder shows each track at its moment, and only then**. With
+  `--run-slow` (or `BDSTYLER_RUN_SLOW=1`), 3 min 05 movies are encoded so that **libbluray** (through
+  `ffprobe bluray:`) lists and opens the folder and the image, and sees the subtitle track: its list of titles
+  ignores PlayLists shorter than 180 s.
+* `ruff` (lint + format, 100 columns): no errors on `src`, `tests`, `spikes` and `tools` (the spike scripts
+  get an `E501` / `RUF059` tolerance in `pyproject.toml`).
+* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 68 files of `src/bdstyler`, verified
+  by continuous integration since 2026-12-03. The first pass found 33 errors, fixed without any change in
+  behavior (including an `actions()` method that shadowed `QWidget`'s). PySide6 6.12's stubs want the format
+  of `QImage.save` as bytes, which Qt refuses at runtime: two commented `type: ignore[call-overload]`. The
+  test machine still cannot run mypy: a Windows application control policy refuses its compiled libraries.
+* **Continuous integration** (`.github/workflows/ci.yml`, GitHub Actions, Windows x64): on every push to
+  `main` and every pull request, ruff, `tools/i18n.py check` and pytest under Python 3.11 and 3.15 (without
+  ffmpeg: integration tests skipped), strict mypy (mypy 2.4.1, pinned), then `tools/build_app.py`
+  (application built and verified by its self-test, never uploaded).
+* No hardware compatibility is claimed: the spike's disc was only read by software (libbluray, Windows,
+  parsers written for the occasion) — see SPIKE_BDMVKIT §2; the results of the qualification discs on the
+  only player tried are in QUALIFICATION §5.
 
-Lancer les contrôles :
+Running the checks:
 
 ```powershell
-.\.venv\Scripts\python -m pip install -e ".[dev,disc]"          # ou : pip install --require-hashes --no-deps -r requirements-disc.txt
-.\.venv\Scripts\python -m pytest                                # --run-slow : ajoute la lecture par libbluray
+.\.venv\Scripts\python -m pip install -e ".[dev,disc]"          # or: pip install --require-hashes --no-deps -r requirements-disc.txt
+.\.venv\Scripts\python -m pytest                                # --run-slow: adds reading by libbluray
 .\.venv\Scripts\ruff check src tests spikes tools
 .\.venv\Scripts\ruff format --check src tests spikes tools
-.\.venv\Scripts\python -m mypy        # sur une machine qui l'autorise ; la CI le lance à chaque push
+.\.venv\Scripts\python -m mypy        # on a machine that allows it; CI runs it on every push
 ```
 
-## 8. Licence (décision ouverte)
+## 8. License (open decision)
 
-Aucune licence n'est posée dans le dépôt, publié sur GitHub le 2026-12-03 sans licence : le droit d'auteur
-s'applique par défaut (lire le code, oui ; le réutiliser, le modifier ou le redistribuer, non). **Le choix
-revient au mainteneur** ; sans licence, « open source » n'est pas acquis. Éléments pour décider :
+No license is set in the repository, which was published on GitHub on 2026-12-03 without one: default
+copyright applies (reading the code, yes; reusing, modifying or redistributing it, no). **The choice is up
+to the maintainer**; without a license, "open source" is not a given. Points for the decision:
 
-* PySide6 : LGPL ; ffmpeg, tsMuxeR : appelés en **sous-processus**, ce qui n'impose rien au code de BDStyler
-  (à revoir si on redistribue un binaire ffmpeg : sa licence dépend de la build) ;
-* `bdmvkit` : LGPL-3.0-or-later (usage « dans des programmes sous toute licence », modifications de la
-  bibliothèque restant LGPL) ; `udfkit` : Apache-2.0. Ils sont désormais **importés dans le processus** de
-  BDStyler, mais seulement s'ils sont installés (extras facultatifs, bibliothèques remplaçables par une simple
-  installation `pip`) : conséquences à faire valider par le mainteneur avant publication ;
-* DVDStyler (dont BDStyler s'inspire) est sous GPL ; rien n'oblige à la même licence tant qu'on ne reprend pas son code.
-* **Application autonome** (`tools/build_app.py`) : elle embarque Python (PSF-2.0), PySide6/Qt et shiboken6,
-  `bdmvkit`, `udfkit` et le chargeur de PyInstaller (GPL avec exception : sans obligation pour
-  l'application), mais pas ffmpeg. Le script recopie les textes de licence livrés dans `licences/`, avec un
-  inventaire. **Manque** : les paquets PySide6 et shiboken6 déclarent « LGPL-3.0-only OR GPL-2.0-only OR
-  GPL-3.0-only » mais ne livrent que le renvoi à la licence commerciale de Qt — joindre le texte de la licence
-  retenue avant toute diffusion. Les bibliothèques Qt restent des fichiers distincts (`_internal/PySide6`),
-  remplaçables par l'utilisateur.
+* PySide6: LGPL; ffmpeg, tsMuxeR: called as **subprocesses**, which imposes nothing on BDStyler's code (to be
+  reviewed if an ffmpeg binary is redistributed: its license depends on the build);
+* `bdmvkit`: LGPL-3.0-or-later (use "in programs under any license", modifications to the library remaining
+  LGPL); `udfkit`: Apache-2.0. They are now **imported into BDStyler's process**, but only if they are
+  installed (optional extras, libraries replaceable by a simple `pip` install): consequences to be validated
+  by the maintainer before any distribution;
+* DVDStyler (which BDStyler is inspired by) is under the GPL; nothing requires the same license as long as
+  none of its code is reused.
+* **Standalone application** (`tools/build_app.py`): it bundles Python (PSF-2.0), PySide6/Qt and shiboken6,
+  `bdmvkit`, `udfkit` and PyInstaller's bootloader (GPL with an exception: no obligation for the
+  application), but not ffmpeg. The script copies the license texts that ship with them into `licences/`,
+  with an inventory. **Missing**: the PySide6 and shiboken6 packages declare "LGPL-3.0-only OR GPL-2.0-only
+  OR GPL-3.0-only" but only ship the pointer to Qt's commercial license — attach the text of the chosen
+  license before any distribution. The Qt libraries stay separate files (`_internal/PySide6`), replaceable by
+  the user.
 
-## 9. Feuille de route proposée
+## 9. Proposed roadmap
 
-1. ✅ **Spike disque jouable** (2026-12-02) : `bdmvkit` + `udfkit` dans un venv isolé ; un projet de 2 titres,
-   2 menus et 9 boutons → dossier `BDMV/` + ISO, relus par libbluray 1.5.1, Windows et des analyseurs
-   indépendants (109 contrôles). **Option D confirmée** ; trois conditions avant toute promesse de
-   compatibilité : ATS (correctif prêt), DTS du flux IG (non résolu), lecture sur platine. Voir SPIKE_BDMVKIT.md.
-2. ✅ **Du projet au disque, dans le paquet** (2026-12-02) : `bdmv/plan.py` (`DiscPlan`, `compile_project`),
-   `gui/menu_raster.py` (rasterisation promue du spike), `bdmv/backend.py` (`BdmvWriter`) et
+1. ✅ **Playable disc spike** (2026-12-02): `bdmvkit` + `udfkit` in an isolated venv; a project with 2
+   titles, 2 menus and 9 buttons → `BDMV/` folder + ISO, read back by libbluray 1.5.1, Windows and
+   independent parsers (109 checks). **Option D confirmed**; three conditions before any promise of
+   compatibility: ATS (fix ready), DTS of the IG stream (unresolved), playback on a player. See
+   SPIKE_BDMVKIT.md.
+2. ✅ **From project to disc, in the package** (2026-12-02): `bdmv/plan.py` (`DiscPlan`, `compile_project`),
+   `gui/menu_raster.py` (rasterization promoted from the spike), `bdmv/backend.py` (`BdmvWriter`) and
    `bdmv/bdmvkit_writer.py` (`BdmvkitWriter`), `bdmv/ats.py`, `encoders/iso.py` (`IsoBackend`,
-   `UdfkitBackend`), `tasks.py`, extras `bdmvkit` / `udfkit` / `disc` épinglés avec hash — 156 tests de plus,
-   et un disque identique à celui du spike (`validate_pipeline.py` : 109 / 109, libbluray). Branché à
-   l'interface à l'étape 5.
-3. ✅ **Analyse des vidéos** (2026-12-02) : `encoders/ffprobe.py`, `bdmv/compliance.py` (règles BD-ROM de
-   niveau B/C, BLURAY_MENUS §8), `core/media_import.py` ; import, nouvelle analyse et rapport dans l'arbre du
-   projet ; AC-3 conforme copié ; avertissements de conversion. **Reste** : remux vidéo (encodeur maison
-   avec `-c:v copy`, voir SPIKE §12), copie DTS (type de flux à vérifier), désentrelacement.
-4. ✅ **Panneau « Titre »** (2026-12-02) : éditeur de chapitres (saisie, automatique, reprise du fichier),
-   choix et ordre des pistes audio, langue, fin de lecture, traitement de la vidéo — `gui/title_panel.py`,
-   `gui/chapter_editor.py`, `core/tracks.py`, opérations annulables dans `gui/operations.py`.
-5. ✅ **Compilation depuis l'interface** (2026-12-02) : `encoders/runner.py` (processus annulable),
-   `encoders/ffmpeg.py` (`-progress`), encodage des films par notre propre appel à ffmpeg (commande de
-   `bdmvkit` vérifiée par un test), `core/pipeline.py` (vérifier, préparer, exécuter, nettoyer),
-   `gui/compile_dialog.py` (`QThread`, progression, temps restant, journal, annulation) et l'action
-   « Compiler le disque… ». **Reste** : vignettes vidéo, annulation pendant l'écriture du dossier par
-   `bdmvkit` (bloquante). (Dossier de ffmpeg : fait à l'étape 8.)
-6. ✅ **Sous-titres** (2026-12-02) : `subtitles.py` (SRT), `gui/subtitle_raster.py` (rendu Qt hors du fil de
-   l'interface), `bdmv/pgs.py` (encodeur PGS, jugé par `bdmvkit.pgs` et par le décodeur de ffmpeg),
-   extraction des pistes texte de la vidéo (`encoders/ffmpeg.py`), pistes PGS recopiées, piste au lancement,
-   panneau « Titre » ; le plan signale les choix de sous-titres qui ne tiennent pas et le `SET_STREAM` audio
-   seul. **Reste** : sous-titres image DVD/DVB, styles ASS, style réglable, drapeau « forcé ».
-7. 🟡 **Qualification matérielle** — *disque prêt* (2026-12-02) : `tools/make_qualification_disc.py` fabrique un
-   disque qui se décrit lui-même (titre, chapitre et temps incrustés, une tonalité par piste audio, sous-titres
-   qui annoncent leur heure), le contrôle par logiciel et produit une fiche de test ; la grille à dérouler
-   devant la platine est dans [QUALIFICATION.md](QUALIFICATION.md). **Reste** : la séance sur platine, puis selon
-   ses résultats : PES IG / PG écrits par nous (DTS), exécution des menus
-   HDMV par un lecteur complet ; résultats à consigner dans `docs/`.
-8. 🟡 **Finitions** — *en cours* (2026-12-03) : ✅ projets déplaçables (chemins relatifs, fichiers retrouvés,
-   vidéos introuvables refusées avant l'encodage), ✅ projets récents, ✅ préférences (dossier de ffmpeg),
-   ✅ icône, ✅ boutons standard de Qt en français, ✅ **application autonome** (PyInstaller 6.22.3, accepté
-   le 2026-12-03 : `tools/build_app.py`, auto-test `--self-test`, fabriquée et vérifiée sous Windows ARM64),
-   ✅ **traductions** (2026-12-03) : interface en français et en anglais, langue au choix dans les
-   Préférences (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogues embarqués dans l'application,
-   ✅ **publication** (2026-12-03) : dépôt public sur GitHub, version 0.1.0, intégration continue (tests sous
-   Python 3.11 et 3.15, typage strict par mypy, application Windows x64 fabriquée et vérifiée par son
-   auto-test).
-   **Reste**, avant de diffuser l'application : licence, texte LGPL/GPL de Qt, signature de code,
-   installateur, et des fabrications macOS et Linux (jamais essayées) ; sous Windows x64, l'application n'a
-   connu que son auto-test. La traduction anglaise est relue par son seul auteur : une relecture par un
-   anglophone reste à faire.
+   `UdfkitBackend`), `tasks.py`, `bdmvkit` / `udfkit` / `disc` extras pinned with hashes — 156 more tests,
+   and a disc identical to the spike's (`validate_pipeline.py`: 109 / 109, libbluray). Connected to the
+   interface in step 5.
+3. ✅ **Video analysis** (2026-12-02): `encoders/ffprobe.py`, `bdmv/compliance.py` (BD-ROM rules of level
+   B/C, BLURAY_MENUS §8), `core/media_import.py`; import, re-analysis and report in the project tree;
+   compliant AC-3 copied; conversion warnings. **Left**: video remux (in-house encoder with `-c:v copy`, see
+   SPIKE §12), DTS copy (stream type to check), deinterlacing.
+4. ✅ **"Title" panel** (2026-12-02): chapter editor (input, automatic, taken from the file), choice and order
+   of the audio tracks, language, end of playback, video processing — `gui/title_panel.py`,
+   `gui/chapter_editor.py`, `core/tracks.py`, undoable operations in `gui/operations.py`.
+5. ✅ **Compilation from the interface** (2026-12-02): `encoders/runner.py` (cancellable process),
+   `encoders/ffmpeg.py` (`-progress`), movies encoded by our own call to ffmpeg (`bdmvkit`'s command checked
+   by a test), `core/pipeline.py` (check, prepare, execute, clean up), `gui/compile_dialog.py` (`QThread`,
+   progress, time left, log, cancellation) and the "Compile disc…" action. **Left**: video thumbnails,
+   cancellation while `bdmvkit` writes the folder (blocking). (ffmpeg folder: done in step 8.)
+6. ✅ **Subtitles** (2026-12-02): `subtitles.py` (SRT), `gui/subtitle_raster.py` (Qt rendering outside the
+   interface thread), `bdmv/pgs.py` (PGS encoder, judged by `bdmvkit.pgs` and by ffmpeg's decoder),
+   extraction of the video's text tracks (`encoders/ffmpeg.py`), PGS tracks copied, track at start, "Title"
+   panel; the plan reports subtitle choices that do not hold and the audio-only `SET_STREAM`. **Left**:
+   DVD/DVB image subtitles, ASS styles, adjustable style, "forced" flag.
+7. 🟡 **Hardware qualification** — *discs 1 and 2 tried on one player* (2026-12-03):
+   `tools/make_qualification_disc.py` builds a disc that describes itself (title, chapter and time burned
+   into the picture, one tone per audio track, subtitles that announce their time), checks it by software
+   and produces a test sheet; the checklist to run in front of the player is in
+   [QUALIFICATION.md](QUALIFICATION.md). Menus, playback, sound and chapters work on that player; of the
+   three defects found (QUALIFICATION §5), C9 (subtitles) is partly fixed and D1 and D2 are open. **Left**:
+   disc 3 on the player (waiting for new BD-R discs), then depending on its results: IG PES written by us
+   (DTS), fixes for D1 and D2, HDMV menus executed by a full player; results to be recorded in `docs/`.
+8. 🟡 **Finishing touches** — *in progress* (2026-12-03): ✅ movable projects (relative paths, files found
+   again, missing videos refused before encoding), ✅ recent projects, ✅ preferences (ffmpeg folder),
+   ✅ icon, ✅ Qt standard buttons in French, ✅ **standalone application** (PyInstaller 6.22.3, accepted
+   on 2026-12-03: `tools/build_app.py`, `--self-test`, built and verified on Windows ARM64),
+   ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
+   (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application,
+   ✅ **publication** (2026-12-03): public repository on GitHub, version 0.1.0, continuous integration (tests
+   under Python 3.11 and 3.15, strict typing with mypy, Windows x64 application built and verified by its
+   self-test), ✅ **documentation in English** (2026-12-03: README and `docs/`; code comments remain in
+   French).
+   **Left**, before distributing the application: license, Qt's LGPL/GPL text, code signing, installer,
+   and macOS and Linux builds (never tried); on Windows x64, the application has only been through its
+   self-test. The English translations (interface and documentation) have only been reviewed by their
+   author: a review by a native English speaker is still to be done.

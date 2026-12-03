@@ -1,491 +1,491 @@
-# Menus Blu-ray interactifs : ce qui est vérifié, ce qui reste à valider
+# Interactive Blu-ray menus: what is verified, what remains to be validated
 
-> Rédigé le 2026-12-02. Objet : répondre à la question « comment générer proprement les menus
-> interactifs Blu-ray (flux IGS, clip `.m2ts` de menu, `index.bdmv`, `MovieObject.bdmv`) en Python pur
-> ou avec des bibliothèques existantes ? », **en séparant ce qui a été lu dans des sources de ce qui
-> relève de l'hypothèse**.
+> Written on 2026-12-02. Purpose: to answer the question "how can interactive Blu-ray menus (IGS stream,
+> menu `.m2ts` clip, `index.bdmv`, `MovieObject.bdmv`) be generated cleanly in pure Python or with existing
+> libraries?", **separating what was read in sources from what is hypothesis**.
 >
-> **Mise à jour après le spike (même jour)** : un disque complet a été produit et relu par plusieurs
-> juges indépendants ; résultats, mesures et limites sont dans [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
-> Les passages concernés ci-dessous sont marqués « **Spike** ».
+> **Update after the spike (same day)**: a complete disc was produced and read back by several independent
+> judges; results, measurements and limits are in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md). The passages
+> concerned below are marked "**Spike**".
+>
+> **Update after the first player sessions (2026-12-03)**: a set-top player, an older Panasonic, has since
+> played qualification discs 1 and 2: the menus are shown and navigable despite an IG stream without DTS,
+> playback is smooth with the fixed ATS, and three defects were found (subtitles, a stream choice,
+> chapters): see [QUALIFICATION.md](QUALIFICATION.md) §5. The statements below that no player was tried
+> date from 2026-12-02.
 
-## 0. Réponse courte
+## 0. Short answer
 
-1. **Oui, c'est faisable en Python pur.** Les fichiers de navigation sont petits et leur structure est
-   documentée : `index.bdmv` et `MovieObject.bdmv` tiennent en quelques dizaines de lignes, le flux
-   IGS (segments `ICS`/`PDS`/`ODS`/`END` + RLE) en quelques centaines. Une bibliothèque pure Python qui
-   fait exactement cela **existe** : [`bdmvkit`](https://github.com/kajisho5/bdmvkit) (LGPL-3.0-or-later).
-   Elle est **très récente** (premiers commits le 2026-10-11, 25 commits, un mainteneur, 3 étoiles) et
-   son contrat déclare ses outils `EXPERIMENTAL`. **Le spike l'a mise à l'épreuve** : un projet BDStyler
-   (2 titres, 2 menus, 9 boutons) est devenu un disque complet que libbluray 1.5.1 lit, que mon lecteur
-   indépendant juge conforme au projet (109 contrôles) et dont l'ISO est lue par Windows — voir
-   [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md). **Aucun test sur platine n'a été possible.**
-2. **libbluray ne sert pas à écrire** : ses sources n'exposent que des analyseurs, une machine virtuelle
-   HDMV et des décodeurs. Elle est précieuse pour **valider** ce qu'on produit.
-3. **tsMuxeR ne sait pas faire de menus** (aucun code IG dans ses sources) et son dépôt est **archivé**
-   depuis le 2025-04-21. Il reste utile pour muxer les titres.
-4. **`genisoimage` / `mkisofs` ne produisent pas d'UDF 2.50** (UDF 1.02 en « pont » avec Joliet). Le
-   cahier des charges est donc à corriger sur ce point (§3). Le seul candidat open source trouvé qui
-   annonce « UDF 2.50 avec partition de métadonnées » à partir d'un dossier est
-   [`udfkit`](https://github.com/kajisho5/udfkit) (Apache-2.0, même auteur, même jeunesse).
-   **Spike** : l'annonce est confirmée par une analyse indépendante des structures UDF ; l'image est
-   relue à l'identique par le pilote UDF de Windows et par libbluray ; les fichiers de plus de 4 Gio sont
-   exacts ; la mémoire reste constante (21 Mio de pic pour une image de 6,4 Go).
-5. **Recommandation** (§6), **confirmée par le spike** : isoler tout cela derrière deux interfaces
-   (`BdmvWriter`, `IsoBackend`) et partir de `bdmvkit` + `udfkit`. Deux risques matériels ressortent
-   néanmoins : les **ATS** écrits par ffmpeg (corrigeables en ~40 lignes de Python, correctif validé) et
-   l'**horodatage du flux IG** (pas de DTS : à régler avec un multiplexeur maison ou à éprouver sur
-   platine). Tant qu'aucune platine n'a lu un disque, ne rien promettre côté compatibilité matérielle.
+1. **Yes, it can be done in pure Python.** The navigation files are small and their structure is
+   documented: `index.bdmv` and `MovieObject.bdmv` take a few dozen lines, the IGS stream
+   (`ICS`/`PDS`/`ODS`/`END` segments + RLE) a few hundred. A pure Python library that does exactly that
+   **exists**: [`bdmvkit`](https://github.com/kajisho5/bdmvkit) (LGPL-3.0-or-later). It is **very recent**
+   (first commits on 2026-10-11, 25 commits, one maintainer, 3 stars) and its contract declares its tools
+   `EXPERIMENTAL`. **The spike put it to the test**: a BDStyler project (2 titles, 2 menus, 9 buttons)
+   became a complete disc that libbluray 1.5.1 reads, that my independent reader judges consistent with the
+   project (109 checks) and whose ISO is read by Windows — see [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md). **No
+   test on a set-top player was possible.**
+2. **libbluray is not for writing**: its sources only expose parsers, an HDMV virtual machine and decoders.
+   It is valuable for **validating** what we produce.
+3. **tsMuxeR cannot make menus** (no IG code in its sources) and its repository has been **archived** since
+   2025-04-21. It remains useful for muxing titles.
+4. **`genisoimage` / `mkisofs` do not produce UDF 2.50** (UDF 1.02 in a "bridge" with Joliet). The
+   specification must therefore be corrected on that point (§3). The only open source candidate found that
+   advertises "UDF 2.50 with a metadata partition" from a folder is
+   [`udfkit`](https://github.com/kajisho5/udfkit) (Apache-2.0, same author, equally young).
+   **Spike**: the claim is confirmed by an independent analysis of the UDF structures; the image is read back
+   identically by Windows' UDF driver and by libbluray; files over 4 GiB are exact; memory stays constant
+   (21 MiB peak for a 6.4 GB image).
+5. **Recommendation** (§6), **confirmed by the spike**: isolate all this behind two interfaces
+   (`BdmvWriter`, `IsoBackend`) and start from `bdmvkit` + `udfkit`. Two hardware risks nevertheless stand
+   out: the **ATS** written by ffmpeg (fixable in ~40 lines of Python, fix validated) and the **timestamps of
+   the IG stream** (no DTS: to be fixed with a home-made multiplexer or tested on a player). As long as no
+   player has read a disc, promise nothing about hardware compatibility.
 
-## 1. Méthode et niveaux de preuve
+## 1. Method and levels of evidence
 
-| Niveau | Signification |
+| Level | Meaning |
 | --- | --- |
-| **A** | Lu dans un **code source** (cdrkit, tsMuxeR, bdmvkit, udfkit) ou une page de manuel officielle. |
-| **B** | Lu dans une **documentation tierce** (wiki communautaire, Wikipedia, README). |
-| **C** | **Connaissance générale du format**, non confirmée par une lecture ici. |
-| **D** | **Exécuté et mesuré** pendant le spike (disque produit, relu par libbluray, par Windows et par des lecteurs indépendants). |
+| **A** | Read in **source code** (cdrkit, tsMuxeR, bdmvkit, udfkit) or an official manual page. |
+| **B** | Read in **third-party documentation** (community wiki, Wikipedia, README). |
+| **C** | **General knowledge of the format**, not confirmed by a reading here. |
+| **D** | **Executed and measured** during the spike (disc produced, read back by libbluray, by Windows and by independent readers). |
 
-Limites rencontrées :
+Limits encountered:
 
-* Les sources de libbluray sur `code.videolan.org` sont protégées par Anubis (défi anti-bot) : **non
-  contourné** (une tentative via le navigateur intégré a d'ailleurs été refusée par le garde-fou de
-  l'outil, à juste titre). Elles ont été lues sur le miroir public de Debian (`sources.debian.org`,
-  libbluray 1:1.5.0-3) par un agent de consultation, qui a cité les lignes utiles.
-* **Qui a lu quoi** : le code de `bdmvkit` (`hdmv.py`, `nav.py`, `igs.py`) et les pages du wiki
-  communautaire ont été **relus directement**. Les constats sur cdrkit (`udf.c`), tsMuxeR, `udfkit`, `oscdimg`,
-  `pycdlib`, `mkudffs` viennent de **lectures déléguées** à des agents de consultation web, qui ont cité
-  les lignes pertinentes ; elles n'ont **pas été relues ligne à ligne** ici. Les versions, dates et nombres
-  d'étoiles sont ceux affichés par les pages au 2026-12-02.
-* Les §2 à 9 ont été rédigés **avant** le spike ; celui-ci a ensuite produit et relu un disque (niveau
-  **D**). **Aucune lecture sur platine** n'a eu lieu : aucune affirmation de compatibilité matérielle
-  n'est faite.
+* The libbluray sources on `code.videolan.org` are protected by Anubis (an anti-bot challenge): **not
+  bypassed** (an attempt through the built-in browser was in fact refused by the tool's safeguard, rightly
+  so). They were read on Debian's public mirror (`sources.debian.org`, libbluray 1:1.5.0-3) by a browsing
+  agent, which quoted the relevant lines.
+* **Who read what**: the code of `bdmvkit` (`hdmv.py`, `nav.py`, `igs.py`) and the pages of the community
+  wiki were **read directly**. The findings on cdrkit (`udf.c`), tsMuxeR, `udfkit`, `oscdimg`, `pycdlib`,
+  `mkudffs` come from **readings delegated** to web browsing agents, which quoted the relevant lines; they
+  were **not re-read line by line** here. Versions, dates and star counts are those shown by the pages on
+  2026-12-02.
+* §2 to 9 were written **before** the spike; the spike then produced and read back a disc (level **D**).
+  **No reading on a set-top player** took place: no claim of hardware compatibility is made.
 
-## 2. Anatomie d'un disque HDMV interactif
+## 2. Anatomy of an interactive HDMV disc
 
 ```
 BDMV/
-├─ index.bdmv            table des « titres » : First Playback, Top Menu, titres 1..N
-├─ MovieObject.bdmv      objets film : listes de commandes de navigation (12 octets chacune)
-├─ PLAYLIST/00000.mpls   PlayLists : suites de PlayItems + marques de chapitre
-├─ CLIPINF/00000.clpi    info de clip : programme, flux, EP_map (points d'accès)
-├─ STREAM/00000.m2ts     clips : paquets de transport de 192 octets
-├─ AUXDATA/ BDJO/ JAR/ META/   (BD-J, polices, vignettes : non utilisés en HDMV simple)
-└─ BACKUP/               copies de index, MovieObject, PLAYLIST, CLIPINF
+├─ index.bdmv            table of "titles": First Playback, Top Menu, titles 1..N
+├─ MovieObject.bdmv      movie objects: lists of navigation commands (12 bytes each)
+├─ PLAYLIST/00000.mpls   PlayLists: sequences of PlayItems + chapter marks
+├─ CLIPINF/00000.clpi    clip info: program, streams, EP_map (access points)
+├─ STREAM/00000.m2ts     clips: 192-byte transport packets
+├─ AUXDATA/ BDJO/ JAR/ META/   (BD-J, fonts, thumbnails: unused in simple HDMV)
+└─ BACKUP/               copies of index, MovieObject, PLAYLIST, CLIPINF
 CERTIFICATE/ (+ BACKUP/)
 ```
 
-Chaîne de navigation d'un menu :
+Navigation chain of a menu:
 
 ```
-index.bdmv ─ First Playback ─▶ MovieObject n ─ PLAY_PL ─▶ PlayList (clip de menu .m2ts)
-                                                              │  contient : vidéo de fond (+ audio)
-                                                              │             + flux IG (boutons)
-bouton validé ─▶ commandes du bouton (JUMP_TITLE, JUMP_OBJECT, SET_STREAM…) ─▶ autre objet / titre
+index.bdmv ─ First Playback ─▶ MovieObject n ─ PLAY_PL ─▶ PlayList (menu clip .m2ts)
+                                                              │  contains: background video (+ audio)
+                                                              │            + IG stream (buttons)
+button activated ─▶ button commands (JUMP_TITLE, JUMP_OBJECT, SET_STREAM…) ─▶ another object / title
 ```
 
-**Patron retenu** (celui de `bdmvkit/nav.py`, niveau A) : *chaque menu est lui-même un « titre » BD
-interactif*. Ainsi « aller au menu X » = `JUMP_TITLE` vers ce titre, et le bouton « Menu » de la
-télécommande pointe vers l'objet du Top Menu. Les boutons de `bdmvkit` n'exécutent que des sauts et des
-réglages (`JUMP_TITLE`, `JUMP_OBJECT`, `SET_STREAM`…) ; la lecture d'une PlayList (`PLAY_PL*`) est
-lancée par un **objet film**, qui enchaîne ensuite la suite (retour au menu, titre suivant…) — d'où un
-objet dédié par couple (titre, chapitre) au lieu d'un `PLAY_PL_PM` dans le bouton. L'idée que « l'objet
-film reprend la main à la fin de la PlayList » relève de la sémantique HDMV telle que je la connais
-(niveau **C**) : à confirmer par un test de lecture.
+**Pattern adopted** (that of `bdmvkit/nav.py`, level A): *each menu is itself an interactive BD "title"*.
+So "go to menu X" = `JUMP_TITLE` to that title, and the "Menu" button of the remote control points to the
+Top Menu object. `bdmvkit`'s buttons only execute jumps and settings (`JUMP_TITLE`, `JUMP_OBJECT`,
+`SET_STREAM`…); playing a PlayList (`PLAY_PL*`) is started by a **movie object**, which then chains what
+comes next (back to the menu, next title…) — hence one dedicated object per (title, chapter) pair instead of
+a `PLAY_PL_PM` in the button. The idea that "the movie object takes over again at the end of the PlayList"
+comes from HDMV semantics as I know them (level **C**): to be confirmed by a playback test.
 
-## 3. Vérification des affirmations du cahier des charges
+## 3. Checking the claims of the specification
 
-| # | Affirmation | Verdict | Preuve |
+| # | Claim | Verdict | Evidence |
 | --- | --- | --- | --- |
-| 1 | `genisoimage`/`mkisofs` créent de l'UDF 2.50 | ❌ **Infirmé** | `udf.c` de cdrkit 9:1.1.11-5 : révisions min/max lecture/écriture `0x102` (UDF 1.02), suffixe de domaine 2.01, `+NSR02`, « UDF bridge » calqué sur Joliet, pas d'image UDF seule. **A**. (Le `mkisofs` de cdrtools n'a pas été lu.) |
-| 2 | tsMuxeR génère `.m2ts`, `.mpls`, `.clpi` | ✅ Vrai | `blurayHelper.cpp` écrit `index.bdmv`, `MovieObject.bdmv`, `CLIPINF/*.clpi`, `PLAYLIST/*.mpls`. **A**. |
-| 3 | …et gère les menus | ❌ Non | Aucun lecteur/écrivain IG dans la liste des sources ni dans la doc ; l'`index.bdmv` est un tableau d'octets statique et l'objet 0 contient une commande de lecture de la PlayList principale (lecture automatique : *inférée*, non vérifiée). **A**, mais la liste des sources lue était tronquée : non exhaustif. |
-| 4 | tsMuxeR produit une ISO | ✅ mais limité | `.iso` en sortie ⇒ `IsoWriter`, UDF `0x0250`, `NSR03`, partition de métadonnées. Mais l'API n'a **aucune importation de dossier** : l'ISO n'est que la sortie d'un mux, impossible d'y emballer un BDMV déjà fabriqué. **A**. |
-| 5 | tsMuxeR convertit SRT → PGS | ✅ Vrai | `S_TEXT/UTF8` + `font-name`, `font-size`, `font-color`, `bottom-offset`, `font-border`… **A/B**. `text-align` **n'est pas documenté** (à retirer de nos gabarits). Polices : seuls les chemins Linux/macOS sont documentés. |
-| 6 | tsMuxeR est maintenu | ⚠️ Non | Dépôt `justdan96/tsMuxer` archivé en lecture seule le 2025-04-21 (« PROJECT NO LONGER UNDER DEVELOPMENT »). **A**. |
-| 7 | `index.bdmv` / `MovieObject.bdmv` via libbluray | ❌ Mauvais outil | libbluray = lecture (`index_parse.c`, `mobj_parse.c`, `ig_decode.c`…). Utile en **test**. **B/C**. |
-| 8 | Un générateur binaire Python est réaliste | ✅ Vrai | `bdmvkit` : `hdmv.py` (commandes, index, MovieObject) et `igs.py` (IGS) sont courts et lisibles. **A**. |
-| 9 | Trois états de bouton (normal / sélectionné / activé) | ✅ Vrai | `igs.py` : trois objets par bouton (`normal`, `selected`, `activated`). **A**. |
-| 10 | Actions Jump Title / Jump Menu / Play Chapter / Set Audio / Set Subtitle | ✅ Réalisable | `bdmvkit` : `title:n`, `menu:id`, `chapter:n:c`, `audio:n`, `subtitle:n\|off`. **A**. |
-| 11 | UDF 2.50 requis par les platines | ✅ Vrai (BD-ROM) | BD-ROM : UDF 2.50 ; BD-R/RE : 2.50 ou 2.60. **B** (Wikipedia). |
-| 12 | Détecter 23.976 / 24 / 25 / 29.97 / 50 / 59.94 fps | ⚠️ À nuancer | Les formats **encodables** sont plus restreints (voir §8) ; 25 et 29.97 fps progressifs passent en 1080i. **B/C**. |
-| 13 | Le disque produit (`bdmvkit` + `udfkit`) est lisible | ✅ Vrai, en lecture **logicielle** | **Spike, D** : libbluray 1.5.1 (via `ffprobe bluray:`) ouvre le dossier **et** l'ISO et liste les PlayLists ; l'ISO est montée par Windows (SHA-256 identiques) ; 109 contrôles sémantiques passent. **Aucune platine ; la machine virtuelle HDMV n'a été exécutée par aucun outil.** |
-| 14 | Les menus se naviguent (boutons → sauts, lecture de chapitres, audio/sous-titres) | ❓ **Non prouvé** | Vérifié **statiquement** seulement (commandes désassemblées, graphe de sauts cohérent avec le plan). À éprouver avec un lecteur qui exécute les menus HDMV. |
-| 15 | Numéro du groupe d'instructions « Set » | ✅ **Tranché : 2** | `hdmv_insn.h` de libbluray 1.5.0 : `BRANCH = 0`, `CMP = 1`, `SET = 2` ; le wiki (« 11 ») est erroné sur ce point (§10.3). **A**. |
-| 16 | libbluray énumère tous les titres d'un disque | ⚠️ À nuancer | La liste de titres que ffmpeg obtient de libbluray ne retient que les PlayLists d'au moins **180 s** (mesuré par bissection, par 701 mutations d'octets et par balayage de durées : **D**). Les titres de test doivent durer plus de 3 minutes ; `-playlist N` permet de lire n'importe quelle PlayList, menus compris. |
+| 1 | `genisoimage`/`mkisofs` create UDF 2.50 | ❌ **Disproved** | `udf.c` from cdrkit 9:1.1.11-5: min/max read/write revisions `0x102` (UDF 1.02), domain suffix 2.01, `+NSR02`, "UDF bridge" modeled on Joliet, no UDF-only image. **A**. (cdrtools' `mkisofs` was not read.) |
+| 2 | tsMuxeR generates `.m2ts`, `.mpls`, `.clpi` | ✅ True | `blurayHelper.cpp` writes `index.bdmv`, `MovieObject.bdmv`, `CLIPINF/*.clpi`, `PLAYLIST/*.mpls`. **A**. |
+| 3 | …and handles menus | ❌ No | No IG reader/writer in the list of sources nor in the documentation; `index.bdmv` is a static byte array and object 0 contains a command that plays the main PlayList (automatic playback: *inferred*, not verified). **A**, but the list of sources read was truncated: not exhaustive. |
+| 4 | tsMuxeR produces an ISO | ✅ but limited | `.iso` output ⇒ `IsoWriter`, UDF `0x0250`, `NSR03`, metadata partition. But the API has **no folder import**: the ISO is only the output of a mux, an already-made BDMV cannot be packed into it. **A**. |
+| 5 | tsMuxeR converts SRT → PGS | ✅ True | `S_TEXT/UTF8` + `font-name`, `font-size`, `font-color`, `bottom-offset`, `font-border`… **A/B**. `text-align` **is not documented** (to be removed from our templates). Fonts: only Linux/macOS paths are documented. |
+| 6 | tsMuxeR is maintained | ⚠️ No | Repository `justdan96/tsMuxer` archived read-only on 2025-04-21 ("PROJECT NO LONGER UNDER DEVELOPMENT"). **A**. |
+| 7 | `index.bdmv` / `MovieObject.bdmv` through libbluray | ❌ Wrong tool | libbluray = reading (`index_parse.c`, `mobj_parse.c`, `ig_decode.c`…). Useful for **testing**. **B/C**. |
+| 8 | A binary generator in Python is realistic | ✅ True | `bdmvkit`: `hdmv.py` (commands, index, MovieObject) and `igs.py` (IGS) are short and readable. **A**. |
+| 9 | Three button states (normal / selected / activated) | ✅ True | `igs.py`: three objects per button (`normal`, `selected`, `activated`). **A**. |
+| 10 | Jump Title / Jump Menu / Play Chapter / Set Audio / Set Subtitle actions | ✅ Feasible | `bdmvkit`: `title:n`, `menu:id`, `chapter:n:c`, `audio:n`, `subtitle:n\|off`. **A**. |
+| 11 | UDF 2.50 required by players | ✅ True (BD-ROM) | BD-ROM: UDF 2.50; BD-R/RE: 2.50 or 2.60. **B** (Wikipedia). |
+| 12 | Detect 23.976 / 24 / 25 / 29.97 / 50 / 59.94 fps | ⚠️ Needs nuance | The **encodable** formats are more restricted (see §8); progressive 25 and 29.97 fps go to 1080i. **B/C**. |
+| 13 | The disc produced (`bdmvkit` + `udfkit`) is readable | ✅ True, for **software** reading | **Spike, D**: libbluray 1.5.1 (through `ffprobe bluray:`) opens the folder **and** the ISO and lists the PlayLists; the ISO is mounted by Windows (identical SHA-256); 109 semantic checks pass. **No player; the HDMV virtual machine was not executed by any tool.** |
+| 14 | The menus can be navigated (buttons → jumps, chapter playback, audio/subtitles) | ❓ **Not proven** | Checked **statically** only (disassembled commands, jump graph consistent with the plan). To be tested with a player that executes HDMV menus. |
+| 15 | Number of the "Set" instruction group | ✅ **Settled: 2** | libbluray 1.5.0's `hdmv_insn.h`: `BRANCH = 0`, `CMP = 1`, `SET = 2`; the wiki ("11") is wrong on this point (§10.3). **A**. |
+| 16 | libbluray enumerates all the titles of a disc | ⚠️ Needs nuance | The title list that ffmpeg gets from libbluray only keeps PlayLists of at least **180 s** (measured by bisection, by 701 byte mutations and by sweeping durations: **D**). Test titles must last more than 3 minutes; `-playlist N` can read any PlayList, menus included. |
 
-## 4. Les outils, tels que vérifiés
+## 4. The tools, as verified
 
-| Outil | Rôle possible | Menus IG | UDF | Remarques |
+| Tool | Possible role | IG menus | UDF | Remarks |
 | --- | --- | --- | --- | --- |
-| `ffmpeg` / `ffprobe` | analyse, transcodage, vignettes, mux TS | ❌ (mais accepte un flux « PGS » : voir §5) | — | 9.0.2 « full » présent sur la machine d'essai. **Spike** : cette build inclut `libbluray` (`--enable-libbluray`) : `ffprobe bluray:<dossier ou .iso>` sert d'**oracle libbluray 1.5.1**. |
-| tsMuxeR 2.7.0 | mux de titres, SRT → PGS, chapitres (`--custom-chapters`, `--auto-chapters`), numéros (`--mplsOffset`, `--m2tsOffset`), ISO | ❌ | 2.50 (`0x0250`) mais **sortie de mux seulement** | Archivé. Options vérifiées dans `docs/USAGE.md`. |
-| `genisoimage -udf` | ISO | — | **1.02**, pont Joliet | Ne convient pas aux BD-ROM. |
-| `oscdimg` (ADK Windows) | ISO | — | doc : `-udfver102` seul, `-u2` = UDF seul | 2.50 non documenté. |
-| `mkudffs` (udftools) | système UDF sur périphérique/image | — | 2.50 par défaut pour BD, **sans partition de métadonnées** | « Pas de support des BD qui en ont besoin (sauf BD-R) ». Linux. |
-| `pycdlib` | ISO en Python | — | **2.60 uniquement** (`new(udf='2.60')`) | UDF seul : non confirmé. |
-| `bdmvkit` 0.8.0 | écrit MPLS, CLPI, `index.bdmv`, `MovieObject.bdmv`, IGS, PGS ; encode via ffmpeg/x264 | ✅ | — | LGPL-3.0-or-later, **sans dépendance**, Python ≥ 3.11. Windows non annoncé. **Spike** : fonctionne sous Windows 11 ARM64 / Python 3.15 ; ses outils sont `EXPERIMENTAL` d'après son contrat ; les ATS écrits par ffmpeg sont à corriger (§11). |
-| `udfkit` 0.2.1 | image ISO DVD / Blu-ray depuis un dossier | — | **2.50 + partition de métadonnées** (**vérifié**, niveau D) | Apache-2.0, sans dépendance. **Spike** : fichiers > 4 Gio exacts, mémoire constante (21 Mio), sortie reproductible si `date=` est fixée. |
-| libbluray | lecture/validation | lecture | lecture (via libudfread) | À utiliser comme **oracle de test**. **Spike** : atteinte via `ffprobe bluray:` ; la liste de titres obtenue par ffmpeg n'énumère que les PlayLists d'au moins **180 s** (seuil mesuré) : prévoir des titres de test de plus de 3 minutes. |
+| `ffmpeg` / `ffprobe` | analysis, transcoding, thumbnails, TS mux | ❌ (but accepts a "PGS" stream: see §5) | — | 9.0.2 "full" present on the test machine. **Spike**: this build includes `libbluray` (`--enable-libbluray`): `ffprobe bluray:<folder or .iso>` serves as a **libbluray 1.5.1 oracle**. |
+| tsMuxeR 2.7.0 | muxing titles, SRT → PGS, chapters (`--custom-chapters`, `--auto-chapters`), numbers (`--mplsOffset`, `--m2tsOffset`), ISO | ❌ | 2.50 (`0x0250`) but **mux output only** | Archived. Options checked in `docs/USAGE.md`. |
+| `genisoimage -udf` | ISO | — | **1.02**, Joliet bridge | Not suitable for BD-ROM. |
+| `oscdimg` (Windows ADK) | ISO | — | docs: `-udfver102` only, `-u2` = UDF only | 2.50 undocumented. |
+| `mkudffs` (udftools) | UDF file system on a device/image | — | 2.50 by default for BD, **without a metadata partition** | "No support for BDs that need one (except BD-R)". Linux. |
+| `pycdlib` | ISO in Python | — | **2.60 only** (`new(udf='2.60')`) | UDF only: not confirmed. |
+| `bdmvkit` 0.8.0 | writes MPLS, CLPI, `index.bdmv`, `MovieObject.bdmv`, IGS, PGS; encodes through ffmpeg/x264 | ✅ | — | LGPL-3.0-or-later, **no dependencies**, Python ≥ 3.11. Windows not advertised. **Spike**: works on Windows 11 ARM64 / Python 3.15; its tools are `EXPERIMENTAL` according to its contract; the ATS written by ffmpeg need fixing (§11). |
+| `udfkit` 0.2.1 | DVD / Blu-ray ISO image from a folder | — | **2.50 + metadata partition** (**verified**, level D) | Apache-2.0, no dependencies. **Spike**: files > 4 GiB exact, constant memory (21 MiB), reproducible output if `date=` is set. |
+| libbluray | reading/validation | reading | reading (through libudfread) | To be used as a **test oracle**. **Spike**: reached through `ffprobe bluray:`; the title list obtained by ffmpeg only enumerates PlayLists of at least **180 s** (measured threshold): plan test titles longer than 3 minutes. |
 
-Écosystème : `oncemore` (même auteur, application Mac GPL-3.0) embarque `bdmvkit` et `udfkit` et vérifie
-ses images avec libdvdnav/libbluray à chaque changement (annoncé).
+Ecosystem: `oncemore` (same author, GPL-3.0 Mac application) embeds `bdmvkit` and `udfkit` and checks its
+images with libdvdnav/libbluray on every change (advertised).
 
-## 5. Pipeline de génération d'un menu
+## 5. Pipeline for generating a menu
 
-| # | Étape | Qui | Remarques |
+| # | Step | Who | Remarks |
 | --- | --- | --- | --- |
-| 1 | **Rasteriser** le fond (PNG) et chaque état de chaque bouton (RGBA) | BDStyler (Qt) | `gui/painting.py` dessine déjà ces états ; un même code pour l'éditeur et la compilation (WYSIWYG). |
-| 2 | **Quantifier** en une palette **≤ 255 couleurs + index 0 transparent**, partagée par tous les boutons de la page | BDStyler | Contrainte structurelle d'un flux IG : une palette par page. `bdmvkit.igs.quantize` le fait en Python pur (réduction de bits par canal). |
-| 3 | **Coder en RLE** (objets `ODS`), couleurs en **YCrCb + alpha** | BDStyler / bdmvkit | Entrée de palette = (index, Y, Cr, Cb, alpha). |
-| 4 | **Assembler les segments** `ICS` (page, boutons, voisins, commandes), `PDS`, `ODS`, `END` | BDStyler / bdmvkit | Détail §10. |
-| 5 | **Multiplexer** vidéo de fond (image tenue ou boucle) + audio éventuel + flux IG dans un `.m2ts` | ffmpeg + correction du PMT | Astuce de `bdmvkit` : le flux IG est écrit comme un `.sup` PGS, **muxé par ffmpeg comme un flux PGS** (stream type `0x90`), puis le PMT est corrigé en `0x91` (IG) avec recalcul du CRC. Niveau **A** ; **reproduit par le spike (D)** : PAT/PMT relus avec CRC valides, flux IG sur le PID `0x1400`, type `0x91`. |
-| 6 | **Générer le `.clpi`** (programme, EP_map) | BDStyler / bdmvkit | Nécessite de balayer le clip pour trouver les images clés. **Spike (D)** : l'EP_map écrit par `bdmvkit` coïncide avec les vraies images clés du clip. |
-| 7 | **Générer la `.mpls`** (PlayItem, still mode, marques de chapitre) | idem | Menu fixe = PlayItem « tenu » ; menu animé = boucle à partir d'un point de boucle (`bdmvkit` : `loop_point`). **Spike (D)** : menu fixe = clip de 1,001 s en `still_mode = 2` (pause infinie). |
-| 8 | **Générer `MovieObject.bdmv` et `index.bdmv`** | BDStyler / bdmvkit | Patron du §2. |
-| 9 | **Copier vers `BACKUP/`**, créer `CERTIFICATE/` | idem | `bdmvkit` écrit systématiquement les deux copies. |
-| 10 | **Empaqueter en ISO UDF 2.50** | `IsoBackend` | §7. |
+| 1 | **Rasterize** the background (PNG) and each state of each button (RGBA) | BDStyler (Qt) | `gui/painting.py` already draws these states; the same code for the editor and the compilation (WYSIWYG). |
+| 2 | **Quantize** to a palette of **≤ 255 colors + transparent index 0**, shared by all the buttons of the page | BDStyler | Structural constraint of an IG stream: one palette per page. `bdmvkit.igs.quantize` does it in pure Python (bit reduction per channel). |
+| 3 | **RLE-encode** (`ODS` objects), colors in **YCrCb + alpha** | BDStyler / bdmvkit | Palette entry = (index, Y, Cr, Cb, alpha). |
+| 4 | **Assemble the segments** `ICS` (page, buttons, neighbors, commands), `PDS`, `ODS`, `END` | BDStyler / bdmvkit | Details in §10. |
+| 5 | **Multiplex** background video (still picture or loop) + optional audio + IG stream into a `.m2ts` | ffmpeg + PMT fix | `bdmvkit`'s trick: the IG stream is written as a PGS `.sup`, **muxed by ffmpeg as a PGS stream** (stream type `0x90`), then the PMT is patched to `0x91` (IG) with the CRC recomputed. Level **A**; **reproduced by the spike (D)**: PAT/PMT read back with valid CRCs, IG stream on PID `0x1400`, type `0x91`. |
+| 6 | **Generate the `.clpi`** (program, EP_map) | BDStyler / bdmvkit | Requires scanning the clip to find the keyframes. **Spike (D)**: the EP_map written by `bdmvkit` matches the clip's real keyframes. |
+| 7 | **Generate the `.mpls`** (PlayItem, still mode, chapter marks) | same | Still menu = "held" PlayItem; animated menu = loop from a loop point (`bdmvkit`: `loop_point`). **Spike (D)**: still menu = 1.001 s clip with `still_mode = 2` (infinite pause). |
+| 8 | **Generate `MovieObject.bdmv` and `index.bdmv`** | BDStyler / bdmvkit | Pattern from §2. |
+| 9 | **Copy to `BACKUP/`**, create `CERTIFICATE/` | same | `bdmvkit` always writes both copies. |
+| 10 | **Pack into a UDF 2.50 ISO** | `IsoBackend` | §7. |
 
-Points durs, quel que soit le choix d'implémentation (les deux premiers ont été **constatés** par le spike) :
+Hard points, whatever the implementation choice (the first two were **observed** by the spike):
 
-* **Horodatage des segments IG (PTS/DTS)** : `bdmvkit` écrit PTS = DTS = 0 dans l'en-tête `.sup` et s'en
-  remet à ffmpeg. Les PES IG relus dans le `.m2ts` ont un **PTS seul, sans DTS** : l'`ICS` porte le PTS de la
-  première image vidéo (126 000 ticks de 90 kHz, soit 1,4 s), puis chaque segment suivant (`PDS`, `ODS`…,
-  `END`) ajoute **1 tick** — 18 segments pour le menu principal (`ICS`, `PDS`, 15 `ODS`, `END`), 15 pour
-  le menu des chapitres. Un multiplexeur de disque pose un DTS sur les segments graphiques d'après leur
-  temps de décodage : la conformité au modèle de décodeur n'est **pas démontrée**.
-  Remède envisagé : écrire nous-mêmes les PES du flux IG (PTS/DTS calculés), au lieu de laisser ffmpeg le faire.
-* **ATS (horodatage d'arrivée des paquets)** : `ffmpeg -mpegts_m2ts_mode 1` écrit dans chaque en-tête de 4
-  octets un ATS qui n'a aucun rapport avec le temps (incrément constant de 879 552 550 ticks, modulo 2³⁰, soit
-  une « régression » à chaque paquet). Un lecteur logiciel l'ignore ; une platine s'en sert pour cadencer ses
-  tampons. Correctif validé : `spikes/bdmvkit/fix_ats.py` (ATS = PCR interpolé par paquet, Python pur) —
-  après correction, ΔATS = ΔPCR et plus aucune régression.
-* **Limites de débit/mémoire du décodeur graphique**, **boucle de menu sans à-coup** : sujets de **test sur matériel**.
+* **Timestamps of the IG segments (PTS/DTS)**: `bdmvkit` writes PTS = DTS = 0 in the `.sup` header and
+  relies on ffmpeg. The IG PES read back from the `.m2ts` have a **PTS only, no DTS**: the `ICS` carries the
+  PTS of the first video frame (126,000 ticks of 90 kHz, i.e. 1.4 s), then each following segment (`PDS`,
+  `ODS`…, `END`) adds **1 tick** — 18 segments for the main menu (`ICS`, `PDS`, 15 `ODS`, `END`), 15 for the
+  chapter menu. A disc multiplexer puts a DTS on graphics segments according to their decoding time:
+  compliance with the decoder model is **not demonstrated**.
+  Remedy considered: write the IG stream's PES ourselves (computed PTS/DTS), instead of letting ffmpeg do it.
+* **ATS (packet arrival timestamps)**: `ffmpeg -mpegts_m2ts_mode 1` writes into each 4-byte header an ATS that
+  bears no relation to time (constant increment of 879,552,550 ticks, modulo 2³⁰, i.e. a "regression" at
+  each packet). A software player ignores it; a set-top player uses it to pace its buffers. Validated fix:
+  `spikes/bdmvkit/fix_ats.py` (ATS = PCR interpolated per packet, pure Python) — after the fix,
+  ΔATS = ΔPCR and no regression remains.
+* **Rate/memory limits of the graphics decoder**, **seamless menu loop**: subjects for **hardware testing**.
 
-## 6. Options d'implémentation et recommandation
+## 6. Implementation options and recommendation
 
 | Option | Description | + | − |
 | --- | --- | --- | --- |
-| **A. `bdmvkit` en dépendance** | adaptateur qui traduit notre `Project` en appels `Disc.add_title/add_menu` | rapide ; déjà testé contre libbluray ; pas de dépendance transitive | très jeune, un mainteneur ; modèle de menu « images par bouton » (nous rasterisons) ; Windows non testé par l'auteur ; risque chaîne d'approvisionnement à maîtriser |
-| **B. Natif complet** | écrire `hdmv`, `index`, `movie_object`, `playlist`, `clipinfo`, `igs`, `m2ts` nous-mêmes | maîtrise totale ; pas de dépendance | volume de travail ; il faut re-découvrir les subtilités (timing, EP_map) |
-| **C. tsMuxeR seul** | titres sans menu | simple | pas de menu ; outil archivé |
-| **D. Hybride** *(recommandé)* | **interface `BdmvWriter`** + adaptateur `bdmvkit` en premier backend ; commandes HDMV et patron « menu = titre » **définis chez nous** ; réécriture native module par module si l'audit ou les tests l'exigent | on obtient vite un disque lisible, sans s'enfermer | une couche d'abstraction à maintenir |
+| **A. `bdmvkit` as a dependency** | adapter that translates our `Project` into `Disc.add_title/add_menu` calls | fast; already tested against libbluray; no transitive dependency | very young, one maintainer; "images per button" menu model (we rasterize); Windows not tested by the author; supply-chain risk to manage |
+| **B. Fully native** | write `hdmv`, `index`, `movie_object`, `playlist`, `clipinfo`, `igs`, `m2ts` ourselves | full control; no dependency | amount of work; the subtleties (timing, EP_map) have to be rediscovered |
+| **C. tsMuxeR alone** | titles without menus | simple | no menus; archived tool |
+| **D. Hybrid** *(recommended)* | **`BdmvWriter` interface** + `bdmvkit` adapter as the first backend; HDMV commands and the "menu = title" pattern **defined on our side**; native rewrite module by module if the audit or the tests call for it | a readable disc quickly, without getting locked in | an abstraction layer to maintain |
 
-**Recommandation : D.** Concrètement :
+**Recommendation: D.** In practice:
 
-1. Garder nos **modèles** comme unique source de vérité (c'est déjà le cas).
-2. Écrire `bdstyler/bdmv/backend.py` : un `DiscPlan` (titres, chapitres en millisecondes, menus déjà
-   rasterisés, actions résolues en numéros BD) et l'interface `BdmvWriter.write(plan, out_dir)`.
-3. Premier backend : `bdmvkit` (extra optionnel `pip install bdstyler[bdmvkit]`, version **épinglée avec
-   hash**). Lire son code avant adoption (le coeur est court) et l'installer dans un **venv isolé**.
-4. **Critère de décision** après un spike : le disque produit se lit-il (a) sans erreur dans libbluray
-   (`bd_list_titles`, VLC, mpv), (b) avec menu navigable à la souris/clavier, (c) sur au moins une
-   platine ? Sinon, basculer vers B pour les modules fautifs.
-5. **Ne rien décider sur la compatibilité matérielle avant le point (c).**
+1. Keep our **models** as the single source of truth (already the case).
+2. Write `bdstyler/bdmv/backend.py`: a `DiscPlan` (titles, chapters in milliseconds, menus already
+   rasterized, actions resolved into BD numbers) and the `BdmvWriter.write(plan, out_dir)` interface.
+3. First backend: `bdmvkit` (optional extra `pip install bdstyler[bdmvkit]`, version **pinned with a
+   hash**). Read its code before adopting it (the core is short) and install it in an **isolated venv**.
+4. **Decision criterion** after a spike: does the disc produced play (a) without errors in libbluray
+   (`bd_list_titles`, VLC, mpv), (b) with a menu navigable with the mouse/keyboard, (c) on at least one
+   set-top player? If not, switch to B for the faulty modules.
+5. **Decide nothing about hardware compatibility before point (c).**
 
-**Verdict du spike (2026-12-02) : option D confirmée.** Critère 4 : (a) ✅ libbluray 1.5.1 lit le dossier et
-l'ISO ; (b) ❓ la navigation des menus n'a **pas été exécutée** (aucun outil disponible ici n'interprète la
-machine virtuelle HDMV) : elle a été vérifiée **statiquement** (commandes désassemblées, graphe de sauts,
-109 contrôles contre le plan) ; (c) ❌ aucune platine. On garde donc D, avec trois conditions avant toute
-promesse de compatibilité : **corriger les ATS**, **horodater le flux IG avec un DTS**, **lire le disque sur
-au moins une platine**. Détails et chiffres : [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
+**Verdict of the spike (2026-12-02): option D confirmed.** Criterion 4: (a) ✅ libbluray 1.5.1 reads the
+folder and the ISO; (b) ❓ menu navigation was **not executed** (no tool available here interprets the HDMV
+virtual machine): it was checked **statically** (disassembled commands, jump graph, 109 checks against the
+plan); (c) ❌ no player. So we keep D, with three conditions before any promise of compatibility: **fix the
+ATS**, **timestamp the IG stream with a DTS**, **play the disc on at least one set-top player**. Details and
+figures: [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
 
-**Mise en œuvre (2026-12-02)** : la recommandation D est réalisée dans le paquet —
+**Implementation (2026-12-02)**: recommendation D is carried out in the package —
 `bdstyler.bdmv.plan` (`DiscPlan`), `bdstyler.bdmv.backend` (`BdmvWriter`), `bdstyler.bdmv.bdmvkit_writer`
-(premier backend), `bdstyler.bdmv.ats` (correctif d'ATS intégré, **encore non éprouvé sur platine**) et
-`bdstyler.encoders.iso` (`IsoBackend` / `UdfkitBackend`), avec `bdmvkit` et `udfkit` en extras facultatifs
-épinglés avec hash. Le critère (a) ci-dessus est vérifié en continu par un test d'intégration
-(`pytest --run-slow`) ; (b) et (c) restent ouverts.
+(first backend), `bdstyler.bdmv.ats` (built-in ATS fix, **not yet proven on a player**) and
+`bdstyler.encoders.iso` (`IsoBackend` / `UdfkitBackend`), with `bdmvkit` and `udfkit` as optional extras
+pinned with hashes. Criterion (a) above is checked continuously by an integration test
+(`pytest --run-slow`); (b) and (c) remain open.
 
-## 7. Image ISO : UDF 2.50
+## 7. ISO image: UDF 2.50
 
-| Piste | État vérifié | Verdict |
+| Option | Verified status | Verdict |
 | --- | --- | --- |
-| `genisoimage -udf` | UDF 1.02 « pont » | Dernier recours, **non conforme** BD-ROM ; à signaler à l'utilisateur. |
-| tsMuxeR `.iso` | UDF 2.50 réel, mais pas d'import de dossier | Seulement pour un disque **sans menu** produit par tsMuxeR. |
-| `oscdimg` | UDF 1.02 documenté ; 2.50 non | Écartée tant que non vérifiée. |
-| `mkudffs` | 2.50 sans partition de métadonnées | BD-R uniquement ; Linux ; privilèges. |
-| `pycdlib` | 2.60 seulement | Possible pour BD-R/RE ; non conforme BD-ROM stricte. |
-| **`udfkit`** | « UDF 2.50 + partition de métadonnées », depuis un dossier, `udfkit verify`, sortie déterministe | **Retenu comme backend par défaut.** Spike (D) : structures conformes, image relue par libbluray et par Windows, fichiers > 4 Gio exacts, mémoire constante (mesures ci-dessous). **Reste à faire : lecture sur platine.** |
-| ImgBurn (CLI) | non vérifié ici | Option de secours (gratuit, non libre), à documenter pour l'utilisateur. |
+| `genisoimage -udf` | UDF 1.02 "bridge" | Last resort, **not BD-ROM compliant**; to be reported to the user. |
+| tsMuxeR `.iso` | real UDF 2.50, but no folder import | Only for a **menu-less** disc produced by tsMuxeR. |
+| `oscdimg` | UDF 1.02 documented; 2.50 not | Set aside until verified. |
+| `mkudffs` | 2.50 without a metadata partition | BD-R only; Linux; privileges. |
+| `pycdlib` | 2.60 only | Possible for BD-R/RE; not strictly BD-ROM compliant. |
+| **`udfkit`** | "UDF 2.50 + metadata partition", from a folder, `udfkit verify`, deterministic output | **Chosen as the default backend.** Spike (D): compliant structures, image read back by libbluray and by Windows, files > 4 GiB exact, constant memory (measurements below). **Still to do: reading on a player.** |
+| ImgBurn (CLI) | not verified here | Fallback option (free of charge, not free software), to be documented for the user. |
 
-**Mesures du spike sur `udfkit` 0.2.1 (D)** — disque d'essai de 605 491 200 octets (295 650 secteurs de
-2 048 o ; 24 fichiers, 15 dossiers), image écrite en 0,74 s :
+**Spike measurements on `udfkit` 0.2.1 (D)** — test disc of 605,491,200 bytes (295,650 sectors of 2,048
+bytes; 24 files, 15 folders), image written in 0.74 s:
 
-* **Structures** (analyseur indépendant `spikes/bdmvkit/udfcheck.py`) : séquence de reconnaissance `BEA01` /
-  `NSR03` / `TEA01` ; points d'ancrage (AVDP) aux secteurs 256 et 295 649 ; descripteurs PVD, IUVD, PD, LVD,
-  USD, TD aux étiquettes et CRC valides ; partition 0 en lecture seule à partir du secteur 257 ; **deux cartes
-  de partition, dont une `*UDF Metadata Partition`** ; domaine `*OSTA UDF Compliant`, révision déclarée **2.50
-  (`0x0250`)** ; descripteur d'intégrité cohérent (révisions de lecture et d'écriture 2.50, implémentation
-  `*udfkit`). Aucune anomalie.
-* **Relecture par des tiers** : libbluray 1.5.1 avec libudfread (`ffprobe bluray:disque.iso`) ; pilote UDF de
-  Windows (montage de l'ISO : **SHA-256 identique** pour chaque fichier).
-* **Fichiers > 4 Gio** : deux fichiers synthétiques de 4 295 090 752 o (juste au-dessus de 2³²) et de
-  2 147 484 425 o (juste au-dessus de 2³¹), relus avec des empreintes exactes.
-* **Mémoire et durée** : image de 6,4 Go en 56 s à froid et 5,0 s à chaud (CLI) ; **pic de 21 Mio** mesuré
-  dans le processus (écriture en flux).
-* **Reproductibilité** : `write_image(..., date=None)` prend l'heure courante (UTC, à la seconde) ; avec
-  `date=` fixée, la sortie est déterministe.
-* **Manifeste** : la CLI (`udfkit bluray SRC IMAGE --label NOM`) écrit `IMAGE.sha256` et `IMAGE.manifest.json`
-  (sauf `--no-manifest`) ; l'API `write_image` **n'en écrit pas** (appeler
-  `udfkit.manifest.write_manifest(image, stats["extents"])`). `udfkit verify` en a besoin : sur l'ISO du spike,
-  « OK, 24 files match the manifest ».
-* **Étiquette de volume** : `A-Z`, `0-9`, `_`, de 1 à 32 caractères (contrôlée par `udfkit`) : à normaliser côté
-  BDStyler.
+* **Structures** (independent parser `spikes/bdmvkit/udfcheck.py`): recognition sequence `BEA01` /
+  `NSR03` / `TEA01`; anchor points (AVDP) at sectors 256 and 295,649; PVD, IUVD, PD, LVD, USD, TD
+  descriptors with valid tags and CRCs; partition 0 read-only from sector 257; **two partition maps, one of
+  them a `*UDF Metadata Partition`**; domain `*OSTA UDF Compliant`, declared revision **2.50 (`0x0250`)**;
+  consistent integrity descriptor (read and write revisions 2.50, implementation `*udfkit`). No anomaly.
+* **Read back by third parties**: libbluray 1.5.1 with libudfread (`ffprobe bluray:disc.iso`); Windows' UDF
+  driver (mounting the ISO: **identical SHA-256** for each file).
+* **Files > 4 GiB**: two synthetic files of 4,295,090,752 bytes (just above 2³²) and 2,147,484,425 bytes
+  (just above 2³¹), read back with exact hashes.
+* **Memory and time**: 6.4 GB image in 56 s cold and 5.0 s warm (CLI); **21 MiB peak** measured in the
+  process (streamed writing).
+* **Reproducibility**: `write_image(..., date=None)` takes the current time (UTC, to the second); with
+  `date=` set, the output is deterministic.
+* **Manifest**: the CLI (`udfkit bluray SRC IMAGE --label NAME`) writes `IMAGE.sha256` and
+  `IMAGE.manifest.json` (unless `--no-manifest`); the `write_image` API **does not write one** (call
+  `udfkit.manifest.write_manifest(image, stats["extents"])`). `udfkit verify` needs it: on the spike's ISO,
+  "OK, 24 files match the manifest".
+* **Volume label**: `A-Z`, `0-9`, `_`, from 1 to 32 characters (checked by `udfkit`): to be normalized on
+  BDStyler's side.
 
-Conception : `encoders/iso.py` expose `IsoBackend` (`is_available()`, `build(folder, label, out_iso)`,
-`conformance` = « BD-ROM » | « partielle » | « non conforme »). L'interface affiche la conformité du
-backend choisi. **La sortie par défaut du compilateur reste le dossier `BDMV/`**, gravable avec n'importe quel logiciel.
+Design: `encoders/iso.py` exposes `IsoBackend` (`is_available()`, `build(folder, label, out_iso)`,
+`conformance` = "BD-ROM" | "partial" | "not compliant"). The interface shows the compliance of the chosen
+backend. **The compiler's default output remains the `BDMV/` folder**, which can be burned with any software.
 
-## 8. Conformité des médias (implémentée dans `bdmv/compliance.py`)
+## 8. Media compliance (implemented in `bdmv/compliance.py`)
 
-> Niveau **B/C** : tableau issu du README de `bdmvkit` et de la connaissance du format ; **à confirmer**
-> contre la spécification avant d'en faire des règles bloquantes. **Mise en œuvre (2026-12-02)** : ces règles
-> ne bloquent rien — un flux non conforme est *converti* — et ajoutent la variante anamorphosée 1440×1080,
-> le profil Main/High, le niveau ≤ 4.1, le 4:2:0 8 bits et 40 Mb/s pour la vidéo ; AC-3 à 48 kHz, ≤ 5.1,
-> ≤ 640 kb/s, la famille DTS (hors DTS Express) pour l'audio ; PGS pour les sous-titres. TrueHD (sans cœur AC-3),
-> E-AC-3 (secondaire) et PCM (à réempaqueter) sont « à convertir ».
+> Level **B/C**: table taken from `bdmvkit`'s README and from knowledge of the format; **to be confirmed**
+> against the specification before turning it into blocking rules. **Implementation (2026-12-02)**: these
+> rules block nothing — a non-compliant stream is *converted* — and add the anamorphic 1440×1080 variant, the
+> Main/High profile, level ≤ 4.1, 8-bit 4:2:0 and 40 Mb/s for video; AC-3 at 48 kHz, ≤ 5.1, ≤ 640 kb/s, the
+> DTS family (except DTS Express) for audio; PGS for subtitles. TrueHD (without an AC-3 core), E-AC-3
+> (secondary) and PCM (to be repackaged) are "to convert".
 
-| Vidéo H.264 (High, niveau ≤ 4.1) | Cadences |
+| H.264 video (High, level ≤ 4.1) | Frame rates |
 | --- | --- |
-| 1920×1080 progressif | 23.976, 24 |
-| 1920×1080 entrelacé | 50i, 59.94i (25p / 29.97p y sont codés en entrelacé) |
-| 1280×720 progressif | 23.976, 24, 50, 59.94 |
+| 1920×1080 progressive | 23.976, 24 |
+| 1920×1080 interlaced | 50i, 59.94i (25p / 29.97p are coded as interlaced there) |
+| 1280×720 progressive | 23.976, 24, 50, 59.94 |
 | SD 720×480 / 720×576 | 59.94i / 50i |
 
-Audio : AC-3, LPCM, DTS, DTS-HD (HR/MA), TrueHD, E-AC3 (secondaire). Sous-titres : **PGS** (graphiques) ;
-le texte (SRT) doit être converti (tsMuxeR ou rendu maison).
-Réaction à une source non conforme : **remux** si possible, sinon **transcodage** (`-c:v libx264
--profile:v high -level 4.1`, `-x264-params bluray-compat=1…`) ; l'utilisateur décide (`EncodingMode`).
+Audio: AC-3, LPCM, DTS, DTS-HD (HR/MA), TrueHD, E-AC3 (secondary). Subtitles: **PGS** (graphics); text
+(SRT) must be converted (tsMuxeR or in-house rendering).
+Reaction to a non-compliant source: **remux** if possible, otherwise **transcode** (`-c:v libx264
+-profile:v high -level 4.1`, `-x264-params bluray-compat=1…`); the user decides (`EncodingMode`).
 
-## 9. Plan de validation
+## 9. Validation plan
 
-1. **Tests unitaires** des écrivains binaires contre un **lecteur indépendant** écrit d'après la
-   documentation (pas d'aller-retour avec le code testé).
-2. **libbluray** : parser les fichiers produits (outils d'exemple `index_dump`/`mobj_dump`/`mpls_dump`/
-   `clpi_dump`, `bd_list_titles`) ; lecture dans VLC / mpv.
-3. `udfkit verify`, puis relecture de l'ISO (`isoinfo`/7-Zip) et montage.
-4. **Platine** de salon : au minimum une, une portable/PC, une console. C'est le seul vrai critère.
-5. Jeux d'essais : menu fixe, menu animé en boucle, 12 boutons, vignettes, `SET_STREAM` audio/sous-titres,
-   chapitres, retour au menu en fin de titre, bouton « Menu » de la télécommande.
+1. **Unit tests** of the binary writers against an **independent reader** written from the documentation (no
+   round trip with the code under test).
+2. **libbluray**: parse the files produced (sample tools `index_dump`/`mobj_dump`/`mpls_dump`/`clpi_dump`,
+   `bd_list_titles`); playback in VLC / mpv.
+3. `udfkit verify`, then read the ISO back (`isoinfo`/7-Zip) and mount it.
+4. Set-top **player**: at least one, plus a portable/PC player and a console. It is the only real criterion.
+5. Test sets: still menu, looping animated menu, 12 buttons, thumbnails, audio/subtitle `SET_STREAM`,
+   chapters, back to the menu at the end of a title, "Menu" button of the remote control.
 
-**État après le spike** : (1) ✅ second lecteur indépendant (`bdparse.py`, `udfcheck.py`) et 109 contrôles
-contre le plan (`check_semantics.py`) ; (2) 🟡 libbluray 1.5.1 via `ffprobe bluray:` — ouverture du dossier et de
-l'ISO, énumération des PlayLists, lecture des flux ; **pas** d'exécution des menus ; (3) ✅ `udfkit verify`,
-relecture par Windows et par libbluray/libudfread ; (4) ❌ aucune platine ; (5) 🟡 essayés : 2 titres, un menu
-fixe de 5 boutons, un menu de 4 boutons, chapitres, `SET_STREAM` audio, retour au menu (tous **statiquement**) ;
-**non essayés** : menu animé en boucle, 12 boutons, vignettes, sous-titres, bouton « Menu » de la télécommande.
+**Status after the spike**: (1) ✅ second independent reader (`bdparse.py`, `udfcheck.py`) and 109 checks
+against the plan (`check_semantics.py`); (2) 🟡 libbluray 1.5.1 through `ffprobe bluray:` — opening the folder
+and the ISO, enumerating the PlayLists, reading the streams; **no** execution of the menus; (3) ✅
+`udfkit verify`, read back by Windows and by libbluray/libudfread; (4) ❌ no player; (5) 🟡 tried: 2 titles, a
+still menu with 5 buttons, a menu with 4 buttons, chapters, audio `SET_STREAM`, back to the menu (all
+**statically**); **not tried**: looping animated menu, 12 buttons, thumbnails, subtitles, "Menu" button of
+the remote control.
 
-## 10. Annexe : référence binaire relevée
+## 10. Appendix: binary reference as found
 
-> Les valeurs viennent du code de `bdmvkit` (`hdmv.py`, `igs.py`) — qui affirme concorder avec libbluray —
-> recoupé avec le wiki communautaire. **Spike (D)** : elles ont ensuite été **relues sur le disque produit**
-> par un second analyseur (`spikes/bdmvkit/bdparse.py`), écrit d'après la documentation sans réutiliser le
-> code de `bdmvkit` ; les champs « non relevés » de la première version sont comblés ci-dessous.
-> Entiers en **gros-boutiste**.
+> The values come from `bdmvkit`'s code (`hdmv.py`, `igs.py`) — which claims to match libbluray —
+> cross-checked with the community wiki. **Spike (D)**: they were then **read back on the disc produced** by
+> a second parser (`spikes/bdmvkit/bdparse.py`), written from the documentation without reusing `bdmvkit`'s
+> code; the fields "not found" in the first version are filled in below.
+> Integers are **big-endian**.
 
 ### 10.1 `index.bdmv`
 
-| Octets | Contenu |
+| Bytes | Contents |
 | --- | --- |
 | 0 – 3 | `"INDX"` |
-| 4 – 7 | version, 4 caractères ASCII : `"0200"` (relevé) |
-| 8 – 11 | `indexes_start` = 40 + taille d'`AppInfoBDMV` (= 78) |
+| 4 – 7 | version, 4 ASCII characters: `"0200"` (found) |
+| 8 – 11 | `indexes_start` = 40 + size of `AppInfoBDMV` (= 78) |
 | 12 – 15 | `extension_data_start` = 0 (absent) |
-| 16 – 39 | réservé (24 octets) |
-| 40 – … | **AppInfoBDMV** : longueur `u32` = 34 ; 1 octet d'indicateurs (0 chez `bdmvkit`) ; `video_format << 4 \| frame_rate` (relevé : `0x61` = 1080p, 23,976 i/s) ; 32 octets de données utilisateur |
-| 78 – … | **Indexes** : longueur `u32` ; **First Playback** (12 o) ; **Top Menu** (12 o) ; `number_of_titles` `u16` ; **titres** (12 o chacun) |
+| 16 – 39 | reserved (24 bytes) |
+| 40 – … | **AppInfoBDMV**: length `u32` = 34; 1 byte of flags (0 with `bdmvkit`); `video_format << 4 \| frame_rate` (found: `0x61` = 1080p, 23.976 fps); 32 bytes of user data |
+| 78 – … | **Indexes**: length `u32`; **First Playback** (12 bytes); **Top Menu** (12 bytes); `number_of_titles` `u16`; **titles** (12 bytes each) |
 
-Entrée d'index (12 octets) : `u32` = `object_type << 30` (1 = HDMV ; la ligne « titre » y ajoute
-`access_type << 28`, 0 = accès permis) ; `u16` = `playback_type << 14` (0 film, 1 interactif) ; `u16`
-`id_ref` (numéro d'objet film) ; `u32` réservé = 0. **Pas de champ réservé** entre `number_of_titles` et le
-premier titre (contrairement à ce qu'on pourrait supposer). **Relevé sur le disque du spike (D)** : 156
-octets = 78 + 4 + 12 + 12 + 2 + 4 × 12 ; First Playback → objet 4, Top Menu → objet 5 ; titres 1 et 2 =
-films (objets 0 et 1), titres 3 et 4 = menus (objets 2 et 3, `playback_type` interactif) ; champs de longueur
-et taille de fichier cohérents.
+Index entry (12 bytes): `u32` = `object_type << 30` (1 = HDMV; the "title" row adds `access_type << 28` to
+it, 0 = access allowed); `u16` = `playback_type << 14` (0 movie, 1 interactive); `u16` `id_ref` (movie
+object number); `u32` reserved = 0. **No reserved field** between `number_of_titles` and the first title
+(contrary to what one might assume). **Found on the spike's disc (D)**: 156 bytes = 78 + 4 + 12 + 12 + 2 +
+4 × 12; First Playback → object 4, Top Menu → object 5; titles 1 and 2 = movies (objects 0 and 1), titles 3
+and 4 = menus (objects 2 and 3, interactive `playback_type`); length fields and file size consistent.
 
 ### 10.2 `MovieObject.bdmv`
 
-`"MOBJ"` + version (4 o, relevée : `"0200"`) + `extension_data_start` `u32` (= 0) + 28 o réservés (en-tête de 40 o) ;
-puis longueur `u32` ; réservé `u32` = 0 ; `number_of_mobjs` `u16` ; par objet : **flags `u16`**
-(bit 15 = `resume_intention_flag`, seul bit posé par `bdmvkit` : flags relevés = `0x8000` sur les 9 objets du
-disque d'essai ; `menu_call_mask` et `title_search_mask` sont les deux bits suivants d'après la structure du
-format — niveau **C** — et valent 0 : le bouton « Menu » et la recherche de titre ne sont pas masqués) ;
-`number_of_navigation_commands` `u16` ; commandes de 12 octets.
+`"MOBJ"` + version (4 bytes, found: `"0200"`) + `extension_data_start` `u32` (= 0) + 28 reserved bytes
+(40-byte header); then length `u32`; reserved `u32` = 0; `number_of_mobjs` `u16`; per object: **flags
+`u16`** (bit 15 = `resume_intention_flag`, the only bit set by `bdmvkit`: flags found = `0x8000` on the 9
+objects of the test disc; `menu_call_mask` and `title_search_mask` are the next two bits according to the
+structure of the format — level **C** — and are 0: the "Menu" button and title search are not masked);
+`number_of_navigation_commands` `u16`; 12-byte commands.
 
-### 10.3 Commande de navigation HDMV (12 octets = `insn` 4 o + `dst` 4 o + `src` 4 o)
+### 10.3 HDMV navigation command (12 bytes = `insn` 4 bytes + `dst` 4 bytes + `src` 4 bytes)
 
 ```
-octet 0 : op_cnt (3 bits) | grp (2) | sub_grp (3)
-octet 1 : imm_op1 (1) | imm_op2 (1) | réservé (2) | branch_opt (4)
-octet 2 : réservé (4) | cmp_opt (4)
-octet 3 : réservé (3) | set_opt (5)
+byte 0: op_cnt (3 bits) | grp (2) | sub_grp (3)
+byte 1: imm_op1 (1) | imm_op2 (1) | reserved (2) | branch_opt (4)
+byte 2: reserved (4) | cmp_opt (4)
+byte 3: reserved (3) | set_opt (5)
 ```
 
-| grp | sub_grp | Option | Commandes |
+| grp | sub_grp | Option | Commands |
 | --- | --- | --- | --- |
 | 0 Branch | 0 Goto | `branch_opt` | 0 NOP, 1 GOTO, 2 BREAK |
 | 0 Branch | 1 Jump | `branch_opt` | 0 JUMP_OBJECT, 1 JUMP_TITLE, 2 CALL_OBJECT, 3 CALL_TITLE, 4 RESUME |
 | 0 Branch | 2 Play | `branch_opt` | 0 PLAY_PL, 1 PLAY_PL_PI, 2 PLAY_PL_PM, 3 TERMINATE_PL, 4 LINK_PI, 5 LINK_MK |
-| 1 Compare | — | `cmp_opt` | 1 BC, 2 EQ, 3 NE, 4 GE, 5 GT, 6 LE, 7 LT (la commande **suivante** n'est exécutée que si vrai) |
+| 1 Compare | — | `cmp_opt` | 1 BC, 2 EQ, 3 NE, 4 GE, 5 GT, 6 LE, 7 LT (the **next** command is only executed if true) |
 | **2** Set | 0 Set | `set_opt` | 1 MOVE, 2 SWAP, 3 ADD, 4 SUB, 5 MUL, 6 DIV, 7 MOD, 8 RND, 9 AND, 10 OR, 11 XOR, 12 BITSET, 13 BITCLR, 14 SHL, 15 SHR |
 | **2** Set | 1 SetSystem | `set_opt` | 1 SET_STREAM, 2 SET_NV_TIMER, 3 SET_BUTTON_PAGE, 4 ENABLE_BUTTON, 5 DISABLE_BUTTON, 6 SET_SEC_STREAM, 7 POPUP_OFF, 8 STILL_ON, 9 STILL_OFF |
 
-> ✅ **Divergence tranchée** : la page `NavigationCommand` du wiki communautaire donne le groupe Set `11` ;
-> `bdmvkit` encode MOVE/ADD/SET_STREAM en `0x50…`/`0x51…`, soit le groupe **2**. Les sources de libbluray
-> 1.5.0 (`hdmv_insn.h`, Debian 1:1.5.0-3) définissent `BRANCH = 0`, `CMP = 1`, `SET = 2` : **2 est correct, le
-> wiki est erroné sur ce point** (niveau **A**).
+> ✅ **Discrepancy settled**: the community wiki's `NavigationCommand` page gives the Set group as `11`;
+> `bdmvkit` encodes MOVE/ADD/SET_STREAM as `0x50…`/`0x51…`, i.e. group **2**. The libbluray 1.5.0 sources
+> (`hdmv_insn.h`, Debian 1:1.5.0-3) define `BRANCH = 0`, `CMP = 1`, `SET = 2`: **2 is correct, the wiki is
+> wrong on this point** (level **A**).
 
-Encodages relevés (octets 0-3, puis `dst`, `src`) :
+Encodings found (bytes 0-3, then `dst`, `src`):
 
-| Commande | Octets 0–3 | dst | src |
+| Command | Bytes 0–3 | dst | src |
 | --- | --- | --- | --- |
 | `PLAY_PL n` | `22 80 00 00` | n | 0 |
-| `PLAY_PL_PM pl, mark` (marque 0-based) | `42 C2 00 00` | pl | mark |
+| `PLAY_PL_PM pl, mark` (0-based mark) | `42 C2 00 00` | pl | mark |
 | `JUMP_TITLE n` (0 = Top Menu) | `21 81 00 00` | n | 0 |
 | `JUMP_OBJECT n` | `21 80 00 00` | n | 0 |
 | `RESUME` | `01 04 00 00` | 0 | 0 |
 | `GOTO pc` | `20 81 00 00` | pc | 0 |
-| `MOVE reg, valeur` | `50 40 00 01` | reg | valeur |
-| `SET_BUTTON_PAGE` (bouton b) | `51 C0 00 03` | `0x80000000 \| b` | 0 |
+| `MOVE reg, value` | `50 40 00 01` | reg | value |
+| `SET_BUTTON_PAGE` (button b) | `51 C0 00 03` | `0x80000000 \| b` | 0 |
 | `POPUP_OFF` | `11 00 00 07` | 0 | 0 |
-| `SET_STREAM` | `51 C0 00 01` | voir ci-dessous | 0 |
+| `SET_STREAM` | `51 C0 00 01` | see below | 0 |
 
-`SET_STREAM`, opérande `dst` selon `bdmvkit` (`hdmv.set_streams`) : audio = `0x80000000 | (n << 16)` ;
-sous-titres PG = `0xC000 | n` (bit 15 « valide », bit 14 « affiché », n = numéro) ; « sous-titres
-désactivés » = **champ PG à 0** (aucun bit posé).
+`SET_STREAM`, `dst` operand according to `bdmvkit` (`hdmv.set_streams`): audio = `0x80000000 | (n << 16)`;
+PG subtitles = `0xC000 | n` (bit 15 "valid", bit 14 "displayed", n = number); "subtitles off" = **PG field
+at 0** (no bit set).
 
-**Sémantique dans libbluray 1.5.0** (fonction `_set_stream` de `hdmv_vm.c`, Debian 1:1.5.0-3 ; niveau **A** —
-code lu, **non exécuté**) :
+**Semantics in libbluray 1.5.0** (function `_set_stream` of `hdmv_vm.c`, Debian 1:1.5.0-3; level **A** —
+code read, **not executed**):
 
-* bit 31 de `dst` : « audio valide » ; numéro = bits 16 à 27 ;
-* bit 15 : « PG/TextST valide » ; numéro = bits 0 à 11, écrits dans PSR2 ;
-* bit 14 : drapeau d'affichage des sous-titres, recopié dans le bit 31 de PSR2 **sans condition** — que le
-  bit 15 soit posé ou non ;
-* côté `src` : bit 31 = flux IG (bits 16 à 23), bit 15 = numéro d'angle (bits 0 à 7) ; les flux secondaires ont
-  leur propre commande (`SET_SEC_STREAM`).
+* bit 31 of `dst`: "audio valid"; number = bits 16 to 27;
+* bit 15: "PG/TextST valid"; number = bits 0 to 11, written to PSR2;
+* bit 14: subtitle display flag, copied to bit 31 of PSR2 **unconditionally** — whether bit 15 is set or
+  not;
+* on the `src` side: bit 31 = IG stream (bits 16 to 23), bit 15 = angle number (bits 0 to 7); secondary
+  streams have their own command (`SET_SEC_STREAM`).
 
-Conséquences :
+Consequences:
 
-1. l'encodage « off » de `bdmvkit` **fonctionne dans libbluray** : le numéro de flux n'est pas modifié, mais le
-   drapeau d'affichage passe à 0 ;
-2. un `SET_STREAM` **audio seul** (bit 14 absent) **coupe aussi l'affichage des sous-titres** : effet de bord à
-   connaître pour l'action « Choisir l'audio » ;
-3. une platine peut interpréter ces bits autrement (niveau **C**) : on posera explicitement les bits 15 et 14
-   selon l'intention et on validera l'encodage retenu sur matériel.
+1. `bdmvkit`'s "off" encoding **works in libbluray**: the stream number is not changed, but the display flag
+   goes to 0;
+2. an **audio-only** `SET_STREAM` (bit 14 absent) **also turns off the subtitle display**: a side effect to
+   keep in mind for the "Choose audio track" action;
+3. a set-top player may interpret these bits differently (level **C**): we will set bits 15 and 14
+   explicitly according to the intent and validate the chosen encoding on hardware.
 
-Règle pour `BdmvWriter` : une action « Choisir l'audio » doit porter **aussi** l'état voulu des
-sous-titres (numéro + affichage), jamais un champ à 0 par défaut. **Mise en œuvre (étape 6)** : `bdmvkit` ne
-permet pas d'écrire « garder les sous-titres actuels » ; le plan avertit donc (`action.audio_clears_subtitles`)
-dès qu'un bouton choisit l'audio sans préciser les sous-titres, sur un disque qui en a.
+Rule for `BdmvWriter`: a "Choose audio track" action must **also** carry the desired subtitle state (number
++ display), never a field left at 0 by default. **Implementation (step 6)**: `bdmvkit` cannot write "keep
+the current subtitles"; the plan therefore warns (`action.audio_clears_subtitles`) as soon as a button
+chooses the audio without specifying the subtitles, on a disc that has some.
 
-### 10.4 Flux IG (`igs.py`)
+### 10.4 IG stream (`igs.py`)
 
-Segments : `ICS` = `0x18`, `PDS` = `0x14`, `ODS` = `0x15`, `END` = `0x80`. En fichier `.sup` chaque segment
-est précédé de `"PG"` + PTS (4 o) + DTS (4 o) + type (1 o) + taille (2 o) ; dans le `.m2ts` final ils sont
-portés par des PES (stream type `0x91`).
+Segments: `ICS` = `0x18`, `PDS` = `0x14`, `ODS` = `0x15`, `END` = `0x80`. In a `.sup` file each segment is
+preceded by `"PG"` + PTS (4 bytes) + DTS (4 bytes) + type (1 byte) + size (2 bytes); in the final `.m2ts`
+they are carried by PES (stream type `0x91`).
 
 ```
-ICS : largeur u16 | hauteur u16 | frame_rate<<4 u8 | composition_number u16 | composition_state u8 (0x80 = début d'époque)
-      sequence_descriptor u8 (0xC0 = premier+dernier) | longueur u24
-      ── composition interactive ──
-      u8 : bit 7 stream_model (0 = multiplexé) | bit 6 user_interface_model (1 = pop-up)
-      composition_timeout_pts (5 o) | selection_timeout_pts (5 o)   [présents si stream_model = 0]
+ICS : width u16 | height u16 | frame_rate<<4 u8 | composition_number u16 | composition_state u8 (0x80 = epoch start)
+      sequence_descriptor u8 (0xC0 = first+last) | length u24
+      ── interactive composition ──
+      u8: bit 7 stream_model (0 = multiplexed) | bit 6 user_interface_model (1 = pop-up)
+      composition_timeout_pts (5 bytes) | selection_timeout_pts (5 bytes)   [present if stream_model = 0]
       user_timeout_duration u24 | number_of_pages u8
       ── page ──
-      page_id u8 | page_version u8 | UO_mask_table (8 o)
-      effets d'entrée (2 o) | effets de sortie (2 o)
-      animation_frame_rate_code u8 | default_selected_button_id_ref u16 (0xFFFF = suit le lecteur)
-      default_activated_button_id_ref u16 (0xFFFF = aucun) | palette_id_ref u8 | number_of_BOGs u8
-      ── BOG (un par bouton chez bdmvkit) ──
+      page_id u8 | page_version u8 | UO_mask_table (8 bytes)
+      in effects (2 bytes) | out effects (2 bytes)
+      animation_frame_rate_code u8 | default_selected_button_id_ref u16 (0xFFFF = follows the player)
+      default_activated_button_id_ref u16 (0xFFFF = none) | palette_id_ref u8 | number_of_BOGs u8
+      ── BOG (one per button with bdmvkit) ──
       default_valid_button_id_ref u16 | number_of_buttons u8
-      ── bouton ──
-      button_id u16 | button_numeric_select_value u16 | auto_action_flag (bit 7 d'un octet) | x u16 | y u16
-      voisins : haut u16, bas u16, gauche u16, droite u16
-      état normal    : objet début u16, objet fin u16, drapeaux u8        (0xFFFF = pas d'objet)
-      état sélectionné: sound_id u8 (0xFF = aucun), objet début u16, objet fin u16, drapeaux u8
-      état activé    : sound_id u8 (0xFF = aucun), objet début u16, objet fin u16
-      number_of_navigation_commands u16 | commandes (12 o chacune)
-PDS : palette_id u8 | version u8 | entrées de 5 o : index, Y, Cr, Cb, alpha  (entrée 0 = 16,128,128 transparent)
-ODS : object_id u16 | version u8 | flags u8 (0x80 premier fragment, 0x40 dernier)
-      1er fragment : longueur u24 (= taille RLE + 4) | largeur u16 | hauteur u16 | données RLE
-END : segment 0x80 de longueur 0
+      ── button ──
+      button_id u16 | button_numeric_select_value u16 | auto_action_flag (bit 7 of a byte) | x u16 | y u16
+      neighbors: up u16, down u16, left u16, right u16
+      normal state   : start object u16, end object u16, flags u8        (0xFFFF = no object)
+      selected state : sound_id u8 (0xFF = none), start object u16, end object u16, flags u8
+      activated state: sound_id u8 (0xFF = none), start object u16, end object u16
+      number_of_navigation_commands u16 | commands (12 bytes each)
+PDS : palette_id u8 | version u8 | 5-byte entries: index, Y, Cr, Cb, alpha  (entry 0 = 16,128,128 transparent)
+ODS : object_id u16 | version u8 | flags u8 (0x80 first fragment, 0x40 last)
+      1st fragment: length u24 (= RLE size + 4) | width u16 | height u16 | RLE data
+END : segment 0x80 of length 0
 ```
 
-Trois objets par bouton (`id = 3 × rang + {0 normal, 1 sélectionné, 2 activé}`), tous dans la **même palette**.
-Les objets plus longs qu'un segment sont fragmentés. Les boutons doivent tenir **dans le cadre** et avoir
-des identifiants uniques (contrôles de `bdmvkit` ; repris par `models/validation.py`).
+Three objects per button (`id = 3 × rank + {0 normal, 1 selected, 2 activated}`), all in the **same
+palette**. Objects longer than a segment are fragmented. Buttons must fit **inside the frame** and have
+unique identifiers (checks by `bdmvkit`; taken over by `models/validation.py`).
 
-**Relevé sur le disque du spike (D)** : flux IG sur le PID `0x1400` (type `0x91` après correction de la PMT) ;
-`ICS` de 1920 × 1080, `composition_state` = début d'époque, `stream_model` = multiplexé,
-`user_interface_model` = « toujours affiché » (bit 6 à 0), les trois délais (`composition_timeout_pts`,
-`selection_timeout_pts`, `user_timeout_duration`) à 0 (pas de fin programmée, d'après la spécification : niveau
-**C**) ; une page, `default_selected` = bouton 0, `default_activated` = `0xFFFF` ; **une palette de 226
-entrées** (index 0 à 225) par menu ; objets `ODS` de **560 × 100** en un seul fragment (15 pour le menu
-principal, 12 pour le menu des chapitres), 65 à 83 couleurs utilisées par objet, décodage RLE exact (nombre de
-pixels conforme). Dans les PES : **PTS seul, pas de DTS** ; `ICS` au PTS de la première image vidéo (126 000),
-puis +1 tick par segment (`PDS` 126 001, …, `END` 126 017) — voir §5 et §11. Fidélité des images : après
-décodage (BT.709) puis comparaison aux PNG sources, erreur maximale de **8/255** par canal
-(`ig_reconstruct.py`).
+**Found on the spike's disc (D)**: IG stream on PID `0x1400` (type `0x91` after the PMT fix); `ICS` of
+1920 × 1080, `composition_state` = epoch start, `stream_model` = multiplexed, `user_interface_model` =
+"always on" (bit 6 at 0), the three timeouts (`composition_timeout_pts`, `selection_timeout_pts`,
+`user_timeout_duration`) at 0 (no scheduled end, according to the specification: level **C**); one page,
+`default_selected` = button 0, `default_activated` = `0xFFFF`; **one palette of 226 entries** (index 0 to
+225) per menu; `ODS` objects of **560 × 100** in a single fragment (15 for the main menu, 12 for the chapter
+menu), 65 to 83 colors used per object, exact RLE decoding (correct pixel count). In the PES: **PTS only, no
+DTS**; `ICS` at the PTS of the first video frame (126,000), then +1 tick per segment (`PDS` 126,001, …,
+`END` 126,017) — see §5 and §11. Image fidelity: after decoding (BT.709) and comparison with the source
+PNGs, maximum error of **8/255** per channel (`ig_reconstruct.py`).
 
-## 11. Risques et points ouverts
+## 11. Risks and open points
 
-**Risques matériels, classés** (aucun n'a pu être levé faute de platine ; le spike les a seulement
-caractérisés) :
+**Hardware risks, ranked** (none could be cleared without a player; the spike only characterized them):
 
-1. **PES du flux IG sans DTS** — 🔴 non résolu (§5). Remède : écrire nous-mêmes les PES IG (PTS/DTS), puis
-   valider sur platine.
-2. **ATS inexploitables** — 🟠 correctif écrit et validé (`fix_ats.py`), non éprouvé sur platine : un vrai
-   multiplexeur planifie l'ATS paquet par paquet selon le modèle de tampon, alors que l'interpolation entre
-   deux PCR (~80 ms) suppose un débit uniforme.
-3. **Machine virtuelle HDMV jamais exécutée** — 🟠 la navigation (sauts, `PLAY_PL_PM`, retour au menu en fin de
-   titre, bouton « Menu » de la télécommande) n'est vérifiée que statiquement.
-4. **`SET_STREAM` audio seul = sous-titres coupés** dans libbluray (§10.3) — 🟡 à traiter dans `BdmvWriter`.
-5. **Profil x264** — 🟡 le mode `fast=True` de `bdmvkit.encode` produit du **Constrained Baseline** (non conforme
-   BD ; ffprobe l'affiche sur le disque du spike) ; sans `fast`, High@4.1. À **ne jamais** activer pour un vrai
-   disque : le spike ne l'emploie que pour aller vite.
-6. **Détails de format à qualifier** — 🟡 `aspect` à 0 dans la MPLS ; paquets SDT (PID `0x0011`) ajoutés par
-   ffmpeg et quelques paquets nuls (`0x1FFF`) dans les clips ; `ffprobe` affiche un flux fantôme `0x1FFF`
-   « hors programme » (non déclaré dans la PMT : artefact de démultiplexage à élucider) ; dossier
-   `CERTIFICATE/` réduit à un `BACKUP/` vide (pas d'`id.bdmv`) ; message `no timestamp for SPN 0` de libbluray
-   sans effet observé. À ne qualifier de défauts qu'après relecture de la norme (niveau **C**).
-7. **Conformité PTS/DTS de la vidéo et des menus au modèle de décodeur** — 🟡 non démontrée (menus : clip de
-   1,001 s en pause infinie ; boucles animées non essayées).
+1. **IG stream PES without DTS** — 🔴 unresolved (§5). Remedy: write the IG PES ourselves (PTS/DTS), then
+   validate on a player.
+2. **Unusable ATS** — 🟠 fix written and validated (`fix_ats.py`), not proven on a player: a real
+   multiplexer schedules the ATS packet by packet according to the buffer model, whereas interpolating
+   between two PCRs (~80 ms) assumes a uniform bit rate.
+3. **HDMV virtual machine never executed** — 🟠 navigation (jumps, `PLAY_PL_PM`, back to the menu at the end
+   of a title, "Menu" button of the remote control) is only checked statically.
+4. **Audio-only `SET_STREAM` = subtitles turned off** in libbluray (§10.3) — 🟡 to be handled in
+   `BdmvWriter`.
+5. **x264 profile** — 🟡 the `fast=True` mode of `bdmvkit.encode` produces **Constrained Baseline** (not BD
+   compliant; ffprobe shows it on the spike's disc); without `fast`, High@4.1. **Never** to be enabled for a
+   real disc: the spike only uses it to go fast.
+6. **Format details to qualify** — 🟡 `aspect` at 0 in the MPLS; SDT packets (PID `0x0011`) added by ffmpeg
+   and a few null packets (`0x1FFF`) in the clips; `ffprobe` shows a phantom `0x1FFF` stream "outside any
+   program" (not declared in the PMT: a demuxing artifact to be explained); `CERTIFICATE/` folder reduced to
+   an empty `BACKUP/` (no `id.bdmv`); libbluray's `no timestamp for SPN 0` message with no observed effect.
+   To be called defects only after re-reading the standard (level **C**).
+7. **PTS/DTS compliance of the video and menus with the decoder model** — 🟡 not demonstrated (menus: 1.001 s
+   clip in infinite pause; animated loops not tried).
 
-**Risques logiciels et d'environnement**
+**Software and environment risks**
 
-* **Jeunesse des bibliothèques** (`bdmvkit` 0.8.0, `udfkit` 0.2.1, un seul mainteneur ; l'API de `bdmvkit` est
-  déclarée `EXPERIMENTAL`) : épingler **avec hash**, auditer, isoler ; prévoir la sortie de secours (option B).
-  Le spike ne les a installées que dans un environnement isolé, hors du projet.
-* **Aucun test matériel** : tout verdict de compatibilité est prématuré.
-* **Windows** : `bdmvkit` n'est pas annoncé pour Windows (intégration continue Ubuntu/macOS d'après sa feuille
-  de route) mais fonctionne sous Windows 11 ARM64 / Python 3.15 (spike) ; ffmpeg doit inclure `libx264`.
-* **Titres de test** : libbluray ne liste que les PlayLists d'au moins 180 s (§3, ligne 16) — biais de test,
-  pas défaut du disque.
-* **Environnements à contrôle d'applications** (cas de la machine d'essai : `mypy` compilé y est bloqué) :
-  préférer des dépendances **pures Python** — c'est le cas de `bdmvkit` et `udfkit`, pas de Pillow ni de
-  pydantic.
-* **Licences** : `bdmvkit` LGPL-3.0-or-later (son README autorise l'usage « dans des programmes sous toute
-  licence » ; les modifications du code de la bibliothèque restent LGPL) ; `udfkit` Apache-2.0 ;
-  tsMuxeR / ffmpeg appelés en **sous-processus** n'imposent rien au code de BDStyler (à vérifier selon la
-  build ffmpeg embarquée si on la redistribue).
+* **Youth of the libraries** (`bdmvkit` 0.8.0, `udfkit` 0.2.1, a single maintainer; `bdmvkit`'s API is
+  declared `EXPERIMENTAL`): pin **with hashes**, audit, isolate; plan a way out (option B).
+  The spike only installed them in an isolated environment, outside the project.
+* **No hardware test**: any compatibility verdict is premature.
+* **Windows**: `bdmvkit` is not advertised for Windows (Ubuntu/macOS continuous integration according to its
+  roadmap) but works on Windows 11 ARM64 / Python 3.15 (spike); ffmpeg must include `libx264`.
+* **Test titles**: libbluray only lists PlayLists of at least 180 s (§3, row 16) — a test bias, not a defect
+  of the disc.
+* **Environments with application control** (the case of the test machine: compiled `mypy` is blocked
+  there): prefer **pure Python** dependencies — which `bdmvkit` and `udfkit` are; no Pillow or pydantic.
+* **Licenses**: `bdmvkit` LGPL-3.0-or-later (its README allows use "in programs under any license"; changes
+  to the library's code remain LGPL); `udfkit` Apache-2.0; tsMuxeR / ffmpeg called as **subprocesses**
+  impose nothing on BDStyler's code (to be checked against the bundled ffmpeg build if it is
+  redistributed).
 
 ## 12. Sources
 
-* cdrkit `udf.c` : <https://sources.debian.org/src/cdrkit/9%3A1.1.11-5/genisoimage/udf.c/> — page de
-  manuel : <https://manpages.debian.org/trixie/genisoimage/mkisofs.1.en.html>
-* tsMuxeR : <https://github.com/justdan96/tsMuxer> (`docs/USAGE.md`, `tsMuxer/iso_writer.cpp`,
+* cdrkit `udf.c`: <https://sources.debian.org/src/cdrkit/9%3A1.1.11-5/genisoimage/udf.c/> — manual page:
+  <https://manpages.debian.org/trixie/genisoimage/mkisofs.1.en.html>
+* tsMuxeR: <https://github.com/justdan96/tsMuxer> (`docs/USAGE.md`, `tsMuxer/iso_writer.cpp`,
   `tsMuxer/blurayHelper.cpp`)
-* `mkudffs` : <https://man7.org/linux/man-pages/man8/mkudffs.8.html> — `oscdimg` :
+* `mkudffs`: <https://man7.org/linux/man-pages/man8/mkudffs.8.html> — `oscdimg`:
   <https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/oscdimg-command-line-options>
-  — `pycdlib` : <https://clalancette.github.io/pycdlib/example-creating-udf-iso.html>
-* `bdmvkit` : <https://github.com/kajisho5/bdmvkit> · <https://pypi.org/project/bdmvkit/> — fichiers lus :
+  — `pycdlib`: <https://clalancette.github.io/pycdlib/example-creating-udf-iso.html>
+* `bdmvkit`: <https://github.com/kajisho5/bdmvkit> · <https://pypi.org/project/bdmvkit/> — files read:
   `bdmvkit/hdmv.py`, `bdmvkit/nav.py`, `bdmvkit/igs.py`
-* `udfkit` : <https://github.com/kajisho5/udfkit> · <https://pypi.org/project/udfkit/> — `oncemore` :
+* `udfkit`: <https://github.com/kajisho5/udfkit> · <https://pypi.org/project/udfkit/> — `oncemore`:
   <https://github.com/kajisho5/oncemore>
-* Wiki communautaire des formats Blu-ray (CC BY-SA 3.0) : <https://github.com/lw/BluRay/wiki>
-* UDF : <https://en.wikipedia.org/wiki/Universal_Disk_Format>
-* libbluray : <https://code.videolan.org/videolan/libbluray> (défi anti-bot Anubis : **non contourné**) ;
-  sources lues sur le miroir Debian, version 1:1.5.0-3 :
+* Community wiki of the Blu-ray formats (CC BY-SA 3.0): <https://github.com/lw/BluRay/wiki>
+* UDF: <https://en.wikipedia.org/wiki/Universal_Disk_Format>
+* libbluray: <https://code.videolan.org/videolan/libbluray> (Anubis anti-bot challenge: **not bypassed**);
+  sources read on the Debian mirror, version 1:1.5.0-3:
   <https://sources.debian.org/src/libbluray/1%3A1.5.0-3/src/libbluray/hdmv/> (`hdmv_insn.h`, `hdmv_vm.c`)
-* Spike : [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md) et le dossier `spikes/bdmvkit/`
+* Spike: [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md) and the `spikes/bdmvkit/` folder

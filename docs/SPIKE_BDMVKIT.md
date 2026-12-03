@@ -1,382 +1,388 @@
-# Spike `bdmvkit` + `udfkit` : rapport
+# `bdmvkit` + `udfkit` spike: report
 
-> Réalisé le 2026-12-02 · Windows 11 ARM64 · Python 3.15 (ARM64) · ffmpeg 9.0.2 « full » (gyan.dev, avec
-> `libx264` et `libbluray`).
-> Question posée : *peut-on fabriquer un vrai disque Blu-ray interactif (dossier `BDMV/` + ISO UDF 2.50) à
-> partir d'un projet BDStyler avec ces deux bibliothèques, et que reste-t-il à prouver ?*
-> Niveaux de preuve **A à D** : voir [BLURAY_MENUS.md](BLURAY_MENUS.md) §1 — **D = exécuté et mesuré ici**.
-> Scripts et mode d'emploi : [`spikes/bdmvkit/`](../spikes/bdmvkit/README.md).
+> Carried out on 2026-12-02 · Windows 11 ARM64 · Python 3.15 (ARM64) · ffmpeg 9.0.2 "full" (gyan.dev, with
+> `libx264` and `libbluray`).
+> Question asked: *can a real interactive Blu-ray disc (`BDMV/` folder + UDF 2.50 ISO) be made from a
+> BDStyler project with these two libraries, and what remains to be proven?*
+> Levels of evidence **A to D**: see [BLURAY_MENUS.md](BLURAY_MENUS.md) §1 — **D = executed and measured here**.
+> Scripts and instructions: [`spikes/bdmvkit/`](../spikes/bdmvkit/README.md).
 
 ## 1. Verdict
 
-**Option D confirmée** : interface `BdmvWriter` + premier adaptateur `bdmvkit`, `udfkit` pour l'ISO.
+**Option D confirmed**: `BdmvWriter` interface + `bdmvkit` as the first adapter, `udfkit` for the ISO.
 
-* ✅ Un projet BDStyler (2 titres, 2 menus, 9 boutons) est devenu un dossier `BDMV/` complet, puis une ISO de
-  605 Mo, en une quarantaine de secondes de calcul.
-* ✅ libbluray 1.5.1 ouvre le dossier **et** l'ISO ; un second lecteur, écrit d'après la documentation, valide
-  109 contrôles ; Windows monte l'ISO et chaque fichier a le même SHA-256 que la source.
-* ❌ **Aucune platine et aucun lecteur de menus** n'ont lu ce disque : la navigation n'est vérifiée que
-  *statiquement*. **Aucune affirmation de compatibilité matérielle n'est faite.**
+* ✅ A BDStyler project (2 titles, 2 menus, 9 buttons) became a complete `BDMV/` folder, then a 605 MB ISO,
+  in about forty seconds of computation.
+* ✅ libbluray 1.5.1 opens the folder **and** the ISO; a second reader, written from the documentation,
+  passes 109 checks; Windows mounts the ISO and each file has the same SHA-256 as the source.
+* ❌ **No set-top player and no menu player** has read this disc: navigation is only checked *statically*.
+  **No claim of hardware compatibility is made.**
 
-**Trois conditions avant toute promesse de compatibilité :**
+**Three conditions before any promise of compatibility:**
 
-1. **ATS** — ffmpeg écrit des horodatages d'arrivée sans rapport avec le temps. Un correctif en Python pur est
-   écrit et validé ([`fix_ats.py`](../spikes/bdmvkit/fix_ats.py)) ; reste à l'intégrer et à l'éprouver sur platine.
-2. **DTS du flux IG** — les PES du menu n'ont qu'un PTS. **Non résolu** : il faudra écrire nous-mêmes ces PES.
-3. **Lecture réelle** — au moins une platine de salon, et un lecteur qui exécute les menus HDMV.
+1. **ATS** — ffmpeg writes arrival timestamps that bear no relation to time. A pure Python fix is written and
+   validated ([`fix_ats.py`](../spikes/bdmvkit/fix_ats.py)); it remains to integrate it and prove it on a
+   player.
+2. **DTS of the IG stream** — the menu's PES only have a PTS. **Unresolved**: we will have to write these PES
+   ourselves.
+3. **Real playback** — at least one set-top player, and a player that executes HDMV menus.
 
-## 2. Démontré / non démontré
+## 2. Demonstrated / not demonstrated
 
-| Affirmation | Statut | Preuve |
+| Claim | Status | Evidence |
 | --- | --- | --- |
-| Un projet BDStyler se compile en dossier BDMV complet | ✅ **D** | `make_plan.py` → `build_disc.py` : 2 titres, 2 menus, 9 boutons, 4 clips, 4 PlayLists, 4 CLPI |
-| libbluray 1.5.1 lit le dossier | ✅ **D** | `ffprobe bluray:<dossier>` : « 2 usable playlists » (`00001.mpls` 0:03:20, `00002.mpls` 0:03:05) |
-| libbluray lit l'ISO (via libudfread) | ✅ **D** | `ffprobe bluray:<iso>` |
-| Les fichiers de navigation respectent la structure du format | ✅ **D** | second lecteur `bdparse.py` : longueurs et tailles cohérentes, CRC PAT/PMT valides, 0 erreur de synchronisation, RLE exact |
-| Le disque fait ce que le projet demande | ✅ **D** (statique) | `check_semantics.py` : **109 / 109** |
-| Les images de boutons du flux IG sont fidèles aux PNG sources | ✅ **D** | `ig_reconstruct.py` : erreur maximale 8/255 par canal |
-| L'ISO est de l'UDF 2.50 avec partition de métadonnées | ✅ **D** | `udfcheck.py` + `udfkit verify` |
-| Windows relit l'ISO à l'identique, fichiers > 4 Gio compris | ✅ **D** | SHA-256 de chaque fichier |
-| La navigation des menus fonctionne | ❓ **non prouvé** | aucun outil disponible n'exécute la machine virtuelle HDMV |
-| Le disque se lit sur une platine | ❌ **non testé** | — |
-| Les horodatages respectent le modèle de décodeur | ⚠️ **défauts constatés** | ATS faux (corrigeable), PES IG sans DTS (non résolu) |
+| A BDStyler project compiles into a complete BDMV folder | ✅ **D** | `make_plan.py` → `build_disc.py`: 2 titles, 2 menus, 9 buttons, 4 clips, 4 PlayLists, 4 CLPI |
+| libbluray 1.5.1 reads the folder | ✅ **D** | `ffprobe bluray:<folder>`: "2 usable playlists" (`00001.mpls` 0:03:20, `00002.mpls` 0:03:05) |
+| libbluray reads the ISO (through libudfread) | ✅ **D** | `ffprobe bluray:<iso>` |
+| The navigation files follow the structure of the format | ✅ **D** | second reader `bdparse.py`: consistent lengths and sizes, valid PAT/PMT CRCs, 0 sync errors, exact RLE |
+| The disc does what the project asks | ✅ **D** (static) | `check_semantics.py`: **109 / 109** |
+| The button images of the IG stream are faithful to the source PNGs | ✅ **D** | `ig_reconstruct.py`: maximum error of 8/255 per channel |
+| The ISO is UDF 2.50 with a metadata partition | ✅ **D** | `udfcheck.py` + `udfkit verify` |
+| Windows reads the ISO back identically, files > 4 GiB included | ✅ **D** | SHA-256 of each file |
+| Menu navigation works | ❓ **not proven** | no available tool executes the HDMV virtual machine |
+| The disc plays on a set-top player | ❌ **not tested** | — |
+| The timestamps follow the decoder model | ⚠️ **defects found** | wrong ATS (fixable), IG PES without DTS (unresolved) |
 
-## 3. Cadre et garde-fous
+## 3. Framework and safeguards
 
-* **Autorisation** : l'installation de deux paquets PyPI récents dans un venv isolé a été proposée, puis acceptée
-  (« Oui, lance le spike ») avant tout essai. Rien d'autre n'a été installé.
-* **Isolation** : le venv du spike est **hors du dépôt** (dossier temporaire de la session) et ne contient que
-  `bdmvkit 0.8.0`, `udfkit 0.2.1` et `pip`. Le venv du projet n'a reçu aucun de ces paquets ; la liste de
-  dépendances de `pyproject.toml` est inchangée (seule une règle `ruff` pour `spikes/**` a été ajoutée).
-* **Épinglage** : roues `py3-none-any` (pur Python, **aucune dépendance**), empreintes SHA-256 dans
+* **Authorization**: installing two recent PyPI packages in an isolated venv was proposed, then accepted
+  ("Oui, lance le spike", i.e. "yes, run the spike") before any trial. Nothing else was installed.
+* **Isolation**: the spike's venv is **outside the repository** (temporary folder of the session) and only
+  contains `bdmvkit 0.8.0`, `udfkit 0.2.1` and `pip`. The project's venv received none of these packages; the
+  dependency list of `pyproject.toml` is unchanged (only a `ruff` rule for `spikes/**` was added).
+* **Pinning**: `py3-none-any` wheels (pure Python, **no dependencies**), SHA-256 hashes in
   [`requirements-spike.txt`](../spikes/bdmvkit/requirements-spike.txt) (`pip install --require-hashes --no-deps`).
-* **Audit minimal** — recherche de motifs dans les deux paquets installés, **pas une revue de sécurité** :
-  seul `bdmvkit/encode.py` lance des processus (`ffmpeg`/`ffprobe`, listes d'arguments, jamais `shell=True`) ;
-  aucune occurrence de `socket`, `urllib`, `http.client`, `requests`, `eval(`, `exec(`, `os.system`,
-  `__import__`, `ctypes`, `pickle`, `marshal`, `base64`, `importlib`, `webbrowser` ; les seules suppressions de
-  fichiers sont celle d'un fichier temporaire (`encode.py`) et celle de l'image partielle en cas d'échec
-  (`udfkit`). Le code de `hdmv.py`, `nav.py` et `igs.py` avait en outre été lu directement (BLURAY_MENUS §1).
-* **Médias** : sources synthétiques fabriquées par ffmpeg (`lavfi`) — aucun média tiers.
-* **Nettoyage** : environ 21 Go de fichiers temporaires supprimés ; seuls les artefacts du §12 sont conservés.
+* **Minimal audit** — a search for patterns in the two installed packages, **not a security review**: only
+  `bdmvkit/encode.py` launches processes (`ffmpeg`/`ffprobe`, argument lists, never `shell=True`); no
+  occurrence of `socket`, `urllib`, `http.client`, `requests`, `eval(`, `exec(`, `os.system`, `__import__`,
+  `ctypes`, `pickle`, `marshal`, `base64`, `importlib`, `webbrowser`; the only file deletions are that of a
+  temporary file (`encode.py`) and that of the partial image on failure (`udfkit`). The code of `hdmv.py`,
+  `nav.py` and `igs.py` had also been read directly (BLURAY_MENUS §1).
+* **Media**: synthetic sources made by ffmpeg (`lavfi`) — no third-party media.
+* **Cleanup**: about 21 GB of temporary files deleted; only the artifacts of §12 are kept.
 
-## 4. Chaîne expérimentale
+## 4. Experimental pipeline
 
 ```
-projet BDStyler (modèles)
-   │  make_plan.py        venv du projet (PySide6 + bdstyler) : rasterisation Qt avec le MÊME code que l'éditeur
+BDStyler project (models)
+   │  make_plan.py        project venv (PySide6 + bdstyler): Qt rasterization with the SAME code as the editor
    ▼
-plan.json + png/          ← frontière « plan neutre » : numéros de titres, actions résolues, 1 fond + 3 images / bouton
-   │  build_disc.py       venv ISOLÉ (bdmvkit + udfkit) : encodage ffmpeg/x264, MPLS, CLPI, index, MovieObject, IG
+plan.json + png/          ← "neutral plan" boundary: title numbers, resolved actions, 1 background + 3 images / button
+   │  build_disc.py       ISOLATED venv (bdmvkit + udfkit): ffmpeg/x264 encoding, MPLS, CLPI, index, MovieObject, IG
    ▼
-disque/BDMV  ──fix_ats.py──▶  disque corrigé  ──python -m udfkit bluray──▶  disque.iso (+ manifeste SHA-256)
+disc/BDMV  ──fix_ats.py──▶  fixed disc  ──python -m udfkit bluray──▶  disc.iso (+ SHA-256 manifest)
    │
-   └─ juges : bdparse · check_semantics · udfcheck · ig_reconstruct · ffprobe bluray: (libbluray)
-              · montage Windows + SHA-256 · udfkit verify
+   └─ judges: bdparse · check_semantics · udfcheck · ig_reconstruct · ffprobe bluray: (libbluray)
+              · Windows mount + SHA-256 · udfkit verify
 ```
 
-La frontière « plan neutre » est le point d'architecture à retenir : la moitié BDStyler ne connaît pas
-`bdmvkit`, la moitié bibliothèque ne connaît pas Qt. C'est exactement l'interface `BdmvWriter` prévue.
+The "neutral plan" boundary is the architectural point to remember: the BDStyler half does not know
+`bdmvkit`, the library half does not know Qt. It is exactly the planned `BdmvWriter` interface.
 
-## 5. Résultats
+## 5. Results
 
-### 5.1 Disque produit
+### 5.1 Disc produced
 
-| Élément | Taille | Contenu |
+| Item | Size | Contents |
 | --- | --- | --- |
-| `STREAM/00001.m2ts` | 314 019 840 o | film, 200 s, H.264 1080p 23,976 i/s, 2 × AC-3 |
-| `STREAM/00002.m2ts` | 290 310 144 o | bonus, 185 s |
-| `STREAM/00003.m2ts` | 147 456 o | menu principal : image tenue de 1,001 s + flux IG |
-| `STREAM/00004.m2ts` | 86 016 o | menu des chapitres |
-| `PLAYLIST/0000{1..4}.mpls` | 214 / 186 / 170 / 170 o | une PlayList par clip |
-| `CLIPINF/0000{1..4}.clpi` | 1 516 / 1 424 / 352 / 352 o | un CLPI par clip (EP_map) |
-| `index.bdmv`, `MovieObject.bdmv` | 156 et 338 o | + copies dans `BACKUP/` |
-| Dossiers vides | — | `AUXDATA`, `BDJO`, `JAR`, `META`, `CERTIFICATE/BACKUP` |
-| **Image ISO** | **605 491 200 o** | 295 650 secteurs de 2 048 o, 24 fichiers, 15 dossiers |
+| `STREAM/00001.m2ts` | 314,019,840 bytes | movie, 200 s, H.264 1080p 23.976 fps, 2 × AC-3 |
+| `STREAM/00002.m2ts` | 290,310,144 bytes | bonus, 185 s |
+| `STREAM/00003.m2ts` | 147,456 bytes | main menu: still picture held for 1.001 s + IG stream |
+| `STREAM/00004.m2ts` | 86,016 bytes | chapter menu |
+| `PLAYLIST/0000{1..4}.mpls` | 214 / 186 / 170 / 170 bytes | one PlayList per clip |
+| `CLIPINF/0000{1..4}.clpi` | 1,516 / 1,424 / 352 / 352 bytes | one CLPI per clip (EP_map) |
+| `index.bdmv`, `MovieObject.bdmv` | 156 and 338 bytes | + copies in `BACKUP/` |
+| Empty folders | — | `AUXDATA`, `BDJO`, `JAR`, `META`, `CERTIFICATE/BACKUP` |
+| **ISO image** | **605,491,200 bytes** | 295,650 sectors of 2,048 bytes, 24 files, 15 folders |
 
-### 5.2 Programme HDMV relu sur le disque
+### 5.2 HDMV program read back from the disc
 
-First Playback → objet 4, Top Menu → objet 5, quatre titres : 1 = film (objet 0), 2 = bonus (objet 1),
-3 = menu principal (objet 2, interactif), 4 = menu des chapitres (objet 3, interactif). D'après `bdparse.py`,
-aucun des neuf objets ne masque le bouton « Menu » ni la recherche de titre.
+First Playback → object 4, Top Menu → object 5, four titles: 1 = movie (object 0), 2 = bonus (object 1),
+3 = main menu (object 2, interactive), 4 = chapter menu (object 3, interactive). According to `bdparse.py`,
+none of the nine objects masks the "Menu" button or title search.
 
-| Objet | Rôle | Commandes désassemblées |
+| Object | Role | Disassembled commands |
 | --- | --- | --- |
-| 0 | titre 1, le film | `MOVE GPR[5],#0` · `PLAY_PL #1` · `JUMP_TITLE #3` |
-| 1 | titre 2, le bonus | `MOVE GPR[5],#0` · `PLAY_PL #2` · `JUMP_TITLE #3` |
-| 2 | titre 3, menu principal | `MOVE GPR[1],#3` · `PLAY_PL #3` |
-| 3 | titre 4, menu des chapitres | `MOVE GPR[1],#4` · `PLAY_PL #4` |
+| 0 | title 1, the movie | `MOVE GPR[5],#0` · `PLAY_PL #1` · `JUMP_TITLE #3` |
+| 1 | title 2, the bonus | `MOVE GPR[5],#0` · `PLAY_PL #2` · `JUMP_TITLE #3` |
+| 2 | title 3, main menu | `MOVE GPR[1],#3` · `PLAY_PL #3` |
+| 3 | title 4, chapter menu | `MOVE GPR[1],#4` · `PLAY_PL #4` |
 | 4 | First Playback | `JUMP_TITLE #3` |
-| 5 | Top Menu (touche « Menu ») | `JUMP_TITLE #3` |
-| 6 – 8 | chapitres 1 à 3 du film | `MOVE GPR[5],#0` · `PLAY_PL_PM #1,#k` (k = 0, 1, 2) · `JUMP_TITLE #3` |
+| 5 | Top Menu ("Menu" key) | `JUMP_TITLE #3` |
+| 6 – 8 | chapters 1 to 3 of the movie | `MOVE GPR[5],#0` · `PLAY_PL_PM #1,#k` (k = 0, 1, 2) · `JUMP_TITLE #3` |
 
-Registres utilisés par `bdmvkit` (code de `nav.py`) : GPR 1 = numéro du dernier menu affiché, GPR 2 = bouton à
-sélectionner à l'ouverture d'un menu, GPR 4 = remplacement de l'action de fin de titre, GPR 5 = « le lien a
-choisi les flux, le titre les garde ». Le retour au menu en fin de titre est donc un `JUMP_TITLE` qui suit le
-`PLAY_PL` dans l'objet film : c'est **à vérifier à l'exécution** (BLURAY_MENUS §2, niveau C).
+Registers used by `bdmvkit` (code of `nav.py`): GPR 1 = number of the last menu shown, GPR 2 = button to
+select when a menu opens, GPR 4 = override of the end-of-title action, GPR 5 = "the link chose the streams,
+the title keeps them". Going back to the menu at the end of a title is therefore a `JUMP_TITLE` that follows
+the `PLAY_PL` in the movie object: this is **to be checked at run time** (BLURAY_MENUS §2, level C).
 
-### 5.3 Juges
+### 5.3 Judges
 
-| Juge | Il vérifie | Indépendance | Résultat |
+| Judge | What it checks | Independence | Result |
 | --- | --- | --- | --- |
-| libbluray 1.5.1 — `ffprobe bluray:<dossier>` | ouverture, PlayLists utilisables, flux du titre 1 | implémentation de référence | ✅ 2 PlayLists utilisables ; H.264 1920 × 1080, 23,976 i/s ; 2 × AC-3 |
-| libbluray 1.5.1 — `ffprobe bluray:<iso>` | idem, via libudfread ; clip de menu (`-playlist 3`) | idem | ✅ clip de 1,001 s ; flux IG (PID `0x1400`, type `0x91`) reconnu mais non décodé par ffmpeg (normal) |
-| `bdparse.py` | structure binaire de `index`, `MovieObject`, MPLS, CLPI, M2TS, IG | écrit d'après la documentation, sans réutiliser `bdmvkit` | ✅ longueurs et tailles cohérentes ; CRC PAT/PMT valides ; 0 erreur de synchronisation ; RLE exact |
-| `check_semantics.py` | le disque fait-il ce que le plan demande (index, fins de titre, boutons, voisins, chapitres, EP_map = vraies images clés, copies `BACKUP`) | compare le plan JSON au disque relu par `bdparse` | ✅ **109 / 109** |
-| `udfcheck.py` | structures UDF de l'image | analyseur indépendant | ✅ aucune anomalie ; UDF 2.50 + partition de métadonnées |
-| montage Windows | lisibilité par un pilote UDF tiers | pilote Microsoft | ✅ SHA-256 identiques ; fichiers > 4 Gio exacts |
-| `udfkit verify` | image ↔ manifeste | même auteur que l'écrivain | ✅ « 24 files match the manifest » |
-| `ig_reconstruct.py` | boutons relus dans le flux IG ↔ PNG sources | décodeur RLE / YCrCb (BT.709) maison | ✅ erreur maximale 8/255 par canal |
-| machine virtuelle HDMV | navigation réelle | — | ❌ aucun outil disponible |
-| platine ; VLC | lecture réelle | — | ❌ non essayés |
+| libbluray 1.5.1 — `ffprobe bluray:<folder>` | opening, usable PlayLists, streams of title 1 | reference implementation | ✅ 2 usable PlayLists; H.264 1920 × 1080, 23.976 fps; 2 × AC-3 |
+| libbluray 1.5.1 — `ffprobe bluray:<iso>` | same, through libudfread; menu clip (`-playlist 3`) | same | ✅ 1.001 s clip; IG stream (PID `0x1400`, type `0x91`) recognized but not decoded by ffmpeg (expected) |
+| `bdparse.py` | binary structure of `index`, `MovieObject`, MPLS, CLPI, M2TS, IG | written from the documentation, without reusing `bdmvkit` | ✅ consistent lengths and sizes; valid PAT/PMT CRCs; 0 sync errors; exact RLE |
+| `check_semantics.py` | does the disc do what the plan asks (index, title ends, buttons, neighbors, chapters, EP_map = real keyframes, `BACKUP` copies) | compares the JSON plan with the disc read back by `bdparse` | ✅ **109 / 109** |
+| `udfcheck.py` | UDF structures of the image | independent parser | ✅ no anomaly; UDF 2.50 + metadata partition |
+| Windows mount | readability by a third-party UDF driver | Microsoft driver | ✅ identical SHA-256; files > 4 GiB exact |
+| `udfkit verify` | image ↔ manifest | same author as the writer | ✅ "24 files match the manifest" |
+| `ig_reconstruct.py` | buttons read back from the IG stream ↔ source PNGs | home-made RLE / YCrCb (BT.709) decoder | ✅ maximum error of 8/255 per channel |
+| HDMV virtual machine | real navigation | — | ❌ no tool available |
+| set-top player; VLC | real playback | — | ❌ not tried |
 
-Structures UDF relevées par `udfcheck.py` : séquence `BEA01` / `NSR03` / `TEA01` ; ancres (AVDP) aux secteurs
-256 et 295 649 ; PVD, IUVD, PD, LVD, USD, TD aux étiquettes et CRC valides ; partition 0 en lecture seule à
-partir du secteur 257 (295 392 secteurs) ; deux cartes de partition dont `*UDF Metadata Partition` ; domaine
-`*OSTA UDF Compliant`, révision déclarée 2.50 (`0x0250`) ; descripteur d'intégrité cohérent (24 fichiers,
-15 dossiers, implémentation `*udfkit`).
+UDF structures found by `udfcheck.py`: sequence `BEA01` / `NSR03` / `TEA01`; anchors (AVDP) at sectors 256
+and 295,649; PVD, IUVD, PD, LVD, USD, TD descriptors with valid tags and CRCs; partition 0 read-only from
+sector 257 (295,392 sectors); two partition maps, one of them a `*UDF Metadata Partition`; domain
+`*OSTA UDF Compliant`, declared revision 2.50 (`0x0250`); consistent integrity descriptor (24 files,
+15 folders, implementation `*udfkit`).
 
-### 5.4 Mesures
+### 5.4 Measurements
 
-| Mesure | Valeur |
+| Measurement | Value |
 | --- | --- |
-| Encodage du film de 200 s (`--fast`) | 15,8 s |
-| Écriture du dossier BDMV (menus compris) | 5,7 s |
-| Image ISO de 605 Mo | 0,74 s |
-| Chaîne complète sur le disque d'essai | ≈ 45 s |
-| Image ISO de 6,4 Go (CLI `udfkit`) | 56 s à froid · 5,0 s à chaud |
-| Pic de mémoire d'`udfkit` | **21 Mio**, mesuré dans le processus |
-| Fichiers de 4 295 090 752 o (2³² + 123 456) et 2 147 484 425 o (2³¹ + 777) | relus avec empreinte exacte |
+| Encoding the 200 s movie (`--fast`) | 15.8 s |
+| Writing the BDMV folder (menus included) | 5.7 s |
+| 605 MB ISO image | 0.74 s |
+| Full pipeline on the test disc | ≈ 45 s |
+| 6.4 GB ISO image (`udfkit` CLI) | 56 s cold · 5.0 s warm |
+| Memory peak of `udfkit` | **21 MiB**, measured in the process |
+| Files of 4,295,090,752 bytes (2³² + 123,456) and 2,147,484,425 bytes (2³¹ + 777) | read back with exact hashes |
 
-Piège de mesure : sous Windows, `venv\Scripts\python.exe` est un *lanceur* qui démarre l'interpréteur réel en
-processus fils ; mesurer le pid du lanceur donne une mémoire fausse (6 Mio) — d'où
+Measurement trap: on Windows, `venv\Scripts\python.exe` is a *launcher* that starts the real interpreter in a
+child process; measuring the launcher's pid gives a wrong memory figure (6 MiB) — hence
 [`measure_inproc.py`](../spikes/bdmvkit/measure_inproc.py).
 
-### 5.5 Correctif des ATS
+### 5.5 ATS fix
 
-`ffmpeg -f mpegts -mpegts_m2ts_mode 1` écrit dans l'en-tête de 4 octets de chaque paquet un ATS qui vaut
-`(position × constante) mod 2³⁰` : incrément **constant de 879 552 550** ticks d'une horloge de 27 MHz, c'est-à-dire
-une « régression » à chaque paquet une fois ramené modulo 2³⁰. Un lecteur logiciel l'ignore ; une platine
-s'en sert pour cadencer ses tampons.
+`ffmpeg -f mpegts -mpegts_m2ts_mode 1` writes into the 4-byte header of each packet an ATS equal to
+`(position × constant) mod 2³⁰`: a **constant increment of 879,552,550** ticks of a 27 MHz clock, that is a
+"regression" at each packet once reduced modulo 2³⁰. A software player ignores it; a set-top player uses it
+to pace its buffers.
 
-[`fix_ats.py`](../spikes/bdmvkit/fix_ats.py) pose ATS = PCR sur les paquets qui portent un PCR et interpole
-linéairement entre deux PCR (extrapolation aux extrémités). Après correction, sur les quatre clips : ΔATS = ΔPCR
-(p. ex. 2 252 400 ticks entre deux PCR, soit environ 3 627 ticks par paquet), **0 régression**, et le script est
-idempotent. Limite assumée : l'interpolation suppose un débit uniforme sur ~80 ms ; un vrai multiplexeur planifie
-l'ATS paquet par paquet d'après le modèle de tampon.
+[`fix_ats.py`](../spikes/bdmvkit/fix_ats.py) sets ATS = PCR on the packets that carry a PCR and interpolates
+linearly between two PCRs (extrapolating at the ends). After the fix, on the four clips: ΔATS = ΔPCR (e.g.
+2,252,400 ticks between two PCRs, about 3,627 ticks per packet), **0 regressions**, and the script is
+idempotent. Accepted limit: the interpolation assumes a uniform bit rate over ~80 ms; a real multiplexer
+schedules the ATS packet by packet according to the buffer model.
 
-### 5.6 Flux IG (menus)
+### 5.6 IG stream (menus)
 
-Voir le détail en [BLURAY_MENUS.md](BLURAY_MENUS.md) §10.4. En résumé : PID `0x1400`, type `0x91` après correction de
-la PMT ; `ICS` 1920 × 1080 ; une palette de 226 entrées par menu ; objets `ODS` de 560 × 100 (15 pour le menu
-principal, 12 pour celui des chapitres) ; **PTS seul, pas de DTS**, `ICS` au PTS de la première image vidéo
-(126 000 ticks de 90 kHz) puis +1 tick par segment.
+See the details in [BLURAY_MENUS.md](BLURAY_MENUS.md) §10.4. In short: PID `0x1400`, type `0x91` after the
+PMT fix; `ICS` 1920 × 1080; one palette of 226 entries per menu; `ODS` objects of 560 × 100 (15 for the main
+menu, 12 for the chapter menu); **PTS only, no DTS**, `ICS` at the PTS of the first video frame (126,000
+ticks of 90 kHz), then +1 tick per segment.
 
-## 6. Ce que le modèle BDStyler peut exprimer avec `bdmvkit`
+## 6. What the BDStyler model can express with `bdmvkit`
 
-| Modèle BDStyler | `bdmvkit` | Remarques et limites |
+| BDStyler model | `bdmvkit` | Remarks and limits |
 | --- | --- | --- |
-| `Title` + `Chapter` + pistes audio | `encode_clip` puis `Disc.add_title(clip, fps, chapters, audio, end)` | chapitres en secondes ; le spike force **AC-3 stéréo** pour toutes les pistes (aucune analyse de la source) ; pas de sous-titres essayés |
-| `Title.end_action` | argument `end` : `title:n`, `menu:id` ou `stop` | retour au menu = `JUMP_TITLE` après `PLAY_PL` (à vérifier à l'exécution) |
-| `Menu` (fond, éléments non-bouton) | `Disc.add_menu(id, fond.png, boutons, fps, default)` | fond **aplati** en un PNG opaque ; menu fixe (clip de 1,001 s en pause infinie) ; menus animés ou en boucle **non essayés** |
-| `Button` à 3 états | `MenuButton(x, y, selected, activated=, normal=)` : 3 PNG RGBA de la taille du bouton | quantifiés ensemble en **≤ 255 couleurs + transparent** par page (226 ici) : budget à surveiller avec des vignettes |
-| `Navigation` (4 directions) | `nav={haut, bas, gauche, droite}` | `None` → le bouton lui-même (« ne bouge pas ») |
-| `JUMP_TITLE` / `JUMP_MENU` | `title:n` / `menu:id` | sans cible, `JUMP_MENU` ouvre le menu principal |
-| `PLAY_CHAPTER` | `chapter:n:c` | objet film dédié : `PLAY_PL_PM` puis retour au menu |
-| `SET_AUDIO` / `SET_SUBTITLE` | `audio:n`, `subtitle:n\|off`, ou champs `audio=` / `subtitle=` exécutés **avant** le saut | un `SET_AUDIO` seul coupe l'affichage des sous-titres dans libbluray (BLURAY_MENUS §10.3) ; au lancement d'un titre, `bdmvkit` impose sa piste par défaut, sauf si le bouton qui le lance a lui-même choisi les pistes — le plan signale les deux cas (étape 6) |
-| `Project.first_play` | `Disc(first_play=…)` | objet 4 |
-| Touche « Menu » | `Disc(title_key="menu:m1")` | objet 5 |
+| `Title` + `Chapter` + audio tracks | `encode_clip` then `Disc.add_title(clip, fps, chapters, audio, end)` | chapters in seconds; the spike forces **stereo AC-3** for all tracks (no analysis of the source); no subtitles tried |
+| `Title.end_action` | `end` argument: `title:n`, `menu:id` or `stop` | back to the menu = `JUMP_TITLE` after `PLAY_PL` (to be checked at run time) |
+| `Menu` (background, non-button elements) | `Disc.add_menu(id, background.png, buttons, fps, default)` | background **flattened** into an opaque PNG; still menu (1.001 s clip in infinite pause); animated or looping menus **not tried** |
+| `Button` with 3 states | `MenuButton(x, y, selected, activated=, normal=)`: 3 RGBA PNGs the size of the button | quantized together into **≤ 255 colors + transparent** per page (226 here): a budget to watch with thumbnails |
+| `Navigation` (4 directions) | `nav={up, down, left, right}` | `None` → the button itself ("does not move") |
+| `JUMP_TITLE` / `JUMP_MENU` | `title:n` / `menu:id` | without a target, `JUMP_MENU` opens the main menu |
+| `PLAY_CHAPTER` | `chapter:n:c` | dedicated movie object: `PLAY_PL_PM` then back to the menu |
+| `SET_AUDIO` / `SET_SUBTITLE` | `audio:n`, `subtitle:n\|off`, or `audio=` / `subtitle=` fields executed **before** the jump | a `SET_AUDIO` alone turns off the subtitle display in libbluray (BLURAY_MENUS §10.3); when a title starts, `bdmvkit` imposes its default track, unless the button that starts it chose the tracks itself — the plan reports both cases (step 6) |
+| `Project.first_play` | `Disc(first_play=…)` | object 4 |
+| "Menu" key | `Disc(title_key="menu:m1")` | object 5 |
 
-Conséquences à traiter dans BDStyler :
+Consequences to handle in BDStyler:
 
-* **Un seul saut par bouton** : `bdmvkit` exécute *un* saut, précédé d'un réglage audio/sous-titres. Les sauts
-  supplémentaires sont ignorés avec un avertissement dans le spike ; `models/validation.py` devra le signaler et
-  l'éditeur d'actions devra présenter « réglages, puis un saut ».
-* **Pistes audio** : il faut une analyse de conformité (`core/compliance.py`) avant de choisir le codec et le
-  nombre de canaux ; le spike n'en fait aucune.
-* **Budget de couleurs** : une page de menu ne dispose que de 255 couleurs pour *tous* les états de *tous* ses
-  boutons ; la rasterisation devra prévenir (ou réduire) au-delà.
-* **Registre GPR 5 / SET_STREAM** : l'action « Choisir l'audio » doit toujours porter l'état voulu des
-  sous-titres (BLURAY_MENUS §10.3).
+* **A single jump per button**: `bdmvkit` executes *one* jump, preceded by an audio/subtitle setting. Extra
+  jumps are ignored with a warning in the spike; `models/validation.py` will have to report it and the action
+  editor will have to present "settings, then one jump".
+* **Audio tracks**: a compliance analysis (`core/compliance.py`) is needed before choosing the codec and the
+  number of channels; the spike does none.
+* **Color budget**: a menu page only has 255 colors for *all* the states of *all* its buttons; the
+  rasterization will have to warn (or reduce) beyond that.
+* **GPR 5 register / SET_STREAM**: the "Choose audio track" action must always carry the desired subtitle
+  state (BLURAY_MENUS §10.3).
 
-## 7. Risques matériels classés
+## 7. Hardware risks, ranked
 
-| # | Risque | Gravité | Ce que le spike a établi | Remède proposé |
+| # | Risk | Severity | What the spike established | Proposed remedy |
 | --- | --- | --- | --- | --- |
-| 1 | **PES du flux IG sans DTS** | 🔴 non résolu | ffmpeg ne pose qu'un PTS ; segments à +1 tick | écrire nous-mêmes les PES IG (PTS/DTS calculés d'après le temps de décodage), valider sur platine |
-| 2 | **ATS inexploitables** | 🟠 correctif prêt, non éprouvé | constaté ; `fix_ats.py` donne ΔATS = ΔPCR | intégrer en post-traitement (tests sur flux synthétique) ; à terme, ATS planifiés par un vrai multiplexeur |
-| 3 | **Machine virtuelle HDMV jamais exécutée** | 🟠 | navigation vérifiée statiquement seulement | lecteur capable d'exécuter les menus (logiciel avec libbluray, ou platine) |
-| 4 | **`SET_STREAM` audio seul = sous-titres coupés** (libbluray) | 🟡 | `_set_stream` écrit le drapeau d'affichage sans condition | `BdmvWriter` : toujours encoder l'état des sous-titres ; valider sur matériel |
-| 5 | **`fast=True` → Constrained Baseline** | 🟡 | `-profile:v high` n'est qu'un plafond : avec le preset `ultrafast`, x264 n'emploie que des outils Baseline (ffprobe l'affiche sur le disque du spike) | ne **jamais** passer `fast` pour un vrai disque ; sans lui : High @ 4.1 |
-| 6 | **Détails de format à qualifier** | 🟡 | `aspect` à 0 dans la MPLS ; SDT (PID `0x0011`) et paquets nuls ajoutés par ffmpeg ; `CERTIFICATE/` sans `id.bdmv` ; flux fantôme `0x1FFF` affiché par ffprobe | relire la norme avant de les qualifier de défauts ; post-traiter si besoin |
-| 7 | **Conformité PTS/DTS vidéo et menus** | 🟡 | non démontrée ; menus en image tenue seulement | tests sur matériel ; vérificateur de tampon à envisager |
+| 1 | **IG stream PES without DTS** | 🔴 unresolved | ffmpeg only sets a PTS; segments at +1 tick | write the IG PES ourselves (PTS/DTS computed from the decoding time), validate on a player |
+| 2 | **Unusable ATS** | 🟠 fix ready, not proven | observed; `fix_ats.py` gives ΔATS = ΔPCR | integrate as post-processing (tests on a synthetic stream); eventually, ATS scheduled by a real multiplexer |
+| 3 | **HDMV virtual machine never executed** | 🟠 | navigation checked statically only | a player able to execute the menus (software with libbluray, or a set-top player) |
+| 4 | **Audio-only `SET_STREAM` = subtitles turned off** (libbluray) | 🟡 | `_set_stream` writes the display flag unconditionally | `BdmvWriter`: always encode the subtitle state; validate on hardware |
+| 5 | **`fast=True` → Constrained Baseline** | 🟡 | `-profile:v high` is only a ceiling: with the `ultrafast` preset, x264 only uses Baseline tools (ffprobe shows it on the spike's disc) | **never** pass `fast` for a real disc; without it: High @ 4.1 |
+| 6 | **Format details to qualify** | 🟡 | `aspect` at 0 in the MPLS; SDT (PID `0x0011`) and null packets added by ffmpeg; `CERTIFICATE/` without `id.bdmv`; phantom `0x1FFF` stream shown by ffprobe | re-read the standard before calling them defects; post-process if needed |
+| 7 | **PTS/DTS compliance of video and menus** | 🟡 | not demonstrated; menus as still pictures only | tests on hardware; a buffer verifier to consider |
 
-## 8. À retenir (pièges rencontrés)
+## 8. Takeaways (traps encountered)
 
-* **libbluray ne liste que les PlayLists d'au moins 180 s.** « 0 usable playlists » n'était pas un défaut du
-  disque : diagnostiqué par bissection des fichiers, par 701 mutations d'octets et par balayage de durées.
-  `-playlist N` permet ensuite de lire n'importe quelle PlayList, menus compris.
-* **Le wiki communautaire se trompe sur le groupe « Set »** : c'est 2 (libbluray `hdmv_insn.h` : `BRANCH = 0`,
+* **libbluray only lists PlayLists of at least 180 s.** "0 usable playlists" was not a defect of the disc:
+  diagnosed by bisecting the files, by 701 byte mutations and by sweeping durations. `-playlist N` then reads
+  any PlayList, menus included.
+* **The community wiki is wrong about the "Set" group**: it is 2 (libbluray `hdmv_insn.h`: `BRANCH = 0`,
   `CMP = 1`, `SET = 2`).
-* **`SET_STREAM`** : le bit 14 de `dst` (affichage des sous-titres) est recopié dans PSR2 sans condition ; l'encodage
-  « off » de `bdmvkit` (champ PG à 0) fonctionne **à cause de cela** (BLURAY_MENUS §10.3).
-* **`udfkit.bluray.write_image`** n'écrit pas de manifeste (la CLI le fait) ; sans `date=`, l'horodatage est
-  l'heure courante ; l'étiquette de volume est limitée à `A-Z`, `0-9`, `_`, de 1 à 32 caractères.
-* **Rasterisation sous Windows** : la plateforme Qt `offscreen` n'a pas de polices ; `make_plan.py` utilise
-  `windows` et ne montre jamais de fenêtre.
-* **Mémoire** : mesurer dans le processus, pas le pid du lanceur de venv (§5.4).
-* **Typage** : `mypy` n'a pas pu être exécuté sur cette machine (contrôle d'applications) ; le contournement n'a
-  pas été tenté. Le typage n'est donc vérifié que par `ruff` et les tests.
+* **`SET_STREAM`**: bit 14 of `dst` (subtitle display) is copied to PSR2 unconditionally; `bdmvkit`'s "off"
+  encoding (PG field at 0) works **because of that** (BLURAY_MENUS §10.3).
+* **`udfkit.bluray.write_image`** does not write a manifest (the CLI does); without `date=`, the timestamp is
+  the current time; the volume label is limited to `A-Z`, `0-9`, `_`, from 1 to 32 characters.
+* **Rasterization on Windows**: Qt's `offscreen` platform has no fonts; `make_plan.py` uses `windows` and
+  never shows a window.
+* **Memory**: measure inside the process, not the pid of the venv launcher (§5.4).
+* **Typing**: `mypy` could not run on this machine (application control); no workaround was attempted.
+  Typing was therefore only checked by `ruff` and the tests. (Since 2026-12-03, mypy runs in continuous
+  integration: see ARCHITECTURE §7.)
 
-## 9. Décisions proposées et suite
+## 9. Proposed decisions and next steps
 
-**Décisions** — 1 à 4 **appliquées le 2026-12-02** après accord de l'utilisateur (§12) ; 5 reste ouverte :
+**Decisions** — 1 to 4 **applied on 2026-12-02** after the user's agreement (§12); 5 remains open:
 
-1. ✅ Option **D** : `bdmvkit` et `udfkit` derrière `BdmvWriter` / `IsoBackend`, en **extras optionnels**
-   (`bdmvkit`, `udfkit`, `disc`), **épinglés à la version exacte** dans `pyproject.toml` et **avec hash** dans
-   `requirements-disc.txt` ; le cœur reste « Qt seulement ».
-2. ✅ **Import direct** plutôt que sous-processus : `bdmvkit` est du Python pur sans dépendance (le venv isolé
-   n'était qu'une précaution d'évaluation).
-3. ✅ **Correctif ATS maison** (`bdmv/ats.py`), appliqué après `Disc.write` sur chaque `.m2ts`.
-4. ✅ **Pas de `fast`** hors tests : il s'appelle désormais `WriteOptions.draft`, n'est jamais activé par défaut
-   et le résultat porte un avertissement « NON conforme ».
-5. ⏳ **Licence** : toujours non choisie ; `bdmvkit` est LGPL-3.0-or-later et `udfkit` Apache-2.0
-   (BLURAY_MENUS §11) — à trancher avant la première publication.
+1. ✅ Option **D**: `bdmvkit` and `udfkit` behind `BdmvWriter` / `IsoBackend`, as **optional extras**
+   (`bdmvkit`, `udfkit`, `disc`), **pinned to the exact version** in `pyproject.toml` and **with hashes** in
+   `requirements-disc.txt`; the core stays "Qt only".
+2. ✅ **Direct import** rather than a subprocess: `bdmvkit` is pure Python without dependencies (the isolated
+   venv was only a precaution for the evaluation).
+3. ✅ **Home-made ATS fix** (`bdmv/ats.py`), applied after `Disc.write` on each `.m2ts`.
+4. ✅ **No `fast`** outside tests: it is now called `WriteOptions.draft`, is never enabled by default and the
+   result carries a "NOT compliant" warning.
+5. ⏳ **License**: still not chosen; `bdmvkit` is LGPL-3.0-or-later and `udfkit` Apache-2.0
+   (BLURAY_MENUS §11) — to be decided; the source code has been public, without a license, since 2026-12-03.
 
-**Étapes suivantes, dans l'ordre :**
+**Next steps, in order:**
 
-1. ✅ `bdstyler/bdmv/plan.py` : `DiscPlan` (dataclasses neutres, sérialisables en JSON) et
-   `compile_project(project) → DiscPlan` (numérotation, actions résolues, avertissements codés).
-2. ✅ Rasterisation promue de `make_plan.py` vers `bdstyler/gui/menu_raster.py` (Qt, thread de l'interface).
-3. ✅ `bdstyler/bdmv/backend.py` : `BdmvWriter` (Protocol) ; `bdmv/bdmvkit_writer.py` : `BdmvkitWriter`. Pas de
-   `FakeWriter` dans `src/` : les tests simulent directement la bibliothèque `bdmvkit` (ce qui vérifie aussi ce
-   que l'adaptateur lui demande).
-4. ✅ `bdstyler/bdmv/ats.py` (d'après `fix_ats.py`, mais **en flux** : le spike chargeait tout le clip en mémoire).
-   Ajouts : `encoders/iso.py` (`IsoBackend`, `UdfkitBackend`) et `tasks.py` (progression, annulation, erreurs).
-5. ✅ Analyse `ffprobe` (`encoders/ffprobe.py`) et conformité (`bdmv/compliance.py` plutôt que `core/` : le plan
-   s'en sert) ; import réel des vidéos dans l'interface ; AC-3 conforme copié. Remux vidéo et copie DTS : 🔜.
-6. ✅ Éditeur de chapitres et choix des pistes (panneau « Titre » de l'interface).
-7. Pipeline de compilation avec progression et annulation, branché à l'interface.
-8. PES IG maison (DTS), puis **séance de tests sur platine** à consigner dans `docs/`.
+1. ✅ `bdstyler/bdmv/plan.py`: `DiscPlan` (neutral dataclasses, serializable to JSON) and
+   `compile_project(project) → DiscPlan` (numbering, resolved actions, coded warnings).
+2. ✅ Rasterization promoted from `make_plan.py` to `bdstyler/gui/menu_raster.py` (Qt, interface thread).
+3. ✅ `bdstyler/bdmv/backend.py`: `BdmvWriter` (Protocol); `bdmv/bdmvkit_writer.py`: `BdmvkitWriter`. No
+   `FakeWriter` in `src/`: the tests mock the `bdmvkit` library directly (which also checks what the adapter
+   asks of it).
+4. ✅ `bdstyler/bdmv/ats.py` (based on `fix_ats.py`, but **streamed**: the spike loaded the whole clip into
+   memory). Additions: `encoders/iso.py` (`IsoBackend`, `UdfkitBackend`) and `tasks.py` (progress,
+   cancellation, errors).
+5. ✅ `ffprobe` analysis (`encoders/ffprobe.py`) and compliance (`bdmv/compliance.py` rather than `core/`: the
+   plan uses it); real import of videos in the interface; compliant AC-3 copied. Video remux and DTS copy: 🔜.
+6. ✅ Chapter editor and track choice (the interface's "Title" panel).
+7. ✅ Compilation pipeline with progress and cancellation, connected to the interface (ARCHITECTURE §9,
+   step 5).
+8. In-house IG PES (DTS), then **test sessions on a player** to be recorded in `docs/` (under way since
+   2026-12-03: QUALIFICATION §5).
 
-## 10. Limites de ce spike
+## 10. Limits of this spike
 
-* **Un seul disque** : 1080p 23,976 i/s, AC-3 stéréo, 2 titres, menus fixes. Non essayés : menus animés ou en
-  boucle, 12 boutons, vignettes, sous-titres PGS, DTS-HD / TrueHD, 1080i / 720p / PAL, BD-J.
-* **Un seul environnement** : Windows 11 ARM64, Python 3.15, une build de ffmpeg. À refaire sous x64 et avec
-  Python 3.11 – 3.13 (versions visées par `pyproject.toml`).
-* **Lectures de sources déléguées** : cdrkit, tsMuxeR, `udfkit`, `oscdimg`, `pycdlib`, `mkudffs` ont été lus par des
-  agents de consultation qui ont cité les lignes ; elles n'ont pas été relues ligne à ligne ici
-  (BLURAY_MENUS §1). Le code de libbluray a été lu sur le miroir Debian, version **1.5.0**, alors que le binaire de
-  ffmpeg embarque la **1.5.1**. Les sources officielles (`code.videolan.org`, défi anti-bot) n'ont **pas** été
-  contournées.
-* **Pas de revue de sécurité** des deux paquets (§3).
-* **`bdmvkit` est déclaré `EXPERIMENTAL`** par son auteur ; `plan.py` et `program.py` (son modèle interne de
-  programme) n'ont pas été évalués.
-* **Aucune platine, aucun VLC, aucune exécution de la VM HDMV.**
+* **A single disc**: 1080p 23.976 fps, stereo AC-3, 2 titles, still menus. Not tried: animated or looping
+  menus, 12 buttons, thumbnails, PGS subtitles, DTS-HD / TrueHD, 1080i / 720p / PAL, BD-J.
+* **A single environment**: Windows 11 ARM64, Python 3.15, one ffmpeg build. To be redone on x64 and with
+  Python 3.11 – 3.13 (versions targeted by `pyproject.toml`).
+* **Delegated readings of sources**: cdrkit, tsMuxeR, `udfkit`, `oscdimg`, `pycdlib`, `mkudffs` were read by
+  browsing agents that quoted the lines; they were not re-read line by line here (BLURAY_MENUS §1). The
+  libbluray code was read on the Debian mirror, version **1.5.0**, whereas the ffmpeg binary embeds
+  **1.5.1**. The official sources (`code.videolan.org`, anti-bot challenge) were **not** bypassed.
+* **No security review** of the two packages (§3).
+* **`bdmvkit` is declared `EXPERIMENTAL`** by its author; `plan.py` and `program.py` (its internal program
+  model) were not evaluated.
+* **No set-top player, no VLC, no execution of the HDMV VM.**
 
-## 11. Artefacts
+## 11. Artifacts
 
-Dans le dépôt : [`spikes/bdmvkit/`](../spikes/bdmvkit/README.md) (scripts, README, `requirements-spike.txt`), ce
-rapport et, depuis §12, le code de production (`src/bdstyler/bdmv/`, `encoders/iso.py`, `gui/menu_raster.py`,
-`tasks.py`, `requirements-disc.txt`).
+In the repository: [`spikes/bdmvkit/`](../spikes/bdmvkit/README.md) (scripts, README,
+`requirements-spike.txt`), this report and, since §12, the production code (`src/bdstyler/bdmv/`,
+`encoders/iso.py`, `gui/menu_raster.py`, `tasks.py`, `requirements-disc.txt`).
 
-Hors dépôt, non publiés : les fichiers produits sur la machine d'essai, dans un dossier temporaire noté
-`<temp>` ci-dessous (les empreintes permettent de reconnaître une copie) :
+Outside the repository, unpublished: the files produced on the test machine, in a temporary folder written
+`<temp>` below (the hashes make it possible to recognize a copy):
 
 * `<temp>\spike\work\disc2_ats.iso`
-  — 605 491 200 o, SHA-256 `17052dbc53147322bc343524d23974ed53b3a1e4104e7073c8a791efca83ee6d`
-  (+ `.sha256` et `.manifest.json`) ;
-* le dossier du disque `…\spike\work\disc2_ats\` (604 Mo), le plan `…\spike\work\plan2\` et les médias
-  `…\spike\work\media2\` (743 Mo) ;
-* `…\spike\work\ig_compare.png` (boutons d'origine / reconstruits) et `…\spike\work\menu_frame.png` ;
-* le disque produit par **le code du paquet en mode réel** (H.264 High @ 4.1, §12) :
+  — 605,491,200 bytes, SHA-256 `17052dbc53147322bc343524d23974ed53b3a1e4104e7073c8a791efca83ee6d`
+  (+ `.sha256` and `.manifest.json`);
+* the disc folder `…\spike\work\disc2_ats\` (604 MB), the plan `…\spike\work\plan2\` and the media
+  `…\spike\work\media2\` (743 MB);
+* `…\spike\work\ig_compare.png` (original / reconstructed buttons) and `…\spike\work\menu_frame.png`;
+* the disc produced by **the package's code in real mode** (H.264 High @ 4.1, §12):
   `<temp>\validate\real\disc.iso`
-  — 432 541 696 o, SHA-256 `89ac566f69fda8830622c0652e0e939494c8e6cc7b4f197f4c5e01e828c9e460` (dossier
-  `…\validate\real\disc\`, journal `…\validate\real.log`). C'est l'image à graver, **à vos risques**, pour la
-  première séance de test sur platine ; son contenu est synthétique (mire et sinusoïdes) ;
-* le venv isolé `…\spike\venv\` et les roues `…\spike\dl\` :
+  — 432,541,696 bytes, SHA-256 `89ac566f69fda8830622c0652e0e939494c8e6cc7b4f197f4c5e01e828c9e460` (folder
+  `…\validate\real\disc\`, log `…\validate\real.log`). It is the image to burn, **at your own risk**, for the
+  first test session on a player; its content is synthetic (test pattern and sine waves);
+* the isolated venv `…\spike\venv\` and the wheels `…\spike\dl\`:
 
-| Roue | Taille | SHA-256 |
+| Wheel | Size | SHA-256 |
 | --- | --- | --- |
-| `bdmvkit-0.8.0-py3-none-any.whl` | 69 102 o | `ebb63a4bbb1df31cc0b299b994cc3246f4ae3cfae952697476d336b170fb22fb` |
-| `udfkit-0.2.1-py3-none-any.whl` | 35 226 o | `9e607df782da5db7ef110b87434fb08ed78e1e7ef373436c6c240a97de46f205` |
+| `bdmvkit-0.8.0-py3-none-any.whl` | 69,102 bytes | `ebb63a4bbb1df31cc0b299b994cc3246f4ae3cfae952697476d336b170fb22fb` |
+| `udfkit-0.2.1-py3-none-any.whl` | 35,226 bytes | `9e607df782da5db7ef110b87434fb08ed78e1e7ef373436c6c240a97de46f205` |
 
-## 12. Du spike au paquet : la chaîne de production, validée (2026-12-02)
+## 12. From the spike to the package: the production pipeline, validated (2026-12-02)
 
-Les étapes 1 à 4 du §9 ont été réalisées après accord de l'utilisateur. Le code du spike est devenu :
+Steps 1 to 4 of §9 were carried out after the user's agreement. The spike's code became:
 
-| Spike | Paquet | Ce qui change |
+| Spike | Package | What changes |
 | --- | --- | --- |
-| `make_plan.py` (`resolve_actions`, `build_plan`) | `bdmv/plan.py` : `compile_project` → `DiscPlan` | destinations **typées** (plus de chaînes `"title:1"`), avertissements **codés** (`Issue`), erreurs bloquantes (`PlanError`), numéros de chapitre **décalés** si aucun chapitre ne commence à 0 s, boutons masqués écartés, nom de volume normalisé, JSON aller-retour |
-| `make_plan.py` (`render_*`) | `gui/menu_raster.py` | refuse un plan périmé (menu ou bouton modifié depuis la compilation) ; erreurs explicites au lieu d'`assert` |
-| `build_disc.py` | `bdmv/bdmvkit_writer.py` : `BdmvkitWriter` | **rang de piste audio** retrouvé par `ffprobe` (le spike supposait que la *n*-ième piste cochée était le *n*-ième flux audio) ; clips **déplacés** (`move=True`, pas de doublon de dizaines de Gio) ; sortie vide exigée ; progression et annulation ; erreurs typées ; `unsupported()` annonce cadence et taille de menu non gérées avant tout encodage |
-| `fix_ats.py` | `bdmv/ats.py` | **en flux** (le spike chargeait le clip entier en mémoire), mémoire constante, annulable, idempotent, avec `ats_regressions` pour contrôler |
-| `build_disc.py` (ISO) | `encoders/iso.py` : `UdfkitBackend` | manifeste SHA-256 écrit **et relu** (`verify`), refus d'écraser une image existante, progression/annulation, date fixable (image reproductible) |
-| — | `tasks.py` | contrat commun : `ProgressCallback`, `CancelCheck`, `TaskContext`, `OperationCancelled`, `ToolError` |
+| `make_plan.py` (`resolve_actions`, `build_plan`) | `bdmv/plan.py`: `compile_project` → `DiscPlan` | **typed** targets (no more `"title:1"` strings), **coded** warnings (`Issue`), blocking errors (`PlanError`), chapter numbers **shifted** if no chapter starts at 0 s, hidden buttons left out, normalized volume name, JSON round trip |
+| `make_plan.py` (`render_*`) | `gui/menu_raster.py` | refuses an outdated plan (menu or button changed since compilation); explicit errors instead of `assert` |
+| `build_disc.py` | `bdmv/bdmvkit_writer.py`: `BdmvkitWriter` | **audio track rank** found by `ffprobe` (the spike assumed that the *n*-th checked track was the *n*-th audio stream); clips **moved** (`move=True`, no duplicate of tens of GiB); empty output required; progress and cancellation; typed errors; `unsupported()` reports unsupported frame rates and menu sizes before any encoding |
+| `fix_ats.py` | `bdmv/ats.py` | **streamed** (the spike loaded the whole clip into memory), constant memory, cancellable, idempotent, with `ats_regressions` for checking |
+| `build_disc.py` (ISO) | `encoders/iso.py`: `UdfkitBackend` | SHA-256 manifest written **and read back** (`verify`), refusal to overwrite an existing image, progress/cancellation, settable date (reproducible image) |
+| — | `tasks.py` | common contract: `ProgressCallback`, `CancelCheck`, `TaskContext`, `OperationCancelled`, `ToolError` |
 
-`bdmvkit` et `udfkit` sont des **extras facultatifs** épinglés (`pyproject.toml`) et vérifiables par empreintes
-(`requirements-disc.txt`) ; `tests/bdmv/test_packaging.py` garde les deux d'accord et vérifie qu'importer le paquet
-ne charge ni Qt ni ces bibliothèques. Les tests sont passés de 193 à **349** (dont 3 lents, `--run-slow`).
+`bdmvkit` and `udfkit` are pinned **optional extras** (`pyproject.toml`) verifiable by hashes
+(`requirements-disc.txt`); `tests/bdmv/test_packaging.py` keeps the two in agreement and checks that importing
+the package loads neither Qt nor these libraries. The tests went from 193 to **349** (3 of them slow,
+`--run-slow`).
 
-**Validation par les juges du spike** — [`validate_pipeline.py`](../spikes/bdmvkit/validate_pipeline.py) rejoue le
-projet d'exemple sur les mêmes médias (200 s et 185 s) avec **uniquement le code du paquet**, traduit le plan
-pour `check_semantics.py` par un code indépendant de l'adaptateur, puis lance `udfcheck.py` et libbluray :
+**Validation by the spike's judges** — [`validate_pipeline.py`](../spikes/bdmvkit/validate_pipeline.py)
+replays the sample project on the same media (200 s and 185 s) with **only the package's code**, translates
+the plan for `check_semantics.py` with code independent of the adapter, then runs `udfcheck.py` and
+libbluray:
 
-| | brouillon (`--draft`) | réel (par défaut) |
+| | draft (`--draft`) | real (default) |
 | --- | --- | --- |
-| Durée de la chaîne complète | 41,6 s | 164,8 s |
-| `check_semantics` (plan ↔ disque) | **109 / 109** | **109 / 109** |
-| `udfcheck` (structures UDF) | 2.50 + métadonnées, aucune anomalie | idem |
-| libbluray, dossier **et** ISO | 2 PlayLists (0:03:20, 0:03:05) | idem |
-| Régressions d'ATS (4 clips) | 0, 0, 0, 0 | 0, 0, 0, 0 |
-| Profil vidéo | Constrained Baseline @ 4.1 (non conforme) | **High @ 4.1**, 1920×1080, 23,976 i/s |
-| Taille de l'image ISO | 605 491 200 o | 432 541 696 o |
+| Duration of the full pipeline | 41.6 s | 164.8 s |
+| `check_semantics` (plan ↔ disc) | **109 / 109** | **109 / 109** |
+| `udfcheck` (UDF structures) | 2.50 + metadata, no anomaly | same |
+| libbluray, folder **and** ISO | 2 PlayLists (0:03:20, 0:03:05) | same |
+| ATS regressions (4 clips) | 0, 0, 0, 0 | 0, 0, 0, 0 |
+| Video profile | Constrained Baseline @ 4.1 (not compliant) | **High @ 4.1**, 1920×1080, 23.976 fps |
+| Size of the ISO image | 605,491,200 bytes | 432,541,696 bytes |
 
-Le disque produit par le paquet est donc, sur tous les critères mesurés, celui du spike — et le mode par défaut
-donne bien du H.264 High @ 4.1.
+The disc produced by the package is therefore, on every criterion measured, the spike's — and the default
+mode does give H.264 High @ 4.1.
 
-**Après l'étape 5** (films encodés par notre propre appel à ffmpeg, avec `-progress`, au lieu de
-`encode_clip`), la validation réelle a été rejouée sur les mêmes médias : 109 / 109, UDF 2.50 sans anomalie,
-libbluray ouvre dossier et image, et **les 24 fichiers du disque sont identiques octet pour octet** à ceux de la
-mesure ci-dessus (empreintes SHA-256 du manifeste, clips de 224 et 207 Mo compris). Seule l'image diffère dans
-son ensemble : le script la date de l'instant présent.
+**After step 5** (movies encoded by our own call to ffmpeg, with `-progress`, instead of `encode_clip`), the
+real validation was replayed on the same media: 109 / 109, UDF 2.50 without anomaly, libbluray opens folder
+and image, and **the 24 files of the disc are identical byte for byte** to those of the measurement above
+(SHA-256 hashes from the manifest, clips of 224 and 207 MB included). Only the image as a whole differs: the
+script dates it with the present time.
 
-**Limites découvertes en intégrant** (à traiter dans la suite) :
+**Limits discovered while integrating** (to be handled next):
 
-* `bdmvkit` encode les clips de menu en appelant `ffmpeg` *depuis le PATH* (aucun paramètre de chemin) : un
-  réglage « chemin de ffmpeg » devra ajuster le `PATH` du processus.
-* `encode_clip` est un appel bloquant, sans progression ni annulation fines : la barre avance par film, et
-  l'annulation n'est prise en compte qu'entre deux étapes. **Réglé à l'étape 5** : `BdmvkitWriter` construit la
-  même commande avec `bdmvkit.encode.video_args`, `audio_args` et `fit_filter` et la lance par
-  `encoders/ffmpeg.py` (`-progress`, arrêt immédiat) ; un test compare cette commande à celle du vrai
-  `encode_clip` de la version épinglée. Reste bloquante l'écriture du dossier (`Disc.write`), qui encode les
-  menus et relit chaque clip en entier, paquet par paquet, en Python (`scan_m2ts`) : quelques secondes sur
-  les médias de test, sans doute plusieurs minutes pour un long film (non mesuré) ; une annulation demandée
-  pendant cette étape prend effet à sa fin.
-* Les peintres de `gui/painting.py` emploient `QPixmap` : la rasterisation reste dans le thread de l'interface
-  (ou devra être portée sur `QImage` avant d'aller dans un thread de travail).
-* La liste de titres de libbluray ignore les PlayLists de moins de 180 s : les tests de lecture par libbluray
-  encodent un film de 3 min 05 (`--run-slow`).
+* `bdmvkit` encodes the menu clips by calling `ffmpeg` *from the PATH* (no path parameter): an "ffmpeg path"
+  setting will have to adjust the process's `PATH`.
+* `encode_clip` is a blocking call, without fine-grained progress or cancellation: the bar moves per movie,
+  and cancellation is only taken into account between two steps. **Solved in step 5**: `BdmvkitWriter`
+  builds the same command with `bdmvkit.encode.video_args`, `audio_args` and `fit_filter` and runs it through
+  `encoders/ffmpeg.py` (`-progress`, immediate stop); a test compares this command with that of the real
+  `encode_clip` of the pinned version. Writing the folder (`Disc.write`) remains blocking: it encodes the
+  menus and reads each clip back in full, packet by packet, in Python (`scan_m2ts`): a few seconds on the
+  test media, probably several minutes for a long movie (not measured); a cancellation requested during that
+  step takes effect at its end.
+* The painters of `gui/painting.py` use `QPixmap`: rasterization stays in the interface thread (or will have
+  to be moved to `QImage` before going into a worker thread).
+* libbluray's title list ignores PlayLists shorter than 180 s: the libbluray playback tests encode a 3 min 05
+  movie (`--run-slow`).
 
-**Ce qui n'a pas changé** : tous les risques du §7 demeurent. Le correctif d'ATS est désormais intégré mais n'a
-toujours **pas été éprouvé sur platine**, les PES du flux IG n'ont toujours **pas de DTS**, et la machine
-virtuelle HDMV n'a toujours été exécutée par aucun outil.
+**What has not changed**: all the risks of §7 remain. The ATS fix is now integrated but has still **not been
+proven on a player**, the IG stream's PES still have **no DTS**, and the HDMV virtual machine has still not
+been executed by any tool.
 
-**Sous-titres (étape 6)** : nos flux PGS (`bdmv/pgs.py`) sont multiplexés par ffmpeg comme ceux de `bdmvkit` :
-leurs PES n'ont **pas de DTS non plus** (même risque matériel que le flux IG). Ils sont relus par
-`bdmvkit.pgs.decode`, affichés au bon instant par le décodeur de ffmpeg sur le clip gravé, et libbluray liste
-la piste dans la PlayList ; **aucune platine** ne les a encore affichés. Après cette étape, la validation de
-référence (`validate_pipeline.py`, disque sans sous-titres) passe toujours (109 / 109, UDF, libbluray) avec
-les mêmes 24 fichiers, octet pour octet.
+**Subtitles (step 6)**: our PGS streams (`bdmv/pgs.py`) are multiplexed by ffmpeg like `bdmvkit`'s: their
+PES have **no DTS either** (same hardware risk as the IG stream). They are read back by
+`bdmvkit.pgs.decode`, shown at the right moment by ffmpeg's decoder on the burned clip, and libbluray lists
+the track in the PlayList; **no player** has shown them yet. After this step, the reference validation
+(`validate_pipeline.py`, disc without subtitles) still passes (109 / 109, UDF, libbluray) with the same 24
+files, byte for byte.
 
-**Première séance sur platine (essais rapportés le 03/12/2026)** — détails dans
-[QUALIFICATION.md](QUALIFICATION.md) §5. Sur cette platine-là : les menus IG s'affichent et se parcourent
-malgré leurs PES sans DTS (risque 1), la lecture est fluide avec les ATS corrigés (risque 2), et la machine
-virtuelle HDMV a enfin été exécutée (risque 3) : sauts de titre, fin de titre, Top Menu fonctionnent ; le
-réglage de pistes depuis un menu (D1) et le lancement des chapitres 3 et 4 depuis le menu Chapitres (D2)
-échouent. Défaut nouveau, absent du §7 : un segment PGS de plus de 65 519 octets donnait un PES de longueur 0
-(« non borné », réservé à la vidéo) — ffmpeg l'écrit sans prévenir et le relit sans broncher ; la platine
-a perdu les sous-titres (C9). Corrigé dans `bdmv/pgs.py` ; juge `bdmv/pes_check.py`. Sur le disque n° 2,
-ces sous-titres (le n° 4 et les suivants) n'ont plus paru qu'un éclair : cause présumée, l'absence de DTS.
-Depuis le disque n° 3, les flux PG rendus par BDStyler portent les PTS/DTS du modèle de décodeur (comme
-tsMuxeR) ; les PES du flux IG n'en ont toujours pas (les menus s'affichent).
+**First session on a player (trials reported on 2026-12-03)** — details in
+[QUALIFICATION.md](QUALIFICATION.md) §5. On that player: the IG menus are shown and can be navigated despite
+their PES without DTS (risk 1), playback is smooth with the fixed ATS (risk 2), and the HDMV virtual machine
+has finally been executed (risk 3): title jumps, end of title and Top Menu work; setting tracks from a menu
+(D1) and starting chapters 3 and 4 from the Chapters menu (D2) fail. A new defect, absent from §7: a PGS
+segment of more than 65,519 bytes gave a PES of length 0 ("unbounded", reserved for video) — ffmpeg writes
+it without warning and reads it back without complaint; the player lost the subtitles (C9). Fixed in
+`bdmv/pgs.py`; judge `bdmv/pes_check.py`. On disc 2, these subtitles (no. 4 and the following ones) only
+appeared as a flash: presumed cause, the lack of DTS. Since disc 3, the PG streams rendered by BDStyler carry
+the PTS/DTS of the decoder model (like tsMuxeR); the IG stream's PES still have none (the menus are shown).

@@ -1,94 +1,94 @@
-# Spike `bdmvkit` + `udfkit`
+# `bdmvkit` + `udfkit` spike
 
-Expérience jetable du 2026-12-02 : fabriquer un disque Blu-ray interactif à partir d'un projet BDStyler avec
-[`bdmvkit`](https://github.com/kajisho5/bdmvkit) (dossier `BDMV/`) et
-[`udfkit`](https://github.com/kajisho5/udfkit) (image ISO UDF 2.50), puis le faire relire par des juges
-indépendants.
+Throwaway experiment from 2026-12-02: make an interactive Blu-ray disc from a BDStyler project with
+[`bdmvkit`](https://github.com/kajisho5/bdmvkit) (`BDMV/` folder) and
+[`udfkit`](https://github.com/kajisho5/udfkit) (UDF 2.50 ISO image), then have it read back by independent
+judges.
 
-**Résultats, mesures et décisions : [docs/SPIKE_BDMVKIT.md](../../docs/SPIKE_BDMVKIT.md).**
+**Results, measurements and decisions: [docs/SPIKE_BDMVKIT.md](../../docs/SPIKE_BDMVKIT.md).**
 
-Ces scripts **ne font pas partie du paquet `bdstyler`** : ils ne sont ni installés ni exécutés par `pytest`.
-Ils sont seulement contrôlés par `ruff` (règles `E501` et `RUF059` assouplies pour `spikes/**`).
+These scripts **are not part of the `bdstyler` package**: they are neither installed nor run by `pytest`.
+They are only checked by `ruff` (rules `E501` and `RUF059` relaxed for `spikes/**`).
 
-## Trois environnements, trois rôles
+## Three environments, three roles
 
-| Environnement | Contient | Scripts qui s'y exécutent |
+| Environment | Contains | Scripts that run in it |
 | --- | --- | --- |
-| **venv du projet** (`.venv`) | PySide6 + `bdstyler` | `make_plan.py` (rasterisation Qt des menus) |
-| **venv isolé du spike** | **uniquement** `bdmvkit` + `udfkit` (+ pip), voir [`requirements-spike.txt`](requirements-spike.txt) | `build_disc.py`, `measure_inproc.py`, `python -m udfkit …` |
-| **n'importe quel Python ≥ 3.11** (`python -I`) | rien (bibliothèque standard) | `bdparse.py`, `check_semantics.py`, `udfcheck.py`, `fix_ats.py`, `big_file_test.py` |
+| **project venv** (`.venv`) | PySide6 + `bdstyler` | `make_plan.py` (Qt rasterization of the menus) |
+| **isolated spike venv** | **only** `bdmvkit` + `udfkit` (+ pip), see [`requirements-spike.txt`](requirements-spike.txt) | `build_disc.py`, `measure_inproc.py`, `python -m udfkit …` |
+| **any Python ≥ 3.11** (`python -I`) | nothing (standard library) | `bdparse.py`, `check_semantics.py`, `udfcheck.py`, `fix_ats.py`, `big_file_test.py` |
 
-`ffmpeg` (avec `libx264`) et `ffprobe` doivent être dans le `PATH` ; `ig_reconstruct.py` et
-`make_source_media.py` s'en servent aussi. La build utilisée ici (9.0.2, gyan.dev « full ») inclut
-`libbluray`, ce qui permet d'ouvrir le disque produit avec `ffprobe bluray:<dossier ou .iso>`.
+`ffmpeg` (with `libx264`) and `ffprobe` must be on the `PATH`; `ig_reconstruct.py` and
+`make_source_media.py` use them too. The build used here (9.0.2, gyan.dev "full") includes `libbluray`,
+which makes it possible to open the disc produced with `ffprobe bluray:<folder or .iso>`.
 
-## Les scripts
+## The scripts
 
-| Script | Rôle | Dépend de |
+| Script | Role | Depends on |
 | --- | --- | --- |
-| `make_source_media.py` | fabrique deux sources vidéo de test (1080p 23,976 i/s, deux pistes audio) | ffmpeg |
-| `make_plan.py` | **moitié « BDStyler »** : projet → rasterisation Qt → `plan.json` + PNG (fond, 3 états par bouton) | venv du projet |
-| `build_disc.py` | **moitié « bibliothèques »** : `plan.json` → `BDMV/` (bdmvkit) → ISO (udfkit) | venv isolé, ffmpeg |
-| `fix_ats.py` | réécrit les ATS d'un `.m2ts` à partir de ses PCR (voir le rapport) | stdlib |
-| `bdparse.py` | **juge n° 1** : second lecteur de `index.bdmv`, `MovieObject.bdmv`, MPLS, CLPI, M2TS, IG | stdlib |
-| `check_semantics.py` | **juge n° 2** : le disque relu fait-il ce que le plan demande ? (109 contrôles) | stdlib + `bdparse.py` |
-| `udfcheck.py` | **juge n° 3** : analyse indépendante des structures UDF d'une image | stdlib |
-| `ig_reconstruct.py` | **juge n° 4** : décode les boutons du flux IG et les compare aux PNG sources | stdlib + ffmpeg |
-| `big_file_test.py` | `udfkit` face aux fichiers de plus de 2 Gio / 4 Gio (Windows) | venv isolé (`build`) |
-| `measure_inproc.py` | pic de mémoire d'`udfkit`, mesuré **dans** le processus (Windows) | venv isolé |
-| `validate_pipeline.py` | **chaîne du paquet** (`compile_project` → `BdmvkitWriter` → `UdfkitBackend`) relue par `check_semantics`, `udfcheck` et libbluray | venv du projet avec `.[dev,disc]` |
+| `make_source_media.py` | makes two test video sources (1080p 23.976 fps, two audio tracks) | ffmpeg |
+| `make_plan.py` | **"BDStyler" half**: project → Qt rasterization → `plan.json` + PNG (background, 3 states per button) | project venv |
+| `build_disc.py` | **"libraries" half**: `plan.json` → `BDMV/` (bdmvkit) → ISO (udfkit) | isolated venv, ffmpeg |
+| `fix_ats.py` | rewrites the ATS of a `.m2ts` from its PCRs (see the report) | stdlib |
+| `bdparse.py` | **judge no. 1**: second reader of `index.bdmv`, `MovieObject.bdmv`, MPLS, CLPI, M2TS, IG | stdlib |
+| `check_semantics.py` | **judge no. 2**: does the disc read back do what the plan asks? (109 checks) | stdlib + `bdparse.py` |
+| `udfcheck.py` | **judge no. 3**: independent analysis of the UDF structures of an image | stdlib |
+| `ig_reconstruct.py` | **judge no. 4**: decodes the buttons of the IG stream and compares them with the source PNGs | stdlib + ffmpeg |
+| `big_file_test.py` | `udfkit` facing files over 2 GiB / 4 GiB (Windows) | isolated venv (`build`) |
+| `measure_inproc.py` | memory peak of `udfkit`, measured **inside** the process (Windows) | isolated venv |
+| `validate_pipeline.py` | **the package's pipeline** (`compile_project` → `BdmvkitWriter` → `UdfkitBackend`) read back by `check_semantics`, `udfcheck` and libbluray | project venv with `.[dev,disc]` |
 
-Depuis l'intégration dans le paquet (`src/bdstyler/bdmv/`, `src/bdstyler/encoders/iso.py`), `make_plan.py`,
-`build_disc.py` et `fix_ats.py` sont des **traces du spike d'origine** : le code de production est ailleurs.
-Pour revalider après un changement (nouvelle version de `bdmvkit`, modification de l'écrivain…), lancer
+Since the integration into the package (`src/bdstyler/bdmv/`, `src/bdstyler/encoders/iso.py`),
+`make_plan.py`, `build_disc.py` and `fix_ats.py` are **traces of the original spike**: the production code
+is elsewhere. To revalidate after a change (new version of `bdmvkit`, change to the writer…), run
 `validate_pipeline.py`.
 
-## Reproduire le disque d'essai
+## Reproducing the test disc
 
-PowerShell, depuis la racine du dépôt ; `<tmp>` est un dossier de travail vide hors du dépôt.
+PowerShell, from the root of the repository; `<tmp>` is an empty work folder outside the repository.
 
 ```powershell
-# 0. Médias de test (au moins 180 s : libbluray ne liste pas les PlayLists plus courtes)
+# 0. Test media (at least 180 s: libbluray does not list shorter PlayLists)
 python -I spikes\bdmvkit\make_source_media.py <tmp>\media 200 185
 
-# 1. Plan neutre (venv du projet) : projet d'exemple -> plan.json + PNG
+# 1. Neutral plan (project venv): sample project -> plan.json + PNG
 .venv\Scripts\python spikes\bdmvkit\make_plan.py --media <tmp>\media --out <tmp>\plan
 
-# 2. Venv isolé, avec les deux seuls paquets épinglés
+# 2. Isolated venv, with only the two pinned packages
 python -m venv <tmp>\venv
 <tmp>\venv\Scripts\python -m pip install --require-hashes --no-deps -r spikes\bdmvkit\requirements-spike.txt
 
-# 3. Dossier BDMV (--fast : encodage rapide, NON conforme BD ; ne jamais l'utiliser pour un vrai disque)
+# 3. BDMV folder (--fast: fast encoding, NOT BD compliant; never use it for a real disc)
 <tmp>\venv\Scripts\python -I spikes\bdmvkit\build_disc.py <tmp>\plan\plan.json <tmp>\disc --fast --no-iso
 
-# 4. Correction des ATS de chaque clip
+# 4. Fix the ATS of each clip
 foreach ($f in Get-ChildItem <tmp>\disc\BDMV\STREAM\*.m2ts) { python -I spikes\bdmvkit\fix_ats.py $f.FullName }
 
-# 5. Image ISO (la CLI écrit aussi le manifeste SHA-256 que `udfkit verify` exige)
+# 5. ISO image (the CLI also writes the SHA-256 manifest that `udfkit verify` requires)
 <tmp>\venv\Scripts\python -I -m udfkit bluray <tmp>\disc <tmp>\disc.iso --label BDSTYLER_SPIKE
 <tmp>\venv\Scripts\python -I -m udfkit verify <tmp>\disc.iso
 ```
 
-La même chose avec **le code du paquet** (une commande, venv du projet ; `--draft` = encodage rapide non
-conforme, retirer l'option pour un vrai H.264 High @ 4.1) :
+The same with **the package's code** (one command, project venv; `--draft` = fast, non-compliant encoding,
+remove the option for real H.264 High @ 4.1):
 
 ```powershell
-.venv\Scripts\python spikes\bdmvkit\validate_pipeline.py --media <tmp>\media --out <tmp>\paquet --draft --analyze
+.venv\Scripts\python spikes\bdmvkit\validate_pipeline.py --media <tmp>\media --out <tmp>\package --draft --analyze
 ```
 
-`--analyze` passe d'abord les sources par l'analyse ffprobe, comme l'import de l'interface (rapport de
-conformité affiché, AC-3 conforme copié).
+`--analyze` first runs the sources through the ffprobe analysis, like the import in the interface
+(compliance report shown, compliant AC-3 copied).
 
-Puis les juges, un par un :
+Then the judges, one by one:
 
 ```powershell
-python -I spikes\bdmvkit\bdparse.py <tmp>\disc                                   # rapport détaillé
-python -I spikes\bdmvkit\check_semantics.py <tmp>\plan\plan.json <tmp>\disc      # 109 vérifications
-python -I spikes\bdmvkit\udfcheck.py <tmp>\disc.iso                              # structures UDF
+python -I spikes\bdmvkit\bdparse.py <tmp>\disc                                   # detailed report
+python -I spikes\bdmvkit\check_semantics.py <tmp>\plan\plan.json <tmp>\disc      # 109 checks
+python -I spikes\bdmvkit\udfcheck.py <tmp>\disc.iso                              # UDF structures
 python -I spikes\bdmvkit\ig_reconstruct.py <tmp>\disc\BDMV\STREAM\00003.m2ts <tmp>\plan\plan.json 0 <tmp>\ig.png
-ffprobe -hide_banner "bluray:<tmp>\disc"                                         # libbluray : dossier
-ffprobe -hide_banner -playlist 3 "bluray:<tmp>\disc.iso"                         # libbluray : ISO, menu principal
+ffprobe -hide_banner "bluray:<tmp>\disc"                                         # libbluray: folder
+ffprobe -hide_banner -playlist 3 "bluray:<tmp>\disc.iso"                         # libbluray: ISO, main menu
 ```
 
-Les chemins contenant des espaces doivent être entre guillemets. Le disque d'essai complet (médias, clips,
-BDMV et ISO de 605 Mo) pèse ≈ 2,5 Go : à effacer après usage.
+Paths containing spaces must be quoted. The complete test disc (media, clips, BDMV and the 605 MB ISO)
+takes ≈ 2.5 GB: delete it after use.

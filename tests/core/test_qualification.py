@@ -219,7 +219,7 @@ class TestGrid:
 
     def test_the_grid_gives_the_real_landmarks(self) -> None:
         text = GRID.read_text(encoding="utf-8")
-        for landmark in ("0:00, 1:00, 2:00, 3:00", "0:00 et 2:50", "4 min", "3 min 05"):
+        for landmark in ("0:00, 1:00, 2:00, 3:00", "0:00 and 2:50", "4 min", "3 min 05"):
             assert landmark in text, landmark
         for tone in (q.FILM_FRENCH_TONE, q.FILM_ENGLISH_TONE, q.BONUS_TONE):
             assert f"{tone} Hz" in text

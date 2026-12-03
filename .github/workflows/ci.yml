@@ -7,7 +7,7 @@
 #   peut pas le lancer (Smart App Control refuse ses bibliothèques compilées) : seule la CI le vérifie.
 # * « app » : fabrique l'application autonome avec tools/build_app.py (PyInstaller), qui la vérifie
 #   en la lançant (--self-test). Le dossier fabriqué n'est PAS mis en ligne : aucun exécutable n'est
-#   diffusé tant que la licence de BDStyler et le texte de licence de Qt manquent (README, « Licence »).
+#   diffusé tant que la licence de BDStyler et le texte de licence de Qt manquent (README, « License »).
 
 name: CI
 

@@ -2,59 +2,57 @@
 
 [![CI](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml/badge.svg)](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml)
 
-**Créer des Blu-ray avec de vrais menus interactifs**, comme DVDStyler le fait pour les DVD : importer ses
-vidéos, dessiner les menus à la souris, régler chapitres, pistes audio et sous-titres, puis compiler un
-dossier `BDMV/` et une image ISO à graver.
+**Make Blu-ray discs with real interactive menus**, the way DVDStyler does for DVDs: import your videos,
+draw the menus with the mouse, set chapters, audio tracks and subtitles, then compile a `BDMV/` folder and
+an ISO image ready to burn.
 
-*Blu-ray authoring tool with interactive HDMV menus, inspired by DVDStyler. The interface is available in
-French and English; the documentation is in French.*
-
-![Fenêtre principale de BDStyler : arbre du projet, éditeur du menu principal et propriétés du bouton « Lecture » sélectionné](docs/images/fenetre-principale.png)
+![BDStyler main window: project tree, main menu editor and properties of the selected “Play” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 0.1.0, pré-alpha.** La chaîne complète fonctionne et a été relue par des logiciels indépendants
-> (libbluray, VLC), mais une seule platine de salon l'a essayée : menus, lecture, son, chapitres et la
-> plupart des sous-titres y fonctionnent ; trois défauts relevés sont en cours de correction
-> ([QUALIFICATION §5](docs/QUALIFICATION.md)). **Aucune compatibilité n'est promise** avec d'autres
-> lecteurs : ne gravez rien en comptant dessus.
+> **Version 0.1.0, pre-alpha.** The whole pipeline works and its output has been read back by independent
+> software (libbluray, VLC), but only one set-top player has tried it: menus, playback, sound, chapters and
+> most subtitles work there; three defects it revealed are being fixed
+> ([QUALIFICATION §5](docs/QUALIFICATION.md)). **No compatibility is promised** with other players: do not
+> burn anything counting on it.
 
-## Sommaire
+## Contents
 
-* [Fonctionnalités](#fonctionnalités)
+* [Features](#features)
 * [Installation](#installation)
-* [Utilisation](#utilisation)
-* [Application autonome (Windows)](#application-autonome-windows)
-* [Développement](#développement)
+* [Usage](#usage)
+* [Standalone application (Windows)](#standalone-application-windows)
+* [Development](#development)
 * [Documentation](#documentation)
-* [Licence](#licence)
+* [License](#license)
 
-## Fonctionnalités
+## Features
 
-* **Éditeur de menus WYSIWYG** (1920×1080 ou 1280×720) : textes, images, formes et boutons, déplacement,
-  redimensionnement, magnétisme, zoom, annuler/rétablir. Chaque bouton a ses trois états (normal,
-  sélectionné, activé), sa navigation à la télécommande (manuelle ou automatique) et ses actions : lire un
-  titre ou un chapitre, aller à un menu, choisir la piste audio ou les sous-titres. Un **mode simulation**
-  permet d'essayer le menu comme avec une télécommande.
-* **Titres** : import et analyse des vidéos (`ffprobe`), conformité Blu-ray de chaque flux (✓ conforme,
-  ↻ à convertir), chapitres (saisis, automatiques toutes les N minutes ou repris du fichier), choix, ordre
-  et langue des pistes audio.
-* **Sous-titres** : pistes de la vidéo (texte ou PGS) et fichiers SRT. Le texte est dessiné en images et
-  gravé au format du Blu-ray (PGS), italique, gras et position haute compris.
-* **Compilation depuis l'interface** (`Ctrl+Maj+B`) : vérifications préalables, encodage (ffmpeg / x264),
-  dossier `BDMV/` (`bdmvkit`), image ISO UDF 2.50 relue et vérifiée (`udfkit`). Barre de progression, temps
-  restant estimé, journal et annulation immédiate. Un mode brouillon encode vite pour les essais (disque
-  **non conforme**).
-* **Projets** `.bdstyler` (JSON) qui se déplacent avec leurs vidéos, projets récents.
-* **Interface en français et en anglais**, au choix dans les Préférences.
-* **Application autonome pour Windows**, fabriquée avec PyInstaller, qui se vérifie elle-même.
+* **WYSIWYG menu editor** (1920×1080 or 1280×720): text, images, shapes and buttons; moving, resizing,
+  snapping, zoom, undo/redo. Each button has its three states (normal, selected, activated), its
+  remote-control navigation (manual or automatic) and its actions: play a title or a chapter, go to a menu,
+  choose the audio track or the subtitles. A **simulation mode** lets you try the menu as with a remote
+  control.
+* **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,
+  ↻ to convert), chapters (typed in, automatic every N minutes, or taken from the file), choice, order and
+  language of the audio tracks.
+* **Subtitles**: the video's own tracks (text or PGS) and SRT files. Text is rendered to images and written
+  in the Blu-ray format (PGS), italics, bold and top placement included.
+* **Compilation from the interface** (`Ctrl+Shift+B`): preflight checks, encoding (ffmpeg / x264), `BDMV/`
+  folder (`bdmvkit`), UDF 2.50 ISO image read back and verified (`udfkit`). Progress bar, estimated time
+  left, log and immediate cancellation. A draft mode encodes quickly for trials (the disc is **not
+  compliant**).
+* **`.bdstyler` projects** (JSON) that move along with their videos; recent projects.
+* **English and French interface**: the system language by default (English for any other language),
+  changeable in the Preferences.
+* **Standalone Windows application**, built with PyInstaller, that checks itself.
 
 ## Installation
 
-Prérequis :
+Requirements:
 
-* **Python 3.11 ou plus récent** ;
-* **ffmpeg et ffprobe**, compilés avec `libx264`, pour l'analyse et la compilation : dans le `PATH`, ou dans
-  un dossier indiqué ensuite par **Édition → Préférences**.
+* **Python 3.11 or newer**;
+* **ffmpeg and ffprobe**, built with `libx264`, for analysis and compilation: on the `PATH`, or in a folder
+  set later in **Edit → Preferences**.
 
 ```powershell
 git clone https://github.com/pprriieeuurr/BDStyler.git
@@ -65,92 +63,94 @@ python -m venv .venv
 .\.venv\Scripts\python -m bdstyler
 ```
 
-La deuxième installation ajoute `bdmvkit` et `udfkit`, les deux bibliothèques qui écrivent le disque et
-l'image ISO. Sans elles, on peut concevoir les menus, mais pas compiler. Elles sont épinglées à une version
-exacte et vérifiées par empreintes SHA-256.
+The second install adds `bdmvkit` and `udfkit`, the two libraries that write the disc and the ISO image.
+Without them you can design menus, but not compile. They are pinned to an exact version and verified by
+SHA-256 hashes.
 
-BDStyler est développé et essayé sous **Windows**. Sous Linux ou macOS, les mêmes commandes s'écrivent avec
-`.venv/bin/python`, mais rien n'y a encore été essayé.
+BDStyler is developed and tested on **Windows**. On Linux or macOS the same commands use
+`.venv/bin/python`, but nothing has been tried there yet.
 
-## Utilisation
+## Usage
 
-1. **Fichier → Nouveau projet**, puis **Titres → Ajouter des vidéos…** : chaque vidéo devient un titre,
-   analysé aussitôt (pistes, chapitres, conformité).
-2. Sélectionner un titre dans l'arbre du projet : le panneau **Titre** règle ses chapitres, ses pistes
-   audio et ses sous-titres.
-3. Composer le menu principal : **Menu → Ajouter** (texte, image, forme, bouton) et **Menu → Arrière-plan**,
-   puis, dans le panneau **Propriétés**, l'apparence, la navigation et l'action de chaque bouton. Le **mode
-   simulation** (menu **Affichage**) fait essayer le menu à la télécommande.
-4. **Fichier → Compiler le disque…** : le dossier du disque et l'image ISO sont proposés à côté du projet.
-   L'image se grave sur un BD-R avec le logiciel de gravure de votre choix.
+1. **File → New project**, then **Titles → Add videos…**: each video becomes a title, analyzed right away
+   (tracks, chapters, compliance).
+2. Select a title in the project tree: the **Title** panel sets its chapters, audio tracks and subtitles.
+3. Compose the main menu: **Menu → Add** (text, image, shape, button) and **Menu → Background**, then, in
+   the **Properties** panel, the appearance, navigation and action of each button. **Simulation mode**
+   (**View** menu) lets you try the menu with the remote control.
+4. **File → Compile disc…**: the disc folder and the ISO image are suggested next to the project. Burn the
+   image to a BD-R with the burning software of your choice.
 
-## Application autonome (Windows)
+## Standalone application (Windows)
 
-`tools/build_app.py` fabrique avec PyInstaller un dossier `dist/BDStyler/`, avec `BDStyler.exe` et ses
-bibliothèques, qui démarre sans Python installé. Il le vérifie ensuite : fichiers attendus, puis application
-lancée pour de bon avec `--self-test` (modules, greffons d'image, catalogues de traduction, fenêtre
-principale, versions embarquées).
+`tools/build_app.py` uses PyInstaller to build a `dist/BDStyler/` folder, with `BDStyler.exe` and its
+libraries, that starts without Python installed. It then checks it: expected files, then the application
+actually launched with `--self-test` (modules, image plugins, translation catalogs, main window, embedded
+versions).
 
 ```powershell
 .\.venv\Scripts\python -m pip install --require-hashes --no-deps -r requirements-disc.txt -r requirements-package.txt
 .\.venv\Scripts\python tools\build_app.py
 ```
 
-* **ffmpeg n'est pas inclus** : l'installer à part, puis l'indiquer dans Édition → Préférences.
-* L'application ne démarre que sur le système et l'architecture qui l'ont fabriquée.
-* Elle n'est **pas signée**. Sur la machine d'essai, Smart App Control a laissé s'exécuter deux
-  fabrications, puis a refusé la suivante (même code à une ligne près) : rien ne garantit qu'elle démarre,
-  même là. SmartScreen avertit en général pour un programme téléchargé non signé.
-* **Aucun exécutable n'est diffusé** : il faut d'abord une licence pour BDStyler et le texte de licence de Qt
-  (voir [Licence](#licence)). `licences/` rassemble les textes livrés par les composants embarqués et
-  signale ce qui manque.
+* **ffmpeg is not included**: install it separately, then point to it in Edit → Preferences.
+* The application only starts on the system and architecture that built it.
+* It is **not signed**. On the test machine, Smart App Control let two builds run, then refused the next one
+  (same code but for one line): nothing guarantees that it starts, even there. SmartScreen usually warns
+  about an unsigned downloaded program.
+* **No executable is distributed**: that first needs a license for BDStyler and Qt's license text (see
+  [License](#license)). `licences/` gathers the texts shipped by the embedded components and reports what is
+  missing.
 
-## Développement
+## Development
 
 ```powershell
 .\.venv\Scripts\python -m pip install -e ".[dev]"
-.\.venv\Scripts\python -m pytest                              # tests, sans fenêtre (Qt « offscreen »)
-.\.venv\Scripts\python -m pytest --run-slow                   # + les tests qui encodent plusieurs minutes
+.\.venv\Scripts\python -m pytest                              # tests, without a window (Qt "offscreen")
+.\.venv\Scripts\python -m pytest --run-slow                   # + the tests that encode for several minutes
 .\.venv\Scripts\ruff check src tests spikes tools             # lint
-.\.venv\Scripts\ruff format --check src tests spikes tools    # mise en forme
-.\.venv\Scripts\python -m mypy                                # typage strict (réglages de pyproject.toml)
+.\.venv\Scripts\ruff format --check src tests spikes tools    # formatting
+.\.venv\Scripts\python -m mypy                                # strict typing (settings in pyproject.toml)
 ```
 
-Les tests d'intégration lancent les vrais ffmpeg, `bdmvkit` et `udfkit`, et sont ignorés s'ils manquent.
+The integration tests run the real ffmpeg, `bdmvkit` and `udfkit`, and are skipped when those are missing.
 
-**Intégration continue.** À chaque push sur `main` et à chaque pull request, GitHub Actions
-([`ci.yml`](.github/workflows/ci.yml)) lance sous Windows le lint, le typage strict (mypy), le contrôle des
-catalogues et les tests (Python 3.11 et 3.15), puis fabrique l'application autonome et la vérifie par son
-auto-test. L'exécutable fabriqué n'est pas mis en ligne.
+Identifiers are in English; code comments, docstrings and the messages of the developer tools are in
+French.
 
-**Traductions.** Les textes de l'interface sont écrits en français dans le code et passent par `tr()`
-(`trn()` pour un pluriel) de `bdstyler.i18n`. Chaque langue est un catalogue gettext
-`src/bdstyler/locale/<langue>.po`, lu au démarrage et éditable avec Poedit :
+**Continuous integration.** On every push to `main` and every pull request, GitHub Actions
+([`ci.yml`](.github/workflows/ci.yml)) runs on Windows the lint, strict typing (mypy), the catalog check and
+the tests (Python 3.11 and 3.15), then builds the standalone application and checks it with its self-test.
+The built executable is not uploaded.
+
+**Translations.** The interface strings are written in French in the code and go through `tr()` (`trn()`
+for a plural) from `bdstyler.i18n`. Each language is a gettext catalog `src/bdstyler/locale/<language>.po`,
+read at startup and editable with Poedit:
 
 ```powershell
-.\.venv\Scripts\python tools\i18n.py update   # refait le modèle bdstyler.pot et met à jour chaque .po
-.\.venv\Scripts\python tools\i18n.py check    # textes non traduits, flous, champs {…} différents
+.\.venv\Scripts\python tools\i18n.py update   # rebuilds the bdstyler.pot template and updates each .po
+.\.venv\Scripts\python tools\i18n.py check    # untranslated or fuzzy strings, differing {…} fields
 ```
 
-Nouvelle langue : copier `bdstyler.pot` en `<code>.po` (par exemple `de.po`), renseigner `Language` et
-`Plural-Forms`, puis traduire. La suite de tests échoue tant qu'un catalogue est incomplet ou en retard sur
-le code ; un test parcourt aussi l'interface en anglais à la recherche d'un texte resté en français.
+New language: copy `bdstyler.pot` to `<code>.po` (for example `de.po`), fill in `Language` and
+`Plural-Forms`, then translate. The test suite fails while a catalog is incomplete or behind the code; a
+test also walks through the English interface looking for text left in French.
 
 ## Documentation
 
-| Document | Contenu |
+| Document | Contents |
 | --- | --- |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Arborescence, rôle des modules, choix de conception, tests, feuille de route |
-| [docs/BLURAY_MENUS.md](docs/BLURAY_MENUS.md) | Comment produire des menus Blu-ray interactifs : ce qui est vérifié, outils, recommandation |
-| [docs/SPIKE_BDMVKIT.md](docs/SPIKE_BDMVKIT.md) | Essai de `bdmvkit` + `udfkit` : disque produit et relu, mesures, risques matériels |
-| [docs/QUALIFICATION.md](docs/QUALIFICATION.md) | Disque de qualification : le fabriquer, le graver, la grille à dérouler sur une platine |
-| [spikes/bdmvkit/README.md](spikes/bdmvkit/README.md) | Scripts de l'essai et façon de le reproduire |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Source tree, module roles, design decisions, tests, roadmap |
+| [docs/BLURAY_MENUS.md](docs/BLURAY_MENUS.md) | How to produce interactive Blu-ray menus: what is verified, tools, recommendation |
+| [docs/SPIKE_BDMVKIT.md](docs/SPIKE_BDMVKIT.md) | Trial of `bdmvkit` + `udfkit`: disc produced and read back, measurements, hardware risks |
+| [docs/QUALIFICATION.md](docs/QUALIFICATION.md) | Qualification disc: building it, burning it, the checklist to run on a set-top player |
+| [spikes/bdmvkit/README.md](spikes/bdmvkit/README.md) | The trial's scripts and how to reproduce it |
 
-## Licence
+## License
 
-**Aucune licence n'a encore été choisie.** En attendant, le droit d'auteur s'applique par défaut : vous
-pouvez lire ce code, mais pas le réutiliser, le modifier ni le redistribuer. Les éléments du choix sont dans
-la section « Licence » de [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+**No license has been chosen yet.** Until then, default copyright applies: you may read this code, but not
+reuse, modify or redistribute it. What the choice depends on is in the “License” section of
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-BDStyler s'appuie sur PySide6 (Qt ; LGPL-3.0, GPL-2.0 ou GPL-3.0), `bdmvkit` (LGPL-3.0 ou plus récente)
-et `udfkit` (Apache-2.0), installés par `pip`, et appelle ffmpeg, qui n'est pas fourni.
+BDStyler relies on PySide6 (Qt; LGPL-3.0, GPL-2.0 or GPL-3.0), `bdmvkit` (LGPL-3.0 or later) and `udfkit`
+(Apache-2.0), installed by `pip`, and calls ffmpeg, which is not provided.
