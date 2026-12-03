@@ -31,13 +31,20 @@
   startup, without compilation; language chosen in the Preferences, otherwise the first system language that
   has a catalog, otherwise English. Qt's standard buttons and dialogs in the same language (PySide6's
   translations). `tools/i18n.py` extracts the strings (`bdstyler.pot`), updates and checks the catalogs.
-* **Standalone application** (`tools/build_app.py`, `package` extra): PyInstaller builds `dist/BDStyler/`
-  (windowed `BDStyler.exe` with icon and version resource, `_internal/`, `licences/`), then the script checks
-  the expected files and launches the application with `--self-test` (`gui/self_test.py`: JSON report,
-  nothing displayed). Built and verified on the test machine (Windows ARM64, 105 MB, ≈ 1 min) and by
-  continuous integration (Windows x64, 130 MB); ffmpeg is not bundled. The executable is not signed: Smart App
-  Control let two builds of it run, then refused the next one (same code but for one line), reported as
-  "built, but not checked".
+* **Standalone application** (`tools/build_app.py`, `package` extra): PyInstaller builds, for the system
+  and the architecture it runs on, `dist/BDStyler/` (windowed `BDStyler.exe` with icon and version resource
+  on Windows, `BDStyler` on Linux, `_internal/`, `licences/`) or the `dist/BDStyler.app` bundle on macOS
+  (`.icns` icon, completed `Info.plist`, ad hoc signature renewed and checked). The script then checks the
+  expected files and launches the application with `--self-test` (`gui/self_test.py`: JSON report, nothing
+  displayed), which must report the native Qt platform. ffmpeg is not bundled.
+* **Packages** (`tools/package_app.py`): portable zip and Inno Setup installer on Windows
+  (`packaging/windows/bdstyler.iss`), disk image on macOS (`hdiutil`), `.tar.gz` and Debian package on Linux
+  (`dpkg-deb`). The continuous integration builds the application for Windows x64 and Arm64, macOS Arm64 and
+  x64, Linux x64 and Arm64, makes the packages, installs each one and starts the installed application
+  (`build_app.py --installed`; the Debian package also on a clean Debian, in a container); for a `v*` tag it
+  attaches them to the release. Nothing is signed with a publisher certificate. On the test machine
+  (Windows Arm64, 105 MB, ≈ 1 min), Smart App Control let two builds run, then refused the next ones
+  (reported as "built, but not checked").
 * **From project to disc**: `bdmv.compile_project` translates a project into a `DiscPlan` (movie, menu and
   chapter numbers, button targets, warnings); `gui.menu_raster` rasterizes the background and the three
   states of each button to PNG; `BdmvkitWriter` encodes the movies (ffmpeg + x264, **our own call**: real
@@ -99,7 +106,9 @@ imports always go through `bdstyler.…`, which avoids name collisions and allow
 
 ```text
 BDStyler/
-├─ .github/workflows/ci.yml          continuous integration (Windows): lint, catalogs, tests, application
+├─ .github/workflows/ci.yml          CI: lint, catalogs, tests (Windows, Linux, macOS), mypy, applications
+│                                    and their packages (6 targets), release of the packages for a v* tag
+├─ LICENSE                           GNU GPL, version 3 (BDStyler: GPL-3.0-or-later)
 ├─ pyproject.toml                    metadata, dependencies, optional extras (disc, package), settings
 ├─ requirements-disc.txt             disc extras pinned with SHA-256 hashes (--require-hashes)
 ├─ requirements-package.txt          PyInstaller and its dependencies, pinned with hashes (build)
@@ -110,8 +119,11 @@ BDStyler/
 │  ├─ QUALIFICATION.md               qualification disc: building, burning, test checklist on a player
 │  ├─ SPIKE_BDMVKIT.md               spike report: disc produced with bdmvkit + udfkit, read back, risks
 │  └─ images/                        main window screenshot (README)
+├─ packaging/                        what the packages need: licenses/LGPL-3.0.txt (Qt),
+│                                    windows/bdstyler.iss (Inno Setup), linux/bdstyler.desktop (menu)
 ├─ tools/make_qualification_disc.py  qualification disc: test media, compilation, checks, test sheet
 ├─ tools/build_app.py                standalone application (PyInstaller): icon, licenses, checks, self-test
+├─ tools/package_app.py              its packages: zip + installer, disk image, tar.gz + Debian package
 ├─ tools/i18n.py                     translations: string extraction (.pot template), update, check
 ├─ spikes/bdmvkit/                   spike scripts — OUTSIDE the package, checked by ruff only
 │  ├─ README.md · requirements-spike.txt   (dependencies pinned with hashes, for an ISOLATED venv)
@@ -257,7 +269,8 @@ gui/menu_raster ─▶ bdmv.plan (types only)             gui/subtitle_raster �
 | **`BdmvWriter` / `IsoBackend` / (future) `Muxer` interfaces** | The Blu-ray tools are young or archived (see BLURAY_MENUS): we must be able to change them without touching the application. *Confirmed by the spike* (option D). |
 | **"Neutral plan" boundary (`DiscPlan`)** between the application and the disc libraries | The spike already practiced it (`plan.json` + PNG): the BDStyler half (models, Qt rasterization) does not know `bdmvkit`, the library half does not know Qt. The plan carries BD numbers, resolved actions and images — nothing else. |
 | **`bdmvkit` / `udfkit` as optional extras, pinned with hashes** | Young libraries (one maintainer, `bdmvkit` API declared experimental): the core stays "Qt only" and replacing a backend only touches an adapter. Pure Python, without dependencies: direct import possible. |
-| **Standalone application with PyInstaller, as a folder** (`tools/build_app.py`) | A `BDStyler.exe` that starts without Python installed. A folder rather than a single file: immediate startup (nothing to unpack) and the Qt libraries left as separate files, replaceable by the user. PyInstaller is a build tool only (`package` extra, pinned with hashes, never imported by BDStyler). `bdmvkit` and `udfkit` are loaded through `importlib` at compile time: PyInstaller does not see them on its own, hence `--collect-submodules` and `--copy-metadata` (a test checks that the `DISC_MODULES` list covers every call). **ffmpeg is not bundled**: each release would then have to provide the exact source code of that GPL build with libx264, follow its security updates on every system, and H.264 is covered by patents in some countries; the user installs it and points to it in the Preferences. |
+| **Standalone application with PyInstaller, as a folder** (`tools/build_app.py`) | An application that starts without Python installed (`BDStyler.exe`, `BDStyler.app`, `BDStyler`). A folder rather than a single file: immediate startup (nothing to unpack) and the Qt libraries left as separate files, replaceable by the user. PyInstaller is a build tool only (`package` extra, pinned with hashes, never imported by BDStyler). `bdmvkit` and `udfkit` are loaded through `importlib` at compile time: PyInstaller does not see them on its own, hence `--collect-submodules` and `--copy-metadata` (a test checks that the `DISC_MODULES` list covers every call). **ffmpeg is not bundled**: each release would then have to provide the exact source code of that GPL build with libx264, follow its security updates on every system, and H.264 is covered by patents in some countries; the user installs it and points to it in the Preferences. |
+| **Packages made and installed by the CI** (`tools/package_app.py`, `ci.yml`) | A package can be complete and still not install, or install an application that does not start: the CI installs each one on its system (installer in silent mode then uninstalled, disk image mounted, Debian package installed then removed, and installed again in a clean Debian container) and judges the self-test of the installed application (`build_app.py --installed`, `--judge`). Inno Setup rather than MSI: one script, installation without administrator rights by default. Debian package compressed with xz (older Debian versions cannot read zstd), application in `/opt/bdstyler` behind a `bdstyler` script. Each Linux build needs a C library at least as recent as its build machine's: x64 is built on Ubuntu 22.04 (glibc 2.35), Arm64 on Ubuntu 24.04 (Qt for Python asks for 2.39). No signature: no certificate yet; the README says how to open the applications anyway. |
 | **Self-test built into the application** (`BDStyler --self-test report.json`, `gui/self_test.py`) | A build can succeed while a module loaded on demand, a Qt plugin (JPEG, WebP, TIFF images) or a translation is missing: only the application actually launched can tell. The self-test displays nothing, writes only its JSON report, and `build_app.py` judges it (standalone application, embedded versions, native Qt platform). If Windows refuses to launch the unsigned executable, the application is reported as "built, but not checked": Smart App Control is never bypassed. |
 | **gettext translations read in Python** (`i18n.py`, `.po` catalogs) rather than `QTranslator` / Qt Linguist | Messages also originate outside Qt (`models/`, `core/`, `bdmv/`, `encoders/`, worker thread): a standard-library mechanism translates them everywhere. The `.po` files are read at startup and compiled in memory to the `.mo` format for `gettext.GNUTranslations`: no Babel, no `msgfmt`, no binary file under version control; Poedit and the gettext tools edit them. French stays in the code (the tests read it), English is a catalog. Rules: named fields (`{count}`) that the translator can move, `trn()` for every plural (the catalog's rule, `Plural-Forms`), whole sentences (never "text" + variable: word order changes from one language to another), and the code never compares a translated string (the import summary counts by symbol, the toolbars keep a fixed identifier). One test requires up-to-date and complete catalogs, another walks through the interface in English looking for leftover French; it found three compositions that had escaped extraction. The name of a new project, of the main menu or of a created chapter is taken in the interface language *at creation time*: from then on, it is data. Changing the language takes effect at the next startup (open windows are not retranslated live). |
 | **Installation checked before building** (files of the `RECORD`) | On the test machine, two PyInstaller files disappeared after an installation verified by hashes (cause not identified, neither Defender nor Smart App Control), and PyInstaller failed on an obscure assertion. `importlib.metadata` may not show it (on Python 3.15, `Distribution.files` omits missing files): `build_app.py` reads the `RECORD` of PyInstaller, `bdmvkit` and `udfkit` itself and asks for a reinstall if a file is missing. |
@@ -381,7 +394,11 @@ the others (SPIKE_BDMVKIT §7).
   reported, checks of the folder, running the self-test (the real `python -m bdstyler --self-test`, missing
   program, refused by Windows, silent, without a report), damaged installation spotted before building,
   bundled catalogs and languages reported by the self-test, "read-only" folders from a previous build
-  deleted.
+  deleted; layout of the application on each system (folder, macOS bundle), `.icns` icon, `Info.plist` and
+  signature, licenses of Qt and of the Linux system libraries, native Qt platform of each system, display
+  of Linux, `--installed` and `--judge`. For the packages: names, architecture, zip and tar contents,
+  definitions of the Inno Setup script, `hdiutil` commands (tried again when busy), tree and `control` file
+  of the Debian package, menu entry.
   For translations: reading `.po` files (errors located at their line), compiled catalog read back by
   `gettext`, plurals (the catalog's English rule, the source's French rule), fuzzy, empty or obsolete entries
   ignored, choice of language, extraction (non-literal calls reported) and merging, the repository's catalogs
@@ -487,6 +504,8 @@ replace, as the LGPL requires.
    again, missing videos refused before encoding), ✅ recent projects, ✅ preferences (ffmpeg folder),
    ✅ icon, ✅ Qt standard buttons in French, ✅ **standalone application** (PyInstaller 6.22.3, accepted
    on 2026-12-03: `tools/build_app.py`, `--self-test`, built and verified on Windows ARM64),
+   ✅ **license** (2026-12-03): GPL-3.0-or-later, ✅ **downloadable applications** (2026-12-03): Windows,
+   macOS and Linux packages, built, installed and started by the CI, attached to the releases,
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application,
    ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0 and 0.2.0, continuous
@@ -495,7 +514,7 @@ replace, as the LGPL requires.
    code comments, docstrings, tool messages and commit messages (the interface source strings stay in
    French, translated by the catalogs), ✅ **menu editor**: copy / cut / paste, alignment and
    distribution (2026-12-03).
-   **Left**, before distributing the application: license, Qt's LGPL/GPL text, code signing, installer,
-   and macOS and Linux builds (never tried); on Windows x64, the application has only been through its
-   self-test. The English translations (interface and documentation) have only been reviewed by their
-   author: a review by a native English speaker is still to be done.
+   **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
+   for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
+   self-test, in the CI. The English translations (interface and documentation) have only been reviewed by
+   their author: a review by a native English speaker is still to be done.

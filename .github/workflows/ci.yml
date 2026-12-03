@@ -145,6 +145,15 @@ jobs:
             python tools/build_app.py
           fi
 
+      - name: Show the license inventory (and the bundle information on macOS)
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            cat dist/BDStyler.app/Contents/Resources/licences/README.txt
+            plutil -p dist/BDStyler.app/Contents/Info.plist
+          else
+            cat dist/BDStyler/licences/README.txt
+          fi
+
       - name: Make the packages
         run: python tools/package_app.py
 

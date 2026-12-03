@@ -18,9 +18,10 @@ an ISO image ready to burn.
 ## Contents
 
 * [Features](#features)
-* [Installation](#installation)
+* [Download](#download)
+* [Installation from source](#installation-from-source)
 * [Usage](#usage)
-* [Standalone application (Windows)](#standalone-application-windows)
+* [Building the application](#building-the-application)
 * [Development](#development)
 * [Documentation](#documentation)
 * [License](#license)
@@ -47,7 +48,44 @@ an ISO image ready to burn.
   changeable in the Preferences.
 * **Standalone Windows application**, built with PyInstaller, that checks itself.
 
-## Installation
+## Download
+
+Each [release](https://github.com/pprriieeuurr/BDStyler/releases/latest) offers BDStyler ready to use,
+Python and Qt included:
+
+| System | Installer | Portable |
+|---|---|---|
+| Windows 10 (1809 or newer) or 11, x64 | `BDStyler-<version>-windows-x64-setup.exe` | `BDStyler-<version>-windows-x64-portable.zip` |
+| Windows 11 on Arm | `BDStyler-<version>-windows-arm64-setup.exe` | `BDStyler-<version>-windows-arm64-portable.zip` |
+| macOS 14 or newer, Apple silicon | `BDStyler-<version>-macos-arm64.dmg` | |
+| macOS 14 or newer, Intel | `BDStyler-<version>-macos-x64.dmg` | |
+| Linux x64: Ubuntu 22.04, Debian 12 or newer (glibc 2.35) | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
+| Linux Arm64: Ubuntu 24.04, Debian 13 or newer (glibc 2.39) | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
+
+`SHA256SUMS.txt` gives the SHA-256 sum of each file. **ffmpeg is not included**: install it, built with
+`libx264`, and point to its folder in **Edit → Preferences** if it is not on the `PATH`.
+
+* **Windows**: the installer works without administrator rights (for you alone) or for all users, and can
+  open `.bdstyler` projects with BDStyler. The portable version is a folder to unzip anywhere: start
+  `BDStyler.exe`. In both cases the settings are kept in `%APPDATA%\BDStyler`.
+* **macOS**: open the disk image and drag BDStyler to Applications.
+* **Linux**: `sudo apt install ./bdstyler_<version>_amd64.deb` adds BDStyler to the menu and the
+  `bdstyler` command, with ffmpeg (recommended by the package). Elsewhere, unpack the archive and start
+  `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your desktop.
+
+**The applications are not signed** with a publisher certificate:
+
+* **Windows**: SmartScreen says “Windows protected your PC”: **More info → Run anyway**. Where **Smart App
+  Control** is on, Windows refuses unsigned programs and offers no exception: install BDStyler from source
+  there (below).
+* **macOS**: the first opening is refused (“Apple could not verify…”): in **System Settings → Privacy &
+  Security**, click **Open Anyway** next to the message about BDStyler, once.
+
+Each package is built, installed and started (self-test) by the continuous integration on its system; the
+Debian packages are also installed on a clean Debian. Beyond that, the Linux and macOS versions have not
+been used by anyone yet.
+
+## Installation from source
 
 Requirements:
 
@@ -68,8 +106,8 @@ The second install adds `bdmvkit` and `udfkit`, the two libraries that write the
 Without them you can design menus, but not compile. They are pinned to an exact version and verified by
 SHA-256 hashes.
 
-BDStyler is developed and tested on **Windows**. On Linux or macOS the same commands use
-`.venv/bin/python`, but nothing has been tried there yet.
+BDStyler is developed on **Windows**; the continuous integration also runs its tests on Linux and macOS,
+where the same commands use `.venv/bin/python`.
 
 ## Usage
 
@@ -82,26 +120,30 @@ BDStyler is developed and tested on **Windows**. On Linux or macOS the same comm
 4. **File → Compile disc…**: the disc folder and the ISO image are suggested next to the project. Burn the
    image to a BD-R with the burning software of your choice.
 
-## Standalone application (Windows)
+## Building the application
 
-`tools/build_app.py` uses PyInstaller to build a `dist/BDStyler/` folder, with `BDStyler.exe` and its
-libraries, that starts without Python installed. It then checks it: expected files, then the application
-actually launched with `--self-test` (modules, image plugins, translation catalogs, main window, embedded
-versions).
+`tools/build_app.py` uses PyInstaller to build the application, Python and Qt included, for the system and
+the architecture it runs on: `dist/BDStyler/` (`BDStyler.exe` on Windows, `BDStyler` on Linux) or
+`dist/BDStyler.app` on macOS. It then checks it: expected files, then the application actually started with
+`--self-test` (modules, image plugins, translation catalogs, main window, embedded versions, native Qt
+platform). `tools/package_app.py` then makes the packages of the [Download](#download) table in
+`packages/`; the Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or newer.
 
 ```powershell
 .\.venv\Scripts\python -m pip install --require-hashes --no-deps -r requirements-disc.txt -r requirements-package.txt
 .\.venv\Scripts\python tools\build_app.py
+.\.venv\Scripts\python tools\package_app.py
 ```
 
-* **ffmpeg is not included**: install it separately, then point to it in Edit → Preferences.
-* The application only starts on the system and architecture that built it.
-* It is **not signed**. On the test machine, Smart App Control let two builds run, then refused the next one
-  (same code but for one line): nothing guarantees that it starts, even there. SmartScreen usually warns
-  about an unsigned downloaded program.
-* **No executable is distributed**: that first needs a license for BDStyler and Qt's license text (see
-  [License](#license)). `licences/` gathers the texts shipped by the embedded components and reports what is
-  missing.
+* The application only starts on the system and the architecture that built it; on Linux, with a C library
+  at least as recent as the build machine's.
+* `licences/` in the application gathers the license texts of the embedded components, with an inventory
+  (`README.txt`) that says where their source code is.
+* The continuous integration does the same on each system for every change, then installs each package and
+  starts the installed application (`build_app.py --installed`); for a `v*` tag, it attaches the packages
+  to the release.
+* On the development machine (Windows 11 Arm64), Smart App Control sometimes refuses the unsigned executable
+  that was just built: the build is then reported as “built, but not checked”.
 
 ## Development
 
