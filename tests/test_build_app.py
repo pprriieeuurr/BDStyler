@@ -571,7 +571,9 @@ class TestSelfTestReport:
         assert "self-test: native Qt platform" not in [check.name for check in checks]
 
     def test_an_application_without_its_catalogs_is_reported(self) -> None:
-        checks = build_app.assess_report(report(languages=["fr"]), PINS, languages=["en", "fr"])
+        checks = build_app.assess_report(
+            report(languages=["fr"]), PINS, system="win32", languages=["en", "fr"]
+        )
         failed = {c.name: c.detail for c in checks if not c.ok}
         assert failed == {"self-test: interface languages": "fr instead of en, fr"}
 
