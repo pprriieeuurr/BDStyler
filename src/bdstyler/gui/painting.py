@@ -1,10 +1,10 @@
-"""Peintres des éléments de menu.
+"""Painters of the menu elements.
 
-Chaque fonction dessine un élément dans un repère *local* : l'origine (0, 0) est le coin
-haut-gauche de l'élément et sa taille est ``element.rect.width × element.rect.height``.
-Le même code sert à l'éditeur (``QGraphicsItem.paint``) et servira à la compilation pour
-rasteriser chaque état de bouton en image RGBA (futurs objets ``ODS`` du flux IGS) : ce que
-l'utilisateur voit dans l'éditeur est donc exactement ce qui sera gravé.
+Each function draws an element in a *local* frame: the origin (0, 0) is the top-left corner
+of the element and its size is ``element.rect.width × element.rect.height``.
+The same code serves the editor (``QGraphicsItem.paint``) and the compilation, which
+rasterizes each button state into an RGBA image (``gui/menu_raster.py``): what the user sees
+in the editor is therefore exactly what will be burned.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ _ALIGNMENTS = {
 
 
 def make_font(style: FontStyle) -> QFont:
-    """Police Qt ; la taille est en *pixels* (le menu est un plan graphique en pixels)."""
+    """Qt font; the size is in *pixels* (the menu is a graphics plane in pixels)."""
     font = QFont(style.family)
     font.setPixelSize(style.size)
     font.setBold(style.bold)
@@ -64,7 +64,7 @@ def _wrapped(alignment: Qt.AlignmentFlag) -> QTextOption:
 def paint_element(
     painter: QPainter, element: MenuElement, state: ButtonState = ButtonState.NORMAL
 ) -> None:
-    """Dessine n'importe quel élément ; ``state`` ne concerne que les boutons."""
+    """Draws any element; ``state`` only concerns buttons."""
     if isinstance(element, Button):
         paint_button(painter, element, state)
     elif isinstance(element, TextElement):
@@ -104,7 +104,7 @@ def paint_shape(painter: QPainter, element: ShapeElement) -> None:
 
 
 def draw_pixmap_fitted(painter: QPainter, pixmap: QPixmap, target: QRectF, fit: FitMode) -> None:
-    """Dessine ``pixmap`` dans ``target`` selon le mode d'adaptation."""
+    """Draws ``pixmap`` into ``target`` according to the fit mode."""
     source = QRectF(pixmap.rect())
     if source.isEmpty() or target.isEmpty():
         return
@@ -122,7 +122,7 @@ def draw_pixmap_fitted(painter: QPainter, pixmap: QPixmap, target: QRectF, fit: 
             height,
         )
         painter.drawPixmap(dest, pixmap, source)
-    else:  # COVER : on remplit le cadre et on rogne la source
+    else:  # COVER: fill the frame and crop the source
         scale = max(target.width() / source.width(), target.height() / source.height())
         visible_w, visible_h = target.width() / scale, target.height() / scale
         cropped = QRectF(
@@ -136,7 +136,7 @@ def draw_pixmap_fitted(painter: QPainter, pixmap: QPixmap, target: QRectF, fit: 
 
 
 def paint_missing(painter: QPainter, area: QRectF, message: str) -> None:
-    """Repère hachuré « média introuvable » (le fichier a pu être déplacé ou supprimé)."""
+    """Hatched "missing media" marker (the file may have been moved or deleted)."""
     painter.save()
     painter.setBrush(QBrush(QColor(255, 255, 255, 40), Qt.BrushStyle.BDiagPattern))
     pen = QPen(QColor(255, 255, 255, 120), 1, Qt.PenStyle.DashLine)
@@ -162,7 +162,7 @@ def paint_image(painter: QPainter, element: ImageElement) -> None:
 
 
 def _paint_thumbnail_placeholder(painter: QPainter, area: QRectF) -> None:
-    """Vignette vidéo : le vrai cadre sera extrait par ffmpeg à la compilation."""
+    """Video thumbnail: the real frame will be extracted by ffmpeg at compile time."""
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(QColor(0, 0, 0, 140))
     painter.drawRoundedRect(area, 6, 6)
@@ -182,7 +182,7 @@ def _paint_thumbnail_placeholder(painter: QPainter, area: QRectF) -> None:
 def paint_button(
     painter: QPainter, button: Button, state: ButtonState = ButtonState.NORMAL
 ) -> None:
-    """Dessine un bouton dans l'un de ses trois états (normal, sélectionné, activé)."""
+    """Draws a button in one of its three states (normal, selected, activated)."""
     style = button.style.for_state(state)
     width, height = button.rect.width, button.rect.height
     painter.save()

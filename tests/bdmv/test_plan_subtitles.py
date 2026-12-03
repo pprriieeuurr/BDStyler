@@ -1,4 +1,4 @@
-"""Plan des sous-titres : sources, numérotation, piste au lancement, pièges des boutons."""
+"""Subtitle plan: sources, numbering, track at startup, button pitfalls."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from bdstyler.models import (
 
 
 def analyzed(title: Title, *subtitles: SubtitleStreamInfo, size: tuple[int, int] = (1920, 1080)):
-    """Donne au titre une analyse : vidéo de ``size``, et les flux de sous-titres donnés."""
+    """Gives the title an analysis: video of ``size``, and the given subtitle streams."""
     width, height = size
     title.media = MediaInfo(
         path=Path("films/demo.mkv"),
@@ -93,7 +93,7 @@ class TestSources:
         assert (text.source, text.stream_index, text.asset) == (
             SubtitleSource.TEXT,
             3,
-            "subtitles/t01_s02.sup",  # numéro = rang parmi les pistes gravées
+            "subtitles/t01_s02.sup",  # number = rank among the burned tracks
         )
 
     def test_ass_styles_are_announced_as_simplified(self, sample_project: Project) -> None:
@@ -217,7 +217,7 @@ class TestNumbering:
 
 
 class TestButtons:
-    """Projet d'exemple : « Lire » lance le film, « Bonus » le bonus, « Chapitres » un menu."""
+    """Sample project: "Lire" plays the movie, "Bonus" the bonus, "Chapitres" a menu."""
 
     def with_subtitles(self, project: Project, srt: Path, count: int = 1) -> None:
         project.titles[0].subtitle_tracks = [SubtitleTrack(path=srt) for _ in range(count)]
@@ -280,13 +280,13 @@ class TestButtons:
         self, sample_project: Project, srt: Path
     ) -> None:
         self.with_subtitles(sample_project, srt)
-        self.add(sample_project, "btn-play", Action(kind=ActionKind.SET_SUBTITLE))  # désactivés
+        self.add(sample_project, "btn-play", Action(kind=ActionKind.SET_SUBTITLE))  # disabled
         plan = compile_project(sample_project)
         assert not button_codes(plan, "btn-play") and plan.menus[0].buttons[0].subtitle == 0
 
 
 class TestSharedRule:
-    """La colonne « Sur le disque » du panneau et le plan appliquent la même règle."""
+    """The "On the disc" column of the panel and the plan apply the same rule."""
 
     @pytest.mark.parametrize("size", [(1920, 1080), (1280, 720)])
     def test_the_panel_rule_matches_the_plan(

@@ -1,17 +1,20 @@
-"""Disque de qualification : un projet qui exerce tout ce que BDStyler grave, pour une platine.
+"""Qualification disc: a project that exercises everything BDStyler burns, for a set-top player.
 
-Le contenu **se décrit lui-même**, pour que chaque test de la grille (``docs/QUALIFICATION.md``) ait
-un résultat attendu visible ou audible sans autre outil que la télécommande :
+The content **describes itself**, so that each test of the checklist (``docs/QUALIFICATION.md``)
+has an expected result that can be seen or heard with no other tool than the remote:
 
-* l'image porte, incrustés, le nom du titre, le numéro du chapitre en cours avec son début attendu,
-  et le temps écoulé ;
-* chaque piste audio a sa tonalité (440 Hz continu, 880 Hz avec bips, 660 Hz) ;
-* chaque sous-titre annonce l'instant où il doit apparaître (« FR n° 3 — prévu à 0:25 ») : il suffit
-  de le comparer au temps incrusté pour juger de la synchronisation.
+* the picture carries, burned in, the name of the title, the number of the current chapter with
+  its expected start, and the elapsed time;
+* each audio track has its own tone (440 Hz continuous, 880 Hz with beeps, 660 Hz);
+* each subtitle announces the instant it must appear at ("FR n° 3 — prévu à 0:25"): comparing
+  it with the burned-in time is enough to judge the synchronization.
 
-Ce module ne fait que *décrire* : textes des sous-titres, titres, menus, boutons et actions. La
-fabrication des médias (ffmpeg), la compilation et les contrôles logiciels sont l'affaire de
-``tools/make_qualification_disc.py``. Pur : ni Qt, ni processus.
+This module only *describes*: subtitle texts, titles, menus, buttons and actions. Making the
+media (ffmpeg), compiling and the software checks are the job of
+``tools/make_qualification_disc.py``. Pure: neither Qt nor processes.
+
+The disc's own texts (subtitles, menus, buttons) are in French, and the checklist quotes them
+verbatim.
 """
 
 from __future__ import annotations
@@ -61,13 +64,13 @@ BONUS_NAME = "Bonus"
 
 @dataclass(frozen=True, slots=True)
 class QualificationSpec:
-    """Durées et chapitres (secondes). ``FULL`` : titres d'au moins 180 s (seuil de libbluray)."""
+    """Durations and chapters (s). ``FULL``: titles of at least 180 s (libbluray threshold)."""
 
     film_seconds: int
     film_chapters: tuple[int, ...]
     bonus_seconds: int
     bonus_chapters: tuple[int, ...]
-    #: Écart entre deux sous-titres numérotés (s).
+    #: Gap between two numbered subtitles (s).
     cue_every: int = 10
 
 
@@ -77,7 +80,7 @@ FULL = QualificationSpec(
     bonus_seconds=185,
     bonus_chapters=(0, 170),
 )
-#: Version courte, pour les tests automatiques (pas de contrôle libbluray : titres < 180 s).
+#: Short version, for the automated tests (no libbluray check: titles < 180 s).
 QUICK = QualificationSpec(
     film_seconds=40,
     film_chapters=(0, 10, 20, 30),
@@ -85,7 +88,7 @@ QUICK = QualificationSpec(
     bonus_chapters=(0, 15),
 )
 
-#: Tonalités des pistes audio (Hz), annoncées dans la grille.
+#: Tones of the audio tracks (Hz), announced in the checklist.
 FILM_FRENCH_TONE = 440
 FILM_ENGLISH_TONE = 880
 BONUS_TONE = 660
@@ -93,20 +96,18 @@ BONUS_TONE = 660
 
 @dataclass(frozen=True, slots=True)
 class QualificationSources:
-    film: (
-        Path  # vidéo + audio FR (AC-3 2.0) + audio EN (AAC 5.1) + sous-titres EN (texte), DE (PGS)
-    )
-    bonus: Path  # vidéo + audio FR (AC-3 2.0)
-    film_srt: Path  # sous-titres français du film (fichier à part)
-    bonus_srt: Path  # sous-titres français du bonus (piste 1)
-    bonus_srt_en: Path  # sous-titres anglais du bonus (piste 2), affichés au lancement
+    film: Path  # video + FR audio (AC-3 2.0) + EN audio (AAC 5.1) + EN subtitles (text), DE (PGS)
+    bonus: Path  # video + FR audio (AC-3 2.0)
+    film_srt: Path  # French subtitles of the movie (separate file)
+    bonus_srt: Path  # French subtitles of the bonus (track 1)
+    bonus_srt_en: Path  # English subtitles of the bonus (track 2), shown at startup
 
 
 # --------------------------------------------------------------------------- #
-# Textes
+# Texts
 # --------------------------------------------------------------------------- #
 def clock(seconds: float) -> str:
-    """``m:ss`` (ou ``h:mm:ss``), comme le temps incrusté dans l'image."""
+    """``m:ss`` (or ``h:mm:ss``), like the time burned into the picture."""
     total = round(seconds)
     hours, rest = divmod(total, 3600)
     minutes, secs = divmod(rest, 60)
@@ -134,14 +135,14 @@ def _srt(cues: Sequence[tuple[float, float, str]]) -> str:
 
 
 def _numbered(spec_seconds: int, every: int, first: int = 5) -> list[tuple[int, int]]:
-    """(numéro, début) des sous-titres réguliers : à 0:05, 0:15… jusqu'à 5 s de la fin."""
+    """(number, start) of the regular subtitles: at 0:05, 0:15… up to 5 s before the end."""
     return [(k, start) for k, start in enumerate(range(first, spec_seconds - 4, every), 1)]
 
 
 def film_subtitles_fr(spec: QualificationSpec = FULL) -> str:
-    """Piste française du film (fichier SRT à part) : un sous-titre toutes les 10 s, et des cas
-    particuliers aux premiers numéros — italique, gras, haut de l'image, ligne coupée,
-    chevauchement, accents."""
+    """French track of the movie (separate SRT file): one subtitle every 10 s, and special cases
+    for the first numbers — italics, bold, top of the picture, split line, overlap, accents.
+    """
     cues: list[tuple[float, float, str]] = []
     for k, start in _numbered(spec.film_seconds, spec.cue_every):
         head = f"FR n° {k} — prévu à {clock(start)}"
@@ -166,7 +167,7 @@ def film_subtitles_fr(spec: QualificationSpec = FULL) -> str:
 
 
 def film_subtitles_en(spec: QualificationSpec = FULL) -> str:
-    """Piste anglaise du film : piste *texte* intégrée à la vidéo (extraite puis rendue)."""
+    """English track of the movie: a *text* track in the video (extracted then rendered)."""
     return _srt(
         [
             (start, start + 4, f"EN #{k} — due at {clock(start)}")
@@ -176,7 +177,7 @@ def film_subtitles_en(spec: QualificationSpec = FULL) -> str:
 
 
 def film_subtitles_de(spec: QualificationSpec = FULL) -> str:
-    """Piste allemande du film : devient une piste *PGS* intégrée à la vidéo (recopiée)."""
+    """German track of the movie: becomes a *PGS* track embedded in the video (copied)."""
     return _srt(
         [
             (start, start + 4, f"DE Nr. {k} — erwartet um {clock(start)}")
@@ -186,7 +187,7 @@ def film_subtitles_de(spec: QualificationSpec = FULL) -> str:
 
 
 def bonus_subtitles_fr(spec: QualificationSpec = FULL) -> str:
-    """Piste française du bonus (piste 1) : visible seulement si on la choisit."""
+    """French track of the bonus (track 1): only visible if it is chosen."""
     cues = [(1.0, 6.0, "Bonus — sous-titres français (piste 1)\nchoisis à la télécommande")]
     cues += [
         (start, start + 4, f"Bonus FR n° {k} — prévu à {clock(start)}")
@@ -196,8 +197,9 @@ def bonus_subtitles_fr(spec: QualificationSpec = FULL) -> str:
 
 
 def bonus_subtitles_en(spec: QualificationSpec = FULL) -> str:
-    """Piste anglaise du bonus (piste 2), « au lancement » : un titre qui démarre sur une autre
-    piste que la première — l'objet du titre la choisit avant la lecture (essai D3)."""
+    """English track of the bonus (track 2), "at startup": a title that starts on another track
+    than the first — the title's object chooses it before playback (test D3).
+    """
     cues = [(1.0, 6.0, "Bonus — English subtitles (track 2)\nshown from the start")]
     cues += [
         (start, start + 4, f"Bonus EN #{k} — due at {clock(start)}")
@@ -207,7 +209,7 @@ def bonus_subtitles_en(spec: QualificationSpec = FULL) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# Projet
+# Project
 # --------------------------------------------------------------------------- #
 def build_project(
     sources: QualificationSources,
@@ -217,19 +219,19 @@ def build_project(
     spec: QualificationSpec = FULL,
     stamp: str = "",
 ) -> Project:
-    """Le projet du disque : deux titres, trois menus (principal, chapitres, essais de langues).
+    """The disc's project: two titles, three menus (main, chapters, language tests).
 
-    ``stamp`` : repère écrit en bas à droite du menu principal (la date de fabrication, pour
-    distinguer deux disques d'essai devant la platine).
+    ``stamp``: marker written at the bottom right of the main menu (the date it was made, to
+    tell two test discs apart in front of the player).
     """
     project = Project.new("Disque d'essai BDStyler")
     project.disc.volume_label = VOLUME_LABEL
 
     film = _title(sources.film, film_info, FILM_NAME, spec.film_chapters)
-    film.subtitle_tracks.insert(0, subtitle_file_track(sources.film_srt))  # FR = piste 1
+    film.subtitle_tracks.insert(0, subtitle_file_track(sources.film_srt))  # FR = track 1
     bonus = _title(sources.bonus, bonus_info, BONUS_NAME, spec.bonus_chapters)
     english = subtitle_file_track(sources.bonus_srt_en)
-    english.default = True  # piste 2 affichée dès le lancement du bonus (essai D3)
+    english.default = True  # track 2 shown as soon as the bonus starts (test D3)
     bonus.subtitle_tracks = [subtitle_file_track(sources.bonus_srt), english]
     project.add_title(film)
     project.add_title(bonus)
@@ -239,7 +241,7 @@ def build_project(
     languages = Menu(name="Langues (essais)")
     project.add_menu(chapters)
     project.add_menu(languages)
-    film.end_action = Action(kind=ActionKind.JUMP_MENU)  # menu principal
+    film.end_action = Action(kind=ActionKind.JUMP_MENU)  # main menu
     bonus.end_action = Action(kind=ActionKind.JUMP_MENU, menu_id=chapters.id)
 
     play = Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)
@@ -294,13 +296,13 @@ def build_project(
         "Langues — comportements à observer",
         "Chaque essai est décrit dans la grille (section E) : notez ce que fait la platine",
         [
-            # choix fait dans un menu, puis lancement depuis le menu principal : tient-il ?
+            # choice made in a menu, then playback started from the main menu: does it hold?
             (
                 "Sous-titres FR, puis menu",
                 [Action(kind=ActionKind.SET_SUBTITLE, stream_number=1), to_main],
             ),
             ("Sous-titres coupés, puis menu", [Action(kind=ActionKind.SET_SUBTITLE), to_main]),
-            # « audio seul » avant de lancer le film : les sous-titres en cours survivent-ils ?
+            # "audio only" before starting the movie: do the current subtitles survive?
             ("Film, audio 2 seul", [Action(kind=ActionKind.SET_AUDIO, stream_number=2), play]),
             ("Retour au menu", [to_main]),
         ],
@@ -319,7 +321,7 @@ def _title(path: Path, info: MediaInfo | None, name: str, chapter_times: Sequenc
     return title
 
 
-#: Disposition des boutons : deux colonnes de trois (flèches gauche/droite et haut/bas).
+#: Button layout: two columns of three (left/right and up/down arrows).
 _COLUMNS = (240, 1060)
 _ROWS = (330, 480, 630)
 _BUTTON = (620, 110)
@@ -349,7 +351,7 @@ def _fill_menu(
         )
     )
     if not 0 < len(buttons) <= len(_COLUMNS) * len(_ROWS):
-        raise ValueError("Un menu d'essai a de 1 à 6 boutons.")
+        raise ValueError("A test menu has 1 to 6 buttons.")
     created: list[Button] = []
     for position, (label, actions) in enumerate(buttons):
         column, row = divmod(position, len(_ROWS))
@@ -361,7 +363,7 @@ def _fill_menu(
             actions=actions,
         )
         created.append(button)
-    neighbors = auto_navigation(created)  # haut/bas dans une colonne, gauche/droite entre elles
+    neighbors = auto_navigation(created)  # up/down within a column, left/right between them
     for button in created:
         button.navigation = neighbors[button.id]
     menu.elements.extend(created)

@@ -1,22 +1,22 @@
-"""Réécriture des ATS d'un clip ``.m2ts`` à partir de ses PCR (Python pur, sans dépendance).
+"""Rewrites the ATS of a ``.m2ts`` clip from its PCRs (pure Python, no dependency).
 
-Un clip Blu-ray est une suite de *paquets source* de 192 octets : un en-tête de 4 octets — 2 bits
-de ``copy_permission_indicator`` puis un ``arrival_time_stamp`` (ATS) de 30 bits sur l'horloge de
-27 MHz — suivi d'un paquet de transport MPEG-2 de 188 octets. Une platine s'appuie sur l'ATS pour
-cadencer ses tampons ; un lecteur logiciel l'ignore.
+A Blu-ray clip is a sequence of 192-byte *source packets*: a 4-byte header — 2 bits of
+``copy_permission_indicator`` then a 30-bit ``arrival_time_stamp`` (ATS) on the 27 MHz clock —
+followed by a 188-byte MPEG-2 transport packet. A set-top player relies on the ATS to pace its
+buffers; a software player ignores it.
 
-Constat (docs/SPIKE_BDMVKIT.md §5.5) : ``ffmpeg -f mpegts -mpegts_m2ts_mode 1`` écrit un ATS qui
-vaut ``(position × constante) mod 2³⁰``, sans lien avec le temps. Les PCR du flux, eux, suivent le
-débit réel : on pose donc ``ATS = PCR (mod 2³⁰)`` sur les paquets qui portent un PCR et on interpole
-linéairement, par numéro de paquet, entre deux PCR consécutifs (extrapolation aux deux extrémités).
-Seuls les 30 bits d'ATS changent ; les 2 bits de ``copy_permission_indicator`` sont conservés.
+Finding (docs/SPIKE_BDMVKIT.md §5.5): ``ffmpeg -f mpegts -mpegts_m2ts_mode 1`` writes an ATS
+equal to ``(position × constant) mod 2³⁰``, unrelated to time. The PCRs of the stream, however,
+follow the real bitrate: so we set ``ATS = PCR (mod 2³⁰)`` on the packets that carry a PCR and
+interpolate linearly, by packet number, between two consecutive PCRs (extrapolation at both
+ends). Only the 30 ATS bits change; the 2 bits of ``copy_permission_indicator`` are kept.
 
-Limite assumée : l'interpolation suppose un débit uniforme entre deux PCR (≈ 80 ms). Un vrai
-multiplexeur de disque planifie l'ATS paquet par paquet d'après le modèle de tampon.
+Accepted limitation: the interpolation assumes a uniform bitrate between two PCRs (≈ 80 ms). A
+real disc multiplexer schedules the ATS packet by packet from the buffer model.
 
-Le traitement est *en flux* (deux passes, mémoire constante) : un clip de plusieurs dizaines de Gio
-ne se charge jamais en mémoire. La réécriture est **idempotente** : l'ATS ne dépend que des PCR,
-donc relancer l'opération sur un fichier à moitié réécrit (annulation, panne) le corrige.
+The processing is *streamed* (two passes, constant memory): a clip of several tens of GiB is
+never loaded into memory. The rewrite is **idempotent**: the ATS depends only on the PCRs, so
+running the operation again on a half-rewritten file (cancellation, crash) fixes it.
 """
 
 from __future__ import annotations
@@ -43,24 +43,24 @@ __all__ = [
     "scan_pcr",
 ]
 
-PACKET_SIZE = 192  # paquet source = 4 octets d'en-tête + 188 octets de transport
-ATS_MODULO = 1 << 30  # l'ATS tient sur 30 bits
+PACKET_SIZE = 192  # source packet = 4-byte header + 188-byte transport packet
+ATS_MODULO = 1 << 30  # the ATS fits in 30 bits
 _ATS_MASK = ATS_MODULO - 1
 _SYNC_BYTE = 0x47
-#: Paquets lus d'un coup (≈ 3 Mio) : compromis entre appels système et mémoire.
+#: Packets read at once (≈ 3 MiB): trade-off between system calls and memory.
 _CHUNK_PACKETS = 16_384
 
 
 class AtsError(ValueError):
-    """Le fichier n'est pas un flux BDAV exploitable (taille, synchronisation, PCR)."""
+    """The file is not a usable BDAV stream (size, sync, PCR)."""
 
 
 @dataclass(frozen=True, slots=True)
 class PcrPoint:
-    """Un PCR relevé dans le flux."""
+    """A PCR found in the stream."""
 
-    packet: int  # numéro du paquet source qui le porte (SPN)
-    pcr: int  # valeur en ticks de 27 MHz
+    packet: int  # number of the source packet carrying it (SPN)
+    pcr: int  # value in 27 MHz ticks
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,7 +72,7 @@ class AtsReport:
 
 
 # --------------------------------------------------------------------------- #
-# Passe 1 : relever les PCR
+# Pass 1: collect the PCRs
 # --------------------------------------------------------------------------- #
 def _packet_count(path: Path) -> int:
     size = path.stat().st_size
@@ -88,7 +88,7 @@ def _packet_count(path: Path) -> int:
 def scan_pcr(
     path: Path, report: Callable[[float], None] | None = None
 ) -> tuple[int, list[PcrPoint]]:
-    """Nombre de paquets du clip et liste de ses PCR, dans l'ordre ; contrôle la synchronisation."""
+    """Number of packets of the clip and list of its PCRs, in order; checks the sync."""
     total = _packet_count(path)
     points: list[PcrPoint] = []
     index = 0
@@ -106,7 +106,7 @@ def scan_pcr(
                             name=path.name, packet=packet
                         )
                     )
-                # champ d'adaptation présent (0x20), assez long pour un PCR, drapeau PCR (0x10)
+                # adaptation field present (0x20), long enough for a PCR, PCR flag (0x10)
                 if chunk[offset + 7] & 0x20 and chunk[offset + 8] >= 7 and chunk[offset + 9] & 0x10:
                     b = chunk[offset + 10 : offset + 16]
                     base = (b[0] << 25) | (b[1] << 17) | (b[2] << 9) | (b[3] << 1) | (b[4] >> 7)
@@ -119,7 +119,7 @@ def scan_pcr(
 
 
 # --------------------------------------------------------------------------- #
-# Calcul des ATS
+# ATS computation
 # --------------------------------------------------------------------------- #
 def _check_points(points: Sequence[PcrPoint]) -> None:
     if len(points) < 2:
@@ -135,32 +135,32 @@ def _check_points(points: Sequence[PcrPoint]) -> None:
 
 
 def ats_values(points: Sequence[PcrPoint], total: int) -> Iterator[int]:
-    """ATS (30 bits) des paquets ``0 .. total - 1``, dans l'ordre, sans rien garder en mémoire."""
+    """ATS (30 bits) of packets ``0 .. total - 1``, in order, without keeping anything in memory."""
     _check_points(points)
     first, second = points[0], points[1]
     span, delta = second.packet - first.packet, second.pcr - first.pcr
-    for packet in range(first.packet):  # avant le premier PCR : extrapolation arrière
+    for packet in range(first.packet):  # before the first PCR: backward extrapolation
         yield (first.pcr - (first.packet - packet) * delta // span) & _ATS_MASK
-    for earlier, later in pairwise(points):  # entre deux PCR : interpolation linéaire
+    for earlier, later in pairwise(points):  # between two PCRs: linear interpolation
         span, delta = later.packet - earlier.packet, later.pcr - earlier.pcr
         for packet in range(earlier.packet, later.packet):
             yield (earlier.pcr + (packet - earlier.packet) * delta // span) & _ATS_MASK
-    before, last = points[-2], points[-1]  # à partir du dernier PCR : extrapolation avant
+    before, last = points[-2], points[-1]  # from the last PCR on: forward extrapolation
     span, delta = last.packet - before.packet, last.pcr - before.pcr
     for packet in range(last.packet, total):
         yield (last.pcr + (packet - last.packet) * delta // span) & _ATS_MASK
 
 
 # --------------------------------------------------------------------------- #
-# Passe 2 : réécrire les en-têtes
+# Pass 2: rewrite the headers
 # --------------------------------------------------------------------------- #
 def rewrite_ats(
     source: Path, destination: Path | None = None, *, context: TaskContext | None = None
 ) -> AtsReport:
-    """Réécrit les ATS de ``source`` (sur place si ``destination`` est omis ou identique).
+    """Rewrites the ATS of ``source`` (in place if ``destination`` is omitted or identical).
 
-    Une annulation (``context.cancel``) laisse un fichier partiellement réécrit : relancer
-    l'opération le corrige, elle est idempotente.
+    A cancellation (``context.cancel``) leaves a partially rewritten file: running the operation
+    again fixes it, since it is idempotent.
     """
     ctx = context or TaskContext()
     scan = ctx.window(0.0, 0.5, tr("Analyse des PCR : {name}").format(name=source.name))
@@ -183,7 +183,7 @@ def rewrite_ats(
                 )
             for slot, ats in enumerate(islice(values, count)):
                 offset = slot * PACKET_SIZE
-                # on garde les 2 bits de copy_permission_indicator (poids fort du 1er octet)
+                # keep the 2 copy_permission_indicator bits (high bits of the 1st byte)
                 struct.pack_into(">I", buffer, offset, ((buffer[offset] & 0xC0) << 24) | ats)
                 if done + slot == 0:
                     first_ats = ats
@@ -203,15 +203,15 @@ def rewrite_ats(
 
 
 # --------------------------------------------------------------------------- #
-# Contrôle
+# Check
 # --------------------------------------------------------------------------- #
 def ats_regressions(path: Path) -> int:
-    """Nombre de paquets dont l'ATS « recule » par rapport au précédent (modulo 2³⁰).
+    """Number of packets whose ATS "goes back" relative to the previous one (modulo 2³⁰).
 
-    Un recul est un écart (mod 2³⁰) supérieur à la moitié de l'intervalle : un clip correct en a
-    zéro ; la sortie brute de ffmpeg (incrément constant de 879 552 550) en a presque un par paquet.
+    A step back is a gap (mod 2³⁰) larger than half the range: a correct clip has none; the raw
+    ffmpeg output (constant increment of 879,552,550) has almost one per packet.
     """
-    _packet_count(path)  # valide la taille
+    _packet_count(path)  # validates the size
     regressions = 0
     previous: int | None = None
     with path.open("rb") as stream:

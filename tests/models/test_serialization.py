@@ -1,4 +1,4 @@
-"""Sérialisation JSON des modèles : aller-retour fidèle et erreurs localisées."""
+"""JSON serialization of the models: faithful round trip and located errors."""
 
 from __future__ import annotations
 
@@ -47,8 +47,8 @@ def test_json_is_readable_and_discriminated(sample_project: Project) -> None:
     elements = data["menus"][0]["elements"]
     assert [e["kind"] for e in elements] == ["shape", "text", "image", "button", "button", "button"]
     assert elements[1]["rect"] == {"x": 160, "y": 60, "width": 1200, "height": 120}
-    assert elements[2]["path"] == "img/logo.png"  # chemins en « / » même sous Windows
-    assert data["menus"][0]["resolution"] == "1920x1080"  # énumérations par valeur
+    assert elements[2]["path"] == "img/logo.png"  # paths with "/" even on Windows
+    assert data["menus"][0]["resolution"] == "1920x1080"  # enumerations by value
     assert elements[3]["style"]["selected"]["fill"] == "#2563EBE6"
     assert ElementKind.BUTTON.value == "button"
 
@@ -137,7 +137,7 @@ def test_homogeneous_tuples_roundtrip_as_json_lists() -> None:
     data = to_jsonable(sample)
     assert data == {"values": [1, 2, 3], "names": ["a"]}
     loaded = from_jsonable(_WithTuples, data)
-    assert loaded == sample and isinstance(loaded.values, tuple)  # un tuple, pas une liste
+    assert loaded == sample and isinstance(loaded.values, tuple)  # a tuple, not a list
 
 
 def test_tuple_errors_name_the_faulty_item() -> None:
@@ -148,5 +148,5 @@ def test_tuple_errors_name_the_faulty_item() -> None:
 
 
 def test_heterogeneous_tuples_are_a_programming_error() -> None:
-    with pytest.raises(TypeError, match="Annotation non gérée"):
+    with pytest.raises(TypeError, match="Unsupported annotation"):
         from_jsonable(tuple[int, str], [1, "a"])

@@ -1,21 +1,21 @@
-"""Lancement d'un programme externe, annulable, avec lecture de sa sortie au fil de l'eau.
+"""Running an external program, cancellable, reading its output as it comes.
 
-``subprocess.run`` attend la fin du programme : impossible d'afficher la progression d'un
-encodage de deux heures, ni de l'arrêter en cours. :func:`run_process` :
+``subprocess.run`` waits for the program to end: impossible to show the progress of a
+two-hour encode, or to stop it midway. :func:`run_process`:
 
-* lance le programme par ``Popen`` avec une **liste d'arguments** (jamais de shell), sans entrée
-  standard et, sous Windows, sans ouvrir de fenêtre de console ;
-* lit sa sortie standard **ligne à ligne** dans un fil dédié et transmet chaque ligne au rappel
-  ``on_line`` *dans le fil appelant* (celui qui exécute la tâche) : le rappel n'a donc pas à se
-  protéger des accès concurrents ;
-* conserve la **fin** de sa sortie d'erreur (les dernières lignes : le message utile d'un échec),
-  vidée elle aussi par un fil dédié pour que le programme ne bloque jamais sur un tube plein ;
-* interroge ``cancel`` plusieurs fois par seconde : à la demande, le programme est arrêté
-  (``terminate``, puis ``kill`` s'il traîne) et :class:`~bdstyler.tasks.OperationCancelled` est
-  levée. Une exception levée par ``on_line`` arrête de même le programme avant d'être propagée :
-  aucun processus n'est jamais abandonné en arrière-plan.
+* starts the program with ``Popen`` and an **argument list** (never a shell), without
+  standard input and, on Windows, without opening a console window;
+* reads its standard output **line by line** in a dedicated thread and passes each line to
+  the ``on_line`` callback *in the calling thread* (the one running the task): the callback
+  therefore need not protect itself from concurrent access;
+* keeps the **tail** of its error output (the last lines: the useful message of a failure),
+  also drained by a dedicated thread so that the program never blocks on a full pipe;
+* polls ``cancel`` several times a second: on request, the program is stopped
+  (``terminate``, then ``kill`` if it lingers) and :class:`~bdstyler.tasks.OperationCancelled`
+  is raised. An exception raised by ``on_line`` likewise stops the program before being
+  propagated: no process is ever left behind in the background.
 
-Aucun import de Qt : l'interface adapte ces rappels à ses signaux (``gui/compile_dialog.py``).
+No Qt import: the interface adapts these callbacks to its signals (``gui/compile_dialog.py``).
 """
 
 from __future__ import annotations
@@ -34,22 +34,22 @@ from bdstyler.tasks import BackendUnavailableError, CancelCheck, OperationCancel
 
 __all__ = ["LineCallback", "ProcessError", "ProcessResult", "run_process"]
 
-#: Reçoit chaque ligne de la sortie standard, sans son saut de ligne.
+#: Receives each line of the standard output, without its line break.
 LineCallback = Callable[[str], None]
 
-#: Sous Windows, pas de console noire pour chaque programme lancé depuis l'interface.
+#: On Windows, no black console for each program started from the interface.
 _CREATION_FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
 
 
 @dataclass(frozen=True, slots=True)
 class ProcessResult:
     returncode: int
-    #: Dernières lignes de la sortie d'erreur (vide si le programme n'a rien signalé).
+    #: Last lines of the error output (empty if the program reported nothing).
     stderr_tail: str
 
 
 class ProcessError(ToolError):
-    """Le programme s'est terminé sur un code de retour non nul."""
+    """The program ended with a non-zero return code."""
 
     def __init__(self, message: str, *, returncode: int, stderr_tail: str) -> None:
         super().__init__(message)
@@ -68,11 +68,11 @@ def run_process(
     stderr_lines: int = 30,
     grace_period: float = 5.0,
 ) -> ProcessResult:
-    """Exécute ``command`` jusqu'à sa fin, son annulation ou une erreur de ``on_line``.
+    """Runs ``command`` until it ends, is canceled or ``on_line`` raises an error.
 
-    ``check`` : lever :class:`ProcessError` si le code de retour n'est pas nul (sinon, le
-    résultat le donne). ``poll_interval`` : délai maximal (s) entre deux consultations de
-    ``cancel``. ``grace_period`` : délai (s) laissé au programme pour s'arrêter avant ``kill``.
+    ``check``: raise :class:`ProcessError` if the return code is not zero (otherwise, the
+    result gives it). ``poll_interval``: maximum delay (s) between two checks of ``cancel``.
+    ``grace_period``: delay (s) given to the program to stop before ``kill``.
     """
     arguments = [str(argument) for argument in command]
     if not arguments:
@@ -85,7 +85,7 @@ def run_process(
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             cwd=cwd,
-            encoding="utf-8",  # sortie des outils : UTF-8 quelle que soit la langue du système
+            encoding="utf-8",  # tools' output: UTF-8 whatever the system language
             errors="replace",
             creationflags=_CREATION_FLAGS,
         )
@@ -94,7 +94,7 @@ def run_process(
             tr("Impossible de lancer « {name} » : {error}").format(name=name, error=exc)
         ) from exc
 
-    lines: queue.Queue[str | None] = queue.Queue()  # None : la sortie standard est fermée
+    lines: queue.Queue[str | None] = queue.Queue()  # None: the standard output is closed
     tail: deque[str] = deque(maxlen=stderr_lines)
 
     def pump_stdout() -> None:
@@ -118,8 +118,8 @@ def run_process(
     finally:
         for reader, stream in zip(readers, (process.stdout, process.stderr), strict=True):
             reader.join(timeout=grace_period)
-            # un lecteur encore bloqué (tube hérité par un petit-enfant) garde son flux : le
-            # fermer depuis ce fil-ci attendrait la fin de sa lecture
+            # a reader still blocked (pipe inherited by a grandchild) keeps its stream: closing
+            # it from this thread would wait for its read to end
             if stream is not None and not reader.is_alive():
                 stream.close()
 
@@ -137,7 +137,7 @@ def run_process(
 
 
 # --------------------------------------------------------------------------- #
-# Rouages
+# Internals
 # --------------------------------------------------------------------------- #
 def _follow(
     process: subprocess.Popen[str],
@@ -146,7 +146,7 @@ def _follow(
     cancel: CancelCheck | None,
     poll_interval: float,
 ) -> int:
-    """Relaie la sortie standard jusqu'à sa fermeture, puis attend la fin du programme."""
+    """Relays the standard output until it is closed, then waits for the program to end."""
     while True:
         if cancel is not None and cancel():
             raise OperationCancelled
@@ -158,7 +158,7 @@ def _follow(
             break
         if on_line is not None:
             on_line(line)
-    while True:  # sortie fermée : le programme se termine (en général, il l'a déjà fait)
+    while True:  # output closed: the program is ending (usually, it already has)
         try:
             return process.wait(timeout=poll_interval)
         except subprocess.TimeoutExpired:
@@ -167,21 +167,21 @@ def _follow(
 
 
 def _read_lines(stream: Iterable[str] | None, sink: Callable[[str], None]) -> None:
-    """Transmet chaque ligne de ``stream`` à ``sink`` jusqu'à la fin du flux."""
+    """Passes each line of ``stream`` to ``sink`` until the end of the stream."""
     if stream is None:
         return
     try:
         for line in stream:
             sink(line.rstrip("\r\n"))
-    except (OSError, ValueError):  # tube fermé pendant la lecture : arrêt forcé du programme
+    except (OSError, ValueError):  # pipe closed while reading: the program was forcibly stopped
         return
 
 
 def _stop(process: subprocess.Popen[str], grace_period: float) -> None:
-    """Arrête le programme : poliment d'abord, de force s'il ne s'arrête pas à temps."""
+    """Stops the program: politely first, by force if it does not stop in time."""
     if process.poll() is not None:
         return
-    process.terminate()  # Windows : arrêt immédiat ; POSIX : SIGTERM (ffmpeg s'arrête proprement)
+    process.terminate()  # Windows: immediate stop; POSIX: SIGTERM (ffmpeg stops cleanly)
     try:
         process.wait(timeout=grace_period)
     except subprocess.TimeoutExpired:

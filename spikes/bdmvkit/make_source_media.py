@@ -1,13 +1,13 @@
-"""Spike : fabrique deux petites vidéos sources de test avec ffmpeg (aucune dépendance Python).
+"""Spike: makes two small source test videos with ffmpeg (no Python dependency).
 
-    python make_source_media.py <dossier_de_sortie>
+    python make_source_media.py <output_folder>
 
-* ``feature_src.mkv`` : 200 s (défaut), 1920×1080 à 24000/1001 i/s, mire ``testsrc2``, 2 pistes audio (440 / 880 Hz).
-* ``bonus_src.mkv``   : 185 s (défaut), même format, 2 pistes audio (330 / 660 Hz).
+* ``feature_src.mkv``: 200 s (default), 1920×1080 at 24000/1001 fps, ``testsrc2`` pattern, 2 audio tracks (440 / 880 Hz).
+* ``bonus_src.mkv``: 185 s (default), same format, 2 audio tracks (330 / 660 Hz).
 
-    python make_source_media.py <dossier> [secondes_film] [secondes_bonus]
+    python make_source_media.py <folder> [movie_seconds] [bonus_seconds]
 
-Les sons sont des sinusoïdes de fréquences différentes : à l'écoute, on sait quelle piste est active.
+The sounds are sine waves of different frequencies: by ear, you know which track is active.
 """
 
 import shutil
@@ -19,7 +19,7 @@ from pathlib import Path
 def make(out: Path, seconds: int, tones: tuple[int, int]) -> None:
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
-        raise SystemExit("ffmpeg introuvable dans le PATH")
+        raise SystemExit("ffmpeg not found in the PATH")
     cmd = [
         ffmpeg,
         "-hide_banner",
@@ -62,12 +62,12 @@ def make(out: Path, seconds: int, tones: tuple[int, int]) -> None:
         str(out),
     ]
     subprocess.run(cmd, check=True)
-    print(f"{out}  ({out.stat().st_size:,} octets)")
+    print(f"{out}  ({out.stat().st_size:,} bytes)")
 
 
 if __name__ == "__main__":
-    # Durées par défaut ≥ 180 s : libbluray (vue par ffmpeg) ne liste comme « utilisables » que les
-    # PlayLists d'au moins 3 minutes — des clips plus courts rendraient l'oracle muet (voir le rapport).
+    # Default durations ≥ 180 s: libbluray (as seen by ffmpeg) only lists as "usable" the
+    # PlayLists of at least 3 minutes — shorter clips would make the oracle silent (see the report).
     target = Path(sys.argv[1])
     feature_s = int(sys.argv[2]) if len(sys.argv) > 2 else 200
     bonus_s = int(sys.argv[3]) if len(sys.argv) > 3 else 185

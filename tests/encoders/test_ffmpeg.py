@@ -1,4 +1,4 @@
-"""Suivi de ffmpeg : lecture de ``-progress``, erreurs, et de vrais encodages (si ffmpeg est là)."""
+"""ffmpeg monitoring: reading of ``-progress``, errors, and real encodings (if ffmpeg is there)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from bdstyler.encoders.ffmpeg import PROGRESS_ARGUMENTS, FfmpegError, ProgressRe
 from bdstyler.encoders.runner import ProcessResult
 from bdstyler.tasks import OperationCancelled
 
-#: Un bloc de compte rendu tel que ffmpeg l'écrit (champs réels, ffmpeg 7–9).
+#: A progress block as ffmpeg writes it (real fields, ffmpeg 7–9).
 BLOCK = """frame=240
 fps=48.00
 stream_0_0_q=28.0
@@ -57,7 +57,7 @@ class TestProgressReader:
         ["out_time_ms=20000000", "out_time=00:00:20.000000", "out_time=0:00:20.000000"],
     )
     def test_older_fields_are_understood(self, line: str) -> None:
-        # « out_time_ms » est en microsecondes, malgré son nom (bizarrerie historique de ffmpeg)
+        # "out_time_ms" is in microseconds, despite its name (a historical oddity of ffmpeg)
         _, fractions = read([line, "progress=continue"])
         assert fractions == [0.5]
 
@@ -69,8 +69,8 @@ class TestProgressReader:
 
     def test_the_fraction_never_goes_back_nor_beyond_one(self) -> None:
         lines = ["out_time_us=30000000", "progress=continue"]
-        lines += ["out_time_us=20000000", "progress=continue"]  # valeur en retard : ignorée
-        lines += ["out_time_us=50000000", "progress=continue"]  # au-delà de la durée prévue
+        lines += ["out_time_us=20000000", "progress=continue"]  # late value: ignored
+        lines += ["out_time_us=50000000", "progress=continue"]  # beyond the planned duration
         _, fractions = read(lines)
         assert fractions == [0.75, 0.75, 1.0]
 
@@ -143,9 +143,9 @@ class TestRun:
 
 
 # --------------------------------------------------------------------------- #
-# Avec le vrai ffmpeg
+# With the real ffmpeg
 # --------------------------------------------------------------------------- #
-needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg absent du PATH")
+needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not in the PATH")
 
 
 def lavfi_command(seconds: float, out: Path, *, size: str = "320x180") -> list[str]:
@@ -169,7 +169,7 @@ def test_a_real_encode_reports_increasing_progress_up_to_one(tmp_path: Path) -> 
 
 @needs_ffmpeg
 def test_a_real_encode_stops_at_once_when_cancelled(tmp_path: Path) -> None:
-    # une heure d'image 1080p : sans annulation, plusieurs minutes d'encodage
+    # one hour of 1080p picture: without cancellation, several minutes of encoding
     out = tmp_path / "long.mkv"
     started: list[float] = []
     begun = time.monotonic()
@@ -181,14 +181,14 @@ def test_a_real_encode_stops_at_once_when_cancelled(tmp_path: Path) -> None:
             cancel=lambda: bool(started) and started[-1] > 0,
         )
     assert time.monotonic() - begun < 30
-    assert started and started[-1] < 0.5  # arrêté bien avant la fin
+    assert started and started[-1] < 0.5  # stopped well before the end
 
 
 @needs_ffmpeg
 def test_a_real_failure_explains_why(tmp_path: Path) -> None:
     executable = shutil.which("ffmpeg")
     assert executable is not None
-    with pytest.raises(FfmpegError, match=r"absent\.mkv"):  # le message de ffmpeg est cité
+    with pytest.raises(FfmpegError, match=r"absent\.mkv"):  # ffmpeg's message is quoted
         run_ffmpeg(
             [executable, "-nostdin", "-v", "error", "-i", str(tmp_path / "absent.mkv"),
              str(tmp_path / "sortie.mkv")],

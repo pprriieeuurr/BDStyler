@@ -1,4 +1,4 @@
-"""Conversions entre modèles et types Qt, et petits utilitaires graphiques."""
+"""Conversions between models and Qt types, and small graphics utilities."""
 
 from __future__ import annotations
 
@@ -11,14 +11,14 @@ from PySide6.QtGui import QColor, QIcon, QPixmap
 from bdstyler.i18n import tr_noop
 from bdstyler.models import RGBA, Rect
 
-#: Extensions d'image acceptées (glisser-déposer, sélecteurs de fichier).
+#: Accepted image extensions (drag and drop, file dialogs).
 IMAGE_EXTENSIONS = frozenset({".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".tif", ".tiff"})
-#: Extensions vidéo proposées à l'import d'un titre.
+#: Video extensions offered when importing a title.
 VIDEO_EXTENSIONS = frozenset(
     {".mkv", ".mp4", ".mov", ".avi", ".m2ts", ".mts", ".ts", ".m4v", ".wmv"}
 )
 
-#: Filtres des sélecteurs de fichier, à traduire à l'affichage : ``tr(IMAGE_FILTER)``.
+#: Filters of the file dialogs, to translate when displayed: ``tr(IMAGE_FILTER)``.
 IMAGE_FILTER = tr_noop(
     "Images (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff);;Tous les fichiers (*)"
 )
@@ -26,17 +26,17 @@ VIDEO_FILTER = tr_noop(
     "Vidéos (*.mkv *.mp4 *.mov *.avi *.m2ts *.mts *.ts *.m4v *.wmv);;Tous les fichiers (*)"
 )
 
-#: Langue des textes de Qt lui-même : rien à traduire.
+#: Language of Qt's own texts: nothing to translate.
 QT_SOURCE_LANGUAGE = "en"
 
 
 def qt_translator(
     language: str, folder: str | None = None, parent: QObject | None = None
 ) -> QTranslator | None:
-    """Traductions des boutons et boîtes standard de Qt (``qtbase_<langue>.qm`` de PySide6).
+    """Translations of Qt's standard buttons and dialogs (PySide6's ``qtbase_<language>.qm``).
 
-    ``None`` pour l'anglais, langue de Qt, ou si le fichier manque dans ``folder`` (par défaut,
-    le dossier des traductions de Qt).
+    ``None`` for English, Qt's language, or if the file is missing from ``folder`` (by default,
+    Qt's translations folder).
     """
     if language == QT_SOURCE_LANGUAGE:
         return None
@@ -47,7 +47,7 @@ def qt_translator(
 
 
 def to_qcolor(value: str) -> QColor:
-    """``#RRGGBBAA`` → ``QColor`` (attention : le format texte de Qt est ``#AARRGGBB``)."""
+    """``#RRGGBBAA`` → ``QColor`` (beware: Qt's text format is ``#AARRGGBB``)."""
     r, g, b, a = RGBA.from_hex(value)
     return QColor(r, g, b, a)
 
@@ -61,18 +61,19 @@ def to_qrectf(rect: Rect) -> QRectF:
 
 
 def to_rect(qrect: QRectF) -> Rect:
-    """``QRectF`` → :class:`Rect` entier ; on arrondit les *bords* (pas la taille) pour éviter
-    toute dérive lors de déplacements répétés ; taille minimale 1×1."""
+    """``QRectF`` → integer :class:`Rect`; the *edges* are rounded (not the size) to avoid any
+    drift during repeated moves; minimum size 1×1.
+    """
     left, top = round(qrect.left()), round(qrect.top())
     right, bottom = round(qrect.right()), round(qrect.bottom())
     return Rect(left, top, max(1, right - left), max(1, bottom - top))
 
 
 def color_swatch_icon(value: str, size: int = 16) -> QIcon:
-    """Pastille de couleur (avec damier sous la transparence pour que l'alpha reste visible)."""
+    """Color swatch (with a checkerboard under the transparency so that alpha stays visible)."""
     pixmap = QPixmap(size, size)
     pixmap.fill(QColor("#ffffff"))
-    from PySide6.QtGui import QPainter  # import local : utilisé uniquement ici
+    from PySide6.QtGui import QPainter  # local import: only used here
 
     painter = QPainter(pixmap)
     half = size // 2
@@ -86,17 +87,17 @@ def color_swatch_icon(value: str, size: int = 16) -> QIcon:
 
 
 # --------------------------------------------------------------------------- #
-# Cache d'images
+# Image cache
 # --------------------------------------------------------------------------- #
 _PIXMAP_CACHE: dict[tuple[str, int], QPixmap] = {}
 _PIXMAP_CACHE_LIMIT = 64
 
 
 def load_pixmap(path: Path | None) -> QPixmap | None:
-    """Charge une image (cache invalidé par la date de modification).
+    """Loads an image (cache invalidated by the modification date).
 
-    Retourne ``None`` si le chemin est vide, le fichier absent ou illisible — l'appelant
-    affiche alors un repère « image introuvable » plutôt que de planter.
+    Returns ``None`` if the path is empty, the file missing or unreadable — the caller then
+    shows a "missing image" marker rather than crashing.
     """
     if path is None:
         return None

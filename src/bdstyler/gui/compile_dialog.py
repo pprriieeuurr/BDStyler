@@ -1,20 +1,21 @@
-"""Boîte « Compiler le disque » : sorties, vérifications, progression, annulation.
+"""The "Compile disc" dialog: outputs, checks, progress, cancellation.
 
-La compilation tourne dans un **fil de travail** (``QThread``) : l'interface reste réactive
-pendant des heures d'encodage et le bouton « Annuler » agit tout de suite. Répartition :
+The compilation runs in a **worker thread** (``QThread``): the interface stays responsive
+during hours of encoding and the "Cancel" button acts at once. Division of work:
 
-* fil de l'interface : vérifications (:func:`~bdstyler.core.pipeline.assess`), puis
-  :func:`~bdstyler.core.pipeline.prepare` — qui rasterise les menus avec Qt, ce qui *doit* se
-  faire ici — puis affichage de la progression ;
-* fil de travail (:class:`CompileWorker`, un ``QThread`` dont ``run`` exécute
-  :func:`~bdstyler.core.pipeline.execute`) : la compilation ne connaît que des rappels Python ; le
-  travailleur les traduit en signaux, que Qt achemine vers le fil de l'interface (connexion mise
-  en file d'attente, car émise d'un autre fil). L'annulation passe par un ``threading.Event`` :
-  sûr d'un fil à l'autre, et consulté par le lanceur de ffmpeg plusieurs fois par seconde.
+* interface thread: checks (:func:`~bdstyler.core.pipeline.assess`), then
+  :func:`~bdstyler.core.pipeline.prepare` — which rasterizes the menus with Qt, which *must*
+  happen here — then display of the progress;
+* worker thread (:class:`CompileWorker`, a ``QThread`` whose ``run`` executes
+  :func:`~bdstyler.core.pipeline.execute`): the compilation only knows Python callbacks; the
+  worker translates them into signals, which Qt delivers to the interface thread (queued
+  connection, since they are emitted from another thread). Cancellation goes through a
+  ``threading.Event``: safe from one thread to another, and polled by the ffmpeg launcher
+  several times a second.
 
-Pendant la compilation, la boîte ne se ferme pas : Échap ou la croix demandent d'abord s'il faut
-interrompre (des heures d'encodage ne se perdent pas sur une touche). Les boîtes de message et
-l'ouverture du dossier sont des attributs remplaçables, pour que les tests pilotent la boîte.
+During the compilation, the dialog does not close: Esc or the close button first ask whether
+to interrupt (hours of encoding are not lost to a keystroke). The message boxes and the
+opening of the folder are replaceable attributes, so that the tests can drive the dialog.
 """
 
 from __future__ import annotations
@@ -73,17 +74,17 @@ from .subtitle_raster import render_screen
 
 __all__ = ["CompileDialog", "CompileWorker", "Phase", "default_output_base"]
 
-#: Graduations de la barre de progression (0,1 % : un long encodage avance visiblement).
+#: Steps of the progress bar (0.1 %: a long encode visibly advances).
 _STEPS = 1000
-_DRAFT_NOTE = tr_noop(  # traduit à l'affichage
+_DRAFT_NOTE = tr_noop(  # translated when displayed
     "Mode brouillon : vidéo encodée en profil Baseline, NON conforme Blu-ray — à ne pas graver."
 )
-#: Couleurs (thème clair, thème sombre) : lisibles sur les deux fonds.
+#: Colors (light theme, dark theme): readable on both backgrounds.
 _TONES = {"error": ("#b3261e", "#f28b82"), "success": ("#1e7b34", "#81c995")}
 
 
 def default_output_base(project_path: Path | None) -> Path:
-    """Dossier proposé pour les sorties : celui du projet, sinon « Vidéos », sinon l'accueil."""
+    """Folder proposed for the outputs: the project's, otherwise "Videos", otherwise home."""
     if project_path is not None:
         return project_path.parent
     movies = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.MoviesLocation)
@@ -91,20 +92,20 @@ def default_output_base(project_path: Path | None) -> Path:
 
 
 # --------------------------------------------------------------------------- #
-# Fil de travail
+# Worker thread
 # --------------------------------------------------------------------------- #
 class CompileWorker(QThread):
-    """Fil de travail d'une compilation préparée : ``start()`` exécute ``run`` dans le fil.
+    """Worker thread of a prepared compilation: ``start()`` executes ``run`` in the thread.
 
-    L'objet lui-même vit dans le fil de l'interface (rien n'est déplacé d'un fil à l'autre) ;
-    seuls ``run`` et les signaux qu'il émet appartiennent au fil de travail.
+    The object itself lives in the interface thread (nothing is moved from one thread to
+    another); only ``run`` and the signals it emits belong to the worker thread.
     """
 
     progressed = Signal(str, float)
-    reported = Signal(object)  # CompileReport, quelle que soit l'issue
-    crashed = Signal(str)  # défaut du programme : trace complète, pour le journal
+    reported = Signal(object)  # CompileReport, whatever the outcome
+    crashed = Signal(str)  # program defect: full traceback, for the log
 
-    #: Délai minimal (s) entre deux signaux de progression portant le même message.
+    #: Minimum delay (s) between two progress signals carrying the same message.
     THROTTLE_S = 0.1
 
     def __init__(
@@ -121,25 +122,25 @@ class CompileWorker(QThread):
         self._last_emit = 0.0
 
     def cancel(self) -> None:
-        """Demande l'arrêt ; appelée depuis le fil de l'interface (``threading.Event`` est sûr)."""
+        """Requests a stop; called from the interface thread (``threading.Event`` is safe)."""
         self._stop.set()
 
     @property
     def cancel_requested(self) -> bool:
         return self._stop.is_set()
 
-    def run(self) -> None:  # fil de travail
+    def run(self) -> None:  # worker thread
         execute = self._execute or pipeline.execute
         try:
             report = execute(self._job, progress=self._progress, cancel=self._stop.is_set)
-        except Exception:  # un défaut ne doit pas figer l'interface : on le rapporte
+        except Exception:  # a defect must not freeze the interface: it is reported
             self.crashed.emit(traceback.format_exc())
             return
         self.reported.emit(report)
 
     def _progress(self, message: str, fraction: float) -> None:
-        # ffmpeg rend compte deux fois par seconde, la correction des ATS bien plus souvent :
-        # on limite le débit des signaux sans jamais perdre un changement d'étape ni la fin
+        # ffmpeg reports twice a second, the ATS correction much more often: the rate of
+        # signals is limited without ever losing a change of step or the end
         now = time.monotonic()
         if (
             message != self._last_message
@@ -151,18 +152,18 @@ class CompileWorker(QThread):
 
 
 # --------------------------------------------------------------------------- #
-# Boîte de dialogue
+# Dialog
 # --------------------------------------------------------------------------- #
 class Phase(Enum):
-    SETUP = auto()  # réglages modifiables
-    RUNNING = auto()  # compilation en cours
-    FINISHED = auto()  # terminée, annulée ou en échec : il ne reste qu'à fermer
+    SETUP = auto()  # editable settings
+    RUNNING = auto()  # compilation in progress
+    FINISHED = auto()  # finished, canceled or failed: only closing is left
 
 
 class CompileDialog(QDialog):
-    """Compile le projet : à ouvrir avec ``open()`` (modale pour la fenêtre principale)."""
+    """Compiles the project: open it with ``open()`` (modal for the main window)."""
 
-    #: Émis à la fin de la compilation, quelle qu'en soit l'issue (``CompileReport``).
+    #: Emitted at the end of the compilation, whatever the outcome (``CompileReport``).
     compiled = Signal(object)
 
     def __init__(
@@ -181,7 +182,7 @@ class CompileDialog(QDialog):
         self._writer = writer
         self._iso_backend = iso_backend
         self._render_assets = render_assets or render_menu_assets
-        # rendu des sous-titres : appelé depuis le fil de travail (QImage seulement)
+        # subtitle rendering: called from the worker thread (QImage only)
         self._render_subtitles = render_subtitles or render_screen
         self._assessment = assess(project, writer=writer, iso_backend=iso_backend)
         self._phase = Phase.SETUP
@@ -191,7 +192,7 @@ class CompileDialog(QDialog):
         self._fraction = 0.0
         self._message = ""
 
-        # Points d'extension : remplacés par les tests pour éviter les boîtes modales.
+        # Extension points: replaced by the tests to avoid modal dialogs.
         self.confirm_cancel: Callable[[], bool] = self._confirm_cancel_box
         self.open_folder: Callable[[Path], None] = _open_folder
         self.choose_folder: Callable[[Path], Path | None] = self._choose_folder_box
@@ -235,7 +236,7 @@ class CompileDialog(QDialog):
         form.addRow("", self.output_label)
         layout.addWidget(outputs)
 
-        # Avant le départ, les vérifications prennent la place libre ; ensuite, c'est le journal.
+        # Before the start, the checks take the free space; afterwards, the log does.
         self._layout = layout
         self._checks_box = QGroupBox(tr("Vérifications"))
         checks_layout = QVBoxLayout(self._checks_box)
@@ -294,7 +295,7 @@ class CompileDialog(QDialog):
         self.close_button.clicked.connect(self.reject)
         self.open_button.clicked.connect(self._open_result)
 
-    # ------------------------------------------------------------------ état
+    # ------------------------------------------------------------------ state
     @property
     def phase(self) -> Phase:
         return self._phase
@@ -315,7 +316,7 @@ class CompileDialog(QDialog):
         )
 
     def _fill_checks(self) -> None:
-        """Liste des vérifications : erreurs, dégradations annoncées, mode brouillon."""
+        """List of checks: errors, announced degradations, draft mode."""
         assessment = self._assessment
         self.checks_list.clear()
         for error in assessment.errors:
@@ -349,7 +350,7 @@ class CompileDialog(QDialog):
         self.checks_list.addItem(item)
 
     def _refresh(self) -> None:
-        """Active ce qui doit l'être selon la phase et la validité des réglages."""
+        """Enables what must be enabled depending on the phase and the validity of the settings."""
         setup = self._phase is Phase.SETUP
         iso_wanted = self.iso_check.isChecked()
         for widget in (self.folder_edit, self.folder_button, self.draft_check):
@@ -368,7 +369,7 @@ class CompileDialog(QDialog):
 
     # ------------------------------------------------------------------ compilation
     def start(self) -> bool:
-        """Prépare (ici, fil de l'interface) puis lance la compilation dans un fil de travail."""
+        """Prepares (here, interface thread), then starts the compilation in a worker thread."""
         if self._phase is not Phase.SETUP or not self.compile_button.isEnabled():
             return False
         settings = self.settings()
@@ -415,7 +416,7 @@ class CompileDialog(QDialog):
         return True
 
     def request_cancel(self) -> None:
-        """Demande l'arrêt ; la boîte reste ouverte jusqu'à ce que le travail s'arrête."""
+        """Requests a stop; the dialog stays open until the work stops."""
         if self._worker is None or self._phase is not Phase.RUNNING:
             return
         if self._worker.cancel_requested:
@@ -428,7 +429,7 @@ class CompileDialog(QDialog):
         self._log(tr("Annulation demandée."))
 
     def wait(self, timeout_ms: int = 30_000) -> bool:
-        """Attend la fin de la compilation en traitant les événements (tests, fermeture)."""
+        """Waits for the end of the compilation while processing events (tests, closing)."""
         deadline = time.monotonic() + timeout_ms / 1000
         while self._phase is Phase.RUNNING and time.monotonic() < deadline:
             QGuiApplication.processEvents()
@@ -463,7 +464,7 @@ class CompileDialog(QDialog):
     def _finish(self, report: CompileReport) -> None:
         self._clock.stop()
         if self._worker is not None:
-            self._worker.wait()  # « run » vient d'émettre son dernier signal : il se termine
+            self._worker.wait()  # "run" has just emitted its last signal: it is ending
         self._phase = Phase.FINISHED
         self._report = report
         if report.outcome is Outcome.SUCCEEDED:
@@ -483,7 +484,7 @@ class CompileDialog(QDialog):
                 Outcome.FAILED: tr("Échec."),
             }[report.outcome]
         )
-        # « Disque compilé … : <dossier> — image ISO : <image> » : une ligne par chemin
+        # "Disc compiled…: <folder> — ISO image: <image>": one line per path
         self.result_label.setText(f"{symbol}  " + report.message.replace(" — ", "\n"))
         self.result_label.setStyleSheet(f"color: {color};" if color else "")
         self.result_label.setVisible(True)
@@ -494,7 +495,7 @@ class CompileDialog(QDialog):
         self.close_button.setFocus()
         self.compiled.emit(report)
 
-    # ------------------------------------------------------------------ affichage
+    # ------------------------------------------------------------------ display
     def _show_fraction(self, fraction: float) -> None:
         value = round(fraction * _STEPS)
         self.progress_bar.setValue(value)
@@ -529,7 +530,7 @@ class CompileDialog(QDialog):
         stamp = format_duration(self._elapsed()) if self._started else "0:00"
         self.log_view.appendPlainText(f"[{stamp}] {text}")
 
-    # ------------------------------------------------------------------ boutons
+    # ------------------------------------------------------------------ buttons
     def _browse_folder(self) -> None:
         chosen = self.choose_folder(Path(self.folder_edit.text().strip() or Path.home()))
         if chosen is not None:
@@ -546,7 +547,7 @@ class CompileDialog(QDialog):
             return
         target = report.disc_dir
         if report.iso is not None and report.iso.path.parent == target.parent:
-            target = target.parent  # le dossier qui contient le disque et son image
+            target = target.parent  # the folder that contains the disc and its image
         self.open_folder(target)
 
     def _choose_folder_box(self, start: Path) -> Path | None:
@@ -556,7 +557,7 @@ class CompileDialog(QDialog):
         if not chosen:
             return None
         folder = Path(chosen)
-        # un dossier non vide choisi : on propose d'y créer le disque sous son nom de volume
+        # a non-empty folder chosen: propose to create the disc in it under its volume name
         if folder.is_dir() and any(folder.iterdir()):
             return suggest_outputs(folder, disc_label(self._project))[0]
         return folder
@@ -570,7 +571,7 @@ class CompileDialog(QDialog):
         path = Path(chosen)
         return path if path.suffix.lower() == ".iso" else path.with_name(path.name + ".iso")
 
-    # ------------------------------------------------------------------ fermeture
+    # ------------------------------------------------------------------ closing
     def _confirm_cancel_box(self) -> bool:
         answer = QMessageBox.question(
             self,
@@ -582,7 +583,7 @@ class CompileDialog(QDialog):
         return answer == QMessageBox.StandardButton.Yes
 
     def reject(self) -> None:
-        """Échap, croix, « Fermer » : pendant la compilation, on propose seulement d'arrêter."""
+        """Esc, close button, "Close": during the compilation, only stopping is offered."""
         if self._phase is Phase.RUNNING:
             asking = self._worker is not None and not self._worker.cancel_requested
             if asking and self.confirm_cancel():
@@ -609,7 +610,7 @@ def _row(edit: QLineEdit, button: QPushButton) -> QWidget:
 
 
 def _tone(kind: str) -> str:
-    """Couleur « error » ou « success » adaptée au thème courant (fond clair ou sombre)."""
+    """Color for "error" or "success" suited to the current theme (light or dark background)."""
     dark = QGuiApplication.palette().window().color().lightness() < 128
     return _TONES[kind][int(dark)]
 

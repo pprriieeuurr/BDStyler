@@ -1,4 +1,4 @@
-"""Analyse ffprobe : réponse JSON, erreurs, et un vrai fichier (si ffmpeg est installé)."""
+"""ffprobe analysis: JSON answer, errors, and a real file (if ffmpeg is installed)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from bdstyler.encoders.ffprobe import ProbeError, parse_probe, probe_command, pr
 from bdstyler.models import FPS_23_976, FPS_25, ScanType
 from bdstyler.tasks import BackendUnavailableError
 
-#: Réponse type de ffprobe pour un MKV issu d'un Blu-ray (abrégée, champs réels).
+#: Typical ffprobe answer for an MKV made from a Blu-ray (abridged, real fields).
 MKV: dict[str, Any] = {
     "streams": [
         {
@@ -108,11 +108,11 @@ class TestParse:
         assert (video.width, video.height, video.frame_rate) == (1920, 1080, FPS_23_976)
         assert video.scan_type is ScanType.PROGRESSIVE
         assert (video.pixel_format, video.display_aspect_ratio) == ("yuv420p", "16:9")
-        assert video.bit_rate == 25_000_000  # statistique « BPS » de Matroska
+        assert video.bit_rate == 25_000_000  # Matroska "BPS" statistic
 
     def test_the_video_stream_has_its_own_length(self) -> None:
         mkv = parse_probe(MKV, Path("film.mkv")).video
-        assert mkv is not None and mkv.duration_ms == 7_092_000  # étiquette DURATION (Matroska)
+        assert mkv is not None and mkv.duration_ms == 7_092_000  # DURATION tag (Matroska)
         field = {"streams": [{"codec_type": "video", "codec_name": "h264", "duration": "59.5"}]}
         video = parse_probe(field, Path("x")).video
         assert video is not None and video.duration_ms == 59_500
@@ -129,14 +129,14 @@ class TestParse:
         assert [(a.index, a.codec, a.channels, a.language) for a in audio] == [
             (1, "ac3", 6, "fre"),
             (2, "truehd", 8, "eng"),
-            (3, "dts", 8, "eng"),  # étiquette en majuscules : clé et valeur normalisées
+            (3, "dts", 8, "eng"),  # upper-case tag: key and value normalized
         ]
         assert (audio[0].bit_rate, audio[0].title, audio[0].sample_rate) == (
             448_000,
             "VF 5.1",
             48_000,
         )
-        assert audio[1].bit_rate == 3_500_000  # « BPS-eng »
+        assert audio[1].bit_rate == 3_500_000  # "BPS-eng"
         assert audio[2].profile == "DTS-HD MA"
 
     def test_subtitles_and_chapters(self) -> None:
@@ -194,9 +194,9 @@ class TestParse:
         }
         info = parse_probe(data, Path("x"))
         assert info.container is None and info.size_bytes is None
-        assert info.duration_ms == 12_500  # repli sur la durée du flux vidéo
+        assert info.duration_ms == 12_500  # falls back on the duration of the video stream
         assert info.video is not None and info.video.frame_rate is None
-        assert info.audio[0].language == "und"  # « French » n'est pas un code ISO 639
+        assert info.audio[0].language == "und"  # "French" is not an ISO 639 code
         assert info.audio[0].channels == 2 and info.audio[0].sample_rate == 48_000
 
     def test_a_file_without_video_has_none(self) -> None:
@@ -280,9 +280,9 @@ FFPROBE = shutil.which("ffprobe")
 
 
 @pytest.mark.integration
-@pytest.mark.skipif(not (FFMPEG and FFPROBE), reason="ffmpeg et ffprobe requis")
+@pytest.mark.skipif(not (FFMPEG and FFPROBE), reason="ffmpeg and ffprobe required")
 def test_a_real_file_is_analyzed_and_judged(tmp_path: Path) -> None:
-    """Un MKV fabriqué ici : H.264 1080p23.976, AC-3 5.1, AAC stéréo, SRT, deux chapitres."""
+    """An MKV made here: H.264 1080p23.976, AC-3 5.1, AAC stereo, SRT, two chapters."""
     assert FFMPEG is not None
     metadata = tmp_path / "chapitres.txt"
     metadata.write_text(
@@ -299,9 +299,9 @@ def test_a_real_file_is_analyzed_and_judged(tmp_path: Path) -> None:
         "-f", "lavfi", "-i", "sine=frequency=440:duration=1",
         "-i", str(subtitles), "-i", str(metadata),
         "-map", "0:v", "-map", "1:a", "-map", "1:a", "-map", "2:s", "-map_chapters", "3",
-        # « ultrafast » renoncerait aux outils High (CABAC…) : x264 déclarerait du Baseline
+        # "ultrafast" would give up the High tools (CABAC…): x264 would declare Baseline
         "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "high", "-pix_fmt", "yuv420p",
-        "-ar", "48000",  # « sine » produit du 44,1 kHz, que le Blu-ray n'admet pas en AC-3
+        "-ar", "48000",  # "sine" produces 44.1 kHz, which Blu-ray does not accept in AC-3
         "-c:a:0", "ac3", "-ac:a:0", "6", "-b:a:0", "448k",
         "-c:a:1", "aac", "-ac:a:1", "2",
         "-c:s", "srt",

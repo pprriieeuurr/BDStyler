@@ -1,9 +1,9 @@
-"""Spike : mémoire de pointe RÉELLE d'udfkit (mesurée depuis le processus Python lui-même, Windows).
+"""Spike: REAL peak memory of udfkit (measured from the Python process itself, Windows).
 
-    <venv_spike>\\Scripts\\python -I measure_inproc.py <dossier_BDMV_racine> <image.iso>
+    <spike_venv>\\Scripts\\python -I measure_inproc.py <BDMV_root_folder> <image.iso>
 
-Sous Windows, ``venv\\Scripts\\python.exe`` est un lanceur qui démarre l'interpréteur réel comme processus fils :
-mesurer le pid du lanceur donne un chiffre faux. Ici on interroge le processus courant après l'écriture.
+On Windows, ``venv\\Scripts\\python.exe`` is a launcher that starts the real interpreter as a child process:
+measuring the launcher's pid gives a wrong figure. Here the current process is queried after the writing.
 """
 
 import ctypes
@@ -35,7 +35,7 @@ def snapshot() -> COUNTERS:
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.GetCurrentProcess.restype = (
         wintypes.HANDLE
-    )  # pseudo-handle (-1) : valeur 64 bits non signée
+    )  # pseudo-handle (-1): unsigned 64-bit value
     psapi.GetProcessMemoryInfo.argtypes = [
         wintypes.HANDLE,
         ctypes.POINTER(COUNTERS),
@@ -58,7 +58,7 @@ stats = bluray.write_image(str(src), str(out), "BIG_TEST")
 elapsed = time.perf_counter() - t0
 after = snapshot()
 print({k: v for k, v in stats.items() if k != "extents"})
-print(f"durée {elapsed:.1f} s | débit {out.stat().st_size / elapsed / 2**20:,.0f} Mio/s")
+print(f"duration {elapsed:.1f} s | throughput {out.stat().st_size / elapsed / 2**20:,.0f} MiB/s")
 print(
-    f"working set de départ {before.WorkingSetSize / 2**20:.0f} Mio -> pic {after.PeakWorkingSetSize / 2**20:.0f} Mio | pic mémoire validée (commit) {after.PeakPagefileUsage / 2**20:.0f} Mio"
+    f"starting working set {before.WorkingSetSize / 2**20:.0f} MiB -> peak {after.PeakWorkingSetSize / 2**20:.0f} MiB | peak committed memory (commit) {after.PeakPagefileUsage / 2**20:.0f} MiB"
 )

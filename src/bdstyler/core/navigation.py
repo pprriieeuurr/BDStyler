@@ -1,9 +1,8 @@
-"""Calcul automatique de la navigation directionnelle entre boutons.
+"""Automatic computation of the directional navigation between buttons.
 
-Sur un disque Blu-ray, les touches fléchées de la télécommande déplacent la sélection
-vers le voisin déclaré dans ``neighbor_info`` du bouton courant. Ce module propose des
-voisins par défaut à partir de la géométrie, comme le fait DVDStyler ; l'utilisateur peut
-ensuite les corriger à la main.
+On a Blu-ray disc, the arrow keys of the remote move the selection to the neighbor declared
+in ``neighbor_info`` of the current button. This module proposes default neighbors from the
+geometry, as DVDStyler does; the user can then correct them by hand.
 """
 
 from __future__ import annotations
@@ -14,13 +13,13 @@ from collections.abc import Sequence
 from ..models.button import Button, Navigation
 from ..models.enums import Direction
 
-#: Poids de l'écart latéral par rapport à la distance dans la direction : un bouton
-#: bien aligné est préféré à un bouton un peu plus proche mais décalé.
+#: Weight of the lateral offset relative to the distance in the direction: a well-aligned
+#: button is preferred to a slightly closer but offset one.
 ACROSS_WEIGHT = 2.0
 
 
 def _decompose(direction: Direction, dx: float, dy: float) -> tuple[float, float]:
-    """Retourne (distance le long de la direction, écart latéral) pour le vecteur (dx, dy)."""
+    """Returns (distance along the direction, lateral offset) for the vector (dx, dy)."""
     if direction is Direction.RIGHT:
         return dx, abs(dy)
     if direction is Direction.LEFT:
@@ -31,12 +30,12 @@ def _decompose(direction: Direction, dx: float, dy: float) -> tuple[float, float
 
 
 def auto_navigation(buttons: Sequence[Button]) -> dict[str, Navigation]:
-    """Voisins proposés pour chaque bouton, indexés par identifiant de bouton.
+    """Proposed neighbors for each button, indexed by button identifier.
 
-    Pour chaque direction, on retient parmi les boutons situés *de ce côté* (centre à
-    centre) celui qui minimise ``distance + 2 × écart latéral``. À égalité, le premier de
-    la liste l'emporte (résultat déterministe). Une direction sans candidat reste vide :
-    la touche ne déplace alors pas la sélection.
+    For each direction, among the buttons located *on that side* (center to center), the one
+    that minimizes ``distance + 2 × lateral offset`` is kept. On a tie, the first one in the list
+    wins (deterministic result). A direction without a candidate stays empty: the key then does
+    not move the selection.
     """
     centers = {button.id: button.rect.center for button in buttons}
     result: dict[str, Navigation] = {}

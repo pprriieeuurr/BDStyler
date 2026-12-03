@@ -1,4 +1,4 @@
-"""Scène d'édition d'un menu : reflète le modèle ; sélection, aimantation, aperçu, simulation."""
+"""Editing scene of a menu: reflects the model; selection, snapping, preview, simulation."""
 
 from __future__ import annotations
 
@@ -41,10 +41,10 @@ _NUDGE_KEYS = {
 
 
 class MenuScene(QGraphicsScene):
-    """Scène d'un menu ; sa taille est celle du plan graphique (1920×1080 ou 1280×720)."""
+    """Scene of a menu; its size is that of the graphics plane (1920×1080 or 1280×720)."""
 
-    buttonActivated = Signal(str)  # simulation : identifiant du bouton validé
-    editRequested = Signal(str)  # double-clic sur un élément : identifiant
+    buttonActivated = Signal(str)  # simulation: identifier of the activated button
+    editRequested = Signal(str)  # double click on an element: identifier
 
     def __init__(self, doc: ProjectDocument, menu_id: str, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -55,7 +55,7 @@ class MenuScene(QGraphicsScene):
         self._connections: list[tuple[Any, Callable[..., Any]]] = []
         self._press_positions: dict[str, QPointF] = {}
 
-        # Réglages d'affichage (pilotés par la fenêtre principale)
+        # Display settings (driven by the main window)
         self.snap_enabled = True
         self.grid_size = 10
         self.show_grid = False
@@ -64,7 +64,7 @@ class MenuScene(QGraphicsScene):
         self.show_badges = True
         self.preview_state = ButtonState.NORMAL
 
-        # Simulation de la télécommande
+        # Remote control simulation
         self.simulation = False
         self._sim_focus: str | None = None
         self._sim_activated: str | None = None
@@ -84,7 +84,7 @@ class MenuScene(QGraphicsScene):
         self.selectionChanged.connect(self._on_selection_changed)
         self._rebuild()
 
-    # ------------------------------------------------------------------ accès
+    # ------------------------------------------------------------------ access
     @property
     def menu_id(self) -> str:
         return self._menu_id
@@ -100,15 +100,15 @@ class MenuScene(QGraphicsScene):
         return self._items.get(element_id)
 
     def dispose(self) -> None:
-        """Détache la scène du document (à appeler avant de détruire l'onglet)."""
+        """Detaches the scene from the document (to call before destroying the tab)."""
         for signal, slot in self._connections:
-            # Déjà déconnecté ou objet détruit : rien à faire.
+            # Already disconnected or object destroyed: nothing to do.
             with contextlib.suppress(RuntimeError, TypeError):
                 signal.disconnect(slot)
         self._connections.clear()
         self._sim_timer.stop()
 
-    # ------------------------------------------------------------- réglages
+    # ------------------------------------------------------------- settings
     def snap_grid(self) -> float | None:
         return float(self.grid_size) if self.snap_enabled and self.grid_size > 0 else None
 
@@ -139,7 +139,7 @@ class MenuScene(QGraphicsScene):
         self.preview_state = state
         self.update()
 
-    # ------------------------------------------------------------ synchronisation
+    # ------------------------------------------------------------ synchronization
     def _rebuild(self) -> None:
         self._rebuilding = True
         try:
@@ -218,12 +218,12 @@ class MenuScene(QGraphicsScene):
             item.set_handles_visible(item is single and not item.element.locked)
         self.update()
 
-    # --------------------------------------------------------------- sélection
+    # --------------------------------------------------------------- selection
     def _selected_items(self) -> list[ElementItem]:
         return [item for item in self.selectedItems() if isinstance(item, ElementItem)]
 
     def selected_ids(self) -> list[str]:
-        """Identifiants sélectionnés, dans l'ordre d'empilement."""
+        """Selected identifiers, in stacking order."""
         menu = self.menu()
         if menu is None:
             return []
@@ -242,9 +242,9 @@ class MenuScene(QGraphicsScene):
             if item.isVisible():
                 item.setSelected(True)
 
-    # ------------------------------------------------- services pour les items
+    # ------------------------------------------------- services for the items
     def constrain_position(self, item: ElementItem, pos: QPointF) -> QPointF:
-        """Aimante sur la grille et garde l'élément entièrement dans le cadre."""
+        """Snaps to the grid and keeps the element entirely within the frame."""
         x, y = pos.x(), pos.y()
         step = self.snap_grid()
         if step:
@@ -256,7 +256,7 @@ class MenuScene(QGraphicsScene):
         return QPointF(x, y)
 
     def commit_geometries(self, items: Iterable[ElementItem]) -> None:
-        """Écrit dans le modèle (commande annulable) la position/taille actuelle des items."""
+        """Writes the current position/size of the items to the model (undoable command)."""
         items = list(items)
         rects = {item.element_id: to_rect(item.scene_rect()) for item in items}
         resized = any(
@@ -270,7 +270,7 @@ class MenuScene(QGraphicsScene):
             rects,
             text=tr("Redimensionner") if resized else tr("Déplacer"),
         )
-        if not changed:  # rien à écrire : on remet l'aperçu exactement sur le modèle
+        if not changed:  # nothing to write: put the preview exactly back onto the model
             for item in items:
                 item.sync_from_model()
 
@@ -303,7 +303,7 @@ class MenuScene(QGraphicsScene):
             return ButtonState.NORMAL
         return self.preview_state
 
-    # ------------------------------------------------------------- souris / clavier
+    # ------------------------------------------------------------- mouse / keyboard
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         super().mousePressEvent(event)
         if event.button() == Qt.MouseButton.LeftButton and not self.simulation:
@@ -345,7 +345,7 @@ class MenuScene(QGraphicsScene):
 
     # ------------------------------------------------------------------ simulation
     def set_simulation(self, enabled: bool) -> None:
-        """Mode « télécommande » : flèches = navigation, Entrée = valider ; plus d'édition."""
+        """Remote control mode: arrows = navigation, Enter = activate; no more editing."""
         if enabled == self.simulation:
             return
         self.simulation = enabled
@@ -403,11 +403,11 @@ class MenuScene(QGraphicsScene):
         self.update()
 
     def simulate_click(self, element_id: str) -> None:
-        """Clic souris sur un bouton en simulation : le sélectionne puis le valide."""
+        """Mouse click on a button in simulation: selects it, then activates it."""
         self._sim_focus = element_id
         self._sim_activate()
 
-    # --------------------------------------------------------------------- dessin
+    # --------------------------------------------------------------------- drawing
     def drawBackground(self, painter: QPainter, rect: QRectF | QRect) -> None:
         menu = self.menu()
         if menu is None:
@@ -432,7 +432,7 @@ class MenuScene(QGraphicsScene):
 
     def _paint_grid(self, painter: QPainter, canvas: QRectF) -> None:
         step = self.grid_size
-        if step <= 0 or step * painter.worldTransform().m11() < 6:  # trop dense : illisible
+        if step <= 0 or step * painter.worldTransform().m11() < 6:  # too dense: unreadable
             return
         pen = QPen(QColor(255, 255, 255, 30))
         pen.setCosmetic(True)
@@ -463,8 +463,8 @@ class MenuScene(QGraphicsScene):
 
     def _paint_safe_areas(self, painter: QPainter) -> None:
         canvas = self.sceneRect()
-        # Repères de diffusion usuels (SMPTE) : action 93 %, titre 90 %. Ce ne sont pas des
-        # contraintes du format Blu-ray, juste une aide contre le surbalayage de certains écrans.
+        # Usual broadcast safe areas (SMPTE): action 93 %, title 90 %. These are not constraints of
+        # the Blu-ray format, just an aid against the overscan of some screens.
         for margin, color in ((0.035, "#22c55e"), (0.05, "#f59e0b")):
             inner = canvas.adjusted(
                 canvas.width() * margin,
@@ -478,13 +478,13 @@ class MenuScene(QGraphicsScene):
             painter.drawRect(inner)
 
     def _paint_navigation(self, painter: QPainter) -> None:
-        """Flèches de navigation : une couleur par direction, renforcées autour de la sélection."""
+        """Navigation arrows: one color per direction, emphasized around the selection."""
         menu = self.menu()
         if menu is None:
             return
         scale = max(painter.worldTransform().m11(), 0.01)
         selected = set(self.selected_ids())
-        offsets = {  # décale les liens aller/retour pour qu'ils ne se superposent pas
+        offsets = {  # offsets the back-and-forth links so that they do not overlap
             Direction.UP: QPointF(-6, 0),
             Direction.DOWN: QPointF(6, 0),
             Direction.LEFT: QPointF(0, -6),
@@ -519,7 +519,7 @@ class MenuScene(QGraphicsScene):
 
 
 # ---------------------------------------------------------------------------
-# Petites fonctions géométriques du dessin des flèches
+# Small geometric functions for drawing the arrows
 # ---------------------------------------------------------------------------
 def _edge_midpoint(rect: QRectF, direction: Direction) -> QPointF:
     center = rect.center()
@@ -533,12 +533,12 @@ def _edge_midpoint(rect: QRectF, direction: Direction) -> QPointF:
 
 
 def _boundary_entry(start: QPointF, target: QRectF) -> QPointF | None:
-    """Point où le segment [start → centre de target] entre dans le rectangle ``target``."""
+    """Point where the segment [start → center of target] enters the ``target`` rectangle."""
     center = target.center()
     vx, vy = start.x() - center.x(), start.y() - center.y()
     half_w, half_h = target.width() / 2, target.height() / 2
     ratio = max(abs(vx) / half_w if half_w else 0.0, abs(vy) / half_h if half_h else 0.0)
-    if ratio <= 1.0:  # le départ est déjà dans la cible : pas de flèche lisible
+    if ratio <= 1.0:  # the start is already inside the target: no readable arrow
         return None
     return QPointF(center.x() + vx / ratio, center.y() + vy / ratio)
 

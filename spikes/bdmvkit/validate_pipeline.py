@@ -1,22 +1,22 @@
-"""Valide la chaîne DU PAQUET (plan → disque → ISO) avec les juges indépendants du spike.
+"""Validates the chain OF THE PACKAGE (plan → disc → ISO) with the independent judges of the spike.
 
-À lancer avec le venv du projet (PySide6 + bdstyler + bdmvkit + udfkit : ``pip install -e ".[dev,disc]"``) :
+To run with the project's venv (PySide6 + bdstyler + bdmvkit + udfkit: ``pip install -e ".[dev,disc]"``):
 
-    .venv\\Scripts\\python spikes\\bdmvkit\\validate_pipeline.py --media <médias> --out <sortie> [--draft]
+    .venv\\Scripts\\python spikes\\bdmvkit\\validate_pipeline.py --media <media> --out <output> [--draft]
 
-``--media`` : dossier de ``make_source_media.py`` (``feature_src.mkv`` et ``bonus_src.mkv``, au moins
-180 s chacun : libbluray ignore les titres plus courts). ``--draft`` : encodage rapide, NON conforme.
+``--media``: folder of ``make_source_media.py`` (``feature_src.mkv`` and ``bonus_src.mkv``, at least
+180 s each: libbluray ignores shorter titles). ``--draft``: fast encoding, NOT compliant.
 
-Contrairement à ``make_plan.py`` + ``build_disc.py`` (le spike d'origine), ce script n'emploie que le
-code de production : ``compile_project``, ``render_menu_assets``, ``BdmvkitWriter`` (avec sa correction
-des ATS) et ``UdfkitBackend``. Il traduit ensuite le plan dans le format attendu par
-``check_semantics.py`` — par un code *indépendant* de l'adaptateur — et fait relire le résultat par :
+Unlike ``make_plan.py`` + ``build_disc.py`` (the original spike), this script only uses the
+production code: ``compile_project``, ``render_menu_assets``, ``BdmvkitWriter`` (with its ATS
+fix) and ``UdfkitBackend``. It then translates the plan into the format expected by
+``check_semantics.py`` — with code *independent* of the adapter — and has the result read back by:
 
-* ``check_semantics.py`` : le disque fait-il ce que le plan demande ? (109 vérifications) ;
-* ``udfcheck.py``        : structures UDF de l'image ;
-* ``ffprobe bluray:``    : libbluray, sur le dossier puis sur l'image (si ffmpeg l'embarque).
+* ``check_semantics.py``: does the disc do what the plan asks? (109 checks);
+* ``udfcheck.py``: UDF structures of the image;
+* ``ffprobe bluray:``: libbluray, on the folder then on the image (if ffmpeg embeds it).
 
-Code de retour : 0 si tout passe.
+Return code: 0 if all pass.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-# Vraies polices sous Windows (aucune fenêtre n'est créée) ; à poser avant tout import de Qt.
+# Real fonts on Windows (no window is created); to be set before any import of Qt.
 os.environ.setdefault("QT_QPA_PLATFORM", "windows" if sys.platform == "win32" else "offscreen")
 
 HERE = Path(__file__).parent
@@ -51,7 +51,7 @@ from bdstyler.gui.menu_raster import render_menu_assets  # noqa: E402
 
 
 def action(destination: Destination) -> str:
-    """Destination → chaîne d'action de bdmvkit, écrite ici *sans* réutiliser l'adaptateur."""
+    """Destination → bdmvkit action string, written here *without* reusing the adapter."""
     match destination.kind:
         case DestinationKind.TITLE:
             return f"title:{destination.number}"
@@ -66,7 +66,7 @@ def action(destination: Destination) -> str:
 def legacy_button(button: ButtonPlan, assets: Path) -> dict[str, Any]:
     jump = action(button.jump) if button.jump is not None else None
     audio, subtitle = button.audio, button.subtitle
-    if jump is None and audio is not None:  # réglage seul : il devient l'action
+    if jump is None and audio is not None:  # setting alone: it becomes the action
         jump, audio = f"audio:{audio}", None
     elif jump is None and subtitle is not None:
         jump, subtitle = ("subtitle:off" if subtitle == 0 else f"subtitle:{subtitle}"), None
@@ -96,7 +96,7 @@ def legacy_button(button: ButtonPlan, assets: Path) -> dict[str, Any]:
 
 
 def legacy_plan(plan: DiscPlan, assets: Path) -> dict[str, Any]:
-    """Le plan au format de ``plan.json`` du spike, que lit ``check_semantics.py``."""
+    """The plan in the format of the spike's ``plan.json``, which ``check_semantics.py`` reads."""
     return {
         "volume_label": plan.volume_label,
         "fps": [plan.frame_rate.numerator, plan.frame_rate.denominator],
@@ -129,7 +129,7 @@ def legacy_plan(plan: DiscPlan, assets: Path) -> dict[str, Any]:
 
 
 def libbluray(target: Path, label: str) -> int:
-    """``ffprobe bluray:<cible>`` : affiche les PlayLists utilisables ; 0 si libbluray ouvre la cible."""
+    """``ffprobe bluray:<target>``: shows the usable PlayLists; 0 if libbluray opens the target."""
     done = subprocess.run(
         ["ffprobe", "-hide_banner", "-v", "info", f"bluray:{target}"],
         capture_output=True,
@@ -137,7 +137,7 @@ def libbluray(target: Path, label: str) -> int:
         check=False,
     )
     lines = [ln for ln in done.stderr.splitlines() if "usable playlists" in ln or "playlist " in ln]
-    print(f"libbluray ({label}) : code {done.returncode}")
+    print(f"libbluray ({label}): code {done.returncode}")
     for line in lines:
         print("  ", line.split("] ", 1)[-1])
     return done.returncode
@@ -146,12 +146,10 @@ def libbluray(target: Path, label: str) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
     parser.add_argument("--media", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True, help="output folder (empty or missing)")
+    parser.add_argument("--draft", action="store_true", help="fast encoding, NOT compliant")
     parser.add_argument(
-        "--out", type=Path, required=True, help="dossier de sortie (vide ou absent)"
-    )
-    parser.add_argument("--draft", action="store_true", help="encodage rapide, NON conforme")
-    parser.add_argument(
-        "--analyze", action="store_true", help="analyser d'abord les sources avec ffprobe"
+        "--analyze", action="store_true", help="analyze the sources with ffprobe first"
     )
     args = parser.parse_args()
 
@@ -160,7 +158,7 @@ def main() -> int:
     assert app is not None
     out: Path = args.out
     project = make_plan.build_sample_project(args.media)
-    if args.analyze:  # comme l'import de l'interface : ffprobe, puis pistes et chapitres
+    if args.analyze:  # like the import of the interface: ffprobe, then tracks and chapters
         for title in project.titles:
             assert title.source_path is not None
             analysis = media_import.analyze(title.source_path)
@@ -189,21 +187,21 @@ def main() -> int:
     for warning in result.warnings:
         print("AVERTISSEMENT :", warning)
     iso = UdfkitBackend(date=datetime.now(UTC)).build(disc, plan.volume_label, out / "disc.iso")
-    print(f"ISO : {iso.path} — {iso.size_bytes:,} octets, vérifiée : {iso.verified}")
-    print(f"chaîne complète : {time.perf_counter() - started:.1f} s\n")
+    print(f"ISO: {iso.path} — {iso.size_bytes:,} bytes, verified: {iso.verified}")
+    print(f"complete chain: {time.perf_counter() - started:.1f} s\n")
 
     plan_json = out / "plan.legacy.json"
     plan_json.write_text(json.dumps(legacy_plan(plan, assets), indent=1), encoding="utf-8")
 
     status = 0
-    print("== check_semantics (plan ↔ disque) ==")
+    print("== check_semantics (plan ↔ disc) ==")
     status |= check_semantics.main(plan_json, disc)
-    print("\n== udfcheck (structures UDF de l'image) ==")
+    print("\n== udfcheck (UDF structures of the image) ==")
     status |= udfcheck.main(iso.path)
     print()
-    status |= libbluray(disc, "dossier")
-    status |= libbluray(iso.path, "image ISO")
-    print("\nRÉSULTAT :", "tout passe" if status == 0 else "ÉCHEC")
+    status |= libbluray(disc, "folder")
+    status |= libbluray(iso.path, "ISO image")
+    print("\nRESULT:", "all passed" if status == 0 else "FAILED")
     return status
 
 

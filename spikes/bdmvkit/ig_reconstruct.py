@@ -1,11 +1,11 @@
-"""Spike : reconstruit les boutons tels qu'un lecteur les afficherait (flux IG du .m2ts) et les compare aux PNG d'origine.
+"""Spike: rebuilds the buttons as a player would show them (IG stream of the .m2ts) and compares them with the original PNGs.
 
-    python -I ig_reconstruct.py <clip_menu.m2ts> <plan.json> <index_du_menu_dans_le_plan> <sortie.png>
+    python -I ig_reconstruct.py <menu_clip.m2ts> <plan.json> <menu_index_in_the_plan> <output.png>
 
-Décodage RLE + palette (BT.709, plage studio) faits ICI, indépendamment de bdmvkit. Les deux images (origine et
-reconstruction) sont composées sur la couleur de fond du menu pour juger de ce qu'on verrait réellement.
-Sortie : erreurs moyennes / maximales par état et une planche PNG « origine / reconstruit ».
-Nécessite ffmpeg dans le PATH (pour décoder les PNG d'origine).
+RLE + palette decoding (BT.709, studio range) done HERE, independently of bdmvkit. Both images (original and
+reconstruction) are composited on the menu's background color to judge what would really be seen.
+Output: mean / maximum errors per state and a PNG sheet "original / rebuilt".
+Requires ffmpeg in the PATH (to decode the original PNGs).
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import bdparse
 
-BG = (0x0B, 0x12, 0x20)  # fond du menu d'essai (#0B1220)
+BG = (0x0B, 0x12, 0x20)  # background of the test menu (#0B1220)
 
 
 def rle_rows(data: bytes, width: int, height: int) -> list[bytearray]:
@@ -53,7 +53,7 @@ def rle_rows(data: bytes, width: int, height: int) -> list[bytearray]:
             run, color = ((b2 & 0x3F) << 8) | data[pos], data[pos + 1]
             pos += 2
         row.extend([color] * run)
-    assert len(rows) == height and all(len(r) == width for r in rows), "RLE incohérent"
+    assert len(rows) == height and all(len(r) == width for r in rows), "inconsistent RLE"
     return rows
 
 
@@ -126,9 +126,9 @@ def main(clip: Path, plan_path: Path, menu_index: int, out_png: Path) -> int:
                 body = body[7:]
             obj["data"].extend(body)
     print(
-        f"menu « {menu['name']} » : palette {len(palette)} entrées, {len(objects)} objets ; fond de comparaison #{BG[0]:02X}{BG[1]:02X}{BG[2]:02X}"
+        f"menu '{menu['name']}': palette {len(palette)} entries, {len(objects)} objects; comparison background #{BG[0]:02X}{BG[1]:02X}{BG[2]:02X}"
     )
-    print(f"{'bouton / état':34s} {'err moy R,G,B':>16s} {'err max':>8s} {'px |Δ|>8':>9s}")
+    print(f"{'button / state':34s} {'mean err R,G,B':>16s} {'max err':>8s} {'px |Δ|>8':>9s}")
     sheet: list[bytes] = []
     width = 0
     worst = 0
@@ -161,12 +161,12 @@ def main(clip: Path, plan_path: Path, menu_index: int, out_png: Path) -> int:
             print(
                 f"{button['label'][:22]:22s} {state:11s} {sums[0] / n:5.2f},{sums[1] / n:5.2f},{sums[2] / n:5.2f} {maxerr:8d} {100 * big / n:8.2f}%"
             )
-            if k == 1:  # planche : le 2e bouton, trois états, origine puis reconstruit
+            if k == 1:  # sheet: the 2nd button, three states, original then rebuilt
                 sheet += orig_rows + recon_rows
                 width = w
     write_png(out_png, width, len(sheet), sheet)
-    print(f"planche (origine au-dessus, reconstruit en dessous, pour chaque état) : {out_png}")
-    print(f"erreur maximale constatée : {worst} / 255")
+    print(f"sheet (original above, rebuilt below, for each state): {out_png}")
+    print(f"maximum error found: {worst} / 255")
     return 0
 
 

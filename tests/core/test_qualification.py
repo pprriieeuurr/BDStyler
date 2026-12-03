@@ -1,7 +1,7 @@
-"""Disque de qualification : contenu qui se décrit lui-même, projet, et accord avec la grille.
+"""Qualification disc: content that describes itself, project, and agreement with the checklist.
 
-La grille (``docs/QUALIFICATION.md``) affirme des choses précises — tel bouton mène là, telle flèche
-choisit tel bouton, tel sous-titre paraît à telle heure : ces tests vérifient qu'elle dit vrai.
+The checklist (``docs/QUALIFICATION.md``) states precise things — this button leads there, that
+arrow selects this button, this subtitle appears at that time: these tests check that it is true.
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ def sources(tmp_path: Path) -> q.QualificationSources:
 
 @pytest.fixture
 def plan(sources: q.QualificationSources) -> DiscPlan:
-    """Plan du disque, avec l'analyse que donnent les médias fabriqués par l'outil."""
+    """Plan of the disc, with the analysis that the media made by the tool give."""
     film = MediaInfo(
         path=sources.film,
         duration_ms=240_000,
@@ -89,14 +89,14 @@ class TestSubtitleTexts:
             cues = parse_srt(text).cues
             announced = [(cue, re.search(pattern, cue.text)) for cue in cues]
             timed = [(cue, match) for cue, match in announced if match is not None]
-            assert len(timed) >= 23  # toutes les 10 s, de 0:05 à 3:55
+            assert len(timed) >= 23  # every 10 s, from 0:05 to 3:55
             assert all(q.clock(cue.start) == match.group(1) for cue, match in timed)
 
     def test_the_special_french_cues(self) -> None:
         cues = {round(cue.start, 1): cue for cue in parse_srt(q.film_subtitles_fr()).cues}
         assert all(span.italic for span in cues[15.0].lines[0])
         assert cues[25.0].alignment == 8
-        assert len(cues[35.0].text) > 120  # trop longue : le rendu la coupe
+        assert len(cues[35.0].text) > 120  # too long: the rendering cuts it
         assert cues[46.5].lines == ((Span("FR n° 5 bis — chevauchement", bold=True),),)
         assert (cues[46.5].start, cues[46.5].end) == (46.5, 48.5)
         assert "Été, à côté, œuvre" in cues[55.0].text
@@ -116,8 +116,8 @@ class TestDisc:
         film, bonus = plan.titles
         assert (film.name, film.chapters) == (q.FILM_NAME, (0.0, 60.0, 120.0, 180.0))
         assert [(a.channels, a.copy, a.language) for a in film.audio] == [
-            (2, True, "fre"),  # AC-3 2.0 recopiée
-            (6, False, "eng"),  # AAC 5.1 convertie en AC-3 5.1
+            (2, True, "fre"),  # AC-3 2.0 copied
+            (6, False, "eng"),  # AAC 5.1 converted to AC-3 5.1
         ]
         assert [(s.source, s.language) for s in film.subtitles] == [
             (SubtitleSource.FILE, "fre"),
@@ -128,14 +128,14 @@ class TestDisc:
             (SubtitleSource.FILE, "fre"),
             (SubtitleSource.FILE, "eng"),
         ]
-        # le bonus démarre sur sa piste 2, choisie par l'objet du titre avant la lecture (D3)
+        # the bonus starts on its track 2, chosen by the title's object before playback (D3)
         assert film.default_subtitle is None and bonus.default_subtitle == 2
         assert bonus.chapters == (0.0, 170.0)
         assert plan.volume_label == "BDSTYLER_ESSAI"
 
     def test_where_titles_end(self, plan: DiscPlan) -> None:
         film, bonus = plan.titles
-        assert (film.end.kind, film.end.number) == (DestinationKind.MENU, 1)  # menu principal
+        assert (film.end.kind, film.end.number) == (DestinationKind.MENU, 1)  # main menu
         chapters = next(m for m in plan.menus if m.name == "Chapitres")
         assert (bonus.end.kind, bonus.end.number) == (DestinationKind.MENU, chapters.number)
 
@@ -192,7 +192,7 @@ class TestDisc:
             elements = project.menus[0].elements
             return [e.text for e in elements if isinstance(e, TextElement) and e.name == "repère"]
 
-        assert stamps("") == []  # sans repère, le menu reste celui du premier disque
+        assert stamps("") == []  # without a stamp, the menu stays the one of the first disc
         assert stamps("fabriqué le 03/12/2026 à 15:42") == ["fabriqué le 03/12/2026 à 15:42"]
 
     def test_the_known_behaviours_are_announced_by_the_plan_and_nothing_else(
@@ -200,9 +200,9 @@ class TestDisc:
     ) -> None:
         codes = sorted(issue.code for issue in plan.warnings if issue.code.startswith("action."))
         assert codes == [
-            "action.audio_clears_subtitles",  # « Film, audio 2 seul » (essai E3)
-            "action.subtitle_choice_reset",  # « Sous-titres FR, puis menu » (E1)
-            "action.subtitle_choice_reset",  # « Sous-titres coupés, puis menu » (E2)
+            "action.audio_clears_subtitles",  # "Film, audio 2 seul" (test E3)
+            "action.subtitle_choice_reset",  # "Sous-titres FR, puis menu" (E1)
+            "action.subtitle_choice_reset",  # "Sous-titres coupés, puis menu" (E2)
         ]
 
 

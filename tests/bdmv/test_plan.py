@@ -1,4 +1,4 @@
-"""Plan de disque : numérotation, destinations, avertissements, erreurs, JSON."""
+"""Disc plan: numbering, destinations, warnings, errors, JSON."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def error_codes(error: pytest.ExceptionInfo[PlanError]) -> set[str]:
 def single_title_project(
     chapters_ms: list[int], chapter_number: int = 1, source: str | None = "film.mkv"
 ) -> Project:
-    """Un titre et un menu dont un bouton lance son chapitre ``chapter_number``."""
+    """A title, and a menu with a button that plays its chapter ``chapter_number``."""
     project = Project.new("Mini")
     title = Title(
         name="Film",
@@ -75,7 +75,7 @@ class TestNumberingAndDestinations:
         plan = compile_project(sample_project)
         assert [title.number for title in plan.titles] == [1, 2]
         assert [(menu.number, menu.slug) for menu in plan.menus] == [(1, "m1"), (2, "m2")]
-        assert plan.menu_title_number(2) == 4  # films d'abord, puis menus
+        assert plan.menu_title_number(2) == 4  # movies first, then menus
 
     def test_disc_entry_points_default_to_the_main_menu(self, sample_project: Project) -> None:
         plan = compile_project(sample_project)
@@ -102,7 +102,7 @@ class TestNumberingAndDestinations:
         plan = compile_project(sample_project)
         assert plan.menus[0].source_id == chapters_menu.id and plan.menus[0].slug == "m1"
         assert plan.first_play == Destination.to_menu(1)
-        # le bouton « Chapitres » du (nouveau) deuxième menu vise désormais le menu n° 1
+        # the "Chapitres" button of the (new) second menu now targets menu no. 1
         scenes = next(b for b in plan.menus[1].buttons if b.id == "btn-scenes")
         assert scenes.jump == Destination.to_menu(1)
 
@@ -110,7 +110,7 @@ class TestNumberingAndDestinations:
         plan = compile_project(sample_project)
         main, chapters = plan.menus
         assert main.default_button == "btn-play"
-        assert chapters.default_button == "btn-ch1"  # aucun désigné : le premier
+        assert chapters.default_button == "btn-ch1"  # none designated: the first one
         scenes = main.buttons[1]
         assert (scenes.neighbors.up, scenes.neighbors.down) == ("btn-play", "btn-extras")
         assert (scenes.neighbors.left, scenes.neighbors.right) == (None, None)
@@ -144,7 +144,7 @@ class TestChapters:
     def test_missing_chapter_at_zero_shifts_the_numbers(self) -> None:
         plan = compile_project(single_title_project([5_000], chapter_number=1))
         assert plan.titles[0].chapters == (0.0, 5.0)
-        # « chapitre 1 » de l'utilisateur = 5 s = chapitre 2 du disque
+        # the user's "chapter 1" = 5 s = chapter 2 of the disc
         assert plan.menus[0].buttons[0].jump == Destination.to_chapter(1, 2)
 
     def test_no_chapter_at_all_means_the_whole_title(self) -> None:
@@ -155,7 +155,7 @@ class TestChapters:
     def test_chapters_are_sorted_in_seconds(self) -> None:
         plan = compile_project(single_title_project([90_500, 0, 30_000]))
         assert plan.titles[0].chapters == (0.0, 30.0, 90.5)
-        assert "title.chapters_unsorted" in codes(plan)  # signalé, mais compilable
+        assert "title.chapters_unsorted" in codes(plan)  # reported, but can be compiled
 
 
 class TestButtonActions:
@@ -218,9 +218,9 @@ class TestHiddenElements:
         plan = compile_project(sample_project)
         main = plan.menus[0]
         assert [b.id for b in main.buttons] == ["btn-play", "btn-extras"]
-        assert main.buttons[0].neighbors.down is None  # visait le bouton masqué
+        assert main.buttons[0].neighbors.down is None  # targeted the hidden button
         assert main.buttons[1].neighbors.up is None
-        assert main.buttons[1].images.normal == "menus/m1/button02_normal.png"  # renumérotés
+        assert main.buttons[1].images.normal == "menus/m1/button02_normal.png"  # renumbered
         hidden = [w for w in plan.warnings if w.code == "button.hidden_skipped"]
         assert [w.element_id for w in hidden] == ["btn-scenes"]
 
@@ -257,7 +257,7 @@ class TestErrors:
         assert all(i.severity.value == "error" for i in error.value.issues)
 
     def test_validation_errors_are_propagated(self, sample_project: Project) -> None:
-        sample_project.remove_menu(sample_project.menus[1].id)  # « Chapitres » vise un menu absent
+        sample_project.remove_menu(sample_project.menus[1].id)  # "Chapitres" targets a missing menu
         with pytest.raises(PlanError) as error:
             compile_project(sample_project)
         assert "action.target_missing" in error_codes(error)
@@ -279,7 +279,7 @@ class TestErrors:
 class TestWarnings:
     def test_unsupported_features_are_reported_not_fatal(self, sample_project: Project) -> None:
         film = sample_project.titles[0]
-        film.subtitle_tracks = [SubtitleTrack(stream_index=3)]  # titre non analysé : inconnue
+        film.subtitle_tracks = [SubtitleTrack(stream_index=3)]  # title not analyzed: unknown
         film.encoding = EncodingMode.REMUX
         sample_project.menus[0].background = Background(
             kind=BackgroundKind.VIDEO, video_path=Path("fond.mp4")
@@ -300,7 +300,7 @@ class TestWarnings:
     def test_a_clean_project_has_only_the_audio_analysis_warnings(
         self, sample_project: Project
     ) -> None:
-        # le projet d'exemple n'a pas été analysé : seul cet avertissement est attendu
+        # the sample project was not analyzed: only this warning is expected
         assert codes(compile_project(sample_project)) == {"title.audio_not_analyzed"}
 
 
@@ -338,7 +338,7 @@ class TestAudio:
         )
         film.audio_tracks = [TrackSelection(stream_index=1, language="fre")]
         plan = compile_project(sample_project)
-        assert plan.titles[0].audio[0].channels == 6  # 7.1 → 5.1 (maximum de l'AC-3)
+        assert plan.titles[0].audio[0].channels == 6  # 7.1 → 5.1 (maximum of AC-3)
         assert not any(
             w.code == "title.audio_not_analyzed" and w.title_id == film.id for w in plan.warnings
         )
@@ -378,7 +378,7 @@ class TestVolumeLabel:
             ("", "BDSTYLER"),
             ("!!!", "BDSTYLER"),
             ("a" * 40, "A" * 32),
-            ("a" * 31 + " b", "A" * 31),  # pas de « _ » final après la coupe
+            ("a" * 31 + " b", "A" * 31),  # no final "_" after the cut
         ],
     )
     def test_normalization(self, text: str, expected: str) -> None:
@@ -414,7 +414,7 @@ class TestDestinationAndJson:
     def test_json_is_readable(self, sample_project: Project) -> None:
         text = plan_to_json(compile_project(sample_project))
         assert '"kind": "menu"' in text and '"slug": "m1"' in text
-        assert "Début" in text  # accents écrits tels quels, pas en é
+        assert "Début" in text  # accents written as they are, not as é
 
     def test_json_errors_name_the_field(self, sample_project: Project) -> None:
         import json

@@ -1,8 +1,8 @@
-"""Éléments graphiques d'un menu : texte, image, forme (les boutons sont dans :mod:`.button`).
+"""Graphics elements of a menu: text, image, shape (the buttons are in :mod:`.button`).
 
-Note : les imports de ce module sont volontairement *non différés* (pas de
-``if TYPE_CHECKING``) car :func:`typing.get_type_hints` doit pouvoir résoudre
-toutes les annotations lors de la désérialisation JSON.
+Note: the imports of this module are deliberately *not deferred* (no ``if TYPE_CHECKING``)
+because :func:`typing.get_type_hints` must be able to resolve all the annotations during
+JSON deserialization.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from .geometry import Rect
 
 @dataclass(kw_only=True)
 class FontStyle:
-    """Police d'un texte ou d'un bouton ; la taille est en pixels du plan graphique."""
+    """Font of a text or a button; the size is in pixels of the graphics plane."""
 
     family: str = "Arial"
     size: int = 48
@@ -35,16 +35,16 @@ class FontStyle:
 
 @dataclass(kw_only=True)
 class ElementBase:
-    """Propriétés communes à tous les éléments posés sur un menu.
+    """Properties shared by all the elements placed on a menu.
 
-    L'ordre dans ``Menu.elements`` est l'ordre d'empilement (le dernier est au premier plan).
+    The order in ``Menu.elements`` is the stacking order (the last one is in the foreground).
     """
 
     id: str = field(default_factory=new_id)
-    name: str = ""  # nom libre affiché dans l'éditeur (facultatif)
+    name: str = ""  # free name shown in the editor (optional)
     rect: Rect = field(default_factory=lambda: Rect(0, 0, 200, 100))
-    visible: bool = True  # décoché : ni affiché dans l'éditeur, ni gravé sur le disque
-    locked: bool = False  # verrouillé : ni déplaçable ni redimensionnable
+    visible: bool = True  # unchecked: neither shown in the editor nor burned on the disc
+    locked: bool = False  # locked: neither movable nor resizable
 
 
 @dataclass(kw_only=True)
@@ -76,7 +76,7 @@ class ShapeElement(ElementBase):
     fill: str = "#3B82F6CC"
     stroke_color: str = TRANSPARENT
     stroke_width: int = 0
-    corner_radius: int = 0  # rectangles uniquement
+    corner_radius: int = 0  # rectangles only
 
     def __post_init__(self) -> None:
         self.fill = normalize_color(self.fill)

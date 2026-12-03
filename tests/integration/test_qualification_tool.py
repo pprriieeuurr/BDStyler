@@ -1,9 +1,9 @@
-"""L'outil de qualification, lancé pour de bon en version courte (lent : ``--run-slow``).
+"""The qualification tool, really run in its short version (slow: ``--run-slow``).
 
-Version courte (titres de 40 s et 20 s, encodage conforme) : tout l'outil passe — médias d'essai,
-projet, compilation, image ISO, contrôles logiciels hors libbluray (titres < 180 s), fiche de test.
-Lancé dans un processus à part, comme par le mainteneur, avec la plateforme Qt « offscreen » des
-tests : l'outil doit alors charger lui-même une police.
+Short version (titles of 40 s and 20 s, compliant encoding): the whole tool runs — test media,
+project, compilation, ISO image, software checks except libbluray (titles < 180 s), test sheet.
+Run in a separate process, as the maintainer does, with the tests' "offscreen" Qt platform:
+the tool must then load a font itself.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ pytest.importorskip("udfkit")
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.slow,
-    pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg requis"),
+    pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg required"),
 ]
 
 
@@ -34,11 +34,11 @@ def test_the_quick_disc_is_built_checked_and_documented(tmp_path: Path) -> None:
         check=False,
     )  # fmt: skip
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-2000:]
-    assert "RÉSULTAT : tout passe" in done.stdout
+    assert "RESULT: all passed" in done.stdout
     assert (out / "BDSTYLER_ESSAI.iso").is_file() and (out / "essai.bdstyler").is_file()
     sheet = (out / "fiche-de-test.md").read_text(encoding="utf-8")
     assert "| SHA-256 |" in sheet and "## Test checklist" in sheet
-    assert "✗" not in sheet.split("## Platine")[0]  # aucun contrôle logiciel en échec
+    assert "✗" not in sheet.split("## Player")[0]  # no software check failed
 
 
 def test_a_folder_that_is_not_empty_is_refused(tmp_path: Path) -> None:
@@ -48,5 +48,5 @@ def test_a_folder_that_is_not_empty_is_refused(tmp_path: Path) -> None:
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300,
         check=False,
     )  # fmt: skip
-    assert done.returncode == 2 and "n'est pas vide" in done.stderr
+    assert done.returncode == 2 and "is not empty" in done.stderr
     assert [p.name for p in tmp_path.iterdir()] == ["deja-la.txt"]

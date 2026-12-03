@@ -1,16 +1,16 @@
-"""Conformité Blu-ray d'un média analysé : ce qui peut être repris tel quel, ce qui sera converti.
+"""Blu-ray compliance of an analyzed media file: what can be kept as is, what will be converted.
 
-Règles du BD-ROM « HD » (HDMV, hors UHD et 3D), de **niveau B/C** (docs/BLURAY_MENUS.md §8) : elles
-viennent de documentation tierce et de la connaissance du format, pas d'une lecture de la
-spécification. Elles ne bloquent donc rien : un flux non conforme est *converti*, et une règle
-trop stricte ne coûte qu'un ré-encodage évitable.
+Rules of the "HD" BD-ROM (HDMV, excluding UHD and 3D), of **level B/C**
+(docs/BLURAY_MENUS.md §8): they come from third-party documentation and knowledge of the format,
+not from reading the specification. So they block nothing: a non-compliant stream is
+*converted*, and a rule that is too strict only costs an avoidable re-encode.
 
-Le verdict décrit le **média**, pas ce que fera l'écrivain : aujourd'hui la vidéo est toujours
-ré-encodée (le remux n'existe pas encore) et seul l'audio AC-3 conforme est copié. Le plan
-(:mod:`bdstyler.bdmv.plan`) traduit ces verdicts en actions et en avertissements.
+The verdict describes the **media**, not what the writer will do: today the video is always
+re-encoded (remuxing does not exist yet) and only compliant AC-3 audio is copied. The plan
+(:mod:`bdstyler.bdmv.plan`) turns these verdicts into actions and warnings.
 
-Ce module vit avec le format disque (et non dans ``core``) parce que le plan s'en sert ; il est pur,
-sans Qt, et l'interface peut l'interroger directement pour afficher ses alertes.
+This module lives with the disc format (and not in ``core``) because the plan uses it; it is
+pure, without Qt, and the interface can query it directly to show its alerts.
 """
 
 from __future__ import annotations
@@ -53,15 +53,15 @@ __all__ = [
     "subtitle_format",
 ]
 
-#: Débit maximal du flux vidéo principal d'un BD-ROM, en bit/s.
+#: Maximum bitrate of the main video stream of a BD-ROM, in bit/s.
 MAX_VIDEO_BIT_RATE = 40_000_000
-#: Débit maximal d'une piste AC-3 sur Blu-ray, en bit/s.
+#: Maximum bitrate of an AC-3 track on Blu-ray, in bit/s.
 MAX_AC3_BIT_RATE = 640_000
 
 _P, _I = ScanType.PROGRESSIVE, ScanType.INTERLACED
 _FULL_HD = frozenset({(FPS_23_976, _P), (FPS_24, _P), (FPS_25, _I), (FPS_29_97, _I)})
-#: (largeur, hauteur) → combinaisons (cadence, balayage) admises. 25 et 29,97 i/s ne
-#: s'admettent qu'en entrelacé en 1080 ; 1440×1080 est la variante anamorphosée.
+#: (width, height) → allowed (frame rate, scan) combinations. 25 and 29.97 fps are only
+#: allowed interlaced in 1080; 1440×1080 is the anamorphic variant.
 VIDEO_FORMATS: dict[tuple[int, int], frozenset[tuple[FrameRate, ScanType]]] = {
     (1920, 1080): _FULL_HD,
     (1440, 1080): _FULL_HD,
@@ -69,7 +69,7 @@ VIDEO_FORMATS: dict[tuple[int, int], frozenset[tuple[FrameRate, ScanType]]] = {
     (720, 480): frozenset({(FPS_29_97, _I)}),
     (720, 576): frozenset({(FPS_25, _I)}),
 }
-#: Codec vidéo admis → profils admis (noms de ffprobe).
+#: Allowed video codec → allowed profiles (ffprobe names).
 _VIDEO_PROFILES = {
     "h264": frozenset({"Main", "High"}),
     "mpeg2video": frozenset({"Main"}),
@@ -110,21 +110,21 @@ _NAMES = {
 
 
 class Verdict(StrEnum):
-    KEEP = "keep"  # conforme : peut être repris tel quel
-    CONVERT = "convert"  # sera converti (ré-encodé, réempaqueté ou rendu)
+    KEEP = "keep"  # compliant: can be kept as is
+    CONVERT = "convert"  # will be converted (re-encoded, repackaged or rendered)
 
 
 class SubtitleFormat(StrEnum):
-    """Famille d'un flux de sous-titres, du point de vue du disque."""
+    """Family of a subtitle stream, from the disc's point of view."""
 
-    PGS = "pgs"  # le format du Blu-ray : repris tel quel
-    TEXT = "text"  # SRT, ASS, WebVTT…, rendu en images PGS à la compilation
-    BITMAP = "bitmap"  # images DVD / DVB : pas encore convertibles
-    OTHER = "other"  # inconnu
+    PGS = "pgs"  # the Blu-ray format: kept as is
+    TEXT = "text"  # SRT, ASS, WebVTT…, rendered as PGS images at compile time
+    BITMAP = "bitmap"  # DVD / DVB images: not convertible yet
+    OTHER = "other"  # unknown
 
 
 def subtitle_format(codec: str) -> SubtitleFormat:
-    """Famille d'un codec de sous-titres (nom de ffprobe, ou « srt » pour un fichier SRT)."""
+    """Family of a subtitle codec (ffprobe name, or "srt" for an SRT file)."""
     if codec == "hdmv_pgs_subtitle":
         return SubtitleFormat.PGS
     if codec in _TEXT_SUBTITLES:
@@ -136,12 +136,12 @@ def subtitle_format(codec: str) -> SubtitleFormat:
 
 @dataclass(frozen=True, slots=True)
 class StreamCheck:
-    """Verdict sur un flux du fichier source."""
+    """Verdict on a stream of the source file."""
 
-    index: int  # index ffprobe du flux
-    description: str  # « H.264 High@4.1 · 1920×1080 · 23.976p »
+    index: int  # ffprobe index of the stream
+    description: str  # "H.264 High@4.1 · 1920×1080 · 23.976p"
     verdict: Verdict
-    reasons: tuple[str, ...] = ()  # pourquoi il faut convertir (vide si conforme)
+    reasons: tuple[str, ...] = ()  # why it must be converted (empty if compliant)
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,11 +149,11 @@ class ComplianceReport:
     video: StreamCheck | None
     audio: tuple[StreamCheck, ...]
     subtitles: tuple[StreamCheck, ...]
-    notes: tuple[str, ...] = ()  # remarques sur le fichier entier
+    notes: tuple[str, ...] = ()  # remarks about the whole file
 
     @property
     def remux_possible(self) -> bool:
-        """Vidéo et pistes audio conformes : le fichier pourrait être repris sans ré-encodage."""
+        """Compliant video and audio tracks: the file could be kept without re-encoding."""
         return (
             self.video is not None
             and self.video.verdict is Verdict.KEEP
@@ -171,7 +171,7 @@ def _name(codec: str) -> str:
     if codec.startswith("pcm_"):
         return "PCM"
     if codec in _NAMES:
-        return tr(_NAMES[codec])  # noms propres des codecs, sauf « texte MP4 »
+        return tr(_NAMES[codec])  # codec names stay untranslated, except "texte MP4"
     return codec.upper() or tr("codec inconnu")
 
 
@@ -212,7 +212,7 @@ def describe_subtitle(subtitle: SubtitleStreamInfo) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# Règles
+# Rules
 # --------------------------------------------------------------------------- #
 def _level_number(level: str | None) -> float | None:
     try:
@@ -329,7 +329,7 @@ def check_media(info: MediaInfo) -> ComplianceReport:
 
 
 def is_lossless(audio: AudioStreamInfo) -> bool:
-    """Source sans perte : la convertir en AC-3 est une vraie perte de qualité."""
+    """Lossless source: converting it to AC-3 is a real loss of quality."""
     return (
         audio.codec in _LOSSLESS_CODECS
         or audio.codec.startswith("pcm_")

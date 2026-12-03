@@ -1,4 +1,4 @@
-"""Image ISO : interface et implémentation ``udfkit`` (bibliothèque réelle, pur Python, rapide)."""
+"""ISO image: interface and ``udfkit`` implementation (real library, pure Python, fast)."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ FIXED_DATE = datetime(2026, 12, 2, 12, 0, 0, tzinfo=UTC)
 
 @pytest.fixture
 def disc_folder(tmp_path: Path) -> Path:
-    """Un faux disque : de vrais noms de fichiers, un contenu quelconque (≈ 3 Mio)."""
+    """A fake disc: real file names, arbitrary content (≈ 3 MiB)."""
     root = tmp_path / "disc"
     (root / "BDMV" / "STREAM").mkdir(parents=True)
     (root / "BDMV" / "PLAYLIST").mkdir()
@@ -64,8 +64,8 @@ class TestBuild:
         assert len(data) == result.size_bytes == result.sectors * SECTOR
         assert (
             result.files == 3 and result.directories == 6
-        )  # racine, BDMV, STREAM, PLAYLIST, CERTIFICATE, BACKUP
-        # séquence de reconnaissance de volume : BEA01, NSR03 (UDF ≥ 2.00), TEA01
+        )  # root, BDMV, STREAM, PLAYLIST, CERTIFICATE, BACKUP
+        # volume recognition sequence: BEA01, NSR03 (UDF ≥ 2.00), TEA01
         assert [data[(16 + n) * SECTOR + 1 : (16 + n) * SECTOR + 6] for n in range(3)] == [
             b"BEA01",
             b"NSR03",
@@ -103,7 +103,7 @@ class TestBuild:
 
         def corrupting_write(image: str, extents: Any) -> Any:
             written = real_write(image, extents)
-            with open(image, "r+b") as stream:  # on altère l'image après calcul du manifeste
+            with open(image, "r+b") as stream:  # image altered after the manifest is computed
                 stream.seek(300 * SECTOR)
                 stream.write(b"\xff" * 64)
             return written
@@ -163,8 +163,8 @@ class TestTaskIntegration:
 
         def cancel() -> bool:
             calls.append(1)
-            return len(calls) > 3  # après quelques blocs écrits
+            return len(calls) > 3  # after a few blocks written
 
         with pytest.raises(OperationCancelled):
             UdfkitBackend().build(disc_folder, "TEST_DISC", tmp_path / "out.iso", cancel=cancel)
-        assert not (tmp_path / "out.iso").exists()  # udfkit supprime l'image partielle
+        assert not (tmp_path / "out.iso").exists()  # udfkit deletes the partial image

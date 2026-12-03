@@ -1,19 +1,20 @@
-"""Auto-test de l'application : ``BDStyler --self-test [RAPPORT.json]``.
+"""Self-test of the application: ``BDStyler --self-test [REPORT.json]``.
 
-Vérifie que l'application est complète, sans rien afficher ni rien écrire d'autre que le rapport.
-C'est ce que lance ``tools/build_app.py`` sur l'application fabriquée par PyInstaller : un module
-chargé à la demande, un greffon Qt ou une traduction peut y manquer sans que la fabrication échoue.
+Checks that the application is complete, without showing anything or writing anything other
+than the report. This is what ``tools/build_app.py`` runs on the application built by
+PyInstaller: a module loaded on demand, a Qt plugin or a translation can be missing from it
+without the build failing.
 
-* **Contrôles** (code de retour 1 si l'un échoue) : Qt et sa plate-forme, traductions des boutons
-  standard de Qt et catalogues de BDStyler pour chaque langue de l'interface, formats d'image
-  proposés à l'import, icône, fenêtre principale, bibliothèques d'écriture du disque (bdmvkit,
-  udfkit) avec leurs modules chargés à la demande.
-* **Informations** (jamais bloquantes) : ffmpeg et ffprobe, que l'utilisateur installe lui-même
-  et désigne dans les Préférences.
+* **Checks** (return code 1 if one fails): Qt and its platform, translations of Qt's
+  standard buttons and BDStyler's catalogs for each interface language, image formats
+  offered on import, icon, main window, disc writing libraries (bdmvkit, udfkit) with their
+  modules loaded on demand.
+* **Information** (never blocking): ffmpeg and ffprobe, which the user installs themselves
+  and designates in the Preferences.
 
-Le rapport est un JSON (``"format": "bdstyler-self-test"``) écrit dans le fichier indiqué, sinon
-sur la sortie standard. L'application fenêtrée n'en a pas : lui indiquer un fichier (sans quoi le
-code de retour est 2).
+The report is a JSON (``"format": "bdstyler-self-test"``) written to the given file,
+otherwise to the standard output. The windowed application has none: give it a file
+(otherwise the return code is 2).
 """
 
 from __future__ import annotations
@@ -50,11 +51,11 @@ __all__ = [
 ]
 
 REPORT_FORMAT = "bdstyler-self-test"
-REPORT_VERSION = 2  # 2 : catalogues de BDStyler, champ « languages »
+REPORT_VERSION = 2  # 2: BDStyler catalogs, "languages" field
 
-#: Modules des bibliothèques du disque que BDStyler importe à la demande, au moment de compiler :
-#: PyInstaller ne les découvre pas seul. ``tools/build_app.py`` les embarque, un test vérifie que
-#: la liste couvre chaque import de ``src/``.
+#: Modules of the disc libraries that BDStyler imports on demand, when compiling: PyInstaller
+#: does not discover them on its own. ``tools/build_app.py`` bundles them, a test checks that
+#: the list covers each import of ``src/``.
 DISC_MODULES = (
     "bdmvkit",
     "bdmvkit.encode",
@@ -64,13 +65,13 @@ DISC_MODULES = (
     "udfkit.errors",
     "udfkit.manifest",
 )
-#: Distributions correspondantes, dont la version est lue dans les métadonnées embarquées.
+#: Corresponding distributions, whose version is read from the bundled metadata.
 DISC_DISTRIBUTIONS = tuple(sorted({module.split(".")[0] for module in DISC_MODULES}))
 
 
 @dataclass(frozen=True, slots=True)
 class Check:
-    """Un contrôle de l'auto-test : réussi ou non, et ce qui a été constaté."""
+    """A check of the self-test: passed or not, and what was found."""
 
     name: str
     ok: bool
@@ -78,8 +79,9 @@ class Check:
 
 
 def run_checks(app: QGuiApplication) -> tuple[list[Check], dict[str, str | None]]:
-    """Les contrôles bloquants, et la version de chaque bibliothèque du disque (``None`` si absente)
-    lue dans ses métadonnées."""
+    """The blocking checks, and the version of each disc library (``None`` if absent) read from
+    its metadata.
+    """
     disc, versions = check_disc_libraries()
     checks = [
         check_qt(app),
@@ -95,12 +97,13 @@ def run_checks(app: QGuiApplication) -> tuple[list[Check], dict[str, str | None]
 
 def check_qt(app: QGuiApplication) -> Check:
     name = app.platformName()
-    return Check("Qt", bool(name), f"Qt {qVersion()}, plate-forme « {name} »")
+    return Check("Qt", bool(name), f"Qt {qVersion()}, platform '{name}'")
 
 
 def check_translations(folder: str | None = None) -> Check:
-    """Boutons standard de Qt traduits dans chaque langue de l'interface (l'anglais est celle de
-    Qt) ; ``folder`` : dossier des traductions de Qt, celui de PySide6 par défaut."""
+    """Qt's standard buttons translated into each interface language (English is Qt's own);
+    ``folder``: Qt's translations folder, PySide6's by default.
+    """
     found: list[str] = []
     missing: list[str] = []
     for language in i18n.available_languages():
@@ -109,42 +112,43 @@ def check_translations(folder: str | None = None) -> Check:
         translator = qt_translator(language, folder)
         cancel = translator.translate("QPlatformTheme", "Cancel") if translator else ""
         if cancel:
-            found.append(f"{language} : « Cancel » → « {cancel} »")
+            found.append(f"{language}: 'Cancel' → '{cancel}'")
         else:
             missing.append(f"qtbase_{language}")
     if missing:
-        detail = f"absentes : {', '.join(missing)} — les boutons standard resteraient en anglais"
-        return Check("traductions de Qt", False, detail)
-    return Check("traductions de Qt", True, " ; ".join(found) or "aucune langue à traduire")
+        detail = f"missing: {', '.join(missing)} — the standard buttons would stay in English"
+        return Check("Qt translations", False, detail)
+    return Check("Qt translations", True, "; ".join(found) or "no language to translate")
 
 
 def check_catalogs(directory: Path = i18n.LOCALE_DIR) -> Check:
-    """Catalogues de BDStyler (``locale/*.po``) : présents, lisibles, et combien de textes chacun
-    traduit."""
-    name = "catalogues de BDStyler"
+    """BDStyler's catalogs (``locale/*.po``): present, readable, and how many texts each one
+    translates.
+    """
+    name = "BDStyler catalogs"
     languages = [
         language
         for language in i18n.available_languages(directory)
         if language != i18n.SOURCE_LANGUAGE
     ]
     if not languages:
-        return Check(name, False, f"aucun dans {directory} : l'interface resterait en français")
+        return Check(name, False, f"none in {directory}: the interface would stay in French")
     found: list[str] = []
     problems: list[str] = []
     for language in languages:
         path = directory / f"{language}.po"
         try:
             messages = i18n.parse_po(path.read_text(encoding="utf-8"), source=str(path))
-            i18n.load_catalog(language, directory)  # en-tête compris (règle du pluriel)
+            i18n.load_catalog(language, directory)  # header included (plural rule)
         except (OSError, ValueError) as exc:
-            problems.append(f"{language} ({type(exc).__name__} : {exc})")
+            problems.append(f"{language} ({type(exc).__name__}: {exc})")
             continue
         entries = [m for m in messages if not m.is_header and not m.obsolete]
         done = sum(message.translated for message in entries)
-        found.append(f"{language} : {done}/{len(entries)} textes traduits")
+        found.append(f"{language}: {done}/{len(entries)} texts translated")
     if problems:
-        return Check(name, False, "illisible : " + " ; ".join(problems))
-    return Check(name, True, " ; ".join(found))
+        return Check(name, False, "unreadable: " + "; ".join(problems))
+    return Check(name, True, "; ".join(found))
 
 
 def check_image_formats() -> Check:
@@ -155,25 +159,25 @@ def check_image_formats() -> Check:
     wanted = sorted(extension.lstrip(".") for extension in IMAGE_EXTENSIONS)
     missing = [extension for extension in wanted if extension not in readable]
     if missing:
-        return Check("formats d'image", False, "illisibles : " + ", ".join(missing))
-    return Check("formats d'image", True, ", ".join(wanted))
+        return Check("image formats", False, "unreadable: " + ", ".join(missing))
+    return Check("image formats", True, ", ".join(wanted))
 
 
 def check_icon(app: QGuiApplication) -> Check:
     icon = app.windowIcon()
     sizes = sorted({size.width() for size in icon.availableSizes()})
     if icon.isNull() or not sizes:
-        return Check("icône", False, "aucune icône d'application")
-    return Check("icône", True, f"{len(sizes)} tailles, de {sizes[0]} à {sizes[-1]} px")
+        return Check("icon", False, "no application icon")
+    return Check("icon", True, f"{len(sizes)} sizes, from {sizes[0]} to {sizes[-1]} px")
 
 
 def check_main_window() -> Check:
     try:
-        window = MainWindow(restore_state=False)  # préférences en mémoire : rien n'est écrit
+        window = MainWindow(restore_state=False)  # preferences in memory: nothing is written
         menus = [action.text().replace("&", "") for action in window.menuBar().actions()]
-    except Exception as exc:  # l'auto-test rapporte la panne au lieu de s'arrêter
-        return Check("fenêtre principale", False, f"{type(exc).__name__} : {exc}")
-    return Check("fenêtre principale", bool(menus), "menus : " + ", ".join(menus))
+    except Exception as exc:  # the self-test reports the failure instead of stopping
+        return Check("main window", False, f"{type(exc).__name__}: {exc}")
+    return Check("main window", bool(menus), "menus: " + ", ".join(menus))
 
 
 def check_disc_libraries() -> tuple[Check, dict[str, str | None]]:
@@ -181,18 +185,18 @@ def check_disc_libraries() -> tuple[Check, dict[str, str | None]]:
     for module in DISC_MODULES:
         try:
             importlib.import_module(module)
-        except Exception as exc:  # module absent, ou cassé à l'import
-            problems.append(f"module {module} ({type(exc).__name__} : {exc})")
+        except Exception as exc:  # module missing, or broken on import
+            problems.append(f"module {module} ({type(exc).__name__}: {exc})")
     versions: dict[str, str | None] = {}
     for distribution in DISC_DISTRIBUTIONS:
         try:
             versions[distribution] = metadata.version(distribution)
         except metadata.PackageNotFoundError:
             versions[distribution] = None
-            problems.append(f"métadonnées de {distribution}")
-    name = "bibliothèques du disque"
+            problems.append(f"metadata of {distribution}")
+    name = "disc libraries"
     if problems:
-        return Check(name, False, "manque : " + " ; ".join(problems)), versions
+        return Check(name, False, "missing: " + "; ".join(problems)), versions
     return Check(name, True, ", ".join(f"{d} {v}" for d, v in versions.items())), versions
 
 
@@ -202,7 +206,7 @@ def self_test_report(
     settings: SettingsStore,
     inspect: Callable[[Path | None], list[ToolInfo]] = inspect_tools,
 ) -> dict[str, Any]:
-    """Le rapport complet, prêt à écrire en JSON."""
+    """The complete report, ready to be written as JSON."""
     checks, versions = run_checks(app)
     return {
         "format": REPORT_FORMAT,
@@ -229,10 +233,10 @@ def run_self_test(
     settings: SettingsStore | None = None,
     inspect: Callable[[Path | None], list[ToolInfo]] = inspect_tools,
 ) -> int:
-    """Écrit le rapport ; 0 si l'application est complète, 1 sinon, 2 si rien n'a pu être rendu.
+    """Writes the report; 0 if the application is complete, 1 if not, 2 if it could not be output.
 
-    ``settings`` : préférences à consulter pour ffmpeg (celles de l'utilisateur par défaut, lues
-    sans être modifiées).
+    ``settings``: preferences to consult for ffmpeg (the user's by default, read without being
+    modified).
     """
     store = SettingsStore.default() if settings is None else settings
     data = self_test_report(app, settings=store, inspect=inspect)

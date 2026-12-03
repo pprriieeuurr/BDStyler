@@ -1,11 +1,11 @@
-# Paquets du spike, épinglés avec leurs empreintes SHA-256 (roues pur Python, sans aucune dépendance).
-# À installer UNIQUEMENT dans un venv isolé, jamais dans l'environnement du projet :
+# Spike packages, pinned with their SHA-256 hashes (pure-Python wheels, no dependency at all).
+# Install ONLY in an isolated venv, never in the project's environment:
 #
-#   python -m venv <dossier>\venv
-#   <dossier>\venv\Scripts\python -m pip install --require-hashes --no-deps -r requirements-spike.txt
+#   python -m venv <folder>\venv
+#   <folder>\venv\Scripts\python -m pip install --require-hashes --no-deps -r requirements-spike.txt
 #
-# Empreintes calculées sur les deux roues téléchargées depuis PyPI le 2026-12-02 (le fichier de la
-# roue, pas le nom de version : si PyPI publie un autre fichier sous la même version, pip refusera).
+# Hashes computed on the two wheels downloaded from PyPI on 2026-12-02 (the wheel file, not
+# the version name: if PyPI publishes another file under the same version, pip will refuse).
 bdmvkit==0.8.0 \
     --hash=sha256:ebb63a4bbb1df31cc0b299b994cc3246f4ae3cfae952697476d336b170fb22fb
 udfkit==0.2.1 \

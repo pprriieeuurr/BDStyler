@@ -1,7 +1,7 @@
-"""Flux PGS : palette, quantification, codage par plages, compositions — relus par ``bdmvkit.pgs``.
+"""PGS stream: palette, quantization, RLE, compositions — read back by ``bdmvkit.pgs``.
 
-``bdmvkit.pgs.decode`` / ``unrle`` sont une implémentation indépendante de la nôtre : on s'en sert
-de juge. Le décodeur de ffmpeg est exercé par ``tests/integration/test_subtitles_pipeline.py``.
+``bdmvkit.pgs.decode`` / ``unrle`` are an implementation independent of ours: we use them as
+judge. ffmpeg's decoder is exercised by ``tests/integration/test_subtitles_pipeline.py``.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ CLEAR = bytes([0, 0, 0, 0])
 
 
 def picture(rows: list[bytes], x: int = 100, y: int = 900) -> Picture:
-    """Image RGBA à partir de lignes de pixels (chaque pixel = 4 octets)."""
+    """RGBA image from rows of pixels (each pixel = 4 bytes)."""
     width = len(rows[0]) // 4
     return Picture(rgba=b"".join(rows), width=width, height=len(rows), x=x, y=y)
 
@@ -32,17 +32,17 @@ def block(width: int, height: int, pixel: bytes = WHITE, x: int = 100, y: int = 
 
 
 def noisy(width: int, height: int) -> bytes:
-    """Pixels RGBA blancs et noirs en alternance : une plage par pixel, un octet codé chacun."""
+    """Alternating white and black RGBA pixels: one run per pixel, one coded byte each."""
     return (WHITE + BLACK) * (width * height // 2)
 
 
 def segments(data: bytes) -> list[tuple[int, bytes]]:
-    """(type, charge) de chaque segment d'un ``.sup`` : « PG », PTS, DTS, type, longueur, charge."""
+    """(type, payload) of each segment of a ``.sup``: "PG", PTS, DTS, type, length, payload."""
     return [(kind, payload) for kind, _, _, payload in stamped(data)]
 
 
 def stamped(data: bytes) -> list[tuple[int, int, int, bytes]]:
-    """(type, PTS, DTS, charge) de chaque segment d'un ``.sup``."""
+    """(type, PTS, DTS, payload) of each segment of a ``.sup``."""
     found, offset = [], 0
     while offset < len(data):
         assert data[offset : offset + 2] == b"PG"
@@ -61,13 +61,13 @@ class TestPalette:
         entries = palette("#FFFFFF", "#000000")
         assert len(entries) == 241 and entries[0] == (0, 16, 128, 128, 0)
         assert [entry[0] for entry in entries] == list(range(241))
-        white = entries[-1]  # mélange maximal (texte), opacité maximale
-        black = entries[15]  # mélange 0 (contour), opacité maximale
+        white = entries[-1]  # maximum blending (text), maximum opacity
+        black = entries[15]  # blending 0 (outline), maximum opacity
         assert white[1:] == (235, 128, 128, 255) and black[1:] == (16, 128, 128, 255)
 
     def test_colours_follow_the_style(self) -> None:
         yellow = palette("#FFFF00", "#000000")[-1]
-        assert yellow[1] > 200 and yellow[3] < 128  # luminance forte, Cb bas : jaune
+        assert yellow[1] > 200 and yellow[3] < 128  # high luminance, low Cb: yellow
 
     def test_bad_colours(self) -> None:
         with pytest.raises(PgsError, match="RRGGBB"):
@@ -79,7 +79,7 @@ class TestQuantize:
         rows = [CLEAR * 20] * 3 + [CLEAR * 5 + WHITE * 10 + CLEAR * 5] * 9 + [CLEAR * 20] * 2
         indices, width, height, x, y = quantize(picture(rows, x=100, y=900))  # type: ignore[misc]
         assert (width, height, x, y) == (10, 9, 105, 903)
-        assert set(indices) == {240}  # blanc opaque : dernier index
+        assert set(indices) == {240}  # opaque white: last index
 
     def test_outline_and_transparency(self) -> None:
         rows = [BLACK * 4 + CLEAR * 4 + WHITE * 4] * 8
@@ -162,7 +162,7 @@ class TestWrite:
         write_pgs(path, [Display(1.0, 2.0, picture(rows))])
         (_, pictures, colours) = kit.decode(path.read_bytes())[1]
         (_, _, width, height, pixels) = pictures[0]
-        assert (width, height) == (8, 8)  # le transparent de droite est recadré
+        assert (width, height) == (8, 8)  # the transparent part on the right is cropped
         assert pixels[:8] == bytes([240] * 4 + [15] * 4)
         assert colours[240] == (235, 128, 128, 255) and colours[15] == (16, 128, 128, 255)
 
@@ -170,44 +170,46 @@ class TestWrite:
         path = tmp_path / "piste.sup"
         write_pgs(path, [Display(1.0, 2.0, Picture(noisy(1800, 120), 1800, 120, 60, 900))])
         objects = [payload for kind, payload in segments(path.read_bytes()) if kind == 0x15]
-        assert len(objects) == 4  # 216 000 octets codés : quatre fragments
+        assert len(objects) == 4  # 216,000 coded bytes: four fragments
         flags = [payload[3] for payload in objects]
-        assert flags == [0x80, 0x00, 0x00, 0x40]  # premier … dernier de la suite
+        assert flags == [0x80, 0x00, 0x00, 0x40]  # first … last of the sequence
         (_, pictures, _) = kit.decode(path.read_bytes())[1]
         assert pictures[0][2:4] == (1800, 120)
 
     def test_every_segment_fits_a_bounded_pes_packet(self, tmp_path: Path) -> None:
-        """La longueur d'un PES (16 bits) compte 3 octets d'en-tête, 10 de PTS et DTS, puis le
-        segment entier : au-delà, ffmpeg écrit 0, ce qu'une platine a refusé (QUALIFICATION, C9)."""
+        """The length of a PES (16 bits) counts 3 header bytes, 10 of PTS and DTS, then the
+        whole segment: beyond that, ffmpeg writes 0, which a player refused (QUALIFICATION, C9).
+        """
         path = tmp_path / "piste.sup"
         write_pgs(path, [Display(1.0, 2.0, Picture(noisy(1800, 120), 1800, 120, 60, 900))])
         found = segments(path.read_bytes())
         assert max(3 + 10 + 3 + len(payload) for _, payload in found) <= 0xFFFF
         first = next(payload for kind, payload in found if kind == 0x15)
-        assert len(first) == 0xFFEF  # remplis au maximum : 0xFFE4 octets d'image (BDSup2Sub)
+        assert len(first) == 0xFFEF  # filled to the maximum: 0xFFE4 bytes of image (BDSup2Sub)
 
     @pytest.mark.parametrize(
         ("width", "height", "decode", "transfer", "lead"),
         [
-            # 1691 × 188 (sous-titre FR n° 4 du disque d'essai) : 317 908 pixels, décodés en
-            # 1789 tics à 128 Mb/s, transférés en 895 à 256 Mb/s ; avant eux, l'effacement du
-            # plan 1920 × 1080 (5832 tics, 64,8 ms) est le plus long.
+            # 1691 × 188 (FR subtitle no. 4 of the test disc): 317,908 pixels, decoded in
+            # 1789 ticks at 128 Mb/s, transferred in 895 at 256 Mb/s; before them, clearing the
+            # 1920 × 1080 plane (5832 ticks, 64.8 ms) is the longest.
             (1691, 188, 1789, 895, 5832 + 895),
-            # 1800 × 700 : décoder l'objet (7088 tics) prend plus longtemps qu'effacer le plan.
+            # 1800 × 700: decoding the object (7088 ticks) takes longer than clearing the plane.
             (1800, 700, 7088, 3544, 7088 + 3544),
         ],
     )
     def test_timestamps_follow_the_decoder_model(
         self, tmp_path: Path, width: int, height: int, decode: int, transfer: int, lead: int
     ) -> None:
-        """Comme tsMuxeR : décodage commencé ``lead`` tics avant l'affichage, palette à ce DTS,
-        objet prêt après son décodage, fenêtre transférée juste avant ; l'effacement se décode un
-        transfert et 1 ms avant son instant. Un DTS égal au précédent avance d'un tic."""
+        """Like tsMuxeR: decoding started ``lead`` ticks before display, palette at that DTS,
+        object ready after its decoding, window transferred just before; the clearing is decoded one
+        transfer and 1 ms before its instant. A DTS equal to the previous one moves up one tick.
+        """
         path = tmp_path / "piste.sup"
         write_pgs(path, [Display(35.0, 39.0, block(width, height, x=60, y=300))])
         start, shown, hidden = 35 * 90_000 - lead, 35 * 90_000, 39 * 90_000
         assert [(kind, pts, dts) for kind, pts, dts, _ in stamped(path.read_bytes())] == [
-            (PCS, 0, 0), (WDS, 1, 1), (END, 2, 2),  # ouverture
+            (PCS, 0, 0), (WDS, 1, 1), (END, 2, 2),  # opening
             (PCS, shown, start),
             (WDS, shown - transfer, start + 1),
             (PDS, start + 2, start + 2),
@@ -219,13 +221,14 @@ class TestWrite:
         ]  # fmt: skip
 
     def test_decoding_times_always_move_forward(self, tmp_path: Path) -> None:
-        """DTS strictement croissants (ffmpeg l'exige), PTS jamais avant leur DTS, compositions à
-        l'instant prévu — même pour un écran trop tôt pour être décodé à temps, des écrans qui se
-        remplacent et un objet en plusieurs segments."""
+        """Strictly increasing DTS (ffmpeg requires it), PTS never before their DTS, compositions at
+        the planned instant — even for a screen too early to be decoded in time, screens that
+        replace each other and an object in several segments.
+        """
         path = tmp_path / "piste.sup"
         displays = [
-            Display(0.03, 1.0, block(1600, 100)),  # avant 75 ms : décodage dès l'ouverture
-            Display(1.1, 2.0, block(40, 20)),  # remplace le précédent sans effacement
+            Display(0.03, 1.0, block(1600, 100)),  # before 75 ms: decoding from the opening
+            Display(1.1, 2.0, block(40, 20)),  # replaces the previous one without clearing
             Display(2.5, 3.5, Picture(noisy(1800, 120), 1800, 120, 60, 900)),  # 4 fragments
             Display(3.6, 4.0, block(8, 8)),
         ]
@@ -235,7 +238,7 @@ class TestWrite:
         assert dts[0] == 0 and all(b > a for a, b in pairwise(dts))
         assert all(pts >= d for _, pts, d, _ in found)
         compositions = [pts for kind, pts, _, _ in found if kind == PCS]
-        times = [0.0, 0.03, 1.1, 2.0, 2.5, 3.6, 4.0]  # effacements à 2,0 et 4,0 s seulement
+        times = [0.0, 0.03, 1.1, 2.0, 2.5, 3.6, 4.0]  # clearings at 2.0 and 4.0 s only
         assert compositions == [round(t * 90_000) for t in times]
 
     def test_stats(self, tmp_path: Path) -> None:

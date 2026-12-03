@@ -1,4 +1,4 @@
-"""Fenêtre principale pilotée de bout en bout, sans boîte de dialogue modale."""
+"""Main window driven end to end, without a modal dialog."""
 
 from __future__ import annotations
 
@@ -58,8 +58,8 @@ class TestStartup:
     def test_all_actions_have_text_and_menus_are_populated(self, window: MainWindow) -> None:
         titles = [a.text() for a in window.menuBar().actions()]
         assert titles == ["&Fichier", "&Édition", "&Menu", "&Titres", "&Affichage", "A&ide"]
-        # Chaque action de l'application doit être libellée (sinon un bouton de barre d'outils
-        # serait vide). On ne regarde que les nôtres : Qt crée aussi ses propres QAction internes.
+        # Each action of the application must be labeled (otherwise a toolbar button would be
+        # empty). We only look at ours: Qt also creates its own internal QActions.
         ours = {n: a for n, a in vars(window).items() if n.startswith("act_")}
         ours.update({f"state_{s.value}": a for s, a in window.state_actions.items()})
         assert len(ours) > 30
@@ -136,7 +136,7 @@ class TestEditing:
         menu = window.document.project.menus[0]
         added = menu.elements[-1]
         assert added.KIND is ElementKind.IMAGE and added.rect.center == (800.0, 500.0)
-        assert (added.rect.width, added.rect.height) == (400, 200)  # taille naturelle
+        assert (added.rect.width, added.rect.height) == (400, 200)  # natural size
 
     def test_add_titles_in_one_step(self, window: MainWindow) -> None:
         count = len(window.document.project.titles)
@@ -152,14 +152,14 @@ class TestMenusAndTabs:
         assert len(window.open_menu_ids()) == 2
         new_id = window.open_menu_ids()[-1]
         assert window.current_scene().menu_id == new_id  # type: ignore[union-attr]
-        window.document.undo_stack.undo()  # annule la création : l'onglet disparaît
+        window.document.undo_stack.undo()  # undoes the creation: the tab disappears
         assert new_id not in window.open_menu_ids()
 
     def test_closing_a_tab_keeps_the_menu(self, window: MainWindow) -> None:
         window.new_menu()
         window._on_tab_close_requested(1)
         assert len(window.open_menu_ids()) == 1
-        assert len(window.document.project.menus) == 3  # principal + Chapitres + nouveau
+        assert len(window.document.project.menus) == 3  # main + Chapitres + new
 
     def test_renaming_updates_tab_and_tree(self, window: MainWindow) -> None:
         menu = window.document.project.menus[0]
@@ -169,7 +169,7 @@ class TestMenusAndTabs:
         root = window._tree.topLevelItem(1)
         for i in range(root.childCount()):
             labels.append(root.child(i).text(0))
-        assert "★ Accueil" in labels  # le menu principal est marqué
+        assert "★ Accueil" in labels  # the main menu is marked
 
     def test_set_main_menu_and_tree_content(self, window: MainWindow) -> None:
         second = window.document.project.menus[1]
@@ -196,12 +196,12 @@ class TestFiles:
         assert window.document.path == target
 
         saved = load_project(target)
-        # Les chemins relatifs de l'exemple partent, une fois enregistrés, du dossier du projet.
+        # The relative paths of the example start, once saved, from the folder of the project.
         assert saved == map_paths(window.document.project, lambda path: tmp_path / path)
 
         other = MainWindow(restore_state=False)
         asked: list[list[Path]] = []
-        other.ask_missing_folder = lambda missing, note: asked.append(missing)  # ouvrir sans eux
+        other.ask_missing_folder = lambda missing, note: asked.append(missing)  # open without them
         assert other.open_project_path(target)
         assert other.document.project == saved
         assert not other.document.is_modified
@@ -237,14 +237,14 @@ class TestFiles:
         assert not window._confirm_discard_changes()
         window.ask_save_changes = answer(QMessageBox.StandardButton.Discard)
         assert window._confirm_discard_changes()
-        # « Enregistrer » sans chemin ouvrirait un sélecteur de fichier : on le simule.
+        # "Save" without a path would open a file picker: it is simulated.
         target = tmp_path / "p.bdstyler"
         window.save_as = lambda: window.save_to(target)  # type: ignore[method-assign]
         window.ask_save_changes = answer(QMessageBox.StandardButton.Save)
         assert window._confirm_discard_changes()
         assert target.exists() and len(asked) == 3
-        # Projet propre : aucune question.
-        window.ask_save_changes = lambda: pytest.fail("ne doit pas demander")  # type: ignore[assignment,return-value]
+        # Clean project: no question.
+        window.ask_save_changes = lambda: pytest.fail("must not ask")  # type: ignore[assignment,return-value]
         assert window._confirm_discard_changes()
 
     def test_close_event_is_refused_when_user_cancels(self, window: MainWindow) -> None:
@@ -266,7 +266,7 @@ class TestViewSettings:
         for scene in window._scenes.values():
             assert scene.show_grid and scene.show_navigation and not scene.snap_enabled
             assert scene.preview_state is ButtonState.SELECTED
-        window.new_menu()  # une scène créée après coup reçoit les mêmes réglages
+        window.new_menu()  # a scene created afterwards gets the same settings
         assert window.current_scene().show_grid  # type: ignore[union-attr]
 
     def test_zoom_actions(self, window: MainWindow, qapp: QApplication) -> None:
@@ -288,8 +288,8 @@ class TestViewSettings:
         window.act_simulation.setChecked(True)
         scene = window.current_scene()
         assert scene is not None and scene.simulation
-        assert not window.act_add_text.isEnabled()  # édition désactivée
-        scene.keyPressEvent(key(Qt.Key.Key_Down))  # « Chapitres »
+        assert not window.act_add_text.isEnabled()  # editing disabled
+        scene.keyPressEvent(key(Qt.Key.Key_Down))  # "Chapitres"
         scene.keyPressEvent(key(Qt.Key.Key_Return))
         chapters_menu = window.document.project.menus[1]
         assert window.current_scene().menu_id == chapters_menu.id  # type: ignore[union-attr]
@@ -306,7 +306,7 @@ class TestPropertiesPanel:
         assert scene is not None
         scene.clearSelection()
         panel = window._props
-        assert panel.findChildren(type(panel.widget()))  # le formulaire est construit
+        assert panel.findChildren(type(panel.widget()))  # the form is built
         assert any(w.text() == "Menu principal" for w in panel.findChildren(_line_edit()))
 
     def test_editing_a_field_pushes_one_merged_undo_step(self, window: MainWindow) -> None:
@@ -323,7 +323,7 @@ class TestPropertiesPanel:
         assert window.document.undo_stack.count() == 1
         window.document.undo_stack.undo()
         assert button.label == "Lire le film"
-        # après annulation le panneau reflète le modèle
+        # after undo the panel reflects the model
         assert any(e.text() == "Lire le film" for e in panel.findChildren(_line_edit()))
 
     def test_geometry_spinboxes_follow_canvas_moves(self, window: MainWindow) -> None:
@@ -339,7 +339,7 @@ class TestPropertiesPanel:
         from bdstyler.gui import operations as ops
 
         ops.nudge_elements(window.document, scene.menu_id, ["btn-play"], 5, 0)
-        assert x_spin.value() == 165  # rafraîchi sans reconstruction
+        assert x_spin.value() == 165  # refreshed without rebuilding
 
     def test_navigation_combo_and_default_checkbox(self, window: MainWindow) -> None:
         from PySide6.QtWidgets import QCheckBox
@@ -400,7 +400,7 @@ class TestActionsEditor:
         assert emitted[-1][0].kind is ActionKind.PLAY_CHAPTER
         editor._number.setValue(2)
         assert emitted[-1][0].chapter_number == 2
-        emitted[-1][0].chapter_number = 99  # modifier la copie ne touche pas l'éditeur
+        emitted[-1][0].chapter_number = 99  # modifying the copy does not touch the editor
         assert editor.current_actions()[0].chapter_number == 2
 
     def test_order_remove_and_menu_target(
@@ -460,17 +460,17 @@ def test_qt_standard_buttons_speak_french(qapp: QApplication) -> None:
         assert QCoreApplication.translate("QPlatformTheme", "Cancel") == "Annuler"
         assert QCoreApplication.translate("QPlatformTheme", "Save") == "Enregistrer"
     finally:
-        qapp.removeTranslator(translator)  # les autres essais gardent les textes d'origine
+        qapp.removeTranslator(translator)  # the other tests keep the original texts
 
 
 def test_qt_needs_no_translation_in_english(qapp: QApplication) -> None:
     from bdstyler.gui.app import install_qt_translations
 
-    assert install_qt_translations(qapp, "en") is None  # Qt est écrit en anglais
+    assert install_qt_translations(qapp, "en") is None  # Qt is written in English
 
 
 def test_unused_imports_for_type_checkers(qapp: QApplication) -> None:
-    # Garde les noms importés pour les annotations ci-dessus (Button, Menu, PropertiesPanel).
+    # Keeps the names imported for the annotations above (Button, Menu, PropertiesPanel).
     assert Button and Menu and PropertiesPanel
 
 
@@ -549,7 +549,7 @@ class TestMissingFiles:
         win.ask_missing_folder = ask
         assert win.open_project_path(target)
         assert win.document.project.titles[0].source_path == found
-        assert win.document.is_modified  # chemin corrigé : à enregistrer
+        assert win.document.is_modified  # path fixed: to be saved
         assert asked == [
             ([lost], ""),
             ([lost], f"Aucun n'a été retrouvé dans « {tmp_path / 'vide'} »."),

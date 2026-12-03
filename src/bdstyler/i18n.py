@@ -1,22 +1,23 @@
-"""Traduction de l'interface de BDStyler : catalogues gettext, sans Qt.
+"""Translation of BDStyler's interface: gettext catalogs, without Qt.
 
-Le code est écrit en français, la langue source. Chaque texte montré à l'utilisateur passe par l'une
-de ces fonctions, qui le rendent dans la langue choisie au démarrage (:func:`install`) :
+The interface texts are written in French in the code: French is the source language. Each
+text shown to the user goes through one of these functions, which return it in the language
+chosen at startup (:func:`install`):
 
-* ``tr("Texte")`` — un texte ;
-* ``trn("{count} titre", "{count} titres", n)`` — un texte qui s'accorde avec un nombre ;
-* ``trc("contexte", "Texte")`` — un texte court qu'un contexte distingue d'un homonyme ;
-* ``tr_noop("Texte")`` — marque seulement : une constante de module, traduite là où elle est
-  affichée (``tr(CONSTANTE)``), une fois la langue connue.
+* ``tr("Texte")`` — a text;
+* ``trn("{count} titre", "{count} titres", n)`` — a text that agrees with a number;
+* ``trc("contexte", "Texte")`` — a short text that a context distinguishes from a homonym;
+* ``tr_noop("Texte")`` — only marks: a module constant, translated where it is displayed
+  (``tr(CONSTANT)``), once the language is known.
 
-Les parties variables sont des champs nommés, remplis après la traduction pour que le traducteur
-puisse les déplacer : ``tr("Titre {number}").format(number=3)``.
+The variable parts are named fields, filled in after translation so that the translator can
+move them: ``tr("Titre {number}").format(number=3)``.
 
-Les catalogues sont les fichiers ``locale/<langue>.po`` du paquet, lus tels quels au démarrage :
-aucun ``.mo`` à compiler ni à livrer. :func:`parse_po` les lit et :func:`compile_catalog` en fait le
-catalogue binaire qu'attend :class:`gettext.GNUTranslations`. Une entrée floue (``#, fuzzy``) ou non
-traduite n'est pas employée : le texte reste en français. ``tools/i18n.py`` extrait les textes
-marqués du code et tient les catalogues à jour.
+The catalogs are the package's ``locale/<language>.po`` files, read as they are at startup:
+no ``.mo`` to compile or ship. :func:`parse_po` reads them and :func:`compile_catalog` turns
+them into the binary catalog that :class:`gettext.GNUTranslations` expects. A fuzzy
+(``#, fuzzy``) or untranslated entry is not used: the text stays in French.
+``tools/i18n.py`` extracts the marked texts from the code and keeps the catalogs up to date.
 """
 
 from __future__ import annotations
@@ -56,16 +57,16 @@ __all__ = [
     "trn",
 ]
 
-#: Langue dans laquelle le code est écrit.
+#: Language in which the interface texts are written in the code.
 SOURCE_LANGUAGE = "fr"
-#: Langue retenue quand aucune langue du système n'a de catalogue : plus répandue que le français.
+#: Language used when no system language has a catalog: more widespread than French.
 FALLBACK_LANGUAGE = "en"
-#: Dossier des catalogues ``<langue>.po`` (embarqué tel quel dans l'application autonome).
+#: Folder of the ``<language>.po`` catalogs (bundled as is in the standalone application).
 LOCALE_DIR = Path(__file__).resolve().parent / "locale"
-#: Nom de chaque langue dans cette langue, pour le choix des Préférences : à compléter avec chaque
-#: nouveau catalogue (un test le vérifie).
+#: Name of each language in that language, for the choice in the Preferences: to be completed
+#: with each new catalog (a test checks it).
 _AUTONYMS = {"en": "English", "fr": "Français"}
-#: Fonctions de marquage et rôle de leurs arguments littéraux (lu par ``tools/i18n.py``).
+#: Marking functions and role of their literal arguments (read by ``tools/i18n.py``).
 MARKERS: dict[str, tuple[str, ...]] = {
     "tr": ("msgid",),
     "trn": ("msgid", "msgid_plural"),
@@ -74,27 +75,27 @@ MARKERS: dict[str, tuple[str, ...]] = {
 }
 
 
-# --------------------------------------------------------------------------- catalogues .po
+# --------------------------------------------------------------------------- .po catalogs
 class PoError(ValueError):
-    """Catalogue ``.po`` mal formé ; le message indique le fichier et la ligne."""
+    """Malformed ``.po`` catalog; the message gives the file and the line."""
 
 
 @dataclass(slots=True)
 class Message:
-    """Une entrée d'un catalogue : texte source, traduction(s) et commentaires."""
+    """An entry of a catalog: source text, translation(s) and comments."""
 
     msgid: str
-    #: Traduction ; une par forme quand l'entrée a un pluriel (``msgstr[0]``, ``msgstr[1]``…).
+    #: Translation; one per form when the entry has a plural (``msgstr[0]``, ``msgstr[1]``…).
     translations: list[str] = field(default_factory=lambda: [""])
     msgctxt: str | None = None
     msgid_plural: str | None = None
     #: ``fuzzy``, ``python-brace-format``…
     flags: list[str] = field(default_factory=list)
-    #: Fichiers où le texte apparaît (``#:``).
+    #: Files where the text appears (``#:``).
     references: list[str] = field(default_factory=list)
-    #: Commentaires du traducteur (``# …``), gardés d'une mise à jour à l'autre.
+    #: Translator comments (``# …``), kept from one update to the next.
     comments: list[str] = field(default_factory=list)
-    #: Entrée qui n'est plus dans le code (``#~``), gardée pour mémoire.
+    #: Entry that is no longer in the code (``#~``), kept for the record.
     obsolete: bool = False
 
     @property
@@ -111,38 +112,38 @@ class Message:
 
     @property
     def translated(self) -> bool:
-        """Traduction complète (toutes les formes) et sûre (pas floue)."""
+        """Complete (all forms) and safe (not fuzzy) translation."""
         return not self.fuzzy and all(self.translations)
 
 
 _ESCAPES = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\", "a": "\a", "b": "\b", "f": "\f"}
 _ESCAPE = re.compile(r"\\(.)")
-#: Guillemet précédé d'un nombre pair de barres obliques inverses : il n'est pas protégé.
+#: Quote preceded by an even number of backslashes: it is not escaped.
 _BARE_QUOTE = re.compile(r'(?<!\\)(?:\\\\)*"')
-#: Barre oblique inverse seule en fin de chaîne : elle protégeait le guillemet fermant.
+#: Lone backslash at the end of the string: it escaped the closing quote.
 _TRAILING_BACKSLASH = re.compile(r"(?<!\\)(?:\\\\)*\\$")
 _KEYWORD = re.compile(r"^(msgctxt|msgid_plural|msgid|msgstr)(?:\[(\d+)\])?\s+(\".*\")$")
 
 
 def _unquote(text: str, where: str) -> str:
     if len(text) < 2 or not text.startswith('"') or not text.endswith('"'):
-        raise PoError(f"{where} : chaîne entre guillemets attendue")
+        raise PoError(f"{where}: quoted string expected")
     inner = text[1:-1]
     if _BARE_QUOTE.search(inner) or _TRAILING_BACKSLASH.search(inner):
-        raise PoError(f"{where} : guillemet non protégé, ou protégé à tort")
+        raise PoError(f"{where}: unescaped quote, or wrongly escaped one")
 
     def replace(match: re.Match[str]) -> str:
         try:
             return _ESCAPES[match.group(1)]
         except KeyError:
-            raise PoError(f"{where} : séquence inconnue \\{match.group(1)}") from None
+            raise PoError(f"{where}: unknown sequence \\{match.group(1)}") from None
 
     return _ESCAPE.sub(replace, inner)
 
 
 @dataclass(slots=True)
 class _Draft:
-    """Entrée en cours de lecture."""
+    """Entry being read."""
 
     line: int = 0
     fields: dict[str, str] = field(default_factory=dict)
@@ -160,17 +161,17 @@ class _Draft:
         if not self.started:
             return None
         if "msgid" not in self.fields:
-            raise PoError(f"{where} : entrée sans msgid")
+            raise PoError(f"{where}: entry without msgid")
         plural = self.fields.get("msgid_plural")
         if plural is None:
             if self.plurals:
-                raise PoError(f"{where} : msgstr[n] sans msgid_plural")
+                raise PoError(f"{where}: msgstr[n] without msgid_plural")
             translations = [self.fields.get("msgstr", "")]
         else:
             if "msgstr" in self.fields:
-                raise PoError(f"{where} : msgstr simple pour une entrée au pluriel")
+                raise PoError(f"{where}: plain msgstr for a plural entry")
             if sorted(self.plurals) != list(range(len(self.plurals))) or not self.plurals:
-                raise PoError(f"{where} : formes msgstr[n] manquantes ou mal numérotées")
+                raise PoError(f"{where}: msgstr[n] forms missing or misnumbered")
             translations = [self.plurals[index] for index in range(len(self.plurals))]
         return Message(
             msgid=self.fields["msgid"],
@@ -185,13 +186,13 @@ class _Draft:
 
 
 def parse_po(text: str, *, source: str = "<po>") -> list[Message]:
-    """Les entrées d'un catalogue ``.po``, en-tête compris (``msgid ""``), dans l'ordre du fichier.
+    """The entries of a ``.po`` catalog, header included (``msgid ""``), in file order.
 
-    Lève :class:`PoError` sur une ligne qui ne se lit pas.
+    Raises :class:`PoError` on a line that cannot be read.
     """
     messages: list[Message] = []
     draft = _Draft()
-    last: tuple[str, int | None] | None = None  # mot-clé que prolongent les lignes "…"
+    last: tuple[str, int | None] | None = None  # keyword that the "…" lines continue
 
     def flush() -> None:
         nonlocal draft, last
@@ -207,7 +208,7 @@ def parse_po(text: str, *, source: str = "<po>") -> list[Message]:
         obsolete = line.startswith("#~")
         if obsolete:
             line = line[2:].strip()
-            if line.startswith("|"):  # ancien msgid d'une entrée floue : sans usage ici
+            if line.startswith("|"):  # old msgid of a fuzzy entry: no use here
                 continue
         if not line:
             if not obsolete:
@@ -222,7 +223,7 @@ def parse_po(text: str, *, source: str = "<po>") -> list[Message]:
             elif kind == ":":
                 draft.references.extend(content.split())
             elif kind in {".", "|"}:
-                pass  # commentaires d'extraction (refaits par tools/i18n.py), ancien msgid
+                pass  # extraction comments (redone by tools/i18n.py), old msgid
             else:
                 draft.comments.append(line[1:].removeprefix(" "))
             continue
@@ -230,7 +231,7 @@ def parse_po(text: str, *, source: str = "<po>") -> list[Message]:
         if keyword is not None:
             name, index, quoted = keyword.groups()
             if name in {"msgctxt", "msgid"} and "msgid" in draft.fields:
-                flush()  # entrée suivante sans ligne vide entre les deux
+                flush()  # next entry without an empty line in between
             if name == "msgctxt" and draft.started:
                 flush()
             if not draft.started:
@@ -239,18 +240,18 @@ def parse_po(text: str, *, source: str = "<po>") -> list[Message]:
             value = _unquote(quoted, where)
             if index is not None:
                 if name != "msgstr":
-                    raise PoError(f"{where} : indice sur {name}")
+                    raise PoError(f"{where}: index on {name}")
                 draft.plurals[int(index)] = value
                 last = (name, int(index))
             else:
                 if name in draft.fields:
-                    raise PoError(f"{where} : {name} répété")
+                    raise PoError(f"{where}: {name} repeated")
                 draft.fields[name] = value
                 last = (name, None)
             continue
         if line.startswith('"'):
             if last is None:
-                raise PoError(f"{where} : suite de chaîne sans mot-clé")
+                raise PoError(f"{where}: string continuation without a keyword")
             value = _unquote(line, where)
             name, index = last
             if index is None:
@@ -258,13 +259,13 @@ def parse_po(text: str, *, source: str = "<po>") -> list[Message]:
             else:
                 draft.plurals[index] += value
             continue
-        raise PoError(f"{where} : ligne illisible")
+        raise PoError(f"{where}: unreadable line")
     flush()
     return messages
 
 
 def header_fields(messages: Iterable[Message]) -> dict[str, str]:
-    """Champs de l'en-tête (``Language``, ``Plural-Forms``…) ; vide sans en-tête."""
+    """Header fields (``Language``, ``Plural-Forms``…); empty without a header."""
     for message in messages:
         if message.is_header and not message.obsolete:
             fields: dict[str, str] = {}
@@ -282,10 +283,10 @@ _MO_PAIR = struct.Struct("<2I")
 
 
 def compile_catalog(messages: Iterable[Message]) -> bytes:
-    """Catalogue binaire GNU (contenu d'un ``.mo``) : l'en-tête et les entrées traduites.
+    """GNU binary catalog (content of a ``.mo``): the header and the translated entries.
 
-    Les entrées floues, incomplètes ou obsolètes sont laissées de côté : leur texte restera dans la
-    langue source. L'en-tête reçoit le jeu de caractères UTF-8 s'il ne le déclare pas.
+    Fuzzy, incomplete or obsolete entries are left aside: their text will stay in the source
+    language. The header gets the UTF-8 charset if it does not declare one.
     """
     pairs: dict[bytes, bytes] = {}
     header = ""
@@ -306,7 +307,7 @@ def compile_catalog(messages: Iterable[Message]) -> bytes:
     if "charset=" not in header.lower():
         header = "Content-Type: text/plain; charset=UTF-8\n" + header
     pairs[b""] = header.encode("utf-8")
-    keys = sorted(pairs)  # l'en-tête d'abord : il donne le jeu de caractères des suivants
+    keys = sorted(pairs)  # the header first: it gives the charset of the following ones
     count = len(keys)
     originals = _MO_HEADER.size
     translations = originals + count * _MO_PAIR.size
@@ -316,7 +317,7 @@ def compile_catalog(messages: Iterable[Message]) -> bytes:
     for table_strings in (keys, [pairs[key] for key in keys]):
         for string in table_strings:
             tables.write(_MO_PAIR.pack(len(string), offset + data.tell()))
-            data.write(string + b"\0")  # terminé par un octet nul, comme l'attend gettext
+            data.write(string + b"\0")  # ended by a null byte, as gettext expects
     head = _MO_HEADER.pack(_MO_MAGIC, 0, count, originals, translations, 0, offset)
     return head + tables.getvalue() + data.getvalue()
 
@@ -325,14 +326,15 @@ _PLACEHOLDER = re.compile(r"\{\{|\}\}|\{[^{}]*\}")
 
 
 def placeholders(text: str) -> list[str]:
-    """Champs ``{nom…}`` d'un texte à formater, triés (les accolades doublées n'en sont pas)."""
+    """``{name…}`` fields of a text to format, sorted (doubled braces are not fields)."""
     return sorted(m for m in _PLACEHOLDER.findall(text) if m not in {"{{", "}}"})
 
 
-# --------------------------------------------------------------------------- langues
+# --------------------------------------------------------------------------- languages
 class SourceTranslations(gettext.NullTranslations):
-    """La langue source : les textes du code tels quels, accordés selon la règle française
-    (singulier pour 0 et 1)."""
+    """The source language: the texts of the code as they are, agreed according to the French
+    rule (singular for 0 and 1).
+    """
 
     def ngettext(self, msgid1: str, msgid2: str, n: int) -> str:
         return msgid1 if n <= 1 else msgid2
@@ -342,23 +344,24 @@ class SourceTranslations(gettext.NullTranslations):
 
 
 def available_languages(directory: Path = LOCALE_DIR) -> tuple[str, ...]:
-    """Langues de l'interface : la langue source et celle de chaque catalogue, triées."""
+    """Languages of the interface: the source language and that of each catalog, sorted."""
     found = {path.stem for path in directory.glob("*.po")} if directory.is_dir() else set()
     return tuple(sorted({SOURCE_LANGUAGE, *found}))
 
 
 def language_name(language: str) -> str:
-    """Nom de la langue dans cette langue (« English », « Français ») ; son code à défaut."""
+    """Name of the language in that language ("English", "Français"); its code otherwise."""
     return _AUTONYMS.get(language, language)
 
 
 def choose_language(
     preferred: str | None, system_languages: Iterable[str], available: Sequence[str] | None = None
 ) -> str:
-    """La langue de l'interface.
+    """The language of the interface.
 
-    ``preferred`` (Préférences) si elle a un catalogue ; sinon la première des langues du système
-    (``fr-FR``, ``en_US``…, par ordre de préférence) qui en a un ; sinon :data:`FALLBACK_LANGUAGE`.
+    ``preferred`` (Preferences) if it has a catalog; otherwise the first of the system
+    languages (``fr-FR``, ``en_US``…, in order of preference) that has one; otherwise
+    :data:`FALLBACK_LANGUAGE`.
     """
     choices = available_languages() if available is None else tuple(available)
     if preferred in choices:
@@ -371,10 +374,11 @@ def choose_language(
 
 
 def load_catalog(language: str, directory: Path = LOCALE_DIR) -> gettext.GNUTranslations:
-    """Le catalogue ``<directory>/<language>.po``, prêt à traduire.
+    """The ``<directory>/<language>.po`` catalog, ready to translate.
 
-    Ce qu'il ne traduit pas reste dans la langue source. Lève ``OSError`` (fichier absent ou
-    illisible) ou ``ValueError`` (:class:`PoError`, encodage, en-tête ``Plural-Forms`` invalide).
+    What it does not translate stays in the source language. Raises ``OSError`` (missing or
+    unreadable file) or ``ValueError`` (:class:`PoError`, encoding, invalid ``Plural-Forms``
+    header).
     """
     path = directory / f"{language}.po"
     messages = parse_po(path.read_text(encoding="utf-8"), source=str(path))
@@ -393,11 +397,11 @@ _state = _State()
 
 
 def install(language: str | None, directory: Path = LOCALE_DIR) -> str:
-    """Emploie ``language`` pour tous les textes marqués ; rend la langue effective.
+    """Uses ``language`` for all marked texts; returns the effective language.
 
-    La langue source, une langue sans catalogue ou un catalogue illisible : textes d'origine. À
-    appeler au démarrage, avant de construire l'interface (les textes sont traduits à leur
-    création).
+    The source language, a language without a catalog or an unreadable catalog: original
+    texts. To be called at startup, before building the interface (texts are translated when
+    they are created).
     """
     if not language or language == SOURCE_LANGUAGE:
         _state.translations, _state.language = SourceTranslations(), SOURCE_LANGUAGE
@@ -405,52 +409,54 @@ def install(language: str | None, directory: Path = LOCALE_DIR) -> str:
     translations: gettext.NullTranslations
     try:
         translations = load_catalog(language, directory)
-    except (OSError, ValueError):  # absent, illisible, mal formé (PoError, en-tête Plural-Forms)
+    except (OSError, ValueError):  # missing, unreadable, malformed (PoError, Plural-Forms header)
         translations, language = SourceTranslations(), SOURCE_LANGUAGE
     _state.translations, _state.language = translations, language
     return language
 
 
 def current_language() -> str:
-    """Langue des textes en ce moment (:func:`install`)."""
+    """Language of the texts at the moment (:func:`install`)."""
     return _state.language
 
 
-# --------------------------------------------------------------------------- marquage
+# --------------------------------------------------------------------------- marking
 def tr(message: str) -> str:
-    """``message`` dans la langue de l'interface."""
+    """``message`` in the language of the interface."""
     return _state.translations.gettext(message)
 
 
 def trn(singular: str, plural: str, count: int) -> str:
-    """Le texte qui s'accorde avec ``count`` (``count`` reste à formater dans le résultat)."""
+    """The text that agrees with ``count`` (``count`` remains to be formatted in the result)."""
     return _state.translations.ngettext(singular, plural, count)
 
 
 def trc(context: str, message: str) -> str:
-    """``message`` traduit dans ``context``, qui le distingue d'un homonyme (« Titre » d'un film ou
-    d'un menu…)."""
+    """``message`` translated in ``context``, which distinguishes it from a homonym ("Titre" of a
+    movie or of a menu…).
+    """
     return _state.translations.pgettext(context, message)
 
 
 def tr_noop(message: str) -> str:
-    """Marque ``message`` sans le traduire : pour une constante traduite plus tard par ``tr()``."""
+    """Marks ``message`` without translating it: for a constant translated later by ``tr()``."""
     return message
 
 
 def format_decimal(value: float, decimals: int) -> str:
-    """``value`` arrondi à ``decimals`` décimales, avec le séparateur de la langue (« 1,5 »)."""
+    """``value`` rounded to ``decimals`` places, with the language's separator ("1,5" in French)."""
     return f"{value:.{decimals}f}".replace(".", trc("séparateur décimal", ","))
 
 
 def join_list(items: Iterable[str]) -> str:
-    """Énumération séparée comme le veut la langue : « a ; b » en français, « a; b » en anglais."""
+    """Enumeration separated as the language wants: "a ; b" in French, "a; b" in English."""
     return trc("séparateur d'énumération", " ; ").join(items)
 
 
 def format_size(size_bytes: int, decimals: int = 1) -> str:
-    """Taille lisible, dans les unités de la langue : « 4,37 Go » (``decimals`` décimales au-delà
-    d'un gigaoctet), « 812 Mo » en dessous."""
+    """Readable size, in the language's units: "4.37 GB" ("4,37 Go" in French; ``decimals``
+    decimals above a gigabyte), "812 MB" below.
+    """
     if size_bytes >= 1_000_000_000:
         return tr("{size} Go").format(size=format_decimal(size_bytes / 1e9, decimals))
     return tr("{size} Mo").format(size=format_decimal(size_bytes / 1e6, 0))

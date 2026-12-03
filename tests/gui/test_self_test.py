@@ -1,4 +1,4 @@
-"""Auto-test de l'application (``BDStyler --self-test``) : rapport, pannes signalées, aiguillage."""
+"""Self-test of the application (``BDStyler --self-test``): report, reported failures, dispatch."""
 
 from __future__ import annotations
 
@@ -23,17 +23,17 @@ from bdstyler.gui.preferences_dialog import describe_tool
 SRC = Path(__file__).resolve().parents[2] / "src"
 CHECK_NAMES = [
     "Qt",
-    "traductions de Qt",
-    "catalogues de BDStyler",
-    "formats d'image",
-    "icône",
-    "fenêtre principale",
-    "bibliothèques du disque",
+    "Qt translations",
+    "BDStyler catalogs",
+    "image formats",
+    "icon",
+    "main window",
+    "disc libraries",
 ]
 
 
 class FakeInspector:
-    """Remplace l'inspection de ffmpeg (aucun programme lancé) et note le dossier demandé."""
+    """Replaces the inspection of ffmpeg (no program started) and notes the requested folder."""
 
     def __init__(self) -> None:
         self.asked: list[Path | None] = []
@@ -48,13 +48,13 @@ class FakeInspector:
 
 @pytest.fixture
 def ready_app(qapp: QApplication) -> Iterator[QApplication]:
-    """L'application telle que BDStyler la prépare : traductions françaises et icône."""
+    """The application as BDStyler prepares it: French translations and icon."""
     translator = install_qt_translations(qapp, "fr")
     previous = qapp.windowIcon()
     qapp.setWindowIcon(app_icon())
     yield qapp
     if translator is not None:
-        qapp.removeTranslator(translator)  # les autres essais gardent les textes d'origine
+        qapp.removeTranslator(translator)  # the other tests keep the original texts
     qapp.setWindowIcon(previous)
 
 
@@ -91,7 +91,7 @@ class TestCompleteInstall:
         libraries = data["libraries"]
         assert isinstance(libraries, dict) and set(libraries) == {"bdmvkit", "udfkit"}
         assert all(libraries.values())
-        assert data["frozen"] is False  # lancé depuis les sources, pas par PyInstaller
+        assert data["frozen"] is False  # started from the sources, not by PyInstaller
         assert data["platform"] == ready_app.platformName()
 
     def test_ffmpeg_is_information_only(self, ready_app: QApplication, tmp_path: Path) -> None:
@@ -100,8 +100,8 @@ class TestCompleteInstall:
         store = SettingsStore()
         store.settings = Settings(tools_dir=tmp_path / "ffmpeg", recent_projects=[])
         code = self_test.run_self_test(ready_app, report, settings=store, inspect=inspector)
-        assert code == 0  # ffprobe introuvable : signalé, pas bloquant
-        assert inspector.asked == [tmp_path / "ffmpeg"]  # le dossier choisi dans les Préférences
+        assert code == 0  # ffprobe not found: reported, not blocking
+        assert inspector.asked == [tmp_path / "ffmpeg"]  # the folder chosen in the Preferences
         assert read(report)["information"] == [describe_tool(i) for i in inspector(None)]
 
     def test_without_file_the_report_goes_to_stdout(
@@ -127,23 +127,23 @@ class TestCompleteInstall:
         checks = data["checks"]
         assert isinstance(checks, list)
         failed = [check for check in checks if not check["ok"]]
-        assert [check["name"] for check in failed] == ["bibliothèques du disque"]
+        assert [check["name"] for check in failed] == ["disc libraries"]
         assert absent in failed[0]["detail"]
 
 
 class TestFailures:
     def test_without_qt_translations(self, qapp: QApplication, tmp_path: Path) -> None:
-        check = self_test.check_translations(str(tmp_path))  # dossier sans qtbase_fr.qm
-        assert not check.ok and "qtbase_fr" in check.detail and "anglais" in check.detail
+        check = self_test.check_translations(str(tmp_path))  # folder without qtbase_fr.qm
+        assert not check.ok and "qtbase_fr" in check.detail and "English" in check.detail
 
     def test_without_catalogs(self, tmp_path: Path) -> None:
-        check = self_test.check_catalogs(tmp_path)  # application fabriquée sans locale/
-        assert not check.ok and "resterait en français" in check.detail
+        check = self_test.check_catalogs(tmp_path)  # application built without locale/
+        assert not check.ok and "would stay in French" in check.detail
 
     def test_an_unreadable_catalog_is_named(self, tmp_path: Path) -> None:
         (tmp_path / "en.po").write_text('msgid "ouvert\n', encoding="utf-8")
         check = self_test.check_catalogs(tmp_path)
-        assert not check.ok and check.detail.startswith("illisible : en (PoError")
+        assert not check.ok and check.detail.startswith("unreadable: en (PoError")
 
     def test_without_icon(self, qapp: QApplication) -> None:
         previous = qapp.windowIcon()
@@ -158,7 +158,7 @@ class TestFailures:
     ) -> None:
         monkeypatch.setattr(self_test, "IMAGE_EXTENSIONS", frozenset({".png", ".inexistant"}))
         check = self_test.check_image_formats()
-        assert not check.ok and check.detail == "illisibles : inexistant"
+        assert not check.ok and check.detail == "unreadable: inexistant"
 
     def test_a_broken_main_window_is_reported_not_raised(
         self, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
@@ -168,12 +168,12 @@ class TestFailures:
 
         monkeypatch.setattr(self_test, "MainWindow", broken)
         check = self_test.check_main_window()
-        assert not check.ok and check.detail == "RuntimeError : panne simulée"
+        assert not check.ok and check.detail == "RuntimeError: panne simulée"
 
     def test_without_any_output_the_code_says_so(
         self, ready_app: QApplication, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(sys, "stdout", None)  # application fenêtrée, sans fichier de rapport
+        monkeypatch.setattr(sys, "stdout", None)  # windowed application, without a report file
         code = self_test.run_self_test(
             ready_app, None, settings=SettingsStore(), inspect=FakeInspector()
         )
@@ -189,7 +189,7 @@ class TestCommandLine:
             (["bdstyler", "--self-test"], (True, None)),
             (["bdstyler", "--self-test", "rapport.json"], (True, Path("rapport.json"))),
             (["bdstyler", "--self-test", "--autre"], (True, None)),
-            (["--self-test"], (False, None)),  # argv[0] : le programme, pas une option
+            (["--self-test"], (False, None)),  # argv[0]: the program, not an option
         ],
     )
     def test_option_and_report_file(
@@ -213,7 +213,7 @@ class TestCommandLine:
 
 
 def test_disc_modules_are_exactly_those_imported_on_demand() -> None:
-    """``importlib.import_module("bdmvkit…")`` échappe à PyInstaller : la liste doit les couvrir."""
+    """``importlib.import_module("bdmvkit…")`` escapes PyInstaller: the list must cover them."""
     found: set[str] = set()
     for path in SRC.rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):

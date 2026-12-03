@@ -1,4 +1,4 @@
-"""Géométrie pure de l'éditeur : poignées de redimensionnement."""
+"""Pure geometry of the editor: resize handles."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 
 
 class HandleAnchor(Enum):
-    """Les huit poignées d'un élément ; valeur = position relative (fx, fy) dans le cadre."""
+    """The eight handles of an element; value = relative position (fx, fy) in the frame."""
 
     NW = (0.0, 0.0)
     N = (0.5, 0.0)
@@ -63,10 +63,10 @@ def resized_rect(
     min_size: float = 16.0,
     grid: float | None = None,
 ) -> QRectF:
-    """Rectangle obtenu en tirant la poignée ``anchor`` de ``delta`` à partir de ``start``.
+    """Rectangle obtained by dragging the ``anchor`` handle by ``delta`` from ``start``.
 
-    Seuls les bords portés par la poignée bougent. Le résultat est aimanté sur la grille
-    (si ``grid``), garde une taille minimale (le bord mobile s'arrête) et reste dans ``bounds``.
+    Only the edges carried by the handle move. The result snaps to the grid (if ``grid``), keeps
+    a minimum size (the moving edge stops) and stays within ``bounds``.
     """
     left, top, right, bottom = start.left(), start.top(), start.right(), start.bottom()
     if anchor.moves_left:

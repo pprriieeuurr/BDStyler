@@ -1,4 +1,4 @@
-"""Analyse des vidéos dans l'interface : import, nouvelle analyse, arbre, rapport."""
+"""Analysis of the videos in the interface: import, new analysis, tree, report."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from bdstyler.models import (
 
 
 def conformant(path: Path) -> MediaInfo:
-    """Ce que ffprobe dirait d'un film déjà au format Blu-ray."""
+    """What ffprobe would say of a movie already in Blu-ray format."""
     return MediaInfo(
         path=path,
         container="matroska,webm",
@@ -56,7 +56,7 @@ def window(qapp: QApplication, sample_project: Project) -> MainWindow:
 
 
 def tree_item(window: MainWindow, title_id: str) -> QTreeWidgetItem:
-    tree = window._tree  # détail interne de la fenêtre
+    tree = window._tree  # internal detail of the window
     titles_root = tree.topLevelItem(0)
     assert titles_root is not None
     for row in range(titles_root.childCount()):
@@ -110,10 +110,10 @@ class TestReanalysis:
         film = window.document.project.titles[0]
         assert film.media is None and tree_item(window, film.id).text(0).startswith("? ")
         monkeypatch.setattr(media_import, "probe_media", conformant)
-        window._tree.analyzeRequested.emit(film.id)  # comme le menu contextuel
+        window._tree.analyzeRequested.emit(film.id)  # like the context menu
         refreshed = window.document.require_title(film.id)
         assert refreshed.media is not None and len(refreshed.audio_tracks) == 1
-        assert len(refreshed.chapters) == 2  # ceux de l'utilisateur sont gardés
+        assert len(refreshed.chapters) == 2  # the user's ones are kept
         assert tree_item(window, film.id).text(0).startswith("✓ Film")
         assert "analysé : ✓ conforme" in window.statusBar().currentMessage()
         window.document.undo_stack.undo()
@@ -143,4 +143,4 @@ class TestReport:
         assert "Non analysé" in shown[0][1]
 
     def test_unknown_title_shows_nothing(self, window: MainWindow) -> None:
-        window.show_title_report("inconnu")  # ne doit ni planter ni afficher quoi que ce soit
+        window.show_title_report("inconnu")  # must neither crash nor show anything

@@ -8,8 +8,8 @@ dynamic = ["version"]
 description = "Blu-ray authoring with interactive HDMV menus, chapters and BDMV/ISO output, inspired by DVDStyler."
 readme = "README.md"
 requires-python = ">=3.11"
-# La licence n'est volontairement pas fixée ici : c'est une décision du mainteneur
-# (voir docs/ARCHITECTURE.md, section « License »). Ajouter `license = "..."` ensuite.
+# The license is deliberately not set here: it is the maintainer's decision
+# (see docs/ARCHITECTURE.md, "License" section). Add `license = "..."` afterwards.
 keywords = ["blu-ray", "bluray", "bdmv", "hdmv", "authoring", "dvdstyler", "pyside6"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
@@ -23,8 +23,8 @@ classifiers = [
     "Topic :: Multimedia :: Video :: Conversion",
     "Typing :: Typed",
 ]
-# Cœur : uniquement Qt. ffmpeg, tsMuxeR et l'outil d'ISO sont des programmes externes
-# (appelés via subprocess), donc absents de cette liste.
+# Core: Qt only. ffmpeg, tsMuxeR and the ISO tool are external programs
+# (called through subprocess), hence missing from this list.
 dependencies = [
     "PySide6>=6.6",
 ]
@@ -35,16 +35,16 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
 ]
-# Écriture du disque : deux bibliothèques Python pures, sans dépendance, mais jeunes (un seul
-# mainteneur, API déclarée expérimentale). Elles restent FACULTATIVES et épinglées à la version
-# exacte relue par le spike (docs/SPIKE_BDMVKIT.md). Un extra ne peut pas porter d'empreinte :
-# pour une installation vérifiée, utiliser requirements-disc.txt (--require-hashes).
-bdmvkit = ["bdmvkit==0.8.0"]  # dossier BDMV : MPLS, CLPI, index, MovieObject, flux IG
-udfkit = ["udfkit==0.2.1"]  # image ISO UDF 2.50 avec partition de métadonnées
+# Disc writing: two pure-Python libraries, without dependencies, but young (a single
+# maintainer, API declared experimental). They stay OPTIONAL and pinned to the exact version
+# reviewed by the spike (docs/SPIKE_BDMVKIT.md). An extra cannot carry a hash:
+# for a verified installation, use requirements-disc.txt (--require-hashes).
+bdmvkit = ["bdmvkit==0.8.0"]  # BDMV folder: MPLS, CLPI, index, MovieObject, IG stream
+udfkit = ["udfkit==0.2.1"]  # UDF 2.50 ISO image with a metadata partition
 disc = ["bdmvkit==0.8.0", "udfkit==0.2.1"]
-# Fabrication de l'application autonome (tools/build_app.py) : outil de construction seulement,
-# jamais importé par BDStyler. Version exacte ; installation vérifiée par empreintes, dépendances
-# comprises : requirements-package.txt (--require-hashes).
+# Building of the standalone application (tools/build_app.py): build tool only, never
+# imported by BDStyler. Exact version; installation verified by hashes, dependencies
+# included: requirements-package.txt (--require-hashes).
 package = ["pyinstaller==6.22.3"]
 
 [project.gui-scripts]
@@ -57,17 +57,17 @@ path = "src/bdstyler/__init__.py"
 packages = ["src/bdstyler"]
 
 # --------------------------------------------------------------------------- #
-# Outils de qualité
+# Quality tools
 # --------------------------------------------------------------------------- #
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# importlib : pas besoin de __init__.py dans tests/, deux fichiers de même nom ne se heurtent pas.
+# importlib: no need for __init__.py in tests/, two files with the same name do not clash.
 addopts = "-ra --strict-markers --import-mode=importlib"
 markers = [
-    "integration: lance les vrais outils externes (ffmpeg, bdmvkit, udfkit) ; ignoré s'ils manquent",
-    "slow: encode plusieurs minutes de vidéo ; ignoré sauf avec --run-slow (ou BDSTYLER_RUN_SLOW=1)",
+    "integration: runs the real external tools (ffmpeg, bdmvkit, udfkit); skipped if they are missing",
+    "slow: encodes several minutes of video; skipped unless --run-slow (or BDSTYLER_RUN_SLOW=1)",
 ]
-# QT_QPA_PLATFORM=offscreen est positionné dans tests/conftest.py.
+# QT_QPA_PLATFORM=offscreen is set in tests/conftest.py.
 
 [tool.ruff]
 line-length = 100
@@ -77,21 +77,21 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = [
     "E", "W", "F",  # pycodestyle + pyflakes
-    "I",            # tri des imports
+    "I",            # import sorting
     "B",            # bugbear
     "UP",           # pyupgrade
     "SIM",          # simplifications
-    "C4",           # compréhensions
+    "C4",           # comprehensions
     "RET",          # return
     "PIE", "RUF",
 ]
 ignore = [
-    "RUF001", "RUF002", "RUF003",  # texte français : apostrophes/espaces insécables légitimes
-    "RUF012",                      # attributs de classe mutables : faux positifs avec dataclass
+    "RUF001", "RUF002", "RUF003",  # French text: legitimate apostrophes/non-breaking spaces
+    "RUF012",                      # mutable class attributes: false positives with dataclass
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# Scripts d'expérimentation (spikes/) : la lisibilité d'un script d'analyse prime sur la longueur de ligne.
+# Experiment scripts (spikes/): the readability of an analysis script beats the line length.
 "spikes/**" = ["E501", "RUF059"]
 
 [tool.mypy]

@@ -1,4 +1,4 @@
-"""Fixtures des tests du format disque : flux ``.m2ts`` synthétiques."""
+"""Fixtures of the disc format tests: synthetic ``.m2ts`` streams."""
 
 from __future__ import annotations
 
@@ -9,13 +9,13 @@ from pathlib import Path
 import pytest
 
 PACKET = 192
-#: Incrément d'ATS constant relevé dans la sortie de ``ffmpeg -mpegts_m2ts_mode 1``
-#: (docs/SPIKE_BDMVKIT.md §5.5) : sans rapport avec le temps, « recule » à chaque paquet.
+#: Constant ATS increment found in the output of ``ffmpeg -mpegts_m2ts_mode 1``
+#: (docs/SPIKE_BDMVKIT.md §5.5): unrelated to time, it "goes back" at each packet.
 FFMPEG_ATS_STEP = 879_552_550
 
 
 def pcr_bytes(pcr: int) -> bytes:
-    """PCR de 27 MHz → 6 octets du champ d'adaptation (base 33 bits, réservé, extension 9 bits)."""
+    """27 MHz PCR → 6 bytes of the adaptation field (33-bit base, reserved, 9-bit extension)."""
     base, extension = divmod(pcr, 300)
     return bytes(
         [
@@ -30,11 +30,11 @@ def pcr_bytes(pcr: int) -> bytes:
 
 
 def source_packet(index: int, *, pcr: int | None, ats: int, copy_bits: int = 0) -> bytes:
-    """Un paquet source de 192 octets, avec ou sans PCR."""
+    """A 192-byte source packet, with or without PCR."""
     header = struct.pack(">I", ((copy_bits & 3) << 30) | (ats & 0x3FFFFFFF))
-    if pcr is None:  # charge utile seule
+    if pcr is None:  # payload only
         ts = bytes([0x47, 0x10, 0x11, 0x10 | (index & 0x0F)]) + bytes([0xFF]) * 184
-    else:  # champ d'adaptation de 7 octets (drapeaux + PCR), puis bourrage
+    else:  # 7-byte adaptation field (flags + PCR), then stuffing
         ts = (
             bytes([0x47, 0x10, 0x11, 0x30 | (index & 0x0F), 7, 0x10])
             + pcr_bytes(pcr)
@@ -46,7 +46,7 @@ def source_packet(index: int, *, pcr: int | None, ats: int, copy_bits: int = 0) 
 
 @pytest.fixture
 def build_m2ts(tmp_path: Path) -> Callable[..., Path]:
-    """Fabrique un clip synthétique : un PCR tous les ``pcr_every`` paquets, ATS « à la ffmpeg »."""
+    """Makes a synthetic clip: one PCR every ``pcr_every`` packets, ATS "the ffmpeg way"."""
 
     def build(
         name: str = "clip.m2ts",

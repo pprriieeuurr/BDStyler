@@ -1,4 +1,4 @@
-"""Bouton interactif de menu Blu-ray : trois états visuels, navigation, actions."""
+"""Interactive Blu-ray menu button: three visual states, navigation, actions."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from .geometry import Rect
 
 @dataclass(kw_only=True)
 class StateStyle:
-    """Apparence d'un bouton dans *un* état (fond, bordure, couleur du texte)."""
+    """Appearance of a button in *one* state (background, border, text color)."""
 
     fill: str = "#00000000"
     border_color: str = WHITE
@@ -33,11 +33,10 @@ class StateStyle:
 
 @dataclass(kw_only=True)
 class ButtonStyle:
-    """Les trois apparences obligatoires d'un bouton Blu-ray (normal / sélectionné / activé).
+    """The three mandatory appearances of a Blu-ray button (normal / selected / activated).
 
-    À la compilation chaque état est rasterisé en un objet graphique distinct
-    (ODS) du flux IGS ; les trois partagent la palette (≤ 255 couleurs + transparence)
-    de la page du menu.
+    At compile time each state is rasterized into a separate graphics object (ODS) of the IGS
+    stream; the three share the palette (≤ 255 colors + transparency) of the menu page.
     """
 
     normal: StateStyle = field(
@@ -71,10 +70,10 @@ class ButtonStyle:
 
 @dataclass(kw_only=True)
 class Navigation:
-    """Voisins directionnels d'un bouton (identifiants de boutons du *même* menu).
+    """Directional neighbors of a button (identifiers of buttons of the *same* menu).
 
-    Correspond à ``neighbor_info`` d'un bouton IGS (``upper/lower/left/right_button_id_ref``).
-    ``None`` = la touche correspondante ne déplace pas la sélection.
+    Matches ``neighbor_info`` of an IGS button (``upper/lower/left/right_button_id_ref``).
+    ``None`` = the corresponding key does not move the selection.
     """
 
     up: str | None = None
@@ -89,11 +88,11 @@ class Navigation:
         setattr(self, direction.value, button_id)
 
     def targets(self) -> list[str]:
-        """Identifiants cibles non nuls (dans l'ordre haut, bas, gauche, droite)."""
+        """Non-null target identifiers (in the order up, down, left, right)."""
         return [t for t in (self.up, self.down, self.left, self.right) if t is not None]
 
     def clear_target(self, button_id: str) -> bool:
-        """Supprime toute référence à ``button_id`` ; ``True`` si quelque chose a changé."""
+        """Removes any reference to ``button_id``; ``True`` if something changed."""
         changed = False
         for direction in Direction:
             if self.get(direction) == button_id:
@@ -104,7 +103,7 @@ class Navigation:
 
 @dataclass(kw_only=True)
 class Button(ElementBase):
-    """Bouton : texte et/ou vignette vidéo, trois états, navigation et actions."""
+    """Button: text and/or video thumbnail, three states, navigation and actions."""
 
     KIND: ClassVar[ElementKind] = ElementKind.BUTTON
 
@@ -114,7 +113,8 @@ class Button(ElementBase):
     style: ButtonStyle = field(default_factory=ButtonStyle)
     navigation: Navigation = field(default_factory=Navigation)
     actions: list[Action] = field(default_factory=list)
-    #: Vignette vidéo : titre dont on extraira une image (à la compilation) à ``thumbnail_time_ms``.
+    #: Video thumbnail: title from which a frame will be extracted (at compile time) at
+    #: ``thumbnail_time_ms``.
     thumbnail_title_id: str | None = None
     thumbnail_time_ms: int = 0
 

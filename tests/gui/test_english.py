@@ -1,9 +1,9 @@
-"""L'interface en anglais : tout texte affiché vient du catalogue, sans reste de français.
+"""The interface in English: every displayed text comes from the catalog, with no French left.
 
-Les fenêtres réelles (fenêtre principale et ses panneaux, préférences, compilation) sont
-parcourues avec l'anglais installé, sur un projet aux noms anglais : une lettre accentuée, des
-guillemets « » ou une espace avant une ponctuation double trahissent un texte que ``tr()`` n'a pas
-marqué (ou un catalogue incomplet).
+The real windows (main window and its panels, preferences, compilation) are walked through
+with English installed, on a project with English names: an accented letter, « » quotes or a
+space before a double punctuation mark betray a text that ``tr()`` did not mark (or an
+incomplete catalog).
 """
 
 from __future__ import annotations
@@ -63,8 +63,8 @@ from bdstyler.models import (
     VideoStreamInfo,
 )
 
-#: Ce qui ne s'écrit pas en anglais : lettres accentuées du français, guillemets « », espace avant
-#: une ponctuation double ou un « % ».
+#: What is not written in English: French accented letters, « » quotes, a space before
+#: a double punctuation mark or a "%".
 FRENCH = re.compile(r"[àâçéèêëîïôûùüÿœæ«»]| [:;?!%](?=\s|$)", re.IGNORECASE)
 
 
@@ -81,7 +81,7 @@ def french_leftovers(texts: Sequence[str], *, allowed: Sequence[str] = ()) -> li
 
 
 def texts(root: QWidget) -> list[str]:
-    """Les textes qu'affichent ``root`` et ses enfants : libellés, bulles d'aide, menus, listes…"""
+    """The texts that ``root`` and its children display: labels, tooltips, menus, lists…"""
     found = [root.windowTitle()]
     if isinstance(root, QMainWindow):
         found.append(root.statusBar().currentMessage())
@@ -142,7 +142,7 @@ def _tree_texts(tree: QTreeWidget) -> list[str]:
 
 
 def movie_media(path: Path) -> MediaInfo:
-    """Une heure de film : AC-3 5.1, TrueHD 7.1 (à convertir), sous-titres PGS et texte."""
+    """One hour of movie: AC-3 5.1, TrueHD 7.1 (to convert), PGS and text subtitles."""
     return MediaInfo(
         path=path,
         duration_ms=3_600_000,
@@ -170,7 +170,7 @@ def movie_media(path: Path) -> MediaInfo:
 
 @pytest.fixture
 def project(english: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Project:
-    """Projet créé en anglais : un film analysé (fichier présent), un menu à trois éléments."""
+    """Project created in English: one analyzed movie (file present), a menu with three items."""
     monkeypatch.chdir(tmp_path)
     Path("movie.mkv").write_bytes(b"dummy")
     analysis = media_import.analyze(Path("movie.mkv"), probe=movie_media)
@@ -221,27 +221,27 @@ def test_the_main_window_is_in_english(qapp: QApplication, project: Project) -> 
     window.resize(1400, 850)
     window.show()
     qapp.processEvents()
-    seen = texts(window)  # formulaire du menu (rien de sélectionné)
+    seen = texts(window)  # form of the menu (nothing selected)
     scene = window.current_scene()
     assert scene is not None
-    for element_id in ("band", "heading", "btn-play"):  # formulaire de chaque sorte d'élément
+    for element_id in ("band", "heading", "btn-play"):  # form of each kind of item
         scene.select_ids([element_id])
         qapp.processEvents()
         seen += texts(window)
-    scene.select_ids(["band", "heading"])  # sélection multiple
+    scene.select_ids(["band", "heading"])  # multiple selection
     qapp.processEvents()
     seen += texts(window)
     scene.select_ids(["btn-play"])
-    window.duplicate_selection()  # « &Undo Duplicate »
-    window.show_title(project.titles[0].id)  # panneau du titre : chapitres, pistes, lecture
+    window.duplicate_selection()  # "&Undo Duplicate"
+    window.show_title(project.titles[0].id)  # panel of the title: chapters, tracks, playback
     qapp.processEvents()
     seen += texts(window)
-    # Les formulaires ont bien été construits (menu, bouton, sélection multiple, titre) :
+    # The forms were indeed built (menu, button, multiple selection, title):
     built = {"Default button", "Content", "Source title", "Audio tracks", "&Undo Duplicate"}
     assert built <= set(seen)
     assert "2 items selected.\nUse the Edit menu to manage them together." in seen
     assert french_leftovers(seen) == []
-    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # pas de boîte modale
+    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
     assert window.close()
 
 
@@ -256,13 +256,13 @@ def test_the_preferences_are_in_english(qapp: QApplication, english: None) -> No
     assert dialog.status_label.text() == (
         f"✓ ffmpeg 7.1, with libx264 — {Path('tools') / 'ffmpeg'}\n✗ ffprobe: not found"
     )
-    # Le nom de chaque langue est écrit dans cette langue : « Français » reste en français.
+    # The name of each language is written in that language: "Français" stays in French.
     assert french_leftovers(texts(dialog), allowed=[i18n.language_name("fr")]) == []
 
 
 @dataclass
 class IdleWriter:
-    """Écrivain factice : rien ne manque, rien n'est écrit (le dialogue n'est pas lancé)."""
+    """Dummy writer: nothing is missing, nothing is written (the dialog is not started)."""
 
     name: str = "test"
 
@@ -273,7 +273,7 @@ class IdleWriter:
         return []
 
     def write(self, *args: object, **kwargs: object) -> WriteResult:
-        raise AssertionError("aucune compilation dans ce test")
+        raise AssertionError("no compilation in this test")
 
 
 def test_the_compile_dialog_is_in_english(

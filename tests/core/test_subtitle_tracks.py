@@ -1,4 +1,4 @@
-"""Pistes de sous-titres d'un titre (par rang) et langues devinées d'après les noms de fichiers."""
+"""Subtitle tracks of a title (by rank) and languages guessed from the file names."""
 
 from __future__ import annotations
 
@@ -35,13 +35,13 @@ class TestLanguages:
         [
             ("film.fr.srt", "fre"),
             ("film.fre.srt", "fre"),
-            ("film.fra.srt", "fre"),  # code terminologique ramené au code des disques
+            ("film.fra.srt", "fre"),  # terminology code mapped to the disc code
             ("Film.French.srt", "fre"),
             ("film_ENG.srt", "eng"),
             ("film.forced.de.srt", "ger"),
             ("Le film (2019) [VF].srt", "fre"),
             ("film.srt", "und"),
-            ("fr.srt", "und"),  # le premier jeton est le nom du film
+            ("fr.srt", "und"),  # the first token is the name of the movie
             ("Fargo.srt", "und"),
         ],
     )
@@ -73,7 +73,7 @@ class TestTracks:
     def test_unchecking_drops_the_default(self, tracks: list[SubtitleTrack]) -> None:
         result = toggled_at(tracks, 0, False)
         assert (result[0].enabled, result[0].default) == (False, False)
-        assert tracks[0].default  # l'original n'est pas touché
+        assert tracks[0].default  # the original is not touched
 
     def test_moving_and_relabelling(self, tracks: list[SubtitleTrack]) -> None:
         assert [t.language for t in moved_at(tracks, 2, -5)] == ["ger", "fre", "eng"]

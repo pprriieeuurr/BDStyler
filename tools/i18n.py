@@ -1,17 +1,18 @@
-"""Catalogues de traduction de BDStyler : extraction des textes marqués, mise à jour, contrôle.
+"""BDStyler translation catalogs: extraction of the marked texts, update, check.
 
-    .venv/Scripts/python tools/i18n.py update   # refait bdstyler.pot et chaque <langue>.po
-    .venv/Scripts/python tools/i18n.py check    # code de retour 1 si un catalogue est en retard
+    .venv/Scripts/python tools/i18n.py update   # rewrites bdstyler.pot and each <language>.po
+    .venv/Scripts/python tools/i18n.py check    # return code 1 if a catalog is out of date
 
-Les textes sont les arguments littéraux des appels ``tr()``, ``trn()``, ``trc()`` et ``tr_noop()``
-du code (:mod:`bdstyler.i18n`). ``update`` garde les traductions existantes, ajoute les nouveaux
-textes sans traduction et range à la fin, en commentaire (``#~``), les traductions des textes qui
-ont disparu. ``check`` signale un modèle en retard sur le code, un texte non traduit ou flou, et
-une traduction dont les champs ``{…}`` diffèrent de ceux du texte (``format()`` échouerait).
+The texts are the literal arguments of the ``tr()``, ``trn()``, ``trc()`` and ``tr_noop()``
+calls in the code (:mod:`bdstyler.i18n`). ``update`` keeps the existing translations, adds the
+new texts without translation and moves to the end, commented out (``#~``), the translations
+of the texts that have disappeared. ``check`` reports a template out of date with the code,
+an untranslated or fuzzy text, and a translation whose ``{…}`` fields differ from those of
+the text (``format()`` would fail).
 
-Nouvelle langue : copier ``src/bdstyler/locale/bdstyler.pot`` en ``<code>.po`` à côté, remplir
-``Language`` et ``Plural-Forms`` dans l'en-tête, traduire (Poedit, Lokalize… ou un éditeur de
-texte), puis ajouter le nom de la langue à ``_AUTONYMS`` dans ``src/bdstyler/i18n.py``.
+New language: copy ``src/bdstyler/locale/bdstyler.pot`` to ``<code>.po`` next to it, fill in
+``Language`` and ``Plural-Forms`` in the header, translate (Poedit, Lokalize… or a text
+editor), then add the name of the language to ``_AUTONYMS`` in ``src/bdstyler/i18n.py``.
 """
 
 from __future__ import annotations
@@ -30,11 +31,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 LOCALE = SRC / "bdstyler" / "locale"
 TEMPLATE = "bdstyler.pot"
-WIDTH = 79  # largeur des lignes écrites, comme msgcat
+WIDTH = 79  # width of the written lines, like msgcat
 
 POT_COMMENTS = [
-    "Textes de l'interface de BDStyler, en français (langue source) : modèle des catalogues.",
-    "Fabriqué par « tools/i18n.py update » à partir du code : ne pas modifier à la main.",
+    "BDStyler interface texts, in French (the source language): template of the catalogs.",
+    "Made by 'tools/i18n.py update' from the code: do not edit by hand.",
 ]
 POT_HEADER = (
     "Project-Id-Version: BDStyler\n"
@@ -50,7 +51,7 @@ _PLURAL_COUNT = re.compile(r"nplurals\s*=\s*(\d+)")
 
 @dataclass
 class Extraction:
-    """Textes trouvés dans le code, dans l'ordre de leur première apparition, et appels fautifs."""
+    """Texts found in the code, in order of first appearance, and faulty calls."""
 
     messages: list[Message] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
@@ -64,7 +65,7 @@ def _literal(node: ast.expr) -> str | None:
 
 
 def extract(src: Path = SRC) -> Extraction:
-    """Les textes marqués de ``src/bdstyler`` (fichiers triés, puis ordre du code)."""
+    """The marked texts of ``src/bdstyler`` (files sorted, then code order)."""
     result = Extraction()
     by_key: dict[tuple[str | None, str], Message] = {}
     for path in sorted((src / "bdstyler").rglob("*.py")):
@@ -85,17 +86,17 @@ def extract(src: Path = SRC) -> Extraction:
             if name == "tr" and len(call.args) == 1 and values[0] is None:
                 if isinstance(call.args[0], ast.JoinedStr | ast.BinOp | ast.IfExp):
                     result.problems.append(
-                        f"{where} : tr() d'un texte calculé (f-string, +, if) : il ne sera "
-                        f"jamais traduit — formater après la traduction"
+                        f"{where}: tr() of a computed text (f-string, +, if): it will never "
+                        f"be translated — format after the translation"
                     )
-                continue  # tr(CONSTANTE) : texte marqué ailleurs par tr_noop()
+                continue  # tr(CONSTANT): text marked elsewhere by tr_noop()
             if call.keywords or len(values) != len(roles) or None in values:
-                result.problems.append(f"{where} : {name}() attend {len(roles)} texte(s) littéraux")
+                result.problems.append(f"{where}: {name}() expects {len(roles)} literal text(s)")
                 continue
             fields = dict(zip(roles, values, strict=True))
             msgid = fields["msgid"] or ""
             if not msgid.strip():
-                result.problems.append(f"{where} : {name}() d'un texte vide")
+                result.problems.append(f"{where}: {name}() of an empty text")
                 continue
             key = (fields.get("msgctxt"), msgid)
             message = by_key.get(key)
@@ -112,13 +113,13 @@ def extract(src: Path = SRC) -> Extraction:
                 by_key[key] = message
                 result.messages.append(message)
             elif message.msgid_plural != fields.get("msgid_plural"):
-                result.problems.append(f"{where} : « {msgid} » a deux pluriels différents")
+                result.problems.append(f"{where}: '{msgid}' has two different plurals")
             if reference not in message.references:
                 message.references.append(reference)
     return result
 
 
-# --------------------------------------------------------------------------- écriture
+# --------------------------------------------------------------------------- writing
 def _quote(text: str) -> str:
     escaped = (
         text.replace("\\", "\\\\")
@@ -131,7 +132,7 @@ def _quote(text: str) -> str:
 
 
 def _wrap(piece: str) -> list[str]:
-    """``piece`` en chaînes protégées qui tiennent sur une ligne, coupées après une espace."""
+    """``piece`` as escaped strings that fit on a line, split after a space."""
     lines: list[str] = []
     current = ""
     for word in re.split(r"(?<= )", piece):
@@ -169,7 +170,7 @@ def _comment(prefix: str, words: Sequence[str]) -> list[str]:
 
 
 def format_message(message: Message) -> list[str]:
-    """Les lignes d'une entrée de catalogue."""
+    """The lines of a catalog entry."""
     lines = [f"# {comment}".rstrip() for comment in message.comments]
     lines += _comment("#:", message.references)
     if message.flags:
@@ -190,7 +191,7 @@ def format_message(message: Message) -> list[str]:
 
 
 def format_po(messages: Iterable[Message]) -> str:
-    """Le texte d'un catalogue (en-tête d'abord, entrées obsolètes à la fin)."""
+    """The text of a catalog (header first, obsolete entries at the end)."""
     ordered = sorted(messages, key=lambda m: (not m.is_header, m.obsolete))
     return "\n".join("\n".join(format_message(message)) + "\n" for message in ordered)
 
@@ -200,19 +201,19 @@ def template(extraction: Extraction) -> list[Message]:
     return [header, *extraction.messages]
 
 
-# --------------------------------------------------------------------------- fusion
+# --------------------------------------------------------------------------- merge
 def plural_count(messages: Iterable[Message]) -> int:
-    """Nombre de formes du pluriel déclaré par l'en-tête (2 à défaut)."""
+    """Number of plural forms declared by the header (2 by default)."""
     match = _PLURAL_COUNT.search(header_fields(messages).get("Plural-Forms", ""))
     return int(match.group(1)) if match else 2
 
 
 def merge(pot: Sequence[Message], existing: Sequence[Message]) -> list[Message]:
-    """Le catalogue ``existing`` remis à jour d'après le modèle ``pot``.
+    """The ``existing`` catalog updated from the ``pot`` template.
 
-    En-tête et commentaires du traducteur gardés ; références et indicateurs de format repris du
-    modèle ; traductions gardées pour un texte inchangé ; celles des textes disparus mises à la fin
-    en commentaire (``#~``).
+    Header and translator comments kept; references and format flags taken from the template;
+    translations kept for an unchanged text; those of the texts that disappeared moved to the
+    end as comments (``#~``).
     """
     forms = plural_count(existing)
     old = {message.key: message for message in existing if not message.is_header}
@@ -232,7 +233,7 @@ def merge(pot: Sequence[Message], existing: Sequence[Message]) -> list[Message]:
             if same_shape and len(previous.translations) == len(translations):
                 translations = list(previous.translations)
                 if previous.fuzzy or previous.msgid_plural != model.msgid_plural:
-                    flags.insert(0, "fuzzy")  # pluriel source changé : à revoir
+                    flags.insert(0, "fuzzy")  # source plural changed: to be reviewed
         merged.append(
             Message(
                 msgid=model.msgid,
@@ -251,57 +252,57 @@ def merge(pot: Sequence[Message], existing: Sequence[Message]) -> list[Message]:
     return merged
 
 
-# --------------------------------------------------------------------------- contrôle
+# --------------------------------------------------------------------------- check
 def catalog_problems(
     language: str, messages: Sequence[Message], pot: Sequence[Message]
 ) -> list[str]:
-    """Ce qui manque ou cloche dans le catalogue d'une langue, au regard du modèle."""
+    """What is missing or wrong in the catalog of a language, compared with the template."""
     problems: list[str] = []
     fields = header_fields(messages)
     if fields.get("Language") != language:
-        problems.append(f"{language} : en-tête « Language: {fields.get('Language', '')} »")
+        problems.append(f"{language}: header 'Language: {fields.get('Language', '')}'")
     if not _PLURAL_COUNT.search(fields.get("Plural-Forms", "")):
-        problems.append(f"{language} : en-tête sans « Plural-Forms »")
+        problems.append(f"{language}: header without 'Plural-Forms'")
     entries = {m.key: m for m in messages if not m.is_header and not m.obsolete}
     forms = plural_count(messages)
     for model in pot:
         if model.is_header:
             continue
-        label = f"{language} : « {model.msgid[:60]} »"
+        label = f"{language}: '{model.msgid[:60]}'"
         entry = entries.get(model.key)
         if entry is None:
-            problems.append(f"{label} absent (tools/i18n.py update)")
+            problems.append(f"{label} missing (tools/i18n.py update)")
             continue
         if entry.fuzzy:
-            problems.append(f"{label} : traduction floue, à revoir")
+            problems.append(f"{label}: fuzzy translation, to be reviewed")
         if not all(entry.translations):
-            problems.append(f"{label} : non traduit")
+            problems.append(f"{label}: not translated")
             continue
         if entry.msgid_plural is not None and len(entry.translations) != forms:
-            problems.append(f"{label} : {len(entry.translations)} formes au lieu de {forms}")
-        # Mêmes champs que le texte source (singulier ou pluriel) : format() ne doit rien perdre
-        # ni réclamer d'inconnu.
+            problems.append(f"{label}: {len(entry.translations)} forms instead of {forms}")
+        # Same fields as the source text (singular or plural): format() must lose nothing
+        # nor ask for anything unknown.
         sources = [placeholders(entry.msgid), placeholders(entry.msgid_plural or entry.msgid)]
         for translation in entry.translations:
             if placeholders(translation) not in sources:
-                problems.append(f"{label} : champs {placeholders(translation)} ≠ {sources[0]}")
+                problems.append(f"{label}: fields {placeholders(translation)} ≠ {sources[0]}")
                 break
     return problems
 
 
 def check(src: Path = SRC, locale: Path = LOCALE) -> list[str]:
-    """Tout ce qui empêche les catalogues d'être à jour et complets (vide si tout va bien)."""
+    """What keeps the catalogs from being up to date and complete (empty if all is well)."""
     extraction = extract(src)
     problems = list(extraction.problems)
     pot = template(extraction)
     pot_path = locale / TEMPLATE
     if not pot_path.is_file() or pot_path.read_text(encoding="utf-8") != format_po(pot):
-        problems.append(f"{TEMPLATE} en retard sur le code (tools/i18n.py update)")
+        problems.append(f"{TEMPLATE} out of date with the code (tools/i18n.py update)")
     for path in sorted(locale.glob("*.po")):
         try:
             messages = parse_po(path.read_text(encoding="utf-8"), source=str(path))
         except (OSError, UnicodeDecodeError, PoError) as exc:
-            problems.append(f"{path.name} illisible : {exc}")
+            problems.append(f"{path.name} unreadable: {exc}")
             continue
         problems += catalog_problems(path.stem, messages, pot)
     return problems
@@ -312,22 +313,22 @@ def statistics(messages: Sequence[Message]) -> str:
     done = sum(m.translated for m in entries)
     fuzzy = sum(m.fuzzy for m in entries)
     obsolete = sum(m.obsolete for m in messages)
-    return f"{done}/{len(entries)} traduits, {fuzzy} flous, {obsolete} obsolètes"
+    return f"{done}/{len(entries)} translated, {fuzzy} fuzzy, {obsolete} obsolete"
 
 
-# --------------------------------------------------------------------------- programme
+# --------------------------------------------------------------------------- program
 def update(src: Path = SRC, locale: Path = LOCALE) -> list[str]:
-    """Réécrit le modèle et chaque catalogue ; rend les problèmes d'extraction."""
+    """Rewrites the template and each catalog; returns the extraction problems."""
     extraction = extract(src)
     pot = template(extraction)
     locale.mkdir(parents=True, exist_ok=True)
     (locale / TEMPLATE).write_text(format_po(pot), encoding="utf-8", newline="\n")
-    print(f"{TEMPLATE} : {len(extraction.messages)} textes")
+    print(f"{TEMPLATE}: {len(extraction.messages)} texts")
     for path in sorted(locale.glob("*.po")):
         existing = parse_po(path.read_text(encoding="utf-8"), source=str(path))
         merged = merge(pot, existing)
         path.write_text(format_po(merged), encoding="utf-8", newline="\n")
-        print(f"{path.name} : {statistics(merged)}")
+        print(f"{path.name}: {statistics(merged)}")
     return extraction.problems
 
 
@@ -339,7 +340,7 @@ def main(argv: list[str] | None = None) -> int:
     for problem in problems:
         print(f"✗ {problem}")
     if args.command == "check" and not problems:
-        print("Catalogues à jour et complets.")
+        print("Catalogs up to date and complete.")
     return 1 if problems else 0
 
 

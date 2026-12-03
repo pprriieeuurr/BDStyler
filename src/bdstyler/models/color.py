@@ -1,12 +1,11 @@
-"""Couleurs RGBA stockées sous forme de texte ``#RRGGBBAA``.
+"""RGBA colors stored as ``#RRGGBBAA`` text.
 
-Le texte hexadécimal est lisible dans le fichier projet, indépendant de Qt
-(les modèles restent utilisables hors interface) et sans ambiguïté d'ordre des
-canaux, contrairement au format ``#AARRGGBB`` de Qt. La conversion vers
-``QColor`` se trouve dans :mod:`bdstyler.gui.qt_utils`.
+Hexadecimal text is readable in the project file, independent of Qt (the models remain
+usable outside the interface) and unambiguous about the order of the channels, unlike Qt's
+``#AARRGGBB`` format. The conversion to ``QColor`` is in :mod:`bdstyler.gui.qt_utils`.
 
-L'alpha compte pour Blu-ray : la palette d'un flux IGS (``PDS``) porte un
-canal de transparence 8 bits par entrée.
+Alpha matters for Blu-ray: the palette of an IGS stream (``PDS``) carries an 8-bit
+transparency channel per entry.
 """
 
 from __future__ import annotations
@@ -20,7 +19,7 @@ _HEX_RE = re.compile(r"^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 
 
 class RGBA(NamedTuple):
-    """Couleur 8 bits par canal ; ``a`` = 255 pour opaque."""
+    """8 bits per channel color; ``a`` = 255 for opaque."""
 
     r: int
     g: int
@@ -29,7 +28,7 @@ class RGBA(NamedTuple):
 
     @classmethod
     def from_hex(cls, value: str) -> RGBA:
-        """Analyse ``#RRGGBB`` ou ``#RRGGBBAA`` (alpha = 255 si absent)."""
+        """Parses ``#RRGGBB`` or ``#RRGGBBAA`` (alpha = 255 if absent)."""
         if not _HEX_RE.match(value):
             raise ValueError(
                 tr("Couleur invalide : {value!r} (attendu #RRGGBB ou #RRGGBBAA)").format(
@@ -42,7 +41,7 @@ class RGBA(NamedTuple):
         return cls(r, g, b, a)
 
     def to_hex(self) -> str:
-        """Forme canonique ``#RRGGBBAA`` (majuscules)."""
+        """Canonical ``#RRGGBBAA`` form (uppercase)."""
         return f"#{self.r:02X}{self.g:02X}{self.b:02X}{self.a:02X}"
 
 
@@ -52,16 +51,16 @@ WHITE = "#FFFFFFFF"
 
 
 def normalize_color(value: str) -> str:
-    """Retourne la forme canonique ``#RRGGBBAA`` ; lève ``ValueError`` si invalide."""
+    """Returns the canonical ``#RRGGBBAA`` form; raises ``ValueError`` if invalid."""
     return RGBA.from_hex(value).to_hex()
 
 
 def is_valid_color(value: str) -> bool:
-    """Vrai si ``value`` est une couleur ``#RRGGBB`` / ``#RRGGBBAA`` valide."""
+    """True if ``value`` is a valid ``#RRGGBB`` / ``#RRGGBBAA`` color."""
     return _HEX_RE.match(value) is not None
 
 
 def with_alpha(value: str, alpha: int) -> str:
-    """Même couleur avec un autre alpha (0–255, borné)."""
+    """Same color with another alpha (0–255, clamped)."""
     r, g, b, _ = RGBA.from_hex(value)
     return RGBA(r, g, b, max(0, min(255, alpha))).to_hex()

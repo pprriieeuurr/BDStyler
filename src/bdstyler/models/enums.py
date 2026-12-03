@@ -1,7 +1,7 @@
-"""Énumérations des modèles.
+"""Enumerations of the models.
 
-Les valeurs (``.value``) sont écrites telles quelles dans les fichiers projet :
-ne jamais les renommer sans migration de schéma (voir :mod:`bdstyler.core.project_io`).
+The values (``.value``) are written as they are in the project files: never rename them
+without a schema migration (see :mod:`bdstyler.core.project_io`).
 """
 
 from __future__ import annotations
@@ -10,11 +10,11 @@ from enum import StrEnum
 
 
 class ButtonState(StrEnum):
-    """Les trois états visuels d'un bouton IGS (``Interactive Graphics Stream``).
+    """The three visual states of an IGS button (``Interactive Graphics Stream``).
 
-    Chacun correspond à un jeu d'objets graphiques distinct dans le flux :
-    ``normal_state_info`` (repos), ``selected_state_info`` (surbrillance du
-    curseur) et ``activated_state_info`` (validation par l'utilisateur).
+    Each one matches a separate set of graphics objects in the stream: ``normal_state_info``
+    (idle), ``selected_state_info`` (cursor highlight) and ``activated_state_info``
+    (activation by the user).
     """
 
     NORMAL = "normal"
@@ -23,7 +23,7 @@ class ButtonState(StrEnum):
 
 
 class Direction(StrEnum):
-    """Direction de navigation à la télécommande (haut, bas, gauche, droite)."""
+    """Navigation direction on the remote (up, down, left, right)."""
 
     UP = "up"
     DOWN = "down"
@@ -32,14 +32,14 @@ class Direction(StrEnum):
 
 
 class MenuResolution(StrEnum):
-    """Résolutions de menu proposées (taille du plan graphique IG)."""
+    """Proposed menu resolutions (size of the IG graphics plane)."""
 
     HD_1080 = "1920x1080"
     HD_720 = "1280x720"
 
     @property
     def size(self) -> tuple[int, int]:
-        """Largeur et hauteur en pixels."""
+        """Width and height in pixels."""
         width, height = self.value.split("x")
         return int(width), int(height)
 
@@ -51,15 +51,15 @@ class BackgroundKind(StrEnum):
 
 
 class FitMode(StrEnum):
-    """Adaptation d'une image à son cadre."""
+    """Fitting of an image to its frame."""
 
-    STRETCH = "stretch"  # déformation autorisée
-    COVER = "cover"  # remplit le cadre, rogne l'excédent
-    CONTAIN = "contain"  # image entière, marges possibles
+    STRETCH = "stretch"  # distortion allowed
+    COVER = "cover"  # fills the frame, crops the excess
+    CONTAIN = "contain"  # whole image, margins possible
 
 
 class ShapeKind(StrEnum):
-    RECTANGLE = "rectangle"  # avec rayon de coin optionnel
+    RECTANGLE = "rectangle"  # with an optional corner radius
     ELLIPSE = "ellipse"
 
 
@@ -70,7 +70,7 @@ class TextAlign(StrEnum):
 
 
 class ElementKind(StrEnum):
-    """Discriminant des éléments de menu dans le JSON (champ ``kind``)."""
+    """Discriminant of the menu elements in the JSON (``kind`` field)."""
 
     TEXT = "text"
     IMAGE = "image"
@@ -79,11 +79,11 @@ class ElementKind(StrEnum):
 
 
 class EncodingMode(StrEnum):
-    """Traitement vidéo/audio d'un titre importé."""
+    """Video/audio processing of an imported title."""
 
-    AUTO = "auto"  # remux si conforme Blu-ray, transcodage sinon
-    REMUX = "remux"  # copie directe des flux (« smart rendering » minimal)
-    TRANSCODE = "transcode"  # ré-encodage forcé vers H.264 High@4.1 / AC3…
+    AUTO = "auto"  # remux if Blu-ray compliant, transcode otherwise
+    REMUX = "remux"  # direct copy of the streams (minimal "smart rendering")
+    TRANSCODE = "transcode"  # forced re-encode to H.264 High@4.1 / AC3…
 
 
 class ScanType(StrEnum):

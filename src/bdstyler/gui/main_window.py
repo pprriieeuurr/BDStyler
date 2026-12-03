@@ -1,9 +1,9 @@
-"""Fenêtre principale : onglets de menus, panneaux latéraux, actions, barre d'état.
+"""Main window: menu tabs, side panels, actions, status bar.
 
-La fenêtre ne contient *aucune* logique d'édition : elle traduit les actions de l'utilisateur
-en appels à :mod:`bdstyler.gui.operations` (annulables) et orchestre les vues. Les boîtes de
-dialogue sont isolées dans de petites méthodes remplaçables (``report_error``,
-``ask_save_changes``) pour que les tests pilotent la fenêtre sans interaction.
+The window contains *no* editing logic: it translates the user's actions into calls to
+:mod:`bdstyler.gui.operations` (undoable) and orchestrates the views. Dialogs are isolated in
+small replaceable methods (``report_error``, ``ask_save_changes``) so that the tests can drive
+the window without interaction.
 """
 
 from __future__ import annotations
@@ -58,14 +58,14 @@ from .properties_panel import PropertiesPanel
 from .qt_utils import IMAGE_FILTER, VIDEO_EXTENSIONS, VIDEO_FILTER, from_qcolor, to_qcolor
 from .title_panel import TitlePanel
 
-#: Filtre du sélecteur de projets (traduit à l'affichage : ``project_filter()``).
+#: Filter of the project file dialog (translated when displayed: ``project_filter()``).
 PROJECT_FILTER = tr_noop("Projets BDStyler (*{extension});;Tous les fichiers (*)")
 ZOOM_STEP = 1.25
 
 
 @dataclass
 class ViewSettings:
-    """Réglages d'affichage communs à tous les menus ouverts."""
+    """Display settings shared by all the open menus."""
 
     snap: bool = True
     grid: bool = False
@@ -85,7 +85,7 @@ class MainWindow(QMainWindow):
         settings: SettingsStore | None = None,
     ) -> None:
         super().__init__()
-        #: Préférences (projets récents, dossier de ffmpeg) ; sans fichier si non fournies.
+        #: Preferences (recent projects, ffmpeg folder); without a file if not provided.
         self.settings_store = settings if settings is not None else SettingsStore()
         self._doc: ProjectDocument | None = None
         self._scenes: dict[str, MenuScene] = {}
@@ -93,15 +93,15 @@ class MainWindow(QMainWindow):
         self._view_settings = ViewSettings()
         self._restore_state = restore_state
 
-        # Points d'extension : remplacés par les tests pour éviter les boîtes modales.
+        # Extension points: replaced by the tests to avoid modal dialogs.
         self.report_error: Callable[[str, str], None] = self._show_error_box
         self.show_information: Callable[[str, str], None] = self._show_information_box
         self.ask_save_changes: Callable[[], QMessageBox.StandardButton] = self._ask_save_changes_box
-        #: Fichiers introuvables à l'ouverture : dossier où les chercher, ou ``None`` (sans eux).
+        #: Missing files on opening: folder to look for them in, or ``None`` (without them).
         self.ask_missing_folder: Callable[[list[Path], str], Path | None] = (
             self._ask_missing_folder_box
         )
-        # … et pour compiler sans encoder pour de bon (écrivain et image ISO simulés).
+        # … and to compile without really encoding (simulated writer and ISO image).
         self.disc_writer: Callable[[], pipeline.BdmvWriter] = pipeline.default_writer
         self.iso_backend: Callable[[], pipeline.IsoBackend | None] = pipeline.default_iso_backend
         self.compile_dialog: CompileDialog | None = None
@@ -152,14 +152,14 @@ class MainWindow(QMainWindow):
         self._title_dock = self._dock(
             tr("Titre"), "dock-title", self._title_panel, Qt.DockWidgetArea.RightDockWidgetArea
         )
-        # Les deux panneaux partagent la même place : un onglet chacun, propriétés au premier plan.
+        # The two panels share the same space: one tab each, properties in front.
         self.tabifyDockWidget(self._props_dock, self._title_dock)
         self.resizeDocks([self._props_dock], [400], Qt.Orientation.Horizontal)
         self._props_dock.raise_()
 
     def _dock(self, title: str, name: str, widget: QWidget, area: Qt.DockWidgetArea) -> QDockWidget:
         dock = QDockWidget(title, self)
-        dock.setObjectName(name)  # requis pour saveState()
+        dock.setObjectName(name)  # required for saveState()
         dock.setWidget(widget)
         self.addDockWidget(area, dock)
         return dock
@@ -190,7 +190,7 @@ class MainWindow(QMainWindow):
     def _build_actions(self) -> None:
         a = self._make_action
         SK = QKeySequence.StandardKey
-        # Fichier
+        # File
         self.act_new = a(tr("&Nouveau projet"), self.new_project, shortcut=SK.New)
         self.act_open = a(tr("&Ouvrir…"), self.open_project, shortcut=SK.Open)
         self.act_save = a(tr("&Enregistrer"), self.save, shortcut=SK.Save)
@@ -203,7 +203,7 @@ class MainWindow(QMainWindow):
         )
         self.act_quit = a(tr("&Quitter"), self.close, shortcut=SK.Quit)
         self.act_clear_recent = a(tr("&Vider la liste"), self.clear_recent_projects)
-        # Édition
+        # Edit
         self.act_undo = a(tr("&Annuler"), self._undo, shortcut=SK.Undo)
         self.act_redo = a(tr("&Rétablir"), self._redo, shortcut=SK.Redo)
         self.act_delete = a(tr("&Supprimer"), self.delete_selection, shortcut=SK.Delete)
@@ -244,9 +244,9 @@ class MainWindow(QMainWindow):
             self.auto_navigation,
             tip=tr("Recalcule les voisins haut/bas/gauche/droite d'après la position des boutons"),
         )
-        # Titres
+        # Titles
         self.act_add_title = a(tr("&Ajouter des vidéos…"), self.add_titles)
-        # Affichage
+        # View
         self.act_zoom_in = a(tr("Zoom &avant"), self.zoom_in, shortcut=SK.ZoomIn)
         self.act_zoom_out = a(tr("Zoom a&rrière"), self.zoom_out, shortcut=SK.ZoomOut)
         self.act_zoom_fit = a(tr("&Ajuster à la fenêtre"), self.zoom_fit, shortcut="Ctrl+0")
@@ -303,7 +303,7 @@ class MainWindow(QMainWindow):
             checkable=True,
             tip=tr("Flèches : naviguer · Entrée : valider · F5 : revenir à l'édition"),
         )
-        # Aide
+        # Help
         self.act_about = a(tr("À &propos de BDStyler"), self.about)
         self.act_about_qt = a(tr("À propos de &Qt"), QApplication.aboutQt)
 
@@ -369,7 +369,7 @@ class MainWindow(QMainWindow):
     def _build_toolbars(self) -> None:
         def bar(name: str, title: str, actions: list[QAction | None]) -> None:
             toolbar = self.addToolBar(title)
-            toolbar.setObjectName(f"toolbar-{name}")  # stable : retrouve l'état enregistré
+            toolbar.setObjectName(f"toolbar-{name}")  # stable: finds the saved state again
             toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
             for action in actions:
                 toolbar.addSeparator() if action is None else toolbar.addAction(action)
@@ -415,7 +415,7 @@ class MainWindow(QMainWindow):
         return self._doc
 
     def set_document(self, doc: ProjectDocument) -> None:
-        """Remplace le projet affiché (nouveau projet, ouverture d'un fichier)."""
+        """Replaces the displayed project (new project, opening a file)."""
         old = self._doc
         for menu_id in list(self._views):
             self._discard_tab(menu_id)
@@ -435,10 +435,10 @@ class MainWindow(QMainWindow):
         self._update_actions()
 
     def _alive(self) -> bool:
-        """Faux pendant la destruction de la fenêtre.
+        """False while the window is being destroyed.
 
-        Qt détruit les widgets enfants *avant* de couper les connexions de la fenêtre : une scène
-        ou un document qui émet un signal à ce moment appellerait des widgets déjà supprimés.
+        Qt destroys the child widgets *before* cutting the window's connections: a scene or a
+        document that emits a signal at that moment would call widgets already deleted.
         """
         return (
             isValid(self._tabs)
@@ -448,8 +448,8 @@ class MainWindow(QMainWindow):
         )
 
     def _bind(self, doc: ProjectDocument) -> None:
-        # Uniquement des méthodes liées d'objets Qt (jamais de lambda) : Qt coupe alors seul la
-        # connexion quand le destinataire est détruit.
+        # Only bound methods of Qt objects (never a lambda): Qt then cuts the connection by itself
+        # when the receiver is destroyed.
         doc.menuAdded.connect(self.open_menu)
         doc.menuRemoved.connect(self._discard_tab)
         doc.menuChanged.connect(self._on_menu_changed)
@@ -461,7 +461,7 @@ class MainWindow(QMainWindow):
             doc.titleAdded,
             doc.menuAdded,
             doc.menuRemoved,
-            doc.menuChanged,  # un menu renommé change le libellé des fins de lecture
+            doc.menuChanged,  # a renamed menu changes the label of the end-of-playback actions
             doc.projectChanged,
         ):
             signal.connect(self._title_panel.on_project_changed)
@@ -476,9 +476,9 @@ class MainWindow(QMainWindow):
             signal.connect(self._on_structure_changed)
         doc.modifiedChanged.connect(self._on_modified_changed)
         doc.pathChanged.connect(self._update_window_title)
-        # On exploite les *valeurs transmises* par les signaux plutôt que de relire la pile :
-        # pendant sa destruction, QUndoStack émet encore des signaux alors que son wrapper
-        # Python n'est déjà plus utilisable.
+        # We use the *values carried* by the signals rather than reading the stack again: during
+        # its destruction, QUndoStack still emits signals while its Python wrapper can no longer
+        # be used.
         stack = doc.undo_stack
         stack.canUndoChanged.connect(self.act_undo.setEnabled)
         stack.canRedoChanged.connect(self.act_redo.setEnabled)
@@ -501,7 +501,7 @@ class MainWindow(QMainWindow):
         if self._alive():
             self._props.on_project_changed()
 
-    # ------------------------------------------------------------------ onglets
+    # ------------------------------------------------------------------ tabs
     def current_view(self) -> MenuView | None:
         if not isValid(self._tabs):
             return None
@@ -513,12 +513,12 @@ class MainWindow(QMainWindow):
         return view.menu_scene if view is not None else None
 
     def open_menu_ids(self) -> list[str]:
-        """Identifiants des menus ouverts, dans l'ordre des onglets."""
+        """Identifiers of the open menus, in tab order."""
         widgets = (self._tabs.widget(index) for index in range(self._tabs.count()))
         return [w.menu_scene.menu_id for w in widgets if isinstance(w, MenuView)]
 
     def open_menu(self, menu_id: str) -> MenuView | None:
-        """Affiche le menu dans un onglet (en crée un au besoin) et lui donne le focus."""
+        """Shows the menu in a tab (creating one if needed) and gives it the focus."""
         doc = self._doc
         menu = doc.project.get_menu(menu_id) if doc is not None else None
         if doc is None or menu is None:
@@ -528,7 +528,7 @@ class MainWindow(QMainWindow):
             scene = MenuScene(doc, menu_id, self)
             self._apply_view_settings(scene)
             view = MenuView(scene)
-            # Méthodes liées + self.sender() (voir _alive) : pas de partial/lambda.
+            # Bound methods + self.sender() (see _alive): no partial/lambda.
             scene.selectionChanged.connect(self._on_scene_selection_changed)
             scene.editRequested.connect(self._on_edit_requested)
             scene.buttonActivated.connect(self._on_button_activated)
@@ -560,7 +560,7 @@ class MainWindow(QMainWindow):
     def _on_tab_close_requested(self, index: int) -> None:
         widget = self._tabs.widget(index)
         if isinstance(widget, MenuView):
-            self._discard_tab(widget.menu_scene.menu_id)  # ferme l'onglet, pas le menu
+            self._discard_tab(widget.menu_scene.menu_id)  # closes the tab, not the menu
 
     def _on_tab_changed(self, _index: int) -> None:
         self._sync_panels()
@@ -574,7 +574,7 @@ class MainWindow(QMainWindow):
         if view is not None and menu is not None:
             self._tabs.setTabText(self._tabs.indexOf(view), menu.name)
 
-    # ------------------------------------------------------------ synchronisations
+    # ------------------------------------------------------------ synchronization
     def _sync_panels(self) -> None:
         if not self._alive():
             return
@@ -659,7 +659,7 @@ class MainWindow(QMainWindow):
         for action in (self.act_zoom_in, self.act_zoom_out, self.act_zoom_fit, self.act_zoom_100):
             action.setEnabled(scene is not None)
 
-    # ====================================================================== fichiers
+    # ====================================================================== files
     def new_project(self) -> None:
         if self._confirm_discard_changes():
             self.set_document(ProjectDocument())
@@ -682,7 +682,7 @@ class MainWindow(QMainWindow):
             return False
         project, found, missing = self._find_missing_files(project)
         document = ProjectDocument(project, path)
-        if found:  # chemins corrigés : le projet diffère de son fichier
+        if found:  # paths corrected: the project differs from its file
             document.mark_modified()
         self.set_document(document)
         self._settings_saved(self.settings_store.remember(path))
@@ -699,7 +699,7 @@ class MainWindow(QMainWindow):
         return True
 
     def _find_missing_files(self, project: Project) -> tuple[Project, int, list[Path]]:
-        """Propose de chercher les fichiers introuvables du projet ; rend le projet corrigé."""
+        """Offers to look for the project's missing files; returns the corrected project."""
         missing = locations.missing_files(project)
         found_total, note = 0, ""
         while missing:
@@ -754,9 +754,9 @@ class MainWindow(QMainWindow):
         )
         return Path(chosen) if chosen else None
 
-    # ------------------------------------------------------------ projets récents
+    # ------------------------------------------------------------ recent projects
     def open_recent(self, path: Path) -> bool:
-        """Ouvre un projet récent ; s'il n'existe plus, le retire de la liste."""
+        """Opens a recent project; if it no longer exists, removes it from the list."""
         if not path.is_file():
             self.report_error(
                 tr("Projet introuvable"),
@@ -775,7 +775,7 @@ class MainWindow(QMainWindow):
         self._settings_saved(self.settings_store.clear_recent())
 
     def recent_actions(self) -> list[QAction]:
-        """Entrées « projet » du menu des récents, dans l'ordre affiché."""
+        """The project entries of the recent menu, in the displayed order."""
         return [action for action in self._recent_menu.actions() if action.data()]
 
     def _on_recent_triggered(self, action: QAction) -> None:
@@ -798,7 +798,7 @@ class MainWindow(QMainWindow):
         menu.menuAction().setEnabled(bool(recent))
 
     def _settings_saved(self, error: str | None) -> None:
-        """Après un changement de préférences : menu des récents à jour, erreur d'écriture dite."""
+        """After a change of preferences: recent menu up to date, write error reported."""
         if not self._alive():
             return
         self._refresh_recent_menu()
@@ -806,7 +806,7 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(error, 10000)
 
     def edit_preferences(self) -> PreferencesDialog:
-        """Ouvre la boîte « Préférences » (modale pour cette fenêtre)."""
+        """Opens the "Preferences" dialog (modal for this window)."""
         dialog = PreferencesDialog(self.settings_store, self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.open()
@@ -843,7 +843,7 @@ class MainWindow(QMainWindow):
         return True
 
     def _confirm_discard_changes(self) -> bool:
-        """Vrai si l'on peut remplacer/fermer le projet (enregistré, abandonné ou inchangé)."""
+        """True if the project can be replaced/closed (saved, discarded or unchanged)."""
         doc = self._doc
         if doc is None or not doc.is_modified:
             return True
@@ -903,10 +903,11 @@ class MainWindow(QMainWindow):
 
     # ================================================================= compilation
     def compile_disc(self) -> CompileDialog:
-        """Ouvre la boîte « Compiler le disque », modale pour cette fenêtre.
+        """Opens the "Compile disc" dialog, modal for this window.
 
-        La boîte travaille sur le projet *tel qu'il est* : rien n'oblige à l'enregistrer avant.
-        Une seule compilation à la fois : si elle tourne déjà, sa boîte repasse au premier plan.
+        The dialog works on the project *as it is*: nothing requires saving it first.
+        Only one compilation at a time: if one is already running, its dialog comes back to the
+        front.
         """
         current = self.compile_dialog
         if current is not None and isValid(current):
@@ -914,7 +915,7 @@ class MainWindow(QMainWindow):
                 current.raise_()
                 current.activateWindow()
                 return current
-            current.deleteLater()  # boîte d'une compilation précédente, déjà fermée
+            current.deleteLater()  # dialog of a previous compilation, already closed
         dialog = CompileDialog(
             self.document.project,
             base_dir=default_output_base(self.document.path),
@@ -935,7 +936,7 @@ class MainWindow(QMainWindow):
         if self._alive():
             self.statusBar().showMessage(report.message, 15000)
 
-    # ===================================================================== édition
+    # ===================================================================== editing
     def _undo(self) -> None:
         self.document.undo_stack.undo()
 
@@ -945,7 +946,7 @@ class MainWindow(QMainWindow):
     def add_element(
         self, kind: ElementKind, image_path: Path | None = None, *, at: QPointF | None = None
     ) -> str | None:
-        """Ajoute un élément au centre de la zone visible (ou en ``at``) et le sélectionne."""
+        """Adds an element at the center of the visible area (or at ``at``) and selects it."""
         scene, view = self.current_scene(), self.current_view()
         menu = scene.menu() if scene is not None else None
         if scene is None or view is None or menu is None:
@@ -1011,7 +1012,7 @@ class MainWindow(QMainWindow):
             4000,
         )
 
-    # -------------------------------------------------------------------- fond
+    # -------------------------------------------------------------------- background
     def choose_background_color(self) -> None:
         scene = self.current_scene()
         menu = scene.menu() if scene is not None else None
@@ -1032,7 +1033,7 @@ class MainWindow(QMainWindow):
             self.set_background(image_path=Path(chosen))
 
     def set_background(self, *, color: str | None = None, image_path: Path | None = None) -> None:
-        """Change le fond du menu courant (une seule étape d'annulation)."""
+        """Changes the background of the current menu (a single undo step)."""
         scene = self.current_scene()
         if scene is None:
             return
@@ -1059,9 +1060,9 @@ class MainWindow(QMainWindow):
                     SetFieldCommand.for_menu(doc, menu_id, "background.color", color, tr("Fond"))
                 )
 
-    # ================================================================ menus et titres
+    # ================================================================ menus and titles
     def new_menu(self) -> None:
-        ops.add_menu(self.document)  # le signal menuAdded ouvre l'onglet
+        ops.add_menu(self.document)  # the menuAdded signal opens the tab
 
     def _menu_id_or_current(self, menu_id: str | None) -> str | None:
         if isinstance(menu_id, str):
@@ -1120,7 +1121,7 @@ class MainWindow(QMainWindow):
         self.add_title_paths([Path(p) for p in chosen])
 
     def add_title_paths(self, paths: list[Path]) -> None:
-        """Analyse chaque vidéo (ffprobe) puis l'ajoute ; un échec d'analyse n'empêche rien."""
+        """Analyzes each video (ffprobe), then adds it; a failed analysis prevents nothing."""
         if not paths:
             return
         analyses = self._analyze_all(paths)
@@ -1154,7 +1155,7 @@ class MainWindow(QMainWindow):
         )
 
     def show_title(self, title_id: str) -> None:
-        """Affiche le panneau « Titre » pour ce titre (chapitres, pistes, fin de lecture…)."""
+        """Shows the "Title" panel for this title (chapters, tracks, end of playback…)."""
         if self.document.project.get_title(title_id) is None:
             return
         if self._title_panel.title_id != title_id:
@@ -1194,7 +1195,7 @@ class MainWindow(QMainWindow):
         else:
             ops.delete_title(self.document, identifier)
 
-    # =================================================================== affichage
+    # =================================================================== view
     def _apply_view_settings(self, scene: MenuScene) -> None:
         s = self._view_settings
         scene.set_snap(s.snap)
@@ -1220,7 +1221,7 @@ class MainWindow(QMainWindow):
         self._view_settings.simulation = enabled
         if self.act_simulation.isChecked() != enabled:
             self.act_simulation.setChecked(enabled)
-            return  # setChecked a redéclenché ce slot : le travail est fait au second passage
+            return  # setChecked triggered this slot again: the work is done on the second pass
         for scene in self._scenes.values():
             scene.set_simulation(enabled)
         self._sync_panels()
@@ -1248,7 +1249,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(
             tr("« {label} » → {actions}").format(label=button.label, actions=actions), 8000
         )
-        for action in button.actions:  # on suit le premier saut de menu, comme le ferait le lecteur
+        for action in button.actions:  # follow the first menu jump, as the player would
             if action.kind is ActionKind.JUMP_MENU:
                 target = doc.project.get_menu(action.menu_id) or doc.project.main_menu()
                 if target is not None and target.id != scene.menu_id:
@@ -1256,7 +1257,7 @@ class MainWindow(QMainWindow):
                     reopened = self._scenes.get(target.id)
                     if reopened is not None and self._view_settings.simulation:
                         reopened.set_simulation(False)
-                        reopened.set_simulation(True)  # repart du bouton par défaut
+                        reopened.set_simulation(True)  # start again from the default button
                 break
 
     def zoom_in(self) -> None:
@@ -1275,7 +1276,7 @@ class MainWindow(QMainWindow):
         if (view := self.current_view()) is not None:
             view.set_zoom(1.0)
 
-    # ================================================================= glisser-déposer
+    # ================================================================= drag and drop
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         if self._video_paths(event):
             event.acceptProposedAction()
@@ -1294,7 +1295,7 @@ class MainWindow(QMainWindow):
         paths = [Path(url.toLocalFile()) for url in mime.urls() if url.isLocalFile()]
         return [p for p in paths if p.suffix.lower() in VIDEO_EXTENSIONS]
 
-    # ======================================================================== aide
+    # ======================================================================== help
     def about(self) -> None:
         QMessageBox.about(
             self,
@@ -1310,20 +1311,20 @@ class MainWindow(QMainWindow):
 
 
 def project_filter() -> str:
-    """Filtre des projets BDStyler pour les sélecteurs de fichier, dans la langue de l'interface."""
+    """Filter of BDStyler projects for the file dialogs, in the language of the interface."""
     return tr(PROJECT_FILTER).format(extension=FILE_EXTENSION)
 
 
 def _zoom_text(zoom: float) -> str:
-    """« 31 % » en français, « 31% » en anglais (même texte que la progression de compilation)."""
+    """Zoom text: "31 %" in French, "31%" in English (same text as the compilation progress)."""
     return tr("{percent} %").format(percent=round(zoom * 100))
 
 
 def _undo_label(action: str) -> str:
-    """« &Annuler Déplacer » : l'action à annuler (texte de la commande), « &Annuler » sans elle."""
+    """Undo text: "&Undo Move" for the action to undo (command text), "&Undo" without one."""
     return tr("&Annuler {action}").format(action=action) if action else tr("&Annuler")
 
 
 def _redo_label(action: str) -> str:
-    """« &Rétablir Déplacer » : l'action à rétablir, « &Rétablir » sans elle."""
+    """Redo text: "&Redo Move" for the action to redo, "&Redo" without one."""
     return tr("&Rétablir {action}").format(action=action) if action else tr("&Rétablir")

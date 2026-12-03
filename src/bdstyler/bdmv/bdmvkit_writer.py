@@ -1,38 +1,38 @@
-"""Écrivain de dossier BDMV fondé sur la bibliothèque facultative ``bdmvkit``.
+"""BDMV folder writer based on the optional ``bdmvkit`` library.
 
-``bdmvkit`` (LGPL-3.0-or-later, Python pur, sans dépendance) est jeune et son API est déclarée
-expérimentale : ce module est le **seul** endroit qui la connaît, et il l'importe *à la demande*
-(le reste de l'application tourne sans). Les résultats du spike qui a validé ce choix, ses
-limites et les risques matériels sont dans docs/SPIKE_BDMVKIT.md.
+``bdmvkit`` (LGPL-3.0-or-later, pure Python, no dependency) is young and its API is declared
+experimental: this module is the **only** place that knows it, and it imports it *on demand*
+(the rest of the application runs without it). The results of the spike that validated this
+choice, its limits and the hardware risks are in docs/SPIKE_BDMVKIT.md.
 
-Déroulement de :meth:`BdmvkitWriter.write` :
+Steps of :meth:`BdmvkitWriter.write`:
 
-1. contrôles préalables (prérequis, plan pris en charge, sources et images présentes, sortie vide)
-   et analyse des sources (``ffprobe`` : flux vidéo et audio, durée de l'image) ;
-2. encodage de chaque film en clip ``.m2ts`` conforme (ffmpeg + x264 « bluray-compat ») ;
-3. ajout des films et des menus à ``bdmvkit.Disc`` puis écriture du dossier (listes de lecture,
-   infos de clips, ``index.bdmv``, ``MovieObject.bdmv``, flux IG des menus) ;
-4. **correction des ATS** de chaque clip (:mod:`bdstyler.bdmv.ats`) : ffmpeg écrit des
-   horodatages d'arrivée sans rapport avec le temps.
+1. preliminary checks (requirements, supported plan, sources and images present, empty output)
+   and analysis of the sources (``ffprobe``: video and audio streams, video duration);
+2. encoding of each movie into a compliant ``.m2ts`` clip (ffmpeg + x264 "bluray-compat");
+3. adding the movies and the menus to ``bdmvkit.Disc``, then writing the folder (playlists,
+   clip infos, ``index.bdmv``, ``MovieObject.bdmv``, IG streams of the menus);
+4. **ATS correction** of each clip (:mod:`bdstyler.bdmv.ats`): ffmpeg writes arrival time
+   stamps unrelated to time.
 
-L'étape 2 n'appelle pas ``bdmvkit.encode.encode_clip`` (un ``subprocess.run`` bloquant, sans
-progression) : :func:`_clip_command` construit **la même commande** — mêmes filtres, réglages x264
-et PID, à partir des fonctions de ``bdmvkit.encode`` ; un test le vérifie sur la version épinglée —
-et :func:`~bdstyler.encoders.ffmpeg.run_ffmpeg` la lance : progression réelle de chaque film et
-arrêt immédiat de ffmpeg à l'annulation. Seule différence voulue : les flux sont désignés par leur
-index absolu (``0:2``, celui de l'analyse) et non par leur rang (``0:a:1``), ce qui écarte les
-images de couverture.
+Step 2 does not call ``bdmvkit.encode.encode_clip`` (a blocking ``subprocess.run``, without
+progress): :func:`_clip_command` builds **the same command** — same filters, x264 settings and
+PIDs, from the functions of ``bdmvkit.encode``; a test checks this on the pinned version —
+and :func:`~bdstyler.encoders.ffmpeg.run_ffmpeg` runs it: real progress for each movie and
+immediate stop of ffmpeg on cancellation. Only intended difference: the streams are designated
+by their absolute index (``0:2``, the one from the analysis) and not by their rank (``0:a:1``),
+which rules out cover images.
 
-Sous-titres : chaque piste du plan arrive soit en flux PGS déjà produit (``.sup`` du dossier des
-images, rendu à partir d'un texte par ``core.pipeline``), soit en flux PGS de la source, recopié ;
-les deux sont multiplexés tels quels (``-c:s copy``) avec le PID que les listes de lecture leur
-donnent.
+Subtitles: each track of the plan arrives either as an already produced PGS stream (``.sup``
+in the images folder, rendered from a text by ``core.pipeline``), or as a PGS stream of the
+source, copied; both are multiplexed as is (``-c:s copy``) with the PID the playlists give
+them.
 
-L'écriture du dossier (étape 3 : encodage des menus, lecture des clips) reste un appel bloquant de
-``bdmvkit`` : une annulation demandée pendant cette étape prend effet à sa fin.
+Writing the folder (step 3: encoding the menus, reading the clips) remains a blocking call of
+``bdmvkit``: a cancellation requested during this step takes effect at its end.
 
-Limites connues de ``bdmvkit`` 0.8.0, signalées par :meth:`BdmvkitWriter.unsupported` : disque 1080
-uniquement (cadences 23.976, 25 et 29.97 ; menus 1920×1080).
+Known limits of ``bdmvkit`` 0.8.0, reported by :meth:`BdmvkitWriter.unsupported`: 1080 disc
+only (frame rates 23.976, 25 and 29.97; 1920×1080 menus).
 """
 
 from __future__ import annotations
@@ -72,14 +72,14 @@ from bdstyler.tasks import (
 
 __all__ = ["BdmvkitWriter"]
 
-#: Cadences acceptées par ``Disc.add_title`` de bdmvkit 0.8.0 (disque 1080 seulement).
+#: Frame rates accepted by ``Disc.add_title`` of bdmvkit 0.8.0 (1080 disc only).
 _SUPPORTED_RATES = frozenset({(24000, 1001), (25, 1), (30000, 1001)})
 _MENU_SIZE = (1920, 1080)
-#: Parts de la progression globale : encodage des films (au prorata de leur durée), puis écriture
-#: du dossier, puis correction des ATS.
+#: Shares of the overall progress: encoding of the movies (in proportion to their duration), then
+#: writing of the folder, then ATS correction.
 _ENCODE_SHARE = 0.80
 _DISC_SHARE = 0.92
-#: Source de silence : piste demandée pour un fichier sans son (comme ``encode_clip``).
+#: Silence source: track requested for a file without sound (as ``encode_clip`` does).
 _SILENCE = ("-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000")
 _DRAFT_WARNING = tr_noop(
     "Mode brouillon : vidéo encodée en profil Baseline, NON conforme Blu-ray — ne pas graver."
@@ -87,7 +87,7 @@ _DRAFT_WARNING = tr_noop(
 
 
 def _action(destination: Destination, slugs: dict[int, str]) -> str:
-    """Destination du plan → chaîne d'action de bdmvkit (``title:1``, ``menu:m1``…)."""
+    """Plan destination → bdmvkit action string (``title:1``, ``menu:m1``…)."""
     if destination.kind is DestinationKind.TITLE:
         return f"title:{destination.number}"
     if destination.kind is DestinationKind.CHAPTER:
@@ -100,8 +100,10 @@ def _action(destination: Destination, slugs: dict[int, str]) -> str:
 def _button_arguments(
     button: ButtonPlan, slugs: dict[int, str]
 ) -> tuple[str | None, int | None, int | None]:
-    """(action, audio, sous-titres) d'un ``MenuButton`` : bdmvkit exécute *un* saut, précédé des
-    réglages ; sans saut, un réglage devient lui-même l'action (le bouton reste dans le menu)."""
+    """(action, audio, subtitles) of a ``MenuButton``: bdmvkit executes *one* jump, preceded by
+    the settings; without a jump, a setting itself becomes the action (the button stays in the
+    menu).
+    """
     if button.jump is not None:
         return _action(button.jump, slugs), button.audio, button.subtitle
     if button.audio is not None:
@@ -116,7 +118,7 @@ def _button_arguments(
 
 
 def _navigation(button: ButtonPlan) -> dict[str, str]:
-    """Voisins d'un bouton ; « ne bouge pas » s'écrit en désignant le bouton lui-même."""
+    """Neighbors of a button; "does not move" is written by designating the button itself."""
     neighbors = button.neighbors
     return {
         "up": neighbors.up or button.id,
@@ -128,16 +130,16 @@ def _navigation(button: ButtonPlan) -> dict[str, str]:
 
 @dataclass(frozen=True, slots=True)
 class _ClipTrack:
-    """Piste audio d'un clip : flux source (index absolu ; ``None`` : silence), codec, canaux."""
+    """Clip audio track: source stream (absolute index; ``None``: silence), codec, channels."""
 
     stream: int | None
-    codec: str  # « ac3 », « lpcm » ou « copy » (flux repris tel quel)
+    codec: str  # "ac3", "lpcm" or "copy" (stream copied as is)
     channels: int
 
 
 @dataclass(frozen=True, slots=True)
 class _ClipSubtitle:
-    """Piste de sous-titres d'un clip : flux ``.sup`` produit, ou flux PGS de la source."""
+    """Subtitle track of a clip: produced ``.sup`` stream, or PGS stream of the source."""
 
     sup: Path | None = None
     stream: int | None = None
@@ -145,12 +147,12 @@ class _ClipSubtitle:
 
 @dataclass(frozen=True, slots=True)
 class _ClipJob:
-    """Ce que l'analyse des sources apprend pour encoder un film."""
+    """What the analysis of the sources teaches us to encode a movie."""
 
     title: TitlePlan
-    video_stream: int  # index absolu du flux vidéo (jamais une image de couverture)
+    video_stream: int  # absolute index of the video stream (never a cover image)
     tracks: tuple[_ClipTrack, ...]
-    duration_s: float  # durée de l'image : elle fixe la fin du clip
+    duration_s: float  # video duration: it sets the end of the clip
     subtitles: tuple[_ClipSubtitle, ...] = ()
 
 
@@ -164,19 +166,19 @@ def _clip_command(
     fps: tuple[int, int],
     draft: bool,
 ) -> list[str]:
-    """Commande ffmpeg du clip d'un film : celle de ``bdmvkit.encode.encode_clip`` (0.8.0).
+    """ffmpeg command for a movie's clip: the one of ``bdmvkit.encode.encode_clip`` (0.8.0).
 
-    L'image est ajustée au cadre 1920×1080 ; le son encodé est complété de silence pour que
-    l'image seule décide de la fin (``-t`` : sa durée) ; une piste sans flux source devient du
-    silence ; les débuts de chapitres deviennent des images clés ; chaque flux reçoit le PID que
-    les listes de lecture citent.
+    The picture is fitted to the 1920×1080 frame; the encoded audio is padded with silence so
+    that the video alone decides the end (``-t``: its duration); a track without a source stream
+    becomes silence; chapter starts become key frames; each stream gets the PID that the
+    playlists cite.
     """
     title = job.title
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(title.source)]
     graph = [f"[0:{job.video_stream}]{encode.fit_filter(fps)}[v]"]
     sound: list[str] = []
     codecs: list[str] = []
-    silence: int | None = None  # numéro de l'entrée « silence », ajoutée une seule fois
+    silence: int | None = None  # number of the "silence" input, added only once
     for k, track in enumerate(job.tracks):
         if track.stream is None:
             if silence is None:
@@ -190,7 +192,7 @@ def _clip_command(
             sound += ["-map", f"[a{k}]"]
         codecs += encode.audio_args(track.codec, track.channels, k)
     subtitles: list[str] = []
-    for subtitle in job.subtitles:  # flux .sup produits : entrées après le son (comme bdmvkit)
+    for subtitle in job.subtitles:  # produced .sup: inputs after the audio (as in bdmvkit)
         if subtitle.sup is not None:
             subtitles += ["-map", f"{command.count('-i')}:s:0"]
             command += ["-i", str(subtitle.sup)]
@@ -214,9 +216,9 @@ def _clip_command(
 
 
 def _clip_track(title: TitlePlan, audio: AudioPlan, audio_streams: Sequence[int]) -> _ClipTrack:
-    """Piste du clip pour ``audio`` ; ``audio_streams`` : index des flux audio du fichier.
+    """Clip track for ``audio``; ``audio_streams``: indexes of the file's audio streams.
 
-    Sans flux désigné, c'est le premier flux audio du fichier — ou du silence s'il n'en a pas.
+    Without a designated stream, it is the file's first audio stream — or silence if it has none.
     """
     stream = audio.stream_index
     if stream is None:
@@ -240,7 +242,7 @@ def _clip_track(title: TitlePlan, audio: AudioPlan, audio_streams: Sequence[int]
 def _clip_subtitle(
     title: TitlePlan, subtitle: SubtitlePlan, info: MediaInfo, assets_dir: Path
 ) -> _ClipSubtitle:
-    """Piste de sous-titres du clip ; un flux PGS de la source doit encore y être."""
+    """Subtitle track of the clip; a PGS stream of the source must still be present."""
     if subtitle.asset is not None:
         return _ClipSubtitle(sup=(assets_dir / subtitle.asset).resolve())
     pgs = {s.index for s in info.subtitles if s.codec == "hdmv_pgs_subtitle"}
@@ -254,7 +256,7 @@ def _clip_subtitle(
 
 
 def _import_kit() -> tuple[Any, Any, Any]:
-    """``bdmvkit``, ``bdmvkit.encode`` et ``bdmvkit.formats``, importés à la demande."""
+    """``bdmvkit``, ``bdmvkit.encode`` and ``bdmvkit.formats``, imported on demand."""
     try:
         return (
             importlib.import_module("bdmvkit"),
@@ -271,11 +273,11 @@ def _import_kit() -> tuple[Any, Any, Any]:
 
 
 class BdmvkitWriter:
-    """Écrit un dossier BDMV avec ``bdmvkit`` (voir le module pour le déroulement)."""
+    """Writes a BDMV folder with ``bdmvkit`` (see the module for the steps)."""
 
     name = "bdmvkit"
 
-    # ------------------------------------------------------------------ contrat
+    # ------------------------------------------------------------------ contract
     def missing_requirements(self) -> list[str]:
         missing: list[str] = []
         try:
@@ -334,7 +336,7 @@ class BdmvkitWriter:
         self._preflight(plan, assets_dir, out_dir)
         kit, encode, formats = _import_kit()
         context.report(tr("Analyse des sources"), 0.0)
-        jobs = self._clip_jobs(plan, assets_dir, context)  # avant d'écrire quoi que ce soit
+        jobs = self._clip_jobs(plan, assets_dir, context)  # before writing anything
 
         out_dir.mkdir(parents=True, exist_ok=True)
         owns_work_dir = options.work_dir is None
@@ -362,7 +364,7 @@ class BdmvkitWriter:
             warnings=(tr(_DRAFT_WARNING),) if options.draft else (),
         )
 
-    # ------------------------------------------------------------------ étapes
+    # ------------------------------------------------------------------ steps
     def _preflight(self, plan: DiscPlan, assets_dir: Path, out_dir: Path) -> None:
         problems = [
             tr("source introuvable : {source}").format(source=title.source)
@@ -403,7 +405,7 @@ class BdmvkitWriter:
             )
 
     def _clip_jobs(self, plan: DiscPlan, assets_dir: Path, context: TaskContext) -> list[_ClipJob]:
-        """Analyse chaque source (une fois par fichier) : flux vidéo, pistes, durée."""
+        """Analyzes each source (once per file): video stream, tracks, duration."""
         infos: dict[Path, MediaInfo] = {}
         jobs: list[_ClipJob] = []
         for title in plan.titles:
@@ -451,9 +453,9 @@ class BdmvkitWriter:
         options: WriteOptions,
         context: TaskContext,
     ) -> Any:
-        """Encode les films puis remplit un ``bdmvkit.Disc`` (films d'abord : leurs numéros)."""
+        """Encodes the movies, then fills a ``bdmvkit.Disc`` (movies first: their numbers)."""
         ffmpeg = shutil.which("ffmpeg")
-        if ffmpeg is None:  # déjà contrôlé par missing_requirements ; garde-fou
+        if ffmpeg is None:  # already checked by missing_requirements; safeguard
             raise BackendUnavailableError(
                 tr("« ffmpeg » est introuvable : {hint}.").format(hint=tr(TOOL_HINT))
             )
@@ -467,7 +469,7 @@ class BdmvkitWriter:
         elapsed = 0.0
         for job in jobs:
             title = job.title
-            # chaque film occupe une part de la progression proportionnelle à sa durée
+            # each movie takes a share of the progress proportional to its duration
             start = _ENCODE_SHARE * elapsed / total
             elapsed += job.duration_s
             end = _ENCODE_SHARE * elapsed / total
@@ -494,7 +496,7 @@ class BdmvkitWriter:
                     )
                 ) from exc
             except BaseException:
-                clip.unlink(missing_ok=True)  # clip partiel d'un encodage annulé
+                clip.unlink(missing_ok=True)  # partial clip of a canceled encoding
                 raise
             try:
                 number = disc.add_title(
@@ -508,7 +510,7 @@ class BdmvkitWriter:
                 )
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
-            if number != title.number:  # invariant : films numérotés dans l'ordre du plan
+            if number != title.number:  # invariant: movies numbered in the order of the plan
                 raise BackendError(
                     tr("Numérotation incohérente : film {planned} → {written}").format(
                         planned=title.number, written=number
@@ -563,7 +565,7 @@ class BdmvkitWriter:
                 ) from exc
         return clips
 
-    # ------------------------------------------------------------------ analyse
+    # ------------------------------------------------------------------ analysis
     def _probe(self, source: Path) -> MediaInfo:
         try:
             return probe_media(source)

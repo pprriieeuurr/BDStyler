@@ -1,18 +1,19 @@
-"""Import d'une vidéo dans un titre : analyse ffprobe, pistes, chapitres d'origine, conformité.
+"""Import of a video into a title: ffprobe analysis, tracks, original chapters, compliance.
 
-Pur (sans Qt) : l'interface appelle :func:`analyze`, puis :func:`new_title` (ajout) ou
-:func:`refreshed_fields` (nouvelle analyse), et pousse le résultat par des commandes annulables.
+Pure (no Qt): the interface calls :func:`analyze`, then :func:`new_title` (adding) or
+:func:`refreshed_fields` (new analysis), and pushes the result through undoable commands.
 
-L'analyse est rapide pour un fichier local (ffprobe ne décode rien). Elle peut échouer — ffprobe
-absent, fichier illisible — sans bloquer l'import : le titre est alors ajouté « non analysé » et
-l'erreur est rapportée à l'utilisateur.
+The analysis is fast for a local file (ffprobe decodes nothing). It can fail — ffprobe
+missing, unreadable file — without blocking the import: the title is then added "not
+analyzed" and the error is reported to the user.
 
-Choix par défaut à l'import (modifiables ensuite) :
+Default choices on import (can be changed afterwards):
 
-* **toutes les pistes audio** du fichier sont retenues, la première par défaut ;
-* les **sous-titres** gravables (texte, rendu en images PGS, ou PGS) sont cochés, les autres
-  (images DVD/DVB) listés mais décochés ; une piste « forcée » du fichier s'affiche au lancement ;
-* les **chapitres du fichier** (MKV, MP4…) sont repris si le titre n'en a pas.
+* **all the audio tracks** of the file are kept, the first one by default;
+* the **subtitles** that can be burned (text, rendered as PGS images, or PGS) are checked, the
+  others (DVD/DVB images) listed but unchecked; a "forced" track of the file is shown at
+  startup;
+* the **file's chapters** (MKV, MP4…) are taken over if the title has none.
 """
 
 from __future__ import annotations
@@ -60,7 +61,7 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class Analysis:
-    """Résultat de l'analyse d'un fichier : ``info`` si elle a réussi, ``error`` sinon."""
+    """Result of the analysis of a file: ``info`` if it succeeded, ``error`` otherwise."""
 
     path: Path
     info: MediaInfo | None = None
@@ -72,8 +73,8 @@ class Analysis:
 
 
 def analyze(path: Path, probe: Callable[[Path], MediaInfo] | None = None) -> Analysis:
-    """Analyse ``path`` ; ne lève pas d'exception pour un échec attendu (outil, fichier)."""
-    run = probe or probe_media  # résolu à l'appel : les tests peuvent remplacer ``probe_media``
+    """Analyzes ``path``; raises no exception for an expected failure (tool, file)."""
+    run = probe or probe_media  # resolved at call time: the tests can replace ``probe_media``
     try:
         return Analysis(path, info=run(path))
     except ToolError as exc:
@@ -81,7 +82,7 @@ def analyze(path: Path, probe: Callable[[Path], MediaInfo] | None = None) -> Ana
 
 
 # --------------------------------------------------------------------------- #
-# Du média au titre
+# From media to title
 # --------------------------------------------------------------------------- #
 def audio_tracks_for(info: MediaInfo) -> list[TrackSelection]:
     return [
@@ -97,8 +98,9 @@ def audio_tracks_for(info: MediaInfo) -> list[TrackSelection]:
 
 
 def subtitle_tracks_for(info: MediaInfo) -> list[SubtitleTrack]:
-    """Pistes de sous-titres du fichier : cochées si gravables ; la première piste « forcée »
-    gravable s'affiche au lancement du titre (c'est le rôle d'une telle piste)."""
+    """Subtitle tracks of the file: checked if they can be burned; the first "forced" track that
+    can be burned is shown when the title starts (that is the role of such a track).
+    """
     tracks: list[SubtitleTrack] = []
     default_taken = False
     for stream in info.subtitles:
@@ -118,7 +120,7 @@ def subtitle_tracks_for(info: MediaInfo) -> list[SubtitleTrack]:
 
 
 def chapters_for(info: MediaInfo) -> list[Chapter]:
-    """Chapitres du fichier, triés, sans doublon, et contenus dans la durée connue."""
+    """Chapters of the file, sorted, without duplicates, and within the known duration."""
     chapters: list[Chapter] = []
     seen: set[int] = set()
     for source in info.chapters:
@@ -135,7 +137,7 @@ def chapters_for(info: MediaInfo) -> list[Chapter]:
 
 
 def new_title(path: Path, analysis: Analysis | None = None) -> Title:
-    """Titre prêt à ajouter : nom tiré du fichier, et tout ce que l'analyse a appris."""
+    """Title ready to add: name taken from the file, and everything the analysis learned."""
     title = Title(name=path.stem, source_path=path)
     if analysis is not None and analysis.info is not None:
         info = analysis.info
@@ -147,11 +149,11 @@ def new_title(path: Path, analysis: Analysis | None = None) -> Title:
 
 
 def refreshed_fields(title: Title, info: MediaInfo) -> dict[str, Any]:
-    """Champs à remplacer après une nouvelle analyse de ``title``.
+    """Fields to replace after a new analysis of ``title``.
 
-    Les choix de l'utilisateur sont gardés tant qu'ils restent valables : une sélection de pistes
-    n'est refaite que si elle est vide ou vise un flux qui n'existe plus, et les chapitres du
-    fichier ne sont repris que si le titre n'en a aucun.
+    The user's choices are kept as long as they remain valid: a track selection is only redone
+    if it is empty or targets a stream that no longer exists, and the file's chapters are only
+    taken over if the title has none.
     """
     fields: dict[str, Any] = {"media": info}
     audio_ids = {stream.index for stream in info.audio}
@@ -160,12 +162,12 @@ def refreshed_fields(title: Title, info: MediaInfo) -> dict[str, Any]:
     subtitle_ids = {stream.index for stream in info.subtitles}
     embedded = [t for t in title.subtitle_tracks if not t.is_file]
     if not embedded or any(t.stream_index not in subtitle_ids for t in embedded):
-        # pistes du fichier refaites ; les fichiers SRT ajoutés à la main sont gardés, après
+        # tracks of the file redone; the SRT files added by hand are kept, after them
         files = [t for t in title.subtitle_tracks if t.is_file]
         fresh = subtitle_tracks_for(info)
         if any(t.default for t in files):
             for track in fresh:
-                track.default = False  # au plus une piste au lancement : celle déjà choisie
+                track.default = False  # at most one track at startup: the one already chosen
         if fresh or embedded:
             fields["subtitle_tracks"] = fresh + files
     if not title.chapters and info.chapters:
@@ -174,10 +176,10 @@ def refreshed_fields(title: Title, info: MediaInfo) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- #
-# Présentation (texte simple : l'interface le met en forme)
+# Presentation (plain text: the interface formats it)
 # --------------------------------------------------------------------------- #
 def title_status(title: Title) -> tuple[str, str]:
-    """(symbole, libellé court) : ✓ conforme, ↻ à convertir, ✗ inutilisable, ? non analysé."""
+    """(symbol, short label): ✓ compliant, ↻ to convert, ✗ unusable, ? not analyzed."""
     if title.media is None:
         return "?", tr("non analysé")
     if title.media.video is None:
@@ -194,7 +196,7 @@ def _duration(ms: int) -> str:
 
 
 def describe_title(title: Title) -> list[str]:
-    """Lignes d'un rapport d'analyse : fichier, flux, verdicts et ce qui sera fait."""
+    """Lines of an analysis report: file, streams, verdicts and what will be done."""
     lines = [
         tr("Fichier : {source_path}").format(source_path=title.source_path)
         if title.source_path
@@ -259,8 +261,8 @@ def describe_title(title: Title) -> list[str]:
 
 
 def summarize(analyses: Sequence[Analysis]) -> str:
-    """Bilan d'un import, pour la barre d'état."""
-    counts = dict.fromkeys(("✓", "↻", "?", "✗"), 0)  # par symbole : le libellé est traduit
+    """Summary of an import, for the status bar."""
+    counts = dict.fromkeys(("✓", "↻", "?", "✗"), 0)  # by symbol: the label is translated
     for analysis in analyses:
         counts[title_status(new_title(analysis.path, analysis))[0]] += 1
     labels = {

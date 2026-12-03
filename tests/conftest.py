@@ -1,9 +1,9 @@
-"""Configuration pytest commune.
+"""Common pytest configuration.
 
-* Qt tourne en mode « offscreen » : aucune fenêtre réelle, aucun serveur d'affichage requis
-  (CI, SSH, session sans écran). La variable doit être posée *avant* le premier import de Qt.
-* ``sample_project`` fournit un projet réaliste (2 titres, 2 menus, boutons, navigation,
-  actions) partagé par les tests des modèles, de la sérialisation et de l'interface.
+* Qt runs in "offscreen" mode: no real window, no display server required
+  (CI, SSH, session without a screen). The variable must be set *before* the first import of Qt.
+* ``sample_project`` provides a realistic project (2 titles, 2 menus, buttons, navigation,
+  actions) shared by the tests of the models, of the serialization and of the interface.
 """
 
 from __future__ import annotations
@@ -42,14 +42,14 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         "--run-slow",
         action="store_true",
         default=False,
-        help="exécute aussi les tests marqués « slow » (encodages de plusieurs minutes de vidéo)",
+        help="also run the tests marked 'slow' (encodings of several minutes of video)",
     )
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     if config.getoption("--run-slow") or os.environ.get("BDSTYLER_RUN_SLOW"):
         return
-    skip = pytest.mark.skip(reason="test lent : lancer avec --run-slow (ou BDSTYLER_RUN_SLOW=1)")
+    skip = pytest.mark.skip(reason="slow test: run with --run-slow (or BDSTYLER_RUN_SLOW=1)")
     for item in items:
         if "slow" in item.keywords:
             item.add_marker(skip)
@@ -57,8 +57,8 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 @pytest.fixture(scope="session")
 def qapp() -> Iterator[QApplication]:
-    """Une unique ``QApplication`` pour toute la session (interface et rasterisation)."""
-    from PySide6.QtWidgets import QApplication  # import différé : Qt n'est pas toujours requis
+    """A single ``QApplication`` for the whole session (interface and rasterization)."""
+    from PySide6.QtWidgets import QApplication  # deferred import: Qt is not always required
 
     app = QApplication.instance() or QApplication([])
     assert isinstance(app, QApplication)
@@ -66,7 +66,7 @@ def qapp() -> Iterator[QApplication]:
     yield app
 
 
-#: Polices système chargées quand la plateforme « offscreen » n'en a aucune (Windows, Linux, macOS).
+#: System fonts loaded when the "offscreen" platform has none (Windows, Linux, macOS).
 _SYSTEM_FONTS = (
     Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "arial.ttf",
     Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
@@ -76,8 +76,9 @@ _SYSTEM_FONTS = (
 
 
 def _load_a_font() -> None:
-    """La plateforme « offscreen » n'a pas de police : on en charge une vraie, pour que le texte
-    (menus, sous-titres) soit réellement dessiné dans les tests."""
+    """The "offscreen" platform has no font: a real one is loaded, so that the text
+    (menus, subtitles) is really drawn in the tests.
+    """
     from PySide6.QtGui import QFontDatabase
 
     if QFontDatabase.families():
@@ -89,10 +90,10 @@ def _load_a_font() -> None:
 
 @pytest.fixture
 def sample_media(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Fichiers cités par ``sample_project`` (chemins relatifs), dans le dossier courant.
+    """Files cited by ``sample_project`` (relative paths), in the current folder.
 
-    La compilation refuse une vidéo introuvable : les essais qui compilent le projet d'exemple
-    demandent ce décor. Contenu factice : seuls l'existence et le nom comptent.
+    Compilation refuses a video that cannot be found: the tests that compile the sample project
+    need these files. Dummy content: only the existence and the name matter.
     """
     folder = tmp_path / "medias"
     for name in ("films/demo.mkv", "films/bonus.mp4", "img/logo.png"):
@@ -104,7 +105,7 @@ def sample_media(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.fixture
 def sample_project() -> Project:
-    """Projet cohérent : aucune erreur de validation (voir tests/models/test_validation.py)."""
+    """Consistent project: no validation error (see tests/models/test_validation.py)."""
     project = Project.new("Démo")
     main = project.menus[0]
     chapters_menu = Menu(name="Chapitres")

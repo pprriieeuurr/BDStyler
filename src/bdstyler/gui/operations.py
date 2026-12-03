@@ -1,8 +1,7 @@
-"""Opérations d'édition de haut niveau.
+"""High-level editing operations.
 
-Fonctions simples (document + identifiants → effet annulable) utilisées par la fenêtre
-principale, la scène et les panneaux. Elles ne dépendent d'aucun widget, donc testables
-telles quelles.
+Simple functions (document + identifiers → undoable effect) used by the main window, the
+scene and the panels. They depend on no widget, hence are testable as they are.
 """
 
 from __future__ import annotations
@@ -67,7 +66,7 @@ ReorderMode = Literal["front", "back", "forward", "backward"]
 
 
 # --------------------------------------------------------------------------- #
-# Éléments
+# Elements
 # --------------------------------------------------------------------------- #
 def _placed(size: tuple[int, int], center: tuple[float, float], bounds: Rect) -> Rect:
     width, height = size
@@ -83,7 +82,7 @@ def new_element(
     image_path: Path | None = None,
     image_size: tuple[int, int] | None = None,
 ) -> MenuElement:
-    """Fabrique un élément par défaut, centré sur ``center`` (coordonnées du menu)."""
+    """Makes a default element, centered on ``center`` (menu coordinates)."""
     bounds = menu.bounds
     element: MenuElement
     if kind is ElementKind.TEXT:
@@ -111,7 +110,7 @@ def new_element(
 
 
 def add_element(doc: ProjectDocument, menu_id: str, element: MenuElement) -> str:
-    """Ajoute ``element`` au premier plan du menu ; retourne son identifiant."""
+    """Adds ``element`` in the foreground of the menu; returns its identifier."""
     doc.undo_stack.push(AddElementCommand(doc, menu_id, element, text=tr("Ajouter un élément")))
     return element.id
 
@@ -127,10 +126,10 @@ def duplicate_elements(
     element_ids: Sequence[str],
     offset: tuple[int, int] = (24, 24),
 ) -> list[str]:
-    """Duplique des éléments (décalés) et retourne les nouveaux identifiants.
+    """Duplicates elements (offset) and returns the new identifiers.
 
-    La navigation des boutons copiés est remappée entre copies ; les liens vers des
-    boutons *non* dupliqués sont effacés pour ne pas créer de liens croisés surprenants.
+    The navigation of the copied buttons is remapped between copies; the links to buttons that
+    are *not* duplicated are cleared so as not to create surprising cross links.
     """
     menu = doc.require_menu(menu_id)
     wanted = set(element_ids)
@@ -164,7 +163,7 @@ def _reordered(order: list[str], selected: set[str], mode: ReorderMode) -> list[
         return [i for i in result if i not in selected] + [i for i in result if i in selected]
     if mode == "back":
         return [i for i in result if i in selected] + [i for i in result if i not in selected]
-    if mode == "forward":  # d'un cran vers le premier plan
+    if mode == "forward":  # one step toward the foreground
         for index in range(len(result) - 2, -1, -1):
             if result[index] in selected and result[index + 1] not in selected:
                 result[index], result[index + 1] = result[index + 1], result[index]
@@ -175,7 +174,7 @@ def _reordered(order: list[str], selected: set[str], mode: ReorderMode) -> list[
     return result
 
 
-_REORDER_TEXT: Mapping[str, str] = {  # traduits à l'affichage
+_REORDER_TEXT: Mapping[str, str] = {  # translated when displayed
     "front": tr_noop("Premier plan"),
     "back": tr_noop("Arrière-plan"),
     "forward": tr_noop("Avancer"),
@@ -186,7 +185,7 @@ _REORDER_TEXT: Mapping[str, str] = {  # traduits à l'affichage
 def reorder_elements(
     doc: ProjectDocument, menu_id: str, element_ids: Sequence[str], mode: ReorderMode
 ) -> bool:
-    """Modifie l'ordre d'empilement ; retourne ``False`` si rien ne change."""
+    """Changes the stacking order; returns ``False`` if nothing changes."""
     menu = doc.require_menu(menu_id)
     current = [element.id for element in menu.elements]
     new_order = _reordered(current, set(element_ids), mode)
@@ -204,8 +203,7 @@ def set_geometries(
     text: str,
     mergeable: bool = False,
 ) -> int:
-    """Applique de nouveaux rectangles (une seule étape d'annulation) ; retourne le nombre de
-    changements réels."""
+    """Applies new rectangles (a single undo step); returns the number of real changes."""
     changes = {
         element_id: rect
         for element_id, rect in rects.items()
@@ -234,8 +232,9 @@ def set_geometries(
 def nudge_elements(
     doc: ProjectDocument, menu_id: str, element_ids: Sequence[str], dx: int, dy: int
 ) -> int:
-    """Déplace des éléments au pixel près, sans sortir du cadre ; les flèches consécutives
-    sur un même élément fusionnent en une seule étape d'annulation."""
+    """Moves elements to the pixel, without leaving the frame; consecutive arrows on the same
+    element merge into a single undo step.
+    """
     menu = doc.require_menu(menu_id)
     rects: dict[str, Rect] = {}
     for element_id in element_ids:
@@ -246,7 +245,7 @@ def nudge_elements(
 
 
 def apply_auto_navigation(doc: ProjectDocument, menu_id: str) -> int:
-    """Recalcule la navigation de tous les boutons ; retourne le nombre de boutons modifiés."""
+    """Recomputes the navigation of all the buttons; returns the number of modified buttons."""
     menu = doc.require_menu(menu_id)
     buttons = menu.buttons()
     proposed = auto_navigation(buttons)
@@ -273,10 +272,10 @@ def set_default_button(doc: ProjectDocument, menu_id: str, button_id: str | None
 
 
 # --------------------------------------------------------------------------- #
-# Menus et titres
+# Menus and titles
 # --------------------------------------------------------------------------- #
 def add_menu(doc: ProjectDocument, name: str | None = None) -> str:
-    """Crée un menu vide (résolution par défaut du disque) et retourne son identifiant."""
+    """Creates an empty menu (default resolution of the disc) and returns its identifier."""
     resolution: MenuResolution = doc.project.disc.menu_resolution
     label = name or tr("Menu {number}").format(number=len(doc.project.menus) + 1)
     menu = Menu(name=label, resolution=resolution)
@@ -289,16 +288,18 @@ def delete_menu(doc: ProjectDocument, menu_id: str) -> None:
 
 
 def add_title(doc: ProjectDocument, path: Path, analysis: Analysis | None = None) -> str:
-    """Ajoute un titre à partir d'un fichier vidéo, enrichi de son analyse si elle a réussi
-    (média, pistes, chapitres du fichier : voir :func:`bdstyler.core.media_import.new_title`)."""
+    """Adds a title from a video file, enriched with its analysis if it succeeded
+    (media, tracks, chapters of the file: see :func:`bdstyler.core.media_import.new_title`).
+    """
     title = new_title(path, analysis)
     doc.undo_stack.push(AddTitleCommand(doc, title))
     return title.id
 
 
 def apply_analysis(doc: ProjectDocument, title_id: str, info: MediaInfo) -> list[str]:
-    """Met à jour un titre après une nouvelle analyse, en une seule étape d'annulation ;
-    retourne les champs modifiés (les choix de l'utilisateur encore valables sont gardés)."""
+    """Updates a title after a new analysis, in a single undo step; returns the changed fields
+    (the user's choices that are still valid are kept).
+    """
     fields = refreshed_fields(doc.require_title(title_id), info)
     with doc.macro(tr("Analyser le titre")):
         for field, value in fields.items():
@@ -313,21 +314,21 @@ def delete_title(doc: ProjectDocument, title_id: str) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Titres : chapitres et pistes (une étape d'annulation chacune ; ValueError si impossible)
+# Titles: chapters and tracks (one undo step each; ValueError if impossible)
 # --------------------------------------------------------------------------- #
 def _push_title(doc: ProjectDocument, title_id: str, field: str, value: Any, text: str) -> None:
     doc.undo_stack.push(SetFieldCommand.for_title(doc, title_id, field, value, text))
 
 
 def _duration(title: Title) -> int | None:
-    """Durée connue de la vidéo (après analyse), sinon ``None``."""
+    """Known duration of the video (after analysis), otherwise ``None``."""
     return title.media.duration_ms if title.media is not None and title.media.duration_ms else None
 
 
 def add_chapter(
     doc: ProjectDocument, title_id: str, time_ms: int | None = None, name: str = ""
 ) -> int:
-    """Ajoute un chapitre (à ``time_ms``, ou après le dernier) ; retourne sa position."""
+    """Adds a chapter (at ``time_ms``, or after the last one); returns its position."""
     title = doc.require_title(title_id)
     duration = _duration(title)
     when = next_chapter_time(title.chapters, duration) if time_ms is None else time_ms
@@ -344,7 +345,7 @@ def update_chapter(
     time_ms: int | None = None,
     name: str | None = None,
 ) -> int:
-    """Modifie le chapitre ``index`` (ordre chronologique) ; retourne sa nouvelle position."""
+    """Changes chapter ``index`` (chronological order); returns its new position."""
     title = doc.require_title(title_id)
     chapters, position = edit_chapter(
         title.chapters, index, time_ms=time_ms, name=name, duration_ms=_duration(title)
@@ -361,7 +362,7 @@ def delete_chapters(doc: ProjectDocument, title_id: str, indices: Sequence[int])
 
 
 def auto_chapter_title(doc: ProjectDocument, title_id: str, every_minutes: float) -> int:
-    """Remplace les chapitres par un toutes les ``every_minutes`` minutes ; retourne leur nombre."""
+    """Replaces the chapters with one every ``every_minutes`` minutes; returns their number."""
     duration = _duration(doc.require_title(title_id))
     if duration is None:
         raise ChapterError(
@@ -373,7 +374,7 @@ def auto_chapter_title(doc: ProjectDocument, title_id: str, every_minutes: float
 
 
 def import_source_chapters(doc: ProjectDocument, title_id: str) -> int:
-    """Remplace les chapitres par ceux du fichier vidéo ; retourne leur nombre."""
+    """Replaces the chapters with those of the video file; returns their number."""
     title = doc.require_title(title_id)
     if title.media is None or not title.media.chapters:
         raise ChapterError(tr("Le fichier vidéo ne contient aucun chapitre."))
@@ -405,9 +406,9 @@ def set_audio_track_language(
         _push_title(doc, title_id, "audio_tracks", tracks, tr("Langue de la piste audio"))
 
 
-# -- pistes de sous-titres (désignées par leur rang : un fichier SRT n'a pas de flux) ----------
+# -- subtitle tracks (designated by their rank: an SRT file has no stream) ----------
 def add_subtitle_files(doc: ProjectDocument, title_id: str, paths: Sequence[Path]) -> int:
-    """Ajoute des fichiers SRT au titre (cochés, langue devinée) ; retourne leur nombre."""
+    """Adds SRT files to the title (checked, language guessed); returns their number."""
     current = doc.require_title(title_id).subtitle_tracks
     known = {track.path for track in current if track.path is not None}
     added = [subtitle_file_track(path) for path in paths if path not in known]
@@ -452,7 +453,7 @@ def set_subtitle_track_language(
 
 
 def set_default_subtitle(doc: ProjectDocument, title_id: str, position: int | None) -> None:
-    """Piste affichée au lancement du titre (``None`` : aucune)."""
+    """Track shown when the title starts (``None``: none)."""
     current = doc.require_title(title_id).subtitle_tracks
     tracks = with_default_at(current, position)
     if tracks != current:

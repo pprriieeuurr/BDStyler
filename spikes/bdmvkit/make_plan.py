@@ -1,18 +1,18 @@
-"""Spike : projet BDStyler -> rasterisation Qt -> ``plan.json`` + PNG (entrée de l'adaptateur bdmvkit).
+"""Spike: BDStyler project -> Qt rasterization -> ``plan.json`` + PNG (input of the bdmvkit adapter).
 
-À lancer avec le venv **du projet** (PySide6 + bdstyler) :
+To run with the **project's** venv (PySide6 + bdstyler):
 
-    .venv\\Scripts\\python spikes\\bdmvkit\\make_plan.py --media <dossier_medias> --out <dossier_plan>
-    .venv\\Scripts\\python spikes\\bdmvkit\\make_plan.py --project mon.bdstyler --out <dossier_plan>
+    .venv\\Scripts\\python spikes\\bdmvkit\\make_plan.py --media <media_folder> --out <plan_folder>
+    .venv\\Scripts\\python spikes\\bdmvkit\\make_plan.py --project my.bdstyler --out <plan_folder>
 
-Ce script est la moitié « BDStyler » du spike : il ne connaît pas bdmvkit. Il produit une description
-neutre du disque (numéros de titres, actions résolues, images PNG de chaque état de bouton) que
-``build_disc.py`` — lancé dans un venv isolé — transforme en dossier BDMV puis en ISO.
+This script is the "BDStyler" half of the spike: it does not know bdmvkit. It produces a neutral
+description of the disc (title numbers, resolved actions, PNG images of each button state) that
+``build_disc.py`` — run in an isolated venv — turns into a BDMV folder then into an ISO.
 
-Choix de rasterisation (à valider) :
-* le **fond** = couleur/image du menu + tous les éléments *non bouton* aplatis (donc toujours sous les boutons) ;
-* chaque **bouton** = 3 images RGBA (normal / sélectionné / activé) de la taille exacte du bouton,
-  dessinées par le *même code* que l'éditeur (``bdstyler.gui.painting``) : ce qu'on voit est ce qu'on grave.
+Rasterization choices (to be validated):
+* the **background** = color/image of the menu + all the *non-button* elements flattened (so always below the buttons);
+* each **button** = 3 RGBA images (normal / selected / activated) of the exact size of the button,
+  drawn by the *same code* as the editor (``bdstyler.gui.painting``): what you see is what you burn.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ import os
 import sys
 from pathlib import Path
 
-# Vraies polices sous Windows (aucune fenêtre n'est créée : on ne fait que peindre dans des QImage).
+# Real fonts on Windows (no window is created: we only paint into QImages).
 os.environ.setdefault("QT_QPA_PLATFORM", "windows" if sys.platform == "win32" else "offscreen")
 
 from PySide6.QtCore import QRectF, Qt
@@ -53,10 +53,10 @@ from bdstyler.models import (
 
 
 # --------------------------------------------------------------------------- #
-# Projet d'exemple
+# Sample project
 # --------------------------------------------------------------------------- #
 def build_sample_project(media_dir: Path) -> Project:
-    """1 film (3 chapitres, 2 pistes audio), 1 bonus, 2 menus : principal + chapitres."""
+    """1 movie (3 chapters, 2 audio tracks), 1 bonus, 2 menus: main + chapters."""
     project = Project.new("Spike BDStyler")
     project.disc.volume_label = "BDSTYLER_SPIKE"
     main = project.menus[0]
@@ -137,7 +137,7 @@ def build_sample_project(media_dir: Path) -> Project:
         Button(
             label="Retour",
             rect=Rect(120, 250 + 3 * 130, 560, 100),
-            actions=[Action(kind=ActionKind.JUMP_MENU)],  # menu principal
+            actions=[Action(kind=ActionKind.JUMP_MENU)],  # main menu
             font=font,
         )
     )
@@ -155,10 +155,10 @@ def build_sample_project(media_dir: Path) -> Project:
 
 
 # --------------------------------------------------------------------------- #
-# Rasterisation
+# Rasterization
 # --------------------------------------------------------------------------- #
 def render_background(menu: Menu) -> QImage:
-    """Fond opaque : couleur/image + éléments non-bouton visibles, dans l'ordre d'empilement."""
+    """Opaque background: color/image + visible non-button elements, in stacking order."""
     width, height = menu.size
     image = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
     painter = QPainter(image)
@@ -177,13 +177,11 @@ def render_background(menu: Menu) -> QImage:
         paint_element(painter, element)
         painter.restore()
     painter.end()
-    return image.convertToFormat(
-        QImage.Format.Format_RGB32
-    )  # opaque : pas de canal alpha dans le PNG
+    return image.convertToFormat(QImage.Format.Format_RGB32)  # opaque: no alpha channel in the PNG
 
 
 def render_button(button: Button, state: ButtonState) -> QImage:
-    """Une image RGBA (alpha droit) de la taille du bouton, dans l'état demandé."""
+    """An RGBA image (straight alpha) of the size of the button, in the requested state."""
     image = QImage(button.rect.width, button.rect.height, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
@@ -193,15 +191,15 @@ def render_button(button: Button, state: ButtonState) -> QImage:
 
 
 # --------------------------------------------------------------------------- #
-# Résolution du projet en plan neutre
+# Resolution of the project into a neutral plan
 # --------------------------------------------------------------------------- #
 def resolve_actions(
     project: Project, actions: list[Action], titles: dict[str, int], menus: dict[str, str]
 ) -> tuple[str | None, int | None, int | None, list[str]]:
-    """Actions d'un bouton -> (action de saut, audio, sous-titres, avertissements).
+    """Actions of a button -> (jump action, audio, subtitles, warnings).
 
-    Le modèle de bdmvkit : *un* saut par bouton, plus un réglage audio / sous-titres exécuté avant.
-    Un SET_AUDIO / SET_SUBTITLE seul devient l'action ``audio:n`` / ``subtitle:n`` (le bouton ne quitte pas le menu).
+    bdmvkit's model: *one* jump per button, plus an audio / subtitle setting run before.
+    A lone SET_AUDIO / SET_SUBTITLE becomes the ``audio:n`` / ``subtitle:n`` action (the button does not leave the menu).
     """
     jump: str | None = None
     audio: int | None = None
@@ -225,7 +223,7 @@ def resolve_actions(
             if jump is None:
                 jump = candidate
             else:
-                notes.append(f"action « {candidate} » ignorée : un seul saut par bouton")
+                notes.append(f"action '{candidate}' ignored: only one jump per button")
     if jump is None and audio is not None:
         jump = f"audio:{audio}"
         audio = None
@@ -253,7 +251,7 @@ def build_plan(project: Project, out_dir: Path) -> dict:
     png_dir.mkdir(parents=True, exist_ok=True)
     titles = {t.id: n for n, t in enumerate(project.titles, 1)}
     main = project.main_menu()
-    # Le menu principal d'abord : c'est aussi le comportement par défaut de bdmvkit (premier menu).
+    # The main menu first: it is also bdmvkit's default behavior (first menu).
     ordered = ([main] if main else []) + [
         m for m in project.menus if main is None or m.id != main.id
     ]
@@ -295,7 +293,7 @@ def build_plan(project: Project, out_dir: Path) -> dict:
             nav = {
                 direction.value: (
                     button.navigation.get(direction) or button.id
-                )  # None -> « ne bouge pas »
+                )  # None -> "does not move"
                 for direction in __import__("bdstyler.models", fromlist=["Direction"]).Direction
             }
             assert all(target in by_id for target in nav.values())
@@ -339,9 +337,9 @@ def build_plan(project: Project, out_dir: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--project", type=Path, help="fichier .bdstyler à compiler")
-    source.add_argument("--media", type=Path, help="dossier des médias de test (projet d'exemple)")
-    parser.add_argument("--out", type=Path, required=True, help="dossier de sortie du plan")
+    source.add_argument("--project", type=Path, help="a .bdstyler file to compile")
+    source.add_argument("--media", type=Path, help="folder of the test media (sample project)")
+    parser.add_argument("--out", type=Path, required=True, help="output folder of the plan")
     args = parser.parse_args()
 
     app = QGuiApplication([])
@@ -353,7 +351,7 @@ def main() -> int:
     )
     n_png = len(list((args.out / "png").glob("*.png")))
     print(
-        f"plan : {args.out / 'plan.json'}  ({len(plan['titles'])} titres, {len(plan['menus'])} menus, {n_png} PNG)"
+        f"plan: {args.out / 'plan.json'}  ({len(plan['titles'])} titles, {len(plan['menus'])} menus, {n_png} PNG)"
     )
     for note in plan["notes"]:
         print("  note :", note)

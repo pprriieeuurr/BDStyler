@@ -1,4 +1,4 @@
-"""Sous-titres texte : lecture SRT tolérante, styles, alignement, fusion des chevauchements."""
+"""Text subtitles: tolerant SRT reading, styles, alignment, merging of overlaps."""
 
 from __future__ import annotations
 
@@ -51,8 +51,8 @@ class TestParse:
         ("timing", "start", "end"),
         [
             ("00:00:01,000 --> 00:00:02,000", 1.0, 2.0),
-            ("0:00:01.5 --> 0:00:02.25", 1.5, 2.25),  # point, heure sur un chiffre
-            ("00:01,000 --> 00:02,000", 1.0, 2.0),  # sans les heures
+            ("0:00:01.5 --> 0:00:02.25", 1.5, 2.25),  # dot, one-digit hour
+            ("00:01,000 --> 00:02,000", 1.0, 2.0),  # without the hours
             ("01:02:03,004 --> 01:02:04,000 X1:10 X2:20 Y1:30 Y2:40", 3723.004, 3724.0),
             ("00:00:01,000-->00:00:02,000", 1.0, 2.0),
         ],
@@ -183,7 +183,7 @@ class TestScreens:
             1, 2, 2, 3, 3, 4,
         )  # fmt: skip
         (block,) = both.blocks
-        assert [line[0].text for line in block.lines] == ["B", "A"]  # en bas : B au-dessus
+        assert [line[0].text for line in block.lines] == ["B", "A"]  # at the bottom: B above
         assert [line[0].text for line in last.blocks[0].lines] == ["B"]
 
     def test_top_cues_stack_downwards_and_each_alignment_has_its_block(self) -> None:
@@ -197,7 +197,7 @@ class TestScreens:
         assert [(s.start, s.end) for s in screens([a, b])] == [(1, 3)]
 
     def test_too_short_screens_are_dropped(self) -> None:
-        result = screens([cue(1, 3, "A"), cue(2.9, 5, "B")])  # chevauchement de 0,1 s
+        result = screens([cue(1, 3, "A"), cue(2.9, 5, "B")])  # overlap of 0.1 s
         assert [(s.start, s.end) for s in result] == [(1, 2.9), (3, 5)]
         assert MIN_DISPLAY_S == 0.2
 

@@ -38,7 +38,7 @@ The tool refuses an output folder that is not empty (`--out` to choose another o
 `--out out\qualification-3` for a third disc) and ends with **software checks**: streams of each clip, ATS,
 bounded non-video PES packets, timestamps (DTS) of the subtitles rendered by BDStyler, subtitles shown by
 ffmpeg's decoder at their moment, languages declared by the playlists, libbluray on the folder and on the
-image. Only burn if the last line says "tout passe" (everything passes). The build date is written at the
+image. Only burn if the last line says "RESULT: all passed". The build date is written at the
 bottom right of the main menu: it tells two test discs apart in front of the player.
 
 For this disc as for every BDStyler disc (the spike's reference disc included), libbluray writes
@@ -62,7 +62,7 @@ by the player).
 ## 3. Running the checklist
 
 Open `out\qualification\fiche-de-test.md` (it contains the checklist below and the identity of the burned
-disc), fill in "Platine, disque et gravure" (player, disc and burning), then each test: **OK**, **KO** or
+disc), fill in "Player, disc and burning", then each test: **OK**, **KO** or
 **?** with a note. A photo of the screen is better than a long description. A failed test does not stop you
 from carrying on: move on to the next one.
 

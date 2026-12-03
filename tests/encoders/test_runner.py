@@ -1,7 +1,7 @@
-"""Lanceur de processus : sortie ligne à ligne, erreurs, annulation — avec de vrais processus.
+"""Process launcher: output line by line, errors, cancellation — with real processes.
 
-Les programmes lancés sont de petits scripts Python (``sys.executable -c …``) : ils existent sur
-toutes les machines de test et se comportent comme on le leur demande (écrire, échouer, traîner).
+The programs started are small Python scripts (``sys.executable -c …``): they exist on every
+test machine and behave as asked (write, fail, linger).
 """
 
 from __future__ import annotations
@@ -17,19 +17,20 @@ from bdstyler.encoders import runner
 from bdstyler.encoders.runner import ProcessError, ProcessResult, run_process
 from bdstyler.tasks import BackendUnavailableError, OperationCancelled
 
-#: La vraie classe, gardée avant que la fixture ``spawned`` ne remplace ``subprocess.Popen``.
+#: The real class, kept before the ``spawned`` fixture replaces ``subprocess.Popen``.
 REAL_POPEN = subprocess.Popen
 
 
 def python(code: str, *arguments: str) -> list[str]:
-    """Commande qui exécute ``code`` dans un interpréteur neuf et isolé, qui écrit en UTF-8 comme
-    ffmpeg : ``-X utf8``, car avant Python 3.15, un tube reçoit l'encodage ANSI de Windows."""
+    """Command that runs ``code`` in a fresh, isolated interpreter that writes UTF-8 like
+    ffmpeg: ``-X utf8``, because before Python 3.15 a pipe gets the Windows ANSI encoding.
+    """
     return [sys.executable, "-I", "-X", "utf8", "-c", code, *arguments]
 
 
 @pytest.fixture
 def spawned(monkeypatch: pytest.MonkeyPatch) -> list[subprocess.Popen[str]]:
-    """Garde chaque processus lancé, pour vérifier qu'aucun ne survit à une annulation."""
+    """Keeps each started process, to check that none survives a cancellation."""
     processes: list[subprocess.Popen[str]] = []
 
     def popen(*args: Any, **kwargs: Any) -> subprocess.Popen[str]:
@@ -44,7 +45,7 @@ def spawned(monkeypatch: pytest.MonkeyPatch) -> list[subprocess.Popen[str]]:
 class TestOutput:
     def test_lines_arrive_in_order_without_their_line_breaks(self) -> None:
         lines: list[str] = []
-        # octets bruts : fins de ligne Windows et Unix mêlées, dernière ligne sans fin
+        # raw bytes: Windows and Unix line endings mixed, last line without an ending
         code = "import sys; sys.stdout.buffer.write(b'un\\r\\ndeux\\ntrois')"
         result = run_process(python(code), on_line=lines.append)
         assert lines == ["un", "deux", "trois"]
@@ -62,7 +63,7 @@ class TestOutput:
         assert result.stderr_tail == "erreur 47\nerreur 48\nerreur 49"
 
     def test_a_chatty_error_output_never_blocks_the_program(self) -> None:
-        # bien plus que la capacité d'un tube : sans lecteur dédié, le programme resterait bloqué
+        # far more than a pipe holds: without a dedicated reader, the program would block
         code = "import sys\nfor n in range(20000): print('x' * 100, file=sys.stderr)\nprint('fin')"
         lines: list[str] = []
         run_process(python(code), on_line=lines.append)
@@ -71,7 +72,7 @@ class TestOutput:
     def test_the_program_reads_nothing_from_us(self) -> None:
         lines: list[str] = []
         run_process(python("import sys; print(len(sys.stdin.read()))"), on_line=lines.append)
-        assert lines == ["0"]  # entrée standard vide : jamais d'attente d'une saisie
+        assert lines == ["0"]  # empty standard input: never waits for input
 
     def test_arguments_are_never_interpreted_by_a_shell(self) -> None:
         lines: list[str] = []
@@ -113,10 +114,10 @@ class TestCancel:
         started = time.monotonic()
         with pytest.raises(OperationCancelled):
             run_process(python(self.LONG), on_line=ready.append, cancel=lambda: bool(ready))
-        assert time.monotonic() - started < 10  # et non les 60 s du programme
+        assert time.monotonic() - started < 10  # and not the program's 60 s
         assert ready == ["prêt"]
         (process,) = spawned
-        assert process.poll() is not None  # le programme ne tourne plus
+        assert process.poll() is not None  # the program is no longer running
 
     def test_cancel_works_even_when_the_program_writes_nothing(
         self, spawned: list[subprocess.Popen[str]]
@@ -149,7 +150,7 @@ class TestCancel:
     def test_a_stubborn_program_is_killed_after_the_grace_period(
         self, spawned: list[subprocess.Popen[str]], monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # « terminate » sans effet (programme qui ignore SIGTERM) : « kill » prend le relais
+        # "terminate" has no effect (program that ignores SIGTERM): "kill" takes over
         killed: list[bool] = []
         monkeypatch.setattr(REAL_POPEN, "terminate", lambda self: None)
         real_kill = REAL_POPEN.kill

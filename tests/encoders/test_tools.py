@@ -1,4 +1,4 @@
-"""Recherche de ffmpeg et ffprobe : dossier placé dans le PATH, sous-dossier ``bin``, inspection."""
+"""Finding ffmpeg and ffprobe: folder put in the PATH, ``bin`` subfolder, inspection."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from bdstyler.encoders.tools import (
 
 
 def fake_tool(folder: Path, name: str) -> Path:
-    """Fichier que ``shutil.which`` prend pour l'outil (il ne se lance pas)."""
+    """File that ``shutil.which`` takes for the tool (it does not start)."""
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / (f"{name}.exe" if sys.platform == "win32" else name)
     path.write_bytes(b"pas un programme")
@@ -41,7 +41,7 @@ class TestPath:
 
     def test_a_folder_of_the_user_is_never_removed(self) -> None:
         environ = {"PATH": os.pathsep.join(["X", "A"])}
-        use_tools_dir(None, environ)  # « X » vient de l'utilisateur, pas de BDStyler
+        use_tools_dir(None, environ)  # "X" comes from the user, not from BDStyler
         assert environ["PATH"] == os.pathsep.join(["X", "A"])
 
     def test_an_empty_path(self) -> None:
@@ -97,7 +97,7 @@ class TestInspect:
         assert info.libx264 is False and not info.usable
         assert info.problem is not None and "libx264" in info.problem
 
-    @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg absent du PATH")
+    @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not in the PATH")
     def test_the_real_ffmpeg(self) -> None:
         info = inspect_tool("ffmpeg")
         assert info.usable and info.version and info.libx264

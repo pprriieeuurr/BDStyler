@@ -1,11 +1,10 @@
-"""Actions de navigation : ce qui se passe quand on valide un bouton.
+"""Navigation actions: what happens when a button is activated.
 
-Une :class:`Action` est la forme « projet » (références par identifiant) d'une
-commande de navigation HDMV. À la compilation, chaque action est traduite en
-une ou plusieurs commandes de 12 octets stockées dans le bouton du flux IGS
-(``JUMP_TITLE``, ``PLAY_PL_PM``, ``SET_STREAM``…). Un bouton porte une *liste*
-d'actions, exécutées dans l'ordre, comme les ``navigation_command`` d'un bouton
-IGS : par exemple « choisir l'audio 2 » puis « retourner au menu principal ».
+An :class:`Action` is the "project" form (references by identifier) of an HDMV navigation
+command. At compile time, each action is translated into one or more 12-byte commands
+stored in the button of the IGS stream (``JUMP_TITLE``, ``PLAY_PL_PM``, ``SET_STREAM``…).
+A button carries a *list* of actions, executed in order, like the ``navigation_command``
+of an IGS button: for example "choose audio 2" then "go back to the main menu".
 """
 
 from __future__ import annotations
@@ -17,26 +16,26 @@ from bdstyler.i18n import tr
 
 
 class ActionKind(StrEnum):
-    NONE = "none"  # le bouton ne fait rien
-    JUMP_TITLE = "jump_title"  # lire un titre depuis le début
-    JUMP_MENU = "jump_menu"  # afficher un menu (None = menu principal)
-    PLAY_CHAPTER = "play_chapter"  # lire un titre à partir d'un chapitre
-    SET_AUDIO = "set_audio"  # choisir la piste audio (numéro 1-based)
-    SET_SUBTITLE = "set_subtitle"  # choisir les sous-titres (None = désactivés)
+    NONE = "none"  # the button does nothing
+    JUMP_TITLE = "jump_title"  # play a title from the start
+    JUMP_MENU = "jump_menu"  # show a menu (None = main menu)
+    PLAY_CHAPTER = "play_chapter"  # play a title from a chapter
+    SET_AUDIO = "set_audio"  # choose the audio track (1-based number)
+    SET_SUBTITLE = "set_subtitle"  # choose the subtitles (None = disabled)
 
 
 @dataclass(kw_only=True)
 class Action:
-    """Une action de navigation.
+    """A navigation action.
 
-    Selon ``kind``, seuls certains champs sont significatifs :
+    Depending on ``kind``, only some fields are meaningful:
 
     ================  ==================================================
     ``JUMP_TITLE``    ``title_id``
-    ``JUMP_MENU``     ``menu_id`` (``None`` → menu principal du projet)
-    ``PLAY_CHAPTER``  ``title_id`` + ``chapter_number`` (1 = premier)
-    ``SET_AUDIO``     ``stream_number`` (1 = première piste audio)
-    ``SET_SUBTITLE``  ``stream_number`` (``None`` → sous-titres coupés)
+    ``JUMP_MENU``     ``menu_id`` (``None`` → main menu of the project)
+    ``PLAY_CHAPTER``  ``title_id`` + ``chapter_number`` (1 = first)
+    ``SET_AUDIO``     ``stream_number`` (1 = first audio track)
+    ``SET_SUBTITLE``  ``stream_number`` (``None`` → subtitles off)
     ================  ==================================================
     """
 

@@ -1,4 +1,4 @@
-"""Contrat commun des tâches longues : progression, annulation, erreurs."""
+"""Common contract of long tasks: progress, cancellation, errors."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ class TestTaskContext:
         context = TaskContext(progress=lambda m, f: seen.append(m), cancel=lambda: True)
         with pytest.raises(OperationCancelled):
             context.report("trop tard", 0.5)
-        assert seen == []  # on ne rapporte pas une étape qu'on n'exécutera pas
+        assert seen == []  # a step that will not run is not reported
 
     def test_window_maps_a_sub_progress_into_a_range(self) -> None:
         seen: list[float] = []
@@ -67,7 +67,7 @@ class TestErrors:
         assert issubclass(BackendUnavailableError, ToolError)
         assert issubclass(BackendError, ToolError)
         assert issubclass(UnsupportedPlanError, BackendError)
-        assert not issubclass(OperationCancelled, ToolError)  # une annulation n'est pas une erreur
+        assert not issubclass(OperationCancelled, ToolError)  # a cancellation is not an error
 
     def test_unsupported_plan_lists_its_problems(self) -> None:
         error = UnsupportedPlanError(["cadence", "taille de menu"])

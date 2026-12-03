@@ -1,4 +1,4 @@
-"""Fixtures des tests d'interface (la ``QApplication`` de session : ``tests/conftest.py``)."""
+"""Fixtures of the interface tests (the session ``QApplication``: ``tests/conftest.py``)."""
 
 from __future__ import annotations
 
@@ -11,5 +11,5 @@ from bdstyler.models import Project
 
 @pytest.fixture
 def doc(qapp: QApplication, sample_project: Project) -> ProjectDocument:
-    """Document sur le projet d'exemple ; ``menus[0]`` est le menu principal."""
+    """Document on the sample project; ``menus[0]`` is the main menu."""
     return ProjectDocument(sample_project)

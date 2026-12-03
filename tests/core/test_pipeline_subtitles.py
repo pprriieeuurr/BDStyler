@@ -1,7 +1,8 @@
-"""Compilation : production des flux PGS des sous-titres texte, avant l'écriture du disque.
+"""Compilation: production of the PGS streams of text subtitles, before the disc is written.
 
-Écrivain simulé, rendu simulé (un rectangle blanc par écran) ; ``bdmvkit.pgs.decode`` relit les
-flux produits. Le rendu réel et ffmpeg sont exercés par les tests d'intégration.
+Simulated writer, simulated rendering (one white rectangle per screen); ``bdmvkit.pgs.decode``
+reads back the produced streams. The real rendering and ffmpeg are exercised by the integration
+tests.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from bdstyler.models import MediaInfo, Project, SubtitleStreamInfo, SubtitleTrac
 from bdstyler.subtitles import Block, Picture, SubtitleStyle
 from bdstyler.tasks import CancelCheck, ProgressCallback
 
-# Le projet d'exemple cite des vidéos : elles doivent exister pour être compilées.
+# The sample project cites videos: they must exist to be compiled.
 pytestmark = pytest.mark.usefixtures("sample_media")
 
 kit = pytest.importorskip("bdmvkit.pgs")
@@ -34,11 +35,11 @@ SRT = (
 
 @dataclasses.dataclass
 class Writer:
-    """Écrivain simulé : note les flux de sous-titres présents au moment d'écrire."""
+    """Simulated writer: notes the subtitle streams present at write time."""
 
     name: str = "simulé"
     seen: list[Path] = dataclasses.field(default_factory=list)
-    streams: dict[str, bytes] = dataclasses.field(default_factory=dict)  # lus pendant l'écriture
+    streams: dict[str, bytes] = dataclasses.field(default_factory=dict)  # read during the writing
 
     def missing_requirements(self) -> list[str]:
         return []
@@ -63,7 +64,7 @@ class Writer:
 
 
 def box(blocks: Sequence[Block], style: SubtitleStyle) -> Picture | None:
-    """Rendu simulé : un rectangle blanc de 40 × 20 en bas de l'image."""
+    """Simulated rendering: a 40 × 20 white rectangle at the bottom of the picture."""
     return Picture(rgba=bytes([255, 255, 255, 255]) * 800, width=40, height=20, x=900, y=980)
 
 
@@ -98,7 +99,7 @@ def compile_with(
 
 
 def decoded(data: bytes) -> list[tuple[float, int]]:
-    """(instant, nombre d'objets) de chaque composition du flux."""
+    """(instant, number of objects) of each composition of the stream."""
     return [(pts / 90_000, len(pics)) for pts, pics, _ in kit.decode(data)]
 
 
@@ -126,7 +127,7 @@ class TestProduction:
         messages = [message for message, _ in seen]
         assert "Sous-titres du film 1, piste 1 (fre)" in messages
         fractions = [fraction for _, fraction in seen]
-        assert fractions == sorted(fractions)  # (l'écrivain simulé ne rend pas compte)
+        assert fractions == sorted(fractions)  # (the simulated writer does not report)
         assert max(f for m, f in seen if m.startswith("Sous-titres")) <= 0.05 + 1e-9
 
     def test_text_streams_of_a_video_are_extracted_in_one_pass(
@@ -154,7 +155,7 @@ class TestProduction:
         writer = Writer()
         report = compile_with(sample_project, tmp_path, writer)
         assert report.outcome is Outcome.SUCCEEDED, report.message
-        (call,) = calls  # un seul passage pour les deux pistes du même fichier
+        (call,) = calls  # a single pass for both tracks of the same file
         assert call["source"] == film.source_path and sorted(call["outputs"]) == [3, 4]
         assert call["duration_s"] == 3600.0
         assert [path.name for path in writer.seen] == ["t01_s01.sup", "t01_s02.sup"]

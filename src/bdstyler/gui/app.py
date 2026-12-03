@@ -1,4 +1,4 @@
-"""Point d'entrée de l'application graphique."""
+"""Entry point of the graphical application."""
 
 from __future__ import annotations
 
@@ -17,12 +17,12 @@ from .main_window import MainWindow
 from .qt_utils import qt_translator
 from .self_test import run_self_test
 
-#: ``BDStyler --self-test [RAPPORT.json]`` : vérifie l'application sans l'afficher (self_test.py).
+#: ``BDStyler --self-test [REPORT.json]``: checks the application without showing it (self_test.py).
 SELF_TEST_OPTION = "--self-test"
 
 
 def create_application(argv: Sequence[str] | None = None) -> QApplication:
-    """Crée (ou récupère) la ``QApplication`` avec l'identité et le style de BDStyler."""
+    """Creates (or gets) the ``QApplication`` with BDStyler's identity and style."""
     existing = QApplication.instance()
     if isinstance(existing, QApplication):
         return existing
@@ -30,7 +30,7 @@ def create_application(argv: Sequence[str] | None = None) -> QApplication:
     app.setApplicationName("BDStyler")
     app.setOrganizationName("BDStyler")
     app.setApplicationVersion(__version__)
-    app.setStyle("Fusion")  # rendu identique sur Windows, macOS et Linux
+    app.setStyle("Fusion")  # identical rendering on Windows, macOS and Linux
     app.setWindowIcon(app_icon())
     return app
 
@@ -38,10 +38,10 @@ def create_application(argv: Sequence[str] | None = None) -> QApplication:
 def install_language(
     app: QCoreApplication, preferred: str | None, system_languages: Sequence[str] | None = None
 ) -> str:
-    """Installe la langue de l'interface et la rend : celle des Préférences (``preferred``),
-    sinon celle du système (:func:`bdstyler.i18n.choose_language`).
+    """Installs the interface language and returns it: the one from the Preferences (``preferred``),
+    otherwise the system's (:func:`bdstyler.i18n.choose_language`).
 
-    Avant de créer les fenêtres : leurs textes sont traduits à la construction.
+    Before creating the windows: their texts are translated when they are built.
     """
     system = QLocale.system().uiLanguages() if system_languages is None else system_languages
     language = i18n.install(i18n.choose_language(preferred, system))
@@ -50,9 +50,9 @@ def install_language(
 
 
 def install_qt_translations(app: QCoreApplication, language: str) -> QTranslator | None:
-    """Boutons et boîtes standard de Qt (« Annuler », « Enregistrer »…) dans la langue de BDStyler.
+    """Qt's standard buttons and dialogs ("Cancel", "Save"…) in BDStyler's language.
 
-    Les traductions viennent de PySide6 (``qtbase_fr.qm``…) ; absentes, Qt reste en anglais.
+    The translations come from PySide6 (``qtbase_fr.qm``…); if missing, Qt stays in English.
     """
     translator = qt_translator(language, parent=app)
     if translator is not None:
@@ -61,7 +61,7 @@ def install_qt_translations(app: QCoreApplication, language: str) -> QTranslator
 
 
 def self_test_target(args: Sequence[str]) -> tuple[bool, Path | None]:
-    """``--self-test`` demandé ? et le fichier de rapport qui le suit éventuellement."""
+    """``--self-test`` requested? And the report file that may follow it."""
     if SELF_TEST_OPTION not in args[1:]:
         return False, None
     following = list(args[args.index(SELF_TEST_OPTION) + 1 :])
@@ -71,13 +71,13 @@ def self_test_target(args: Sequence[str]) -> tuple[bool, Path | None]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Lance BDStyler ; un argument optionnel désigne un projet ``.bdstyler`` à ouvrir."""
+    """Starts BDStyler; an optional argument designates a ``.bdstyler`` project to open."""
     args = list(sys.argv if argv is None else argv)
     wanted, report = self_test_target(args)
     if wanted:
         return run_self_test(create_application(args[:1]), report)
     app = create_application(args)
-    settings = SettingsStore.default()  # projets récents, dossier de ffmpeg, langue
+    settings = SettingsStore.default()  # recent projects, ffmpeg folder, language
     settings.apply()
     install_language(app, settings.settings.language)
     window = MainWindow(settings=settings)

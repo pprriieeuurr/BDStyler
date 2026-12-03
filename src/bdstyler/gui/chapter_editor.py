@@ -1,13 +1,13 @@
-"""Éditeur de chapitres d'un titre : saisie ``HH:MM:SS.mmm``, ajout, suppression, chapitrage
-automatique, reprise des chapitres du fichier.
+"""Chapter editor of a title: ``HH:MM:SS.mmm`` input, adding, removing, automatic chapters,
+taking over the file's chapters.
 
-Le widget ne garde aucun état propre : il lit les chapitres du titre dans le document et pousse
-chaque modification par :mod:`bdstyler.gui.operations` (une étape d'annulation chacune). Un refus
-— doublon, instant au-delà de la vidéo, timecode illisible — s'affiche sous le tableau, sans
-boîte modale, et le tableau revient à l'état du modèle.
+The widget keeps no state of its own: it reads the title's chapters from the document and
+pushes each change through :mod:`bdstyler.gui.operations` (one undo step each). A refusal —
+duplicate, instant beyond the video, unreadable timecode — is shown under the table, without
+a modal dialog, and the table goes back to the state of the model.
 
-Les numéros de ligne sont les numéros de chapitre (ordre chronologique). Le disque commence
-toujours par un chapitre à 0 s : s'il manque, la compilation l'ajoute (et décale les numéros).
+The row numbers are the chapter numbers (chronological order). The disc always starts with a
+chapter at 0 s: if it is missing, the compilation adds it (and shifts the numbers).
 """
 
 from __future__ import annotations
@@ -41,20 +41,20 @@ _TIME_COLUMN, _NAME_COLUMN = 0, 1
 
 
 class ChapterEditor(QWidget):
-    """Tableau des chapitres d'un titre et outils pour les créer."""
+    """Table of a title's chapters and tools to create them."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._doc: ProjectDocument | None = None
         self._title_id: str | None = None
         self._loading = False
-        self._busy = False  # vrai pendant une modification venue du tableau lui-même
+        self._busy = False  # true during a change coming from the table itself
         self._select_after: int | None = None
 
         self.table = QTableWidget(0, 2)
         self.table.setHorizontalHeaderLabels([tr("Début"), tr("Nom")])
         header = self.table.horizontalHeader()
-        # Largeur fixe calculée sur le format : un timecode n'est jamais tronqué.
+        # Fixed width computed from the format: a timecode is never truncated.
         header.setSectionResizeMode(_TIME_COLUMN, QHeaderView.ResizeMode.Fixed)
         timecode_width = QFontMetrics(self.table.font()).horizontalAdvance("00:00:00.000")
         self.table.setColumnWidth(_TIME_COLUMN, timecode_width + 28)
@@ -89,7 +89,7 @@ class ChapterEditor(QWidget):
         self.message_label.setWordWrap(True)
         self.info_label = QLabel()
         self.info_label.setWordWrap(True)
-        self.info_label.setEnabled(False)  # texte grisé : simple information
+        self.info_label.setEnabled(False)  # grayed-out text: just information
 
         add_row = QHBoxLayout()
         add_row.addWidget(self.time_input, 1)
@@ -109,7 +109,7 @@ class ChapterEditor(QWidget):
         layout.addWidget(self.info_label)
         self.refresh()
 
-    # ----------------------------------------------------------------- contexte
+    # ----------------------------------------------------------------- context
     def set_context(self, doc: ProjectDocument | None, title_id: str | None) -> None:
         self._doc, self._title_id = doc, title_id
         self._show("")
@@ -121,9 +121,9 @@ class ChapterEditor(QWidget):
         return self._doc.project.get_title(self._title_id)
 
     def refresh(self) -> None:
-        """Relit les chapitres du modèle (après une modification, une annulation…)."""
+        """Reads the chapters from the model again (after a change, an undo…)."""
         if self._busy or not isValid(self.table):
-            return  # pendant une édition du tableau : la relecture est différée (voir plus bas)
+            return  # during an edit of the table: the refresh is deferred (see below)
         title = self._title()
         chapters = sorted(title.chapters, key=lambda c: c.time_ms) if title is not None else []
         self._loading = True
@@ -265,6 +265,6 @@ class ChapterEditor(QWidget):
         finally:
             self._busy = False
         self._select_after = position
-        # Jamais reconstruire le tableau pendant qu'il émet ``itemChanged`` (l'édition en cours
-        # y fait encore référence) : on relit le modèle au prochain tour de boucle.
+        # Never rebuild the table while it emits ``itemChanged`` (the edit in progress still
+        # refers to it): the model is read again at the next turn of the event loop.
         QTimer.singleShot(0, self.refresh)

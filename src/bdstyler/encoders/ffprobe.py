@@ -1,16 +1,17 @@
-"""Analyse d'un fichier vidéo avec ``ffprobe`` → :class:`~bdstyler.models.media.MediaInfo`.
+"""Analysis of a video file with ``ffprobe`` → :class:`~bdstyler.models.media.MediaInfo`.
 
-Trois étages, testables séparément :
+Three stages, testable separately:
 
-* :func:`probe_command` construit la ligne de commande (pure) ;
-* :func:`parse_probe` traduit la réponse JSON de ffprobe (pure : testable sans ffprobe, sur des
-  réponses enregistrées) — tolérante aux champs absents ou « N/A », comme ffprobe en produit ;
-* :func:`probe_media` lance ffprobe (liste d'arguments, jamais de shell), avec un délai maximal,
-  et traduit ses échecs en :class:`ProbeError` / :class:`~bdstyler.tasks.BackendUnavailableError`.
+* :func:`probe_command` builds the command line (pure);
+* :func:`parse_probe` translates ffprobe's JSON answer (pure: testable without ffprobe, on
+  recorded answers) — tolerant of missing or "N/A" fields, as ffprobe produces them;
+* :func:`probe_media` runs ffprobe (argument list, never a shell), with a timeout, and
+  translates its failures into :class:`ProbeError` /
+  :class:`~bdstyler.tasks.BackendUnavailableError`.
 
-Ce qui est relevé : conteneur, durée, taille ; le premier flux vidéo qui n'est pas une image de
-couverture ; chaque flux audio (codec, variante — « DTS-HD MA »… —, canaux, fréquence, débit,
-langue) ; chaque flux de sous-titres ; les chapitres du fichier.
+What is collected: container, duration, size; the first video stream that is not a cover
+image; each audio stream (codec, variant — "DTS-HD MA"… —, channels, sample rate, bitrate,
+language); each subtitle stream; the file's chapters.
 """
 
 from __future__ import annotations
@@ -38,20 +39,20 @@ from bdstyler.tasks import BackendUnavailableError, ToolError
 
 __all__ = ["ProbeError", "parse_probe", "probe_command", "probe_media"]
 
-#: Ordres de trames de ffprobe qui signalent un flux entrelacé.
+#: ffprobe field orders that indicate an interlaced stream.
 _INTERLACED_ORDERS = frozenset({"tt", "bb", "tb", "bt"})
-#: Niveaux MPEG-2 tels que ffprobe les numérote.
+#: MPEG-2 levels as ffprobe numbers them.
 _MPEG2_LEVELS = {4: "High", 6: "High 1440", 8: "Main", 10: "Low"}
-#: Étiquette ``DURATION`` des flux Matroska : ``HH:MM:SS.nnnnnnnnn``.
+#: ``DURATION`` tag of Matroska streams: ``HH:MM:SS.nnnnnnnnn``.
 _TAG_DURATION = re.compile(r"^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$")
 
 
 class ProbeError(ToolError):
-    """ffprobe n'a pas pu analyser le fichier (absent, illisible, réponse inattendue)."""
+    """ffprobe could not analyze the file (missing, unreadable, unexpected answer)."""
 
 
 def probe_command(path: Path, ffprobe: str = "ffprobe") -> list[str]:
-    """Ligne de commande d'analyse : tout en JSON, sans rien décoder."""
+    """Analysis command line: everything as JSON, without decoding anything."""
     return [
         ffprobe, "-v", "error", "-print_format", "json",
         "-show_format", "-show_streams", "-show_chapters", str(path),
@@ -59,7 +60,7 @@ def probe_command(path: Path, ffprobe: str = "ffprobe") -> list[str]:
 
 
 def probe_media(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0) -> MediaInfo:
-    """Analyse ``path`` ; ``ffprobe`` : exécutable à employer (par défaut, celui du ``PATH``)."""
+    """Analyzes ``path``; ``ffprobe``: executable to use (by default, the one on the ``PATH``)."""
     executable = ffprobe or shutil.which("ffprobe")
     if executable is None:
         raise BackendUnavailableError(
@@ -71,7 +72,7 @@ def probe_media(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0
         done = subprocess.run(
             probe_command(path, executable),
             capture_output=True,
-            encoding="utf-8",  # la réponse JSON est en UTF-8, quelle que soit la langue du système
+            encoding="utf-8",  # the JSON answer is UTF-8, whatever the system language
             errors="replace",
             timeout=timeout,
             check=False,
@@ -102,7 +103,7 @@ def probe_media(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0
 
 
 def parse_probe(data: str | Mapping[str, Any], path: Path) -> MediaInfo:
-    """Réponse JSON de ``ffprobe -show_format -show_streams -show_chapters`` → ``MediaInfo``."""
+    """JSON answer of ``ffprobe -show_format -show_streams -show_chapters`` → ``MediaInfo``."""
     if isinstance(data, str):
         try:
             payload: Any = json.loads(data)
@@ -135,7 +136,7 @@ def parse_probe(data: str | Mapping[str, Any], path: Path) -> MediaInfo:
 
 
 # --------------------------------------------------------------------------- #
-# Flux
+# Streams
 # --------------------------------------------------------------------------- #
 def _video(stream: Mapping[str, Any]) -> VideoStreamInfo:
     codec = _text(stream.get("codec_name")) or ""
@@ -199,7 +200,7 @@ def _chapters(raw: Any) -> list[SourceChapter]:
 
 
 # --------------------------------------------------------------------------- #
-# Champs
+# Fields
 # --------------------------------------------------------------------------- #
 def _mapping(value: Any) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
@@ -239,7 +240,7 @@ def _flag(stream: Mapping[str, Any], name: str) -> bool:
 
 
 def _tags(entry: Mapping[str, Any]) -> dict[str, str]:
-    """Étiquettes, clés en minuscules (Matroska et MP4 n'ont pas la même casse)."""
+    """Tags, with lowercase keys (Matroska and MP4 do not use the same case)."""
     return {
         str(key).lower(): str(value)
         for key, value in _mapping(entry.get("tags")).items()
@@ -253,7 +254,7 @@ def _language(tags: Mapping[str, str]) -> str:
 
 
 def _bit_rate(stream: Mapping[str, Any]) -> int | None:
-    """Débit du flux ; à défaut, la statistique « BPS » que Matroska stocke dans les étiquettes."""
+    """Bitrate of the stream; failing that, the "BPS" statistic that Matroska stores in the tags."""
     direct = _int(stream.get("bit_rate"))
     if direct:
         return direct
@@ -278,7 +279,7 @@ def _frame_rate(stream: Mapping[str, Any]) -> FrameRate | None:
 
 
 def _level(codec: str, level: int | None) -> str | None:
-    """Niveau lisible : H.264 « 4.1 » (ffprobe donne 41), HEVC « 4.1 » (123), MPEG-2 « High »."""
+    """Readable level: H.264 "4.1" (ffprobe gives 41), HEVC "4.1" (123), MPEG-2 "High"."""
     if level is None or level < 0:
         return None
     if codec == "h264":
@@ -291,8 +292,9 @@ def _level(codec: str, level: int | None) -> str | None:
 
 
 def _stream_duration_ms(stream: Mapping[str, Any]) -> int | None:
-    """Durée propre d'un flux : champ ``duration`` ou, en Matroska, étiquette ``DURATION``
-    (``00:01:00.041000000``), que ffprobe ne reporte pas dans le champ."""
+    """Own duration of a stream: ``duration`` field or, in Matroska, the ``DURATION`` tag
+    (``00:01:00.041000000``), which ffprobe does not report in the field.
+    """
     seconds = _float(stream.get("duration"))
     if seconds is None:
         match = _TAG_DURATION.match(_tags(stream).get("duration", "").strip())

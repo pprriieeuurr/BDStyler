@@ -1,4 +1,4 @@
-"""Import d'une vidéo dans un titre : analyse, pistes, chapitres, rapports."""
+"""Import of a video into a title: analysis, tracks, chapters, reports."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ FILM = Path("films/film.mkv")
 
 
 def media(**changes: object) -> MediaInfo:
-    """Un film conforme (H.264 + AC-3) avec une piste TrueHD, des sous-titres et des chapitres."""
+    """A compliant movie (H.264 + AC-3) with a TrueHD track, subtitles and chapters."""
     info = MediaInfo(
         path=FILM,
         container="matroska,webm",
@@ -109,7 +109,7 @@ class TestFromMediaToTitle:
             (2, True, False, "eng"),
         ]
         assert tracks[0].label == "AC-3 5.1 · 448 kb/s · 48 kHz · fre"
-        assert tracks[1].label == "VO"  # le titre du flux, quand il existe
+        assert tracks[1].label == "VO"  # the title of the stream, when there is one
 
     def test_burnable_subtitles_are_checked_the_others_listed(self) -> None:
         info = media(
@@ -123,14 +123,14 @@ class TestFromMediaToTitle:
         assert [(t.stream_index, t.enabled, t.language, t.path) for t in tracks] == [
             (3, True, "fre", None),
             (4, True, "eng", None),
-            (5, False, "ger", None),  # images DVD : pas encore converties
+            (5, False, "ger", None),  # DVD pictures: not converted yet
         ]
         assert not any(t.default for t in tracks)
 
     def test_a_forced_track_is_shown_at_start(self) -> None:
         info = media(
             subtitles=[
-                SubtitleStreamInfo(index=3, codec="dvd_subtitle", forced=True),  # non gravable
+                SubtitleStreamInfo(index=3, codec="dvd_subtitle", forced=True),  # cannot be burned
                 SubtitleStreamInfo(index=4, codec="subrip", language="fre"),
                 SubtitleStreamInfo(index=5, codec="subrip", language="fre", forced=True),
                 SubtitleStreamInfo(index=6, codec="ass", language="eng", forced=True),
@@ -163,14 +163,14 @@ class TestRefresh:
         assert set(fields) == {"media"}
 
     def test_stale_selections_are_rebuilt_and_missing_chapters_imported(self) -> None:
-        title = new_title(FILM)  # titre jamais analysé
-        title.audio_tracks = [TrackSelection(stream_index=7)]  # flux qui n'existe pas
+        title = new_title(FILM)  # title never analyzed
+        title.audio_tracks = [TrackSelection(stream_index=7)]  # stream that does not exist
         fields = refreshed_fields(title, media())
         assert set(fields) == {"media", "audio_tracks", "subtitle_tracks", "chapters"}
         assert [t.stream_index for t in fields["audio_tracks"]] == [1, 2]
 
     def test_subtitle_files_added_by_hand_survive_a_new_analysis(self) -> None:
-        title = new_title(FILM)  # jamais analysé, mais un SRT a été ajouté
+        title = new_title(FILM)  # never analyzed, but an SRT was added
         title.subtitle_tracks = [
             SubtitleTrack(path=Path("film.fr.srt"), language="fre", default=True)
         ]
@@ -179,7 +179,7 @@ class TestRefresh:
             (3, None),
             (None, Path("film.fr.srt")),
         ]
-        assert [t.default for t in tracks] == [False, True]  # une seule piste au lancement
+        assert [t.default for t in tracks] == [False, True]  # only one track at startup
 
     def test_a_file_without_subtitles_keeps_the_srt_files_untouched(self) -> None:
         title = new_title(FILM)

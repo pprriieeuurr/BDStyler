@@ -1,25 +1,25 @@
-"""Rendu des sous-titres texte en images, pour le flux PGS du disque.
+"""Rendering of text subtitles as images, for the disc's PGS stream.
 
-:func:`render_screen` dessine un écran de sous-titres (:class:`bdstyler.subtitles.Screen`, un ou
-plusieurs blocs de lignes stylées) à sa place dans l'image de la vidéo et rend la zone utile en
-RGBA, avec sa position. Convention attendue par ``bdmv/pgs.py`` : texte **blanc**, contour **noir**,
-anticrénelés ; les couleurs choisies (``SubtitleStyle.fill`` / ``outline``) ne s'appliquent qu'à la
-palette du flux.
+:func:`render_screen` draws a subtitle screen (:class:`bdstyler.subtitles.Screen`, one or
+several blocks of styled lines) at its place in the video picture and returns the useful
+area as RGBA, with its position. Convention expected by ``bdmv/pgs.py``: **white** text,
+**black** outline, antialiased; the chosen colors (``SubtitleStyle.fill`` / ``outline``)
+only apply to the palette of the stream.
 
-Le contour est obtenu en dessinant le texte en noir **décalé dans seize directions**, puis en blanc
-par-dessus : c'est le procédé usuel des sous-titres, huit fois plus rapide ici qu'un vrai tracé de
-contour (``QPainter.strokePath``, ≈ 26 ms contre ≈ 3 ms pour deux lignes), car le texte profite
-du cache de glyphes. Un film de 1 500 sous-titres se rend en quelques secondes.
+The outline is obtained by drawing the text in black **shifted in sixteen directions**, then
+in white on top: this is the usual subtitle technique, eight times faster here than a real
+outline stroke (``QPainter.strokePath``, ≈ 26 ms against ≈ 3 ms for two lines), because the
+text benefits from the glyph cache. A movie with 1,500 subtitles renders in a few seconds.
 
-**Utilisable hors du fil de l'interface** : seuls ``QImage``, ``QPainter`` et ``QFont`` servent —
-jamais ``QPixmap`` —, ce que Qt permet dans un fil de travail (« painting in threads », texte
-compris sous Windows et avec FontConfig) ; un test le vérifie octet pour octet. La compilation
-appelle donc ce rendu depuis son fil de travail, écran par écran. Une ``QGuiApplication`` doit
-exister (base de polices).
+**Usable outside the interface thread**: only ``QImage``, ``QPainter`` and ``QFont`` are
+used — never ``QPixmap`` —, which Qt allows in a worker thread ("painting in threads", text
+included on Windows and with FontConfig); a test checks it byte for byte. The compilation
+therefore calls this rendering from its worker thread, screen by screen. A
+``QGuiApplication`` must exist (font database).
 
-Mise en page : chaque ligne est centrée (ou calée à gauche, à droite, selon ``{\\anN}``) ; une ligne
-trop longue pour la zone de sécurité est coupée entre deux mots ; les blocs du bas s'appuient sur la
-marge basse, ceux du haut sur la marge haute.
+Layout: each line is centered (or aligned left or right, depending on ``{\\anN}``); a line
+too long for the safe area is split between two words; the bottom blocks rest on the bottom
+margin, the top ones on the top margin.
 """
 
 from __future__ import annotations
@@ -44,19 +44,19 @@ from bdstyler.subtitles import Block, Line, Picture, Span, SubtitleStyle
 
 __all__ = ["RasterError", "render_screen"]
 
-#: Polices essayées dans l'ordre quand le style n'en impose pas (toutes sans empattement).
+#: Fonts tried in order when the style does not impose one (all sans serif).
 _FAMILIES = ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans", "Segoe UI"]
-#: Directions du contour : assez pour qu'il paraisse rond à 3 px.
+#: Outline directions: enough for it to look round at 3 px.
 _DIRECTIONS = 16
 
 
 class RasterError(RuntimeError):
-    """Rendu impossible (pas de ``QGuiApplication``)."""
+    """Rendering impossible (no ``QGuiApplication``)."""
 
 
 @dataclass(slots=True)
 class _Piece:
-    """Morceau d'une ligne mise en page : texte, police (soulignement compris), largeur."""
+    """Piece of a laid-out line: text, font (underline included), width."""
 
     text: str
     font: QFont
@@ -71,10 +71,10 @@ class _Placed:
 
 
 def render_screen(blocks: Sequence[Block], style: SubtitleStyle) -> Picture | None:
-    """Image d'un écran de sous-titres ; ``None`` s'il n'y a rien de visible."""
+    """Image of a subtitle screen; ``None`` if nothing is visible."""
     if QGuiApplication.instance() is None:
         raise RasterError(tr("Le rendu des sous-titres nécessite une QGuiApplication (polices)."))
-    if not QFontDatabase.families():  # p. ex. plateforme « offscreen » sans police chargée
+    if not QFontDatabase.families():  # e.g. "offscreen" platform without a loaded font
         raise RasterError(tr("Aucune police n'est disponible pour dessiner les sous-titres."))
     metrics = QFontMetricsF(_font(style, Span("")))
     line_height = metrics.height() * style.line_spacing
@@ -85,14 +85,14 @@ def render_screen(blocks: Sequence[Block], style: SubtitleStyle) -> Picture | No
         if not rows:
             continue
         height = line_height * len(rows)
-        vertical = (block.alignment - 1) // 3  # 0 bas, 1 milieu, 2 haut
+        vertical = (block.alignment - 1) // 3  # 0 bottom, 1 middle, 2 top
         if vertical == 0:
             top = style.frame_height - style.margin_bottom - height
         elif vertical == 2:
             top = float(style.margin_top)
         else:
             top = (style.frame_height - height) / 2
-        horizontal = (block.alignment - 1) % 3  # 0 gauche, 1 centre, 2 droite
+        horizontal = (block.alignment - 1) % 3  # 0 left, 1 center, 2 right
         for number, row in enumerate(rows):
             width = sum(piece.width for piece in row)
             if horizontal == 0:
@@ -111,7 +111,7 @@ def render_screen(blocks: Sequence[Block], style: SubtitleStyle) -> Picture | No
 
 
 def _paint(placed: Sequence[_Placed], style: SubtitleStyle) -> Picture | None:
-    """Contour (texte noir décalé) puis texte blanc, dans la zone utile bornée à l'image."""
+    """Outline (shifted black text), then white text, in the useful area clamped to the image."""
     ink = QRectF()
     for item in placed:
         bounds = QFontMetricsF(item.piece.font).boundingRect(item.piece.text)
@@ -145,10 +145,10 @@ def _paint(placed: Sequence[_Placed], style: SubtitleStyle) -> Picture | None:
                     painter.drawText(QPointF(item.x + dx, item.baseline + dy), item.piece.text)
     finally:
         painter.end()
-    rgba = image.convertToFormat(QImage.Format.Format_RGBA8888)  # alpha « droit »
+    rgba = image.convertToFormat(QImage.Format.Format_RGBA8888)  # "straight" alpha
     stride = rgba.bytesPerLine()
     data = bytes(rgba.constBits())
-    if stride != width * 4:  # lignes éventuellement complétées : on les resserre
+    if stride != width * 4:  # lines possibly padded: tighten them
         data = b"".join(data[row * stride : row * stride + width * 4] for row in range(height))
     return Picture(rgba=data, width=width, height=height, x=left, y=top)
 
@@ -165,7 +165,7 @@ def _font(style: SubtitleStyle, span: Span) -> QFont:
 
 
 def _wrapped(line: Line, style: SubtitleStyle, max_width: float) -> list[list[_Piece]]:
-    """Coupe une ligne trop large entre deux mots (un mot seul trop large reste entier)."""
+    """Splits a too-wide line between two words (a lone word that is too wide stays whole)."""
     words: list[_Piece] = []
     for span in line:
         font = _font(style, span)
@@ -181,7 +181,7 @@ def _wrapped(line: Line, style: SubtitleStyle, max_width: float) -> list[list[_P
                 width += word.width
             continue
         if rows[-1] and width + word.width > max_width:
-            while rows[-1] and rows[-1][-1].text.isspace():  # pas d'espace en fin de ligne
+            while rows[-1] and rows[-1][-1].text.isspace():  # no space at the end of a line
                 width -= rows[-1].pop().width
             rows.append([])
             width = 0.0
@@ -194,7 +194,7 @@ def _wrapped(line: Line, style: SubtitleStyle, max_width: float) -> list[list[_P
 
 
 def _tokens(text: str) -> list[str]:
-    """Mots et espaces, dans l'ordre (``"a  b"`` → ``["a", "  ", "b"]``)."""
+    """Words and spaces, in order (``"a  b"`` → ``["a", "  ", "b"]``)."""
     tokens: list[str] = []
     for char in text:
         if tokens and tokens[-1][-1].isspace() == char.isspace():

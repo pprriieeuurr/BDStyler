@@ -1,4 +1,4 @@
-"""Vue d'édition : zoom, panoramique, ajustement à la fenêtre, dépôt d'images."""
+"""Editing view: zoom, panning, fit to window, dropping images."""
 
 from __future__ import annotations
 
@@ -29,18 +29,18 @@ def _image_paths(mime: QMimeData) -> list[Path]:
 
 
 class MenuView(QGraphicsView):
-    """Affiche une :class:`MenuScene`.
+    """Shows a :class:`MenuScene`.
 
-    * Ctrl + molette : zoom centré sur le curseur ; molette : défilement.
-    * Bouton du milieu : panoramique.
-    * Tant que l'utilisateur n'a pas zoomé à la main, le menu est ré-ajusté à la fenêtre
-      à chaque redimensionnement.
-    * Les images déposées sur la vue sont signalées via ``filesDropped``.
+    * Ctrl + wheel: zoom centered on the cursor; wheel: scrolling.
+    * Middle button: panning.
+    * As long as the user has not zoomed by hand, the menu is fitted to the window again at
+      each resize.
+    * The images dropped on the view are reported through ``filesDropped``.
     """
 
-    zoomChanged = Signal(float)  # facteur (1.0 = 100 %)
-    cursorMoved = Signal(int, int)  # position du curseur en pixels du menu
-    filesDropped = Signal(list, QPointF)  # chemins d'images, position dans la scène
+    zoomChanged = Signal(float)  # factor (1.0 = 100 %)
+    cursorMoved = Signal(int, int)  # cursor position in menu pixels
+    filesDropped = Signal(list, QPointF)  # image paths, position in the scene
 
     ZOOM_MIN = 0.05
     ZOOM_MAX = 8.0
@@ -54,8 +54,8 @@ class MenuView(QGraphicsView):
         )
         self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
         self.setBackgroundBrush(QColor("#1e1e1e"))
-        # Les surcouches (flèches de navigation, grille) débordent des rectangles des items :
-        # on repeint toute la vue plutôt que des zones partielles.
+        # The overlays (navigation arrows, grid) go beyond the items' rectangles: the whole view
+        # is repainted rather than partial areas.
         self.setViewportUpdateMode(QGraphicsView.ViewportUpdateMode.FullViewportUpdate)
         self.setResizeAnchor(QGraphicsView.ViewportAnchor.AnchorViewCenter)
         self.setAcceptDrops(True)
@@ -99,9 +99,9 @@ class MenuView(QGraphicsView):
         self.zoomChanged.emit(self.zoom)
 
     def fit_in_view(self) -> None:
-        """Ajuste le menu entier à la fenêtre (petite marge) et suit les redimensionnements."""
-        # Piège classique de fitInView : l'apparition d'une barre de défilement pendant le calcul
-        # réduit la zone visible et fausse le résultat. On les masque le temps de l'ajustement.
+        """Fits the whole menu to the window (small margin) and follows the resizes."""
+        # Classic fitInView pitfall: a scroll bar appearing during the computation shrinks the
+        # visible area and skews the result. They are hidden for the duration of the fit.
         horizontal = self.horizontalScrollBarPolicy()
         vertical = self.verticalScrollBarPolicy()
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -129,7 +129,7 @@ class MenuView(QGraphicsView):
         else:
             super().wheelEvent(event)
 
-    # -------------------------------------------------------------- souris
+    # -------------------------------------------------------------- mouse
     def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.MiddleButton:
             self._panning = True
@@ -161,7 +161,7 @@ class MenuView(QGraphicsView):
             return
         super().mouseReleaseEvent(event)
 
-    # --------------------------------------------------------------- dépôt
+    # --------------------------------------------------------------- drop
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         if _image_paths(event.mimeData()):
             event.acceptProposedAction()

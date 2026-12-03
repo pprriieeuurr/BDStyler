@@ -1,9 +1,9 @@
-"""Éléments graphiques de la scène : un ``QGraphicsItem`` par élément du modèle.
+"""Graphics items of the scene: one ``QGraphicsItem`` per element of the model.
 
-Le modèle reste la source de vérité : un item se contente de *refléter* son élément
-(:meth:`ElementItem.sync_from_model`). Pendant un glisser ou un redimensionnement l'item
-bouge librement (aperçu en direct) ; la modification n'est écrite dans le modèle — via une
-commande annulable — qu'au relâchement de la souris (voir ``MenuScene.commit_geometries``).
+The model remains the source of truth: an item just *reflects* its element
+(:meth:`ElementItem.sync_from_model`). During a drag or a resize the item moves freely (live
+preview); the change is only written to the model — through an undoable command — when the
+mouse is released (see ``MenuScene.commit_geometries``).
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ SELECTION_COLOR = QColor("#2d7ff9")
 
 
 class _ResizeHandle(QGraphicsRectItem):
-    """Poignée de redimensionnement : carré de taille constante à l'écran, quel que soit le zoom."""
+    """Resize handle: a square of constant size on screen, whatever the zoom."""
 
     SIZE = 9.0
 
@@ -52,7 +52,7 @@ class _ResizeHandle(QGraphicsRectItem):
         self._anchor = anchor
         self._start_rect: QRectF | None = None
         self._press_pos = QPointF()
-        # ItemIgnoresTransformations : la poignée garde 9 px à l'écran à tout niveau de zoom.
+        # ItemIgnoresTransformations: the handle keeps 9 px on screen at any zoom level.
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
         self.setAcceptedMouseButtons(Qt.MouseButton.LeftButton)
         self.setCursor(anchor.cursor)
@@ -99,21 +99,21 @@ class _ResizeHandle(QGraphicsRectItem):
 
 
 class ElementItem(QGraphicsItem):
-    """Item associé à un élément de menu."""
+    """Item associated with a menu element."""
 
-    MARGIN = 4.0  # marge de repeinture autour du cadre (contour de sélection)
+    MARGIN = 4.0  # repaint margin around the frame (selection outline)
 
     def __init__(self, element: MenuElement) -> None:
         super().__init__()
         self._element = element
         self._size = QSizeF(element.rect.width, element.rect.height)
-        self._syncing = False  # vrai quand c'est le modèle qui déplace l'item (pas l'utilisateur)
+        self._syncing = False  # true when the model moves the item (not the user)
         self._handles: list[_ResizeHandle] = []
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges, True)
         self.apply_interaction_mode(simulation=False)
         self.sync_from_model()
 
-    # -- accès ---------------------------------------------------------------
+    # -- access ---------------------------------------------------------------
     @property
     def element(self) -> MenuElement:
         return self._element
@@ -123,7 +123,7 @@ class ElementItem(QGraphicsItem):
         return self._element.id
 
     def menu_scene(self) -> MenuScene | None:
-        from .scene import MenuScene  # import tardif : scene.py importe ce module
+        from .scene import MenuScene  # late import: scene.py imports this module
 
         scene = self.scene()
         return scene if isinstance(scene, MenuScene) else None
@@ -132,10 +132,10 @@ class ElementItem(QGraphicsItem):
         return QSizeF(self._size)
 
     def scene_rect(self) -> QRectF:
-        """Rectangle de l'item en coordonnées de la scène (valeurs flottantes, aperçu compris)."""
+        """Rectangle of the item in scene coordinates (float values, preview included)."""
         return QRectF(self.pos(), self._size)
 
-    # -- synchronisation avec le modèle ----------------------------------------
+    # -- synchronization with the model ----------------------------------------
     def sync_from_model(self) -> None:
         rect = self._element.rect
         scene = self.menu_scene()
@@ -152,7 +152,7 @@ class ElementItem(QGraphicsItem):
         self.update()
 
     def apply_scene_rect(self, rect: QRectF) -> None:
-        """Aperçu en direct d'un redimensionnement (le modèle n'est pas touché)."""
+        """Live preview of a resize (the model is not touched)."""
         self._syncing = True
         try:
             self.prepareGeometryChange()
@@ -167,7 +167,7 @@ class ElementItem(QGraphicsItem):
             scene.item_geometry_changed()
 
     def apply_interaction_mode(self, *, simulation: bool) -> None:
-        """Édition : sélectionnable, déplaçable sauf verrouillé. Simulation : ni l'un ni l'autre."""
+        """Editing: selectable, movable unless locked. Simulation: neither."""
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, not simulation)
         self.setFlag(
             QGraphicsItem.GraphicsItemFlag.ItemIsMovable,
@@ -177,7 +177,7 @@ class ElementItem(QGraphicsItem):
             self.setSelected(False)
             self.set_handles_visible(False)
 
-    # -- poignées --------------------------------------------------------------
+    # -- handles --------------------------------------------------------------
     def set_handles_visible(self, visible: bool) -> None:
         if visible and not self._handles:
             self._handles = [_ResizeHandle(self, anchor) for anchor in HandleAnchor]
@@ -193,7 +193,7 @@ class ElementItem(QGraphicsItem):
             anchor = handle.anchor
             handle.setPos(anchor.fx * self._size.width(), anchor.fy * self._size.height())
 
-    # -- dessin ----------------------------------------------------------------
+    # -- drawing ----------------------------------------------------------------
     def boundingRect(self) -> QRectF:
         m = self.MARGIN
         return QRectF(0, 0, self._size.width(), self._size.height()).adjusted(-m, -m, m, m)
@@ -204,7 +204,7 @@ class ElementItem(QGraphicsItem):
         return path
 
     def display_element(self) -> MenuElement:
-        """Élément à peindre : le modèle, ou une copie à la taille d'aperçu en redimensionnement."""
+        """Element to paint: the model, or a copy at the preview size during a resize."""
         rect = self._element.rect
         width, height = round(self._size.width()), round(self._size.height())
         if (width, height) == (rect.width, rect.height):
@@ -217,7 +217,7 @@ class ElementItem(QGraphicsItem):
         raise NotImplementedError
 
     def paint_overlays(self, painter: QPainter, option: QStyleOptionGraphicsItem) -> None:
-        """Repères de l'éditeur (numéro de bouton…) ; absents de la version compilée."""
+        """Editor markers (button number…); absent from the compiled version."""
 
     def paint(
         self,
@@ -234,7 +234,7 @@ class ElementItem(QGraphicsItem):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRect(QRectF(0, 0, self._size.width(), self._size.height()))
 
-    # -- événements --------------------------------------------------------------
+    # -- events --------------------------------------------------------------
     def itemChange(self, change: QGraphicsItem.GraphicsItemChange, value: Any) -> Any:
         scene = self.menu_scene()
         if scene is not None:
@@ -275,7 +275,7 @@ class ShapeItem(ElementItem):
 
 
 class ButtonItem(ElementItem):
-    """Bouton : son apparence dépend de l'état affiché (aperçu ou simulation de la télécommande)."""
+    """Button: its appearance depends on the displayed state (preview or remote simulation)."""
 
     def paint_content(self, painter: QPainter) -> None:
         element = self.display_element()
@@ -288,7 +288,7 @@ class ButtonItem(ElementItem):
         scene = self.menu_scene()
         if scene is None or scene.simulation or not scene.show_badges:
             return
-        # Pastille numérotée (or = bouton sélectionné par défaut), de taille constante à l'écran.
+        # Numbered badge (gold = button selected by default), of constant size on screen.
         lod = max(option.levelOfDetailFromTransform(painter.worldTransform()), 0.01)
         radius = 11.0 / lod
         center = QPointF(radius + 3.0 / lod, radius + 3.0 / lod)
@@ -322,7 +322,7 @@ class ButtonItem(ElementItem):
 
 
 def create_item(element: MenuElement) -> ElementItem:
-    """Fabrique l'item adapté au type d'élément."""
+    """Makes the item suited to the type of element."""
     if isinstance(element, Button):
         return ButtonItem(element)
     if isinstance(element, TextElement):

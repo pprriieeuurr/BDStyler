@@ -1,17 +1,17 @@
-"""Interface graphique PySide6.
+"""PySide6 graphical interface.
 
-Organisation :
+Layout:
 
-* ``app``            — point d'entrée (``QApplication`` + fenêtre principale, ou ``--self-test``).
-* ``self_test``      — auto-test de l'application, sans affichage (jugé par ``tools/build_app.py``).
-* ``main_window``    — fenêtre principale : onglets de menus, docks, actions, barre d'état.
-* ``document``       — :class:`ProjectDocument` : modèle + pile d'annulation + signaux.
-* ``commands``       — commandes ``QUndoCommand`` (toute modification passe par elles).
-* ``operations``     — opérations d'édition de haut niveau (ajouter, dupliquer, aligner…).
-* ``painting``       — peintres des éléments, partagés par l'éditeur et la future rasterisation.
-* ``menu_editor/``   — éditeur WYSIWYG : scène, vue, éléments graphiques, poignées.
-* ``properties_panel`` / ``project_tree`` — panneaux latéraux.
+* ``app``            — entry point (``QApplication`` + main window, or ``--self-test``).
+* ``self_test``      — headless self-test of the application (judged by ``tools/build_app.py``).
+* ``main_window``    — main window: menu tabs, docks, actions, status bar.
+* ``document``       — :class:`ProjectDocument`: model + undo stack + signals.
+* ``commands``       — ``QUndoCommand`` commands (every change goes through them).
+* ``operations``     — high-level editing operations (add, duplicate, align…).
+* ``painting``       — painters of the elements, shared by the editor and the future rasterization.
+* ``menu_editor/``   — WYSIWYG editor: scene, view, graphics items, handles.
+* ``properties_panel`` / ``project_tree`` — side panels.
 
-Règle de dépendance : les modèles (:mod:`bdstyler.models`) ne connaissent pas Qt ; seuls les
-modules de ce paquet importent PySide6.
+Dependency rule: the models (:mod:`bdstyler.models`) do not know Qt; only the modules of this
+package import PySide6.
 """

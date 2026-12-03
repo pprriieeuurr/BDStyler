@@ -1,4 +1,4 @@
-"""Icône de l'application : chaque taille est peinte, fond et trou transparents ; fichier .ico."""
+"""Application icon: each size is painted, background and hole transparent; .ico file."""
 
 from __future__ import annotations
 
@@ -18,11 +18,11 @@ def test_each_size_is_a_disc_with_a_hole(qapp: QApplication, size: int) -> None:
     image = render_icon(size)
     assert (image.width(), image.height()) == (size, size)
     middle = size // 2
-    assert image.pixelColor(0, 0).alpha() == 0  # coin : hors du disque
-    assert image.pixelColor(middle, middle).alpha() == 0  # trou central
-    assert image.pixelColor(size // 5, middle).alpha() == 255  # surface du disque
+    assert image.pixelColor(0, 0).alpha() == 0  # corner: outside the disc
+    assert image.pixelColor(middle, middle).alpha() == 0  # central hole
+    assert image.pixelColor(size // 5, middle).alpha() == 255  # surface of the disc
     badge = image.pixelColor(size - size // 5, size - size // 8)
-    assert badge.red() > 200 and badge.blue() < 120  # pastille orange
+    assert badge.red() > 200 and badge.blue() < 120  # orange dot
 
 
 def test_the_icon_offers_every_size(qapp: QApplication) -> None:
@@ -31,7 +31,7 @@ def test_the_icon_offers_every_size(qapp: QApplication) -> None:
 
 
 class TestIcoFile:
-    """Le fichier .ico de l'exécutable Windows : une image PNG par taille, relue par Qt."""
+    """The .ico file of the Windows executable: one PNG image per size, read back by Qt."""
 
     def test_header_and_entries_describe_one_png_per_size(self, qapp: QApplication) -> None:
         data = ico_bytes()
@@ -40,9 +40,9 @@ class TestIcoFile:
         for index, size in enumerate(ICON_SIZES):
             entry = struct.unpack_from("<BBBBHHII", data, 6 + 16 * index)
             width, height, colors, reserved, planes, bits, length, offset = entry
-            assert (width, height) == (size % 256, size % 256)  # 256 px s'écrit 0
+            assert (width, height) == (size % 256, size % 256)  # 256 px is written 0
             assert (colors, reserved, planes, bits) == (0, 0, 1, 32)
-            assert offset == position  # images à la suite, sans trou
+            assert offset == position  # images one after the other, without a gap
             png = data[offset : offset + length]
             assert png.startswith(b"\x89PNG")
             image = QImage.fromData(png, "PNG")

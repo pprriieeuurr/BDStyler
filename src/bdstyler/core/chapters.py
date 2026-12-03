@@ -1,9 +1,9 @@
-"""Chapitrage : timecodes ``HH:MM:SS.mmm``, génération automatique et édition d'une liste.
+"""Chapters: ``HH:MM:SS.mmm`` timecodes, automatic generation and editing of a list.
 
-Les fonctions d'édition (:func:`insert_chapter`, :func:`edit_chapter`, :func:`remove_chapters`)
-sont pures : elles rendent une *nouvelle* liste triée sans toucher à celle reçue, et lèvent
-:class:`ChapterError` (message destiné à l'utilisateur) pour un doublon ou un instant hors de la
-vidéo. L'interface les appelle, puis pousse le résultat par une commande annulable.
+The editing functions (:func:`insert_chapter`, :func:`edit_chapter`, :func:`remove_chapters`)
+are pure: they return a *new* sorted list without touching the one received, and raise
+:class:`ChapterError` (message meant for the user) for a duplicate or an instant outside the
+video. The interface calls them, then pushes the result through an undoable command.
 """
 
 from __future__ import annotations
@@ -18,22 +18,22 @@ from ..models.title import Chapter
 
 _TIMECODE_RE = re.compile(r"^(?:(?P<h>\d+):)?(?P<m>\d{1,3}):(?P<s>\d{1,2})(?:[.,](?P<f>\d{1,3}))?$")
 
-#: Intervalle minimal accepté pour le chapitrage automatique (évite les listes absurdes).
+#: Minimum interval accepted for automatic chapters (avoids absurd lists).
 MIN_AUTO_INTERVAL_MS = 1000
-#: Écart proposé après le dernier chapitre quand on en ajoute un sans préciser l'instant.
+#: Gap proposed after the last chapter when one is added without specifying the instant.
 DEFAULT_CHAPTER_STEP_MS = 60_000
 
 
 class ChapterError(ValueError):
-    """Modification de chapitres impossible (doublon, instant hors de la vidéo…)."""
+    """Chapter change impossible (duplicate, instant outside the video…)."""
 
 
 def parse_timecode(text: str) -> int:
-    """Convertit ``HH:MM:SS.mmm`` en millisecondes.
+    """Converts ``HH:MM:SS.mmm`` to milliseconds.
 
-    Formes acceptées : ``01:02:03.456``, ``1:02:03``, ``12:34.5`` (minutes:secondes),
-    séparateur décimal ``.`` ou ``,``. La partie décimale est lue comme une fraction de
-    seconde (``.5`` = 500 ms). ``ValueError`` si le texte est invalide.
+    Accepted forms: ``01:02:03.456``, ``1:02:03``, ``12:34.5`` (minutes:seconds), decimal
+    separator ``.`` or ``,``. The decimal part is read as a fraction of a second
+    (``.5`` = 500 ms). ``ValueError`` if the text is invalid.
     """
     match = _TIMECODE_RE.match(text.strip())
     if match is None:
@@ -51,7 +51,7 @@ def parse_timecode(text: str) -> int:
 
 
 def format_timecode(milliseconds: int) -> str:
-    """Convertit des millisecondes en ``HH:MM:SS.mmm``."""
+    """Converts milliseconds to ``HH:MM:SS.mmm``."""
     if milliseconds < 0:
         raise ValueError(tr("Un timecode ne peut pas être négatif"))
     total_seconds, millis = divmod(milliseconds, 1000)
@@ -66,12 +66,12 @@ def auto_chapters(
     *,
     name_template: str | None = None,
 ) -> list[Chapter]:
-    """Chapitres régulièrement espacés : un à 0, puis un toutes les ``every_minutes`` minutes.
+    """Evenly spaced chapters: one at 0, then one every ``every_minutes`` minutes.
 
-    ``name_template`` : nom de chacun, ``{number}`` compris ; « Chapitre {number} » par défaut,
-    dans la langue de l'interface.
+    ``name_template``: name of each one, ``{number}`` included; "Chapitre {number}" by default,
+    in the language of the interface.
 
-    Le dernier chapitre démarre strictement avant la fin (``< duration_ms``).
+    The last chapter starts strictly before the end (``< duration_ms``).
     """
     step = round(every_minutes * 60_000)
     if step < MIN_AUTO_INTERVAL_MS:
@@ -90,7 +90,7 @@ def auto_chapters(
 
 
 # --------------------------------------------------------------------------- #
-# Édition d'une liste de chapitres
+# Editing a list of chapters
 # --------------------------------------------------------------------------- #
 def _sorted(chapters: Iterable[Chapter]) -> list[Chapter]:
     return sorted(chapters, key=lambda chapter: chapter.time_ms)
@@ -112,8 +112,9 @@ def _check_time(time_ms: int, others: Sequence[Chapter], duration_ms: int | None
 
 
 def next_chapter_time(chapters: Sequence[Chapter], duration_ms: int | None = None) -> int:
-    """Instant proposé pour un nouveau chapitre : 0 s pour le premier, sinon une minute après le
-    dernier — ou à mi-chemin de la fin si la vidéo s'arrête avant."""
+    """Instant proposed for a new chapter: 0 s for the first one, otherwise one minute after the
+    last one — or halfway to the end if the video stops before.
+    """
     if not chapters:
         return 0
     last = max(chapter.time_ms for chapter in chapters)
@@ -126,7 +127,7 @@ def next_chapter_time(chapters: Sequence[Chapter], duration_ms: int | None = Non
 def insert_chapter(
     chapters: Sequence[Chapter], time_ms: int, name: str = "", *, duration_ms: int | None = None
 ) -> tuple[list[Chapter], int]:
-    """Nouvelle liste triée avec un chapitre de plus, et la position de ce chapitre."""
+    """New sorted list with one more chapter, and the position of that chapter."""
     _check_time(time_ms, chapters, duration_ms)
     added = Chapter(time_ms=time_ms, name=name)
     result = _sorted([*copy.deepcopy(list(chapters)), added])
@@ -141,8 +142,9 @@ def edit_chapter(
     name: str | None = None,
     duration_ms: int | None = None,
 ) -> tuple[list[Chapter], int]:
-    """Nouvelle liste où le chapitre ``index`` (dans l'ordre chronologique) a changé ; retourne
-    aussi sa nouvelle position (elle change si son instant le fait passer devant un autre)."""
+    """New list where chapter ``index`` (in chronological order) has changed; also returns its
+    new position (it changes if its instant moves it before another one).
+    """
     ordered = copy.deepcopy(_sorted(chapters))
     if not 0 <= index < len(ordered):
         raise IndexError(tr("Chapitre {number} introuvable").format(number=index + 1))
@@ -157,6 +159,6 @@ def edit_chapter(
 
 
 def remove_chapters(chapters: Sequence[Chapter], indices: Iterable[int]) -> list[Chapter]:
-    """Nouvelle liste sans les chapitres aux positions données (ordre chronologique)."""
+    """New list without the chapters at the given positions (chronological order)."""
     doomed = set(indices)
     return [c for i, c in enumerate(copy.deepcopy(_sorted(chapters))) if i not in doomed]

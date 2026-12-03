@@ -1,10 +1,10 @@
-"""Où sont ffmpeg et ffprobe, et lesquels : recherche, version, présence de libx264.
+"""Where ffmpeg and ffprobe are, and which ones: search, version, presence of libx264.
 
-BDStyler cherche ses outils avec ``shutil.which``, et ``bdmvkit`` aussi (encodage des menus, lecture
-des images). Le dossier choisi dans les préférences est donc placé **en tête du PATH du processus**
-(:func:`use_tools_dir`) : nos appels et ceux de la bibliothèque trouvent le même exécutable, et les
-programmes lancés en héritent. Le dossier placé est retenu dans une variable d'environnement, pour
-être remplacé ou retiré proprement.
+BDStyler looks for its tools with ``shutil.which``, and so does ``bdmvkit`` (encoding of the
+menus, reading of the images). The folder chosen in the preferences is therefore placed **at
+the head of the process PATH** (:func:`use_tools_dir`): our calls and those of the library
+find the same executable, and the programs started inherit it. The folder placed there is
+remembered in an environment variable, to be replaced or removed cleanly.
 """
 
 from __future__ import annotations
@@ -30,13 +30,13 @@ __all__ = [
     "use_tools_dir",
 ]
 
-#: Outils externes indispensables, dans l'ordre où on les présente.
+#: Required external tools, in the order they are presented.
 TOOLS = ("ffmpeg", "ffprobe")
-#: Que faire quand un outil manque (message commun à toute l'application).
+#: What to do when a tool is missing (message shared by the whole application).
 TOOL_HINT = tr_noop(
     "installez ffmpeg, puis indiquez son dossier dans Édition → Préférences ou ajoutez-le au PATH"
 )
-#: Variable d'environnement : dossier que BDStyler a placé en tête du PATH.
+#: Environment variable: folder that BDStyler placed at the head of the PATH.
 _MARK = "BDSTYLER_TOOLS_DIR"
 _CREATION_FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
 _VERSION = re.compile(r"\bversion\s+(\S+)")
@@ -45,16 +45,16 @@ _X264 = re.compile(r"^\s*V\S*\s+libx264\s", re.MULTILINE)
 
 @dataclass(frozen=True, slots=True)
 class ToolInfo:
-    """Ce que BDStyler emploiera pour un outil, avec ces réglages."""
+    """What BDStyler will use for a tool, with these settings."""
 
     name: str
-    #: Exécutable trouvé ; ``None`` : introuvable.
+    #: Executable found; ``None``: not found.
     path: Path | None = None
-    #: Numéro de version annoncé (``7.1``, ``N-118000-g…``) ; ``None`` : inconnu.
+    #: Announced version number (``7.1``, ``N-118000-g…``); ``None``: unknown.
     version: str | None = None
-    #: ffmpeg seulement : son encodeur ``libx264`` existe-t-il ? (``None`` : sans objet ou inconnu)
+    #: ffmpeg only: does its ``libx264`` encoder exist? (``None``: not applicable or unknown)
     libx264: bool | None = None
-    #: Ce qui ne va pas, en clair ; ``None`` : utilisable.
+    #: What is wrong, in plain words; ``None``: usable.
     problem: str | None = None
 
     @property
@@ -63,7 +63,7 @@ class ToolInfo:
 
 
 def system_path(environ: Mapping[str, str] | None = None) -> str:
-    """PATH du processus sans le dossier qu'y a placé BDStyler."""
+    """PATH of the process without the folder BDStyler placed in it."""
     env = os.environ if environ is None else environ
     entries = env.get("PATH", "").split(os.pathsep)
     mark = env.get(_MARK)
@@ -73,7 +73,7 @@ def system_path(environ: Mapping[str, str] | None = None) -> str:
 
 
 def use_tools_dir(tools_dir: Path | None, environ: MutableMapping[str, str] | None = None) -> None:
-    """Place ``tools_dir`` en tête du PATH ; ``None`` retire celui placé auparavant."""
+    """Places ``tools_dir`` at the head of the PATH; ``None`` removes the one placed before."""
     env = os.environ if environ is None else environ
     base = system_path(env)
     if tools_dir is None:
@@ -86,10 +86,10 @@ def use_tools_dir(tools_dir: Path | None, environ: MutableMapping[str, str] | No
 
 
 def locate_tools_dir(folder: Path) -> Path:
-    """Dossier qui contient vraiment ffmpeg : ``folder`` lui-même ou son sous-dossier ``bin``.
+    """Folder that really contains ffmpeg: ``folder`` itself or its ``bin`` subfolder.
 
-    Les archives de ffmpeg pour Windows rangent les exécutables dans ``bin`` : choisir le dossier
-    décompressé suffit.
+    The ffmpeg archives for Windows store the executables in ``bin``: choosing the unpacked
+    folder is enough.
     """
     nested = folder / "bin"
     if shutil.which("ffmpeg", path=str(folder)) is None and (
@@ -106,11 +106,11 @@ def inspect_tool(
     environ: Mapping[str, str] | None = None,
     timeout: float = 10.0,
 ) -> ToolInfo:
-    """Exécutable que BDStyler emploiera pour ``name`` avec ``tools_dir``, et ce qu'il vaut.
+    """Executable that BDStyler will use for ``name`` with ``tools_dir``, and what it is worth.
 
-    L'outil est cherché dans ``tools_dir`` puis dans le PATH du système, comme après
-    :func:`use_tools_dir`. Il est lancé (``-version``, et ``-encoders`` pour ffmpeg) : cette
-    fonction prend quelques dixièmes de seconde.
+    The tool is looked for in ``tools_dir`` then in the system PATH, as after
+    :func:`use_tools_dir`. It is run (``-version``, and ``-encoders`` for ffmpeg): this function
+    takes a few tenths of a second.
     """
     search = system_path(environ)
     if tools_dir is not None:
@@ -144,7 +144,7 @@ def inspect_tool(
 
 
 def _run(command: list[str], timeout: float) -> tuple[str, str | None]:
-    """Sortie standard d'un programme bref, ou ce qui l'a empêché de répondre."""
+    """Standard output of a short program, or what prevented it from answering."""
     try:
         done = subprocess.run(
             command,

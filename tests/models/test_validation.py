@@ -1,4 +1,4 @@
-"""Validation structurelle d'un projet."""
+"""Structural validation of a project."""
 
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ def mutate_nav_missing(project: Project) -> None:
 
 
 def mutate_nav_to_other_menu(project: Project) -> None:
-    _button(project).navigation.right = "btn-ch1"  # existe, mais dans un autre menu
+    _button(project).navigation.right = "btn-ch1"  # exists, but in another menu
 
 
 def mutate_title_missing(project: Project) -> None:
@@ -96,7 +96,7 @@ def mutate_chapter_beyond(project: Project) -> None:
     title = project.titles[0]
     title.media = MediaInfo(
         path=Path("x.mkv"), duration_ms=300_000
-    )  # le chapitre « Milieu » est à 600 s
+    )  # the "Milieu" chapter is at 600 s
 
 
 @pytest.mark.parametrize(
@@ -130,7 +130,7 @@ def test_warns_about_unreachable_button(sample_project: Project) -> None:
     extras.navigation.up = None
     scenes = sample_project.menus[0].get_button("btn-scenes")
     assert scenes is not None
-    scenes.navigation.down = None  # plus aucun chemin vers « Bonus »
+    scenes.navigation.down = None  # no path to "Bonus" anymore
     assert "button.unreachable" in codes(sample_project, Severity.WARNING)
 
 

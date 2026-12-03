@@ -1,10 +1,11 @@
-"""Icône de BDStyler, dessinée par Qt à chaque taille (aucun fichier image à embarquer).
+"""BDStyler's icon, drawn by Qt at each size (no image file to embed).
 
-Un disque bleu aux reflets irisés, percé en son centre, et une pastille orange marquée d'un
-triangle « lecture ». Chaque taille est peinte pour elle-même : les traits restent nets en 16 px.
+A blue disc with iridescent highlights, pierced in its center, and an orange badge marked
+with a "play" triangle. Each size is painted on its own: the strokes stay sharp at 16 px.
 
-:func:`ico_bytes` en fait un fichier ``.ico`` pour l'exécutable Windows (``tools/build_app.py``) :
-l'explorateur lit l'icône dans les ressources du programme, avant que Qt ne démarre.
+:func:`ico_bytes` turns it into an ``.ico`` file for the Windows executable
+(``tools/build_app.py``): Explorer reads the icon from the program's resources, before Qt
+starts.
 """
 
 from __future__ import annotations
@@ -28,11 +29,11 @@ from bdstyler.i18n import tr
 
 __all__ = ["ICON_SIZES", "app_icon", "ico_bytes", "png_bytes", "render_icon"]
 
-#: Tailles peintes (barre des tâches, titre de fenêtre, Alt+Tab, explorateur).
+#: Painted sizes (taskbar, window title, Alt+Tab, Explorer).
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
 
-# Fichier .ico : en-tête (réservé, type 1 = icône, nombre d'images), puis une entrée par image
-# (largeur, hauteur — 0 pour 256 —, couleurs, réservé, plans, bits par pixel, octets, position).
+# .ico file: header (reserved, type 1 = icon, number of images), then one entry per image
+# (width, height — 0 for 256 —, colors, reserved, planes, bits per pixel, bytes, offset).
 _ICO_HEADER = struct.Struct("<HHH")
 _ICO_ENTRY = struct.Struct("<BBBBHHII")
 
@@ -43,7 +44,7 @@ _BADGE_EDGE = QColor("#B45309")
 
 
 def render_icon(size: int) -> QImage:
-    """L'icône peinte en ``size`` × ``size`` pixels, fond transparent."""
+    """The icon painted at ``size`` × ``size`` pixels, transparent background."""
     image = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
@@ -56,7 +57,7 @@ def render_icon(size: int) -> QImage:
 
 
 def app_icon() -> QIcon:
-    """Icône de l'application, à toutes les tailles de :data:`ICON_SIZES`."""
+    """Application icon, at all the sizes of :data:`ICON_SIZES`."""
     icon = QIcon()
     for size in ICON_SIZES:
         icon.addPixmap(QPixmap.fromImage(render_icon(size)))
@@ -64,17 +65,17 @@ def app_icon() -> QIcon:
 
 
 def png_bytes(image: QImage) -> bytes:
-    """``image`` encodée en PNG, en mémoire."""
+    """``image`` encoded as PNG, in memory."""
     buffer = QBuffer()
     buffer.open(QIODevice.OpenModeFlag.WriteOnly)
-    # Les stubs de PySide6 6.12 veulent le format en octets, mais Qt ne l'accepte qu'en texte.
+    # The PySide6 6.12 stubs want the format as bytes, but Qt only accepts it as text.
     if not image.save(buffer, "PNG"):  # type: ignore[call-overload]
         raise RuntimeError(tr("Qt n'a pas pu encoder l'image en PNG."))
     return bytes(buffer.data().data())
 
 
 def ico_bytes(sizes: Sequence[int] = ICON_SIZES) -> bytes:
-    """L'icône au format ``.ico``, une image PNG par taille (lu par Windows depuis Vista)."""
+    """The icon in ``.ico`` format, one PNG image per size (read by Windows since Vista)."""
     if not sizes or any(not 1 <= size <= 256 for size in sizes):
         raise ValueError(
             tr("Tailles d'icône attendues entre 1 et 256 px : {sizes}.").format(sizes=list(sizes))
@@ -83,7 +84,7 @@ def ico_bytes(sizes: Sequence[int] = ICON_SIZES) -> bytes:
     offset = _ICO_HEADER.size + _ICO_ENTRY.size * len(images)
     entries = []
     for size, image in zip(sizes, images, strict=True):
-        side = size % 256  # 256 px s'écrit 0
+        side = size % 256  # 256 px is written as 0
         entries.append(_ICO_ENTRY.pack(side, side, 0, 0, 1, 32, len(image), offset))
         offset += len(image)
     return _ICO_HEADER.pack(0, 1, len(images)) + b"".join(entries) + b"".join(images)
@@ -101,17 +102,17 @@ def _paint(painter: QPainter, s: float) -> None:
     painter.setBrush(sheen)
     painter.drawEllipse(disc)
 
-    # Anneau central clair, puis le trou, vraiment transparent.
+    # Light central ring, then the hole, truly transparent.
     ring = s * 0.17
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(QColor(255, 255, 255, 150))
     painter.drawEllipse(center, ring, ring)
     painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear)
-    hole = max(s * 0.075, 1.5)  # visible même en 16 px
+    hole = max(s * 0.075, 1.5)  # visible even at 16 px
     painter.drawEllipse(center, hole, hole)
     painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
 
-    # Pastille « lecture » en bas à droite.
+    # "Play" badge at the bottom right.
     radius = s * 0.23
     badge = QPointF(s - radius - line / 2, s - radius - line / 2)
     painter.setPen(QPen(_BADGE_EDGE, line))

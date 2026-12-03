@@ -1,15 +1,16 @@
-"""Document ouvert dans l'éditeur : projet + pile d'annulation + signaux de changement.
+"""Document open in the editor: project + undo stack + change signals.
 
-Séparation des responsabilités :
+Separation of responsibilities:
 
-* le **modèle** (:mod:`bdstyler.models`) ne connaît pas Qt ;
-* le **document** (ici) est le seul à muter le modèle, et émet un signal à chaque mutation ;
-* les **commandes** (:mod:`bdstyler.gui.commands`) appellent les méthodes ``apply_*`` du
-  document dans ``redo``/``undo`` et sont les *seules* à le faire ;
-* les **vues** (scène, panneaux) se contentent d'écouter les signaux.
+* the **model** (:mod:`bdstyler.models`) does not know Qt;
+* the **document** (here) is the only one that mutates the model, and emits a signal at
+  each mutation;
+* the **commands** (:mod:`bdstyler.gui.commands`) call the ``apply_*`` methods of the
+  document in ``redo``/``undo`` and are the *only* ones to do so;
+* the **views** (scene, panels) just listen to the signals.
 
-Les méthodes ``apply_*`` n'enregistrent rien dans la pile d'annulation : utilisez les
-commandes ou :mod:`bdstyler.gui.operations`.
+The ``apply_*`` methods record nothing in the undo stack: use the commands or
+:mod:`bdstyler.gui.operations`.
 """
 
 from __future__ import annotations
@@ -28,14 +29,14 @@ from bdstyler.models import Menu, MenuElement, Project, Title
 
 
 def get_by_path(obj: Any, path: str) -> Any:
-    """Lit un attribut par chemin pointé (``"style.normal.fill"``)."""
+    """Reads an attribute by dotted path (``"style.normal.fill"``)."""
     for part in path.split("."):
         obj = getattr(obj, part)
     return obj
 
 
 def set_by_path(obj: Any, path: str, value: Any) -> None:
-    """Écrit un attribut par chemin pointé ; les objets intermédiaires doivent être mutables."""
+    """Writes an attribute by dotted path; the intermediate objects must be mutable."""
     *parents, last = path.split(".")
     for part in parents:
         obj = getattr(obj, part)
@@ -43,21 +44,21 @@ def set_by_path(obj: Any, path: str, value: Any) -> None:
 
 
 class ProjectDocument(QObject):
-    """Un projet en cours d'édition."""
+    """A project being edited."""
 
     # Structure
     menuAdded = Signal(str)  # menu_id
     menuRemoved = Signal(str)
-    menuChanged = Signal(str)  # nom, résolution, fond, bouton par défaut, ordre d'empilement
+    menuChanged = Signal(str)  # name, resolution, background, default button, stacking order
     titleAdded = Signal(str)  # title_id
     titleRemoved = Signal(str)
     titleChanged = Signal(str)
-    projectChanged = Signal()  # nom, réglages du disque, menu principal, lancement
-    # Éléments d'un menu
+    projectChanged = Signal()  # name, disc settings, main menu, startup
+    # Elements of a menu
     elementAdded = Signal(str, str)  # menu_id, element_id
     elementRemoved = Signal(str, str)
     elementChanged = Signal(str, str)
-    # Fichier
+    # File
     pathChanged = Signal()
     modifiedChanged = Signal(bool)
 
@@ -74,7 +75,7 @@ class ProjectDocument(QObject):
         self.undo_stack.setUndoLimit(500)
         self.undo_stack.cleanChanged.connect(self._on_clean_changed)
 
-    # -- fichier -------------------------------------------------------------
+    # -- file -------------------------------------------------------------
     @property
     def path(self) -> Path | None:
         return self._path
@@ -89,27 +90,27 @@ class ProjectDocument(QObject):
         return not self.undo_stack.isClean()
 
     def mark_saved(self) -> None:
-        """À appeler après un enregistrement réussi."""
+        """To call after a successful save."""
         self.undo_stack.setClean()
 
     def mark_modified(self) -> None:
-        """Le projet diffère de son fichier sans commande annulable (fichiers retrouvés…)."""
+        """The project differs from its file without an undoable command (files found again…)."""
         self.undo_stack.resetClean()
 
     def display_name(self) -> str:
         return self._path.name if self._path is not None else self.project.name
 
     def _on_clean_changed(self, clean: bool) -> None:
-        # QUndoStack émet cleanChanged aussi pendant sa destruction, quand ce document est déjà
-        # à moitié détruit : on n'émet alors plus rien.
+        # QUndoStack also emits cleanChanged during its destruction, when this document is already
+        # half destroyed: nothing is emitted anymore then.
         if isValid(self):
             self.modifiedChanged.emit(not clean)
 
     @contextmanager
     def macro(self, text: str) -> Iterator[None]:
-        """Regroupe plusieurs commandes en une seule étape d'annulation.
+        """Groups several commands into a single undo step.
 
-        Le bloc doit pousser au moins une commande (sinon une étape vide serait créée).
+        The block must push at least one command (otherwise an empty step would be created).
         """
         self.undo_stack.beginMacro(text)
         try:
@@ -117,7 +118,7 @@ class ProjectDocument(QObject):
         finally:
             self.undo_stack.endMacro()
 
-    # -- accès sûrs ----------------------------------------------------------
+    # -- safe access ----------------------------------------------------------
     def require_menu(self, menu_id: str) -> Menu:
         menu = self.project.get_menu(menu_id)
         if menu is None:
@@ -136,16 +137,16 @@ class ProjectDocument(QObject):
             raise KeyError(tr("Titre introuvable : {title_id}").format(title_id=title_id))
         return title
 
-    # -- mutations : projet --------------------------------------------------
+    # -- mutations: project --------------------------------------------------
     def apply_project_field(self, path: str, value: Any) -> None:
         set_by_path(self.project, path, value)
         self.projectChanged.emit()
 
-    # -- mutations : menus ---------------------------------------------------
+    # -- mutations: menus ---------------------------------------------------
     def apply_insert_menu(self, menu: Menu, index: int | None = None) -> None:
         self.project.add_menu(menu, index)
         self.menuAdded.emit(menu.id)
-        self.projectChanged.emit()  # le premier menu ajouté devient le menu principal
+        self.projectChanged.emit()  # the first menu added becomes the main menu
 
     def apply_remove_menu(self, menu_id: str) -> Menu:
         menu = self.project.remove_menu(menu_id)
@@ -157,7 +158,7 @@ class ProjectDocument(QObject):
         self.menuChanged.emit(menu_id)
 
     def apply_set_order(self, menu_id: str, order: list[str]) -> None:
-        """Impose l'ordre d'empilement (liste d'identifiants, du fond vers le premier plan)."""
+        """Sets the stacking order (list of identifiers, from the back to the foreground)."""
         menu = self.require_menu(menu_id)
         by_id = {element.id: element for element in menu.elements}
         if set(order) != set(by_id) or len(order) != len(by_id):
@@ -165,7 +166,7 @@ class ProjectDocument(QObject):
         menu.elements[:] = [by_id[element_id] for element_id in order]
         self.menuChanged.emit(menu_id)
 
-    # -- mutations : éléments ------------------------------------------------
+    # -- mutations: elements ------------------------------------------------
     def apply_insert_element(
         self, menu_id: str, element: MenuElement, index: int | None = None
     ) -> None:
@@ -184,7 +185,7 @@ class ProjectDocument(QObject):
         set_by_path(self.require_element(menu_id, element_id), path, value)
         self.elementChanged.emit(menu_id, element_id)
 
-    # -- mutations : titres --------------------------------------------------
+    # -- mutations: titles --------------------------------------------------
     def apply_insert_title(self, title: Title, index: int | None = None) -> None:
         self.project.add_title(title, index)
         self.titleAdded.emit(title.id)

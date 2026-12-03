@@ -1,4 +1,4 @@
-"""Extras facultatifs : épinglage cohérent, et rien d'optionnel n'est chargé au démarrage."""
+"""Optional extras: consistent pinning, and nothing optional is loaded at startup."""
 
 from __future__ import annotations
 
@@ -20,8 +20,8 @@ HASHED_LINE = re.compile(
     r"(?P<hashes>(?:\s+--hash=sha256:[0-9a-f]{64})+)"
 )
 PLATFORM_MARKER = re.compile(r'sys_platform == "(win32|darwin|linux)"')
-# Plates-formes où l'on peut fabriquer l'application : une dépendance requise sur l'une d'elles
-# doit figurer dans requirements-package.txt (installé avec « --no-deps »).
+# Platforms where the application can be built: a dependency required on one of them
+# must be in requirements-package.txt (installed with "--no-deps").
 BUILD_PLATFORMS = ("win32", "darwin", "linux")
 
 
@@ -36,26 +36,26 @@ def pyproject() -> dict[str, Any]:
 
 
 def pinned(specs: list[str]) -> dict[str, str]:
-    """``["a==1.0", …]`` → ``{"a": "1.0"}`` ; échoue si une dépendance n'est pas épinglée."""
+    """``["a==1.0", …]`` → ``{"a": "1.0"}``; fails if a dependency is not pinned."""
     result: dict[str, str] = {}
     for spec in specs:
         match = PIN.fullmatch(spec)
-        assert match, f"{spec!r} n'est pas épinglée avec « == »"
+        assert match, f"{spec!r} is not pinned with '=='"
         result[match["name"]] = match["version"]
     return result
 
 
 def hash_file(name: str = "requirements-disc.txt") -> dict[str, Hashed]:
-    """Fichier d'exigences à empreintes → ``{nom: (version, nombre d'empreintes, marqueur)}``."""
+    """Requirements file with hashes → ``{name: (version, number of hashes, marker)}``."""
     text = (ROOT / name).read_text(encoding="utf-8")
-    logical = re.sub(r"\\\s*\n\s*", " ", text)  # recolle les lignes terminées par « \ »
+    logical = re.sub(r"\\\s*\n\s*", " ", text)  # joins the lines that end with a backslash
     entries: dict[str, Hashed] = {}
     for raw in logical.splitlines():
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
         match = HASHED_LINE.fullmatch(line)
-        assert match, f"ligne sans empreinte SHA-256 : {line!r}"
+        assert match, f"line without a SHA-256 hash: {line!r}"
         entries[match["name"]] = Hashed(
             match["version"], match["hashes"].count("--hash="), match["marker"]
         )
@@ -88,18 +88,19 @@ def test_package_hash_file_pins_the_pyinstaller_of_the_extra() -> None:
     assert entries["pyinstaller"].version == pinned(extras["package"])["pyinstaller"]
     assert entries["pyinstaller"].marker is None
     for name, pin in entries.items():
-        assert pin.hashes >= 2, f"{name} : il faut au moins la roue et l'archive source"
+        assert pin.hashes >= 2, f"{name}: at least the wheel and the source archive are needed"
         assert pin.marker is None or PLATFORM_MARKER.fullmatch(pin.marker), pin.marker
 
 
 def test_package_hash_file_lists_every_dependency_it_needs() -> None:
-    """Installée avec « --no-deps », la liste doit être close : chaque dépendance déclarée par un
-    paquet listé (métadonnées installées) y figure, à une version qui la satisfait."""
+    """Installed with "--no-deps", the list must be closed: each dependency declared by a
+    listed package (installed metadata) is in it, at a version that satisfies it.
+    """
     try:
         metadata.distribution("pyinstaller")
     except metadata.PackageNotFoundError:
-        pytest.skip("extra « package » non installé (requirements-package.txt)")
-    from packaging.requirements import Requirement  # dépendance de PyInstaller
+        pytest.skip("'package' extra not installed (requirements-package.txt)")
+    from packaging.requirements import Requirement  # dependency of PyInstaller
     from packaging.utils import canonicalize_name
 
     listed = {
@@ -111,7 +112,7 @@ def test_package_hash_file_lists_every_dependency_it_needs() -> None:
         try:
             requires = metadata.requires(name) or []
         except metadata.PackageNotFoundError:
-            continue  # paquet d'une autre plate-forme (macholib hors macOS)
+            continue  # package of another platform (macholib outside macOS)
         for spec in requires:
             requirement = Requirement(spec)
             marker = requirement.marker
@@ -119,11 +120,11 @@ def test_package_hash_file_lists_every_dependency_it_needs() -> None:
                 marker.evaluate({"sys_platform": platform, "extra": ""})
                 for platform in BUILD_PLATFORMS
             ):
-                continue  # extra facultatif, ou ancien Python
+                continue  # optional extra, or old Python
             dependency = canonicalize_name(requirement.name)
-            assert dependency in listed, f"{name} requiert {spec!r}, absent de la liste"
+            assert dependency in listed, f"{name} requires {spec!r}, missing from the list"
             assert requirement.specifier.contains(listed[dependency], prereleases=True), (
-                f"{name} requiert {spec!r}, la liste épingle {listed[dependency]}"
+                f"{name} requires {spec!r}, the list pins {listed[dependency]}"
             )
             checked += 1
     assert checked >= 7

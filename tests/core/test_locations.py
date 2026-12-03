@@ -1,4 +1,4 @@
-"""Projets déplaçables : chemins relatifs, projet déplacé, fichiers introuvables retrouvés."""
+"""Movable projects: relative paths, moved project, missing files found again."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def touch(path: Path) -> Path:
 
 
 def make_project(film: Path, srt: Path | None = None, logo: Path | None = None) -> Project:
-    """Projet qui cite ``film`` (source et analyse), un SRT, une image et une image de fond."""
+    """Project citing ``film`` (source and analysis), an SRT, an image and a background image."""
     project = Project.new("Déplaçable")
     title = Title(name="Film", source_path=film, media=MediaInfo(path=film))
     if srt is not None:
@@ -90,7 +90,7 @@ class TestSaving:
         assert to_stored(film, tmp_path / "projet") == film
         assert to_stored(Path("relatif.mkv"), tmp_path) == Path("relatif.mkv")
 
-    @pytest.mark.skipif(sys.platform != "win32", reason="lecteurs Windows")
+    @pytest.mark.skipif(sys.platform != "win32", reason="Windows drives")
     def test_a_file_on_another_drive_stays_complete(self) -> None:
         film = Path("Q:/vidéos/film.mkv")
         assert to_stored(film, Path("C:/projets")) == film

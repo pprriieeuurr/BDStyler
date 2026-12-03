@@ -1,37 +1,37 @@
-"""Fabrique BDStyler en application autonome avec PyInstaller, puis la vérifie.
+"""Builds BDStyler as a standalone application with PyInstaller, then checks it.
 
-    .venv\\Scripts\\python tools\\build_app.py [--out DOSSIER] [--work DOSSIER] [--no-self-test]
+    .venv\\Scripts\\python tools\\build_app.py [--out FOLDER] [--work FOLDER] [--no-self-test]
 
-Prérequis, installés avec leurs empreintes :
+Prerequisites, installed with their hashes:
 
     python -m pip install --require-hashes --no-deps -r requirements-disc.txt
     python -m pip install --require-hashes --no-deps -r requirements-package.txt
 
-Étapes :
+Steps:
 
-1. **vérifications** : PyInstaller, bdmvkit et udfkit aux versions épinglées dans pyproject.toml,
-   et complets (aucun fichier installé n'a disparu depuis) ;
-2. **icône et ressource de version** (Windows) : ``BDStyler.ico`` peint par Qt (``gui/icon.py``),
-   nom et version lisibles dans les propriétés du fichier ;
-3. **PyInstaller** : dossier ``dist/BDStyler/`` (``BDStyler.exe`` et ``_internal/``). Un dossier
-   plutôt qu'un fichier unique : démarrage immédiat, et les bibliothèques Qt restent des fichiers
-   distincts, remplaçables. Application fenêtrée, sans console ;
-4. **licences** : ``licences/`` reçoit les textes livrés par chaque composant embarqué, avec un
-   inventaire ``LISEZMOI.txt`` qui signale ce qui manque ;
-5. **contrôles** : fichiers attendus (greffon de plate-forme Qt, catalogue de chaque langue de
-   l'interface et traductions de Qt correspondantes, métadonnées des bibliothèques), puis
-   ``BDStyler.exe --self-test`` lancé pour de bon (``gui/self_test.py``) : modules chargés à la
-   demande, greffons d'image, catalogues lisibles, fenêtre principale, versions embarquées.
+1. **prerequisites**: PyInstaller, bdmvkit and udfkit at the versions pinned in pyproject.toml,
+   and complete (no installed file has disappeared since);
+2. **icon and version resource** (Windows): ``BDStyler.ico`` painted by Qt (``gui/icon.py``),
+   name and version readable in the file properties;
+3. **PyInstaller**: ``dist/BDStyler/`` folder (``BDStyler.exe`` and ``_internal/``). A folder
+   rather than a single file: immediate startup, and the Qt libraries stay separate,
+   replaceable files. Windowed application, without a console;
+4. **licenses**: ``licences/`` receives the texts shipped by each embedded component, with a
+   ``README.txt`` inventory that reports what is missing;
+5. **checks**: expected files (Qt platform plugin, catalog of each interface language and the
+   matching Qt translations, metadata of the libraries), then ``BDStyler.exe --self-test``
+   actually started (``gui/self_test.py``): modules loaded on demand, image plugins, readable
+   catalogs, main window, embedded versions.
 
-Les catalogues ``src/bdstyler/locale/<langue>.po`` sont recopiés tels quels dans
-``_internal/bdstyler/locale`` : l'application les lit au démarrage (``bdstyler/i18n.py``).
+The ``src/bdstyler/locale/<language>.po`` catalogs are copied as they are into
+``_internal/bdstyler/locale``: the application reads them at startup (``bdstyler/i18n.py``).
 
-ffmpeg n'est pas embarqué : l'utilisateur l'installe et le désigne dans Édition → Préférences.
-L'application ne fonctionne que sur le système et l'architecture qui l'ont fabriquée (Windows
-ARM64 → Windows ARM64), et n'est pas signée : Smart App Control ou SmartScreen peuvent la bloquer.
+ffmpeg is not embedded: the user installs it and points to it in Edit → Preferences. The
+application only works on the system and architecture that built it (Windows ARM64 → Windows
+ARM64), and it is not signed: Smart App Control or SmartScreen may block it.
 
-Codes de retour : 0 fabriquée et vérifiée ; 1 fabriquée, mais un contrôle échoue ; 2 rien de
-fabriqué (prérequis, PyInstaller) ; 3 fabriquée, mais l'auto-test n'a pas pu s'exécuter.
+Return codes: 0 built and checked; 1 built, but a check fails; 2 nothing built (prerequisites,
+PyInstaller); 3 built, but the self-test could not run.
 """
 
 from __future__ import annotations
@@ -64,25 +64,25 @@ from bdstyler.gui.self_test import DISC_DISTRIBUTIONS, REPORT_FORMAT
 ROOT = Path(__file__).resolve().parent.parent
 ENTRY = ROOT / "src" / "bdstyler" / "__main__.py"
 APP_NAME = "BDStyler"
-CONTENTS = "_internal"  # dépendances, à côté de l'exécutable (PyInstaller ≥ 6)
+CONTENTS = "_internal"  # dependencies, next to the executable (PyInstaller ≥ 6)
 LICENCES = "licences"
-#: Catalogues de traduction (``<langue>.po``) et leur place dans l'application (comme le paquet).
+#: Translation catalogs (``<language>.po``) and their place in the application, as in the package.
 LOCALE_SOURCE = ROOT / "src" / "bdstyler" / "locale"
 LOCALE_TARGET = "bdstyler/locale"
-#: Greffon de plate-forme de Qt que l'application doit embarquer, par système.
+#: Qt platform plugin that the application must embed, per system.
 PLATFORM_PLUGINS = {"win32": "qwindows.dll", "darwin": "libqcocoa.dylib", "linux": "libqxcb.so"}
-#: Composants embarqués dont les textes de licence sont recopiés (avec ceux de Python).
+#: Embedded components whose license texts are copied (along with Python's).
 LICENSED_COMPONENTS = ("PySide6_Essentials", "shiboken6", *DISC_DISTRIBUTIONS, "pyinstaller")
 SELF_TEST_TIMEOUT = 120.0
 _LICENCE_NAME = re.compile(r"(licen[cs]e|copying|notice|authors)", re.IGNORECASE)
 _GPL_TEXT = re.compile(r"GNU (LESSER |AFFERO )?GENERAL PUBLIC LICENSE")
-#: Lancement refusé par Windows : antivirus (225, 226), stratégie logicielle (1260), intégrité du
-#: système — Smart App Control, WDAC (ERROR_SYSTEM_INTEGRITY_*, 4550 à 4589).
+#: Start refused by Windows: antivirus (225, 226), software restriction policy (1260), system
+#: integrity — Smart App Control, WDAC (ERROR_SYSTEM_INTEGRITY_*, 4550 to 4589).
 _REFUSED_BY_WINDOWS = frozenset({225, 226, 1260, *range(4550, 4590)})
 
 
 class BuildError(RuntimeError):
-    """La fabrication ne peut pas continuer ; le message dit pourquoi."""
+    """The build cannot go on; the message says why."""
 
 
 @dataclass(frozen=True)
@@ -94,30 +94,30 @@ class Check:
 
 @dataclass(frozen=True)
 class SelfCheck:
-    """Lancement de l'auto-test : le rapport, ou pourquoi il manque."""
+    """Start of the self-test: the report, or why it is missing."""
 
     report: dict[str, Any] | None
     problem: str | None = None
-    refused: bool = False  # Windows a refusé de lancer l'exécutable
+    refused: bool = False  # Windows refused to start the executable
 
 
 # --------------------------------------------------------------------------- #
-# Vérifications
+# Prerequisites
 # --------------------------------------------------------------------------- #
 def pyproject_pins(extra: str) -> dict[str, str]:
-    """Versions exactes d'un extra de pyproject.toml : ``{"nom": "version"}``."""
+    """Exact versions of a pyproject.toml extra: ``{"name": "version"}``."""
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     pins: dict[str, str] = {}
     for spec in data["project"]["optional-dependencies"][extra]:
         name, separator, version = spec.partition("==")
         if not separator:
-            raise BuildError(f"« {spec} » (extra « {extra} ») n'est pas épinglée avec « == ».")
+            raise BuildError(f"'{spec}' (extra '{extra}') is not pinned with '=='.")
         pins[name.strip()] = version.strip()
     return pins
 
 
 def required_versions() -> dict[str, str]:
-    """PyInstaller (extra « package ») et les bibliothèques du disque (extra « disc »)."""
+    """PyInstaller ("package" extra) and the disc libraries ("disc" extra)."""
     return {**pyproject_pins("package"), **pyproject_pins("disc")}
 
 
@@ -129,10 +129,10 @@ def installed_version(name: str) -> str | None:
 
 
 def missing_files(name: str) -> list[str]:
-    """Fichiers installés d'une distribution qui ont disparu du disque, d'après son RECORD.
+    """Installed files of a distribution that are gone from the disk, according to its RECORD.
 
-    ``Distribution.files`` ne suffit pas : selon la version de Python, il omet les fichiers absents
-    (constaté sous Python 3.15 ; la 3.11 les montre encore).
+    ``Distribution.files`` is not enough: depending on the Python version, it omits the files
+    that are gone (seen with Python 3.15; 3.11 still lists them).
     """
     distribution = metadata.distribution(name)
     record = distribution.read_text("RECORD") or ""
@@ -147,92 +147,91 @@ def check_prerequisites(pins: Mapping[str, str]) -> None:
     for name, wanted in pins.items():
         found = installed_version(name)
         if found != wanted:
-            state = "absent" if found is None else f"{found} installé"
-            problems.append(f"{name} {wanted} attendu, {state}")
+            state = "missing" if found is None else f"{found} installed"
+            problems.append(f"{name} {wanted} expected, {state}")
             continue
         lost = missing_files(name)
         if lost:
             damaged = True
             problems.append(
-                f"{name} {found} incomplet : {len(lost)} fichier(s) disparu(s) depuis "
-                f"l'installation, dont {lost[0]}"
+                f"{name} {found} incomplete: {len(lost)} file(s) gone since "
+                f"the installation, including {lost[0]}"
             )
     if problems:
         reinstall = " --force-reinstall" if damaged else ""
         raise BuildError(
-            " ; ".join(problems) + ". Installez-les avec leurs empreintes : python -m pip install"
+            "; ".join(problems) + ". Install them with their hashes: python -m pip install"
             f"{reinstall} --require-hashes --no-deps -r requirements-disc.txt"
             " -r requirements-package.txt"
         )
 
 
 def check_target(app_dir: Path) -> None:
-    """PyInstaller remplace ``app_dir`` : refuser si ce n'est pas une application déjà fabriquée."""
+    """PyInstaller replaces ``app_dir``: refuse if it is not an application already built."""
     if app_dir.is_dir() and any(app_dir.iterdir()) and not (app_dir / CONTENTS).is_dir():
         raise BuildError(
-            f"« {app_dir} » existe et ne contient pas d'application fabriquée : PyInstaller "
-            "l'effacerait. Choisissez un autre dossier avec --out."
+            f"'{app_dir}' exists and does not contain a built application: PyInstaller "
+            "would erase it. Choose another folder with --out."
         )
 
 
 def _writable_then_retry(function: Callable[[str], object], name: str, *_: object) -> None:
-    """Sous Windows, un dossier marqué « lecture seule » refuse d'être effacé (accès refusé) :
-    l'attribut est retiré, puis l'opération retentée (une autre erreur se propage)."""
+    """On Windows, a folder marked "read-only" refuses to be erased (access denied): the
+    attribute is removed, then the operation retried (any other error propagates).
+    """
     os.chmod(name, stat.S_IWRITE)
     function(name)
 
 
 def remove_tree(path: Path) -> None:
-    """Efface ``path`` s'il existe, même marqué « lecture seule »."""
+    """Erases ``path`` if it exists, even when marked "read-only"."""
     if not path.exists():
         return
     if sys.version_info >= (3, 12):
         shutil.rmtree(path, onexc=_writable_then_retry)
-    else:  # Python 3.11 : onexc n'existe pas encore
+    else:  # Python 3.11: onexc does not exist yet
         shutil.rmtree(path, onerror=_writable_then_retry)
 
 
 def clear_previous_build(*folders: Path) -> None:
-    """Efface le travail et l'application d'une fabrication précédente, avant PyInstaller.
+    """Erases the work and the application of a previous build, before PyInstaller.
 
-    PyInstaller les efface lui-même (``--clean``, ``--noconfirm``), mais échoue sur un dossier
-    marqué « lecture seule » — certains profils Windows marquent ainsi tous les dossiers de
-    Documents : la deuxième fabrication s'arrêtait sur « Accès refusé ».
+    PyInstaller erases them itself (``--clean``, ``--noconfirm``), but fails on a folder
+    marked "read-only" — some Windows profiles mark all the folders of Documents that way:
+    the second build stopped on "Access denied".
     """
     for folder in folders:
         try:
             remove_tree(folder)
         except OSError as exc:
-            raise BuildError(
-                f"impossible d'effacer « {folder} » (application encore ouverte ?) : {exc}"
-            ) from exc
+            raise BuildError(f"cannot erase '{folder}' (application still open?): {exc}") from exc
 
 
 # --------------------------------------------------------------------------- #
-# Icône, ressource de version, PyInstaller
+# Icon, version resource, PyInstaller
 # --------------------------------------------------------------------------- #
 def executable_name(system: str = sys.platform) -> str:
     return f"{APP_NAME}.exe" if system == "win32" else APP_NAME
 
 
 def version_numbers(version: str) -> tuple[int, int, int, int]:
-    """« 0.1.0.dev0 » → (0, 1, 0, 0) : les quatre nombres d'une ressource de version Windows."""
+    """``0.1.0.dev0`` → (0, 1, 0, 0): the four numbers of a Windows version resource."""
     match = re.match(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?", version)
     if match is None:
-        raise BuildError(f"Version illisible : « {version} ».")
+        raise BuildError(f"Unreadable version: '{version}'.")
     major, minor, micro, build = (int(part or 0) for part in match.groups())
     if max(major, minor, micro, build) > 0xFFFF:
-        raise BuildError(f"Version « {version} » : chaque nombre doit rester sous 65 536.")
+        raise BuildError(f"Version '{version}': each number must stay below 65,536.")
     return major, minor, micro, build
 
 
 def version_resource(version: str) -> str:
-    """Ressource de version de l'exécutable Windows, au format ``--version-file`` de PyInstaller."""
+    """Version resource of the Windows executable, in PyInstaller's ``--version-file`` format."""
     numbers = version_numbers(version)
-    flags = 0x2 if re.search(r"[A-Za-z]", version) else 0x0  # VS_FF_PRERELEASE : dev, a, b, rc
+    flags = 0x2 if re.search(r"[A-Za-z]", version) else 0x0  # VS_FF_PRERELEASE: dev, a, b, rc
     strings = {
         "CompanyName": APP_NAME,
-        "FileDescription": f"{APP_NAME} — authoring Blu-ray",
+        "FileDescription": f"{APP_NAME} — Blu-ray authoring",
         "FileVersion": version,
         "InternalName": APP_NAME,
         "OriginalFilename": executable_name("win32"),
@@ -243,20 +242,20 @@ def version_resource(version: str) -> str:
         f"\n        StringStruct({key!r}, {value!r})," for key, value in strings.items()
     )
     return (
-        "# Ressource de version de BDStyler.exe, écrite par tools/build_app.py (UTF-8).\n"
+        "# Version resource of BDStyler.exe, written by tools/build_app.py (UTF-8).\n"
         "VSVersionInfo(\n"
         f"  ffi=FixedFileInfo(filevers={numbers}, prodvers={numbers}, mask=0x3F,\n"
         f"    flags={flags:#x}, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),\n"
         "  kids=[\n"
-        f"    StringFileInfo([StringTable('040C04B0', [{table}\n    ])]),\n"
-        "    VarFileInfo([VarStruct('Translation', [0x040C, 1200])]),\n"  # français, UTF-16
+        f"    StringFileInfo([StringTable('040904B0', [{table}\n    ])]),\n"
+        "    VarFileInfo([VarStruct('Translation', [0x0409, 1200])]),\n"  # English (US), UTF-16
         "  ],\n"
         ")\n"
     )
 
 
 def write_resources(work: Path, *, system: str = sys.platform) -> tuple[Path | None, Path | None]:
-    """Icône ``.ico`` et ressource de version de l'exécutable (Windows seulement)."""
+    """``.ico`` icon and version resource of the executable (Windows only)."""
     if system != "win32":
         return None, None
     from PySide6.QtGui import QGuiApplication
@@ -275,10 +274,10 @@ def write_resources(work: Path, *, system: str = sys.platform) -> tuple[Path | N
 def pyinstaller_arguments(
     *, dist: Path, work: Path, icon: Path | None = None, version_file: Path | None = None
 ) -> list[str]:
-    """Arguments de PyInstaller : application fenêtrée en dossier, avec les bibliothèques du disque.
+    """PyInstaller arguments: windowed application in a folder, with the disc libraries.
 
-    bdmvkit et udfkit ne sont importées qu'au moment de compiler : PyInstaller ne les verrait pas
-    seul. Leurs métadonnées suivent (versions, licences).
+    bdmvkit and udfkit are only imported at compile time: PyInstaller would not see them on
+    its own. Their metadata follow (versions, licenses).
     """
     arguments = [
         "--noconfirm",
@@ -295,7 +294,7 @@ def pyinstaller_arguments(
     ]  # fmt: skip
     for distribution in DISC_DISTRIBUTIONS:
         arguments += ["--collect-submodules", distribution, "--copy-metadata", distribution]
-    for catalog in catalogs():  # des données : PyInstaller ne les voit pas seul
+    for catalog in catalogs():  # data: PyInstaller does not see them on its own
         arguments += ["--add-data", f"{catalog}:{LOCALE_TARGET}"]
     if icon is not None:
         arguments += ["--icon", str(icon)]
@@ -305,17 +304,17 @@ def pyinstaller_arguments(
 
 
 def catalogs(locale: Path = LOCALE_SOURCE) -> list[Path]:
-    """Catalogues des langues de l'interface ; le français, langue du code, n'en a pas besoin."""
+    """Catalogs of the interface languages; French, the language of the code, needs none."""
     return sorted(locale.glob("*.po"))
 
 
 def interface_languages(locale: Path = LOCALE_SOURCE) -> tuple[str, ...]:
-    """Langues de l'interface : celles de l'application fabriquée, français compris."""
+    """Languages of the interface: those of the built application, French included."""
     return i18n.available_languages(locale)
 
 
 def run_pyinstaller(arguments: Sequence[str], log: Path, *, timeout: float = 3600) -> list[str]:
-    """Lance PyInstaller ; rend ses avertissements (journal complet dans ``log``)."""
+    """Runs PyInstaller; returns its warnings (full log in ``log``)."""
     command = [sys.executable, "-m", "PyInstaller", *arguments]
     try:
         done = subprocess.run(
@@ -323,23 +322,23 @@ def run_pyinstaller(arguments: Sequence[str], log: Path, *, timeout: float = 360
             timeout=timeout, check=False, cwd=ROOT,
         )  # fmt: skip
     except subprocess.TimeoutExpired as exc:
-        raise BuildError(f"PyInstaller n'a pas fini en {timeout:.0f} s.") from exc
+        raise BuildError(f"PyInstaller did not finish in {timeout:.0f} s.") from exc
     output = done.stdout + done.stderr
     log.write_text(output, encoding="utf-8")
     if done.returncode != 0:
         raise BuildError(
-            f"PyInstaller a échoué (code {done.returncode}), journal : {log}\n"
-            + output.strip()[-1500:]
+            f"PyInstaller failed (code {done.returncode}), log: {log}\n" + output.strip()[-1500:]
         )
     return [line.strip() for line in output.splitlines() if "WARNING" in line or "ERROR" in line]
 
 
 # --------------------------------------------------------------------------- #
-# Licences
+# Licenses
 # --------------------------------------------------------------------------- #
 def licence_files(distribution: metadata.Distribution) -> list[Path]:
-    """Textes de licence d'une distribution installée : dossier ``licenses/`` de ses métadonnées
-    (PEP 639), ou fichiers LICENSE, COPYING, NOTICE… à leur racine."""
+    """License texts of an installed distribution: ``licenses/`` folder of its metadata
+    (PEP 639), or LICENSE, COPYING, NOTICE… files at their root.
+    """
     found = []
     for entry in distribution.files or []:
         parts = entry.parts
@@ -356,7 +355,7 @@ def declared_licence(distribution: metadata.Distribution) -> str:
     if expression:
         return str(expression)
     lines = str(fields.get("License") or "").strip().splitlines()
-    return lines[0] if lines else "non déclarée"
+    return lines[0] if lines else "not declared"
 
 
 def python_licence() -> Path | None:
@@ -369,24 +368,24 @@ def python_licence() -> Path | None:
 
 
 def missing_licence_text(component: str, declared: str, files: Sequence[Path]) -> str | None:
-    """Une note si la licence déclarée n'a pas son texte parmi les fichiers livrés."""
+    """A note if the declared license does not have its text among the shipped files."""
     if not files:
-        return f"{component} : le paquet ne livre aucun fichier de licence."
+        return f"{component}: the package ships no license file."
     if "GPL" not in declared:
         return None
     for path in files:
         if _GPL_TEXT.search(path.read_text(encoding="utf-8", errors="replace")):
             return None
     return (
-        f"{component} : licence déclarée « {declared} », mais le paquet ne livre aucun texte de "
-        "la GPL ou de la LGPL — joindre celui de la licence retenue."
+        f"{component}: declared license '{declared}', but the package ships no text of "
+        "the GPL or the LGPL — include the text of the chosen license."
     )
 
 
 def collect_licences(
     app_dir: Path, *, made: datetime, components: Sequence[str] = LICENSED_COMPONENTS
 ) -> list[str]:
-    """Recopie les textes de licence dans ``licences/`` et écrit l'inventaire ; rend les manques."""
+    """Copies the license texts into ``licences/``, writes the inventory; returns the gaps."""
     folder = app_dir / LICENCES
     rows: list[tuple[str, str, str, list[str]]] = []
     notes: list[str] = []
@@ -399,14 +398,14 @@ def collect_licences(
 
     python_text = python_licence()
     if python_text is None:
-        notes.append(f"Python : LICENSE.txt introuvable dans {sys.base_prefix}.")
+        notes.append(f"Python: LICENSE.txt not found in {sys.base_prefix}.")
     python_files = copy("Python", [] if python_text is None else [python_text])
     rows.append(("Python", platform.python_version(), "PSF-2.0", python_files))
     for component in components:
         try:
             distribution = metadata.distribution(component)
         except metadata.PackageNotFoundError:
-            notes.append(f"{component} : non installé, licence non recopiée.")
+            notes.append(f"{component}: not installed, license not copied.")
             continue
         files = licence_files(distribution)
         declared = declared_licence(distribution)
@@ -416,26 +415,26 @@ def collect_licences(
             notes.append(note)
 
     lines = [
-        f"Licences des composants embarqués dans {APP_NAME} {__version__}",
-        f"Fabriqué le {made:%d/%m/%Y à %H:%M} avec PyInstaller {installed_version('pyinstaller')}, "
+        f"Licenses of the components embedded in {APP_NAME} {__version__}",
+        f"Made on {made:%Y-%m-%d at %H:%M} with PyInstaller {installed_version('pyinstaller')}, "
         f"Python {platform.python_version()}, {platform.system()} {platform.machine()}.",
         "",
-        f"{APP_NAME} : licence pas encore choisie (préversion de développement, ne pas diffuser).",
-        "ffmpeg n'est pas embarqué : l'utilisateur l'installe lui-même.",
+        f"{APP_NAME}: license not chosen yet (development pre-release, do not distribute).",
+        "ffmpeg is not embedded: the user installs it.",
         "",
-        f"{'Composant':<20}{'Version':<12}Licence déclarée",
+        f"{'Component':<20}{'Version':<12}Declared license",
     ]
     for component, version, declared, copied in rows:
         lines.append(f"{component:<20}{version:<12}{declared}")
-        lines += [f"    {name}" for name in copied] or ["    (aucun fichier)"]
-    lines += ["", "À régler avant toute diffusion :", f"- la licence de {APP_NAME} ;"]
+        lines += [f"    {name}" for name in copied] or ["    (no file)"]
+    lines += ["", "To settle before any distribution:", f"- the license of {APP_NAME};"]
     lines += [f"- {note}" for note in notes]
-    (folder / "LISEZMOI.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (folder / "README.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return notes
 
 
 # --------------------------------------------------------------------------- #
-# Contrôles
+# Checks
 # --------------------------------------------------------------------------- #
 def _dist_info(name: str, version: str) -> str:
     return f"{re.sub(r'[-_.]+', '_', name).lower()}-{version}.dist-info"
@@ -448,38 +447,40 @@ def check_bundle(
     system: str = sys.platform,
     languages: Sequence[str] | None = None,
 ) -> list[Check]:
-    """Les fichiers que l'application doit contenir ; ``languages`` : celles de l'interface
-    (par défaut, celles des sources)."""
+    """The files that the application must contain; ``languages``: those of the interface
+    (by default, those of the sources).
+    """
     internal = app_dir / CONTENTS
     exe = app_dir / executable_name(system)
-    checks = [Check("exécutable", exe.is_file(), exe.name)]
+    checks = [Check("executable", exe.is_file(), exe.name)]
     plugin = PLATFORM_PLUGINS.get(system)
     if plugin is not None:
         found = next(internal.rglob(plugin), None) if internal.is_dir() else None
-        checks.append(Check("greffon de plate-forme Qt", found is not None, plugin))
+        checks.append(Check("Qt platform plugin", found is not None, plugin))
     for language in languages if languages is not None else interface_languages():
-        if language != i18n.SOURCE_LANGUAGE:  # le français est dans le code
+        if language != i18n.SOURCE_LANGUAGE:  # French is in the code
             catalog = internal / LOCALE_TARGET / f"{language}.po"
-            name = f"catalogue de BDStyler ({language})"
+            name = f"BDStyler catalog ({language})"
             checks.append(Check(name, catalog.is_file(), f"{LOCALE_TARGET}/{language}.po"))
-        if language != QT_SOURCE_LANGUAGE:  # boutons standard, dialogues de Qt
+        if language != QT_SOURCE_LANGUAGE:  # standard buttons, Qt dialogs
             qm = f"qtbase_{language}.qm"
             found = next(internal.rglob(qm), None) if internal.is_dir() else None
-            checks.append(Check(f"traductions de Qt ({language})", found is not None, qm))
+            checks.append(Check(f"Qt translations ({language})", found is not None, qm))
     present = {path.name.lower(): path for path in internal.glob("*.dist-info")}
     for name in DISC_DISTRIBUTIONS:
         wanted = _dist_info(name, pins[name])
         folder = present.get(wanted.lower())
-        found = folder is not None and (folder / "METADATA").is_file()  # lu pour la version
-        checks.append(Check(f"métadonnées de {name}", found, wanted))
-    inventory = app_dir / LICENCES / "LISEZMOI.txt"
-    checks.append(Check("inventaire des licences", inventory.is_file(), f"{LICENCES}/LISEZMOI.txt"))
+        found = folder is not None and (folder / "METADATA").is_file()  # read for the version
+        checks.append(Check(f"metadata of {name}", found, wanted))
+    inventory = app_dir / LICENCES / "README.txt"
+    checks.append(Check("license inventory", inventory.is_file(), f"{LICENCES}/README.txt"))
     return checks
 
 
 def self_test_environment(system: str = sys.platform) -> dict[str, str]:
-    """Environnement de l'auto-test : celui de l'utilisateur ; sous Windows, la vraie plate-forme
-    Qt (« windows ») même si QT_QPA_PLATFORM est posée."""
+    """Environment of the self-test: the user's; on Windows, the real Qt platform
+    ("windows") even if QT_QPA_PLATFORM is set.
+    """
     environment = dict(os.environ)
     if system == "win32":
         environment.pop("QT_QPA_PLATFORM", None)
@@ -493,7 +494,7 @@ def run_self_check(
     timeout: float = SELF_TEST_TIMEOUT,
     env: Mapping[str, str] | None = None,
 ) -> SelfCheck:
-    """Lance ``command --self-test report`` et lit le rapport."""
+    """Runs ``command --self-test report`` and reads the report."""
     report.unlink(missing_ok=True)
     try:
         done = subprocess.run(
@@ -504,19 +505,19 @@ def run_self_check(
     except subprocess.TimeoutExpired:
         return SelfCheck(
             None,
-            f"pas de réponse en {timeout:.0f} s — une boîte d'erreur attend peut-être : lancez "
-            f"l'application à la main pour la voir",
+            f"no answer in {timeout:.0f} s — an error box may be waiting: start "
+            f"the application by hand to see it",
         )
     except OSError as exc:
         refused = getattr(exc, "winerror", None) in _REFUSED_BY_WINDOWS
-        return SelfCheck(None, f"lancement impossible : {exc}", refused=refused)
+        return SelfCheck(None, f"cannot start: {exc}", refused=refused)
     if not report.is_file():
         error = (done.stderr or done.stdout).strip()[-600:]
-        return SelfCheck(None, f"aucun rapport (code {done.returncode}) {error}".strip())
+        return SelfCheck(None, f"no report (code {done.returncode}) {error}".strip())
     try:
         data = json.loads(report.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        return SelfCheck(None, f"rapport illisible : {exc}")
+        return SelfCheck(None, f"unreadable report: {exc}")
     return SelfCheck(data)
 
 
@@ -527,37 +528,38 @@ def assess_report(
     system: str = sys.platform,
     languages: Sequence[str] | None = None,
 ) -> list[Check]:
-    """Contrôles du rapport d'auto-test de l'application fabriquée ; ``languages`` : celles que
-    l'interface doit proposer (par défaut, celles des sources)."""
+    """Checks of the self-test report of the built application; ``languages``: those that the
+    interface must offer (by default, those of the sources).
+    """
     if report.get("format") != REPORT_FORMAT:
-        return [Check("auto-test", False, f"rapport inattendu (format {report.get('format')!r})")]
+        return [Check("self-test", False, f"unexpected report (format {report.get('format')!r})")]
     checks = [
-        Check(f"auto-test : {item['name']}", bool(item["ok"]), str(item["detail"]))
+        Check(f"self-test: {item['name']}", bool(item["ok"]), str(item["detail"]))
         for item in report.get("checks", [])
     ]
     checks.append(
         Check(
-            "auto-test : application autonome",
+            "self-test: standalone application",
             report.get("frozen") is True,
             f"Python {report.get('python')}, {report.get('machine')}",
         )
     )
     libraries = report.get("libraries") or {}
     wrong = [
-        f"{name} {libraries.get(name)} au lieu de {pins[name]}"
+        f"{name} {libraries.get(name)} instead of {pins[name]}"
         for name in DISC_DISTRIBUTIONS
         if libraries.get(name) != pins[name]
     ]
     embedded = ", ".join(f"{name} {version}" for name, version in libraries.items())
-    checks.append(Check("auto-test : versions embarquées", not wrong, "; ".join(wrong) or embedded))
+    checks.append(Check("self-test: embedded versions", not wrong, "; ".join(wrong) or embedded))
     expected = list(languages if languages is not None else interface_languages())
     offered = report.get("languages")
     shown = ", ".join(map(str, offered)) if isinstance(offered, list) else repr(offered)
-    detail = shown if offered == expected else f"{shown} au lieu de {', '.join(expected)}"
-    checks.append(Check("auto-test : langues de l'interface", offered == expected, detail))
+    detail = shown if offered == expected else f"{shown} instead of {', '.join(expected)}"
+    checks.append(Check("self-test: interface languages", offered == expected, detail))
     if system == "win32":
         name = report.get("platform")
-        checks.append(Check("auto-test : plate-forme Qt native", name == "windows", f"« {name} »"))
+        checks.append(Check("self-test: native Qt platform", name == "windows", f"'{name}'"))
     return checks
 
 
@@ -566,51 +568,51 @@ def folder_size(folder: Path) -> int:
 
 
 # --------------------------------------------------------------------------- #
-# Programme
+# Program
 # --------------------------------------------------------------------------- #
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    parser.add_argument("--out", type=Path, default=ROOT / "dist", help="dossier de l'application")
-    parser.add_argument("--work", type=Path, default=ROOT / "build", help="dossier de travail")
-    parser.add_argument("--no-self-test", action="store_true", help="ne pas lancer l'application")
-    parser.add_argument("--timeout", type=float, default=SELF_TEST_TIMEOUT, help="auto-test (s)")
+    parser.add_argument("--out", type=Path, default=ROOT / "dist", help="application folder")
+    parser.add_argument("--work", type=Path, default=ROOT / "build", help="work folder")
+    parser.add_argument("--no-self-test", action="store_true", help="do not start the application")
+    parser.add_argument("--timeout", type=float, default=SELF_TEST_TIMEOUT, help="self-test (s)")
     args = parser.parse_args(argv)
     out: Path = args.out.resolve()
     work: Path = args.work.resolve()
     app_dir = out / APP_NAME
     started, made = time.monotonic(), datetime.now()
     try:
-        print("1/5 Vérifications", flush=True)
+        print("1/5 Prerequisites", flush=True)
         pins = required_versions()
         check_prerequisites(pins)
         check_target(app_dir)
         print(
             "  "
             + ", ".join(f"{name} {version}" for name, version in pins.items())
-            + f" ; Python {platform.python_version()}, {platform.system()} {platform.machine()}",
+            + f"; Python {platform.python_version()}, {platform.system()} {platform.machine()}",
             flush=True,
         )
-        print("2/5 Icône et ressource de version", flush=True)
-        clear_previous_build(work / APP_NAME, app_dir)  # app_dir : vérifié par check_target
+        print("2/5 Icon and version resource", flush=True)
+        clear_previous_build(work / APP_NAME, app_dir)  # app_dir: checked by check_target
         work.mkdir(parents=True, exist_ok=True)
         icon, version_file = write_resources(work)
-        print("3/5 PyInstaller (quelques minutes)", flush=True)
+        print("3/5 PyInstaller (a few minutes)", flush=True)
         arguments = pyinstaller_arguments(dist=out, work=work, icon=icon, version_file=version_file)
         warnings = run_pyinstaller(arguments, work / "pyinstaller.log")
         for line in warnings[:15]:
             print(f"  ⚠ {line}")
         if len(warnings) > 15:
-            print(f"  … {len(warnings) - 15} autre(s) : {work / 'pyinstaller.log'}")
-        print("4/5 Licences", flush=True)
+            print(f"  … {len(warnings) - 15} more: {work / 'pyinstaller.log'}")
+        print("4/5 Licenses", flush=True)
         for note in collect_licences(app_dir, made=made):
             print(f"  ⚠ {note}")
     except BuildError as exc:
-        print(f"ÉCHEC : {exc}", file=sys.stderr)
+        print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
-    print("5/5 Contrôles", flush=True)
+    print("5/5 Checks", flush=True)
     checks = check_bundle(app_dir, pins)
-    unverified: str | None = "auto-test non lancé (--no-self-test)" if args.no_self_test else None
+    unverified: str | None = "self-test not run (--no-self-test)" if args.no_self_test else None
     information: list[str] = []
     if not args.no_self_test:
         result = run_self_check(
@@ -623,13 +625,13 @@ def main(argv: list[str] | None = None) -> int:
             checks += assess_report(result.report, pins)
             information = [str(line) for line in result.report.get("information", [])]
         else:
-            unverified = f"auto-test impossible — {result.problem}"
+            unverified = f"self-test could not run — {result.problem}"
             if result.refused:
                 unverified += (
-                    ". Windows refuse cet exécutable non signé (Smart App Control, stratégie de "
-                    "contrôle des applications ou antivirus). Ne désactivez pas Smart App Control "
-                    "pour ce test : il ne se réactive qu'en réinstallant Windows. Vérifiez "
-                    "l'application sur une autre machine de même architecture, ou signez-la."
+                    ". Windows refuses this unsigned executable (Smart App Control, application "
+                    "control policy or antivirus). Do not turn off Smart App Control "
+                    "for this test: only a reinstall of Windows turns it back on. Check "
+                    "the application on another machine of the same architecture, or sign it."
                 )
     for check in checks:
         print(f"  {'✓' if check.ok else '✗'} {check.name} — {check.detail}", flush=True)
@@ -638,16 +640,16 @@ def main(argv: list[str] | None = None) -> int:
 
     elapsed = time.monotonic() - started
     size = folder_size(app_dir) / 1e6 if app_dir.is_dir() else 0.0
-    print(f"\nApplication : {app_dir} ({size:.0f} Mo, fabriquée en {elapsed:.0f} s)")
-    print(f"Elle ne démarre que sous {platform.system()} {platform.machine()}.")
+    print(f"\nApplication: {app_dir} ({size:.0f} MB, built in {elapsed:.0f} s)")
+    print(f"It only starts on {platform.system()} {platform.machine()}.")
     failed = [check for check in checks if not check.ok]
     if failed:
-        print(f"RÉSULTAT : {len(failed)} contrôle(s) en échec")
+        print(f"RESULT: {len(failed)} check(s) failed")
         return 1
     if unverified is not None:
-        print(f"RÉSULTAT : fabriquée, mais non vérifiée : {unverified}")
+        print(f"RESULT: built, but not checked: {unverified}")
         return 3
-    print("RÉSULTAT : fabriquée et vérifiée")
+    print("RESULT: built and checked")
     return 0
 
 

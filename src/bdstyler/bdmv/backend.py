@@ -1,18 +1,18 @@
-"""Interface commune des écrivains de dossier BDMV.
+"""Common interface of the BDMV folder writers.
 
-``BdmvWriter`` est la seule chose que le reste de l'application connaît du format disque : un
-écrivain reçoit un :class:`~bdstyler.bdmv.plan.DiscPlan` et le dossier des images rasterisées,
-et produit un dossier ``BDMV/`` prêt pour l'image ISO. L'implémentation actuelle s'appuie sur
-``bdmvkit`` (:mod:`bdstyler.bdmv.bdmvkit_writer`) ; un écrivain natif pourra la remplacer sans que
-l'application change (docs/BLURAY_MENUS.md §6, option D).
+``BdmvWriter`` is the only thing the rest of the application knows about the disc format: a
+writer receives a :class:`~bdstyler.bdmv.plan.DiscPlan` and the folder of the rasterized images,
+and produces a ``BDMV/`` folder ready for the ISO image. The current implementation relies on
+``bdmvkit`` (:mod:`bdstyler.bdmv.bdmvkit_writer`); a native writer could replace it without the
+application changing (docs/BLURAY_MENUS.md §6, option D).
 
-Contrat :
+Contract:
 
-* ``missing_requirements`` dit ce qui manque (bibliothèque, programme) *sans rien lancer* ;
-* ``unsupported`` liste ce que ce backend ne sait pas écrire dans ce plan (cadence, taille…) ;
-* ``write`` refuse un dossier de sortie non vide, signale la progression, s'arrête à la demande
-  (:class:`~bdstyler.tasks.OperationCancelled`) et lève :class:`~bdstyler.tasks.ToolError`
-  (ou une sous-classe) pour tout échec attendu.
+* ``missing_requirements`` says what is missing (library, program) *without running anything*;
+* ``unsupported`` lists what this backend cannot write in this plan (frame rate, size…);
+* ``write`` refuses a non-empty output folder, reports progress, stops on request
+  (:class:`~bdstyler.tasks.OperationCancelled`) and raises :class:`~bdstyler.tasks.ToolError`
+  (or a subclass) for any expected failure.
 """
 
 from __future__ import annotations
@@ -29,38 +29,38 @@ __all__ = ["BdmvWriter", "WriteOptions", "WriteResult"]
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class WriteOptions:
-    """Réglages d'une écriture (aucun n'est nécessaire en usage normal)."""
+    """Settings of a write (none of them is needed in normal use)."""
 
-    #: Encodage rapide (x264 « ultrafast ») : vidéo en profil Baseline, **non conforme Blu-ray**.
-    #: Réservé aux essais et aux tests ; le résultat porte un avertissement.
+    #: Fast encoding (x264 "ultrafast"): Baseline profile video, **not Blu-ray compliant**.
+    #: Reserved for trials and tests; the result carries a warning.
     draft: bool = False
-    #: Dossier de travail des clips encodés. Par défaut : un dossier caché créé *dans* la sortie
-    #: (même volume, donc déplacement instantané vers ``BDMV/STREAM``) et supprimé à la fin.
+    #: Working folder for the encoded clips. By default: a hidden folder created *inside* the output
+    #: (same volume, hence an instant move to ``BDMV/STREAM``) and deleted at the end.
     work_dir: Path | None = None
-    #: Ne pas supprimer le dossier de travail créé par défaut (diagnostic).
+    #: Do not delete the working folder created by default (diagnostics).
     keep_work_dir: bool = False
 
 
 @dataclass(frozen=True, slots=True)
 class WriteResult:
-    disc_dir: Path  # racine du disque : contient ``BDMV/`` et ``CERTIFICATE/``
-    clips: tuple[Path, ...]  # fichiers ``BDMV/STREAM/*.m2ts``
-    #: Avertissements propres à l'écrivain (voir aussi ``DiscPlan.warnings``).
+    disc_dir: Path  # disc root: contains ``BDMV/`` and ``CERTIFICATE/``
+    clips: tuple[Path, ...]  # ``BDMV/STREAM/*.m2ts`` files
+    #: Writer-specific warnings (see also ``DiscPlan.warnings``).
     warnings: tuple[str, ...] = ()
 
 
 @runtime_checkable
 class BdmvWriter(Protocol):
-    """Écrit un dossier BDMV à partir d'un plan."""
+    """Writes a BDMV folder from a plan."""
 
     name: str
 
     def missing_requirements(self) -> list[str]:
-        """Éléments à installer pour que l'écrivain fonctionne (liste vide = prêt)."""
+        """Items to install for the writer to work (empty list = ready)."""
         ...
 
     def unsupported(self, plan: DiscPlan) -> list[str]:
-        """Ce que ce backend ne sait pas écrire dans ``plan`` (liste vide = tout est géré)."""
+        """What this backend cannot write in ``plan`` (empty list = everything is handled)."""
         ...
 
     def write(
@@ -73,5 +73,5 @@ class BdmvWriter(Protocol):
         progress: ProgressCallback | None = None,
         cancel: CancelCheck | None = None,
     ) -> WriteResult:
-        """Écrit le disque dans ``out_dir`` (vide ou absent) ; images lues dans ``assets_dir``."""
+        """Writes the disc to ``out_dir`` (empty or absent); images come from ``assets_dir``."""
         ...

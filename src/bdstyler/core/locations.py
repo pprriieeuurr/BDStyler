@@ -1,20 +1,21 @@
-"""Emplacement des fichiers d'un projet : on peut déplacer un projet avec ses vidéos.
+"""Location of a project's files: a project can be moved along with its videos.
 
-À l'enregistrement (:func:`to_stored`), un fichier rangé dans le dossier du projet, ou plus bas,
-est noté **relativement** à ce dossier (``videos/film.mkv``) ; les autres gardent leur chemin
-complet, et le fichier projet retient le dossier où il a été enregistré (``saved_in``).
+On saving (:func:`to_stored`), a file stored in the project folder, or below, is recorded
+**relative** to this folder (``videos/film.mkv``); the others keep their full path, and the
+project file remembers the folder it was saved in (``saved_in``).
 
-À l'ouverture (:func:`from_stored`) :
+On opening (:func:`from_stored`):
 
-* un chemin relatif part du dossier où se trouve *maintenant* le projet ;
-* un chemin complet est gardé s'il existe ; sinon, il est cherché à la même place **par rapport au
-  projet** qu'à l'enregistrement — projet et vidéos déplacés ensemble, vers un autre disque ou un
-  autre système (``C:/…`` devenu ``/home/…``) ;
-* introuvable, il reste tel quel : :func:`missing_files` le signale, :func:`find_in_folder` le
-  cherche par son nom dans un dossier indiqué, :func:`relink` l'y rattache.
+* a relative path starts from the folder where the project is *now*;
+* a full path is kept if it exists; otherwise, it is looked for at the same place **relative
+  to the project** as when saving — project and videos moved together, to another drive or
+  another system (``C:/…`` become ``/home/…``);
+* if not found, it stays as is: :func:`missing_files` reports it, :func:`find_in_folder`
+  looks for it by name in a given folder, :func:`relink` links it there.
 
-Tout passe par :func:`map_paths`, qui parcourt le modèle (dataclasses, listes, dictionnaires) : un
-champ ``Path`` ajouté au modèle demain sera traité sans rien changer ici.
+Everything goes through :func:`map_paths`, which walks the model (dataclasses, lists,
+dictionaries): a ``Path`` field added to the model tomorrow will be handled without changing
+anything here.
 """
 
 from __future__ import annotations
@@ -41,17 +42,17 @@ __all__ = [
 
 T = TypeVar("T")
 
-#: Nombre de fichiers examinés au plus par :func:`find_in_folder` (un disque entier peut en compter
-#: des millions : la recherche doit rester de l'ordre de la seconde).
+#: Maximum number of files examined by :func:`find_in_folder` (a whole drive can hold millions
+#: of them: the search must stay in the order of a second).
 SEARCH_LIMIT = 200_000
 _SEPARATORS = re.compile(r"[\\/]+")
 
 
 def map_paths(obj: T, transform: Callable[[Path], Path]) -> T:
-    """Copie de ``obj`` où chaque chemin est remplacé par ``transform(chemin)``.
+    """Copy of ``obj`` where each path is replaced by ``transform(path)``.
 
-    Seuls les objets qui contiennent un chemin modifié sont recréés (``dataclasses.replace``) ; le
-    reste est partagé avec ``obj``, qui n'est jamais modifié.
+    Only the objects that contain a changed path are recreated (``dataclasses.replace``); the
+    rest is shared with ``obj``, which is never modified.
     """
     return cast(T, _map(obj, transform))
 
@@ -82,7 +83,7 @@ def _map(obj: Any, transform: Callable[[Path], Path]) -> Any:
 
 
 def project_paths(obj: Any) -> list[Path]:
-    """Chemins de fichiers cités par ``obj`` (un projet), sans doublon, dans l'ordre du modèle."""
+    """File paths cited by ``obj`` (a project), without duplicates, in model order."""
     found: list[Path] = []
 
     def collect(path: Path) -> Path:
@@ -95,20 +96,20 @@ def project_paths(obj: Any) -> list[Path]:
 
 
 def missing_files(obj: Any) -> list[Path]:
-    """Chemins cités par ``obj`` qui ne mènent à rien."""
+    """Paths cited by ``obj`` that lead nowhere."""
     return [path for path in project_paths(obj) if not path.exists()]
 
 
 # --------------------------------------------------------------------------- #
-# Enregistrement et ouverture
+# Saving and opening
 # --------------------------------------------------------------------------- #
 def to_stored(path: Path, project_dir: Path) -> Path:
-    """Chemin à écrire dans le projet : relatif s'il est dans ``project_dir`` (chemin complet)."""
+    """Path to write in the project: relative if it is inside ``project_dir`` (full path)."""
     if not path.is_absolute():
         return path
     try:
         relative = os.path.relpath(path, project_dir)
-    except ValueError:  # autre lecteur (Windows)
+    except ValueError:  # other drive (Windows)
         return path
     parts = Path(relative).parts
     if not parts or parts[0] == os.pardir or Path(relative).is_absolute():
@@ -117,13 +118,13 @@ def to_stored(path: Path, project_dir: Path) -> Path:
 
 
 def from_stored(path: Path, project_dir: Path, saved_in: str | None = None) -> Path:
-    """Chemin réel d'un chemin lu dans le projet, qui se trouve maintenant dans ``project_dir``.
+    """Real path of a path read from the project, which is now located in ``project_dir``.
 
-    ``saved_in`` : dossier où le projet a été enregistré (``None`` : inconnu, projet ancien).
+    ``saved_in``: folder where the project was saved (``None``: unknown, old project).
     """
     text = path.as_posix()
     flavour = _flavour(text)
-    if flavour is None:  # relatif : part du dossier du projet
+    if flavour is None:  # relative: starts from the project folder
         return Path(os.path.normpath(project_dir / path))
     here = Path(text)
     if here.is_absolute() and here.exists():
@@ -131,7 +132,7 @@ def from_stored(path: Path, project_dir: Path, saved_in: str | None = None) -> P
     if saved_in is not None and _flavour(saved_in) is flavour:
         try:
             relative = flavour.relpath(text, saved_in)
-        except ValueError:  # autre lecteur
+        except ValueError:  # other drive
             return here
         parts = [part for part in _SEPARATORS.split(relative) if part not in ("", ".")]
         moved = Path(os.path.normpath(project_dir.joinpath(*parts)))
@@ -141,9 +142,9 @@ def from_stored(path: Path, project_dir: Path, saved_in: str | None = None) -> P
 
 
 def _flavour(text: str) -> ModuleType | None:
-    """Module de chemins (``ntpath``, ``posixpath``) où ``text`` est complet, sinon ``None``."""
+    """Path module (``ntpath``, ``posixpath``) in which ``text`` is absolute, else ``None``."""
     drive, rest = ntpath.splitdrive(text)
-    if drive and rest[:1] in ("/", "\\"):  # « C:/… », « //serveur/partage/… »
+    if drive and rest[:1] in ("/", "\\"):  # "C:/…", "//server/share/…"
         return ntpath
     if text.startswith("/"):
         return posixpath
@@ -151,17 +152,17 @@ def _flavour(text: str) -> ModuleType | None:
 
 
 # --------------------------------------------------------------------------- #
-# Fichiers introuvables
+# Missing files
 # --------------------------------------------------------------------------- #
 def find_in_folder(
     missing: Sequence[Path], folder: Path, *, limit: int = SEARCH_LIMIT
 ) -> dict[Path, Path]:
-    """Cherche chaque fichier de ``missing`` par son nom dans ``folder`` et ses sous-dossiers.
+    """Looks for each file of ``missing`` by name in ``folder`` and its subfolders.
 
-    Plusieurs fichiers du même nom : on garde celui dont les dossiers parents ressemblent le plus
-    à ceux du chemin perdu (``saison1/episode.mkv`` plutôt que ``saison2/episode.mkv``), puis le
-    premier rencontré. Au plus ``limit`` fichiers sont examinés.
-    Rend ``{chemin perdu: chemin trouvé}``.
+    Several files with the same name: the one whose parent folders most resemble those of the
+    lost path wins (``season1/episode.mkv`` rather than ``season2/episode.mkv``), then the first
+    one found. At most ``limit`` files are examined.
+    Returns ``{lost path: found path}``.
     """
     wanted: dict[str, list[Path]] = {}
     for path in missing:
@@ -183,7 +184,7 @@ def find_in_folder(
 
 
 def _common_tail(a: Path, b: Path) -> int:
-    """Nombre de dossiers parents de même nom, en remontant depuis le fichier."""
+    """Number of parent folders with the same name, going up from the file."""
     count = 0
     for left, right in zip(reversed(a.parts[:-1]), reversed(b.parts[:-1]), strict=False):
         if left.casefold() != right.casefold():
@@ -193,5 +194,5 @@ def _common_tail(a: Path, b: Path) -> int:
 
 
 def relink(obj: T, found: Mapping[Path, Path]) -> T:
-    """Copie de ``obj`` où chaque chemin perdu de ``found`` est remplacé par celui retrouvé."""
+    """Copy of ``obj`` where each lost path of ``found`` is replaced by the one found again."""
     return map_paths(obj, lambda path: found.get(path, path))

@@ -1,25 +1,25 @@
-"""Lecture / écriture des fichiers projet ``.bdstyler`` (JSON UTF-8).
+"""Reading / writing of the ``.bdstyler`` project files (UTF-8 JSON).
 
-Format du fichier ::
+File format::
 
     {
       "format": "bdstyler-project",
       "schema_version": 2,
       "app_version": "0.1.0",
-      "saved_in": "C:/Users/…/Mes disques",
+      "saved_in": "C:/Users/…/My discs",
       "project": { ... }
     }
 
-Chemins des fichiers (schéma 2) : relatifs au dossier du projet quand ils y sont rangés, complets
-sinon ; ``saved_in`` est le dossier où le projet a été enregistré. À l'ouverture, ils sont rendus
-complets et retrouvés si le projet a été déplacé avec ses vidéos (:mod:`bdstyler.core.locations`).
+File paths (schema 2): relative to the project folder when they are stored in it, full
+otherwise; ``saved_in`` is the folder where the project was saved. On opening, they are made
+full again and found again if the project was moved along with its videos
+(:mod:`bdstyler.core.locations`).
 
-L'écriture est *atomique* (fichier temporaire dans le même dossier puis
-``os.replace``) : un plantage pendant l'enregistrement ne détruit jamais la
-version précédente du projet.
+Writing is *atomic* (temporary file in the same folder, then ``os.replace``): a crash while
+saving never destroys the previous version of the project.
 
-Évolution du format : incrémenter ``Project.SCHEMA_VERSION`` et enregistrer dans
-``_MIGRATIONS`` une fonction qui transforme le JSON de la version N vers N+1.
+Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
+function that transforms the JSON from version N to N+1.
 """
 
 from __future__ import annotations
@@ -44,21 +44,21 @@ FILE_EXTENSION = ".bdstyler"
 
 
 class ProjectFormatError(Exception):
-    """Fichier projet illisible, corrompu ou produit par une version plus récente."""
+    """Unreadable or corrupted project file, or one produced by a more recent version."""
 
 
-#: ``N -> fonction`` transformant le contenu de ``"project"`` du schéma N vers N+1.
+#: ``N -> function`` transforming the content of ``"project"`` from schema N to N+1.
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
-    # 1 → 2 : chemins relatifs au projet permis ; les chemins complets du schéma 1 restent valables.
+    # 1 → 2: paths relative to the project allowed; the full paths of schema 1 remain valid.
     1: lambda payload: payload,
 }
 
 
 def project_to_dict(project: Project, location: Path | None = None) -> dict[str, Any]:
-    """Enveloppe JSON complète d'un projet (sans écrire de fichier).
+    """Complete JSON envelope of a project (without writing any file).
 
-    ``location`` : fichier où le projet sera écrit ; les chemins rangés dans son dossier y sont
-    alors notés relativement à lui. Sans ``location``, les chemins sont écrits tels quels.
+    ``location``: file where the project will be written; the paths stored in its folder are
+    then recorded relative to it. Without ``location``, the paths are written as is.
     """
     data: dict[str, Any] = {
         "format": FORMAT_ID,
@@ -74,10 +74,10 @@ def project_to_dict(project: Project, location: Path | None = None) -> dict[str,
 
 
 def project_from_dict(data: Any, location: Path | None = None) -> Project:
-    """Reconstruit un projet depuis son enveloppe JSON ; lève :class:`ProjectFormatError`.
+    """Rebuilds a project from its JSON envelope; raises :class:`ProjectFormatError`.
 
-    ``location`` : fichier d'où vient le projet ; ses chemins relatifs partent alors de son dossier,
-    et ceux devenus introuvables sont cherchés là où le déplacement du projet les a menés.
+    ``location``: file the project comes from; its relative paths then start from its folder,
+    and those that went missing are looked for where moving the project took them.
     """
     if not isinstance(data, dict) or data.get("format") != FORMAT_ID:
         raise ProjectFormatError(tr("Ce fichier n'est pas un projet BDStyler."))
@@ -117,7 +117,7 @@ def project_from_dict(data: Any, location: Path | None = None) -> Project:
 
 
 def save_project(project: Project, path: str | os.PathLike[str]) -> None:
-    """Écrit le projet dans ``path`` de façon atomique (UTF-8, indenté, lisible en diff)."""
+    """Writes the project to ``path`` atomically (UTF-8, indented, readable in a diff)."""
     target = Path(path)
     text = json.dumps(project_to_dict(project, target), indent=2, ensure_ascii=False) + "\n"
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -133,7 +133,7 @@ def save_project(project: Project, path: str | os.PathLike[str]) -> None:
 
 
 def load_project(path: str | os.PathLike[str]) -> Project:
-    """Lit un fichier projet ; ``OSError`` si illisible, :class:`ProjectFormatError` si invalide."""
+    """Reads a project file; ``OSError`` if unreadable, :class:`ProjectFormatError` if invalid."""
     raw = Path(path).read_bytes()
     try:
         data = json.loads(raw.decode("utf-8"))

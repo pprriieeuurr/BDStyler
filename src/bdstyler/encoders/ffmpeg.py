@@ -1,15 +1,15 @@
-"""Lancement de ffmpeg avec suivi de sa progression (``-progress``) et annulation immédiate.
+"""Running ffmpeg while following its progress (``-progress``), with immediate cancellation.
 
-En plus de son travail, ffmpeg sait écrire un compte rendu régulier (environ deux fois par
-seconde) sous forme de blocs ``clé=valeur`` terminés par ``progress=continue`` — ou
-``progress=end`` à la fin. :class:`ProgressReader` en tire la position atteinte dans la sortie
-(``out_time_us``) et la rapporte à la durée attendue ; :func:`run_ffmpeg` branche ce lecteur sur
-:func:`~bdstyler.encoders.runner.run_process` (liste d'arguments, annulation, fin de la sortie
-d'erreur pour expliquer un échec).
+Besides its work, ffmpeg can write a regular report (about twice a second) as blocks of
+``key=value`` ending with ``progress=continue`` — or ``progress=end`` at the end.
+:class:`ProgressReader` gets from it the position reached in the output (``out_time_us``)
+and relates it to the expected duration; :func:`run_ffmpeg` plugs this reader into
+:func:`~bdstyler.encoders.runner.run_process` (argument list, cancellation, tail of the
+error output to explain a failure).
 
-La *construction* des commandes propres au disque reste chez leurs utilisateurs (p. ex. le clip
-Blu-ray de ``bdmv/bdmvkit_writer.py``) ; ce module ne construit que des commandes génériques, comme
-:func:`extract_text_subtitles` (sous-titres texte d'une vidéo → fichiers SRT, en une passe).
+*Building* the disc-specific commands stays with their users (e.g. the Blu-ray clip of
+``bdmv/bdmvkit_writer.py``); this module only builds generic commands, such as
+:func:`extract_text_subtitles` (text subtitles of a video → SRT files, in one pass).
 """
 
 from __future__ import annotations
@@ -34,32 +34,32 @@ __all__ = [
     "run_ffmpeg",
 ]
 
-#: Options globales ajoutées à chaque commande : compte rendu sur la sortie standard, sans la
-#: ligne d'état habituelle (écrite sur la sortie d'erreur, elle noierait les vrais messages).
+#: Global options added to each command: report on the standard output, without the usual
+#: status line (written to the error output, it would drown the real messages).
 PROGRESS_ARGUMENTS: Final = ("-progress", "pipe:1", "-nostats")
-#: Lignes de la sortie d'erreur citées dans le message d'un échec.
+#: Lines of the error output quoted in the message of a failure.
 _ERROR_LINES = 6
 _OUT_TIME = re.compile(r"^(-)?(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$")
 
 
 class FfmpegError(ToolError):
-    """ffmpeg s'est terminé en erreur ; le message cite la fin de sa sortie d'erreur."""
+    """ffmpeg ended with an error; the message quotes the tail of its error output."""
 
 
 class ProgressReader:
-    """Lit le compte rendu de ``-progress`` et rapporte la fraction accomplie (0..1).
+    """Reads the ``-progress`` report and reports the fraction done (0..1).
 
-    La position vient de ``out_time_us`` ; à défaut ``out_time_ms`` (en microsecondes lui aussi,
-    malgré son nom : bizarrerie historique de ffmpeg) ou ``out_time`` (``HH:MM:SS.ffffff``). Les
-    valeurs absentes (« N/A » au démarrage) ou négatives sont ignorées ; la fraction ne recule
-    jamais et n'est rapportée qu'une fois par bloc (ligne ``progress=…``).
+    The position comes from ``out_time_us``; failing that, ``out_time_ms`` (in microseconds too,
+    despite its name: a historical quirk of ffmpeg) or ``out_time`` (``HH:MM:SS.ffffff``).
+    Missing values ("N/A" at startup) or negative ones are ignored; the fraction never goes
+    back and is only reported once per block (``progress=…`` line).
     """
 
     def __init__(self, duration_s: float, on_fraction: Callable[[float], None]) -> None:
         self._duration_s = duration_s
         self._on_fraction = on_fraction
         self._position_s = 0.0
-        self.finished = False  # ``progress=end`` reçu
+        self.finished = False  # ``progress=end`` received
 
     @property
     def position_s(self) -> float:
@@ -91,12 +91,12 @@ def run_ffmpeg(
     on_fraction: Callable[[float], None] | None = None,
     cancel: CancelCheck | None = None,
 ) -> None:
-    """Exécute ``command`` (``command[0]`` : l'exécutable ffmpeg) en suivant sa progression.
+    """Runs ``command`` (``command[0]``: the ffmpeg executable) while following its progress.
 
-    ``duration_s`` : durée attendue de la sortie, à laquelle la position est rapportée.
-    :data:`PROGRESS_ARGUMENTS` est ajouté juste après l'exécutable. Lève :class:`FfmpegError`
-    si ffmpeg échoue, :class:`~bdstyler.tasks.OperationCancelled` à l'annulation (ffmpeg est
-    alors arrêté) ; une exception levée par ``on_fraction`` arrête ffmpeg de la même façon.
+    ``duration_s``: expected duration of the output, to which the position is related.
+    :data:`PROGRESS_ARGUMENTS` is added right after the executable. Raises :class:`FfmpegError`
+    if ffmpeg fails, :class:`~bdstyler.tasks.OperationCancelled` on cancellation (ffmpeg is
+    then stopped); an exception raised by ``on_fraction`` stops ffmpeg in the same way.
     """
     arguments = [str(argument) for argument in command]
     if not arguments:
@@ -119,10 +119,10 @@ def run_ffmpeg(
 
 
 def extraction_command(ffmpeg: str, source: Path, outputs: Mapping[int, Path]) -> list[str]:
-    """Commande qui écrit chaque flux de sous-titres texte ``outputs`` (index → fichier) en SRT.
+    """Command that writes each text subtitle stream of ``outputs`` (index → file) as SRT.
 
-    Une seule lecture du fichier pour toutes les pistes : extraire, c'est lire la vidéo entière.
-    ffmpeg convertit lui-même ASS, WebVTT et mov_text en SRT (italique, gras, ``{\\anN}``).
+    A single read of the file for all the tracks: extracting means reading the whole video.
+    ffmpeg itself converts ASS, WebVTT and mov_text to SRT (italics, bold, ``{\\anN}``).
     """
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(source)]
     for index, out in outputs.items():
@@ -139,7 +139,7 @@ def extract_text_subtitles(
     on_fraction: Callable[[float], None] | None = None,
     cancel: CancelCheck | None = None,
 ) -> None:
-    """Extrait les flux de sous-titres texte de ``source`` en fichiers SRT (voir la commande)."""
+    """Extracts the text subtitle streams of ``source`` into SRT files (see the command)."""
     executable = ffmpeg or shutil.which("ffmpeg")
     if executable is None:
         raise BackendUnavailableError(
@@ -159,7 +159,7 @@ def _ignore(fraction: float) -> None:
 
 
 def _seconds(key: str, value: str) -> float | None:
-    """Position en secondes d'une ligne ``out_time*`` ; ``None`` si illisible ou négative."""
+    """Position in seconds of an ``out_time*`` line; ``None`` if unreadable or negative."""
     if key == "out_time":
         match = _OUT_TIME.match(value)
         if match is None or match.group(1):

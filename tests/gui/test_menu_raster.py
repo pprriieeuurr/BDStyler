@@ -1,4 +1,4 @@
-"""Rasterisation des menus : fond, trois états de bouton, fichiers nommés par le plan."""
+"""Rasterization of the menus: background, three button states, files named by the plan."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from bdstyler.gui.menu_raster import (
 )
 from bdstyler.models import ButtonState, Project, Rect
 
-# Couleur de fond par défaut d'un menu : #0B1220FF
+# Default background color of a menu: #0B1220FF
 MENU_BACKGROUND = (0x0B, 0x12, 0x20)
 
 
@@ -36,8 +36,8 @@ class TestBackground:
         self, qapp: QApplication, sample_project: Project
     ) -> None:
         image = render_background(sample_project.menus[0])
-        assert rgb(image, 1000, 900) == MENU_BACKGROUND  # rien à cet endroit
-        assert rgb(image, 10, 10) != MENU_BACKGROUND  # le « bandeau » de l'exemple
+        assert rgb(image, 1000, 900) == MENU_BACKGROUND  # nothing at this place
+        assert rgb(image, 10, 10) != MENU_BACKGROUND  # the "banner" of the example
 
     def test_hidden_elements_are_not_drawn(
         self, qapp: QApplication, sample_project: Project
@@ -50,7 +50,7 @@ class TestBackground:
     def test_buttons_are_not_part_of_the_background(
         self, qapp: QApplication, sample_project: Project
     ) -> None:
-        # un bouton couvre (160, 400)-(640, 490) : son emplacement reste vide dans le fond
+        # a button covers (160, 400)-(640, 490): its place stays empty in the background
         assert rgb(render_background(sample_project.menus[0]), 400, 445) == MENU_BACKGROUND
 
     def test_translucent_background_color_is_composited_on_black(
@@ -59,7 +59,7 @@ class TestBackground:
         menu = sample_project.menus[1]
         menu.background.color = "#FFFFFF80"
         red, green, blue = rgb(render_background(menu), 1000, 900)
-        assert red == green == blue and 120 <= red <= 136  # blanc à 50 % sur noir
+        assert red == green == blue and 120 <= red <= 136  # 50 % white on black
 
 
 class TestButtons:
@@ -70,8 +70,8 @@ class TestButtons:
         image = render_button(button, ButtonState.NORMAL)
         assert (image.width(), image.height()) == (button.rect.width, button.rect.height)
         assert image.format() == QImage.Format.Format_ARGB32
-        assert image.pixelColor(0, 0).alpha() == 0  # coin arrondi : transparent
-        assert image.pixelColor(30, 20).alpha() > 0  # corps du bouton
+        assert image.pixelColor(0, 0).alpha() == 0  # rounded corner: transparent
+        assert image.pixelColor(30, 20).alpha() > 0  # body of the button
 
     def test_the_three_states_differ(self, qapp: QApplication, sample_project: Project) -> None:
         button = sample_project.menus[0].buttons()[0]
@@ -110,7 +110,7 @@ class TestMenuAssets:
         scenes.visible = False
         plan = compile_project(sample_project)
         written = render_menu_assets(sample_project, plan, tmp_path)
-        assert len(written) == 2 + 3 * 4  # un bouton de moins
+        assert len(written) == 2 + 3 * 4  # one button fewer
 
     def test_a_menu_changed_after_compilation_is_refused(
         self, qapp: QApplication, sample_project: Project, tmp_path: Path

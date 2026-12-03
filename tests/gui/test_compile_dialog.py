@@ -1,8 +1,8 @@
-"""Boîte « Compiler le disque » : réglages, vérifications, fil de travail, annulation.
+"""The "Compile the disc" dialog: settings, checks, worker thread, cancellation.
 
-L'écrivain et l'image ISO sont simulés (aucun encodage) mais la boîte est la vraie : vrai
-``QThread``, vrais signaux entre fils, vraie rasterisation des menus. La chaîne réelle est
-exercée par ``tests/integration/test_disc_pipeline.py``.
+The writer and the ISO image are simulated (no encoding) but the dialog is the real one: real
+``QThread``, real signals between threads, real rasterization of the menus. The real chain is
+exercised by ``tests/integration/test_disc_pipeline.py``.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from bdstyler.gui.main_window import MainWindow
 from bdstyler.models import Project
 from bdstyler.tasks import CancelCheck, ProgressCallback, TaskContext
 
-# Le projet d'exemple cite des vidéos : elles doivent exister pour être compilées.
+# The sample project cites videos: they must exist to be compiled.
 pytestmark = pytest.mark.usefixtures("sample_media")
 
 MESSAGE = "Encodage du film 1/2 : Film"
@@ -34,7 +34,7 @@ MESSAGE = "Encodage du film 1/2 : Film"
 
 @dataclasses.dataclass
 class SlowWriter:
-    """Faux écrivain : rend compte de sa progression ; ``block`` le fait durer jusqu'à l'arrêt."""
+    """Fake writer: reports its progress; ``block`` makes it last until the stop."""
 
     name: str = "simulé"
     missing: list[str] = dataclasses.field(default_factory=list)
@@ -65,9 +65,9 @@ class SlowWriter:
         (out_dir / "BDMV").mkdir(parents=True)
         if self.crash:
             raise RuntimeError("défaut simulé")
-        deadline = time.monotonic() + 20  # garde-fou : un test ne reste jamais bloqué
+        deadline = time.monotonic() + 20  # safety net: a test never stays blocked
         step = 0
-        while self.block and time.monotonic() < deadline:  # jusqu'à l'annulation
+        while self.block and time.monotonic() < deadline:  # until the cancellation
             step += 1
             context.report(MESSAGE, min(0.5, step / 1000))
             time.sleep(0.005)
@@ -122,7 +122,7 @@ def make_dialog(
         return dialog
 
     yield make  # type: ignore[misc]
-    for dialog in created:  # jamais de fil de travail encore vivant à la fin d'un test
+    for dialog in created:  # never a worker thread still alive at the end of a test
         dialog.wait()
 
 
@@ -133,7 +133,7 @@ def checks(dialog: CompileDialog) -> list[str]:
 def process_until(condition: Callable[[], bool], timeout: float = 10.0) -> None:
     deadline = time.monotonic() + timeout
     while not condition():
-        assert time.monotonic() < deadline, "délai dépassé"
+        assert time.monotonic() < deadline, "timeout exceeded"
         QApplication.processEvents()
         time.sleep(0.005)
 
@@ -149,7 +149,7 @@ class TestSetup:
         assert dialog.iso_check.isChecked() and not dialog.draft_check.isChecked()
         assert dialog.compile_button.isEnabled() and dialog.phase is Phase.SETUP
         assert any(line.startswith("✓  Prêt : 2 films, 2 menus") for line in checks(dialog))
-        assert any(line.startswith("⚠") for line in checks(dialog))  # titres non analysés
+        assert any(line.startswith("⚠") for line in checks(dialog))  # titles not analyzed
         assert not dialog.progress_box.isVisible()
 
     def test_a_project_that_cannot_be_compiled(
@@ -225,8 +225,8 @@ class TestCompilation:
         report = dialog.report
         assert report is not None and report.outcome is Outcome.SUCCEEDED
         assert reports == [report] and dialog.phase is Phase.FINISHED
-        assert writer.threads and writer.threads[0] != threading.get_ident()  # autre fil
-        assert writer.images  # les menus ont été rasterisés pour de vrai, avant le départ
+        assert writer.threads and writer.threads[0] != threading.get_ident()  # other thread
+        assert writer.images  # the menus were really rasterized, before the start
         assert dialog.progress_bar.value() == 1000 and dialog.progress_bar.format() == "100,0 %"
         assert dialog.result_label.text().startswith("✓  Disque compilé en ")
         assert dialog.close_button.isEnabled() and not dialog.compile_button.isVisible()
@@ -236,7 +236,7 @@ class TestCompilation:
         opened: list[Path] = []
         dialog.open_folder = opened.append
         dialog.open_button.click()
-        assert opened == [tmp_path]  # le dossier qui contient le disque et son image
+        assert opened == [tmp_path]  # the folder that contains the disc and its image
 
     def test_progress_and_remaining_time_are_shown(
         self, make_dialog: Callable[..., CompileDialog]
@@ -245,7 +245,7 @@ class TestCompilation:
         dialog.start()
         process_until(lambda: dialog.progress_bar.value() >= 20)
         assert dialog.step_label.text() == MESSAGE
-        assert "%" in dialog.windowTitle()  # la progression se lit même fenêtre réduite
+        assert "%" in dialog.windowTitle()  # progress readable even when minimized
         dialog._update_times()
         assert dialog.time_label.text().startswith("Écoulé : 0:0")
         dialog.request_cancel()
@@ -274,11 +274,11 @@ class TestCompilation:
         dialog.start()
         asked: list[bool] = []
         dialog.confirm_cancel = lambda: asked.append(False) or False
-        dialog.reject()  # Échap : « non, continuer »
+        dialog.reject()  # Esc: "no, continue"
         assert dialog.phase is Phase.RUNNING and dialog.isVisible() and asked == [False]
         dialog.confirm_cancel = lambda: asked.append(True) or True
-        dialog.close()  # la croix : « oui, arrêter »
-        assert asked == [False, True] and dialog.isVisible()  # ouverte jusqu'à l'arrêt
+        dialog.close()  # the close button: "yes, stop"
+        assert asked == [False, True] and dialog.isVisible()  # open until the stop
         assert dialog.wait()
         assert dialog.report is not None and dialog.report.outcome is Outcome.CANCELLED
         dialog.reject()
@@ -294,7 +294,7 @@ class TestCompilation:
         assert report is not None and report.outcome is Outcome.FAILED
         assert "Erreur interne" in report.message
         assert "RuntimeError: défaut simulé" in dialog.log_view.toPlainText()
-        assert not (tmp_path / "BDSTYLER").exists()  # nettoyé malgré le défaut
+        assert not (tmp_path / "BDSTYLER").exists()  # cleaned up despite the defect
 
     def test_a_refusal_at_preparation_keeps_the_settings_open(
         self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
@@ -302,7 +302,7 @@ class TestCompilation:
         dialog = make_dialog()
         (tmp_path / "BDSTYLER").mkdir()
         (tmp_path / "BDSTYLER" / "arrivé-entre-temps.txt").write_text("x")
-        dialog.compile_button.setEnabled(True)  # état affiché pas encore rafraîchi
+        dialog.compile_button.setEnabled(True)  # displayed state not refreshed yet
         assert not dialog.start()
         assert dialog.phase is Phase.SETUP and "n'est pas vide" in dialog.output_label.text()
 
@@ -323,7 +323,7 @@ class TestWorker:
         reports: list[CompileReport] = []
         worker.progressed.connect(lambda message, fraction: seen.append((message, fraction)))
         worker.reported.connect(reports.append)
-        worker.run()  # directement, dans ce fil : signaux livrés sur-le-champ
+        worker.run()  # directly, in this thread: signals delivered on the spot
         assert len(seen) < 20 and seen[0] == ("Encodage", 0.0)
         assert ("ATS", 0.9) in seen and seen[-1] == ("ATS", 1.0)
         assert [report.message for report in reports] == ["fini"]
@@ -362,7 +362,7 @@ class TestMainWindow:
         window.act_compile.trigger()
         dialog = window.compile_dialog
         assert dialog is not None and dialog.isVisible() and dialog.isModal()
-        assert Path(dialog.folder_edit.text()) == tmp_path / "BDSTYLER"  # à côté du projet
+        assert Path(dialog.folder_edit.text()) == tmp_path / "BDSTYLER"  # next to the project
         dialog.reject()
 
     def test_quitting_is_refused_while_compiling(self, window: MainWindow) -> None:
@@ -372,7 +372,7 @@ class TestMainWindow:
         window.show_information = lambda title, text: told.append(title)
         window.close()
         assert window.isVisible() and told == ["Compilation en cours"]
-        assert window.compile_disc() is dialog  # une seule compilation à la fois
+        assert window.compile_disc() is dialog  # only one compilation at a time
         dialog.request_cancel()
         assert dialog.wait()
         assert window.statusBar().currentMessage().startswith("Compilation annulée")

@@ -1,4 +1,4 @@
-"""Briques communes aux modèles de données."""
+"""Building blocks shared by the data models."""
 
 from __future__ import annotations
 
@@ -6,13 +6,12 @@ import uuid
 
 
 def new_id() -> str:
-    """Génère un identifiant opaque et stable (32 caractères hexadécimaux).
+    """Generates an opaque and stable identifier (32 hexadecimal characters).
 
-    Les références entre objets du projet (cible d'une action, voisin de
-    navigation, bouton par défaut…) passent par ces identifiants plutôt que par
-    des indices de liste : elles survivent aux insertions, suppressions et
-    réordonnancements. Les numéros imposés par le format Blu-ray (numéro de
-    titre, ``button_id`` sur 16 bits, numéro de PlayList…) sont calculés à la
-    compilation et ne sont jamais stockés dans le projet.
+    References between objects of the project (target of an action, navigation neighbor,
+    default button…) go through these identifiers rather than list indexes: they survive
+    insertions, deletions and reorderings. The numbers imposed by the Blu-ray format (title
+    number, 16-bit ``button_id``, PlayList number…) are computed at compile time and never
+    stored in the project.
     """
     return uuid.uuid4().hex

@@ -1,4 +1,4 @@
-"""Conformité Blu-ray : verdicts par flux, descriptions, rapport d'ensemble."""
+"""Blu-ray compliance: verdicts per stream, descriptions, overall report."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ INTER, PROG = ScanType.INTERLACED, ScanType.PROGRESSIVE
 
 
 def video(**changes: Any) -> VideoStreamInfo:
-    """Un flux vidéo conforme, à modifier champ par champ."""
+    """A compliant video stream, to be modified field by field."""
     fields: dict[str, Any] = {
         "index": 0,
         "codec": "h264",

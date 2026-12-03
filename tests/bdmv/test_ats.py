@@ -1,4 +1,4 @@
-"""Réécriture des ATS : calcul, flux, erreurs, annulation, idempotence."""
+"""ATS rewriting: computation, stream, errors, cancellation, idempotence."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def read_copy_bits(path: Path) -> list[int]:
 
 class TestComputation:
     def test_values_by_hand(self) -> None:
-        # PCR aux paquets 2 (1000) et 6 (1400) : 100 ticks par paquet, de part et d'autre.
+        # PCR at packets 2 (1000) and 6 (1400): 100 ticks per packet, on both sides.
         points = [PcrPoint(2, 1000), PcrPoint(6, 1400)]
         assert list(ats_values(points, 10)) == [
             800,
@@ -59,15 +59,15 @@ class TestComputation:
     def test_division_is_floored_and_pcr_packets_are_exact(self) -> None:
         points = [PcrPoint(0, 0), PcrPoint(3, 10), PcrPoint(6, 21)]
         values = list(ats_values(points, 8))
-        assert values[0] == 0 and values[3] == 10 and values[6] == 21  # sur chaque PCR : exact
-        assert values[1:3] == [3, 6]  # 10/3 et 20/3 arrondis vers le bas
+        assert values[0] == 0 and values[3] == 10 and values[6] == 21  # on each PCR: exact
+        assert values[1:3] == [3, 6]  # 10/3 and 20/3 rounded down
         assert values == sorted(values)
 
     def test_values_are_masked_to_30_bits(self) -> None:
         points = [PcrPoint(0, ATS_MODULO - 50), PcrPoint(10, ATS_MODULO + 50)]
         values = list(ats_values(points, 10))
         assert all(0 <= value < ATS_MODULO for value in values)
-        assert values[0] == ATS_MODULO - 50 and values[5] == 0  # ... puis repart de zéro
+        assert values[0] == ATS_MODULO - 50 and values[5] == 0  # ... then starts again from zero
 
     def test_needs_two_increasing_pcr(self) -> None:
         with pytest.raises(AtsError, match="au moins deux PCR"):
@@ -108,13 +108,13 @@ class TestScan:
 class TestRewrite:
     def test_fixes_ffmpeg_style_ats(self, build_m2ts: BuildClip) -> None:
         clip = build_m2ts(packets=300)
-        assert ats_regressions(clip) > 250  # un « recul » à presque chaque paquet
+        assert ats_regressions(clip) > 250  # a "step back" at almost every packet
         report = rewrite_ats(clip)
         assert ats_regressions(clip) == 0
         assert report.packets == 300 and report.pcr_points == 12
         values = read_ats(clip)
         assert (report.first_ats, report.last_ats) == (values[0], values[-1])
-        # 25 paquets entre deux PCR distants de 2 252 400 ticks : 90 096 ticks par paquet, partout
+        # 25 packets between two PCRs 2,252,400 ticks apart: 90,096 ticks per packet, everywhere
         assert {b - a for a, b in pairwise(values)} == {90_096}
 
     def test_ats_equals_pcr_on_pcr_packets(self, build_m2ts: BuildClip) -> None:
@@ -125,13 +125,13 @@ class TestRewrite:
         assert all(values[p.packet] == p.pcr % ATS_MODULO for p in points)
 
     def test_ats_wraps_modulo_2_30_without_regression(self, build_m2ts: BuildClip) -> None:
-        clip = build_m2ts(packets=300, start_pcr=ATS_MODULO - 3_000_000)  # franchit 2³⁰
+        clip = build_m2ts(packets=300, start_pcr=ATS_MODULO - 3_000_000)  # crosses 2³⁰
         rewrite_ats(clip)
         values = read_ats(clip)
         assert all(0 <= value < ATS_MODULO for value in values)
         assert ats_regressions(clip) == 0
         assert {(b - a) % ATS_MODULO for a, b in pairwise(values)} == {90_096}
-        assert any(b < a for a, b in pairwise(values))  # le compteur a bien rebouclé
+        assert any(b < a for a, b in pairwise(values))  # the counter did wrap around
 
     def test_keeps_copy_permission_bits(self, build_m2ts: BuildClip) -> None:
         clip = build_m2ts(packets=120)
@@ -180,7 +180,7 @@ class TestRewrite:
         reference = build_m2ts("reference.m2ts", packets=300)
         rewrite_ats(reference)
         small_chunks = build_m2ts("small.m2ts", packets=300)
-        monkeypatch.setattr(ats, "_CHUNK_PACKETS", 7)  # 300 paquets = 43 blocs, dernier incomplet
+        monkeypatch.setattr(ats, "_CHUNK_PACKETS", 7)  # 300 packets = 43 blocks, last one partial
         rewrite_ats(small_chunks)
         assert small_chunks.read_bytes() == reference.read_bytes()
 
@@ -189,7 +189,7 @@ class TestRewrite:
         before = clip.read_bytes()
         with pytest.raises(AtsError, match="au moins deux PCR"):
             rewrite_ats(clip)
-        assert clip.read_bytes() == before  # rien n'a été écrit
+        assert clip.read_bytes() == before  # nothing was written
 
     def test_refuses_pcr_that_do_not_increase(self, build_m2ts: BuildClip) -> None:
         clip = build_m2ts(packets=100, pcr_step=0)
@@ -221,13 +221,13 @@ class TestTaskIntegration:
         interrupted = build_m2ts("interrupted.m2ts", packets=300)
         monkeypatch.setattr(ats, "_CHUNK_PACKETS", 7)
         calls = itertools.count()
-        with pytest.raises(OperationCancelled):  # on coupe en pleine réécriture (2ᵉ passe)
+        with pytest.raises(OperationCancelled):  # cut in the middle of the rewrite (2nd pass)
             rewrite_ats(interrupted, context=TaskContext(cancel=lambda: next(calls) >= 60))
-        assert interrupted.read_bytes() != clean.read_bytes()  # fichier à moitié réécrit
+        assert interrupted.read_bytes() != clean.read_bytes()  # half-rewritten file
         rewrite_ats(interrupted)
         assert interrupted.read_bytes() == clean.read_bytes()
 
 
 def test_regressions_of_a_clean_stream_is_zero(build_m2ts: BuildClip) -> None:
-    clip = build_m2ts(packets=100, bad_ats=False)  # ATS tous nuls : aucun recul
+    clip = build_m2ts(packets=100, bad_ats=False)  # all ATS zero: no step back
     assert ats_regressions(clip) == 0

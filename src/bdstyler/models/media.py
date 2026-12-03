@@ -1,8 +1,8 @@
-"""Description des médias sources (résultat d'une analyse ffprobe).
+"""Description of the source media (result of an ffprobe analysis).
 
-Ces classes ne font que *décrire* un fichier ; l'analyse elle-même (appel à
-``ffprobe``) et le contrôle de conformité Blu-ray vivent respectivement dans
-``bdstyler.encoders.ffprobe`` et ``bdstyler.core.compliance`` (à venir).
+These classes only *describe* a file; the analysis itself (call to ``ffprobe``) and the
+Blu-ray compliance check live in ``bdstyler.encoders.ffprobe`` and
+``bdstyler.bdmv.compliance`` respectively.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from .enums import ScanType
 
 @dataclass(frozen=True, slots=True)
 class FrameRate:
-    """Cadence exacte sous forme de fraction (23.976 = 24000/1001, pas 23.976 flottant)."""
+    """Exact frame rate as a fraction (23.976 = 24000/1001, not a floating 23.976)."""
 
     numerator: int
     denominator: int = 1
@@ -28,7 +28,7 @@ class FrameRate:
         if self.numerator <= 0 or self.denominator <= 0:
             raise ValueError(tr("FrameRate : numérateur et dénominateur doivent être > 0"))
         divisor = math.gcd(self.numerator, self.denominator)
-        if divisor > 1:  # forme canonique : 48000/2002 == 24000/1001
+        if divisor > 1:  # canonical form: 48000/2002 == 24000/1001
             object.__setattr__(self, "numerator", self.numerator // divisor)
             object.__setattr__(self, "denominator", self.denominator // divisor)
 
@@ -38,12 +38,12 @@ class FrameRate:
 
     @property
     def label(self) -> str:
-        """Libellé usuel (« 23.976 », « 29.97 »…), sinon la valeur à 3 décimales."""
+        """Usual label ("23.976", "29.97"…), otherwise the value with 3 decimals."""
         return _LABELS.get(self, f"{self.value:.3f}")
 
     @classmethod
     def parse(cls, text: str) -> FrameRate:
-        """Analyse « 24000/1001 », « 25 » ou « 23.976 » (recolle sur une cadence standard)."""
+        """Parses "24000/1001", "25" or "23.976" (snaps to a standard frame rate)."""
         try:
             fraction = Fraction(text.strip())
         except (ValueError, ZeroDivisionError) as exc:
@@ -53,7 +53,7 @@ class FrameRate:
         return cls(fraction.numerator, fraction.denominator).snapped()
 
     def snapped(self, tolerance: float = 0.01) -> FrameRate:
-        """Cadence standard la plus proche à ``tolerance`` fps près, sinon ``self``."""
+        """Closest standard frame rate within ``tolerance`` fps, otherwise ``self``."""
         best = min(STANDARD_FRAME_RATES, key=lambda rate: abs(rate.value - self.value))
         return best if abs(best.value - self.value) <= tolerance else self
 
@@ -65,7 +65,7 @@ FPS_29_97 = FrameRate(30000, 1001)
 FPS_50 = FrameRate(50)
 FPS_59_94 = FrameRate(60000, 1001)
 
-#: Cadences reconnues à l'import (liste du cahier des charges).
+#: Frame rates recognized on import (list from the specification).
 STANDARD_FRAME_RATES: tuple[FrameRate, ...] = (
     FPS_23_976,
     FPS_24,
@@ -87,39 +87,39 @@ _LABELS: dict[FrameRate, str] = {
 
 @dataclass(kw_only=True)
 class VideoStreamInfo:
-    index: int = 0  # index du flux dans le fichier (ffprobe)
-    codec: str = ""  # « h264 », « hevc », « mpeg2video », « vc1 »…
+    index: int = 0  # index of the stream in the file (ffprobe)
+    codec: str = ""  # "h264", "hevc", "mpeg2video", "vc1"…
     profile: str | None = None
-    level: str | None = None  # « 4.1 »
+    level: str | None = None  # "4.1"
     width: int = 0
     height: int = 0
     frame_rate: FrameRate | None = None
     scan_type: ScanType = ScanType.PROGRESSIVE
     bit_rate: int | None = None  # bits/s
     pixel_format: str | None = None
-    display_aspect_ratio: str | None = None  # « 16:9 »
-    #: Durée du flux vidéo lui-même (ms), quand le fichier la donne : elle peut être plus courte
-    #: que celle du fichier (son plus long que l'image). ``None`` : inconnue.
+    display_aspect_ratio: str | None = None  # "16:9"
+    #: Duration of the video stream itself (ms), when the file gives it: it can be shorter than
+    #: that of the file (audio longer than the video). ``None``: unknown.
     duration_ms: int | None = None
 
 
 @dataclass(kw_only=True)
 class AudioStreamInfo:
     index: int = 0
-    codec: str = ""  # « ac3 », « dts », « truehd », « pcm_s24le », « aac »…
+    codec: str = ""  # "ac3", "dts", "truehd", "pcm_s24le", "aac"…
     channels: int = 2
     sample_rate: int = 48000
     bit_rate: int | None = None
-    language: str = "und"  # ISO 639-2 (3 lettres)
+    language: str = "und"  # ISO 639-2 (3 letters)
     title: str = ""
-    #: Variante du codec selon ffprobe : « DTS-HD MA », « DTS-HD HRA », « DTS », « LC » (AAC)…
+    #: Codec variant according to ffprobe: "DTS-HD MA", "DTS-HD HRA", "DTS", "LC" (AAC)…
     profile: str | None = None
 
 
 @dataclass(kw_only=True)
 class SubtitleStreamInfo:
     index: int = 0
-    codec: str = ""  # « hdmv_pgs_subtitle », « subrip », « ass »…
+    codec: str = ""  # "hdmv_pgs_subtitle", "subrip", "ass"…
     language: str = "und"
     title: str = ""
     forced: bool = False
@@ -127,7 +127,7 @@ class SubtitleStreamInfo:
 
 @dataclass(kw_only=True)
 class SourceChapter:
-    """Chapitre déjà présent dans le fichier source (MKV, MP4…), proposé à l'import."""
+    """Chapter already present in the source file (MKV, MP4…), proposed on import."""
 
     time_ms: int = 0
     title: str = ""
@@ -135,7 +135,7 @@ class SourceChapter:
 
 @dataclass(kw_only=True)
 class MediaInfo:
-    """Résultat de l'analyse d'un fichier vidéo source."""
+    """Result of the analysis of a source video file."""
 
     path: Path
     container: str | None = None

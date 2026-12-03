@@ -1,9 +1,9 @@
-"""Codes de langue des pistes : ISO 639-2 « bibliographique » (``fre``, ``ger``), ceux des disques.
+"""Track language codes: "bibliographic" ISO 639-2 (``fre``, ``ger``), the ones discs use.
 
-:func:`guess_language` devine la langue d'un fichier de sous-titres d'après son nom, selon les
-conventions courantes (``film.fr.srt``, ``film.fre.srt``, ``film.French.srt``, ``film_FRA.srt``) ;
-:func:`language_code` normalise un code saisi ou lu ailleurs (deux ou trois lettres, variante
-« terminologique » ``fra``/``deu`` ramenée à ``fre``/``ger``).
+:func:`guess_language` guesses the language of a subtitle file from its name, following the
+common conventions (``film.fr.srt``, ``film.fre.srt``, ``film.French.srt``, ``film_FRA.srt``);
+:func:`language_code` normalizes a code typed or read elsewhere (two or three letters,
+"terminological" variant ``fra``/``deu`` brought back to ``fre``/``ger``).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ __all__ = ["UNDETERMINED", "guess_language", "language_code"]
 
 UNDETERMINED = "und"
 
-#: ISO 639-1 (deux lettres) → ISO 639-2/B.
+#: ISO 639-1 (two letters) → ISO 639-2/B.
 _TWO_LETTERS = {
     "ar": "ara", "bg": "bul", "ca": "cat", "cs": "cze", "da": "dan", "de": "ger",
     "el": "gre", "en": "eng", "es": "spa", "et": "est", "eu": "baq", "fa": "per",
@@ -25,13 +25,13 @@ _TWO_LETTERS = {
     "pt": "por", "ro": "rum", "ru": "rus", "sk": "slo", "sl": "slv", "sr": "srp",
     "sv": "swe", "th": "tha", "tr": "tur", "uk": "ukr", "vi": "vie", "zh": "chi",
 }  # fmt: skip
-#: ISO 639-2/T (terminologique) → 639-2/B, pour les langues où ils diffèrent.
+#: ISO 639-2/T (terminological) → 639-2/B, for the languages where they differ.
 _TERMINOLOGIC = {
     "fra": "fre", "deu": "ger", "nld": "dut", "zho": "chi", "ces": "cze", "ell": "gre",
     "ron": "rum", "slk": "slo", "eus": "baq", "fas": "per", "isl": "ice", "msa": "may",
     "hye": "arm", "kat": "geo", "mkd": "mac", "sqi": "alb", "cym": "wel", "bod": "tib",
 }  # fmt: skip
-#: Noms usuels rencontrés dans les noms de fichiers.
+#: Common names found in file names.
 _NAMES = {
     "french": "fre", "francais": "fre", "français": "fre", "vf": "fre", "vff": "fre",
     "vfq": "fre", "english": "eng", "anglais": "eng", "german": "ger", "deutsch": "ger",
@@ -46,7 +46,7 @@ _SEPARATORS = re.compile(r"[\s._\-\[\]()]+")
 
 
 def language_code(text: str) -> str | None:
-    """Code ISO 639-2/B de ``text`` (``fr``, ``fre``, ``fra``, ``French``…), ou ``None``."""
+    """ISO 639-2/B code of ``text`` (``fr``, ``fre``, ``fra``, ``French``…), or ``None``."""
     token = text.strip().lower()
     if token in _NAMES:
         return _NAMES[token]
@@ -59,10 +59,10 @@ def language_code(text: str) -> str | None:
 
 
 def guess_language(path: Path) -> str:
-    """Langue d'un fichier de sous-titres d'après son nom ; ``und`` si rien ne l'indique.
+    """Language of a subtitle file from its name; ``und`` if nothing indicates it.
 
-    Les jetons sont lus de la fin vers le début (``film.forced.fr.srt`` → ``fre``), en ignorant le
-    premier, qui est d'ordinaire le nom du film (« Fargo » n'est pas une langue).
+    The tokens are read from the end to the start (``film.forced.fr.srt`` → ``fre``), ignoring
+    the first one, which is usually the name of the movie ("Fargo" is not a language).
     """
     tokens = [token for token in _SEPARATORS.split(path.stem) if token]
     for token in reversed(tokens[1:]):

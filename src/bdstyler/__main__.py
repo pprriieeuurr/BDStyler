@@ -1,4 +1,4 @@
-"""``python -m bdstyler`` lance l'application graphique."""
+"""``python -m bdstyler`` starts the graphical application."""
 
 from bdstyler.gui.app import main
 

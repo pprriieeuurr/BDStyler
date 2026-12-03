@@ -1,9 +1,9 @@
-"""Panneau de propriétés : édite l'élément sélectionné, ou le menu quand rien n'est sélectionné.
+"""Properties panel: edits the selected element, or the menu when nothing is selected.
 
-Toute modification passe par une commande annulable (:class:`SetFieldCommand`). Le panneau
-n'est jamais la source de vérité : il se *rafraîchit* depuis le modèle (:meth:`refresh`) quand
-celui-ci change ailleurs (glisser dans la scène, annuler/rétablir), sans se reconstruire — ce
-qui conserve le focus clavier pendant la frappe.
+Every change goes through an undoable command (:class:`SetFieldCommand`). The panel is never
+the source of truth: it *refreshes* itself from the model (:meth:`refresh`) when the model
+changes elsewhere (drag in the scene, undo/redo), without rebuilding itself — which keeps the
+keyboard focus while typing.
 """
 
 from __future__ import annotations
@@ -68,7 +68,7 @@ from .descriptions import describe_action
 from .document import ProjectDocument, get_by_path
 from .qt_utils import IMAGE_FILTER, VIDEO_FILTER, color_swatch_icon, from_qcolor, to_qcolor
 
-# Libellés traduits à l'affichage (tr()), une fois la langue de l'interface installée.
+# Labels translated when displayed (tr()), once the interface language is installed.
 _DIRECTION_LABELS = {
     Direction.UP: tr_noop("Haut"),
     Direction.DOWN: tr_noop("Bas"),
@@ -83,7 +83,7 @@ _STATE_LABELS = {
 
 
 def _quiet(widget: QWidget, setter: Callable[..., Any], *args: Any) -> None:
-    """Applique ``setter`` sans que ``widget`` n'émette de signal (mise à jour depuis le modèle)."""
+    """Applies ``setter`` without ``widget`` emitting a signal (update from the model)."""
     blocker = QSignalBlocker(widget)
     try:
         setter(*args)
@@ -92,10 +92,10 @@ def _quiet(widget: QWidget, setter: Callable[..., Any], *args: Any) -> None:
 
 
 class ValueCombo(QComboBox):
-    """``QComboBox`` associant à chaque entrée une valeur Python arbitraire.
+    """``QComboBox`` associating an arbitrary Python value with each entry.
 
-    On évite ``itemData`` : PySide convertit un ``StrEnum`` en simple ``str`` en le passant par
-    ``QVariant``, ce qui ferait perdre le type énuméré (et casserait les tests ``is``).
+    ``itemData`` is avoided: PySide converts a ``StrEnum`` into a plain ``str`` when passing it
+    through ``QVariant``, which would lose the enumerated type (and break the ``is`` tests).
     """
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -124,7 +124,7 @@ class ValueCombo(QComboBox):
 
 
 class ColorButton(QPushButton):
-    """Bouton affichant une couleur ``#RRGGBBAA`` ; un clic ouvre le sélecteur (alpha compris)."""
+    """Button showing a ``#RRGGBBAA`` color; a click opens the color picker (alpha included)."""
 
     colorChanged = Signal(str)
 
@@ -162,7 +162,7 @@ class ColorButton(QPushButton):
 
 
 # --------------------------------------------------------------------------- #
-# Éditeur de la liste d'actions d'un bouton
+# Editor of a button's list of actions
 # --------------------------------------------------------------------------- #
 _ACTION_KINDS: list[tuple[ActionKind, str]] = [
     (ActionKind.NONE, tr_noop("Aucune action")),
@@ -175,9 +175,9 @@ _ACTION_KINDS: list[tuple[ActionKind, str]] = [
 
 
 class ActionsEditor(QWidget):
-    """Liste ordonnée d'actions + formulaire de l'action courante.
+    """Ordered list of actions + form of the current action.
 
-    Émet ``changed(list[Action])`` (copie) à chaque modification ; ne touche jamais le modèle.
+    Emits ``changed(list[Action])`` (a copy) at each change; never touches the model.
     """
 
     changed = Signal(list)
@@ -233,7 +233,7 @@ class ActionsEditor(QWidget):
         button.clicked.connect(lambda _checked=False: slot())
         return button
 
-    # -- données -------------------------------------------------------------
+    # -- data -------------------------------------------------------------
     def set_data(self, actions: Sequence[Action], project: Project) -> None:
         self._project = project
         self._actions = copy.deepcopy(list(actions))
@@ -241,7 +241,7 @@ class ActionsEditor(QWidget):
         self._refresh_list(select=min(row, len(self._actions) - 1))
 
     def current_actions(self) -> list[Action]:
-        """Copie des actions en cours d'édition."""
+        """Copy of the actions being edited."""
         return copy.deepcopy(self._actions)
 
     def _emit(self) -> None:
@@ -267,7 +267,7 @@ class ActionsEditor(QWidget):
         if item is not None:
             item.setText(self._text_for(self._actions[row]))
 
-    # -- formulaire de l'action courante ---------------------------------------
+    # -- form of the current action ---------------------------------------
     def _current(self) -> Action | None:
         row = self._list.currentRow()
         return self._actions[row] if 0 <= row < len(self._actions) else None
@@ -320,7 +320,7 @@ class ActionsEditor(QWidget):
             options = [(t.id, t.name) for t in project.titles]
             current = action.title_id
         if current is not None and all(value != current for value, _ in options):
-            options.append((current, "(introuvable)"))  # référence cassée : on la montre
+            options.append((current, "(introuvable)"))  # broken reference: show it
         self._target.set_options(options)
         if not self._target.select_value(current):
             self._target.setCurrentIndex(0 if options else -1)
@@ -350,7 +350,7 @@ class ActionsEditor(QWidget):
             self._number.setSpecialValueText(tr("Désactivés"))
             self._number.setValue(action.stream_number or 0)
 
-    # -- réactions de l'utilisateur ----------------------------------------------
+    # -- user reactions ----------------------------------------------
     def _default_action(self, kind: ActionKind) -> Action:
         titles = self._project.titles if self._project is not None else []
         first_title = titles[0].id if titles else None
@@ -358,7 +358,7 @@ class ActionsEditor(QWidget):
             return Action(kind=kind, title_id=first_title)
         if kind is ActionKind.SET_AUDIO:
             return Action(kind=kind, stream_number=1)
-        return Action(kind=kind)  # NONE, JUMP_MENU (menu principal), SET_SUBTITLE (désactivés)
+        return Action(kind=kind)  # NONE, JUMP_MENU (main menu), SET_SUBTITLE (disabled)
 
     def _add(self) -> None:
         kind = ActionKind.JUMP_TITLE if self._project and self._project.titles else ActionKind.NONE
@@ -420,10 +420,10 @@ class ActionsEditor(QWidget):
 
 
 # --------------------------------------------------------------------------- #
-# Panneau principal
+# Main panel
 # --------------------------------------------------------------------------- #
 class PropertiesPanel(QScrollArea):
-    """Inspecteur : menu (aucune sélection), élément (une sélection) ou message (plusieurs)."""
+    """Inspector: menu (no selection), element (one selection) or message (several)."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -435,7 +435,7 @@ class PropertiesPanel(QScrollArea):
         self._ids: list[str] = []
         self._refreshers: list[Callable[[], None]] = []
         self._primary_field: QWidget | None = None
-        self._pushing = False  # vrai pendant que le panneau pousse lui-même une commande
+        self._pushing = False  # true while the panel itself pushes a command
         self._host = QWidget()
         self._layout = QVBoxLayout(self._host)
         self._layout.setContentsMargins(8, 8, 8, 8)
@@ -443,11 +443,11 @@ class PropertiesPanel(QScrollArea):
         self.setWidget(self._host)
         self._show_message(tr("Aucun menu ouvert."))
 
-    # ----------------------------------------------------------------- contexte
+    # ----------------------------------------------------------------- context
     def set_context(
         self, doc: ProjectDocument | None, menu_id: str | None, element_ids: Sequence[str]
     ) -> None:
-        """(Re)construit le formulaire pour la sélection donnée."""
+        """(Re)builds the form for the given selection."""
         self._doc, self._menu_id, self._ids = doc, menu_id, list(element_ids)
         self._clear()
         menu = self._menu()
@@ -466,9 +466,9 @@ class PropertiesPanel(QScrollArea):
             )
 
     def refresh(self) -> None:
-        """Relit les valeurs du modèle dans les widgets existants (sans reconstruire)."""
+        """Reads the model's values again into the existing widgets (without rebuilding)."""
         if self._ids and self._element() is None:
-            return  # l'élément a disparu : la scène va nous renvoyer un nouveau contexte
+            return  # the element has disappeared: the scene will send us a new context
         for refresher in self._refreshers:
             refresher()
 
@@ -483,11 +483,11 @@ class PropertiesPanel(QScrollArea):
             return
         if self._ids:
             self.refresh()
-        else:  # formulaire du menu : certaines lignes dépendent du type de fond
+        else:  # menu form: some rows depend on the background type
             self.set_context(self._doc, self._menu_id, [])
 
     def on_project_changed(self) -> None:
-        """Titres / menus ajoutés, renommés ou supprimés : les listes de cibles changent."""
+        """Titles / menus added, renamed or deleted: the lists of targets change."""
         if not self._pushing:
             self.refresh()
 
@@ -499,9 +499,9 @@ class PropertiesPanel(QScrollArea):
 
     def _refresh_menu_lists(self) -> None:
         if self._ids and self._element() is not None:
-            self.refresh()  # les libellés d'autres boutons apparaissent dans les voisins
+            self.refresh()  # the labels of other buttons appear in the neighbors
 
-    # ------------------------------------------------------------------- accès
+    # ------------------------------------------------------------------- access
     def _menu(self) -> Menu | None:
         if self._doc is None or self._menu_id is None:
             return None
@@ -573,7 +573,7 @@ class PropertiesPanel(QScrollArea):
         (parent_layout or self._layout).addWidget(box)
         return form
 
-    # -- widgets liés à un champ d'élément ---------------------------------------
+    # -- widgets bound to an element field ---------------------------------------
     def _add_line(
         self, form: QFormLayout, label: str, path: str, *, primary: bool = False
     ) -> QLineEdit:
@@ -682,7 +682,7 @@ class PropertiesPanel(QScrollArea):
         browse.clicked.connect(lambda _checked=False: choose())
 
         def refresh() -> None:
-            if not edit.hasFocus():  # ne pas écraser une saisie en cours
+            if not edit.hasFocus():  # do not overwrite an input in progress
                 _quiet(edit, edit.setText, str(self._read(path) or ""))
 
         self._refreshers.append(refresh)
@@ -722,7 +722,7 @@ class PropertiesPanel(QScrollArea):
         rect = dataclasses.replace(element.rect, **{attr: value})
         self._push_element("rect", rect, tr("Géométrie"))
 
-    # -------------------------------------------------------------- formulaire : menu
+    # -------------------------------------------------------------- form: menu
     def _build_menu_form(self, menu: Menu) -> None:
         form = self._group(tr("Menu"))
         name = QLineEdit(menu.name)
@@ -831,7 +831,7 @@ class PropertiesPanel(QScrollArea):
         browse.clicked.connect(lambda _checked=False: choose())
         form.addRow(label, host)
 
-    # ------------------------------------------------------------ formulaire : élément
+    # ------------------------------------------------------------ form: element
     def _build_element_form(self, element: MenuElement) -> None:
         menu = self._menu()
         assert menu is not None
@@ -918,7 +918,7 @@ class PropertiesPanel(QScrollArea):
         self._add_line(form, tr("Libellé"), "label", primary=True)
         self._add_font_controls(form, "font")
 
-        # -- les trois états visuels d'un bouton Blu-ray
+        # -- the three visual states of a Blu-ray button
         states = QTabWidget()
         for state in ButtonState:
             page = QWidget()
@@ -933,7 +933,7 @@ class PropertiesPanel(QScrollArea):
         look.addRow(states)
         self._add_spin(look, tr("Rayon des coins"), "style.corner_radius", 0, 200)
 
-        # -- navigation directionnelle
+        # -- directional navigation
         navigation = self._group(tr("Navigation"))
         for direction in Direction:
             self._add_navigation_combo(navigation, direction)
@@ -968,7 +968,7 @@ class PropertiesPanel(QScrollArea):
         self._refreshers.append(lambda: editor.set_data(self._read("actions"), doc.project))
         actions_box.addRow(editor)
 
-        # -- vignette vidéo
+        # -- video thumbnail
         thumb = self._group(tr("Vignette vidéo"))
         title_combo = ValueCombo()
 
@@ -1006,7 +1006,7 @@ class PropertiesPanel(QScrollArea):
         moment.editingFinished.connect(commit_moment)
 
         def refresh_moment() -> None:
-            if not moment.hasFocus():  # ne pas écraser une saisie en cours
+            if not moment.hasFocus():  # do not overwrite an input in progress
                 _quiet(moment, moment.setText, format_timecode(self._read("thumbnail_time_ms")))
 
         self._refreshers.append(refresh_moment)

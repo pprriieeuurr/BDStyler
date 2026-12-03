@@ -1,38 +1,39 @@
-"""Flux de sous-titres PGS (« Presentation Graphics », fichier ``.sup``) à partir d'images de texte.
+"""PGS subtitle stream ("Presentation Graphics", ``.sup`` file) from images of text.
 
-Le flux PGS est le format des sous-titres du Blu-ray : une suite d'« ensembles d'affichage », chacun
-fait de segments horodatés (90 kHz) — composition (PCS), fenêtre (WDS), palette (PDS), objet image
-codé par plages (ODS), fin (END). ffmpeg le recopie tel quel dans le clip (``-c:s copy``).
+The PGS stream is the Blu-ray subtitle format: a sequence of "display sets", each made of
+timestamped segments (90 kHz) — composition (PCS), window (WDS), palette (PDS), run-length
+encoded image object (ODS), end (END). ffmpeg copies it as is into the clip (``-c:s copy``).
 
-Notre écriture, indépendante de celle de ``bdmvkit`` (que les tests emploient comme juge, avec le
-décodeur de ffmpeg) :
+Our writer, independent of ``bdmvkit``'s (which the tests use as a judge, along with ffmpeg's
+decoder):
 
-* **un écran = une époque** : à son début, une composition « epoch start » définit fenêtre, palette
-  et objet ; à sa fin, une composition vide efface la fenêtre — sauf si l'écran suivant commence
-  moins de :data:`MIN_GAP_S` plus tard : il remplace alors directement le précédent, sans
-  clignotement et sans deux compositions trop rapprochées pour le décodeur d'un lecteur ;
-* **palette** : 16 mélanges entre la couleur du contour et celle du texte × 15 opacités, plus le
-  transparent (241 entrées sur 256), tirés du canal rouge (clair = texte, sombre = contour) et de
-  l'opacité de l'image rendue en blanc cerné de noir ; couleurs en YCbCr BT.709 « studio » ;
-* **objet** recadré sur ses pixels visibles, d'au moins 8 × 8 pixels (minimum de certains
-  décodeurs) ; objet découpé en segments assez courts pour que chacun tienne dans un paquet PES
-  **borné** (voir :data:`_MAX_SEGMENT`) ;
-* **horodatage** selon le modèle de décodeur du Blu-ray, comme tsMuxeR et BDSup2Sub : chaque
-  segment porte l'instant où il doit être décodé (DTS) et celui où son effet doit être prêt (PTS).
-  Un écran se décode à partir de ``PTS − (effacement du plan + transfert de la fenêtre)`` — 64,8 ms
-  pour effacer un plan 1920 × 1080 à 256 Mb/s, davantage si l'objet, décodé à 128 Mb/s, est plus
-  long — ; palette à ce DTS, objet prêt après son décodage, fenêtre un transfert avant la
-  composition (PCS), présentée à l'instant prévu ; un effacement se décode un transfert (+ 1 ms)
-  avant le sien. Les DTS croissent strictement, comme ffmpeg l'exige, et ne valent 0 qu'à
-  l'ouverture (ffmpeg y lit « non renseigné »). Sans DTS — tous les segments à l'instant
-  d'affichage, disque n° 2 —, une platine n'a montré les sous-titres FR n° 4 et suivants qu'un
-  éclair ; c'en est la cause présumée (docs/QUALIFICATION.md, C9) ;
-* **ouverture** : une composition vide à 0 s ouvre le flux — ffmpeg ramène chaque entrée à 0 : sans
-  elle, tous les sous-titres seraient avancés de l'instant du premier — ; champ « cadence » de la
-  PCS à ``0x10``, la valeur qu'écrivent les outils courants quelle que soit la cadence.
+* **one screen = one epoch**: at its start, an "epoch start" composition defines window,
+  palette and object; at its end, an empty composition clears the window — unless the next
+  screen starts less than :data:`MIN_GAP_S` later: it then directly replaces the previous one,
+  without flicker and without two compositions too close together for a player's decoder;
+* **palette**: 16 blends between the outline color and the text color × 15 opacities, plus
+  transparent (241 entries out of 256), derived from the red channel (light = text, dark =
+  outline) and from the opacity of the image rendered in white outlined with black; colors in
+  "studio" BT.709 YCbCr;
+* **object** cropped to its visible pixels, at least 8 × 8 pixels (the minimum of some
+  decoders); object split into segments short enough for each to fit in a **bounded** PES
+  packet (see :data:`_MAX_SEGMENT`);
+* **timestamps** following the Blu-ray decoder model, like tsMuxeR and BDSup2Sub: each segment
+  carries the instant it must be decoded at (DTS) and the instant its effect must be ready
+  (PTS). A screen is decoded from ``PTS − (plane clearing + window transfer)`` — 64.8 ms to
+  clear a 1920 × 1080 plane at 256 Mb/s, more if the object, decoded at 128 Mb/s, takes
+  longer —; palette at this DTS, object ready after its decoding, window one transfer before
+  the composition (PCS), presented at the planned instant; a clearing is decoded one transfer
+  (+ 1 ms) before its own. The DTS strictly increase, as ffmpeg requires, and are 0 only at
+  the opening (ffmpeg reads 0 as "not set"). Without DTS — all segments at the display
+  instant, disc 2 —, a set-top player showed the French subtitles from no. 4 on only as a
+  flash; this is the presumed cause (docs/QUALIFICATION.md, C9);
+* **opening**: an empty composition at 0 s opens the stream — ffmpeg brings each input back to
+  0: without it, all the subtitles would be shifted earlier by the time of the first one —;
+  the PCS "frame rate" field is ``0x10``, the value common tools write whatever the frame rate.
 
-Les calculs pixel par pixel passent par ``bytes.translate`` et de grands entiers : vitesse du C,
-sans dépendance.
+Pixel-by-pixel computations go through ``bytes.translate`` and big integers: C speed, without
+any dependency.
 """
 
 from __future__ import annotations
@@ -57,28 +58,28 @@ __all__ = [
     "write_pgs",
 ]
 
-#: Écart minimal (s) entre deux compositions : le décodeur d'un lecteur a besoin d'environ cinq
-#: images pour préparer la suivante.
+#: Minimum gap (s) between two compositions: a player's decoder needs about five frames to
+#: prepare the next one.
 MIN_GAP_S = 0.2
 _PCS, _WDS, _PDS, _ODS, _END = 0x16, 0x17, 0x14, 0x15, 0x80
 _EPOCH_START, _NORMAL = 0x80, 0x00
 _FRAME_RATE = 0x10
-_MIX = 16  # mélanges contour → texte
-_OPACITY = 15  # niveaux d'opacité
+_MIX = 16  # outline → text blends
+_OPACITY = 15  # opacity levels
 _MIN_SIZE = 8
-#: Charge maximale d'un segment (octets après son type et sa longueur). ffmpeg range chaque segment
-#: d'un ``.sup`` dans son propre paquet PES, dont la longueur (16 bits) compte 3 octets d'en-tête,
-#: 10 de PTS et DTS, puis le segment (3 + charge) : 65 535 − 16 = 0xFFEF, la limite de BDSup2Sub.
-#: Au-delà, ffmpeg écrit une longueur 0 (« non bornée »), que MPEG-2 réserve à la vidéo : une
-#: platine a perdu ainsi un sous-titre de 72 Kio, puis les suivants (docs/QUALIFICATION.md, C9).
+#: Maximum payload of a segment (bytes after its type and length). ffmpeg puts each segment of a
+#: ``.sup`` in its own PES packet, whose length (16 bits) counts 3 header bytes, 10 of PTS and
+#: DTS, then the segment (3 + payload): 65,535 − 16 = 0xFFEF, the limit of BDSup2Sub. Beyond
+#: that, ffmpeg writes a length of 0 ("unbounded"), which MPEG-2 reserves for video: this is how
+#: a set-top player lost a 72 KiB subtitle, then the following ones (docs/QUALIFICATION.md, C9).
 _MAX_SEGMENT = 0xFFEF
-#: Débits du modèle de décodeur PG, en pixels (8 bits) par seconde, ceux de tsMuxeR et BDSup2Sub :
-#: composition — effacement du plan au début d'une époque, transfert d'une fenêtre — à 256 Mb/s,
-#: décodage d'un objet à 128 Mb/s.
+#: Rates of the PG decoder model, in (8-bit) pixels per second, those of tsMuxeR and BDSup2Sub:
+#: composition — clearing of the plane at the start of an epoch, transfer of a window — at
+#: 256 Mb/s, decoding of an object at 128 Mb/s.
 _COMPOSITION_RATE = 32_000_000
 _DECODING_RATE = 16_000_000
-_MARGIN = 90  # 1 ms à 90 kHz : avance supplémentaire du décodage d'un effacement (tsMuxeR)
-_VISIBLE_FROM = 8  # opacité (0–255) à partir de laquelle un pixel compte
+_MARGIN = 90  # 1 ms at 90 kHz: extra decoding lead for a clearing (tsMuxeR)
+_VISIBLE_FROM = 8  # opacity (0–255) from which a pixel counts
 
 _MIX_TABLE = bytes(min(_MIX - 1, value * _MIX // 256) for value in range(256))
 _OPACITY_TABLE = bytes(min(_OPACITY - 1, value * _OPACITY // 256) for value in range(256))
@@ -87,12 +88,12 @@ _RUN = re.compile(rb"(.)\1*", re.S)
 
 
 class PgsError(ValueError):
-    """Données impossibles à écrire en PGS (image hors cadre, écrans mal ordonnés…)."""
+    """Data that cannot be written as PGS (image outside the frame, misordered screens…)."""
 
 
 @dataclass(frozen=True, slots=True)
 class Display:
-    """Un écran à afficher de ``start`` à ``end`` (secondes)."""
+    """A screen to display from ``start`` to ``end`` (seconds)."""
 
     start: float
     end: float
@@ -101,13 +102,13 @@ class Display:
 
 @dataclass(frozen=True, slots=True)
 class PgsStats:
-    displays: int  # écrans écrits
-    compositions: int  # compositions (affichages et effacements, ouverture comprise)
+    displays: int  # screens written
+    compositions: int  # compositions (displays and clearings, opening included)
     size_bytes: int
 
 
 # --------------------------------------------------------------------------- #
-# Couleurs et pixels
+# Colors and pixels
 # --------------------------------------------------------------------------- #
 def _rgb(color: str) -> tuple[int, int, int]:
     text = color.lstrip("#")
@@ -117,7 +118,7 @@ def _rgb(color: str) -> tuple[int, int, int]:
 
 
 def _ycrcb(rgb: tuple[int, int, int]) -> tuple[int, int, int]:
-    """RVB 8 bits → (Y, Cr, Cb) BT.709, plage « studio » (16–235 / 16–240)."""
+    """8-bit RGB → BT.709 (Y, Cr, Cb), "studio" range (16–235 / 16–240)."""
     red, green, blue = (channel / 255 for channel in rgb)
     luma = 0.2126 * red + 0.7152 * green + 0.0722 * blue
     cb = (blue - luma) / 1.8556
@@ -126,7 +127,7 @@ def _ycrcb(rgb: tuple[int, int, int]) -> tuple[int, int, int]:
 
 
 def palette(fill: str, outline: str) -> list[tuple[int, int, int, int, int]]:
-    """Entrées (index, Y, Cr, Cb, opacité) : 0 transparent, puis ``1 + mélange × 15 + opacité``."""
+    """Entries (index, Y, Cr, Cb, opacity): 0 transparent, then ``1 + blend × 15 + opacity``."""
     text, edge = _rgb(fill), _rgb(outline)
     entries = [(0, 16, 128, 128, 0)]
     for mix in range(_MIX):
@@ -144,8 +145,9 @@ def palette(fill: str, outline: str) -> list[tuple[int, int, int, int, int]]:
 
 
 def quantize(picture: Picture) -> tuple[bytes, int, int, int, int] | None:
-    """Image RGBA (blanc cerné de noir) → (index de palette, l, h, x, y), recadrée sur ce qui est
-    visible et placée dans l'image ; ``None`` si rien n'est visible."""
+    """RGBA image (white outlined with black) → (palette indexes, w, h, x, y), cropped to what
+    is visible and placed in the image; ``None`` if nothing is visible.
+    """
     width, height = picture.width, picture.height
     if len(picture.rgba) != width * height * 4:
         raise PgsError(
@@ -172,12 +174,12 @@ def quantize(picture: Picture) -> tuple[bytes, int, int, int, int] | None:
         rows_opacity.append(alpha[cut].translate(_OPACITY_TABLE))
         rows_mask.append(visible[cut])
     count = crop_w * crop_h
-    # Par octet : 1 + mélange × 15 + opacité ≤ 240 < 256, donc aucune retenue d'un octet à l'autre ;
-    # le masque (0x00 ou 0xFF par octet) remet à 0 (transparent) ce qui n'est pas visible.
+    # Per byte: 1 + blend × 15 + opacity ≤ 240 < 256, so no carry from one byte to the
+    # next; the mask (0x00 or 0xFF per byte) resets to 0 (transparent) what is not visible.
     mix = int.from_bytes(b"".join(rows_mix), "big")
     opacity = int.from_bytes(b"".join(rows_opacity), "big")
     mask_bytes = b"".join(rows_mask)
-    ones = int.from_bytes(mask_bytes, "big")  # 1 par pixel visible
+    ones = int.from_bytes(mask_bytes, "big")  # 1 per visible pixel
     mask = int.from_bytes(mask_bytes.translate(bytes([0x00, 0xFF]) + bytes(254)), "big")
     indices = ((mix * _OPACITY + opacity + ones) & mask).to_bytes(count, "big")
     return _padded(indices, crop_w, crop_h, picture.x + left, picture.y + top)
@@ -186,7 +188,7 @@ def quantize(picture: Picture) -> tuple[bytes, int, int, int, int] | None:
 def _padded(
     indices: bytes, width: int, height: int, x: int, y: int
 ) -> tuple[bytes, int, int, int, int]:
-    """Complète un objet trop petit par du transparent (à droite et en bas)."""
+    """Pads an object that is too small with transparent pixels (right and bottom)."""
     if width >= _MIN_SIZE and height >= _MIN_SIZE:
         return indices, width, height, x, y
     new_w, new_h = max(width, _MIN_SIZE), max(height, _MIN_SIZE)
@@ -198,7 +200,7 @@ def _padded(
 
 
 def rle(indices: bytes, width: int, height: int) -> bytes:
-    """Codage par plages du PGS, ligne par ligne (0 = transparent, ``00 00`` en fin de ligne)."""
+    """PGS run-length encoding, line by line (0 = transparent, ``00 00`` at the end of a line)."""
     out = bytearray()
     for row in range(height):
         for match in _RUN.finditer(indices[row * width : (row + 1) * width]):
@@ -219,13 +221,13 @@ def rle(indices: bytes, width: int, height: int) -> bytes:
 
 
 # --------------------------------------------------------------------------- #
-# Segments et horodatage
+# Segments and timestamps
 # --------------------------------------------------------------------------- #
-_Segment = tuple[int, int, int, bytes]  # type, PTS et DTS voulus (90 kHz), charge
+_Segment = tuple[int, int, int, bytes]  # type, intended PTS and DTS (90 kHz), payload
 
 
 def _duration(pixels: int, rate: int) -> int:
-    """Durée (tics de 90 kHz, arrondie au-dessus) du traitement de ``pixels`` au débit ``rate``."""
+    """Duration (90 kHz ticks, rounded up) of processing ``pixels`` at rate ``rate``."""
     return -(-90_000 * pixels // rate)
 
 
@@ -237,10 +239,11 @@ def _segment(kind: int, pts: int, dts: int, payload: bytes) -> bytes:
 
 
 def _stamp(segments: Sequence[_Segment]) -> bytes:
-    """Écrit les segments avec des DTS strictement croissants — ffmpeg décale d'un tic, en
-    avertissant, un DTS qui n'avance pas — : seul le premier peut valoir 0 ; un PTS n'est jamais
-    antérieur à son DTS. Les segments d'un même ensemble, décodés au même instant, s'écartent
-    ainsi d'un tic (11 µs) ; hors des toutes premières millisecondes, rien d'autre ne bouge."""
+    """Writes the segments with strictly increasing DTS — ffmpeg shifts by one tick, with a
+    warning, a DTS that does not advance —: only the first one may be 0; a PTS is never earlier
+    than its DTS. The segments of the same set, decoded at the same instant, are thus one tick
+    (11 µs) apart; apart from the very first milliseconds, nothing else moves.
+    """
     out, previous = bytearray(), -1
     for kind, pts, dts, payload in segments:
         previous = max(dts, previous + 1)
@@ -249,7 +252,7 @@ def _stamp(segments: Sequence[_Segment]) -> bytes:
 
 
 def _window(x: int, y: int, width: int, height: int) -> bytes:
-    return struct.pack(">BBHHHH", 1, 0, x, y, width, height)  # une fenêtre, n° 0
+    return struct.pack(">BBHHHH", 1, 0, x, y, width, height)  # one window, no. 0
 
 
 def _composition(
@@ -261,7 +264,7 @@ def _composition(
         ">HHBHBBBB", width, height, _FRAME_RATE, number & 0xFFFF, state, 0, 0, len(objects)
     )
     for x, y in objects:
-        data += struct.pack(">HBBHH", 0, 0, 0, x, y)  # objet 0, fenêtre 0, ni recadré ni forcé
+        data += struct.pack(">HBBHH", 0, 0, 0, x, y)  # object 0, window 0, not cropped/forced
     return data
 
 
@@ -272,9 +275,10 @@ def _show(
     obj: tuple[bytes, int, int, int, int],
     entries: Sequence[tuple[int, int, int, int, int]],
 ) -> list[_Segment]:
-    """Écran présenté à ``pts`` (début d'époque) : décodé à partir de ``start`` — effacement du
-    plan, ou décodage de l'objet s'il est plus long, puis transfert de la fenêtre —, objet prêt
-    (ODS, fin) après son décodage, fenêtre présentée un transfert avant la composition."""
+    """Screen presented at ``pts`` (epoch start): decoded from ``start`` — clearing of the plane,
+    or decoding of the object if that takes longer, then transfer of the window —, object ready
+    (ODS, end) after its decoding, window presented one transfer before the composition.
+    """
     indices, width, height, x, y = obj
     plane = _duration(size[0] * size[1], _COMPOSITION_RATE)
     transfer = _duration(width * height, _COMPOSITION_RATE)
@@ -288,7 +292,7 @@ def _show(
     ]
     coded = rle(indices, width, height)
     data = (len(coded) + 4).to_bytes(3, "big") + struct.pack(">HH", width, height) + coded
-    step = _MAX_SEGMENT - 4  # place laissée par l'identifiant, la version et l'indicateur
+    step = _MAX_SEGMENT - 4  # room left for the identifier, the version and the flag
     chunks = [data[offset : offset + step] for offset in range(0, len(data), step)]
     for k, chunk in enumerate(chunks):
         flags = (0x80 if k == 0 else 0) | (0x40 if k == len(chunks) - 1 else 0)
@@ -300,7 +304,7 @@ def _show(
 def _clear(
     pts: int, size: tuple[int, int], number: int, window: tuple[int, int, int, int]
 ) -> list[_Segment]:
-    """Composition vide présentée à ``pts`` : efface ``window``, transférée juste avant."""
+    """Empty composition presented at ``pts``: clears ``window``, transferred just before."""
     transfer = _duration(window[2] * window[3], _COMPOSITION_RATE)
     start = pts - transfer - _MARGIN
     return [
@@ -311,16 +315,16 @@ def _clear(
 
 
 def _opening(size: tuple[int, int]) -> list[_Segment]:
-    """Composition vide à 0 s, début d'époque sans fenêtre : ouvre le flux."""
+    """Empty composition at 0 s, epoch start without a window: opens the stream."""
     return [
         (_PCS, 0, 0, _composition(size, 0, _EPOCH_START, None)),
-        (_WDS, 0, 0, b"\x00"),  # aucune fenêtre
+        (_WDS, 0, 0, b"\x00"),  # no window
         (_END, 0, 0, b""),
     ]
 
 
 # --------------------------------------------------------------------------- #
-# Écriture
+# Writing
 # --------------------------------------------------------------------------- #
 def write_pgs(
     path: Path,
@@ -330,7 +334,7 @@ def write_pgs(
     fill: str = "#FFFFFF",
     outline: str = "#000000",
 ) -> PgsStats:
-    """Écrit le flux ``.sup`` des écrans ``displays`` (dans l'ordre, sans chevauchement)."""
+    """Writes the ``.sup`` stream of the screens ``displays`` (in order, without overlap)."""
     entries = palette(fill, outline)
     segments = _opening(size)
     number, compositions, written = 1, 1, 0
@@ -357,7 +361,7 @@ def write_pgs(
         if obj is None:
             continue
         indices, width, height, x, y = obj
-        x, y = min(x, size[0] - width), min(y, size[1] - height)  # objet complété : dans le cadre
+        x, y = min(x, size[0] - width), min(y, size[1] - height)  # padded object: within the frame
         placed = (indices, width, height, x, y)
         segments += _show(_pts(display.start), size, number, placed, entries)
         number, compositions, written = number + 1, compositions + 1, written + 1

@@ -1,4 +1,4 @@
-"""Rendu des sous-titres : placement, styles, coupure des lignes, fil de travail."""
+"""Rendering of subtitles: placement, styles, line breaking, worker thread."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def centre_x(picture: Picture) -> float:
 
 @pytest.fixture(autouse=True)
 def _app(qapp: QApplication) -> None:
-    """Une application Qt (et une police : voir ``tests/conftest.py``) pour chaque test."""
+    """A Qt application (and a font: see ``tests/conftest.py``) for each test."""
 
 
 class TestPlacement:
@@ -59,16 +59,16 @@ class TestPlacement:
         one = render(Block(2, lines("Une")))
         two = render(Block(2, lines("Une", "Deux")))
         assert two.height > one.height * 1.6
-        assert one.y + one.height == pytest.approx(two.y + two.height, abs=3)  # même bas
+        assert one.y + one.height == pytest.approx(two.y + two.height, abs=3)  # same bottom
 
     def test_long_lines_are_wrapped_inside_the_safe_area(self) -> None:
         text = " ".join(["mot"] * 80)
         picture = render(Block(2, lines(text)))
         assert picture.width <= STYLE.frame_width - 2 * STYLE.margin_side + 2 * STYLE.outline_px + 6
-        assert picture.height > 3 * STYLE.size_px  # plusieurs lignes
+        assert picture.height > 3 * STYLE.size_px  # several lines
 
     def test_the_picture_stays_inside_the_frame(self) -> None:
-        style = SubtitleStyle(margin_bottom=-30)  # à moitié sous le cadre : rogné
+        style = SubtitleStyle(margin_bottom=-30)  # half below the frame: clipped
         picture = render(Block(2, lines("Rogné")), style=style)
         assert picture.y + picture.height <= style.frame_height
 
@@ -78,7 +78,7 @@ class TestLook:
         picture = render(Block(2, lines("H")))
         pixels = {picture.rgba[k : k + 4] for k in range(0, len(picture.rgba), 4)}
         assert bytes([255, 255, 255, 255]) in pixels and bytes([0, 0, 0, 255]) in pixels
-        assert all(p[0] == p[1] == p[2] for p in pixels)  # niveaux de gris seulement
+        assert all(p[0] == p[1] == p[2] for p in pixels)  # gray levels only
 
     def test_italic_differs_from_upright(self) -> None:
         upright = render(Block(2, lines("Penché")))

@@ -1,23 +1,21 @@
-"""Sous-titres texte : lecture des fichiers SRT et mise à plat du minutage.
+"""Text subtitles: reading SRT files and flattening the timing.
 
-Module feuille, comme ``tasks.py`` : il n'importe rien du projet ni de Qt, pour servir aussi bien
-à l'interface (aperçu, nombre de sous-titres) qu'à la compilation (rendu en images PGS).
+Leaf module, like ``tasks.py``: it imports nothing from the project nor from Qt, to serve the
+interface (preview, number of subtitles) as well as the compilation (rendering as PGS images).
 
-Trois étapes :
+Three steps:
 
-* :func:`read_srt` / :func:`parse_srt` : texte SRT → :class:`Cue` (début, fin, lignes stylées,
-  alignement). La lecture est tolérante — fichiers sans ligne vide entre les blocs, numéros
-  absents, heures sur un chiffre, point au lieu de virgule, encodage UTF-8, UTF-16 ou
-  Windows-1252 — et compte ce qu'elle ignore (minutage illisible ou inversé, texte vide) au lieu
-  d'échouer ;
-* styles reconnus : ``<i>``, ``<b>``, ``<u>`` (et ``{\\i1}``, ``{\\b1}``, ``{\\u1}``), alignement
-  ``{\\anN}`` (pavé numérique, 2 = en bas au centre) ; les couleurs (``<font>``) et les autres
-  balises sont retirées, leur texte gardé ;
-* :func:`screens` : les sous-titres qui se chevauchent sont **fusionnés** en « écrans » successifs
-  qui ne se chevauchent plus (un flux PGS n'affiche qu'une composition à la fois) : pendant un
-  chevauchement, les deux textes sont affichés ensemble, le plus récent au-dessus (comme libass).
-  Les écrans trop courts pour être lus — et pour qu'un lecteur ait le temps de les décoder — sont
-  écartés.
+* :func:`read_srt` / :func:`parse_srt`: SRT text → :class:`Cue` (start, end, styled lines,
+  alignment). Reading is tolerant — files without an empty line between the blocks, missing
+  numbers, one-digit hours, dot instead of comma, UTF-8, UTF-16 or Windows-1252 encoding —
+  and counts what it ignores (unreadable or reversed timing, empty text) instead of failing;
+* recognized styles: ``<i>``, ``<b>``, ``<u>`` (and ``{\\i1}``, ``{\\b1}``, ``{\\u1}``),
+  ``{\\anN}`` alignment (numeric keypad, 2 = bottom center); colors (``<font>``) and the
+  other tags are removed, their text kept;
+* :func:`screens`: overlapping subtitles are **merged** into successive "screens" that no
+  longer overlap (a PGS stream only shows one composition at a time): during an overlap,
+  both texts are shown together, the most recent one above (as libass does). Screens too
+  short to be read — and for a player to have time to decode them — are discarded.
 """
 
 from __future__ import annotations
@@ -48,10 +46,10 @@ __all__ = [
     "screens",
 ]
 
-#: Durée minimale d'un écran (s) : en dessous, illisible, et un lecteur Blu-ray a besoin d'environ
-#: cinq images entre deux compositions de sous-titres pour décoder la suivante.
+#: Minimum duration of a screen (s): below that, unreadable, and a Blu-ray player needs about
+#: five frames between two subtitle compositions to decode the next one.
 MIN_DISPLAY_S = 0.2
-#: Alignement par défaut (pavé numérique, comme ``{\\anN}``) : en bas, au centre.
+#: Default alignment (numeric keypad, like ``{\\anN}``): bottom center.
 BOTTOM_CENTER = 2
 
 _TIMING = re.compile(
@@ -59,22 +57,22 @@ _TIMING = re.compile(
     r"(?P<end>\d{1,3}:\d{1,2}(?::\d{1,2})?(?:[.,]\d{1,3})?)"
 )
 _INDEX = re.compile(r"^\s*\d+\s*$")
-#: Balises reconnues : ``<i>``, ``<b>``, ``<u>``, ``<s>``, ``<font …>``, ``<br>``, et les blocs
-#: ASS ``{\…}`` ; tout autre ``<…>`` (« a < b ») ou ``{…}`` reste du texte.
+#: Recognized tags: ``<i>``, ``<b>``, ``<u>``, ``<s>``, ``<font …>``, ``<br>``, and the ASS
+#: blocks ``{\…}``; any other ``<…>`` ("a < b") or ``{…}`` stays text.
 _TAG = re.compile(r"<(/?)(i|b|u|s|font|br)\b[^>]*>|\{(\\[^}]*)\}", re.IGNORECASE)
 _OVERRIDE = re.compile(r"\\([a-zA-Z]+)(\d*)")
 
 
 class SubtitleError(ValueError):
-    """Fichier de sous-titres illisible ; le message s'adresse à l'utilisateur."""
+    """Unreadable subtitle file; the message is addressed to the user."""
 
 
 # --------------------------------------------------------------------------- #
-# Données
+# Data
 # --------------------------------------------------------------------------- #
 @dataclass(frozen=True, slots=True)
 class Span:
-    """Morceau de ligne d'un même style."""
+    """Piece of a line in a single style."""
 
     text: str
     italic: bool = False
@@ -82,18 +80,18 @@ class Span:
     underline: bool = False
 
 
-#: Une ligne de sous-titre : des morceaux de styles éventuellement différents.
+#: A subtitle line: pieces of possibly different styles.
 Line = tuple[Span, ...]
 
 
 @dataclass(frozen=True, slots=True)
 class Cue:
-    """Un sous-titre du fichier : affiché de ``start`` à ``end`` (secondes)."""
+    """A subtitle of the file: shown from ``start`` to ``end`` (seconds)."""
 
     start: float
     end: float
     lines: tuple[Line, ...]
-    alignment: int = BOTTOM_CENTER  # pavé numérique : 1–3 en bas, 4–6 au milieu, 7–9 en haut
+    alignment: int = BOTTOM_CENTER  # numeric keypad: 1–3 bottom, 4–6 middle, 7–9 top
 
     @property
     def text(self) -> str:
@@ -102,7 +100,7 @@ class Cue:
 
 @dataclass(frozen=True, slots=True)
 class Block:
-    """Lignes affichées ensemble à un même endroit de l'image."""
+    """Lines shown together at the same place in the picture."""
 
     alignment: int
     lines: tuple[Line, ...]
@@ -110,7 +108,7 @@ class Block:
 
 @dataclass(frozen=True, slots=True)
 class Screen:
-    """Ce qui est à l'écran de ``start`` à ``end`` : un ou plusieurs blocs (un par alignement)."""
+    """What is on screen from ``start`` to ``end``: one or more blocks (one per alignment)."""
 
     start: float
     end: float
@@ -120,23 +118,24 @@ class Screen:
 @dataclass(frozen=True, slots=True)
 class ParsedSubtitles:
     cues: tuple[Cue, ...]
-    #: Blocs ignorés (minutage illisible ou inversé, texte vide).
+    #: Ignored blocks (unreadable or reversed timing, empty text).
     skipped: int = 0
 
 
 @dataclass(frozen=True, slots=True)
 class SubtitleStyle:
-    """Apparence des sous-titres rendus, pour une image de ``frame_width`` × ``frame_height``.
+    """Appearance of the rendered subtitles, for a ``frame_width`` × ``frame_height`` picture.
 
-    Le rendu se fait en **blanc** cerné de **noir** (anticrénelage compris) : les couleurs réelles
-    (``fill`` et ``outline``, ``#RRGGBB``) ne sont appliquées qu'à la palette du flux PGS.
+    Rendering is done in **white** outlined with **black** (antialiasing included): the real
+    colors (``fill`` and ``outline``, ``#RRGGBB``) are only applied to the palette of the PGS
+    stream.
     """
 
-    font_family: str = ""  # vide : la police sans empattement du système
-    size_px: int = 54  # hauteur de la police (5 % d'une image de 1080 lignes)
+    font_family: str = ""  # empty: the system's sans-serif font
+    size_px: int = 54  # height of the font (5 % of a 1080-line picture)
     outline_px: float = 3.0
     line_spacing: float = 1.08
-    margin_bottom: int = 72  # dans la zone de sécurité du titre (90 % de l'image)
+    margin_bottom: int = 72  # within the title safe area (90 % of the picture)
     margin_top: int = 72
     margin_side: int = 96
     fill: str = "#FFFFFF"
@@ -147,7 +146,7 @@ class SubtitleStyle:
 
 @dataclass(frozen=True, slots=True)
 class Picture:
-    """Image rendue d'un écran : pixels RGBA (``width`` × ``height``) placés en (``x``, ``y``)."""
+    """Rendered image of a screen: RGBA pixels (``width`` × ``height``) placed at (``x``, ``y``)."""
 
     rgba: bytes = field(repr=False)
     width: int
@@ -157,11 +156,12 @@ class Picture:
 
 
 # --------------------------------------------------------------------------- #
-# Lecture
+# Reading
 # --------------------------------------------------------------------------- #
 def decode_text(data: bytes) -> str:
-    """Octets d'un fichier texte → texte : marque d'ordre UTF-8/UTF-16, sinon UTF-8, sinon
-    Windows-1252 (fichiers français anciens)."""
+    """Bytes of a text file → text: UTF-8/UTF-16 byte order mark, otherwise UTF-8, otherwise
+    Windows-1252 (old French files).
+    """
     for bom, encoding in (
         (codecs.BOM_UTF8, "utf-8-sig"),
         (codecs.BOM_UTF16_LE, "utf-16"),
@@ -176,7 +176,7 @@ def decode_text(data: bytes) -> str:
 
 
 def read_srt(path: Path) -> ParsedSubtitles:
-    """Lit et analyse un fichier SRT ; lève :class:`SubtitleError` s'il est illisible."""
+    """Reads and parses an SRT file; raises :class:`SubtitleError` if it is unreadable."""
     try:
         data = path.read_bytes()
     except OSError as exc:
@@ -192,7 +192,7 @@ def read_srt(path: Path) -> ParsedSubtitles:
 
 
 def parse_srt(text: str) -> ParsedSubtitles:
-    """Texte SRT → sous-titres, dans l'ordre chronologique."""
+    """SRT text → subtitles, in chronological order."""
     cues: list[Cue] = []
     skipped = 0
     timing: re.Match[str] | None = None
@@ -216,18 +216,18 @@ def parse_srt(text: str) -> ParsedSubtitles:
             timing, body = match, []
             continue
         if timing is None:
-            continue  # avant le premier minutage : numéro, lignes parasites
+            continue  # before the first timing: number, stray lines
         nxt = lines[number + 1] if number + 1 < len(lines) else ""
         if _INDEX.match(line) and _TIMING.match(nxt):
-            continue  # numéro du bloc suivant (fichier sans ligne vide entre les blocs)
+            continue  # number of the next block (file without an empty line between the blocks)
         body.append(line)
     flush()
-    cues.sort(key=lambda cue: cue.start)  # tri stable : l'ordre du fichier départage
+    cues.sort(key=lambda cue: cue.start)  # stable sort: the order of the file breaks ties
     return ParsedSubtitles(tuple(cues), skipped)
 
 
 def _seconds(text: str) -> float | None:
-    """``HH:MM:SS,mmm`` (ou ``MM:SS.mmm``…) → secondes."""
+    """``HH:MM:SS,mmm`` (or ``MM:SS.mmm``…) → seconds."""
     whole, _, fraction = text.replace(",", ".").partition(".")
     parts = whole.split(":")
     try:
@@ -259,7 +259,7 @@ def _cue(timing: re.Match[str], body: list[str]) -> Cue | None:
 
 
 def _styled_lines(text: str) -> tuple[tuple[Line, ...], int]:
-    """Texte balisé → lignes de morceaux stylés, et alignement ``{\\anN}`` éventuel."""
+    """Tagged text → lines of styled pieces, and the ``{\\anN}`` alignment if any."""
     text = text.replace("\\N", "\n").replace("\\n", "\n").replace("\\h", "\u00a0")
     italic = bold = underline = False
     alignment = BOTTOM_CENTER
@@ -312,7 +312,7 @@ def _styled_lines(text: str) -> tuple[tuple[Line, ...], int]:
 
 
 def _trimmed(spans: Sequence[Span]) -> list[Span]:
-    """Retire les blancs en début et fin de ligne (sans toucher aux blancs intérieurs)."""
+    """Removes the blanks at the start and end of a line (without touching the inner blanks)."""
     result = list(spans)
     while result and not result[0].text.strip():
         result.pop(0)
@@ -321,13 +321,13 @@ def _trimmed(spans: Sequence[Span]) -> list[Span]:
     if result:
         first = result[0]
         result[0] = Span(first.text.lstrip(), first.italic, first.bold, first.underline)
-        last = result[-1]  # relu : peut être le même morceau que le premier
+        last = result[-1]  # read again: may be the same piece as the first one
         result[-1] = Span(last.text.rstrip(), last.italic, last.bold, last.underline)
     return result
 
 
 # --------------------------------------------------------------------------- #
-# Écrans
+# Screens
 # --------------------------------------------------------------------------- #
 def screens(
     cues: Iterable[Cue],
@@ -335,11 +335,11 @@ def screens(
     duration: float | None = None,
     min_display: float = MIN_DISPLAY_S,
 ) -> list[Screen]:
-    """Sous-titres (qui peuvent se chevaucher) → écrans successifs qui ne se chevauchent pas.
+    """Subtitles (which may overlap) → successive screens that do not overlap.
 
-    ``duration`` : fin de la vidéo ; ce qui la dépasse est coupé. Un écran plus court que
-    ``min_display`` est écarté (celui qui précède reste alors affiché jusqu'au suivant, sans
-    clignotement, quand ils se touchent).
+    ``duration``: end of the video; whatever goes beyond is cut. A screen shorter than
+    ``min_display`` is discarded (the previous one then stays shown until the next one, without
+    flicker, when they touch).
     """
     kept = []
     for cue in cues:
@@ -353,7 +353,7 @@ def screens(
     result: list[Screen] = []
     active: list[tuple[float, float, Cue]] = []
     upcoming = 0
-    for first, second in itertools.pairwise(bounds):  # balayage : chaque intervalle élémentaire
+    for first, second in itertools.pairwise(bounds):  # sweep: each elementary interval
         while upcoming < len(kept) and kept[upcoming][0] <= first:
             active.append(kept[upcoming])
             upcoming += 1
@@ -363,21 +363,21 @@ def screens(
         blocks = _blocks([cue for _, _, cue in active])
         previous = result[-1] if result else None
         if previous is not None and previous.end == first and previous.blocks == blocks:
-            result[-1] = Screen(previous.start, second, blocks)  # même contenu : on prolonge
+            result[-1] = Screen(previous.start, second, blocks)  # same content: extend it
         else:
             result.append(Screen(first, second, blocks))
     return [screen for screen in result if screen.end - screen.start >= min_display - 1e-9]
 
 
 def _blocks(active: Sequence[Cue]) -> tuple[Block, ...]:
-    """Regroupe les sous-titres actifs par alignement ; en bas, le plus récent au-dessus."""
+    """Groups the active subtitles by alignment; at the bottom, the most recent one above."""
     groups: dict[int, list[Cue]] = {}
-    for cue in active:  # déjà triés par début
+    for cue in active:  # already sorted by start
         groups.setdefault(cue.alignment, []).append(cue)
     blocks = []
     for alignment in sorted(groups):
         ordered = groups[alignment]
-        if alignment <= 3:  # en bas : chaque nouveau texte s'empile au-dessus des précédents
+        if alignment <= 3:  # at the bottom: each new text stacks above the previous ones
             ordered = list(reversed(ordered))
         lines = tuple(line for cue in ordered for line in cue.lines)
         blocks.append(Block(alignment, lines))

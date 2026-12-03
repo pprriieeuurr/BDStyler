@@ -1,11 +1,11 @@
-"""Spike : udfkit face aux gros fichiers (> 2 Gio, > 4 Gio) : exactitude de l'image et mémoire de pointe (Windows).
+"""Spike: udfkit facing big files (> 2 GiB, > 4 GiB): correctness of the image and peak memory (Windows).
 
-    python -I big_file_test.py make  <dossier_faux_disque> <manifeste.json>
-    python -I big_file_test.py build <dossier_faux_disque> <image.iso> <python_du_venv_spike>
+    python -I big_file_test.py make  <fake_disc_folder> <manifest.json>
+    python -I big_file_test.py build <fake_disc_folder> <image.iso> <spike_venv_python>
 
-``make`` écrit des .m2ts pseudo-aléatoires de tailles *non alignées* à cheval sur les frontières 2^31 et 2^32
-et enregistre leur SHA-256. ``build`` lance `udfkit bluray` dans un processus séparé et mesure son pic de
-mémoire (PeakWorkingSetSize) par interrogation. La comparaison des empreintes se fait ensuite sur l'image montée.
+``make`` writes pseudo-random .m2ts files of *unaligned* sizes straddling the 2^31 and 2^32 boundaries
+and records their SHA-256. ``build`` runs `udfkit bluray` in a separate process and measures its peak
+memory (PeakWorkingSetSize) by polling. The hashes are then compared on the mounted image.
 """
 
 from __future__ import annotations
@@ -20,10 +20,10 @@ import time
 from ctypes import wintypes
 from pathlib import Path
 
-SIZES = {  # fichier -> taille en octets (volontairement non multiple de 2048)
-    "BDMV/STREAM/00001.m2ts": (1 << 32) + 123_456,  # 4 Gio + 123 456 o : franchit la limite 32 bits
-    "BDMV/STREAM/00002.m2ts": (1 << 31) + 777,  # 2 Gio + 777 o : franchit la limite signée 32 bits
-    "BDMV/STREAM/00003.m2ts": 1_000_003,  # témoin « petit »
+SIZES = {  # file -> size in bytes (deliberately not a multiple of 2048)
+    "BDMV/STREAM/00001.m2ts": (1 << 32) + 123_456,  # 4 GiB + 123,456 B: crosses the 32-bit limit
+    "BDMV/STREAM/00002.m2ts": (1 << 31) + 777,  # 2 GiB + 777 B: crosses the signed 32-bit limit
+    "BDMV/STREAM/00003.m2ts": 1_000_003,  # "small" control file
     "BDMV/index.bdmv": 156,
 }
 
@@ -89,10 +89,10 @@ def build(root: Path, iso: Path, python: str) -> int:
     if err.strip():
         print("stderr :", err.strip()[-600:])
     print(
-        f"code retour {proc.returncode} | durée {elapsed:.1f} s | pic mémoire (working set) {peak / 2**20:,.0f} Mio"
+        f"return code {proc.returncode} | duration {elapsed:.1f} s | peak memory (working set) {peak / 2**20:,.0f} MiB"
     )
     if iso.exists():
-        print(f"image : {iso.stat().st_size:,} octets")
+        print(f"image: {iso.stat().st_size:,} bytes")
     return proc.returncode
 
 

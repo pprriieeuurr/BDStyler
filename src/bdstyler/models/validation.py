@@ -1,9 +1,9 @@
-"""Contrôles de cohérence d'un projet, indépendants de l'interface.
+"""Consistency checks of a project, independent of the interface.
 
-Chaque anomalie est un :class:`Issue` portant un code stable (testable, traduisible),
-un niveau (erreur bloquante ou avertissement) et la localisation de l'objet concerné.
-La conformité des *médias* (résolution, cadence, codecs) relève de
-``bdstyler.core.compliance`` (à venir) ; ici on ne contrôle que la structure du projet.
+Each issue is an :class:`Issue` carrying a stable code (testable, translatable), a level
+(blocking error or warning) and the location of the object concerned. The compliance of the
+*media* (resolution, frame rate, codecs) belongs to ``bdstyler.bdmv.compliance``; here only
+the structure of the project is checked.
 """
 
 from __future__ import annotations
@@ -21,8 +21,8 @@ from .title import Title
 
 
 class Severity(StrEnum):
-    ERROR = "error"  # la compilation ne doit pas démarrer
-    WARNING = "warning"  # compilable, mais probablement pas voulu
+    ERROR = "error"  # the compilation must not start
+    WARNING = "warning"  # compilable, but probably not intended
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,7 +36,7 @@ class Issue:
 
 
 def validate_project(project: Project) -> list[Issue]:
-    """Retourne toutes les anomalies détectées (liste vide = projet cohérent)."""
+    """Returns all the issues found (empty list = consistent project)."""
     issues: list[Issue] = []
     if not project.titles:
         issues.append(
@@ -97,7 +97,7 @@ def _check_menu(project: Project, menu: Menu) -> list[Issue]:
     for element in menu.elements:
         label = element.name or type(element).__name__
         if not bounds.contains(element.rect):
-            # Les objets d'un flux IG doivent tenir dans le plan graphique.
+            # The objects of an IG stream must fit in the graphics plane.
             issues.append(
                 Issue(
                     Severity.ERROR,

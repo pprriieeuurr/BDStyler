@@ -1,8 +1,8 @@
-"""Orchestration de la compilation, avec un écrivain et une fabrique d'ISO simulés.
+"""Orchestration of the compilation, with a simulated writer and ISO maker.
 
-On vérifie l'enchaînement (plan → images → disque → ISO), la progression, l'annulation, et
-surtout le **nettoyage** : ce qui a été créé disparaît en cas d'échec, rien d'autre n'est touché.
-La vraie chaîne est exercée par ``tests/integration/test_disc_pipeline.py``.
+We check the sequence (plan → images → disc → ISO), the progress, the cancellation, and
+above all the **cleanup**: what was created disappears on failure, nothing else is touched.
+The real chain is exercised by ``tests/integration/test_disc_pipeline.py``.
 """
 
 from __future__ import annotations
@@ -40,23 +40,23 @@ from bdstyler.tasks import (
     TaskContext,
 )
 
-# Le projet d'exemple cite des vidéos : elles doivent exister pour être compilées.
+# The sample project cites videos: they must exist to be compiled.
 pytestmark = pytest.mark.usefixtures("sample_media")
 
 
 # --------------------------------------------------------------------------- #
-# Doublures
+# Test doubles
 # --------------------------------------------------------------------------- #
 @dataclasses.dataclass
 class FakeWriter:
-    """Écrit un faux disque ; ``fail`` / ``cancel_at`` / ``crash`` simulent les incidents."""
+    """Writes a fake disc; ``fail`` / ``cancel_at`` / ``crash`` simulate the incidents."""
 
     name: str = "faux"
     missing: list[str] = dataclasses.field(default_factory=list)
     problems: list[str] = dataclasses.field(default_factory=list)
     fail: str | None = None
     crash: bool = False
-    cancel_at: float | None = None  # demande l'arrêt une fois cette fraction atteinte
+    cancel_at: float | None = None  # asks to stop once this fraction is reached
     calls: list[dict[str, Any]] = dataclasses.field(default_factory=list)
 
     def missing_requirements(self) -> list[str]:
@@ -76,7 +76,7 @@ class FakeWriter:
         cancel: CancelCheck | None = None,
     ) -> WriteResult:
         self.calls.append({"assets": sorted(assets_dir.rglob("*.png")), "options": options})
-        if out_dir.exists() and any(out_dir.iterdir()):  # comme le vrai : sortie vide exigée
+        if out_dir.exists() and any(out_dir.iterdir()):  # like the real one: empty output required
             raise BackendError(f"Le dossier de sortie « {out_dir} » doit être vide ou absent.")
         context = TaskContext(progress, cancel)
         (out_dir / "BDMV" / "STREAM").mkdir(parents=True)
@@ -116,10 +116,10 @@ class FakeIso:
         cancel: CancelCheck | None = None,
     ) -> IsoResult:
         self.calls.append((folder, label, out_iso))
-        if out_iso.exists():  # comme UdfkitBackend sans « overwrite »
+        if out_iso.exists():  # like UdfkitBackend without "overwrite"
             raise BackendError(f"L'image « {out_iso} » existe déjà.")
         context = TaskContext(progress, cancel)
-        out_iso.write_bytes(b"\0" * 2048)  # image inachevée…
+        out_iso.write_bytes(b"\0" * 2048)  # unfinished image…
         out_iso.with_name(out_iso.name + ".sha256").write_text("abc  image\n")
         if self.cancel:
             raise OperationCancelled
@@ -131,7 +131,7 @@ class FakeIso:
 
 
 def render(project: Project, plan: DiscPlan, directory: Path) -> list[Path]:
-    """Écrit (faussement) toutes les images que le plan nomme."""
+    """Pretends to write all the images that the plan names."""
     written = []
     for menu in plan.menus:
         names = [menu.background]
@@ -176,7 +176,7 @@ class TestAssess:
         result = assess(sample_project, writer=FakeWriter(), iso_backend=FakeIso())
         assert result.plan is not None and result.errors == () and result.iso_errors == ()
         assert result.ready(iso=True)
-        # titres jamais analysés : le plan prévient que les pistes audio sont supposées
+        # titles never analyzed: the plan warns that the audio tracks are assumed
         assert any("analys" in warning for warning in result.warnings)
 
     def test_an_uncompilable_project_lists_its_errors(self, sample_project: Project) -> None:
@@ -232,7 +232,7 @@ class TestOutputs:
     def test_suggestions_avoid_what_exists(self, tmp_path: Path) -> None:
         assert suggest_outputs(tmp_path, "DEMO") == (tmp_path / "DEMO", tmp_path / "DEMO.iso")
         (tmp_path / "DEMO").mkdir()
-        assert suggest_outputs(tmp_path, "DEMO")[0] == tmp_path / "DEMO"  # vide : utilisable
+        assert suggest_outputs(tmp_path, "DEMO")[0] == tmp_path / "DEMO"  # empty: usable
         (tmp_path / "DEMO" / "BDMV").mkdir()
         assert suggest_outputs(tmp_path, "DEMO") == (tmp_path / "DEMO_2", tmp_path / "DEMO_2.iso")
         (tmp_path / "DEMO_2.iso").write_bytes(b"")
@@ -344,8 +344,8 @@ class TestExecute:
         assert iso.calls == [(settings.disc_dir, job.plan.volume_label, settings.iso_path)]
         assert "image ISO" in report.message and "relue et vérifiée" in report.message
         assert "avertissement de l'écrivain" in report.warnings
-        assert not job.assets_dir.exists()  # images temporaires supprimées
-        # l'écrivain voyait les images ; sa progression occupe 0–90 %, l'image 90–100 %
+        assert not job.assets_dir.exists()  # temporary images deleted
+        # the writer saw the images; its progress takes 0–90 %, the image 90–100 %
         assert writer.calls[0]["assets"]
         fractions = [fraction for _, fraction in seen]
         assert fractions == [0.225, 0.45, 0.675, 0.9, 0.95, 1.0]
@@ -374,8 +374,8 @@ class TestExecute:
         report = execute(job)
         assert report.outcome is Outcome.FAILED and report.disc_dir is None
         assert report.message == "La compilation a échoué : ffmpeg a échoué"
-        assert not settings.disc_dir.exists()  # créé par nous : retiré entièrement
-        assert settings.disc_dir.parent.exists()  # mais pas son parent
+        assert not settings.disc_dir.exists()  # created by us: removed entirely
+        assert settings.disc_dir.parent.exists()  # but not its parent
         assert settings.iso_path is not None and not settings.iso_path.exists()
 
     def test_a_cancel_during_the_disc_leaves_nothing(
@@ -404,9 +404,9 @@ class TestExecute:
     def test_files_that_are_not_ours_are_never_removed(
         self, sample_project: Project, settings: CompileSettings
     ) -> None:
-        job = prepared(sample_project, settings)  # sortie vide à la préparation…
+        job = prepared(sample_project, settings)  # empty output at preparation…
         settings.disc_dir.mkdir(parents=True)
-        (settings.disc_dir / "BDMV").mkdir()  # … remplie entre-temps par quelqu'un d'autre
+        (settings.disc_dir / "BDMV").mkdir()  # … filled in the meantime by someone else
         (settings.disc_dir / "BDMV" / "a-moi.txt").write_text("précieux")
         report = execute(job)
         assert report.outcome is Outcome.FAILED and "doit être vide" in report.message
@@ -421,7 +421,7 @@ class TestExecute:
         assert "conservé" in report.message
         assert (settings.disc_dir / "BDMV" / "index.bdmv").is_file()
         assert settings.iso_path is not None
-        assert list(settings.iso_path.parent.glob("DEMO.iso*")) == []  # image et compagnons
+        assert list(settings.iso_path.parent.glob("DEMO.iso*")) == []  # image and companions
 
     def test_a_cancel_during_the_image_keeps_the_complete_disc(
         self, sample_project: Project, settings: CompileSettings

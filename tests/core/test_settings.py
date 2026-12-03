@@ -1,4 +1,4 @@
-"""Préférences : emplacement, lecture tolérante, projets récents, dossier de ffmpeg, langue."""
+"""Preferences: location, tolerant reading, recent projects, ffmpeg folder, language."""
 
 from __future__ import annotations
 
@@ -86,7 +86,7 @@ class TestReadWrite:
         assert read_settings(path).language == expected
 
     def test_a_file_without_language_follows_the_system(self, tmp_path: Path) -> None:
-        path = tmp_path / "settings.json"  # fichier écrit avant que la langue soit réglable
+        path = tmp_path / "settings.json"  # file written before the language could be set
         path.write_text('{"format": "bdstyler-settings", "version": 1}', encoding="utf-8")
         assert read_settings(path).language is None
 
@@ -105,7 +105,7 @@ class TestRecentProjects:
         assert len(settings.recent_projects) == RECENT_LIMIT
         assert settings.recent_projects[0] == tmp_path / f"{RECENT_LIMIT + 2}.bdstyler"
 
-    @pytest.mark.skipif(sys.platform != "win32", reason="casse ignorée par Windows seulement")
+    @pytest.mark.skipif(sys.platform != "win32", reason="case ignored by Windows only")
     def test_case_is_ignored_where_the_system_ignores_it(self, tmp_path: Path) -> None:
         settings = Settings()
         remember_project(settings, tmp_path / "Projet.bdstyler")
@@ -148,7 +148,7 @@ class TestStore:
 
     def test_a_write_failure_is_reported_and_the_change_kept(self, tmp_path: Path) -> None:
         blocked = tmp_path / "settings.json"
-        blocked.mkdir()  # un dossier à la place du fichier : l'écriture échoue
+        blocked.mkdir()  # a folder instead of the file: writing fails
         environ = {"PATH": "A"}
         store = SettingsStore(blocked, environ=environ)
         error = store.set_tools_dir(tmp_path / "ffmpeg")

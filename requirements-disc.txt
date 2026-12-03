@@ -1,13 +1,13 @@
-# Dépendances FACULTATIVES du disque (extra « disc » de pyproject.toml), épinglées avec leurs
-# empreintes SHA-256. Installation vérifiée :
+# OPTIONAL disc dependencies ("disc" extra of pyproject.toml), pinned with their
+# SHA-256 hashes. Verified installation:
 #
 #   python -m pip install --require-hashes --no-deps -r requirements-disc.txt
 #
-# Deux roues pur Python, sans aucune dépendance. Empreintes relevées sur les fichiers relus par le
-# spike (docs/SPIKE_BDMVKIT.md) : pip refusera tout autre fichier publié sous la même version.
+# Two pure-Python wheels, without any dependency. Hashes taken from the files reviewed by the
+# spike (docs/SPIKE_BDMVKIT.md): pip will refuse any other file published under the same version.
 #
-# Mettre à jour ENSEMBLE : les extras de pyproject.toml, ce fichier (tests/bdmv/test_packaging.py
-# vérifie qu'ils concordent), et relire le code de la nouvelle version avant de l'adopter.
+# Update TOGETHER: the extras of pyproject.toml, this file (tests/bdmv/test_packaging.py
+# checks that they match), and review the code of the new version before adopting it.
 bdmvkit==0.8.0 \
     --hash=sha256:ebb63a4bbb1df31cc0b299b994cc3246f4ae3cfae952697476d336b170fb22fb
 udfkit==0.2.1 \

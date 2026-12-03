@@ -1,4 +1,4 @@
-"""Chapitres, navigation automatique et fichiers projet."""
+"""Chapters, automatic navigation and project files."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from bdstyler.core.project_io import (
 from bdstyler.models import Button, Direction, Project, Rect
 
 # --------------------------------------------------------------------------- #
-# Chapitres
+# Chapters
 # --------------------------------------------------------------------------- #
 
 
@@ -32,10 +32,10 @@ class TestTimecode:
             ("00:00:00.000", 0),
             ("01:02:03.456", 3_723_456),
             ("1:02:03", 3_723_000),
-            ("12:34.5", 754_500),  # 12 min 34,5 s
+            ("12:34.5", 754_500),  # 12 min 34.5 s
             ("00:00:01,25", 1_250),
             ("  00:10:00.000  ", 600_000),
-            ("120:00", 7_200_000),  # minutes > 59 permises sans heures
+            ("120:00", 7_200_000),  # minutes > 59 allowed without hours
         ],
     )
     def test_parse(self, text: str, expected: int) -> None:
@@ -68,7 +68,7 @@ class TestAutoChapters:
         assert [c.time_ms for c in auto_chapters(600_000, 5)] == [
             0,
             300_000,
-        ]  # pas de chapitre à 600 000
+        ]  # no chapter at 600,000
 
     def test_empty_duration_gives_no_chapter(self) -> None:
         assert auto_chapters(0, 5) == []
@@ -80,7 +80,7 @@ class TestAutoChapters:
 
 
 # --------------------------------------------------------------------------- #
-# Navigation automatique
+# Automatic navigation
 # --------------------------------------------------------------------------- #
 
 
@@ -95,9 +95,7 @@ class TestAutoNavigation:
         assert nav["a"].down == "b" and nav["a"].up is None
         assert nav["b"].up == "a" and nav["b"].down == "c"
         assert nav["c"].down is None
-        assert (
-            nav["b"].left is None and nav["b"].right is None
-        )  # même colonne : pas de voisin latéral
+        assert nav["b"].left is None and nav["b"].right is None  # same column: no lateral neighbor
 
     def test_two_by_two_grid(self) -> None:
         a, b = _button("a", 0, 0), _button("b", 300, 0)
@@ -135,14 +133,14 @@ class TestAutoNavigation:
 
 
 # --------------------------------------------------------------------------- #
-# Fichiers projet
+# Project files
 # --------------------------------------------------------------------------- #
 
 
 class TestProjectIO:
     def test_save_then_load_is_lossless(self, sample_project: Project, tmp_path: Path) -> None:
-        # Les chemins relatifs d'un projet partent de son dossier (core/locations.py) : ceux de
-        # l'exemple désignent donc, une fois enregistrés, des fichiers voisins du projet.
+        # The relative paths of a project start from its folder (core/locations.py): once saved,
+        # the example's paths therefore designate files next to the project.
         path = tmp_path / f"demo{FILE_EXTENSION}"
         save_project(sample_project, path)
         expected = map_paths(sample_project, lambda p: tmp_path / p)
@@ -161,7 +159,7 @@ class TestProjectIO:
         assert data["format"] == "bdstyler-project"
         assert data["schema_version"] == Project.SCHEMA_VERSION
         assert data["app_version"] == bdstyler.__version__
-        assert "Démo" in text  # UTF-8 conservé, pas d'échappement é
+        assert "Démo" in text  # UTF-8 kept, no é escaping
 
     def test_save_leaves_no_temporary_file_and_creates_folders(
         self, sample_project: Project, tmp_path: Path
@@ -176,7 +174,7 @@ class TestProjectIO:
         path = tmp_path / "p.bdstyler"
         save_project(sample_project, path)
         before = path.read_bytes()
-        sample_project.titles[0].source_path = object()  # type: ignore[assignment]  # non sérialisable
+        sample_project.titles[0].source_path = object()  # type: ignore[assignment]  # not serializable
         with pytest.raises(TypeError):
             save_project(sample_project, path)
         assert path.read_bytes() == before

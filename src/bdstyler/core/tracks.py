@@ -1,15 +1,15 @@
-"""Choix des pistes d'un titre : cocher, ordonner, nommer la langue — audio et sous-titres.
+"""Choice of a title's tracks: check, order, name the language — audio and subtitles.
 
-L'**ordre** des pistes cochées est celui du disque : la première est la piste n° 1 du titre (celle
-par laquelle un lecteur commence en général, pour l'audio) et c'est ce numéro que visent les
-actions « Choisir la piste audio n » et « Choisir les sous-titres n » des boutons.
+The **order** of the checked tracks is that of the disc: the first one is track no. 1 of the
+title (the one a player usually starts with, for audio) and it is this number that the
+buttons' "Choose audio track n" and "Choose subtitles n" actions target.
 
-Les pistes audio sont désignées par leur flux dans la source (``stream_index``) ; les pistes de
-sous-titres, qui peuvent aussi être des fichiers SRT sans flux, par leur **rang** dans la liste.
+Audio tracks are designated by their stream in the source (``stream_index``); subtitle
+tracks, which can also be SRT files without a stream, by their **rank** in the list.
 
-Fonctions pures : elles rendent une *nouvelle* liste et lèvent :class:`TrackError` (message
-destiné à l'utilisateur) pour une demande impossible ; l'interface pousse ensuite le résultat
-par une commande annulable.
+Pure functions: they return a *new* list and raise :class:`TrackError` (message meant for
+the user) for an impossible request; the interface then pushes the result through an
+undoable command.
 """
 
 from __future__ import annotations
@@ -45,11 +45,11 @@ _Track = TypeVar("_Track", TrackSelection, SubtitleTrack)
 
 
 class TrackError(ValueError):
-    """Modification de pistes impossible."""
+    """Impossible track change."""
 
 
 # --------------------------------------------------------------------------- #
-# Par rang (toutes pistes)
+# By rank (all tracks)
 # --------------------------------------------------------------------------- #
 def _check_position(tracks: Sequence[object], position: int) -> None:
     if not 0 <= position < len(tracks):
@@ -57,7 +57,7 @@ def _check_position(tracks: Sequence[object], position: int) -> None:
 
 
 def toggled_at(tracks: Sequence[_Track], position: int, enabled: bool) -> list[_Track]:
-    """Coche ou décoche la piste de rang ``position`` ; une piste décochée perd « au lancement »."""
+    """Checks or unchecks the track at rank ``position``; an unchecked track loses "at startup"."""
     _check_position(tracks, position)
     result = copy.deepcopy(list(tracks))
     result[position].enabled = enabled
@@ -67,7 +67,7 @@ def toggled_at(tracks: Sequence[_Track], position: int, enabled: bool) -> list[_
 
 
 def moved_at(tracks: Sequence[_Track], position: int, delta: int) -> list[_Track]:
-    """Déplace une piste de ``delta`` rangs (bornée aux extrémités)."""
+    """Moves a track by ``delta`` ranks (clamped at both ends)."""
     _check_position(tracks, position)
     result = copy.deepcopy(list(tracks))
     target = max(0, min(len(result) - 1, position + delta))
@@ -76,7 +76,7 @@ def moved_at(tracks: Sequence[_Track], position: int, delta: int) -> list[_Track
 
 
 def relabeled_at(tracks: Sequence[_Track], position: int, language: str) -> list[_Track]:
-    """Change le code de langue (ISO 639-2, trois lettres : « fre », « eng », « und »…)."""
+    """Changes the language code (ISO 639-2, three letters: "fre", "eng", "und"…)."""
     _check_position(tracks, position)
     code = language.strip().lower()
     if not _LANGUAGE_RE.fullmatch(code):
@@ -91,7 +91,7 @@ def relabeled_at(tracks: Sequence[_Track], position: int, language: str) -> list
 
 
 def numbering(tracks: Sequence[_Track]) -> list[int | None]:
-    """Numéro sur le disque (à partir de 1) de chaque piste, par rang ; ``None`` si décochée."""
+    """Number on the disc (from 1) of each track, by rank; ``None`` if unchecked."""
     numbers: list[int | None] = []
     count = 0
     for track in tracks:
@@ -104,15 +104,15 @@ def numbering(tracks: Sequence[_Track]) -> list[int | None]:
 
 
 # --------------------------------------------------------------------------- #
-# Sous-titres
+# Subtitles
 # --------------------------------------------------------------------------- #
 def subtitle_file_track(path: Path) -> SubtitleTrack:
-    """Piste pour un fichier SRT : cochée, langue devinée d'après le nom du fichier."""
+    """Track for an SRT file: checked, language guessed from the file name."""
     return SubtitleTrack(path=path, enabled=True, language=guess_language(path), label=path.name)
 
 
 def without_at(tracks: Sequence[SubtitleTrack], position: int) -> list[SubtitleTrack]:
-    """Retire un fichier de sous-titres ; une piste du fichier source se décoche seulement."""
+    """Removes a subtitle file; a track of the source file is only unchecked."""
     _check_position(tracks, position)
     if not tracks[position].is_file:
         raise TrackError(
@@ -124,7 +124,7 @@ def without_at(tracks: Sequence[SubtitleTrack], position: int) -> list[SubtitleT
 
 
 def with_default_at(tracks: Sequence[SubtitleTrack], position: int | None) -> list[SubtitleTrack]:
-    """Piste affichée au lancement du titre (``None`` : aucune) ; elle doit être cochée."""
+    """Track shown when the title starts (``None``: none); it must be checked."""
     if position is not None:
         _check_position(tracks, position)
         if not tracks[position].enabled:
@@ -136,7 +136,7 @@ def with_default_at(tracks: Sequence[SubtitleTrack], position: int | None) -> li
 
 
 # --------------------------------------------------------------------------- #
-# Audio (par flux de la source)
+# Audio (by source stream)
 # --------------------------------------------------------------------------- #
 def _index_of(tracks: Sequence[TrackSelection], stream_index: int) -> int:
     for position, track in enumerate(tracks):
@@ -150,7 +150,7 @@ def _index_of(tracks: Sequence[TrackSelection], stream_index: int) -> int:
 def with_enabled(
     tracks: Sequence[TrackSelection], stream_index: int, enabled: bool, *, keep_one: bool = True
 ) -> list[TrackSelection]:
-    """Coche ou décoche une piste ; avec ``keep_one``, refuse de décocher la dernière cochée."""
+    """Checks or unchecks a track; with ``keep_one``, refuses to uncheck the last checked one."""
     position = _index_of(tracks, stream_index)
     target = tracks[position]
     if not enabled and keep_one and target.enabled and sum(t.enabled for t in tracks) == 1:
@@ -161,19 +161,19 @@ def with_enabled(
 
 
 def moved(tracks: Sequence[TrackSelection], stream_index: int, delta: int) -> list[TrackSelection]:
-    """Déplace une piste de ``delta`` rangs (bornée aux extrémités)."""
+    """Moves a track by ``delta`` ranks (clamped at both ends)."""
     return moved_at(tracks, _index_of(tracks, stream_index), delta)
 
 
 def with_language(
     tracks: Sequence[TrackSelection], stream_index: int, language: str
 ) -> list[TrackSelection]:
-    """Change le code de langue (ISO 639-2, trois lettres : « fre », « eng », « und »…)."""
+    """Changes the language code (ISO 639-2, three letters: "fre", "eng", "und"…)."""
     return relabeled_at(tracks, _index_of(tracks, stream_index), language)
 
 
 def disc_numbers(tracks: Sequence[TrackSelection]) -> dict[int, int]:
-    """Numéro sur le disque (à partir de 1) de chaque piste cochée, par index de flux."""
+    """Number on the disc (from 1) of each checked track, by stream index."""
     return {
         track.stream_index: number
         for track, number in zip(tracks, numbering(tracks), strict=True)

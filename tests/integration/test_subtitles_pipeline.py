@@ -1,9 +1,9 @@
-"""Sous-titres de bout en bout avec les vrais outils : SRT, piste texte et piste PGS d'une vidéo.
+"""Subtitles end to end with the real tools: SRT, text track and PGS track of a video.
 
-Le film de test (1920×1080, 8 s) porte une piste SubRip et une piste PGS ; un fichier SRT s'y
-ajoute. Après compilation (``core.pipeline``, brouillon), on vérifie que le clip porte les trois
-flux PGS aux PID attendus et que le **décodeur PGS de ffmpeg** (indépendant du nôtre) affiche bien
-quelque chose au milieu d'un sous-titre, et rien entre deux.
+The test movie (1920×1080, 8 s) carries a SubRip track and a PGS track; an SRT file is added to
+it. After compilation (``core.pipeline``, draft), we check that the clip carries the three PGS
+streams at the expected PIDs and that **ffmpeg's PGS decoder** (independent of ours) does show
+something in the middle of a subtitle, and nothing in between.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ pytest.importorskip("bdmvkit")
 FFMPEG, FFPROBE = shutil.which("ffmpeg"), shutil.which("ffprobe")
 pytestmark = [
     pytest.mark.integration,
-    pytest.mark.skipif(not (FFMPEG and FFPROBE), reason="ffmpeg et ffprobe requis"),
+    pytest.mark.skipif(not (FFMPEG and FFPROBE), reason="ffmpeg and ffprobe required"),
 ]
 
 EMBEDDED_SRT = "1\n00:00:01,000 --> 00:00:02,500\nPiste intégrée\n"
@@ -54,7 +54,7 @@ def compiled(tmp_path_factory: pytest.TempPathFactory, qapp: QApplication) -> di
         "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=8",
         "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", str(video),
     )  # fmt: skip
-    pgs = root / "piste.sup"  # une vraie piste PGS, produite par notre propre chaîne
+    pgs = root / "piste.sup"  # a real PGS track, produced by our own chain
     style = SubtitleStyle()
     displays = [
         Display(shot.start, shot.end, picture)
@@ -113,7 +113,7 @@ def test_the_three_tracks_are_pgs_streams_at_the_expected_pids(compiled: dict[st
 
 @pytest.mark.parametrize(
     ("track", "shown", "hidden"),
-    [(0, 1.75, 3.75), (1, 3.75, 5.75), (2, 5.75, 1.75)],  # texte intégré, PGS recopié, fichier
+    [(0, 1.75, 3.75), (1, 3.75, 5.75), (2, 5.75, 1.75)],  # embedded text, PGS copied, file
 )
 def test_ffmpeg_shows_each_track_at_its_time_only(
     compiled: dict[str, Path], track: int, shown: float, hidden: float
@@ -132,9 +132,9 @@ def test_ffmpeg_shows_each_track_at_its_time_only(
         return done.stdout
 
     background = frame(hidden)
-    assert len(set(background)) <= 3  # fond uni : aucun sous-titre de cette piste
+    assert len(set(background)) <= 3  # plain background: no subtitle of this track
     lit = frame(shown)
-    assert max(lit) > max(background) + 40  # du texte clair apparaît sur le fond sombre
+    assert max(lit) > max(background) + 40  # light text appears on the dark background
 
 
 def test_the_work_files_are_gone(compiled: dict[str, Path]) -> None:
@@ -153,9 +153,9 @@ def _has_libbluray() -> bool:
 def test_libbluray_lists_the_subtitle_track_with_its_language(
     tmp_path: Path, qapp: QApplication
 ) -> None:
-    """Une PlayList d'au moins 180 s (seuil de libbluray) : la piste PGS figure dans sa table."""
+    """A PlayList of at least 180 s (libbluray's threshold): the PGS track is in its table."""
     if not _has_libbluray():
-        pytest.skip("ffmpeg compilé sans libbluray")
+        pytest.skip("ffmpeg built without libbluray")
     assert FFMPEG is not None and FFPROBE is not None
     film = tmp_path / "film.mkv"
     run(

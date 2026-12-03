@@ -1,4 +1,4 @@
-"""Briques de base : géométrie, couleurs, cadences, menus, navigation."""
+"""Building blocks: geometry, colors, frame rates, menus, navigation."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ class TestRect:
         assert frame.contains(Rect(0, 0, 1920, 1080))
         assert not frame.contains(Rect(1900, 0, 100, 10))
         assert Rect(0, 0, 10, 10).intersects(Rect(5, 5, 10, 10))
-        assert not Rect(0, 0, 10, 10).intersects(Rect(10, 0, 10, 10))  # bords jointifs
+        assert not Rect(0, 0, 10, 10).intersects(Rect(10, 0, 10, 10))  # adjoining edges
 
     def test_clamped_into_moves_without_resizing(self) -> None:
         frame = Rect(0, 0, 1920, 1080)
@@ -126,7 +126,7 @@ class TestMenu:
         menu.default_button_id = second.id
         assert menu.default_button() is second
         menu.default_button_id = "inconnu"
-        assert menu.default_button() is first  # référence cassée → repli sur le premier
+        assert menu.default_button() is first  # broken reference → falls back on the first one
 
     def test_get_button_ignores_non_buttons(self) -> None:
         shape = ShapeElement()
@@ -140,7 +140,7 @@ class TestMenu:
         a.navigation = Navigation(down=b.id)
         b.navigation = Navigation(up=a.id)
         menu = Menu(elements=[a, b, c])
-        assert menu.reachable_buttons() == {a.id, b.id}  # c est isolé
+        assert menu.reachable_buttons() == {a.id, b.id}  # c is isolated
         assert Menu().reachable_buttons() == set()
 
     def test_index_of(self) -> None:
@@ -167,7 +167,7 @@ class TestProject:
         project = Project()
         menu = Menu(name="A")
         project.add_menu(menu)
-        assert project.top_menu_id == menu.id  # le premier menu ajouté devient le principal
+        assert project.top_menu_id == menu.id  # the first menu added becomes the main one
         assert project.remove_menu(menu.id) is menu
         with pytest.raises(KeyError):
             project.remove_menu(menu.id)

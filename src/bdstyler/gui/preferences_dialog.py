@@ -1,11 +1,11 @@
-"""Boîte « Préférences » : dossier de ffmpeg et ffprobe, et ce que BDStyler y trouve ; langue.
+"""The "Preferences" dialog: folder of ffmpeg and ffprobe, and what BDStyler finds there; language.
 
-Le dossier est vérifié en lançant les outils (version, encodeur libx264) : à l'ouverture de la
-boîte, après « Parcourir… », à la sortie du champ et sur « Vérifier ». Valider l'applique aussitôt à
-tout BDStyler (analyse, compilation) et l'enregistre dans les préférences de l'utilisateur.
+The folder is checked by running the tools (version, libx264 encoder): when the dialog opens,
+after "Browse…", when leaving the field and on "Check". Accepting applies it at once to the
+whole of BDStyler (analysis, compilation) and saves it in the user's preferences.
 
-La langue de l'interface, elle, est enregistrée pour le prochain démarrage : les textes sont
-traduits à la création des fenêtres (:mod:`bdstyler.i18n`).
+The interface language is saved for the next startup: texts are translated when the windows
+are created (:mod:`bdstyler.i18n`).
 """
 
 from __future__ import annotations
@@ -41,10 +41,10 @@ from bdstyler.i18n import (
 
 __all__ = ["PreferencesDialog", "describe_tool"]
 
-#: Lance les outils trouvés avec ce dossier (``None`` : ceux du PATH) et dit ce qu'ils valent.
+#: Runs the tools found with this folder (``None``: those of the PATH) and says what they are worth.
 Inspector = Callable[[Path | None], Sequence[ToolInfo]]
 
-_EXPLANATION = tr_noop(  # traduit à l'affichage
+_EXPLANATION = tr_noop(  # translated when displayed
     "BDStyler emploie ffmpeg et ffprobe pour analyser et encoder les vidéos ; ffmpeg doit avoir "
     "l'encodeur libx264. Indiquez le dossier qui les contient (celui d'une archive décompressée "
     "suffit : son sous-dossier « bin » est trouvé d'office), ou laissez vide pour employer ceux du "
@@ -53,7 +53,7 @@ _EXPLANATION = tr_noop(  # traduit à l'affichage
 
 
 def describe_tool(info: ToolInfo) -> str:
-    """Une ligne d'état pour un outil : ✓ utilisable, ✗ sinon (et pourquoi)."""
+    """A status line for a tool: ✓ usable, ✗ otherwise (and why)."""
     if info.path is None:
         problem = info.problem or tr("introuvable")
         return tr("✗ {tool} : {problem}").format(tool=info.name, problem=problem)
@@ -68,7 +68,7 @@ def describe_tool(info: ToolInfo) -> str:
 
 
 class PreferencesDialog(QDialog):
-    """Préférences de l'utilisateur ; « OK » les applique et les enregistre."""
+    """The user's preferences; "OK" applies and saves them."""
 
     def __init__(
         self,
@@ -83,7 +83,7 @@ class PreferencesDialog(QDialog):
         self._store = store
         self._inspect = inspect
         self.tools: list[ToolInfo] = []
-        # Points d'extension : remplacés par les tests pour éviter les boîtes modales.
+        # Extension points: replaced by the tests to avoid modal dialogs.
         self.report_error: Callable[[str, str], None] = self._show_error_box
         self.choose_folder: Callable[[str], str] = self._choose_folder_box
 
@@ -142,19 +142,19 @@ class PreferencesDialog(QDialog):
         layout.addWidget(self.buttons)
         self.refresh()
 
-    # ------------------------------------------------------------------ état
+    # ------------------------------------------------------------------ state
     def chosen_dir(self) -> Path | None:
-        """Dossier saisi ; ``None`` : ceux du PATH."""
+        """Folder typed in; ``None``: those of the PATH."""
         text = self.folder_edit.text().strip()
         return Path(text) if text else None
 
     def chosen_language(self) -> str | None:
-        """Langue choisie ; ``None`` : celle du système."""
+        """Chosen language; ``None``: the system's."""
         data = self.language_combo.currentData()
         return data if isinstance(data, str) else None
 
     def refresh(self) -> None:
-        """Vérifie le dossier saisi et affiche ce que BDStyler y trouve."""
+        """Checks the typed folder and shows what BDStyler finds there."""
         folder = self.chosen_dir()
         ok = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
         if folder is not None and not folder.is_dir():
@@ -188,11 +188,11 @@ class PreferencesDialog(QDialog):
         error = self._store.set_tools_dir(folder)
         if self.chosen_language() != self._store.settings.language:
             error = self._store.set_language(self.chosen_language()) or error
-        if error is not None:  # appliqué pour la session, même si le fichier n'a pu être écrit
+        if error is not None:  # applied for the session, even if the file could not be written
             self.report_error(tr("Préférences"), error)
         super().accept()
 
-    # ------------------------------------------------------------- boîtes
+    # ------------------------------------------------------------- dialogs
     def _choose_folder_box(self, start: str) -> str:
         return QFileDialog.getExistingDirectory(self, tr("Dossier de ffmpeg et ffprobe"), start)
 

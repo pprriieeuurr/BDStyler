@@ -1,10 +1,10 @@
-"""Adaptateur ``bdmvkit`` : traduction du plan, déroulement, erreurs (bibliothèque simulée).
+"""``bdmvkit`` adapter: translation of the plan, flow, errors (simulated library).
 
-La vraie bibliothèque est exercée par ``tests/integration/test_disc_pipeline.py`` ; ici on
-vérifie *ce que l'adaptateur demande* à ``bdmvkit`` et à ffmpeg (actions, navigation, pistes
-audio, commande d'encodage, ordre des appels) sans ffmpeg ni encodage, donc instantanément et sans
-dépendre de la version installée — sauf :class:`TestSameCommandAsBdmvkit`, qui compare notre
-commande d'encodage à celle de la version épinglée de ``bdmvkit``.
+The real library is exercised by ``tests/integration/test_disc_pipeline.py``; here we check
+*what the adapter asks* of ``bdmvkit`` and of ffmpeg (actions, navigation, audio tracks,
+encoding command, order of the calls) without ffmpeg or encoding, hence instantly and without
+depending on the installed version — except :class:`TestSameCommandAsBdmvkit`, which compares
+our encoding command with the one of the pinned version of ``bdmvkit``.
 """
 
 from __future__ import annotations
@@ -69,7 +69,7 @@ BuildClip = Callable[..., Path]
 
 
 # --------------------------------------------------------------------------- #
-# bdmvkit simulé
+# Simulated bdmvkit
 # --------------------------------------------------------------------------- #
 class FakeBdmvError(Exception):
     pass
@@ -101,7 +101,7 @@ class FakeMenuButton:
 
 
 class FakeDisc:
-    """Enregistre les appels ; ``write`` « déplace » les clips comme le fait la vraie."""
+    """Records the calls; ``write`` "moves" the clips as the real one does."""
 
     instances: ClassVar[list[FakeDisc]] = []
     fail_on_write: ClassVar[bool] = False
@@ -144,8 +144,9 @@ def media(
     video: int | None = 0,
     pgs: Sequence[int] = (),
 ) -> MediaInfo:
-    """Analyse simulée : par défaut une vidéo (flux 0) et deux flux audio (index 1 et 2) ;
-    ``pgs`` : index de flux de sous-titres PGS."""
+    """Simulated analysis: by default one video (stream 0) and two audio streams (index 1 and 2);
+    ``pgs``: indexes of PGS subtitle streams.
+    """
     return MediaInfo(
         path=source,
         duration_ms=round(seconds * 1000),
@@ -163,16 +164,16 @@ def media(
 
 
 def option(command: Sequence[str], name: str) -> str:
-    """Valeur de l'option ``name`` dans une ligne de commande."""
+    """Value of the ``name`` option in a command line."""
     return command[list(command).index(name) + 1]
 
 
 @pytest.fixture
 def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNamespace:
-    """Installe de faux ``bdmvkit`` (+ ``encode``, ``formats``), ffmpeg, ffprobe et analyse."""
+    """Installs fake ``bdmvkit`` (+ ``encode``, ``formats``), ffmpeg, ffprobe and analysis."""
     FakeDisc.instances = []
     FakeDisc.fail_on_write = False
-    FakeDisc.template = build_m2ts("template.m2ts", packets=200)  # ATS « à la ffmpeg » à corriger
+    FakeDisc.template = build_m2ts("template.m2ts", packets=200)  # ATS "the ffmpeg way", to fix
     state = SimpleNamespace(
         encodes=[],
         media={"film.mkv": media(Path("film.mkv"), seconds=60.0), "bonus.mkv": None},
@@ -188,11 +189,11 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     ) -> None:
         out = Path(command[-1])
         state.encodes.append({"command": command, "out": out, "duration_s": duration_s})
-        shutil.copy(FakeDisc.template, out)  # le clip existe dès le début de l'encodage
+        shutil.copy(FakeDisc.template, out)  # the clip exists from the start of the encoding
         if state.ffmpeg_error is not None:
             raise FfmpegError(state.ffmpeg_error)
         if on_fraction is not None:
-            on_fraction(0.5)  # un point d'annulation, comme le vrai compte rendu de ffmpeg
+            on_fraction(0.5)  # a cancellation point, like ffmpeg's real progress report
             on_fraction(1.0)
 
     def probe(self: BdmvkitWriter, source: Path) -> MediaInfo:
@@ -235,7 +236,7 @@ class Prepared:
 
 @pytest.fixture
 def prepared(tmp_path: Path, sample_project: Project) -> Prepared:
-    """Plan du projet d'exemple, avec de vraies sources (vides) et de fausses images."""
+    """Plan of the sample project, with real (empty) sources and fake images."""
     folder = tmp_path / "media"
     folder.mkdir()
     for title in sample_project.titles:
@@ -405,7 +406,7 @@ class TestWrite:
     def test_ats_of_every_clip_are_fixed_and_the_result_lists_them(
         self, fake_kit: SimpleNamespace, prepared: Prepared
     ) -> None:
-        assert ats_regressions(FakeDisc.template) > 100  # point de départ : ATS faux
+        assert ats_regressions(FakeDisc.template) > 100  # starting point: wrong ATS
         result = self.run(prepared)
         assert [clip.name for clip in result.clips] == [f"0000{n}.m2ts" for n in (1, 2, 3, 4)]
         assert all(ats_regressions(clip) == 0 for clip in result.clips)
@@ -459,7 +460,7 @@ class TestWrite:
         self.run(prepared, progress=lambda message, fraction: seen.append((message, fraction)))
         film = [f for m, f in seen if m == "Encodage du film 1/2 : Film"]
         bonus = [f for m, f in seen if m == "Encodage du film 2/2 : Bonus"]
-        # 60 s puis 20 s sur les 80 % de l'encodage : le film va jusqu'à 60 %, le bonus de 60 à 80 %
+        # 60 s then 20 s over 80 % of the encoding: the movie up to 60 %, the bonus from 60 to 80 %
         assert film == pytest.approx([0.0, 0.3, 0.6])
         assert bonus == pytest.approx([0.6, 0.7, 0.8])
 
@@ -470,17 +471,17 @@ class TestWrite:
 
         def progress(message: str, fraction: float) -> None:
             if message.startswith("Encodage du film 2"):
-                stop["asked"] = True  # l'utilisateur annule pendant le 2ᵉ film
+                stop["asked"] = True  # the user cancels during the 2nd movie
 
         with pytest.raises(OperationCancelled):
             self.run(prepared, progress=progress, cancel=lambda: stop["asked"])
-        assert FakeDisc.instances[0].write_call is None  # le disque n'a pas été écrit
+        assert FakeDisc.instances[0].write_call is None  # the disc was not written
         assert work_dirs(prepared.out) == []
 
     def test_cancel_during_an_encode_removes_the_partial_clip(
         self, fake_kit: SimpleNamespace, prepared: Prepared, tmp_path: Path
     ) -> None:
-        mine = tmp_path / "mon-travail"  # dossier fourni : il n'est pas supprimé, le clip si
+        mine = tmp_path / "mon-travail"  # folder provided: it is not deleted, the clip is
         stop = {"asked": False}
 
         def progress(message: str, fraction: float) -> None:
@@ -513,7 +514,7 @@ class TestWrite:
 
 
 class TestEncoding:
-    """La commande ffmpeg de chaque film, d'après l'analyse de sa source."""
+    """The ffmpeg command of each movie, from the analysis of its source."""
 
     def test_the_clip_command_carries_the_bluray_settings(
         self, fake_kit: SimpleNamespace, prepared: Prepared
@@ -523,7 +524,7 @@ class TestEncoding:
         assert film[:8] == ["/fake/ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y", "-i",
                             str(prepared.plan.titles[0].source)]  # fmt: skip
         assert option(film, "-preset") == "medium" and option(film, "-maxrate") == "40000000"
-        assert option(film, "-keys") == "600"  # chapitre à 10 min → image clé ; 0 s exclu
+        assert option(film, "-keys") == "600"  # chapter at 10 min → keyframe; 0 s excluded
         assert option(film, "-t") == "60.000" and fake_kit.encodes[0]["duration_s"] == 60.0
         assert film[film.index("-streamid") :][:4] == ["-streamid", "0:4113", "-streamid", "1:4352"]
         assert film[-7:-1] == ["-f", "mpegts", "-mpegts_m2ts_mode", "1",
@@ -535,7 +536,7 @@ class TestEncoding:
     ) -> None:
         BdmvkitWriter().write(prepared.plan, prepared.assets, prepared.out)
         film, bonus = (call["command"] for call in fake_kit.encodes)
-        # le film désigne le flux 2 ; le bonus ne désigne rien → premier flux audio (index 1)
+        # the movie designates stream 2; the bonus designates nothing → first audio stream (index 1)
         assert option(film, "-filter_complex") == "[0:0]fit=24000/1001[v];[0:2]apad[a0]"
         assert option(bonus, "-filter_complex") == "[0:0]fit=24000/1001[v];[0:1]apad[a0]"
         assert film[film.index("-map") :][:4] == ["-map", "[v]", "-map", "[a0]"]
@@ -554,7 +555,7 @@ class TestEncoding:
         assert option(command, "-filter_complex") == "[0:0]fit=24000/1001[v]"
         assert command[command.index("-map") :][:4] == ["-map", "[v]", "-map", "0:2"]
         assert option(command, "-c:a:0") == "copy"
-        assert FakeDisc.instances[0].titles[0]["audio"] == [("ac3", 2, "eng")]  # codec du disque
+        assert FakeDisc.instances[0].titles[0]["audio"] == [("ac3", 2, "eng")]  # codec of the disc
 
     def test_a_file_without_sound_gets_silence(
         self, fake_kit: SimpleNamespace, prepared: Prepared
@@ -572,7 +573,7 @@ class TestEncoding:
     def test_the_picture_length_ends_the_clip(
         self, fake_kit: SimpleNamespace, prepared: Prepared
     ) -> None:
-        # son plus long que l'image : la durée du flux vidéo l'emporte sur celle du fichier
+        # sound longer than the picture: the duration of the video stream wins over the file's
         fake_kit.media["film.mkv"] = media(Path("film.mkv"), seconds=61.0, video_seconds=59.5)
         BdmvkitWriter().write(prepared.plan, prepared.assets, prepared.out)
         assert option(fake_kit.encodes[0]["command"], "-t") == "59.500"
@@ -624,7 +625,7 @@ class TestEncoding:
         self, fake_kit: SimpleNamespace, prepared: Prepared, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         film, _ = prepared.plan.titles
-        twice = dataclasses.replace(film, number=2)  # le même fichier pour deux films
+        twice = dataclasses.replace(film, number=2)  # the same file for two movies
         plan = dataclasses.replace(prepared.plan, titles=(film, twice))
         probed: list[Path] = []
         monkeypatch.setattr(
@@ -637,7 +638,7 @@ class TestEncoding:
 
 
 class TestSubtitles:
-    """Pistes de sous-titres : flux .sup produits (dossier des images) et PGS de la source."""
+    """Subtitle tracks: .sup streams produced (images folder) and PGS of the source."""
 
     def plan_with_subtitles(self, prepared: Prepared, *, pgs_stream: int = 5) -> DiscPlan:
         film, bonus = prepared.plan.titles
@@ -658,14 +659,14 @@ class TestSubtitles:
         BdmvkitWriter().write(self.plan_with_subtitles(prepared), prepared.assets, prepared.out)
         film = fake_kit.encodes[0]["command"]
         sup = (prepared.assets / "subtitles/t01_s01.sup").resolve()
-        assert film[film.index("-i", 7) :][:2] == ["-i", str(sup)]  # 2ᵉ entrée : le flux produit
+        assert film[film.index("-i", 7) :][:2] == ["-i", str(sup)]  # 2nd input: the produced stream
         maps = [film[k + 1] for k, arg in enumerate(film) if arg == "-map"]
         assert maps == ["[v]", "[a0]", "1:s:0", "0:5"]
         assert option(film, "-c:s") == "copy"
         streamids = [film[k + 1] for k, arg in enumerate(film) if arg == "-streamid"]
-        assert streamids == ["0:4113", "1:4352", "2:4608", "3:4609"]  # PG : 0x1200, 0x1201
+        assert streamids == ["0:4113", "1:4352", "2:4608", "3:4609"]  # PG: 0x1200, 0x1201
         bonus = fake_kit.encodes[1]["command"]
-        assert "-c:s" not in bonus  # pas de sous-titres : commande inchangée
+        assert "-c:s" not in bonus  # no subtitles: command unchanged
 
     def test_the_disc_declares_languages_and_the_default_track(
         self, fake_kit: SimpleNamespace, prepared: Prepared
@@ -695,15 +696,15 @@ class TestSubtitles:
 
 
 class TestSameCommandAsBdmvkit:
-    """Notre commande d'encodage = celle de ``bdmvkit.encode.encode_clip`` (version épinglée).
+    """Our encoding command = the one of ``bdmvkit.encode.encode_clip`` (pinned version).
 
-    ``encode_clip`` est lancé pour de bon, ``subprocess.run`` simulé : on récupère la commande
-    qu'il aurait passée à ffmpeg. Seule différence admise (voulue) : les flux désignés par leur
-    index absolu plutôt que par leur rang. Un échec ici après une mise à jour de ``bdmvkit``
-    signale que ses réglages d'encodage ont changé : à relire avant d'accepter la version.
+    ``encode_clip`` is really run, with ``subprocess.run`` simulated: we get the command it would
+    have passed to ffmpeg. Only accepted (intended) difference: the streams designated by their
+    absolute index rather than by their rank. A failure here after an update of ``bdmvkit``
+    means that its encoding settings changed: to be reviewed before accepting the version.
     """
 
-    FILE_AUDIO: ClassVar[tuple[int, ...]] = (1, 2)  # le fichier : vidéo 0, audio 1 et 2
+    FILE_AUDIO: ClassVar[tuple[int, ...]] = (1, 2)  # the file: video 0, audio 1 and 2
 
     def bdmvkit_command(
         self,
@@ -720,7 +721,7 @@ class TestSameCommandAsBdmvkit:
         def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
             if command[0] == "ffprobe" and "stream=duration" in command:
                 return subprocess.CompletedProcess(command, 0, "59.500000\n", "")
-            if command[0] == "ffprobe":  # « ce fichier a-t-il le flux audio n ? »
+            if command[0] == "ffprobe":  # "does this file have audio stream n?"
                 return subprocess.CompletedProcess(command, 0, "1\n" if sound else "", "")
             captured.append(command)
             return subprocess.CompletedProcess(command, 0, "", "")
@@ -756,7 +757,7 @@ class TestSameCommandAsBdmvkit:
 
     @staticmethod
     def by_index(command: list[str]) -> list[str]:
-        """Commande de bdmvkit, rangs des flux remplacés par les index absolus du fichier."""
+        """bdmvkit command, stream ranks replaced by the absolute indexes of the file."""
         text = "\x00".join(command).replace("[0:v:0]", "[0:0]")
         for rank, index in enumerate(TestSameCommandAsBdmvkit.FILE_AUDIO):
             text = text.replace(f"[0:a:{rank}]", f"[0:{index}]").replace(
@@ -795,7 +796,7 @@ class TestSameCommandAsBdmvkit:
         theirs = self.bdmvkit_command(
             monkeypatch,
             [encode.AudioTrack(None, "ac3", 2, 0)],
-            sound=False,  # silence : l'entrée « silence » passe avant les sous-titres
+            sound=False,  # silence: the "silence" input goes before the subtitles
             draft=False,
             sups=sups,
         )

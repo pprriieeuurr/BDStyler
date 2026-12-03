@@ -1,24 +1,25 @@
-"""Fabrique le disque de qualification de BDStyler : médias d'essai → projet → BDMV → ISO.
+"""Makes the BDStyler qualification disc: test media → project → BDMV → ISO.
 
-    .venv\\Scripts\\python tools\\make_qualification_disc.py [--out DOSSIER] [--quick] [--draft]
+    .venv\\Scripts\\python tools\\make_qualification_disc.py [--out FOLDER] [--quick] [--draft]
 
-Étapes :
+Steps:
 
-1. **médias d'essai** (ffmpeg) : deux vidéos 1080p 23,976 i/s dont l'image porte, incrustés, le
-   titre, le chapitre en cours avec son début attendu et le temps écoulé ; une tonalité par piste
-   audio (AC-3 2.0 recopiée, AAC 5.1 convertie en AC-3 5.1) ; une piste de sous-titres texte et une
-   piste PGS intégrées au film, deux fichiers SRT à part (``bdstyler.core.qualification``) ;
-2. **projet** ``essai.bdstyler`` (ouvrable dans BDStyler) et **compilation** par la chaîne de
-   l'application (``core.pipeline``) : dossier ``BDSTYLER_ESSAI/`` et image ``BDSTYLER_ESSAI.iso`` ;
-3. **contrôles logiciels** avant toute gravure : flux de chaque clip (H.264 High 4.1, pistes audio,
-   pistes PGS), ATS, paquets PES bornés hors vidéo, sous-titres affichés par le décodeur de ffmpeg
-   à leur instant, libbluray sur le dossier et sur l'image ;
-4. **fiche de test** ``fiche-de-test.md`` : identité du disque (SHA-256), résultat des contrôles, et
-   la grille à remplir devant la platine (copiée de ``docs/QUALIFICATION.md``).
+1. **test media** (ffmpeg): two 1080p 23.976 fps videos whose picture carries, burned in, the
+   title, the current chapter with its expected start and the elapsed time; one tone per audio
+   track (AC-3 2.0 copied, AAC 5.1 converted to AC-3 5.1); a text subtitle track and a PGS track
+   inside the movie, two separate SRT files (``bdstyler.core.qualification``);
+2. **project** ``essai.bdstyler`` (can be opened in BDStyler) and **compilation** through the
+   application's chain (``core.pipeline``): the ``BDSTYLER_ESSAI/`` folder and the
+   ``BDSTYLER_ESSAI.iso`` image;
+3. **software checks** before any burning: streams of each clip (H.264 High 4.1, audio tracks,
+   PGS tracks), ATS, bounded PES packets outside video, subtitles shown by ffmpeg's decoder at
+   their time, libbluray on the folder and on the image;
+4. **test sheet** ``fiche-de-test.md``: identity of the disc (SHA-256), result of the checks,
+   and the checklist to fill in in front of the player (copied from ``docs/QUALIFICATION.md``).
 
-``--quick`` : titres courts (≈ 1 min en tout) pour vérifier l'outil lui-même — sans contrôle
-libbluray, qui ignore les titres de moins de 180 s. ``--draft`` : encodage rapide, **non
-conforme** : ne pas graver. Code de retour : 0 si tous les contrôles passent.
+``--quick``: short titles (≈ 1 min in all) to check the tool itself — without the libbluray
+check, which ignores titles shorter than 180 s. ``--draft``: fast encoding, **not compliant**:
+do not burn. Return code: 0 if all the checks pass.
 """
 
 from __future__ import annotations
@@ -76,7 +77,7 @@ FPS = "24000/1001"
 
 
 class QualificationError(RuntimeError):
-    """L'outil ne peut pas continuer ; le message dit pourquoi."""
+    """The tool cannot go on; the message says why."""
 
 
 @dataclass
@@ -87,12 +88,12 @@ class Check:
 
 
 # --------------------------------------------------------------------------- #
-# Outils externes
+# External tools
 # --------------------------------------------------------------------------- #
 def tool(name: str) -> str:
     path = shutil.which(name)
     if path is None:
-        raise QualificationError(f"« {name} » est introuvable dans le PATH.")
+        raise QualificationError(f"{name} cannot be found in the PATH.")
     return path
 
 
@@ -102,7 +103,7 @@ def run(command: list[str], *, cwd: Path | None = None, timeout: float = 1800) -
         timeout=timeout, check=False,
     )  # fmt: skip
     if done.returncode != 0:
-        raise QualificationError(f"{Path(command[0]).name} a échoué : {done.stderr.strip()[-600:]}")
+        raise QualificationError(f"{Path(command[0]).name} failed: {done.stderr.strip()[-600:]}")
     return done.stdout
 
 
@@ -112,27 +113,27 @@ def check_prerequisites() -> Path:
     encoders = run([ffmpeg, "-hide_banner", "-encoders"])
     filters = run([ffmpeg, "-hide_banner", "-filters"])
     if "libx264" not in encoders:
-        raise QualificationError("ffmpeg doit être compilé avec libx264.")
+        raise QualificationError("ffmpeg must be built with libx264.")
     if re.search(r"\bdrawtext\b", filters) is None:
-        raise QualificationError("ffmpeg doit avoir le filtre drawtext (libfreetype).")
+        raise QualificationError("ffmpeg must have the drawtext filter (libfreetype).")
     for module in ("bdmvkit", "udfkit"):
         try:
             importlib.metadata.version(module)
         except importlib.metadata.PackageNotFoundError as exc:
             raise QualificationError(
-                f'La bibliothèque « {module} » manque : pip install -e ".[dev,disc]".'
+                f'The {module} library is missing: pip install -e ".[dev,disc]".'
             ) from exc
     font = next((path for path in FONTS if path.is_file()), None)
     if font is None:
-        raise QualificationError("Aucune police TrueType trouvée pour incruster le texte.")
+        raise QualificationError("No TrueType font found to burn in the text.")
     return font
 
 
 # --------------------------------------------------------------------------- #
-# Médias d'essai
+# Test media
 # --------------------------------------------------------------------------- #
 def drawtext(textfile: str, size: int, x: str, y: str, enable: str | None = None) -> str:
-    """Filtre ``drawtext`` (police et texte lus dans des fichiers : aucun échappement délicat)."""
+    """``drawtext`` filter (font and text read from files: no tricky escaping)."""
     options = [
         "fontfile=police.ttf", f"textfile={textfile}", f"fontsize={size}", "fontcolor=white",
         "box=1", "boxcolor=black@0.65", "boxborderw=18", f"x={x}", f"y={y}",
@@ -145,7 +146,7 @@ def drawtext(textfile: str, size: int, x: str, y: str, enable: str | None = None
 def picture(
     folder: Path, source: str, seconds: int, heading: str, chapters: tuple[int, ...], key: str
 ) -> str:
-    """Graphe lavfi d'une image d'essai : mire, titre, chapitre en cours, temps écoulé."""
+    """lavfi graph of a test picture: test pattern, title, current chapter, elapsed time."""
     (folder / f"{key}_titre.txt").write_text(heading, encoding="utf-8")
     (folder / "temps.txt").write_text("Temps %{pts:hms}", encoding="utf-8")
     layers = [
@@ -173,13 +174,13 @@ def sine(frequency: int, seconds: int, *, beeps: bool = False) -> list[str]:
 
 
 def render_pgs(srt_text: str, out: Path) -> None:
-    """Piste PGS d'essai, par la chaîne de sous-titres de BDStyler elle-même."""
+    """Test PGS track, made by BDStyler's own subtitle chain."""
     style = SubtitleStyle()
     displays = []
     for shot in screens(parse_srt(srt_text).cues):
         image = render_screen(shot.blocks, style)
         if image is None:
-            raise QualificationError("Le rendu des sous-titres n'a rien dessiné (police ?).")
+            raise QualificationError("Rendering the subtitles drew nothing (font?).")
         displays.append(Display(shot.start, shot.end, image))
     write_pgs(out, displays)
 
@@ -206,7 +207,7 @@ def make_media(folder: Path, font: Path, spec: q.QualificationSpec) -> q.Qualifi
     film_graph = picture(
         folder, "testsrc2", spec.film_seconds, "TITRE 1 · FILM D'ESSAI", spec.film_chapters, "film"
     )
-    print("  film d'essai…", flush=True)
+    print("  test movie…", flush=True)
     run(
         [
             ffmpeg, "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", film_graph,
@@ -242,12 +243,12 @@ def make_media(folder: Path, font: Path, spec: q.QualificationSpec) -> q.Qualifi
         ],
         cwd=folder,
     )  # fmt: skip
-    (folder / "police.ttf").unlink()  # copie de travail pour drawtext : inutile ensuite
+    (folder / "police.ttf").unlink()  # working copy for drawtext: no use afterwards
     return sources
 
 
 # --------------------------------------------------------------------------- #
-# Contrôles logiciels
+# Software checks
 # --------------------------------------------------------------------------- #
 def streams(path: Path) -> list[dict[str, object]]:
     output = run(
@@ -259,19 +260,19 @@ def streams(path: Path) -> list[dict[str, object]]:
         ]
     )  # fmt: skip
     found = json.loads(output).get("streams", [])
-    # ffprobe montre parfois un flux « fantôme » 0x1FFF hors programme : on l'écarte
+    # ffprobe sometimes shows a "phantom" 0x1FFF stream outside the program: drop it
     return [s for s in found if s.get("id") != "0x1fff"]
 
 
 def check_clip(clip: Path, *, audio: dict[str, int], subtitles: int) -> list[Check]:
-    """Flux d'un clip : vidéo conforme, pistes audio attendues (PID → canaux), pistes PGS, ATS."""
+    """Streams of a clip: compliant video, the expected audio (PID → channels), PGS tracks, ATS."""
     found = streams(clip)
     checks: list[Check] = []
     video = [s for s in found if s.get("codec_name") == "h264"]
     v = video[0] if video else {}
     checks.append(
         Check(
-            f"{clip.name} : vidéo H.264 High 4.1, 1920×1080",
+            f"{clip.name}: H.264 High 4.1 video, 1920×1080",
             (v.get("profile"), v.get("level"), v.get("width"), v.get("height"))
             in (("High", 41, 1920, 1080),),
             f"{v.get('profile')} {v.get('level')} {v.get('width')}×{v.get('height')}",
@@ -284,17 +285,17 @@ def check_clip(clip: Path, *, audio: dict[str, int], subtitles: int) -> list[Che
     }
     checks.append(
         Check(
-            f"{clip.name} : pistes audio AC-3 (PID : canaux)",
+            f"{clip.name}: AC-3 audio tracks (PID: channels)",
             got_audio == audio,
-            ", ".join(f"{pid} : {ch}" for pid, ch in sorted(got_audio.items())) or "aucune",
+            ", ".join(f"{pid}: {ch}" for pid, ch in sorted(got_audio.items())) or "none",
         )
     )
     pg = sorted(str(s.get("id")) for s in found if s.get("codec_name") == "hdmv_pgs_subtitle")
     expected_pg = [f"0x{0x1200 + k:04x}" for k in range(subtitles)]
-    checks.append(Check(f"{clip.name} : pistes PGS", pg == expected_pg, ", ".join(pg) or "aucune"))
+    checks.append(Check(f"{clip.name}: PGS tracks", pg == expected_pg, ", ".join(pg) or "none"))
     regressions = ats_regressions(clip)
     checks.append(
-        Check(f"{clip.name} : ATS croissants", regressions == 0, f"{regressions} recul(s)")
+        Check(f"{clip.name}: increasing ATS", regressions == 0, f"{regressions} regression(s)")
     )
     return checks
 
@@ -317,69 +318,71 @@ def gray_frame(clip: Path, at: float, subtitle: int | None) -> bytes:
 
 
 def subtitle_visible(clip: Path, at: float, subtitle: int) -> int:
-    """Pixels changés par la piste ``subtitle`` à l'instant ``at`` (0 : rien d'affiché)."""
+    """Pixels changed by the ``subtitle`` track at the instant ``at`` (0: nothing shown)."""
     plain, covered = gray_frame(clip, at, None), gray_frame(clip, at, subtitle)
     return sum(1 for a, b in zip(plain, covered, strict=False) if abs(a - b) > 40)
 
 
 def check_subtitles(film: Path, bonus: Path) -> list[Check]:
-    """Le décodeur PGS de ffmpeg affiche chaque piste pendant un sous-titre, et rien entre deux."""
+    """ffmpeg's PGS decoder shows each track during a subtitle, and nothing in between."""
     checks = []
-    first = 5.0  # premier sous-titre numéroté de chaque piste du film : 0:05 → 0:09
-    for track, label in ((0, "FR (fichier SRT)"), (1, "EN (texte de la vidéo)"), (2, "DE (PGS)")):
+    first = 5.0  # first numbered subtitle of each track of the movie: 0:05 → 0:09
+    for track, label in ((0, "FR (SRT file)"), (1, "EN (video's text track)"), (2, "DE (PGS)")):
         shown, hidden = subtitle_visible(film, first + 1, track), subtitle_visible(film, 2.0, track)
         checks.append(
             Check(
-                f"film : sous-titres {label} affichés à l'heure",
+                f"movie: {label} subtitles shown on time",
                 shown > 200 and hidden == 0,
-                f"{shown} px à {q.clock(first + 1)}, {hidden} px à 0:02",
+                f"{shown} px at {q.clock(first + 1)}, {hidden} px at 0:02",
             )
         )
-    split = 37.0  # FR n° 4 (0:35 → 0:39) : deux lignes, objet de plus de 64 Kio en deux segments
+    split = 37.0  # FR no. 4 (0:35 → 0:39): two lines, object of more than 64 KiB in two segments
     shown = subtitle_visible(film, split, 0)
     checks.append(
         Check(
-            "film : sous-titre FR n° 4 (objet en plusieurs segments) affiché",
+            "movie: FR subtitle no. 4 (object in several segments) shown",
             shown > 200,
-            f"{shown} px à {q.clock(split)}",
+            f"{shown} px at {q.clock(split)}",
         )
     )
-    for track, label in ((0, "FR (piste 1)"), (1, "EN (piste 2, au lancement)")):
+    for track, label in ((0, "FR (track 1)"), (1, "EN (track 2, at startup)")):
         shown = subtitle_visible(bonus, 2.0, track)
         checks.append(
-            Check(f"bonus : sous-titres {label} dès 0:01", shown > 200, f"{shown} px à 0:02")
+            Check(f"bonus: {label} subtitles from 0:01", shown > 200, f"{shown} px at 0:02")
         )
     return checks
 
 
 def check_pes(stream_dir: Path) -> list[Check]:
-    """Aucun paquet PES « non borné » (longueur 0) hors vidéo : ffmpeg en écrivait pour les
-    segments PGS de plus de 64 Kio, et une platine y a perdu ses sous-titres (QUALIFICATION, C9)."""
+    """No "unbounded" PES packet (length 0) outside video: ffmpeg wrote some for PGS segments
+    of more than 64 KiB, and a player lost its subtitles there (QUALIFICATION, C9).
+    """
     clips = sorted(stream_dir.glob("*.m2ts"))
     found = [(clip.name, item) for clip in clips for item in unbounded_pes(clip)]
     detail = ", ".join(
-        f"{name} : PID 0x{item.pid:04X}, paquet n° {item.packet}, {item.size} octets"
+        f"{name}: PID 0x{item.pid:04X}, packet no. {item.packet}, {item.size} bytes"
         for name, item in found[:3]
     )
     return [
         Check(
-            "paquets PES bornés hors vidéo (son, sous-titres, menus)",
+            "bounded PES packets outside video (sound, subtitles, menus)",
             not found,
-            detail or f"{len(clips)} clips relus, aucun paquet non borné",
+            detail or f"{len(clips)} clips read back, no unbounded packet",
         )
     ]
 
 
-#: Pistes PG du film rendues par BDStyler (``bdmv/pgs.py``) ; l'allemande (0x1202) est recopiée.
+#: PG tracks of the movie rendered by BDStyler (``bdmv/pgs.py``); the German one (0x1202) is copied.
 RENDERED_PG = {0x1200: "FR", 0x1201: "EN"}
-PLANE_CLEARING_MS = 64.8  # effacement d'un plan 1920 × 1080 à 256 Mb/s (modèle de décodeur PG)
+PLANE_CLEARING_MS = 64.8  # clearing a 1920 × 1080 plane at 256 Mb/s (PG decoder model)
 
 
 def check_pg_timing(film: Path) -> list[Check]:
-    """Les pistes PG rendues par BDStyler portent, dans le clip fini, l'horodatage du modèle de
-    décodeur : chaque composition (PCS) se décode avant son affichage (DTS), un écran au moins le
-    temps d'effacer le plan, et les instants de décodage ne reculent jamais. Le disque n° 2 n'avait
-    pas de DTS ; ses sous-titres FR n° 4 et suivants n'ont paru qu'un éclair (QUALIFICATION, C9)."""
+    """The PG tracks rendered by BDStyler carry, in the finished clip, the timestamps of the decoder
+    model: each composition (PCS) is decoded before it is displayed (DTS), a screen at least the
+    plane clearing time ahead, and the decoding times never go backwards. Disc no. 2 had no DTS;
+    its FR subtitles no. 4 and following only appeared as a flash (QUALIFICATION, C9).
+    """
     checks = []
     for pid, label in RENDERED_PG.items():
         stamps = pes_stamps(film, pid)
@@ -387,18 +390,18 @@ def check_pg_timing(film: Path) -> list[Check]:
         ordered = None not in decoded and all(
             b > a for a, b in itertools.pairwise(d for d in decoded if d is not None)
         )
-        compositions = [s for s in stamps if s.first == 0x16][1:]  # l'ouverture, à 0 s : PTS seul
+        compositions = [s for s in stamps if s.first == 0x16][1:]  # the opening, at 0 s: PTS only
         leads = [
             (s.pts - s.dts) / 90 for s in compositions if s.pts is not None and s.dts is not None
         ]
         timed = bool(leads) and len(leads) == len(compositions) and min(leads) > 0
         checks.append(
             Check(
-                f"film : sous-titres {label} horodatés selon le modèle de décodeur (DTS)",
+                f"movie: {label} subtitles timestamped per the decoder model (DTS)",
                 ordered and timed and max(leads) >= PLANE_CLEARING_MS,
-                f"{len(leads)}/{len(compositions)} compositions avec DTS, décodées "
-                f"{min(leads, default=0):.1f} à {max(leads, default=0):.1f} ms avant l'affichage"
-                + ("" if ordered else " ; DTS qui reculent"),
+                f"{len(leads)}/{len(compositions)} compositions with DTS, decoded "
+                f"{min(leads, default=0):.1f} to {max(leads, default=0):.1f} ms before display"
+                + ("" if ordered else "; DTS going backwards"),
             )
         )
     return checks
@@ -410,7 +413,7 @@ def _seconds(text: str) -> int:
 
 
 def check_libbluray(target: Path, spec: q.QualificationSpec) -> list[Check]:
-    """libbluray (via ``ffprobe bluray:``) : titres listés avec leur durée, pistes du film."""
+    """libbluray (via ``ffprobe bluray:``): titles listed with their duration, movie tracks."""
     ffprobe = tool("ffprobe")
     listing = subprocess.run(
         [ffprobe, "-v", "info", f"bluray:{target}"],
@@ -424,9 +427,9 @@ def check_libbluray(target: Path, spec: q.QualificationSpec) -> list[Check]:
     )
     checks = [
         Check(
-            f"libbluray ({target.name}) : les deux titres, à leur durée",
+            f"libbluray ({target.name}): both titles, at their duration",
             listed,
-            ", ".join(f"{name}.mpls {duration}" for name, duration in playlists) or "aucun",
+            ", ".join(f"{name}.mpls {duration}" for name, duration in playlists) or "none",
         )
     ]
     done = subprocess.run(
@@ -437,20 +440,20 @@ def check_libbluray(target: Path, spec: q.QualificationSpec) -> list[Check]:
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300,
     )  # fmt: skip
     found = json.loads(done.stdout or "{}").get("streams", []) if done.returncode == 0 else []
-    # le flux « fantôme » 0x1FFF que ffprobe ajoute parfois n'existe pas dans le disque
+    # the "phantom" 0x1FFF stream that ffprobe sometimes adds does not exist on the disc
     codecs = [s.get("codec_name") for s in found if s.get("id") != "0x1fff"]
     checks.append(
         Check(
-            f"libbluray ({target.name}) : pistes du film",
+            f"libbluray ({target.name}): tracks of the movie",
             codecs.count("ac3") == 2 and codecs.count("hdmv_pgs_subtitle") == 3,
-            ", ".join(map(str, codecs)) or "aucune",
+            ", ".join(map(str, codecs)) or "none",
         )
     )
     return checks
 
 
-#: Codes de langue que les listes de lecture du disque d'essai doivent déclarer, dans l'ordre
-#: (table des flux : audio, puis sous-titres).
+#: Language codes that the playlists of the test disc must declare, in order
+#: (stream table: audio, then subtitles).
 LANGUAGES = {
     "00001.mpls": ["fre", "eng", "fre", "eng", "ger"],
     "00002.mpls": ["fre", "fre", "eng"],
@@ -458,20 +461,20 @@ LANGUAGES = {
 
 
 def check_languages(disc: Path) -> list[Check]:
-    """Langues déclarées par chaque liste de lecture (table STN) : celles que la platine affiche."""
+    """Languages declared by each playlist (STN table): the ones the player shows."""
     checks = []
     for name, wanted in LANGUAGES.items():
         data = (disc / "BDMV" / "PLAYLIST" / name).read_bytes()
         found = [code.decode() for code in re.findall(rb"fre|eng|ger", data)]
         checks.append(
-            Check(f"{name} : langues des pistes (audio, puis sous-titres)", found == wanted,
-                  ", ".join(found) or "aucune")
+            Check(f"{name}: languages of the tracks (audio, then subtitles)", found == wanted,
+                  ", ".join(found) or "none")
         )  # fmt: skip
     return checks
 
 
 # --------------------------------------------------------------------------- #
-# Fiche de test
+# Test sheet
 # --------------------------------------------------------------------------- #
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -485,7 +488,7 @@ def grid() -> str:
     text = GRID.read_text(encoding="utf-8")
     start, end = text.find(GRID_START), text.find(GRID_END)
     if start < 0 or end < 0:
-        raise QualificationError(f"Marques {GRID_START} / {GRID_END} absentes de {GRID.name}.")
+        raise QualificationError(f"Markers {GRID_START} / {GRID_END} missing from {GRID.name}.")
     return text[start + len(GRID_START) : end].strip()
 
 
@@ -505,43 +508,43 @@ def write_sheet(
         "bdmvkit": importlib.metadata.version("bdmvkit"),
         "udfkit": importlib.metadata.version("udfkit"),
         "ffmpeg": run([tool("ffmpeg"), "-hide_banner", "-version"]).splitlines()[0],
-        "Système": f"{platform.system()} {platform.release()} ({platform.machine()})",
+        "System": f"{platform.system()} {platform.release()} ({platform.machine()})",
     }
     lines = [
-        "# Fiche de test — disque de qualification BDStyler",
+        "# Test sheet — BDStyler qualification disc",
         "",
-        f"Fabriqué le {made:%d/%m/%Y à %H:%M} en {q.clock(elapsed)}. Repère écrit en bas à droite"
-        f" du menu principal : « {stamp} » (il distingue ce disque d'un autre disque d'essai).",
+        f"Made on {made:%Y-%m-%d at %H:%M} in {q.clock(elapsed)}. Mark written at the bottom"
+        f" right of the main menu: '{stamp}' (it tells this disc apart from another test disc).",
         "",
     ]
     if draft:
-        lines += ["> ⚠ **Mode brouillon : vidéo NON conforme — ne pas graver.**", ""]
-    lines += ["| Élément | Valeur |", "| --- | --- |"]
+        lines += ["> ⚠ **Draft mode: video NOT compliant — do not burn.**", ""]
+    lines += ["| Item | Value |", "| --- | --- |"]
     lines += [f"| {name} | {value} |" for name, value in versions.items()]
     if iso is not None:
         lines += [
-            f"| Image | `{iso.name}` — {iso.stat().st_size:,} octets |".replace(",", " "),
+            f"| Image | `{iso.name}` — {iso.stat().st_size:,} bytes |",
             f"| SHA-256 | `{sha256(iso)}` |",
         ]
     lines += [
         "",
-        "## Contrôles logiciels (faits avant gravure)",
+        "## Software checks (done before burning)",
         "",
-        "| Contrôle | Résultat | Détail |",
+        "| Check | Result | Detail |",
         "| --- | --- | --- |",
     ]
     lines += [f"| {c.name} | {'✓' if c.ok else '✗'} | {c.detail} |" for c in checks]
     lines += [
         "",
-        "## Platine, disque et gravure",
+        "## Player, disc and burning",
         "",
-        "| Élément | À remplir |",
+        "| Item | To fill in |",
         "| --- | --- |",
-        "| Platine (marque, modèle) | |",
-        "| Version du micrologiciel | |",
-        "| Disque (BD-R / BD-RE, marque) | |",
-        "| Logiciel et vitesse de gravure | |",
-        "| Téléviseur / amplificateur (son 5.1 ?) | |",
+        "| Player (brand, model) | |",
+        "| Firmware version | |",
+        "| Disc (BD-R / BD-RE, brand) | |",
+        "| Burning software and speed | |",
+        "| TV / amplifier (5.1 sound?) | |",
         "",
         grid(),
         "",
@@ -555,9 +558,9 @@ def write_sheet(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=ROOT / "out" / "qualification")
-    parser.add_argument("--quick", action="store_true", help="titres courts (vérifier l'outil)")
-    parser.add_argument("--draft", action="store_true", help="encodage rapide, NON conforme")
-    parser.add_argument("--no-iso", action="store_true", help="dossier du disque seulement")
+    parser.add_argument("--quick", action="store_true", help="short titles (to check the tool)")
+    parser.add_argument("--draft", action="store_true", help="fast encoding, NOT compliant")
+    parser.add_argument("--no-iso", action="store_true", help="disc folder only")
     args = parser.parse_args(argv)
     spec = q.QUICK if args.quick else q.FULL
     out: Path = args.out.resolve()
@@ -565,19 +568,19 @@ def main(argv: list[str] | None = None) -> int:
     stamp = f"fabriqué le {made:%d/%m/%Y à %H:%M}"
     try:
         if out.exists() and any(out.iterdir()):
-            raise QualificationError(f"« {out} » n'est pas vide : choisissez un autre dossier.")
+            raise QualificationError(f"'{out}' is not empty: choose another folder.")
         font = check_prerequisites()
-        _app = QGuiApplication.instance() or QGuiApplication([])  # gardée en vie jusqu'au bout
+        _app = QGuiApplication.instance() or QGuiApplication([])  # kept alive until the end
         if not QFontDatabase.families():
             QFontDatabase.addApplicationFont(str(font))
-        print("1/4 Médias d'essai", flush=True)
+        print("1/4 Test media", flush=True)
         sources = make_media(out / "medias", font, spec)
 
-        print("2/4 Projet et compilation", flush=True)
+        print("2/4 Project and compilation", flush=True)
         film_info = media_import.analyze(sources.film).info
         bonus_info = media_import.analyze(sources.bonus).info
         if film_info is None or bonus_info is None:
-            raise QualificationError("L'analyse des médias d'essai a échoué.")
+            raise QualificationError("The analysis of the test media failed.")
         project = q.build_project(
             sources, film_info=film_info, bonus_info=bonus_info, spec=spec, stamp=stamp
         )
@@ -606,7 +609,7 @@ def main(argv: list[str] | None = None) -> int:
             raise QualificationError(report.message)
         print(f"  {report.message}", flush=True)
 
-        print("3/4 Contrôles logiciels", flush=True)
+        print("3/4 Software checks", flush=True)
         stream_dir = disc / "BDMV" / "STREAM"
         film_clip, bonus_clip = stream_dir / "00001.m2ts", stream_dir / "00002.m2ts"
         checks = check_clip(film_clip, audio={"0x1100": 2, "0x1101": 6}, subtitles=3)
@@ -622,15 +625,15 @@ def main(argv: list[str] | None = None) -> int:
         if report.iso is not None:
             checks.append(
                 Check(
-                    "image ISO relue et vérifiée (udfkit)",
+                    "ISO image read back and verified (udfkit)",
                     report.iso.verified,
-                    f"empreinte SHA-256 du manifeste : {report.iso.sha256[:16]}…",
+                    f"SHA-256 fingerprint of the manifest: {report.iso.sha256[:16]}…",
                 )
             )
         for check in checks:
             print(f"  {'✓' if check.ok else '✗'} {check.name} — {check.detail}", flush=True)
 
-        print("4/4 Fiche de test", flush=True)
+        print("4/4 Test sheet", flush=True)
         sheet = write_sheet(
             out,
             iso,
@@ -642,11 +645,11 @@ def main(argv: list[str] | None = None) -> int:
             stamp=stamp,
         )
     except QualificationError as exc:
-        print(f"ÉCHEC : {exc}", file=sys.stderr)
+        print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     failed = [check for check in checks if not check.ok]
-    print(f"\nFiche : {sheet}\nDisque : {disc}" + (f"\nImage : {iso}" if iso else ""))
-    print("RÉSULTAT : " + ("tout passe" if not failed else f"{len(failed)} contrôle(s) en échec"))
+    print(f"\nSheet: {sheet}\nDisc: {disc}" + (f"\nImage: {iso}" if iso else ""))
+    print("RESULT: " + ("all passed" if not failed else f"{len(failed)} check(s) failed"))
     return 0 if not failed else 1
 
 

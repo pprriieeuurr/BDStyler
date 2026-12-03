@@ -1,4 +1,4 @@
-"""Scène d'édition : synchronisation avec le modèle, interactions, simulation, rendu."""
+"""Editing scene: synchronization with the model, interactions, simulation, rendering."""
 
 from __future__ import annotations
 
@@ -52,10 +52,10 @@ class TestSync:
         assert item.pos().x() == new.rect.x
 
         doc.undo_stack.undo()
-        doc.undo_stack.undo()  # annule le déplacement puis l'ajout
+        doc.undo_stack.undo()  # undoes the move then the addition
         assert scene.item_for(new.id) is None
         doc.undo_stack.redo()
-        assert scene.item_for(new.id) is not None  # nouvel item, même élément
+        assert scene.item_for(new.id) is not None  # new item, same element
 
     def test_resolution_change_resizes_scene(self, doc: ProjectDocument, scene: MenuScene) -> None:
         doc.apply_menu_field(scene.menu_id, "resolution", MenuResolution.HD_720)
@@ -71,7 +71,7 @@ class TestSync:
         scene.dispose()
         menu = doc.require_menu(scene.menu_id)
         ops.add_element(doc, scene.menu_id, ops.new_element(ElementKind.TEXT, menu, (100, 100)))
-        assert len(scene.items()) == len(menu.elements) - 1  # plus synchronisée
+        assert len(scene.items()) == len(menu.elements) - 1  # no longer synchronized
 
 
 class TestSelection:
@@ -144,8 +144,8 @@ class TestCommit:
         assert item is not None
         rect = item.scene_rect()
         item.apply_scene_rect(QRectF(rect.left(), rect.top(), 300, 120))
-        assert item.display_element().rect.width == 300  # le contenu suit l'aperçu
-        assert item.element.rect.width == 480  # le modèle n'a pas bougé
+        assert item.display_element().rect.width == 300  # the content follows the preview
+        assert item.element.rect.width == 480  # the model has not moved
         scene.commit_geometries([item])
         assert item.element.rect.width == 300 and item.element.rect.height == 120
         assert doc.undo_stack.undoText() == "Redimensionner"
@@ -157,13 +157,13 @@ class TestCommit:
         assert se == QRectF(100, 100, 250, 130)
         nw = resized_rect(start, HandleAnchor.NW, QPointF(-30, -20), bounds=bounds)
         assert nw == QRectF(70, 80, 230, 120)
-        # taille minimale : le bord mobile s'arrête
+        # minimum size: the moving edge stops
         tiny = resized_rect(start, HandleAnchor.E, QPointF(-500, 0), bounds=bounds, min_size=16)
         assert tiny.width() == 16 and tiny.left() == 100
-        # limites du cadre
+        # limits of the frame
         clamped = resized_rect(start, HandleAnchor.SE, QPointF(5000, 5000), bounds=bounds)
         assert (clamped.right(), clamped.bottom()) == (1920, 1080)
-        # aimantation des seuls bords qui bougent
+        # snapping of the moving edges only
         snapped = resized_rect(start, HandleAnchor.E, QPointF(13, 99), bounds=bounds, grid=10)
         assert snapped == QRectF(100, 100, 210, 100)
 
@@ -181,7 +181,7 @@ class TestRealMouse:
         assert item is not None
         before = item.element.rect
         start = view.mapFromScene(item.mapToScene(item.boundingRect().center()))
-        end = start + QPoint(40, 20)  # 40 px écran à 50 % = 80 px de menu
+        end = start + QPoint(40, 20)  # 40 screen px at 50 % = 80 menu px
         viewport = view.viewport()
         QTest.mousePress(viewport, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
         QTest.mouseMove(viewport, end)
@@ -207,7 +207,7 @@ class TestRealMouse:
         handle = next(h for h in item.handles() if h.anchor is HandleAnchor.E)
         before = item.element.rect
         start = view.mapFromScene(handle.mapToScene(handle.rect().center()))
-        end = start + QPoint(30, 0)  # 60 px de menu
+        end = start + QPoint(30, 0)  # 60 menu px
         viewport = view.viewport()
         QTest.mousePress(viewport, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
         QTest.mouseMove(viewport, end)
@@ -227,7 +227,7 @@ class TestKeyboard:
         scene.keyPressEvent(key_event(Qt.Key.Key_Right))
         scene.keyPressEvent(key_event(Qt.Key.Key_Right, Qt.KeyboardModifier.ShiftModifier))
         assert doc.require_menu(scene.menu_id).get_button("btn-play").rect.x == x + 11  # type: ignore[union-attr]
-        assert doc.undo_stack.count() == 1  # fusionné
+        assert doc.undo_stack.count() == 1  # merged
 
     def test_delete_removes_selection_and_escape_clears_it(
         self, doc: ProjectDocument, scene: MenuScene
@@ -245,7 +245,7 @@ class TestSimulation:
         activated: list[str] = []
         scene.buttonActivated.connect(activated.append)
         scene.set_simulation(True)
-        assert scene.simulation_focus() == "btn-play"  # bouton par défaut
+        assert scene.simulation_focus() == "btn-play"  # default button
         play = scene.item_for("btn-play")
         scenes_item = scene.item_for("btn-scenes")
         assert isinstance(play, ButtonItem) and isinstance(scenes_item, ButtonItem)
@@ -254,7 +254,7 @@ class TestSimulation:
 
         scene.keyPressEvent(key_event(Qt.Key.Key_Down))
         assert scene.simulation_focus() == "btn-scenes"
-        scene.keyPressEvent(key_event(Qt.Key.Key_Left))  # pas de voisin à gauche : on reste
+        scene.keyPressEvent(key_event(Qt.Key.Key_Left))  # no neighbor on the left: we stay
         assert scene.simulation_focus() == "btn-scenes"
         scene.keyPressEvent(key_event(Qt.Key.Key_Return))
         assert activated == ["btn-scenes"]
@@ -302,7 +302,7 @@ class TestRendering:
         scene.select_ids(["btn-scenes"])
         image = self.render(scene)
         assert not image.isNull()
-        assert image.pixelColor(480, 270).alpha() == 255  # le fond couvre tout le cadre
+        assert image.pixelColor(480, 270).alpha() == 255  # the background covers the whole frame
 
     def test_button_states_render_differently(self, qapp: QApplication) -> None:
         button = Button(rect=Rect(0, 0, 200, 80), label="OK")
@@ -314,7 +314,7 @@ class TestRendering:
             paint_button(painter, button, state)
             painter.end()
             images.append(image.bits().tobytes())
-        assert len(set(images)) == 3  # trois apparences distinctes
+        assert len(set(images)) == 3  # three distinct appearances
 
     def test_transparent_button_style_leaves_alpha_zero(self, qapp: QApplication) -> None:
         button = Button(rect=Rect(0, 0, 100, 60), label="")

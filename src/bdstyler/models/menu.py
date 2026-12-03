@@ -1,4 +1,4 @@
-"""Menu interactif : fond, éléments empilés, bouton par défaut."""
+"""Interactive menu: background, stacked elements, default button."""
 
 from __future__ import annotations
 
@@ -14,13 +14,13 @@ from .elements import ImageElement, ShapeElement, TextElement
 from .enums import BackgroundKind, FitMode, MenuResolution
 from .geometry import Rect
 
-#: Tout ce qui peut être posé sur un menu. Le champ JSON ``kind`` discrimine le type.
+#: Everything that can be placed on a menu. The JSON ``kind`` field discriminates the type.
 MenuElement = TextElement | ImageElement | ShapeElement | Button
 
 
 @dataclass(kw_only=True)
 class Background:
-    """Fond du menu : couleur unie, image fixe ou vidéo en boucle."""
+    """Background of the menu: solid color, still image or looping video."""
 
     kind: BackgroundKind = BackgroundKind.COLOR
     color: str = "#0B1220FF"
@@ -34,15 +34,15 @@ class Background:
 
 @dataclass(kw_only=True)
 class Menu:
-    """Un menu = une page IGS (boutons) + son fond (vidéo/image) dans un clip dédié."""
+    """A menu = an IGS page (buttons) + its background (video/image) in a dedicated clip."""
 
     id: str = field(default_factory=new_id)
     name: str = "Menu"
     resolution: MenuResolution = MenuResolution.HD_1080
     background: Background = field(default_factory=Background)
-    #: Ordre d'empilement : le dernier élément est au premier plan.
+    #: Stacking order: the last element is in the foreground.
     elements: list[MenuElement] = field(default_factory=list)
-    #: Bouton sélectionné à l'affichage du menu (``None`` → premier bouton).
+    #: Button selected when the menu is shown (``None`` → first button).
     default_button_id: str | None = None
 
     @property
@@ -54,7 +54,7 @@ class Menu:
         width, height = self.size
         return Rect(0, 0, width, height)
 
-    # -- accès ---------------------------------------------------------------
+    # -- access ---------------------------------------------------------------
     def buttons(self) -> list[Button]:
         return [e for e in self.elements if isinstance(e, Button)]
 
@@ -69,14 +69,14 @@ class Menu:
         return element if isinstance(element, Button) else None
 
     def index_of(self, element_id: str) -> int:
-        """Position dans l'ordre d'empilement ; ``ValueError`` si absent."""
+        """Position in the stacking order; ``ValueError`` if absent."""
         for index, element in enumerate(self.elements):
             if element.id == element_id:
                 return index
         raise ValueError(tr("Élément introuvable : {element_id}").format(element_id=element_id))
 
     def default_button(self) -> Button | None:
-        """Bouton effectivement sélectionné à l'ouverture (le premier si aucun n'est désigné)."""
+        """Button actually selected on opening (the first one if none is designated)."""
         explicit = self.get_button(self.default_button_id)
         if explicit is not None:
             return explicit
@@ -84,7 +84,7 @@ class Menu:
         return buttons[0] if buttons else None
 
     def reachable_buttons(self) -> set[str]:
-        """Boutons atteignables à la télécommande depuis le bouton par défaut."""
+        """Buttons reachable with the remote from the default button."""
         start = self.default_button()
         if start is None:
             return set()

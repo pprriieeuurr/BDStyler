@@ -1,4 +1,4 @@
-"""Textes lisibles décrivant les actions (infobulles, liste d'actions, barre d'état)."""
+"""Readable texts describing the actions (tooltips, list of actions, status bar)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from bdstyler.models import Action, ActionKind, Project
 
 
 def describe_action(project: Project, action: Action) -> str:
-    """Phrase courte et traduisible en clair, ex. « Lire le titre « Film » »."""
+    """Short, translatable, plain-language sentence, e.g. ``Play title "Film"``."""
     kind = action.kind
     if kind is ActionKind.NONE:
         return tr("Aucune action")

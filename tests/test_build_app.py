@@ -1,7 +1,7 @@
-"""Script de fabrication de l'application autonome (``tools/build_app.py``), hors PyInstaller.
+"""Build script of the standalone application (``tools/build_app.py``), without PyInstaller.
 
-La fabrication elle-même (plusieurs minutes) se lance à la main ; ces essais couvrent ce qui la
-prépare et la juge : arguments, ressources, licences, contrôles du dossier, lecture de l'auto-test.
+The build itself (several minutes) is started by hand; these tests cover what prepares it and
+judges it: arguments, resources, licenses, checks of the folder, reading of the self-test.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ def load_tool() -> ModuleType:
     )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module  # dataclasses le cherche là
+    sys.modules[spec.name] = module  # dataclasses looks for it there
     spec.loader.exec_module(module)
     return module
 
@@ -39,7 +39,7 @@ build_app = load_tool()
 
 
 def fake_app(folder: Path, *, system: str = "win32") -> Path:
-    """Un dossier d'application tel que PyInstaller le laisse, sans les vrais fichiers."""
+    """An application folder as PyInstaller leaves it, without the real files."""
     app = folder / "BDStyler"
     internal = app / "_internal"
     files = [
@@ -49,7 +49,7 @@ def fake_app(folder: Path, *, system: str = "win32") -> Path:
         internal / "bdstyler" / "locale" / "en.po",
         internal / "bdmvkit-0.8.0.dist-info" / "METADATA",
         internal / "udfkit-0.2.1.dist-info" / "METADATA",
-        app / "licences" / "LISEZMOI.txt",
+        app / "licences" / "README.txt",
     ]
     for path in files:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -58,7 +58,7 @@ def fake_app(folder: Path, *, system: str = "win32") -> Path:
 
 
 def report(**changes: Any) -> dict[str, Any]:
-    """Rapport d'auto-test d'une application complète, modifiable."""
+    """Self-test report of a complete application, modifiable."""
     data: dict[str, Any] = {
         "format": "bdstyler-self-test",
         "frozen": True,
@@ -87,9 +87,9 @@ class TestPrerequisites:
         with pytest.raises(build_app.BuildError) as caught:
             build_app.check_prerequisites(PINS)
         message = str(caught.value)
-        assert "bdmvkit 0.8.0 attendu, 0.7.0 installé" in message
-        assert "udfkit 0.2.1 attendu, absent" in message
-        assert "pyinstaller" not in message  # la bonne version est installée
+        assert "bdmvkit 0.8.0 expected, 0.7.0 installed" in message
+        assert "udfkit 0.2.1 expected, missing" in message
+        assert "pyinstaller" not in message  # the right version is installed
         assert "--require-hashes" in message and "--force-reinstall" not in message
 
     def test_a_damaged_install_asks_for_a_reinstall(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -101,8 +101,8 @@ class TestPrerequisites:
         with pytest.raises(build_app.BuildError) as caught:
             build_app.check_prerequisites(PINS)
         message = str(caught.value)
-        assert "pyinstaller 6.22.3 incomplet : 1 fichier(s) disparu(s)" in message
-        assert f"depuis l'installation, dont {lost}" in message
+        assert "pyinstaller 6.22.3 incomplete: 1 file(s) gone" in message
+        assert f"since the installation, including {lost}" in message
         assert "--force-reinstall --require-hashes" in message
 
     def test_files_gone_since_installation_are_found(
@@ -119,8 +119,8 @@ class TestPrerequisites:
             encoding="utf-8",
         )
         found = metadata.PathDistribution(info)
-        # Ce que montre importlib.metadata dépend de la version de Python : la 3.15 omet le
-        # fichier disparu, la 3.11 le garde. build_app relit donc le RECORD lui-même.
+        # What importlib.metadata shows depends on the Python version: 3.15 omits the
+        # missing file, 3.11 keeps it. So build_app reads the RECORD itself.
         shown = {str(path) for path in found.files or []}
         assert {"demo/present.py", "demo-1.0.dist-info/RECORD"} <= shown
         monkeypatch.setattr(build_app.metadata, "distribution", lambda name: found)
@@ -128,23 +128,23 @@ class TestPrerequisites:
 
     def test_an_unrelated_folder_is_never_replaced(self, tmp_path: Path) -> None:
         target = tmp_path / "BDStyler"
-        build_app.check_target(target)  # absent : rien à craindre
+        build_app.check_target(target)  # missing: nothing to fear
         target.mkdir()
-        build_app.check_target(target)  # vide : idem
+        build_app.check_target(target)  # empty: same
         (target / "notes.txt").write_text("à garder", encoding="utf-8")
         with pytest.raises(build_app.BuildError, match="--out"):
             build_app.check_target(target)
-        (target / "_internal").mkdir()  # une application déjà fabriquée : remplaçable
+        (target / "_internal").mkdir()  # an application already built: replaceable
         build_app.check_target(target)
 
 
 class TestPreviousBuild:
-    @pytest.mark.skipif(sys.platform != "win32", reason="attribut « lecture seule » de Windows")
+    @pytest.mark.skipif(sys.platform != "win32", reason="Windows 'read-only' attribute")
     def test_read_only_folders_are_removed(self, tmp_path: Path) -> None:
         app = fake_app(tmp_path)
         for folder in [app, *app.rglob("*")]:
             if folder.is_dir():
-                os.chmod(folder, stat.S_IREAD)  # attribut « lecture seule »
+                os.chmod(folder, stat.S_IREAD)  # "read-only" attribute
         build_app.clear_previous_build(app, tmp_path / "absent")
         assert not app.exists()
 
@@ -155,7 +155,7 @@ class TestPreviousBuild:
             raise PermissionError(13, "fichier ouvert", str(path))
 
         monkeypatch.setattr(build_app.shutil, "rmtree", refuse)
-        with pytest.raises(build_app.BuildError, match="application encore ouverte"):
+        with pytest.raises(build_app.BuildError, match="application still open"):
             build_app.clear_previous_build(fake_app(tmp_path))
 
 
@@ -183,7 +183,7 @@ class TestPyInstallerArguments:
             dist=tmp_path, work=tmp_path)) if a == "--add-data"]  # fmt: skip
         catalogs = sorted((ROOT / "src" / "bdstyler" / "locale").glob("*.po"))
         assert added == [f"{path}:bdstyler/locale" for path in catalogs]
-        assert catalogs and "bdstyler.pot" not in " ".join(added)  # le modèle reste aux sources
+        assert catalogs and "bdstyler.pot" not in " ".join(added)  # the template stays in sources
 
     def test_no_icon_nor_version_outside_windows(self, tmp_path: Path) -> None:
         assert build_app.write_resources(tmp_path, system="linux") == (None, None)
@@ -210,9 +210,9 @@ class TestVersionResource:
         path.write_text(build_app.version_resource("0.1.0.dev0"), encoding="utf-8")
         info = versioninfo.load_version_info_from_text_file(str(path))
         assert (info.ffi.fileVersionMS, info.ffi.fileVersionLS) == (1, 0)  # 0.1 / 0.0
-        assert info.ffi.fileFlags == 0x2  # préversion
+        assert info.ffi.fileFlags == 0x2  # pre-release
         text = str(info)
-        assert "'BDStyler.exe'" in text and "'0.1.0.dev0'" in text and "040C04B0" in text
+        assert "'BDStyler.exe'" in text and "'0.1.0.dev0'" in text and "040904B0" in text
 
     def test_resources_are_written_for_windows(self, qapp: object, tmp_path: Path) -> None:
         icon, version = build_app.write_resources(tmp_path, system="win32")
@@ -236,12 +236,12 @@ class TestLicences:
         assert (folder / "udfkit" / "LICENSE").is_file() and (
             folder / "udfkit" / "NOTICE"
         ).is_file()
-        inventory = (folder / "LISEZMOI.txt").read_text(encoding="utf-8")
-        assert "Fabriqué le 03/12/2026 à 14:30" in inventory
+        inventory = (folder / "README.txt").read_text(encoding="utf-8")
+        assert "Made on 2026-12-03 at 14:30" in inventory
         assert f"{'bdmvkit':<20}{'0.8.0':<12}LGPL-3.0-or-later" in inventory
         assert f"{'udfkit':<20}{'0.2.1':<12}Apache-2.0" in inventory
-        assert "licence pas encore choisie" in inventory
-        assert "absent-pour-le-test : non installé, licence non recopiée." in notes
+        assert "license not chosen yet" in inventory
+        assert "absent-pour-le-test: not installed, license not copied." in notes
         assert all(f"- {note}" in inventory for note in notes)
 
     def test_a_declared_gpl_without_its_text_is_flagged(self, tmp_path: Path) -> None:
@@ -251,10 +251,10 @@ class TestLicences:
         lesser.write_text("GNU LESSER GENERAL PUBLIC LICENSE\nVersion 3", encoding="utf-8")
         declared = "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
         note = build_app.missing_licence_text("PySide6_Essentials", declared, [commercial])
-        assert note is not None and "aucun texte de la GPL ou de la LGPL" in note
+        assert note is not None and "no text of the GPL or the LGPL" in note
         assert build_app.missing_licence_text("x", declared, [commercial, lesser]) is None
         assert build_app.missing_licence_text("x", "Apache-2.0", [commercial]) is None
-        assert "aucun fichier" in str(build_app.missing_licence_text("x", "MIT", []))
+        assert "no license file" in str(build_app.missing_licence_text("x", "MIT", []))
 
 
 class TestBundle:
@@ -270,9 +270,9 @@ class TestBundle:
         (app / "_internal" / "udfkit-0.2.1.dist-info" / "METADATA").unlink()
         failed = [c.name for c in build_app.check_bundle(app, PINS, system="win32") if not c.ok]
         assert failed == [
-            "catalogue de BDStyler (en)",
-            "traductions de Qt (fr)",
-            "métadonnées de udfkit",
+            "BDStyler catalog (en)",
+            "Qt translations (fr)",
+            "metadata of udfkit",
         ]
 
     def test_each_language_needs_its_catalog_and_qt_translations(self, tmp_path: Path) -> None:
@@ -280,8 +280,8 @@ class TestBundle:
         checks = build_app.check_bundle(app, PINS, system="win32", languages=["de", "en", "fr"])
         failed = {c.name: c.detail for c in checks if not c.ok}
         assert failed == {
-            "catalogue de BDStyler (de)": "bdstyler/locale/de.po",
-            "traductions de Qt (de)": "qtbase_de.qm",
+            "BDStyler catalog (de)": "bdstyler/locale/de.po",
+            "Qt translations (de)": "qtbase_de.qm",
         }
 
     def test_an_empty_folder_fails_without_crashing(self, tmp_path: Path) -> None:
@@ -299,20 +299,20 @@ class TestSelfTestReport:
             frozen=False,
             platform="offscreen",
             libraries={"bdmvkit": "0.8.0", "udfkit": None},
-            checks=[{"name": "icône", "ok": False, "detail": "aucune icône d'application"}],
+            checks=[{"name": "icon", "ok": False, "detail": "no application icon"}],
         )
         failed = {c.name: c.detail for c in build_app.assess_report(bad, PINS) if not c.ok}
-        assert "auto-test : langues de l'interface" not in failed
-        assert failed["auto-test : icône"] == "aucune icône d'application"
-        assert "auto-test : application autonome" in failed
-        assert failed["auto-test : versions embarquées"] == "udfkit None au lieu de 0.2.1"
+        assert "self-test: interface languages" not in failed
+        assert failed["self-test: icon"] == "no application icon"
+        assert "self-test: standalone application" in failed
+        assert failed["self-test: embedded versions"] == "udfkit None instead of 0.2.1"
         if sys.platform == "win32":
-            assert failed["auto-test : plate-forme Qt native"] == "« offscreen »"
+            assert failed["self-test: native Qt platform"] == "'offscreen'"
 
     def test_an_application_without_its_catalogs_is_reported(self) -> None:
         checks = build_app.assess_report(report(languages=["fr"]), PINS, languages=["en", "fr"])
         failed = {c.name: c.detail for c in checks if not c.ok}
-        assert failed == {"auto-test : langues de l'interface": "fr au lieu de en, fr"}
+        assert failed == {"self-test: interface languages": "fr instead of en, fr"}
 
     def test_an_unknown_report_is_refused(self) -> None:
         checks = build_app.assess_report({"format": "autre"}, PINS)
@@ -334,7 +334,7 @@ class TestRunSelfCheck:
     def test_a_program_that_cannot_start(self, tmp_path: Path) -> None:
         result = build_app.run_self_check([str(tmp_path / "absent.exe")], tmp_path / "r.json")
         assert result.report is None and not result.refused
-        assert str(result.problem).startswith("lancement impossible")
+        assert str(result.problem).startswith("cannot start")
 
     def test_a_launch_refused_by_windows_is_recognised(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -356,12 +356,12 @@ class TestRunSelfCheck:
 
         monkeypatch.setattr(build_app.subprocess, "run", hang)
         result = build_app.run_self_check(["BDStyler.exe"], tmp_path / "r.json", timeout=120)
-        assert result.report is None and "pas de réponse en 120 s" in str(result.problem)
+        assert result.report is None and "no answer in 120 s" in str(result.problem)
 
     def test_a_program_without_report(self, tmp_path: Path) -> None:
         command = [sys.executable, "-c", "import sys; sys.exit(3)"]
         result = build_app.run_self_check(command, tmp_path / "r.json")
-        assert result.report is None and str(result.problem).startswith("aucun rapport (code 3)")
+        assert result.report is None and str(result.problem).startswith("no report (code 3)")
 
     def test_windows_runs_the_real_qt_platform(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
@@ -375,10 +375,10 @@ def test_nothing_is_built_when_prerequisites_are_missing(
     monkeypatch.setattr(build_app, "installed_version", lambda name: None)
 
     def must_not_run(*_: object, **__: object) -> list[str]:
-        raise AssertionError("PyInstaller ne devait pas être lancé")
+        raise AssertionError("PyInstaller should not have been started")
 
     monkeypatch.setattr(build_app, "run_pyinstaller", must_not_run)
     code = build_app.main(["--out", str(tmp_path / "dist"), "--work", str(tmp_path / "build")])
     assert code == 2
-    assert "ÉCHEC : pyinstaller 6.22.3 attendu, absent" in capsys.readouterr().err
+    assert "ERROR: pyinstaller 6.22.3 expected, missing" in capsys.readouterr().err
     assert not (tmp_path / "dist").exists()

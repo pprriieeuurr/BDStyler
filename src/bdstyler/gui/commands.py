@@ -1,11 +1,11 @@
-"""Commandes d'annulation / rétablissement.
+"""Undo / redo commands.
 
-Toute modification du projet par l'utilisateur passe par une ``QUndoCommand`` poussée sur
-``ProjectDocument.undo_stack`` ; c'est ce qui rend l'éditeur annulable à 100 % et fournit
-gratuitement l'indicateur « modifié » (``QUndoStack.isClean``).
+Every change of the project by the user goes through a ``QUndoCommand`` pushed onto
+``ProjectDocument.undo_stack``; this is what makes the editor 100 % undoable and provides the
+"modified" indicator for free (``QUndoStack.isClean``).
 
-Les valeurs sont copiées en profondeur à la construction : une commande ne partage jamais
-d'objet mutable avec le modèle vivant.
+Values are deep-copied at construction: a command never shares a mutable object with the
+live model.
 """
 
 from __future__ import annotations
@@ -22,13 +22,13 @@ from bdstyler.models import Menu, MenuElement, Navigation, Title
 
 from .document import ProjectDocument, get_by_path
 
-#: Identifiant de fusion des :class:`SetFieldCommand` « fusionnables » (frappe répétée, flèches).
+#: Merge identifier of the "mergeable" :class:`SetFieldCommand` (repeated typing, arrows).
 MERGE_ID = 0x424453
 
 
 @dataclass(frozen=True, slots=True)
 class Target:
-    """Désigne l'objet dont un champ est modifié."""
+    """Designates the object whose field is changed."""
 
     kind: Literal["element", "menu", "title", "project"]
     menu_id: str = ""
@@ -37,10 +37,10 @@ class Target:
 
 
 class SetFieldCommand(QUndoCommand):
-    """Remplace la valeur d'un champ (chemin pointé) d'un élément, menu, titre ou du projet.
+    """Replaces the value of a field (dotted path) of an element, menu, title or the project.
 
-    Avec ``mergeable=True``, des modifications consécutives du *même* champ du *même*
-    objet fusionnent en une seule étape d'annulation (saisie au clavier, touches fléchées).
+    With ``mergeable=True``, consecutive changes of the *same* field of the *same* object merge
+    into a single undo step (keyboard input, arrow keys).
     """
 
     def __init__(
@@ -61,7 +61,7 @@ class SetFieldCommand(QUndoCommand):
         self._old = copy.deepcopy(get_by_path(self._object(), field))
         self._new = copy.deepcopy(new_value)
 
-    # -- fabriques -----------------------------------------------------------
+    # -- factories -----------------------------------------------------------
     @classmethod
     def for_element(
         cls,
@@ -155,7 +155,7 @@ class SetFieldCommand(QUndoCommand):
             or other._field != self._field
         ):
             return False
-        self._new = other._new  # l'ancienne valeur d'origine est conservée pour l'annulation
+        self._new = other._new  # the original old value is kept for undo
         self.setText(other.text())
         return True
 
@@ -177,7 +177,7 @@ class AddElementCommand(QUndoCommand):
 
     def redo(self) -> None:
         self._doc.apply_insert_element(self._menu_id, self._element, self._index)
-        # Mémorise la position réelle : un redo après undo réinsère exactement au même endroit.
+        # Remembers the real position: a redo after an undo reinserts at exactly the same place.
         self._index = self._doc.require_menu(self._menu_id).index_of(self._element.id)
 
     def undo(self) -> None:
@@ -185,10 +185,10 @@ class AddElementCommand(QUndoCommand):
 
 
 class RemoveElementsCommand(QUndoCommand):
-    """Supprime des éléments et nettoie ce qui les référençait.
+    """Deletes elements and cleans up what referenced them.
 
-    Les voisins de navigation pointant vers un bouton supprimé sont effacés et le bouton
-    par défaut est réinitialisé ; ``undo`` restaure tout à l'identique.
+    The navigation neighbors pointing to a deleted button are cleared and the default button
+    is reset; ``undo`` restores everything identically.
     """
 
     def __init__(self, doc: ProjectDocument, menu_id: str, element_ids: Sequence[str]) -> None:
@@ -201,7 +201,7 @@ class RemoveElementsCommand(QUndoCommand):
         wanted = set(element_ids)
         menu = doc.require_menu(menu_id)
         self._ids = [element.id for element in menu.elements if element.id in wanted]
-        self._removed: list[tuple[int, MenuElement]] = []  # par index croissant
+        self._removed: list[tuple[int, MenuElement]] = []  # by increasing index
         self._nav_backup: list[tuple[str, Navigation]] = []
         self._old_default: str | None = None
 
@@ -210,7 +210,7 @@ class RemoveElementsCommand(QUndoCommand):
         menu = doc.require_menu(menu_id)
         self._old_default = menu.default_button_id
         removed = []
-        for element_id in reversed(self._ids):  # de la fin au début : les index restent valables
+        for element_id in reversed(self._ids):  # from the end to the start: the indexes stay valid
             element, index = doc.apply_remove_element(menu_id, element_id)
             removed.append((index, element))
         self._removed = sorted(removed, key=lambda pair: pair[0])
@@ -229,7 +229,7 @@ class RemoveElementsCommand(QUndoCommand):
 
     def undo(self) -> None:
         doc, menu_id = self._doc, self._menu_id
-        for index, element in self._removed:  # ordre croissant : chaque index est à nouveau valide
+        for index, element in self._removed:  # increasing order: each index is valid again
             doc.apply_insert_element(menu_id, element, index)
         for button_id, navigation in self._nav_backup:
             doc.apply_element_field(menu_id, button_id, "navigation", copy.deepcopy(navigation))
@@ -238,7 +238,7 @@ class RemoveElementsCommand(QUndoCommand):
 
 
 class ReorderElementsCommand(QUndoCommand):
-    """Change l'ordre d'empilement (premier plan / arrière-plan)."""
+    """Changes the stacking order (foreground / background)."""
 
     def __init__(self, doc: ProjectDocument, menu_id: str, new_order: list[str], text: str) -> None:
         super().__init__(text)

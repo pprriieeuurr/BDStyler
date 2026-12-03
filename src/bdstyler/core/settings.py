@@ -1,13 +1,12 @@
-"""Préférences de BDStyler : dossier de ffmpeg, langue, projets récents (fichier JSON, sans Qt).
+"""BDStyler preferences: ffmpeg folder, language, recent projects (JSON file, no Qt).
 
-Le fichier ``settings.json`` vit dans le dossier de configuration de l'utilisateur
-(:func:`config_dir`) ; la variable ``BDSTYLER_CONFIG_DIR`` le remplace (installation portable,
-essais). Un fichier absent, illisible ou en partie invalide ne bloque jamais le démarrage : ce qui
-ne se lit pas reprend sa valeur par défaut. L'écriture est atomique, comme celle des projets.
+The ``settings.json`` file lives in the user's configuration folder (:func:`config_dir`);
+the ``BDSTYLER_CONFIG_DIR`` variable replaces it (portable installation, trials). A missing,
+unreadable or partly invalid file never blocks startup: whatever cannot be read takes its
+default value back. Writing is atomic, like that of projects.
 
-Le dossier de ffmpeg s'applique à tout le processus
-(:func:`bdstyler.encoders.tools.use_tools_dir`) : analyse des vidéos, encodage, et les appels de
-``bdmvkit``.
+The ffmpeg folder applies to the whole process (:func:`bdstyler.encoders.tools.use_tools_dir`):
+video analysis, encoding, and the calls of ``bdmvkit``.
 """
 
 from __future__ import annotations
@@ -41,25 +40,25 @@ __all__ = [
 ]
 
 FORMAT_ID = "bdstyler-settings"
-#: Nombre de projets récents retenus.
+#: Number of recent projects kept.
 RECENT_LIMIT = 10
 
 
 @dataclass(slots=True)
 class Settings:
-    """Préférences de l'utilisateur."""
+    """The user's preferences."""
 
-    #: Dossier de ffmpeg et ffprobe ; ``None`` : ceux du PATH.
+    #: Folder of ffmpeg and ffprobe; ``None``: those of the PATH.
     tools_dir: Path | None = None
-    #: Langue de l'interface (``"en"``, ``"fr"``…) ; ``None`` : celle du système
-    #: (:func:`bdstyler.i18n.choose_language`). Prise en compte au démarrage.
+    #: Interface language (``"en"``, ``"fr"``…); ``None``: the system's
+    #: (:func:`bdstyler.i18n.choose_language`). Taken into account at startup.
     language: str | None = None
-    #: Projets ouverts ou enregistrés dernièrement, le plus récent d'abord.
+    #: Projects recently opened or saved, the most recent first.
     recent_projects: list[Path] = field(default_factory=list)
 
 
 def config_dir(environ: Mapping[str, str] | None = None, platform: str = sys.platform) -> Path:
-    """Dossier de configuration de BDStyler pour ce système."""
+    """BDStyler's configuration folder for this system."""
     env = os.environ if environ is None else environ
     override = env.get("BDSTYLER_CONFIG_DIR")
     if override:
@@ -78,7 +77,7 @@ def settings_file(environ: Mapping[str, str] | None = None) -> Path:
 
 
 def read_settings(path: Path) -> Settings:
-    """Préférences lues dans ``path`` ; ce qui manque ou ne se lit pas prend sa valeur d'origine."""
+    """Preferences read from ``path``; whatever is missing or unreadable takes its default value."""
     try:
         data: Any = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
@@ -100,7 +99,7 @@ def read_settings(path: Path) -> Settings:
 
 
 def write_settings(settings: Settings, path: Path) -> None:
-    """Écrit les préférences de façon atomique ; ``OSError`` si c'est impossible."""
+    """Writes the preferences atomically; ``OSError`` if that is impossible."""
     data = {
         "format": FORMAT_ID,
         "version": 1,
@@ -121,7 +120,9 @@ def write_settings(settings: Settings, path: Path) -> None:
 
 
 def remember_project(settings: Settings, project: Path, *, first: bool = True) -> None:
-    """Ajoute ``project`` aux récents (en tête, ou en queue si ``first`` est faux), sans doublon."""
+    """Adds ``project`` to the recent ones (at the top, or at the end if ``first`` is false), no
+    duplicates.
+    """
     project = Path(os.path.abspath(project))
     forget_project(settings, project)
     if first:
@@ -132,13 +133,13 @@ def remember_project(settings: Settings, project: Path, *, first: bool = True) -
 
 
 def forget_project(settings: Settings, project: Path) -> None:
-    """Retire ``project`` des récents (casse ignorée là où le système l'ignore)."""
+    """Removes ``project`` from the recent ones (case ignored where the system ignores it)."""
     key = _key(project)
     settings.recent_projects[:] = [p for p in settings.recent_projects if _key(p) != key]
 
 
 def inspect_tools(tools_dir: Path | None) -> list[ToolInfo]:
-    """ffmpeg et ffprobe tels que BDStyler les emploierait avec ``tools_dir`` (lance les outils)."""
+    """ffmpeg and ffprobe as BDStyler would use them with ``tools_dir`` (runs the tools)."""
     return [inspect_tool(name, tools_dir) for name in TOOLS]
 
 
@@ -147,11 +148,11 @@ def _key(path: Path) -> str:
 
 
 class SettingsStore:
-    """Préférences en mémoire, réécrites dans leur fichier à chaque changement.
+    """Preferences in memory, written back to their file at each change.
 
-    ``path`` à ``None`` : rien n'est lu ni écrit (essais, fenêtre sans persistance). Les méthodes
-    qui modifient rendent le message d'erreur d'écriture, ou ``None`` : une préférence non
-    enregistrée vaut quand même pour la session.
+    ``path`` set to ``None``: nothing is read or written (trials, window without persistence).
+    The methods that modify return the write error message, or ``None``: a preference that was
+    not saved still applies for the session.
     """
 
     def __init__(
@@ -163,11 +164,11 @@ class SettingsStore:
 
     @classmethod
     def default(cls) -> SettingsStore:
-        """Préférences de l'utilisateur, dans son dossier de configuration."""
+        """The user's preferences, in their configuration folder."""
         return cls(settings_file())
 
     def apply(self) -> None:
-        """Rend effectif le dossier de ffmpeg (au démarrage)."""
+        """Applies the ffmpeg folder (at startup)."""
         use_tools_dir(self.settings.tools_dir, self._environ)
 
     def set_tools_dir(self, tools_dir: Path | None) -> str | None:
@@ -176,7 +177,7 @@ class SettingsStore:
         return self._save()
 
     def set_language(self, language: str | None) -> str | None:
-        """Langue de l'interface (``None`` : celle du système), effective au prochain démarrage."""
+        """Interface language (``None``: the system's), effective at the next startup."""
         self.settings.language = language
         return self._save()
 

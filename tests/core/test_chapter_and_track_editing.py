@@ -1,4 +1,4 @@
-"""Édition pure des chapitres et des pistes : nouvelles listes, refus explicites."""
+"""Pure editing of chapters and tracks: new lists, explicit refusals."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ class TestChapters:
     def test_insert_returns_a_sorted_copy_and_the_position(self, chapters: list[Chapter]) -> None:
         result, position = insert_chapter(chapters, 300_000, "Quart")
         assert times(result) == [0, 300_000, 600_000] and position == 1
-        assert times(chapters) == [600_000, 0]  # la liste reçue n'a pas bougé
+        assert times(chapters) == [600_000, 0]  # the list received has not moved
 
     @pytest.mark.parametrize(
         ("time_ms", "duration", "fragment"),
@@ -45,7 +45,7 @@ class TestChapters:
             insert_chapter(chapters, time_ms, duration_ms=duration)
 
     def test_edit_time_resorts_and_reports_the_new_position(self, chapters: list[Chapter]) -> None:
-        result, position = edit_chapter(chapters, 0, time_ms=900_000)  # « Début » déplacé
+        result, position = edit_chapter(chapters, 0, time_ms=900_000)  # "Début" moved
         assert [(c.time_ms, c.name) for c in result] == [(600_000, "Milieu"), (900_000, "Début")]
         assert position == 1
 
@@ -68,8 +68,8 @@ class TestChapters:
 
     def test_next_time_follows_the_last_chapter(self, chapters: list[Chapter]) -> None:
         assert next_chapter_time([]) == 0
-        assert next_chapter_time(chapters) == 660_000  # une minute après le dernier
-        # trop près de la fin : à mi-chemin
+        assert next_chapter_time(chapters) == 660_000  # one minute after the last one
+        # too close to the end: halfway
         assert next_chapter_time(chapters, duration_ms=630_000) == 615_000
 
 
@@ -86,7 +86,7 @@ class TestTracks:
     def test_enable_and_disable(self, tracks: list[TrackSelection]) -> None:
         result = with_enabled(tracks, 4, True)
         assert [t.enabled for t in result] == [True, True, True]
-        assert tracks[2].enabled is False  # copie
+        assert tracks[2].enabled is False  # copy
         assert [t.enabled for t in with_enabled(tracks, 1, False)] == [False, True, False]
 
     def test_the_last_checked_track_cannot_be_unchecked(self, tracks: list[TrackSelection]) -> None:

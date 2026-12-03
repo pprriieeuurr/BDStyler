@@ -1,8 +1,8 @@
-"""Contrat commun des tâches longues : progression, annulation et erreurs d'outil.
+"""Common contract of long tasks: progress, cancellation and tool errors.
 
-Ce module n'importe rien du projet : ``bdmv``, ``encoders`` et ``core`` peuvent donc tous
-l'utiliser sans créer de cycle de dépendances, et rien ici ne touche à Qt. La couche
-interface adapte ces rappels Python à des signaux (``gui/compile_dialog.py``).
+This module imports nothing from the project: ``bdmv``, ``encoders`` and ``core`` can
+therefore all use it without creating a dependency cycle, and nothing here touches Qt. The
+interface layer adapts these Python callbacks to signals (``gui/compile_dialog.py``).
 """
 
 from __future__ import annotations
@@ -12,30 +12,30 @@ from dataclasses import dataclass
 
 from bdstyler.i18n import join_list, tr
 
-#: ``(message, fraction)`` — ``fraction`` va de 0.0 à 1.0 (progression globale de la tâche).
+#: ``(message, fraction)`` — ``fraction`` goes from 0.0 to 1.0 (overall progress of the task).
 ProgressCallback = Callable[[str, float], None]
-#: Interrogé régulièrement par la tâche ; renvoie ``True`` quand l'utilisateur demande l'arrêt.
+#: Polled regularly by the task; returns ``True`` when the user requests a stop.
 CancelCheck = Callable[[], bool]
 
 
 class OperationCancelled(Exception):
-    """La tâche a été interrompue à la demande de l'utilisateur (ce n'est pas une erreur)."""
+    """The task was interrupted at the user's request (this is not an error)."""
 
 
 class ToolError(Exception):
-    """Un outil externe ou une bibliothèque a échoué ; le message s'adresse à l'utilisateur."""
+    """An external tool or a library failed; the message is addressed to the user."""
 
 
 class BackendUnavailableError(ToolError):
-    """Le backend ne peut pas servir : bibliothèque Python ou programme externe manquant."""
+    """The backend cannot serve: Python library or external program missing."""
 
 
 class BackendError(ToolError):
-    """Le backend a échoué en cours d'écriture (fichier source illisible, outil en erreur…)."""
+    """The backend failed while writing (unreadable source file, tool error…)."""
 
 
 class UnsupportedPlanError(BackendError):
-    """Le plan demande quelque chose que ce backend ne sait pas écrire."""
+    """The plan asks for something that this backend cannot write."""
 
     def __init__(self, problems: Sequence[str]) -> None:
         self.problems = tuple(problems)
@@ -46,17 +46,17 @@ class UnsupportedPlanError(BackendError):
 
 @dataclass(slots=True)
 class TaskContext:
-    """Regroupe progression et annulation, pour que chaque étape reste lisible.
+    """Groups progress and cancellation, so that each step stays readable.
 
-    ``report`` et ``window`` sont aussi des points d'annulation : une tâche qui rend
-    régulièrement compte de sa progression s'arrête donc d'elle-même après un ``cancel``.
+    ``report`` and ``window`` are also cancellation points: a task that regularly reports its
+    progress therefore stops by itself after a ``cancel``.
     """
 
     progress: ProgressCallback | None = None
     cancel: CancelCheck | None = None
 
     def check(self) -> None:
-        """Lève :class:`OperationCancelled` si l'arrêt a été demandé."""
+        """Raises :class:`OperationCancelled` if a stop was requested."""
         if self.cancel is not None and self.cancel():
             raise OperationCancelled
 
@@ -66,7 +66,7 @@ class TaskContext:
             self.progress(message, min(1.0, max(0.0, fraction)))
 
     def window(self, start: float, end: float, message: str) -> Callable[[float], None]:
-        """Rappel de sous-progression : ``f(0..1)`` est ramené dans ``[start, end]``."""
+        """Sub-progress callback: ``f(0..1)`` is brought into ``[start, end]``."""
 
         def callback(fraction: float) -> None:
             self.report(message, start + (end - start) * fraction)
@@ -74,7 +74,7 @@ class TaskContext:
         return callback
 
     def scaled(self, start: float, end: float) -> TaskContext:
-        """Contexte d'une sous-tâche : sa progression 0..1 occupe ``[start, end]`` de la nôtre."""
+        """Context of a subtask: its 0..1 progress takes up ``[start, end]`` of ours."""
         parent = self.progress
         if parent is None:
             return self

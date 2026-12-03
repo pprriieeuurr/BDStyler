@@ -1,14 +1,14 @@
-"""Lecteur BDMV INDÉPENDANT : INDX, MOBJ (+ désassembleur HDMV), MPLS, CLPI, M2TS (PAT/PMT, PES, flux IG).
+"""INDEPENDENT BDMV reader: INDX, MOBJ (+ HDMV disassembler), MPLS, CLPI, M2TS (PAT/PMT, PES, IG stream).
 
-Écrit d'après les spécifications publiques (wiki communautaire lw/BluRay) et l'ordre de lecture de
-libbluray (`mpls_parse.c`, `mobj_parse.c`, `index_parse.c`), **sans reprendre le code de bdmvkit** : c'est
-un juge extérieur au générateur. Aucune dépendance (bibliothèque standard seulement).
+Written from the public specifications (community wiki lw/BluRay) and the reading order of
+libbluray (`mpls_parse.c`, `mobj_parse.c`, `index_parse.c`), **without reusing bdmvkit's code**: it is
+a judge external to the generator. No dependency (standard library only).
 
-    python -I bdparse.py <racine_du_disque>            # rapport lisible
-    python -I bdparse.py <racine_du_disque> --json     # mêmes informations en JSON
+    python -I bdparse.py <disc_root>            # readable report
+    python -I bdparse.py <disc_root> --json     # same information as JSON
 
-Toutes les valeurs sont en gros-boutiste. Les énumérations HDMV (groupes, options) ont été relevées dans
-`hdmv_insn.h` de libbluray 1.5.0.
+All values are big-endian. The HDMV enumerations (groups, options) were taken from
+`hdmv_insn.h` of libbluray 1.5.0.
 """
 
 from __future__ import annotations
@@ -31,9 +31,7 @@ class Reader:
 
     def _take(self, n: int) -> bytes:
         if n < 0 or self.pos + n > len(self.data):
-            raise ParseError(
-                f"lecture hors limites : {n} octets à {self.pos} (taille {len(self.data)})"
-            )
+            raise ParseError(f"read out of bounds: {n} bytes at {self.pos} (size {len(self.data)})")
         chunk = self.data[self.pos : self.pos + n]
         self.pos += n
         return chunk
@@ -55,7 +53,7 @@ class Reader:
 
     def seek(self, pos: int) -> None:
         if not 0 <= pos <= len(self.data):
-            raise ParseError(f"saut hors limites : {pos} (taille {len(self.data)})")
+            raise ParseError(f"seek out of bounds: {pos} (size {len(self.data)})")
         self.pos = pos
 
 
@@ -66,7 +64,7 @@ def parse_index(data: bytes) -> dict[str, Any]:
     r = Reader(data)
     magic, version = r.raw(4), r.raw(4)
     if magic != b"INDX":
-        raise ParseError(f"signature {magic!r} au lieu de b'INDX'")
+        raise ParseError(f"signature {magic!r} instead of b'INDX'")
     indexes_start, ext_start = r.u32(), r.u32()
     r.skip(24)
     app_len = r.u32()
@@ -117,7 +115,7 @@ def parse_index(data: bytes) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- #
-# MovieObject.bdmv + désassembleur HDMV
+# MovieObject.bdmv + HDMV disassembler
 # --------------------------------------------------------------------------- #
 BRANCH = {
     0: {0: "NOP", 1: "GOTO", 2: "BREAK"},
@@ -202,10 +200,10 @@ def disasm(cmd: tuple[int, int, int]) -> str:
                 parts.append(f"audio={(dst >> 16) & 0xFFF}")
             if dst & 0x8000:
                 parts.append(f"pg={dst & 0xFFF}")
-            parts.append(f"pg_affiché={bool(dst & 0x4000)}")
+            parts.append(f"pg_displayed={bool(dst & 0x4000)}")
             return f"SET_STREAM {' '.join(parts)}   [dst=0x{dst:08X} src=0x{src:08X}]"
         if name == "SET_BUTTON_PAGE":
-            return f"SET_BUTTON_PAGE dst=0x{dst:08X} (bit31 = bouton valide, bouton={dst & 0xFFFF})"
+            return f"SET_BUTTON_PAGE dst=0x{dst:08X} (bit31 = valid button, button={dst & 0xFFFF})"
         args = [d, s][: f["op_cnt"]]
         return f"{name} {', '.join(args)}".strip()
     return f"GROUPE?{grp} 0x{insn:08X} {dst:#x} {src:#x}"
@@ -215,7 +213,7 @@ def parse_mobj(data: bytes) -> dict[str, Any]:
     r = Reader(data)
     magic, version = r.raw(4), r.raw(4)
     if magic != b"MOBJ":
-        raise ParseError(f"signature {magic!r} au lieu de b'MOBJ'")
+        raise ParseError(f"signature {magic!r} instead of b'MOBJ'")
     ext_start = r.u32()
     r.skip(28)
     length = r.u32()
@@ -250,7 +248,7 @@ def parse_mpls(data: bytes) -> dict[str, Any]:
     r = Reader(data)
     magic, version = r.raw(4), r.raw(4)
     if magic != b"MPLS":
-        raise ParseError(f"signature {magic!r} au lieu de b'MPLS'")
+        raise ParseError(f"signature {magic!r} instead of b'MPLS'")
     list_pos, mark_pos, ext_pos = r.u32(), r.u32(), r.u32()
     r.skip(20)
     out: dict[str, Any] = {
@@ -362,7 +360,7 @@ def parse_clpi(data: bytes) -> dict[str, Any]:
     r = Reader(data)
     magic, version = r.raw(4), r.raw(4)
     if magic != b"HDMV":
-        raise ParseError(f"signature {magic!r} au lieu de b'HDMV'")
+        raise ParseError(f"signature {magic!r} instead of b'HDMV'")
     seq_pos, prog_pos, cpi_pos, mark_pos, ext_pos = r.u32(), r.u32(), r.u32(), r.u32(), r.u32()
     out: dict[str, Any] = {
         "version": version.decode("ascii", "replace"),
@@ -429,7 +427,7 @@ def parse_clpi(data: bytes) -> dict[str, Any]:
     out["programs"] = progs
     # CPI / EP_map
     r.seek(cpi_pos)
-    r.skip(4)  # longueur de la section CPI
+    r.skip(4)  # length of the CPI section
     cpi_type = r.u16() & 0xF
     out["cpi_type"] = cpi_type
     if cpi_type == 1:
@@ -489,7 +487,7 @@ def _pts(b: bytes) -> int:
 
 def parse_pmt(section: bytes) -> dict[str, Any]:
     if section[0] != 2:
-        raise ParseError("pas une PMT")
+        raise ParseError("not a PMT")
     length = ((section[1] & 0xF) << 8) | section[2]
     body = section[: 3 + length]
     crc_ok = crc32_mpeg2(body[:-4]) == int.from_bytes(body[-4:], "big")
@@ -516,7 +514,7 @@ RLE_COLOR_END = object()
 
 
 def rle_decode(data: bytes, width: int, height: int) -> dict[str, Any]:
-    """Décode le RLE des ODS ; vérifie largeur de chaque ligne et nombre de lignes."""
+    """Decodes the RLE of the ODS; checks the width of each line and the number of lines."""
     pos, line_len, lines, pixels = 0, 0, 0, 0
     problems: list[str] = []
     colors: Counter[int] = Counter()
@@ -530,7 +528,7 @@ def rle_decode(data: bytes, width: int, height: int) -> dict[str, Any]:
             pos += 1
             if b2 == 0:
                 if line_len != width:
-                    problems.append(f"ligne {lines} : {line_len} px au lieu de {width}")
+                    problems.append(f"line {lines}: {line_len} px instead of {width}")
                 lines += 1
                 line_len = 0
                 continue
@@ -798,7 +796,7 @@ def summarize_ig(segments: list[dict[str, Any]]) -> dict[str, Any]:
             oid, flags = (
                 int.from_bytes(p[:2], "big"),
                 p[3],
-            )  # p[2] = version de l'objet (non contrôlée)
+            )  # p[2] = version of the object (not checked)
             obj = objects.setdefault(
                 oid,
                 {
@@ -835,7 +833,7 @@ def summarize_ig(segments: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- #
-# Disque complet
+# Complete disc
 # --------------------------------------------------------------------------- #
 def read_disc(root: Path, with_ig: bool = True) -> dict[str, Any]:
     bdmv = root / "BDMV"

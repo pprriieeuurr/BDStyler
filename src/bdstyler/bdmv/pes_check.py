@@ -1,16 +1,16 @@
-"""Paquets PES d'un clip ``.m2ts`` relus en juge : longueurs et horodatage (Python pur, en flux).
+"""Judge of a ``.m2ts`` clip's PES packets: lengths and timestamps (pure Python, streamed).
 
-Dans un flux de transport MPEG-2, l'en-tête de chaque paquet PES annonce sa longueur sur 16 bits
-(``PES_packet_length``). La valeur 0 — longueur « ni précisée ni bornée » — n'est permise que pour
-la **vidéo** (ISO/CEI 13818-1, § 2.4.3.7). ffmpeg l'écrit pourtant pour *tout* paquet trop long
-pour 16 bits, quel que soit le flux : un segment de sous-titres PGS de plus de 64 Kio en devient un.
-Un lecteur logiciel ne voit rien (il délimite les paquets par le début du suivant) ; une platine a
-refusé un tel paquet et, avec lui, les sous-titres suivants (docs/QUALIFICATION.md, C9).
+In an MPEG-2 transport stream, the header of each PES packet announces its length on 16 bits
+(``PES_packet_length``). The value 0 — length "neither specified nor bounded" — is only allowed
+for **video** (ISO/IEC 13818-1, § 2.4.3.7). Yet ffmpeg writes it for *any* packet too long for
+16 bits, whatever the stream: a PGS subtitle segment of more than 64 KiB becomes one. A
+software player sees nothing (it delimits packets by the start of the next one); a set-top
+player refused such a packet and, with it, the following subtitles (docs/QUALIFICATION.md, C9).
 
-:func:`unbounded_pes` relève ces paquets hors vidéo avec leur taille réelle ; :func:`pes_stamps`
-relève le PTS et le DTS de chaque paquet d'un flux — pour vérifier, dans le disque fini, que les
-sous-titres portent l'horodatage du modèle de décodeur. Ce sont des juges, pour l'outil de
-qualification et les tests ; ``bdmv/pgs.py`` fait le travail à la source.
+:func:`unbounded_pes` collects these non-video packets with their real size; :func:`pes_stamps`
+collects the PTS and DTS of each packet of a stream — to check, in the finished disc, that the
+subtitles carry the timestamps of the decoder model. These are judges, for the qualification
+tool and the tests; ``bdmv/pgs.py`` does the work at the source.
 """
 
 from __future__ import annotations
@@ -23,40 +23,40 @@ from bdstyler.i18n import tr
 
 __all__ = ["PesCheckError", "PesStamp", "UnboundedPes", "pes_stamps", "unbounded_pes"]
 
-_PACKET = 192  # paquet source : 4 octets d'ATS, puis 188 octets de transport
+_PACKET = 192  # source packet: 4 bytes of ATS, then 188 bytes of transport
 _SYNC = 0x47
-_CHUNK_PACKETS = 16_384  # ≈ 3 Mio lus d'un coup
+_CHUNK_PACKETS = 16_384  # ≈ 3 MiB read at once
 _START_CODE = b"\x00\x00\x01"
 _PRIMARY_VIDEO_PID = 0x1011
 _SECONDARY_VIDEO_PIDS = range(0x1B00, 0x1B20)
 
 
 class PesCheckError(ValueError):
-    """Le fichier n'est pas un flux BDAV lisible (taille, synchronisation)."""
+    """The file is not a readable BDAV stream (size, sync)."""
 
 
 @dataclass(frozen=True, slots=True)
 class UnboundedPes:
-    """Un paquet PES hors vidéo dont l'en-tête annonce une longueur 0."""
+    """A non-video PES packet whose header announces a length of 0."""
 
     pid: int
-    packet: int  # numéro du paquet source qui l'ouvre (0 = premier du fichier)
+    packet: int  # number of the source packet that opens it (0 = first of the file)
     stream_id: int
-    size: int  # octets réellement portés après le champ de longueur
+    size: int  # bytes actually carried after the length field
 
 
 @dataclass(frozen=True, slots=True)
 class PesStamp:
-    """Début d'un paquet PES : horodatage (90 kHz) et premier octet porté."""
+    """Start of a PES packet: timestamps (90 kHz) and first carried byte."""
 
-    packet: int  # numéro du paquet source qui l'ouvre
-    pts: int | None  # None : absent
-    dts: int | None  # None : absent, c'est-à-dire égal au PTS
-    first: int | None  # premier octet après l'en-tête (flux PG : type du segment)
+    packet: int  # number of the source packet that opens it
+    pts: int | None  # None: absent
+    dts: int | None  # None: absent, i.e. equal to the PTS
+    first: int | None  # first byte after the header (PG stream: segment type)
 
 
 def _packets(path: Path) -> Iterator[tuple[int, bytes, int]]:
-    """(numéro, bloc lu, position dans le bloc) de chaque paquet source ; mémoire constante."""
+    """(number, block read, position in the block) of each source packet; constant memory."""
     if path.stat().st_size % _PACKET:
         raise PesCheckError(
             tr("« {name} » : taille qui n'est pas un multiple de {packet}.").format(
@@ -82,18 +82,18 @@ def _is_video(pid: int, stream_id: int) -> bool:
 
 
 def unbounded_pes(path: Path) -> list[UnboundedPes]:
-    """Les paquets PES hors vidéo de longueur annoncée 0 du clip ``path``, dans l'ordre du fichier.
+    """The non-video PES packets with an announced length of 0 in clip ``path``, in file order.
 
-    Une seule lecture, mémoire constante. Lève :class:`PesCheckError` si le fichier n'est pas une
-    suite de paquets source de 192 octets synchronisés.
+    A single read, constant memory. Raises :class:`PesCheckError` if the file is not a sequence of
+    synchronized 192-byte source packets.
     """
     found: list[UnboundedPes] = []
-    following: dict[int, tuple[int, int, int]] = {}  # PID → (paquet, stream_id, octets vus)
+    following: dict[int, tuple[int, int, int]] = {}  # PID → (packet, stream_id, bytes seen)
     for number, chunk, base in _packets(path):
         flags = chunk[base + 5]
         pid, starts = (flags & 0x1F) << 8 | chunk[base + 6], bool(flags & 0x40)
         if not starts and pid not in following:
-            continue  # le cas courant : suite d'un paquet borné, de la vidéo…
+            continue  # the common case: continuation of a bounded packet, video…
         control = chunk[base + 7] >> 4 & 3
         payload = base + 8 + (1 + chunk[base + 8] if control & 2 else 0)
         carried = max(0, base + _PACKET - payload) if control & 1 else 0
@@ -101,7 +101,7 @@ def unbounded_pes(path: Path) -> list[UnboundedPes]:
             first, stream_id, size = following[pid]
             following[pid] = (first, stream_id, size + carried)
             continue
-        if pid in following:  # le paquet non borné précédent s'arrête ici
+        if pid in following:  # the previous unbounded packet ends here
             found.append(UnboundedPes(pid, *following.pop(pid)))
         header = chunk[payload : payload + 6] if carried >= 6 else b""
         if (
@@ -115,11 +115,11 @@ def unbounded_pes(path: Path) -> list[UnboundedPes]:
 
 
 def pes_stamps(path: Path, pid: int) -> list[PesStamp]:
-    """PTS, DTS et premier octet porté de chaque paquet PES du flux ``pid`` du clip ``path``.
+    """PTS, DTS and first carried byte of each PES packet of stream ``pid`` in clip ``path``.
 
-    Pour les flux dont les PES ont l'en-tête complet (son, vidéo, sous-titres, menus) ; l'en-tête
-    et le premier octet doivent tenir dans le paquet de transport qui ouvre le PES — ce que font
-    tous les multiplexeurs. Même lecture que :func:`unbounded_pes`.
+    For streams whose PES packets have the full header (audio, video, subtitles, menus); the
+    header and the first byte must fit in the transport packet that opens the PES — which all
+    multiplexers do. Same reading as :func:`unbounded_pes`.
     """
     found: list[PesStamp] = []
     for number, chunk, base in _packets(path):
@@ -142,7 +142,7 @@ def pes_stamps(path: Path, pid: int) -> list[PesStamp]:
 
 
 def _timestamp(field: bytes) -> int:
-    """PTS ou DTS : 33 bits répartis sur 5 octets, entre des bits de marquage."""
+    """PTS or DTS: 33 bits spread over 5 bytes, between marker bits."""
     high, middle, low = (
         field[0] >> 1 & 7,
         field[1] << 7 | field[2] >> 1,

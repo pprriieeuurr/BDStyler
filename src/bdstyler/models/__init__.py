@@ -1,4 +1,4 @@
-"""Modèles de données du projet (purs : aucune dépendance Qt, sérialisables en JSON)."""
+"""Data models of the project (pure: no Qt dependency, serializable to JSON)."""
 
 from __future__ import annotations
 

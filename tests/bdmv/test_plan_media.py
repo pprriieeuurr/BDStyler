@@ -1,4 +1,4 @@
-"""Plan d'un titre analysé : audio copié ou converti, avertissements tirés de la conformité."""
+"""Plan of an analyzed title: audio copied or converted, warnings drawn from compliance."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def analyze_film(
     scan: ScanType = ScanType.PROGRESSIVE,
     audio: list[AudioStreamInfo] | None = None,
 ) -> Title:
-    """Donne au film du projet d'exemple une analyse ffprobe (vidéo conforme par défaut)."""
+    """Gives the movie of the sample project an ffprobe analysis (compliant video by default)."""
     film = project.titles[0]
     film.media = MediaInfo(
         path=Path("films/demo.mkv"),
@@ -86,7 +86,7 @@ class TestAudio:
         )
         plan = compile_project(sample_project)
         assert plan.titles[0].audio[0].copy is False
-        assert "title.audio_lossy" not in film_warnings(plan, film)  # déjà avec perte à la source
+        assert "title.audio_lossy" not in film_warnings(plan, film)  # already lossy at the source
 
     def test_copy_survives_the_json_roundtrip(self, sample_project: Project) -> None:
         analyze_film(sample_project)

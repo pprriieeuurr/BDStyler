@@ -1,4 +1,4 @@
-"""Titres du disque : une vidéo source, ses chapitres et le choix de ses pistes."""
+"""Titles of the disc: a source video, its chapters and the choice of its tracks."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from .media import MediaInfo
 
 @dataclass(kw_only=True)
 class Chapter:
-    """Point de chapitre (« entry mark » d'une PlayList), en millisecondes."""
+    """Chapter point (a PlayList's "entry mark"), in milliseconds."""
 
     time_ms: int = 0
     name: str = ""
@@ -27,9 +27,9 @@ class Chapter:
 
 @dataclass(kw_only=True)
 class TrackSelection:
-    """Inclusion (ou non) d'une piste audio du fichier source."""
+    """Inclusion (or not) of an audio track of the source file."""
 
-    stream_index: int  # index ffprobe du flux dans le fichier source
+    stream_index: int  # ffprobe index of the stream in the source file
     enabled: bool = True
     language: str = "und"  # ISO 639-2
     label: str = ""
@@ -38,12 +38,12 @@ class TrackSelection:
 
 @dataclass(kw_only=True)
 class SubtitleTrack:
-    """Une piste de sous-titres : un flux du fichier source, ou un fichier SRT à part.
+    """A subtitle track: a stream of the source file, or a separate SRT file.
 
-    Exactement l'un des deux est renseigné : ``stream_index`` (flux ffprobe de la source) ou
-    ``path`` (fichier externe). L'ordre des pistes cochées fait leur numéro sur le disque.
-    ``default`` : piste affichée dès le lancement du titre (au plus une par titre) ; sans elle,
-    un titre démarre sans sous-titres.
+    Exactly one of the two is set: ``stream_index`` (ffprobe stream of the source) or ``path``
+    (external file). The order of the checked tracks gives their number on the disc.
+    ``default``: track shown as soon as the title starts (at most one per title); without it, a
+    title starts without subtitles.
     """
 
     stream_index: int | None = None
@@ -60,23 +60,23 @@ class SubtitleTrack:
 
 @dataclass(kw_only=True)
 class Title:
-    """Un titre = une PlayList principale du disque (un film, un épisode, un bonus)."""
+    """A title = a main PlayList of the disc (a movie, an episode, a bonus)."""
 
     id: str = field(default_factory=new_id)
     name: str = "Titre"
     source_path: Path | None = None
-    #: Résultat de l'analyse ffprobe ; ``None`` tant que le fichier n'a pas été analysé.
+    #: Result of the ffprobe analysis; ``None`` as long as the file has not been analyzed.
     media: MediaInfo | None = None
     chapters: list[Chapter] = field(default_factory=list)
     audio_tracks: list[TrackSelection] = field(default_factory=list)
     subtitle_tracks: list[SubtitleTrack] = field(default_factory=list)
     encoding: EncodingMode = EncodingMode.AUTO
-    #: Que faire à la fin du titre ; par défaut retour au menu principal.
+    #: What to do at the end of the title; by default, back to the main menu.
     end_action: Action = field(default_factory=lambda: Action(kind=ActionKind.JUMP_MENU))
 
     @property
     def duration_ms(self) -> int | None:
-        """Durée connue après analyse, sinon ``None``."""
+        """Duration known after analysis, otherwise ``None``."""
         return self.media.duration_ms if self.media is not None else None
 
     def sorted_chapters(self) -> list[Chapter]:

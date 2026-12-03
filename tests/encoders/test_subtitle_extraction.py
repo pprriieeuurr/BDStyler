@@ -1,4 +1,4 @@
-"""Extraction des sous-titres texte d'une vidéo en SRT : commande, puis vrai ffmpeg (SRT et ASS)."""
+"""Extraction of a video's text subtitles to SRT: command, then real ffmpeg (SRT and ASS)."""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def test_the_command_maps_each_stream_to_its_own_file() -> None:
 
 
 def test_nothing_to_extract_runs_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda *a, **k: pytest.fail("ffmpeg lancé"))
+    monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda *a, **k: pytest.fail("ffmpeg started"))
     extract_text_subtitles(Path("film.mkv"), {}, duration_s=1.0, ffmpeg="ffmpeg")
 
 
@@ -71,7 +71,7 @@ def test_a_missing_ffmpeg_is_unavailable(monkeypatch: pytest.MonkeyPatch) -> Non
         extract_text_subtitles(Path("film.mkv"), {3: Path("a.srt")}, duration_s=1.0)
 
 
-@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg absent du PATH")
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not in the PATH")
 def test_real_srt_and_ass_streams_become_readable_srt_files(tmp_path: Path) -> None:
     executable = shutil.which("ffmpeg")
     assert executable is not None

@@ -1,4 +1,4 @@
-"""Panneau « Titre » : pistes de sous-titres (fichiers SRT, pistes de la vidéo, au lancement)."""
+"""The "Title" panel: subtitle tracks (SRT files, tracks of the video, at startup)."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def options(panel: TitlePanel) -> list[str]:
 
 
 def settle(qapp: QApplication) -> None:
-    """Laisse passer la relecture différée du tableau."""
+    """Lets the deferred rereading of the table go through."""
     qapp.processEvents()
 
 
@@ -95,7 +95,7 @@ class TestTable:
     ) -> None:
         ops.set_subtitle_track_enabled(doc, film.id, 2, True)
         assert cell(panel, 2, 3) == "ignorée"
-        assert len(options(panel)) == 3  # toujours pas proposée au lancement
+        assert len(options(panel)) == 3  # still not offered at startup
 
     def test_unchecking_renumbers(self, panel: TitlePanel, qapp: QApplication) -> None:
         item = panel.subtitle_table.item(0, 0)
@@ -125,7 +125,7 @@ class TestFiles:
         assert cell(panel, 3, 1) == "Fichier · film.fr.srt"
         assert (cell(panel, 3, 2), cell(panel, 3, 3)) == ("fre", "3 · rendue")
         assert panel.subtitle_message.text() == "1 fichier de sous-titres ajouté."
-        assert panel.remove_subtitle_button.isEnabled()  # la nouvelle ligne est sélectionnée
+        assert panel.remove_subtitle_button.isEnabled()  # the new row is selected
         doc.undo_stack.undo()
         assert panel.subtitle_table.rowCount() == 3
 

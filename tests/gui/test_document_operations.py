@@ -1,4 +1,4 @@
-"""Document, commandes d'annulation et opérations d'édition (sans widget)."""
+"""Document, undo commands and editing operations (without widgets)."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ class TestSetField:
         assert doc.undo_stack.count() == 1
         doc.undo_stack.undo()
         button = doc.require_menu(menu_id).get_button("btn-play")
-        assert button is not None and button.label == "Lire le film"  # valeur d'origine
+        assert button is not None and button.label == "Lire le film"  # original value
 
     def test_different_fields_do_not_merge(self, doc: ProjectDocument) -> None:
         menu_id = main_menu_id(doc)
@@ -71,7 +71,7 @@ class TestSetField:
         doc.undo_stack.push(
             SetFieldCommand.for_element(doc, menu_id, "btn-play", "navigation", nav, "Nav")
         )
-        nav.down = "modifié ensuite"  # ne doit pas atteindre le modèle
+        nav.down = "modifié ensuite"  # must not reach the model
         button = doc.require_menu(menu_id).get_button("btn-play")
         assert button is not None and button.navigation.down == "btn-extras"
 
@@ -115,7 +115,7 @@ class TestElements:
     def test_new_elements_are_centered_and_inside_the_frame(self, doc: ProjectDocument) -> None:
         menu = doc.require_menu(main_menu_id(doc))
         for kind in ElementKind:
-            element = ops.new_element(kind, menu, (0, 0))  # demandé dans un coin
+            element = ops.new_element(kind, menu, (0, 0))  # requested in a corner
             assert menu.bounds.contains(element.rect), kind
         centered = ops.new_element(ElementKind.BUTTON, menu, (960, 540))
         assert centered.rect.center == (960.0, 540.0)
@@ -123,7 +123,7 @@ class TestElements:
     def test_new_button_gets_next_number(self, doc: ProjectDocument) -> None:
         menu = doc.require_menu(main_menu_id(doc))
         button = ops.new_element(ElementKind.BUTTON, menu, (500, 500))
-        assert isinstance(button, Button) and button.label == "Bouton 4"  # 3 boutons existants
+        assert isinstance(button, Button) and button.label == "Bouton 4"  # 3 existing buttons
 
     def test_image_size_is_limited_to_half_the_frame(self, doc: ProjectDocument) -> None:
         menu = doc.require_menu(main_menu_id(doc))
@@ -138,8 +138,8 @@ class TestElements:
         ops.delete_elements(doc, menu_id, ["btn-scenes", "btn-play"])
         assert menu.get_element("btn-scenes") is None
         extras = menu.get_button("btn-extras")
-        assert extras is not None and extras.navigation.up is None  # pointait vers « scenes »
-        assert menu.default_button_id is None  # « play » était le bouton par défaut
+        assert extras is not None and extras.navigation.up is None  # pointed to "scenes"
+        assert menu.default_button_id is None  # "play" was the default button
 
         doc.undo_stack.undo()
         assert [e.id for e in menu.elements][3:] == ["btn-play", "btn-scenes", "btn-extras"]
@@ -153,12 +153,12 @@ class TestElements:
         menu_id = main_menu_id(doc)
         menu = doc.require_menu(menu_id)
         new_ids = ops.duplicate_elements(doc, menu_id, ["btn-play", "btn-scenes"])
-        assert len(new_ids) == 2 and doc.undo_stack.count() == 1  # une seule étape
+        assert len(new_ids) == 2 and doc.undo_stack.count() == 1  # a single step
         copy_play, copy_scenes = (menu.get_button(i) for i in new_ids)
         assert copy_play is not None and copy_scenes is not None
-        assert copy_play.navigation.down == copy_scenes.id  # remappé vers la copie
+        assert copy_play.navigation.down == copy_scenes.id  # remapped to the copy
         assert copy_scenes.navigation.up == copy_play.id
-        assert copy_scenes.navigation.down is None  # « extras » n'était pas dupliqué
+        assert copy_scenes.navigation.down is None  # "extras" was not duplicated
         assert copy_play.rect == menu.get_button("btn-play").rect.moved(24, 24)  # type: ignore[union-attr]
         doc.undo_stack.undo()
         assert len(menu.elements) == 6
@@ -166,11 +166,11 @@ class TestElements:
     def test_reorder_modes(self, doc: ProjectDocument) -> None:
         menu_id = main_menu_id(doc)
         menu = doc.require_menu(menu_id)
-        ids = lambda: [e.id for e in menu.elements][3:]  # noqa: E731  (3 boutons en queue)
+        ids = lambda: [e.id for e in menu.elements][3:]  # noqa: E731  (3 buttons at the end)
         assert ids() == ["btn-play", "btn-scenes", "btn-extras"]
         assert ops.reorder_elements(doc, menu_id, ["btn-play"], "front")
         assert ids() == ["btn-scenes", "btn-extras", "btn-play"]
-        assert not ops.reorder_elements(doc, menu_id, ["btn-play"], "forward")  # déjà devant
+        assert not ops.reorder_elements(doc, menu_id, ["btn-play"], "forward")  # already in front
         assert ops.reorder_elements(doc, menu_id, ["btn-play"], "backward")
         assert ids() == ["btn-scenes", "btn-play", "btn-extras"]
         assert ops.reorder_elements(doc, menu_id, ["btn-extras"], "back")
@@ -185,10 +185,10 @@ class TestElements:
         for _ in range(3):
             assert ops.nudge_elements(doc, menu_id, ["btn-play"], 1, 0) == 1
         assert menu.get_button("btn-play").rect == start.moved(3, 0)  # type: ignore[union-attr]
-        assert doc.undo_stack.count() == 1  # fusionné
+        assert doc.undo_stack.count() == 1  # merged
         doc.undo_stack.undo()
         assert menu.get_button("btn-play").rect == start  # type: ignore[union-attr]
-        # Contre le bord : aucun changement, aucune commande.
+        # Against the edge: no change, no command.
         assert ops.nudge_elements(doc, menu_id, ["btn-play"], -5000, 0) == 1
         assert menu.get_button("btn-play").rect.x == 0  # type: ignore[union-attr]
         assert ops.nudge_elements(doc, menu_id, ["btn-play"], -1, 0) == 0
@@ -227,7 +227,7 @@ class TestNavigationOps:
         scenes = menu.get_button("btn-scenes")
         assert scenes is not None
         assert (scenes.navigation.up, scenes.navigation.down) == ("btn-play", "btn-extras")
-        assert ops.apply_auto_navigation(doc, menu_id) == 0  # déjà à jour
+        assert ops.apply_auto_navigation(doc, menu_id) == 0  # already up to date
         doc.undo_stack.undo()
         assert all(not b.navigation.targets() for b in menu.buttons())
 
@@ -259,7 +259,7 @@ class TestMenusAndTitles:
         assert doc.project.top_menu_id == doc.project.menus[0].id != top
         doc.undo_stack.undo()
         assert doc.project.top_menu_id == top
-        assert doc.project.menus[0].id == top  # réinséré à sa place
+        assert doc.project.menus[0].id == top  # reinserted in its place
 
     def test_first_menu_added_to_empty_project_becomes_main_and_undo_clears(
         self, qapp: object
@@ -288,4 +288,4 @@ def test_text_elements_use_given_font_defaults(doc: ProjectDocument) -> None:
     text = ops.new_element(ElementKind.TEXT, menu, (960, 100))
     assert isinstance(text, TextElement) and text.font.size == 56
     assert text.rect.width == 640 and menu.bounds.contains(text.rect)
-    assert Rect(0, 0, 1, 1).width == 1  # Rect reste utilisable directement
+    assert Rect(0, 0, 1, 1).width == 1  # Rect stays directly usable

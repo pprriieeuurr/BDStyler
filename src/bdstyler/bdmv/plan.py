@@ -1,18 +1,18 @@
-"""Plan de disque : le projet traduit en numéros, destinations et images de format Blu-ray.
+"""Disc plan: the project translated into numbers, destinations and images in Blu-ray format.
 
-:func:`compile_project` est la *frontière* entre l'application (modèles, éditeur, rasterisation
-Qt) et les écrivains de disque (``bdmvkit`` aujourd'hui, un écrivain natif demain). Le plan ne
-contient que des données simples — numéros, destinations typées, chemins *relatifs* d'images —,
-sérialisables en JSON, sans aucun import de Qt ni d'une bibliothèque de disque.
+:func:`compile_project` is the *boundary* between the application (models, editor, Qt
+rasterization) and the disc writers (``bdmvkit`` today, a native writer tomorrow). The plan
+only contains simple data — numbers, typed destinations, *relative* image paths —,
+serializable to JSON, without any import of Qt or of a disc library.
 
-Conventions de numérotation, communes à tous les écrivains :
+Numbering conventions, common to all writers:
 
-* les **films** sont numérotés de 1 à n dans l'ordre du projet ;
-* les **menus** sont numérotés de 1 à m, le menu principal en premier ; sur le disque ce sont des
-  titres interactifs placés *après* les films (:meth:`DiscPlan.menu_title_number`) ;
-* les **chapitres** sont numérotés à partir de 1 dans l'ordre chronologique. Un chapitre à 0 s
-  existe toujours sur le disque : si le projet n'en place pas un au tout début, il est ajouté
-  et les numéros demandés par les actions sont décalés d'autant (le plan s'en charge).
+* the **movies** are numbered from 1 to n in project order;
+* the **menus** are numbered from 1 to m, the main menu first; on the disc they are interactive
+  titles placed *after* the movies (:meth:`DiscPlan.menu_title_number`);
+* the **chapters** are numbered from 1 in chronological order. A chapter at 0 s always exists
+  on the disc: if the project does not place one at the very start, it is added and the
+  numbers requested by the actions are shifted accordingly (the plan takes care of it).
 """
 
 from __future__ import annotations
@@ -82,31 +82,31 @@ __all__ = [
     "subtitle_source_for",
 ]
 
-#: Nombre maximal de canaux qu'on demande à l'encodeur AC-3 (5.1) ; au-delà : mixage descendant.
+#: Maximum number of channels requested from the AC-3 encoder (5.1); beyond that: downmix.
 _AC3_SURROUND = 6
-#: Pistes de sous-titres gravées au plus par titre (les disques du commerce en ont rarement plus).
+#: Maximum number of subtitle tracks written per title (commercial discs rarely have more).
 MAX_SUBTITLE_TRACKS = 32
-#: Taille d'image pour laquelle un flux PGS de la source est fait, seule recopiable telle quelle.
+#: Picture size a source PGS stream is made for, the only one that can be copied as is.
 _PGS_FRAME = (1920, 1080)
 _STYLED_TEXT = frozenset({"ass", "ssa"})
 
 
 # --------------------------------------------------------------------------- #
-# Données du plan
+# Plan data
 # --------------------------------------------------------------------------- #
 class DestinationKind(StrEnum):
-    STOP = "stop"  # rien ne suit : le lecteur s'arrête
-    TITLE = "title"  # un film, depuis le début
-    CHAPTER = "chapter"  # un film, depuis un chapitre
-    MENU = "menu"  # un menu
+    STOP = "stop"  # nothing follows: the player stops
+    TITLE = "title"  # a movie, from the start
+    CHAPTER = "chapter"  # a movie, from a chapter
+    MENU = "menu"  # a menu
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Destination:
-    """Où va la lecture : un film (``number``), un chapitre de film, un menu ou nulle part.
+    """Where playback goes: a movie (``number``), a chapter of a movie, a menu or nowhere.
 
-    ``number`` est le numéro de *film* ou de *menu* selon ``kind`` ; ``chapter`` ne sert qu'à
-    ``CHAPTER`` et compte à partir de 1 (chapitre à 0 s compris, voir le module).
+    ``number`` is the *movie* or *menu* number depending on ``kind``; ``chapter`` is only used by
+    ``CHAPTER`` and counts from 1 (chapter at 0 s included, see the module).
     """
 
     kind: DestinationKind = DestinationKind.STOP
@@ -137,12 +137,12 @@ STOP = Destination()
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AudioPlan:
-    """Une piste audio du disque.
+    """An audio track of the disc.
 
-    ``stream_index`` est l'index ffprobe *absolu* du flux dans le fichier source (celui de
-    ``TrackSelection.stream_index``) ; ``None`` = premier flux audio du fichier. ``codec`` est le
-    codec *sur le disque* (toujours de l'AC-3 pour l'instant) ; ``copy`` dit si le flux source est
-    repris tel quel (AC-3 déjà conforme, voir :mod:`bdstyler.bdmv.compliance`) ou encodé.
+    ``stream_index`` is the *absolute* ffprobe index of the stream in the source file (the one of
+    ``TrackSelection.stream_index``); ``None`` = first audio stream of the file. ``codec`` is the
+    codec *on the disc* (always AC-3 for now); ``copy`` says whether the source stream is kept as
+    is (AC-3 already compliant, see :mod:`bdstyler.bdmv.compliance`) or encoded.
     """
 
     codec: str = "ac3"
@@ -157,21 +157,21 @@ class AudioPlan:
 
 
 class SubtitleSource(StrEnum):
-    """D'où viennent les images d'une piste de sous-titres du disque."""
+    """Where the images of a disc subtitle track come from."""
 
-    FILE = "file"  # fichier SRT à part, rendu en images PGS
-    TEXT = "text"  # flux texte de la source (SRT, ASS…), extrait puis rendu en images PGS
-    PGS = "pgs"  # flux PGS de la source, repris tel quel
+    FILE = "file"  # separate SRT file, rendered as PGS images
+    TEXT = "text"  # text stream of the source (SRT, ASS…), extracted then rendered as PGS images
+    PGS = "pgs"  # PGS stream of the source, copied as is
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SubtitlePlan:
-    """Une piste de sous-titres du disque (sa place dans ``TitlePlan.subtitles`` = son numéro).
+    """A subtitle track of the disc (its place in ``TitlePlan.subtitles`` = its number).
 
-    ``FILE`` : ``path`` ; ``TEXT`` et ``PGS`` : ``stream_index``, index ffprobe *absolu* du flux
-    dans la source. ``asset`` (``FILE`` et ``TEXT``) : nom, relatif au dossier des images, du flux
-    PGS que la compilation produit avant d'écrire le disque (``core.pipeline``), comme elle
-    produit les images des menus.
+    ``FILE``: ``path``; ``TEXT`` and ``PGS``: ``stream_index``, *absolute* ffprobe index of the
+    stream in the source. ``asset`` (``FILE`` and ``TEXT``): name, relative to the images folder,
+    of the PGS stream that the compilation produces before writing the disc (``core.pipeline``),
+    as it produces the menu images.
     """
 
     source: SubtitleSource
@@ -182,32 +182,32 @@ class SubtitlePlan:
 
     @property
     def rendered(self) -> bool:
-        """Vrai si la piste est du texte à rendre en images (et non un flux PGS à recopier)."""
+        """True if the track is text to render as images (and not a PGS stream to copy)."""
         return self.source is not SubtitleSource.PGS
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TitlePlan:
-    """Un film du disque : source, chapitres, pistes audio et sous-titres, ce qui suit sa fin."""
+    """A movie of the disc: source, chapters, audio and subtitle tracks, what follows its end."""
 
     number: int
-    source_id: str  # ``Title.id`` d'origine
+    source_id: str  # original ``Title.id``
     name: str
     source: Path
-    #: Débuts de chapitres en secondes, croissants ; commence toujours par 0.0.
+    #: Chapter starts in seconds, increasing; always begins with 0.0.
     chapters: tuple[float, ...]
     audio: tuple[AudioPlan, ...]
     end: Destination = STOP
     subtitles: tuple[SubtitlePlan, ...] = ()
-    #: Piste de sous-titres affichée dès le lancement (numéro, à partir de 1) ; ``None`` : aucune.
+    #: Subtitle track shown from the start (number, from 1); ``None``: none.
     default_subtitle: int | None = None
-    #: Durée connue de la source (s), d'après l'analyse ; ``None`` si le titre n'est pas analysé.
+    #: Known duration of the source (s), from the analysis; ``None`` if the title is not analyzed.
     duration_s: float | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ButtonImages:
-    """Chemins (relatifs au dossier d'images) des trois états rasterisés d'un bouton."""
+    """Paths (relative to the images folder) of the three rasterized states of a button."""
 
     normal: str
     selected: str
@@ -223,7 +223,7 @@ class ButtonImages:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class NeighborsPlan:
-    """Boutons voisins (identifiants) ; ``None`` = la touche ne déplace pas la sélection."""
+    """Neighboring buttons (identifiers); ``None`` = the key does not move the selection."""
 
     up: str | None = None
     down: str | None = None
@@ -233,14 +233,14 @@ class NeighborsPlan:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ButtonPlan:
-    """Un bouton : position, images, voisins et ce qu'il déclenche.
+    """A button: position, images, neighbors and what it triggers.
 
-    ``jump`` : destination (``None`` = le bouton reste dans le menu). ``audio`` et ``subtitle``
-    sont des réglages exécutés *avant* le saut : ``audio`` = numéro de piste (à partir de 1) ;
-    ``subtitle`` = numéro de piste, ``0`` pour désactiver, ``None`` pour ne rien changer.
+    ``jump``: destination (``None`` = the button stays in the menu). ``audio`` and ``subtitle``
+    are settings executed *before* the jump: ``audio`` = track number (from 1); ``subtitle`` =
+    track number, ``0`` to disable, ``None`` to change nothing.
     """
 
-    id: str  # ``Button.id`` d'origine
+    id: str  # original ``Button.id``
     label: str
     rect: Rect
     images: ButtonImages
@@ -252,42 +252,42 @@ class ButtonPlan:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MenuPlan:
-    """Un menu : un fond rasterisé et ses boutons, prêts pour un flux IG."""
+    """A menu: a rasterized background and its buttons, ready for an IG stream."""
 
     number: int
-    #: Identifiant court stable (« m1 »…) que les écrivains emploient dans leurs actions.
+    #: Short stable identifier ("m1"…) that the writers use in their actions.
     slug: str
-    source_id: str  # ``Menu.id`` d'origine
+    source_id: str  # original ``Menu.id``
     name: str
     width: int
     height: int
-    background: str  # chemin relatif de l'image de fond
-    default_button: str  # identifiant du bouton sélectionné à l'ouverture
+    background: str  # relative path of the background image
+    default_button: str  # identifier of the button selected on opening
     buttons: tuple[ButtonPlan, ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DiscPlan:
-    """Tout ce qu'un écrivain de disque doit savoir, et rien d'autre."""
+    """Everything a disc writer needs to know, and nothing else."""
 
     name: str
     volume_label: str
     frame_rate: FrameRate
     first_play: Destination
-    #: Cible de la touche « Menu » de la télécommande ; ``None`` s'il n'y a aucun menu.
+    #: Target of the remote's "Menu" key; ``None`` if there is no menu.
     top_menu: Destination | None
     titles: tuple[TitlePlan, ...]
     menus: tuple[MenuPlan, ...]
-    #: Ce qui sera dégradé ou ignoré (jamais bloquant) ; voir ``Issue.code``.
+    #: What will be degraded or ignored (never blocking); see ``Issue.code``.
     warnings: tuple[Issue, ...] = ()
 
     def menu_title_number(self, menu_number: int) -> int:
-        """Numéro de *titre BD* du menu ``menu_number`` : les films d'abord, puis les menus."""
+        """*BD title* number of menu ``menu_number``: the movies first, then the menus."""
         return len(self.titles) + menu_number
 
 
 class PlanError(ValueError):
-    """Le projet ne peut pas être compilé ; ``issues`` détaille les erreurs bloquantes."""
+    """The project cannot be compiled; ``issues`` details the blocking errors."""
 
     def __init__(self, issues: Sequence[Issue]) -> None:
         self.issues = tuple(issues)
@@ -304,7 +304,7 @@ class PlanError(ValueError):
 
 
 # --------------------------------------------------------------------------- #
-# Sérialisation (débogage, tests, export du plan)
+# Serialization (debugging, tests, plan export)
 # --------------------------------------------------------------------------- #
 def plan_to_json(plan: DiscPlan) -> str:
     return json.dumps(to_jsonable(plan), indent=2, ensure_ascii=False)
@@ -319,23 +319,23 @@ def plan_from_json(text: str) -> DiscPlan:
 # --------------------------------------------------------------------------- #
 # Compilation
 # --------------------------------------------------------------------------- #
-#: Anomalies de ``validate_project`` que la compilation traite en *erreurs* (sous le même code).
+#: Issues of ``validate_project`` that the compilation treats as *errors* (same code).
 _PROMOTED_CODES = frozenset({"project.no_title", "title.no_source", "menu.no_buttons"})
 _LABEL_FALLBACK = "BDSTYLER"
 
 
 def normalize_volume_label(text: str, fallback: str = _LABEL_FALLBACK) -> str:
-    """Nom de volume sûr pour UDF : A–Z, 0–9 et ``_`` seulement, 32 caractères au plus."""
+    """Safe volume name for UDF: A–Z, 0–9 and ``_`` only, 32 characters at most."""
     ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
     cleaned = re.sub(r"[^A-Z0-9_]+", "_", ascii_text.upper()).strip("_")[:32].rstrip("_")
     return cleaned or fallback
 
 
 def compile_project(project: Project) -> DiscPlan:
-    """Traduit ``project`` en :class:`DiscPlan` ; lève :class:`PlanError` si c'est impossible.
+    """Translates ``project`` into a :class:`DiscPlan`; raises :class:`PlanError` if impossible.
 
-    Aucun fichier n'est lu ni écrit : les images sont seulement *nommées* (voir
-    ``gui.menu_raster.render_menu_assets`` qui les produit) et les sources seulement *citées*.
+    No file is read or written: the images are only *named* (see
+    ``gui.menu_raster.render_menu_assets``, which produces them) and the sources only *cited*.
     """
     issues = validate_project(project)
     blocking = [i for i in issues if i.severity is Severity.ERROR] + _blocking_issues(project)
@@ -360,7 +360,7 @@ def compile_project(project: Project) -> DiscPlan:
 
     title_plans: list[TitlePlan] = []
     for title in project.titles:
-        assert title.source_path is not None  # garanti par _blocking_issues
+        assert title.source_path is not None  # guaranteed by _blocking_issues
         audio, audio_notes = _audio_plans(title)
         subtitles, default_subtitle, subtitle_notes = _subtitle_plans(title, films[title.id])
         end, end_notes = _follow_up(
@@ -420,7 +420,7 @@ def compile_project(project: Project) -> DiscPlan:
 
 
 def _blocking_issues(project: Project) -> list[Issue]:
-    """Ce que ``validate_project`` tolère dans un brouillon mais qu'on ne peut pas graver."""
+    """What ``validate_project`` tolerates in a draft but cannot be burned."""
     found: list[Issue] = []
     if not project.titles:
         found.append(
@@ -440,7 +440,7 @@ def _blocking_issues(project: Project) -> list[Issue]:
                     title_id=title.id,
                 )
             )
-        if title.media is not None:  # analysé : on peut vérifier les pistes choisies
+        if title.media is not None:  # analyzed: the chosen tracks can be checked
             known = {stream.index for stream in title.media.audio}
             found.extend(
                 Issue(
@@ -485,15 +485,15 @@ def _blocking_issues(project: Project) -> list[Issue]:
 
 @dataclass(frozen=True, slots=True)
 class _Numbering:
-    """Table de correspondance identifiants du projet → numéros du plan."""
+    """Mapping from project identifiers to plan numbers."""
 
     films: dict[str, int]
     menus: dict[str, int]
-    offsets: dict[str, int]  # décalage des numéros de chapitre, par titre
+    offsets: dict[str, int]  # chapter number offset, per title
     main_id: str | None
 
     def destination(self, action: Action) -> Destination | None:
-        """Destination d'une action de saut ; ``None`` pour les autres (réglages, « rien »)."""
+        """Destination of a jump action; ``None`` for the others (settings, "nothing")."""
         title_id = action.title_id
         if title_id is not None and title_id in self.films:
             if action.kind is ActionKind.JUMP_TITLE:
@@ -509,12 +509,12 @@ class _Numbering:
 
 
 def _chapter_times(title: Title) -> tuple[float, ...]:
-    """Débuts de chapitres en secondes ; un chapitre à 0 s est toujours présent."""
+    """Chapter starts in seconds; a chapter at 0 s is always present."""
     return tuple(sorted({0.0, *(chapter.time_ms / 1000 for chapter in title.chapters)}))
 
 
 def _chapter_offset(title: Title) -> int:
-    """1 si le chapitre à 0 s a dû être ajouté devant ceux de l'utilisateur, sinon 0."""
+    """1 if the chapter at 0 s had to be added before the user's ones, else 0."""
     times = sorted(chapter.time_ms for chapter in title.chapters)
     return 1 if times and times[0] > 0 else 0
 
@@ -522,7 +522,7 @@ def _chapter_offset(title: Title) -> int:
 def _follow_up(
     numbering: _Numbering, action: Action, where: str, title_id: str | None = None
 ) -> tuple[Destination, list[Issue]]:
-    """Destination de fin de titre ou de lancement ; un réglage seul n'a pas de sens ici."""
+    """Destination at the end of a title or at startup; a setting alone makes no sense here."""
     destination = numbering.destination(action)
     if destination is not None:
         return destination, []
@@ -581,7 +581,7 @@ def _title_notes(title: Title, disc_rate: FrameRate) -> list[Issue]:
 
 
 def _audio_plans(title: Title) -> tuple[tuple[AudioPlan, ...], list[Issue]]:
-    """Pistes audio à graver : celles que l'utilisateur a cochées, sinon la première du fichier."""
+    """Audio tracks to burn: those the user checked, else the first one of the file."""
     media_audio: dict[int, AudioStreamInfo] = (
         {stream.index: stream for stream in title.media.audio} if title.media is not None else {}
     )
@@ -604,7 +604,7 @@ def _audio_plans(title: Title) -> tuple[tuple[AudioPlan, ...], list[Issue]]:
             (media_audio.get(track.stream_index), track.language, track.stream_index)
             for track in selected
         ]
-    else:  # rien de coché : la première piste audio du fichier (ou un silence, s'il n'en a pas)
+    else:  # nothing checked: the first audio track of the file (or silence, if it has none)
         first = title.media.audio[0] if title.media is not None and title.media.audio else None
         chosen = [
             (
@@ -638,8 +638,9 @@ def _audio_plans(title: Title) -> tuple[tuple[AudioPlan, ...], list[Issue]]:
 
 
 def audio_plan_for(stream: AudioStreamInfo | None, language: str, index: int | None) -> AudioPlan:
-    """Ce que devient un flux audio source : AC-3 conforme copié tel quel, le reste encodé en
-    AC-3 (5.1 pour une source à 6 canaux ou plus, stéréo sinon — y compris source inconnue)."""
+    """What becomes of a source audio stream: compliant AC-3 copied as is, the rest encoded to
+    AC-3 (5.1 for a source with 6 channels or more, stereo otherwise — unknown source included).
+    """
     if stream is not None and stream.codec == "ac3" and check_audio(stream).verdict is Verdict.KEEP:
         return AudioPlan(
             codec="ac3", channels=stream.channels, language=language, stream_index=index, copy=True
@@ -648,12 +649,12 @@ def audio_plan_for(stream: AudioStreamInfo | None, language: str, index: int | N
 
 
 def _ac3_channels(stream: AudioStreamInfo | None) -> int:
-    """5.1 pour une source à 6 canaux ou plus, stéréo sinon (y compris source inconnue)."""
+    """5.1 for a source with 6 channels or more, stereo otherwise (unknown source included)."""
     return _AC3_SURROUND if stream is not None and stream.channels >= _AC3_SURROUND else 2
 
 
 def _duration_s(title: Title) -> float | None:
-    """Durée de l'image si l'analyse la donne, sinon celle du fichier ; ``None`` sans analyse."""
+    """Video duration from the analysis, else the file's duration; ``None`` without analysis."""
     if title.media is None:
         return None
     video = title.media.video
@@ -662,10 +663,10 @@ def _duration_s(title: Title) -> float | None:
 
 
 def subtitle_source_for(track: SubtitleTrack, media: MediaInfo | None) -> SubtitleSource | None:
-    """Ce que devient une piste de sous-titres sur le disque ; ``None`` : elle ne peut pas être
-    gravée (format non géré, piste inconnue, PGS fait pour une autre taille d'image).
+    """What a subtitle track becomes on the disc; ``None``: it cannot be burned (unsupported
+    format, unknown track, PGS made for another picture size).
 
-    Règle commune au plan et à l'interface (colonne « Sur le disque » du panneau « Titre »).
+    Rule shared by the plan and the interface (the "On the disc" column of the "Title" panel).
     """
     if track.path is not None:
         return SubtitleSource.FILE if track.path.suffix.lower() == ".srt" else None
@@ -693,11 +694,11 @@ def subtitle_source_for(track: SubtitleTrack, media: MediaInfo | None) -> Subtit
 def _subtitle_plans(
     title: Title, number: int
 ) -> tuple[tuple[SubtitlePlan, ...], int | None, list[Issue]]:
-    """Pistes de sous-titres cochées → pistes du disque, numérotées dans l'ordre.
+    """Checked subtitle tracks → disc tracks, numbered in order.
 
-    Fichier SRT et flux texte de la source : rendus en images PGS ; flux PGS de la source :
-    recopié s'il est fait pour une image 1920×1080 (sinon ses positions seraient fausses). Le
-    reste (images DVD/DVB, pistes inconnues d'un titre non analysé) est écarté et signalé.
+    SRT file and text stream of the source: rendered as PGS images; PGS stream of the source:
+    copied if it is made for a 1920×1080 picture (otherwise its positions would be wrong). The
+    rest (DVD/DVB images, unknown tracks of an unanalyzed title) is discarded and reported.
     """
     notes: list[Issue] = []
 
@@ -810,8 +811,8 @@ def _menu_plan(
                 menu_id=menu.id,
             )
         )
-    # Un bouton masqué n'est ni gravé ni sélectionnable : on l'écarte, et les voisins qui le
-    # visaient deviennent « ne bouge pas ».
+    # A hidden button is neither burned nor selectable: it is discarded, and the neighbors that
+    # targeted it become "does not move".
     shown = [button for button in menu.buttons() if button.visible]
     shown_ids = {button.id for button in shown}
     for button in menu.buttons():
@@ -883,13 +884,13 @@ def _stream_notes(
     subtitle: int | None,
     subtitle_counts: dict[int, int],
 ) -> list[Issue]:
-    """Pièges des réglages audio/sous-titres d'un bouton, tels que le disque les exécutera.
+    """Pitfalls of a button's audio/subtitle settings, as the disc will execute them.
 
-    * un titre démarre avec *ses* sous-titres (piste « au lancement », ou aucune) : un choix fait
-      dans un menu sans lancer de titre ne tient donc pas (comportement de ``bdmvkit``) ;
-    * dans libbluray, un ``SET_STREAM`` qui ne règle que l'audio coupe aussi l'affichage des
-      sous-titres (docs/BLURAY_MENUS.md §10.3) ;
-    * un numéro de piste au-delà de celles du titre visé ne désigne rien.
+    * a title starts with *its* subtitles (track "at startup", or none): a choice made in a
+      menu without starting a title therefore does not hold (``bdmvkit`` behavior);
+    * in libbluray, a ``SET_STREAM`` that only sets the audio also turns off the subtitle
+      display (docs/BLURAY_MENUS.md §10.3);
+    * a track number beyond those of the targeted title designates nothing.
     """
     if not any(subtitle_counts.values()):
         return []
@@ -951,10 +952,10 @@ def _stream_notes(
 def _resolve_button(
     button: Button, numbering: _Numbering, menu: Menu
 ) -> tuple[Destination | None, int | None, int | None, list[Issue]]:
-    """Actions d'un bouton → (saut, audio, sous-titres, avertissements).
+    """Actions of a button → (jump, audio, subtitles, warnings).
 
-    Un bouton de disque exécute *un* saut, précédé de réglages audio/sous-titres : on garde la
-    première destination et on signale les suivantes.
+    A disc button executes *one* jump, preceded by audio/subtitle settings: the first
+    destination is kept and the following ones are reported.
     """
     jump: Destination | None = None
     audio: int | None = None

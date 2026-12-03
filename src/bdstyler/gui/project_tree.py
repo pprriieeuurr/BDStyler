@@ -1,7 +1,7 @@
-"""Arbre du projet : liste des titres et des menus (double-clic = ouvrir, clic droit = gérer).
+"""Project tree: list of titles and menus (double click = open, right click = manage).
 
-Chaque titre affiche l'état de son analyse : ✓ conforme (pourrait être repris tel quel),
-↻ à convertir, ✗ inutilisable (pas de vidéo), ? non analysé ; l'info-bulle donne le rapport.
+Each title shows the state of its analysis: ✓ compliant (could be kept as is), ↻ to convert,
+✗ unusable (no video), ? not analyzed; the tooltip gives the report.
 """
 
 from __future__ import annotations
@@ -19,17 +19,17 @@ _ROLE = Qt.ItemDataRole.UserRole
 
 
 class ProjectTree(QTreeWidget):
-    """Reflet du projet ; ne modifie rien lui-même : il émet des demandes que la fenêtre traite."""
+    """Reflects the project; changes nothing itself: it emits requests that the window handles."""
 
-    menuActivated = Signal(str)  # double-clic sur un menu
+    menuActivated = Signal(str)  # double click on a menu
     addMenuRequested = Signal()
     addTitleRequested = Signal()
-    renameRequested = Signal(str, str)  # "menu" | "title", identifiant
+    renameRequested = Signal(str, str)  # "menu" | "title", identifier
     deleteRequested = Signal(str, str)
     setMainMenuRequested = Signal(str)
-    analyzeRequested = Signal(str)  # identifiant de titre : relancer ffprobe
-    reportRequested = Signal(str)  # identifiant de titre : afficher le rapport d'analyse
-    titleSelected = Signal(str)  # un titre devient l'élément courant (clic, flèches)
+    analyzeRequested = Signal(str)  # title identifier: run ffprobe again
+    reportRequested = Signal(str)  # title identifier: show the analysis report
+    titleSelected = Signal(str)  # a title becomes the current item (click, arrows)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -56,7 +56,7 @@ class ProjectTree(QTreeWidget):
         self._rebuild()
 
     def _rebuild(self, *_args: object) -> None:
-        # Reconstruit à chaque changement : on garde la ligne courante, sans réémettre de signal.
+        # Rebuilt at each change: the current row is kept, without emitting a signal again.
         blocker = QSignalBlocker(self)
         try:
             current = self._kind_and_id(self.currentItem())
@@ -78,7 +78,7 @@ class ProjectTree(QTreeWidget):
                     return
 
     def select_title(self, title_id: str) -> None:
-        """Rend le titre courant dans l'arbre (et émet ``titleSelected``)."""
+        """Makes the title current in the tree (and emits ``titleSelected``)."""
         self._select(("title", title_id))
 
     def _fill(self) -> None:

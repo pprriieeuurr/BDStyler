@@ -1,5 +1,6 @@
-"""Boîte « Préférences » : état des outils, dossier inexistant, sous-dossier bin, application,
-langue de l'interface."""
+"""The "Preferences" dialog: state of the tools, nonexistent folder, bin subfolder, application,
+interface language.
+"""
 
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ from bdstyler.gui.preferences_dialog import PreferencesDialog, describe_tool
 
 
 class FakeInspector:
-    """Remplace le lancement de ffmpeg et ffprobe ; retient les dossiers inspectés."""
+    """Replaces the start of ffmpeg and ffprobe; remembers the inspected folders."""
 
     def __init__(self) -> None:
         self.calls: list[Path | None] = []
@@ -62,7 +63,7 @@ def test_a_folder_that_does_not_exist_blocks_ok(
     dialog.folder_edit.setText(str(tmp_path / "absent"))
     dialog.refresh()
     assert "n'existe pas" in dialog.status_label.text() and not ok_button(dialog)
-    assert inspector.calls == [None]  # rien n'a été lancé
+    assert inspector.calls == [None]  # nothing was started
 
 
 def test_browse_finds_the_bin_subfolder(
@@ -96,7 +97,7 @@ def test_ok_applies_and_saves_the_folder(
 
     again = PreferencesDialog(store, inspect=inspector)
     assert again.folder_edit.text() == str(folder)
-    again.folder_edit.clear()  # vide : retour aux outils du PATH
+    again.folder_edit.clear()  # empty: back to the tools of the PATH
     again.accept()
     assert environ["PATH"] == "système"
     assert read_settings(tmp_path / "settings.json").tools_dir is None
@@ -124,7 +125,7 @@ def test_the_language_is_saved_for_the_next_start(
     combo = dialog.language_combo
     names = [combo.itemText(index) for index in range(combo.count())]
     assert names == ["Automatique (langue du système)", "English", "Français"]
-    assert dialog.chosen_language() is None  # rien d'enregistré : la langue du système
+    assert dialog.chosen_language() is None  # nothing saved: the system language
     combo.setCurrentIndex(combo.findData("en"))
     dialog.accept()
     assert read_settings(tmp_path / "settings.json").language == "en"

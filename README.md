@@ -115,8 +115,9 @@ versions).
 
 The integration tests run the real ffmpeg, `bdmvkit` and `udfkit`, and are skipped when those are missing.
 
-Identifiers are in English; code comments, docstrings and the messages of the developer tools are in
-French.
+Identifiers, comments, docstrings, the messages of the developer tools and the commit messages are in
+English. French stays, on purpose, in the interface source strings (translated through the catalogs, see
+below), on the qualification disc and in the test data.
 
 **Continuous integration.** On every push to `main` and every pull request, GitHub Actions
 ([`ci.yml`](.github/workflows/ci.yml)) runs on Windows the lint, strict typing (mypy), the catalog check and

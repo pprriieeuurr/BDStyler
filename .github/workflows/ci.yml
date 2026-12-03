@@ -1,13 +1,13 @@
-# Intégration continue de BDStyler, sous Windows (plate-forme de développement) :
+# Continuous integration of BDStyler, on Windows (the development platform):
 #
-# * « tests » : lint (ruff), catalogues de traduction et suite pytest, sur la plus ancienne et la plus
-#   récente des versions de Python prises en charge. Sans ffmpeg sur la machine, les tests
-#   d'intégration (vrais encodages) sont ignorés, comme prévu par leur marqueur.
-# * « typing » : typage strict avec mypy (réglages de pyproject.toml). La machine de développement ne
-#   peut pas le lancer (Smart App Control refuse ses bibliothèques compilées) : seule la CI le vérifie.
-# * « app » : fabrique l'application autonome avec tools/build_app.py (PyInstaller), qui la vérifie
-#   en la lançant (--self-test). Le dossier fabriqué n'est PAS mis en ligne : aucun exécutable n'est
-#   diffusé tant que la licence de BDStyler et le texte de licence de Qt manquent (README, « License »).
+# * "tests": lint (ruff), translation catalogs and pytest suite, on the oldest and the newest
+#   supported Python versions. Without ffmpeg on the machine, the integration tests
+#   (real encodings) are skipped, as their marker intends.
+# * "typing": strict typing with mypy (settings in pyproject.toml). The development machine cannot
+#   run it (Smart App Control refuses its compiled libraries): only the CI checks it.
+# * "app": builds the standalone application with tools/build_app.py (PyInstaller), which checks it
+#   by starting it (--self-test). The built folder is NOT uploaded: no executable is distributed
+#   as long as the BDStyler license and the Qt license text are missing (README, "License").
 
 name: CI
 
@@ -26,7 +26,7 @@ concurrency:
 
 defaults:
   run:
-    # bash (« -eo pipefail ») : une commande en échec arrête l'étape, même au milieu d'un bloc.
+    # bash ("-eo pipefail"): a failing command stops the step, even in the middle of a block.
     shell: bash
 
 jobs:
@@ -45,24 +45,24 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
-      - name: Installer BDStyler, bdmvkit, udfkit et les outils de test
+      - name: Install BDStyler, bdmvkit, udfkit and the test tools
         run: |
           python -m pip install -e . pytest==9.2.0 ruff==0.17.6
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt
 
-      - name: Lint et mise en forme (ruff)
+      - name: Lint and formatting (ruff)
         run: |
           ruff check src tests spikes tools
           ruff format --check src tests spikes tools
 
-      - name: Catalogues de traduction à jour et complets
+      - name: Translation catalogs up to date and complete
         run: python tools/i18n.py check
 
       - name: Tests (pytest)
         run: python -m pytest -q
 
   typing:
-    name: Typage (mypy)
+    name: Typing (mypy)
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -72,16 +72,16 @@ jobs:
         with:
           python-version: "3.15"
 
-      - name: Installer BDStyler, bdmvkit, udfkit et mypy
+      - name: Install BDStyler, bdmvkit, udfkit and mypy
         run: |
           python -m pip install -e . mypy==2.4.1
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt
 
-      - name: Typage strict (mypy)
+      - name: Strict typing (mypy)
         run: python -m mypy
 
   app:
-    name: Application autonome (Windows)
+    name: Standalone application (Windows)
     needs: tests
     runs-on: windows-latest
     timeout-minutes: 30
@@ -92,10 +92,10 @@ jobs:
         with:
           python-version: "3.15"
 
-      - name: Installer BDStyler, puis bdmvkit, udfkit et PyInstaller (empreintes vérifiées)
+      - name: Install BDStyler, then bdmvkit, udfkit and PyInstaller (verified hashes)
         run: |
           python -m pip install -e .
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt -r requirements-package.txt
 
-      - name: Fabriquer et vérifier l'application (auto-test)
+      - name: Build and check the application (self-test)
         run: python tools/build_app.py

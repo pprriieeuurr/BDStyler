@@ -1,19 +1,19 @@
-"""Panneau d'un titre : nom, fichier et analyse, fin de lecture, vidéo, chapitres, pistes.
+"""Panel of a title: name, file and analysis, end of playback, video, chapters, tracks.
 
-Comme le panneau de propriétés, il n'est jamais la source de vérité : chaque modification passe
-par une commande annulable, et il se relit depuis le modèle quand celui-ci change ailleurs
-(annuler, nouvelle analyse…). Les refus (piste ou langue impossibles) s'affichent dans le
-panneau, sans boîte modale.
+Like the properties panel, it is never the source of truth: each change goes through an
+undoable command, and it reads itself again from the model when the model changes elsewhere
+(undo, new analysis…). Refusals (impossible track or language) are shown in the panel,
+without a modal dialog.
 
-Pistes audio : seules celles qui sont **cochées** sont gravées, dans l'**ordre** du tableau — la
-piste 1 du disque est celle par laquelle un lecteur commence en général, et c'est ce numéro que
-visent les actions « Choisir la piste audio n » des boutons. La colonne « Sur le disque » dit ce
-que devient chaque piste (copiée telle quelle, ou encodée en AC-3).
+Audio tracks: only the **checked** ones are burned, in the **order** of the table — track 1
+of the disc is the one a player usually starts with, and it is this number that the
+buttons' "Choose audio track n" actions target. The "On the disc" column says what becomes
+of each track (copied as is, or encoded to AC-3).
 
-Sous-titres : même principe (cochées, dans l'ordre, numéros visés par « Choisir les sous-titres
-n ») ; s'y ajoutent des **fichiers SRT** à part. Les pistes texte sont dessinées en images PGS à la
-compilation, les pistes PGS reprises telles quelles. « Au lancement » choisit la piste affichée dès
-le début du titre (aucune par défaut).
+Subtitles: same principle (checked, in order, numbers targeted by "Choose subtitles n");
+separate **SRT files** are added to them. Text tracks are drawn as PGS images at compile
+time, PGS tracks are copied as is. "At startup" chooses the track shown from the start of
+the title (none by default).
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ from .properties_panel import ValueCombo
 
 __all__ = ["TitlePanel"]
 
-_ENCODINGS = [  # libellés traduits à l'affichage
+_ENCODINGS = [  # labels translated when displayed
     (EncodingMode.AUTO, tr_noop("Automatique (convertir si nécessaire)")),
     (EncodingMode.TRANSCODE, tr_noop("Toujours ré-encoder")),
     (EncodingMode.REMUX, tr_noop("Remux (pas encore disponible : ré-encodé)")),
@@ -82,10 +82,10 @@ def _layout(channels: int) -> str:
 
 
 class TitlePanel(QScrollArea):
-    """Propriétés du titre choisi dans l'arbre du projet."""
+    """Properties of the title chosen in the project tree."""
 
-    analyzeRequested = Signal(str)  # identifiant du titre à analyser de nouveau
-    reportRequested = Signal(str)  # identifiant du titre dont afficher le rapport d'analyse
+    analyzeRequested = Signal(str)  # identifier of the title to analyze again
+    reportRequested = Signal(str)  # identifier of the title whose analysis report to show
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -94,12 +94,12 @@ class TitlePanel(QScrollArea):
         self.setMinimumWidth(310)
         self._doc: ProjectDocument | None = None
         self._title_id: str | None = None
-        self._loading = False  # vrai pendant que le panneau se relit
-        self._busy = False  # vrai pendant une modification venue du tableau des pistes
-        self._pushing = False  # vrai pendant que le panneau pousse une commande « simple »
+        self._loading = False  # true while the panel reads itself again
+        self._busy = False  # true during a change coming from the tracks table
+        self._pushing = False  # true while the panel pushes a "simple" command
         self._select_audio_after: int | None = None
         self._select_subtitle_after: int | None = None
-        # Point d'extension : remplacé par les tests (pas de boîte de dialogue de fichiers).
+        # Extension point: replaced by the tests (no file dialog).
         self.choose_subtitle_files: Callable[[], list[Path]] = self._choose_subtitle_files_box
 
         host = QWidget()
@@ -285,7 +285,7 @@ class TitlePanel(QScrollArea):
         layout.addWidget(hint)
         return box
 
-    # ----------------------------------------------------------------- contexte
+    # ----------------------------------------------------------------- context
     def set_context(self, doc: ProjectDocument | None, title_id: str | None) -> None:
         self._doc, self._title_id = doc, title_id
         self._show_audio_message("")
@@ -311,11 +311,11 @@ class TitlePanel(QScrollArea):
             self.set_context(self._doc, None)
 
     def on_project_changed(self, *_args: object) -> None:
-        """Menus ou titres ajoutés, renommés, supprimés : les fins de lecture possibles changent."""
+        """Menus or titles added, renamed, deleted: the possible ends of playback change."""
         if not self._pushing:
             self.refresh()
 
-    # ------------------------------------------------------------------ lecture
+    # ------------------------------------------------------------------ playback
     def refresh(self) -> None:
         if self._busy or not isValid(self.audio_table):
             return
@@ -328,8 +328,8 @@ class TitlePanel(QScrollArea):
         try:
             if self.name_edit.text() != title.name:
                 self.name_edit.setText(title.name)
-            # Le nom seul (un chemin long, sans espace, élargirait tout le panneau) ; le chemin
-            # complet reste en info-bulle.
+            # The name alone (a long path, without spaces, would widen the whole panel); the full
+            # path stays in the tooltip.
             self.source_label.setText(title.source_path.name if title.source_path else "—")
             self.source_label.setToolTip(str(title.source_path or ""))
             symbol, status = title_status(title)
@@ -415,7 +415,7 @@ class TitlePanel(QScrollArea):
                 (_DISC, disc),
             ):
                 self.audio_table.setItem(row, column, item)
-        for column in (_CHECK, _LANGUAGE, _DISC):  # même si le panneau n'est pas encore affiché
+        for column in (_CHECK, _LANGUAGE, _DISC):  # even if the panel is not displayed yet
             self.audio_table.resizeColumnToContents(column)
         if self._select_audio_after is not None:
             self.audio_table.selectRow(self._select_audio_after)
@@ -502,7 +502,7 @@ class TitlePanel(QScrollArea):
         )
         return f"#{track.stream_index} · {description}"
 
-    # ------------------------------------------------------------- modifications
+    # ------------------------------------------------------------- changes
     def _push(self, field: str, value: object, text: str, *, mergeable: bool = False) -> None:
         if self._doc is None or self._title_id is None:
             return
@@ -540,7 +540,7 @@ class TitlePanel(QScrollArea):
         if self._title_id is not None:
             self.reportRequested.emit(self._title_id)
 
-    # -- pistes audio ------------------------------------------------------------
+    # -- audio tracks ------------------------------------------------------------
     def _show_audio_message(self, text: str, *, error: bool = False) -> None:
         self.audio_message.setText(text)
         self.audio_message.setStyleSheet(_ERROR_STYLE if error else "")
@@ -577,7 +577,7 @@ class TitlePanel(QScrollArea):
         finally:
             self._busy = False
         self._select_audio_after = item.row()
-        # Jamais reconstruire le tableau pendant qu'il émet ``itemChanged`` : relecture différée.
+        # Never rebuild the table while it emits ``itemChanged``: deferred refresh.
         QTimer.singleShot(0, self.refresh)
 
     def _move(self, delta: int) -> None:
@@ -595,7 +595,7 @@ class TitlePanel(QScrollArea):
     def _move_down(self) -> None:
         self._move(1)
 
-    # -- sous-titres --------------------------------------------------------------
+    # -- subtitles --------------------------------------------------------------
     def _show_subtitle_message(self, text: str, *, error: bool = False) -> None:
         self.subtitle_message.setText(text)
         self.subtitle_message.setStyleSheet(_ERROR_STYLE if error else "")
@@ -639,7 +639,7 @@ class TitlePanel(QScrollArea):
         finally:
             self._busy = False
         self._select_subtitle_after = item.row()
-        QTimer.singleShot(0, self.refresh)  # jamais pendant ``itemChanged`` (voir l'audio)
+        QTimer.singleShot(0, self.refresh)  # never during ``itemChanged`` (see audio)
 
     def _add_subtitles(self) -> None:
         title = self._title()

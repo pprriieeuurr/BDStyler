@@ -1,19 +1,19 @@
-"""Rasterisation des menus : un fond et trois images par bouton, en PNG.
+"""Rasterization of the menus: a background and three images per button, as PNG.
 
-C'est la moitié « Qt » du passage du projet au disque : elle produit les fichiers que le plan
-(:class:`~bdstyler.bdmv.plan.DiscPlan`) *nomme* et que l'écrivain de disque quantifie ensuite en
-objets graphiques IG. Elle réutilise les peintres de :mod:`bdstyler.gui.painting` — ceux de
-l'éditeur — si bien que ce qu'on voit dans l'éditeur est exactement ce qui est gravé.
+This is the "Qt" half of going from the project to the disc: it produces the files that the
+plan (:class:`~bdstyler.bdmv.plan.DiscPlan`) *names* and that the disc writer then quantizes
+into IG graphics objects. It reuses the painters of :mod:`bdstyler.gui.painting` — those of
+the editor — so what is seen in the editor is exactly what is burned.
 
-Choix de rasterisation :
+Rasterization choices:
 
-* le **fond** = couleur ou image du menu + tous les éléments *visibles* qui ne sont pas des
-  boutons, aplatis dans l'ordre d'empilement (un flux IG ne porte que des boutons) ; PNG opaque ;
-* chaque **bouton** = trois images RGBA (normal, sélectionné, activé) de la taille exacte du
-  bouton, dessinées par ``paint_button`` ; les boutons masqués sont absents du plan.
+* the **background** = color or image of the menu + all the *visible* elements that are not
+  buttons, flattened in stacking order (an IG stream only carries buttons); opaque PNG;
+* each **button** = three RGBA images (normal, selected, activated) of the exact size of the
+  button, drawn by ``paint_button``; hidden buttons are absent from the plan.
 
-À exécuter dans le thread de l'interface : les peintres emploient ``QPixmap``, réservé à ce
-thread, et il faut une ``QGuiApplication`` (polices, moteur de dessin).
+To be run in the interface thread: the painters use ``QPixmap``, reserved for that thread,
+and a ``QGuiApplication`` is needed (fonts, paint engine).
 """
 
 from __future__ import annotations
@@ -34,17 +34,17 @@ __all__ = ["RasterError", "render_background", "render_button", "render_menu_ass
 
 
 class RasterError(RuntimeError):
-    """Rasterisation impossible (pas d'application Qt, projet modifié, écriture refusée)."""
+    """Rasterization impossible (no Qt application, modified project, write refused)."""
 
 
 def render_background(menu: Menu) -> QImage:
-    """Fond opaque du menu : couleur, image, puis les éléments visibles non-boutons."""
+    """Opaque background of the menu: color, image, then the visible non-button elements."""
     width, height = menu.size
     image = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
     painter = QPainter(image)
     painter.fillRect(
         0, 0, width, height, QColor("black")
-    )  # une couleur translucide se compose sur noir
+    )  # a translucent color is composed over black
     background = menu.background
     painter.fillRect(0, 0, width, height, to_qcolor(background.color))
     if background.kind is BackgroundKind.IMAGE:
@@ -59,11 +59,11 @@ def render_background(menu: Menu) -> QImage:
         paint_element(painter, element)
         painter.restore()
     painter.end()
-    return image.convertToFormat(QImage.Format.Format_RGB32)  # opaque : pas de canal alpha
+    return image.convertToFormat(QImage.Format.Format_RGB32)  # opaque: no alpha channel
 
 
 def render_button(button: Button, state: ButtonState) -> QImage:
-    """Image RGBA (alpha droit) de la taille du bouton, dans l'état demandé."""
+    """RGBA image (straight alpha) of the size of the button, in the requested state."""
     image = QImage(button.rect.width, button.rect.height, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
@@ -73,10 +73,10 @@ def render_button(button: Button, state: ButtonState) -> QImage:
 
 
 def render_menu_assets(project: Project, plan: DiscPlan, directory: Path) -> list[Path]:
-    """Écrit dans ``directory`` toutes les images que ``plan`` nomme ; retourne les fichiers écrits.
+    """Writes into ``directory`` all the images that ``plan`` names; returns the written files.
 
-    ``plan`` doit avoir été compilé depuis l'état *actuel* de ``project`` : si un menu ou un
-    bouton a disparu ou changé de taille depuis, :class:`RasterError` demande de recompiler.
+    ``plan`` must have been compiled from the *current* state of ``project``: if a menu or a
+    button has disappeared or changed size since, :class:`RasterError` asks to recompile.
     """
     if QGuiApplication.instance() is None:
         raise RasterError(tr("La rasterisation nécessite une QGuiApplication (polices, dessin)."))
@@ -106,7 +106,7 @@ def render_menu_assets(project: Project, plan: DiscPlan, directory: Path) -> lis
 
 def _save(image: QImage, path: Path, written: list[Path]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Les stubs de PySide6 6.12 veulent le format en octets, mais Qt ne l'accepte qu'en texte.
+    # The PySide6 6.12 stubs want the format as bytes, but Qt only accepts it as text.
     if not image.save(str(path), "PNG"):  # type: ignore[call-overload]
         raise RasterError(tr("Impossible d'écrire l'image « {path} ».").format(path=path))
     written.append(path)

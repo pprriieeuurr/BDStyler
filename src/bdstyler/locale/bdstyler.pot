@@ -1,5 +1,5 @@
-# Textes de l'interface de BDStyler, en français (langue source) : modèle des catalogues.
-# Fabriqué par « tools/i18n.py update » à partir du code : ne pas modifier à la main.
+# BDStyler interface texts, in French (the source language): template of the catalogs.
+# Made by 'tools/i18n.py update' from the code: do not edit by hand.
 msgid ""
 msgstr ""
 "Project-Id-Version: BDStyler\n"

@@ -1,11 +1,11 @@
-"""Analyse INDÉPENDANTE des structures UDF d'une image ISO (révision, partitions, intégrité des descripteurs).
+"""INDEPENDENT analysis of the UDF structures of an ISO image (revision, partitions, integrity of the descriptors).
 
     python -I udfcheck.py <image.iso>
 
-Lit seulement : VRS (secteurs 16+), AVDP (secteur 256), séquence de volume principale (PVD, PD, LVD, IUVD),
-cartes de partition (type 1 / type 2 « Metadata »), LVID (révisions min/max lecture/écriture).
-Vérifie la somme de contrôle de chaque étiquette de descripteur et son CRC-ITU-T. Aucune dépendance.
-Spécification : ECMA-167 / OSTA UDF 2.50 — la lecture de contrôle n'a pas besoin de la totalité du système de fichiers.
+Reads only: VRS (sectors 16+), AVDP (sector 256), main volume sequence (PVD, PD, LVD, IUVD),
+partition maps (type 1 / type 2 "Metadata"), LVID (min/max read/write revisions).
+Checks the checksum of each descriptor tag and its CRC-ITU-T. No dependency.
+Specification: ECMA-167 / OSTA UDF 2.50 — the check reading does not need the whole file system.
 """
 
 from __future__ import annotations
@@ -80,10 +80,10 @@ def dstring(b: bytes) -> str:
 
 def main(path: Path) -> int:
     size = path.stat().st_size
-    print(f"{path.name} : {size:,} octets = {size / SECTOR:g} secteurs de {SECTOR}")
+    print(f"{path.name}: {size:,} bytes = {size / SECTOR:g} sectors of {SECTOR}")
     problems: list[str] = []
     with path.open("rb") as f:
-        print("\n— Volume Recognition Sequence (secteurs 16 à 24) —")
+        print("\n— Volume Recognition Sequence (sectors 16 to 24) —")
         vrs = []
         for s in range(16, 25):
             block = read_sector(f, s)
@@ -97,7 +97,7 @@ def main(path: Path) -> int:
             or "TEA01" not in idents
             or not any(i.startswith("NSR0") for i in idents)
         ):
-            problems.append("VRS incomplète (BEA01 / NSR0x / TEA01)")
+            problems.append("incomplete VRS (BEA01 / NSR0x / TEA01)")
         nsr = next((i for i in idents if i.startswith("NSR0")), None)
         print(f"   NSR = {nsr} (NSR03 ⇒ UDF ≥ 2.00)")
 
@@ -111,18 +111,18 @@ def main(path: Path) -> int:
                 length, start = struct.unpack("<II", block[16:24])
                 res_length, res_start = struct.unpack("<II", block[24:32])
                 print(
-                    f"   secteur {loc}: AVDP ok={info['checksum_ok'] and info['crc_ok']} | séquence principale : {length} o @ {start} | réserve : {res_length} o @ {res_start}"
+                    f"   sector {loc}: AVDP ok={info['checksum_ok'] and info['crc_ok']} | main sequence: {length} B @ {start} | reserve: {res_length} B @ {res_start}"
                 )
                 if main_extent is None and info["checksum_ok"] and info["crc_ok"]:
                     main_extent = (start, length)
             else:
-                print(f"   secteur {loc}: pas d'AVDP (id {info['id']})")
+                print(f"   sector {loc}: no AVDP (id {info['id']})")
         if main_extent is None:
-            print("\nAucun AVDP valide")
+            print("\nNo valid AVDP")
             return 2
         start, length = main_extent
 
-        print("\n— Séquence de volume principale —")
+        print("\n— Main volume sequence —")
         lvd = None
         pds = []
         integrity = None
@@ -159,20 +159,20 @@ def main(path: Path) -> int:
         print("\n— Partitions (PD) —")
         for pd in pds:
             print(
-                f"   n°{pd['number']} contenu {pd['contents']!r} accès {pd['access']} début secteur {pd['start']} longueur {pd['length']} secteurs"
+                f"   no.{pd['number']} contents {pd['contents']!r} access {pd['access']} start sector {pd['start']} length {pd['length']} sectors"
             )
             if pd["contents"] not in ("+NSR02", "+NSR03"):
-                problems.append(f"contenu de partition inattendu : {pd['contents']}")
+                problems.append(f"unexpected partition contents: {pd['contents']}")
 
         if lvd is None:
-            print("Pas de LVD")
+            print("No LVD")
             return 2
         block_size = struct.unpack("<I", lvd[212:216])[0]
         domain, dsuffix = entity(lvd[216:248])
         rev = struct.unpack("<H", dsuffix[:2])[0]
         print("\n— Logical Volume Descriptor —")
         print(
-            f"   volume « {dstring(lvd[84:212])} » | taille de bloc {block_size} | domaine {domain!r} révision UDF déclarée = {rev >> 8}.{rev & 0xFF:02X} (0x{rev:04X})"
+            f"   volume '{dstring(lvd[84:212])}' | block size {block_size} | domain {domain!r} declared UDF revision = {rev >> 8}.{rev & 0xFF:02X} (0x{rev:04X})"
         )
         map_len, n_maps = struct.unpack("<II", lvd[264:272])
         pos = 440
@@ -200,11 +200,11 @@ def main(path: Path) -> int:
                     )
             maps.append(item)
             pos += mlen
-        print(f"   {n_maps} carte(s) de partition :")
+        print(f"   {n_maps} partition map(s):")
         for m in maps:
             print("    ", m)
         has_metadata = any("Metadata" in m.get("ident", "") for m in maps)
-        print(f"   ⇒ partition de MÉTADONNÉES présente : {has_metadata}")
+        print(f"   ⇒ METADATA partition present: {has_metadata}")
 
         i_len, i_loc = struct.unpack("<II", lvd[432:440])
         print("\n— Logical Volume Integrity Descriptor —")
@@ -217,22 +217,22 @@ def main(path: Path) -> int:
             files, dirs, min_r, min_w, max_w = struct.unpack("<IIHHH", iu[32:46])
             fmt = lambda v: f"{v >> 8}.{v & 0xFF:02X}"  # noqa: E731
             print(
-                f"   LVID tag/CRC ok = {info['checksum_ok'] and info['crc_ok']} | impl. {iu_ident!r} | fichiers {files}, dossiers {dirs}"
+                f"   LVID tag/CRC ok = {info['checksum_ok'] and info['crc_ok']} | impl. {iu_ident!r} | files {files}, folders {dirs}"
             )
             print(
-                f"   révisions UDF : lecture min {fmt(min_r)} | écriture min {fmt(min_w)} | écriture max {fmt(max_w)}"
+                f"   UDF revisions: min read {fmt(min_r)} | min write {fmt(min_w)} | max write {fmt(max_w)}"
             )
             integrity = (min_r, min_w, max_w)
         else:
-            problems.append("pas de séquence d'intégrité")
+            problems.append("no integrity sequence")
     print("\n— Verdict —")
     if problems:
         for p in problems:
             print("  ✗", p)
     else:
-        print("  aucune anomalie dans les structures examinées")
+        print("  no anomaly in the examined structures")
     print(
-        f"  UDF déclaré : {rev >> 8}.{rev & 0xFF:02X} ; métadonnées : {has_metadata} ; intégrité : {integrity}"
+        f"  declared UDF: {rev >> 8}.{rev & 0xFF:02X}; metadata: {has_metadata}; integrity: {integrity}"
     )
     return 1 if problems else 0
 

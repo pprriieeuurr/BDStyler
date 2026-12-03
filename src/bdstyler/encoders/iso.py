@@ -1,14 +1,13 @@
-"""Fabrication de l'image ISO d'un disque : interface ``IsoBackend`` et implémentation ``udfkit``.
+"""Making the ISO image of a disc: ``IsoBackend`` interface and ``udfkit`` implementation.
 
-Un BD-ROM exige de l'UDF 2.50 *avec partition de métadonnées* ; peu d'outils libres savent
-l'écrire depuis un dossier (docs/BLURAY_MENUS.md §3 et §7). ``udfkit`` (Apache-2.0, Python pur,
-sans dépendance) le fait ; le spike (docs/SPIKE_BDMVKIT.md) a vérifié ses structures par un
-analyseur indépendant, sa relecture par libbluray et par Windows, les fichiers de plus de 4 Gio
-et une mémoire constante (≈ 21 Mio). La conformité de chaque backend est déclarée
-(:class:`IsoConformance`) pour que l'interface puisse avertir quand on se rabat sur un outil
-qui ne produit pas du vrai UDF 2.50.
+A BD-ROM requires UDF 2.50 *with a metadata partition*; few free tools can write it from a
+folder (docs/BLURAY_MENUS.md §3 and §7). ``udfkit`` (Apache-2.0, pure Python, no dependency)
+does it; the spike (docs/SPIKE_BDMVKIT.md) checked its structures with an independent parser,
+its reading by libbluray and by Windows, files larger than 4 GiB and a constant memory
+(≈ 21 MiB). The conformance of each backend is declared (:class:`IsoConformance`) so that the
+interface can warn when falling back on a tool that does not produce real UDF 2.50.
 
-La bibliothèque est importée à la demande : le reste de l'application tourne sans.
+The library is imported on demand: the rest of the application runs without it.
 """
 
 from __future__ import annotations
@@ -33,33 +32,33 @@ __all__ = ["IsoBackend", "IsoConformance", "IsoResult", "UdfkitBackend"]
 
 
 class IsoConformance(StrEnum):
-    """Ce que le backend garantit quant au format du disque."""
+    """What the backend guarantees about the disc format."""
 
-    BD_ROM = "bd-rom"  # UDF 2.50 avec partition de métadonnées
-    PARTIAL = "partial"  # lisible par beaucoup de lecteurs, pas conforme en tout point
-    NON_COMPLIANT = "non-compliant"  # p. ex. UDF 1.02 en « pont » : à signaler à l'utilisateur
+    BD_ROM = "bd-rom"  # UDF 2.50 with a metadata partition
+    PARTIAL = "partial"  # readable by many players, not compliant in every respect
+    NON_COMPLIANT = "non-compliant"  # e.g. "bridge" UDF 1.02: to be reported to the user
 
 
 @dataclass(frozen=True, slots=True)
 class IsoResult:
     path: Path
     size_bytes: int
-    sectors: int  # secteurs de 2 048 octets
+    sectors: int  # 2,048-byte sectors
     files: int
     directories: int
-    sha256: str  # empreinte de l'image entière (aussi écrite dans ``<image>.sha256``)
-    verified: bool  # l'image a été relue et comparée à son manifeste
+    sha256: str  # checksum of the whole image (also written to ``<image>.sha256``)
+    verified: bool  # the image was read back and compared with its manifest
 
 
 @runtime_checkable
 class IsoBackend(Protocol):
-    """Écrit une image ISO à partir d'un dossier de disque (contenant ``BDMV/``)."""
+    """Writes an ISO image from a disc folder (containing ``BDMV/``)."""
 
     name: str
     conformance: IsoConformance
 
     def missing_requirements(self) -> list[str]:
-        """Éléments à installer pour que le backend fonctionne (liste vide = prêt)."""
+        """Items to install for the backend to work (empty list = ready)."""
         ...
 
     def build(
@@ -71,17 +70,17 @@ class IsoBackend(Protocol):
         progress: ProgressCallback | None = None,
         cancel: CancelCheck | None = None,
     ) -> IsoResult:
-        """Écrit ``out_iso`` ; ``label`` : nom de volume (A–Z, 0–9, ``_``, 32 signes au plus)."""
+        """Writes ``out_iso``; ``label``: volume name (A–Z, 0–9, ``_``, 32 characters at most)."""
         ...
 
 
 class UdfkitBackend:
-    """Image UDF 2.50 + métadonnées avec ``udfkit``, son manifeste SHA-256 et une relecture.
+    """UDF 2.50 + metadata image with ``udfkit``, its SHA-256 manifest and a read-back.
 
-    ``date`` fixe l'horodatage de l'image (par défaut l'heure courante) : avec la même date, la
-    même entrée donne la même image, octet pour octet. ``verify`` relit l'image après écriture et
-    la compare à son manifeste (une passe de lecture supplémentaire) ; ``overwrite`` autorise le
-    remplacement d'une image existante.
+    ``date`` sets the timestamp of the image (the current time by default): with the same date,
+    the same input gives the same image, byte for byte. ``verify`` reads the image back after
+    writing and compares it with its manifest (one extra read pass); ``overwrite`` allows
+    replacing an existing image.
     """
 
     name = "udfkit"

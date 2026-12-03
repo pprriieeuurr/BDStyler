@@ -1,4 +1,4 @@
-"""Projet BDStyler : réglages du disque, titres, menus et point d'entrée."""
+"""BDStyler project: disc settings, titles, menus and entry point."""
 
 from __future__ import annotations
 
@@ -16,44 +16,45 @@ from .title import Title
 
 @dataclass(kw_only=True)
 class DiscSettings:
-    """Réglages globaux du disque."""
+    """Global settings of the disc."""
 
     volume_label: str = "BDSTYLER"
-    #: Cadence des clips de menu et de la vidéo transcodée.
+    #: Frame rate of the menu clips and of the transcoded video.
     frame_rate: FrameRate = FPS_23_976
-    #: Résolution proposée pour les nouveaux menus.
+    #: Resolution proposed for new menus.
     menu_resolution: MenuResolution = MenuResolution.HD_1080
 
 
 @dataclass(kw_only=True)
 class Project:
-    """Racine du modèle ; c'est ce que sérialise le fichier ``.bdstyler``."""
+    """Root of the model; this is what the ``.bdstyler`` file serializes."""
 
-    #: Version du schéma JSON ; à incrémenter (avec une migration) à chaque changement incompatible.
-    SCHEMA_VERSION: ClassVar[int] = 2  # 2 : chemins relatifs au dossier du projet
+    #: JSON schema version; to be incremented (with a migration) at each incompatible change.
+    SCHEMA_VERSION: ClassVar[int] = 2  # 2: paths relative to the project folder
 
     name: str = "Nouveau projet"
     disc: DiscSettings = field(default_factory=DiscSettings)
     titles: list[Title] = field(default_factory=list)
     menus: list[Menu] = field(default_factory=list)
-    #: Menu principal (« Top Menu » de l'index) ; ``None`` → premier menu de la liste.
+    #: Main menu (the index's "Top Menu"); ``None`` → first menu of the list.
     top_menu_id: str | None = None
-    #: Ce qui est lancé à l'insertion du disque (« First Playback » de l'index) ;
-    #: ``JUMP_MENU`` sans cible = menu principal.
+    #: What is started when the disc is inserted (the index's "First Playback");
+    #: ``JUMP_MENU`` without a target = main menu.
     first_play: Action = field(default_factory=lambda: Action(kind=ActionKind.JUMP_MENU))
 
-    # -- fabrique ------------------------------------------------------------
+    # -- factory ------------------------------------------------------------
     @classmethod
     def new(cls, name: str | None = None) -> Project:
-        """Projet vide contenant un menu principal sans élément ; ``name`` : « Nouveau projet »
-        par défaut, dans la langue de l'interface."""
+        """Empty project containing a main menu without elements; ``name``: "Nouveau projet" by
+        default, in the language of the interface.
+        """
         project = cls(name=tr("Nouveau projet") if name is None else name)
         main = Menu(name=tr("Menu principal"), resolution=project.disc.menu_resolution)
         project.menus.append(main)
         project.top_menu_id = main.id
         return project
 
-    # -- accès ---------------------------------------------------------------
+    # -- access ---------------------------------------------------------------
     def get_title(self, title_id: str | None) -> Title | None:
         return next((t for t in self.titles if t.id == title_id), None) if title_id else None
 
@@ -61,10 +62,10 @@ class Project:
         return next((m for m in self.menus if m.id == menu_id), None) if menu_id else None
 
     def main_menu(self) -> Menu | None:
-        """Menu principal effectif : celui désigné, sinon le premier."""
+        """Effective main menu: the designated one, otherwise the first one."""
         return self.get_menu(self.top_menu_id) or (self.menus[0] if self.menus else None)
 
-    # -- édition de la structure (sans annulation : voir gui/commands.py) ----
+    # -- structure editing (no undo: see gui/commands.py) ----
     def add_title(self, title: Title, index: int | None = None) -> None:
         self.titles.insert(len(self.titles) if index is None else index, title)
 

@@ -1,9 +1,9 @@
-"""Du projet à l'ISO avec les vraies bibliothèques et le vrai ffmpeg (ignoré s'ils manquent).
+"""From project to ISO with the real libraries and the real ffmpeg (skipped if they are missing).
 
-Ce test ne prouve PAS la lisibilité sur platine (voir docs/SPIKE_BDMVKIT.md §10) : il vérifie que la
-chaîne complète — compilation du plan, rasterisation Qt, ``bdmvkit``, correction des ATS, ``udfkit``
-— s'enchaîne sur de vrais fichiers, que la structure produite est cohérente et que libbluray (via
-``ffprobe bluray:``, s'il est disponible) ouvre le dossier et l'image.
+This test does NOT prove readability on a player (see docs/SPIKE_BDMVKIT.md §10): it checks that
+the complete chain — compilation of the plan, Qt rasterization, ``bdmvkit``, ATS fixing, ``udfkit``
+— runs on real files, that the produced structure is consistent and that libbluray (via
+``ffprobe bluray:``, if available) opens the folder and the image.
 """
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ def _has_libbluray() -> bool:
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.skipif(
-        not (FFMPEG and FFPROBE and _has_libx264()), reason="ffmpeg avec libx264 requis"
+        not (FFMPEG and FFPROBE and _has_libx264()), reason="ffmpeg with libx264 required"
     ),
 ]
 
@@ -80,10 +80,10 @@ pytestmark = [
 def make_source(
     path: Path, seconds: int, tone_a: int, tone_b: int, *, still: bool = False, ac3: bool = False
 ) -> None:
-    """Petit film de test : 640×360, deux pistes audio (index absolus 1 et 2).
+    """Small test movie: 640×360, two audio tracks (absolute indexes 1 and 2).
 
-    Avec ``ac3``, la 2ᵉ piste est de l'AC-3 stéréo à 384 kb/s, conforme : elle doit être *copiée*
-    (un encodage AC-3 stéréo par défaut donnerait 192 kb/s).
+    With ``ac3``, the 2nd track is compliant stereo AC-3 at 384 kb/s: it must be *copied*
+    (a default stereo AC-3 encoding would give 192 kb/s).
     """
     assert FFMPEG is not None
     video = (
@@ -91,7 +91,7 @@ def make_source(
         if still
         else f"testsrc2=size=640x360:rate=24000/1001:duration={seconds}"
     )
-    # 48 kHz explicites : « sine » produit du 44,1 kHz, que le Blu-ray n'admet pas en AC-3
+    # explicit 48 kHz: "sine" produces 44.1 kHz, which Blu-ray does not accept in AC-3
     second = ["-c:a:1", "ac3", "-b:a:1", "384k", "-ac:a:1", "2", "-ar:a:1", "48000"] if ac3 else []
     command = [
         FFMPEG, "-hide_banner", "-v", "error", "-y",
@@ -115,7 +115,7 @@ class Built:
 
 
 def build_disc(root: Path, project: Project) -> Built:
-    """Chaîne complète : plan → images (Qt) → dossier BDMV (bdmvkit, ATS) → ISO (udfkit)."""
+    """Complete chain: plan → images (Qt) → BDMV folder (bdmvkit, ATS) → ISO (udfkit)."""
     plan = compile_project(project)
     assets = root / "assets"
     render_menu_assets(project, plan, assets)
@@ -139,9 +139,9 @@ def built(tmp_path_factory: pytest.TempPathFactory, qapp: QApplication) -> Built
     film = Title(
         name="Film",
         source_path=film_source,
-        media=probe_media(film_source),  # vraie analyse ffprobe : l'AC-3 conforme sera copiée
+        media=probe_media(film_source),  # real ffprobe analysis: the compliant AC-3 will be copied
         chapters=[Chapter(time_ms=0), Chapter(time_ms=3000)],
-        audio_tracks=[TrackSelection(stream_index=2, language="eng")],  # 2ᵉ piste audio du fichier
+        audio_tracks=[TrackSelection(stream_index=2, language="eng")],  # 2nd audio track
     )
     bonus = Title(name="Bonus", source_path=bonus_source)
     project.add_title(film)
@@ -177,18 +177,18 @@ class TestFolder:
         bdmv = built.disc / "BDMV"
         assert read(bdmv / "index.bdmv")[:8] == b"INDX0200"
         assert read(bdmv / "MovieObject.bdmv")[:8] == b"MOBJ0200"
-        for number in (1, 2, 3):  # 2 films + 1 menu = 3 listes de lecture et 3 clips
+        for number in (1, 2, 3):  # 2 movies + 1 menu = 3 playlists and 3 clips
             assert read(bdmv / "PLAYLIST" / f"{number:05d}.mpls")[:8] == b"MPLS0200"
             assert read(bdmv / "CLIPINF" / f"{number:05d}.clpi")[:8] == b"HDMV0200"
             assert (bdmv / "STREAM" / f"{number:05d}.m2ts").is_file()
-        for name in ("index.bdmv", "MovieObject.bdmv"):  # copies de sauvegarde identiques
+        for name in ("index.bdmv", "MovieObject.bdmv"):  # identical backup copies
             assert read(bdmv / name) == read(bdmv / "BACKUP" / name)
         assert (built.disc / "CERTIFICATE").is_dir()
 
     def test_index_lists_the_two_films_and_the_menu_as_titles(self, built: Built) -> None:
         data = read(built.disc / "BDMV" / "index.bdmv")
         (indexes_start,) = struct.unpack(">I", data[8:12])
-        # longueur (4) + First Playback (12) + Top Menu (12), puis le nombre de titres
+        # length (4) + First Playback (12) + Top Menu (12), then the number of titles
         (title_count,) = struct.unpack(">H", data[indexes_start + 4 + 24 : indexes_start + 4 + 26])
         assert title_count == 3 == len(built.plan.titles) + len(built.plan.menus)
 
@@ -215,12 +215,12 @@ class TestFolder:
             ],
             capture_output=True, text=True, timeout=60, check=True,
         )  # fmt: skip
-        # La piste déclarée est sur le PID 0x1100. (ffprobe montre en plus un flux « fantôme »
-        # 0x1FFF hors programme, déjà relevé par le spike : artefact de démultiplexage.)
+        # The declared track is on PID 0x1100. (ffprobe also shows a "phantom" stream
+        # 0x1FFF outside the program, already noted by the spike: a demultiplexing artifact.)
         tracks = {s["id"]: s for s in json.loads(done.stdout)["streams"]}
         track = tracks["0x1100"]
         assert (track["codec_name"], track["channels"]) == ("ac3", 2)
-        assert track["bit_rate"] == "384000"  # un encodage AC-3 stéréo aurait donné 192 kb/s
+        assert track["bit_rate"] == "384000"  # a stereo AC-3 encoding would have given 192 kb/s
 
     def test_nothing_is_left_behind_and_the_draft_is_flagged(self, built: Built) -> None:
         assert [p.name for p in built.disc.iterdir() if p.name.startswith(".")] == []
@@ -252,7 +252,7 @@ class TestIso:
 
 
 class TestThroughThePipeline:
-    """Le chemin de l'interface : ``core.pipeline`` (préparation, exécution, annulation)."""
+    """The path of the interface: ``core.pipeline`` (preparation, execution, cancellation)."""
 
     def project(self, root: Path, seconds: int, *, still: bool = False) -> Project:
         source = root / "film.mkv"
@@ -288,7 +288,7 @@ class TestThroughThePipeline:
         fractions = [fraction for _, fraction in seen]
         assert fractions == sorted(fractions) and fractions[-1] == 1.0
         encode = [fraction for message, fraction in seen if message.startswith("Encodage du film")]
-        assert encode[0] == 0.0 and max(encode) == pytest.approx(0.8 * 0.9)  # ffmpeg, puis fin
+        assert encode[0] == 0.0 and max(encode) == pytest.approx(0.8 * 0.9)  # ffmpeg, then end
         assert report.iso is not None and report.iso.verified
         assert (settings.disc_dir / "BDMV" / "index.bdmv").is_file()
         assert any("NON conforme" in warning for warning in report.warnings)
@@ -297,7 +297,7 @@ class TestThroughThePipeline:
     def test_a_real_encode_stops_at_once_and_leaves_nothing(
         self, tmp_path: Path, qapp: QApplication
     ) -> None:
-        project = self.project(tmp_path, 120, still=True)  # ≈ 10 s d'encodage en 1080p
+        project = self.project(tmp_path, 120, still=True)  # ≈ 10 s of encoding in 1080p
         settings = CompileSettings(tmp_path / "PIPELINE", None, draft=True)
         job = prepare(project, settings, render_assets=render_menu_assets, writer=BdmvkitWriter())
         fractions: list[float] = []
@@ -305,7 +305,7 @@ class TestThroughThePipeline:
         report = execute(
             job,
             progress=lambda message, fraction: fractions.append(fraction),
-            cancel=lambda: any(fraction > 0 for fraction in fractions),  # au 1er compte rendu
+            cancel=lambda: any(fraction > 0 for fraction in fractions),  # at the 1st report
         )
         assert report.outcome is Outcome.CANCELLED, report.message
         assert time.monotonic() - started < 30
@@ -315,10 +315,10 @@ class TestThroughThePipeline:
 
 @pytest.fixture(scope="module")
 def built_long(tmp_path_factory: pytest.TempPathFactory, qapp: QApplication) -> Built:
-    """Disque dont le film dure plus de 3 minutes (libbluray ignore les titres plus courts)."""
+    """Disc whose movie lasts more than 3 minutes (libbluray ignores shorter titles)."""
     root = tmp_path_factory.mktemp("long")
     film_source = root / "film.mkv"
-    make_source(film_source, 185, 440, 880, still=True)  # image fixe : s'encode vite
+    make_source(film_source, 185, 440, 880, still=True)  # still picture: encodes fast
     project = Project.new("Long")
     film = Title(name="Film", source_path=film_source)
     project.add_title(film)
@@ -334,12 +334,12 @@ def built_long(tmp_path_factory: pytest.TempPathFactory, qapp: QApplication) -> 
 
 
 @pytest.mark.slow
-@pytest.mark.skipif(not _has_libbluray(), reason="ffmpeg compilé sans libbluray")
+@pytest.mark.skipif(not _has_libbluray(), reason="ffmpeg built without libbluray")
 class TestLibbluray:
-    """libbluray est l'implémentation de référence en lecture : elle doit ouvrir notre disque.
+    """libbluray is the reference implementation for reading: it must open our disc.
 
-    Lent (un film de 3 min 05 à encoder) : ``pytest --run-slow``. Sa liste de titres ignore les
-    PlayLists de moins de 180 s (docs/SPIKE_BDMVKIT.md §8), d'où ce film plus long.
+    Slow (a 3 min 05 movie to encode): ``pytest --run-slow``. Its list of titles ignores
+    PlayLists shorter than 180 s (docs/SPIKE_BDMVKIT.md §8), hence this longer movie.
     """
 
     def probe(self, target: Path, playlist: int | None = None) -> tuple[list[dict[str, Any]], str]:
@@ -359,7 +359,7 @@ class TestLibbluray:
     def test_the_folder_lists_the_film_and_opens_it(self, built_long: Built) -> None:
         streams, log = self.probe(built_long.disc)
         assert re.search(r"\b1 usable playlists", log)
-        assert re.search(r"00001\.mpls \(0:03:0[45]\)", log)  # le film de 3 min 05
+        assert re.search(r"00001\.mpls \(0:03:0[45]\)", log)  # the 3 min 05 movie
         assert {"codec_name": "h264", "width": 1920, "height": 1080} in streams
         assert any(stream.get("codec_name") == "ac3" for stream in streams)
 

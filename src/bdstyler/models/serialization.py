@@ -1,17 +1,17 @@
-"""Sérialisation JSON générique des modèles (dataclasses), sans dépendance externe.
+"""Generic JSON serialization of the models (dataclasses), without external dependency.
 
-* :func:`to_jsonable` convertit un objet du modèle en structures JSON (dict, list, str…).
-* :func:`from_jsonable` fait l'inverse en s'appuyant sur les annotations de type, et
-  signale toute incohérence avec le chemin exact du champ fautif
-  (``menus[0].elements[2].rect.width : entier attendu…``).
+* :func:`to_jsonable` converts an object of the model into JSON structures (dict, list, str…).
+* :func:`from_jsonable` does the reverse, relying on the type annotations, and reports any
+  inconsistency with the exact path of the faulty field
+  (``menus[0].elements[2].rect.width: integer expected…``).
 
-Types pris en charge : ``bool``, ``int``, ``float``, ``str``, ``Path``, ``Enum``,
-dataclasses imbriquées, ``list[X]``, ``tuple[X, ...]``, ``dict[str, X]``, ``X | None`` et unions de
-dataclasses *discriminées* par un attribut de classe ``KIND`` (écrit dans le champ
-JSON ``kind``) — c'est ainsi que ``Menu.elements`` mélange texte, image, forme et bouton.
+Supported types: ``bool``, ``int``, ``float``, ``str``, ``Path``, ``Enum``, nested
+dataclasses, ``list[X]``, ``tuple[X, ...]``, ``dict[str, X]``, ``X | None`` and unions of
+dataclasses *discriminated* by a ``KIND`` class attribute (written in the JSON ``kind``
+field) — this is how ``Menu.elements`` mixes text, image, shape and button.
 
-Choix de conception : champs inconnus ignorés à la lecture (compatibilité ascendante
-légère), champs absents remplacés par leur valeur par défaut.
+Design choices: unknown fields ignored when reading (light forward compatibility), missing
+fields replaced by their default value.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ _UNION_ORIGINS: tuple[Any, ...] = (Union, types.UnionType)
 
 
 class SerializationError(ValueError):
-    """Données JSON incompatibles avec le modèle ; ``path`` localise le champ fautif."""
+    """JSON data incompatible with the model; ``path`` locates the faulty field."""
 
     def __init__(self, message: str, path: str = "") -> None:
         super().__init__(
@@ -41,7 +41,7 @@ class SerializationError(ValueError):
         self.reason = message
 
 
-#: Annotations résolues de chaque classe de données, calculées une seule fois.
+#: Resolved annotations of each data class, computed only once.
 _TYPE_HINTS: dict[type[Any], dict[str, Any]] = {}
 
 
@@ -53,16 +53,16 @@ def _type_hints(cls: type[Any]) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- #
-# Objet → JSON
+# Object → JSON
 # --------------------------------------------------------------------------- #
 def to_jsonable(obj: Any) -> Any:
-    """Convertit ``obj`` en structures JSON ; ``TypeError`` si le type n'est pas géré."""
-    if isinstance(obj, Enum):  # avant ``str`` : StrEnum est aussi une str
+    """Converts ``obj`` into JSON structures; ``TypeError`` if the type is not handled."""
+    if isinstance(obj, Enum):  # before ``str``: StrEnum is also a str
         return to_jsonable(obj.value)
     if obj is None or isinstance(obj, (bool, int, float, str)):
         return obj
     if isinstance(obj, PurePath):
-        return obj.as_posix()  # « / » partout : lisible et portable
+        return obj.as_posix()  # "/" everywhere: readable and portable
     if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
         data: dict[str, Any] = {}
         kind = getattr(type(obj), "KIND", None)
@@ -75,14 +75,14 @@ def to_jsonable(obj: Any) -> Any:
         return [to_jsonable(item) for item in obj]
     if isinstance(obj, dict):
         return {str(key): to_jsonable(value) for key, value in obj.items()}
-    raise TypeError(f"Type non sérialisable : {type(obj).__name__}")
+    raise TypeError(f"Non-serializable type: {type(obj).__name__}")
 
 
 # --------------------------------------------------------------------------- #
-# JSON → objet
+# JSON → object
 # --------------------------------------------------------------------------- #
 def from_jsonable(tp: Any, data: Any, path: str = "") -> Any:
-    """Reconstruit une valeur de type ``tp`` à partir de ``data`` (JSON déjà décodé)."""
+    """Rebuilds a value of type ``tp`` from ``data`` (JSON already decoded)."""
     if tp is Any:
         return data
     origin = get_origin(tp)
@@ -97,10 +97,8 @@ def from_jsonable(tp: Any, data: Any, path: str = "") -> Any:
         return [from_jsonable(item_type, item, f"{path}[{i}]") for i, item in enumerate(data)]
     if origin is tuple:
         args = get_args(tp)
-        if (
-            len(args) != 2 or args[1] is not Ellipsis
-        ):  # seuls les tuples homogènes ``tuple[X, ...]``
-            raise TypeError(f"Annotation non gérée : {tp!r}")
+        if len(args) != 2 or args[1] is not Ellipsis:  # only homogeneous tuples ``tuple[X, ...]``
+            raise TypeError(f"Unsupported annotation: {tp!r}")
         if not isinstance(data, list):
             raise SerializationError(
                 tr("liste attendue, reçu {name}").format(name=_name(data)), path
@@ -118,7 +116,7 @@ def from_jsonable(tp: Any, data: Any, path: str = "") -> Any:
         }
     if isinstance(tp, type):
         return _load_class(tp, data, path)
-    raise TypeError(f"Annotation non gérée : {tp!r}")  # erreur de programmation, pas de données
+    raise TypeError(f"Unsupported annotation: {tp!r}")  # programming error, not data
 
 
 def _load_class(tp: type[Any], data: Any, path: str) -> Any:
@@ -167,7 +165,7 @@ def _load_class(tp: type[Any], data: Any, path: str) -> Any:
         raise SerializationError(
             tr("chemin (texte) attendu, reçu {name}").format(name=_name(data)), path
         )
-    raise TypeError(f"Annotation non gérée : {tp!r}")
+    raise TypeError(f"Unsupported annotation: {tp!r}")
 
 
 def _load_dataclass(tp: type[Any], data: Any, path: str) -> Any:
@@ -185,7 +183,7 @@ def _load_dataclass(tp: type[Any], data: Any, path: str) -> Any:
             raise SerializationError(tr("champ obligatoire manquant"), sub_path)
     try:
         return tp(**kwargs)
-    except (ValueError, TypeError) as exc:  # validations des __post_init__
+    except (ValueError, TypeError) as exc:  # validations of the __post_init__
         raise SerializationError(str(exc), path) from exc
 
 
@@ -193,7 +191,7 @@ def _load_union(tp: Any, data: Any, path: str) -> Any:
     args = get_args(tp)
     members = [arg for arg in args if arg is not _NONE_TYPE]
     if data is None:
-        if len(members) != len(args):  # « X | None »
+        if len(members) != len(args):  # "X | None"
             return None
         raise SerializationError(tr("valeur nulle interdite"), path)
     if len(members) == 1:

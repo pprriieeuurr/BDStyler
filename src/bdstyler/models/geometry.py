@@ -1,4 +1,4 @@
-"""Géométrie entière des éléments de menu (coordonnées en pixels du plan graphique)."""
+"""Integer geometry of the menu elements (coordinates in pixels of the graphics plane)."""
 
 from __future__ import annotations
 
@@ -9,16 +9,16 @@ from bdstyler.i18n import tr
 
 @dataclass(frozen=True, slots=True)
 class Rect:
-    """Rectangle en pixels ; l'origine (0, 0) est le coin haut-gauche du menu.
+    """Rectangle in pixels; the origin (0, 0) is the top-left corner of the menu.
 
-    Immuable : on remplace le rectangle d'un élément au lieu de le modifier, ce
-    qui simplifie l'annulation/rétablissement (l'ancienne valeur est conservée
-    telle quelle). Les coordonnées sont entières car ``button_horizontal_position``
-    et ``object_horizontal_position`` d'un flux IGS sont des entiers 16 bits.
+    Immutable: the rectangle of an element is replaced rather than modified, which simplifies
+    undo/redo (the old value is kept as is). The coordinates are integers because
+    ``button_horizontal_position`` and ``object_horizontal_position`` of an IGS stream are
+    16-bit integers.
     """
 
-    # Pas de valeurs par défaut : un fichier projet dont une coordonnée manque est corrompu et
-    # doit être signalé, pas « réparé » silencieusement.
+    # No default values: a project file missing a coordinate is corrupt and must be reported, not
+    # silently "repaired".
     x: int
     y: int
     width: int
@@ -48,7 +48,7 @@ class Rect:
         return Rect(self.x + dx, self.y + dy, self.width, self.height)
 
     def contains(self, other: Rect) -> bool:
-        """Vrai si ``other`` est entièrement à l'intérieur de ce rectangle."""
+        """True if ``other`` is entirely inside this rectangle."""
         return (
             other.x >= self.x
             and other.y >= self.y
@@ -65,10 +65,9 @@ class Rect:
         )
 
     def clamped_into(self, bounds: Rect) -> Rect:
-        """Décale le rectangle (sans le redimensionner) pour qu'il tienne dans ``bounds``.
+        """Shifts the rectangle (without resizing it) so that it fits in ``bounds``.
 
-        Si le rectangle est plus grand que ``bounds`` il est aligné sur son bord
-        haut-gauche.
+        If the rectangle is larger than ``bounds``, it is aligned on its top-left edge.
         """
         x = min(max(self.x, bounds.x), max(bounds.x, bounds.right - self.width))
         y = min(max(self.y, bounds.y), max(bounds.y, bounds.bottom - self.height))

@@ -1,1 +1,1 @@
-"""Éditeur WYSIWYG de menus : scène (modèle → items), vue (zoom, panoramique), items et poignées."""
+"""WYSIWYG menu editor: scene (model → items), view (zoom, panning), items and handles."""

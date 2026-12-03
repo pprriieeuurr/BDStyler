@@ -1,28 +1,29 @@
-"""Orchestration de la compilation : projet → dossier du disque (``BDMV/``) → image ISO.
+"""Orchestration of the compilation: project → disc folder (``BDMV/``) → ISO image.
 
-C'est la seule porte de l'interface vers ``bdmv`` et ``encoders`` pour compiler. Trois temps,
-parce que la rasterisation des menus passe par Qt (fil de l'interface) alors que l'encodage doit
-tourner dans un fil de travail :
+This is the interface's only door to ``bdmv`` and ``encoders`` for compiling. Three stages,
+because the rasterization of the menus goes through Qt (interface thread) while the encoding
+must run in a worker thread:
 
-1. :func:`assess` (à l'ouverture de la boîte « Compiler », instantané) : le projet est-il
-   gravable, que manque-t-il, qu'est-ce qui sera dégradé ? :func:`suggest_outputs` et
-   :func:`check_outputs` proposent et vérifient les chemins de sortie ;
-2. :func:`prepare` (fil de l'interface, rapide) : revérifie tout, traduit le projet en plan et fait
-   produire les images des menus par le rappel ``render_assets`` (``gui.menu_raster``) dans un
-   dossier temporaire. Le :class:`CompileJob` obtenu ne contient que des données immuables : le
-   projet peut être modifié ensuite sans effet sur la compilation en cours ;
-3. :func:`execute` (fil de travail, long) : produit les flux de sous-titres PGS (extraction des
-   pistes texte de la vidéo, lecture des SRT, rendu des écrans par le rappel ``render_subtitles``
-   — ``gui.subtitle_raster``, utilisable hors du fil de l'interface —, écriture ``bdmv.pgs``), écrit
-   le dossier du disque puis, si demandé, l'image ISO, en rendant compte de sa progression et en
-   s'arrêtant à la demande.
+1. :func:`assess` (when the "Compile" dialog opens, instantaneous): can the project be
+   burned, what is missing, what will be degraded? :func:`suggest_outputs` and
+   :func:`check_outputs` propose and check the output paths;
+2. :func:`prepare` (interface thread, fast): checks everything again, translates the project
+   into a plan and has the menu images produced by the ``render_assets`` callback
+   (``gui.menu_raster``) in a temporary folder. The resulting :class:`CompileJob` only
+   contains immutable data: the project can be modified afterwards without affecting the
+   compilation in progress;
+3. :func:`execute` (worker thread, long): produces the PGS subtitle streams (extraction of
+   the video's text tracks, reading of the SRT files, rendering of the screens by the
+   ``render_subtitles`` callback — ``gui.subtitle_raster``, usable outside the interface
+   thread —, writing by ``bdmv.pgs``), writes the disc folder then, if requested, the ISO
+   image, reporting its progress and stopping on request.
 
-:func:`execute` ne lève pas pour les échecs attendus (outil en erreur, annulation, disque plein) :
-il rend un :class:`CompileReport` dont le message s'adresse à l'utilisateur. Il **nettoie ce qu'il a
-créé** : rien ne reste d'une écriture du disque échouée ou annulée, ni d'une image ISO inachevée.
-Une image ISO qui échoue *après* un dossier complet laisse ce dossier en place — des heures
-d'encodage ne sont jamais jetées pour un problème d'image. Aucun fichier qui ne vient pas de lui
-n'est jamais supprimé.
+:func:`execute` does not raise for expected failures (tool error, cancellation, disk full):
+it returns a :class:`CompileReport` whose message is addressed to the user. It **cleans up
+what it created**: nothing remains of a failed or canceled disc write, nor of an unfinished
+ISO image. An ISO image that fails *after* a complete folder leaves that folder in place —
+hours of encoding are never thrown away for an image problem. No file that does not come
+from it is ever deleted.
 """
 
 from __future__ import annotations
@@ -55,7 +56,7 @@ from bdstyler.tasks import CancelCheck, OperationCancelled, ProgressCallback, Ta
 
 __all__ = [
     "Assessment",
-    "BdmvWriter",  # réexportés : l'interface ne connaît que ce module
+    "BdmvWriter",  # re-exported: the interface only knows this module
     "CompileJob",
     "CompileReport",
     "CompileSettings",
@@ -76,46 +77,46 @@ __all__ = [
     "suggest_outputs",
 ]
 
-#: Produit les images des menus que le plan nomme, dans le dossier donné (Qt : fil de l'interface).
+#: Produces the menu images the plan names, in the given folder (Qt: interface thread).
 RenderAssets = Callable[[Project, DiscPlan, Path], object]
-#: Rend un écran de sous-titres en image ; appelé depuis le fil de travail (voir le module).
+#: Renders a subtitle screen as an image; called from the worker thread (see the module).
 RenderSubtitles = Callable[[Sequence[Block], SubtitleStyle], Picture | None]
 
-#: Part de la progression réservée au dossier du disque quand une image ISO suit.
+#: Share of the progress reserved for the disc folder when an ISO image follows.
 _WRITE_SHARE = 0.90
-#: Part de la progression des sous-titres à rendre (extraction, rendu, écriture PGS), s'il y en a.
+#: Share of the progress for subtitles to render (extraction, rendering, PGS writing), if any.
 _SUBTITLE_SHARE = 0.05
-#: Rendu : un compte rendu (donc un point d'annulation) tous les N écrans.
+#: Rendering: one report (hence one cancellation point) every N screens.
 _REPORT_EVERY = 10
-#: Fichiers et dossiers qu'une écriture du disque crée dans le dossier de sortie.
+#: Files and folders that a disc write creates in the output folder.
 _DISC_ENTRIES = ("BDMV", "CERTIFICATE")
 _WORK_PREFIX = ".bdstyler-work"
-#: Fichiers qu'une image ISO laisse à côté d'elle (``udfkit`` : empreinte et manifeste).
+#: Files that an ISO image leaves next to it (``udfkit``: checksum and manifest).
 _ISO_SIDECARS = (".sha256", ".manifest.json")
 _MAX_SUGGESTIONS = 999
 
 
 def default_writer() -> BdmvWriter:
-    """Écrivain du dossier BDMV par défaut (``bdmvkit``, importé seulement à l'écriture)."""
+    """Default BDMV folder writer (``bdmvkit``, only imported when writing)."""
     return BdmvkitWriter()
 
 
 def default_iso_backend() -> IsoBackend:
-    """Fabrique d'image ISO par défaut (``udfkit`` : UDF 2.50 avec métadonnées, relue)."""
+    """Default ISO image maker (``udfkit``: UDF 2.50 with metadata, read back)."""
     return UdfkitBackend()
 
 
 # --------------------------------------------------------------------------- #
-# Avant de compiler
+# Before compiling
 # --------------------------------------------------------------------------- #
 @dataclass(frozen=True, slots=True)
 class Assessment:
-    """Ce que l'on sait d'un projet avant de le compiler."""
+    """What is known about a project before compiling it."""
 
-    plan: DiscPlan | None  # ``None`` : le projet n'est pas compilable
-    errors: tuple[str, ...]  # bloquant pour le disque
-    warnings: tuple[str, ...]  # dégradations annoncées (jamais bloquant)
-    iso_errors: tuple[str, ...] = ()  # bloquant seulement si une image ISO est demandée
+    plan: DiscPlan | None  # ``None``: the project cannot be compiled
+    errors: tuple[str, ...]  # blocking for the disc
+    warnings: tuple[str, ...]  # announced degradations (never blocking)
+    iso_errors: tuple[str, ...] = ()  # blocking only if an ISO image is requested
 
     def ready(self, *, iso: bool) -> bool:
         return self.plan is not None and not self.errors and not (iso and self.iso_errors)
@@ -123,16 +124,16 @@ class Assessment:
 
 @dataclass(frozen=True, slots=True)
 class CompileSettings:
-    #: Racine du disque (contiendra ``BDMV/`` et ``CERTIFICATE/``) : vide ou absente.
+    #: Root of the disc (will contain ``BDMV/`` and ``CERTIFICATE/``): empty or absent.
     disc_dir: Path
-    #: Image ISO à écrire en plus du dossier, ou ``None``.
+    #: ISO image to write in addition to the folder, or ``None``.
     iso_path: Path | None = None
-    #: Encodage rapide **non conforme** (essais) : voir ``WriteOptions.draft``.
+    #: Fast **non-compliant** encoding (trials): see ``WriteOptions.draft``.
     draft: bool = False
 
 
 class PipelineError(ToolError):
-    """La compilation ne peut pas commencer ; ``problems`` dit pourquoi."""
+    """The compilation cannot start; ``problems`` says why."""
 
     def __init__(self, problems: Sequence[str]) -> None:
         self.problems = tuple(problems)
@@ -144,7 +145,7 @@ class PipelineError(ToolError):
 def assess(
     project: Project, *, writer: BdmvWriter, iso_backend: IsoBackend | None = None
 ) -> Assessment:
-    """Projet gravable ? Ce qui manque à l'écrivain, ce qu'il ne gère pas, ce qui sera dégradé."""
+    """Can the project be burned? What the writer lacks or does not handle, what gets degraded."""
     try:
         plan = compile_project(project)
     except PlanError as exc:
@@ -164,7 +165,7 @@ def assess(
 
 
 def _missing_videos(plan: DiscPlan) -> list[str]:
-    """Vidéos introuvables : la compilation échouerait, peut-être après des heures d'encodage."""
+    """Missing videos: the compilation would fail, maybe after hours of encoding."""
     return [
         tr(
             "La vidéo du titre « {name} » est introuvable ({source}) : rouvrez le "
@@ -176,7 +177,7 @@ def _missing_videos(plan: DiscPlan) -> list[str]:
 
 
 def _missing_pictures(project: Project) -> tuple[str, ...]:
-    """Images de menu introuvables : le disque serait gravé sans elles."""
+    """Missing menu images: the disc would be burned without them."""
     found: list[str] = []
     for menu in project.menus:
         background = menu.background
@@ -203,22 +204,22 @@ def _missing_pictures(project: Project) -> tuple[str, ...]:
 
 
 def disc_label(project: Project) -> str:
-    """Nom de volume du disque, tel que le plan l'écrira (A–Z, 0–9, ``_``)."""
+    """Volume name of the disc, as the plan will write it (A–Z, 0–9, ``_``)."""
     return normalize_volume_label(project.disc.volume_label)
 
 
 def suggest_outputs(base: Path, label: str) -> tuple[Path, Path]:
-    """Dossier du disque et image ISO libres dans ``base`` : ``LABEL``, sinon ``LABEL_2``…"""
+    """Free disc folder and ISO image in ``base``: ``LABEL``, otherwise ``LABEL_2``…"""
     for number in range(1, _MAX_SUGGESTIONS + 1):
         name = label if number == 1 else f"{label}_{number}"
         disc_dir, iso_path = base / name, base / f"{name}.iso"
         if _usable_folder(disc_dir) and not _iso_files(iso_path):
             return disc_dir, iso_path
-    return base / label, base / f"{label}.iso"  # tout est pris : check_outputs le dira
+    return base / label, base / f"{label}.iso"  # everything is taken: check_outputs will say so
 
 
 def check_outputs(settings: CompileSettings) -> list[str]:
-    """Problèmes des chemins de sortie (liste vide : on peut écrire)."""
+    """Problems of the output paths (empty list: writing is possible)."""
     problems: list[str] = []
     disc_dir = settings.disc_dir
     if not disc_dir.is_absolute():
@@ -259,15 +260,15 @@ def check_outputs(settings: CompileSettings) -> list[str]:
 
 
 # --------------------------------------------------------------------------- #
-# Préparation (fil de l'interface)
+# Preparation (interface thread)
 # --------------------------------------------------------------------------- #
 @dataclass(slots=True)
 class CompileJob:
-    """Compilation prête à lancer : plan, images des menus et réglages (consommée une fois)."""
+    """Compilation ready to start: plan, menu images and settings (consumed once)."""
 
     plan: DiscPlan
     settings: CompileSettings
-    assets_dir: Path  # dossier temporaire des images ; supprimé par ``execute`` ou ``discard``
+    assets_dir: Path  # temporary folder of the images; deleted by ``execute`` or ``discard``
     writer: BdmvWriter
     iso_backend: IsoBackend | None
     warnings: tuple[str, ...] = field(default=())
@@ -275,7 +276,7 @@ class CompileJob:
     subtitle_style: SubtitleStyle = field(default_factory=SubtitleStyle)
 
     def discard(self) -> None:
-        """Abandonne la compilation sans la lancer (supprime les images préparées)."""
+        """Abandons the compilation without starting it (deletes the prepared images)."""
         shutil.rmtree(self.assets_dir, ignore_errors=True)
 
 
@@ -288,8 +289,9 @@ def prepare(
     iso_backend: IsoBackend | None = None,
     render_subtitles: RenderSubtitles | None = None,
 ) -> CompileJob:
-    """Vérifie tout, traduit le projet et produit les images des menus ; lève
-    :class:`PipelineError` si la compilation ne peut pas commencer."""
+    """Checks everything, translates the project and produces the menu images; raises
+    :class:`PipelineError` if the compilation cannot start.
+    """
     if settings.iso_path is not None and iso_backend is None:
         raise PipelineError([tr("aucun outil d'image ISO n'est configuré")])
     assessment = assess(project, writer=writer, iso_backend=iso_backend)
@@ -304,7 +306,7 @@ def prepare(
     assets_dir = Path(tempfile.mkdtemp(prefix="bdstyler-menus-"))
     try:
         render_assets(project, assessment.plan, assets_dir)
-    except Exception as exc:  # rendu Qt : toute erreur devient un refus de commencer
+    except Exception as exc:  # Qt rendering: any error becomes a refusal to start
         shutil.rmtree(assets_dir, ignore_errors=True)
         raise PipelineError([tr("rendu des menus impossible : {error}").format(error=exc)]) from exc
     return CompileJob(
@@ -319,7 +321,7 @@ def prepare(
 
 
 # --------------------------------------------------------------------------- #
-# Exécution (fil de travail)
+# Execution (worker thread)
 # --------------------------------------------------------------------------- #
 class Outcome(StrEnum):
     SUCCEEDED = "succeeded"
@@ -330,11 +332,11 @@ class Outcome(StrEnum):
 @dataclass(frozen=True, slots=True)
 class CompileReport:
     outcome: Outcome
-    message: str  # résumé pour l'utilisateur
-    #: Dossier du disque **complet** conservé (``None`` s'il n'existe pas ou a été retiré).
+    message: str  # summary for the user
+    #: **Complete** disc folder kept (``None`` if it does not exist or was removed).
     disc_dir: Path | None = None
     iso: IsoResult | None = None
-    #: Avertissements du plan et de l'écrivain (dégradations, mode brouillon…).
+    #: Warnings of the plan and of the writer (degradations, draft mode…).
     warnings: tuple[str, ...] = ()
     elapsed_s: float = 0.0
 
@@ -345,9 +347,9 @@ def execute(
     progress: ProgressCallback | None = None,
     cancel: CancelCheck | None = None,
 ) -> CompileReport:
-    """Écrit le disque puis l'image ISO ; voir le module pour le nettoyage en cas d'échec.
+    """Writes the disc then the ISO image; see the module for the cleanup on failure.
 
-    Les erreurs *inattendues* (défauts du programme) sont propagées, après nettoyage.
+    *Unexpected* errors (program defects) are propagated, after cleanup.
     """
     clock = _Clock()
     try:
@@ -359,7 +361,7 @@ def execute(
 def _run(job: CompileJob, context: TaskContext, clock: _Clock) -> CompileReport:
     settings = job.settings
     disc_dir, iso_path = settings.disc_dir, settings.iso_path
-    # instantané avant d'écrire : on ne nettoiera qu'un dossier qui était vide ou absent
+    # snapshot before writing: only a folder that was empty or absent will be cleaned up
     created = not disc_dir.exists()
     cleanable = _usable_folder(disc_dir)
     share = _WRITE_SHARE if job.iso_backend is not None and iso_path is not None else 1.0
@@ -408,7 +410,7 @@ def _run(job: CompileJob, context: TaskContext, clock: _Clock) -> CompileReport:
         return clock.report(Outcome.SUCCEEDED, done, disc_dir=disc_dir, warnings=warnings)
 
     kept = tr("Le dossier du disque, complet, est conservé : {disc_dir}").format(disc_dir=disc_dir)
-    preexisting = set(_iso_files(iso_path))  # jamais supprimés, même en cas d'échec
+    preexisting = set(_iso_files(iso_path))  # never deleted, even on failure
     try:
         build = context.scaled(share, 1.0)
         iso = job.iso_backend.build(
@@ -440,7 +442,7 @@ def _run(job: CompileJob, context: TaskContext, clock: _Clock) -> CompileReport:
 
 @dataclass(slots=True)
 class _Clock:
-    """Mesure la durée de la compilation et date chaque compte rendu."""
+    """Measures the duration of the compilation and dates each report."""
 
     started: float = field(default_factory=time.monotonic)
 
@@ -463,7 +465,7 @@ class _Clock:
 
 
 def format_duration(seconds: float) -> str:
-    """Durée lisible : ``0:42``, ``12:05``, ``1:02:03``."""
+    """Readable duration: ``0:42``, ``12:05``, ``1:02:03``."""
     total = max(0, round(seconds))
     hours, rest = divmod(total, 3600)
     minutes, secs = divmod(rest, 60)
@@ -471,19 +473,19 @@ def format_duration(seconds: float) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# Sous-titres (fil de travail)
+# Subtitles (worker thread)
 # --------------------------------------------------------------------------- #
 def _rendered(plan: DiscPlan) -> bool:
-    """Vrai si au moins une piste de sous-titres est du texte à rendre en images."""
+    """True if at least one subtitle track is text to render as images."""
     return any(sub.rendered for title in plan.titles for sub in title.subtitles)
 
 
 def _produce_subtitles(job: CompileJob, context: TaskContext) -> None:
-    """Écrit, dans le dossier des images, le flux PGS de chaque piste de sous-titres texte.
+    """Writes, in the images folder, the PGS stream of each text subtitle track.
 
-    Les pistes texte de la vidéo sont d'abord extraites en SRT (une lecture par fichier source,
-    toutes pistes ensemble), puis chaque piste est lue, mise à plat en écrans (:func:`screens`),
-    rendue écran par écran et écrite en ``.sup`` sous le nom que le plan lui donne.
+    The video's text tracks are first extracted to SRT (one read per source file, all tracks
+    together), then each track is read, flattened into screens (:func:`screens`), rendered
+    screen by screen and written as ``.sup`` under the name the plan gives it.
     """
     tasks = [
         (title, number, sub)
@@ -494,7 +496,7 @@ def _produce_subtitles(job: CompileJob, context: TaskContext) -> None:
     if not tasks:
         return
     render = job.render_subtitles
-    if render is None:  # garanti par prepare ; garde-fou
+    if render is None:  # guaranteed by prepare; safeguard
         raise PipelineError([tr("aucun moteur de rendu n'est fourni pour les sous-titres texte")])
     folder = job.assets_dir / "subtitles"
     folder.mkdir(parents=True, exist_ok=True)
@@ -509,7 +511,7 @@ def _produce_subtitles(job: CompileJob, context: TaskContext) -> None:
     for source, items in sources.items():
         outputs: dict[int, Path] = {}
         for _, sub in items:
-            assert sub.stream_index is not None  # piste texte de la source : flux connu
+            assert sub.stream_index is not None  # text track of the source: known stream
             target = folder / f"extrait{len(extracted) + len(outputs) + 1:02d}.srt"
             outputs.setdefault(sub.stream_index, target)
         duration = max((title.duration_s or 0.0) for title, _ in items) or 1.0
@@ -545,9 +547,9 @@ def _produce_subtitles(job: CompileJob, context: TaskContext) -> None:
             if k % _REPORT_EVERY == 0:
                 context.report(message, (step + k / max(1, len(shots))) / steps)
             else:
-                context.check()  # l'annulation agit dès l'écran suivant
+                context.check()  # cancellation takes effect from the next screen
             picture = render(shot.blocks, style)
-            if picture is None:  # un écran a toujours du texte : rien de dessiné = rendu en panne
+            if picture is None:  # a screen always has text: nothing drawn = rendering broken
                 raise SubtitleError(
                     tr(
                         "le sous-titre de {start:.3f} s n'a pas pu être dessiné (aucune police "
@@ -570,7 +572,7 @@ def _produce_subtitles(job: CompileJob, context: TaskContext) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Rouages
+# Internals
 # --------------------------------------------------------------------------- #
 def _sentence(text: str) -> str:
     text = text.strip()
@@ -580,7 +582,7 @@ def _sentence(text: str) -> str:
 
 
 def _usable_folder(path: Path) -> bool:
-    """Absent, ou dossier vide (un dossier illisible n'est pas utilisable)."""
+    """Absent, or an empty folder (an unreadable folder cannot be used)."""
     try:
         if not path.exists():
             return True
@@ -590,7 +592,7 @@ def _usable_folder(path: Path) -> bool:
 
 
 def _iso_files(iso_path: Path) -> list[Path]:
-    """L'image et ses fichiers compagnons qui existent déjà."""
+    """The image and its companion files that already exist."""
     candidates = [iso_path, *(iso_path.with_name(iso_path.name + s) for s in _ISO_SIDECARS)]
     return [path for path in candidates if path.exists()]
 
@@ -604,7 +606,7 @@ def _inside(path: Path, folder: Path) -> bool:
 
 
 def _remove_disc_output(disc_dir: Path, *, created: bool) -> None:
-    """Retire ce qu'une écriture du disque a pu créer — et seulement cela."""
+    """Removes what a disc write may have created — and only that."""
     if not disc_dir.is_dir():
         return
     for entry in disc_dir.iterdir():
@@ -618,7 +620,7 @@ def _remove_disc_output(disc_dir: Path, *, created: bool) -> None:
 
 
 def _remove_iso_output(iso_path: Path, *, keep: set[Path]) -> None:
-    """Retire une image inachevée ou refusée et ses fichiers compagnons (sauf ``keep``)."""
+    """Removes an unfinished or refused image and its companion files (except ``keep``)."""
     for path in (iso_path, *(iso_path.with_name(iso_path.name + s) for s in _ISO_SIDECARS)):
         if path not in keep:
             path.unlink(missing_ok=True)

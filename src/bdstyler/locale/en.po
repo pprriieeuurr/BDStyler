@@ -1,5 +1,5 @@
-# Traduction anglaise de l'interface de BDStyler.
-# Mise à jour par « tools/i18n.py update » ; les traductions se font ici (ou avec Poedit).
+# English translation of the BDStyler interface.
+# Updated by 'tools/i18n.py update'; the translations are made here (or with Poedit).
 msgid ""
 msgstr ""
 "Project-Id-Version: BDStyler\n"
