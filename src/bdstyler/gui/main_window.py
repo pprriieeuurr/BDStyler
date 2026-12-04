@@ -1090,8 +1090,8 @@ class MainWindow(ProjectFiles):
             return None
         if self._player_made_at != self._disc_changes:
             self._player_made_at = self._disc_changes
-            for scene in self._scenes.values():
-                scene.set_playback(None)
+            for each in self._scenes.values():
+                each.set_playback(None)
             try:
                 plan = compile_project(self._doc.project, slots=True)
             except PlanError as error:
@@ -1125,8 +1125,8 @@ class MainWindow(ProjectFiles):
         what the key did, and what the plan warns of about it.
         """
         if state.screen is Screen.MENU and state.menu is not None:
-            for scene in self._scenes.values():
-                scene.set_playback(None)
+            for each in self._scenes.values():
+                each.set_playback(None)
             view = self.open_menu(state.menu.source_id)
             if view is not None:
                 if state.entered:
