@@ -36,8 +36,10 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 from bdstyler import __version__
+from bdstyler.bdmv import PlanError, compile_project
 from bdstyler.core import media_import, pipeline
 from bdstyler.core.alignment import AlignMode, Axis
+from bdstyler.core.playback import Playback, Player, RemoteKey, Screen
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.slots import chapters_needed, empty_slots, natural_order
 from bdstyler.i18n import tr, trn
@@ -103,6 +105,12 @@ class MainWindow(ProjectFiles):
         self._views: dict[str, MenuView] = {}
         self._view_settings = ViewSettings()
         self._restore_state = restore_state
+        # Simulation: the player of the disc (none if the disc cannot be made: the problem says
+        # why), made again when the project has changed since (see _simulated_player).
+        self._player: Player | None = None
+        self._player_problem = ""
+        self._player_made_at: int | None = None
+        self._disc_changes = 0
 
         # Extension points: replaced by the tests to avoid modal dialogs.
         self.report_error: Callable[[str, str], None] = self._show_error_box
@@ -208,6 +216,7 @@ class MainWindow(ProjectFiles):
             old.blockSignals(True)
             old.deleteLater()
         self._doc = doc
+        self._disc_changes += 1  # another disc: the simulation plays this one
         self._bind(doc)
         self._update_title_actions()
         self._tree.set_document(doc)
@@ -236,6 +245,21 @@ class MainWindow(ProjectFiles):
     def _bind(self, doc: ProjectDocument) -> None:
         # Only bound methods of Qt objects (never a lambda): Qt then cuts the connection by itself
         # when the receiver is destroyed.
+        # First of all, before the tab of a new menu opens: the simulation must know that the
+        # disc changed when it shows that menu.
+        for signal in (
+            doc.titleAdded,
+            doc.titleRemoved,
+            doc.titleChanged,
+            doc.menuAdded,
+            doc.menuRemoved,
+            doc.menuChanged,
+            doc.projectChanged,
+            doc.elementAdded,
+            doc.elementRemoved,
+            doc.elementChanged,
+        ):
+            signal.connect(self._on_disc_changed)
         doc.menuAdded.connect(self.open_menu)
         doc.menuRemoved.connect(self._discard_tab)
         doc.menuChanged.connect(self._on_menu_changed)
@@ -270,6 +294,15 @@ class MainWindow(ProjectFiles):
         stack.canRedoChanged.connect(self.act_redo.setEnabled)
         stack.undoTextChanged.connect(self._on_undo_text_changed)
         stack.redoTextChanged.connect(self._on_redo_text_changed)
+
+    def _on_disc_changed(self, *_args: object) -> None:
+        """The project changed: the simulation will play the disc as it is now, from the menu of
+        the tab (a movie playing is left).
+        """
+        self._disc_changes += 1
+        if self._alive() and self._view_settings.simulation:
+            for scene in self._scenes.values():
+                scene.set_playback(None)
 
     def _on_modified_changed(self, modified: bool) -> None:
         if self._alive():
@@ -322,6 +355,7 @@ class MainWindow(ProjectFiles):
             scene.selectionChanged.connect(self._on_scene_selection_changed)
             scene.editRequested.connect(self._on_edit_requested)
             scene.buttonActivated.connect(self._on_button_activated)
+            scene.remotePressed.connect(self._on_remote_pressed)
             view.zoomChanged.connect(self._on_zoom_changed)
             view.cursorMoved.connect(self._on_cursor_moved)
             view.filesDropped.connect(self._on_files_dropped)
@@ -359,6 +393,7 @@ class MainWindow(ProjectFiles):
         self._update_actions()
         view = self.current_view()
         self._zoom_label.setText(zoom_text(view.zoom) if view is not None else "")
+        self._follow_tab_in_simulation()
 
     def _on_menu_changed(self, menu_id: str) -> None:
         view, doc = self._views.get(menu_id), self._doc
@@ -1028,22 +1063,109 @@ class MainWindow(ProjectFiles):
             return  # setChecked triggered this slot again: the work is done on the second pass
         for scene in self._scenes.values():
             scene.set_simulation(enabled)
+        self._player, self._player_problem, self._player_made_at = None, "", None
         self._sync_panels()
         self._update_actions()
         if enabled:
             view = self.current_view()
             if view is not None:
                 view.setFocus()
-            self.statusBar().showMessage(
-                tr("Simulation : flèches pour naviguer, Entrée pour valider, F5 pour quitter"), 8000
-            )
+            if self._simulated_player() is not None:  # otherwise the reason is shown
+                self.statusBar().showMessage(
+                    tr(
+                        "Simulation : flèches et Entrée dans les menus, Origine pour le Top Menu, "
+                        "Pg préc. et Pg suiv. pour les chapitres, Fin pour la fin du titre, F5 "
+                        "pour quitter"
+                    )
+                )
         else:
             self.statusBar().clearMessage()
+
+    def _simulated_player(self) -> Player | None:
+        """The player of the simulation, made again if the project has changed since: it then
+        plays the disc as it is now, from the menu of the tab. ``None`` outside the simulation,
+        or when the disc cannot be made (``_player_problem`` says why).
+        """
+        if not self._view_settings.simulation or self._doc is None:
+            return None
+        if self._player_made_at != self._disc_changes:
+            self._player_made_at = self._disc_changes
+            for scene in self._scenes.values():
+                scene.set_playback(None)
+            try:
+                plan = compile_project(self._doc.project, slots=True)
+            except PlanError as error:
+                problem = error.issues[0].message if error.issues else str(error)
+                self._player, self._player_problem = None, problem
+                self.statusBar().showMessage(self._menus_only())
+                return None
+            self._player, self._player_problem = Player(plan), ""
+            scene = self.current_scene()
+            if scene is not None and any(menu.source_id == scene.menu_id for menu in plan.menus):
+                self._show_playback(self._player.show_menu(scene.menu_id))
+        return self._player
+
+    def _menus_only(self) -> str:
+        return tr(
+            "Simulation des menus seulement, le disque ne peut pas encore être fait : {problem}"
+        ).format(problem=self._player_problem)
+
+    def _follow_tab_in_simulation(self) -> None:
+        """The menu of the tab shown is what the simulated player shows."""
+        scene = self.current_scene() if self._alive() else None
+        if scene is None:
+            return
+        player = self._simulated_player()
+        if player is not None and not _shows_menu(player.state, scene.menu_id):
+            self._show_playback(player.show_menu(scene.menu_id))
+
+    def _show_playback(self, state: Playback) -> None:
+        """Shows what the simulated player shows: a menu in its tab, from its default button if
+        the key entered it; a movie, or the stop, over the menu of the tab. The status bar says
+        what the key did, and what the plan warns of about it.
+        """
+        if state.screen is Screen.MENU and state.menu is not None:
+            for scene in self._scenes.values():
+                scene.set_playback(None)
+            view = self.open_menu(state.menu.source_id)
+            if view is not None:
+                if state.entered:
+                    view.menu_scene.restart_simulation()
+                view.setFocus()
+        elif (scene := self.current_scene()) is not None:
+            scene.set_playback(state)
+        self.statusBar().showMessage(" — ⚠ ".join((state.message, *state.notes)))
+
+    def _on_remote_pressed(self, key: str) -> None:
+        """A key of the remote other than those of a menu (simulation)."""
+        if not self._alive():
+            return
+        player = self._simulated_player()
+        if player is None:
+            if self._player_problem:
+                self.statusBar().showMessage(self._menus_only())
+            return
+        before = player.state
+        state = player.press(RemoteKey(key))
+        if state is not before:
+            self._show_playback(state)
 
     def _on_button_activated(self, button_id: str) -> None:
         scene = self.sender()
         if not self._alive() or not isinstance(scene, MenuScene):
             return
+        player = self._simulated_player()
+        if player is None:
+            self._follow_menu_jump(scene, button_id)
+            return
+        if not _shows_menu(player.state, scene.menu_id):
+            player.show_menu(scene.menu_id)  # the menu that is seen
+        self._show_playback(player.activate(button_id))
+
+    def _follow_menu_jump(self, scene: MenuScene, button_id: str) -> None:
+        """Without a player (the disc cannot be made yet): the actions of the button in words,
+        and its first menu jump followed.
+        """
         doc = self._doc
         menu = scene.menu()
         button = menu.get_button(button_id) if menu is not None else None
@@ -1059,9 +1181,8 @@ class MainWindow(ProjectFiles):
                 if target is not None and target.id != scene.menu_id:
                     self.open_menu(target.id)
                     reopened = self._scenes.get(target.id)
-                    if reopened is not None and self._view_settings.simulation:
-                        reopened.set_simulation(False)
-                        reopened.set_simulation(True)  # start again from the default button
+                    if reopened is not None:
+                        reopened.restart_simulation()  # from its default button
                 break
 
     def zoom_in(self) -> None:
@@ -1130,6 +1251,12 @@ def _undo_label(action: str) -> str:
 def _redo_label(action: str) -> str:
     """Redo text: "&Redo Move" for the action to redo, "&Redo" without one."""
     return tr("&Rétablir {action}").format(action=action) if action else tr("&Rétablir")
+
+
+def _shows_menu(state: Playback, menu_id: str) -> bool:
+    """The simulated player shows the menu ``menu_id``, with nothing over it."""
+    menu = state.menu
+    return state.screen is Screen.MENU and menu is not None and menu.source_id == menu_id
 
 
 def _element_item_at(view: MenuView, pos: QPoint) -> ElementItem | None:

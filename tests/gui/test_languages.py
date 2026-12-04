@@ -19,8 +19,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QAction, QClipboard
+from PySide6.QtCore import QEvent, QPoint, Qt
+from PySide6.QtGui import QAction, QClipboard, QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
@@ -53,6 +53,7 @@ from bdstyler.core.playback import Player, screen_lines, tracks_line
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.templates import Template, templates
 from bdstyler.encoders.tools import ToolInfo, inspect_tool
+from bdstyler.gui import operations as ops
 from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.document import ProjectDocument
@@ -500,6 +501,29 @@ def diagnosis_dialog_texts(qapp: QApplication, project: Project, folder: Path) -
     return seen
 
 
+def simulation_texts(project: Project) -> list[str]:
+    """The simulation in the main window: its keys, a movie over the menu, its next chapter
+    and the stop, then a disc that cannot be made yet (a menu without a button).
+    """
+    project.titles[0].end_action = Action(kind=ActionKind.NONE)
+    window = MainWindow(ProjectDocument(project), restore_state=False)
+    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    window.act_simulation.setChecked(True)
+    scene = window.current_scene()
+    assert scene is not None
+    seen = [window.statusBar().currentMessage()]
+    scene.simulate_click("btn-play")
+    seen += [window.statusBar().currentMessage(), *scene.playback_texts()]
+    for key in (Qt.Key.Key_PageDown, Qt.Key.Key_End):
+        scene.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier))
+        seen += [window.statusBar().currentMessage(), *scene.playback_texts()]
+    ops.add_menu(window.document, "Empty")  # its tab opens: the disc cannot be made any more
+    seen.append(window.statusBar().currentMessage())
+    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
+    assert window.close()
+    return seen
+
+
 def playback_texts(project: Project) -> list[str]:
     """What the simulation of the disc says (``core/playback.py``): a menu, a hidden button, one
     that only chooses tracks, a movie chapter by chapter until its end and the stop, "Top Menu",
@@ -596,6 +620,23 @@ def test_the_title_report_is_in_english(project: Project) -> None:
     lines = media_import.describe_title(project.titles[0])
     assert french_leftovers(lines) == []
     assert media_import.title_status(project.titles[0])[1] == "needs conversion"
+
+
+def test_the_simulation_in_the_main_window_is_in_english(
+    qapp: QApplication, project: Project
+) -> None:
+    seen = simulation_texts(project)
+    assert seen[0].startswith("Simulation: arrows and Enter in the menus, Home for the Top Menu")
+    assert {
+        "“Play” → “Movie”, chapter 1",
+        "Chapter 2 of 2 · 5:00",
+        "PgUp / PgDn: chapters · End: end of the title · Home: Top Menu",
+        "End of “Movie” → playback stops",
+        "Playback stopped",
+        "Home: Top Menu",
+    } <= set(seen)
+    assert seen[-1].startswith("Simulation of the menus only, the disc cannot be made yet: ")
+    assert french_leftovers(seen) == []
 
 
 def test_the_simulation_of_the_disc_is_in_english(project: Project) -> None:
@@ -703,6 +744,12 @@ def test_the_title_report_is_translated(language: str, translated_project: Proje
     title = translated_project.titles[0]
     lines = [*media_import.describe_title(title), media_import.title_status(title)[1]]
     assert untranslated(lines, language) == []
+
+
+def test_the_simulation_in_the_main_window_is_translated(
+    qapp: QApplication, language: str, translated_project: Project
+) -> None:
+    assert untranslated(simulation_texts(translated_project), language) == []
 
 
 def test_the_simulation_of_the_disc_is_translated(

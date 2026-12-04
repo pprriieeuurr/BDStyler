@@ -1,4 +1,10 @@
-"""Editing scene of a menu: reflects the model; selection, snapping, preview, simulation."""
+"""Editing scene of a menu: reflects the model; selection, snapping, preview, simulation.
+
+In simulation, the scene is the screen of a player: the arrows and Enter use the menu, the other
+keys of the remote go to the main window (``remotePressed``), which plays the disc
+(``core/playback.py``); a movie playing, or the stop, is then drawn over the menu
+(:meth:`MenuScene.set_playback`).
+"""
 
 from __future__ import annotations
 
@@ -8,9 +14,10 @@ from collections.abc import Callable, Iterable
 from typing import Any
 
 from PySide6.QtCore import QLineF, QObject, QPointF, QRect, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QKeyEvent, QPainter, QPen, QPolygonF
+from PySide6.QtGui import QColor, QFont, QKeyEvent, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import QGraphicsScene, QGraphicsSceneMouseEvent
 
+from bdstyler.core.playback import Playback, RemoteKey, Screen, chapter_spans, screen_lines
 from bdstyler.i18n import tr
 from bdstyler.models import BackgroundKind, ButtonState, Direction, Menu
 
@@ -32,6 +39,26 @@ _SIMULATION_KEYS = {
     Qt.Key.Key_Left: Direction.LEFT,
     Qt.Key.Key_Right: Direction.RIGHT,
 }
+_ACTIVATION_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space)
+#: The other keys of the remote, on the keyboard (simulation).
+_REMOTE_KEYS = {
+    Qt.Key.Key_Home: RemoteKey.TOP_MENU,
+    Qt.Key.Key_PageDown: RemoteKey.NEXT_CHAPTER,
+    Qt.Key.Key_PageUp: RemoteKey.PREVIOUS_CHAPTER,
+    Qt.Key.Key_End: RemoteKey.END,
+}
+#: What the player shows instead of the menu (simulation): a dark screen, its texts, the chapters.
+_PLAYBACK_SCREEN = QColor(8, 10, 14)
+_PLAYBACK_TEXT = QColor("#f9fafb")
+_PLAYBACK_DIM = QColor("#d1d5db")
+_PLAYBACK_KEYS = QColor("#9ca3af")
+_PLAYBACK_NOTE = QColor("#fbbf24")
+_CHAPTER_PLAYED = QColor("#1e40af")
+_CHAPTER_PLAYING = QColor("#60a5fa")
+_CHAPTER_AHEAD = QColor("#374151")
+_CENTERED_WRAPPED = (
+    Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop
+).value | Qt.TextFlag.TextWordWrap.value
 _NUDGE_KEYS = {
     Qt.Key.Key_Up: (0, -1),
     Qt.Key.Key_Down: (0, 1),
@@ -44,6 +71,7 @@ class MenuScene(QGraphicsScene):
     """Scene of a menu; its size is that of the graphics plane (1920×1080 or 1280×720)."""
 
     buttonActivated = Signal(str)  # simulation: identifier of the activated button
+    remotePressed = Signal(str)  # simulation: another key of the remote (a RemoteKey value)
     editRequested = Signal(str)  # double click on an element: identifier
 
     def __init__(self, doc: ProjectDocument, menu_id: str, parent: QObject | None = None) -> None:
@@ -68,6 +96,7 @@ class MenuScene(QGraphicsScene):
         self.simulation = False
         self._sim_focus: str | None = None
         self._sim_activated: str | None = None
+        self._playback: Playback | None = None  # a movie or the stop, drawn over the menu
         self._sim_timer = QTimer(self)
         self._sim_timer.setSingleShot(True)
         self._sim_timer.setInterval(250)
@@ -346,6 +375,7 @@ class MenuScene(QGraphicsScene):
             return
         self.simulation = enabled
         self._sim_activated = None
+        self._playback = None
         self._sim_timer.stop()
         menu = self.menu()
         default = menu.default_button() if menu is not None else None
@@ -365,16 +395,54 @@ class MenuScene(QGraphicsScene):
     def simulation_focus(self) -> str | None:
         return self._sim_focus
 
+    def restart_simulation(self) -> None:
+        """The menu is entered (again), as on a player: its default button has the focus."""
+        if not self.simulation:
+            return
+        menu = self.menu()
+        default = menu.default_button() if menu is not None else None
+        self._sim_focus = default.id if default is not None else None
+        self._sim_activated = None
+        self._playback = None
+        self.update()
+
+    def set_playback(self, state: Playback | None) -> None:
+        """What the simulated player shows instead of this menu: a movie or the stop, drawn over
+        it (the menu cannot be used then); ``None``, or a menu: the menu itself.
+        """
+        shown = state if self.simulation and state is not None else None
+        if shown is not None and shown.screen is Screen.MENU:
+            shown = None
+        if shown is not self._playback:
+            self._playback = shown
+            self.update()
+
+    def playback(self) -> Playback | None:
+        """The movie or the stop drawn over the menu; ``None``: the menu is shown."""
+        return self._playback
+
+    def playback_texts(self) -> list[str]:
+        """The texts drawn over the menu: what the player shows, its notes, the keys."""
+        state = self._playback
+        if state is None:
+            return []
+        notes = [f"⚠ {note}" for note in state.notes]
+        return [*screen_lines(state), *notes, _playback_keys(state)]
+
     def _simulation_key(self, event: QKeyEvent) -> None:
         key = event.key()
-        if key in _SIMULATION_KEYS:
-            self._sim_move(_SIMULATION_KEYS[Qt.Key(key)])
-            event.accept()
-        elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
-            self._sim_activate()
-            event.accept()
+        if key in _REMOTE_KEYS:
+            self.remotePressed.emit(_REMOTE_KEYS[Qt.Key(key)].value)
+        elif key in _SIMULATION_KEYS:
+            if self._playback is None:  # otherwise a movie, or the stop, hides the menu
+                self._sim_move(_SIMULATION_KEYS[Qt.Key(key)])
+        elif key in _ACTIVATION_KEYS:
+            if self._playback is None:
+                self._sim_activate()
         else:
             event.ignore()
+            return
+        event.accept()
 
     def _sim_move(self, direction: Direction) -> None:
         menu = self.menu()
@@ -399,7 +467,11 @@ class MenuScene(QGraphicsScene):
         self.update()
 
     def simulate_click(self, element_id: str) -> None:
-        """Mouse click on a button in simulation: selects it, then activates it."""
+        """Mouse click on a button in simulation: selects it, then activates it; nothing while a
+        movie, or the stop, hides the menu.
+        """
+        if self._playback is not None:
+            return
         self._sim_focus = element_id
         self._sim_activate()
 
@@ -456,6 +528,77 @@ class MenuScene(QGraphicsScene):
         if self.show_navigation and not self.simulation:
             self._paint_navigation(painter)
         painter.restore()
+        if self.simulation and self._playback is not None:
+            self._paint_playback(painter, self._playback)
+
+    def _paint_playback(self, painter: QPainter, state: Playback) -> None:
+        """The movie playing, or the stop, over the menu: what the player shows instead of it.
+        The sizes are those of a 1080-line screen.
+        """
+        canvas = self.sceneRect()
+        unit = canvas.height() / 1080
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.fillRect(canvas, _PLAYBACK_SCREEN)
+        lines = screen_lines(state)
+        top = canvas.top() + 280 * unit
+        if state.screen is Screen.MOVIE and len(lines) == 3:
+            name, chapter, tracks = lines
+            top = self._paint_text(painter, name, top, 64, _PLAYBACK_TEXT, bold=True)
+            top = self._paint_text(painter, chapter, top + 12 * unit, 34, _PLAYBACK_DIM)
+            top = self._paint_chapters(painter, state, top + 32 * unit)
+            top = self._paint_text(painter, tracks, top + 32 * unit, 32, _PLAYBACK_DIM)
+        else:
+            for line in lines:
+                top = self._paint_text(
+                    painter, line, top + 120 * unit, 56, _PLAYBACK_TEXT, bold=True
+                )
+        for note in state.notes:
+            top = self._paint_text(painter, f"⚠ {note}", top + 28 * unit, 28, _PLAYBACK_NOTE)
+        keys = _playback_keys(state)
+        self._paint_text(painter, keys, canvas.bottom() - 90 * unit, 26, _PLAYBACK_KEYS)
+        painter.restore()
+
+    def _paint_text(
+        self,
+        painter: QPainter,
+        text: str,
+        top: float,
+        size: float,
+        color: QColor,
+        *,
+        bold: bool = False,
+    ) -> float:
+        """``text`` centered and wrapped from ``top``, ``size`` high on a 1080-line screen;
+        returns its bottom.
+        """
+        canvas = self.sceneRect()
+        font = QFont(painter.font())
+        font.setPixelSize(max(1, round(size * canvas.height() / 1080)))
+        font.setBold(bold)
+        painter.setFont(font)
+        painter.setPen(color)
+        width = canvas.width() * 0.8
+        area = QRectF(canvas.left() + (canvas.width() - width) / 2, top, width, canvas.height())
+        return painter.drawText(area, _CENTERED_WRAPPED, text).bottom()
+
+    def _paint_chapters(self, painter: QPainter, state: Playback, top: float) -> float:
+        """The chapters of the movie on a line, the one playing lit; returns its bottom."""
+        if state.title is None:
+            return top
+        canvas = self.sceneRect()
+        unit = canvas.height() / 1080
+        left, width = canvas.left() + canvas.width() * 0.15, canvas.width() * 0.7
+        height, gap = 22 * unit, 4 * unit
+        painter.setPen(Qt.PenStyle.NoPen)
+        for number, (start, end) in enumerate(chapter_spans(state.title), 1):
+            if number < state.chapter:
+                painter.setBrush(_CHAPTER_PLAYED)
+            else:
+                painter.setBrush(_CHAPTER_PLAYING if number == state.chapter else _CHAPTER_AHEAD)
+            span = QRectF(left + start * width, top, max((end - start) * width - gap, unit), height)
+            painter.drawRoundedRect(span, height / 4, height / 4)
+        return top + height
 
     def _paint_safe_areas(self, painter: QPainter) -> None:
         canvas = self.sceneRect()
@@ -512,6 +655,13 @@ class MenuScene(QGraphicsScene):
                 painter.setBrush(color)
                 painter.drawLine(start, end)
                 painter.drawPolygon(_arrow_head(start, end, 12.0 / scale))
+
+
+def _playback_keys(state: Playback) -> str:
+    """The keys that act on what the player shows instead of the menu (simulation)."""
+    if state.screen is Screen.MOVIE:
+        return tr("Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu")
+    return tr("Origine : Top Menu")
 
 
 # ---------------------------------------------------------------------------

@@ -2330,9 +2330,12 @@ msgid "Mode s&imulation (télécommande)"
 msgstr "Si&mulationsmodus (Fernbedienung)"
 
 #: bdstyler/gui/actions.py
-msgid "Flèches : naviguer · Entrée : valider · F5 : revenir à l'édition"
+msgid ""
+"Flèches : naviguer · Entrée : valider · Origine : Top Menu · Pg préc. / Pg "
+"suiv. : chapitres · Fin : fin du titre · F5 : revenir à l'édition"
 msgstr ""
-"Pfeiltasten: navigieren · Eingabe: bestätigen · F5: zurück zur Bearbeitung"
+"Pfeiltasten: navigieren · Eingabe: bestätigen · Pos1: Top Menu · Bild↑ / "
+"Bild↓: Kapitel · Ende: Ende des Titels · F5: zurück zur Bearbeitung"
 
 #: bdstyler/gui/actions.py
 msgid "À &propos de BDStyler"
@@ -3031,10 +3034,21 @@ msgstr "Name des Titels:"
 
 #: bdstyler/gui/main_window.py
 msgid ""
-"Simulation : flèches pour naviguer, Entrée pour valider, F5 pour quitter"
+"Simulation : flèches et Entrée dans les menus, Origine pour le Top Menu, Pg "
+"préc. et Pg suiv. pour les chapitres, Fin pour la fin du titre, F5 pour "
+"quitter"
 msgstr ""
-"Simulation: Pfeiltasten zum Navigieren, Eingabe zum Bestätigen, F5 zum "
-"Beenden"
+"Simulation: Pfeiltasten und Eingabe in den Menüs, Pos1 für das Top Menu, "
+"Bild↑ und Bild↓ für die Kapitel, Ende für das Ende des Titels, F5 zum Beenden"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid ""
+"Simulation des menus seulement, le disque ne peut pas encore être fait : "
+"{problem}"
+msgstr ""
+"Nur die Menüs werden simuliert, die Disc kann noch nicht erstellt werden: "
+"{problem}"
 
 #: bdstyler/gui/main_window.py
 #, python-brace-format
@@ -3104,6 +3118,15 @@ msgid ""
 msgstr ""
 "Hintergrundvideo in Schleife\n"
 "{name}"
+
+#: bdstyler/gui/menu_editor/scene.py
+msgid ""
+"Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu"
+msgstr "Bild↑ / Bild↓: Kapitel · Ende: Ende des Titels · Pos1: Top Menu"
+
+#: bdstyler/gui/menu_editor/scene.py
+msgid "Origine : Top Menu"
+msgstr "Pos1: Top Menu"
 
 #: bdstyler/gui/menu_raster.py
 msgid "La rasterisation nécessite une QGuiApplication (polices, dessin)."

@@ -8,6 +8,8 @@ from PySide6.QtGui import QImage, QKeyEvent, QPainter
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
+from bdstyler.bdmv.plan import compile_project
+from bdstyler.core.playback import Playback, Player, Screen
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.menu_editor.geometry import HandleAnchor, resized_rect
@@ -21,6 +23,13 @@ from bdstyler.models import Button, ButtonState, ElementKind, MenuResolution, Re
 @pytest.fixture
 def scene(doc: ProjectDocument) -> MenuScene:
     return MenuScene(doc, doc.project.menus[0].id)
+
+
+def movie_state(scene: MenuScene) -> Playback:
+    """The film of the sample project playing, started from the menu of ``scene``."""
+    player = Player(compile_project(scene.document.project))
+    player.show_menu(scene.menu_id)
+    return player.activate("btn-play")
 
 
 def key_event(
@@ -279,6 +288,63 @@ class TestSimulation:
         scene.simulate_click("btn-extras")
         assert scene.simulation_focus() == "btn-extras" and activated == ["btn-extras"]
 
+    def test_the_other_keys_of_the_remote_go_to_the_window(self, scene: MenuScene) -> None:
+        pressed: list[str] = []
+        scene.remotePressed.connect(pressed.append)
+        scene.set_simulation(True)
+        for k in (Qt.Key.Key_Home, Qt.Key.Key_PageDown, Qt.Key.Key_PageUp, Qt.Key.Key_End):
+            event = key_event(k)
+            scene.keyPressEvent(event)
+            assert event.isAccepted()
+        assert pressed == ["top_menu", "next_chapter", "previous_chapter", "end"]
+        other = key_event(Qt.Key.Key_A)
+        scene.keyPressEvent(other)
+        assert not other.isAccepted() and len(pressed) == 4
+
+    def test_a_movie_hides_the_menu(self, scene: MenuScene) -> None:
+        activated: list[str] = []
+        scene.buttonActivated.connect(activated.append)
+        scene.set_simulation(True)
+        movie = movie_state(scene)
+        scene.set_playback(movie)
+        assert scene.playback() is movie
+        assert scene.playback_texts() == [
+            "Film",
+            "Chapitre 1 sur 2 · 0:00",
+            "Audio : piste 1 (und) · Sous-titres : aucun",
+            "Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu",
+        ]
+        for k in (Qt.Key.Key_Down, Qt.Key.Key_Return):  # taken, but the menu is not there
+            event = key_event(k)
+            scene.keyPressEvent(event)
+            assert event.isAccepted()
+        scene.simulate_click("btn-extras")
+        assert scene.simulation_focus() == "btn-play" and activated == []
+        scene.set_playback(Playback(Screen.MENU))  # the player shows a menu: this one, unhidden
+        assert scene.playback() is None
+        scene.keyPressEvent(key_event(Qt.Key.Key_Down))
+        assert scene.simulation_focus() == "btn-scenes"
+
+    def test_the_stop_and_its_key(self, scene: MenuScene) -> None:
+        scene.set_simulation(True)
+        scene.set_playback(Playback(Screen.STOPPED, notes=("Note",)))
+        assert scene.playback_texts() == ["Lecture arrêtée", "⚠ Note", "Origine : Top Menu"]
+
+    def test_a_menu_entered_again_starts_from_its_default_button(self, scene: MenuScene) -> None:
+        scene.set_simulation(True)
+        scene.keyPressEvent(key_event(Qt.Key.Key_Down))
+        scene.set_playback(movie_state(scene))
+        scene.restart_simulation()
+        assert scene.simulation_focus() == "btn-play" and scene.playback() is None
+
+    def test_nothing_is_played_outside_the_simulation(self, scene: MenuScene) -> None:
+        scene.set_playback(movie_state(scene))  # editing: the menu stays shown
+        assert scene.playback() is None
+        scene.set_simulation(True)
+        scene.set_playback(movie_state(scene))
+        scene.set_simulation(False)
+        assert scene.playback() is None and scene.playback_texts() == []
+
     def test_preview_state_applies_to_every_button_in_edit_mode(self, scene: MenuScene) -> None:
         item = scene.item_for("btn-play")
         assert isinstance(item, ButtonItem)
@@ -294,6 +360,18 @@ class TestRendering:
         scene.render(painter, QRectF(0, 0, 960, 540), scene.sceneRect())
         painter.end()
         return image
+
+    def test_a_movie_and_the_stop_are_drawn_over_the_menu(self, scene: MenuScene) -> None:
+        scene.set_simulation(True)
+        menu = self.render(scene)
+        scene.set_playback(movie_state(scene))
+        movie = self.render(scene)
+        band = menu.pixelColor(10, 50)  # the blue band at the top of the menu: hidden
+        assert movie.pixelColor(10, 50).lightness() < band.lightness() // 3
+        scene.set_playback(Playback(Screen.STOPPED))
+        stopped = self.render(scene)
+        assert stopped.pixelColor(10, 50) == movie.pixelColor(10, 50)
+        assert stopped != movie  # the texts differ, and the chapters are gone
 
     def test_scene_renders_with_every_overlay_enabled(self, scene: MenuScene) -> None:
         scene.set_show_grid(True)

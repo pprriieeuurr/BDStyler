@@ -13,12 +13,16 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox, QTableWidget, QTableWidgetItem
 
 from bdstyler.core.locations import map_paths
+from bdstyler.core.playback import Screen
 from bdstyler.core.project_io import FILE_EXTENSION, load_project, save_project
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.templates import BLANK
+from bdstyler.gui import operations as ops
 from bdstyler.gui import project_files
+from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.menu_editor.scene import MenuScene
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.properties_panel import ActionsEditor, PropertiesPanel
 from bdstyler.gui.template_dialog import StartChoice
@@ -430,10 +434,113 @@ class TestViewSettings:
         chapters_menu = window.document.project.menus[1]
         assert window.current_scene().menu_id == chapters_menu.id  # type: ignore[union-attr]
         assert window.current_scene().simulation_focus() == "btn-ch1"  # type: ignore[union-attr]
-        assert "Aller au menu" in window.statusBar().currentMessage()
+        assert window.statusBar().currentMessage() == "« Chapitres » → menu « Chapitres »"
         window.act_simulation.setChecked(False)
         assert not window.current_scene().simulation  # type: ignore[union-attr]
         assert window.act_add_text.isEnabled()
+
+
+class TestPlayback:
+    """The simulation plays the disc: the movies over the menu, the remote, the disc as it is."""
+
+    @staticmethod
+    def start(window: MainWindow) -> MenuScene:
+        window.act_simulation.setChecked(True)
+        scene = window.current_scene()
+        assert scene is not None and scene.simulation
+        return scene
+
+    @staticmethod
+    def message(window: MainWindow) -> str:
+        return window.statusBar().currentMessage()
+
+    def test_a_movie_plays_over_the_menu_then_goes_where_its_end_says(
+        self, window: MainWindow
+    ) -> None:
+        scene = self.start(window)
+        assert self.message(window).startswith("Simulation : flèches et Entrée dans les menus")
+        scene.keyPressEvent(key(Qt.Key.Key_Return))  # "Lire le film", the default button
+        state = scene.playback()
+        assert state is not None and state.screen is Screen.MOVIE
+        assert self.message(window) == "« Lire le film » → « Film », chapitre 1"
+        scene.keyPressEvent(key(Qt.Key.Key_Down))  # the menu is hidden: nothing moves
+        scene.keyPressEvent(key(Qt.Key.Key_Return))
+        assert scene.simulation_focus() == "btn-play" and scene.playback() is state
+        scene.keyPressEvent(key(Qt.Key.Key_PageDown))
+        assert scene.playback_texts()[1] == "Chapitre 2 sur 2 · 10:00"
+        assert self.message(window) == "« Film », chapitre 2"
+        scene.keyPressEvent(key(Qt.Key.Key_End))  # back to the main menu, the default end
+        assert scene.playback() is None and window.current_scene() is scene
+        assert self.message(window) == "Fin de « Film » → menu « Menu principal »"
+
+    def test_the_stop_then_top_menu(self, window: MainWindow) -> None:
+        window.document.project.titles[1].end_action = Action(kind=ActionKind.NONE)
+        scene = self.start(window)
+        scene.simulate_click("btn-extras")  # the bonus, which asks for nothing after it
+        scene.keyPressEvent(key(Qt.Key.Key_End))
+        state = scene.playback()
+        assert state is not None and state.screen is Screen.STOPPED
+        assert scene.playback_texts() == ["Lecture arrêtée", "Origine : Top Menu"]
+        scene.keyPressEvent(key(Qt.Key.Key_Home))
+        assert scene.playback() is None and scene.simulation_focus() == "btn-play"
+        assert self.message(window) == "Top Menu → menu « Menu principal »"
+
+    def test_top_menu_from_another_menu(self, window: MainWindow) -> None:
+        scene = self.start(window)
+        scene.simulate_click("btn-scenes")
+        chapters = window.current_scene()
+        assert chapters is not None and chapters is not scene
+        chapters.keyPressEvent(key(Qt.Key.Key_Home))
+        assert window.current_scene() is scene
+
+    def test_the_tab_shown_is_the_menu_the_player_shows(self, window: MainWindow) -> None:
+        scene = self.start(window)
+        scene.simulate_click("btn-scenes")
+        chapters = window.current_scene()
+        assert chapters is not None
+        chapters.simulate_click("btn-ch2")  # the film from its chapter 2, over "Chapitres"
+        state = chapters.playback()
+        assert state is not None and state.chapter == 2
+        window.open_menu(scene.menu_id)  # another tab: the player shows that menu
+        assert chapters.playback() is None
+        assert self.message(window) == "Menu « Menu principal »"
+        scene.keyPressEvent(key(Qt.Key.Key_PageDown))  # no movie: nothing
+        assert self.message(window) == "Menu « Menu principal »"
+
+    def test_a_disc_that_cannot_be_made_has_its_menus_simulated(self, window: MainWindow) -> None:
+        window.document.project.menus[1].elements.clear()  # "Chapitres" without a button
+        scene = self.start(window)
+        message = self.message(window)
+        assert message.startswith(
+            "Simulation des menus seulement, le disque ne peut pas encore être fait : "
+        )
+        assert "« Chapitres »" in message
+        scene.keyPressEvent(key(Qt.Key.Key_Return))  # the film is not played
+        assert scene.playback() is None
+        assert "→ Lire le titre « Film »" in self.message(window)  # the actions, in words
+        scene.keyPressEvent(key(Qt.Key.Key_Home))
+        assert self.message(window) == message
+
+    def test_a_change_during_the_simulation_is_played_at_once(self, window: MainWindow) -> None:
+        doc = window.document
+        film = doc.project.titles[0]
+        scene = self.start(window)
+        scene.keyPressEvent(key(Qt.Key.Key_Return))
+        stop = Action(kind=ActionKind.NONE)
+        doc.undo_stack.push(SetFieldCommand.for_title(doc, film.id, "end_action", stop, "Fin"))
+        assert scene.playback() is None  # the movie is left: the disc changed
+        scene.keyPressEvent(key(Qt.Key.Key_Return))
+        scene.keyPressEvent(key(Qt.Key.Key_End))
+        state = scene.playback()
+        assert state is not None and state.screen is Screen.STOPPED
+        ops.add_menu(doc, "Vide")  # its tab opens; without a button, the disc cannot be made
+        empty = window.current_scene()
+        assert empty is not None and empty is not scene and empty.simulation
+        empty.keyPressEvent(key(Qt.Key.Key_Home))
+        assert "Le menu « Vide » n'a aucun bouton visible" in self.message(window)
+        doc.undo_stack.undo()  # the menu goes: the disc can be made again
+        assert window.current_scene() is not empty
+        assert self.message(window).startswith("Menu « ")
 
 
 class TestPropertiesPanel:

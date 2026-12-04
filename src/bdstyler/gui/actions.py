@@ -226,7 +226,10 @@ class WindowActions(QMainWindow):
             window.set_simulation,
             shortcut="F5",
             checkable=True,
-            tip=tr("Flèches : naviguer · Entrée : valider · F5 : revenir à l'édition"),
+            tip=tr(
+                "Flèches : naviguer · Entrée : valider · Origine : Top Menu · Pg préc. / Pg "
+                "suiv. : chapitres · Fin : fin du titre · F5 : revenir à l'édition"
+            ),
         )
         # Help
         self.act_about = a(tr("À &propos de BDStyler"), window.about)

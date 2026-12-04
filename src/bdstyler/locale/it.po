@@ -2315,8 +2315,12 @@ msgid "Mode s&imulation (télécommande)"
 msgstr "Modalità &simulazione (telecomando)"
 
 #: bdstyler/gui/actions.py
-msgid "Flèches : naviguer · Entrée : valider · F5 : revenir à l'édition"
-msgstr "Frecce: navigare · Invio: confermare · F5: tornare alla modifica"
+msgid ""
+"Flèches : naviguer · Entrée : valider · Origine : Top Menu · Pg préc. / Pg "
+"suiv. : chapitres · Fin : fin du titre · F5 : revenir à l'édition"
+msgstr ""
+"Frecce: navigare · Invio: confermare · Inizio: Top Menu · Pag↑ / Pag↓: "
+"capitoli · Fine: fine del titolo · F5: tornare alla modifica"
 
 #: bdstyler/gui/actions.py
 msgid "À &propos de BDStyler"
@@ -3014,8 +3018,20 @@ msgstr "Nome del titolo:"
 
 #: bdstyler/gui/main_window.py
 msgid ""
-"Simulation : flèches pour naviguer, Entrée pour valider, F5 pour quitter"
-msgstr "Simulazione: frecce per navigare, Invio per confermare, F5 per uscire"
+"Simulation : flèches et Entrée dans les menus, Origine pour le Top Menu, Pg "
+"préc. et Pg suiv. pour les chapitres, Fin pour la fin du titre, F5 pour "
+"quitter"
+msgstr ""
+"Simulazione: frecce e Invio nei menu, Inizio per il Top Menu, Pag↑ e Pag↓ "
+"per i capitoli, Fine per la fine del titolo, F5 per uscire"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid ""
+"Simulation des menus seulement, le disque ne peut pas encore être fait : "
+"{problem}"
+msgstr ""
+"Simulazione dei soli menu, il disco non si può ancora creare: {problem}"
 
 #: bdstyler/gui/main_window.py
 #, python-brace-format
@@ -3085,6 +3101,15 @@ msgid ""
 msgstr ""
 "Video di sfondo in loop\n"
 "{name}"
+
+#: bdstyler/gui/menu_editor/scene.py
+msgid ""
+"Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu"
+msgstr "Pag↑ / Pag↓: capitoli · Fine: fine del titolo · Inizio: Top Menu"
+
+#: bdstyler/gui/menu_editor/scene.py
+msgid "Origine : Top Menu"
+msgstr "Inizio: Top Menu"
 
 #: bdstyler/gui/menu_raster.py
 msgid "La rasterisation nécessite une QGuiApplication (polices, dessin)."
