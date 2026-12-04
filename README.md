@@ -48,8 +48,10 @@ an ISO image ready to burn.
   in the Blu-ray format (PGS), italics, bold and top placement included.
 * **Compilation from the interface** (`Ctrl+Shift+B`): preflight checks, encoding (ffmpeg / x264), `BDMV/`
   folder (`bdmvkit`), UDF 2.50 ISO image read back and verified (`udfkit`). Progress bar, estimated time
-  left, log and immediate cancellation. A draft mode encodes quickly for trials (the disc is **not
-  compliant**).
+  left, log and immediate cancellation. Before starting, the most room the disc may take is compared with
+  the free space and with a BD-25; once written, its real size is checked against a BD-25 and a BD-50, and
+  an ISO image is not started without room for it. A draft mode encodes quickly for trials (the disc is
+  **not compliant**).
 * **`.bdstyler` projects** (JSON) that move along with their videos; recent projects.
 * **English and French interface**: the system language by default (English for any other language),
   changeable in the Preferences.

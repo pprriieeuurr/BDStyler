@@ -47,6 +47,9 @@ class Writer:
     def unsupported(self, plan: DiscPlan) -> list[str]:
         return []
 
+    def size_bound(self, plan: DiscPlan) -> int | None:
+        return None
+
     def write(
         self,
         plan: DiscPlan,

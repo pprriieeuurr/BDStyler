@@ -18,6 +18,8 @@ import pytest
 from bdstyler import files
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
+from bdstyler.bdmv.capacity import BD25_BYTES, BD50_BYTES, Content, image_size, measure
+from bdstyler.core import pipeline
 from bdstyler.core.pipeline import (
     CompileJob,
     CompileSettings,
@@ -25,14 +27,17 @@ from bdstyler.core.pipeline import (
     PipelineError,
     assess,
     check_outputs,
+    check_space,
     default_iso_backend,
     default_writer,
     execute,
     format_duration,
     prepare,
+    size_outlook,
     suggest_outputs,
 )
 from bdstyler.encoders.iso import IsoConformance, IsoResult, UdfkitBackend
+from bdstyler.i18n import format_size
 from bdstyler.models import Background, BackgroundKind, MenuResolution, Project
 from bdstyler.tasks import (
     BackendError,
@@ -44,6 +49,8 @@ from bdstyler.tasks import (
 
 # The sample project cites videos: they must exist to be compiled.
 pytestmark = pytest.mark.usefixtures("sample_media")
+
+GB = 1_000_000_000
 
 
 # --------------------------------------------------------------------------- #
@@ -61,6 +68,7 @@ class FakeWriter:
     cancel_at: float | None = None  # asks to stop once this fraction is reached
     #: ``ReadOnly`` (conftest): marks what it wrote "read-only" before an incident.
     mark: Any = None
+    bound: int | None = None  # what ``size_bound`` answers
     calls: list[dict[str, Any]] = dataclasses.field(default_factory=list)
 
     def missing_requirements(self) -> list[str]:
@@ -75,6 +83,9 @@ class FakeWriter:
 
     def unsupported(self, plan: DiscPlan) -> list[str]:
         return list(self.problems)
+
+    def size_bound(self, plan: DiscPlan) -> int | None:
+        return self.bound
 
     def write(
         self,
@@ -115,6 +126,7 @@ class FakeIso:
     missing: list[str] = dataclasses.field(default_factory=list)
     fail: str | None = None
     cancel: bool = False
+    size: int = 2048  # of the image it says it wrote
     calls: list[tuple[Path, str, Path]] = dataclasses.field(default_factory=list)
 
     def missing_requirements(self) -> list[str]:
@@ -141,7 +153,7 @@ class FakeIso:
             raise BackendError(self.fail)
         context.report("Image", 0.5)
         context.report("Image", 1.0)
-        return IsoResult(out_iso, 2048, 1, 3, 2, "abc", verified=True)
+        return IsoResult(out_iso, self.size, 1, 3, 2, "abc", verified=True)
 
 
 def render(project: Project, plan: DiscPlan, directory: Path) -> list[Path]:
@@ -560,6 +572,121 @@ class TestCleanupObstacles:
         read_only.tree(job.assets_dir)
         job.discard()
         assert not job.assets_dir.exists()
+
+
+class TestRoom:
+    """Before anything is written: the free space of the outputs, the disc it needs."""
+
+    def test_the_writer_bounds_the_size(self, sample_project: Project) -> None:
+        assert assess(sample_project, writer=FakeWriter(bound=123)).size_bound == 123
+        sample_project.titles.clear()  # no plan: nothing to bound
+        assert assess(sample_project, writer=FakeWriter(bound=123)).size_bound is None
+
+    def test_without_a_bound_nothing_is_said(self, settings: CompileSettings) -> None:
+        assert check_space(settings, None) == []
+
+    def test_outputs_on_one_volume_add_up(
+        self, settings: CompileSettings, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(pipeline, "_room", lambda path: (1, 15 * GB))
+        assert check_space(dataclasses.replace(settings, iso_path=None), 10 * GB) == []
+        assert check_space(settings, 10 * GB) == [  # 10 GB of folder, as much of image
+            f"Le volume de « {settings.disc_dir} » n'a que 15,00 Go de libre ; selon "
+            "l'encodage, la compilation peut demander jusqu'à 20,00 Go."
+        ]
+
+    def test_outputs_on_two_volumes_count_apart(
+        self, settings: CompileSettings, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        rooms = {settings.disc_dir: (1, 15 * GB), settings.iso_path: (2, 5 * GB)}
+        monkeypatch.setattr(pipeline, "_room", rooms.__getitem__)
+        assert check_space(settings, 10 * GB) == [
+            f"Le volume de « {settings.iso_path} » n'a que 5,00 Go de libre ; selon "
+            "l'encodage, la compilation peut demander jusqu'à 10,00 Go."
+        ]
+
+    def test_a_volume_that_cannot_be_read_says_nothing(
+        self, settings: CompileSettings, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(pipeline, "_room", lambda path: None)
+        assert check_space(settings, 10 * GB) == []
+
+    def test_the_volume_of_a_folder_still_to_create(self, tmp_path: Path) -> None:
+        settings = CompileSettings(disc_dir=tmp_path / "pas" / "encore" / "DEMO")
+        assert check_space(settings, 1) == []
+        [warning] = check_space(settings, 10**18)  # an exabyte: no volume has that much
+        assert warning.startswith(f"Le volume de « {settings.disc_dir} » n'a que ")
+
+    @pytest.mark.parametrize(
+        ("bound", "fits", "text"),
+        [
+            (20 * GB, True, "Taille : 20,00 Go au plus, de quoi tenir sur un BD-25."),
+            (BD25_BYTES, True, "Taille : 25,03 Go au plus, de quoi tenir sur un BD-25."),
+            (
+                BD25_BYTES + 1,
+                True,
+                "Taille : 25,03 Go au plus, de quoi tenir sur un BD-50 (sur un BD-25 peut-être, "
+                "selon l'encodage).",
+            ),
+            (
+                BD50_BYTES + 1,
+                False,
+                "Taille : jusqu'à 50,05 Go selon l'encodage, peut-être plus qu'un BD-50 n'en "
+                "contient ; la taille réelle sera vérifiée à la fin.",
+            ),
+        ],
+    )
+    def test_the_disc_that_will_hold_it(self, bound: int, fits: bool, text: str) -> None:
+        assert size_outlook(bound) == (fits, text)
+
+
+class TestDiscSize:
+    """Once the folder is written: room for the image, and the size against BD-25 and BD-50."""
+
+    def test_an_image_without_room_enough_is_not_started(
+        self, sample_project: Project, settings: CompileSettings, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        iso = FakeIso()
+        monkeypatch.setattr(pipeline, "_room", lambda path: (1, 1_000_000))
+        report = execute(prepared(sample_project, settings, iso=iso))
+        assert report.outcome is Outcome.FAILED and report.disc_dir == settings.disc_dir
+        assert iso.calls == [] and (settings.disc_dir / "BDMV" / "index.bdmv").is_file()
+        needed = format_size(image_size(measure(settings.disc_dir)) + 1_000_000, 2)
+        assert report.message == (
+            f"L'image ISO n'a pas pu être créée : il faut {needed} sur le volume de "
+            f"« {settings.iso_path} », qui n'a que 1 Mo de libre — Le dossier du disque, "
+            f"complet, est conservé : {settings.disc_dir}"
+        )
+
+    def test_a_disc_beyond_a_bd25_is_flagged(
+        self, sample_project: Project, settings: CompileSettings, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        file_system = image_size(Content(size=0, entries=10))
+        measured = Content(size=BD25_BYTES + GB - file_system, entries=10)  # image: BD-25 + 1 GB
+        monkeypatch.setattr(pipeline, "measure", lambda folder: measured)
+        report = execute(prepared(sample_project, dataclasses.replace(settings, iso_path=None)))
+        assert report.outcome is Outcome.SUCCEEDED
+        assert report.warnings[-1] == (
+            "Le disque occupe 26,03 Go, 1,00 Go de plus qu'un BD-25 n'en contient : gravez-le "
+            "sur un BD-50."
+        )
+
+    def test_the_image_is_measured_to_the_byte(
+        self, sample_project: Project, settings: CompileSettings
+    ) -> None:
+        iso = FakeIso(size=BD50_BYTES + GB // 2)
+        report = execute(prepared(sample_project, settings, iso=iso))
+        assert report.outcome is Outcome.SUCCEEDED
+        assert report.warnings[-1] == (
+            "Le disque occupe 50,55 Go, 500 Mo de plus qu'un BD-50 n'en contient."
+        )
+
+    def test_a_disc_that_fits_says_nothing(
+        self, sample_project: Project, settings: CompileSettings
+    ) -> None:
+        report = execute(prepared(sample_project, settings))
+        assert report.outcome is Outcome.SUCCEEDED
+        assert not any(warning.startswith("Le disque occupe") for warning in report.warnings)
 
 
 class TestHelpers:

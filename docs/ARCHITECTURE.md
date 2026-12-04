@@ -68,12 +68,14 @@
   without them, everything else works and the compile dialog says what is missing.
 * **Compilation from the interface** (File → "Compile disc…", `Ctrl+Shift+B`, and the toolbar): disc folder
   and ISO image suggested next to the project (free names found automatically), checks before starting
-  (burnable project, tools present, degradations announced), draft mode flagged "NOT compliant". Compilation
+  (burnable project, tools present, degradations announced, the most room the disc may take against the
+  free space and a BD-25 or BD-50), draft mode flagged "NOT compliant". Compilation
   runs in a **worker thread** (`QThread`): progress bar to a tenth of a percent — each movie weighs in
   according to its duration —, current step, elapsed time and estimated time left, log. **Cancel** stops
   ffmpeg on the spot; Esc or the close button ask for confirmation; quitting BDStyler is refused while a
   compilation is running. Nothing is left of a failed or cancelled write, a complete folder is kept if only
-  the image fails, and no file that does not come from BDStyler is ever deleted.
+  the image fails (an image without room enough is not even started), and no file that does not come from
+  BDStyler is ever deleted. The real size of the disc is then compared with a BD-25 and a BD-50.
 * **Real video import**: each added file is analyzed by `ffprobe` (`encoders/ffprobe.py`); the title receives
   the media, all its audio tracks, its subtitles (checked if they can go on the disc) and the file's
   chapters. `bdmv/compliance.py` judges each stream against the BD-ROM rules (video, audio, subtitles); the
@@ -196,6 +198,7 @@ BDStyler/
 │  │  ├─ plan.py                     ✅ DiscPlan + compile_project: the "neutral plan" boundary (JSON)
 │  │  ├─ compliance.py               ✅ BD-ROM compliance of a MediaInfo: verdict and reasons per stream
 │  │  ├─ backend.py                  ✅ BdmvWriter (Protocol), WriteOptions, WriteResult
+│  │  ├─ capacity.py                 ✅ BD-25 / BD-50 capacities, room of a folder in a UDF image
 │  │  ├─ bdmvkit_writer.py           ✅ BdmvkitWriter: adapter for the optional library
 │  │  ├─ ats.py                      ✅ ATS rewritten from the PCRs (streamed, idempotent)
 │  │  ├─ pgs.py                      ✅ PGS subtitle stream (.sup) from images: palette, RLE, compositions, DTS
@@ -355,6 +358,7 @@ Project ─▶ validate_project ─▶ compile_project ─▶ DiscPlan (BD numbe
 writer, iso = default_writer(), default_iso_backend()
 assessment = assess(project, writer=writer, iso_backend=iso)     # burnable? what is missing? (instant)
 settings = CompileSettings(disc_dir, iso_path, draft=False)      # check_outputs(settings): outputs free?
+check_space(settings, assessment.size_bound)                     # room enough? (warnings)
 job = prepare(project, settings, render_assets=render_menu_assets,
               writer=writer, iso_backend=iso)                    # interface thread: plan + images (Qt)
 report = execute(job, progress=..., cancel=...)                  # worker thread: disc, ATS, ISO

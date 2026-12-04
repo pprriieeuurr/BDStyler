@@ -18,6 +18,7 @@ import pytest
 from PySide6.QtWidgets import QApplication, QDialog
 
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
+from bdstyler.core import pipeline
 from bdstyler.core.pipeline import CompileJob, CompileReport, Outcome
 from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.gui.compile_dialog import CompileDialog, CompileWorker, Phase
@@ -40,6 +41,7 @@ class SlowWriter:
     missing: list[str] = dataclasses.field(default_factory=list)
     block: bool = False
     crash: bool = False
+    bound: int | None = None  # what ``size_bound`` answers
     threads: list[int] = dataclasses.field(default_factory=list)
     images: list[Path] = dataclasses.field(default_factory=list)
 
@@ -48,6 +50,9 @@ class SlowWriter:
 
     def unsupported(self, plan: DiscPlan) -> list[str]:
         return []
+
+    def size_bound(self, plan: DiscPlan) -> int | None:
+        return self.bound
 
     def write(
         self,
@@ -191,6 +196,28 @@ class TestSetup:
         assert dialog.output_label.isVisible() and "n'est pas vide" in dialog.output_label.text()
         dialog.folder_edit.setText(str(tmp_path / "libre"))
         assert dialog.compile_button.isEnabled() and not dialog.output_label.isVisible()
+
+    def test_the_size_and_the_room_are_announced(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        small = tmp_path / "petit"  # a volume of its own, with 3 GB free
+
+        def room(path: Path) -> tuple[int, int]:
+            return (2, 3 * 10**9) if small in (path, *path.parents) else (1, 100 * 10**9)
+
+        monkeypatch.setattr(pipeline, "_room", room)
+        dialog = make_dialog(writer=SlowWriter(bound=4 * 10**9))
+        assert "✓  Taille : 4,00 Go au plus, de quoi tenir sur un BD-25." in checks(dialog)
+        assert not any("n'a que" in line for line in checks(dialog))
+        dialog.folder_edit.setText(str(small / "DISQUE"))
+        assert (
+            f"⚠  Le volume de « {small / 'DISQUE'} » n'a que 3,00 Go de libre ; selon "
+            "l'encodage, la compilation peut demander jusqu'à 4,00 Go."
+        ) in checks(dialog)
+        assert dialog.compile_button.isEnabled()  # a warning, not a refusal
 
     def test_draft_mode_is_flagged(self, make_dialog: Callable[..., CompileDialog]) -> None:
         dialog = make_dialog()

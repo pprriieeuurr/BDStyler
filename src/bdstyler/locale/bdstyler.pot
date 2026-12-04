@@ -823,6 +823,32 @@ msgid "L'image ISO ne peut pas être écrite dans le dossier du disque."
 msgstr ""
 
 #: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"Le volume de « {path} » n'a que {free} de libre ; selon l'encodage, la "
+"compilation peut demander jusqu'à {needed}."
+msgstr ""
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid "Taille : {size} au plus, de quoi tenir sur un BD-25."
+msgstr ""
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"Taille : {size} au plus, de quoi tenir sur un BD-50 (sur un BD-25 peut-être, "
+"selon l'encodage)."
+msgstr ""
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"Taille : jusqu'à {size} selon l'encodage, peut-être plus qu'un BD-50 n'en "
+"contient ; la taille réelle sera vérifiée à la fin."
+msgstr ""
+
+#: bdstyler/core/pipeline.py
 msgid "aucun outil d'image ISO n'est configuré"
 msgstr ""
 
@@ -865,12 +891,18 @@ msgstr ""
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
-msgid "Image ISO annulée. {kept}"
+msgid ""
+"il faut {needed} sur le volume de « {path} », qui n'a que {free} de libre"
 msgstr ""
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid "L'image ISO n'a pas pu être créée : {error} — {kept}"
+msgstr ""
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid "Image ISO annulée. {kept}"
 msgstr ""
 
 #: bdstyler/core/pipeline.py
@@ -907,6 +939,18 @@ msgstr ""
 
 #: bdstyler/core/pipeline.py
 msgid "Sous-titres prêts"
+msgstr ""
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid "Le disque occupe {size}, {excess} de plus qu'un BD-50 n'en contient."
+msgstr ""
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"Le disque occupe {size}, {excess} de plus qu'un BD-25 n'en contient : "
+"gravez-le sur un BD-50."
 msgstr ""
 
 #: bdstyler/core/pipeline.py bdstyler/gui/descriptions.py

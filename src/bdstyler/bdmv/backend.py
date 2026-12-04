@@ -10,6 +10,7 @@ Contract:
 
 * ``missing_requirements`` says what is missing (library, program) *without running anything*;
 * ``unsupported`` lists what this backend cannot write in this plan (frame rate, size…);
+* ``size_bound`` says how much room the disc may take at most, before anything is encoded;
 * ``write`` refuses a non-empty output folder, reports progress, stops on request
   (:class:`~bdstyler.tasks.OperationCancelled`) and raises :class:`~bdstyler.tasks.ToolError`
   (or a subclass) for any expected failure.
@@ -61,6 +62,12 @@ class BdmvWriter(Protocol):
 
     def unsupported(self, plan: DiscPlan) -> list[str]:
         """What this backend cannot write in ``plan`` (empty list = everything is handled)."""
+        ...
+
+    def size_bound(self, plan: DiscPlan) -> int | None:
+        """Most room (bytes) that the written disc may take, file system included; ``None``:
+        unknown (a movie of unknown length).
+        """
         ...
 
     def write(

@@ -36,6 +36,7 @@ from bdstyler.bdmv.bdmvkit_writer import (
 )
 from bdstyler.bdmv.plan import (
     STOP,
+    AudioPlan,
     ButtonImages,
     ButtonPlan,
     Destination,
@@ -317,6 +318,48 @@ class TestContract:
             BdmvkitWriter().write(plan, prepared.assets, prepared.out)
         assert "cadence" in error.value.problems[0]
         assert FakeDisc.instances == [] and not prepared.out.exists()
+
+
+class TestSizeBound:
+    """The most room a disc may take, from the plan alone: nothing is encoded."""
+
+    def test_unknown_while_a_movie_has_no_length(self, prepared: Prepared) -> None:
+        assert prepared.plan.titles[0].duration_s is None  # titles never analyzed
+        assert BdmvkitWriter().size_bound(prepared.plan) is None
+
+    def test_each_movie_counts_at_the_peak_rate_with_its_sound(self, prepared: Prepared) -> None:
+        film, bonus = prepared.plan.titles
+        sound = (AudioPlan(channels=6, copy=True), AudioPlan(channels=6))  # 640 + 448 kbit/s
+        subtitles = (SubtitlePlan(source=SubtitleSource.PGS, stream_index=4),)  # 256 kbit/s
+        plan = dataclasses.replace(
+            prepared.plan,
+            titles=(
+                dataclasses.replace(film, duration_s=3600.0, audio=sound, subtitles=subtitles),
+                dataclasses.replace(  # 16-bit stereo LPCM, stereo AC-3
+                    bonus, duration_s=600.0, audio=(AudioPlan(codec="lpcm"), AudioPlan())
+                ),
+            ),
+        )
+        film_bits = (40_000_000 + 640_000 + 448_000 + 256_000) * 3600 + 30_000_000
+        bonus_bits = (40_000_000 + 1_536_000 + 192_000) * 600 + 30_000_000
+        files = 16_000_000 + 2 * 32_000_000 + 2 * 2_000_000  # the disc, 2 menus, 2 movies
+        expected = (film_bits + bonus_bits) / 8 * 1.08 + files
+        assert BdmvkitWriter().size_bound(plan) == pytest.approx(expected, abs=2)
+
+    def test_the_limits_are_those_of_bdmvkit(self) -> None:
+        encode = pytest.importorskip("bdmvkit.encode")
+        formats = importlib.import_module("bdmvkit.formats")
+        planner = importlib.import_module("bdmvkit.plan")
+        assert bdmvkit_writer._MAX_VIDEO_BPS == formats.MAX_VIDEO_BPS
+        assert bdmvkit_writer._VBV_BITS == formats.VBV_BUFFER
+        assert bdmvkit_writer._MUX_OVERHEAD >= planner.MUX_OVERHEAD
+        rates = tuple(int(option(encode.audio_args("ac3", n, 0), "-b:a:0")) for n in (2, 6))
+        assert rates == bdmvkit_writer._AC3_BPS
+        lpcm = encode.audio_args("lpcm", 6, 0)  # 16-bit stereo at 48 kHz, whatever the source
+        assert [option(lpcm, name) for name in ("-sample_fmt:a:0", "-ar:a:0", "-ac:a:0")] == [
+            "s16", "48000", "2",
+        ]  # fmt: skip
+        assert bdmvkit_writer._LPCM_BPS == 16 * 48_000 * 2
 
 
 class TestTranslation:

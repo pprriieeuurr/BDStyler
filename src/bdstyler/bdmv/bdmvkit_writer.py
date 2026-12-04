@@ -39,6 +39,7 @@ only (frame rates 23.976, 25 and 29.97; 1920×1080 menus).
 from __future__ import annotations
 
 import importlib
+import math
 import shutil
 import tempfile
 from collections.abc import Sequence
@@ -48,6 +49,7 @@ from typing import Any
 
 from bdstyler.bdmv.ats import AtsError, rewrite_ats
 from bdstyler.bdmv.backend import WriteOptions, WriteResult
+from bdstyler.bdmv.compliance import MAX_AC3_BIT_RATE
 from bdstyler.bdmv.plan import (
     AudioPlan,
     ButtonPlan,
@@ -77,6 +79,22 @@ __all__ = ["BdmvkitWriter"]
 #: Frame rates accepted by ``Disc.add_title`` of bdmvkit 0.8.0 (1080 disc only).
 _SUPPORTED_RATES = frozenset({(24000, 1001), (25, 1), (30000, 1001)})
 _MENU_SIZE = (1920, 1080)
+#: What bounds the size of a clip (bdmvkit 0.8.0, checked by a test): video at most 40 Mbit/s
+#: with a 30 Mbit buffer (``formats.MAX_VIDEO_BPS``, ``VBV_BUFFER``); AC-3 encoded at 192 or
+#: 448 kbit/s (stereo, more channels) by ``encode.audio_args``; LPCM in 16-bit stereo; the
+#: transport stream's share (``plan.MUX_OVERHEAD``).
+_MAX_VIDEO_BPS = 40_000_000
+_VBV_BITS = 30_000_000
+_AC3_BPS = (192_000, 448_000)
+_LPCM_BPS = 1_536_000
+_MUX_OVERHEAD = 1.08
+#: Room allowed for what has no rate of its own: a subtitle stream (real ones stay far below),
+#: a menu clip (one second of picture and its buttons), the navigation files of a movie, and
+#: those of the disc with its file system.
+_SUBTITLE_BPS = 256_000
+_MENU_BYTES = 32_000_000
+_TITLE_FILES_BYTES = 2_000_000
+_DISC_FILES_BYTES = 16_000_000
 #: Shares of the overall progress: encoding of the movies (in proportion to their duration), then
 #: writing of the folder, then ATS correction.
 _ENCODE_SHARE = 0.80
@@ -241,6 +259,16 @@ def _clip_track(title: TitlePlan, audio: AudioPlan, audio_streams: Sequence[int]
     return _ClipTrack(stream=stream, codec=codec, channels=audio.channels)
 
 
+def _audio_bps(audio: AudioPlan) -> int:
+    """Rate of an audio track on the disc: copied AC-3 at most at the Blu-ray maximum."""
+    if audio.copy:
+        return MAX_AC3_BIT_RATE
+    if audio.codec == "lpcm":
+        return _LPCM_BPS
+    stereo, surround = _AC3_BPS
+    return surround if audio.channels > 2 else stereo
+
+
 def _check_chapters(title: TitlePlan, duration_s: float) -> None:
     """Every chapter must start before the end of the picture, measured just now.
 
@@ -343,6 +371,23 @@ class BdmvkitWriter:
             if (menu.width, menu.height) != _MENU_SIZE
         )
         return problems
+
+    def size_bound(self, plan: DiscPlan) -> int | None:
+        """Every movie at the peak video rate (the encoding at constant quality stays below it),
+        its sound at the rate of its codec, plus room for the menus and the navigation files.
+        """
+        total = _DISC_FILES_BYTES + _MENU_BYTES * len(plan.menus)
+        for title in plan.titles:
+            if title.duration_s is None:
+                return None
+            rate = (
+                _MAX_VIDEO_BPS
+                + sum(_audio_bps(audio) for audio in title.audio)
+                + _SUBTITLE_BPS * len(title.subtitles)
+            )
+            bits = rate * title.duration_s + _VBV_BITS
+            total += math.ceil(bits / 8 * _MUX_OVERHEAD) + _TITLE_FILES_BYTES
+        return total
 
     def write(
         self,

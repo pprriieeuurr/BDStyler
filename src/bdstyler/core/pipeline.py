@@ -5,8 +5,9 @@ because the rasterization of the menus goes through Qt (interface thread) while 
 must run in a worker thread:
 
 1. :func:`assess` (when the "Compile" dialog opens, instantaneous): can the project be
-   burned, what is missing, what will be degraded? :func:`suggest_outputs` and
-   :func:`check_outputs` propose and check the output paths;
+   burned, what is missing, what will be degraded, how much room may it take?
+   :func:`suggest_outputs` and :func:`check_outputs` propose and check the output paths,
+   :func:`check_space` their free space and :func:`size_outlook` the disc it needs;
 2. :func:`prepare` (interface thread, fast): checks everything again, translates the project
    into a plan and has the menu images produced by the ``render_assets`` callback
    (``gui.menu_raster``) in a temporary folder. The resulting :class:`CompileJob` only
@@ -24,13 +25,15 @@ what it created**: nothing remains of a failed or canceled disc write, nor of an
 ISO image, folders marked "read-only" included (:mod:`bdstyler.files`). What cannot be erased
 all the same (a file still open…) is named in the message, never passed over in silence. An
 ISO image that fails *after* a complete folder leaves that folder in place —
-hours of encoding are never thrown away for an image problem. No file that does not come
-from it is ever deleted.
+hours of encoding are never thrown away for an image problem; an image that would not find
+room enough is not even started. No file that does not come from it is ever deleted. Once
+the folder is written, its real size is compared with a BD-25 and a BD-50.
 """
 
 from __future__ import annotations
 
 import contextlib
+import shutil
 import tempfile
 import time
 from collections.abc import Callable, Sequence
@@ -47,6 +50,7 @@ from bdstyler.bdmv import (
     normalize_volume_label,
 )
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
+from bdstyler.bdmv.capacity import BD25_BYTES, BD50_BYTES, Content, image_size, measure
 from bdstyler.bdmv.pgs import Display, PgsError, write_pgs
 from bdstyler.bdmv.plan import SubtitlePlan, SubtitleSource, TitlePlan
 from bdstyler.encoders.ffmpeg import extract_text_subtitles
@@ -71,12 +75,14 @@ __all__ = [
     "RenderSubtitles",
     "assess",
     "check_outputs",
+    "check_space",
     "default_iso_backend",
     "default_writer",
     "disc_label",
     "execute",
     "format_duration",
     "prepare",
+    "size_outlook",
     "suggest_outputs",
 ]
 
@@ -96,6 +102,8 @@ _DISC_ENTRIES = ("BDMV", "CERTIFICATE")
 _WORK_PREFIX = ".bdstyler-work"
 #: Files that an ISO image leaves next to it (``udfkit``: checksum and manifest).
 _ISO_SIDECARS = (".sha256", ".manifest.json")
+#: Room for those two files (a checksum, a line for each file of the disc).
+_ISO_SIDECAR_BYTES = 1_000_000
 _MAX_SUGGESTIONS = 999
 
 
@@ -120,6 +128,8 @@ class Assessment:
     errors: tuple[str, ...]  # blocking for the disc
     warnings: tuple[str, ...]  # announced degradations (never blocking)
     iso_errors: tuple[str, ...] = ()  # blocking only if an ISO image is requested
+    #: Most room the disc may take (bytes, file system included); ``None``: unknown.
+    size_bound: int | None = None
 
     def ready(self, *, iso: bool) -> bool:
         return self.plan is not None and not self.errors and not (iso and self.iso_errors)
@@ -164,7 +174,7 @@ def assess(
         else ()
     )
     warnings = tuple(issue.message for issue in plan.warnings) + _missing_pictures(project)
-    return Assessment(plan, tuple(errors), warnings, iso_errors)
+    return Assessment(plan, tuple(errors), warnings, iso_errors, writer.size_bound(plan))
 
 
 def _missing_videos(plan: DiscPlan) -> list[str]:
@@ -260,6 +270,49 @@ def check_outputs(settings: CompileSettings) -> list[str]:
         if _inside(iso_path, disc_dir):
             problems.append(tr("L'image ISO ne peut pas être écrite dans le dossier du disque."))
     return problems
+
+
+def check_space(settings: CompileSettings, size_bound: int | None) -> list[str]:
+    """Volumes of the outputs that may run out of room: warnings, the bound being pessimistic.
+
+    The disc folder and the ISO image add up when they share a volume.
+    """
+    if size_bound is None:
+        return []
+    wanted = [(settings.disc_dir, size_bound)]
+    if settings.iso_path is not None:
+        wanted.append((settings.iso_path, size_bound + _ISO_SIDECAR_BYTES))
+    volumes: dict[int, tuple[Path, int, int]] = {}  # volume → first output on it, free, needed
+    for path, needed in wanted:
+        room = _room(path)
+        if room is not None:
+            volume, free = room
+            first, _, before = volumes.get(volume, (path, free, 0))
+            volumes[volume] = (first, free, before + needed)
+    return [
+        tr(
+            "Le volume de « {path} » n'a que {free} de libre ; selon l'encodage, la compilation "
+            "peut demander jusqu'à {needed}."
+        ).format(path=path, free=format_size(free, 2), needed=format_size(needed, 2))
+        for path, free, needed in volumes.values()
+        if free < needed
+    ]
+
+
+def size_outlook(size_bound: int) -> tuple[bool, str]:
+    """The disc that will hold it for sure (``True``), or a warning that none may."""
+    size = format_size(size_bound, 2)
+    if size_bound <= BD25_BYTES:
+        return True, tr("Taille : {size} au plus, de quoi tenir sur un BD-25.").format(size=size)
+    if size_bound <= BD50_BYTES:
+        return True, tr(
+            "Taille : {size} au plus, de quoi tenir sur un BD-50 (sur un BD-25 peut-être, selon "
+            "l'encodage)."
+        ).format(size=size)
+    return False, tr(
+        "Taille : jusqu'à {size} selon l'encodage, peut-être plus qu'un BD-50 n'en contient ; "
+        "la taille réelle sera vérifiée à la fin."
+    ).format(size=size)
 
 
 # --------------------------------------------------------------------------- #
@@ -406,14 +459,30 @@ def _run(job: CompileJob, context: TaskContext, clock: _Clock) -> CompileReport:
             message = tr("La compilation a échoué : {error}").format(error=exc)
             return clock.report(Outcome.FAILED, _with_leftovers(message, left))
         raise
+    content = _content(disc_dir)
+    notes = _capacity_notes(image_size(content)) if content is not None else ()
     warnings = (*job.warnings, *result.warnings)
     done = tr("Disque compilé en {duration} : {disc_dir}").format(
         duration=format_duration(clock.elapsed()), disc_dir=disc_dir
     )
     if job.iso_backend is None or iso_path is None:
-        return clock.report(Outcome.SUCCEEDED, done, disc_dir=disc_dir, warnings=warnings)
+        return clock.report(
+            Outcome.SUCCEEDED, done, disc_dir=disc_dir, warnings=(*warnings, *notes)
+        )
 
     kept = tr("Le dossier du disque, complet, est conservé : {disc_dir}").format(disc_dir=disc_dir)
+    room = _room(iso_path)
+    needed = image_size(content) + _ISO_SIDECAR_BYTES if content is not None else 0
+    if room is not None and room[1] < needed:  # fails now rather than once the disk is full
+        error = tr(
+            "il faut {needed} sur le volume de « {path} », qui n'a que {free} de libre"
+        ).format(needed=format_size(needed, 2), path=iso_path, free=format_size(room[1], 2))
+        message = tr("L'image ISO n'a pas pu être créée : {error} — {kept}").format(
+            error=error, kept=kept
+        )
+        return clock.report(
+            Outcome.FAILED, message, disc_dir=disc_dir, warnings=(*warnings, *notes)
+        )
     preexisting = set(_iso_files(iso_path))  # never deleted, even on failure
     try:
         build = context.scaled(share, 1.0)
@@ -428,13 +497,18 @@ def _run(job: CompileJob, context: TaskContext, clock: _Clock) -> CompileReport:
         left = _remove_iso_output(iso_path, keep=preexisting)
         if isinstance(exc, OperationCancelled):
             message = _with_leftovers(tr("Image ISO annulée. {kept}").format(kept=kept), left)
-            return clock.report(Outcome.CANCELLED, message, disc_dir=disc_dir, warnings=warnings)
+            return clock.report(
+                Outcome.CANCELLED, message, disc_dir=disc_dir, warnings=(*warnings, *notes)
+            )
         if isinstance(exc, (ToolError, OSError)):
             message = tr("L'image ISO n'a pas pu être créée : {error} — {kept}").format(
                 error=exc, kept=kept
             )
             return clock.report(
-                Outcome.FAILED, _with_leftovers(message, left), disc_dir=disc_dir, warnings=warnings
+                Outcome.FAILED,
+                _with_leftovers(message, left),
+                disc_dir=disc_dir,
+                warnings=(*warnings, *notes),
             )
         raise
     image = tr("{path} ({size}, relue et vérifiée)") if iso.verified else tr("{path} ({size})")
@@ -443,7 +517,10 @@ def _run(job: CompileJob, context: TaskContext, clock: _Clock) -> CompileReport:
         disc_dir=disc_dir,
         image=image.format(path=iso.path, size=format_size(iso.size_bytes, 2)),
     )
-    return clock.report(Outcome.SUCCEEDED, done, disc_dir=disc_dir, iso=iso, warnings=warnings)
+    notes = _capacity_notes(iso.size_bytes)  # the image itself, to the byte
+    return clock.report(
+        Outcome.SUCCEEDED, done, disc_dir=disc_dir, iso=iso, warnings=(*warnings, *notes)
+    )
 
 
 @dataclass(slots=True)
@@ -609,6 +686,43 @@ def _inside(path: Path, folder: Path) -> bool:
     except ValueError:
         return False
     return True
+
+
+def _room(path: Path) -> tuple[int, int] | None:
+    """Volume (device number) and free bytes where ``path`` goes; ``None``: unknown."""
+    for folder in (path, *path.parents):
+        try:
+            if folder.is_dir():
+                return folder.stat().st_dev, shutil.disk_usage(folder).free
+        except OSError:
+            return None
+    return None
+
+
+def _content(disc_dir: Path) -> Content | None:
+    """What the written folder puts in an image; ``None`` if it cannot be read."""
+    try:
+        return measure(disc_dir)
+    except OSError:
+        return None
+
+
+def _capacity_notes(size: int) -> tuple[str, ...]:
+    """A warning when the disc (its image: ``size`` bytes) exceeds a BD-25, or even a BD-50."""
+    if size > BD50_BYTES:
+        return (
+            tr("Le disque occupe {size}, {excess} de plus qu'un BD-50 n'en contient.").format(
+                size=format_size(size, 2), excess=format_size(size - BD50_BYTES, 2)
+            ),
+        )
+    if size > BD25_BYTES:
+        return (
+            tr(
+                "Le disque occupe {size}, {excess} de plus qu'un BD-25 n'en contient : gravez-le "
+                "sur un BD-50."
+            ).format(size=format_size(size, 2), excess=format_size(size - BD25_BYTES, 2)),
+        )
+    return ()
 
 
 def _remove_disc_output(disc_dir: Path, *, created: bool) -> list[Path]:

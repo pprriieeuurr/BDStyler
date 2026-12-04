@@ -61,9 +61,11 @@ from bdstyler.core.pipeline import (
     RenderSubtitles,
     assess,
     check_outputs,
+    check_space,
     disc_label,
     format_duration,
     prepare,
+    size_outlook,
     suggest_outputs,
 )
 from bdstyler.i18n import format_decimal, tr, tr_noop, trn
@@ -285,6 +287,8 @@ class CompileDialog(QDialog):
 
         self.folder_edit.textChanged.connect(self._refresh)
         self.iso_edit.textChanged.connect(self._refresh)
+        self.folder_edit.textChanged.connect(self._fill_checks)  # the free space of the volume
+        self.iso_edit.textChanged.connect(self._fill_checks)
         self.iso_check.toggled.connect(self._refresh)
         self.iso_check.toggled.connect(self._fill_checks)
         self.draft_check.toggled.connect(self._fill_checks)
@@ -316,7 +320,7 @@ class CompileDialog(QDialog):
         )
 
     def _fill_checks(self) -> None:
-        """List of checks: errors, announced degradations, draft mode."""
+        """List of checks: errors, announced degradations, draft mode, room and disc size."""
         assessment = self._assessment
         self.checks_list.clear()
         for error in assessment.errors:
@@ -328,6 +332,11 @@ class CompileDialog(QDialog):
             self._add_check("⚠", tr(_DRAFT_NOTE), _tone("error"))
         for warning in assessment.warnings:
             self._add_check("⚠", warning, None)
+        for warning in check_space(self.settings(), assessment.size_bound):
+            self._add_check("⚠", warning, None)
+        if assessment.size_bound is not None:
+            fits, text = size_outlook(assessment.size_bound)
+            self._add_check("✓" if fits else "⚠", text, None)
         if assessment.ready(iso=self.iso_check.isChecked()):
             plan = assessment.plan
             assert plan is not None

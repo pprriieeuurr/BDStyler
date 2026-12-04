@@ -359,6 +359,9 @@ class IdleWriter:
     def unsupported(self, plan: DiscPlan) -> list[str]:
         return []
 
+    def size_bound(self, plan: DiscPlan) -> int | None:
+        return 30_000_000_000  # more than a BD-25 may hold: the line says so
+
     def write(self, *args: object, **kwargs: object) -> WriteResult:
         raise AssertionError("no compilation in this test")
 
@@ -371,5 +374,6 @@ def test_the_compile_dialog_is_in_english(
     qapp.processEvents()
     seen = texts(dialog)
     assert any(text.startswith("✓  Ready: 1 title, 1 menu, volume “") for text in seen)
+    assert any(text.startswith("✓  Size: 30.00 GB at most") for text in seen)
     assert french_leftovers(seen) == []
     dialog.close()
