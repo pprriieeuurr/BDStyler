@@ -4,7 +4,8 @@ This test does NOT prove readability on a player (see docs/SPIKE_BDMVKIT.md §10
 the complete chain — compilation of the plan, Qt rasterization, ``bdmvkit``, ATS fixing, ``udfkit``
 — runs on real files, that the produced structure is consistent, that the independent judges of
 ``bdstyler.diagnostics`` find on the disc what the plan asks, and that libbluray (via
-``ffprobe bluray:``, if available) opens the folder and the image.
+``ffprobe bluray:``, if available) opens the folder and the image — from folders with awkward
+names too.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import re
 import shutil
 import struct
 import subprocess
+import tempfile
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -31,10 +33,11 @@ from bdstyler.bdmv import WriteOptions, WriteResult, bdmvkit_writer, compile_pro
 from bdstyler.bdmv.ats import ats_regressions
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.plan import DiscPlan
-from bdstyler.core import diagnosis
+from bdstyler.core import diagnosis, media_import
 from bdstyler.core.pipeline import CompileSettings, Outcome, execute, prepare
 from bdstyler.core.project_io import save_project
 from bdstyler.core.settings import SettingsStore
+from bdstyler.core.tracks import subtitle_file_track
 from bdstyler.diagnostics import bdparse, ig_pictures, semantics, udfcheck
 from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.encoders.ffprobe import probe_media
@@ -43,6 +46,8 @@ from bdstyler.gui.menu_raster import render_menu_assets
 from bdstyler.models import (
     Action,
     ActionKind,
+    Background,
+    BackgroundKind,
     Button,
     ButtonState,
     Chapter,
@@ -61,6 +66,10 @@ pytest.importorskip("udfkit")
 FFMPEG = shutil.which("ffmpeg")
 FFPROBE = shutil.which("ffprobe")
 SECTOR = 2048
+#: A folder named as people name them: spaces, apostrophes (straight and curly), accents, a
+#: ligature, French quotes, and signs that ffmpeg's own syntaxes reserve (filters, lists of
+#: files, numbered pictures).
+AWKWARD = "Été d'Ève – l’œuvre « n°1 » [100%, a=b; #2 & co]"
 
 
 def _ffmpeg_output(*args: str) -> str:
@@ -358,6 +367,81 @@ class TestCommandLine:
         result = json.loads(capsys.readouterr().out)
         assert result["udf"]["revision"] == "2.50"
         self.check_libbluray(result["libbluray"])
+
+    def test_awkward_names_change_nothing(
+        self,
+        tmp_path: Path,
+        qapp: QApplication,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """Every path of a compilation in folders named as people name them (``AWKWARD``): the
+        project file, its film (recorded relative to it), a subtitle file and a menu picture
+        (absolute paths), the disc, its image and the temporary files. They reach ffmpeg,
+        ``bdmvkit``, ``udfkit`` and libbluray as arguments, never through a shell: the judges
+        accept the disc as they accept the others.
+        """
+        base = tmp_path / AWKWARD
+        temporary = base / "Temp d'Ève"  # as under a Windows account named so
+        temporary.mkdir(parents=True)
+        monkeypatch.setattr(tempfile, "tempdir", str(temporary))
+        folder = base / "Projets d'été"
+        film = folder / "Vidéos « été »" / "Film d'été, à l'œuvre.mkv"
+        film.parent.mkdir(parents=True)
+        make_source(film, 5, 440, 880)
+        subtitles = base / "Sous-titres d’été" / "Dialogues d'Ève.fr.srt"
+        subtitles.parent.mkdir()
+        subtitles.write_text(
+            "1\n00:00:01,000 --> 00:00:03,000\nÇa tourne, l’été !\n", encoding="utf-8"
+        )
+        picture = base / "Images [été]" / "Fond d'écran 100%.png"
+        picture.parent.mkdir()
+        background = QImage(1920, 1080, QImage.Format.Format_RGB32)
+        background.fill(0xC03020)  # far from the color of a menu without its picture
+        assert background.save(str(picture))
+
+        title = media_import.new_title(film, media_import.analyze(film))
+        title.subtitle_tracks.append(subtitle_file_track(subtitles))
+        project = Project.new("Été")
+        project.add_title(title)
+        menu = project.menus[0]
+        menu.background = Background(kind=BackgroundKind.IMAGE, image_path=picture)
+        menu.elements.append(
+            Button(
+                id="play", label="Lire", rect=Rect(160, 300, 480, 90),
+                actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=title.id)],
+            )
+        )  # fmt: skip
+        path = folder / "Mon disque d'été.bdstyler"
+        save_project(project, path)
+        stored = json.loads(path.read_text(encoding="utf-8"))["project"]["titles"][0]
+        assert stored["source_path"] == "Vidéos « été »/Film d'été, à l'œuvre.mkv"
+
+        disc, image = base / "Disque d'été", base / "Disque d'été.iso"
+        assert self.run("compile", path, "--out", disc, "--iso", image, "--draft") == 0
+        capsys.readouterr()
+        assert self.run("inspect", disc, "--project", path) == cli.SUCCESS
+        result = json.loads(capsys.readouterr().out)
+        assert result["problems"] == [] and len(result["checks"]) >= 40
+        texts = [check["text"] for check in result["checks"]]
+        assert "title 1: 1 subtitle track(s) in the MPLS (expected 1)" in texts
+        assert result["disc"]["streams"]["00001"]["pid_packets"]["0x1200"] > 0  # the SRT, drawn
+        self.check_libbluray(result["libbluray"])
+        assert FFMPEG is not None  # the menu: its picture, behind the buttons
+        menu_clip = disc / "BDMV" / "STREAM" / "00002.m2ts"
+        done = subprocess.run(
+            [
+                FFMPEG, "-hide_banner", "-v", "error", "-i", str(menu_clip), "-frames:v", "1",
+                "-vf", "scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
+            ],
+            capture_output=True, timeout=60, check=True,
+        )  # fmt: skip
+        assert all(abs(a - b) <= 16 for a, b in zip(done.stdout, (0xC0, 0x30, 0x20), strict=True))
+        assert self.run("inspect", image) == cli.SUCCESS
+        result = json.loads(capsys.readouterr().out)
+        assert result["problems"] == [] and result["udf"]["revision"] == "2.50"
+        self.check_libbluray(result["libbluray"])
+        assert list(temporary.iterdir()) == []  # the temporary files went there, then left
 
     @staticmethod
     def check_libbluray(found: dict[str, Any]) -> None:
