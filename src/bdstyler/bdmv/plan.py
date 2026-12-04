@@ -336,14 +336,19 @@ def normalize_volume_label(text: str, fallback: str = _LABEL_FALLBACK) -> str:
     return cleaned or fallback
 
 
-def compile_project(project: Project) -> DiscPlan:
+def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
     """Translates ``project`` into a :class:`DiscPlan`; raises :class:`PlanError` if impossible.
 
     No file is read or written: the images are only *named* (see
     ``gui.menu_raster.render_menu_assets``, which produces them) and the sources only *cited*.
+
+    With ``slots``, a title still without its video (a slot of a template) is planned all the
+    same, from a source named after it that does not exist: for the simulation of the disc
+    (``core/playback.py``), which reads no video, never for writing one.
     """
     issues = validate_project(project)
-    blocking = [i for i in issues if i.severity is Severity.ERROR] + _blocking_issues(project)
+    blocking = [i for i in issues if i.severity is Severity.ERROR]
+    blocking += _blocking_issues(project, slots=slots)
     if blocking:
         raise PlanError(blocking)
     warnings = [
@@ -365,7 +370,9 @@ def compile_project(project: Project) -> DiscPlan:
 
     title_plans: list[TitlePlan] = []
     for title in project.titles:
-        assert title.source_path is not None  # guaranteed by _blocking_issues
+        source = title.source_path
+        if source is None:  # a slot, planned for the simulation (``slots``): never read
+            source = Path(f"{title.id}.mkv")
         audio, audio_notes = _audio_plans(title)
         subtitles, default_subtitle, subtitle_notes = _subtitle_plans(title, films[title.id])
         end, end_notes = _follow_up(
@@ -381,7 +388,7 @@ def compile_project(project: Project) -> DiscPlan:
                 number=films[title.id],
                 source_id=title.id,
                 name=title.name,
-                source=title.source_path,
+                source=source,
                 chapters=_chapter_times(title),
                 audio=audio,
                 end=end,
@@ -426,8 +433,10 @@ def compile_project(project: Project) -> DiscPlan:
     )
 
 
-def _blocking_issues(project: Project) -> list[Issue]:
-    """What ``validate_project`` tolerates in a draft but cannot be burned."""
+def _blocking_issues(project: Project, *, slots: bool = False) -> list[Issue]:
+    """What ``validate_project`` tolerates in a draft but cannot be burned; with ``slots``, a
+    title without its video is tolerated (see :func:`compile_project`).
+    """
     found: list[Issue] = []
     if not project.titles:
         found.append(
@@ -438,7 +447,7 @@ def _blocking_issues(project: Project) -> list[Issue]:
             )
         )
     for title in project.titles:
-        if title.source_path is None:
+        if title.source_path is None and not slots:
             found.append(
                 Issue(
                     Severity.ERROR,

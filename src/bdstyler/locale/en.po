@@ -1564,6 +1564,106 @@ msgid_plural "Impossible d'effacer {paths} : supprimez-les vous-même."
 msgstr[0] "Could not erase {paths}: delete it yourself."
 msgstr[1] "Could not erase {paths}: delete them yourself."
 
+#: bdstyler/core/playback.py bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Menu « {name} »"
+msgstr "Menu “{name}”"
+
+#: bdstyler/core/playback.py
+msgid "Ce bouton n'est pas sur le disque."
+msgstr "This button is not on the disc."
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "« {label} » : {tracks}"
+msgstr "“{label}”: {tracks}"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "« {label} » → {where}"
+msgstr "“{label}” → {where}"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "« {title} » n'a pas d'autre chapitre après celui-ci."
+msgstr "“{title}” has no other chapter after this one."
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Fin de « {title} » → {where}"
+msgstr "End of “{title}” → {where}"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Top Menu → {where}"
+msgstr "Top Menu → {where}"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "« {title} » n'a qu'un chapitre : la lecture part de celui-ci."
+msgid_plural ""
+"« {title} » n'a que {count} chapitres : la lecture part du dernier."
+msgstr[0] "“{title}” has only one chapter: playback starts from it."
+msgstr[1] ""
+"“{title}” has only {count} chapters: playback starts from the last one."
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "« {title} », chapitre {chapter}"
+msgstr "“{title}”, chapter {chapter}"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "menu « {name} »"
+msgstr "menu “{name}”"
+
+#: bdstyler/core/playback.py
+msgid "arrêt de la lecture"
+msgstr "playback stops"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Audio : piste {number}"
+msgstr "Audio: track {number}"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Audio : piste {number}, absente de ce titre"
+msgstr "Audio: track {number}, not in this title"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Audio : piste {number} ({language})"
+msgstr "Audio: track {number} ({language})"
+
+#: bdstyler/core/playback.py
+msgid "Sous-titres : aucun"
+msgstr "Subtitles: none"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Sous-titres : piste {number}"
+msgstr "Subtitles: track {number}"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Sous-titres : piste {number}, absente de ce titre"
+msgstr "Subtitles: track {number}, not in this title"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Sous-titres : piste {number} ({language})"
+msgstr "Subtitles: track {number} ({language})"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Chapitre {chapter} sur {count} · {time}"
+msgstr "Chapter {chapter} of {count} · {time}"
+
+#: bdstyler/core/playback.py
+msgid "Lecture arrêtée"
+msgstr "Playback stopped"
+
 #: bdstyler/core/project_io.py
 msgid "Ce fichier n'est pas un projet BDStyler."
 msgstr "This file is not a BDStyler project."
@@ -3949,11 +4049,6 @@ msgstr "Chapters ({count})"
 #: bdstyler/gui/title_panel.py
 msgid "Retour au menu principal"
 msgstr "Back to main menu"
-
-#: bdstyler/gui/title_panel.py
-#, python-brace-format
-msgid "Menu « {name} »"
-msgstr "Menu “{name}”"
 
 #: bdstyler/gui/title_panel.py
 #, python-brace-format

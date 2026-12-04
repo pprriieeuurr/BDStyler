@@ -258,6 +258,14 @@ class TestErrors:
         assert "title.no_source" in error_codes(error)
         assert all(i.severity.value == "error" for i in error.value.issues)
 
+    def test_a_title_without_source_is_planned_for_the_simulation(self) -> None:
+        project = single_title_project([0, 60_000], chapter_number=5, source=None)
+        plan = compile_project(project, slots=True)  # chapter 5: it comes with the video
+        (title,) = plan.titles
+        assert title.source == Path(f"{project.titles[0].id}.mkv")
+        assert title.chapters == (0.0, 60.0)
+        assert all(issue.code != "title.no_source" for issue in plan.warnings)
+
     def test_validation_errors_are_propagated(self, sample_project: Project) -> None:
         sample_project.remove_menu(sample_project.menus[1].id)  # "Chapitres" targets a missing menu
         with pytest.raises(PlanError) as error:

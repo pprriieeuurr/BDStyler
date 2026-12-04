@@ -46,8 +46,10 @@ from PySide6.QtWidgets import (
 
 from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteResult
+from bdstyler.bdmv.plan import compile_project
 from bdstyler.core import diagnosis, media_import
 from bdstyler.core.diagnosis import Libbluray, Stream
+from bdstyler.core.playback import Player, screen_lines, tracks_line
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.templates import Template, templates
 from bdstyler.encoders.tools import ToolInfo, inspect_tool
@@ -71,6 +73,7 @@ from bdstyler.models import (
     SourceChapter,
     SubtitleStreamInfo,
     TextElement,
+    Title,
     VideoStreamInfo,
 )
 
@@ -497,6 +500,54 @@ def diagnosis_dialog_texts(qapp: QApplication, project: Project, folder: Path) -
     return seen
 
 
+def playback_texts(project: Project) -> list[str]:
+    """What the simulation of the disc says (``core/playback.py``): a menu, a hidden button, one
+    that only chooses tracks, a movie chapter by chapter until its end and the stop, "Top Menu",
+    then a slot of a template, without its video nor its chapters.
+    """
+    movie = project.titles[0]
+    movie.end_action = Action(kind=ActionKind.NONE)
+    slot = Title(name="Slot")
+    project.add_title(slot)
+    main = project.menus[0]
+    main.elements += [
+        Button(
+            id="btn-hidden",
+            label="Hidden",
+            rect=Rect(160, 520, 480, 90),
+            visible=False,
+            actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=movie.id)],
+        ),
+        Button(
+            id="btn-tracks",
+            label="Tracks",
+            rect=Rect(160, 640, 480, 90),
+            actions=[
+                Action(kind=ActionKind.SET_AUDIO, stream_number=2),
+                Action(kind=ActionKind.SET_SUBTITLE, stream_number=1),
+            ],
+        ),
+        Button(
+            id="btn-scene",
+            label="Scene",
+            rect=Rect(160, 760, 480, 90),
+            actions=[
+                Action(kind=ActionKind.SET_SUBTITLE, stream_number=1),
+                Action(kind=ActionKind.PLAY_CHAPTER, title_id=slot.id, chapter_number=3),
+            ],
+        ),
+    ]
+    player = Player(compile_project(project, slots=True))
+    states = [player.show_menu(main.id), player.activate("btn-hidden")]
+    states += [player.activate("btn-tracks"), player.activate("btn-play")]
+    states += [player.next_chapter(), player.next_chapter(), player.end_of_title()]
+    states += [player.top_menu(), player.activate("btn-tracks"), player.activate("btn-scene")]
+    seen: list[str] = []
+    for state in states:
+        seen += [state.message, *state.notes, *screen_lines(state), tracks_line(state)]
+    return seen
+
+
 # --------------------------------------------------------------------------- every language
 @pytest.mark.parametrize("interface_language", i18n.available_languages())
 def test_numbers_sizes_and_lists_follow_the_conventions_of_each_language(
@@ -545,6 +596,21 @@ def test_the_title_report_is_in_english(project: Project) -> None:
     lines = media_import.describe_title(project.titles[0])
     assert french_leftovers(lines) == []
     assert media_import.title_status(project.titles[0])[1] == "needs conversion"
+
+
+def test_the_simulation_of_the_disc_is_in_english(project: Project) -> None:
+    seen = playback_texts(project)
+    assert {
+        "This button is not on the disc.",
+        "“Movie” has no other chapter after this one.",
+        "End of “Movie” → playback stops",
+        "Playback stopped",
+        "Top Menu → menu “Main menu”",
+        "“Scene” → “Slot”, chapter 1",
+        "“Slot” has only one chapter: playback starts from it.",
+        "Audio: track 2, not in this title · Subtitles: track 1, not in this title",
+    } <= set(seen)
+    assert french_leftovers(seen) == []
 
 
 def test_the_main_window_is_in_english(qapp: QApplication, project: Project) -> None:
@@ -637,6 +703,12 @@ def test_the_title_report_is_translated(language: str, translated_project: Proje
     title = translated_project.titles[0]
     lines = [*media_import.describe_title(title), media_import.title_status(title)[1]]
     assert untranslated(lines, language) == []
+
+
+def test_the_simulation_of_the_disc_is_translated(
+    language: str, translated_project: Project
+) -> None:
+    assert untranslated(playback_texts(translated_project), language) == []
 
 
 def test_the_main_window_is_translated(

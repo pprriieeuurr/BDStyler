@@ -1464,6 +1464,105 @@ msgid_plural "Impossible d'effacer {paths} : supprimez-les vous-même."
 msgstr[0] ""
 msgstr[1] ""
 
+#: bdstyler/core/playback.py bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Menu « {name} »"
+msgstr ""
+
+#: bdstyler/core/playback.py
+msgid "Ce bouton n'est pas sur le disque."
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "« {label} » : {tracks}"
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "« {label} » → {where}"
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "« {title} » n'a pas d'autre chapitre après celui-ci."
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Fin de « {title} » → {where}"
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Top Menu → {where}"
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "« {title} » n'a qu'un chapitre : la lecture part de celui-ci."
+msgid_plural ""
+"« {title} » n'a que {count} chapitres : la lecture part du dernier."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "« {title} », chapitre {chapter}"
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "menu « {name} »"
+msgstr ""
+
+#: bdstyler/core/playback.py
+msgid "arrêt de la lecture"
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Audio : piste {number}"
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Audio : piste {number}, absente de ce titre"
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Audio : piste {number} ({language})"
+msgstr ""
+
+#: bdstyler/core/playback.py
+msgid "Sous-titres : aucun"
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Sous-titres : piste {number}"
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Sous-titres : piste {number}, absente de ce titre"
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Sous-titres : piste {number} ({language})"
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Chapitre {chapter} sur {count} · {time}"
+msgstr ""
+
+#: bdstyler/core/playback.py
+msgid "Lecture arrêtée"
+msgstr ""
+
 #: bdstyler/core/project_io.py
 msgid "Ce fichier n'est pas un projet BDStyler."
 msgstr ""
@@ -3758,11 +3857,6 @@ msgstr ""
 
 #: bdstyler/gui/title_panel.py
 msgid "Retour au menu principal"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
-#, python-brace-format
-msgid "Menu « {name} »"
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
