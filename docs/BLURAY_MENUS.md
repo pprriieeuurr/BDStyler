@@ -231,7 +231,9 @@ bytes; 24 files, 15 folders), image written in 0.74 s:
 * **Manifest**: the CLI (`udfkit bluray SRC IMAGE --label NAME`) writes `IMAGE.sha256` and
   `IMAGE.manifest.json` (unless `--no-manifest`); the `write_image` API **does not write one** (call
   `udfkit.manifest.write_manifest(image, stats["extents"])`). `udfkit verify` needs it: on the spike's ISO,
-  "OK, 24 files match the manifest".
+  "OK, 24 files match the manifest". BDStyler writes these two files itself, byte for byte in the same
+  format, from its own read of the image, which reports its progress and can be cancelled
+  (`encoders/iso.py`).
 * **Volume label**: `A-Z`, `0-9`, `_`, from 1 to 32 characters (checked by `udfkit`): to be normalized on
   BDStyler's side.
 

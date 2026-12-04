@@ -187,7 +187,7 @@ BDStyler/
 │  │  └─ settings.py                 ✅ preferences (JSON): ffmpeg folder, recent projects
 │  │
 │  ├─ encoders/                      wrappers around the external tools (imported on demand)
-│  │  ├─ iso.py                      ✅ IsoBackend + UdfkitBackend: UDF 2.50 + metadata, SHA-256 manifest, read-back
+│  │  ├─ iso.py                      ✅ IsoBackend + UdfkitBackend: UDF 2.50 + metadata; manifest and read-back, cancellable
 │  │  ├─ runner.py                   ✅ cancellable process: line-by-line output, error tail, terminate/kill
 │  │  ├─ ffprobe.py                  ✅ analysis → MediaInfo (pure command, tolerant JSON reply, timeout)
 │  │  ├─ ffmpeg.py                   ✅ run followed through -progress (fraction, explained failure, cancellation)
@@ -313,6 +313,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **Movies encoded by our own call to ffmpeg**, with a command identical to that of `bdmvkit.encode.encode_clip` | `encode_clip` is a blocking `subprocess.run`: no progress, no way to stop before the end of an encode that lasts hours. `BdmvkitWriter` builds the same command from the functions of `bdmvkit.encode` (`video_args`, `audio_args`, `fit_filter`) and the PIDs of `bdmvkit.formats`, then runs it through `encoders/ffmpeg.py` (`-progress pipe:1`). A test runs the real `encode_clip` of the pinned version, with `subprocess.run` mocked, and compares the two commands: a `bdmvkit` update that changed its settings would make it fail. Only intended difference: streams designated by their absolute index (`0:2`), which leaves cover images out. |
 | **Processes launched by `encoders/runner.py`** | List of arguments, no standard input, no console on Windows; output read line by line in one thread, errors drained by another (a full pipe never blocks the tool); `cancel` checked every 0.1 s; `terminate` then `kill`; an exception in the callback also stops the program. Measured: a one-hour 1080p encode stops in less than a second. |
 | **Cleanup limited to what the compilation created** (`core/pipeline.py`) | On failure or cancellation, we remove `BDMV/`, `CERTIFICATE/` and the work folder — only if the output was empty or absent at the start —, the folder if it was created, the image and its companions (`.sha256`, `.manifest.json`) that did not exist before. Never anything else. If only the ISO image fails, the complete folder stays: hours of encoding are not thrown away because a disk is full. |
+| **The image's SHA-256 manifest and its read-back computed by BDStyler** (`encoders/iso.py`), not by `udfkit` | `udfkit.manifest.write_manifest` and `verify` each read the whole image without progress or cancellation: on a BD-50, minutes with the bar frozen at 60 % then 80 %, and Cancel without effect. BDStyler reads the image itself, block after block (progress, cancellation, then the image and its manifest removed), and writes the same two files **byte for byte** (a test compares them with `write_manifest`'s): `udfkit verify` still reads them. `udfkit` itself is unchanged. |
 | **Preparation in the interface thread, execution in a `QThread`** | The painters (`QPixmap`) require the menus to be rasterized in the interface thread; `prepare` does it (a few tenths of a second) and returns a `CompileJob` of immutable data: the project can change afterwards without effect. `CompileWorker` is a `QThread` whose `run` calls `execute` — nothing is moved from one thread to another — and its signals reach the interface thread through a queue. |
 | **The compile dialog does not close while working** | Esc or the close button ask whether to interrupt: hours of encoding are not lost to a keystroke. The main window refuses to quit while a compilation is running. |
 | **Our own PGS encoder** (`bdmv/pgs.py`) rather than `bdmvkit.pgs` | `bdmvkit`'s API stays confined to the writer, and the future native writer will need one. It is judged by **two independent decoders**: `bdmvkit.pgs.decode` (unit tests) and ffmpeg's, which shows our subtitles at the right moment on the burned clip (integration tests); libbluray lists the track. Notable choices: an empty composition at 0 s opens the stream (ffmpeg brings each input back to 0: without it, everything would be shifted), at least 0.2 s between two compositions, cropped object of at least 8 × 8, segments of at most 0xFFEF bytes (every PES stays bounded: a longer segment made a player lose its subtitles, QUALIFICATION §5), PTS/DTS timestamps following the decoder model like tsMuxeR — decoding starts early enough to clear the plane (64.8 ms) and transfer the window before display; without DTS, a player showed only a flash of the subtitles with a large object and of those after them (QUALIFICATION §5). |
@@ -397,12 +398,14 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1376 tests** without a display, **7 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1385 tests** without a display, **7 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation, main window driven end to end,
   and for the disc: plan (numbering, shifted chapters, hidden buttons, warnings, JSON), ATS (synthetic
   streams, wrap-around modulo 2³⁰, cancellation then resumption), *simulated* `bdmvkit` adapter (what it asks
-  of the library, errors, cancellation, cleanup), ISO image with the real `udfkit`, rasterization,
+  of the library, errors, cancellation, cleanup), ISO image with the real `udfkit` (its manifest
+  identical to `udfkit`'s byte for byte, progress and cancellation while it is read back, a damaged file or
+  structure named), rasterization,
   consistency of the extras (`pyproject.toml` ↔ `requirements-disc.txt`); for analysis: translation of
   recorded ffprobe replies ("N/A" fields, levels, cover image), ffprobe errors and timeouts, compliance rules
   (one per case), import and re-analysis in the interface (a single undo step), and a real MKV made by
