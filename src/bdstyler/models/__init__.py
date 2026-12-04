@@ -11,6 +11,7 @@ from .enums import (
     BackgroundKind,
     ButtonState,
     Direction,
+    DiscType,
     ElementKind,
     EncodingMode,
     FitMode,
@@ -18,6 +19,7 @@ from .enums import (
     ScanType,
     ShapeKind,
     TextAlign,
+    VideoQuality,
 )
 from .geometry import Rect
 from .media import (
@@ -64,6 +66,7 @@ __all__ = [
     "Chapter",
     "Direction",
     "DiscSettings",
+    "DiscType",
     "ElementBase",
     "ElementKind",
     "EncodingMode",
@@ -92,6 +95,7 @@ __all__ = [
     "TextElement",
     "Title",
     "TrackSelection",
+    "VideoQuality",
     "VideoStreamInfo",
     "from_jsonable",
     "is_valid_color",

@@ -94,6 +94,26 @@ class EncodingMode(StrEnum):
     TRANSCODE = "transcode"  # forced re-encode to H.264 High@4.1 / AC3…
 
 
+class DiscType(StrEnum):
+    """Recordable disc the project is burned on: one layer or two."""
+
+    BD25 = "bd25"
+    BD50 = "bd50"
+
+    @property
+    def label(self) -> str:
+        """Its usual name, the same in every language: "BD-25", "BD-50"."""
+        return f"BD-{self.value[2:]}"
+
+
+class VideoQuality(StrEnum):
+    """How the movies are encoded (x264, Blu-ray settings in every case)."""
+
+    STANDARD = "standard"  # constant quality, CRF 19 (bdmvkit's): the size follows the pictures
+    HIGH = "high"  # constant quality, CRF 17: finer, larger
+    FIT = "fit"  # average rate that fills the disc (bdmvkit.plan): the size is known in advance
+
+
 class ScanType(StrEnum):
     PROGRESSIVE = "progressive"
     INTERLACED = "interlaced"

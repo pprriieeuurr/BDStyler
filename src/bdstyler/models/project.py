@@ -8,7 +8,7 @@ from typing import ClassVar
 from bdstyler.i18n import tr
 
 from .action import Action, ActionKind
-from .enums import MenuResolution
+from .enums import DiscType, MenuResolution, VideoQuality
 from .media import FPS_23_976, FrameRate
 from .menu import Menu
 from .title import Title
@@ -23,6 +23,10 @@ class DiscSettings:
     frame_rate: FrameRate = FPS_23_976
     #: Resolution proposed for new menus.
     menu_resolution: MenuResolution = MenuResolution.HD_1080
+    #: Disc it is burned on: what "fit to disc" fills, what the size is compared with.
+    disc_type: DiscType = DiscType.BD25
+    #: Encoding of the movies.
+    video_quality: VideoQuality = VideoQuality.STANDARD
 
 
 @dataclass(kw_only=True)
@@ -30,7 +34,8 @@ class Project:
     """Root of the model; this is what the ``.bdstyler`` file serializes."""
 
     #: JSON schema version; to be incremented (with a migration) at each incompatible change.
-    SCHEMA_VERSION: ClassVar[int] = 2  # 2: paths relative to the project folder
+    #: 2: paths relative to the project folder; 3: disc type and video quality.
+    SCHEMA_VERSION: ClassVar[int] = 3
 
     name: str = "Nouveau projet"
     disc: DiscSettings = field(default_factory=DiscSettings)

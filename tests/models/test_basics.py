@@ -14,6 +14,7 @@ from bdstyler.models import (
     RGBA,
     Button,
     Direction,
+    DiscType,
     FrameRate,
     Menu,
     MenuResolution,
@@ -109,6 +110,11 @@ class TestResolution:
     def test_only_1080_menus_can_be_burned(self) -> None:
         assert MenuResolution.HD_1080.burnable
         assert not MenuResolution.HD_720.burnable
+
+
+class TestDiscType:
+    def test_names(self) -> None:
+        assert [disc.label for disc in DiscType] == ["BD-25", "BD-50"]
 
 
 class TestNavigation:

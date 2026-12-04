@@ -18,7 +18,7 @@ from bdstyler.core.project_io import (
     project_to_dict,
     save_project,
 )
-from bdstyler.models import Button, Direction, Project, Rect
+from bdstyler.models import Button, Direction, DiscType, Project, Rect, VideoQuality
 
 # --------------------------------------------------------------------------- #
 # Chapters
@@ -196,6 +196,61 @@ class TestProjectIO:
         path = tmp_path / "x.bdstyler"
         path.write_bytes(b"\xff\xfe\x00\x01")
         with pytest.raises(ProjectFormatError):
+            load_project(path)
+
+    def test_the_disc_choices_are_kept(self, sample_project: Project, tmp_path: Path) -> None:
+        sample_project.disc.disc_type = DiscType.BD50
+        sample_project.disc.video_quality = VideoQuality.FIT
+        path = tmp_path / "p.bdstyler"
+        save_project(sample_project, path)
+        disc = json.loads(path.read_text(encoding="utf-8"))["project"]["disc"]
+        assert (disc["disc_type"], disc["video_quality"]) == ("bd50", "fit")
+        loaded = load_project(path).disc
+        assert (loaded.disc_type, loaded.video_quality) == (DiscType.BD50, VideoQuality.FIT)
+
+    def test_a_new_project_is_a_bd25_in_standard_quality(self) -> None:
+        disc = Project.new().disc
+        assert (disc.disc_type, disc.video_quality) == (DiscType.BD25, VideoQuality.STANDARD)
+
+    @pytest.mark.parametrize(
+        "disc",
+        [
+            {"volume_label": "VIEUX"},
+            # names that meant nothing to schema 2: what it did is what counts
+            {"volume_label": "VIEUX", "disc_type": "bd50", "video_quality": "fit"},
+        ],
+    )
+    def test_a_schema_2_project_keeps_the_encoding_it_was_made_with(
+        self, sample_project: Project, tmp_path: Path, disc: dict[str, str]
+    ) -> None:
+        data = project_to_dict(sample_project)
+        data["schema_version"] = 2
+        data["project"]["disc"] = disc
+        path = tmp_path / "ancien.bdstyler"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        loaded = load_project(path).disc
+        assert loaded.volume_label == "VIEUX"
+        assert (loaded.disc_type, loaded.video_quality) == (DiscType.BD25, VideoQuality.STANDARD)
+
+    def test_a_schema_2_project_without_disc_settings_opens(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        data = project_to_dict(sample_project)
+        data["schema_version"] = 2
+        del data["project"]["disc"]
+        path = tmp_path / "ancien.bdstyler"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        loaded = load_project(path).disc
+        assert (loaded.disc_type, loaded.video_quality) == (DiscType.BD25, VideoQuality.STANDARD)
+
+    def test_an_unknown_video_quality_is_reported(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        data = project_to_dict(sample_project)
+        data["project"]["disc"]["video_quality"] = "turbo"
+        path = tmp_path / "x.bdstyler"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with pytest.raises(ProjectFormatError, match=r"disc\.video_quality"):
             load_project(path)
 
     def test_rejects_newer_schema(self, sample_project: Project, tmp_path: Path) -> None:

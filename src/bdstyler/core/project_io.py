@@ -4,7 +4,7 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 2,
+      "schema_version": 3,
       "app_version": "0.5.0",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
@@ -17,6 +17,9 @@ full again and found again if the project was moved along with its videos
 
 Writing is *atomic* (temporary file in the same folder, then ``os.replace``): a crash while
 saving never destroys the previous version of the project.
+
+Schema 3 adds the disc type and the video quality (``disc.disc_type``, ``disc.video_quality``);
+a schema 2 project gets those it was made with: a BD-25 and the standard encoding.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
@@ -47,10 +50,21 @@ class ProjectFormatError(Exception):
     """Unreadable or corrupted project file, or one produced by a more recent version."""
 
 
+def _disc_choices(payload: dict[str, Any]) -> dict[str, Any]:
+    """2 → 3: the disc type and the video quality, those of every schema 2 project: a BD-25 and
+    the standard encoding (CRF 19). What a schema 2 file held under these names meant nothing.
+    """
+    disc = payload.get("disc")
+    if not isinstance(disc, dict):  # absent: the defaults are the same; invalid: reported later
+        return payload
+    return {**payload, "disc": {**disc, "disc_type": "bd25", "video_quality": "standard"}}
+
+
 #: ``N -> function`` transforming the content of ``"project"`` from schema N to N+1.
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     # 1 → 2: paths relative to the project allowed; the full paths of schema 1 remain valid.
     1: lambda payload: payload,
+    2: _disc_choices,
 }
 
 

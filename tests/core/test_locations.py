@@ -163,7 +163,9 @@ class TestOpening:
         title = data["project"]["titles"][0]
         title["source_path"] = title["media"]["path"] = film.as_posix()
         project_file.write_text(json.dumps(data), encoding="utf-8")
-        assert load_project(project_file).titles[0].source_path == film
+        project = load_project(project_file)
+        assert project.titles[0].source_path == film
+        assert project.disc.video_quality == "standard"  # then from schema 2 to 3
 
 
 class TestFinding:
