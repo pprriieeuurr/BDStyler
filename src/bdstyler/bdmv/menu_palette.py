@@ -81,8 +81,8 @@ def share_palette(pictures: Sequence[bytes], limit: int = MAX_COLORS) -> list[by
     weights = [counts[pixel] ** 0.5 for pixel in colors]
     points = []
     for pixel in colors:
-        r, g, b, a = _rgba(pixel)
-        points.append((r * a / 255, g * a / 255, b * a / 255, float(a)))
+        red, green, blue, alpha = _rgba(pixel)
+        points.append((red * alpha / 255, green * alpha / 255, blue * alpha / 255, float(alpha)))
     best = [float("inf")] * len(colors)  # squared distance to the nearest chosen color
     nearest = [0] * len(colors)
     for _ in range(limit):

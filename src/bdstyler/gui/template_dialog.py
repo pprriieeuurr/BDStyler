@@ -235,12 +235,13 @@ class TemplateDialog(QDialog):
 
     def current_template(self) -> str | None:
         item = self.gallery.currentItem()
-        return item.data(_KEY) if item is not None else None
+        key = item.data(_KEY) if item is not None else None
+        return key if isinstance(key, str) else None
 
     # ------------------------------------------------------------------ choices
     def _show_details(self, current: QListWidgetItem | None, _previous: object = None) -> None:
         key = current.data(_KEY) if current is not None else None
-        if key is None:
+        if current is None or key is None:
             self.details_title.clear()
             self.details.clear()
             self.create_button.setEnabled(False)
