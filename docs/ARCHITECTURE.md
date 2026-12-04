@@ -219,7 +219,10 @@ BDStyler/
 │     ├─ self_test.py                ✅ --self-test: on-demand modules, Qt plugins, catalogs, Qt translations, window, templates
 │     ├─ icon.py                     ✅ icon drawn by Qt (16 to 256 px) and the executable's .ico file
 │     ├─ preferences_dialog.py       ✅ "Preferences": ffmpeg folder, status of the tools found, language
-│     ├─ main_window.py              ✅ menu tabs, docks, 56 actions, right-click menu, status bar, drag and drop
+│     ├─ main_window.py              ✅ the window: docks, right-click menu, status bar, drag and drop
+│     ├─ actions.py                  ✅ its 56 actions, menu tabs and toolbars (`WindowActions`, base class)
+│     ├─ project_files.py            ✅ new, open, recent, save, missing files (`ProjectFiles`, base class)
+│     ├─ background.py               ✅ a task outside the interface thread, behind a dialog that can stop it
 │     ├─ template_dialog.py          ✅ start dialog: gallery of the templates (previews), recent projects
 │     ├─ document.py                 ✅ ProjectDocument: model + QUndoStack + signals
 │     ├─ commands.py                 ✅ QUndoCommand (mergeable SetField, Add/Remove/Reorder…)
@@ -236,7 +239,8 @@ BDStyler/
 │     │  ├─ view.py                  ✅ MenuView: zoom, panning, fitting, image drop
 │     │  ├─ items.py                 ✅ Text/Image/Shape/ButtonItem + handles
 │     │  └─ geometry.py              ✅ resize computation (pure)
-│     ├─ title_panel.py              ✅ "Title" panel: identity, end of playback, video, audio tracks
+│     ├─ title_panel.py              ✅ "Title" panel: identity, end of playback, video, audio and subtitle tracks
+│     ├─ track_table.py              ✅ track table shared by its audio and subtitle lists
 │     ├─ chapter_editor.py           ✅ chapter editor (input, adding, deleting, automatic)
 │     ├─ media_browser.py            🔜 media browser / timeline (preview, thumbnails)
 │     └─ compile_dialog.py           ✅ "Compile disc": outputs, checks, QThread, progress, cancellation
@@ -246,7 +250,8 @@ BDStyler/
    ├─ bdmv/                            plan, ATS (synthetic streams), simulated bdmvkit adapter, extras
    ├─ diagnostics/                     the judges on discs described by hand, udfkit images, their imports
    ├─ encoders/                        ISO image with the real udfkit (pure Python, fast)
-   ├─ gui/                             document, commands, scene (real mouse events), window, rasterization
+   ├─ gui/                             document, commands, scene (real mouse events), window, rasterization,
+   │                                   background tasks
    └─ integration/                     full pipeline with the real ffmpeg, bdmvkit and udfkit (libbluray: --run-slow)
 ```
 
@@ -316,6 +321,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **The image's SHA-256 manifest and its read-back computed by BDStyler** (`encoders/iso.py`), not by `udfkit` | `udfkit.manifest.write_manifest` and `verify` each read the whole image without progress or cancellation: on a BD-50, minutes with the bar frozen at 60 % then 80 %, and Cancel without effect. BDStyler reads the image itself, block after block (progress, cancellation, then the image and its manifest removed), and writes the same two files **byte for byte** (a test compares them with `write_manifest`'s): `udfkit verify` still reads them. `udfkit` itself is unchanged. |
 | **Preparation in the interface thread, execution in a `QThread`** | The painters (`QPixmap`) require the menus to be rasterized in the interface thread; `prepare` does it (a few tenths of a second) and returns a `CompileJob` of immutable data: the project can change afterwards without effect. `CompileWorker` is a `QThread` whose `run` calls `execute` — nothing is moved from one thread to another — and its signals reach the interface thread through a queue. |
 | **The compile dialog does not close while working** | Esc or the close button ask whether to interrupt: hours of encoding are not lost to a keystroke. The main window refuses to quit while a compilation is running. |
+| **Video analysis and the search for lost files in a `QThread`, behind a modal dialog** (`gui/background.py`) | ffprobe can take up to a minute on a file that does not answer, and the search walks up to 200,000 files: in the interface thread, under a wait cursor, the window froze and nothing could stop them. `run_task` runs the task in a worker thread and returns its result, so the calling code stays sequential; the dialog, modal from the start, shows what the task reports through the same `TaskContext` as the compilation, and Cancel (Escape, the close button) asks it to stop. The dialog stays until the task has stopped, and a stop the task did not notice still cancels: a stopped analysis changes nothing in the project. ffprobe itself is not interrupted: the stop takes effect between two files. |
 | **Our own PGS encoder** (`bdmv/pgs.py`) rather than `bdmvkit.pgs` | `bdmvkit`'s API stays confined to the writer, and the future native writer will need one. It is judged by **two independent decoders**: `bdmvkit.pgs.decode` (unit tests) and ffmpeg's, which shows our subtitles at the right moment on the burned clip (integration tests); libbluray lists the track. Notable choices: an empty composition at 0 s opens the stream (ffmpeg brings each input back to 0: without it, everything would be shifted), at least 0.2 s between two compositions, cropped object of at least 8 × 8, segments of at most 0xFFEF bytes (every PES stays bounded: a longer segment made a player lose its subtitles, QUALIFICATION §5), PTS/DTS timestamps following the decoder model like tsMuxeR — decoding starts early enough to clear the plane (64.8 ms) and transfer the window before display; without DTS, a player showed only a flash of the subtitles with a large object and of those after them (QUALIFICATION §5). |
 | **Subtitles drawn by Qt in the worker thread** | `QImage` + `QPainter` + `QFont` are allowed outside the interface thread (a test compares a rendering made in a thread byte for byte): 1,500 subtitles are rendered during compilation, with progress and cancellation, without freezing the interface. The outline comes from black text **offset in sixteen directions** (≈ 3 ms per screen, against ≈ 26 ms for a real outline stroke). A platform without fonts ("offscreen") is explicitly refused: never silently empty subtitles. |
 | **Overlapping subtitles merged into screens** (`subtitles.screens`) | A PGS stream shows only one composition at a time: during an overlap, both texts are drawn together (the most recent on top, like libass); screens shorter than 0.2 s are dropped, so nothing flickers. |
@@ -398,7 +404,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1385 tests** without a display, **7 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1433 tests** without a display, **7 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation, main window driven end to end,
   and for the disc: plan (numbering, shifted chapters, hidden buttons, warnings, JSON), ATS (synthetic
@@ -483,7 +489,7 @@ the others (SPIKE_BDMVKIT §7).
   track: its list of titles ignores PlayLists shorter than 180 s.
 * `ruff` (lint + format, 100 columns): no errors in the whole repository, the Python blocks of the Markdown
   files included (the spike scripts get an `E501` / `RUF059` tolerance in `pyproject.toml`).
-* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 82 files of `src/bdstyler`, verified
+* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 86 files of `src/bdstyler`, verified
   by continuous integration since 2026-12-03. The first pass found 33 errors, fixed without any change in
   behavior (including an `actions()` method that shadowed `QWidget`'s). PySide6 6.12's stubs want the format
   of `QImage.save` as bytes, which Qt refuses at runtime: two commented `type: ignore[call-overload]`. The
