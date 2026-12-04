@@ -56,10 +56,6 @@ def from_qcolor(color: QColor) -> str:
     return RGBA(color.red(), color.green(), color.blue(), color.alpha()).to_hex()
 
 
-def to_qrectf(rect: Rect) -> QRectF:
-    return QRectF(rect.x, rect.y, rect.width, rect.height)
-
-
 def to_rect(qrect: QRectF) -> Rect:
     """``QRectF`` → integer :class:`Rect`; the *edges* are rounded (not the size) to avoid any
     drift during repeated moves; minimum size 1×1.

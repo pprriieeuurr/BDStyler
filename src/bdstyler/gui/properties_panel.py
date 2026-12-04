@@ -113,9 +113,6 @@ class ValueCombo(QComboBox):
     def value_at(self, index: int) -> Any:
         return self._values[index] if 0 <= index < len(self._values) else None
 
-    def current_value(self) -> Any:
-        return self.value_at(self.currentIndex())
-
     def select_value(self, value: Any) -> bool:
         try:
             index = self._values.index(value)

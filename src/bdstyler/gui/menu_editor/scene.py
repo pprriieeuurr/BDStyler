@@ -115,10 +115,6 @@ class MenuScene(QGraphicsScene):
     def set_snap(self, enabled: bool) -> None:
         self.snap_enabled = enabled
 
-    def set_grid_size(self, size: int) -> None:
-        self.grid_size = max(1, size)
-        self.update()
-
     def set_show_grid(self, show: bool) -> None:
         self.show_grid = show
         self.update()

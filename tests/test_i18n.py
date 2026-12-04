@@ -159,6 +159,12 @@ class TestCatalog:
             "titre",
             "titres",
         ]
+        # npgettext too: gettext.NullTranslations would apply the English rule (0 → plural).
+        assert [source.npgettext("menu", "titre", "titres", n) for n in (0, 1, 2)] == [
+            "titre",
+            "titre",
+            "titres",
+        ]
 
     def test_missing_plural_falls_back_to_french_rule(self) -> None:
         catalog = self.translations(EN_HEADER)
