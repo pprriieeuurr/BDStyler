@@ -65,7 +65,7 @@ __all__ = ["TitlePanel"]
 _ENCODINGS = [  # labels translated when displayed
     (EncodingMode.AUTO, tr_noop("Automatique (convertir si nécessaire)")),
     (EncodingMode.TRANSCODE, tr_noop("Toujours ré-encoder")),
-    (EncodingMode.REMUX, tr_noop("Remux (pas encore disponible : ré-encodé)")),
+    (EncodingMode.REMUX, tr_noop("Copier sans ré-encoder (expérimental)")),
 ]
 
 

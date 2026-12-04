@@ -89,9 +89,9 @@ class ElementKind(StrEnum):
 class EncodingMode(StrEnum):
     """Video/audio processing of an imported title."""
 
-    AUTO = "auto"  # remux if Blu-ray compliant, transcode otherwise
-    REMUX = "remux"  # direct copy of the streams (minimal "smart rendering")
-    TRANSCODE = "transcode"  # forced re-encode to H.264 High@4.1 / AC3…
+    AUTO = "auto"  # the video encoded, compliant AC-3 sound copied (the rest encoded)
+    REMUX = "remux"  # the video copied as is if it can go onto the disc (experimental)
+    TRANSCODE = "transcode"  # the video always encoded, even compliant (sound as AUTO)
 
 
 class DiscType(StrEnum):

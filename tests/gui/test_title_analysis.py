@@ -17,7 +17,9 @@ from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.models import (
     FPS_23_976,
+    FPS_25,
     AudioStreamInfo,
+    EncodingMode,
     MediaInfo,
     Project,
     SourceChapter,
@@ -206,6 +208,20 @@ class TestReport:
         assert shown[0][0] == "Analyse de « Film »"
         assert shown[0][1].startswith("? non analysé\n\nFichier : films")
         assert "Non analysé" in shown[0][1]
+
+    def test_the_copy_is_judged_at_the_frame_rate_of_the_disc(self, window: MainWindow) -> None:
+        shown: list[tuple[str, str]] = []
+        window.show_information = lambda title, text: shown.append((title, text))
+        project = window.document.project
+        film = project.titles[0]
+        film.media = conformant(Path("films/film.mkv"))
+        film.encoding = EncodingMode.REMUX
+        project.disc.frame_rate = FPS_25
+        window.document.projectChanged.emit()  # as a change of the disc's settings does
+        window.show_title_report(film.id)
+        refused = "copie impossible : cadence de 23.976 i/s, celle du disque est de 25 i/s"
+        assert refused in shown[0][1]
+        assert refused in tree_item(window, film.id).toolTip(0)
 
     def test_unknown_title_shows_nothing(self, window: MainWindow) -> None:
         window.show_title_report("inconnu")  # must neither crash nor show anything

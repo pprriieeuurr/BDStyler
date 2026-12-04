@@ -10,6 +10,7 @@ import pytest
 from bdstyler.bdmv.compliance import (
     Verdict,
     check_audio,
+    check_copy,
     check_media,
     check_subtitle,
     check_video,
@@ -119,6 +120,47 @@ class TestVideo:
     def test_description_of_an_interlaced_stream(self) -> None:
         described = describe_video(video(frame_rate=FPS_29_97, scan_type=INTER, bit_rate=None))
         assert described == "H.264 High@4.1 · 1920×1080 · 29.97i"
+
+
+class TestCopy:
+    def test_a_typical_blu_ray_stream_may_be_copied(self) -> None:
+        assert check_copy(video()) == ()
+        assert check_copy(video(display_aspect_ratio="16:9"), FPS_23_976) == ()
+
+    def test_a_non_compliant_video_gives_its_reasons_alone(self) -> None:
+        assert check_copy(video(codec="hevc", profile="Main", frame_rate=FPS_25)) == (
+            "codec HEVC non admis (H.264, MPEG-2 ou VC-1)",
+            "cadence 25 progressive non admise en 1920×1080",
+        )
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"codec": "mpeg2video", "profile": "Main", "level": "High"},
+            {"width": 1440},
+            {"width": 1280, "height": 720},
+            {"frame_rate": FPS_24},
+            {"frame_rate": FPS_25, "scan_type": INTER},
+        ],
+    )
+    def test_compliant_formats_not_copied_yet(self, changes: dict[str, Any]) -> None:
+        assert check_copy(video(**changes)) == (
+            "copie limitée pour l'instant au H.264 1080p à 23.976 i/s",
+        )
+
+    def test_pixels_that_are_not_square(self) -> None:
+        assert check_copy(video(display_aspect_ratio="64:27")) == (
+            "image au format 64:27 (16:9 attendu)",
+        )
+
+    def test_the_frame_rate_of_the_disc(self) -> None:
+        assert check_copy(video(), FPS_25) == (
+            "cadence de 23.976 i/s, celle du disque est de 25 i/s",
+        )
+        assert check_copy(video(frame_rate=FPS_24), FPS_23_976) == (
+            "copie limitée pour l'instant au H.264 1080p à 23.976 i/s",
+            "cadence de 24 i/s, celle du disque est de 23.976 i/s",
+        )
 
 
 class TestAudio:

@@ -297,7 +297,7 @@ class TestWarnings:
         found = codes(compile_project(sample_project))
         assert {
             "title.subtitle_unknown",
-            "title.remux_unsupported",
+            "title.copy_refused",
             "menu.video_background_unsupported",
         } <= found
 

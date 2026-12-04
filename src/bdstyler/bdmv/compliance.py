@@ -5,9 +5,10 @@ Rules of the "HD" BD-ROM (HDMV, excluding UHD and 3D), of **level B/C**
 not from reading the specification. So they block nothing: a non-compliant stream is
 *converted*, and a rule that is too strict only costs an avoidable re-encode.
 
-The verdict describes the **media**, not what the writer will do: today the video is always
-re-encoded (remuxing does not exist yet) and only compliant AC-3 audio is copied. The plan
-(:mod:`bdstyler.bdmv.plan`) turns these verdicts into actions and warnings.
+The verdict describes the **media**, not what the writer will do: the video is re-encoded unless
+the title asks for its copy as is (``EncodingMode.REMUX``, experimental: :func:`check_copy`, then
+:mod:`bdstyler.bdmv.video_copy` on the clip made), and only compliant AC-3 audio is copied. The
+plan (:mod:`bdstyler.bdmv.plan`) turns these verdicts into actions and warnings.
 
 This module lives with the disc format (and not in ``core``) because the plan uses it; it is
 pure, without Qt, and the interface can query it directly to show its alerts.
@@ -43,6 +44,7 @@ __all__ = [
     "SubtitleFormat",
     "Verdict",
     "check_audio",
+    "check_copy",
     "check_media",
     "check_subtitle",
     "check_video",
@@ -76,6 +78,12 @@ _VIDEO_PROFILES = {
     "vc1": frozenset({"Advanced"}),
 }
 _H264_MAX_LEVEL = 4.1
+#: What a copy of the video handles for now (:mod:`bdstyler.bdmv.video_copy`): H.264 in 1920×1080
+#: with square pixels, progressive at 23.976 fps — the 1080 format of bdmvkit 0.8.0 that is not
+#: interlaced.
+_COPY_FORMAT = ("h264", 1920, 1080, ScanType.PROGRESSIVE)
+_COPY_RATES = frozenset({FPS_23_976})
+_COPY_ASPECT = "16:9"
 _DTS_RATES = frozenset({48_000, 96_000, 192_000})
 _TEXT_SUBTITLES = frozenset({"subrip", "srt", "ass", "ssa", "webvtt", "mov_text", "text"})
 _BITMAP_SUBTITLES = frozenset({"dvd_subtitle", "dvb_subtitle", "xsub"})
@@ -264,6 +272,31 @@ def check_video(video: VideoStreamInfo) -> StreamCheck:
             tr("débit {rate:.1f} Mb/s (40 Mb/s au plus)").format(rate=video.bit_rate / 1_000_000)
         )
     return _check(video.index, describe_video(video), reasons)
+
+
+def check_copy(video: VideoStreamInfo, disc_rate: FrameRate | None = None) -> tuple[str, ...]:
+    """Why ``video`` cannot be copied as is onto a disc at ``disc_rate`` (``None``: left out), as
+    the analysis sees it; empty if it may be. The clip made, its stream is then examined picture
+    by picture (:mod:`bdstyler.bdmv.video_copy`), which can still refuse it.
+    """
+    reasons = check_video(video).reasons
+    if reasons:
+        return reasons
+    found: list[str] = []
+    form = (video.codec, video.width, video.height, video.scan_type)
+    if form != _COPY_FORMAT or video.frame_rate not in _COPY_RATES:
+        found.append(tr("copie limitée pour l'instant au H.264 1080p à 23.976 i/s"))
+    if video.display_aspect_ratio not in (None, _COPY_ASPECT):
+        found.append(
+            tr("image au format {ratio} (16:9 attendu)").format(ratio=video.display_aspect_ratio)
+        )
+    if disc_rate is not None and video.frame_rate is not None and video.frame_rate != disc_rate:
+        found.append(
+            tr("cadence de {rate} i/s, celle du disque est de {disc} i/s").format(
+                rate=video.frame_rate.label, disc=disc_rate.label
+            )
+        )
+    return tuple(found)
 
 
 def check_audio(audio: AudioStreamInfo) -> StreamCheck:

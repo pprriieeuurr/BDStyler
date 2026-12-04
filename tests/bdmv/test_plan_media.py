@@ -104,8 +104,8 @@ class TestVideoWarnings:
     @pytest.mark.parametrize(
         ("mode", "expected", "absent"),
         [
-            (EncodingMode.TRANSCODE, set(), {"title.video_reencoded", "title.remux_unsupported"}),
-            (EncodingMode.REMUX, {"title.remux_unsupported"}, {"title.video_reencoded"}),
+            (EncodingMode.TRANSCODE, set(), {"title.video_reencoded", "title.video_copied"}),
+            (EncodingMode.REMUX, {"title.video_copied"}, {"title.video_reencoded"}),
         ],
     )
     def test_explicit_modes(
@@ -115,6 +115,56 @@ class TestVideoWarnings:
         film.encoding = mode
         found = film_warnings(compile_project(sample_project), film)
         assert expected <= found and not (absent & found)
+        assert compile_project(sample_project).titles[0].copy_video is (mode is EncodingMode.REMUX)
+
+    def test_the_copy_is_announced_as_experimental(self, sample_project: Project) -> None:
+        film = analyze_film(sample_project)
+        film.encoding = EncodingMode.REMUX
+        assert film.media is not None and film.media.video is not None
+        film.media.video.bit_rate = 25_000_000
+        plan = compile_project(sample_project)
+        assert plan.titles[0].copy_video and plan.titles[0].copy_bps == 25_000_000
+        message = next(w.message for w in plan.warnings if w.code == "title.video_copied")
+        assert message.startswith("« Film » : vidéo copiée sans ré-encodage — ")
+        assert "à vérifier sur une platine" in message and "images IDR" in message
+        assert plan_from_json(plan_to_json(plan)) == plan
+
+    @pytest.mark.parametrize(
+        ("codec", "disc_rate", "analyzed", "reason"),
+        [
+            ("hevc", FPS_23_976, True, "codec HEVC non admis (H.264, MPEG-2 ou VC-1)"),
+            ("h264", FPS_25, True, "cadence de 23.976 i/s, celle du disque est de 25 i/s"),
+            ("h264", FPS_23_976, False, "titre non analysé"),
+        ],
+    )
+    def test_a_copy_that_cannot_be_made_is_encoded(
+        self,
+        sample_project: Project,
+        codec: str,
+        disc_rate: FrameRate,
+        analyzed: bool,
+        reason: str,
+    ) -> None:
+        film = analyze_film(sample_project, codec=codec)
+        if not analyzed:
+            film.media = None
+        film.encoding = EncodingMode.REMUX
+        sample_project.disc.frame_rate = disc_rate
+        plan = compile_project(sample_project)
+        assert not plan.titles[0].copy_video and plan.titles[0].copy_bps is None
+        message = next(w.message for w in plan.warnings if w.code == "title.copy_refused")
+        assert message == (
+            f"« Film » : copie de la vidéo impossible ({reason}), elle sera ré-encodée."
+        )
+        assert "title.video_copied" not in film_warnings(plan, film)
+
+    def test_a_slot_is_not_copied(self, sample_project: Project) -> None:
+        film = sample_project.titles[0]
+        film.source_path = None
+        film.encoding = EncodingMode.REMUX
+        plan = compile_project(sample_project, slots=True)
+        assert not plan.titles[0].copy_video
+        assert not {"title.video_copied", "title.copy_refused"} & film_warnings(plan, film)
 
     def test_non_conformant_video_is_converted_silently(self, sample_project: Project) -> None:
         film = analyze_film(sample_project, codec="hevc")

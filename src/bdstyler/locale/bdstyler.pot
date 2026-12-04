@@ -287,6 +287,20 @@ msgid "débit {rate:.1f} Mb/s (40 Mb/s au plus)"
 msgstr ""
 
 #: bdstyler/bdmv/compliance.py
+msgid "copie limitée pour l'instant au H.264 1080p à 23.976 i/s"
+msgstr ""
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "image au format {ratio} (16:9 attendu)"
+msgstr ""
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "cadence de {rate} i/s, celle du disque est de {disc} i/s"
+msgstr ""
+
+#: bdstyler/bdmv/compliance.py
 #, python-brace-format
 msgid "fréquence {frequency:g} kHz (48 kHz attendus)"
 msgstr ""
@@ -502,12 +516,27 @@ msgid ""
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
-msgid "vidéo conforme, mais ré-encodée : le remux n'existe pas encore."
+msgid ""
+"vidéo conforme, mais ré-encodée : sa copie telle quelle est une option "
+"expérimentale du titre."
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
+msgid "titre non analysé"
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
-msgid "« {name} » : le remux n'existe pas encore, la vidéo est ré-encodée."
+msgid ""
+"« {title} » : copie de la vidéo impossible ({reasons}), elle sera ré-encodée."
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : vidéo copiée sans ré-encodage — expérimental, à vérifier sur "
+"une platine. Ses chapitres iront sur les images IDR les plus proches ; si "
+"l'examen de la copie la refuse, elle sera ré-encodée."
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
@@ -1241,6 +1270,19 @@ msgid "à convertir"
 msgstr ""
 
 #: bdstyler/core/media_import.py
+msgid "ré-encodée quand même (la copie est une option expérimentale)"
+msgstr ""
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "ré-encodée, copie impossible : {reasons}"
+msgstr ""
+
+#: bdstyler/core/media_import.py
+msgid "copiée sans ré-encodage si son examen le permet (expérimental)"
+msgstr ""
+
+#: bdstyler/core/media_import.py
 msgid ""
 "Emplacement libre : choisissez sa vidéo (clic droit sur le titre). Les "
 "boutons qui mènent à ce titre la liront."
@@ -1257,10 +1299,6 @@ msgstr ""
 
 #: bdstyler/core/media_import.py
 msgid "conteneur inconnu"
-msgstr ""
-
-#: bdstyler/core/media_import.py
-msgid "ré-encodée quand même : le remux n'existe pas encore"
 msgstr ""
 
 #: bdstyler/core/media_import.py
@@ -3930,7 +3968,7 @@ msgid "Toujours ré-encoder"
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
-msgid "Remux (pas encore disponible : ré-encodé)"
+msgid "Copier sans ré-encoder (expérimental)"
 msgstr ""
 
 #: bdstyler/gui/title_panel.py

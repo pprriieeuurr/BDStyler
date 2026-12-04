@@ -1006,7 +1006,8 @@ class MainWindow(ProjectFiles):
         title = self.document.project.get_title(title_id)
         if title is not None:
             symbol, status = media_import.title_status(title)
-            lines = [f"{symbol} {status}", "", *media_import.describe_title(title)]
+            rate = self.document.project.disc.frame_rate
+            lines = [f"{symbol} {status}", "", *media_import.describe_title(title, rate)]
             self.show_information(
                 tr("Analyse de « {name} »").format(name=title.name), "\n".join(lines)
             )

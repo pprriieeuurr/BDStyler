@@ -29,6 +29,7 @@ from bdstyler.bdmv.compliance import (
     SubtitleFormat,
     Verdict,
     check_audio,
+    check_copy,
     check_video,
     describe_audio,
     describe_subtitle,
@@ -205,6 +206,13 @@ class TitlePlan:
     default_subtitle: int | None = None
     #: Known duration of the source (s), from the analysis; ``None`` if the title is not analyzed.
     duration_s: float | None = None
+    #: The video is copied as it is, not encoded (``EncodingMode.REMUX``, experimental): the
+    #: writer examines the clip it makes (:mod:`bdstyler.bdmv.video_copy`), moves the chapters
+    #: onto its IDR pictures, and encodes the video after all if the copy cannot go onto the disc.
+    copy_video: bool = False
+    #: Average rate of the copied video according to the analysis (bit/s; ``None``: unknown, or
+    #: not copied): what it takes of the disc.
+    copy_bps: int | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -382,7 +390,8 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
             title.id,
         )
         warnings += audio_notes + subtitle_notes + end_notes
-        warnings += _title_notes(title, project.disc.frame_rate)
+        copy, copy_notes = _video_copy(title, project.disc.frame_rate)
+        warnings += _title_notes(title, project.disc.frame_rate) + copy_notes
         title_plans.append(
             TitlePlan(
                 number=films[title.id],
@@ -395,6 +404,8 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
                 subtitles=subtitles,
                 default_subtitle=default_subtitle,
                 duration_s=_duration_s(title),
+                copy_video=copy,
+                copy_bps=_copy_bps(title) if copy else None,
             )
         )
     subtitle_counts = {plan.number: len(plan.subtitles) for plan in title_plans}
@@ -583,20 +594,43 @@ def _title_notes(title: Title, disc_rate: FrameRate) -> list[Issue]:
         if title.encoding is EncodingMode.AUTO and check_video(video).verdict is Verdict.KEEP:
             note(
                 "title.video_reencoded",
-                tr("vidéo conforme, mais ré-encodée : le remux n'existe pas encore."),
-            )
-    if title.encoding is EncodingMode.REMUX:
-        notes.append(
-            Issue(
-                Severity.WARNING,
-                "title.remux_unsupported",
-                tr("« {name} » : le remux n'existe pas encore, la vidéo est ré-encodée.").format(
-                    name=title.name
+                tr(
+                    "vidéo conforme, mais ré-encodée : sa copie telle quelle est une option "
+                    "expérimentale du titre."
                 ),
-                title_id=title.id,
             )
-        )
     return notes
+
+
+def _video_copy(title: Title, disc_rate: FrameRate) -> tuple[bool, list[Issue]]:
+    """Whether the video of ``title`` is copied as is (asked, and possible as far as the analysis
+    sees), and what the user must know about it.
+    """
+    if title.encoding is not EncodingMode.REMUX or title.source_path is None:
+        return False, []
+    video = title.media.video if title.media is not None else None
+    if video is None:
+        reasons: Sequence[str] = [tr("titre non analysé")]
+    else:
+        reasons = check_copy(video, disc_rate)
+    if reasons:
+        message = tr(
+            "« {title} » : copie de la vidéo impossible ({reasons}), elle sera ré-encodée."
+        )
+        text = message.format(title=title.name, reasons=join_list(reasons))
+        return False, [Issue(Severity.WARNING, "title.copy_refused", text, title_id=title.id)]
+    text = tr(
+        "« {title} » : vidéo copiée sans ré-encodage — expérimental, à vérifier sur une platine. "
+        "Ses chapitres iront sur les images IDR les plus proches ; si l'examen de la copie la "
+        "refuse, elle sera ré-encodée."
+    ).format(title=title.name)
+    return True, [Issue(Severity.WARNING, "title.video_copied", text, title_id=title.id)]
+
+
+def _copy_bps(title: Title) -> int | None:
+    """Average rate of the video to copy: the analysis's, else none."""
+    video = title.media.video if title.media is not None else None
+    return video.bit_rate if video is not None else None
 
 
 def _audio_plans(title: Title) -> tuple[tuple[AudioPlan, ...], list[Issue]]:

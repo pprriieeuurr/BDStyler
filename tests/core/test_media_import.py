@@ -23,9 +23,11 @@ from bdstyler.core.media_import import (
 from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.models import (
     FPS_23_976,
+    FPS_25,
     AudioStreamInfo,
     Chapter,
     EncodingMode,
+    FrameRate,
     MediaInfo,
     SourceChapter,
     SubtitleStreamInfo,
@@ -259,6 +261,49 @@ class TestPresentation:
         text = "\n".join(describe_title(title))
         assert "Audio #2 : TrueHD 7.1 · 48 kHz · eng — non retenue" in text
         assert "— conforme\n" in text + "\n" and "ré-encodée quand même" not in text
+
+    @pytest.mark.parametrize(
+        ("mode", "rate", "fate"),
+        [
+            (
+                EncodingMode.AUTO,
+                None,
+                "conforme — ré-encodée quand même (la copie est une option expérimentale)",
+            ),
+            (
+                EncodingMode.REMUX,
+                None,
+                "conforme — copiée sans ré-encodage si son examen le permet (expérimental)",
+            ),
+            (
+                EncodingMode.REMUX,
+                FPS_23_976,
+                "conforme — copiée sans ré-encodage si son examen le permet (expérimental)",
+            ),
+            (
+                EncodingMode.REMUX,
+                FPS_25,
+                "conforme — ré-encodée, copie impossible : cadence de 23.976 i/s, celle du "
+                "disque est de 25 i/s",
+            ),
+        ],
+    )
+    def test_report_says_whether_the_video_is_copied(
+        self, mode: EncodingMode, rate: FrameRate | None, fate: str
+    ) -> None:
+        title = new_title(FILM, Analysis(FILM, info=media()))
+        title.encoding = mode
+        lines = describe_title(title, rate)
+        assert f"Vidéo : H.264 High@4.1 · 1920×1080 · 23.976p — {fate}" in lines
+
+    def test_a_video_to_convert_is_not_said_copied(self) -> None:
+        info = media()
+        assert info.video is not None
+        info.video.codec = "hevc"
+        title = new_title(FILM, Analysis(FILM, info=info))
+        title.encoding = EncodingMode.REMUX
+        line = next(line for line in describe_title(title, FPS_23_976) if line.startswith("Vidéo"))
+        assert "— à convertir : codec HEVC non admis" in line and "copi" not in line
 
     def test_report_lists_file_notes(self) -> None:
         title = new_title(FILM, Analysis(FILM, info=media(audio=[])))

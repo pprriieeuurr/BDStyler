@@ -28,6 +28,7 @@ from bdstyler.bdmv.compliance import (
     ComplianceReport,
     SubtitleFormat,
     Verdict,
+    check_copy,
     check_media,
     describe_audio,
     describe_subtitle,
@@ -39,10 +40,12 @@ from bdstyler.i18n import format_size, join_list, tr, trn
 from bdstyler.models import (
     Chapter,
     EncodingMode,
+    FrameRate,
     MediaInfo,
     SubtitleTrack,
     Title,
     TrackSelection,
+    VideoStreamInfo,
 )
 from bdstyler.tasks import TaskContext, ToolError
 
@@ -223,8 +226,23 @@ def _duration(ms: int) -> str:
     return f"{seconds // 3600}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
 
 
-def describe_title(title: Title) -> list[str]:
-    """Lines of an analysis report: file, streams, verdicts and what will be done."""
+def _video_fate(title: Title, video: VideoStreamInfo, disc_rate: FrameRate | None) -> str:
+    """What becomes of a compliant video, after its verdict: " — …", or nothing."""
+    if title.encoding is EncodingMode.TRANSCODE:
+        return ""
+    if title.encoding is EncodingMode.AUTO:
+        return " — " + tr("ré-encodée quand même (la copie est une option expérimentale)")
+    refused = check_copy(video, disc_rate)
+    if refused:
+        reasons = join_list(refused)
+        return " — " + tr("ré-encodée, copie impossible : {reasons}").format(reasons=reasons)
+    return " — " + tr("copiée sans ré-encodage si son examen le permet (expérimental)")
+
+
+def describe_title(title: Title, disc_rate: FrameRate | None = None) -> list[str]:
+    """Lines of an analysis report: file, streams, verdicts and what will be done (on a disc at
+    ``disc_rate``; ``None``: left out).
+    """
     if title.source_path is None:
         return [
             tr(
@@ -244,14 +262,12 @@ def describe_title(title: Title) -> list[str]:
     if info.size_bytes:
         facts.append(format_size(info.size_bytes))
     lines.append(" · ".join(facts))
-    if report.video is not None:
+    if report.video is not None and info.video is not None:
         check = report.video
-        if check.verdict is Verdict.KEEP:
-            verdict = tr("conforme")
-            if title.encoding is not EncodingMode.TRANSCODE:
-                verdict += " — " + tr("ré-encodée quand même : le remux n'existe pas encore")
-        else:
+        if check.verdict is not Verdict.KEEP:
             verdict = tr("à convertir : {reasons}").format(reasons=join_list(check.reasons))
+        else:
+            verdict = tr("conforme") + _video_fate(title, info.video, disc_rate)
         lines.append(
             tr("Vidéo : {description} — {verdict}").format(
                 description=check.description, verdict=verdict

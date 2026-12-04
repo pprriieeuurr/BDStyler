@@ -302,6 +302,20 @@ msgid "débit {rate:.1f} Mb/s (40 Mb/s au plus)"
 msgstr "tasa de bits {rate:.1f} Mb/s (40 Mb/s como máximo)"
 
 #: bdstyler/bdmv/compliance.py
+msgid "copie limitée pour l'instant au H.264 1080p à 23.976 i/s"
+msgstr "copia limitada por ahora a H.264 1080p a 23.976 fps"
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "image au format {ratio} (16:9 attendu)"
+msgstr "imagen en formato {ratio} (se espera 16:9)"
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "cadence de {rate} i/s, celle du disque est de {disc} i/s"
+msgstr "velocidad de {rate} fps, la del disco es de {disc} fps"
+
+#: bdstyler/bdmv/compliance.py
 #, python-brace-format
 msgid "fréquence {frequency:g} kHz (48 kHz attendus)"
 msgstr "frecuencia de muestreo {frequency:g} kHz (se esperan 48 kHz)"
@@ -530,13 +544,33 @@ msgstr ""
 "fuente entrelazada, codificada sin desentrelazado (posible efecto peine)."
 
 #: bdstyler/bdmv/plan.py
-msgid "vidéo conforme, mais ré-encodée : le remux n'existe pas encore."
-msgstr "vídeo conforme, pero recodificado: el remux aún no existe."
+msgid ""
+"vidéo conforme, mais ré-encodée : sa copie telle quelle est une option "
+"expérimentale du titre."
+msgstr ""
+"vídeo conforme, pero recodificado: copiarlo tal cual es una opción "
+"experimental del título."
+
+#: bdstyler/bdmv/plan.py
+msgid "titre non analysé"
+msgstr "título sin analizar"
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
-msgid "« {name} » : le remux n'existe pas encore, la vidéo est ré-encodée."
-msgstr "«{name}»: el remux aún no existe, el vídeo se recodifica."
+msgid ""
+"« {title} » : copie de la vidéo impossible ({reasons}), elle sera ré-encodée."
+msgstr "«{title}»: el vídeo no se puede copiar ({reasons}), se recodificará."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : vidéo copiée sans ré-encodage — expérimental, à vérifier sur "
+"une platine. Ses chapitres iront sur les images IDR les plus proches ; si "
+"l'examen de la copie la refuse, elle sera ré-encodée."
+msgstr ""
+"«{title}»: vídeo copiado sin recodificar — experimental, hay que comprobarlo "
+"en un reproductor. Sus capítulos irán a las imágenes IDR más cercanas; si el "
+"examen de la copia lo rechaza, se recodificará."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -1326,6 +1360,19 @@ msgid "à convertir"
 msgstr "por convertir"
 
 #: bdstyler/core/media_import.py
+msgid "ré-encodée quand même (la copie est une option expérimentale)"
+msgstr "recodificado de todos modos (la copia es una opción experimental)"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "ré-encodée, copie impossible : {reasons}"
+msgstr "recodificado, copia imposible: {reasons}"
+
+#: bdstyler/core/media_import.py
+msgid "copiée sans ré-encodage si son examen le permet (expérimental)"
+msgstr "copiado sin recodificar si su examen lo permite (experimental)"
+
+#: bdstyler/core/media_import.py
 msgid ""
 "Emplacement libre : choisissez sa vidéo (clic droit sur le titre). Les "
 "boutons qui mènent à ce titre la liront."
@@ -1346,10 +1393,6 @@ msgstr ""
 #: bdstyler/core/media_import.py
 msgid "conteneur inconnu"
 msgstr "contenedor desconocido"
-
-#: bdstyler/core/media_import.py
-msgid "ré-encodée quand même : le remux n'existe pas encore"
-msgstr "recodificado de todos modos: el remux aún no existe"
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
@@ -4152,8 +4195,8 @@ msgid "Toujours ré-encoder"
 msgstr "Recodificar siempre"
 
 #: bdstyler/gui/title_panel.py
-msgid "Remux (pas encore disponible : ré-encodé)"
-msgstr "Remux (aún no disponible: se recodifica)"
+msgid "Copier sans ré-encoder (expérimental)"
+msgstr "Copiar sin recodificar (experimental)"
 
 #: bdstyler/gui/title_panel.py
 msgid "Sélectionnez un titre dans l'arbre du projet."

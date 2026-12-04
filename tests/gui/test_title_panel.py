@@ -332,6 +332,9 @@ class TestTracksAndPlayback:
     def test_video_handling(self, panel: TitlePanel, film: Title) -> None:
         panel.encoding_combo.activated.emit(1)
         assert film.encoding is EncodingMode.TRANSCODE
+        assert panel.encoding_combo.itemText(2) == "Copier sans ré-encoder (expérimental)"
+        panel.encoding_combo.activated.emit(2)
+        assert film.encoding is EncodingMode.REMUX
 
     def test_unanalyzed_title_explains_why_there_are_no_tracks(
         self, panel: TitlePanel, doc: ProjectDocument
