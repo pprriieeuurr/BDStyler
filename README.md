@@ -135,8 +135,8 @@ where the same commands use `.venv/bin/python`.
 `tools/build_app.py` uses PyInstaller to build the application, Python and Qt included, for the system and
 the architecture it runs on: `dist/BDStyler/` (`BDStyler.exe` on Windows, `BDStyler` on Linux) or
 `dist/BDStyler.app` on macOS. It then checks it: expected files, then the application actually started with
-`--self-test` (modules, image plugins, translation catalogs, main window, embedded versions, native Qt
-platform). `tools/package_app.py` then makes the packages of the [Download](#download) table in
+`--self-test` (modules, image plugins, translation catalogs, main window, templates, embedded versions,
+native Qt platform). `tools/package_app.py` then makes the packages of the [Download](#download) table in
 `packages/`; the Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or newer.
 
 ```powershell

@@ -25,7 +25,8 @@ Steps:
 5. **checks**: expected files (Qt platform plugin, catalog of each interface language and the
    matching Qt translations, metadata of the libraries, signature on macOS), then
    ``BDStyler --self-test`` actually started (``gui/self_test.py``): modules loaded on demand,
-   image plugins, readable catalogs, main window, embedded versions, native Qt platform.
+   image plugins, readable catalogs, main window, templates, embedded versions, native Qt
+   platform.
 
 The ``src/bdstyler/locale/<language>.po`` catalogs are copied as they are into
 ``bdstyler/locale``: the application reads them at startup (``bdstyler/i18n.py``).
