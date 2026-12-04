@@ -16,6 +16,10 @@ during hours of encoding and the "Cancel" button acts at once. Division of work:
 During the compilation, the dialog does not close: Esc or the close button first ask whether
 to interrupt (hours of encoding are not lost to a keystroke). The message boxes and the
 opening of the folder are replaceable attributes, so that the tests can drive the dialog.
+
+The disc to burn on and the encoding of the movies are chosen here too: they belong to the
+project (``DiscSettings``), which the dialog changes through ``set_disc_field`` — in the main
+window, a command that can be undone — before checking everything again.
 """
 
 from __future__ import annotations
@@ -31,6 +35,7 @@ from PySide6.QtCore import QStandardPaths, Qt, QThread, QTimer, QUrl, Signal, Sl
 from PySide6.QtGui import QBrush, QCloseEvent, QColor, QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QDialog,
     QFileDialog,
     QFormLayout,
@@ -70,19 +75,52 @@ from bdstyler.core.pipeline import (
     video_outlook,
 )
 from bdstyler.i18n import format_decimal, tr, tr_noop, trn
-from bdstyler.models import Project
+from bdstyler.models import DiscType, Project, VideoQuality
 
 from .menu_raster import render_menu_assets
 from .qt_utils import tone
 from .subtitle_raster import render_screen
 
-__all__ = ["CompileDialog", "CompileWorker", "Phase", "default_output_base"]
+__all__ = ["CompileDialog", "CompileWorker", "Phase", "SetDiscField", "default_output_base"]
 
 #: Steps of the progress bar (0.1 %: a long encode visibly advances).
 _STEPS = 1000
 _DRAFT_NOTE = tr_noop(  # translated when displayed
     "Mode brouillon : vidéo encodée en profil Baseline, NON conforme Blu-ray — à ne pas graver."
 )
+#: Discs to burn on, and their names in the list (translated when displayed).
+_DISCS = (
+    (DiscType.BD25, tr_noop("BD-25 (25 Go, une couche)")),
+    (DiscType.BD50, tr_noop("BD-50 (50 Go, deux couches)")),
+)
+#: Encodings of the movies: their names in the list, then what they do (translated when
+#: displayed). No hardware encoder: their Blu-ray compliance is not assured.
+_QUALITIES = (
+    (
+        VideoQuality.STANDARD,
+        tr_noop("Qualité standard (CRF 19)"),
+        tr_noop(
+            "Qualité constante, avec les réglages Blu-ray de x264 : la taille dépend des images"
+        ),
+    ),
+    (
+        VideoQuality.HIGH,
+        tr_noop("Haute qualité (CRF 17)"),
+        tr_noop("Qualité constante plus fine : une image plus fidèle, des fichiers plus gros"),
+    ),
+    (
+        VideoQuality.FIT,
+        tr_noop("Ajustée au disque"),
+        tr_noop(
+            "Le débit moyen qui remplit le disque choisi : la taille est connue d'avance, la "
+            "qualité dépend de la durée"
+        ),
+    ),
+)
+
+#: Changes a field of the project's disc settings (``"disc_type"``, ``"video_quality"``): the
+#: main window makes it a command that can be undone.
+SetDiscField = Callable[[str, DiscType | VideoQuality], None]
 
 
 def default_output_base(project_path: Path | None) -> Path:
@@ -163,7 +201,11 @@ class Phase(Enum):
 
 
 class CompileDialog(QDialog):
-    """Compiles the project: open it with ``open()`` (modal for the main window)."""
+    """Compiles the project: open it with ``open()`` (modal for the main window).
+
+    ``set_disc_field`` changes the disc and the encoding chosen in the project (by default,
+    directly).
+    """
 
     #: Emitted at the end of the compilation, whatever the outcome (``CompileReport``).
     compiled = Signal(object)
@@ -179,6 +221,7 @@ class CompileDialog(QDialog):
         iso_backend: IsoBackend | None,
         render_assets: RenderAssets | None = None,
         render_subtitles: RenderSubtitles | None = None,
+        set_disc_field: SetDiscField | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -188,6 +231,7 @@ class CompileDialog(QDialog):
         self._render_assets = render_assets or render_menu_assets
         # subtitle rendering: called from the worker thread (QImage only)
         self._render_subtitles = render_subtitles or render_screen
+        self._set_disc_field = set_disc_field or self._set_directly
         self._assessment = assess(project, writer=writer, iso_backend=iso_backend)
         self._phase = Phase.SETUP
         self._worker: CompileWorker | None = None
@@ -231,14 +275,38 @@ class CompileDialog(QDialog):
         self.iso_edit = QLineEdit()
         self.iso_button = QPushButton(tr("Parcourir…"))
         form.addRow(tr("Image ISO :"), _row(self.iso_edit, self.iso_button))
-        self.draft_check = QCheckBox(tr("Mode brouillon : encodage rapide, NON conforme (essais)"))
-        self.draft_check.setToolTip(tr(_DRAFT_NOTE))
-        form.addRow("", self.draft_check)
         self.output_label = QLabel()
         self.output_label.setWordWrap(True)
         self.output_label.setStyleSheet(f"color: {tone('error')};")
         form.addRow("", self.output_label)
         layout.addWidget(outputs)
+
+        encoding = QGroupBox(tr("Encodage"))
+        form = QFormLayout(encoding)
+        disc = self._project.disc
+        self.disc_combo = QComboBox()
+        for disc_type, name in _DISCS:
+            self.disc_combo.addItem(tr(name), disc_type.value)
+        self.disc_combo.setCurrentIndex(self.disc_combo.findData(disc.disc_type.value))
+        self.disc_combo.setToolTip(
+            tr(
+                "Le disque à graver : la taille du disque compilé lui est comparée, et la vidéo "
+                "« Ajustée au disque » le remplit"
+            )
+        )
+        form.addRow(tr("Disque :"), self.disc_combo)
+        self.quality_combo = QComboBox()
+        for quality, name, effect in _QUALITIES:
+            self.quality_combo.addItem(tr(name), quality.value)
+            last = self.quality_combo.count() - 1
+            self.quality_combo.setItemData(last, tr(effect), Qt.ItemDataRole.ToolTipRole)
+        self.quality_combo.setCurrentIndex(self.quality_combo.findData(disc.video_quality.value))
+        self._show_quality()
+        form.addRow(tr("Vidéo :"), self.quality_combo)
+        self.draft_check = QCheckBox(tr("Mode brouillon : encodage rapide, NON conforme (essais)"))
+        self.draft_check.setToolTip(tr(_DRAFT_NOTE))
+        form.addRow("", self.draft_check)
+        layout.addWidget(encoding)
 
         # Before the start, the checks take the free space; afterwards, the log does.
         self._layout = layout
@@ -303,6 +371,8 @@ class CompileDialog(QDialog):
         self.iso_check.toggled.connect(self._refresh)
         self.iso_check.toggled.connect(self._fill_checks)
         self.draft_check.toggled.connect(self._fill_checks)
+        self.disc_combo.currentIndexChanged.connect(self._disc_chosen)
+        self.quality_combo.currentIndexChanged.connect(self._quality_chosen)
         self.folder_button.clicked.connect(self._browse_folder)
         self.iso_button.clicked.connect(self._browse_iso)
         self.compile_button.clicked.connect(self.start)
@@ -330,6 +400,28 @@ class CompileDialog(QDialog):
             iso_path=Path(iso) if iso else None,
             draft=self.draft_check.isChecked(),
         )
+
+    def _disc_chosen(self) -> None:
+        self._choose("disc_type", DiscType(self.disc_combo.currentData()))
+
+    def _quality_chosen(self) -> None:
+        self._show_quality()
+        self._choose("video_quality", VideoQuality(self.quality_combo.currentData()))
+
+    def _show_quality(self) -> None:
+        """The closed list says what the encoding chosen does, as the open list does for each."""
+        self.quality_combo.setToolTip(self.quality_combo.currentData(Qt.ItemDataRole.ToolTipRole))
+
+    def _choose(self, name: str, value: DiscType | VideoQuality) -> None:
+        """A choice of disc or of encoding: into the project, then everything checked again."""
+        if getattr(self._project.disc, name) != value:
+            self._set_disc_field(name, value)
+        self._assessment = assess(self._project, writer=self._writer, iso_backend=self._iso_backend)
+        self._fill_checks()
+        self._refresh()
+
+    def _set_directly(self, name: str, value: DiscType | VideoQuality) -> None:
+        setattr(self._project.disc, name, value)
 
     def _fill_checks(self) -> None:
         """List of checks: errors, announced degradations, draft mode, room, encoding of the
@@ -380,7 +472,13 @@ class CompileDialog(QDialog):
         """Enables what must be enabled depending on the phase and the validity of the settings."""
         setup = self._phase is Phase.SETUP
         iso_wanted = self.iso_check.isChecked()
-        for widget in (self.folder_edit, self.folder_button, self.draft_check):
+        for widget in (
+            self.folder_edit,
+            self.folder_button,
+            self.disc_combo,
+            self.quality_combo,
+            self.draft_check,
+        ):
             widget.setEnabled(setup)
         self.iso_check.setEnabled(setup and self._iso_backend is not None)
         self.iso_edit.setEnabled(setup and iso_wanted)

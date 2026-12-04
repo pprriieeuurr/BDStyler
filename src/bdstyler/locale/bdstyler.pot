@@ -2253,6 +2253,43 @@ msgid ""
 msgstr ""
 
 #: bdstyler/gui/compile_dialog.py
+msgid "BD-25 (25 Go, une couche)"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid "BD-50 (50 Go, deux couches)"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Qualité standard (CRF 19)"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid ""
+"Qualité constante, avec les réglages Blu-ray de x264 : la taille dépend des "
+"images"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Haute qualité (CRF 17)"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid ""
+"Qualité constante plus fine : une image plus fidèle, des fichiers plus gros"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Ajustée au disque"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid ""
+"Le débit moyen qui remplit le disque choisi : la taille est connue d'avance, "
+"la qualité dépend de la durée"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
 #, python-brace-format
 msgid "Compiler le disque — {name}"
 msgstr ""
@@ -2275,6 +2312,24 @@ msgstr ""
 
 #: bdstyler/gui/compile_dialog.py
 msgid "Image ISO :"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Encodage"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid ""
+"Le disque à graver : la taille du disque compilé lui est comparée, et la "
+"vidéo « Ajustée au disque » le remplit"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py bdstyler/gui/diagnosis_dialog.py
+msgid "Disque :"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Vidéo :"
 msgstr ""
 
 #: bdstyler/gui/compile_dialog.py
@@ -2460,10 +2515,6 @@ msgid "Image ISO…"
 msgstr ""
 
 #: bdstyler/gui/diagnosis_dialog.py
-msgid "Disque :"
-msgstr ""
-
-#: bdstyler/gui/diagnosis_dialog.py
 msgid "Comparer au projet ouvert"
 msgstr ""
 
@@ -2546,6 +2597,14 @@ msgstr ""
 
 #: bdstyler/gui/main_window.py
 msgid "Annulez la compilation ou attendez sa fin avant de quitter BDStyler."
+msgstr ""
+
+#: bdstyler/gui/main_window.py
+msgid "Type de disque"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
+msgid "Qualité de la vidéo"
 msgstr ""
 
 #: bdstyler/gui/main_window.py

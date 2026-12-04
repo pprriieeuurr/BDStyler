@@ -24,7 +24,7 @@ from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.gui.compile_dialog import CompileDialog, CompileWorker, Phase
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.models import Project, VideoQuality
+from bdstyler.models import DiscType, Project, VideoQuality
 from bdstyler.tasks import CancelCheck, ProgressCallback, TaskContext
 
 # The sample project cites videos: they must exist to be compiled.
@@ -266,6 +266,41 @@ class TestSetup:
         dialog.draft_check.setChecked(True)  # encoded at constant quality: no rate to warn of
         assert not any(line.startswith(floor) for line in checks(dialog))
 
+    def test_the_disc_and_the_video_are_chosen_here(
+        self, make_dialog: Callable[..., CompileDialog], sample_project: Project
+    ) -> None:
+        sample_project.disc.video_quality = VideoQuality.HIGH
+        dialog = make_dialog(writer=FittingWriter())
+        discs, qualities = dialog.disc_combo, dialog.quality_combo
+        assert [discs.itemText(i) for i in range(discs.count())] == [
+            "BD-25 (25 Go, une couche)",
+            "BD-50 (50 Go, deux couches)",
+        ]
+        assert [qualities.itemText(i) for i in range(qualities.count())] == [
+            "Qualité standard (CRF 19)",
+            "Haute qualité (CRF 17)",
+            "Ajustée au disque",
+        ]
+        assert (discs.currentIndex(), qualities.currentIndex()) == (0, 1)  # as in the project
+        assert qualities.toolTip() == (
+            "Qualité constante plus fine : une image plus fidèle, des fichiers plus gros"
+        )
+        assert (
+            "•  Vidéo : haute qualité, constante (CRF 17) ; la taille dépend des images, plus "
+            "grande qu'en qualité standard."
+        ) in checks(dialog)
+        qualities.setCurrentIndex(2)
+        assert sample_project.disc.video_quality is VideoQuality.FIT
+        assert qualities.toolTip().startswith("Le débit moyen qui remplit le disque choisi")
+        assert "•  Vidéo ajustée au BD-25 : 18,0 Mbit/s en moyenne." in checks(dialog)
+        discs.setCurrentIndex(1)
+        assert sample_project.disc.disc_type is DiscType.BD50
+        assert checks(dialog)[-3:-1] == [
+            "•  Vidéo ajustée au BD-50 : 18,0 Mbit/s en moyenne.",
+            "✓  Taille : 20,00 Go au plus, de quoi tenir sur un BD-50.",
+        ]
+        assert dialog.compile_button.isEnabled()
+
     def test_browse_buttons_fill_the_paths(
         self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
     ) -> None:
@@ -289,6 +324,7 @@ class TestCompilation:
         assert dialog.start()
         assert dialog.phase is Phase.RUNNING and not dialog.close_button.isEnabled()
         assert dialog.cancel_button.isVisible() and not dialog.folder_edit.isEnabled()
+        assert not dialog.disc_combo.isEnabled() and not dialog.quality_combo.isEnabled()
         assert dialog.wait()
         report = dialog.report
         assert report is not None and report.outcome is Outcome.SUCCEEDED
@@ -434,6 +470,33 @@ class TestMainWindow:
         assert dialog is not None and dialog.isVisible() and dialog.isModal()
         assert Path(dialog.folder_edit.text()) == tmp_path / "BDSTYLER"  # next to the project
         dialog.reject()
+
+    def test_the_choices_of_the_dialog_can_be_undone(self, window: MainWindow) -> None:
+        disc, stack = window.document.project.disc, window.document.undo_stack
+        dialog = window.compile_disc()
+        dialog.quality_combo.setCurrentIndex(2)  # fitted to the disc
+        dialog.disc_combo.setCurrentIndex(1)  # BD-50
+        assert (disc.video_quality, disc.disc_type) == (VideoQuality.FIT, DiscType.BD50)
+        assert [stack.text(i) for i in range(stack.count())] == [
+            "Qualité de la vidéo",
+            "Type de disque",
+        ]
+        assert window.document.is_modified
+        assert (
+            "•  Vidéo ajustée au BD-50 : son débit sera calculé à l'écriture, une fois les vidéos "
+            "mesurées."
+        ) in checks(dialog)
+        dialog.reject()
+        window.act_undo.trigger()
+        window.act_undo.trigger()
+        assert (disc.video_quality, disc.disc_type) == (VideoQuality.STANDARD, DiscType.BD25)
+        assert not window.document.is_modified
+        reopened = window.compile_disc()
+        assert (reopened.disc_combo.currentIndex(), reopened.quality_combo.currentIndex()) == (0, 0)
+        assert (
+            "•  Vidéo : qualité standard, constante (CRF 19) ; la taille dépend des images."
+        ) in checks(reopened)
+        reopened.reject()
 
     def test_quitting_is_refused_while_compiling(self, window: MainWindow) -> None:
         dialog = window.compile_disc()

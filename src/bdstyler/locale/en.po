@@ -2376,6 +2376,47 @@ msgstr ""
 "to be burned."
 
 #: bdstyler/gui/compile_dialog.py
+msgid "BD-25 (25 Go, une couche)"
+msgstr "BD-25 (25 GB, one layer)"
+
+#: bdstyler/gui/compile_dialog.py
+msgid "BD-50 (50 Go, deux couches)"
+msgstr "BD-50 (50 GB, two layers)"
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Qualité standard (CRF 19)"
+msgstr "Standard quality (CRF 19)"
+
+#: bdstyler/gui/compile_dialog.py
+msgid ""
+"Qualité constante, avec les réglages Blu-ray de x264 : la taille dépend des "
+"images"
+msgstr ""
+"Constant quality, with the Blu-ray settings of x264: the size depends on the "
+"pictures"
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Haute qualité (CRF 17)"
+msgstr "High quality (CRF 17)"
+
+#: bdstyler/gui/compile_dialog.py
+msgid ""
+"Qualité constante plus fine : une image plus fidèle, des fichiers plus gros"
+msgstr "Finer constant quality: a more faithful picture, larger files"
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Ajustée au disque"
+msgstr "Fitted to the disc"
+
+#: bdstyler/gui/compile_dialog.py
+msgid ""
+"Le débit moyen qui remplit le disque choisi : la taille est connue d'avance, "
+"la qualité dépend de la durée"
+msgstr ""
+"The average rate that fills the disc chosen: the size is known in advance, "
+"the quality depends on the length"
+
+#: bdstyler/gui/compile_dialog.py
 #, python-brace-format
 msgid "Compiler le disque — {name}"
 msgstr "Compile disc — {name}"
@@ -2399,6 +2440,26 @@ msgstr "Also create an ISO image (UDF 2.50, read back and verified)"
 #: bdstyler/gui/compile_dialog.py
 msgid "Image ISO :"
 msgstr "ISO image:"
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Encodage"
+msgstr "Encoding"
+
+#: bdstyler/gui/compile_dialog.py
+msgid ""
+"Le disque à graver : la taille du disque compilé lui est comparée, et la "
+"vidéo « Ajustée au disque » le remplit"
+msgstr ""
+"The disc to burn: the size of the compiled disc is compared with it, and the "
+"“Fitted to the disc” video fills it"
+
+#: bdstyler/gui/compile_dialog.py bdstyler/gui/diagnosis_dialog.py
+msgid "Disque :"
+msgstr "Disc:"
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Vidéo :"
+msgstr "Video:"
 
 #: bdstyler/gui/compile_dialog.py
 msgid "Mode brouillon : encodage rapide, NON conforme (essais)"
@@ -2585,10 +2646,6 @@ msgid "Image ISO…"
 msgstr "ISO image…"
 
 #: bdstyler/gui/diagnosis_dialog.py
-msgid "Disque :"
-msgstr "Disc:"
-
-#: bdstyler/gui/diagnosis_dialog.py
 msgid "Comparer au projet ouvert"
 msgstr "Compare with the open project"
 
@@ -2677,6 +2734,14 @@ msgstr "{name}[*] — BDStyler"
 msgid "Annulez la compilation ou attendez sa fin avant de quitter BDStyler."
 msgstr ""
 "Cancel the compilation or wait for it to finish before quitting BDStyler."
+
+#: bdstyler/gui/main_window.py
+msgid "Type de disque"
+msgstr "Disc type"
+
+#: bdstyler/gui/main_window.py
+msgid "Qualité de la vidéo"
+msgstr "Video quality"
 
 #: bdstyler/gui/main_window.py
 msgid "Ajouter une image"

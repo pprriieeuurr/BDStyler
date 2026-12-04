@@ -41,7 +41,14 @@ from bdstyler.core.alignment import AlignMode, Axis
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.slots import chapters_needed, empty_slots, natural_order
 from bdstyler.i18n import tr, trn
-from bdstyler.models import ActionKind, BackgroundKind, ButtonState, ElementKind
+from bdstyler.models import (
+    ActionKind,
+    BackgroundKind,
+    ButtonState,
+    DiscType,
+    ElementKind,
+    VideoQuality,
+)
 from bdstyler.tasks import OperationCancelled
 
 from . import clipboard
@@ -517,6 +524,7 @@ class MainWindow(ProjectFiles):
             base_dir=default_output_base(self.document.path),
             writer=self.disc_writer(),
             iso_backend=self.iso_backend(),
+            set_disc_field=self._set_disc_field,
             parent=self,
         )
         dialog.compiled.connect(self._on_compiled)
@@ -524,6 +532,13 @@ class MainWindow(ProjectFiles):
         self.compile_dialog = dialog
         dialog.open()
         return dialog
+
+    def _set_disc_field(self, name: str, value: DiscType | VideoQuality) -> None:
+        """A choice of the "Compile" dialog: into the project, undoable like any change."""
+        texts = {"disc_type": tr("Type de disque"), "video_quality": tr("Qualité de la vidéo")}
+        self.document.undo_stack.push(
+            SetFieldCommand.for_project(self.document, f"disc.{name}", value, texts[name])
+        )
 
     def _compiling(self) -> bool:
         dialog = self.compile_dialog

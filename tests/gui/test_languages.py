@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QAction, QClipboard
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -207,6 +207,8 @@ def texts(root: QWidget) -> list[str]:
             found += [widget.text(), widget.placeholderText()]
         if isinstance(widget, QComboBox) and not isinstance(widget, QFontComboBox):
             found += [widget.itemText(i) for i in range(widget.count())]
+            tip = Qt.ItemDataRole.ToolTipRole
+            found += [widget.itemData(i, tip) or "" for i in range(widget.count())]
         if isinstance(widget, (QSpinBox, QDoubleSpinBox)):
             found += [widget.prefix(), widget.suffix()]
         if isinstance(widget, QTabBar):
@@ -605,6 +607,8 @@ def test_the_compile_dialog_is_in_english(
     assert (
         "•  Video: standard quality, constant (CRF 19); the size depends on the pictures." in seen
     )
+    assert "Encoding" in seen and "BD-50 (50 GB, two layers)" in seen
+    assert "Fitted to the disc" in seen
     assert french_leftovers(seen) == []
 
 
