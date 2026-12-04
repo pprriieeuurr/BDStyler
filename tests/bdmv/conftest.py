@@ -1,10 +1,14 @@
-"""Fixtures of the disc format tests: synthetic ``.m2ts`` streams."""
+"""Fixtures of the disc format tests: synthetic ``.m2ts`` streams, H.264 streams written bit by
+bit.
+"""
 
 from __future__ import annotations
 
 import struct
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -71,3 +75,264 @@ def build_m2ts(tmp_path: Path) -> Callable[..., Path]:
         return path
 
     return build
+
+
+# --------------------------------------------------------------------------- #
+# H.264 streams written bit by bit, and the clips that carry them
+# --------------------------------------------------------------------------- #
+class BitWriter:
+    """Writes the syntax elements of an H.264 RBSP (§ 7.2), high bit first."""
+
+    def __init__(self) -> None:
+        self.value = 0
+        self.size = 0
+
+    def u(self, count: int, value: int) -> BitWriter:
+        assert 0 <= value < 1 << count, (count, value)
+        self.value = self.value << count | value
+        self.size += count
+        return self
+
+    def flag(self, value: bool) -> BitWriter:
+        return self.u(1, int(value))
+
+    def ue(self, value: int) -> BitWriter:
+        code = value + 1
+        return self.u(code.bit_length() - 1, 0).u(code.bit_length(), code)
+
+    def se(self, value: int) -> BitWriter:
+        return self.ue(2 * value - 1 if value > 0 else -2 * value)
+
+    def rbsp(self) -> bytes:
+        """The bits written, closed by ``rbsp_trailing_bits``: a 1, then 0s up to the byte."""
+        size = self.size + 1
+        padding = -size % 8
+        return ((self.value << 1 | 1) << padding).to_bytes((size + padding) // 8, "big")
+
+
+def escape(rbsp: bytes) -> bytes:
+    """Emulation prevention (§ 7.4.1): a 03 after two zeros, before any byte from 00 to 03."""
+    out = bytearray()
+    zeros = 0
+    for byte in rbsp:
+        if zeros >= 2 and byte <= 3:
+            out.append(3)
+            zeros = 0
+        out.append(byte)
+        zeros = zeros + 1 if byte == 0 else 0
+    return bytes(out)
+
+
+def nal(kind: int, rbsp: bytes, *, ref_idc: int = 3) -> bytes:
+    """A NAL unit: its header byte, then its RBSP escaped."""
+    return bytes([ref_idc << 5 | kind]) + escape(rbsp)
+
+
+def _trailing_zeros(value: int) -> int:
+    return (value & -value).bit_length() - 1
+
+
+def _write_hrd(bits: BitWriter, schedules: Sequence[tuple[int, int, bool]]) -> None:
+    """``hrd_parameters()`` giving exactly these (rate, buffer, cbr), as x264 scales them."""
+    rate_scale = max(0, min(15, min(_trailing_zeros(rate) for rate, _, _ in schedules) - 6))
+    size_scale = max(0, min(15, min(_trailing_zeros(size) for _, size, _ in schedules) - 4))
+    bits.ue(len(schedules) - 1).u(4, rate_scale).u(4, size_scale)
+    for rate, size, cbr in schedules:
+        assert rate % (1 << (6 + rate_scale)) == 0 and size % (1 << (4 + size_scale)) == 0
+        bits.ue((rate >> (6 + rate_scale)) - 1).ue((size >> (4 + size_scale)) - 1).flag(cbr)
+    bits.u(5, 23).u(5, 23).u(5, 23).u(5, 24)
+
+
+@dataclass
+class SpsSpec:
+    """A sequence parameter set to write; by default that of a Blu-ray stream made by x264 with
+    bdmvkit's settings: High 4.1, 1920×1080, 23.976 fps, 40 Mbit/s peak and 30 Mbit buffer.
+    """
+
+    profile_idc: int = 100
+    constraint_flags: int = 0
+    level_idc: int = 41
+    sps_id: int = 0
+    chroma_format_idc: int = 1
+    bit_depth: int = 8
+    scaling_lists: bool = False
+    log2_max_frame_num: int = 9
+    poc_type: int = 0
+    max_num_ref_frames: int = 4
+    width_mbs: int = 120
+    height_map_units: int = 68
+    frame_mbs_only: bool = True
+    crop: tuple[int, int, int, int] | None = (0, 0, 0, 4)
+    vui: bool = True
+    sar_idc: int | None = 1
+    extended_sar: tuple[int, int] = (0, 0)
+    colour: tuple[int, int, int] | None = (1, 1, 1)
+    timing: tuple[int, int, bool] | None = (1001, 48000, True)
+    nal_hrd: tuple[tuple[int, int, bool], ...] | None = ((40_000_000, 30_000_000, False),)
+    vcl_hrd: tuple[tuple[int, int, bool], ...] | None = None
+    pic_struct_present: bool = False
+    restriction: tuple[int, int] | None = (2, 4)
+
+    def nal(self) -> bytes:
+        bits = BitWriter().u(8, self.profile_idc).u(8, self.constraint_flags)
+        bits.u(8, self.level_idc).ue(self.sps_id)
+        if self.profile_idc in (100, 110, 122, 244):
+            bits.ue(self.chroma_format_idc)
+            if self.chroma_format_idc == 3:
+                bits.flag(False)  # separate_colour_plane_flag
+            bits.ue(self.bit_depth - 8).ue(self.bit_depth - 8).flag(False)
+            bits.flag(self.scaling_lists)
+            if self.scaling_lists:  # a flat list of 16s for the first 4×4 and the first 8×8
+                for index in range(8):
+                    bits.flag(index in (0, 6))
+                    if index in (0, 6):
+                        bits.se(8)
+                        for _ in range(15 if index < 6 else 63):
+                            bits.se(0)
+        bits.ue(self.log2_max_frame_num - 4).ue(self.poc_type)
+        if self.poc_type == 0:
+            bits.ue(2)
+        elif self.poc_type == 1:
+            bits.flag(False).se(-2).se(1).ue(2).se(3).se(-5)
+        bits.ue(self.max_num_ref_frames).flag(False)
+        bits.ue(self.width_mbs - 1).ue(self.height_map_units - 1).flag(self.frame_mbs_only)
+        if not self.frame_mbs_only:
+            bits.flag(True)  # mb_adaptive_frame_field_flag
+        bits.flag(True).flag(self.crop is not None)  # direct_8x8_inference_flag, cropping
+        for offset in self.crop or ():
+            bits.ue(offset)
+        bits.flag(self.vui)
+        if self.vui:
+            self._vui(bits)
+        return nal(7, bits.rbsp())
+
+    def _vui(self, bits: BitWriter) -> None:
+        bits.flag(self.sar_idc is not None)
+        if self.sar_idc is not None:
+            bits.u(8, self.sar_idc)
+            if self.sar_idc == 255:
+                bits.u(16, self.extended_sar[0]).u(16, self.extended_sar[1])
+        bits.flag(False).flag(self.colour is not None)  # overscan, video signal type
+        if self.colour is not None:
+            bits.u(3, 5).flag(False).flag(True)
+            for value in self.colour:
+                bits.u(8, value)
+        bits.flag(False).flag(self.timing is not None)  # chroma location, timing
+        if self.timing is not None:
+            units, scale, fixed = self.timing
+            bits.u(32, units).u(32, scale).flag(fixed)
+        for hrd in (self.nal_hrd, self.vcl_hrd):
+            bits.flag(hrd is not None)
+            if hrd is not None:
+                _write_hrd(bits, hrd)
+        if self.nal_hrd is not None or self.vcl_hrd is not None:
+            bits.flag(False)  # low_delay_hrd_flag
+        bits.flag(self.pic_struct_present).flag(self.restriction is not None)
+        if self.restriction is not None:
+            bits.flag(True).ue(0).ue(0).ue(16).ue(16)
+            bits.ue(self.restriction[0]).ue(self.restriction[1])
+
+
+#: ``slice_type`` of each kind of slice (the value + 5 says that the whole picture is of it).
+_SLICE_TYPES = {"P": 0, "B": 1, "I": 2}
+#: Bytes standing for the coded macroblocks: zero runs that the escaping must keep apart.
+_SLICE_DATA = b"\x5a\x00\x00\x00\x01\x02\x00\x00\x03\xa5" * 3
+
+
+def slice_nal(first_mb: int, kind: str = "P", *, idr: bool = False, same: bool = True) -> bytes:
+    """A slice: its first fields (where it starts, its type, PPS 0), then stand-in data."""
+    slice_type = _SLICE_TYPES[kind] + (5 if same else 0)
+    head = BitWriter().ue(first_mb).ue(slice_type).ue(0).ue(0).rbsp()
+    return nal(5 if idr else 1, head + _SLICE_DATA, ref_idc=0 if kind == "B" else 2)
+
+
+def access_unit(
+    kind: str = "P",
+    *,
+    idr: bool = False,
+    slices: int = 4,
+    aud: bool = True,
+    sps: bytes | None = None,
+    macroblocks: int = 8160,
+) -> bytes:
+    """A picture as a stream carries it: its delimiter, the parameter sets before an IDR picture
+    (``sps``), its slices spread over its ``macroblocks``.
+    """
+    units = [nal(9, BitWriter().u(3, 7).rbsp(), ref_idc=0)] if aud else []
+    if sps is not None:
+        units += [sps, nal(8, BitWriter().ue(0).ue(0).flag(True).rbsp())]
+    units += [
+        slice_nal(index * macroblocks // slices, "I" if idr else kind, idr=idr)
+        for index in range(slices)
+    ]
+    return b"".join(b"\x00\x00\x00\x01" + unit for unit in units)
+
+
+VIDEO_PID = 0x1011
+
+
+def ts_packet(pid: int, payload: bytes, *, start: bool, rai: bool, counter: int) -> bytes:
+    """A source packet (ATS 0) carrying ``payload``, its adaptation field filling the rest."""
+    room = 184 - len(payload)
+    assert room >= (2 if rai else 0), room
+    if room == 0:
+        control, field = 0x10, b""
+    elif room == 1:
+        control, field = 0x30, b"\x00"
+    else:
+        flags = 0x40 if rai else 0x00
+        control, field = 0x30, bytes([room - 1, flags]) + b"\xff" * (room - 2)
+    header = bytes([0x47, (0x40 if start else 0) | pid >> 8, pid & 0xFF, control | counter & 0x0F])
+    return bytes(4) + header + field + payload
+
+
+def pes_packet(unit: bytes, pts: int) -> bytes:
+    """A video PES packet of unbounded length (as ffmpeg writes them) with its PTS."""
+    stamp = bytes(
+        [
+            0x21 | (pts >> 29) & 0x0E,
+            (pts >> 22) & 0xFF,
+            0x01 | (pts >> 14) & 0xFE,
+            (pts >> 7) & 0xFF,
+            0x01 | (pts << 1) & 0xFE,
+        ]
+    )
+    return b"\x00\x00\x01\xe0\x00\x00\x80\x80\x05" + stamp + unit
+
+
+def video_clip(
+    path: Path, units: Sequence[tuple[bytes, int, bool]], *, audio_every: int = 0
+) -> Path:
+    """A clip whose video stream carries ``units``: (access unit, PTS at 90 kHz, random access),
+    one PES packet each, as ffmpeg writes them; with ``audio_every``, a packet of another stream
+    after every so many video packets.
+    """
+    out = bytearray()
+    count = 0
+    for unit, pts, rai in units:
+        pes = pes_packet(unit, pts)
+        first = True
+        while pes:
+            size = min(len(pes), 182 if first and rai else 184)
+            out += ts_packet(VIDEO_PID, pes[:size], start=first, rai=first and rai, counter=count)
+            pes, first, count = pes[size:], False, count + 1
+            if audio_every and count % audio_every == 0:
+                out += ts_packet(0x1100, bytes(184), start=False, rai=False, counter=count)
+    path.write_bytes(bytes(out))
+    return path
+
+
+@pytest.fixture
+def avc() -> SimpleNamespace:
+    """Writers of H.264 streams and of the clips that carry them (see above)."""
+    return SimpleNamespace(
+        BitWriter=BitWriter,
+        Sps=SpsSpec,
+        nal=nal,
+        escape=escape,
+        slice=slice_nal,
+        access_unit=access_unit,
+        ts_packet=ts_packet,
+        pes=pes_packet,
+        clip=video_clip,
+    )

@@ -352,6 +352,27 @@ msgstr ""
 msgid "durée inconnue"
 msgstr ""
 
+#: bdstyler/bdmv/h264.py
+msgid "ce n'est pas un jeu de paramètres de séquence (SPS)"
+msgstr ""
+
+#: bdstyler/bdmv/h264.py
+msgid "ce n'est pas une tranche d'image"
+msgstr ""
+
+#: bdstyler/bdmv/h264.py
+msgid "unité NAL tronquée"
+msgstr ""
+
+#: bdstyler/bdmv/h264.py
+msgid "code Exp-Golomb trop long"
+msgstr ""
+
+#: bdstyler/bdmv/h264.py
+#, python-brace-format
+msgid "{name} = {value}, hors des valeurs permises"
+msgstr ""
+
 #: bdstyler/bdmv/pes_check.py
 #, python-brace-format
 msgid "« {name} » : taille qui n'est pas un multiple de {packet}."

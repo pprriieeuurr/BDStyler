@@ -369,6 +369,27 @@ msgstr "keine Tonspur: Stille wird hinzugefügt"
 msgid "durée inconnue"
 msgstr "unbekannte Dauer"
 
+#: bdstyler/bdmv/h264.py
+msgid "ce n'est pas un jeu de paramètres de séquence (SPS)"
+msgstr "kein Sequenzparametersatz (SPS)"
+
+#: bdstyler/bdmv/h264.py
+msgid "ce n'est pas une tranche d'image"
+msgstr "kein Slice eines Bildes"
+
+#: bdstyler/bdmv/h264.py
+msgid "unité NAL tronquée"
+msgstr "NAL-Einheit abgeschnitten"
+
+#: bdstyler/bdmv/h264.py
+msgid "code Exp-Golomb trop long"
+msgstr "Exp-Golomb-Code zu lang"
+
+#: bdstyler/bdmv/h264.py
+#, python-brace-format
+msgid "{name} = {value}, hors des valeurs permises"
+msgstr "{name} = {value}, außerhalb der zulässigen Werte"
+
 #: bdstyler/bdmv/pes_check.py
 #, python-brace-format
 msgid "« {name} » : taille qui n'est pas un multiple de {packet}."
