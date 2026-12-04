@@ -138,7 +138,8 @@ def test_ffmpeg_shows_each_track_at_its_time_only(
 
 
 def test_the_work_files_are_gone(compiled: dict[str, Path]) -> None:
-    assert [p.name for p in compiled["disc"].iterdir()] == ["BDMV", "CERTIFICATE"]
+    # sorted: the order of a folder listing depends on the system and its file system
+    assert sorted(p.name for p in compiled["disc"].iterdir()) == ["BDMV", "CERTIFICATE"]
 
 
 def _has_libbluray() -> bool:
