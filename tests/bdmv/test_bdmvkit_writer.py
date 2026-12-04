@@ -138,7 +138,7 @@ class FakeDisc:
 def media(
     source: Path,
     *,
-    seconds: float = 60.0,
+    seconds: float = 1800.0,
     video_seconds: float | None = None,
     audio: Sequence[int] = (1, 2),
     video: int | None = 0,
@@ -176,7 +176,7 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     FakeDisc.template = build_m2ts("template.m2ts", packets=200)  # ATS "the ffmpeg way", to fix
     state = SimpleNamespace(
         encodes=[],
-        media={"film.mkv": media(Path("film.mkv"), seconds=60.0), "bonus.mkv": None},
+        media={"film.mkv": media(Path("film.mkv"), seconds=1800.0), "bonus.mkv": None},
         ffmpeg_error=None,
     )
 
@@ -198,7 +198,7 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
 
     def probe(self: BdmvkitWriter, source: Path) -> MediaInfo:
         info = state.media.get(source.name)
-        return info if info is not None else media(source, seconds=20.0)
+        return info if info is not None else media(source, seconds=600.0)
 
     kit = ModuleType("bdmvkit")
     kit.Disc = FakeDisc  # type: ignore[attr-defined]
@@ -494,7 +494,7 @@ class TestWrite:
         self.run(prepared, progress=lambda message, fraction: seen.append((message, fraction)))
         film = [f for m, f in seen if m == "Encodage du film 1/2 : Film"]
         bonus = [f for m, f in seen if m == "Encodage du film 2/2 : Bonus"]
-        # 60 s then 20 s over 80 % of the encoding: the movie up to 60 %, the bonus from 60 to 80 %
+        # 30 then 10 min over 80 % of the encoding: the movie up to 60 %, the bonus from 60 to 80 %
         assert film == pytest.approx([0.0, 0.3, 0.6])
         assert bonus == pytest.approx([0.6, 0.7, 0.8])
 
@@ -559,7 +559,7 @@ class TestEncoding:
                             str(prepared.plan.titles[0].source)]  # fmt: skip
         assert option(film, "-preset") == "medium" and option(film, "-maxrate") == "40000000"
         assert option(film, "-keys") == "600"  # chapter at 10 min → keyframe; 0 s excluded
-        assert option(film, "-t") == "60.000" and fake_kit.encodes[0]["duration_s"] == 60.0
+        assert option(film, "-t") == "1800.000" and fake_kit.encodes[0]["duration_s"] == 1800.0
         assert film[film.index("-streamid") :][:4] == ["-streamid", "0:4113", "-streamid", "1:4352"]
         assert film[-7:-1] == ["-f", "mpegts", "-mpegts_m2ts_mode", "1",
                                "-mpegts_pmt_start_pid", "256"]  # fmt: skip
@@ -608,9 +608,9 @@ class TestEncoding:
         self, fake_kit: SimpleNamespace, prepared: Prepared
     ) -> None:
         # sound longer than the picture: the duration of the video stream wins over the file's
-        fake_kit.media["film.mkv"] = media(Path("film.mkv"), seconds=61.0, video_seconds=59.5)
+        fake_kit.media["film.mkv"] = media(Path("film.mkv"), seconds=1801.0, video_seconds=1799.5)
         BdmvkitWriter().write(prepared.plan, prepared.assets, prepared.out)
-        assert option(fake_kit.encodes[0]["command"], "-t") == "59.500"
+        assert option(fake_kit.encodes[0]["command"], "-t") == "1799.500"
 
     def test_the_video_stream_is_designated_by_its_index(
         self, fake_kit: SimpleNamespace, prepared: Prepared
@@ -642,6 +642,40 @@ class TestEncoding:
         fake_kit.media["bonus.mkv"] = media(Path("bonus.mkv"), seconds=0.0)
         with pytest.raises(BackendError, match=r"durée de bonus\.mkv inconnue"):
             BdmvkitWriter().write(prepared.plan, prepared.assets, prepared.out)
+
+    def test_a_chapter_past_the_end_of_the_picture_is_reported_before_writing(
+        self, fake_kit: SimpleNamespace, prepared: Prepared
+    ) -> None:
+        # the sound goes on, but the picture stops right at the chapter of 10 min: too late
+        fake_kit.media["film.mkv"] = media(Path("film.mkv"), seconds=600.5, video_seconds=600.0)
+        with pytest.raises(BackendError) as caught:
+            BdmvkitWriter().write(prepared.plan, prepared.assets, prepared.out)
+        assert str(caught.value) == (
+            "« Film » : le chapitre à 00:10:00.000 est au-delà de la fin de la vidéo de film.mkv "
+            "(00:10:00.000). Analysez à nouveau le titre, puis corrigez ses chapitres."
+        )
+        assert not prepared.out.exists() and fake_kit.encodes == []
+
+    def test_the_first_late_chapter_is_named_and_nothing_is_encoded(
+        self, fake_kit: SimpleNamespace, prepared: Prepared
+    ) -> None:
+        # the bonus was shortened since its analysis; the movie, analyzed first, is fine
+        fake_kit.media["bonus.mkv"] = media(Path("bonus.mkv"), seconds=3725.25)
+        film, bonus = prepared.plan.titles
+        late = dataclasses.replace(bonus, chapters=(0.0, 1800.0, 3725.5, 3726.0))
+        plan = dataclasses.replace(prepared.plan, titles=(film, late))
+        with pytest.raises(
+            BackendError, match=r"à 01:02:05\.500 .* de bonus\.mkv \(01:02:05\.250\)"
+        ):
+            BdmvkitWriter().write(plan, prepared.assets, prepared.out)
+        assert not prepared.out.exists() and fake_kit.encodes == []
+
+    def test_a_chapter_just_before_the_end_is_kept(
+        self, fake_kit: SimpleNamespace, prepared: Prepared
+    ) -> None:
+        fake_kit.media["film.mkv"] = media(Path("film.mkv"), seconds=600.001)
+        BdmvkitWriter().write(prepared.plan, prepared.assets, prepared.out)
+        assert option(fake_kit.encodes[0]["command"], "-keys") == "600"
 
     def test_copying_from_a_file_without_sound_is_refused(
         self, fake_kit: SimpleNamespace, prepared: Prepared

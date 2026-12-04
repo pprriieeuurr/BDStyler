@@ -65,6 +65,14 @@ msgstr ""
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
+"« {title} » : le chapitre à {time} est au-delà de la fin de la vidéo de "
+"{file} ({duration}). Analysez à nouveau le titre, puis corrigez ses "
+"chapitres."
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
 "« {title} » : le flux {stream} n'est pas une piste de sous-titres PGS de "
 "{file}"
 msgstr ""

@@ -69,6 +69,16 @@ msgstr "“{title}”: no audio track to copy in {file}"
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
+"« {title} » : le chapitre à {time} est au-delà de la fin de la vidéo de "
+"{file} ({duration}). Analysez à nouveau le titre, puis corrigez ses "
+"chapitres."
+msgstr ""
+"“{title}”: the chapter at {time} is past the end of the video of {file} "
+"({duration}). Analyze the title again, then correct its chapters."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
 "« {title} » : le flux {stream} n'est pas une piste de sous-titres PGS de "
 "{file}"
 msgstr "“{title}”: stream {stream} is not a PGS subtitle track of {file}"

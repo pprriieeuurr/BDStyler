@@ -8,7 +8,8 @@ choice, its limits and the hardware risks are in docs/SPIKE_BDMVKIT.md.
 Steps of :meth:`BdmvkitWriter.write`:
 
 1. preliminary checks (requirements, supported plan, sources and images present, empty output)
-   and analysis of the sources (``ffprobe``: video and audio streams, video duration);
+   and analysis of the sources (``ffprobe``: video and audio streams, video duration, which
+   every chapter must precede);
 2. encoding of each movie into a compliant ``.m2ts`` clip (ffmpeg + x264 "bluray-compat");
 3. adding the movies and the menus to ``bdmvkit.Disc``, then writing the folder (playlists,
    clip infos, ``index.bdmv``, ``MovieObject.bdmv``, IG streams of the menus);
@@ -240,6 +241,35 @@ def _clip_track(title: TitlePlan, audio: AudioPlan, audio_streams: Sequence[int]
     return _ClipTrack(stream=stream, codec=codec, channels=audio.channels)
 
 
+def _check_chapters(title: TitlePlan, duration_s: float) -> None:
+    """Every chapter must start before the end of the picture, measured just now.
+
+    The project's analysis may be out of date (file replaced since), or it gave the length of the
+    file while the picture ends before the sound. bdmvkit would then move the chapter onto the
+    last key frame, or drop it, and the menus would jump to the wrong scene.
+    """
+    late = [time for time in title.chapters if time >= duration_s]
+    if late:
+        raise BackendError(
+            tr(
+                "« {title} » : le chapitre à {time} est au-delà de la fin de la vidéo de {file} "
+                "({duration}). Analysez à nouveau le titre, puis corrigez ses chapitres."
+            ).format(
+                title=title.name,
+                time=_timecode(late[0]),
+                file=title.source.name,
+                duration=_timecode(duration_s),
+            )
+        )
+
+
+def _timecode(seconds: float) -> str:
+    """``HH:MM:SS.mmm``, as the chapter list shows times."""
+    minutes, millis = divmod(round(seconds * 1000), 60_000)
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours:02d}:{minutes:02d}:{millis // 1000:02d}.{millis % 1000:03d}"
+
+
 def _clip_subtitle(
     title: TitlePlan, subtitle: SubtitlePlan, info: MediaInfo, assets_dir: Path
 ) -> _ClipSubtitle:
@@ -435,6 +465,7 @@ class BdmvkitWriter:
                         title=title.name, file=title.source.name
                     )
                 )
+            _check_chapters(title, duration_ms / 1000)
             audio_streams = [stream.index for stream in info.audio]
             jobs.append(
                 _ClipJob(
