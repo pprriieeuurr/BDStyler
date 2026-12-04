@@ -808,12 +808,12 @@ msgstr ""
 "--project needs a disc folder: of an ISO image, only the UDF structures are "
 "read."
 
-#: bdstyler/cli.py
+#: bdstyler/cli.py bdstyler/core/diagnosis.py
 #, python-brace-format
 msgid "« {path} » est introuvable."
 msgstr "“{path}” cannot be found."
 
-#: bdstyler/cli.py
+#: bdstyler/cli.py bdstyler/core/diagnosis.py
 #, python-brace-format
 msgid ""
 "« {path} » n'est pas le dossier d'un disque : BDMV/index.bdmv est "
@@ -867,6 +867,255 @@ msgstr "A chapter already starts at {timecode}."
 #, python-brace-format
 msgid "Chapitre {number} introuvable"
 msgstr "Chapter {number} not found"
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "ffprobe est introuvable ({hint})"
+msgstr "ffprobe cannot be found ({hint})"
+
+#: bdstyler/core/diagnosis.py
+msgid "le ffprobe utilisé est construit sans libbluray"
+msgstr "the ffprobe in use is built without libbluray"
+
+#: bdstyler/core/diagnosis.py bdstyler/encoders/ffmpeg.py
+#: bdstyler/encoders/runner.py
+msgid "aucun message"
+msgstr "no message"
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "libbluray : {problem}"
+msgstr "libbluray: {problem}"
+
+#: bdstyler/core/diagnosis.py
+msgid ""
+"Comparer à un projet demande le dossier du disque : d'une image ISO, seules "
+"les structures UDF sont lues."
+msgstr ""
+"Comparing with a project needs the disc folder: of an ISO image, only the "
+"UDF structures are read."
+
+#: bdstyler/core/diagnosis.py
+msgid "Lecture des structures UDF…"
+msgstr "Reading the UDF structures…"
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "« {path} » est illisible : {error}"
+msgstr "“{path}” cannot be read: {error}"
+
+#: bdstyler/core/diagnosis.py
+msgid "Ouverture par libbluray…"
+msgstr "Opening with libbluray…"
+
+#: bdstyler/core/diagnosis.py
+msgid "Lecture du disque…"
+msgstr "Reading the disc…"
+
+#: bdstyler/core/diagnosis.py
+msgid "Aucun problème trouvé."
+msgstr "No problem found."
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "{count} problème trouvé."
+msgid_plural "{count} problèmes trouvés."
+msgstr[0] "{count} problem found."
+msgstr[1] "{count} problems found."
+
+#: bdstyler/core/diagnosis.py bdstyler/gui/properties_panel.py
+msgid "Contenu"
+msgstr "Content"
+
+#: bdstyler/core/diagnosis.py
+msgid "Juges indépendants"
+msgstr "Independent judges"
+
+#: bdstyler/core/diagnosis.py bdstyler/gui/compile_dialog.py
+msgid "Image ISO"
+msgstr "ISO image"
+
+#: bdstyler/core/diagnosis.py
+msgid ""
+"Ces contrôles vérifient la structure du disque ; seul un essai sur une "
+"platine prouve qu'elle le lit."
+msgstr ""
+"These checks verify the structure of the disc; only a test on a player "
+"proves that it plays it."
+
+#: bdstyler/core/diagnosis.py
+msgid "Limites"
+msgstr "Limits"
+
+#: bdstyler/core/diagnosis.py
+msgid "Détail des contrôles"
+msgstr "Details of the checks"
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "Index : {movies} et {menus}."
+msgstr "Index: {movies} and {menus}."
+
+#: bdstyler/core/diagnosis.py bdstyler/gui/compile_dialog.py
+#, python-brace-format
+msgid "{count} film"
+msgid_plural "{count} films"
+msgstr[0] "{count} title"
+msgstr[1] "{count} titles"
+
+#: bdstyler/core/diagnosis.py bdstyler/gui/compile_dialog.py
+#, python-brace-format
+msgid "{count} menu"
+msgid_plural "{count} menus"
+msgstr[0] "{count} menu"
+msgstr[1] "{count} menus"
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "{name}.mpls : {details}"
+msgstr "{name}.mpls: {details}"
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "{count} flux, {size} en tout."
+msgid_plural "{count} flux, {size} en tout."
+msgstr[0] "{count} stream, {size} in all."
+msgstr[1] "{count} streams, {size} in all."
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "menu, {duration}"
+msgstr "menu, {duration}"
+
+#: bdstyler/core/diagnosis.py bdstyler/gui/chapter_editor.py
+#: bdstyler/gui/project_tree.py
+#, python-brace-format
+msgid "{count} chapitre"
+msgid_plural "{count} chapitres"
+msgstr[0] "{count} chapter"
+msgstr[1] "{count} chapters"
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "{count} piste audio"
+msgid_plural "{count} pistes audio"
+msgstr[0] "{count} audio track"
+msgstr[1] "{count} audio tracks"
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "{count} sous-titre"
+msgid_plural "{count} sous-titres"
+msgstr[0] "{count} subtitle"
+msgstr[1] "{count} subtitles"
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "Le disque n'a pas pu être relu : {error}"
+msgstr "The disc could not be read back: {error}"
+
+#: bdstyler/core/diagnosis.py
+msgid ""
+"Comparé au projet : titres, chapitres, menus, boutons et destinations, puis "
+"la cohérence des fichiers."
+msgstr ""
+"Compared with the project: titles, chapters, menus, buttons and "
+"destinations, then the consistency of the files."
+
+#: bdstyler/core/diagnosis.py
+msgid ""
+"Sans projet : seule la cohérence des fichiers est contrôlée (longueurs, "
+"tables EP, paquets, CRC, copies BACKUP)."
+msgstr ""
+"Without a project: only the consistency of the files is checked (lengths, EP "
+"tables, packets, CRCs, BACKUP copies)."
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "{passed} contrôle réussi sur {total}."
+msgid_plural "{passed} contrôles réussis sur {total}."
+msgstr[0] "{passed} check out of {total} passed."
+msgstr[1] "{passed} checks out of {total} passed."
+
+#: bdstyler/core/diagnosis.py
+msgid "Aucune structure UDF lisible."
+msgstr "No readable UDF structure."
+
+#: bdstyler/core/diagnosis.py
+msgid "UDF 2.50 avec une partition de métadonnées, comme sur un BD-ROM."
+msgstr "UDF 2.50 with a metadata partition, as on a BD-ROM."
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid ""
+"UDF {revision}, {metadata} : BDStyler écrit UDF 2.50 avec une partition de "
+"métadonnées."
+msgstr ""
+"UDF {revision}, {metadata}: BDStyler writes UDF 2.50 with a metadata "
+"partition."
+
+#: bdstyler/core/diagnosis.py
+msgid "avec une partition de métadonnées"
+msgstr "with a metadata partition"
+
+#: bdstyler/core/diagnosis.py
+msgid "sans partition de métadonnées"
+msgstr "without a metadata partition"
+
+#: bdstyler/core/diagnosis.py
+msgid "Descripteurs intacts."
+msgstr "Descriptors intact."
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "Non essayé : {reason}."
+msgstr "Not tried: {reason}."
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "libbluray n'ouvre pas le disque : {problem}"
+msgstr "libbluray does not open the disc: {problem}"
+
+#: bdstyler/core/diagnosis.py
+msgid "Non essayé."
+msgstr "Not tried."
+
+#: bdstyler/core/diagnosis.py
+msgid "libbluray ouvre le disque."
+msgstr "libbluray opens the disc."
+
+#: bdstyler/core/diagnosis.py
+msgid ""
+"Aucun titre d'au moins 3 minutes : libbluray ne liste que ceux-là, il n'y a "
+"rien de plus à lire."
+msgstr ""
+"No title of at least 3 minutes: libbluray lists only those, there is nothing "
+"more to read."
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "Titres d'au moins 3 minutes : {titles}."
+msgstr "Titles of at least 3 minutes: {titles}."
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "Le plus long se lit : {streams}."
+msgstr "The longest one is read: {streams}."
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "vidéo {codec}"
+msgstr "video {codec}"
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "audio {codec}"
+msgstr "audio {codec}"
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "sous-titres {codec}"
+msgstr "subtitles {codec}"
 
 #: bdstyler/core/locations.py
 #, python-brace-format
@@ -1485,10 +1734,6 @@ msgstr "At least one audio track must stay checked."
 msgid "La commande est vide."
 msgstr "The command is empty."
 
-#: bdstyler/encoders/ffmpeg.py bdstyler/encoders/runner.py
-msgid "aucun message"
-msgstr "no message"
-
 #: bdstyler/encoders/ffmpeg.py
 #, python-brace-format
 msgid "ffmpeg s'est arrêté en erreur (code {returncode}) : {detail}"
@@ -1979,13 +2224,6 @@ msgstr "Every"
 msgid "Durée inconnue : analysez d'abord la vidéo."
 msgstr "Unknown duration: analyze the video first."
 
-#: bdstyler/gui/chapter_editor.py bdstyler/gui/project_tree.py
-#, python-brace-format
-msgid "{count} chapitre"
-msgid_plural "{count} chapitres"
-msgstr[0] "{count} chapter"
-msgstr[1] "{count} chapters"
-
 #: bdstyler/gui/chapter_editor.py
 #, python-brace-format
 msgid "durée de la vidéo : {timecode}"
@@ -2105,20 +2343,6 @@ msgstr "Ready: {films}, {menus}, volume “{volume}”."
 
 #: bdstyler/gui/compile_dialog.py
 #, python-brace-format
-msgid "{count} film"
-msgid_plural "{count} films"
-msgstr[0] "{count} title"
-msgstr[1] "{count} titles"
-
-#: bdstyler/gui/compile_dialog.py
-#, python-brace-format
-msgid "{count} menu"
-msgid_plural "{count} menus"
-msgstr[0] "{count} menu"
-msgstr[1] "{count} menus"
-
-#: bdstyler/gui/compile_dialog.py
-#, python-brace-format
 msgid "Compilation lancée : {folder}"
 msgstr "Compilation started: {folder}"
 
@@ -2169,10 +2393,6 @@ msgstr "estimated time left: {duration}"
 #: bdstyler/gui/compile_dialog.py
 msgid "Dossier du disque (vide ou nouveau)"
 msgstr "Disc folder (empty or new)"
-
-#: bdstyler/gui/compile_dialog.py
-msgid "Image ISO"
-msgstr "ISO image"
 
 #: bdstyler/gui/compile_dialog.py
 msgid "Images ISO (*.iso);;Tous les fichiers (*)"
@@ -3223,10 +3443,6 @@ msgstr "Locked"
 #: bdstyler/gui/properties_panel.py
 msgid "Modifier le texte"
 msgstr "Edit text"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Contenu"
-msgstr "Content"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Alignement"
