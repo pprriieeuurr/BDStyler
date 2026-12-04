@@ -1275,25 +1275,6 @@ msgid "Écriture de l'image ISO"
 msgstr ""
 
 #: bdstyler/encoders/iso.py
-msgid "Calcul des empreintes SHA-256"
-msgstr ""
-
-#: bdstyler/encoders/iso.py
-msgid "Relecture et vérification de l'image"
-msgstr ""
-
-#: bdstyler/encoders/iso.py
-msgid "aucun fichier, structures altérées"
-msgstr ""
-
-#: bdstyler/encoders/iso.py
-#, python-brace-format
-msgid ""
-"L'image écrite ne correspond pas à son manifeste : ne la gravez pas "
-"(fichiers différents : {differing})."
-msgstr ""
-
-#: bdstyler/encoders/iso.py
 #, python-brace-format
 msgid "udfkit : {error}"
 msgstr ""
@@ -1304,7 +1285,31 @@ msgid "{message} ({hint})"
 msgstr ""
 
 #: bdstyler/encoders/iso.py
+msgid "Calcul des empreintes SHA-256"
+msgstr ""
+
+#: bdstyler/encoders/iso.py
+msgid "Relecture et vérification de l'image"
+msgstr ""
+
+#: bdstyler/encoders/iso.py
 msgid "Image ISO terminée"
+msgstr ""
+
+#: bdstyler/encoders/iso.py
+#, python-brace-format
+msgid ""
+"L'image écrite ne correspond pas à son manifeste : ne la gravez pas "
+"(fichiers différents : {differing})."
+msgstr ""
+
+#: bdstyler/encoders/iso.py
+msgid "aucun fichier, structures altérées"
+msgstr ""
+
+#: bdstyler/encoders/iso.py
+#, python-brace-format
+msgid "Relecture de « {path} » impossible : {error}"
 msgstr ""
 
 #: bdstyler/encoders/runner.py

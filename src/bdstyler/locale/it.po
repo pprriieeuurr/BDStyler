@@ -1358,6 +1358,16 @@ msgid "Écriture de l'image ISO"
 msgstr "Scrittura dell'immagine ISO"
 
 #: bdstyler/encoders/iso.py
+#, python-brace-format
+msgid "udfkit : {error}"
+msgstr "udfkit: {error}"
+
+#: bdstyler/encoders/iso.py
+#, python-brace-format
+msgid "{message} ({hint})"
+msgstr "{message} ({hint})"
+
+#: bdstyler/encoders/iso.py
 msgid "Calcul des empreintes SHA-256"
 msgstr "Calcolo dei checksum SHA-256"
 
@@ -1366,8 +1376,8 @@ msgid "Relecture et vérification de l'image"
 msgstr "Rilettura e verifica dell'immagine"
 
 #: bdstyler/encoders/iso.py
-msgid "aucun fichier, structures altérées"
-msgstr "nessun file, strutture danneggiate"
+msgid "Image ISO terminée"
+msgstr "Immagine ISO completata"
 
 #: bdstyler/encoders/iso.py
 #, python-brace-format
@@ -1379,18 +1389,13 @@ msgstr ""
 "diversi: {differing})."
 
 #: bdstyler/encoders/iso.py
-#, python-brace-format
-msgid "udfkit : {error}"
-msgstr "udfkit: {error}"
+msgid "aucun fichier, structures altérées"
+msgstr "nessun file, strutture danneggiate"
 
 #: bdstyler/encoders/iso.py
 #, python-brace-format
-msgid "{message} ({hint})"
-msgstr "{message} ({hint})"
-
-#: bdstyler/encoders/iso.py
-msgid "Image ISO terminée"
-msgstr "Immagine ISO completata"
+msgid "Relecture de « {path} » impossible : {error}"
+msgstr "Impossibile rileggere «{path}»: {error}"
 
 #: bdstyler/encoders/runner.py
 #, python-brace-format

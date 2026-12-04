@@ -66,7 +66,6 @@ DISC_MODULES = (
     "udfkit",
     "udfkit.bluray",
     "udfkit.errors",
-    "udfkit.manifest",
 )
 #: Corresponding distributions, whose version is read from the bundled metadata.
 DISC_DISTRIBUTIONS = tuple(sorted({module.split(".")[0] for module in DISC_MODULES}))

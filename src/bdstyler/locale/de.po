@@ -1364,6 +1364,16 @@ msgid "Écriture de l'image ISO"
 msgstr "Schreiben des ISO-Abbilds"
 
 #: bdstyler/encoders/iso.py
+#, python-brace-format
+msgid "udfkit : {error}"
+msgstr "udfkit: {error}"
+
+#: bdstyler/encoders/iso.py
+#, python-brace-format
+msgid "{message} ({hint})"
+msgstr "{message} ({hint})"
+
+#: bdstyler/encoders/iso.py
 msgid "Calcul des empreintes SHA-256"
 msgstr "Berechnung der SHA-256-Prüfsummen"
 
@@ -1372,8 +1382,8 @@ msgid "Relecture et vérification de l'image"
 msgstr "Erneutes Lesen und Prüfen des Abbilds"
 
 #: bdstyler/encoders/iso.py
-msgid "aucun fichier, structures altérées"
-msgstr "keine Datei, beschädigte Strukturen"
+msgid "Image ISO terminée"
+msgstr "ISO-Abbild fertig"
 
 #: bdstyler/encoders/iso.py
 #, python-brace-format
@@ -1385,18 +1395,13 @@ msgstr ""
 "nicht (abweichende Dateien: {differing})."
 
 #: bdstyler/encoders/iso.py
-#, python-brace-format
-msgid "udfkit : {error}"
-msgstr "udfkit: {error}"
+msgid "aucun fichier, structures altérées"
+msgstr "keine Datei, beschädigte Strukturen"
 
 #: bdstyler/encoders/iso.py
 #, python-brace-format
-msgid "{message} ({hint})"
-msgstr "{message} ({hint})"
-
-#: bdstyler/encoders/iso.py
-msgid "Image ISO terminée"
-msgstr "ISO-Abbild fertig"
+msgid "Relecture de « {path} » impossible : {error}"
+msgstr "„{path}“ kann nicht erneut gelesen werden: {error}"
 
 #: bdstyler/encoders/runner.py
 #, python-brace-format
