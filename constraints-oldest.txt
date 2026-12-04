@@ -4,6 +4,9 @@
 #
 #   python -m pip install -e ".[dev]" -c constraints-oldest.txt
 #
-# Qt for Python: the floor of pyproject.toml ("PySide6>=6.6"). Raise both together:
-# tests/bdmv/test_packaging.py checks that they agree.
-PySide6==6.6.0
+# Qt for Python: the floor of pyproject.toml ("PySide6>=6.12"). Raise both together:
+# tests/bdmv/test_packaging.py checks that they agree. The older versions fail the tests (tried
+# on 2026-12-04, Windows, Python 3.11): 6.6 crashes (access violation) during the interface
+# tests, right after the one that draws subtitles in a worker thread; 6.7 to 6.11 fail two
+# tests that read the menus of the menu bar ("Internal C++ object (QMenu) already deleted").
+PySide6==6.12.0
