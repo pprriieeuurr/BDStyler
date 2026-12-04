@@ -1,0 +1,19 @@
+[versions]
+# Chaquopy 17.2 supports the Android Gradle plugin from 7.3 to 9.5.
+agp = "9.5.3"
+chaquopy = "17.2.0"
+# The Kotlin that the Android Gradle plugin brings: the Compose compiler must match it.
+kotlin = "2.2.10"
+# The last versions for compileSdk 35: the next ones ask for 37 (Compose) and 36 (Activity).
+composeBom = "2026.06.01"
+activityCompose = "1.10.1"
+
+[libraries]
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+chaquopy = { id = "com.chaquo.python", version.ref = "chaquopy" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

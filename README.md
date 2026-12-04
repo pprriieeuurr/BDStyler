@@ -96,6 +96,8 @@ Python and Qt included:
   `bdstyler` and `bdstyler-cli` commands, with ffmpeg (recommended by the package). Elsewhere, unpack the
   archive and start `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your
   desktop.
+* **Android** 8 or newer, arm64 (`BDStyler-<version>-android-arm64.apk`, in the releases after 0.6.0):
+  a first step, which only checks that the core of BDStyler runs on the device. It cannot make discs yet.
 
 **The applications are not signed** with a publisher certificate:
 
@@ -210,6 +212,15 @@ empty project that it must refuse). `tools/package_app.py` then makes the packag
 * On the development machine (Windows 11 Arm64), Smart App Control sometimes refuses the unsigned executable
   that was just built: the build is then reported as “built, but not checked”.
 
+The Android application is a Gradle project in `android/`: Kotlin and Jetpack Compose, with the Python core
+embedded by [Chaquopy](https://chaquo.com/chaquopy/), without Qt. It needs JDK 17, the Android SDK
+(`ANDROID_HOME`) and Python 3.15:
+
+```powershell
+cd android
+.\gradlew :app:assembleDebug    # android/app/build/outputs/apk/debug/app-debug.apk
+```
+
 ## Development
 
 ```powershell
@@ -232,9 +243,10 @@ below), on the qualification disc and in the test data.
 ([`ci.yml`](.github/workflows/ci.yml)) runs the lint, the catalog check and the tests on Windows (Python 3.11
 and 3.15), Linux and macOS (3.15); the same tests on Linux with ffmpeg, where the integration tests, slow
 ones included, encode for real; strict typing (mypy); then builds the application for each of the six
-targets, checks it with its self-test, makes its packages and installs them. Qt for Python is pinned by
-[`constraints.txt`](constraints.txt), the tools by the `dev` extra; the tests with Python 3.11 take the oldest
-Qt that BDStyler accepts instead ([`constraints-oldest.txt`](constraints-oldest.txt)), and every Monday,
+targets, checks it with its self-test, makes its packages and installs them, and builds the Android
+application. Qt for Python is pinned by [`constraints.txt`](constraints.txt), the tools by the `dev` extra;
+the tests with Python 3.11 take the oldest Qt that BDStyler accepts instead
+([`constraints-oldest.txt`](constraints-oldest.txt)), and every Monday,
 [`latest.yml`](.github/workflows/latest.yml) tries the newest Qt.
 
 **Translations.** The interface strings are written in French in the code and go through `tr()` (`trn()`

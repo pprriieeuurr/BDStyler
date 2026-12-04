@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="starting">Démarrage de Python…</string>
+    <string name="failed">Le cœur Python n’a pas démarré</string>
+</resources>

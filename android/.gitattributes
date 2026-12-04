@@ -1,0 +1,4 @@
+# The Gradle wrapper: its shell script only runs with LF line endings, whatever the system.
+/gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary

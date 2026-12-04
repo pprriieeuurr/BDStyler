@@ -149,7 +149,7 @@ imports always go through `bdstyler.…`, which avoids name collisions and allow
 ```text
 BDStyler/
 ├─ .github/workflows/ci.yml          CI: lint, catalogs, tests (Windows, Linux, macOS), mypy, applications
-│                                    and their packages (6 targets), release of the packages for a v* tag
+│                                    and their packages (6 targets, and Android), release for a v* tag
 ├─ LICENSE                           GNU GPL, version 3 (BDStyler: GPL-3.0-or-later)
 ├─ pyproject.toml                    metadata, dependencies, optional extras (disc, package), settings
 ├─ requirements-disc.txt             disc extras pinned with SHA-256 hashes (--require-hashes)
@@ -161,6 +161,8 @@ BDStyler/
 │  ├─ QUALIFICATION.md               qualification disc: building, burning, test checklist on a player
 │  ├─ SPIKE_BDMVKIT.md               spike report: disc produced with bdmvkit + udfkit, read back, risks
 │  └─ images/                        main window screenshot (README)
+├─ android/                          Android application (Gradle): Kotlin and Compose, and the Python core
+│                                    embedded by Chaquopy, without gui/ (a first step: it checks the core)
 ├─ packaging/                        what the packages need: licenses/LGPL-3.0.txt (Qt),
 │                                    windows/bdstyler.iss (Inno Setup), linux/bdstyler.desktop (menu)
 ├─ tools/make_qualification_disc.py  qualification disc: test media, compilation, checks, test sheet
@@ -304,6 +306,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 * `models/`, `core/`, `encoders/`, `bdmv/` **must never import PySide6**: compilation runs in a worker
   thread/process and must stay testable without a display. A test starts a fresh interpreter and checks that
   importing the package loads neither Qt, nor `bdmvkit`, nor `udfkit` (`tests/bdmv/test_packaging.py`).
+  The Android application relies on it (`tests/test_android_bridge.py`).
 * `i18n.py` depends only on the standard library (gettext): the messages of `models/`, `core/`, `encoders/`
   and `bdmv/` are translated without Qt, in the worker thread as in the interface.
 * The optional libraries (`bdmvkit`, `udfkit`) are only imported **when writing**, through `importlib`;
@@ -447,7 +450,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1799 tests** without a display, **16 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1800 tests** without a display, **16 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
   menus, chapters, end actions, the tracks after a button, Top Menu, slots; then in the window: the movie
