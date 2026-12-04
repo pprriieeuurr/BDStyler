@@ -34,6 +34,7 @@ from bdstyler.bdmv.bdmvkit_writer import (
     _ClipTrack,
     _navigation,
 )
+from bdstyler.bdmv.capacity import BD25_BYTES, BD50_BYTES
 from bdstyler.bdmv.plan import (
     STOP,
     AudioPlan,
@@ -52,11 +53,13 @@ from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.models import (
     FPS_24,
     AudioStreamInfo,
+    DiscType,
     MediaInfo,
     Project,
     Rect,
     SubtitleStreamInfo,
     TrackSelection,
+    VideoQuality,
     VideoStreamInfo,
 )
 from bdstyler.tasks import (
@@ -209,6 +212,7 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     encode.fit_filter = lambda fps: f"fit={fps[0]}/{fps[1]}"  # type: ignore[attr-defined]
     encode.video_args = lambda fps, max_bps, fast=False, keys=(), bitrate=None: [  # type: ignore[attr-defined]
         "-c:v", "x264", "-preset", "ultrafast" if fast else "medium",
+        *(["-b:v", str(bitrate)] if bitrate else ["-crf", "24" if fast else "19"]),
         "-maxrate", str(max_bps), "-keys", ",".join(f"{time:g}" for time in keys),
     ]  # fmt: skip
     encode.audio_args = lambda codec="ac3", channels=2, k=0, bitrate=None: [  # type: ignore[attr-defined]
@@ -517,6 +521,15 @@ class TestWrite:
         assert FakeDisc.instances[0].write_call["fast"] is True  # type: ignore[index]
         assert len(result.warnings) == 1 and "NON conforme" in result.warnings[0]
 
+    @pytest.mark.parametrize("quality", [VideoQuality.HIGH, VideoQuality.FIT])
+    def test_a_draft_stays_a_draft_whatever_the_encoding(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, quality: VideoQuality
+    ) -> None:
+        plan = dataclasses.replace(prepared.plan, video_quality=quality)
+        BdmvkitWriter().write(plan, prepared.assets, prepared.out, options=WriteOptions(draft=True))
+        for call in fake_kit.encodes:
+            assert option(call["command"], "-crf") == "24" and "-b:v" not in call["command"]
+
     def test_progress_is_monotonic_and_ends_at_one(
         self, fake_kit: SimpleNamespace, prepared: Prepared
     ) -> None:
@@ -601,12 +614,23 @@ class TestEncoding:
         assert film[:8] == ["/fake/ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y", "-i",
                             str(prepared.plan.titles[0].source)]  # fmt: skip
         assert option(film, "-preset") == "medium" and option(film, "-maxrate") == "40000000"
+        assert option(film, "-crf") == "19"  # the standard encoding: constant quality
         assert option(film, "-keys") == "600"  # chapter at 10 min → keyframe; 0 s excluded
         assert option(film, "-t") == "1800.000" and fake_kit.encodes[0]["duration_s"] == 1800.0
         assert film[film.index("-streamid") :][:4] == ["-streamid", "0:4113", "-streamid", "1:4352"]
         assert film[-7:-1] == ["-f", "mpegts", "-mpegts_m2ts_mode", "1",
                                "-mpegts_pmt_start_pid", "256"]  # fmt: skip
         assert Path(film[-1]).name == "title01.m2ts"
+
+    def test_high_quality_lowers_the_crf_and_nothing_else(
+        self, fake_kit: SimpleNamespace, prepared: Prepared
+    ) -> None:
+        plan = dataclasses.replace(prepared.plan, video_quality=VideoQuality.HIGH)
+        BdmvkitWriter().write(plan, prepared.assets, prepared.out)
+        for call in fake_kit.encodes:
+            command = call["command"]
+            assert option(command, "-crf") == "17" and option(command, "-preset") == "medium"
+            assert option(command, "-maxrate") == "40000000" and "-b:v" not in command
 
     def test_audio_tracks_designate_their_source_stream(
         self, fake_kit: SimpleNamespace, prepared: Prepared
@@ -825,6 +849,7 @@ class TestSameCommandAsBdmvkit:
         sound: bool,
         draft: bool,
         sups: tuple[str, ...] = (),
+        bitrate: int | None = None,
     ) -> list[str]:
         encode = pytest.importorskip("bdmvkit.encode")
         captured: list[list[str]] = []
@@ -841,7 +866,7 @@ class TestSameCommandAsBdmvkit:
         monkeypatch.setattr(encode.shutil, "which", lambda name, *a, **k: name)
         encode.encode_clip(
             "film.mkv", "out.m2ts", fps=(24000, 1001), chapters=[0.0, 600.0], audio=tracks,
-            fast=draft, sups=list(sups),
+            fast=draft, sups=list(sups), bitrate=bitrate,
         )  # fmt: skip
         (command,) = captured
         return command
@@ -852,6 +877,8 @@ class TestSameCommandAsBdmvkit:
         *,
         draft: bool,
         subtitles: tuple[_ClipSubtitle, ...] = (),
+        video_bps: int | None = None,
+        high: bool = False,
     ) -> list[str]:
         title = TitlePlan(
             number=1, source_id="t", name="Film", source=Path("film.mkv"),
@@ -860,11 +887,13 @@ class TestSameCommandAsBdmvkit:
         encode = importlib.import_module("bdmvkit.encode")
         formats = importlib.import_module("bdmvkit.formats")
         job = _ClipJob(
-            title=title, video_stream=0, tracks=tracks, duration_s=59.5, subtitles=subtitles
-        )
+            title=title, video_stream=0, tracks=tracks, duration_s=59.5, subtitles=subtitles,
+            video_bps=video_bps,
+        )  # fmt: skip
         return _clip_command(
-            encode, formats, "ffmpeg", job, Path("out.m2ts"), fps=(24000, 1001), draft=draft
-        )
+            encode, formats, "ffmpeg", job, Path("out.m2ts"), fps=(24000, 1001), draft=draft,
+            high=high,
+        )  # fmt: skip
 
     @staticmethod
     def by_index(command: list[str]) -> list[str]:
@@ -917,6 +946,159 @@ class TestSameCommandAsBdmvkit:
             subtitles=tuple(_ClipSubtitle(sup=Path(name)) for name in sups),
         )
         assert ours == self.by_index(theirs)
+
+    def test_fitted_to_the_disc(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        encode = pytest.importorskip("bdmvkit.encode")
+        track = [encode.AudioTrack(None, "ac3", 2, 0)]
+        theirs = self.bdmvkit_command(
+            monkeypatch, track, sound=True, draft=False, bitrate=17_800_000
+        )
+        ours = self.our_command((_ClipTrack(1, "ac3", 2),), draft=False, video_bps=17_800_000)
+        assert ours == self.by_index(theirs)
+
+    def test_high_quality_differs_by_its_crf_alone(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        encode = pytest.importorskip("bdmvkit.encode")
+        track = [encode.AudioTrack(None, "ac3", 2, 0)]
+        theirs = self.by_index(self.bdmvkit_command(monkeypatch, track, sound=True, draft=False))
+        crf = theirs.index("-crf")
+        assert theirs[crf + 1] == "19"
+        ours = self.our_command((_ClipTrack(1, "ac3", 2),), draft=False, high=True)
+        assert ours == [*theirs[: crf + 1], "17", *theirs[crf + 2 :]]
+
+    @pytest.mark.parametrize("high", [False, True])
+    def test_a_draft_ignores_the_encoding_asked(
+        self, monkeypatch: pytest.MonkeyPatch, high: bool
+    ) -> None:
+        encode = pytest.importorskip("bdmvkit.encode")
+        track = [encode.AudioTrack(None, "ac3", 2, 0)]
+        theirs = self.bdmvkit_command(monkeypatch, track, sound=True, draft=True)
+        ours = self.our_command(
+            (_ClipTrack(1, "ac3", 2),),
+            draft=True,
+            video_bps=None if high else 17_800_000,
+            high=high,
+        )
+        assert ours == self.by_index(theirs)
+
+
+class TestFitToDisc:
+    """ "Fit to disc": the average rates of ``bdmvkit.plan``, room kept for the rest of the plan."""
+
+    @staticmethod
+    def fitted(plan: DiscPlan, *durations: float, disc: DiscType = DiscType.BD25) -> DiscPlan:
+        """``plan`` fitted to ``disc``, its movies that long, each with a stereo AC-3 track."""
+        titles = tuple(
+            dataclasses.replace(title, duration_s=seconds, audio=(AudioPlan(),), subtitles=())
+            for title, seconds in zip(plan.titles, durations, strict=True)
+        )
+        return dataclasses.replace(
+            plan, titles=titles, disc_type=disc, video_quality=VideoQuality.FIT
+        )
+
+    def test_the_numbers_are_those_of_bdmvkit_plan(self) -> None:
+        planner = pytest.importorskip("bdmvkit.plan")
+        capacity = {disc.value: size for disc, size in bdmvkit_writer._DISC_BYTES.items()}
+        assert capacity == planner.CAPACITY
+        assert bdmvkit_writer._RESERVE == planner.RESERVE
+        assert bdmvkit_writer._MAX_TS_BPS == planner.MAX_TS_BPS
+        assert bdmvkit_writer._MUX_OVERHEAD == planner.MUX_OVERHEAD
+
+    @pytest.mark.parametrize("disc", list(DiscType))
+    @pytest.mark.parametrize(
+        "durations",
+        [(5400.0, 1800.0), (600.0, 300.0), (30_000.0, 9_000.0)],
+        ids=["two hours", "short: the peak rate", "eleven hours: below the floor"],
+    )
+    def test_the_rates_are_those_of_bdmvkit_plan(
+        self, prepared: Prepared, disc: DiscType, durations: tuple[float, float]
+    ) -> None:
+        """The room for the menus and the files that ``plan_disc`` leaves to its reserve is taken
+        off the disc beforehand: given to ``plan_disc`` as more reserve, the rates are its own.
+        """
+        planner = pytest.importorskip("bdmvkit.plan")
+        plan = self.fitted(prepared.plan, *durations, disc=disc)
+        ours = BdmvkitWriter().video_rates(plan)
+        reserve = planner.RESERVE + bdmvkit_writer._fixed_bytes(plan) / planner.CAPACITY[disc]
+        sessions = [
+            {"title": title.name, "start": 0.0, "end": title.duration_s} for title in plan.titles
+        ]
+        theirs = planner.plan_disc(sessions, disc=disc.value, audio_bps=192_000, reserve=reserve)
+        assert ours is not None
+        assert ours == pytest.approx([title["video_bps"] for title in theirs["titles"]], abs=2)
+
+    def test_a_movie_leaves_room_for_its_sound_in_the_stream(self, prepared: Prepared) -> None:
+        plan = self.fitted(prepared.plan, 600.0, 300.0)  # short: the peak rate
+        film, bonus = plan.titles
+        loud = (AudioPlan(codec="lpcm"),) * 3  # 3 × 1.536 Mbit/s
+        subtitles = (SubtitlePlan(source=SubtitleSource.PGS, stream_index=4),) * 4  # 4 × 256 kbit/s
+        plan = dataclasses.replace(
+            plan, titles=(dataclasses.replace(film, audio=loud, subtitles=subtitles), bonus)
+        )
+        stream = int(48_000_000 / 1.08 - 3 * 1_536_000 - 4 * 256_000)
+        assert BdmvkitWriter().video_rates(plan) == (stream, 40_000_000)
+
+    @pytest.mark.parametrize("disc", list(DiscType))
+    def test_the_fitted_disc_fills_its_disc_and_no_more(
+        self, prepared: Prepared, disc: DiscType
+    ) -> None:
+        plan = self.fitted(prepared.plan, 7200.0, 3600.0, disc=disc)
+        rates = BdmvkitWriter().video_rates(plan)
+        assert rates is not None and max(rates) < 40_000_000  # nothing held back by the peak
+        bound = BdmvkitWriter().size_bound(plan)
+        usable = int(bdmvkit_writer._DISC_BYTES[disc] * (1 - bdmvkit_writer._RESERVE))
+        assert bound is not None and usable * 0.9999 <= bound <= usable
+        assert bound < (BD25_BYTES if disc is DiscType.BD25 else BD50_BYTES)
+
+    def test_no_rate_at_constant_quality_or_while_a_length_is_unknown(
+        self, prepared: Prepared
+    ) -> None:
+        writer = BdmvkitWriter()
+        known = self.fitted(prepared.plan, 3600.0, 600.0)
+        assert writer.video_rates(known) is not None
+        standard = dataclasses.replace(known, video_quality=VideoQuality.STANDARD)
+        high = dataclasses.replace(known, video_quality=VideoQuality.HIGH)
+        assert writer.video_rates(standard) is None and writer.video_rates(high) is None
+        assert writer.size_bound(high) == writer.size_bound(standard)  # at the peak rate
+        never_analyzed = dataclasses.replace(prepared.plan, video_quality=VideoQuality.FIT)
+        assert writer.video_rates(never_analyzed) is None
+        assert writer.size_bound(never_analyzed) is None
+        assert writer.unsupported(never_analyzed) == []  # the writing measures the lengths
+
+    def test_no_room_left_for_the_picture_is_refused(
+        self, fake_kit: SimpleNamespace, prepared: Prepared
+    ) -> None:
+        plan = self.fitted(prepared.plan, 1_000_000.0, 600.0)  # the sound alone fills a BD-25
+        writer = BdmvkitWriter()
+        assert writer.video_rates(plan) is None
+        assert writer.unsupported(plan) == [
+            "le son, les sous-titres et les menus remplissent déjà un BD-25 : il ne reste rien "
+            "pour la vidéo ajustée au disque"
+        ]
+        with pytest.raises(UnsupportedPlanError):
+            writer.write(plan, prepared.assets, prepared.out)
+        assert fake_kit.encodes == [] and not prepared.out.exists()
+        assert writer.unsupported(dataclasses.replace(plan, disc_type=DiscType.BD50)) == []
+
+    def test_the_lengths_measured_can_leave_no_room(
+        self, fake_kit: SimpleNamespace, prepared: Prepared
+    ) -> None:
+        fake_kit.media["film.mkv"] = media(Path("film.mkv"), seconds=1_000_000.0)
+        plan = dataclasses.replace(prepared.plan, video_quality=VideoQuality.FIT)  # not analyzed
+        with pytest.raises(UnsupportedPlanError, match="il ne reste rien"):
+            BdmvkitWriter().write(plan, prepared.assets, prepared.out)
+        assert fake_kit.encodes == [] and not prepared.out.exists()
+
+    def test_each_movie_is_encoded_at_the_rate_of_the_lengths_measured(
+        self, fake_kit: SimpleNamespace, prepared: Prepared
+    ) -> None:
+        fake_kit.media["film.mkv"] = media(Path("film.mkv"), seconds=9000.0)
+        plan = dataclasses.replace(prepared.plan, video_quality=VideoQuality.FIT)  # not analyzed
+        BdmvkitWriter().write(plan, prepared.assets, prepared.out)
+        expected = bdmvkit_writer._fit_rates(plan, [9000.0, 600.0])  # the bonus: 10 minutes
+        assert expected is not None and max(expected) < 40_000_000
+        commands = [call["command"] for call in fake_kit.encodes]
+        assert [option(command, "-b:v") for command in commands] == [str(r) for r in expected]
+        assert all("-crf" not in command for command in commands)
 
 
 class TestPreflight:

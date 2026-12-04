@@ -58,6 +58,9 @@ class Writer:
     def size_bound(self, plan: DiscPlan) -> int | None:
         return self.bound
 
+    def video_rates(self, plan: DiscPlan) -> tuple[int, ...] | None:
+        return None
+
     def write(
         self,
         plan: DiscPlan,

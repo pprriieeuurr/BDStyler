@@ -43,6 +43,7 @@ from bdstyler.models import (
     BackgroundKind,
     Button,
     ButtonState,
+    DiscType,
     EncodingMode,
     FrameRate,
     Issue,
@@ -54,6 +55,7 @@ from bdstyler.models import (
     Severity,
     SubtitleTrack,
     Title,
+    VideoQuality,
     from_jsonable,
     to_jsonable,
     validate_project,
@@ -280,6 +282,9 @@ class DiscPlan:
     menus: tuple[MenuPlan, ...]
     #: What will be degraded or ignored (never blocking); see ``Issue.code``.
     warnings: tuple[Issue, ...] = ()
+    #: Disc it is burned on, and how the movies are encoded: the writer's affair (``VideoQuality``).
+    disc_type: DiscType = DiscType.BD25
+    video_quality: VideoQuality = VideoQuality.STANDARD
 
     def menu_title_number(self, menu_number: int) -> int:
         """*BD title* number of menu ``menu_number``: the movies first, then the menus."""
@@ -416,6 +421,8 @@ def compile_project(project: Project) -> DiscPlan:
         titles=tuple(title_plans),
         menus=tuple(menu_plans),
         warnings=tuple(warnings),
+        disc_type=project.disc.disc_type,
+        video_quality=project.disc.video_quality,
     )
 
 

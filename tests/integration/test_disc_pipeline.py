@@ -10,6 +10,7 @@ the complete chain — compilation of the plan, Qt rasterization, ``bdmvkit``, A
 from __future__ import annotations
 
 import json
+import math
 import re
 import shutil
 import struct
@@ -26,7 +27,7 @@ from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import cli, i18n
-from bdstyler.bdmv import WriteOptions, WriteResult, compile_project
+from bdstyler.bdmv import WriteOptions, WriteResult, bdmvkit_writer, compile_project
 from bdstyler.bdmv.ats import ats_regressions
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.plan import DiscPlan
@@ -45,11 +46,13 @@ from bdstyler.models import (
     Button,
     ButtonState,
     Chapter,
+    DiscType,
     Navigation,
     Project,
     Rect,
     Title,
     TrackSelection,
+    VideoQuality,
 )
 
 pytest.importorskip("bdmvkit")
@@ -371,29 +374,31 @@ class TestCommandLine:
         }
 
 
+def one_film(root: Path, seconds: int, *, still: bool = False) -> Project:
+    """A project of one film, never analyzed (the writer measures it), and its menu."""
+    source = root / "film.mkv"
+    make_source(source, seconds, 440, 880, still=still)
+    project = Project.new("Pipeline")
+    film = Title(name="Film", source_path=source)
+    project.add_title(film)
+    project.menus[0].elements.append(
+        Button(
+            id="play",
+            label="Lire",
+            rect=Rect(160, 300, 480, 90),
+            actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)],
+        )
+    )
+    return project
+
+
 class TestThroughThePipeline:
     """The path of the interface: ``core.pipeline`` (preparation, execution, cancellation)."""
-
-    def project(self, root: Path, seconds: int, *, still: bool = False) -> Project:
-        source = root / "film.mkv"
-        make_source(source, seconds, 440, 880, still=still)
-        project = Project.new("Pipeline")
-        film = Title(name="Film", source_path=source)
-        project.add_title(film)
-        project.menus[0].elements.append(
-            Button(
-                id="play",
-                label="Lire",
-                rect=Rect(160, 300, 480, 90),
-                actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)],
-            )
-        )
-        return project
 
     def test_a_compilation_reports_its_progress_and_writes_disc_and_image(
         self, tmp_path: Path, qapp: QApplication
     ) -> None:
-        project = self.project(tmp_path, 6)
+        project = one_film(tmp_path, 6)
         settings = CompileSettings(tmp_path / "PIPELINE", tmp_path / "PIPELINE.iso", draft=True)
         job = prepare(
             project,
@@ -418,7 +423,7 @@ class TestThroughThePipeline:
     def test_a_real_encode_stops_at_once_and_leaves_nothing(
         self, tmp_path: Path, qapp: QApplication
     ) -> None:
-        project = self.project(tmp_path, 120, still=True)  # ≈ 10 s of encoding in 1080p
+        project = one_film(tmp_path, 120, still=True)  # ≈ 10 s of encoding in 1080p
         settings = CompileSettings(tmp_path / "PIPELINE", None, draft=True)
         job = prepare(project, settings, render_assets=render_menu_assets, writer=BdmvkitWriter())
         fractions: list[float] = []
@@ -432,6 +437,34 @@ class TestThroughThePipeline:
         assert time.monotonic() - started < 30
         assert 0 < max(fractions) < 0.5
         assert not settings.disc_dir.exists() and not job.assets_dir.exists()
+
+
+@pytest.mark.slow
+def test_fitted_to_the_disc_the_film_gets_the_rate_planned(
+    tmp_path: Path, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A film "fitted to the disc", encoded by the real x264 at its Blu-ray settings (slow), on a
+    disc made small enough that the film's share is 8 Mbit/s: the clip takes the room that rate
+    gives it, and the judges find on the disc what the plan asks.
+    """
+    project = one_film(tmp_path, 8)
+    project.disc.video_quality = VideoQuality.FIT
+    plan = compile_project(project)
+    source = probe_media(project.titles[0].source_path)  # type: ignore[arg-type]
+    seconds = ((source.video.duration_ms if source.video else None) or source.duration_ms) / 1000
+    room = (8_000_000 + 192_000) * seconds / 8 * 1.08 + bdmvkit_writer._fixed_bytes(plan)
+    monkeypatch.setitem(bdmvkit_writer._DISC_BYTES, DiscType.BD25, math.ceil(room / 0.97))
+    rates = bdmvkit_writer._fit_rates(plan, [seconds])
+    assert rates is not None and rates[0] == pytest.approx(8_000_000, rel=0.001)
+
+    settings = CompileSettings(tmp_path / "FIT", None)
+    job = prepare(project, settings, render_assets=render_menu_assets, writer=BdmvkitWriter())
+    report = execute(job)
+    assert report.outcome is Outcome.SUCCEEDED, report.message
+    planned = (rates[0] + 192_000) * seconds / 8  # picture and sound, without the stream's share
+    clip = settings.disc_dir / "BDMV" / "STREAM" / "00001.m2ts"
+    assert 0.8 * planned <= clip.stat().st_size <= 1.08 * planned + 30_000_000 / 8
+    judge(job.plan, settings.disc_dir, None)
 
 
 @pytest.fixture(scope="module")

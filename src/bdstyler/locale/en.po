@@ -69,6 +69,15 @@ msgstr "“{title}”: no audio track to copy in {file}"
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
+"le son, les sous-titres et les menus remplissent déjà un {disc} : il ne "
+"reste rien pour la vidéo ajustée au disque"
+msgstr ""
+"the sound, the subtitles and the menus already fill a {disc}: nothing is "
+"left for the video fitted to the disc"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
 "« {title} » : le chapitre à {time} est au-delà de la fin de la vidéo de "
 "{file} ({duration}). Analysez à nouveau le titre, puis corrigez ses "
 "chapitres."

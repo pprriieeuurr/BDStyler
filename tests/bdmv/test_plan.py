@@ -25,6 +25,7 @@ from bdstyler.models import (
     BackgroundKind,
     Button,
     Chapter,
+    DiscType,
     EncodingMode,
     MediaInfo,
     Project,
@@ -33,6 +34,7 @@ from bdstyler.models import (
     SubtitleTrack,
     Title,
     TrackSelection,
+    VideoQuality,
 )
 
 
@@ -409,6 +411,15 @@ class TestDestinationAndJson:
             0, Action(kind=ActionKind.SET_AUDIO, stream_number=2)
         )
         plan = compile_project(sample_project)
+        assert plan_from_json(plan_to_json(plan)) == plan
+
+    def test_the_disc_and_the_encoding_go_to_the_writer(self, sample_project: Project) -> None:
+        plan = compile_project(sample_project)
+        assert (plan.disc_type, plan.video_quality) == (DiscType.BD25, VideoQuality.STANDARD)
+        sample_project.disc.disc_type = DiscType.BD50
+        sample_project.disc.video_quality = VideoQuality.FIT
+        plan = compile_project(sample_project)
+        assert (plan.disc_type, plan.video_quality) == (DiscType.BD50, VideoQuality.FIT)
         assert plan_from_json(plan_to_json(plan)) == plan
 
     def test_json_is_readable(self, sample_project: Project) -> None:

@@ -449,6 +449,9 @@ class IdleWriter:
     def size_bound(self, plan: DiscPlan) -> int | None:
         return 30_000_000_000  # more than a BD-25 may hold: the line says so
 
+    def video_rates(self, plan: DiscPlan) -> tuple[int, ...] | None:
+        return None
+
     def write(self, *args: object, **kwargs: object) -> WriteResult:
         raise AssertionError("no compilation in this test")
 

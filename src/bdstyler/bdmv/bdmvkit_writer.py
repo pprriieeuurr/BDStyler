@@ -24,6 +24,14 @@ immediate stop of ffmpeg on cancellation. Only intended difference: the streams 
 by their absolute index (``0:2``, the one from the analysis) and not by their rank (``0:a:1``),
 which rules out cover images.
 
+Encoding of the movies (``DiscPlan.video_quality``): the standard one is bdmvkit's, at constant
+quality (CRF 19); "high" lowers the CRF to 17 and changes nothing else (preset, x264 Blu-ray
+settings, peak rate and buffer); "fit to disc" gives each movie the average rate that fills the
+disc (``encode.video_args(bitrate=…)``): what the sound, the subtitles, the menus and the files
+leave of it, shared by time — the computation of ``bdmvkit.plan.plan_disc``, which a test
+compares —, computed again when writing from the lengths that the analysis of the sources
+measures. A draft is encoded as such, whatever the encoding asked.
+
 Subtitles: each track of the plan arrives either as an already produced PGS stream (``.sup``
 in the images folder, rendered from a text by ``core.pipeline``), or as a PGS stream of the
 source, copied; both are multiplexed as is (``-c:s copy``) with the PID the playlists give
@@ -43,7 +51,7 @@ import math
 import shutil
 import tempfile
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -64,7 +72,7 @@ from bdstyler.encoders.ffprobe import ProbeError, probe_media
 from bdstyler.encoders.tools import TOOL_HINT
 from bdstyler.files import remove_tree
 from bdstyler.i18n import join_list, tr, tr_noop, trn
-from bdstyler.models import MediaInfo
+from bdstyler.models import DiscType, MediaInfo, VideoQuality
 from bdstyler.tasks import (
     BackendError,
     BackendUnavailableError,
@@ -95,6 +103,14 @@ _SUBTITLE_BPS = 256_000
 _MENU_BYTES = 32_000_000
 _TITLE_FILES_BYTES = 2_000_000
 _DISC_FILES_BYTES = 16_000_000
+#: "Fit to disc", as ``bdmvkit.plan`` 0.8.0 computes it (checked by a test): the bytes of each disc
+#: (25.025 and 50.05 GB), the share kept for the encoder missing its average, the most the
+#: transport stream carries (the video of a movie leaves its sound room in it).
+_DISC_BYTES = {DiscType.BD25: 25_025_000_000, DiscType.BD50: 50_050_000_000}
+_RESERVE = 0.03
+_MAX_TS_BPS = 48_000_000
+#: Constant quality of the "high" encoding (bdmvkit's, the standard one: 19).
+_HIGH_CRF = "17"
 #: Shares of the overall progress: encoding of the movies (in proportion to their duration), then
 #: writing of the folder, then ATS correction.
 _ENCODE_SHARE = 0.80
@@ -174,6 +190,7 @@ class _ClipJob:
     tracks: tuple[_ClipTrack, ...]
     duration_s: float  # video duration: it sets the end of the clip
     subtitles: tuple[_ClipSubtitle, ...] = ()
+    video_bps: int | None = None  # average video rate ("fit to disc"); None: constant quality
 
 
 def _clip_command(
@@ -185,13 +202,15 @@ def _clip_command(
     *,
     fps: tuple[int, int],
     draft: bool,
+    high: bool = False,
 ) -> list[str]:
     """ffmpeg command for a movie's clip: the one of ``bdmvkit.encode.encode_clip`` (0.8.0).
 
     The picture is fitted to the 1920×1080 frame; the encoded audio is padded with silence so
     that the video alone decides the end (``-t``: its duration); a track without a source stream
     becomes silence; chapter starts become key frames; each stream gets the PID that the
-    playlists cite.
+    playlists cite. The video is encoded at the job's average rate if it has one (``bitrate`` of
+    ``encode_clip``), otherwise at constant quality: CRF 17 rather than 19 if ``high``.
     """
     title = job.title
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(title.source)]
@@ -220,7 +239,11 @@ def _clip_command(
             subtitles += ["-map", f"0:{subtitle.stream}"]
     keys = [time for time in title.chapters if time > 0]
     command += ["-filter_complex", ";".join(graph), "-map", "[v]", *sound, *subtitles]
-    command += [*encode.video_args(fps, formats.MAX_VIDEO_BPS, draft, keys), *codecs]
+    rate = None if draft else job.video_bps
+    video = encode.video_args(fps, formats.MAX_VIDEO_BPS, draft, keys, bitrate=rate)
+    if high and not draft and rate is None:
+        video = _with_crf(video, _HIGH_CRF)
+    command += [*video, *codecs]
     if job.subtitles:
         command += ["-c:s", "copy"]
     command += ["-streamid", f"0:{formats.VIDEO_PID}"]
@@ -233,6 +256,12 @@ def _clip_command(
         "-mpegts_pmt_start_pid", str(formats.PMT_PID), str(out),
     ]  # fmt: skip
     return command
+
+
+def _with_crf(video: list[str], crf: str) -> list[str]:
+    """Options of ``encode.video_args`` at another constant quality, nothing else changed."""
+    index = video.index("-crf")  # always there without an average rate (bdmvkit 0.8.0, tested)
+    return [*video[: index + 1], crf, *video[index + 2 :]]
 
 
 def _clip_track(title: TitlePlan, audio: AudioPlan, audio_streams: Sequence[int]) -> _ClipTrack:
@@ -267,6 +296,52 @@ def _audio_bps(audio: AudioPlan) -> int:
         return _LPCM_BPS
     stereo, surround = _AC3_BPS
     return surround if audio.channels > 2 else stereo
+
+
+def _other_bps(title: TitlePlan) -> int:
+    """Rate of what goes with a movie's picture: its sound, and room for its subtitles."""
+    return sum(_audio_bps(audio) for audio in title.audio) + _SUBTITLE_BPS * len(title.subtitles)
+
+
+def _fixed_bytes(plan: DiscPlan) -> int:
+    """Room that no rate decides: the files of the disc, the menus, and for each movie its files
+    and the slack of the video buffer (as ``size_bound`` counts them, rounding included).
+    """
+    movie = _TITLE_FILES_BYTES + math.ceil(_VBV_BITS / 8 * _MUX_OVERHEAD) + 1
+    return _DISC_FILES_BYTES + _MENU_BYTES * len(plan.menus) + movie * len(plan.titles)
+
+
+def _durations(plan: DiscPlan) -> list[float] | None:
+    """Length of each movie from the analysis; ``None`` while one is unknown."""
+    found: list[float] = []
+    for title in plan.titles:
+        if title.duration_s is None:
+            return None
+        found.append(title.duration_s)
+    return found
+
+
+def _fit_rates(plan: DiscPlan, durations: Sequence[float]) -> tuple[int, ...] | None:
+    """Average video rate of each movie that fills the disc, shared as ``bdmvkit.plan.plan_disc``
+    shares it: what the sound, the subtitles, the menus and the files leave of the disc (less
+    its reserve), shared by time; each movie at most at the peak rate, and at what its transport
+    stream leaves beside its sound. ``None``: nothing is left for the picture.
+    """
+    others = [_other_bps(title) for title in plan.titles]
+    usable = int(_DISC_BYTES[plan.disc_type] * (1 - _RESERVE)) - _fixed_bytes(plan)
+    sound = sum(other * seconds for other, seconds in zip(others, durations, strict=True))
+    total = sum(durations)
+    share = (usable * 8 / _MUX_OVERHEAD - sound) / total if total > 0 else 0.0
+    peak = _MAX_TS_BPS / _MUX_OVERHEAD
+    rates = tuple(int(min(share, _MAX_VIDEO_BPS, peak - other)) for other in others)
+    return rates if rates and min(rates) >= 1 else None
+
+
+def _no_room(plan: DiscPlan) -> str:
+    return tr(
+        "le son, les sous-titres et les menus remplissent déjà un {disc} : il ne reste rien "
+        "pour la vidéo ajustée au disque"
+    ).format(disc=plan.disc_type.label)
 
 
 def _check_chapters(title: TitlePlan, duration_s: float) -> None:
@@ -312,6 +387,14 @@ def _clip_subtitle(
             ).format(title=title.name, stream=subtitle.stream_index, file=title.source.name)
         )
     return _ClipSubtitle(stream=subtitle.stream_index)
+
+
+def _fitted(plan: DiscPlan, jobs: Sequence[_ClipJob]) -> list[_ClipJob]:
+    """The jobs at the average rates that fill the disc, from the lengths just measured."""
+    rates = _fit_rates(plan, [job.duration_s for job in jobs])
+    if rates is None:
+        raise UnsupportedPlanError([_no_room(plan)])
+    return [replace(job, video_bps=rate) for job, rate in zip(jobs, rates, strict=True)]
 
 
 def _import_kit() -> tuple[Any, Any, Any]:
@@ -370,24 +453,36 @@ class BdmvkitWriter:
             for menu in plan.menus
             if (menu.width, menu.height) != _MENU_SIZE
         )
+        if plan.video_quality is VideoQuality.FIT and plan.titles:
+            durations = _durations(plan)
+            if durations is not None and _fit_rates(plan, durations) is None:
+                problems.append(_no_room(plan))
         return problems
 
     def size_bound(self, plan: DiscPlan) -> int | None:
         """Every movie at the peak video rate (the encoding at constant quality stays below it),
-        its sound at the rate of its codec, plus room for the menus and the navigation files.
+        or at its average rate when the video is fitted to the disc (the reserve of the disc takes
+        the encoder missing it), its sound at the rate of its codec, plus room for the menus and
+        the navigation files.
         """
+        rates = self.video_rates(plan)
         total = _DISC_FILES_BYTES + _MENU_BYTES * len(plan.menus)
-        for title in plan.titles:
+        for number, title in enumerate(plan.titles):
             if title.duration_s is None:
                 return None
-            rate = (
-                _MAX_VIDEO_BPS
-                + sum(_audio_bps(audio) for audio in title.audio)
-                + _SUBTITLE_BPS * len(title.subtitles)
-            )
-            bits = rate * title.duration_s + _VBV_BITS
+            video = _MAX_VIDEO_BPS if rates is None else rates[number]
+            bits = (video + _other_bps(title)) * title.duration_s + _VBV_BITS
             total += math.ceil(bits / 8 * _MUX_OVERHEAD) + _TITLE_FILES_BYTES
         return total
+
+    def video_rates(self, plan: DiscPlan) -> tuple[int, ...] | None:
+        """For "fit to disc", from the lengths of the analysis; the writing computes the rates
+        again from the lengths it measures.
+        """
+        if plan.video_quality is not VideoQuality.FIT:
+            return None
+        durations = _durations(plan)
+        return None if durations is None else _fit_rates(plan, durations)
 
     def write(
         self,
@@ -413,6 +508,8 @@ class BdmvkitWriter:
         kit, encode, formats = _import_kit()
         context.report(tr("Analyse des sources"), 0.0)
         jobs = self._clip_jobs(plan, assets_dir, context)  # before writing anything
+        if plan.video_quality is VideoQuality.FIT and not options.draft:
+            jobs = _fitted(plan, jobs)
 
         out_dir.mkdir(parents=True, exist_ok=True)
         owns_work_dir = options.work_dir is None
@@ -564,8 +661,9 @@ class BdmvkitWriter:
             context.report(message, start)
             clip = work_dir / f"title{title.number:02d}.m2ts"
             command = _clip_command(
-                encode, formats, ffmpeg, job, clip, fps=fps, draft=options.draft
-            )
+                encode, formats, ffmpeg, job, clip, fps=fps, draft=options.draft,
+                high=plan.video_quality is VideoQuality.HIGH,
+            )  # fmt: skip
             try:
                 run_ffmpeg(
                     command,
