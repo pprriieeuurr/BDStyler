@@ -387,7 +387,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1245 tests** without a display, **6 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1289 tests** without a display, **6 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation, main window driven end to end,
   and for the disc: plan (numbering, shifted chapters, hidden buttons, warnings, JSON), ATS (synthetic
@@ -450,7 +450,8 @@ the others (SPIKE_BDMVKIT §7).
   "Compile"): no leftover French, access keys that differ in each menu, numbers, sizes and lists written
   the way of the language.
 * **Integration tests** (`tests/integration/`, `integration` marker): the full pipeline with the real
-  ffmpeg, `bdmvkit` and `udfkit` (≈ 10 s, skipped if one is missing), including compilation through
+  ffmpeg, `bdmvkit` and `udfkit` (≈ 15 s; skipped if one is missing, except where
+  `BDSTYLER_REQUIRE_INTEGRATION` is set, as in the CI: a missing tool then fails), including compilation through
   `core.pipeline` with its real progress and a **real cancellation** in the middle of encoding (nothing is
   left), and a movie carrying an SRT track and a PGS track, plus an SRT file: the three PGS streams are in the
   clip (PIDs 0x1200 to 0x1202) and **ffmpeg's decoder shows each track at its moment, and only then**. With
@@ -464,10 +465,13 @@ the others (SPIKE_BDMVKIT §7).
   behavior (including an `actions()` method that shadowed `QWidget`'s). PySide6 6.12's stubs want the format
   of `QImage.save` as bytes, which Qt refuses at runtime: two commented `type: ignore[call-overload]`. The
   test machine still cannot run mypy: a Windows application control policy refuses its compiled libraries.
-* **Continuous integration** (`.github/workflows/ci.yml`, GitHub Actions, Windows x64): on every push to
-  `main` and every pull request, ruff, `tools/i18n.py check` and pytest under Python 3.11 and 3.15 (without
-  ffmpeg: integration tests skipped), strict mypy (mypy 2.4.1, pinned), then `tools/build_app.py`
-  (application built and verified by its self-test, never uploaded).
+* **Continuous integration** (`.github/workflows/ci.yml`, GitHub Actions): on every push to `main` and
+  every pull request, ruff, `tools/i18n.py check` and pytest on Windows (Python 3.11 and 3.15), Linux and
+  macOS (3.15), without ffmpeg; the **same suite on Linux with the ffmpeg of Ubuntu 24.04** (libx264,
+  libbluray), slow tests included: the integration tests encode there for real, and
+  `BDSTYLER_REQUIRE_INTEGRATION=1` turns a missing tool into a failure (`test_required_tools.py`);
+  strict mypy (2.4.1, pinned); then, for each of the six targets, the application built, verified by its
+  self-test, packaged and installed.
 * No hardware compatibility is claimed: the spike's disc was only read by software (libbluray, Windows,
   parsers written for the occasion) — see SPIKE_BDMVKIT §2; the results of the qualification discs on the
   only player tried are in QUALIFICATION §5.
@@ -557,7 +561,8 @@ replace, as the LGPL requires.
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
    ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0 and 0.5.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
-   strict typing with mypy, applications and packages for six targets), ✅ **repository in English** (2026-12-03): README and `docs/`, then
+   real encodings on Linux with ffmpeg, slow tests included, since 2026-12-04, strict typing
+   with mypy, applications and packages for six targets), ✅ **repository in English** (2026-12-03): README and `docs/`, then
    code comments, docstrings, tool messages and commit messages (the interface source strings stay in
    French, translated by the catalogs), ✅ **menu editor**: copy / cut / paste, alignment and
    distribution (2026-12-03), ✅ **templates and video slots** (2026-12-04, release 0.4.0): start dialog

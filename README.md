@@ -168,16 +168,18 @@ native Qt platform). `tools/package_app.py` then makes the packages of the [Down
 .\.venv\Scripts\python -m mypy                                # strict typing (settings in pyproject.toml)
 ```
 
-The integration tests run the real ffmpeg, `bdmvkit` and `udfkit`, and are skipped when those are missing.
+The integration tests run the real ffmpeg, `bdmvkit` and `udfkit`, and are skipped when those are missing,
+unless `BDSTYLER_REQUIRE_INTEGRATION=1` is set: a missing tool then fails, as in the continuous integration.
 
 Identifiers, comments, docstrings, the messages of the developer tools and the commit messages are in
 English. French stays, on purpose, in the interface source strings (translated through the catalogs, see
 below), on the qualification disc and in the test data.
 
 **Continuous integration.** On every push to `main` and every pull request, GitHub Actions
-([`ci.yml`](.github/workflows/ci.yml)) runs on Windows the lint, strict typing (mypy), the catalog check and
-the tests (Python 3.11 and 3.15), then builds the standalone application and checks it with its self-test.
-The built executable is not uploaded.
+([`ci.yml`](.github/workflows/ci.yml)) runs the lint, the catalog check and the tests on Windows (Python 3.11
+and 3.15), Linux and macOS (3.15); the same tests on Linux with ffmpeg, where the integration tests, slow
+ones included, encode for real; strict typing (mypy); then builds the application for each of the six
+targets, checks it with its self-test, makes its packages and installs them.
 
 **Translations.** The interface strings are written in French in the code and go through `tr()` (`trn()`
 for a plural) from `bdstyler.i18n`. Each language is a gettext catalog `src/bdstyler/locale/<language>.po`,

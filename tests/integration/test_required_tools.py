@@ -1,0 +1,46 @@
+"""Where the integration tests must run, their tools are there (``BDSTYLER_REQUIRE_INTEGRATION``).
+
+Each integration test skips itself when what it needs is missing — ffmpeg and ffprobe, the
+libx264 encoder, the libbluray protocol, bdmvkit, udfkit —, which suits a development machine.
+The CI job that installs them ("tests-ffmpeg") sets ``BDSTYLER_REQUIRE_INTEGRATION=1``: a missing
+tool then fails here, instead of turning the real encodings into skipped tests without a word.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import re
+import shutil
+import subprocess
+
+import pytest
+
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(
+        not os.environ.get("BDSTYLER_REQUIRE_INTEGRATION"),
+        reason="checked where BDSTYLER_REQUIRE_INTEGRATION is set (the CI job with ffmpeg)",
+    ),
+]
+
+
+def ffmpeg_list(option: str) -> str:
+    """What ``ffmpeg -encoders`` or ``-protocols`` prints."""
+    ffmpeg = shutil.which("ffmpeg")
+    assert ffmpeg is not None
+    return subprocess.run(
+        [ffmpeg, "-hide_banner", option], capture_output=True, text=True, timeout=60, check=True
+    ).stdout
+
+
+def test_ffmpeg_ffprobe_and_the_disc_libraries_are_installed() -> None:
+    missing = [tool for tool in ("ffmpeg", "ffprobe") if shutil.which(tool) is None]
+    missing += [name for name in ("bdmvkit", "udfkit") if importlib.util.find_spec(name) is None]
+    assert not missing, f"missing: {', '.join(missing)}"
+
+
+def test_ffmpeg_encodes_with_libx264_and_reads_blu_rays_with_libbluray() -> None:
+    # The conditions of tests/integration/test_disc_pipeline.py, which skips without them.
+    assert "libx264" in ffmpeg_list("-encoders")
+    assert re.search(r"^\s+bluray$", ffmpeg_list("-protocols"), re.M)

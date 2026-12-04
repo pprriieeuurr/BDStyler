@@ -2,8 +2,12 @@
 #
 # * "tests": lint (ruff), translation catalogs and pytest suite, on Windows (the development
 #   platform) with the oldest and the newest supported Python versions, on Linux and macOS with
-#   the newest. Without ffmpeg on the machines, the integration tests (real encodings) are
-#   skipped, as their marker intends.
+#   the newest. Without ffmpeg on these machines, the integration tests (real encodings) are
+#   skipped, as their marker intends: "tests-ffmpeg" runs them.
+# * "tests-ffmpeg": the whole suite on Linux with the ffmpeg of Ubuntu (libx264 and libbluray
+#   included), slow tests too (--run-slow): real encodings, from the project to the ISO image read
+#   back by libbluray (ffprobe "bluray:"). BDSTYLER_REQUIRE_INTEGRATION makes a missing tool fail
+#   (tests/integration/test_required_tools.py) instead of skipping these tests without a word.
 # * "typing": strict typing with mypy (settings in pyproject.toml). The development machine cannot
 #   run it (Smart App Control refuses its compiled libraries): only the CI checks it.
 # * "app": on each system and architecture, builds the standalone application with
@@ -85,6 +89,33 @@ jobs:
 
       - name: Tests (pytest)
         run: python -m pytest -q
+
+  tests-ffmpeg:
+    name: Tests with ffmpeg (Linux, slow ones included)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      BDSTYLER_REQUIRE_INTEGRATION: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - name: Qt libraries and ffmpeg (Ubuntu's, with libx264 and libbluray)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_QT_PACKAGES
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ffmpeg
+          ffmpeg -hide_banner -version | sed -n 1p
+
+      - name: Install BDStyler, bdmvkit, udfkit and pytest
+        run: |
+          python -m pip install -e . pytest==9.2.0
+          python -m pip install --require-hashes --no-deps -r requirements-disc.txt
+
+      - name: Tests (pytest, slow ones included)
+        run: python -m pytest -q --run-slow
 
   typing:
     name: Typing (mypy)
@@ -235,7 +266,7 @@ jobs:
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [tests, typing, app]
+    needs: [tests, tests-ffmpeg, typing, app]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
