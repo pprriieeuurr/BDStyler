@@ -21,6 +21,7 @@ an ISO image ready to burn.
 * [Download](#download)
 * [Installation from source](#installation-from-source)
 * [Usage](#usage)
+* [Command line](#command-line)
 * [Building the application](#building-the-application)
 * [Development](#development)
 * [Documentation](#documentation)
@@ -52,6 +53,8 @@ an ISO image ready to burn.
   the free space and with a BD-25; once written, its real size is checked against a BD-25 and a BD-50, and
   an ISO image is not started without room for it. A draft mode encodes quickly for trials (the disc is
   **not compliant**).
+* **[Command line](#command-line)** (`bdstyler-cli`): check a project, compile it or read a finished disc
+  back, without the window — for scripts.
 * **`.bdstyler` projects** (JSON) that move along with their videos; recent projects.
 * **Interface in English, French, German, Spanish and Italian**: the system language by default (English
   for any other language), changeable in the Preferences.
@@ -79,8 +82,9 @@ Python and Qt included:
   `BDStyler.exe`. In both cases the settings are kept in `%APPDATA%\BDStyler`.
 * **macOS**: open the disk image and drag BDStyler to Applications.
 * **Linux**: `sudo apt install ./bdstyler_<version>_amd64.deb` adds BDStyler to the menu and the
-  `bdstyler` command, with ffmpeg (recommended by the package). Elsewhere, unpack the archive and start
-  `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your desktop.
+  `bdstyler` and `bdstyler-cli` commands, with ffmpeg (recommended by the package). Elsewhere, unpack the
+  archive and start `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your
+  desktop.
 
 **The applications are not signed** with a publisher certificate:
 
@@ -133,14 +137,42 @@ where the same commands use `.venv/bin/python`.
 4. **File → Compile disc…**: the disc folder and the ISO image are suggested next to the project. Burn the
    image to a BD-R with the burning software of your choice.
 
+## Command line
+
+`bdstyler-cli` does without the window what the **Compile disc** dialog does, to script a compilation or to
+check a disc:
+
+```powershell
+bdstyler-cli validate movie.bdstyler                  # can it be compiled? what blocks, what is degraded
+bdstyler-cli compile movie.bdstyler --out DISC --iso movie.iso
+bdstyler-cli inspect DISC --project movie.bdstyler > report.json
+```
+
+* `validate PROJECT [--iso] [--json]` runs the checks of the dialog: errors, warnings and the disc it needs.
+  With `--iso`, the ISO image is wanted too, so what it lacks blocks as well.
+* `compile PROJECT --out FOLDER [--iso IMAGE] [--draft]` writes the disc folder (empty or missing), and its
+  ISO image with `--iso`; the progress goes to the error output. **Ctrl+C** stops it and removes what it
+  wrote. `--draft` encodes fast, but not to the Blu-ray specification: for a test, never for burning.
+* `inspect DISC [--project PROJECT]` reads a disc folder or an ISO image back with the independent judges
+  of BDStyler and writes what they find as JSON; with `--project`, the folder is compared with what the
+  project asks.
+
+Exit codes: 0 success; 1 the project cannot be compiled, its compilation failed or the disc has problems;
+2 invalid command line or unreadable project; 130 interrupted. The messages follow the language of the
+Preferences, and `--help` details each command. `bdstyler-cli.exe` is next to `BDStyler.exe` (the
+installer does not add its folder to the `PATH`), in `BDStyler.app/Contents/MacOS/` on macOS, next to
+`BDStyler` in the Linux archive; from source, `bdstyler-cli` or `python -m bdstyler.cli`.
+
 ## Building the application
 
 `tools/build_app.py` uses PyInstaller to build the application, Python and Qt included, for the system and
-the architecture it runs on: `dist/BDStyler/` (`BDStyler.exe` on Windows, `BDStyler` on Linux) or
-`dist/BDStyler.app` on macOS. It then checks it: expected files, then the application actually started with
-`--self-test` (modules, image plugins, translation catalogs, main window, templates, embedded versions,
-native Qt platform). `tools/package_app.py` then makes the packages of the [Download](#download) table in
-`packages/`; the Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or newer.
+the architecture it runs on: `dist/BDStyler/` (`BDStyler.exe` on Windows, `BDStyler` on Linux, with the
+`bdstyler-cli` command line next to it) or `dist/BDStyler.app` on macOS. It then checks it: expected files,
+then the application actually started with `--self-test` (modules, image plugins, translation catalogs,
+main window, templates, embedded versions, native Qt platform), then `bdstyler-cli` (its version, and an
+empty project that it must refuse). `tools/package_app.py` then makes the packages of the
+[Download](#download) table in `packages/`; the Windows installer needs
+[Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or newer.
 
 ```powershell
 .\.venv\Scripts\python -m pip install --require-hashes --no-deps -r requirements-disc.txt -r requirements-package.txt
