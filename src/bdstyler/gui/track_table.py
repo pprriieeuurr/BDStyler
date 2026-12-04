@@ -1,0 +1,182 @@
+"""Table of a title's tracks, shared by the audio and subtitle lists of the title panel.
+
+Only the **checked** tracks are burned, in the **order** of the table. The widget shows the rows
+the panel computed from the model (:class:`TrackRow`) and tells, through its signals, what the
+user asks for: burn a track or not, change its language, move it. It never changes the project
+itself; the panel does, then gives it its rows again. The panel adds its own buttons before the
+arrows (the subtitles' "Add SRT…" and "Remove") and its own rows below them ("At startup").
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLayout,
+    QTableWidget,
+    QTableWidgetItem,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from bdstyler.i18n import tr
+
+__all__ = ["CHECK", "DISC", "LANGUAGE", "TRACK", "TrackRow", "TrackTable"]
+
+CHECK, TRACK, LANGUAGE, DISC = range(4)  # columns of the table
+_ERROR_STYLE = "color: #d32f2f;"
+_READ_ONLY = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
+
+
+@dataclass(frozen=True)
+class TrackRow:
+    """A track as the table shows it, computed by the panel from the model."""
+
+    burned: bool
+    name: str  # "#3 · PGS · fre", "Fichier · film.srt"…
+    language: str  # ISO 639-2 code: the only cell the user edits
+    disc: str = ""  # what the burned track becomes on the disc: "1 · copiée"…
+    name_tip: str = ""
+    disc_tip: str = ""
+    burn_tip: str = ""
+
+
+class TrackTable(QWidget):
+    """Table "Burned · Track · Language · On the disc", ↑ ↓ arrows and a message line."""
+
+    burnToggled = Signal(int, bool)  # row, checked
+    languageEdited = Signal(int, str)  # row, text typed
+    moveRequested = Signal(int, int)  # selected row, -1 (up) or 1 (down)
+    selectionChanged = Signal()  # not when set_rows selects a row
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.table = QTableWidget(0, 4)
+        self.table.setHorizontalHeaderLabels(
+            [tr("Gravée"), tr("Piste"), tr("Langue"), tr("Sur le disque")]
+        )
+        header = self.table.horizontalHeader()
+        for column in (CHECK, LANGUAGE, DISC):
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(TRACK, QHeaderView.ResizeMode.Stretch)
+        self.table.verticalHeader().setVisible(False)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.table.setMinimumHeight(110)
+        self.table.itemChanged.connect(self._on_item_changed)
+        self.table.itemSelectionChanged.connect(self._on_selection_changed)
+        self.up_button = QToolButton()
+        self.up_button.setText("↑")
+        self.up_button.setToolTip(
+            tr("Monter la piste (elle prend un numéro plus petit sur le disque)")
+        )
+        self.up_button.clicked.connect(self._move_up)
+        self.down_button = QToolButton()
+        self.down_button.setText("↓")
+        self.down_button.setToolTip(tr("Descendre la piste"))
+        self.down_button.clicked.connect(self._move_down)
+        self._buttons = QHBoxLayout()
+        self._buttons.addWidget(self.up_button)
+        self._buttons.addWidget(self.down_button)
+        self._buttons.addStretch(1)
+        self.message = QLabel()
+        self.message.setWordWrap(True)
+        self._rows = QVBoxLayout(self)
+        self._rows.setContentsMargins(0, 0, 0, 0)
+        self._rows.addWidget(self.table)
+        self._rows.addLayout(self._buttons)
+        self._rows.addWidget(self.message)
+        self.show_message("")
+        self._update_arrows()
+
+    # ---------------------------------------------------------- the panel's own parts
+    def add_buttons(self, *buttons: QWidget) -> None:
+        """Buttons of the panel, placed before the arrows, in this order."""
+        for position, button in enumerate(buttons):
+            self._buttons.insertWidget(position, button)
+
+    def add_row(self, row: QLayout) -> None:
+        """A row of the panel, between the buttons and the message."""
+        self._rows.insertLayout(self._rows.indexOf(self.message), row)
+
+    # ------------------------------------------------------------------- contents
+    def set_rows(self, rows: Sequence[TrackRow], *, select: int | None = None) -> None:
+        """Shows ``rows``, then selects the row ``select`` (the last one if there are fewer).
+
+        The table's signals are blocked meanwhile: filling it is not an edit by the user. The
+        selection of a row that is still there is kept.
+        """
+        blocked = self.table.blockSignals(True)
+        try:
+            self.table.setRowCount(len(rows))
+            for number, row in enumerate(rows):
+                for column, item in enumerate(self._items(row)):
+                    self.table.setItem(number, column, item)
+            for column in (CHECK, LANGUAGE, DISC):  # even if the table is not displayed yet
+                self.table.resizeColumnToContents(column)
+            if select is not None and rows:
+                self.table.selectRow(min(select, len(rows) - 1))
+        finally:
+            self.table.blockSignals(blocked)
+        self._update_arrows()
+
+    @staticmethod
+    def _items(row: TrackRow) -> tuple[QTableWidgetItem, ...]:
+        """The cells of ``row``, in the order of the columns."""
+        check = QTableWidgetItem()
+        check.setFlags(_READ_ONLY | Qt.ItemFlag.ItemIsUserCheckable)
+        check.setCheckState(Qt.CheckState.Checked if row.burned else Qt.CheckState.Unchecked)
+        check.setToolTip(row.burn_tip)
+        name = QTableWidgetItem(row.name)
+        name.setFlags(_READ_ONLY)
+        name.setToolTip(row.name_tip)
+        language = QTableWidgetItem(row.language)
+        language.setToolTip(tr("Code ISO 639-2 à trois lettres : fre, eng, ger, spa, und…"))
+        disc = QTableWidgetItem(row.disc if row.burned else "—")
+        disc.setToolTip(row.disc_tip if row.burned else tr("Non gravée"))
+        disc.setFlags(_READ_ONLY)
+        return check, name, language, disc
+
+    def selected_row(self) -> int | None:
+        rows = {index.row() for index in self.table.selectedIndexes()}
+        return rows.pop() if len(rows) == 1 else None
+
+    def show_message(self, text: str, *, error: bool = False) -> None:
+        """A sentence under the table, in red for a refusal; hidden when ``text`` is empty."""
+        self.message.setText(text)
+        self.message.setStyleSheet(_ERROR_STYLE if error else "")
+        self.message.setVisible(bool(text))
+
+    # -------------------------------------------------------------- user's changes
+    def _on_item_changed(self, item: QTableWidgetItem) -> None:
+        if item.column() == CHECK:
+            self.burnToggled.emit(item.row(), item.checkState() == Qt.CheckState.Checked)
+        elif item.column() == LANGUAGE:
+            self.languageEdited.emit(item.row(), item.text())
+
+    def _on_selection_changed(self) -> None:
+        self._update_arrows()
+        self.selectionChanged.emit()
+
+    def _update_arrows(self) -> None:
+        row = self.selected_row()
+        self.up_button.setEnabled(row is not None and row > 0)
+        self.down_button.setEnabled(row is not None and row < self.table.rowCount() - 1)
+
+    def _move_up(self) -> None:
+        self._move(-1)
+
+    def _move_down(self) -> None:
+        self._move(1)
+
+    def _move(self, delta: int) -> None:
+        row = self.selected_row()
+        if row is not None:
+            self.moveRequested.emit(row, delta)

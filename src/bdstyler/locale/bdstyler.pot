@@ -3095,30 +3095,6 @@ msgid "Pistes audio"
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
-msgid "Gravée"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
-msgid "Piste"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
-msgid "Langue"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
-msgid "Sur le disque"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
-msgid "Monter la piste (elle prend un numéro plus petit sur le disque)"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
-msgid "Descendre la piste"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
 msgid ""
 "Seules les pistes cochées sont gravées, dans cet ordre : la piste 1 est "
 "celle par laquelle un lecteur commence en général, et c'est ce numéro que "
@@ -3139,10 +3115,6 @@ msgstr ""
 
 #: bdstyler/gui/title_panel.py
 msgid "Retirer le fichier SRT sélectionné"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
-msgid "Monter la piste (numéro plus petit sur le disque)"
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
@@ -3198,15 +3170,6 @@ msgid "Arrêter la lecture"
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
-#, python-brace-format
-msgid "Graver le flux #{stream_index}"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
-msgid "Code ISO 639-2 à trois lettres : fre, eng, ger, spa, und…"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
 msgid "copiée"
 msgstr ""
 
@@ -3221,7 +3184,8 @@ msgid "Piste {number} du disque : encodée en {becomes}"
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
-msgid "Non gravée"
+#, python-brace-format
+msgid "Graver le flux #{stream_index}"
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
@@ -3300,6 +3264,38 @@ msgstr ""
 
 #: bdstyler/gui/title_panel.py
 msgid "Sous-titres SRT (*.srt);;Tous les fichiers (*)"
+msgstr ""
+
+#: bdstyler/gui/track_table.py
+msgid "Gravée"
+msgstr ""
+
+#: bdstyler/gui/track_table.py
+msgid "Piste"
+msgstr ""
+
+#: bdstyler/gui/track_table.py
+msgid "Langue"
+msgstr ""
+
+#: bdstyler/gui/track_table.py
+msgid "Sur le disque"
+msgstr ""
+
+#: bdstyler/gui/track_table.py
+msgid "Monter la piste (elle prend un numéro plus petit sur le disque)"
+msgstr ""
+
+#: bdstyler/gui/track_table.py
+msgid "Descendre la piste"
+msgstr ""
+
+#: bdstyler/gui/track_table.py
+msgid "Code ISO 639-2 à trois lettres : fre, eng, ger, spa, und…"
+msgstr ""
+
+#: bdstyler/gui/track_table.py
+msgid "Non gravée"
 msgstr ""
 
 #: bdstyler/i18n.py

@@ -3264,31 +3264,6 @@ msgid "Pistes audio"
 msgstr "Tonspuren"
 
 #: bdstyler/gui/title_panel.py
-msgid "Gravée"
-msgstr "Gebrannt"
-
-#: bdstyler/gui/title_panel.py
-msgid "Piste"
-msgstr "Spur"
-
-#: bdstyler/gui/title_panel.py
-msgid "Langue"
-msgstr "Sprache"
-
-#: bdstyler/gui/title_panel.py
-msgid "Sur le disque"
-msgstr "Auf der Disc"
-
-#: bdstyler/gui/title_panel.py
-msgid "Monter la piste (elle prend un numéro plus petit sur le disque)"
-msgstr ""
-"Spur nach oben verschieben (sie erhält eine kleinere Nummer auf der Disc)"
-
-#: bdstyler/gui/title_panel.py
-msgid "Descendre la piste"
-msgstr "Spur nach unten verschieben"
-
-#: bdstyler/gui/title_panel.py
 msgid ""
 "Seules les pistes cochées sont gravées, dans cet ordre : la piste 1 est "
 "celle par laquelle un lecteur commence en général, et c'est ce numéro que "
@@ -3313,10 +3288,6 @@ msgstr "Entfernen"
 #: bdstyler/gui/title_panel.py
 msgid "Retirer le fichier SRT sélectionné"
 msgstr "Ausgewählte SRT-Datei entfernen"
-
-#: bdstyler/gui/title_panel.py
-msgid "Monter la piste (numéro plus petit sur le disque)"
-msgstr "Spur nach oben verschieben (kleinere Nummer auf der Disc)"
 
 #: bdstyler/gui/title_panel.py
 msgid ""
@@ -3380,15 +3351,6 @@ msgid "Arrêter la lecture"
 msgstr "Wiedergabe beenden"
 
 #: bdstyler/gui/title_panel.py
-#, python-brace-format
-msgid "Graver le flux #{stream_index}"
-msgstr "Datenstrom #{stream_index} brennen"
-
-#: bdstyler/gui/title_panel.py
-msgid "Code ISO 639-2 à trois lettres : fre, eng, ger, spa, und…"
-msgstr "Dreibuchstabiger ISO-639-2-Code: ger, eng, fre, spa, und…"
-
-#: bdstyler/gui/title_panel.py
 msgid "copiée"
 msgstr "kopiert"
 
@@ -3403,8 +3365,9 @@ msgid "Piste {number} du disque : encodée en {becomes}"
 msgstr "Disc-Spur {number}: kodiert als {becomes}"
 
 #: bdstyler/gui/title_panel.py
-msgid "Non gravée"
-msgstr "Nicht gebrannt"
+#, python-brace-format
+msgid "Graver le flux #{stream_index}"
+msgstr "Datenstrom #{stream_index} brennen"
 
 #: bdstyler/gui/title_panel.py
 msgid "Aucune piste audio : analysez la vidéo pour lister ses pistes."
@@ -3486,6 +3449,39 @@ msgstr "Bereits in der Liste."
 #: bdstyler/gui/title_panel.py
 msgid "Sous-titres SRT (*.srt);;Tous les fichiers (*)"
 msgstr "SRT-Untertitel (*.srt);;Alle Dateien (*)"
+
+#: bdstyler/gui/track_table.py
+msgid "Gravée"
+msgstr "Gebrannt"
+
+#: bdstyler/gui/track_table.py
+msgid "Piste"
+msgstr "Spur"
+
+#: bdstyler/gui/track_table.py
+msgid "Langue"
+msgstr "Sprache"
+
+#: bdstyler/gui/track_table.py
+msgid "Sur le disque"
+msgstr "Auf der Disc"
+
+#: bdstyler/gui/track_table.py
+msgid "Monter la piste (elle prend un numéro plus petit sur le disque)"
+msgstr ""
+"Spur nach oben verschieben (sie erhält eine kleinere Nummer auf der Disc)"
+
+#: bdstyler/gui/track_table.py
+msgid "Descendre la piste"
+msgstr "Spur nach unten verschieben"
+
+#: bdstyler/gui/track_table.py
+msgid "Code ISO 639-2 à trois lettres : fre, eng, ger, spa, und…"
+msgstr "Dreibuchstabiger ISO-639-2-Code: ger, eng, fre, spa, und…"
+
+#: bdstyler/gui/track_table.py
+msgid "Non gravée"
+msgstr "Nicht gebrannt"
 
 #: bdstyler/i18n.py
 msgctxt "séparateur décimal"

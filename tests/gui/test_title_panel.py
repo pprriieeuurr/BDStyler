@@ -87,7 +87,7 @@ def chapter_rows(panel: TitlePanel) -> list[tuple[str, str]]:
 
 
 def audio_cell(panel: TitlePanel, row: int, column: int) -> str:
-    item = panel.audio_table.item(row, column)
+    item = panel.audio_tracks.table.item(row, column)
     assert item is not None
     return item.text()
 
@@ -250,51 +250,52 @@ class TestTracksAndPlayback:
         assert panel.status_label.text() == "↻ à convertir · 01:00:00.000"  # because of the TrueHD
 
     def test_audio_table_says_what_each_track_becomes(self, panel: TitlePanel) -> None:
-        assert panel.audio_table.rowCount() == 2
+        assert panel.audio_tracks.table.rowCount() == 2
         assert audio_cell(panel, 0, 1) == "#1 · AC-3 5.1 · 448 kb/s · 48 kHz"  # language: apart
         assert audio_cell(panel, 0, 3) == "1 · copiée"
         assert audio_cell(panel, 1, 3) == "2 · AC-3 5.1"
-        assert panel.subtitle_table.item(0, 1).text() == "#3 · PGS · fre"
-        assert panel.subtitle_table.item(0, 3).text() == "1 · copiée"
+        assert panel.subtitle_tracks.table.item(0, 1).text() == "#3 · PGS · fre"
+        assert panel.subtitle_tracks.table.item(0, 3).text() == "1 · copiée"
 
     def test_unchecking_renumbers_and_the_last_track_stays_checked(
         self, panel: TitlePanel, film: Title, qapp: QApplication
     ) -> None:
-        first = panel.audio_table.item(0, 0)
+        first = panel.audio_tracks.table.item(0, 0)
         assert first is not None
         first.setCheckState(Qt.CheckState.Unchecked)
         qapp.processEvents()
         assert audio_cell(panel, 0, 3) == "—" and audio_cell(panel, 1, 3) == "1 · AC-3 5.1"
-        second = panel.audio_table.item(1, 0)
+        second = panel.audio_tracks.table.item(1, 0)
         assert second is not None
         second.setCheckState(Qt.CheckState.Unchecked)
         qapp.processEvents()
         assert [t.enabled for t in film.audio_tracks] == [False, True]
-        assert "Au moins une piste" in panel.audio_message.text()
-        restored = panel.audio_table.item(1, 0)
+        assert "Au moins une piste" in panel.audio_tracks.message.text()
+        restored = panel.audio_tracks.table.item(1, 0)
         assert restored is not None and restored.checkState() == Qt.CheckState.Checked
 
     def test_reordering_with_the_arrows(self, panel: TitlePanel, film: Title) -> None:
-        assert not panel.up_button.isEnabled()
-        panel.audio_table.selectRow(1)
-        assert panel.up_button.isEnabled() and not panel.down_button.isEnabled()
-        panel.up_button.click()
+        tracks = panel.audio_tracks
+        assert not tracks.up_button.isEnabled()
+        tracks.table.selectRow(1)
+        assert tracks.up_button.isEnabled() and not tracks.down_button.isEnabled()
+        tracks.up_button.click()
         assert [t.stream_index for t in film.audio_tracks] == [2, 1]
         assert audio_cell(panel, 0, 3) == "1 · AC-3 5.1"
-        assert panel.audio_table.currentRow() == 0  # the track follows the selection
+        assert tracks.table.currentRow() == 0  # the track follows the selection
 
     def test_language_edits(self, panel: TitlePanel, film: Title, qapp: QApplication) -> None:
-        item = panel.audio_table.item(1, 2)
+        item = panel.audio_tracks.table.item(1, 2)
         assert item is not None
         item.setText("français")
         qapp.processEvents()
-        assert "trois lettres" in panel.audio_message.text()
+        assert "trois lettres" in panel.audio_tracks.message.text()
         assert audio_cell(panel, 1, 2) == "eng"
-        item = panel.audio_table.item(1, 2)
+        item = panel.audio_tracks.table.item(1, 2)
         assert item is not None
         item.setText("GER")
         qapp.processEvents()
-        assert film.audio_tracks[1].language == "ger" and panel.audio_message.text() == ""
+        assert film.audio_tracks[1].language == "ger" and panel.audio_tracks.message.text() == ""
 
     def test_renaming_merges_keystrokes(
         self, panel: TitlePanel, doc: ProjectDocument, film: Title
@@ -336,8 +337,8 @@ class TestTracksAndPlayback:
         self, panel: TitlePanel, doc: ProjectDocument
     ) -> None:
         panel.set_context(doc, doc.project.titles[1].id)
-        assert panel.audio_table.rowCount() == 0
-        assert "analysez la vidéo" in panel.audio_message.text()
+        assert panel.audio_tracks.table.rowCount() == 0
+        assert "analysez la vidéo" in panel.audio_tracks.message.text()
         assert panel.status_label.text() == "? non analysé"
 
     def test_buttons_ask_for_analysis_and_report(self, panel: TitlePanel, film: Title) -> None:

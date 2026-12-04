@@ -23,20 +23,15 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
-    QAbstractItemView,
     QFileDialog,
     QFormLayout,
     QFrame,
     QGroupBox,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QLineEdit,
     QPushButton,
     QScrollArea,
-    QTableWidget,
-    QTableWidgetItem,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -63,6 +58,7 @@ from .commands import SetFieldCommand
 from .descriptions import describe_action
 from .document import ProjectDocument
 from .properties_panel import ValueCombo
+from .track_table import TrackRow, TrackTable
 
 __all__ = ["TitlePanel"]
 
@@ -71,14 +67,19 @@ _ENCODINGS = [  # labels translated when displayed
     (EncodingMode.TRANSCODE, tr_noop("Toujours ré-encoder")),
     (EncodingMode.REMUX, tr_noop("Remux (pas encore disponible : ré-encodé)")),
 ]
-_ERROR_STYLE = "color: #d32f2f;"
-_CHECK, _TRACK, _LANGUAGE, _DISC = range(4)
-_READ_ONLY = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
 
 
 def _layout(channels: int) -> str:
     names = {1: tr("mono"), 2: tr("stéréo"), 6: "5.1", 8: "7.1"}
     return names.get(channels) or tr("{count} canaux").format(count=channels)
+
+
+def _hint(text: str) -> QLabel:
+    """A greyed explanation under a list of tracks."""
+    label = QLabel(text)
+    label.setWordWrap(True)
+    label.setEnabled(False)
+    return label
 
 
 class TitlePanel(QScrollArea):
@@ -173,68 +174,30 @@ class TitlePanel(QScrollArea):
     def _build_audio(self) -> QGroupBox:
         box = QGroupBox(tr("Pistes audio"))
         layout = QVBoxLayout(box)
-        self.audio_table = QTableWidget(0, 4)
-        self.audio_table.setHorizontalHeaderLabels(
-            [tr("Gravée"), tr("Piste"), tr("Langue"), tr("Sur le disque")]
-        )
-        header = self.audio_table.horizontalHeader()
-        for column in (_CHECK, _LANGUAGE, _DISC):
-            header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(_TRACK, QHeaderView.ResizeMode.Stretch)
-        self.audio_table.verticalHeader().setVisible(False)
-        self.audio_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.audio_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.audio_table.setMinimumHeight(110)
-        self.audio_table.itemChanged.connect(self._on_audio_item_changed)
-        self.audio_table.itemSelectionChanged.connect(self._update_audio_buttons)
-        self.up_button = QToolButton()
-        self.up_button.setText("↑")
-        self.up_button.setToolTip(
-            tr("Monter la piste (elle prend un numéro plus petit sur le disque)")
-        )
-        self.up_button.clicked.connect(self._move_up)
-        self.down_button = QToolButton()
-        self.down_button.setText("↓")
-        self.down_button.setToolTip(tr("Descendre la piste"))
-        self.down_button.clicked.connect(self._move_down)
-        self.audio_message = QLabel()
-        self.audio_message.setWordWrap(True)
-        hint = QLabel(
-            tr(
-                "Seules les pistes cochées sont gravées, dans cet ordre : la piste 1 est celle "
-                "par laquelle un lecteur commence en général, et c'est ce numéro que visent les "
-                "actions « Choisir la piste audio n » des boutons."
+        self.audio_tracks = TrackTable()
+        self.audio_tracks.burnToggled.connect(self._on_audio_burn_toggled)
+        self.audio_tracks.languageEdited.connect(self._on_audio_language_edited)
+        self.audio_tracks.moveRequested.connect(self._move_audio)
+        layout.addWidget(self.audio_tracks)
+        layout.addWidget(
+            _hint(
+                tr(
+                    "Seules les pistes cochées sont gravées, dans cet ordre : la piste 1 est celle "
+                    "par laquelle un lecteur commence en général, et c'est ce numéro que visent "
+                    "les actions « Choisir la piste audio n » des boutons."
+                )
             )
         )
-        hint.setWordWrap(True)
-        hint.setEnabled(False)
-        buttons = QHBoxLayout()
-        buttons.addWidget(self.up_button)
-        buttons.addWidget(self.down_button)
-        buttons.addStretch(1)
-        layout.addWidget(self.audio_table)
-        layout.addLayout(buttons)
-        layout.addWidget(self.audio_message)
-        layout.addWidget(hint)
         return box
 
     def _build_subtitles(self) -> QGroupBox:
         box = QGroupBox(tr("Sous-titres"))
         layout = QVBoxLayout(box)
-        self.subtitle_table = QTableWidget(0, 4)
-        self.subtitle_table.setHorizontalHeaderLabels(
-            [tr("Gravée"), tr("Piste"), tr("Langue"), tr("Sur le disque")]
-        )
-        header = self.subtitle_table.horizontalHeader()
-        for column in (_CHECK, _LANGUAGE, _DISC):
-            header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(_TRACK, QHeaderView.ResizeMode.Stretch)
-        self.subtitle_table.verticalHeader().setVisible(False)
-        self.subtitle_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.subtitle_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.subtitle_table.setMinimumHeight(110)
-        self.subtitle_table.itemChanged.connect(self._on_subtitle_item_changed)
-        self.subtitle_table.itemSelectionChanged.connect(self._update_subtitle_buttons)
+        self.subtitle_tracks = TrackTable()
+        self.subtitle_tracks.burnToggled.connect(self._on_subtitle_burn_toggled)
+        self.subtitle_tracks.languageEdited.connect(self._on_subtitle_language_edited)
+        self.subtitle_tracks.moveRequested.connect(self._move_subtitle)
+        self.subtitle_tracks.selectionChanged.connect(self._update_remove_button)
         self.add_subtitle_button = QPushButton(tr("Ajouter SRT…"))
         self.add_subtitle_button.setToolTip(
             tr("Ajouter des fichiers de sous-titres SRT à ce titre")
@@ -243,23 +206,7 @@ class TitlePanel(QScrollArea):
         self.remove_subtitle_button = QPushButton(tr("Retirer"))
         self.remove_subtitle_button.setToolTip(tr("Retirer le fichier SRT sélectionné"))
         self.remove_subtitle_button.clicked.connect(self._remove_subtitle)
-        self.subtitle_up_button = QToolButton()
-        self.subtitle_up_button.setText("↑")
-        self.subtitle_up_button.setToolTip(tr("Monter la piste (numéro plus petit sur le disque)"))
-        self.subtitle_up_button.clicked.connect(self._move_subtitle_up)
-        self.subtitle_down_button = QToolButton()
-        self.subtitle_down_button.setText("↓")
-        self.subtitle_down_button.setToolTip(tr("Descendre la piste"))
-        self.subtitle_down_button.clicked.connect(self._move_subtitle_down)
-        buttons = QHBoxLayout()
-        for widget in (
-            self.add_subtitle_button,
-            self.remove_subtitle_button,
-            self.subtitle_up_button,
-            self.subtitle_down_button,
-        ):
-            buttons.addWidget(widget)
-        buttons.addStretch(1)
+        self.subtitle_tracks.add_buttons(self.add_subtitle_button, self.remove_subtitle_button)
         self.default_subtitle_combo = ValueCombo()
         self.default_subtitle_combo.setToolTip(
             tr(
@@ -270,30 +217,25 @@ class TitlePanel(QScrollArea):
         self.default_subtitle_combo.activated.connect(self._on_default_subtitle_activated)
         start_row = QFormLayout()
         start_row.addRow(tr("Au lancement"), self.default_subtitle_combo)
-        self.subtitle_message = QLabel()
-        self.subtitle_message.setWordWrap(True)
-        hint = QLabel(
-            tr(
-                "Les pistes texte (fichiers SRT, sous-titres texte de la vidéo) sont dessinées en "
-                "images à la compilation ; les pistes PGS sont reprises telles quelles. Seules les "
-                "pistes cochées sont gravées, dans cet ordre : « Choisir les sous-titres n » vise "
-                "ces numéros."
+        self.subtitle_tracks.add_row(start_row)
+        layout.addWidget(self.subtitle_tracks)
+        layout.addWidget(
+            _hint(
+                tr(
+                    "Les pistes texte (fichiers SRT, sous-titres texte de la vidéo) sont dessinées "
+                    "en images à la compilation ; les pistes PGS sont reprises telles quelles. "
+                    "Seules les pistes cochées sont gravées, dans cet ordre : « Choisir les "
+                    "sous-titres n » vise ces numéros."
+                )
             )
         )
-        hint.setWordWrap(True)
-        hint.setEnabled(False)
-        layout.addWidget(self.subtitle_table)
-        layout.addLayout(buttons)
-        layout.addLayout(start_row)
-        layout.addWidget(self.subtitle_message)
-        layout.addWidget(hint)
         return box
 
     # ----------------------------------------------------------------- context
     def set_context(self, doc: ProjectDocument | None, title_id: str | None) -> None:
         self._doc, self._title_id = doc, title_id
-        self._show_audio_message("")
-        self._show_subtitle_message("")
+        self.audio_tracks.show_message("")
+        self.subtitle_tracks.show_message("")
         self.chapters.set_context(doc, title_id)
         self.refresh()
 
@@ -321,7 +263,7 @@ class TitlePanel(QScrollArea):
 
     # ------------------------------------------------------------------ playback
     def refresh(self) -> None:
-        if self._busy or not isValid(self.audio_table):
+        if self._busy or not isValid(self.audio_tracks.table):
             return
         title = self._title()
         self.empty_label.setVisible(title is None)
@@ -390,109 +332,86 @@ class TitlePanel(QScrollArea):
     def _fill_audio(self, title: Title) -> None:
         streams = {s.index: s for s in title.media.audio} if title.media is not None else {}
         numbers = disc_numbers(title.audio_tracks)
-        self.audio_table.setRowCount(len(title.audio_tracks))
-        for row, track in enumerate(title.audio_tracks):
+        rows: list[TrackRow] = []
+        for track in title.audio_tracks:
             stream = streams.get(track.stream_index)
-            check = QTableWidgetItem()
-            check.setFlags(_READ_ONLY | Qt.ItemFlag.ItemIsUserCheckable)
-            check.setCheckState(Qt.CheckState.Checked if track.enabled else Qt.CheckState.Unchecked)
-            check.setToolTip(
-                tr("Graver le flux #{stream_index}").format(stream_index=track.stream_index)
-            )
             description = (
                 describe_audio(stream, with_language=False)
                 if stream is not None
                 else track.label or tr("non analysé")
             )
-            name = QTableWidgetItem(f"#{track.stream_index} · {description}")
-            name.setFlags(_READ_ONLY)
-            name.setToolTip(track.label)
-            language = QTableWidgetItem(track.language)
-            language.setToolTip(tr("Code ISO 639-2 à trois lettres : fre, eng, ger, spa, und…"))
+            disc = disc_tip = ""
             if track.enabled:
                 plan = audio_plan_for(stream, track.language, track.stream_index)
                 number = numbers[track.stream_index]
                 becomes = tr("copiée") if plan.copy else f"AC-3 {_layout(plan.channels)}"
-                disc = QTableWidgetItem(f"{number} · {becomes}")
+                disc = f"{number} · {becomes}"
                 if plan.copy:
                     tip = tr("Piste {number} du disque : copiée telle quelle")
                 else:
                     tip = tr("Piste {number} du disque : encodée en {becomes}")
-                disc.setToolTip(tip.format(number=number, becomes=becomes))
-            else:
-                disc = QTableWidgetItem("—")
-                disc.setToolTip(tr("Non gravée"))
-            disc.setFlags(_READ_ONLY)
-            for column, item in (
-                (_CHECK, check),
-                (_TRACK, name),
-                (_LANGUAGE, language),
-                (_DISC, disc),
-            ):
-                self.audio_table.setItem(row, column, item)
-        for column in (_CHECK, _LANGUAGE, _DISC):  # even if the panel is not displayed yet
-            self.audio_table.resizeColumnToContents(column)
-        if self._select_audio_after is not None:
-            self.audio_table.selectRow(self._select_audio_after)
-            self._select_audio_after = None
+                disc_tip = tip.format(number=number, becomes=becomes)
+            burn_tip = tr("Graver le flux #{stream_index}")
+            rows.append(
+                TrackRow(
+                    burned=track.enabled,
+                    name=f"#{track.stream_index} · {description}",
+                    language=track.language,
+                    disc=disc,
+                    name_tip=track.label,
+                    disc_tip=disc_tip,
+                    burn_tip=burn_tip.format(stream_index=track.stream_index),
+                )
+            )
+        self.audio_tracks.set_rows(rows, select=self._select_audio_after)
+        self._select_audio_after = None
         if not title.audio_tracks:
-            self._show_audio_message(
+            self.audio_tracks.show_message(
                 tr("Aucune piste audio : analysez la vidéo pour lister ses pistes.")
                 if title.media is None
                 else tr("Le fichier n'a pas de piste audio : un silence sera ajouté.")
             )
-        self._update_audio_buttons()
 
     def _fill_subtitles(self, title: Title) -> None:
         streams = {s.index: s for s in title.media.subtitles} if title.media is not None else {}
         tracks = title.subtitle_tracks
-        self.subtitle_table.setRowCount(len(tracks))
         options: list[tuple[int | None, str]] = [(None, tr("Aucun sous-titre"))]
+        rows: list[TrackRow] = []
         number = 0
-        for row, track in enumerate(tracks):
+        for position, track in enumerate(tracks):
             source = subtitle_source_for(track, title.media)
-            check = QTableWidgetItem()
-            check.setFlags(_READ_ONLY | Qt.ItemFlag.ItemIsUserCheckable)
-            check.setCheckState(Qt.CheckState.Checked if track.enabled else Qt.CheckState.Unchecked)
-            name = QTableWidgetItem(self._subtitle_name(track, streams))
-            name.setFlags(_READ_ONLY)
-            name.setToolTip(str(track.path) if track.path is not None else track.label)
-            language = QTableWidgetItem(track.language)
-            language.setToolTip(tr("Code ISO 639-2 à trois lettres : fre, eng, ger, spa, und…"))
-            if not track.enabled:
-                disc = QTableWidgetItem("—")
-                disc.setToolTip(tr("Non gravée"))
-            elif source is None:
-                disc = QTableWidgetItem(tr("ignorée"))
-                disc.setToolTip(
-                    tr(
-                        "Ce format n'est pas encore gravé (images DVD/DVB, fichier autre que SRT, "
-                        "piste inconnue ou PGS d'une autre taille d'image)."
-                    )
+            disc = disc_tip = ""
+            if track.enabled and source is None:
+                disc = tr("ignorée")
+                disc_tip = tr(
+                    "Ce format n'est pas encore gravé (images DVD/DVB, fichier autre que SRT, "
+                    "piste inconnue ou PGS d'une autre taille d'image)."
                 )
-            else:
+            elif track.enabled:
                 number += 1
                 becomes = tr("copiée") if source is SubtitleSource.PGS else tr("rendue")
-                disc = QTableWidgetItem(f"{number} · {becomes}")
+                disc = f"{number} · {becomes}"
                 if source is SubtitleSource.PGS:
                     tip = tr("Piste {number} du disque : flux PGS repris tel quel")
                 else:
                     tip = tr(
                         "Piste {number} du disque : texte dessiné en images PGS à la compilation"
                     )
-                disc.setToolTip(tip.format(number=number))
+                disc_tip = tip.format(number=number)
                 label = tr("Piste {number} ({language})")
-                options.append((row, label.format(number=number, language=track.language)))
-            disc.setFlags(_READ_ONLY)
-            for column, item in (
-                (_CHECK, check),
-                (_TRACK, name),
-                (_LANGUAGE, language),
-                (_DISC, disc),
-            ):
-                self.subtitle_table.setItem(row, column, item)
-        for column in (_CHECK, _LANGUAGE, _DISC):
-            self.subtitle_table.resizeColumnToContents(column)
+                options.append((position, label.format(number=number, language=track.language)))
+            rows.append(
+                TrackRow(
+                    burned=track.enabled,
+                    name=self._subtitle_name(track, streams),
+                    language=track.language,
+                    disc=disc,
+                    name_tip=str(track.path) if track.path is not None else track.label,
+                    disc_tip=disc_tip,
+                )
+            )
+        self.subtitle_tracks.set_rows(rows, select=self._select_subtitle_after)
+        self._select_subtitle_after = None
         default = next(
             (row for row, track in enumerate(tracks) if track.default and track.enabled), None
         )
@@ -501,10 +420,7 @@ class TitlePanel(QScrollArea):
         self.default_subtitle_combo.set_options(options)
         self.default_subtitle_combo.select_value(default)
         self.default_subtitle_combo.setEnabled(len(options) > 1)
-        if self._select_subtitle_after is not None and tracks:
-            self.subtitle_table.selectRow(min(self._select_subtitle_after, len(tracks) - 1))
-            self._select_subtitle_after = None
-        self._update_subtitle_buttons()
+        self._update_remove_button()
 
     @staticmethod
     def _subtitle_name(track: SubtitleTrack, streams: Mapping[int, SubtitleStreamInfo]) -> str:
@@ -560,76 +476,46 @@ class TitlePanel(QScrollArea):
             self.reportRequested.emit(self._title_id)
 
     # -- audio tracks ------------------------------------------------------------
-    def _show_audio_message(self, text: str, *, error: bool = False) -> None:
-        self.audio_message.setText(text)
-        self.audio_message.setStyleSheet(_ERROR_STYLE if error else "")
-        self.audio_message.setVisible(bool(text))
+    def _on_audio_burn_toggled(self, row: int, burned: bool) -> None:
+        self._edit_audio(row, burned=burned)
 
-    def _selected_audio_row(self) -> int | None:
-        rows = {index.row() for index in self.audio_table.selectedIndexes()}
-        return rows.pop() if len(rows) == 1 else None
+    def _on_audio_language_edited(self, row: int, language: str) -> None:
+        self._edit_audio(row, language=language)
 
-    def _update_audio_buttons(self) -> None:
-        row = self._selected_audio_row()
-        count = self.audio_table.rowCount()
-        self.up_button.setEnabled(row is not None and row > 0)
-        self.down_button.setEnabled(row is not None and row < count - 1)
-
-    def _on_audio_item_changed(self, item: QTableWidgetItem) -> None:
+    def _edit_audio(self, row: int, *, burned: bool | None = None, language: str = "") -> None:
+        """Burns the track of the row ``row`` or not (``burned``), or changes its language."""
         title = self._title()
-        if self._loading or self._doc is None or title is None:
+        if self._loading or self._doc is None or title is None or row >= len(title.audio_tracks):
             return
-        if item.column() not in (_CHECK, _LANGUAGE) or item.row() >= len(title.audio_tracks):
-            return
-        stream_index = title.audio_tracks[item.row()].stream_index
+        stream_index = title.audio_tracks[row].stream_index
         self._busy = True
         try:
-            if item.column() == _CHECK:
-                enabled = item.checkState() == Qt.CheckState.Checked
-                ops.set_audio_track_enabled(self._doc, title.id, stream_index, enabled)
+            if burned is not None:
+                ops.set_audio_track_enabled(self._doc, title.id, stream_index, burned)
             else:
-                ops.set_audio_track_language(self._doc, title.id, stream_index, item.text())
+                ops.set_audio_track_language(self._doc, title.id, stream_index, language)
         except ValueError as exc:
-            self._show_audio_message(str(exc), error=True)
+            self.audio_tracks.show_message(str(exc), error=True)
         else:
-            self._show_audio_message("")
+            self.audio_tracks.show_message("")
         finally:
             self._busy = False
-        self._select_audio_after = item.row()
+        self._select_audio_after = row
         # Never rebuild the table while it emits ``itemChanged``: deferred refresh.
         QTimer.singleShot(0, self.refresh)
 
-    def _move(self, delta: int) -> None:
+    def _move_audio(self, row: int, delta: int) -> None:
         title = self._title()
-        row = self._selected_audio_row()
-        if self._doc is None or title is None or row is None:
+        if self._doc is None or title is None or row >= len(title.audio_tracks):
             return
         ops.move_audio_track(self._doc, title.id, title.audio_tracks[row].stream_index, delta)
         self._select_audio_after = max(0, min(len(title.audio_tracks) - 1, row + delta))
         self.refresh()
 
-    def _move_up(self) -> None:
-        self._move(-1)
-
-    def _move_down(self) -> None:
-        self._move(1)
-
     # -- subtitles --------------------------------------------------------------
-    def _show_subtitle_message(self, text: str, *, error: bool = False) -> None:
-        self.subtitle_message.setText(text)
-        self.subtitle_message.setStyleSheet(_ERROR_STYLE if error else "")
-        self.subtitle_message.setVisible(bool(text))
-
-    def _selected_subtitle_row(self) -> int | None:
-        rows = {index.row() for index in self.subtitle_table.selectedIndexes()}
-        return rows.pop() if len(rows) == 1 else None
-
-    def _update_subtitle_buttons(self) -> None:
+    def _update_remove_button(self) -> None:
         title = self._title()
-        row = self._selected_subtitle_row()
-        count = self.subtitle_table.rowCount()
-        self.subtitle_up_button.setEnabled(row is not None and row > 0)
-        self.subtitle_down_button.setEnabled(row is not None and row < count - 1)
+        row = self.subtitle_tracks.selected_row()
         is_file = (
             title is not None
             and row is not None
@@ -638,26 +524,32 @@ class TitlePanel(QScrollArea):
         )
         self.remove_subtitle_button.setEnabled(is_file)
 
-    def _on_subtitle_item_changed(self, item: QTableWidgetItem) -> None:
+    def _on_subtitle_burn_toggled(self, row: int, burned: bool) -> None:
+        self._edit_subtitle(row, burned=burned)
+
+    def _on_subtitle_language_edited(self, row: int, language: str) -> None:
+        self._edit_subtitle(row, language=language)
+
+    def _edit_subtitle(self, row: int, *, burned: bool | None = None, language: str = "") -> None:
+        """Burns the track of the row ``row`` or not (``burned``), or changes its language."""
         title = self._title()
         if self._loading or self._doc is None or title is None:
             return
-        if item.column() not in (_CHECK, _LANGUAGE) or item.row() >= len(title.subtitle_tracks):
+        if row >= len(title.subtitle_tracks):
             return
         self._busy = True
         try:
-            if item.column() == _CHECK:
-                enabled = item.checkState() == Qt.CheckState.Checked
-                ops.set_subtitle_track_enabled(self._doc, title.id, item.row(), enabled)
+            if burned is not None:
+                ops.set_subtitle_track_enabled(self._doc, title.id, row, burned)
             else:
-                ops.set_subtitle_track_language(self._doc, title.id, item.row(), item.text())
+                ops.set_subtitle_track_language(self._doc, title.id, row, language)
         except ValueError as exc:
-            self._show_subtitle_message(str(exc), error=True)
+            self.subtitle_tracks.show_message(str(exc), error=True)
         else:
-            self._show_subtitle_message("")
+            self.subtitle_tracks.show_message("")
         finally:
             self._busy = False
-        self._select_subtitle_after = item.row()
+        self._select_subtitle_after = row
         QTimer.singleShot(0, self.refresh)  # never during ``itemChanged`` (see audio)
 
     def _add_subtitles(self) -> None:
@@ -668,7 +560,7 @@ class TitlePanel(QScrollArea):
         if not paths:
             return
         added = ops.add_subtitle_files(self._doc, title.id, paths)
-        self._show_subtitle_message(
+        self.subtitle_tracks.show_message(
             trn(
                 "{count} fichier de sous-titres ajouté.",
                 "{count} fichiers de sous-titres ajoutés.",
@@ -682,32 +574,25 @@ class TitlePanel(QScrollArea):
 
     def _remove_subtitle(self) -> None:
         title = self._title()
-        row = self._selected_subtitle_row()
+        row = self.subtitle_tracks.selected_row()
         if self._doc is None or title is None or row is None:
             return
         try:
             ops.remove_subtitle_file(self._doc, title.id, row)
         except TrackError as exc:
-            self._show_subtitle_message(str(exc), error=True)
+            self.subtitle_tracks.show_message(str(exc), error=True)
             return
-        self._show_subtitle_message("")
+        self.subtitle_tracks.show_message("")
         self._select_subtitle_after = row
         self.refresh()
 
-    def _move_subtitle(self, delta: int) -> None:
+    def _move_subtitle(self, row: int, delta: int) -> None:
         title = self._title()
-        row = self._selected_subtitle_row()
-        if self._doc is None or title is None or row is None:
+        if self._doc is None or title is None or row >= len(title.subtitle_tracks):
             return
         ops.move_subtitle_track(self._doc, title.id, row, delta)
         self._select_subtitle_after = max(0, min(len(title.subtitle_tracks) - 1, row + delta))
         self.refresh()
-
-    def _move_subtitle_up(self) -> None:
-        self._move_subtitle(-1)
-
-    def _move_subtitle_down(self) -> None:
-        self._move_subtitle(1)
 
     def _on_default_subtitle_activated(self, index: int) -> None:
         title = self._title()
@@ -717,7 +602,7 @@ class TitlePanel(QScrollArea):
         try:
             ops.set_default_subtitle(self._doc, title.id, position)
         except TrackError as exc:
-            self._show_subtitle_message(str(exc), error=True)
+            self.subtitle_tracks.show_message(str(exc), error=True)
         self.refresh()
 
     def _choose_subtitle_files_box(self) -> list[Path]:

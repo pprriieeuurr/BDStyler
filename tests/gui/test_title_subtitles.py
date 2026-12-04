@@ -63,7 +63,7 @@ def panel(doc: ProjectDocument, film: Title) -> TitlePanel:
 
 
 def cell(panel: TitlePanel, row: int, column: int) -> str:
-    item = panel.subtitle_table.item(row, column)
+    item = panel.subtitle_tracks.table.item(row, column)
     assert item is not None
     return item.text()
 
@@ -80,7 +80,7 @@ def settle(qapp: QApplication) -> None:
 
 class TestTable:
     def test_each_track_says_what_it_becomes(self, panel: TitlePanel) -> None:
-        assert panel.subtitle_table.rowCount() == 3
+        assert panel.subtitle_tracks.table.rowCount() == 3
         assert cell(panel, 0, 1) == "#3 · PGS · fre"
         assert [cell(panel, row, 3) for row in range(3)] == ["1 · copiée", "2 · rendue", "—"]
         assert options(panel) == [
@@ -98,7 +98,7 @@ class TestTable:
         assert len(options(panel)) == 3  # still not offered at startup
 
     def test_unchecking_renumbers(self, panel: TitlePanel, qapp: QApplication) -> None:
-        item = panel.subtitle_table.item(0, 0)
+        item = panel.subtitle_tracks.table.item(0, 0)
         assert item is not None
         item.setCheckState(Qt.CheckState.Unchecked)
         settle(qapp)
@@ -107,11 +107,11 @@ class TestTable:
     def test_an_invalid_language_is_refused_in_the_panel(
         self, panel: TitlePanel, film: Title, qapp: QApplication
     ) -> None:
-        item = panel.subtitle_table.item(1, 2)
+        item = panel.subtitle_tracks.table.item(1, 2)
         assert item is not None
         item.setText("anglais")
         settle(qapp)
-        assert "trois lettres" in panel.subtitle_message.text()
+        assert "trois lettres" in panel.subtitle_tracks.message.text()
         assert film.subtitle_tracks[1].language == "eng" and cell(panel, 1, 2) == "eng"
 
 
@@ -121,13 +121,13 @@ class TestFiles:
     ) -> None:
         panel.choose_subtitle_files = lambda: [srt]
         panel.add_subtitle_button.click()
-        assert panel.subtitle_table.rowCount() == 4
+        assert panel.subtitle_tracks.table.rowCount() == 4
         assert cell(panel, 3, 1) == "Fichier · film.fr.srt"
         assert (cell(panel, 3, 2), cell(panel, 3, 3)) == ("fre", "3 · rendue")
-        assert panel.subtitle_message.text() == "1 fichier de sous-titres ajouté."
+        assert panel.subtitle_tracks.message.text() == "1 fichier de sous-titres ajouté."
         assert panel.remove_subtitle_button.isEnabled()  # the new row is selected
         doc.undo_stack.undo()
-        assert panel.subtitle_table.rowCount() == 3
+        assert panel.subtitle_tracks.table.rowCount() == 3
 
     def test_the_same_file_is_not_added_twice(
         self, panel: TitlePanel, film: Title, srt: Path
@@ -137,7 +137,7 @@ class TestFiles:
         panel.add_subtitle_button.click()
         assert (
             len(film.subtitle_tracks) == 4
-            and panel.subtitle_message.text() == "Déjà dans la liste."
+            and panel.subtitle_tracks.message.text() == "Déjà dans la liste."
         )
 
     def test_a_missing_file_is_flagged(self, panel: TitlePanel, tmp_path: Path) -> None:
@@ -146,11 +146,11 @@ class TestFiles:
         assert cell(panel, 3, 1) == "Fichier · parti.srt (introuvable)"
 
     def test_only_files_can_be_removed(self, panel: TitlePanel, film: Title, srt: Path) -> None:
-        panel.subtitle_table.selectRow(0)
+        panel.subtitle_tracks.table.selectRow(0)
         assert not panel.remove_subtitle_button.isEnabled()
         panel.choose_subtitle_files = lambda: [srt]
         panel.add_subtitle_button.click()
-        panel.subtitle_table.selectRow(3)
+        panel.subtitle_tracks.table.selectRow(3)
         panel.remove_subtitle_button.click()
         assert [t.path for t in film.subtitle_tracks] == [None, None, None]
 
@@ -160,9 +160,9 @@ class TestFiles:
         panel.choose_subtitle_files = lambda: [srt]
         panel.add_subtitle_button.click()
         for _ in range(3):
-            panel.subtitle_up_button.click()
+            panel.subtitle_tracks.up_button.click()
         assert film.subtitle_tracks[0].path == srt
-        assert cell(panel, 0, 3) == "1 · rendue" and not panel.subtitle_up_button.isEnabled()
+        assert cell(panel, 0, 3) == "1 · rendue" and not panel.subtitle_tracks.up_button.isEnabled()
 
 
 class TestAtStart:
