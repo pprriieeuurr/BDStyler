@@ -6,7 +6,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication, QLocale, QTranslator
+from PySide6.QtCore import QCoreApplication, QLocale, QTimer, QTranslator
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import __version__, i18n
@@ -72,7 +72,11 @@ def self_test_target(args: Sequence[str]) -> tuple[bool, Path | None]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Starts BDStyler; an optional argument designates a ``.bdstyler`` project to open."""
+    """Starts BDStyler; an optional argument designates a ``.bdstyler`` project to open.
+
+    Without one, the start dialog offers the templates and the recent projects, once
+    the window is shown.
+    """
     args = list(sys.argv if argv is None else argv)
     wanted, report = self_test_target(args)
     if wanted:
@@ -86,6 +90,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if paths:
         window.open_project_path(Path(paths[0]))
     window.show()
+    if not paths:
+        QTimer.singleShot(0, window.show_start_dialog)
     return app.exec()
 
 

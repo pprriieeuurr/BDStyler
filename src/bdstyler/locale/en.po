@@ -420,8 +420,9 @@ msgstr "The project contains no title to burn."
 
 #: bdstyler/bdmv/plan.py bdstyler/models/validation.py
 #, python-brace-format
-msgid "Le titre « {name} » n'a pas de fichier source."
-msgstr "Title “{name}” has no source file."
+msgid ""
+"« {name} » n'a pas encore de vidéo : choisissez-en une ou retirez ce titre."
+msgstr "“{name}” has no video yet: choose one or remove this title."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -623,6 +624,7 @@ msgid "L'intervalle de chapitrage automatique doit être d'au moins 1 seconde"
 msgstr "The automatic chapter interval must be at least 1 second"
 
 #: bdstyler/core/chapters.py bdstyler/core/media_import.py
+#: bdstyler/core/slots.py bdstyler/core/templates.py
 #, python-brace-format
 msgid "Chapitre {number}"
 msgstr "Chapter {number}"
@@ -646,6 +648,10 @@ msgstr "A chapter already starts at {timecode}."
 msgid "Chapitre {number} introuvable"
 msgstr "Chapter {number} not found"
 
+#: bdstyler/core/media_import.py
+msgid "vidéo à choisir"
+msgstr "video to choose"
+
 #: bdstyler/core/media_import.py bdstyler/gui/title_panel.py
 msgid "non analysé"
 msgstr "not analyzed"
@@ -663,13 +669,17 @@ msgid "à convertir"
 msgstr "needs conversion"
 
 #: bdstyler/core/media_import.py
+msgid ""
+"Emplacement libre : choisissez sa vidéo (clic droit sur le titre). Les "
+"boutons qui mènent à ce titre la liront."
+msgstr ""
+"Free slot: choose its video (right click on the title). The buttons that "
+"lead to this title will play it."
+
+#: bdstyler/core/media_import.py
 #, python-brace-format
 msgid "Fichier : {source_path}"
 msgstr "File: {source_path}"
-
-#: bdstyler/core/media_import.py
-msgid "Aucun fichier source"
-msgstr "No source file"
 
 #: bdstyler/core/media_import.py
 msgid "Non analysé : relancez l'analyse (clic droit sur le titre)."
@@ -753,6 +763,13 @@ msgid "{count} sans piste vidéo"
 msgid_plural "{count} sans piste vidéo"
 msgstr[0] "{count} without a video track"
 msgstr[1] "{count} without a video track"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "{count} emplacement rempli"
+msgid_plural "{count} emplacements remplis"
+msgstr[0] "{count} slot filled"
+msgstr[1] "{count} slots filled"
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
@@ -957,6 +974,182 @@ msgstr "Invalid JSON file: {error}"
 #, python-brace-format
 msgid "Préférences non enregistrées ({path}) : {error}"
 msgstr "Preferences not saved ({path}): {error}"
+
+#: bdstyler/core/templates.py
+msgid "Décor"
+msgstr "Decoration"
+
+#: bdstyler/core/templates.py bdstyler/gui/template_dialog.py
+#: bdstyler/models/project.py
+msgid "Nouveau projet"
+msgstr "New project"
+
+#: bdstyler/core/templates.py
+msgid "Film"
+msgstr "Movie"
+
+#: bdstyler/core/templates.py bdstyler/gui/main_window.py
+#: bdstyler/models/project.py
+msgid "Menu principal"
+msgstr "Main menu"
+
+#: bdstyler/core/templates.py bdstyler/gui/title_panel.py
+msgid "Chapitres"
+msgstr "Chapters"
+
+#: bdstyler/core/templates.py
+msgid "TITRE DU FILM"
+msgstr "MOVIE TITLE"
+
+#: bdstyler/core/templates.py
+msgid "Sous-titre, année ou réalisateur"
+msgstr "Tagline, year or director"
+
+#: bdstyler/core/templates.py
+msgctxt "bouton de menu"
+msgid "Lecture"
+msgstr "Play"
+
+#: bdstyler/core/templates.py
+msgid "CHAPITRES"
+msgstr "CHAPTERS"
+
+#: bdstyler/core/templates.py
+msgid "Retour"
+msgstr "Back"
+
+#: bdstyler/core/templates.py
+#, python-brace-format
+msgid "Bonus {number}"
+msgstr "Extra {number}"
+
+#: bdstyler/core/templates.py
+msgid "Bonus"
+msgstr "Extras"
+
+#: bdstyler/core/templates.py
+msgid "Titre du film"
+msgstr "Movie title"
+
+#: bdstyler/core/templates.py
+msgid "Édition spéciale"
+msgstr "Special edition"
+
+#: bdstyler/core/templates.py
+#, python-brace-format
+msgid "Épisode {number}"
+msgstr "Episode {number}"
+
+#: bdstyler/core/templates.py
+msgid "Saison 1"
+msgstr "Season 1"
+
+#: bdstyler/core/templates.py
+msgid "Titre de la série"
+msgstr "Series title"
+
+#: bdstyler/core/templates.py
+msgid "Tout lire"
+msgstr "Play all"
+
+#: bdstyler/core/templates.py
+#, python-brace-format
+msgid "Vidéo {number}"
+msgstr "Video {number}"
+
+#: bdstyler/core/templates.py
+msgid "Nos souvenirs"
+msgstr "Our memories"
+
+#: bdstyler/core/templates.py
+msgid "Vacances, fêtes et moments partagés"
+msgstr "Holidays, parties and times together"
+
+#: bdstyler/core/templates.py
+msgid "Concert"
+msgstr "Concert"
+
+#: bdstyler/core/templates.py
+msgid "Morceaux"
+msgstr "Songs"
+
+#: bdstyler/core/templates.py
+msgid "EN CONCERT"
+msgstr "LIVE IN CONCERT"
+
+#: bdstyler/core/templates.py
+msgid "Nom de l'artiste"
+msgstr "Artist name"
+
+#: bdstyler/core/templates.py
+msgid "Tout le concert"
+msgstr "Whole concert"
+
+#: bdstyler/core/templates.py
+msgid "MORCEAUX"
+msgstr "SONGS"
+
+#: bdstyler/core/templates.py
+#, python-brace-format
+msgid "{number:02d} · Morceau {number}"
+msgstr "{number:02d} · Song {number}"
+
+#: bdstyler/core/templates.py
+msgid "Projet vide"
+msgstr "Empty project"
+
+#: bdstyler/core/templates.py
+msgid "Un menu principal vide, à composer soi-même."
+msgstr "An empty main menu, to design yourself."
+
+#: bdstyler/core/templates.py
+msgid "Un film et un menu de 6 chapitres, sur un fond noir de cinéma."
+msgstr "A movie and a menu of 6 chapters, on a black cinema background."
+
+#: bdstyler/core/templates.py
+msgid "Film et bonus"
+msgstr "Movie and extras"
+
+#: bdstyler/core/templates.py
+msgid ""
+"Un film, 4 chapitres et 3 bonus, dans un cadre doré. Après un bonus, retour "
+"au menu des bonus."
+msgstr ""
+"A movie, 4 chapters and 3 extras, in a golden frame. After an extra, back to "
+"the menu of the extras."
+
+#: bdstyler/core/templates.py
+msgid "Série"
+msgstr "Series"
+
+#: bdstyler/core/templates.py
+msgid "6 épisodes et « Tout lire » : chaque épisode enchaîne sur le suivant."
+msgstr "6 episodes and “Play all”: each episode goes on to the next one."
+
+#: bdstyler/core/templates.py
+msgid "Souvenirs"
+msgstr "Memories"
+
+#: bdstyler/core/templates.py
+msgid "8 vidéos sur un fond clair et coloré ; chacune revient au menu."
+msgstr ""
+"8 videos on a light and colorful background; each one goes back to the menu."
+
+#: bdstyler/core/templates.py
+msgid "Lecture directe"
+msgstr "Direct play"
+
+#: bdstyler/core/templates.py
+msgid ""
+"Le film démarre dès l'insertion du disque ; son menu (touche Top Menu) donne "
+"accès à 6 chapitres."
+msgstr ""
+"The movie starts as soon as the disc is inserted; its menu (Top Menu key) "
+"gives access to 6 chapters."
+
+#: bdstyler/core/templates.py
+msgid "Un concert découpé en 10 morceaux, sur un fond néon."
+msgstr "A concert cut into 10 songs, on a neon background."
 
 #: bdstyler/core/tracks.py
 #, python-brace-format
@@ -1512,8 +1705,13 @@ msgid "Titre"
 msgstr "Title"
 
 #: bdstyler/gui/main_window.py
-msgid "&Nouveau projet"
-msgstr "&New project"
+msgid "&Nouveau projet…"
+msgstr "&New project…"
+
+#: bdstyler/gui/main_window.py
+msgid "Partir d'un modèle (menus et boutons prêts) ou d'un projet vide"
+msgstr ""
+"Start from a template (menus and buttons ready) or from an empty project"
 
 #: bdstyler/gui/main_window.py
 msgid "&Ouvrir…"
@@ -1665,6 +1863,22 @@ msgid "&Ajouter des vidéos…"
 msgstr "&Add videos…"
 
 #: bdstyler/gui/main_window.py
+msgid ""
+"Les vidéos remplissent d'abord les emplacements libres, dans l'ordre de "
+"leurs noms ; les autres deviennent de nouveaux titres"
+msgstr ""
+"The videos fill the free slots first, in the order of their names; the "
+"others become new titles"
+
+#: bdstyler/gui/main_window.py
+msgid "&Retirer les emplacements vides"
+msgstr "&Remove the empty slots"
+
+#: bdstyler/gui/main_window.py
+msgid "Retire les titres sans vidéo et les boutons qui y mènent"
+msgstr "Removes the titles without a video and the buttons that lead to them"
+
+#: bdstyler/gui/main_window.py
 msgid "Zoom &avant"
 msgstr "Zoom &in"
 
@@ -1792,6 +2006,21 @@ msgstr[1] "{count} selected"
 #, python-brace-format
 msgid "{name}[*] — BDStyler"
 msgstr "{name}[*] — BDStyler"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid ""
+"Modèle « {name} » : {count} emplacement vidéo à remplir. Glissez vos vidéos "
+"dans la fenêtre, ou Titres → Ajouter des vidéos…"
+msgid_plural ""
+"Modèle « {name} » : {count} emplacements vidéo à remplir. Glissez vos vidéos "
+"dans la fenêtre, ou Titres → Ajouter des vidéos…"
+msgstr[0] ""
+"Template “{name}”: {count} video slot to fill. Drop your videos into the "
+"window, or Titles → Add videos…"
+msgstr[1] ""
+"Template “{name}”: {count} video slots to fill. Drop your videos into the "
+"window, or Titles → Add videos…"
 
 #: bdstyler/gui/main_window.py
 msgid "Ouvrir un projet"
@@ -1990,17 +2219,53 @@ msgstr[1] ""
 "Delete menu “{name}” and its {count} items?\n"
 "This can be undone."
 
-#: bdstyler/gui/main_window.py bdstyler/models/project.py
-msgid "Menu principal"
-msgstr "Main menu"
-
-#: bdstyler/gui/main_window.py
+#: bdstyler/gui/main_window.py bdstyler/gui/operations.py
 msgid "Ajouter des vidéos"
 msgstr "Add videos"
 
 #: bdstyler/gui/main_window.py
-msgid "Ajouter des titres"
-msgstr "Add titles"
+#, python-brace-format
+msgid "« {name} » : {file} — {symbol} {status}"
+msgstr "“{name}”: {file} — {symbol} {status}"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "des boutons mènent au chapitre {needed}, la vidéo n'en a que {count}"
+msgstr "buttons lead to chapter {needed}, the video only has {count}"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "Vidéo de « {name} »"
+msgstr "Video of “{name}”"
+
+#: bdstyler/gui/main_window.py
+msgid "Aucun emplacement vide à retirer."
+msgstr "No empty slot to remove."
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "{count} emplacement vide retiré"
+msgid_plural "{count} emplacements vides retirés"
+msgstr[0] "{count} empty slot removed"
+msgstr[1] "{count} empty slots removed"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "{slots}, avec {buttons} qui y menaient"
+msgstr "{slots}, with {buttons} that led to them"
+
+#: bdstyler/gui/main_window.py bdstyler/gui/project_tree.py
+#: bdstyler/gui/properties_panel.py
+#, python-brace-format
+msgid "{count} bouton"
+msgid_plural "{count} boutons"
+msgstr[0] "{count} button"
+msgstr[1] "{count} buttons"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "{message} (Édition → Annuler pour revenir en arrière)."
+msgstr "{message} (Edit → Undo to go back)."
 
 #: bdstyler/gui/main_window.py
 msgid "Analyse impossible"
@@ -2192,6 +2457,14 @@ msgid "Analyser le titre"
 msgstr "Analyze title"
 
 #: bdstyler/gui/operations.py
+msgid "Choisir la vidéo"
+msgstr "Choose the video"
+
+#: bdstyler/gui/operations.py bdstyler/gui/project_tree.py
+msgid "Retirer les emplacements vides"
+msgstr "Remove the empty slots"
+
+#: bdstyler/gui/operations.py
 msgid "Ajouter un chapitre"
 msgstr "Add chapter"
 
@@ -2338,15 +2611,15 @@ msgstr "Titles ({count})"
 
 #: bdstyler/gui/project_tree.py
 #, python-brace-format
+msgid "{count} emplacement libre"
+msgid_plural "{count} emplacements libres"
+msgstr[0] "{count} free slot"
+msgstr[1] "{count} free slots"
+
+#: bdstyler/gui/project_tree.py
+#, python-brace-format
 msgid "Menus ({count})"
 msgstr "Menus ({count})"
-
-#: bdstyler/gui/project_tree.py bdstyler/gui/properties_panel.py
-#, python-brace-format
-msgid "{count} bouton"
-msgid_plural "{count} boutons"
-msgstr[0] "{count} button"
-msgstr[1] "{count} buttons"
 
 #: bdstyler/gui/project_tree.py
 msgid "menu principal"
@@ -2364,6 +2637,14 @@ msgstr "Rename…"
 msgid "Définir comme menu principal"
 msgstr "Set as main menu"
 
+#: bdstyler/gui/project_tree.py bdstyler/gui/title_panel.py
+msgid "Choisir la vidéo…"
+msgstr "Choose the video…"
+
+#: bdstyler/gui/project_tree.py bdstyler/gui/title_panel.py
+msgid "Remplacer la vidéo…"
+msgstr "Replace the video…"
+
 #: bdstyler/gui/project_tree.py
 msgid "Rapport d'analyse…"
 msgstr "Analysis report…"
@@ -2373,8 +2654,8 @@ msgid "Analyser à nouveau"
 msgstr "Analyze again"
 
 #: bdstyler/gui/project_tree.py
-msgid "Ajouter un titre…"
-msgstr "Add a title…"
+msgid "Ajouter des vidéos…"
+msgstr "Add videos…"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Haut"
@@ -2752,6 +3033,53 @@ msgstr "Rendering subtitles requires a QGuiApplication (fonts)."
 msgid "Aucune police n'est disponible pour dessiner les sous-titres."
 msgstr "No font is available to draw the subtitles."
 
+#: bdstyler/gui/template_dialog.py
+#, python-brace-format
+msgid "de « {first} » à « {last} »"
+msgstr "from “{first}” to “{last}”"
+
+#: bdstyler/gui/template_dialog.py
+#, python-brace-format
+msgid "{count} emplacement vidéo : {names}"
+msgid_plural "{count} emplacements vidéo : {names}"
+msgstr[0] "{count} video slot: {names}"
+msgstr[1] "{count} video slots: {names}"
+
+#: bdstyler/gui/template_dialog.py
+#, python-brace-format
+msgid "{count} menu : {names}"
+msgid_plural "{count} menus : {names}"
+msgstr[0] "{count} menu: {names}"
+msgstr[1] "{count} menus: {names}"
+
+#: bdstyler/gui/template_dialog.py
+msgid "Bienvenue dans BDStyler"
+msgstr "Welcome to BDStyler"
+
+#: bdstyler/gui/template_dialog.py
+msgid ""
+"Partez d'un modèle : menus, boutons et navigation sont prêts, il ne reste "
+"qu'à ajouter vos vidéos. Tout reste modifiable."
+msgstr ""
+"Start from a template: menus, buttons and navigation are ready, all that is "
+"left is to add your videos. Everything stays editable."
+
+#: bdstyler/gui/template_dialog.py
+msgid "Projets récents"
+msgstr "Recent projects"
+
+#: bdstyler/gui/template_dialog.py
+msgid "Double-cliquez sur un projet pour l'ouvrir."
+msgstr "Double-click a project to open it."
+
+#: bdstyler/gui/template_dialog.py
+msgid "Créer le projet"
+msgstr "Create the project"
+
+#: bdstyler/gui/template_dialog.py
+msgid "Ouvrir un projet…"
+msgstr "Open a project…"
+
 #: bdstyler/gui/title_panel.py
 msgid "Automatique (convertir si nécessaire)"
 msgstr "Automatic (convert if needed)"
@@ -2767,10 +3095,6 @@ msgstr "Remux (not available yet: re-encoded)"
 #: bdstyler/gui/title_panel.py
 msgid "Sélectionnez un titre dans l'arbre du projet."
 msgstr "Select a title in the project tree."
-
-#: bdstyler/gui/title_panel.py
-msgid "Chapitres"
-msgstr "Chapters"
 
 #: bdstyler/gui/title_panel.py
 msgid "Rapport…"
@@ -2869,6 +3193,18 @@ msgstr ""
 "Text tracks (SRT files, text subtitles of the video) are drawn as images "
 "when compiling; PGS tracks are copied as is. Only checked tracks are burned, "
 "in this order: “Choose subtitles n” refers to these numbers."
+
+#: bdstyler/gui/title_panel.py
+msgid "aucun pour l'instant"
+msgstr "none yet"
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"Le titre garde son nom, sa fin de lecture et les boutons qui y mènent ; "
+"pistes et chapitres suivent la vidéo."
+msgstr ""
+"The title keeps its name, its end of playback and the buttons that lead to "
+"it; tracks and chapters follow the video."
 
 #: bdstyler/gui/title_panel.py
 #, python-brace-format
@@ -3066,10 +3402,6 @@ msgstr "FrameRate: numerator and denominator must be > 0"
 #, python-brace-format
 msgid "Cadence invalide : {text!r}"
 msgstr "Invalid frame rate: {text!r}"
-
-#: bdstyler/models/project.py
-msgid "Nouveau projet"
-msgstr "New project"
 
 #: bdstyler/models/serialization.py
 #, python-brace-format

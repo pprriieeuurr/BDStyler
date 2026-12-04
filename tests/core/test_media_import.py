@@ -29,6 +29,7 @@ from bdstyler.models import (
     SourceChapter,
     SubtitleStreamInfo,
     SubtitleTrack,
+    Title,
     TrackSelection,
     VideoStreamInfo,
 )
@@ -235,3 +236,16 @@ class TestPresentation:
         assert summarize([Analysis(Path("a.mkv"), info=conformant)]) == (
             "1 titre ajouté — 1 conforme"
         )
+
+    def test_summary_of_videos_that_filled_slots(self) -> None:
+        conformant = media(audio=[media().audio[0]])
+        analyses = [Analysis(Path(name), info=conformant) for name in ("a.mkv", "b.mkv", "c.mkv")]
+        assert summarize(analyses, filled=3) == "3 emplacements remplis — 3 conformes"
+        assert summarize(analyses, filled=1) == (
+            "1 emplacement rempli, 2 titres ajoutés — 3 conformes"
+        )
+
+    def test_a_title_without_a_video_is_a_free_slot(self) -> None:
+        slot = Title(name="Épisode 1")
+        assert title_status(slot) == ("○", "vidéo à choisir")
+        assert describe_title(slot)[0].startswith("Emplacement libre : choisissez sa vidéo")

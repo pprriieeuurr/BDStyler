@@ -1,0 +1,201 @@
+"""Video slots: filling them keeps the menus as they are; removing the empty ones cleans up."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from bdstyler.core.media_import import Analysis
+from bdstyler.core.slots import (
+    chapters_needed,
+    empty_slots,
+    even_chapters,
+    is_slot,
+    natural_order,
+    plan_slot_removal,
+    video_fields,
+)
+from bdstyler.core.templates import build_template
+from bdstyler.models import (
+    FPS_23_976,
+    Action,
+    ActionKind,
+    AudioStreamInfo,
+    Button,
+    MediaInfo,
+    Menu,
+    Project,
+    Rect,
+    SourceChapter,
+    SubtitleTrack,
+    Title,
+    VideoStreamInfo,
+)
+
+
+def video(path: Path, duration_ms: int = 600_000, chapters: int = 0) -> MediaInfo:
+    return MediaInfo(
+        path=path,
+        container="matroska,webm",
+        duration_ms=duration_ms,
+        video=VideoStreamInfo(
+            index=0,
+            codec="h264",
+            profile="High",
+            level="4.1",
+            width=1920,
+            height=1080,
+            frame_rate=FPS_23_976,
+            pixel_format="yuv420p",
+        ),
+        audio=[AudioStreamInfo(index=1, codec="ac3", channels=2, bit_rate=192_000, language="fre")],
+        chapters=[SourceChapter(time_ms=n * 60_000) for n in range(chapters)],
+    )
+
+
+def analysis(name: str, **kwargs: int) -> Analysis:
+    path = Path(name)
+    return Analysis(path, video(path, **kwargs))
+
+
+def assign(project: Project, title: Title, found: Analysis) -> None:
+    for field, value in video_fields(project, title, found).items():
+        setattr(title, field, value)
+
+
+def test_a_slot_is_a_title_without_a_video() -> None:
+    project = build_template("series")
+    assert all(is_slot(title) for title in project.titles)
+    assign(project, project.titles[1], analysis("b.mkv"))
+    assert [title.name for title in empty_slots(project)] == [
+        "Épisode 1",
+        "Épisode 3",
+        "Épisode 4",
+        "Épisode 5",
+        "Épisode 6",
+    ]
+
+
+def test_natural_order_puts_episode_2_before_episode_10() -> None:
+    paths = [Path("x/Épisode 10.mkv"), Path("y/épisode 2.mkv"), Path("Épisode 1.mkv")]
+    assert natural_order(paths) == [paths[2], paths[1], paths[0]]
+
+
+def test_chapters_needed_by_the_menus() -> None:
+    project = build_template("concert")
+    assert chapters_needed(project, project.titles[0].id) == 10
+    assert chapters_needed(build_template("series"), build_template("series").titles[0].id) == 0
+
+
+def test_even_chapters_start_at_zero() -> None:
+    chapters = even_chapters(60_000, 4)
+    assert [chapter.time_ms for chapter in chapters] == [0, 15_000, 30_000, 45_000]
+    assert [chapter.name for chapter in chapters] == [f"Chapitre {n}" for n in range(1, 5)]
+
+
+class TestVideoFields:
+    def test_the_title_keeps_its_name_and_takes_the_tracks_of_the_video(self) -> None:
+        project = build_template("memories")
+        title = project.titles[0]
+        fields = video_fields(project, title, analysis("plage.mkv"))
+        assert "name" not in fields and "end_action" not in fields
+        assert fields["source_path"] == Path("plage.mkv")
+        assert [track.stream_index for track in fields["audio_tracks"]] == [1]
+
+    def test_a_video_without_chapters_gets_one_per_chapter_button(self) -> None:
+        project = build_template("movie")
+        film = project.titles[0]
+        assign(project, film, analysis("film.mkv", duration_ms=600_000))
+        assert [chapter.time_ms for chapter in film.chapters] == [
+            0,
+            100_000,
+            200_000,
+            300_000,
+            400_000,
+            500_000,
+        ]
+
+    def test_the_chapters_of_the_video_are_never_replaced(self) -> None:
+        project = build_template("movie")
+        film = project.titles[0]
+        assign(project, film, analysis("film.mkv", chapters=3))
+        assert [chapter.time_ms for chapter in film.chapters] == [0, 60_000, 120_000]
+
+    def test_a_video_too_short_for_the_chapter_buttons_gets_none(self) -> None:
+        project = build_template("concert")
+        concert = project.titles[0]
+        assign(project, concert, analysis("court.mkv", duration_ms=5_000))
+        assert concert.chapters == []
+
+    def test_a_failed_analysis_still_gives_the_video(self) -> None:
+        project = build_template("memories")
+        title = project.titles[0]
+        srt = SubtitleTrack(path=Path("sous-titres.srt"), language="fre")
+        title.subtitle_tracks = [srt]
+        fields = video_fields(project, title, Analysis(Path("abime.mkv"), error="illisible"))
+        assert fields["source_path"] == Path("abime.mkv") and fields["media"] is None
+        assert fields["audio_tracks"] == [] and fields["subtitle_tracks"] == [srt]
+
+
+class TestRemoval:
+    def test_nothing_to_remove_once_every_slot_is_filled(self) -> None:
+        project = build_template("movie")
+        assign(project, project.titles[0], analysis("film.mkv"))
+        removal = plan_slot_removal(project)
+        assert removal.titles == [] and removal.buttons == {} and removal.button_count == 0
+
+    def test_the_last_episode_kept_goes_back_to_the_menu(self) -> None:
+        project = build_template("series")
+        for number, title in enumerate(project.titles[:4], 1):
+            assign(project, title, analysis(f"e{number}.mkv"))
+        removal = plan_slot_removal(project)
+        episodes = project.titles
+        assert removal.titles == [episodes[4].id, episodes[5].id]
+        menu = project.menus[0]
+        assert [menu.get_button(b).label for b in removal.buttons[menu.id]] == [  # type: ignore[union-attr]
+            "Épisode 5",
+            "Épisode 6",
+        ]
+        assert removal.end_actions == {episodes[3].id: Action(kind=ActionKind.JUMP_MENU)}
+        assert removal.first_play is None
+
+    def test_a_chain_goes_on_with_the_next_title_kept(self) -> None:
+        project = build_template("series")
+        episodes = project.titles
+        for title in (episodes[0], episodes[3]):
+            assign(project, title, analysis("e.mkv"))
+        removal = plan_slot_removal(project)
+        assert removal.end_actions[episodes[0].id] == Action(
+            kind=ActionKind.JUMP_TITLE, title_id=episodes[3].id
+        )
+
+    def test_a_disc_that_started_a_removed_title_starts_on_the_menu(self) -> None:
+        removal = plan_slot_removal(build_template("direct-play"))
+        assert removal.first_play == Action(kind=ActionKind.JUMP_MENU)
+        assert removal.button_count == 7  # "Play" and the six chapters
+
+    def test_a_loop_of_removed_titles_ends_on_the_menu(self) -> None:
+        project = Project.new()
+        kept = Title(name="Gardé", source_path=Path("a.mkv"))
+        first, second = Title(name="1"), Title(name="2")
+        kept.end_action = Action(kind=ActionKind.JUMP_TITLE, title_id=first.id)
+        first.end_action = Action(kind=ActionKind.JUMP_TITLE, title_id=second.id)
+        second.end_action = Action(kind=ActionKind.JUMP_TITLE, title_id=first.id)
+        project.titles = [kept, first, second]
+        removal = plan_slot_removal(project)
+        assert removal.end_actions == {kept.id: Action(kind=ActionKind.JUMP_MENU)}
+
+    def test_a_thumbnail_taken_from_a_removed_title_is_dropped(self) -> None:
+        project = Project.new()
+        kept = Title(name="Gardé", source_path=Path("a.mkv"))
+        empty = Title(name="Vide")
+        button = Button(
+            rect=Rect(100, 100, 300, 100),
+            label="Gardé",
+            actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=kept.id)],
+            thumbnail_title_id=empty.id,
+        )
+        menu: Menu = project.menus[0]
+        menu.elements = [button]
+        project.titles = [kept, empty]
+        removal = plan_slot_removal(project)
+        assert removal.buttons == {} and removal.thumbnails == [(menu.id, button.id)]

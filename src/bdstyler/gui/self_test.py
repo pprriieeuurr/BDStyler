@@ -7,8 +7,8 @@ without the build failing.
 
 * **Checks** (return code 1 if one fails): Qt and its platform, translations of Qt's
   standard buttons and BDStyler's catalogs for each interface language, image formats
-  offered on import, icon, main window, disc writing libraries (bdmvkit, udfkit) with their
-  modules loaded on demand.
+  offered on import, icon, main window, templates of the start dialog (built, drawn and
+  valid), disc writing libraries (bdmvkit, udfkit) with their modules loaded on demand.
 * **Information** (never blocking): ffmpeg and ffprobe, which the user installs themselves
   and designates in the Preferences.
 
@@ -34,11 +34,14 @@ from PySide6.QtGui import QGuiApplication, QImageReader
 
 from bdstyler import __version__, i18n
 from bdstyler.core.settings import SettingsStore, inspect_tools
+from bdstyler.core.templates import templates
 from bdstyler.encoders.tools import ToolInfo
+from bdstyler.models import Severity, validate_project
 
 from .main_window import MainWindow
 from .preferences_dialog import describe_tool
 from .qt_utils import IMAGE_EXTENSIONS, QT_SOURCE_LANGUAGE, qt_translator
+from .template_dialog import TemplateDialog
 
 __all__ = [
     "DISC_DISTRIBUTIONS",
@@ -90,6 +93,7 @@ def run_checks(app: QGuiApplication) -> tuple[list[Check], dict[str, str | None]
         check_image_formats(),
         check_icon(app),
         check_main_window(),
+        check_templates(),
         disc,
     ]
     return checks, versions
@@ -178,6 +182,25 @@ def check_main_window() -> Check:
     except Exception as exc:  # the self-test reports the failure instead of stopping
         return Check("main window", False, f"{type(exc).__name__}: {exc}")
     return Check("main window", bool(menus), "menus: " + ", ".join(menus))
+
+
+def check_templates() -> Check:
+    """The start dialog: every template is built, drawn and valid (no error)."""
+    try:
+        dialog = TemplateDialog(startup=True)
+        shown = dialog.gallery.count()
+        dialog.deleteLater()
+        invalid = [
+            template.key
+            for template in templates()
+            if any(issue.severity is Severity.ERROR for issue in validate_project(template.build()))
+        ]
+    except Exception as exc:  # the self-test reports the failure instead of stopping
+        return Check("templates", False, f"{type(exc).__name__}: {exc}")
+    detail = f"{shown} templates in the start dialog"
+    if invalid:
+        detail += ", invalid: " + ", ".join(invalid)
+    return Check("templates", shown == len(templates()) and not invalid, detail)
 
 
 def check_disc_libraries() -> tuple[Check, dict[str, str | None]]:

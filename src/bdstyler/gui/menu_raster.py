@@ -30,7 +30,13 @@ from bdstyler.models import BackgroundKind, Button, ButtonState, Menu, Project
 from .painting import draw_pixmap_fitted, paint_button, paint_element
 from .qt_utils import load_pixmap, to_qcolor
 
-__all__ = ["RasterError", "render_background", "render_button", "render_menu_assets"]
+__all__ = [
+    "RasterError",
+    "render_background",
+    "render_button",
+    "render_menu_assets",
+    "render_menu_preview",
+]
 
 
 class RasterError(RuntimeError):
@@ -70,6 +76,24 @@ def render_button(button: Button, state: ButtonState) -> QImage:
     paint_button(painter, button, state)
     painter.end()
     return image.convertToFormat(QImage.Format.Format_ARGB32)
+
+
+def render_menu_preview(menu: Menu, width: int | None = None) -> QImage:
+    """The whole menu as it shows on the screen: background, then the visible buttons, the
+    default one selected; scaled down to ``width`` pixels if given (the templates' previews).
+    """
+    image = render_background(menu)
+    default = menu.default_button()
+    painter = QPainter(image)
+    for button in menu.buttons():
+        if button.visible:
+            selected = default is not None and button.id == default.id
+            state = ButtonState.SELECTED if selected else ButtonState.NORMAL
+            painter.drawImage(button.rect.x, button.rect.y, render_button(button, state))
+    painter.end()
+    if width is None or width >= image.width():
+        return image
+    return image.scaledToWidth(width, Qt.TransformationMode.SmoothTransformation)
 
 
 def render_menu_assets(project: Project, plan: DiscPlan, directory: Path) -> list[Path]:

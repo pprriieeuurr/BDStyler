@@ -142,6 +142,20 @@ def test_warns_about_missing_source_and_unsorted_chapters(sample_project: Projec
     assert "title.chapters_unsorted" in found
 
 
+def test_a_title_without_its_video_yet_takes_any_chapter_button(
+    sample_project: Project,
+) -> None:
+    """A slot of a template gets its chapters with its video: only its video is missing."""
+    mutate_chapter_range(sample_project)
+    sample_project.titles[0].source_path = None
+    issues = validate_project(sample_project)
+    assert "action.chapter_range" not in {issue.code for issue in issues}
+    missing = [issue for issue in issues if issue.code == "title.no_source"]
+    assert [issue.message for issue in missing] == [
+        "« Film » n'a pas encore de vidéo : choisissez-en une ou retirez ce titre."
+    ]
+
+
 def test_new_title_is_valid_without_chapters() -> None:
     project = Project.new()
     project.add_title(Title(name="X", source_path=Path("x.mkv")))

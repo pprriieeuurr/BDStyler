@@ -43,11 +43,13 @@ from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteResult
 from bdstyler.core import media_import
 from bdstyler.core.settings import SettingsStore
+from bdstyler.core.templates import templates
 from bdstyler.encoders.tools import ToolInfo, inspect_tool
 from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.preferences_dialog import PreferencesDialog
+from bdstyler.gui.template_dialog import StartChoice, TemplateDialog
 from bdstyler.models import (
     FPS_23_976,
     Action,
@@ -287,6 +289,47 @@ def test_copy_paste_and_alignment_are_in_english(
     assert french_leftovers(seen) == []
     window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
     assert window.close()
+
+
+def test_the_start_dialog_is_in_english(qapp: QApplication, english: None) -> None:
+    dialog = TemplateDialog(startup=True, recent=[Path("trip.bdstyler")])
+    seen = texts(dialog)
+    for key in dialog.template_keys():  # details of each template
+        dialog.select_template(key)
+        seen += texts(dialog)
+    assert "Welcome to BDStyler" in seen and "Create the project" in seen
+    assert any("4 video slots: Movie; Extra 1; Extra 2; Extra 3" in text for text in seen)
+    assert french_leftovers(seen) == []
+
+
+def test_the_templates_are_in_english(qapp: QApplication, english: None) -> None:
+    for template in templates():
+        project = template.build()
+        seen = [project.name, *(title.name for title in project.titles)]
+        for menu in project.menus:
+            seen.append(menu.name)
+            for element in menu.elements:
+                seen.append(element.name)
+                if isinstance(element, TextElement):
+                    seen.append(element.text)
+                if isinstance(element, Button):
+                    seen.append(element.label)
+        assert french_leftovers(seen) == [], template.key
+    labels = [b.label for b in templates()[1].build().menus[0].buttons()]
+    assert labels == ["Play", "Chapters"]
+
+
+def test_a_template_in_the_main_window_is_in_english(qapp: QApplication, english: None) -> None:
+    window = MainWindow(restore_state=False)
+    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    window.choose_start = lambda startup: StartChoice(template="movie-bonuses")
+    window.new_project()
+    window.show_title(window.document.project.titles[1].id)  # a free slot
+    seen = texts(window)
+    message = window.statusBar().currentMessage()
+    assert message.startswith("Template “Movie and extras”: 4 video slots to fill.")
+    assert "○ Extra 1" in seen and "Choose the video…" in seen
+    assert french_leftovers(seen) == []
 
 
 def test_the_preferences_are_in_english(qapp: QApplication, english: None, tmp_path: Path) -> None:

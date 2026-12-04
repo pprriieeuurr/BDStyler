@@ -13,10 +13,12 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QTableWidget, QTableWid
 from bdstyler.core.locations import map_paths
 from bdstyler.core.project_io import FILE_EXTENSION, load_project, save_project
 from bdstyler.core.settings import SettingsStore
+from bdstyler.core.templates import BLANK
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.properties_panel import ActionsEditor, PropertiesPanel
+from bdstyler.gui.template_dialog import StartChoice
 from bdstyler.models import (
     Action,
     ActionKind,
@@ -618,6 +620,7 @@ class TestRecentProjects:
         target = tmp_path / "a.bdstyler"
         assert window.save_to(target)
         window.ask_missing_folder = lambda missing, note: None
+        window.choose_start = lambda startup: StartChoice(template=BLANK)
         window.new_project()
         assert window.document.path is None
         window.recent_actions()[0].trigger()

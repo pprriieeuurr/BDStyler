@@ -179,7 +179,11 @@ def refreshed_fields(title: Title, info: MediaInfo) -> dict[str, Any]:
 # Presentation (plain text: the interface formats it)
 # --------------------------------------------------------------------------- #
 def title_status(title: Title) -> tuple[str, str]:
-    """(symbol, short label): ✓ compliant, ↻ to convert, ✗ unusable, ? not analyzed."""
+    """(symbol, short label): ✓ compliant, ↻ to convert, ✗ unusable, ? not analyzed, ○ no
+    video yet (a slot of a template, see :mod:`bdstyler.core.slots`).
+    """
+    if title.source_path is None:
+        return "○", tr("vidéo à choisir")
     if title.media is None:
         return "?", tr("non analysé")
     if title.media.video is None:
@@ -197,11 +201,14 @@ def _duration(ms: int) -> str:
 
 def describe_title(title: Title) -> list[str]:
     """Lines of an analysis report: file, streams, verdicts and what will be done."""
-    lines = [
-        tr("Fichier : {source_path}").format(source_path=title.source_path)
-        if title.source_path
-        else tr("Aucun fichier source")
-    ]
+    if title.source_path is None:
+        return [
+            tr(
+                "Emplacement libre : choisissez sa vidéo (clic droit sur le titre). Les boutons "
+                "qui mènent à ce titre la liront."
+            )
+        ]
+    lines = [tr("Fichier : {source_path}").format(source_path=title.source_path)]
     info = title.media
     if info is None:
         lines.append(tr("Non analysé : relancez l'analyse (clic droit sur le titre)."))
@@ -260,8 +267,10 @@ def describe_title(title: Title) -> list[str]:
     return lines
 
 
-def summarize(analyses: Sequence[Analysis]) -> str:
-    """Summary of an import, for the status bar."""
+def summarize(analyses: Sequence[Analysis], filled: int = 0) -> str:
+    """Summary of an import, for the status bar; ``filled``: how many of the videos went into
+    the free slots of the project (the others were added as new titles).
+    """
     counts = dict.fromkeys(("✓", "↻", "?", "✗"), 0)  # by symbol: the label is translated
     for analysis in analyses:
         counts[title_status(new_title(analysis.path, analysis))[0]] += 1
@@ -271,9 +280,21 @@ def summarize(analyses: Sequence[Analysis]) -> str:
         "?": trn("{count} non analysé", "{count} non analysés", counts["?"]),
         "✗": trn("{count} sans piste vidéo", "{count} sans piste vidéo", counts["✗"]),
     }
-    added = len(analyses)
-    parts = [trn("{count} titre ajouté", "{count} titres ajoutés", added).format(count=added)]
-    parts += [labels[symbol].format(count=count) for symbol, count in counts.items() if count]
+    added = len(analyses) - filled
+    head = []
+    if filled:
+        head.append(
+            trn("{count} emplacement rempli", "{count} emplacements remplis", filled).format(
+                count=filled
+            )
+        )
+    if added or not filled:
+        head.append(
+            trn("{count} titre ajouté", "{count} titres ajoutés", added).format(count=added)
+        )
+    verdicts = [labels[symbol].format(count=count) for symbol, count in counts.items() if count]
+    text = ", ".join(head)
+    if verdicts:
+        text += " — " + ", ".join(verdicts)
     errors = [analysis.error for analysis in analyses if analysis.error]
-    text = " — ".join([parts[0], ", ".join(parts[1:])]) if len(parts) > 1 else parts[0]
     return f"{text}. {errors[0]}" if errors else text

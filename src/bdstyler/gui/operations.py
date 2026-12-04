@@ -22,6 +22,7 @@ from bdstyler.core.chapters import (
 )
 from bdstyler.core.media_import import Analysis, chapters_for, new_title, refreshed_fields
 from bdstyler.core.navigation import auto_navigation
+from bdstyler.core.slots import SlotRemoval, empty_slots, plan_slot_removal, video_fields
 from bdstyler.core.tracks import (
     moved,
     moved_at,
@@ -431,6 +432,78 @@ def apply_analysis(doc: ProjectDocument, title_id: str, info: MediaInfo) -> list
 
 def delete_title(doc: ProjectDocument, title_id: str) -> None:
     doc.undo_stack.push(RemoveTitleCommand(doc, title_id))
+
+
+# --------------------------------------------------------------------------- #
+# Video slots (templates): see bdstyler.core.slots
+# --------------------------------------------------------------------------- #
+def assign_video(doc: ProjectDocument, title_id: str, analysis: Analysis) -> None:
+    """Gives the title the analyzed video, in one undo step: its name, its end of playback and
+    the buttons that lead to it stay; tracks and chapters follow the video
+    (:func:`bdstyler.core.slots.video_fields`).
+    """
+    fields = video_fields(doc.project, doc.require_title(title_id), analysis)
+    text = tr("Choisir la vidéo")
+    with doc.macro(text):
+        for field, value in fields.items():
+            doc.undo_stack.push(SetFieldCommand.for_title(doc, title_id, field, value, text))
+
+
+def add_videos(doc: ProjectDocument, analyses: Sequence[Analysis]) -> tuple[list[str], list[str]]:
+    """The videos fill the free slots first, in the order of the project, then become new
+    titles; one undo step. Returns the identifiers of the filled slots and of the added titles.
+    """
+    free = [title.id for title in empty_slots(doc.project)]
+    filled: list[str] = []
+    added: list[str] = []
+    with doc.macro(tr("Ajouter des vidéos")):
+        for analysis in analyses:
+            if len(filled) < len(free):
+                slot = free[len(filled)]
+                assign_video(doc, slot, analysis)
+                filled.append(slot)
+            else:
+                added.append(add_title(doc, analysis.path, analysis))
+    return filled, added
+
+
+def remove_empty_slots(doc: ProjectDocument) -> SlotRemoval:
+    """Removes the titles without a video and the buttons that lead to them, in one undo step.
+
+    The titles that went on to a removed one go on to what followed it, the disc starts on the
+    main menu if it started a removed title, and the navigation of the menus that lost buttons
+    is computed again from their layout. Returns what was removed (nothing if no empty slot).
+    """
+    removal = plan_slot_removal(doc.project)
+    if not removal.titles:
+        return removal
+    text = tr("Retirer les emplacements vides")
+    with doc.macro(text):
+        for menu_id, button_ids in removal.buttons.items():
+            doc.undo_stack.push(RemoveElementsCommand(doc, menu_id, button_ids, text))
+        for menu_id, button_id in removal.thumbnails:
+            doc.undo_stack.push(
+                SetFieldCommand.for_element(
+                    doc, menu_id, button_id, "thumbnail_title_id", None, text
+                )
+            )
+        for title_id, action in removal.end_actions.items():
+            doc.undo_stack.push(
+                SetFieldCommand.for_title(doc, title_id, "end_action", action, text)
+            )
+        if removal.first_play is not None:
+            doc.undo_stack.push(
+                SetFieldCommand.for_project(doc, "first_play", removal.first_play, text)
+            )
+        for title_id in removal.titles:
+            doc.undo_stack.push(RemoveTitleCommand(doc, title_id))
+        for menu_id in removal.buttons:
+            apply_auto_navigation(doc, menu_id)
+            menu = doc.require_menu(menu_id)
+            buttons = menu.buttons()
+            if menu.default_button() is None and buttons:
+                set_default_button(doc, menu_id, buttons[0].id)
+    return removal
 
 
 # --------------------------------------------------------------------------- #

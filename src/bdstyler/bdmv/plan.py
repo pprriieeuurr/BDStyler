@@ -436,7 +436,10 @@ def _blocking_issues(project: Project) -> list[Issue]:
                 Issue(
                     Severity.ERROR,
                     "title.no_source",
-                    tr("Le titre « {name} » n'a pas de fichier source.").format(name=title.name),
+                    tr(
+                        "« {name} » n'a pas encore de vidéo : choisissez-en une ou retirez ce "
+                        "titre."
+                    ).format(name=title.name),
                     title_id=title.id,
                 )
             )

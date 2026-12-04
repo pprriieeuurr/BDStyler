@@ -86,6 +86,7 @@ class TitlePanel(QScrollArea):
 
     analyzeRequested = Signal(str)  # identifier of the title to analyze again
     reportRequested = Signal(str)  # identifier of the title whose analysis report to show
+    chooseVideoRequested = Signal(str)  # identifier of the title whose video to choose
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -140,6 +141,8 @@ class TitlePanel(QScrollArea):
         self.source_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.status_label = QLabel()
         self.status_label.setWordWrap(True)
+        self.video_button = QPushButton(tr("Choisir la vidéo…"))
+        self.video_button.clicked.connect(self._request_video)
         self.analyze_button = QPushButton(tr("Analyser à nouveau"))
         self.analyze_button.clicked.connect(self._request_analysis)
         self.report_button = QPushButton(tr("Rapport…"))
@@ -150,6 +153,7 @@ class TitlePanel(QScrollArea):
         buttons.addStretch(1)
         form.addRow(tr("Nom"), self.name_edit)
         form.addRow(tr("Fichier"), self.source_label)
+        form.addRow("", self.video_button)
         form.addRow(tr("Analyse"), self.status_label)
         form.addRow("", buttons)
         return box
@@ -330,12 +334,23 @@ class TitlePanel(QScrollArea):
                 self.name_edit.setText(title.name)
             # The name alone (a long path, without spaces, would widen the whole panel); the full
             # path stays in the tooltip.
-            self.source_label.setText(title.source_path.name if title.source_path else "—")
-            self.source_label.setToolTip(str(title.source_path or ""))
+            source = title.source_path
+            self.source_label.setText(source.name if source else tr("aucun pour l'instant"))
+            self.source_label.setToolTip(str(source or ""))
+            self.video_button.setText(
+                tr("Choisir la vidéo…") if source is None else tr("Remplacer la vidéo…")
+            )
+            self.video_button.setToolTip(
+                tr(
+                    "Le titre garde son nom, sa fin de lecture et les boutons qui y mènent ; "
+                    "pistes et chapitres suivent la vidéo."
+                )
+            )
             symbol, status = title_status(title)
             details = f" · {format_timecode(title.duration_ms)}" if title.duration_ms else ""
             self.status_label.setText(f"{symbol} {status}{details}")
-            self.analyze_button.setEnabled(title.source_path is not None)
+            self.analyze_button.setEnabled(source is not None)
+            self.report_button.setEnabled(source is not None)
             self._fill_end_actions(title)
             self.encoding_combo.select_value(title.encoding)
             self.chapters_box.setTitle(tr("Chapitres ({count})").format(count=len(title.chapters)))
@@ -531,6 +546,10 @@ class TitlePanel(QScrollArea):
         title = self._title()
         if not self._loading and title is not None and mode is not title.encoding:
             self._push("encoding", mode, tr("Traitement de la vidéo"))
+
+    def _request_video(self) -> None:
+        if self._title_id is not None:
+            self.chooseVideoRequested.emit(self._title_id)
 
     def _request_analysis(self) -> None:
         if self._title_id is not None:

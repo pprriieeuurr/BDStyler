@@ -15,6 +15,19 @@
   preview of the **three button states**, **directional navigation** (manual or computed), button
   **actions**, remote-control **simulation mode**, guides (grid, safe areas, navigation arrows, numbered
   badges).
+* **Templates and video slots** (`core/templates.py`, `core/slots.py`, `gui/template_dialog.py`): at
+  startup without a project to open, and with File → New project…, a start dialog offers six templates
+  besides the empty project — movie and chapters, movie and extras, series whose episodes follow one
+  another, memories, direct play (the movie starts the disc), concert cut into songs —, each with its
+  own look, shown as a preview of its main menu, and at startup the recent projects. Their buttons lead
+  to **slots**: titles without a video yet. "Add videos" fills them first, in the natural order of the
+  file names, then adds new titles; "Choose the video…" (tree, "Title" panel, double click on a slot)
+  gives one slot its video, or replaces the video of a title, which keeps its name, its end of playback
+  and the buttons that lead to it. A video without chapters gets as many chapters, spread evenly, as the
+  chapter buttons need; the real chapters of a video are never replaced. "Remove the empty slots" takes
+  out the titles still without a video and the buttons that lead to them, sends what followed them on
+  (next episode kept, menu), and computes the navigation again; one undo step for each of these. A slot
+  is tolerated in a draft (warning, chapter buttons not checked yet) but blocks compilation.
 * Atomic saving / opening of projects; **recent projects** (File → Recent projects, ten at most; a project
   that has disappeared is removed from the list when it is chosen).
 * **Movable projects** (`core/locations.py`, schema 2 of the project file): a file stored in the project
@@ -163,6 +176,8 @@ BDStyler/
 │  │  ├─ navigation.py               ✅ automatic directional neighbors
 │  │  ├─ alignment.py                ✅ aligning and evenly spacing rectangles (pure geometry)
 │  │  ├─ media_import.py             ✅ ffprobe analysis → title (tracks, chapters), status, analysis report
+│  │  ├─ templates.py                ✅ the templates of a new project: menus drawn with the editor's elements
+│  │  ├─ slots.py                    ✅ video slots: a video for a slot, chapters for its buttons, removal
 │  │  ├─ qualification.py            ✅ qualification disc project (content that describes itself)
 │  │  ├─ pipeline.py                 ✅ compilation: check, prepare (Qt), execute (worker thread), clean up
 │  │  └─ settings.py                 ✅ preferences (JSON): ffmpeg folder, recent projects
@@ -188,16 +203,17 @@ BDStyler/
 │  │
 │  └─ gui/                           PySide6 — the only package that imports Qt
 │     ├─ app.py                      ✅ QApplication, Fusion style, icon, preferences, project as an argument
-│     ├─ self_test.py                ✅ --self-test: on-demand modules, Qt plugins, catalogs, Qt translations, window
+│     ├─ self_test.py                ✅ --self-test: on-demand modules, Qt plugins, catalogs, Qt translations, window, templates
 │     ├─ icon.py                     ✅ icon drawn by Qt (16 to 256 px) and the executable's .ico file
 │     ├─ preferences_dialog.py       ✅ "Preferences": ffmpeg folder, status of the tools found, language
-│     ├─ main_window.py              ✅ menu tabs, docks, 55 actions, right-click menu, status bar, drag and drop
+│     ├─ main_window.py              ✅ menu tabs, docks, 56 actions, right-click menu, status bar, drag and drop
+│     ├─ template_dialog.py          ✅ start dialog: gallery of the templates (previews), recent projects
 │     ├─ document.py                 ✅ ProjectDocument: model + QUndoStack + signals
 │     ├─ commands.py                 ✅ QUndoCommand (mergeable SetField, Add/Remove/Reorder…)
 │     ├─ operations.py               ✅ high-level editing operations (testable without widgets)
 │     ├─ clipboard.py                ✅ menu elements on the clipboard (JSON under a private MIME type)
 │     ├─ painting.py                 ✅ element painters (shared by the editor and the rasterization)
-│     ├─ menu_raster.py              ✅ rasterization: background + 3 states per button → PNG (reads a DiscPlan)
+│     ├─ menu_raster.py              ✅ rasterization: background + 3 states per button → PNG (reads a DiscPlan), previews
 │     ├─ subtitle_raster.py          ✅ subtitles rendered to images (QImage: usable in a worker thread)
 │     ├─ properties_panel.py         ✅ inspector: menu, text, image, shape, button, action editor
 │     ├─ project_tree.py             ✅ titles / menus tree
@@ -291,6 +307,9 @@ gui/menu_raster ─▶ bdmv.plan (types only)             gui/subtitle_raster �
 | **Explicit "draft" mode** (`WriteOptions.draft`) | Fast encoding produces H.264 Baseline, which is not compliant: reserved for trials, never the default, and the result carries a warning. |
 | **The order of the checked audio tracks gives their number on the disc**; no "default" checkbox | The "Choose audio track n" actions target that number. `bdmvkit` knows only *one* default track for the whole disc (the first one marked, applied at startup): a checkbox per title would have promised what it does not do. The first track is the one a player usually starts with. |
 | **At least one audio track checked** | With no track checked, the plan would silently take the file's first one: unchecking the last one is refused instead, with a message. |
+| **Templates drawn with the editor's own elements**, in code (`core/templates.py`) | No image file to ship or license, every part stays editable (texts, shapes, buttons, colors), the texts follow the interface language like those of an empty project, and a test builds, validates and compiles each template. Thumbnails are left out: they are not burned yet. Fonts are common ones (Arial, Georgia, Verdana, Trebuchet MS, Impact); Qt substitutes a missing one, and the editor shows exactly what will be burned. |
+| **A slot is a title without a video** (`source_path` is `None`), not a new kind of object | Buttons, end of playback and startup already designate titles by identifier: filling a slot is setting fields of a title (one undo step), the file format does not change, and an old project simply has no slot. Removing the empty slots is planned on the model alone (`plan_slot_removal`), then applied through the usual undoable commands. |
+| **Chapters made for the chapter buttons only when the video has none** | A template's chapter menu must work with a home video (no chapters); but the real chapters of a movie or of a concert are worth more than an even split: they are kept, and the validation points at the buttons left over. |
 | **Tables re-read after their signal, never during it** (`QTimer.singleShot(0, …)`) | Rebuilding a `QTableWidget` inside its own `itemChanged` destroys the item still being edited: re-reading the model is deferred by one turn of the event loop. |
 
 ## 4. Flow of a change
@@ -356,7 +375,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1026 tests** without a display, **6 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1177 tests** without a display, **6 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation, main window driven end to end,
   and for the disc: plan (numbering, shifted chapters, hidden buttons, warnings, JSON), ATS (synthetic
@@ -399,6 +418,11 @@ the others (SPIKE_BDMVKIT §7).
   of Linux, `--installed` and `--judge`. For the packages: names, architecture, zip and tar contents,
   definitions of the Inno Setup script, `hdiutil` commands (tried again when busy), tree and `control` file
   of the Debian package, menu entry.
+  For the templates: each one valid as it is (only the videos missing, elements inside the menu, every
+  button reachable), wired to its slots, then **compiled into a plan** once its videos are chosen; slots
+  filled in the natural order of the names, chapters spread for the chapter buttons (never in place of
+  real ones), removal of the empty slots (episode chains, disc startup, thumbnails, default button, a
+  single undo step), start dialog, tree, "Title" panel and messages, in French and in English.
   For translations: reading `.po` files (errors located at their line), compiled catalog read back by
   `gettext`, plurals (the catalog's English rule, the source's French rule), fuzzy, empty or obsolete entries
   ignored, choice of language, extraction (non-literal calls reported) and merging, the repository's catalogs
@@ -414,7 +438,7 @@ the others (SPIKE_BDMVKIT §7).
   ignores PlayLists shorter than 180 s.
 * `ruff` (lint + format, 100 columns): no errors on `src`, `tests`, `spikes` and `tools` (the spike scripts
   get an `E501` / `RUF059` tolerance in `pyproject.toml`).
-* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 68 files of `src/bdstyler`, verified
+* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 73 files of `src/bdstyler`, verified
   by continuous integration since 2026-12-03. The first pass found 33 errors, fixed without any change in
   behavior (including an `actions()` method that shadowed `QWidget`'s). PySide6 6.12's stubs want the format
   of `QImage.save` as bytes, which Qt refuses at runtime: two commented `type: ignore[call-overload]`. The
@@ -514,7 +538,8 @@ replace, as the LGPL requires.
    strict typing with mypy, applications and packages for six targets), ✅ **repository in English** (2026-12-03): README and `docs/`, then
    code comments, docstrings, tool messages and commit messages (the interface source strings stay in
    French, translated by the catalogs), ✅ **menu editor**: copy / cut / paste, alignment and
-   distribution (2026-12-03).
+   distribution (2026-12-03), ✅ **templates and video slots** (2026-12-04): start dialog
+   with six templates, videos that fill the slots without rebuilding the menus.
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI. The English translations (interface and documentation) have only been reviewed by

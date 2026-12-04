@@ -28,6 +28,12 @@ an ISO image ready to burn.
 
 ## Features
 
+* **Ready-made templates** at startup (and with **File → New project…**): a movie and its chapters, a
+  movie and its extras, a series whose episodes follow one another, a collection of memories, a disc that
+  starts the movie right away, a concert cut into songs — each with its own look, or an empty project.
+  Their buttons already lead to **video slots**: add your videos and they fill the slots in the order of
+  their names (“Episode 2” before “Episode 10”), without touching the menus; a chapter menu gets its
+  chapters, spread over a video that has none. Unused slots go away in one click, with their buttons.
 * **WYSIWYG menu editor** (1920×1080 or 1280×720): text, images, shapes and buttons; moving, resizing,
   snapping, alignment and even spacing, copy and paste (from one menu or project to another), zoom,
   undo/redo. Each button has its three states (normal, selected, activated), its
@@ -111,8 +117,11 @@ where the same commands use `.venv/bin/python`.
 
 ## Usage
 
-1. **File → New project**, then **Titles → Add videos…**: each video becomes a title, analyzed right away
-   (tracks, chapters, compliance).
+1. **At startup** (or **File → New project…**), pick a template or the empty project, then **Titles → Add
+   videos…** (or drop the files on the window): the videos fill the free slots of the template first, in
+   the order of their names, then become new titles, each one analyzed right away (tracks, chapters,
+   compliance). Double-click a free slot in the project tree to choose its video alone; **Titles → Remove
+   the empty slots** takes out the slots left over and the buttons that lead to them.
 2. Select a title in the project tree: the **Title** panel sets its chapters, audio tracks and subtitles.
 3. Compose the main menu: **Menu → Add** (text, image, shape, button) and **Menu → Background**, then, in
    the **Properties** panel, the appearance, navigation and action of each button. **Simulation mode**

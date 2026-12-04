@@ -192,7 +192,9 @@ def _check_title(project: Project, title: Title) -> list[Issue]:
             Issue(
                 Severity.WARNING,
                 "title.no_source",
-                tr("Le titre « {name} » n'a pas de fichier source.").format(name=title.name),
+                tr(
+                    "« {name} » n'a pas encore de vidéo : choisissez-en une ou retirez ce titre."
+                ).format(name=title.name),
                 title_id=title.id,
             )
         )
@@ -254,7 +256,9 @@ def _check_action(
         title = project.get_title(action.title_id)
         if title is None:
             return error("action.target_missing", tr("le titre cible n'existe pas."))
-        if kind is ActionKind.PLAY_CHAPTER:
+        # A title without its video yet (a slot of a template) gets its chapters with the video:
+        # only "title.no_source" applies to it until then.
+        if kind is ActionKind.PLAY_CHAPTER and title.source_path is not None:
             chapter_count = max(1, len(title.chapters))
             if action.chapter_number > chapter_count:
                 return error(

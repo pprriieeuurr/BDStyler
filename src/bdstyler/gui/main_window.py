@@ -26,6 +26,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QApplication,
     QColorDialog,
+    QDialog,
     QDockWidget,
     QFileDialog,
     QInputDialog,
@@ -45,6 +46,8 @@ from bdstyler.core import locations, media_import, pipeline
 from bdstyler.core.alignment import AlignMode, Axis
 from bdstyler.core.project_io import FILE_EXTENSION, ProjectFormatError, load_project, save_project
 from bdstyler.core.settings import SettingsStore
+from bdstyler.core.slots import chapters_needed, empty_slots, natural_order
+from bdstyler.core.templates import get_template
 from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import ActionKind, BackgroundKind, ButtonState, ElementKind, Project
 
@@ -61,6 +64,7 @@ from .preferences_dialog import PreferencesDialog
 from .project_tree import ProjectTree
 from .properties_panel import PropertiesPanel
 from .qt_utils import IMAGE_FILTER, VIDEO_EXTENSIONS, VIDEO_FILTER, from_qcolor, to_qcolor
+from .template_dialog import StartChoice, TemplateDialog
 from .title_panel import TitlePanel
 
 #: Filter of the project file dialog (translated when displayed: ``project_filter()``).
@@ -106,6 +110,10 @@ class MainWindow(QMainWindow):
         self.ask_missing_folder: Callable[[list[Path], str], Path | None] = (
             self._ask_missing_folder_box
         )
+        #: Video of a title (its name is given): file chosen, or ``None``.
+        self.choose_video: Callable[[str], Path | None] = self._choose_video_box
+        #: Start dialog (templates; at startup, the projects to open too): choice, or ``None``.
+        self.choose_start: Callable[[bool], StartChoice | None] = self._choose_start_box
         # … and to compile without really encoding (simulated writer and ISO image).
         self.disc_writer: Callable[[], pipeline.BdmvWriter] = pipeline.default_writer
         self.iso_backend: Callable[[], pipeline.IsoBackend | None] = pipeline.default_iso_backend
@@ -144,6 +152,8 @@ class MainWindow(QMainWindow):
         self._tree.analyzeRequested.connect(self.reanalyze_title)
         self._tree.reportRequested.connect(self.show_title_report)
         self._tree.titleSelected.connect(self.show_title)
+        self._tree.chooseVideoRequested.connect(self.choose_title_video)
+        self._tree.removeSlotsRequested.connect(self.remove_empty_slots)
         self._tree_dock = self._dock(
             tr("Projet"), "dock-project", self._tree, Qt.DockWidgetArea.LeftDockWidgetArea
         )
@@ -155,6 +165,7 @@ class MainWindow(QMainWindow):
         self._title_panel = TitlePanel()
         self._title_panel.analyzeRequested.connect(self.reanalyze_title)
         self._title_panel.reportRequested.connect(self.show_title_report)
+        self._title_panel.chooseVideoRequested.connect(self.choose_title_video)
         self._title_dock = self._dock(
             tr("Titre"), "dock-title", self._title_panel, Qt.DockWidgetArea.RightDockWidgetArea
         )
@@ -197,7 +208,12 @@ class MainWindow(QMainWindow):
         a = self._make_action
         SK = QKeySequence.StandardKey
         # File
-        self.act_new = a(tr("&Nouveau projet"), self.new_project, shortcut=SK.New)
+        self.act_new = a(
+            tr("&Nouveau projet…"),
+            self.new_project,
+            shortcut=SK.New,
+            tip=tr("Partir d'un modèle (menus et boutons prêts) ou d'un projet vide"),
+        )
         self.act_open = a(tr("&Ouvrir…"), self.open_project, shortcut=SK.Open)
         self.act_save = a(tr("&Enregistrer"), self.save, shortcut=SK.Save)
         self.act_save_as = a(tr("Enregistrer &sous…"), self.save_as, shortcut="Ctrl+Shift+S")
@@ -271,7 +287,19 @@ class MainWindow(QMainWindow):
             tip=tr("Recalcule les voisins haut/bas/gauche/droite d'après la position des boutons"),
         )
         # Titles
-        self.act_add_title = a(tr("&Ajouter des vidéos…"), self.add_titles)
+        self.act_add_title = a(
+            tr("&Ajouter des vidéos…"),
+            self.add_titles,
+            tip=tr(
+                "Les vidéos remplissent d'abord les emplacements libres, dans l'ordre de leurs "
+                "noms ; les autres deviennent de nouveaux titres"
+            ),
+        )
+        self.act_remove_slots = a(
+            tr("&Retirer les emplacements vides"),
+            self.remove_empty_slots,
+            tip=tr("Retire les titres sans vidéo et les boutons qui y mènent"),
+        )
         # View
         self.act_zoom_in = a(tr("Zoom &avant"), self.zoom_in, shortcut=SK.ZoomIn)
         self.act_zoom_out = a(tr("Zoom a&rrière"), self.zoom_out, shortcut=SK.ZoomOut)
@@ -388,7 +416,7 @@ class MainWindow(QMainWindow):
         menu_menu.addSeparator()
         menu_menu.addAction(self.act_auto_nav)
 
-        bar.addMenu(tr("&Titres")).addAction(self.act_add_title)
+        bar.addMenu(tr("&Titres")).addActions([self.act_add_title, self.act_remove_slots])
 
         view_menu = bar.addMenu(tr("&Affichage"))
         view_menu.addActions(
@@ -422,7 +450,14 @@ class MainWindow(QMainWindow):
         bar(
             "fichier",
             tr("Fichier"),
-            [self.act_new, self.act_open, self.act_save, None, self.act_compile],
+            [
+                self.act_new,
+                self.act_open,
+                self.act_save,
+                None,
+                self.act_add_title,
+                self.act_compile,
+            ],
         )
         bar("édition", tr("Édition"), [self.act_undo, self.act_redo])
         align = self._align_menu.menuAction()
@@ -480,6 +515,7 @@ class MainWindow(QMainWindow):
             old.deleteLater()
         self._doc = doc
         self._bind(doc)
+        self._update_title_actions()
         self._tree.set_document(doc)
         self._title_panel.set_context(doc, None)
         main = doc.project.main_menu()
@@ -556,6 +592,10 @@ class MainWindow(QMainWindow):
     def _on_structure_changed(self, *_args: object) -> None:
         if self._alive():
             self._props.on_project_changed()
+            self._update_title_actions()
+
+    def _update_title_actions(self) -> None:
+        self.act_remove_slots.setEnabled(bool(empty_slots(self.document.project)))
 
     # ------------------------------------------------------------------ tabs
     def current_view(self) -> MenuView | None:
@@ -731,8 +771,51 @@ class MainWindow(QMainWindow):
 
     # ====================================================================== files
     def new_project(self) -> None:
-        if self._confirm_discard_changes():
-            self.set_document(ProjectDocument())
+        """File → New project: the templates of the start dialog, the empty project first."""
+        choice = self.choose_start(False)
+        if choice is not None:
+            self._start(choice)
+
+    def show_start_dialog(self) -> None:
+        """At startup without a project to open: the templates, the recent projects, opening."""
+        choice = self.choose_start(True)
+        if choice is not None:
+            self._start(choice)
+
+    def _start(self, choice: StartChoice) -> None:
+        if choice.path is not None:
+            self.open_recent(choice.path)
+        elif choice.browse:
+            self.open_project()
+        elif choice.template is not None and self._confirm_discard_changes():
+            self.new_from_template(choice.template)
+
+    def new_from_template(self, key: str) -> None:
+        """Replaces the project, without asking, by a new one made from the template ``key``."""
+        template = get_template(key)
+        self.set_document(ProjectDocument(template.build()))
+        free = len(empty_slots(self.document.project))
+        if free:
+            self.statusBar().showMessage(
+                trn(
+                    "Modèle « {name} » : {count} emplacement vidéo à remplir. Glissez vos vidéos "
+                    "dans la fenêtre, ou Titres → Ajouter des vidéos…",
+                    "Modèle « {name} » : {count} emplacements vidéo à remplir. Glissez vos vidéos "
+                    "dans la fenêtre, ou Titres → Ajouter des vidéos…",
+                    free,
+                ).format(name=template.name, count=free),
+                30000,
+            )
+
+    def _choose_start_box(self, startup: bool) -> StartChoice | None:
+        recent = self.settings_store.settings.recent_projects if startup else []
+        dialog = TemplateDialog(
+            startup=startup, recent=[path for path in recent if path.is_file()], parent=self
+        )
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        choice = dialog.choice() if accepted else None
+        dialog.deleteLater()
+        return choice
 
     def open_project(self) -> None:
         if not self._confirm_discard_changes():
@@ -1283,14 +1366,73 @@ class MainWindow(QMainWindow):
         self.add_title_paths([Path(p) for p in chosen])
 
     def add_title_paths(self, paths: list[Path]) -> None:
-        """Analyzes each video (ffprobe), then adds it; a failed analysis prevents nothing."""
+        """Analyzes each video (ffprobe), then places it: in the free slots of the project first,
+        in the order of the names ("Episode 2" before "Episode 10"), then as a new title. A
+        failed analysis prevents nothing.
+        """
         if not paths:
             return
-        analyses = self._analyze_all(paths)
-        with self.document.macro(tr("Ajouter des titres")):
-            for analysis in analyses:
-                ops.add_title(self.document, analysis.path, analysis)
-        self.statusBar().showMessage(media_import.summarize(analyses), 10000)
+        analyses = self._analyze_all(natural_order(paths))
+        filled, _added = ops.add_videos(self.document, analyses)
+        self.statusBar().showMessage(media_import.summarize(analyses, len(filled)), 10000)
+
+    def choose_title_video(self, title_id: str) -> None:
+        """Chooses the video of a title: a free slot, or one whose video is replaced. The title
+        keeps its name, its end of playback and the buttons that lead to it.
+        """
+        title = self.document.project.get_title(title_id)
+        if title is None:
+            return
+        path = self.choose_video(title.name)
+        if path is None:
+            return
+        (analysis,) = self._analyze_all([path])
+        ops.assign_video(self.document, title_id, analysis)
+        title = self.document.require_title(title_id)
+        symbol, status = media_import.title_status(title)
+        message = tr("« {name} » : {file} — {symbol} {status}").format(
+            name=title.name, file=path.name, symbol=symbol, status=status
+        )
+        needed, count = (
+            chapters_needed(self.document.project, title_id),
+            max(1, len(title.chapters)),
+        )
+        if needed > count:
+            message += " — " + tr(
+                "des boutons mènent au chapitre {needed}, la vidéo n'en a que {count}"
+            ).format(needed=needed, count=count)
+        if analysis.error:
+            message += f". {analysis.error}"
+        self.statusBar().showMessage(message, 15000)
+        self.show_title(title_id)
+
+    def _choose_video_box(self, name: str) -> Path | None:
+        chosen, _ = QFileDialog.getOpenFileName(
+            self, tr("Vidéo de « {name} »").format(name=name), "", tr(VIDEO_FILTER)
+        )
+        return Path(chosen) if chosen else None
+
+    def remove_empty_slots(self) -> None:
+        """Removes the titles without a video and the buttons that lead to them (undoable)."""
+        removal = ops.remove_empty_slots(self.document)
+        slots = len(removal.titles)
+        if not slots:
+            self.statusBar().showMessage(tr("Aucun emplacement vide à retirer."), 5000)
+            return
+        message = trn(
+            "{count} emplacement vide retiré", "{count} emplacements vides retirés", slots
+        ).format(count=slots)
+        if removal.button_count:
+            message = tr("{slots}, avec {buttons} qui y menaient").format(
+                slots=message,
+                buttons=trn("{count} bouton", "{count} boutons", removal.button_count).format(
+                    count=removal.button_count
+                ),
+            )
+        self.statusBar().showMessage(
+            tr("{message} (Édition → Annuler pour revenir en arrière).").format(message=message),
+            10000,
+        )
 
     def _analyze_all(self, paths: list[Path]) -> list[media_import.Analysis]:
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)

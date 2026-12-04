@@ -28,6 +28,7 @@ CHECK_NAMES = [
     "image formats",
     "icon",
     "main window",
+    "templates",
     "disc libraries",
 ]
 

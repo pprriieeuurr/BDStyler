@@ -1,7 +1,9 @@
 """Project tree: list of titles and menus (double click = open, right click = manage).
 
 Each title shows the state of its analysis: ✓ compliant (could be kept as is), ↻ to convert,
-✗ unusable (no video), ? not analyzed; the tooltip gives the report.
+✗ unusable (no video), ? not analyzed, ○ free slot (no video yet, see
+:mod:`bdstyler.core.slots`); the tooltip gives the report. A double click on a free slot asks
+for its video.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QMenu, QTreeWidget, QTreeWidgetItem, QWidget
 
 from bdstyler.core.media_import import describe_title, title_status
+from bdstyler.core.slots import empty_slots, is_slot
 from bdstyler.i18n import tr, trn
 
 from .document import ProjectDocument
@@ -29,6 +32,8 @@ class ProjectTree(QTreeWidget):
     setMainMenuRequested = Signal(str)
     analyzeRequested = Signal(str)  # title identifier: run ffprobe again
     reportRequested = Signal(str)  # title identifier: show the analysis report
+    chooseVideoRequested = Signal(str)  # title identifier: choose (or replace) its video
+    removeSlotsRequested = Signal()  # remove the titles without a video and their buttons
     titleSelected = Signal(str)  # a title becomes the current item (click, arrows)
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -89,8 +94,16 @@ class ProjectTree(QTreeWidget):
         project = doc.project
         bold = QFont()
         bold.setBold(True)
+        italic = QFont()
+        italic.setItalic(True)
 
-        titles_root = QTreeWidgetItem([tr("Titres ({count})").format(count=len(project.titles))])
+        heading = tr("Titres ({count})").format(count=len(project.titles))
+        free = len(empty_slots(project))
+        if free:
+            heading += " — " + trn(
+                "{count} emplacement libre", "{count} emplacements libres", free
+            ).format(count=free)
+        titles_root = QTreeWidgetItem([heading])
         titles_root.setData(0, _ROLE, ("titles", ""))
         titles_root.setFont(0, bold)
         for title in project.titles:
@@ -105,6 +118,8 @@ class ProjectTree(QTreeWidget):
             child = QTreeWidgetItem([f"{symbol} {title.name}{suffix}"])
             child.setData(0, _ROLE, ("title", title.id))
             child.setToolTip(0, "\n".join([f"{title.name} — {status}", *describe_title(title)]))
+            if is_slot(title):
+                child.setFont(0, italic)
             titles_root.addChild(child)
 
         menus_root = QTreeWidgetItem([tr("Menus ({count})").format(count=len(project.menus))])
@@ -136,10 +151,16 @@ class ProjectTree(QTreeWidget):
         data = item.data(0, _ROLE)
         return (data[0], data[1]) if data else ("", "")
 
+    def _is_slot(self, title_id: str) -> bool:
+        title = self._doc.project.get_title(title_id) if self._doc is not None else None
+        return title is not None and is_slot(title)
+
     def _on_double_click(self, item: QTreeWidgetItem, _column: int) -> None:
         kind, identifier = self._kind_and_id(item)
         if kind == "menu":
             self.menuActivated.emit(identifier)
+        elif kind == "title" and self._is_slot(identifier):
+            self.chooseVideoRequested.emit(identifier)
         elif kind == "title":
             self.titleSelected.emit(identifier)
 
@@ -163,16 +184,32 @@ class ProjectTree(QTreeWidget):
             menu.addSeparator()
             menu.addAction(tr("Supprimer"), lambda: self.deleteRequested.emit("menu", identifier))
         elif kind == "title":
-            menu.addAction(tr("Rapport d'analyse…"), lambda: self.reportRequested.emit(identifier))
-            menu.addAction(tr("Analyser à nouveau"), lambda: self.analyzeRequested.emit(identifier))
+            slot = self._is_slot(identifier)
+            menu.addAction(
+                tr("Choisir la vidéo…") if slot else tr("Remplacer la vidéo…"),
+                lambda: self.chooseVideoRequested.emit(identifier),
+            )
+            menu.addSeparator()
+            report = menu.addAction(
+                tr("Rapport d'analyse…"), lambda: self.reportRequested.emit(identifier)
+            )
+            analyze = menu.addAction(
+                tr("Analyser à nouveau"), lambda: self.analyzeRequested.emit(identifier)
+            )
+            for action in (report, analyze):
+                action.setEnabled(not slot)
             menu.addSeparator()
             menu.addAction(tr("Renommer…"), lambda: self.renameRequested.emit("title", identifier))
             menu.addAction(tr("Supprimer"), lambda: self.deleteRequested.emit("title", identifier))
         elif kind == "menus":
             menu.addAction(tr("Ajouter un menu"), self.addMenuRequested.emit)
         elif kind == "titles":
-            menu.addAction(tr("Ajouter un titre…"), self.addTitleRequested.emit)
+            menu.addAction(tr("Ajouter des vidéos…"), self.addTitleRequested.emit)
+            remove = menu.addAction(
+                tr("Retirer les emplacements vides"), self.removeSlotsRequested.emit
+            )
+            remove.setEnabled(self._doc is not None and bool(empty_slots(self._doc.project)))
         else:
             menu.addAction(tr("Ajouter un menu"), self.addMenuRequested.emit)
-            menu.addAction(tr("Ajouter un titre…"), self.addTitleRequested.emit)
+            menu.addAction(tr("Ajouter des vidéos…"), self.addTitleRequested.emit)
         menu.exec(self.viewport().mapToGlobal(position))
