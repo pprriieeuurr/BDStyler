@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **pre-alpha (0.5.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **pre-alpha (0.6.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -672,7 +672,7 @@ replace, as the LGPL requires.
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0 and 0.5.0,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0 and 0.6.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -681,14 +681,14 @@ replace, as the LGPL requires.
    distribution (2026-12-03), ✅ **templates and video slots** (2026-12-04, release 0.4.0): start dialog
    with six templates, videos that fill the slots without rebuilding the menus, ✅ **button colors kept on
    the disc** (2026-12-04, release 0.4.0): BDStyler chooses the 255 colors of each menu, flat areas exact,
-   ✅ **command line** (2026-12-04): `bdstyler-cli` validates, compiles and inspects without the window,
-   ✅ **diagnosis of a finished disc** (2026-12-04): "Diagnose a disc…", also offered at the end of a
-   compilation, and `inspect` share the judges and libbluray, ✅ **disc and encoding** (2026-12-04): BD-25
+   ✅ **command line** (2026-12-04, release 0.6.0): `bdstyler-cli` validates, compiles and inspects without the window,
+   ✅ **diagnosis of a finished disc** (2026-12-04, release 0.6.0): "Diagnose a disc…", also offered at the end of a
+   compilation, and `inspect` share the judges and libbluray, ✅ **disc and encoding** (2026-12-04, release 0.6.0): BD-25
    or BD-50, standard or high quality, or the video fitted to the disc, chosen in the "Compile" dialog
    (schema 3 of the project file, older projects migrated); only the standard encoding has been tried on
-   a player, ✅ **playback simulator** (2026-12-04): the simulation mode plays the movies too, chapter by
+   a player, ✅ **playback simulator** (2026-12-04, release 0.6.0): the simulation mode plays the movies too, chapter by
    chapter, then what follows their end, the tracks chosen and the Top Menu key, as the disc asks for
-   them (`core/playback.py`), ✅ **video copy without re-encoding** (2026-12-04, **experimental**): a
+   them (`core/playback.py`), ✅ **video copy without re-encoding** (2026-12-04, release 0.6.0, **experimental**): a
    compliant H.264 video copied if its title asks for it, judged picture by picture once copied, its
    chapters on its IDR pictures, a refused copy re-encoded — never played by a player yet.
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
