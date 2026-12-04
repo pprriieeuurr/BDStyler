@@ -1,0 +1,425 @@
+"""Does a disc do what was asked of it? Checks of a disc read back by :mod:`.bdparse`.
+
+The expectations (:class:`ExpectedDisc`) describe the disc in its own terms: movies, menus,
+buttons and destinations. :mod:`.expectations` derives them from BDStyler's plan, with code of its
+own; they could as well be written by hand.
+
+Each check is named (:class:`Check`): the list tells what was verified, not only what failed.
+The layout expected is the one BDStyler promises: the movies are the first titles of the index,
+the menus come after them, each menu is a PlayList held on its picture with an IG stream. The
+commands are replayed statically, conditions aside: what a command does is read from its
+immediate operands, as libbluray would execute it.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from bdstyler.diagnostics.bdparse import Command, immediate_operands, stream_setting
+
+DIRECTIONS = ("up", "down", "left", "right")
+IG_PID = "0x1400"
+NO_OBJECT = 0xFFFF
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ExpectedButton:
+    """A button: position and size, then what it does once activated.
+
+    ``jump``: ``"title:N"``, ``"chapter:N:C"`` (movie ``N``, chapter ``C`` from 1),
+    ``"menu:ID"``, or ``None`` when the button stays in its menu. ``audio`` and ``subtitle`` are
+    the streams set before the jump (``subtitle`` 0: subtitles off), ``None`` when unchanged.
+    ``neighbors``: the button reached by each arrow key; a missing direction keeps the selection
+    on the button itself.
+    """
+
+    id: str
+    label: str
+    x: int
+    y: int
+    width: int
+    height: int
+    jump: str | None = None
+    audio: int | None = None
+    subtitle: int | None = None
+    neighbors: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ExpectedMenu:
+    id: str
+    name: str
+    default: str  # button selected when the menu opens
+    buttons: tuple[ExpectedButton, ...]
+    width: int = 1920
+    height: int = 1080
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ExpectedTitle:
+    """A movie: its chapters, audio and subtitle tracks, and where its end leads.
+
+    ``end``: a destination as for :class:`ExpectedButton`, or ``"stop"``. ``default_subtitle``:
+    the subtitle track shown when the movie starts (``None``: subtitles off).
+    """
+
+    name: str
+    chapters: int
+    audio: int
+    subtitles: int = 0
+    default_subtitle: int | None = None
+    end: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ExpectedDisc:
+    titles: tuple[ExpectedTitle, ...]
+    menus: tuple[ExpectedMenu, ...]
+    first_play: str | None  # destination of the disc insertion
+    top_menu: str | None  # destination of the remote's "Menu" key
+
+
+@dataclass(frozen=True, slots=True)
+class Check:
+    ok: bool
+    text: str
+
+
+def failures(checks: Sequence[Check]) -> list[str]:
+    return [check.text for check in checks if not check.ok]
+
+
+def check_disc(expected: ExpectedDisc, disc: Mapping[str, Any]) -> list[Check]:
+    """All the checks of ``disc`` (a result of :func:`.bdparse.read_disc`) against ``expected``."""
+    return _Judge(expected, disc).run()
+
+
+class _Judge:
+    def __init__(self, expected: ExpectedDisc, disc: Mapping[str, Any]) -> None:
+        self.expected = expected
+        self.disc = disc
+        self.objects: list[dict[str, Any]] = disc["mobj"]["objects"]
+        self.titles: list[dict[str, Any]] = disc["index"]["titles"]
+        # BD title of each menu: the movies first, then the menus, in their order.
+        self.menu_title = {
+            menu.id: len(expected.titles) + number for number, menu in enumerate(expected.menus, 1)
+        }
+        # PlayList that each BD title plays (the first PLAY_PL of its object)
+        self.playlist_of_title = {
+            number: self.first(self.title_commands(number), "PLAY_PL")[0]
+            for number in range(1, len(self.titles) + 1)
+        }
+        self.checks: list[Check] = []
+
+    def check(self, ok: bool, text: str) -> None:
+        self.checks.append(Check(bool(ok), text))
+
+    def run(self) -> list[Check]:
+        self.check_structure()
+        self.check_index()
+        self.check_titles()
+        for menu in self.expected.menus:
+            self.check_menu(menu)
+        self.check_clips()
+        for name, same in self.disc["backup_identical"].items():
+            self.check(same, f"BACKUP/{name} identical to {name}")
+        return self.checks
+
+    # --- commands -----------------------------------------------------------
+    def commands_of(self, number: int) -> list[Command]:
+        if not 0 <= number < len(self.objects):
+            return []
+        commands: list[Command] = self.objects[number]["commands"]
+        return commands
+
+    def title_commands(self, number: int) -> list[Command]:
+        """Commands of the object of BD title ``number`` (from 1)."""
+        if not 1 <= number <= len(self.titles):
+            return []
+        return self.commands_of(self.titles[number - 1].get("movie_object", -1))
+
+    def first(self, commands: Sequence[Command], name: str) -> tuple[int | None, int | None]:
+        """Immediate operands of the first command called ``name``; ``(None, None)`` if none."""
+        for command in commands:
+            found, dst, src = immediate_operands(command)
+            if found == name:
+                return dst, src
+        return None, None
+
+    def jumps(self, commands: Sequence[Command]) -> tuple[int | None, tuple[int, int] | None]:
+        """Where ``commands`` lead: the title of their ``JUMP_TITLE``, and the (PlayList,
+        chapter from 1) that the object of their ``JUMP_OBJECT`` plays with ``PLAY_PL_PM``."""
+        title: int | None = None
+        chapter: tuple[int, int] | None = None
+        for command in commands:
+            name, dst, _ = immediate_operands(command)
+            if name == "JUMP_TITLE" and title is None:
+                title = dst
+            elif name == "JUMP_OBJECT" and dst is not None and chapter is None:
+                playlist, mark = self.first(self.commands_of(dst), "PLAY_PL_PM")
+                if playlist is not None and mark is not None:
+                    chapter = (playlist, mark + 1)
+        return title, chapter
+
+    def bd_title(self, destination: str | None) -> int | None:
+        """BD title that a destination starts with a JUMP_TITLE; ``None`` for anything else."""
+        kind, _, rest = (destination or "").partition(":")
+        if kind == "title":
+            return int(rest)
+        if kind == "menu":
+            return self.menu_title.get(rest)
+        return None
+
+    def check_destination(self, tag: str, wanted: str | None, commands: list[Command]) -> None:
+        title, chapter = self.jumps(commands)
+        kind, _, rest = (wanted or "").partition(":")
+        if kind == "chapter":
+            number, mark = (int(part) for part in rest.split(":"))
+            if mark == 1:  # chapter 1: the start of the movie
+                self.check(
+                    title == number, f"{tag}: chapter 1 -> title {title} (expected {number})"
+                )
+            else:
+                target = (self.playlist_of_title.get(number), mark)
+                self.check(
+                    chapter == target,
+                    f"{tag}: chapter {mark} of title {number} -> PLAY_PL_PM {chapter} "
+                    f"(expected {target})",
+                )
+        elif kind in ("title", "menu"):
+            target_title = self.bd_title(wanted)
+            self.check(title == target_title, f"{tag}: -> title {title} (expected {target_title})")
+        else:
+            self.check(title is None and chapter is None, f"{tag}: no jump")
+
+    # --- checks -------------------------------------------------------------
+    def check_structure(self) -> None:
+        disc = self.disc
+        self.check(disc["index"]["length_field_consistent"], "index.bdmv: consistent lengths")
+        self.check(disc["mobj"]["length_field_consistent"], "MovieObject.bdmv: consistent lengths")
+        for name, playlist in disc["playlists"].items():
+            consistent = (
+                playlist["playlist_length_consistent"]
+                and playlist["marks_length_consistent"]
+                and all(item["stn_length_consistent"] for item in playlist["items"])
+            )
+            self.check(consistent, f"{name}.mpls: consistent lengths")
+
+    def check_index(self) -> None:
+        index, expected = self.disc["index"], self.expected
+        movies, menus = len(expected.titles), len(expected.menus)
+        self.check(
+            len(self.titles) == movies + menus,
+            f"index: {len(self.titles)} titles = {movies} movies + {menus} menus",
+        )
+        for number, title in enumerate(expected.titles, 1):
+            self.check(
+                self.playback(number) == "movie", f"title {number} ({title.name}): 'movie' playback"
+            )
+        for menu in expected.menus:
+            number = self.menu_title[menu.id]
+            self.check(
+                self.playback(number) == "interactive",
+                f"title {number} (menu {menu.name}): 'interactive' playback",
+            )
+        for key, label, destination in (
+            ("first_playback", "First Playback", expected.first_play),
+            ("top_menu", "Top Menu", expected.top_menu),
+        ):
+            commands = self.commands_of(index[key].get("movie_object", -1))
+            self.check_destination(label, destination, commands)
+
+    def playback(self, number: int) -> str | None:
+        return self.titles[number - 1]["playback"] if number <= len(self.titles) else None
+
+    def check_titles(self) -> None:
+        for number, playlist in self.playlist_of_title.items():
+            reference = self.titles[number - 1].get("movie_object", -1)
+            self.check(playlist is not None, f"title {number}: object {reference} plays a PlayList")
+        for number, title in enumerate(self.expected.titles, 1):
+            if number > len(self.titles):
+                break
+            commands = self.title_commands(number)
+            self.check_destination(f"title {number}: end", title.end, commands)
+            if title.subtitles:
+                self.check_start(number, title, commands)
+            playlist = self.playlist(number)
+            if playlist is None:
+                continue
+            kinds = [stream["kind"] for stream in playlist["items"][0]["streams"]]
+            marks = len(playlist["marks"])
+            self.check(
+                marks == title.chapters,
+                f"title {number}: {marks} chapter marks (expected {title.chapters})",
+            )
+            self.check(
+                kinds.count("audio") == title.audio,
+                f"title {number}: {kinds.count('audio')} audio track(s) in the MPLS "
+                f"(expected {title.audio})",
+            )
+            self.check(
+                kinds.count("pg") == title.subtitles,
+                f"title {number}: {kinds.count('pg')} subtitle track(s) in the MPLS "
+                f"(expected {title.subtitles})",
+            )
+
+    def check_start(self, number: int, title: ExpectedTitle, commands: list[Command]) -> None:
+        """The subtitles a movie starts with: set by its object before it plays its PlayList."""
+        setting = None
+        for command in commands:
+            if immediate_operands(command)[0] == "PLAY_PL":
+                break
+            setting = stream_setting(command) or setting
+        if title.default_subtitle is None:
+            self.check(
+                setting is not None and not setting.subtitle_shown,
+                f"title {number}: starts with the subtitles off",
+            )
+        else:
+            self.check(
+                setting is not None
+                and setting.subtitle_shown
+                and setting.subtitle == title.default_subtitle,
+                f"title {number}: starts with subtitle track {title.default_subtitle} shown",
+            )
+
+    def playlist(self, title: int) -> dict[str, Any] | None:
+        number = self.playlist_of_title.get(title)
+        playlist: dict[str, Any] | None = (
+            self.disc["playlists"].get(f"{number:05d}") if number is not None else None
+        )
+        self.check(playlist is not None, f"title {title}: PlayList {number} present")
+        return playlist
+
+    def check_menu(self, menu: ExpectedMenu) -> None:
+        number = self.menu_title[menu.id]
+        playlist = self.playlist(number)
+        if playlist is None:
+            return
+        item = playlist["items"][0]
+        stream = self.disc["streams"].get(item["clip"], {})
+        name = menu.name
+        self.check(item["still_mode"] == 2, f"menu {name}: picture held forever (still_mode=2)")
+        has_ig = stream.get("ig_pid") == IG_PID and "ig" in stream
+        self.check(has_ig, f"menu {name}: clip {item['clip']} carries an IG stream")
+        if not has_ig or "ics" not in stream["ig"]:
+            return
+        ics = stream["ig"]["ics"]
+        self.check(ics["fully_consumed"], f"menu {name}: composition read to its end")
+        page = ics["pages"][0]
+        buttons = [button for group in page["bogs"] for button in group["buttons"]]
+        self.check(
+            len(buttons) == len(menu.buttons),
+            f"menu {name}: {len(buttons)} buttons (expected {len(menu.buttons)})",
+        )
+        self.check(
+            (ics["width"], ics["height"]) == (menu.width, menu.height),
+            f"menu {name}: graphics plane {ics['width']}x{ics['height']}",
+        )
+        disc_ids = [button["id"] for button in buttons]
+        wanted_ids = [button.id for button in menu.buttons]
+        default = (
+            disc_ids[wanted_ids.index(menu.default)]
+            if menu.default in wanted_ids and wanted_ids.index(menu.default) < len(disc_ids)
+            else None
+        )
+        self.check(
+            page["default_selected"] == default,
+            f"menu {name}: default button {page['default_selected']} (expected {default})",
+        )
+        objects = stream["ig"]["objects"]
+        for wanted, found in zip(menu.buttons, buttons, strict=False):
+            self.check_button(name, wanted, found, objects, disc_ids, wanted_ids)
+
+    def check_button(
+        self,
+        menu: str,
+        wanted: ExpectedButton,
+        found: dict[str, Any],
+        objects: Mapping[int, dict[str, Any]],
+        disc_ids: list[int],
+        wanted_ids: list[str],
+    ) -> None:
+        tag = f"menu {menu} / '{wanted.label}'"
+        position = (found["x"], found["y"])
+        self.check(position == (wanted.x, wanted.y), f"{tag}: position {position}")
+        for state in ("normal", "selected", "activated"):
+            number = found[state]["start"]
+            picture = objects.get(number) if number != NO_OBJECT else None
+            size = (picture["w"], picture["h"]) if picture else None
+            self.check(
+                size == (wanted.width, wanted.height) and bool(picture and picture["rle"]["ok"]),
+                f"{tag}: {state} object {number} of {size}, decodable",
+            )
+        neighbors = {
+            direction: disc_ids[wanted_ids.index(target)]
+            if (target := wanted.neighbors.get(direction, wanted.id)) in wanted_ids
+            and wanted_ids.index(target) < len(disc_ids)
+            else None
+            for direction in DIRECTIONS
+        }
+        self.check(found["neighbors"] == neighbors, f"{tag}: neighbors {found['neighbors']}")
+        self.check_streams(tag, wanted, found["commands"])
+        self.check_destination(tag, wanted.jump, found["commands"])
+
+    def check_streams(self, tag: str, wanted: ExpectedButton, commands: list[Command]) -> None:
+        """The audio and subtitle settings that a button's commands leave."""
+        audio = subtitle = None
+        shown: bool | None = None
+        for command in commands:
+            setting = stream_setting(command)
+            if setting is not None:
+                audio = setting.audio if setting.audio is not None else audio
+                subtitle = setting.subtitle if setting.subtitle is not None else subtitle
+                shown = setting.subtitle_shown
+        self.check(audio == wanted.audio, f"{tag}: audio setting {audio} (expected {wanted.audio})")
+        if wanted.subtitle is None:
+            # (an audio setting alone hides the subtitles all the same: the plan warns of it)
+            self.check(subtitle is None, f"{tag}: subtitle track unchanged")
+        elif wanted.subtitle == 0:
+            self.check(shown is False, f"{tag}: subtitles turned off")
+        else:
+            self.check(
+                shown is True and subtitle == wanted.subtitle,
+                f"{tag}: subtitle setting {subtitle} (expected {wanted.subtitle})",
+            )
+
+    def check_clips(self) -> None:
+        for name, clip in self.disc["clips"].items():
+            stream = self.disc["streams"].get(name)
+            if stream is None:
+                self.check(False, f"clip {name}: no {name}.m2ts")
+                continue
+            maps = clip.get("ep_map") or []
+            if maps:
+                # the "fine" entries keep 17 bits of the packet number and 11 bits of the PTS
+                found = sorted(
+                    (spn & 0x1FFFF, (pts >> 9) & 0x7FF) for pts, spn in stream["keyframes"]
+                )
+                listed = sorted(
+                    (value & 0x1FFFF, (value >> 17) & 0x7FF) for value in maps[0]["fine"]
+                )
+                self.check(
+                    found == listed,
+                    f"clip {name}: EP table ({len(listed)} entries) == real keyframes "
+                    f"({len(found)})",
+                )
+            else:
+                self.check(False, f"clip {name}: no EP table")
+            declared = clip["clip_info"]["source_packets"]
+            self.check(
+                declared == stream["source_packets"],
+                f"clip {name}: {stream['source_packets']} source packets, {declared} declared",
+            )
+            self.check(
+                stream["sync_errors"] == 0 and stream["aligned"],
+                f"clip {name}: stream aligned on 192 bytes, without loss of sync",
+            )
+            pmt = stream.get("pmt") or {}
+            self.check(
+                bool(stream["pat_crc_ok"] and pmt.get("crc_ok")),
+                f"clip {name}: valid CRCs of the PAT and the PMT",
+            )
+            self.check(stream["ats_regressions"] == 0, f"clip {name}: arrival times never go back")

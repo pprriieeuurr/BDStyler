@@ -1,0 +1,322 @@
+"""The semantic judge on a disc described by hand: everything passes, then each fault is named.
+
+The disc is the dictionary that ``bdparse.read_disc`` would return for a small disc: one movie of
+two chapters with subtitles, one menu of two buttons. Each test spoils one detail and checks that
+the judge names it, and only it.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from bdstyler.diagnostics.bdparse import Command
+from bdstyler.diagnostics.semantics import (
+    ExpectedButton,
+    ExpectedDisc,
+    ExpectedMenu,
+    ExpectedTitle,
+    check_disc,
+    failures,
+)
+
+
+# HDMV commands, written from hdmv_insn.h (see test_bdparse.py)
+def jump_title(number: int) -> Command:
+    return (0x21810000, number, 0)
+
+
+def jump_object(number: int) -> Command:
+    return (0x21800000, number, 0)
+
+
+def play_pl(number: int) -> Command:
+    return (0x22800000, number, 0)
+
+
+def play_pl_mark(playlist: int, mark: int) -> Command:
+    return (0x42C20000, playlist, mark)
+
+
+def set_stream(*, audio: int | None = None, subtitle: int | None = None) -> Command:
+    dst = 0x80000000 | audio << 16 if audio else 0
+    if subtitle:
+        dst |= 0xC000 | subtitle
+    return (0x51C00001, dst, 0)
+
+
+EXPECTED = ExpectedDisc(
+    titles=(
+        ExpectedTitle(
+            name="Film", chapters=2, audio=1, subtitles=1, default_subtitle=None, end="menu:m1"
+        ),
+    ),
+    menus=(
+        ExpectedMenu(
+            id="m1",
+            name="Main",
+            default="play",
+            buttons=(
+                ExpectedButton(
+                    id="play", label="Play", x=100, y=200, width=400, height=80,
+                    jump="title:1", subtitle=1, neighbors={"down": "scene"},
+                ),
+                ExpectedButton(
+                    id="scene", label="Scene 2", x=100, y=320, width=400, height=80,
+                    jump="chapter:1:2", audio=1, neighbors={"up": "play"},
+                ),
+            ),
+        ),
+    ),
+    first_play="menu:m1",
+    top_menu="menu:m1",
+)  # fmt: skip
+
+
+def button(
+    number: int, y: int, neighbors: dict[str, int], commands: list[Command]
+) -> dict[str, Any]:
+    return {
+        "id": number,
+        "x": 100,
+        "y": y,
+        "normal": {"start": 3 * number},
+        "selected": {"start": 3 * number + 1},
+        "activated": {"start": 3 * number + 2},
+        "neighbors": {"up": number, "down": number, "left": number, "right": number} | neighbors,
+        "commands": commands,
+    }
+
+
+def clip(keyframes: list[tuple[int, int]], packets: int, **extra: Any) -> dict[str, Any]:
+    return {
+        "keyframes": keyframes,
+        "source_packets": packets,
+        "aligned": True,
+        "sync_errors": 0,
+        "pat_crc_ok": True,
+        "pmt": {"crc_ok": True},
+        "ats_regressions": 0,
+        **extra,
+    }
+
+
+def clip_info(keyframes: list[tuple[int, int]], packets: int) -> dict[str, Any]:
+    # "fine" entries: 11 bits of the PTS (from bit 9), then 17 bits of the packet number
+    fine = [((pts >> 9) & 0x7FF) << 17 | spn & 0x1FFFF for pts, spn in keyframes]
+    return {"ep_map": [{"fine": fine}], "clip_info": {"source_packets": packets}}
+
+
+def playlist(clip_name: str, kinds: list[str], marks: int, still_mode: int = 0) -> dict[str, Any]:
+    return {
+        "playlist_length_consistent": True,
+        "marks_length_consistent": True,
+        "items": [
+            {
+                "clip": clip_name,
+                "still_mode": still_mode,
+                "stn_length_consistent": True,
+                "streams": [{"kind": kind} for kind in kinds],
+            }
+        ],
+        "marks": [{"time": 0}] * marks,
+    }
+
+
+FILM_KEYS = [(126_000, 0), (346_000, 1_400)]
+MENU_KEYS = [(126_000, 0)]
+
+
+def coherent_disc() -> dict[str, Any]:
+    menu_buttons = [
+        button(0, 200, {"down": 1}, [set_stream(subtitle=1), jump_title(1)]),
+        button(1, 320, {"up": 0}, [set_stream(audio=1), jump_object(4)]),
+    ]
+    return {
+        "index": {
+            "length_field_consistent": True,
+            "first_playback": {"movie_object": 2},
+            "top_menu": {"movie_object": 3},
+            "titles": [
+                {"playback": "movie", "movie_object": 0},
+                {"playback": "interactive", "movie_object": 1},
+            ],
+        },
+        "mobj": {
+            "length_field_consistent": True,
+            "objects": [
+                {"commands": [set_stream(subtitle=0), play_pl(1), jump_title(2)]},
+                {"commands": [play_pl(2)]},
+                {"commands": [jump_title(2)]},
+                {"commands": [jump_title(2)]},
+                {"commands": [set_stream(subtitle=0), play_pl_mark(1, 1), jump_title(2)]},
+            ],
+        },
+        "playlists": {
+            "00001": playlist("00001", ["video", "audio", "pg"], marks=2),
+            "00002": playlist("00002", ["video", "ig"], marks=1, still_mode=2),
+        },
+        "clips": {"00001": clip_info(FILM_KEYS, 2_000), "00002": clip_info(MENU_KEYS, 300)},
+        "streams": {
+            "00001": clip(FILM_KEYS, 2_000),
+            "00002": clip(
+                MENU_KEYS,
+                300,
+                ig_pid="0x1400",
+                ig={
+                    "ics": {
+                        "width": 1920,
+                        "height": 1080,
+                        "fully_consumed": True,
+                        "pages": [{"default_selected": 0, "bogs": [{"buttons": menu_buttons}]}],
+                    },
+                    "objects": {
+                        number: {"w": 400, "h": 80, "rle": {"ok": True}} for number in range(6)
+                    },
+                },
+            ),
+        },
+        "backup_identical": {"index.bdmv": True, "MovieObject.bdmv": True},
+    }
+
+
+def judged(disc: dict[str, Any], expected: ExpectedDisc = EXPECTED) -> list[str]:
+    return failures(check_disc(expected, disc))
+
+
+def menu_button(disc: dict[str, Any], number: int) -> dict[str, Any]:
+    page = disc["streams"]["00002"]["ig"]["ics"]["pages"][0]
+    found: dict[str, Any] = page["bogs"][0]["buttons"][number]
+    return found
+
+
+def test_a_coherent_disc_passes_every_check() -> None:
+    checks = check_disc(EXPECTED, coherent_disc())
+    assert failures(checks) == []
+    assert len(checks) > 50  # each check is named, the list tells what was verified
+    texts = [check.text for check in checks]
+    assert "menu Main / 'Scene 2': chapter 2 of title 1 -> PLAY_PL_PM (1, 2) (expected (1, 2))" in (
+        texts
+    )
+    assert "title 1: starts with the subtitles off" in texts
+
+
+@pytest.mark.parametrize(
+    ("spoil", "failure"),
+    [
+        (
+            lambda disc: menu_button(disc, 0)["commands"].__setitem__(1, jump_title(2)),
+            "menu Main / 'Play': -> title 2 (expected 1)",
+        ),
+        (
+            lambda disc: menu_button(disc, 0)["neighbors"].__setitem__("down", 0),
+            "menu Main / 'Play': neighbors {'up': 0, 'down': 0, 'left': 0, 'right': 0}",
+        ),
+        (
+            lambda disc: menu_button(disc, 1).__setitem__("y", 330),
+            "menu Main / 'Scene 2': position (100, 330)",
+        ),
+        (
+            lambda disc: disc["mobj"]["objects"][4]["commands"].__setitem__(1, play_pl_mark(1, 0)),
+            "menu Main / 'Scene 2': chapter 2 of title 1 -> PLAY_PL_PM (1, 1) (expected (1, 2))",
+        ),
+        (
+            lambda disc: menu_button(disc, 1)["commands"].__setitem__(0, set_stream(audio=2)),
+            "menu Main / 'Scene 2': audio setting 2 (expected 1)",
+        ),
+        (
+            lambda disc: menu_button(disc, 0)["commands"].__setitem__(0, set_stream(subtitle=0)),
+            "menu Main / 'Play': subtitle setting None (expected 1)",
+        ),
+        (
+            lambda disc: disc["streams"]["00002"]["ig"]["objects"][4].__setitem__("w", 399),
+            "menu Main / 'Scene 2': selected object 4 of (399, 80), decodable",
+        ),
+        (
+            lambda disc: disc["streams"]["00002"]["ig"]["ics"]["pages"][0].__setitem__(
+                "default_selected", 1
+            ),
+            "menu Main: default button 1 (expected 0)",
+        ),
+        (
+            lambda disc: disc["playlists"]["00002"]["items"][0].__setitem__("still_mode", 0),
+            "menu Main: picture held forever (still_mode=2)",
+        ),
+        (
+            lambda disc: disc["playlists"]["00001"]["marks"].pop(),
+            "title 1: 1 chapter marks (expected 2)",
+        ),
+        (
+            lambda disc: disc["playlists"]["00001"]["items"][0]["streams"].pop(),
+            "title 1: 0 subtitle track(s) in the MPLS (expected 1)",
+        ),
+        (
+            lambda disc: disc["mobj"]["objects"][0]["commands"].pop(),
+            "title 1: end: -> title None (expected 2)",
+        ),
+        (
+            lambda disc: disc["mobj"]["objects"][0]["commands"].pop(0),
+            "title 1: starts with the subtitles off",
+        ),
+        (
+            lambda disc: disc["mobj"]["objects"][2]["commands"].__setitem__(0, jump_title(1)),
+            "First Playback: -> title 1 (expected 2)",
+        ),
+        (
+            lambda disc: disc["index"]["titles"][1].__setitem__("playback", "movie"),
+            "title 2 (menu Main): 'interactive' playback",
+        ),
+        (
+            lambda disc: disc["streams"]["00001"]["keyframes"].pop(),
+            "clip 00001: EP table (2 entries) == real keyframes (1)",
+        ),
+        (
+            lambda disc: disc["streams"]["00001"].__setitem__("ats_regressions", 3),
+            "clip 00001: arrival times never go back",
+        ),
+        (
+            lambda disc: disc["backup_identical"].__setitem__("MovieObject.bdmv", False),
+            "BACKUP/MovieObject.bdmv identical to MovieObject.bdmv",
+        ),
+    ],
+)
+def test_each_fault_is_named(spoil: Any, failure: str) -> None:
+    disc = coherent_disc()
+    spoil(disc)
+    assert judged(disc) == [failure]
+
+
+def test_subtitles_turned_off_and_a_title_that_starts_with_its_own() -> None:
+    disc = coherent_disc()
+    menu_button(disc, 0)["commands"][0] = set_stream()  # Set Stream without subtitle: off
+    disc["mobj"]["objects"][0]["commands"][0] = set_stream(subtitle=1)
+    expected = ExpectedDisc(
+        titles=(
+            ExpectedTitle(
+                name="Film", chapters=2, audio=1, subtitles=1, default_subtitle=1, end="menu:m1"
+            ),
+        ),
+        menus=(
+            ExpectedMenu(id="m1", name="Main", default="play", buttons=(
+                ExpectedButton(
+                    id="play", label="Play", x=100, y=200, width=400, height=80,
+                    jump="title:1", subtitle=0, neighbors={"down": "scene"},
+                ),
+                EXPECTED.menus[0].buttons[1],
+            )),
+        ),
+        first_play="menu:m1",
+        top_menu="menu:m1",
+    )  # fmt: skip
+    assert judged(disc, expected) == []
+
+
+def test_a_destination_that_is_not_there_fails_without_a_crash() -> None:
+    disc = coherent_disc()
+    disc["mobj"]["objects"] = disc["mobj"]["objects"][:1]  # objects 1 to 4 lost
+    found = judged(disc)
+    assert "title 2: object 1 plays a PlayList" in found
+    assert "First Playback: -> title None (expected 2)" in found
+    assert "menu Main: picture held forever (still_mode=2)" not in found  # PlayList unknown
+    assert "title 2: PlayList None present" in found
