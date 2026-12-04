@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **pre-alpha (0.4.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **pre-alpha (0.5.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -554,8 +554,8 @@ replace, as the LGPL requires.
    releases,
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
-   Spanish and Italian (2026-12-04: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1 and 0.4.0,
+   Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0 and 0.5.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
    strict typing with mypy, applications and packages for six targets), ✅ **repository in English** (2026-12-03): README and `docs/`, then
    code comments, docstrings, tool messages and commit messages (the interface source strings stay in
