@@ -18,9 +18,12 @@ from PySide6.QtWidgets import QApplication
 
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.pgs import Display, write_pgs
+from bdstyler.bdmv.plan import plan_from_json, plan_to_json
 from bdstyler.core import media_import
 from bdstyler.core.pipeline import CompileSettings, Outcome, execute, prepare
 from bdstyler.core.tracks import subtitle_file_track
+from bdstyler.diagnostics import bdparse, semantics
+from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.gui.menu_raster import render_menu_assets
 from bdstyler.gui.subtitle_raster import render_screen
 from bdstyler.models import Action, ActionKind, Button, Project, Rect
@@ -96,7 +99,10 @@ def compiled(tmp_path_factory: pytest.TempPathFactory, qapp: QApplication) -> di
     )
     report = execute(job)
     assert report.outcome is Outcome.SUCCEEDED, report.message
-    return {"disc": disc, "clip": disc / "BDMV" / "STREAM" / "00001.m2ts", "root": root}
+    plan = root / "plan.json"
+    plan.write_text(plan_to_json(job.plan), encoding="utf-8")
+    clip = disc / "BDMV" / "STREAM" / "00001.m2ts"
+    return {"disc": disc, "clip": clip, "root": root, "plan": plan}
 
 
 def test_the_three_tracks_are_pgs_streams_at_the_expected_pids(compiled: dict[str, Path]) -> None:
@@ -135,6 +141,17 @@ def test_ffmpeg_shows_each_track_at_its_time_only(
     assert len(set(background)) <= 3  # plain background: no subtitle of this track
     lit = frame(shown)
     assert max(lit) > max(background) + 40  # light text appears on the dark background
+
+
+def test_the_independent_judges_find_the_tracks_and_the_settings(
+    compiled: dict[str, Path],
+) -> None:
+    plan = plan_from_json(compiled["plan"].read_text(encoding="utf-8"))
+    checks = semantics.check_disc(expectations_from_plan(plan), bdparse.read_disc(compiled["disc"]))
+    assert semantics.failures(checks) == []
+    texts = [check.text for check in checks]
+    assert "title 1: 3 subtitle track(s) in the MPLS (expected 3)" in texts
+    assert any(text.endswith("'Lire': subtitle setting 3 (expected 3)") for text in texts)
 
 
 def test_the_work_files_are_gone(compiled: dict[str, Path]) -> None:
@@ -186,6 +203,8 @@ def test_libbluray_lists_the_subtitle_track_with_its_language(
         render_subtitles=render_screen,
     )
     assert execute(job).outcome is Outcome.SUCCEEDED
+    checks = semantics.check_disc(expectations_from_plan(job.plan), bdparse.read_disc(disc))
+    assert semantics.failures(checks) == []
     done = subprocess.run(
         [
             FFPROBE, "-v", "info", "-playlist", "1",

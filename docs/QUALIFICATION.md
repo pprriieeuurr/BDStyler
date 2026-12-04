@@ -37,9 +37,10 @@ You need the development environment with the disc extras (`pip install -e ".[de
 The tool refuses an output folder that is not empty (`--out` to choose another one, for example
 `--out out\qualification-3` for a third disc) and ends with **software checks**: streams of each clip, ATS,
 bounded non-video PES packets, timestamps (DTS) of the subtitles rendered by BDStyler, subtitles shown by
-ffmpeg's decoder at their moment, languages declared by the playlists, libbluray on the folder and on the
-image. Only burn if the last line says "RESULT: all passed". The build date is written at the
-bottom right of the main menu: it tells two test discs apart in front of the player.
+ffmpeg's decoder at their moment, languages declared by the playlists, the independent judges of
+`bdstyler.diagnostics` (the disc does what the plan asks, UDF structures of the image), libbluray on the
+folder and on the image. Only burn if the last line says "RESULT: all passed". The build date is written
+at the bottom right of the main menu: it tells two test discs apart in front of the player.
 
 For this disc as for every BDStyler disc (the spike's reference disc included), libbluray writes
 `00001.m2ts: no timestamp for SPN 0`. Read in its sources (1.5.0): it is a **debug** message from the

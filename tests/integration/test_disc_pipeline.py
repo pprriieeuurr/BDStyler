@@ -2,7 +2,8 @@
 
 This test does NOT prove readability on a player (see docs/SPIKE_BDMVKIT.md §10): it checks that
 the complete chain — compilation of the plan, Qt rasterization, ``bdmvkit``, ATS fixing, ``udfkit``
-— runs on real files, that the produced structure is consistent and that libbluray (via
+— runs on real files, that the produced structure is consistent, that the independent judges of
+``bdstyler.diagnostics`` find on the disc what the plan asks, and that libbluray (via
 ``ffprobe bluray:``, if available) opens the folder and the image.
 """
 
@@ -20,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
 from bdstyler.bdmv import WriteOptions, WriteResult, compile_project
@@ -27,6 +29,8 @@ from bdstyler.bdmv.ats import ats_regressions
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.core.pipeline import CompileSettings, Outcome, execute, prepare
+from bdstyler.diagnostics import bdparse, ig_pictures, semantics, udfcheck
+from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.encoders.ffprobe import probe_media
 from bdstyler.encoders.iso import IsoResult, UdfkitBackend
 from bdstyler.gui.menu_raster import render_menu_assets
@@ -34,6 +38,7 @@ from bdstyler.models import (
     Action,
     ActionKind,
     Button,
+    ButtonState,
     Chapter,
     Navigation,
     Project,
@@ -251,6 +256,51 @@ class TestIso:
             assert f"/BDMV/STREAM/{clip.name}" in manifest
 
 
+def rgba_picture(path: Path) -> ig_pictures.Picture:
+    """A PNG as RGBA bytes (alpha not premultiplied), row after row."""
+    image = QImage(str(path)).convertToFormat(QImage.Format.Format_RGBA8888)
+    assert not image.isNull(), path
+    width, height, stride = image.width(), image.height(), image.bytesPerLine()
+    data = bytes(image.constBits())
+    rows = (data[row * stride : row * stride + 4 * width] for row in range(height))
+    return ig_pictures.Picture(width, height, b"".join(rows))
+
+
+def judge(plan: DiscPlan, disc: Path, iso: Path | None) -> list[semantics.Check]:
+    """The disc read back by ``bdstyler.diagnostics``: no check may fail."""
+    checks = semantics.check_disc(expectations_from_plan(plan), bdparse.read_disc(disc))
+    assert semantics.failures(checks) == []
+    if iso is not None:
+        report = udfcheck.check_image(iso)
+        assert report.ok, report.problems
+        assert report.revision == 0x0250 and report.metadata_partition
+    return checks
+
+
+class TestIndependentJudges:
+    """The disc and its image read back by ``bdstyler.diagnostics``, which shares no code with
+    the writer: what the plan asks, the UDF structures, the button pictures."""
+
+    def test_the_disc_does_what_the_plan_asks_and_its_image_is_udf_2_50(self, built: Built) -> None:
+        assert len(judge(built.plan, built.disc, built.iso.path)) >= 70
+
+    def test_the_buttons_shown_are_the_pictures_drawn(self, built: Built) -> None:
+        menu = built.plan.menus[0]
+        clip = f"{built.plan.menu_title_number(menu.number):05d}.m2ts"
+        segments = bdparse.read_m2ts(built.disc / "BDMV" / "STREAM" / clip)["ig_segments"]
+        page = bdparse.summarize_ig(segments)["ics"]["pages"][0]
+        shown = ig_pictures.pictures(segments, page["palette_id"])
+        written = [button for group in page["bogs"] for button in group["buttons"]]
+        for button, found in zip(menu.buttons, written, strict=True):
+            for state in ButtonState:
+                original = rgba_picture(built.root / "assets" / button.images.for_state(state))
+                picture = shown[found[state.value]["start"]]
+                for background in ((0, 0, 0), (255, 255, 255)):
+                    difference = ig_pictures.compare(picture, original, background)
+                    # the PNGs already hold the shared palette: only the BT.709 rounding remains
+                    assert difference.maximum <= 4, (button.label, state, background, difference)
+
+
 class TestThroughThePipeline:
     """The path of the interface: ``core.pipeline`` (preparation, execution, cancellation)."""
 
@@ -293,6 +343,7 @@ class TestThroughThePipeline:
         assert (settings.disc_dir / "BDMV" / "index.bdmv").is_file()
         assert any("NON conforme" in warning for warning in report.warnings)
         assert not job.assets_dir.exists()
+        judge(job.plan, settings.disc_dir, report.iso.path)
 
     def test_a_real_encode_stops_at_once_and_leaves_nothing(
         self, tmp_path: Path, qapp: QApplication
@@ -331,6 +382,11 @@ def built_long(tmp_path_factory: pytest.TempPathFactory, qapp: QApplication) -> 
         )
     )
     return build_disc(root, project)
+
+
+@pytest.mark.slow
+def test_the_long_disc_passes_the_independent_judges(built_long: Built) -> None:
+    judge(built_long.plan, built_long.disc, built_long.iso.path)
 
 
 @pytest.mark.slow

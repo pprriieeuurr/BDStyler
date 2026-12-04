@@ -13,7 +13,8 @@ Steps:
    ``BDSTYLER_ESSAI.iso`` image;
 3. **software checks** before any burning: streams of each clip (H.264 High 4.1, audio tracks,
    PGS tracks), ATS, bounded PES packets outside video, subtitles shown by ffmpeg's decoder at
-   their time, libbluray on the folder and on the image;
+   their time, the independent judges of ``bdstyler.diagnostics`` (the disc does what the plan
+   asks, UDF structures of the image), libbluray on the folder and on the image;
 4. **test sheet** ``fiche-de-test.md``: identity of the disc (SHA-256), result of the checks,
    and the checklist to fill in in front of the player (copied from ``docs/QUALIFICATION.md``).
 
@@ -48,6 +49,7 @@ from bdstyler import __version__
 from bdstyler.bdmv.ats import ats_regressions
 from bdstyler.bdmv.pes_check import pes_stamps, unbounded_pes
 from bdstyler.bdmv.pgs import Display, write_pgs
+from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.core import media_import
 from bdstyler.core import qualification as q
 from bdstyler.core.pipeline import (
@@ -59,6 +61,8 @@ from bdstyler.core.pipeline import (
     prepare,
 )
 from bdstyler.core.project_io import save_project
+from bdstyler.diagnostics import bdparse, semantics, udfcheck
+from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.gui.menu_raster import render_menu_assets
 from bdstyler.gui.subtitle_raster import render_screen
 from bdstyler.subtitles import SubtitleStyle, parse_srt, screens
@@ -473,6 +477,39 @@ def check_languages(disc: Path) -> list[Check]:
     return checks
 
 
+def check_judges(plan: DiscPlan, disc: Path, iso: Path | None) -> list[Check]:
+    """The independent judges of ``bdstyler.diagnostics``, which share no code with the writer:
+    the disc does what the plan asks (titles, chapters, menus, buttons, EP tables, BACKUP), and
+    the image has sound UDF structures."""
+    judged = semantics.check_disc(expectations_from_plan(plan), bdparse.read_disc(disc))
+    failed = semantics.failures(judged)
+    passed = f"{len(judged) - len(failed)} checks out of {len(judged)}"
+    checks = [
+        Check(
+            "the disc does what the plan asks (independent judge)",
+            not failed,
+            "; ".join([passed, *failed[:3]]),
+        )
+    ]
+    if iso is not None:
+        report = udfcheck.check_image(iso)
+        found = (
+            f"UDF {udfcheck.revision_text(report.revision)}"
+            if report.revision is not None
+            else "no UDF revision"
+        )
+        if report.metadata_partition:
+            found += ", metadata partition"
+        checks.append(
+            Check(
+                "UDF structures of the image (independent judge)",
+                report.ok,
+                "; ".join([found, *report.problems[:3]]),
+            )
+        )
+    return checks
+
+
 # --------------------------------------------------------------------------- #
 # Test sheet
 # --------------------------------------------------------------------------- #
@@ -618,6 +655,7 @@ def main(argv: list[str] | None = None) -> int:
         checks += check_pg_timing(film_clip)
         checks += check_subtitles(film_clip, bonus_clip)
         checks += check_languages(disc)
+        checks += check_judges(job.plan, disc, report.iso.path if report.iso is not None else None)
         if spec is q.FULL:
             checks += check_libbluray(disc, spec)
             if iso is not None:
