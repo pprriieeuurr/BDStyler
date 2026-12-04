@@ -1312,6 +1312,28 @@ msgstr "Es fehlt: {item}."
 #: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid ""
+"Vidéo ajustée au BD-25 : {rate} en moyenne, sous les {floor} conseillés pour "
+"la haute définition. L'image sera dégradée : choisissez un BD-50, ou "
+"répartissez les titres sur plusieurs disques."
+msgstr ""
+"An die BD-25 angepasstes Video: durchschnittlich {rate}, weniger als die für "
+"HD empfohlenen {floor}. Die Bildqualität leidet darunter: Wählen Sie eine "
+"BD-50 oder verteilen Sie die Titel auf mehrere Discs."
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"Vidéo ajustée au BD-50 : {rate} en moyenne, sous les {floor} conseillés pour "
+"la haute définition. L'image sera dégradée : répartissez les titres sur "
+"plusieurs disques."
+msgstr ""
+"An die BD-50 angepasstes Video: durchschnittlich {rate}, weniger als die für "
+"HD empfohlenen {floor}. Die Bildqualität leidet darunter: Verteilen Sie die "
+"Titel auf mehrere Discs."
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
 "La vidéo du titre « {name} » est introuvable ({source}) : rouvrez le projet "
 "pour la chercher dans un dossier."
 msgstr ""
@@ -1385,26 +1407,69 @@ msgstr ""
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
-msgid "Taille : {size} au plus, de quoi tenir sur un BD-25."
-msgstr "Größe: höchstens {size}, passt auf eine BD-25."
+msgid "Taille : {size} au plus, de quoi tenir sur un {disc}."
+msgstr "Größe: höchstens {size}, passt auf eine {disc}."
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid ""
-"Taille : {size} au plus, de quoi tenir sur un BD-50 (sur un BD-25 peut-être, "
-"selon l'encodage)."
+"Taille : jusqu'à {size} selon l'encodage, peut-être plus qu'un BD-25 n'en "
+"contient (un BD-50 suffira) ; la taille réelle sera vérifiée à la fin."
 msgstr ""
-"Größe: höchstens {size}, passt auf eine BD-50 (je nach Kodierung vielleicht "
-"auf eine BD-25)."
+"Größe: je nach Kodierung bis zu {size}, vielleicht mehr, als eine BD-25 "
+"fasst (eine BD-50 reicht aus); die tatsächliche Größe wird am Ende geprüft."
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid ""
-"Taille : jusqu'à {size} selon l'encodage, peut-être plus qu'un BD-50 n'en "
+"Taille : jusqu'à {size} selon l'encodage, peut-être plus qu'un {disc} n'en "
 "contient ; la taille réelle sera vérifiée à la fin."
 msgstr ""
-"Größe: je nach Kodierung bis zu {size}, vielleicht mehr, als eine BD-50 "
+"Größe: je nach Kodierung bis zu {size}, vielleicht mehr, als eine {disc} "
 "fasst; die tatsächliche Größe wird am Ende geprüft."
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid "La vidéo « Ajustée au disque » est calculée pour tenir sur un {disc}."
+msgstr ""
+"Das Video „An die Disc angepasst“ wird so berechnet, dass es auf eine {disc} "
+"passt."
+
+#: bdstyler/core/pipeline.py
+msgid ""
+"Vidéo : qualité standard, constante (CRF 19) ; la taille dépend des images."
+msgstr ""
+"Video: Standardqualität, konstant (CRF 19); die Größe hängt von den Bildern "
+"ab."
+
+#: bdstyler/core/pipeline.py
+msgid ""
+"Vidéo : haute qualité, constante (CRF 17) ; la taille dépend des images, "
+"plus grande qu'en qualité standard."
+msgstr ""
+"Video: hohe Qualität, konstant (CRF 17); die Größe hängt von den Bildern ab "
+"und ist größer als bei Standardqualität."
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"Vidéo ajustée au {disc} : son débit sera calculé à l'écriture, une fois les "
+"vidéos mesurées."
+msgstr ""
+"An die {disc} angepasstes Video: Die Bitrate wird beim Schreiben berechnet, "
+"sobald die Videos vermessen sind."
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid "Vidéo ajustée au {disc} : {rate} en moyenne."
+msgstr "An die {disc} angepasstes Video: durchschnittlich {rate}."
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid "Vidéo ajustée au {disc} : de {low} à {high} en moyenne selon le film."
+msgstr ""
+"An die {disc} angepasstes Video: je nach Titel durchschnittlich {low} bis "
+"{high}."
 
 #: bdstyler/core/pipeline.py
 msgid "aucun outil d'image ISO n'est configuré"
@@ -4041,6 +4106,11 @@ msgstr "{size} GB"
 #, python-brace-format
 msgid "{size} Mo"
 msgstr "{size} MB"
+
+#: bdstyler/i18n.py
+#, python-brace-format
+msgid "{rate} Mbit/s"
+msgstr "{rate} Mbit/s"
 
 #: bdstyler/models/action.py
 msgid "Action : le numéro de chapitre commence à 1"

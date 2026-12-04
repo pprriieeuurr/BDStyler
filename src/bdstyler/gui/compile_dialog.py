@@ -67,6 +67,7 @@ from bdstyler.core.pipeline import (
     prepare,
     size_outlook,
     suggest_outputs,
+    video_outlook,
 )
 from bdstyler.i18n import format_decimal, tr, tr_noop, trn
 from bdstyler.models import Project
@@ -331,25 +332,31 @@ class CompileDialog(QDialog):
         )
 
     def _fill_checks(self) -> None:
-        """List of checks: errors, announced degradations, draft mode, room and disc size."""
+        """List of checks: errors, announced degradations, draft mode, room, encoding of the
+        movies and disc size.
+        """
         assessment = self._assessment
+        plan = assessment.plan
+        draft = self.draft_check.isChecked()
+        bound = assessment.bound(draft=draft)
         self.checks_list.clear()
         for error in assessment.errors:
             self._add_check("✗", error, tone("error"))
         if self.iso_check.isChecked():
             for error in assessment.iso_errors:
                 self._add_check("✗", error, tone("error"))
-        if self.draft_check.isChecked():
+        if draft:
             self._add_check("⚠", tr(_DRAFT_NOTE), tone("error"))
-        for warning in assessment.warnings:
+        for warning in assessment.all_warnings(draft=draft):
             self._add_check("⚠", warning, None)
-        for warning in check_space(self.settings(), assessment.size_bound):
+        for warning in check_space(self.settings(), bound):
             self._add_check("⚠", warning, None)
-        if assessment.size_bound is not None:
-            fits, text = size_outlook(assessment.size_bound)
+        if plan is not None and not draft:  # a draft is encoded as such: its note says so
+            self._add_check("•", video_outlook(plan, assessment.video_rates), None)
+        if plan is not None and bound is not None:
+            fits, text = size_outlook(bound, plan)
             self._add_check("✓" if fits else "⚠", text, None)
         if assessment.ready(iso=self.iso_check.isChecked()):
-            plan = assessment.plan
             assert plan is not None
             films, menus = len(plan.titles), len(plan.menus)
             self._add_check(
@@ -421,6 +428,8 @@ class CompileDialog(QDialog):
             self._log(tr("Image ISO demandée : {path}").format(path=settings.iso_path))
         if settings.draft:
             self._log(tr(_DRAFT_NOTE))
+        else:
+            self._log(video_outlook(job.plan, job.video_rates))
         self._refresh()
         self.cancel_button.setEnabled(True)
         self.cancel_button.setFocus()

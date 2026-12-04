@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from bdstyler import files
-from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
+from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult, compile_project
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.capacity import BD25_BYTES, BD50_BYTES, Content, image_size, measure
 from bdstyler.core import pipeline
@@ -35,10 +35,18 @@ from bdstyler.core.pipeline import (
     prepare,
     size_outlook,
     suggest_outputs,
+    video_outlook,
 )
 from bdstyler.encoders.iso import IsoConformance, IsoResult, UdfkitBackend
 from bdstyler.i18n import format_size
-from bdstyler.models import Background, BackgroundKind, MenuResolution, Project
+from bdstyler.models import (
+    Background,
+    BackgroundKind,
+    DiscType,
+    MenuResolution,
+    Project,
+    VideoQuality,
+)
 from bdstyler.tasks import (
     BackendError,
     CancelCheck,
@@ -120,6 +128,19 @@ class FakeWriter:
             context.report("Encodage", fraction)
         (out_dir / "BDMV" / "index.bdmv").write_bytes(b"INDX0200")
         return WriteResult(disc_dir=out_dir, clips=(), warnings=("avertissement de l'écrivain",))
+
+
+@dataclasses.dataclass
+class FittingWriter(FakeWriter):
+    """Fits the video to the disc: its rates, and a bound for each encoding."""
+
+    rates: tuple[int, ...] = (18_000_000, 18_000_000)
+
+    def size_bound(self, plan: DiscPlan) -> int | None:
+        return 20 * GB if plan.video_quality is VideoQuality.FIT else 60 * GB
+
+    def video_rates(self, plan: DiscPlan) -> tuple[int, ...] | None:
+        return self.rates if plan.video_quality is VideoQuality.FIT else None
 
 
 @dataclasses.dataclass
@@ -645,26 +666,166 @@ class TestRoom:
         assert warning.startswith(f"Le volume de « {settings.disc_dir} » n'a que ")
 
     @pytest.mark.parametrize(
-        ("bound", "fits", "text"),
+        ("bound", "disc", "fits", "text"),
         [
-            (20 * GB, True, "Taille : 20,00 Go au plus, de quoi tenir sur un BD-25."),
-            (BD25_BYTES, True, "Taille : 25,03 Go au plus, de quoi tenir sur un BD-25."),
+            (
+                20 * GB,
+                DiscType.BD25,
+                True,
+                "Taille : 20,00 Go au plus, de quoi tenir sur un BD-25.",
+            ),
+            (
+                BD25_BYTES,
+                DiscType.BD25,
+                True,
+                "Taille : 25,03 Go au plus, de quoi tenir sur un BD-25.",
+            ),
             (
                 BD25_BYTES + 1,
+                DiscType.BD25,
+                False,
+                "Taille : jusqu'à 25,03 Go selon l'encodage, peut-être plus qu'un BD-25 n'en "
+                "contient (un BD-50 suffira) ; la taille réelle sera vérifiée à la fin. La vidéo "
+                "« Ajustée au disque » est calculée pour tenir sur un BD-25.",
+            ),
+            (
+                BD25_BYTES + 1,
+                DiscType.BD50,
                 True,
-                "Taille : 25,03 Go au plus, de quoi tenir sur un BD-50 (sur un BD-25 peut-être, "
-                "selon l'encodage).",
+                "Taille : 25,03 Go au plus, de quoi tenir sur un BD-50.",
             ),
             (
                 BD50_BYTES + 1,
+                DiscType.BD25,
+                False,
+                "Taille : jusqu'à 50,05 Go selon l'encodage, peut-être plus qu'un BD-25 n'en "
+                "contient ; la taille réelle sera vérifiée à la fin. La vidéo « Ajustée au "
+                "disque » est calculée pour tenir sur un BD-25.",
+            ),
+            (
+                BD50_BYTES + 1,
+                DiscType.BD50,
                 False,
                 "Taille : jusqu'à 50,05 Go selon l'encodage, peut-être plus qu'un BD-50 n'en "
-                "contient ; la taille réelle sera vérifiée à la fin.",
+                "contient ; la taille réelle sera vérifiée à la fin. La vidéo « Ajustée au "
+                "disque » est calculée pour tenir sur un BD-50.",
             ),
         ],
     )
-    def test_the_disc_that_will_hold_it(self, bound: int, fits: bool, text: str) -> None:
-        assert size_outlook(bound) == (fits, text)
+    def test_the_disc_chosen_holds_it_or_maybe_not(
+        self, sample_project: Project, bound: int, disc: DiscType, fits: bool, text: str
+    ) -> None:
+        plan = dataclasses.replace(compile_project(sample_project), disc_type=disc)
+        assert size_outlook(bound, plan) == (fits, text)
+
+    def test_fitted_to_the_disc_the_advice_to_fit_it_is_left_out(
+        self, sample_project: Project
+    ) -> None:
+        plan = dataclasses.replace(
+            compile_project(sample_project), video_quality=VideoQuality.FIT
+        )  # a draft, or a disc where nothing is left for the picture: the bound of the peak
+        assert size_outlook(BD25_BYTES + 1, plan) == (
+            False,
+            "Taille : jusqu'à 25,03 Go selon l'encodage, peut-être plus qu'un BD-25 n'en "
+            "contient (un BD-50 suffira) ; la taille réelle sera vérifiée à la fin.",
+        )
+
+
+class TestVideo:
+    """How the movies will be encoded: the line of the checks, the rates fitted to the disc."""
+
+    def test_at_constant_quality(self, sample_project: Project) -> None:
+        plan = compile_project(sample_project)
+        assert video_outlook(plan, None) == (
+            "Vidéo : qualité standard, constante (CRF 19) ; la taille dépend des images."
+        )
+        high = dataclasses.replace(plan, video_quality=VideoQuality.HIGH)
+        assert video_outlook(high, None) == (
+            "Vidéo : haute qualité, constante (CRF 17) ; la taille dépend des images, plus "
+            "grande qu'en qualité standard."
+        )
+
+    def test_fitted_to_the_disc(self, sample_project: Project) -> None:
+        plan = dataclasses.replace(
+            compile_project(sample_project),
+            disc_type=DiscType.BD50,
+            video_quality=VideoQuality.FIT,
+        )
+        assert video_outlook(plan, None) == (
+            "Vidéo ajustée au BD-50 : son débit sera calculé à l'écriture, une fois les vidéos "
+            "mesurées."
+        )
+        assert video_outlook(plan, (17_840_000, 17_840_000)) == (
+            "Vidéo ajustée au BD-50 : 17,8 Mbit/s en moyenne."
+        )
+        assert video_outlook(plan, (38_812_444, 40_000_000)) == (
+            "Vidéo ajustée au BD-50 : de 38,8 Mbit/s à 40,0 Mbit/s en moyenne selon le film."
+        )
+
+    def test_the_assessment_has_the_rates_and_a_bound_for_each_mode(
+        self, sample_project: Project
+    ) -> None:
+        writer = FittingWriter()
+        standard = assess(sample_project, writer=writer)
+        assert standard.video_rates is None
+        assert standard.bound(draft=False) == standard.bound(draft=True) == 60 * GB
+        sample_project.disc.video_quality = VideoQuality.FIT
+        fitted = assess(sample_project, writer=writer)
+        assert fitted.video_rates == (18_000_000, 18_000_000)
+        assert fitted.bound(draft=False) == 20 * GB
+        assert fitted.bound(draft=True) == 60 * GB  # a draft is encoded at constant quality
+
+    def test_a_job_knows_the_room_and_the_rates_of_its_settings(
+        self, sample_project: Project, settings: CompileSettings
+    ) -> None:
+        sample_project.disc.video_quality = VideoQuality.FIT
+        job = prepared(sample_project, settings, writer=FittingWriter())
+        assert (job.size_bound, job.video_rates) == (20 * GB, (18_000_000, 18_000_000))
+        job.discard()
+        draft = prepared(sample_project, dataclasses.replace(settings, draft=True), FittingWriter())
+        assert (draft.size_bound, draft.video_rates) == (60 * GB, None)
+        draft.discard()
+
+    @pytest.mark.parametrize(
+        ("disc", "advice"),
+        [
+            (
+                DiscType.BD25,
+                "L'image sera dégradée : choisissez un BD-50, ou répartissez les titres sur "
+                "plusieurs disques.",
+            ),
+            (
+                DiscType.BD50,
+                "L'image sera dégradée : répartissez les titres sur plusieurs disques.",
+            ),
+        ],
+    )
+    def test_below_the_floor_the_picture_suffers(
+        self, sample_project: Project, disc: DiscType, advice: str
+    ) -> None:
+        sample_project.disc.disc_type = disc
+        sample_project.disc.video_quality = VideoQuality.FIT
+        assessment = assess(sample_project, writer=FittingWriter(rates=(4_160_000, 5_000_000)))
+        assert assessment.all_warnings(draft=False)[-1] == (
+            f"Vidéo ajustée au {disc.label} : 4,2 Mbit/s en moyenne, sous les 6,0 Mbit/s "
+            f"conseillés pour la haute définition. {advice}"
+        )
+        assert assessment.all_warnings(draft=True) == assessment.warnings  # CRF 24, no rate
+        assert not any("conseillés" in warning for warning in assessment.warnings)
+        at_the_floor = assess(sample_project, writer=FittingWriter(rates=(6_000_000, 6_000_000)))
+        assert at_the_floor.video_warnings == ()
+
+    def test_a_draft_is_not_warned_of_a_rate_it_does_not_use(
+        self, sample_project: Project, settings: CompileSettings
+    ) -> None:
+        sample_project.disc.video_quality = VideoQuality.FIT
+        writer = FittingWriter(rates=(4_160_000, 5_000_000))
+        job = prepared(sample_project, settings, writer=writer)
+        assert any("conseillés" in warning for warning in job.warnings)
+        job.discard()
+        draft = prepared(sample_project, dataclasses.replace(settings, draft=True), writer)
+        assert not any("conseillés" in warning for warning in draft.warnings)
+        draft.discard()
 
 
 class TestDiscSize:
@@ -696,6 +857,23 @@ class TestDiscSize:
         assert report.warnings[-1] == (
             "Le disque occupe 26,03 Go, 1,00 Go de plus qu'un BD-25 n'en contient : gravez-le "
             "sur un BD-50."
+        )
+
+    def test_a_bd50_holds_what_a_bd25_does_not(
+        self, sample_project: Project, settings: CompileSettings, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        sample_project.disc.disc_type = DiscType.BD50
+        file_system = image_size(Content(size=0, entries=10))
+        measured = Content(size=BD25_BYTES + GB - file_system, entries=10)  # image: BD-25 + 1 GB
+        monkeypatch.setattr(pipeline, "measure", lambda folder: measured)
+        report = execute(prepared(sample_project, dataclasses.replace(settings, iso_path=None)))
+        assert report.outcome is Outcome.SUCCEEDED
+        assert not any(warning.startswith("Le disque occupe") for warning in report.warnings)
+        iso = FakeIso(size=BD50_BYTES + GB // 2)
+        again = dataclasses.replace(settings, disc_dir=settings.disc_dir.with_name("AGAIN"))
+        report = execute(prepared(sample_project, again, iso=iso))
+        assert report.warnings[-1] == (
+            "Le disque occupe 50,55 Go, 500 Mo de plus qu'un BD-50 n'en contient."
         )
 
     def test_the_image_is_measured_to_the_byte(

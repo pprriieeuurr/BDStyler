@@ -5,9 +5,10 @@ because the rasterization of the menus goes through Qt (interface thread) while 
 must run in a worker thread:
 
 1. :func:`assess` (when the "Compile" dialog opens, instantaneous): can the project be
-   burned, what is missing, what will be degraded, how much room may it take?
-   :func:`suggest_outputs` and :func:`check_outputs` propose and check the output paths,
-   :func:`check_space` their free space and :func:`size_outlook` the disc it needs;
+   burned, what is missing, what will be degraded, how much room may it take, at what rate is
+   the video fitted to the disc? :func:`suggest_outputs` and :func:`check_outputs` propose and
+   check the output paths, :func:`check_space` their free space, :func:`video_outlook` says how
+   the movies will be encoded and :func:`size_outlook` whether the disc chosen holds them;
 2. :func:`prepare` (interface thread, fast): checks everything again, translates the project
    into a plan and has the menu images produced by the ``render_assets`` callback
    (``gui.menu_raster``) in a temporary folder. The resulting :class:`CompileJob` only
@@ -27,7 +28,7 @@ all the same (a file still open…) is named in the message, never passed over i
 ISO image that fails *after* a complete folder leaves that folder in place —
 hours of encoding are never thrown away for an image problem; an image that would not find
 room enough is not even started. No file that does not come from it is ever deleted. Once
-the folder is written, its real size is compared with a BD-25 and a BD-50.
+the folder is written, its real size is compared with the disc chosen, and with a BD-50.
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ import shutil
 import tempfile
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
 
@@ -56,8 +57,8 @@ from bdstyler.bdmv.plan import SubtitlePlan, SubtitleSource, TitlePlan
 from bdstyler.encoders.ffmpeg import extract_text_subtitles
 from bdstyler.encoders.iso import IsoBackend, IsoResult, UdfkitBackend
 from bdstyler.files import remove_all, remove_empty_folder, remove_tree
-from bdstyler.i18n import format_size, join_list, tr, trn
-from bdstyler.models import BackgroundKind, ImageElement, Project
+from bdstyler.i18n import format_rate, format_size, join_list, tr, trn
+from bdstyler.models import BackgroundKind, DiscType, ImageElement, Project, VideoQuality
 from bdstyler.subtitles import Block, Picture, SubtitleError, SubtitleStyle, read_srt, screens
 from bdstyler.tasks import CancelCheck, OperationCancelled, ProgressCallback, TaskContext, ToolError
 
@@ -84,6 +85,7 @@ __all__ = [
     "prepare",
     "size_outlook",
     "suggest_outputs",
+    "video_outlook",
 ]
 
 #: Produces the menu images the plan names, in the given folder (Qt: interface thread).
@@ -105,6 +107,10 @@ _ISO_SIDECARS = (".sha256", ".manifest.json")
 #: Room for those two files (a checksum, a line for each file of the disc).
 _ISO_SIDECAR_BYTES = 1_000_000
 _MAX_SUGGESTIONS = 999
+#: Room of each disc, its sectors to the byte: what the size of the disc is compared with.
+_DISC_ROOM = {DiscType.BD25: BD25_BYTES, DiscType.BD50: BD50_BYTES}
+#: Below it, a high definition picture visibly suffers: the quality floor of ``bdmvkit.plan``.
+_FLOOR_BPS = 6_000_000
 
 
 def default_writer() -> BdmvWriter:
@@ -126,13 +132,28 @@ class Assessment:
 
     plan: DiscPlan | None  # ``None``: the project cannot be compiled
     errors: tuple[str, ...]  # blocking for the disc
-    warnings: tuple[str, ...]  # announced degradations (never blocking)
+    warnings: tuple[str, ...]  # announced degradations (never blocking), however encoded
     iso_errors: tuple[str, ...] = ()  # blocking only if an ISO image is requested
     #: Most room the disc may take (bytes, file system included); ``None``: unknown.
     size_bound: int | None = None
+    #: Average video rate of each movie when the video is fitted to the disc; ``None``: constant
+    #: quality, or a length still unknown (the writing measures it).
+    video_rates: tuple[int, ...] | None = None
+    #: ``size_bound`` of a draft, which is encoded at constant quality whatever the plan asks.
+    draft_bound: int | None = None
+    #: Warnings about the video fitted to the disc, which a draft does not encode as such.
+    video_warnings: tuple[str, ...] = ()
 
     def ready(self, *, iso: bool) -> bool:
         return self.plan is not None and not self.errors and not (iso and self.iso_errors)
+
+    def bound(self, *, draft: bool) -> int | None:
+        """Most room the disc may take, as a draft or as the plan asks."""
+        return self.draft_bound if draft else self.size_bound
+
+    def all_warnings(self, *, draft: bool) -> tuple[str, ...]:
+        """Every announced degradation, as a draft or as the plan asks."""
+        return self.warnings if draft else (*self.warnings, *self.video_warnings)
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,7 +195,45 @@ def assess(
         else ()
     )
     warnings = tuple(issue.message for issue in plan.warnings) + _missing_pictures(project)
-    return Assessment(plan, tuple(errors), warnings, iso_errors, writer.size_bound(plan))
+    rates = writer.video_rates(plan)
+    bound = writer.size_bound(plan)
+    draft_bound = (
+        writer.size_bound(replace(plan, video_quality=VideoQuality.STANDARD))
+        if plan.video_quality is VideoQuality.FIT
+        else bound
+    )
+    return Assessment(
+        plan,
+        tuple(errors),
+        warnings,
+        iso_errors,
+        size_bound=bound,
+        video_rates=rates,
+        draft_bound=draft_bound,
+        video_warnings=_floor_notes(plan, rates),
+    )
+
+
+def _floor_notes(plan: DiscPlan, rates: tuple[int, ...] | None) -> tuple[str, ...]:
+    """A warning when the video fitted to the disc falls below the quality floor."""
+    if rates is None or min(rates) >= _FLOOR_BPS:
+        return ()
+    rate, floor = format_rate(min(rates)), format_rate(_FLOOR_BPS)
+    if plan.disc_type is DiscType.BD25:
+        return (
+            tr(
+                "Vidéo ajustée au BD-25 : {rate} en moyenne, sous les {floor} conseillés pour la "
+                "haute définition. L'image sera dégradée : choisissez un BD-50, ou répartissez "
+                "les titres sur plusieurs disques."
+            ).format(rate=rate, floor=floor),
+        )
+    return (
+        tr(
+            "Vidéo ajustée au BD-50 : {rate} en moyenne, sous les {floor} conseillés pour la "
+            "haute définition. L'image sera dégradée : répartissez les titres sur plusieurs "
+            "disques."
+        ).format(rate=rate, floor=floor),
+    )
 
 
 def _missing_videos(plan: DiscPlan) -> list[str]:
@@ -299,20 +358,54 @@ def check_space(settings: CompileSettings, size_bound: int | None) -> list[str]:
     ]
 
 
-def size_outlook(size_bound: int) -> tuple[bool, str]:
-    """The disc that will hold it for sure (``True``), or a warning that none may."""
-    size = format_size(size_bound, 2)
-    if size_bound <= BD25_BYTES:
-        return True, tr("Taille : {size} au plus, de quoi tenir sur un BD-25.").format(size=size)
-    if size_bound <= BD50_BYTES:
-        return True, tr(
-            "Taille : {size} au plus, de quoi tenir sur un BD-50 (sur un BD-25 peut-être, selon "
-            "l'encodage)."
+def size_outlook(size_bound: int, plan: DiscPlan) -> tuple[bool, str]:
+    """Whether the disc chosen in ``plan`` holds it for sure (``True``), and the line that
+    says so; when it may not, the encoding that is computed to fit, unless it is the one asked.
+    """
+    size, disc = format_size(size_bound, 2), plan.disc_type
+    if size_bound <= _DISC_ROOM[disc]:
+        return True, tr("Taille : {size} au plus, de quoi tenir sur un {disc}.").format(
+            size=size, disc=disc.label
+        )
+    if disc is DiscType.BD25 and size_bound <= BD50_BYTES:
+        text = tr(
+            "Taille : jusqu'à {size} selon l'encodage, peut-être plus qu'un BD-25 n'en contient "
+            "(un BD-50 suffira) ; la taille réelle sera vérifiée à la fin."
         ).format(size=size)
-    return False, tr(
-        "Taille : jusqu'à {size} selon l'encodage, peut-être plus qu'un BD-50 n'en contient ; "
-        "la taille réelle sera vérifiée à la fin."
-    ).format(size=size)
+    else:
+        text = tr(
+            "Taille : jusqu'à {size} selon l'encodage, peut-être plus qu'un {disc} n'en contient ; "
+            "la taille réelle sera vérifiée à la fin."
+        ).format(size=size, disc=disc.label)
+    if plan.video_quality is not VideoQuality.FIT:
+        fit = tr("La vidéo « Ajustée au disque » est calculée pour tenir sur un {disc}.")
+        text = f"{text} {fit.format(disc=disc.label)}"
+    return False, text
+
+
+def video_outlook(plan: DiscPlan, rates: tuple[int, ...] | None) -> str:
+    """How the movies will be encoded, in words; ``rates``: ``Assessment.video_rates``."""
+    if plan.video_quality is VideoQuality.STANDARD:
+        return tr("Vidéo : qualité standard, constante (CRF 19) ; la taille dépend des images.")
+    if plan.video_quality is VideoQuality.HIGH:
+        return tr(
+            "Vidéo : haute qualité, constante (CRF 17) ; la taille dépend des images, plus "
+            "grande qu'en qualité standard."
+        )
+    disc = plan.disc_type.label
+    if rates is None:
+        return tr(
+            "Vidéo ajustée au {disc} : son débit sera calculé à l'écriture, une fois les vidéos "
+            "mesurées."
+        ).format(disc=disc)
+    low, high = min(rates), max(rates)
+    if low == high:
+        return tr("Vidéo ajustée au {disc} : {rate} en moyenne.").format(
+            disc=disc, rate=format_rate(low)
+        )
+    return tr("Vidéo ajustée au {disc} : de {low} à {high} en moyenne selon le film.").format(
+        disc=disc, low=format_rate(low), high=format_rate(high)
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -330,6 +423,10 @@ class CompileJob:
     warnings: tuple[str, ...] = field(default=())
     render_subtitles: RenderSubtitles | None = None
     subtitle_style: SubtitleStyle = field(default_factory=SubtitleStyle)
+    #: Most room the disc may take, as these settings encode it (``Assessment.bound``).
+    size_bound: int | None = None
+    #: Average video rate of each movie, fitted to the disc (never for a draft).
+    video_rates: tuple[int, ...] | None = None
 
     def discard(self) -> None:
         """Abandons the compilation without starting it (deletes the prepared images)."""
@@ -371,8 +468,10 @@ def prepare(
         assets_dir=assets_dir,
         writer=writer,
         iso_backend=iso_backend if settings.iso_path is not None else None,
-        warnings=assessment.warnings,
+        warnings=assessment.all_warnings(draft=settings.draft),
         render_subtitles=render_subtitles,
+        size_bound=assessment.bound(draft=settings.draft),
+        video_rates=None if settings.draft else assessment.video_rates,
     )
 
 
@@ -460,7 +559,8 @@ def _run(job: CompileJob, context: TaskContext, clock: _Clock) -> CompileReport:
             return clock.report(Outcome.FAILED, _with_leftovers(message, left))
         raise
     content = _content(disc_dir)
-    notes = _capacity_notes(image_size(content)) if content is not None else ()
+    disc = job.plan.disc_type
+    notes = _capacity_notes(image_size(content), disc) if content is not None else ()
     warnings = (*job.warnings, *result.warnings)
     done = tr("Disque compilé en {duration} : {disc_dir}").format(
         duration=format_duration(clock.elapsed()), disc_dir=disc_dir
@@ -517,7 +617,7 @@ def _run(job: CompileJob, context: TaskContext, clock: _Clock) -> CompileReport:
         disc_dir=disc_dir,
         image=image.format(path=iso.path, size=format_size(iso.size_bytes, 2)),
     )
-    notes = _capacity_notes(iso.size_bytes)  # the image itself, to the byte
+    notes = _capacity_notes(iso.size_bytes, disc)  # the image itself, to the byte
     return clock.report(
         Outcome.SUCCEEDED, done, disc_dir=disc_dir, iso=iso, warnings=(*warnings, *notes)
     )
@@ -707,15 +807,17 @@ def _content(disc_dir: Path) -> Content | None:
         return None
 
 
-def _capacity_notes(size: int) -> tuple[str, ...]:
-    """A warning when the disc (its image: ``size`` bytes) exceeds a BD-25, or even a BD-50."""
+def _capacity_notes(size: int, disc: DiscType) -> tuple[str, ...]:
+    """A warning when the disc (its image: ``size`` bytes) exceeds the disc chosen, or even a
+    BD-50.
+    """
     if size > BD50_BYTES:
         return (
             tr("Le disque occupe {size}, {excess} de plus qu'un BD-50 n'en contient.").format(
                 size=format_size(size, 2), excess=format_size(size - BD50_BYTES, 2)
             ),
         )
-    if size > BD25_BYTES:
+    if size > _DISC_ROOM[disc]:  # a BD-25, then
         return (
             tr(
                 "Le disque occupe {size}, {excess} de plus qu'un BD-25 n'en contient : gravez-le "

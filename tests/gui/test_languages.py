@@ -98,11 +98,11 @@ CATALOG_LANGUAGES = [
 TRANSLATED = [language for language in CATALOG_LANGUAGES if language != "en"]
 #: A size in gigabytes, one in megabytes and a list, in each language of the interface.
 CONVENTIONS = {
-    "de": ("4,37 GB", "812 MB", "a; b"),
-    "en": ("4.37 GB", "812 MB", "a; b"),
-    "es": ("4,37 GB", "812 MB", "a; b"),
-    "fr": ("4,37 Go", "812 Mo", "a ; b"),
-    "it": ("4,37 GB", "812 MB", "a; b"),
+    "de": ("4,37 GB", "812 MB", "17,8 Mbit/s", "a; b"),
+    "en": ("4.37 GB", "812 MB", "17.8 Mbit/s", "a; b"),
+    "es": ("4,37 GB", "812 MB", "17,8 Mbit/s", "a; b"),
+    "fr": ("4,37 Go", "812 Mo", "17,8 Mbit/s", "a ; b"),
+    "it": ("4,37 GB", "812 MB", "17,8 Mbit/s", "a; b"),
 }
 
 
@@ -505,6 +505,7 @@ def test_numbers_sizes_and_lists_follow_the_conventions_of_each_language(
         found = (
             i18n.format_size(4_370_000_000, 2),
             i18n.format_size(812_000_000),
+            i18n.format_rate(17_840_000),
             i18n.join_list(["a", "b"]),
         )
     assert found == CONVENTIONS[interface_language]
@@ -600,7 +601,10 @@ def test_the_compile_dialog_is_in_english(
 ) -> None:
     seen = compile_dialog_texts(qapp, project, tmp_path)
     assert any(text.startswith("✓  Ready: 1 title, 1 menu, volume “") for text in seen)
-    assert any(text.startswith("✓  Size: 30.00 GB at most") for text in seen)
+    assert any(text.startswith("⚠  Size: up to 30.00 GB") for text in seen)
+    assert (
+        "•  Video: standard quality, constant (CRF 19); the size depends on the pictures." in seen
+    )
     assert french_leftovers(seen) == []
 
 

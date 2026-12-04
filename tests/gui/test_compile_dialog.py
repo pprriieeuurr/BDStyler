@@ -24,7 +24,7 @@ from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.gui.compile_dialog import CompileDialog, CompileWorker, Phase
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.models import Project
+from bdstyler.models import Project, VideoQuality
 from bdstyler.tasks import CancelCheck, ProgressCallback, TaskContext
 
 # The sample project cites videos: they must exist to be compiled.
@@ -82,6 +82,19 @@ class SlowWriter:
         for fraction in (0.25, 0.5, 1.0):
             context.report(MESSAGE, fraction)
         return WriteResult(disc_dir=out_dir, clips=())
+
+
+@dataclasses.dataclass
+class FittingWriter(SlowWriter):
+    """Fits the video to the disc: ``rate`` for each movie, 20 GB at most (60 GB otherwise)."""
+
+    rate: int = 18_000_000
+
+    def size_bound(self, plan: DiscPlan) -> int | None:
+        return 20 * 10**9 if plan.video_quality is VideoQuality.FIT else 60 * 10**9
+
+    def video_rates(self, plan: DiscPlan) -> tuple[int, ...] | None:
+        return (self.rate,) * len(plan.titles) if plan.video_quality is VideoQuality.FIT else None
 
 
 @dataclasses.dataclass
@@ -224,9 +237,34 @@ class TestSetup:
 
     def test_draft_mode_is_flagged(self, make_dialog: Callable[..., CompileDialog]) -> None:
         dialog = make_dialog()
+        video = "•  Vidéo : qualité standard, constante (CRF 19) ; la taille dépend des images."
+        assert video in checks(dialog)
         dialog.draft_check.setChecked(True)
         assert any("NON conforme" in line for line in checks(dialog))
+        assert video not in checks(dialog)  # a draft is encoded as such: its note says so
         assert dialog.settings().draft
+
+    def test_the_video_fitted_to_the_disc(
+        self, make_dialog: Callable[..., CompileDialog], sample_project: Project
+    ) -> None:
+        sample_project.disc.video_quality = VideoQuality.FIT
+        dialog = make_dialog(writer=FittingWriter())
+        assert checks(dialog)[-3:-1] == [
+            "•  Vidéo ajustée au BD-25 : 18,0 Mbit/s en moyenne.",
+            "✓  Taille : 20,00 Go au plus, de quoi tenir sur un BD-25.",
+        ]
+        dialog.draft_check.setChecked(True)  # a draft is encoded at constant quality
+        assert checks(dialog)[-2].startswith("⚠  Taille : jusqu'à 60,00 Go selon l'encodage")
+
+    def test_below_the_floor_a_warning_that_a_draft_does_without(
+        self, make_dialog: Callable[..., CompileDialog], sample_project: Project
+    ) -> None:
+        sample_project.disc.video_quality = VideoQuality.FIT
+        dialog = make_dialog(writer=FittingWriter(rate=4_160_000))
+        floor = "⚠  Vidéo ajustée au BD-25 : 4,2 Mbit/s en moyenne, sous les 6,0 Mbit/s conseillés"
+        assert any(line.startswith(floor) for line in checks(dialog))
+        dialog.draft_check.setChecked(True)  # encoded at constant quality: no rate to warn of
+        assert not any(line.startswith(floor) for line in checks(dialog))
 
     def test_browse_buttons_fill_the_paths(
         self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
@@ -257,6 +295,7 @@ class TestCompilation:
         assert reports == [report] and dialog.phase is Phase.FINISHED
         assert writer.threads and writer.threads[0] != threading.get_ident()  # other thread
         assert writer.images  # the menus were really rasterized, before the start
+        assert "Vidéo : qualité standard, constante (CRF 19)" in dialog.log_view.toPlainText()
         assert dialog.progress_bar.value() == 1000 and dialog.progress_bar.format() == "100,0 %"
         assert dialog.result_label.text().startswith("✓  Disque compilé en ")
         assert dialog.close_button.isEnabled() and not dialog.compile_button.isVisible()

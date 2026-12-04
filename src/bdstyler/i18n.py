@@ -466,3 +466,8 @@ def format_size(size_bytes: int, decimals: int = 1) -> str:
     if size_bytes >= 1_000_000_000:
         return tr("{size} Go").format(size=format_decimal(size_bytes / 1e9, decimals))
     return tr("{size} Mo").format(size=format_decimal(size_bytes / 1e6, 0))
+
+
+def format_rate(bits_per_second: int) -> str:
+    """Readable rate, in megabits per second: "17.8 Mbit/s" ("17,8 Mbit/s" in French)."""
+    return tr("{rate} Mbit/s").format(rate=format_decimal(bits_per_second / 1e6, 1))

@@ -24,7 +24,7 @@ from bdstyler.core.diagnosis import Libbluray
 from bdstyler.core.project_io import save_project
 from bdstyler.core.settings import SettingsStore
 from bdstyler.encoders.iso import IsoConformance, IsoResult
-from bdstyler.models import Project
+from bdstyler.models import DiscType, Project, VideoQuality
 from bdstyler.tasks import (
     BackendError,
     CancelCheck,
@@ -147,8 +147,31 @@ class TestValidate:
     ) -> None:
         assert run("validate", project_file) == cli.SUCCESS
         lines = capsys.readouterr().out.splitlines()
+        assert lines[-3] == (
+            "Vidéo : qualité standard, constante (CRF 19) ; la taille dépend des images."
+        )
         assert lines[-2].startswith("Taille : ") and "BD-25" in lines[-2]
         assert lines[-1] == "Le projet peut être compilé."
+
+    def test_the_disc_and_the_encoding_of_the_project(
+        self,
+        tools: object,
+        sample_project: Project,
+        sample_media: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        sample_project.disc.disc_type = DiscType.BD50
+        sample_project.disc.video_quality = VideoQuality.FIT
+        path = sample_media / "ajuste.bdstyler"
+        save_project(sample_project, path)
+        assert run("validate", path, "--json") == cli.SUCCESS
+        result = output(capsys)
+        assert result["video"] == (
+            "Vidéo ajustée au BD-50 : son débit sera calculé à l'écriture, une fois les vidéos "
+            "mesurées."
+        )
+        assert result["video_rates"] is None  # titles never analyzed: their lengths are unknown
+        assert result["size"] == "Taille : 1,00 Go au plus, de quoi tenir sur un BD-50."
 
     def test_what_blocks_is_listed(
         self, tools: tuple[Writer, Iso], project_file: Path, capsys: pytest.CaptureFixture[str]
@@ -189,6 +212,8 @@ class TestValidate:
         assert result["warnings"]  # titles never analyzed: their audio tracks are assumed
         assert result["size_bound"] == 1_000_000_000
         assert result["size"].startswith("Taille : ")
+        assert result["video"].startswith("Vidéo : qualité standard")
+        assert result["video_rates"] is None
 
     def test_without_a_size_bound_nothing_is_said_about_the_disc(
         self, tools: tuple[Writer, Iso], project_file: Path, capsys: pytest.CaptureFixture[str]
@@ -196,6 +221,20 @@ class TestValidate:
         tools[0].bound = None
         assert run("validate", project_file, "--json") == cli.SUCCESS
         assert output(capsys)["size"] is None
+
+    def test_a_project_that_gives_no_disc_says_nothing_of_its_video(
+        self,
+        tools: object,
+        sample_project: Project,
+        sample_media: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        sample_project.titles.clear()
+        path = sample_media / "vide.bdstyler"
+        save_project(sample_project, path)
+        assert run("validate", path, "--json") == cli.PROBLEMS
+        result = output(capsys)
+        assert (result["video"], result["video_rates"], result["size"]) == (None, None, None)
 
     def test_the_messages_follow_the_language(
         self, tools: object, project_file: Path, capsys: pytest.CaptureFixture[str]
@@ -277,6 +316,7 @@ class TestCompile:
         out, err = capsys.readouterr()
         lines = out.splitlines()
         assert lines[0].startswith("Avertissement : ")  # announced by the plan, before encoding
+        assert lines[-4].startswith("Vidéo : qualité standard, constante (CRF 19)")
         assert lines[-3].startswith("Taille : ") and "BD-25" in lines[-3]
         assert lines[-2] == "Avertissement : avertissement de l'écrivain"  # found on the way
         assert lines[-1].startswith("Disque compilé en ") and lines[-1].endswith(str(disc))
@@ -297,7 +337,9 @@ class TestCompile:
         assert run("compile", project_file, "--out", disc, "--iso", image, "--draft") == 0
         assert tools[0].options[0] == WriteOptions(draft=True)
         assert image.is_file()
-        assert f"image ISO : {image}" in capsys.readouterr().out
+        out = capsys.readouterr().out
+        assert f"image ISO : {image}" in out
+        assert not any(line.startswith("Vidéo") for line in out.splitlines())  # a draft
 
     def test_relative_outputs_start_from_the_current_folder(
         self, tools: object, project_file: Path, sample_media: Path

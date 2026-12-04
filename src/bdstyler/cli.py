@@ -57,6 +57,7 @@ from bdstyler.core.pipeline import (
     execute,
     prepare,
     size_outlook,
+    video_outlook,
 )
 from bdstyler.core.project_io import ProjectFormatError, load_project
 from bdstyler.core.settings import SettingsStore
@@ -233,7 +234,10 @@ def _validate(args: argparse.Namespace) -> int:
     wants_iso: bool = args.iso
     assessment = assess(_load(path), writer=default_writer(), iso_backend=default_iso_backend())
     ready = assessment.ready(iso=wants_iso)
-    size = None if assessment.size_bound is None else size_outlook(assessment.size_bound)[1]
+    plan, bound, rates = assessment.plan, assessment.size_bound, assessment.video_rates
+    warnings = assessment.all_warnings(draft=False)
+    size = None if plan is None or bound is None else size_outlook(bound, plan)[1]
+    video = None if plan is None else video_outlook(plan, rates)
     if args.json:
         _print_json(
             {
@@ -241,9 +245,11 @@ def _validate(args: argparse.Namespace) -> int:
                 "ready": ready,
                 "errors": list(assessment.errors),
                 "iso_errors": list(assessment.iso_errors),
-                "warnings": list(assessment.warnings),
-                "size_bound": assessment.size_bound,
+                "warnings": list(warnings),
+                "size_bound": bound,
                 "size": size,
+                "video": video,
+                "video_rates": None if rates is None else list(rates),
             }
         )
         return SUCCESS if ready else PROBLEMS
@@ -253,8 +259,10 @@ def _validate(args: argparse.Namespace) -> int:
     if not wants_iso:
         for problem in assessment.iso_errors:
             print(tr("Image ISO impossible : {problem}").format(problem=problem))
-    for warning in assessment.warnings:
+    for warning in warnings:
         print(tr("Avertissement : {warning}").format(warning=warning))
+    if video is not None:
+        print(video)
     if size is not None:
         print(size)
     if ready:
@@ -317,11 +325,13 @@ def _compile(args: argparse.Namespace) -> int:
                 for problem in exc.problems:
                     print(tr("Erreur : {error}").format(error=problem))
                 return PROBLEMS
-            bound = writer.size_bound(job.plan)
+            bound = job.size_bound
             for warning in (*job.warnings, *check_space(settings, bound)):
                 print(tr("Avertissement : {warning}").format(warning=warning))
+            if not settings.draft:  # a draft is encoded as such: its note said so
+                print(video_outlook(job.plan, job.video_rates))
             if bound is not None:
-                print(size_outlook(bound)[1])
+                print(size_outlook(bound, job.plan)[1])
             sys.stdout.flush()  # seen before the long encode, even through a pipe
             report = execute(job, progress=_Progress(sys.stderr), cancel=stop.is_set)
     except KeyboardInterrupt:  # a second Ctrl+C: the compilation cleaned up, then gave way
