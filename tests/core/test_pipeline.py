@@ -33,7 +33,7 @@ from bdstyler.core.pipeline import (
     suggest_outputs,
 )
 from bdstyler.encoders.iso import IsoConformance, IsoResult, UdfkitBackend
-from bdstyler.models import Background, BackgroundKind, Project
+from bdstyler.models import Background, BackgroundKind, MenuResolution, Project
 from bdstyler.tasks import (
     BackendError,
     CancelCheck,
@@ -208,6 +208,12 @@ class TestAssess:
             "Cadence de 24 i/s non prise en charge.",
         )
         assert not result.ready(iso=False)
+
+    def test_a_720p_menu_blocks_and_says_what_to_do(self, sample_project: Project) -> None:
+        sample_project.menus[1].resolution = MenuResolution.HD_720
+        result = assess(sample_project, writer=FakeWriter())
+        assert result.plan is None and not result.ready(iso=False)
+        assert any("seuls les menus 1920 × 1080 peuvent être gravés" in e for e in result.errors)
 
     def test_a_missing_iso_tool_only_blocks_the_image(self, sample_project: Project) -> None:
         iso = FakeIso(missing=["la bibliothèque Python « udfkit »"])

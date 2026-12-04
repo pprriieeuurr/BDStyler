@@ -34,7 +34,7 @@ an ISO image ready to burn.
   Their buttons already lead to **video slots**: add your videos and they fill the slots in the order of
   their names (“Episode 2” before “Episode 10”), without touching the menus; a chapter menu gets its
   chapters, spread over a video that has none. Unused slots go away in one click, with their buttons.
-* **WYSIWYG menu editor** (1920×1080 or 1280×720): text, images, shapes and buttons; moving, resizing,
+* **WYSIWYG menu editor** (1920×1080): text, images, shapes and buttons; moving, resizing,
   snapping, alignment and even spacing, copy and paste (from one menu or project to another), zoom,
   undo/redo. Each button has its three states (normal, selected, activated), its
   remote-control navigation (manual or automatic) and its actions: play a title or a chapter, go to a menu,

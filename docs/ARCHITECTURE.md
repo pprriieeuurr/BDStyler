@@ -9,7 +9,8 @@
 
 * Data models `Project`, `Title`, `Menu`, `Button` (+ text, image, shape): typed, validatable, serialized to
   JSON (`.bdstyler`), without any dependency on Qt.
-* WYSIWYG menu editor (PySide6, `QGraphicsScene` / `QGraphicsView`) at 1920×1080 or 1280×720: adding,
+* WYSIWYG menu editor (PySide6, `QGraphicsScene` / `QGraphicsView`) at 1920×1080 (a 1280×720 menu of
+  an existing project still opens, flagged as impossible to burn): adding,
   moving, resizing with handles, snapping, **alignment and distribution**, zoom, stacking, duplication,
   **copy / cut / paste** (between menus, projects and windows; right-click menu), unlimited undo/redo,
   preview of the **three button states**, **directional navigation** (manual or computed), button

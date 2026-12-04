@@ -2725,6 +2725,17 @@ msgid "Géométrie"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
+msgid ""
+"Ce menu ne pourra pas être gravé : seuls les menus 1920 × 1080 peuvent "
+"l'être. Choisissez 1920 × 1080, puis replacez ses éléments."
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+#, python-brace-format
+msgid "{width} × {height} (non gravable)"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
 msgid "Résolution du menu"
 msgstr ""
 
@@ -3401,6 +3412,14 @@ msgstr ""
 #: bdstyler/models/validation.py
 #, python-brace-format
 msgid "Le bouton par défaut de « {name} » n'existe plus."
+msgstr ""
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"Le menu « {name} » est en {width} × {height} : seuls les menus 1920 × 1080 "
+"peuvent être gravés. Choisissez 1920 × 1080 dans ses propriétés, puis "
+"replacez ses éléments."
 msgstr ""
 
 #: bdstyler/models/validation.py

@@ -487,6 +487,40 @@ class TestPropertiesPanel:
         default_box.setChecked(False)
         assert window.document.project.menus[0].default_button_id is None
 
+    def test_a_720p_menu_is_flagged_until_it_goes_back_to_1080(self, window: MainWindow) -> None:
+        from PySide6.QtWidgets import QComboBox, QLabel
+
+        from bdstyler.models import MenuResolution
+
+        scene = window.current_scene()
+        assert scene is not None
+        scene.clearSelection()
+        panel, doc = window._props, window.document
+        menu = doc.project.menus[0]
+
+        def resolution() -> tuple[list[str], int, bool]:
+            combos = panel.findChildren(QComboBox)
+            combo = next(c for c in combos if c.count() and c.itemText(0) == "1920 × 1080")
+            flagged = any(
+                label.text().startswith("Ce menu ne pourra pas être gravé") and not label.isHidden()
+                for label in panel.findChildren(QLabel)
+            )
+            texts = [combo.itemText(i) for i in range(combo.count())]
+            return texts, combo.currentIndex(), flagged
+
+        assert resolution() == (["1920 × 1080"], 0, False)  # 720p is no longer offered
+        doc.apply_menu_field(menu.id, "resolution", MenuResolution.HD_720)  # an existing project
+        assert resolution() == (["1920 × 1080", "1280 × 720 (non gravable)"], 1, True)
+
+        combo = next(c for c in panel.findChildren(QComboBox) if c.count() == 2)
+        combo.setCurrentIndex(0)
+        combo.activated.emit(0)
+        assert menu.resolution is MenuResolution.HD_1080
+        assert resolution() == (["1920 × 1080"], 0, False)
+        doc.undo_stack.undo()
+        assert menu.resolution is MenuResolution.HD_720
+        assert resolution() == (["1920 × 1080", "1280 × 720 (non gravable)"], 1, True)
+
     def test_multiple_selection_shows_message(self, window: MainWindow) -> None:
         scene = window.current_scene()
         assert scene is not None

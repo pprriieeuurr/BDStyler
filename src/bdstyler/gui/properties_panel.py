@@ -68,6 +68,8 @@ from .descriptions import describe_action
 from .document import ProjectDocument, get_by_path
 from .qt_utils import IMAGE_FILTER, VIDEO_FILTER, color_swatch_icon, from_qcolor, to_qcolor
 
+_ERROR_STYLE = "color: #d32f2f;"
+
 # Labels translated when displayed (tr()), once the interface language is installed.
 _DIRECTION_LABELS = {
     Direction.UP: tr_noop("Haut"),
@@ -733,16 +735,41 @@ class PropertiesPanel(QScrollArea):
         form.addRow(tr("Nom"), name)
 
         resolution = ValueCombo()
-        resolution.set_options(
-            [(MenuResolution.HD_1080, "1920 × 1080"), (MenuResolution.HD_720, "1280 × 720")]
-        )
-        resolution.select_value(menu.resolution)
-        resolution.activated.connect(
-            lambda i: self._push_menu(
-                "resolution", resolution.value_at(i), tr("Résolution du menu")
+        unburnable = QLabel(
+            tr(
+                "Ce menu ne pourra pas être gravé : seuls les menus 1920 × 1080 peuvent l'être. "
+                "Choisissez 1920 × 1080, puis replacez ses éléments."
             )
         )
+        unburnable.setWordWrap(True)
+        unburnable.setStyleSheet(_ERROR_STYLE)
+
+        def show_resolution() -> None:
+            current = self._menu()
+            if current is None:
+                return
+            options = [(MenuResolution.HD_1080, "1920 × 1080")]
+            if not current.resolution.burnable:  # an existing project: shown, no longer offered
+                width, height = current.size
+                options.append(
+                    (
+                        current.resolution,
+                        tr("{width} × {height} (non gravable)").format(width=width, height=height),
+                    )
+                )
+            resolution.set_options(options)
+            resolution.select_value(current.resolution)
+            unburnable.setVisible(not current.resolution.burnable)
+
+        def choose_resolution(index: int) -> None:
+            self._push_menu("resolution", resolution.value_at(index), tr("Résolution du menu"))
+            show_resolution()  # the panel ignores its own changes: update the list and the note
+
         form.addRow(tr("Résolution"), resolution)
+        form.addRow(unburnable)  # placed before being shown: never a window of its own
+        show_resolution()
+        self._refreshers.append(show_resolution)
+        resolution.activated.connect(choose_resolution)
 
         buttons = menu.buttons()
         default = ValueCombo()

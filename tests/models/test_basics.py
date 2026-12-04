@@ -106,6 +106,10 @@ class TestResolution:
         assert MenuResolution.HD_1080.size == (1920, 1080)
         assert MenuResolution.HD_720.size == (1280, 720)
 
+    def test_only_1080_menus_can_be_burned(self) -> None:
+        assert MenuResolution.HD_1080.burnable
+        assert not MenuResolution.HD_720.burnable
+
 
 class TestNavigation:
     def test_get_set_targets_and_clear(self) -> None:

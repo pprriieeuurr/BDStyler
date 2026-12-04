@@ -13,6 +13,7 @@ from bdstyler.models import (
     Button,
     Chapter,
     MediaInfo,
+    MenuResolution,
     Project,
     Rect,
     Severity,
@@ -92,6 +93,10 @@ def mutate_chapter_duplicate(project: Project) -> None:
     project.titles[0].chapters.append(Chapter(time_ms=0, name="doublon"))
 
 
+def mutate_menu_720(project: Project) -> None:
+    project.menus[1].resolution = MenuResolution.HD_720
+
+
 def mutate_chapter_beyond(project: Project) -> None:
     title = project.titles[0]
     title.media = MediaInfo(
@@ -115,6 +120,7 @@ def mutate_chapter_beyond(project: Project) -> None:
         (mutate_top_menu, "project.top_menu_missing"),
         (mutate_chapter_duplicate, "title.chapters_duplicate"),
         (mutate_chapter_beyond, "title.chapter_beyond_duration"),
+        (mutate_menu_720, "menu.resolution_unsupported"),
     ],
 )
 def test_detects_errors(
@@ -153,6 +159,19 @@ def test_a_title_without_its_video_yet_takes_any_chapter_button(
     missing = [issue for issue in issues if issue.code == "title.no_source"]
     assert [issue.message for issue in missing] == [
         "« Film » n'a pas encore de vidéo : choisissez-en une ou retirez ce titre."
+    ]
+
+
+def test_a_720p_menu_says_how_to_burn_it(sample_project: Project) -> None:
+    mutate_menu_720(sample_project)
+    menu = sample_project.menus[1]
+    found = [i for i in validate_project(sample_project) if i.code == "menu.resolution_unsupported"]
+    assert [(i.message, i.menu_id) for i in found] == [
+        (
+            f"Le menu « {menu.name} » est en 1280 × 720 : seuls les menus 1920 × 1080 peuvent "
+            "être gravés. Choisissez 1920 × 1080 dans ses propriétés, puis replacez ses éléments.",
+            menu.id,
+        )
     ]
 
 

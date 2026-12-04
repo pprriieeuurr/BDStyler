@@ -32,7 +32,10 @@ class Direction(StrEnum):
 
 
 class MenuResolution(StrEnum):
-    """Proposed menu resolutions (size of the IG graphics plane)."""
+    """Menu resolutions (size of the IG graphics plane).
+
+    Only 1920×1080 can be burned for now; 1280×720 remains readable in existing projects.
+    """
 
     HD_1080 = "1920x1080"
     HD_720 = "1280x720"
@@ -42,6 +45,11 @@ class MenuResolution(StrEnum):
         """Width and height in pixels."""
         width, height = self.value.split("x")
         return int(width), int(height)
+
+    @property
+    def burnable(self) -> bool:
+        """The disc writer handles it (bdmvkit 0.8.0 writes 1920×1080 menus only)."""
+        return self is MenuResolution.HD_1080
 
 
 class BackgroundKind(StrEnum):

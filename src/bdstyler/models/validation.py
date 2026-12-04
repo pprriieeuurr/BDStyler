@@ -93,6 +93,20 @@ def _check_menu(project: Project, menu: Menu) -> list[Issue]:
                 menu.id,
             )
         )
+    if not menu.resolution.burnable:
+        width, height = menu.size
+        issues.append(
+            Issue(
+                Severity.ERROR,
+                "menu.resolution_unsupported",
+                tr(
+                    "Le menu « {name} » est en {width} × {height} : seuls les menus 1920 × 1080 "
+                    "peuvent être gravés. Choisissez 1920 × 1080 dans ses propriétés, puis "
+                    "replacez ses éléments."
+                ).format(name=menu.name, width=width, height=height),
+                menu.id,
+            )
+        )
     bounds = menu.bounds
     for element in menu.elements:
         label = element.name or type(element).__name__
