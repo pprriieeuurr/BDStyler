@@ -40,12 +40,17 @@ from bdstyler.core.pipeline import (
 from bdstyler.encoders.iso import IsoConformance, IsoResult, UdfkitBackend
 from bdstyler.i18n import format_size
 from bdstyler.models import (
+    FPS_23_976,
     Background,
     BackgroundKind,
     DiscType,
+    EncodingMode,
+    MediaInfo,
     MenuResolution,
     Project,
+    Title,
     VideoQuality,
+    VideoStreamInfo,
 )
 from bdstyler.tasks import (
     BackendError,
@@ -59,6 +64,24 @@ from bdstyler.tasks import (
 pytestmark = pytest.mark.usefixtures("sample_media")
 
 GB = 1_000_000_000
+
+
+def copied(title: Title) -> None:
+    """Gives ``title`` an analysis of a compliant video, and asks for its copy as it is."""
+    title.encoding = EncodingMode.REMUX
+    title.media = MediaInfo(
+        path=title.source_path or Path("film.mkv"),
+        duration_ms=3_600_000,
+        video=VideoStreamInfo(
+            codec="h264",
+            profile="High",
+            level="4.1",
+            width=1920,
+            height=1080,
+            frame_rate=FPS_23_976,
+            pixel_format="yuv420p",
+        ),
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -760,6 +783,27 @@ class TestVideo:
         )
         assert video_outlook(plan, (38_812_444, 40_000_000)) == (
             "Vidéo ajustée au BD-50 : de 38,8 Mbit/s à 40,0 Mbit/s en moyenne selon le film."
+        )
+
+    def test_a_copied_movie_is_not_fitted(self, sample_project: Project) -> None:
+        copied(sample_project.titles[0])
+        sample_project.disc.video_quality = VideoQuality.FIT
+        plan = compile_project(sample_project)
+        assert [title.copy_video for title in plan.titles] == [True, False]
+        assert video_outlook(plan, (4_000_000, 17_840_000)) == (
+            "Vidéo ajustée au BD-25 : 17,8 Mbit/s en moyenne."
+        )
+        low = assess(sample_project, writer=FittingWriter(rates=(4_160_000, 7_000_000)))
+        assert low.video_warnings == ()  # the copy keeps its own rate: no floor for it
+
+    @pytest.mark.parametrize("quality", list(VideoQuality))
+    def test_every_movie_copied(self, sample_project: Project, quality: VideoQuality) -> None:
+        for title in sample_project.titles:
+            copied(title)
+        sample_project.disc.video_quality = quality
+        plan = compile_project(sample_project)
+        assert video_outlook(plan, None) == (
+            "Vidéo : copiée telle quelle, sans ré-encodage (expérimental)."
         )
 
     def test_the_assessment_has_the_rates_and_a_bound_for_each_mode(

@@ -69,6 +69,15 @@ msgstr "“{title}”: no audio track to copy in {file}"
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
+"le son, les sous-titres, les menus et les vidéos copiées remplissent déjà un "
+"{disc} : il ne reste rien pour la vidéo ajustée au disque"
+msgstr ""
+"the sound, the subtitles, the menus and the copied videos already fill a "
+"{disc}: nothing is left for the video fitted to the disc"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
 "le son, les sous-titres et les menus remplissent déjà un {disc} : il ne "
 "reste rien pour la vidéo ajustée au disque"
 msgstr ""
@@ -200,6 +209,40 @@ msgstr "“{title}”: duration of {file} unknown."
 #, python-brace-format
 msgid "« ffmpeg » est introuvable : {hint}."
 msgstr "“ffmpeg” cannot be found: {hint}."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {name} » : vidéo copiée sans ré-encodage ; ses chapitres ont été déplacés "
+"de {seconds:.3f} s au plus, sur ses images IDR."
+msgstr ""
+"“{name}”: video copied without re-encoding; its chapters were moved by "
+"{seconds:.3f} s at most, onto its IDR pictures."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {name} » : copie de la vidéo refusée après examen ({problems}) ; elle a "
+"été ré-encodée."
+msgstr ""
+"“{name}”: copy of the video refused after its check ({problems}); it was "
+"re-encoded."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "Copie de la vidéo du film {number}/{count} : {name}"
+msgstr "Copying the video of title {number}/{count}: {name}"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "ffmpeg n'a pas pu la copier : {error}"
+msgstr "ffmpeg could not copy it: {error}"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "les chapitres à {first} et à {second} tomberaient sur la même image IDR"
+msgstr ""
+"the chapters at {first} and at {second} would fall on the same IDR picture"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
@@ -1596,6 +1639,10 @@ msgstr ""
 #, python-brace-format
 msgid "La vidéo « Ajustée au disque » est calculée pour tenir sur un {disc}."
 msgstr "The “Fitted to the disc” video is computed to fit on a {disc}."
+
+#: bdstyler/core/pipeline.py
+msgid "Vidéo : copiée telle quelle, sans ré-encodage (expérimental)."
+msgstr "Video: copied as is, without re-encoding (experimental)."
 
 #: bdstyler/core/pipeline.py
 msgid ""

@@ -10,7 +10,8 @@ Steps of :meth:`BdmvkitWriter.write`:
 1. preliminary checks (requirements, supported plan, sources and images present, empty output)
    and analysis of the sources (``ffprobe``: video and audio streams, video duration, which
    every chapter must precede);
-2. encoding of each movie into a compliant ``.m2ts`` clip (ffmpeg + x264 "bluray-compat");
+2. encoding of each movie into a compliant ``.m2ts`` clip (ffmpeg + x264 "bluray-compat"),
+   or copy of its video as it is, examined then (see below);
 3. adding the movies and the menus to ``bdmvkit.Disc``, then writing the folder (playlists,
    clip infos, ``index.bdmv``, ``MovieObject.bdmv``, IG streams of the menus);
 4. **ATS correction** of each clip (:mod:`bdstyler.bdmv.ats`): ffmpeg writes arrival time
@@ -31,6 +32,16 @@ disc (``encode.video_args(bitrate=…)``): what the sound, the subtitles, the me
 leave of it, shared by time — the computation of ``bdmvkit.plan.plan_disc``, which a test
 compares —, computed again when writing from the lengths that the analysis of the sources
 measures. A draft is encoded as such, whatever the encoding asked.
+
+Copy of the video (``TitlePlan.copy_video``, **experimental**): the clip is made by the same
+command, the picture copied as it is (``-c:v copy``) instead of fitted and encoded, its sound and
+its subtitles as for an encoding. The clip made, :func:`~bdstyler.bdmv.video_copy.scan_video`
+reads its video stream: if :func:`~bdstyler.bdmv.video_copy.copy_problems` finds what keeps it
+off the disc, or if two chapters would fall on the same IDR picture
+(:func:`~bdstyler.bdmv.video_copy.align_chapters`), the clip is deleted and the video encoded
+after all, with a warning. The copies are made first: "fit to disc" then shares among the movies
+to encode what the copies leave, as measured. A draft copies too (a copy is quicker than any
+encoding).
 
 Subtitles: each track of the plan arrives either as an already produced PGS stream (``.sup``
 in the images folder, rendered from a text by ``core.pipeline``), or as a PGS stream of the
@@ -67,6 +78,7 @@ from bdstyler.bdmv.plan import (
     SubtitlePlan,
     TitlePlan,
 )
+from bdstyler.bdmv.video_copy import VideoCopyError, align_chapters, copy_problems, scan_video
 from bdstyler.encoders.ffmpeg import FfmpegError, run_ffmpeg
 from bdstyler.encoders.ffprobe import ProbeError, probe_media
 from bdstyler.encoders.tools import TOOL_HINT
@@ -115,6 +127,13 @@ _HIGH_CRF = "17"
 #: writing of the folder, then ATS correction.
 _ENCODE_SHARE = 0.80
 _DISC_SHARE = 0.92
+#: Cost of a copy for the progress, against an encoding of the same length (ffmpeg copies the
+#: picture and encodes the sound, then the clip is read again to be examined), and the share of
+#: it that ffmpeg takes.
+_COPY_COST = 0.1
+_COPY_MUX_SHARE = 0.5
+#: Smallest move of a chapter worth a word to the user (s).
+_SHIFT_NOTED = 0.001
 #: Silence source: track requested for a file without sound (as ``encode_clip`` does).
 _SILENCE = ("-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000")
 _DRAFT_WARNING = tr_noop(
@@ -191,6 +210,16 @@ class _ClipJob:
     duration_s: float  # video duration: it sets the end of the clip
     subtitles: tuple[_ClipSubtitle, ...] = ()
     video_bps: int | None = None  # average video rate ("fit to disc"); None: constant quality
+    copy: bool = False  # the video copied as it is (``TitlePlan.copy_video``), not encoded
+
+
+@dataclass(frozen=True, slots=True)
+class _Copy:
+    """A copied video that can go onto the disc."""
+
+    chapters: tuple[float, ...]  # on its IDR pictures
+    video_bps: int  # average rate, measured
+    largest_shift: float  # largest move of a chapter (s)
 
 
 def _clip_command(
@@ -211,10 +240,13 @@ def _clip_command(
     becomes silence; chapter starts become key frames; each stream gets the PID that the
     playlists cite. The video is encoded at the job's average rate if it has one (``bitrate`` of
     ``encode_clip``), otherwise at constant quality: CRF 17 rather than 19 if ``high``.
+
+    A video copied as it is (``job.copy``) is taken without a filter and copied (``-c:v copy``):
+    no chapter becomes a key frame, the writing moves them onto the copy's IDR pictures.
     """
     title = job.title
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(title.source)]
-    graph = [f"[0:{job.video_stream}]{encode.fit_filter(fps)}[v]"]
+    graph = [] if job.copy else [f"[0:{job.video_stream}]{encode.fit_filter(fps)}[v]"]
     sound: list[str] = []
     codecs: list[str] = []
     silence: int | None = None  # number of the "silence" input, added only once
@@ -237,12 +269,18 @@ def _clip_command(
             command += ["-i", str(subtitle.sup)]
         else:
             subtitles += ["-map", f"0:{subtitle.stream}"]
-    keys = [time for time in title.chapters if time > 0]
-    command += ["-filter_complex", ";".join(graph), "-map", "[v]", *sound, *subtitles]
-    rate = None if draft else job.video_bps
-    video = encode.video_args(fps, formats.MAX_VIDEO_BPS, draft, keys, bitrate=rate)
-    if high and not draft and rate is None:
-        video = _with_crf(video, _HIGH_CRF)
+    if graph:
+        command += ["-filter_complex", ";".join(graph)]
+    picture = ["-map", f"0:{job.video_stream}"] if job.copy else ["-map", "[v]"]
+    command += [*picture, *sound, *subtitles]
+    if job.copy:
+        video = ["-c:v", "copy"]
+    else:
+        keys = [time for time in title.chapters if time > 0]
+        rate = None if draft else job.video_bps
+        video = encode.video_args(fps, formats.MAX_VIDEO_BPS, draft, keys, bitrate=rate)
+        if high and not draft and rate is None:
+            video = _with_crf(video, _HIGH_CRF)
     command += [*video, *codecs]
     if job.subtitles:
         command += ["-c:s", "copy"]
@@ -321,23 +359,49 @@ def _durations(plan: DiscPlan) -> list[float] | None:
     return found
 
 
-def _fit_rates(plan: DiscPlan, durations: Sequence[float]) -> tuple[int, ...] | None:
+def _fit_rates(
+    plan: DiscPlan, durations: Sequence[float], copies: Sequence[int | None] | None = None
+) -> tuple[int, ...] | None:
     """Average video rate of each movie that fills the disc, shared as ``bdmvkit.plan.plan_disc``
     shares it: what the sound, the subtitles, the menus and the files leave of the disc (less
     its reserve), shared by time; each movie at most at the peak rate, and at what its transport
-    stream leaves beside its sound. ``None``: nothing is left for the picture.
+    stream leaves beside its sound. ``copies``: the rate of each movie whose video is copied —
+    it is not fitted, it takes its room first —, ``None`` for the others. ``None``: nothing is
+    left for the picture of the movies to encode.
     """
+    fixed: list[int | None] = list(copies) if copies is not None else [None] * len(durations)
     others = [_other_bps(title) for title in plan.titles]
     usable = int(_DISC_BYTES[plan.disc_type] * (1 - _RESERVE)) - _fixed_bytes(plan)
     sound = sum(other * seconds for other, seconds in zip(others, durations, strict=True))
-    total = sum(durations)
-    share = (usable * 8 / _MUX_OVERHEAD - sound) / total if total > 0 else 0.0
+    copied = sum(
+        rate * seconds for rate, seconds in zip(fixed, durations, strict=True) if rate is not None
+    )
+    total = sum(seconds for rate, seconds in zip(fixed, durations, strict=True) if rate is None)
+    share = (usable * 8 / _MUX_OVERHEAD - sound - copied) / total if total > 0 else 0.0
     peak = _MAX_TS_BPS / _MUX_OVERHEAD
-    rates = tuple(int(min(share, _MAX_VIDEO_BPS, peak - other)) for other in others)
-    return rates if rates and min(rates) >= 1 else None
+    rates = tuple(
+        int(min(share, _MAX_VIDEO_BPS, peak - other)) if rate is None else rate
+        for rate, other in zip(fixed, others, strict=True)
+    )
+    fitted = [rate for rate, own in zip(rates, fixed, strict=True) if own is None]
+    return rates if rates and (not fitted or min(fitted) >= 1) else None
+
+
+def _copy_rates(plan: DiscPlan) -> list[int | None]:
+    """Video rate of each movie whose video is copied, before the copy measures it: the
+    analysis's, else the peak rate; ``None`` for the others.
+    """
+    return [
+        (title.copy_bps or _MAX_VIDEO_BPS) if title.copy_video else None for title in plan.titles
+    ]
 
 
 def _no_room(plan: DiscPlan) -> str:
+    if any(title.copy_video for title in plan.titles):
+        return tr(
+            "le son, les sous-titres, les menus et les vidéos copiées remplissent déjà un "
+            "{disc} : il ne reste rien pour la vidéo ajustée au disque"
+        ).format(disc=plan.disc_type.label)
     return tr(
         "le son, les sous-titres et les menus remplissent déjà un {disc} : il ne reste rien "
         "pour la vidéo ajustée au disque"
@@ -389,12 +453,21 @@ def _clip_subtitle(
     return _ClipSubtitle(stream=subtitle.stream_index)
 
 
-def _fitted(plan: DiscPlan, jobs: Sequence[_ClipJob]) -> list[_ClipJob]:
-    """The jobs at the average rates that fill the disc, from the lengths just measured."""
-    rates = _fit_rates(plan, [job.duration_s for job in jobs])
+def _fitted(
+    plan: DiscPlan, jobs: Sequence[_ClipJob], copies: Sequence[int | None] | None = None
+) -> list[_ClipJob]:
+    """The jobs at the average rates that fill the disc, from the lengths just measured;
+    ``copies``: the rate of each copied video (:func:`_fit_rates`), by default as the plan
+    estimates it.
+    """
+    fixed = _copy_rates(plan) if copies is None else copies
+    rates = _fit_rates(plan, [job.duration_s for job in jobs], fixed)
     if rates is None:
         raise UnsupportedPlanError([_no_room(plan)])
-    return [replace(job, video_bps=rate) for job, rate in zip(jobs, rates, strict=True)]
+    return [
+        job if job.copy else replace(job, video_bps=rate)
+        for job, rate in zip(jobs, rates, strict=True)
+    ]
 
 
 def _import_kit() -> tuple[Any, Any, Any]:
@@ -455,15 +528,16 @@ class BdmvkitWriter:
         )
         if plan.video_quality is VideoQuality.FIT and plan.titles:
             durations = _durations(plan)
-            if durations is not None and _fit_rates(plan, durations) is None:
+            if durations is not None and _fit_rates(plan, durations, _copy_rates(plan)) is None:
                 problems.append(_no_room(plan))
         return problems
 
     def size_bound(self, plan: DiscPlan) -> int | None:
-        """Every movie at the peak video rate (the encoding at constant quality stays below it),
-        or at its average rate when the video is fitted to the disc (the reserve of the disc takes
-        the encoder missing it), its sound at the rate of its codec, plus room for the menus and
-        the navigation files.
+        """Every movie at the peak video rate (the encoding at constant quality stays below it,
+        a copy too: its examination holds it to it), or at its average rate when the video is
+        fitted to the disc (the reserve of the disc takes the encoder missing it; a copy at its
+        own), its sound at the rate of its codec, plus room for the menus and the navigation
+        files.
         """
         rates = self.video_rates(plan)
         total = _DISC_FILES_BYTES + _MENU_BYTES * len(plan.menus)
@@ -482,7 +556,7 @@ class BdmvkitWriter:
         if plan.video_quality is not VideoQuality.FIT:
             return None
         durations = _durations(plan)
-        return None if durations is None else _fit_rates(plan, durations)
+        return None if durations is None else _fit_rates(plan, durations, _copy_rates(plan))
 
     def write(
         self,
@@ -509,7 +583,7 @@ class BdmvkitWriter:
         context.report(tr("Analyse des sources"), 0.0)
         jobs = self._clip_jobs(plan, assets_dir, context)  # before writing anything
         if plan.video_quality is VideoQuality.FIT and not options.draft:
-            jobs = _fitted(plan, jobs)
+            jobs = _fitted(plan, jobs)  # the copies as estimated: measured once made
 
         out_dir.mkdir(parents=True, exist_ok=True)
         owns_work_dir = options.work_dir is None
@@ -517,7 +591,7 @@ class BdmvkitWriter:
         work_dir.mkdir(parents=True, exist_ok=True)
         work_left = False
         try:
-            disc = self._build_disc(
+            disc, notes = self._build_disc(
                 kit, encode, formats, plan, jobs, assets_dir.resolve(), work_dir, options, context
             )
             context.report(
@@ -536,6 +610,7 @@ class BdmvkitWriter:
                     work_left = True  # on failure, the caller tries again and says what stays
         context.report(tr("Dossier BDMV terminé"), 1.0)
         warnings = [tr(_DRAFT_WARNING)] if options.draft else []
+        warnings += notes
         if work_left:
             warnings.append(
                 tr(
@@ -619,6 +694,7 @@ class BdmvkitWriter:
                         _clip_subtitle(title, subtitle, info, assets_dir)
                         for subtitle in title.subtitles
                     ),
+                    copy=title.copy_video,
                 )
             )
         return jobs
@@ -634,8 +710,11 @@ class BdmvkitWriter:
         work_dir: Path,
         options: WriteOptions,
         context: TaskContext,
-    ) -> Any:
-        """Encodes the movies, then fills a ``bdmvkit.Disc`` (movies first: their numbers)."""
+    ) -> tuple[Any, list[str]]:
+        """Makes the clips of the movies — the copies first, then the encodings, refused copies
+        included —, then fills a ``bdmvkit.Disc`` (movies first, in the order of the plan: their
+        numbers); also returns what the user must know about the copies.
+        """
         ffmpeg = shutil.which("ffmpeg")
         if ffmpeg is None:  # already checked by missing_requirements; safeguard
             raise BackendUnavailableError(
@@ -647,58 +726,67 @@ class BdmvkitWriter:
             first_play=_action(plan.first_play, slugs),
             title_key=_action(plan.top_menu, slugs) if plan.top_menu is not None else None,
         )
-        total = sum(job.duration_s for job in jobs)
-        elapsed = 0.0
-        for job in jobs:
-            title = job.title
-            # each movie takes a share of the progress proportional to its duration
-            start = _ENCODE_SHARE * elapsed / total
-            elapsed += job.duration_s
-            end = _ENCODE_SHARE * elapsed / total
-            message = tr("Encodage du film {number}/{count} : {name}").format(
-                number=title.number, count=len(jobs), name=title.name
+        made: dict[int, tuple[Path, tuple[float, ...]]] = {}  # number → clip, chapters
+        waiting = list(jobs)  # movies not yet on the disc, in the order of the plan
+
+        def add_ready() -> None:
+            while waiting and waiting[0].title.number in made:
+                job = waiting.pop(0)
+                clip, chapters = made[job.title.number]
+                self._add_title(kit, disc, job, clip, chapters, fps, slugs)
+
+        # each movie takes a share of the progress proportional to its duration, a copy less
+        copies = [job for job in jobs if job.copy]
+        cost = sum(job.duration_s * (_COPY_COST if job.copy else 1.0) for job in jobs)
+        position = 0.0
+        measured: dict[int, int] = {}  # number → average rate of a copied video
+        notes: list[str] = []
+        for job in copies:
+            end = position + _ENCODE_SHARE * _COPY_COST * job.duration_s / cost
+            clip = work_dir / f"title{job.title.number:02d}.m2ts"
+            outcome = self._copy_clip(
+                encode, formats, ffmpeg, plan, job, clip, context, position, end
             )
-            context.report(message, start)
-            clip = work_dir / f"title{title.number:02d}.m2ts"
-            command = _clip_command(
-                encode, formats, ffmpeg, job, clip, fps=fps, draft=options.draft,
-                high=plan.video_quality is VideoQuality.HIGH,
+            position = end
+            name = job.title.name
+            if isinstance(outcome, _Copy):
+                made[job.title.number] = (clip, outcome.chapters)
+                measured[job.title.number] = outcome.video_bps
+                if outcome.largest_shift >= _SHIFT_NOTED:
+                    notes.append(
+                        tr(
+                            "« {name} » : vidéo copiée sans ré-encodage ; ses chapitres ont été "
+                            "déplacés de {seconds:.3f} s au plus, sur ses images IDR."
+                        ).format(name=name, seconds=outcome.largest_shift)
+                    )
+            else:
+                notes.append(
+                    tr(
+                        "« {name} » : copie de la vidéo refusée après examen ({problems}) ; elle "
+                        "a été ré-encodée."
+                    ).format(name=name, problems=join_list(outcome))
+                )
+        todo = [replace(job, copy=False) for job in jobs if job.title.number not in measured]
+        if copies and plan.video_quality is VideoQuality.FIT and not options.draft:
+            everything = [
+                job if job.title.number in measured else replace(job, copy=False) for job in jobs
+            ]
+            rates = [measured.get(job.title.number) for job in everything]
+            todo = [job for job in _fitted(plan, everything, rates) if not job.copy]
+        add_ready()
+        base, span = position, _ENCODE_SHARE - position
+        total = sum(job.duration_s for job in todo)
+        elapsed = 0.0
+        for job in todo:
+            start = base + span * elapsed / total
+            elapsed += job.duration_s
+            clip = work_dir / f"title{job.title.number:02d}.m2ts"
+            self._encode_clip(
+                encode, formats, ffmpeg, plan, job, clip, options, context, start,
+                base + span * elapsed / total,
             )  # fmt: skip
-            try:
-                run_ffmpeg(
-                    command,
-                    duration_s=job.duration_s,
-                    on_fraction=context.window(start, end, message),
-                    cancel=context.cancel,
-                )
-            except FfmpegError as exc:
-                clip.unlink(missing_ok=True)
-                raise BackendError(
-                    tr("Encodage de « {name} » impossible — {error}").format(
-                        name=title.name, error=exc
-                    )
-                ) from exc
-            except BaseException:
-                clip.unlink(missing_ok=True)  # partial clip of a canceled encoding
-                raise
-            try:
-                number = disc.add_title(
-                    str(clip),
-                    fps=fps,
-                    chapters=list(title.chapters),
-                    audio=[(a.codec, a.channels, a.language) for a in title.audio],
-                    subtitles=[subtitle.language for subtitle in title.subtitles],
-                    default_subtitle=title.default_subtitle,
-                    end=_action(title.end, slugs),
-                )
-            except kit.BdmvError as exc:
-                raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
-            if number != title.number:  # invariant: movies numbered in the order of the plan
-                raise BackendError(
-                    tr("Numérotation incohérente : film {planned} → {written}").format(
-                        planned=title.number, written=number
-                    )
-                )
+            made[job.title.number] = (clip, job.title.chapters)
+            add_ready()
         for menu in plan.menus:
             context.check()
             buttons = []
@@ -728,7 +816,131 @@ class BdmvkitWriter:
                 )
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
-        return disc
+        return disc, notes
+
+    def _copy_clip(
+        self,
+        encode: Any,
+        formats: Any,
+        ffmpeg: str,
+        plan: DiscPlan,
+        job: _ClipJob,
+        clip: Path,
+        context: TaskContext,
+        start: float,
+        end: float,
+    ) -> _Copy | list[str]:
+        """Copies the video of ``job`` into ``clip`` and examines the copy: its chapters and
+        its rate, or why it cannot go onto the disc (the clip is then deleted).
+        """
+        title = job.title
+        message = tr("Copie de la vidéo du film {number}/{count} : {name}").format(
+            number=title.number, count=len(plan.titles), name=title.name
+        )
+        context.report(message, start)
+        middle = start + (end - start) * _COPY_MUX_SHARE
+        fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
+        command = _clip_command(encode, formats, ffmpeg, job, clip, fps=fps, draft=False)
+        try:
+            run_ffmpeg(
+                command,
+                duration_s=job.duration_s,
+                on_fraction=context.window(start, middle, message),
+                cancel=context.cancel,
+            )
+            scan = scan_video(clip, context=context.scaled(middle, end))
+        except FfmpegError as exc:
+            clip.unlink(missing_ok=True)
+            return [tr("ffmpeg n'a pas pu la copier : {error}").format(error=exc)]
+        except VideoCopyError as exc:
+            clip.unlink(missing_ok=True)
+            return [str(exc)]
+        except BaseException:
+            clip.unlink(missing_ok=True)  # partial clip of a canceled copy
+            raise
+        problems = copy_problems(scan, plan.frame_rate)
+        aligned = align_chapters(title.chapters, scan)
+        if aligned.merged is not None:
+            first, second = aligned.merged
+            problems.append(
+                tr(
+                    "les chapitres à {first} et à {second} tomberaient sur la même image IDR"
+                ).format(first=_timecode(first), second=_timecode(second))
+            )
+        if problems:
+            clip.unlink(missing_ok=True)
+            return problems
+        rate = round(scan.video_bytes * 8 / job.duration_s)
+        return _Copy(aligned.times, rate, aligned.largest_shift)
+
+    def _encode_clip(
+        self,
+        encode: Any,
+        formats: Any,
+        ffmpeg: str,
+        plan: DiscPlan,
+        job: _ClipJob,
+        clip: Path,
+        options: WriteOptions,
+        context: TaskContext,
+        start: float,
+        end: float,
+    ) -> None:
+        title = job.title
+        message = tr("Encodage du film {number}/{count} : {name}").format(
+            number=title.number, count=len(plan.titles), name=title.name
+        )
+        context.report(message, start)
+        fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
+        command = _clip_command(
+            encode, formats, ffmpeg, job, clip, fps=fps, draft=options.draft,
+            high=plan.video_quality is VideoQuality.HIGH,
+        )  # fmt: skip
+        try:
+            run_ffmpeg(
+                command,
+                duration_s=job.duration_s,
+                on_fraction=context.window(start, end, message),
+                cancel=context.cancel,
+            )
+        except FfmpegError as exc:
+            clip.unlink(missing_ok=True)
+            raise BackendError(
+                tr("Encodage de « {name} » impossible — {error}").format(name=title.name, error=exc)
+            ) from exc
+        except BaseException:
+            clip.unlink(missing_ok=True)  # partial clip of a canceled encoding
+            raise
+
+    def _add_title(
+        self,
+        kit: Any,
+        disc: Any,
+        job: _ClipJob,
+        clip: Path,
+        chapters: Sequence[float],
+        fps: tuple[int, int],
+        slugs: dict[int, str],
+    ) -> None:
+        title = job.title
+        try:
+            number = disc.add_title(
+                str(clip),
+                fps=fps,
+                chapters=list(chapters),
+                audio=[(a.codec, a.channels, a.language) for a in title.audio],
+                subtitles=[subtitle.language for subtitle in title.subtitles],
+                default_subtitle=title.default_subtitle,
+                end=_action(title.end, slugs),
+            )
+        except kit.BdmvError as exc:
+            raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
+        if number != title.number:  # invariant: movies numbered in the order of the plan
+            raise BackendError(
+                tr("Numérotation incohérente : film {planned} → {written}").format(
+                    planned=title.number, written=number
+                )
+            )
 
     def _fix_ats(self, out_dir: Path, context: TaskContext) -> list[Path]:
         clips = sorted((out_dir / "BDMV" / "STREAM").glob("*.m2ts"))

@@ -214,11 +214,19 @@ def assess(
     )
 
 
+def _encoded_rates(plan: DiscPlan, rates: tuple[int, ...] | None) -> list[int]:
+    """The rates of the movies whose video is encoded (a copied video is not fitted)."""
+    if rates is None:
+        return []
+    return [rate for title, rate in zip(plan.titles, rates, strict=True) if not title.copy_video]
+
+
 def _floor_notes(plan: DiscPlan, rates: tuple[int, ...] | None) -> tuple[str, ...]:
     """A warning when the video fitted to the disc falls below the quality floor."""
-    if rates is None or min(rates) >= _FLOOR_BPS:
+    encoded = _encoded_rates(plan, rates)
+    if not encoded or min(encoded) >= _FLOOR_BPS:
         return ()
-    rate, floor = format_rate(min(rates)), format_rate(_FLOOR_BPS)
+    rate, floor = format_rate(min(encoded)), format_rate(_FLOOR_BPS)
     if plan.disc_type is DiscType.BD25:
         return (
             tr(
@@ -385,6 +393,8 @@ def size_outlook(size_bound: int, plan: DiscPlan) -> tuple[bool, str]:
 
 def video_outlook(plan: DiscPlan, rates: tuple[int, ...] | None) -> str:
     """How the movies will be encoded, in words; ``rates``: ``Assessment.video_rates``."""
+    if plan.titles and all(title.copy_video for title in plan.titles):
+        return tr("Vidéo : copiée telle quelle, sans ré-encodage (expérimental).")
     if plan.video_quality is VideoQuality.STANDARD:
         return tr("Vidéo : qualité standard, constante (CRF 19) ; la taille dépend des images.")
     if plan.video_quality is VideoQuality.HIGH:
@@ -398,7 +408,8 @@ def video_outlook(plan: DiscPlan, rates: tuple[int, ...] | None) -> str:
             "Vidéo ajustée au {disc} : son débit sera calculé à l'écriture, une fois les vidéos "
             "mesurées."
         ).format(disc=disc)
-    low, high = min(rates), max(rates)
+    encoded = _encoded_rates(plan, rates)
+    low, high = min(encoded), max(encoded)
     if low == high:
         return tr("Vidéo ajustée au {disc} : {rate} en moyenne.").format(
             disc=disc, rate=format_rate(low)

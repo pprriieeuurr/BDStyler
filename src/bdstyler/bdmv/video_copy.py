@@ -91,6 +91,8 @@ class VideoScan:
     """What the video stream of a clip is made of (:func:`scan_video`); times at 90 kHz."""
 
     pictures: int = 0
+    #: Bytes of the stream (its PES packets without their headers): the room the video takes.
+    video_bytes: int = 0
     #: The first SPS of the stream; ``None``: none, or ``sps_error`` says why it was not read.
     sps: Sps | None = None
     sps_error: str | None = None
@@ -390,6 +392,7 @@ class _Judge:
 
     def __init__(self) -> None:
         self.pictures = 0
+        self.video_bytes = 0
         self.sps: Sps | None = None
         self.sps_bytes: bytes | None = None
         self.sps_error: str | None = None
@@ -414,6 +417,7 @@ class _Judge:
         kinds: list[SliceType | None] = []  # type of the first slice of each picture
         counts: list[int] = []  # slices of each picture
         idr = delimiter = False
+        self.video_bytes += len(data)
         for start, end in nal_units(data):
             kind = data[start] & 0x1F
             if kind == NalType.AUD and not counts:
@@ -487,6 +491,7 @@ class _Judge:
             last_gop = max(0, self.last_pts - self.last_entry)
         return VideoScan(
             pictures=self.pictures,
+            video_bytes=self.video_bytes,
             sps=self.sps,
             sps_error=self.sps_error,
             sps_changes=self.sps_changes,

@@ -628,9 +628,20 @@ def _video_copy(title: Title, disc_rate: FrameRate) -> tuple[bool, list[Issue]]:
 
 
 def _copy_bps(title: Title) -> int | None:
-    """Average rate of the video to copy: the analysis's, else none."""
-    video = title.media.video if title.media is not None else None
-    return video.bit_rate if video is not None else None
+    """Average rate of the video to copy: the analysis's, else what the size of the file leaves
+    beside its sound (an audio stream of unknown rate counting for nothing: the estimate errs
+    on the large side); ``None`` if neither is known.
+    """
+    media = title.media
+    if media is None or media.video is None:
+        return None
+    if media.video.bit_rate:
+        return media.video.bit_rate
+    seconds = media.duration_ms / 1000
+    if not media.size_bytes or seconds <= 0:
+        return None
+    sound = sum(audio.bit_rate or 0 for audio in media.audio)
+    return max(1, round(media.size_bytes * 8 / seconds) - sound)
 
 
 def _audio_plans(title: Title) -> tuple[tuple[AudioPlan, ...], list[Issue]]:

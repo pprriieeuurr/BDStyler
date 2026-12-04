@@ -116,6 +116,16 @@ class TestScan:
             scan_video(lost)
 
 
+class TestRoom:
+    def test_the_bytes_of_the_stream_are_counted(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        clip = write_clip(avc, tmp_path / "clip.m2ts", GOP)
+        units = [avc.access_unit("I", idr=True, sps=avc.Sps().nal())]
+        units += [avc.access_unit(letter) for letter in GOP[1:]]
+        assert scan_video(clip).video_bytes == sum(len(unit) for unit in units)
+
+
 class TestProblems:
     @pytest.mark.parametrize(
         ("changes", "expected"),

@@ -158,6 +158,28 @@ class TestVideoWarnings:
         )
         assert "title.video_copied" not in film_warnings(plan, film)
 
+    @pytest.mark.parametrize(
+        ("video_rate", "size", "expected"),
+        [
+            (25_000_000, 12_000_000_000, 25_000_000),  # the analysis's rate first
+            (None, 9_000_000_000, 20_000_000 - 448_000),  # the file less its known sound
+            (None, None, None),
+        ],
+    )
+    def test_the_room_of_a_copy(
+        self,
+        sample_project: Project,
+        video_rate: int | None,
+        size: int | None,
+        expected: int | None,
+    ) -> None:
+        film = analyze_film(sample_project)  # an hour, AC-3 at 448 kb/s and TrueHD of no rate
+        film.encoding = EncodingMode.REMUX
+        assert film.media is not None and film.media.video is not None
+        film.media.video.bit_rate = video_rate
+        film.media.size_bytes = size
+        assert compile_project(sample_project).titles[0].copy_bps == expected
+
     def test_a_slot_is_not_copied(self, sample_project: Project) -> None:
         film = sample_project.titles[0]
         film.source_path = None

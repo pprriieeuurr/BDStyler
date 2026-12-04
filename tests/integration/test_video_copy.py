@@ -1,5 +1,6 @@
 """Copy of a video onto the disc: the readers and judges of ``bdmv/h264.py`` and
-``bdmv/video_copy.py`` on streams that the real x264 makes (through ffmpeg).
+``bdmv/video_copy.py`` on streams that the real x264 makes (through ffmpeg), then the writer
+copying a movie onto a disc with the real ``bdmvkit``.
 
 The streams are encoded with ``bdmvkit``'s own Blu-ray settings (``encode.video_args``): what a
 copy accepts is what BDStyler itself writes when it encodes.
@@ -14,8 +15,11 @@ from pathlib import Path
 
 import pytest
 
+from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.h264 import NalType, nal_units, parse_slice_start, parse_sps
+from bdstyler.bdmv.plan import AudioPlan, Destination, DiscPlan, TitlePlan
 from bdstyler.bdmv.video_copy import align_chapters, copy_problems, scan_video
+from bdstyler.diagnostics import bdparse
 from bdstyler.models import FPS_23_976
 
 FFMPEG = shutil.which("ffmpeg")
@@ -145,3 +149,56 @@ class TestCopiedClip:
         assert "aucun débit de crête ni tampon annoncé (HRD)" in problems
         assert "48 images en moins de 4 tranches" in problems
         assert "2.002 s entre deux images clés (1 s au plus)" in problems
+
+
+class TestCopiedDisc:
+    """The writer copies the video of a movie: no encoding, the copy examined, its chapters on
+    its IDR pictures in the playlist that bdmvkit writes.
+    """
+
+    def test_a_movie_copied_onto_a_disc(self, tmp_path: Path) -> None:
+        pytest.importorskip("bdmvkit")
+        source = encode(
+            tmp_path / "film.mkv", bluray_options(fast=True), frames=96, muxer="matroska"
+        )
+        film = TitlePlan(
+            number=1,
+            source_id="film",
+            name="Film",
+            source=source,
+            chapters=(0.0, 2.1),
+            audio=(AudioPlan(),),  # the file has no sound: silence
+            duration_s=4.0,
+            copy_video=True,
+        )
+        plan = DiscPlan(
+            name="Copie",
+            volume_label="COPIE",
+            frame_rate=FPS_23_976,
+            first_play=Destination.to_title(1),
+            top_menu=None,
+            titles=(film,),
+            menus=(),
+        )
+        seen: list[str] = []
+        disc = tmp_path / "disc"
+        result = BdmvkitWriter().write(
+            plan, tmp_path / "images", disc, progress=lambda text, _: seen.append(text)
+        )
+        assert "Copie de la vidéo du film 1/1 : Film" in seen
+        assert not any(text.startswith("Encodage") for text in seen)
+        scan = scan_video(disc / "BDMV" / "STREAM" / "00001.m2ts")
+        assert scan.pictures == 96 and copy_problems(scan, FPS_23_976) == []
+        marks = [
+            [mark["time"] for mark in found["marks"] if mark["type"] == 1]
+            for found in (
+                bdparse.parse_mpls(playlist.read_bytes())
+                for playlist in sorted((disc / "BDMV" / "PLAYLIST").glob("*.mpls"))
+            )
+        ]
+        # the chapter at 2.1 s on the IDR picture of the third second (marks at 45 kHz)
+        assert [scan.idr_entries[0] // 2, scan.idr_entries[2] // 2] in marks
+        assert result.warnings == (
+            "« Film » : vidéo copiée sans ré-encodage ; ses chapitres ont été déplacés de "
+            "0.098 s au plus, sur ses images IDR.",
+        )

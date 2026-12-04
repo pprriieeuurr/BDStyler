@@ -48,6 +48,7 @@ from bdstyler.bdmv.plan import (
     TitlePlan,
     compile_project,
 )
+from bdstyler.bdmv.video_copy import scan_video
 from bdstyler.encoders.ffmpeg import FfmpegError
 from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.models import (
@@ -182,6 +183,8 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
         encodes=[],
         media={"film.mkv": media(Path("film.mkv"), seconds=1800.0), "bonus.mkv": None},
         ffmpeg_error=None,
+        copied_video=b"",  # packets of the video stream that a copy (-c:v copy) carries
+        copy_error=None,
     )
 
     def run_ffmpeg(
@@ -194,8 +197,14 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
         out = Path(command[-1])
         state.encodes.append({"command": command, "out": out, "duration_s": duration_s})
         shutil.copy(FakeDisc.template, out)  # the clip exists from the start of the encoding
+        copy = option(command, "-c:v") == "copy"
+        if copy:
+            with out.open("ab") as clip:
+                clip.write(state.copied_video)
         if state.ffmpeg_error is not None:
             raise FfmpegError(state.ffmpeg_error)
+        if copy and state.copy_error is not None:
+            raise FfmpegError(state.copy_error)
         if on_fraction is not None:
             on_fraction(0.5)  # a cancellation point, like ffmpeg's real progress report
             on_fraction(1.0)
@@ -1158,3 +1167,310 @@ class TestProbe:
         monkeypatch.setattr(bdmvkit_writer, "probe_media", missing)
         with pytest.raises(BackendUnavailableError):
             BdmvkitWriter()._probe(Path("film.mkv"))
+
+
+# --------------------------------------------------------------------------- #
+# Copy of the video as it is
+# --------------------------------------------------------------------------- #
+#: One picture at 23.976 fps, in PTS ticks.
+FRAME = 90_000 * 1001 / 24_000
+
+
+def copied_video(
+    avc: SimpleNamespace, folder: Path, *, seconds: int = 4, slices: int = 4, idr: bool = True
+) -> bytes:
+    """Packets of the video stream that a copy carries, as ffmpeg muxes them: a key picture each
+    second (an IDR picture with the SPS, unless ``idr`` is false), P pictures between.
+    """
+    units = []
+    for number in range(24 * seconds):
+        key = number % 24 == 0
+        sps = avc.Sps().nal() if key else None
+        unit = avc.access_unit("I" if key else "P", idr=key and idr, slices=slices, sps=sps)
+        units.append((unit, 126_000 + round(number * FRAME), key))
+    return bytes(avc.clip(folder / "copied-video.m2ts", units).read_bytes())
+
+
+class TestVideoCopy:
+    """A video copied as it is: made first, examined, then put on the disc or encoded after all."""
+
+    @pytest.fixture
+    def copying(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, avc: SimpleNamespace, tmp_path: Path
+    ) -> DiscPlan:
+        """The plan, its movie (4 s long, chapters at 0 and 2.1 s) to be copied."""
+        fake_kit.media["film.mkv"] = media(Path("film.mkv"), seconds=4.0)
+        fake_kit.copied_video = copied_video(avc, tmp_path)
+        film, bonus = prepared.plan.titles
+        film = dataclasses.replace(film, copy_video=True, chapters=(0.0, 2.1))
+        return dataclasses.replace(prepared.plan, titles=(film, bonus))
+
+    @staticmethod
+    def write(plan: DiscPlan, prepared: Prepared, **kwargs: Any) -> Any:
+        return BdmvkitWriter().write(plan, prepared.assets, prepared.out, **kwargs)
+
+    def test_the_command_of_a_copy(self, fake_kit: SimpleNamespace, copying: DiscPlan) -> None:
+        encode, formats = sys.modules["bdmvkit.encode"], sys.modules["bdmvkit.formats"]
+        job = _ClipJob(
+            title=copying.titles[0],
+            video_stream=0,
+            tracks=(_ClipTrack(2, "ac3", 2), _ClipTrack(1, "copy", 6)),
+            duration_s=4.0,
+            subtitles=(_ClipSubtitle(sup=Path("piste.sup")),),
+            copy=True,
+        )
+        command = _clip_command(
+            encode, formats, "ffmpeg", job, Path("title01.m2ts"), fps=(24000, 1001), draft=False
+        )
+        assert option(command, "-filter_complex") == "[0:2]apad[a0]"  # the sound alone
+        assert command[command.index("-map") :][:8] == [
+            "-map", "0:0", "-map", "[a0]", "-map", "0:1", "-map", "1:s:0",
+        ]  # fmt: skip
+        assert option(command, "-c:v") == "copy" and option(command, "-c:a:1") == "copy"
+        assert not {"-crf", "-b:v", "-keys", "-preset"} & set(command)
+        assert option(command, "-t") == "4.000"
+        assert command[command.index("-streamid") :][:2] == ["-streamid", "0:4113"]
+
+    def test_a_copy_without_sound_to_encode_has_no_filter(
+        self, fake_kit: SimpleNamespace, copying: DiscPlan
+    ) -> None:
+        encode, formats = sys.modules["bdmvkit.encode"], sys.modules["bdmvkit.formats"]
+        job = _ClipJob(
+            title=copying.titles[0],
+            video_stream=0,
+            tracks=(_ClipTrack(1, "copy", 6),),
+            duration_s=4.0,
+            copy=True,
+        )
+        command = _clip_command(
+            encode, formats, "ffmpeg", job, Path("title01.m2ts"), fps=(24000, 1001), draft=False
+        )
+        assert "-filter_complex" not in command
+        assert command[command.index("-map") :][:4] == ["-map", "0:0", "-map", "0:1"]
+
+    def test_a_copy_that_passes_goes_onto_the_disc_its_chapters_on_idr_pictures(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
+    ) -> None:
+        result = self.write(copying, prepared)
+        copy, bonus = (call["command"] for call in fake_kit.encodes)
+        assert option(copy, "-c:v") == "copy" and option(bonus, "-c:v") == "x264"
+        film, _ = FakeDisc.instances[0].titles
+        assert Path(film["clip"]).name == "title01.m2ts"
+        assert film["chapters"] == [0.0, 2.002]  # the IDR picture of the third second
+        assert result.warnings == (
+            "« Film » : vidéo copiée sans ré-encodage ; ses chapitres ont été déplacés de "
+            "0.098 s au plus, sur ses images IDR.",
+        )
+
+    def test_chapters_already_on_idr_pictures_are_not_mentioned(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
+    ) -> None:
+        film, bonus = copying.titles
+        plan = dataclasses.replace(
+            copying, titles=(dataclasses.replace(film, chapters=(0.0, 3.003)), bonus)
+        )
+        assert self.write(plan, prepared).warnings == ()
+        assert FakeDisc.instances[0].titles[0]["chapters"] == [0.0, 3.003]
+
+    @pytest.mark.parametrize(
+        ("options", "reason"),
+        [
+            ({"slices": 1}, "96 images en moins de 4 tranches"),
+            ({"idr": False}, "ne commence pas par une image IDR"),
+        ],
+    )
+    def test_a_copy_refused_by_its_examination_is_encoded(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+        options: dict[str, Any],
+        reason: str,
+    ) -> None:
+        fake_kit.copied_video = copied_video(avc, tmp_path, **options)
+        result = self.write(copying, prepared)
+        copy, film, bonus = (call["command"] for call in fake_kit.encodes)
+        assert option(copy, "-c:v") == "copy"
+        assert option(film, "-c:v") == option(bonus, "-c:v") == "x264"
+        assert option(film, "-keys") == "2.1"  # the chapter becomes a key frame, as encoded
+        assert FakeDisc.instances[0].titles[0]["chapters"] == [0.0, 2.1]
+        assert Path(film[-1]).name == "title01.m2ts" and Path(film[-1]).is_file() is False
+        assert result.warnings[0].startswith(
+            f"« Film » : copie de la vidéo refusée après examen ({reason}"
+        )
+        assert result.warnings[0].endswith(") ; elle a été ré-encodée.")
+
+    def test_two_chapters_on_the_same_idr_picture_refuse_the_copy(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
+    ) -> None:
+        film, bonus = copying.titles
+        plan = dataclasses.replace(
+            copying, titles=(dataclasses.replace(film, chapters=(0.0, 1.9, 2.1)), bonus)
+        )
+        result = self.write(plan, prepared)
+        assert len(fake_kit.encodes) == 3
+        assert FakeDisc.instances[0].titles[0]["chapters"] == [0.0, 1.9, 2.1]
+        assert result.warnings == (
+            "« Film » : copie de la vidéo refusée après examen (les chapitres à 00:00:01.900 "
+            "et à 00:00:02.100 tomberaient sur la même image IDR) ; elle a été ré-encodée.",
+        )
+
+    def test_a_copy_that_ffmpeg_cannot_make_is_encoded(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
+    ) -> None:
+        fake_kit.copy_error = "ffmpeg s'est arrêté en erreur (code 1) : no startcode found"
+        result = self.write(copying, prepared)
+        assert [option(call["command"], "-c:v") for call in fake_kit.encodes] == [
+            "copy", "x264", "x264",
+        ]  # fmt: skip
+        assert result.warnings == (
+            "« Film » : copie de la vidéo refusée après examen (ffmpeg n'a pas pu la copier : "
+            "ffmpeg s'est arrêté en erreur (code 1) : no startcode found) ; elle a été "
+            "ré-encodée.",
+        )
+
+    def test_a_clip_that_is_not_bdav_is_refused(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
+    ) -> None:
+        fake_kit.copied_video = b"\x47" * 100  # not a multiple of 192 bytes
+        result = self.write(copying, prepared)
+        assert len(fake_kit.encodes) == 3
+        assert "taille qui n'est pas un multiple de 192" in result.warnings[0]
+
+    def test_a_draft_copies_too(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
+    ) -> None:
+        result = self.write(copying, prepared, options=WriteOptions(draft=True))
+        copy, bonus = (call["command"] for call in fake_kit.encodes)
+        assert option(copy, "-c:v") == "copy" and option(bonus, "-preset") == "ultrafast"
+        assert "NON conforme" in result.warnings[0]
+
+    def test_progress_copies_first_then_encodes(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
+    ) -> None:
+        seen: list[tuple[str, float]] = []
+        self.write(copying, prepared, progress=lambda text, fraction: seen.append((text, fraction)))
+        fractions = [fraction for _, fraction in seen]
+        assert fractions == sorted(fractions) and fractions[-1] == 1.0
+        messages = list(dict.fromkeys(text for text, _ in seen))
+        copy = messages.index("Copie de la vidéo du film 1/2 : Film")
+        examination = messages.index("Examen de la vidéo copiée : title01.m2ts")
+        assert copy < examination < messages.index("Encodage du film 2/2 : Bonus")
+        # 4 s copied, at a tenth of the cost of an encoding, beside 600 s encoded
+        share = 0.8 * 0.4 / 600.4
+        assert max(f for t, f in seen if t.startswith(("Copie", "Examen"))) == pytest.approx(share)
+
+    def test_cancel_during_a_copy_removes_its_clip(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan, tmp_path: Path
+    ) -> None:
+        mine = tmp_path / "mon-travail"
+        stop = {"asked": False}
+
+        def progress(text: str, fraction: float) -> None:
+            stop["asked"] = stop["asked"] or (text.startswith("Copie") and fraction > 0)
+
+        with pytest.raises(OperationCancelled):
+            self.write(
+                copying,
+                prepared,
+                options=WriteOptions(work_dir=mine),
+                progress=progress,
+                cancel=lambda: stop["asked"],
+            )
+        assert len(fake_kit.encodes) == 1 and not (mine / "title01.m2ts").exists()
+
+    def test_fitted_to_the_disc_the_encodings_share_what_the_copy_leaves(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
+    ) -> None:
+        plan = dataclasses.replace(copying, video_quality=VideoQuality.FIT)
+        self.write(plan, prepared)
+        clip = prepared.out / "BDMV" / "STREAM" / "00001.m2ts"
+        measured = round(scan_video(clip).video_bytes * 8 / 4.0)
+        expected = bdmvkit_writer._fit_rates(plan, [4.0, 600.0], [measured, None])
+        assert expected is not None and expected[0] == measured
+        copy, bonus = (call["command"] for call in fake_kit.encodes)
+        assert "-b:v" not in copy and option(bonus, "-b:v") == str(expected[1])
+
+    def test_a_refused_copy_is_fitted_with_the_encodings(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        fake_kit.copied_video = copied_video(avc, tmp_path, slices=2)
+        plan = dataclasses.replace(copying, video_quality=VideoQuality.FIT)
+        self.write(plan, prepared)
+        expected = bdmvkit_writer._fit_rates(plan, [4.0, 600.0], [None, None])
+        assert expected is not None
+        _, film, bonus = (call["command"] for call in fake_kit.encodes)
+        assert [option(film, "-b:v"), option(bonus, "-b:v")] == [str(r) for r in expected]
+
+
+class TestCopyEstimates:
+    """Before anything is copied: the room of a copy as the analysis estimates it."""
+
+    @staticmethod
+    def plan(
+        prepared: Prepared, copy_bps: int | None, *, disc: DiscType = DiscType.BD25
+    ) -> DiscPlan:
+        film, bonus = prepared.plan.titles
+        titles = (
+            dataclasses.replace(film, duration_s=7200.0, copy_video=True, copy_bps=copy_bps),
+            dataclasses.replace(bonus, duration_s=3600.0),
+        )
+        return dataclasses.replace(
+            prepared.plan, titles=titles, disc_type=disc, video_quality=VideoQuality.FIT
+        )
+
+    @pytest.mark.parametrize(("copy_bps", "taken"), [(20_000_000, 20_000_000), (None, 40_000_000)])
+    def test_a_copy_takes_its_room_first(
+        self, prepared: Prepared, copy_bps: int | None, taken: int
+    ) -> None:
+        plan = self.plan(prepared, copy_bps, disc=DiscType.BD50)
+        rates = BdmvkitWriter().video_rates(plan)
+        expected = bdmvkit_writer._fit_rates(plan, [7200.0, 3600.0], [taken, None])
+        assert rates is not None and rates == expected and rates[0] == taken
+
+    def test_the_encodings_fill_what_the_copy_leaves(self, prepared: Prepared) -> None:
+        plan = self.plan(prepared, None, disc=DiscType.BD50)  # the copy at the peak rate
+        rates = BdmvkitWriter().video_rates(plan)
+        assert rates is not None and rates[1] < 40_000_000  # nothing held back by the peak
+        others = [bdmvkit_writer._other_bps(title) for title in plan.titles]
+        bits = sum(
+            (rate + other) * seconds
+            for rate, other, seconds in zip(rates, others, (7200.0, 3600.0), strict=True)
+        )
+        usable = int(bdmvkit_writer._DISC_BYTES[DiscType.BD50] * (1 - bdmvkit_writer._RESERVE))
+        room = (usable - bdmvkit_writer._fixed_bytes(plan)) * 8 / bdmvkit_writer._MUX_OVERHEAD
+        assert bits == pytest.approx(room, abs=3600)  # less than a bit per second lost
+
+    def test_copies_that_fill_the_disc_leave_no_room(self, prepared: Prepared) -> None:
+        plan = self.plan(prepared, 30_000_000)  # 27 GB of picture: more than a BD-25
+        writer = BdmvkitWriter()
+        assert writer.video_rates(plan) is None
+        assert writer.unsupported(plan) == [
+            "le son, les sous-titres, les menus et les vidéos copiées remplissent déjà un "
+            "BD-25 : il ne reste rien pour la vidéo ajustée au disque"
+        ]
+
+    def test_nothing_to_fit_when_every_video_is_copied(self, prepared: Prepared) -> None:
+        plan = self.plan(prepared, 20_000_000, disc=DiscType.BD50)
+        titles = tuple(dataclasses.replace(t, copy_video=True) for t in plan.titles)
+        both = dataclasses.replace(plan, titles=titles)
+        assert BdmvkitWriter().video_rates(both) == (20_000_000, 40_000_000)
+        assert BdmvkitWriter().unsupported(both) == []
+
+    def test_at_constant_quality_a_copy_counts_at_the_peak_rate(self, prepared: Prepared) -> None:
+        plan = dataclasses.replace(
+            self.plan(prepared, 20_000_000), video_quality=VideoQuality.STANDARD
+        )
+        copied = BdmvkitWriter().size_bound(plan)
+        film, bonus = plan.titles
+        encoded = dataclasses.replace(
+            plan, titles=(dataclasses.replace(film, copy_video=False, copy_bps=None), bonus)
+        )
+        assert copied == BdmvkitWriter().size_bound(encoded)  # refused, it is encoded
