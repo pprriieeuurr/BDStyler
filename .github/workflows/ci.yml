@@ -17,6 +17,10 @@
 #   artifacts of the run.
 # * "release": for a "v*" tag, once everything has passed, attaches the packages and their
 #   SHA-256 sums to the GitHub release of the tag (created as a draft if it does not exist yet).
+#
+# Versions: every job installs BDStyler with constraints.txt, which pins the Qt for Python of the
+# tests and of the applications; the tools come from the "dev" extra, pinned too. The "Latest
+# versions" workflow (latest.yml) tries the newest Qt every week.
 
 name: CI
 
@@ -73,9 +77,9 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_QT_PACKAGES
 
-      - name: Install BDStyler, bdmvkit, udfkit and the test tools
+      - name: Install BDStyler (Qt of constraints.txt, tools of the "dev" extra), bdmvkit and udfkit
         run: |
-          python -m pip install -e . pytest==9.2.0 ruff==0.17.6
+          python -m pip install -e ".[dev]" -c constraints.txt
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt
 
       # The whole repository: the code, pyproject.toml and the Python blocks of the Markdown files.
@@ -109,9 +113,9 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ffmpeg
           ffmpeg -hide_banner -version | sed -n 1p
 
-      - name: Install BDStyler, bdmvkit, udfkit and pytest
+      - name: Install BDStyler (Qt of constraints.txt, tools of the "dev" extra), bdmvkit and udfkit
         run: |
-          python -m pip install -e . pytest==9.2.0
+          python -m pip install -e ".[dev]" -c constraints.txt
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt
 
       - name: Tests (pytest, slow ones included)
@@ -128,9 +132,9 @@ jobs:
         with:
           python-version: "3.15"
 
-      - name: Install BDStyler, bdmvkit, udfkit and mypy
+      - name: Install BDStyler (Qt of constraints.txt, mypy of the "dev" extra), bdmvkit and udfkit
         run: |
-          python -m pip install -e . mypy==2.4.1
+          python -m pip install -e ".[dev]" -c constraints.txt
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt
 
       - name: Strict typing (mypy)
@@ -164,9 +168,9 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_QT_PACKAGES
 
-      - name: Install BDStyler, then bdmvkit, udfkit and PyInstaller (verified hashes)
+      - name: Install BDStyler (Qt of constraints.txt), then bdmvkit, udfkit and PyInstaller (verified hashes)
         run: |
-          python -m pip install -e .
+          python -m pip install -e . -c constraints.txt
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt -r requirements-package.txt
 
       - name: Build and check the application (self-test)

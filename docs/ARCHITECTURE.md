@@ -387,7 +387,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1289 tests** without a display, **6 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1293 tests** without a display, **6 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation, main window driven end to end,
   and for the disc: plan (numbering, shifted chapters, hidden buttons, warnings, JSON), ATS (synthetic
@@ -470,8 +470,11 @@ the others (SPIKE_BDMVKIT §7).
   macOS (3.15), without ffmpeg; the **same suite on Linux with the ffmpeg of Ubuntu 24.04** (libx264,
   libbluray), slow tests included: the integration tests encode there for real, and
   `BDSTYLER_REQUIRE_INTEGRATION=1` turns a missing tool into a failure (`test_required_tools.py`);
-  strict mypy (2.4.1, pinned); then, for each of the six targets, the application built, verified by its
-  self-test, packaged and installed.
+  strict mypy; then, for each of the six targets, the application built, verified by its self-test,
+  packaged and installed. **Versions** (2026-12-04): `constraints.txt` pins Qt for Python (6.12.1, a
+  single line: PySide6 requires its other distributions at exact versions) for the tests and the
+  applications, the `dev` extra pins pytest, ruff and mypy; every Monday, `.github/workflows/latest.yml`
+  runs the tests and mypy with the newest Qt, to tell when the pin can move.
 * No hardware compatibility is claimed: the spike's disc was only read by software (libbluray, Windows,
   parsers written for the occasion) — see SPIKE_BDMVKIT §2; the results of the qualification discs on the
   only player tried are in QUALIFICATION §5.
@@ -479,7 +482,8 @@ the others (SPIKE_BDMVKIT §7).
 Running the checks:
 
 ```powershell
-.\.venv\Scripts\python -m pip install -e ".[dev,disc]"          # or: pip install --require-hashes --no-deps -r requirements-disc.txt
+.\.venv\Scripts\python -m pip install -e ".[dev]" -c constraints.txt   # Qt and tools: the versions of the CI
+.\.venv\Scripts\python -m pip install --require-hashes --no-deps -r requirements-disc.txt
 .\.venv\Scripts\python -m pytest                                # --run-slow: adds reading by libbluray
 .\.venv\Scripts\ruff check .
 .\.venv\Scripts\ruff format --check .                           # Python blocks of the .md files too
@@ -561,7 +565,7 @@ replace, as the LGPL requires.
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
    ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0 and 0.5.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
-   real encodings on Linux with ffmpeg, slow tests included, since 2026-12-04, strict typing
+   real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets), ✅ **repository in English** (2026-12-03): README and `docs/`, then
    code comments, docstrings, tool messages and commit messages (the interface source strings stay in
    French, translated by the catalogs), ✅ **menu editor**: copy / cut / paste, alignment and

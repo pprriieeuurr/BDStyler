@@ -106,12 +106,13 @@ Requirements:
 git clone https://github.com/pprriieeuurr/BDStyler.git
 cd BDStyler
 python -m venv .venv
-.\.venv\Scripts\python -m pip install -e .
+.\.venv\Scripts\python -m pip install -e . -c constraints.txt
 .\.venv\Scripts\python -m pip install --require-hashes --no-deps -r requirements-disc.txt
 .\.venv\Scripts\python -m bdstyler
 ```
 
-The second install adds `bdmvkit` and `udfkit`, the two libraries that write the disc and the ISO image.
+`constraints.txt` keeps Qt for Python at the version that the continuous integration tests. The second
+install adds `bdmvkit` and `udfkit`, the two libraries that write the disc and the ISO image.
 Without them you can design menus, but not compile. They are pinned to an exact version and verified by
 SHA-256 hashes.
 
@@ -160,7 +161,7 @@ native Qt platform). `tools/package_app.py` then makes the packages of the [Down
 ## Development
 
 ```powershell
-.\.venv\Scripts\python -m pip install -e ".[dev]"
+.\.venv\Scripts\python -m pip install -e ".[dev]" -c constraints.txt
 .\.venv\Scripts\python -m pytest                              # tests, without a window (Qt "offscreen")
 .\.venv\Scripts\python -m pytest --run-slow                   # + the tests that encode for several minutes
 .\.venv\Scripts\ruff check .                                  # lint
@@ -179,7 +180,9 @@ below), on the qualification disc and in the test data.
 ([`ci.yml`](.github/workflows/ci.yml)) runs the lint, the catalog check and the tests on Windows (Python 3.11
 and 3.15), Linux and macOS (3.15); the same tests on Linux with ffmpeg, where the integration tests, slow
 ones included, encode for real; strict typing (mypy); then builds the application for each of the six
-targets, checks it with its self-test, makes its packages and installs them.
+targets, checks it with its self-test, makes its packages and installs them. Qt for Python is pinned by
+[`constraints.txt`](constraints.txt), the tools by the `dev` extra; every Monday,
+[`latest.yml`](.github/workflows/latest.yml) tries the newest Qt.
 
 **Translations.** The interface strings are written in French in the code and go through `tr()` (`trn()`
 for a plural) from `bdstyler.i18n`. Each language is a gettext catalog `src/bdstyler/locale/<language>.po`,

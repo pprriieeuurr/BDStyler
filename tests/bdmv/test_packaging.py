@@ -1,4 +1,6 @@
-"""Optional extras: consistent pinning, and nothing optional is loaded at startup."""
+"""Pinned versions (extras, constraints.txt, installs of the workflows), and nothing optional
+is loaded at startup.
+"""
 
 from __future__ import annotations
 
@@ -11,8 +13,11 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 import pytest
+from packaging.requirements import Requirement  # packaging: a dependency of pytest
+from packaging.utils import canonicalize_name
 
 ROOT = Path(__file__).resolve().parents[2]
+WORKFLOWS = ROOT / ".github" / "workflows"
 PIN = re.compile(r"(?P<name>[A-Za-z0-9_.-]+)==(?P<version>[0-9][A-Za-z0-9.+!_-]*)")
 HASHED_LINE = re.compile(
     r"(?P<name>[A-Za-z0-9_.-]+)==(?P<version>[^\s;]+)"
@@ -62,12 +67,43 @@ def hash_file(name: str = "requirements-disc.txt") -> dict[str, Hashed]:
     return entries
 
 
+def constraints() -> dict[str, str]:
+    """constraints.txt → ``{canonical name: version}``; fails on a line that is not an exact pin."""
+    pins: dict[str, str] = {}
+    for raw in (ROOT / "constraints.txt").read_text(encoding="utf-8").splitlines():
+        line = raw.partition("#")[0].strip()
+        if line:
+            match = PIN.fullmatch(line)
+            assert match, f"constraints.txt: {line!r} is not pinned with '=='"
+            pins[canonicalize_name(match["name"])] = match["version"]
+    return pins
+
+
+def installs_of_bdstyler(workflow: str) -> list[str]:
+    """The commands of a workflow that install BDStyler itself (``pip install -e``)."""
+    text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+    return [
+        line.strip()
+        for line in text.splitlines()
+        if re.match(r"\s*python -m pip install .*-e ", line)
+    ]
+
+
+def linux_qt_packages(workflow: str) -> list[str]:
+    """The ``LINUX_QT_PACKAGES`` list of a workflow (a folded ``>-`` block)."""
+    text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+    match = re.search(r"^( *)LINUX_QT_PACKAGES: >-\n((?:\1 +\S.*\n)+)", text, re.M)
+    assert match, f"{workflow}: no LINUX_QT_PACKAGES list"
+    return match[2].split()
+
+
 def test_extras_are_pinned_to_exact_versions() -> None:
     extras = pyproject()["project"]["optional-dependencies"]
-    assert set(extras) >= {"bdmvkit", "udfkit", "disc", "package"}
+    assert set(extras) >= {"bdmvkit", "udfkit", "disc", "package", "dev"}
     assert set(pinned(extras["bdmvkit"])) == {"bdmvkit"}
     assert set(pinned(extras["udfkit"])) == {"udfkit"}
     assert set(pinned(extras["package"])) == {"pyinstaller"}
+    assert set(pinned(extras["dev"])) == {"pytest", "ruff", "mypy"}  # the versions of the CI
 
 
 def test_disc_extra_is_the_union_of_the_two_libraries() -> None:
@@ -100,9 +136,6 @@ def test_package_hash_file_lists_every_dependency_it_needs() -> None:
         metadata.distribution("pyinstaller")
     except metadata.PackageNotFoundError:
         pytest.skip("'package' extra not installed (requirements-package.txt)")
-    from packaging.requirements import Requirement  # dependency of PyInstaller
-    from packaging.utils import canonicalize_name
-
     listed = {
         canonicalize_name(name): pin.version
         for name, pin in hash_file("requirements-package.txt").items()
@@ -128,6 +161,57 @@ def test_package_hash_file_lists_every_dependency_it_needs() -> None:
             )
             checked += 1
     assert checked >= 7
+
+
+def test_constraints_pin_qt_at_a_version_that_the_package_accepts() -> None:
+    pins = constraints()
+    assert set(pins) == {"pyside6"}  # its other distributions follow it (next test)
+    (qt,) = [
+        requirement
+        for requirement in map(Requirement, pyproject()["project"]["dependencies"])
+        if canonicalize_name(requirement.name) == "pyside6"
+    ]
+    assert qt.specifier.contains(pins["pyside6"]), f"{qt} excludes {pins['pyside6']}"
+
+
+def test_qt_requires_its_other_distributions_at_exact_versions() -> None:
+    """What makes one line of constraints.txt enough: the installed PySide6 requires its other
+    distributions at exact versions, and so do they, down to shiboken6.
+    """
+    found: set[str] = set()
+    pending = ["pyside6"]
+    while pending:
+        for spec in metadata.requires(pending.pop()) or []:
+            requirement = Requirement(spec)
+            name = canonicalize_name(requirement.name)
+            marker = requirement.marker
+            if not name.startswith(("pyside6", "shiboken6")) or (
+                marker is not None and not marker.evaluate({"extra": ""})
+            ):
+                continue  # tomli for old Pythons; examples and generator of the "full" extra
+            operators = [specifier.operator for specifier in requirement.specifier]
+            assert operators == ["=="], f"{spec!r} is not an exact version"
+            if name not in found:
+                found.add(name)
+                pending.append(name)
+    # BDStyler imports QtCore, QtGui and QtWidgets: PySide6_Essentials, over shiboken6.
+    assert {"pyside6-essentials", "shiboken6"} <= found, found
+
+
+def test_the_ci_installs_the_pinned_qt_and_the_tools_of_the_dev_extra() -> None:
+    installs = installs_of_bdstyler("ci.yml")
+    assert len(installs) >= 4, installs  # tests, tests-ffmpeg, typing, app
+    assert all(line.endswith(" -c constraints.txt") for line in installs), installs
+    text = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+    assert not re.search(r"\b(pytest|ruff|mypy)==", text)  # their versions: the "dev" extra
+    assert 'BDSTYLER_REQUIRE_INTEGRATION: "1"' in text  # tests/integration/test_required_tools.py
+
+
+def test_the_latest_versions_workflow_installs_without_the_constraints() -> None:
+    installs = installs_of_bdstyler("latest.yml")
+    assert len(installs) >= 2, installs  # tests, typing
+    assert not any("constraints" in line for line in installs), installs
+    assert linux_qt_packages("latest.yml") == linux_qt_packages("ci.yml")
 
 
 def test_the_optional_packages_are_not_required_dependencies() -> None:
