@@ -384,7 +384,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1190 tests** without a display, **6 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1243 tests** without a display, **6 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation, main window driven end to end,
   and for the disc: plan (numbering, shifted chapters, hidden buttons, warnings, JSON), ATS (synthetic
@@ -397,9 +397,11 @@ the others (SPIKE_BDMVKIT §7).
   For compilation: the process launcher with **real processes** (line order, UTF-8, saturated error pipe, no
   shell, stop on cancellation even without output, `kill` after the grace period), reading `-progress` and
   real ffmpeg encodes (a one-hour 1080p encode stopped in less than a second), the writer's encoding command —
-  **compared with that of the real `encode_clip`** —, orchestration (sequence, shares of progress, cleanup
-  that never touches a foreign file) and the "Compile" dialog with a real `QThread` (settings, checks,
-  cancellation, Esc, program failure, refusal to quit).
+  **compared with that of the real `encode_clip`** —, chapters checked again against the measured video,
+  orchestration (sequence, shares of progress, cleanup that never touches a foreign file, even in folders
+  marked read-only), free space and disc size (the writer's bound **compared with the settings of the real
+  `bdmvkit`**, the room of a folder with an image written by the real `udfkit`) and the "Compile" dialog
+  with a real `QThread` (settings, checks, cancellation, Esc, program failure, refusal to quit).
   For subtitles: SRT reading (timing variants, encodings, styles, `{\anN}`, skipped blocks), merging of
   overlaps, guessed languages, plan (sources, numbering, track at start, button traps, rule shared with the
   panel), PGS encoder read back by `bdmvkit.pgs` (palette, cropping, ranges, compositions, split segments), Qt
