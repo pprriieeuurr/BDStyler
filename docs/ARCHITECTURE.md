@@ -480,7 +480,7 @@ the others (SPIKE_BDMVKIT §7).
   track: its list of titles ignores PlayLists shorter than 180 s.
 * `ruff` (lint + format, 100 columns): no errors in the whole repository, the Python blocks of the Markdown
   files included (the spike scripts get an `E501` / `RUF059` tolerance in `pyproject.toml`).
-* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 80 files of `src/bdstyler`, verified
+* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 82 files of `src/bdstyler`, verified
   by continuous integration since 2026-12-03. The first pass found 33 errors, fixed without any change in
   behavior (including an `actions()` method that shadowed `QWidget`'s). PySide6 6.12's stubs want the format
   of `QImage.save` as bytes, which Qt refuses at runtime: two commented `type: ignore[call-overload]`. The
