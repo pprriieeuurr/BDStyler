@@ -1,4 +1,4 @@
-"""The command line (``bdstyler.cli``): ``validate`` and ``inspect``, their output and codes."""
+"""The command line (``bdstyler.cli``): its commands, their output and their return codes."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import dataclasses
 import io
 import json
 import re
+import signal
 import struct
 import tomllib
 from collections.abc import Iterator
@@ -14,23 +15,31 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from PySide6.QtWidgets import QApplication
 
 from bdstyler import __version__, cli, i18n
-from bdstyler.bdmv import DiscPlan
+from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
 from bdstyler.core.project_io import save_project
 from bdstyler.core.settings import SettingsStore
+from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.models import Project
+from bdstyler.tasks import BackendError, CancelCheck, ProgressCallback, TaskContext
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 @dataclasses.dataclass
 class Writer:
-    """What ``validate`` asks of the disc writer."""
+    """A disc writer that writes a pretend disc; ``fail`` and ``ctrl_c`` simulate incidents."""
 
+    name: str = "faux"
     missing: list[str] = dataclasses.field(default_factory=list)
     problems: list[str] = dataclasses.field(default_factory=list)
-    bound: int | None = 20_000_000_000
+    bound: int | None = 1_000_000_000  # little: no volume lacks room for it
+    fail: str | None = None
+    #: Ctrl+C pressed this many times while the disc is written.
+    ctrl_c: int = 0
+    options: list[WriteOptions | None] = dataclasses.field(default_factory=list)
 
     def missing_requirements(self) -> list[str]:
         return list(self.missing)
@@ -41,13 +50,51 @@ class Writer:
     def size_bound(self, plan: DiscPlan) -> int | None:
         return self.bound
 
+    def write(
+        self,
+        plan: DiscPlan,
+        assets_dir: Path,
+        out_dir: Path,
+        *,
+        options: WriteOptions | None = None,
+        progress: ProgressCallback | None = None,
+        cancel: CancelCheck | None = None,
+    ) -> WriteResult:
+        self.options.append(options)
+        context = TaskContext(progress, cancel)
+        (out_dir / "BDMV" / "STREAM").mkdir(parents=True)
+        (out_dir / "BDMV" / "index.bdmv").write_bytes(b"INDX0200")
+        for fraction in (0.02, 0.03, 0.2, 0.4, 0.6, 0.8):
+            context.report("Encodage du film 1/1 : Film", fraction)
+            if fraction == 0.2:
+                for _ in range(self.ctrl_c):
+                    signal.raise_signal(signal.SIGINT)
+                if self.fail is not None:
+                    raise BackendError(self.fail)
+        context.report("Dossier BDMV terminé", 1.0)
+        return WriteResult(disc_dir=out_dir, clips=(), warnings=("avertissement de l'écrivain",))
+
 
 @dataclasses.dataclass
 class Iso:
+    name: str = "faux-iso"
+    conformance: IsoConformance = IsoConformance.BD_ROM
     missing: list[str] = dataclasses.field(default_factory=list)
 
     def missing_requirements(self) -> list[str]:
         return list(self.missing)
+
+    def build(
+        self,
+        folder: Path,
+        label: str,
+        out_iso: Path,
+        *,
+        progress: ProgressCallback | None = None,
+        cancel: CancelCheck | None = None,
+    ) -> IsoResult:
+        out_iso.write_bytes(bytes(2048))
+        return IsoResult(out_iso, 2048, 1, 1, 1, "0" * 64, verified=True)
 
 
 @pytest.fixture(autouse=True)
@@ -129,7 +176,7 @@ class TestValidate:
         assert (result["ready"], result["errors"]) == (False, [])
         assert result["iso_errors"] == ["Il manque udfkit."]
         assert result["warnings"]  # titles never analyzed: their audio tracks are assumed
-        assert result["size_bound"] == 20_000_000_000
+        assert result["size_bound"] == 1_000_000_000
         assert result["size"].startswith("Taille : ")
 
     def test_without_a_size_bound_nothing_is_said_about_the_disc(
@@ -166,7 +213,7 @@ class TestCommandLine:
         assert capsys.readouterr().out.strip() == f"BDStyler {__version__}"
 
     @pytest.mark.parametrize("language", ["en", "de", "es", "it"])
-    @pytest.mark.parametrize("command", [[], ["validate"], ["inspect"]])
+    @pytest.mark.parametrize("command", [[], ["validate"], ["compile"], ["inspect"]])
     def test_the_help_leaves_no_french_behind(
         self, language: str, command: list[str], capsys: pytest.CaptureFixture[str]
     ) -> None:
@@ -174,8 +221,8 @@ class TestCommandLine:
         help_text = capsys.readouterr().out
         assert "bdstyler-cli" in help_text
         french = re.findall(
-            r"\b(commandes|COMMANDE|PROJET|DISQUE|affiche|fichier|dossier|disque|projet|"
-            r"Vérifie|Relit|relit|écrit|compare le)\b",
+            r"\b(commandes|COMMANDE|PROJET|DISQUE|DOSSIER|affiche|fichier|dossier|disque|projet|"
+            r"Vérifie|Relit|relit|écrit|compare le|encodage|dessinés|obligatoire|aussi)\b",
             help_text,
         )
         assert french == []
@@ -195,6 +242,159 @@ class TestCommandLine:
         stream.write("「映画」 → ✓")
         stream.flush()
         assert stream.buffer.getvalue().decode("utf-8") == "「映画」 → ✓"  # type: ignore[attr-defined]
+
+
+# --------------------------------------------------------------------------- #
+# compile
+# --------------------------------------------------------------------------- #
+class TestCompile:
+    @pytest.fixture(autouse=True)
+    def qt(self, qapp: QApplication) -> None:
+        """The menus are drawn by Qt: the application of the session, which has a font."""
+
+    def test_the_disc_is_written(
+        self,
+        tools: tuple[Writer, Iso],
+        project_file: Path,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        disc = tmp_path / "DISQUE"
+        assert run("compile", project_file, "--out", disc) == cli.SUCCESS
+        assert (disc / "BDMV" / "index.bdmv").is_file()
+        assert tools[0].options[0] == WriteOptions(draft=False)
+        out, err = capsys.readouterr()
+        lines = out.splitlines()
+        assert lines[0].startswith("Avertissement : ")  # announced by the plan, before encoding
+        assert lines[-3].startswith("Taille : ") and "BD-25" in lines[-3]
+        assert lines[-2] == "Avertissement : avertissement de l'écrivain"  # found on the way
+        assert lines[-1].startswith("Disque compilé en ") and lines[-1].endswith(str(disc))
+        # a line at each step, then every 5 %
+        progress = err.splitlines()
+        assert "  2 %  Encodage du film 1/1 : Film" in progress
+        assert not any(line.startswith("  3 %") for line in progress)
+        assert progress[-1] == "100 %  Dossier BDMV terminé"
+
+    def test_a_draft_with_its_image(
+        self,
+        tools: tuple[Writer, Iso],
+        project_file: Path,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        disc, image = tmp_path / "DISQUE", tmp_path / "disque.iso"
+        assert run("compile", project_file, "--out", disc, "--iso", image, "--draft") == 0
+        assert tools[0].options[0] == WriteOptions(draft=True)
+        assert image.is_file()
+        assert f"image ISO : {image}" in capsys.readouterr().out
+
+    def test_relative_outputs_start_from_the_current_folder(
+        self, tools: object, project_file: Path, sample_media: Path
+    ) -> None:
+        assert run("compile", project_file, "--out", "DISQUE") == cli.SUCCESS
+        assert (sample_media / "DISQUE" / "BDMV" / "index.bdmv").is_file()
+
+    def test_what_blocks_is_said_before_anything_is_written(
+        self,
+        tools: tuple[Writer, Iso],
+        project_file: Path,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        tools[0].missing = ["ffmpeg"]
+        (tmp_path / "PLEIN").mkdir()
+        (tmp_path / "PLEIN" / "fichier").write_bytes(b"")
+        assert run("compile", project_file, "--out", tmp_path / "PLEIN") == cli.PROBLEMS
+        out = capsys.readouterr().out.splitlines()
+        assert out[0] == "Erreur : Il manque ffmpeg."
+        assert out[1].startswith(f"Erreur : Le dossier « {tmp_path / 'PLEIN'} » n'est pas vide")
+        assert tools[0].options == []  # nothing written
+
+    def test_a_failure_leaves_nothing(
+        self,
+        tools: tuple[Writer, Iso],
+        project_file: Path,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        tools[0].fail = "disque plein"
+        disc = tmp_path / "DISQUE"
+        assert run("compile", project_file, "--out", disc) == cli.PROBLEMS
+        assert (
+            capsys.readouterr()
+            .out.splitlines()[-1]
+            .startswith("La compilation a échoué : disque plein")
+        )
+        assert not disc.exists()
+
+    def test_ctrl_c_stops_the_compilation_which_cleans_up(
+        self,
+        tools: tuple[Writer, Iso],
+        project_file: Path,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        tools[0].ctrl_c = 1
+        disc = tmp_path / "DISQUE"
+        before = signal.getsignal(signal.SIGINT)
+        assert run("compile", project_file, "--out", disc) == cli.INTERRUPTED
+        out, err = capsys.readouterr()
+        assert out.splitlines()[-1] == "Compilation annulée : rien n'a été conservé."
+        assert "Arrêt en cours…" in err.splitlines()
+        assert not disc.exists()
+        assert signal.getsignal(signal.SIGINT) is before  # Ctrl+C is given back
+
+    def test_a_second_ctrl_c_interrupts_at_once_and_still_cleans_up(
+        self,
+        tools: tuple[Writer, Iso],
+        project_file: Path,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        tools[0].ctrl_c = 2
+        disc = tmp_path / "DISQUE"
+        before = signal.getsignal(signal.SIGINT)
+        assert run("compile", project_file, "--out", disc) == cli.INTERRUPTED
+        assert capsys.readouterr().out.splitlines()[-1] == "Compilation annulée."
+        assert not disc.exists()
+        assert signal.getsignal(signal.SIGINT) is before
+
+    def test_without_a_font_nothing_is_drawn(
+        self,
+        tools: object,
+        project_file: Path,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        monkeypatch.setattr(cli, "_font_families", list)
+        assert run("compile", project_file, "--out", tmp_path / "DISQUE") == cli.PROBLEMS
+        assert capsys.readouterr().out.startswith("Erreur : Aucune police n'est disponible")
+
+    def test_an_unreadable_project(self, tmp_path: Path) -> None:
+        missing = tmp_path / "absent.bdstyler"
+        assert run("compile", missing, "--out", tmp_path / "DISQUE") == cli.UNUSABLE
+
+    def test_the_output_folder_is_required(self, project_file: Path) -> None:
+        assert run("compile", project_file) == cli.UNUSABLE
+
+
+def test_ctrl_c_outside_a_compilation(
+    tools: object, project_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def interrupted(*args: object, **kwargs: object) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, "assess", interrupted)
+    assert run("validate", project_file) == cli.INTERRUPTED
+
+
+def test_the_progress_shows_each_step_then_every_5_percent() -> None:
+    stream = io.StringIO()
+    progress = cli._Progress(stream)
+    for message, fraction in [("A", 0.0), ("A", 0.04), ("A", 0.05), ("B", 0.051), ("B", 1.0)]:
+        progress(message, fraction)
+    assert stream.getvalue().splitlines() == ["  0 %  A", "  5 %  A", "  5 %  B", "100 %  B"]
 
 
 # --------------------------------------------------------------------------- #

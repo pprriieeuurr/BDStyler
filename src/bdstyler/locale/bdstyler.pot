@@ -640,6 +640,40 @@ msgid "écrit le résultat en JSON"
 msgstr ""
 
 #: bdstyler/cli.py
+msgid "compile le disque d'un projet"
+msgstr ""
+
+#: bdstyler/cli.py
+msgid ""
+"Compile le disque d'un projet comme la boîte « Compiler le disque » : son "
+"dossier, et son image ISO avec --iso. Les menus et les sous-titres sont "
+"dessinés sans fenêtre. Ctrl+C arrête la compilation, qui efface ce qu'elle a "
+"écrit. Code de sortie : 0 si le disque est compilé, 1 si la compilation est "
+"impossible ou échoue, 2 si le projet est illisible, 130 si elle est "
+"interrompue."
+msgstr ""
+
+#: bdstyler/cli.py
+msgid "DOSSIER"
+msgstr ""
+
+#: bdstyler/cli.py
+msgid "dossier du disque à écrire, vide ou absent (obligatoire)"
+msgstr ""
+
+#: bdstyler/cli.py
+msgid "IMAGE"
+msgstr ""
+
+#: bdstyler/cli.py
+msgid "écrit aussi l'image ISO du disque"
+msgstr ""
+
+#: bdstyler/cli.py
+msgid "encodage rapide, NON conforme : pour un essai, pas pour graver"
+msgstr ""
+
+#: bdstyler/cli.py
 msgid "relit un disque terminé avec les juges indépendants"
 msgstr ""
 
@@ -693,6 +727,24 @@ msgstr[1] ""
 #: bdstyler/cli.py
 #, python-brace-format
 msgid "impossible d'ouvrir « {path} » : {error}"
+msgstr ""
+
+#: bdstyler/cli.py
+msgid ""
+"Aucune police n'est disponible pour dessiner les menus et les sous-titres."
+msgstr ""
+
+#: bdstyler/cli.py bdstyler/core/pipeline.py
+msgid "Compilation annulée."
+msgstr ""
+
+#: bdstyler/cli.py bdstyler/gui/background.py
+msgid "Arrêt en cours…"
+msgstr ""
+
+#: bdstyler/cli.py bdstyler/gui/actions.py bdstyler/gui/compile_dialog.py
+#, python-brace-format
+msgid "{percent} %"
 msgstr ""
 
 #: bdstyler/cli.py
@@ -1019,10 +1071,6 @@ msgstr ""
 #: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid "Sous-titres impossibles à préparer : {error}"
-msgstr ""
-
-#: bdstyler/core/pipeline.py
-msgid "Compilation annulée."
 msgstr ""
 
 #: bdstyler/core/pipeline.py
@@ -1503,11 +1551,6 @@ msgstr ""
 msgid "a échoué (code {returncode})"
 msgstr ""
 
-#: bdstyler/gui/actions.py bdstyler/gui/compile_dialog.py
-#, python-brace-format
-msgid "{percent} %"
-msgstr ""
-
 #: bdstyler/gui/actions.py
 msgid "&Nouveau projet…"
 msgstr ""
@@ -1796,10 +1839,6 @@ msgstr ""
 
 #: bdstyler/gui/background.py
 msgid "Annuler"
-msgstr ""
-
-#: bdstyler/gui/background.py
-msgid "Arrêt en cours…"
 msgstr ""
 
 #: bdstyler/gui/chapter_editor.py

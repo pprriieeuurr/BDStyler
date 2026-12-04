@@ -698,6 +698,46 @@ msgid "écrit le résultat en JSON"
 msgstr "scrive il risultato in JSON"
 
 #: bdstyler/cli.py
+msgid "compile le disque d'un projet"
+msgstr "compila il disco di un progetto"
+
+#: bdstyler/cli.py
+msgid ""
+"Compile le disque d'un projet comme la boîte « Compiler le disque » : son "
+"dossier, et son image ISO avec --iso. Les menus et les sous-titres sont "
+"dessinés sans fenêtre. Ctrl+C arrête la compilation, qui efface ce qu'elle a "
+"écrit. Code de sortie : 0 si le disque est compilé, 1 si la compilation est "
+"impossible ou échoue, 2 si le projet est illisible, 130 si elle est "
+"interrompue."
+msgstr ""
+"Compila il disco di un progetto come la finestra «Compila il disco»: la sua "
+"cartella, e la sua immagine ISO con --iso. I menu e i sottotitoli vengono "
+"disegnati senza finestra. Ctrl+C arresta la compilazione, che cancella ciò "
+"che ha scritto. Codice di uscita: 0 se il disco è compilato, 1 se la "
+"compilazione è impossibile o fallisce, 2 se il progetto non è leggibile, 130 "
+"se viene interrotta."
+
+#: bdstyler/cli.py
+msgid "DOSSIER"
+msgstr "CARTELLA"
+
+#: bdstyler/cli.py
+msgid "dossier du disque à écrire, vide ou absent (obligatoire)"
+msgstr "cartella del disco da scrivere, vuota o inesistente (obbligatoria)"
+
+#: bdstyler/cli.py
+msgid "IMAGE"
+msgstr "IMMAGINE"
+
+#: bdstyler/cli.py
+msgid "écrit aussi l'image ISO du disque"
+msgstr "scrive anche l'immagine ISO del disco"
+
+#: bdstyler/cli.py
+msgid "encodage rapide, NON conforme : pour un essai, pas pour graver"
+msgstr "codifica rapida, NON conforme: per una prova, non per masterizzare"
+
+#: bdstyler/cli.py
 msgid "relit un disque terminé avec les juges indépendants"
 msgstr "rilegge un disco finito con i giudici indipendenti"
 
@@ -757,6 +797,24 @@ msgstr[1] "Il progetto non può essere compilato: {count} errori."
 #, python-brace-format
 msgid "impossible d'ouvrir « {path} » : {error}"
 msgstr "impossibile aprire «{path}»: {error}"
+
+#: bdstyler/cli.py
+msgid ""
+"Aucune police n'est disponible pour dessiner les menus et les sous-titres."
+msgstr "Nessun carattere disponibile per disegnare i menu e i sottotitoli."
+
+#: bdstyler/cli.py bdstyler/core/pipeline.py
+msgid "Compilation annulée."
+msgstr "Compilazione annullata."
+
+#: bdstyler/cli.py bdstyler/gui/background.py
+msgid "Arrêt en cours…"
+msgstr "Arresto in corso…"
+
+#: bdstyler/cli.py bdstyler/gui/actions.py bdstyler/gui/compile_dialog.py
+#, python-brace-format
+msgid "{percent} %"
+msgstr "{percent}%"
 
 #: bdstyler/cli.py
 msgid ""
@@ -1100,10 +1158,6 @@ msgstr "Compilazione annullata: non è stato conservato nulla."
 #, python-brace-format
 msgid "Sous-titres impossibles à préparer : {error}"
 msgstr "Impossibile preparare i sottotitoli: {error}"
-
-#: bdstyler/core/pipeline.py
-msgid "Compilation annulée."
-msgstr "Compilazione annullata."
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
@@ -1601,11 +1655,6 @@ msgstr "non si avvia ({error})"
 msgid "a échoué (code {returncode})"
 msgstr "non riuscito (codice {returncode})"
 
-#: bdstyler/gui/actions.py bdstyler/gui/compile_dialog.py
-#, python-brace-format
-msgid "{percent} %"
-msgstr "{percent}%"
-
 #: bdstyler/gui/actions.py
 msgid "&Nouveau projet…"
 msgstr "&Nuovo progetto…"
@@ -1898,10 +1947,6 @@ msgstr "Visualizza"
 #: bdstyler/gui/background.py
 msgid "Annuler"
 msgstr "Annulla"
-
-#: bdstyler/gui/background.py
-msgid "Arrêt en cours…"
-msgstr "Arresto in corso…"
 
 #: bdstyler/gui/chapter_editor.py
 msgid "Début"

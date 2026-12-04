@@ -306,7 +306,8 @@ class TestIndependentJudges:
 
 
 class TestCommandLine:
-    """``bdstyler-cli inspect`` gives the same verdict as the judges, in JSON."""
+    """``bdstyler-cli``: ``inspect`` gives the same verdict as the judges, in JSON; ``compile``
+    writes, without the window, a disc they accept."""
 
     @pytest.fixture(autouse=True)
     def source_language(self) -> Iterator[None]:
@@ -314,26 +315,42 @@ class TestCommandLine:
         i18n.install(None)
 
     @staticmethod
-    def inspect(*args: str | Path) -> int:
+    def run(*args: str | Path) -> int:
         store = SettingsStore(None, environ={})
         store.settings.language = "fr"
-        return cli.main(["inspect", *(str(arg) for arg in args)], settings=store)
+        return cli.main([str(arg) for arg in args], settings=store)
 
     def test_the_folder_does_what_its_project_asks(
         self, built: Built, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
         project = tmp_path / "integration.bdstyler"
         save_project(built.project, project)
-        assert self.inspect(built.disc, "--project", project) == cli.SUCCESS
+        assert self.run("inspect", built.disc, "--project", project) == cli.SUCCESS
         result = json.loads(capsys.readouterr().out)
         assert result["problems"] == [] and len(result["checks"]) >= 70
         assert sorted(result["disc"]["streams"]) == ["00001", "00002", "00003"]
 
     def test_the_image_is_udf_2_50(self, built: Built, capsys: pytest.CaptureFixture[str]) -> None:
-        assert self.inspect(built.iso.path) == cli.SUCCESS
+        assert self.run("inspect", built.iso.path) == cli.SUCCESS
         result = json.loads(capsys.readouterr().out)
         assert result["problems"] == []
         assert (result["udf"]["revision"], result["udf"]["metadata_partition"]) == ("2.50", True)
+
+    def test_a_disc_compiled_without_the_window_passes_the_judges(
+        self, built: Built, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        project = tmp_path / "integration.bdstyler"
+        save_project(built.project, project)
+        disc, image = tmp_path / "CLI", tmp_path / "CLI.iso"
+        assert self.run("compile", project, "--out", disc, "--iso", image, "--draft") == 0
+        out, err = capsys.readouterr()
+        assert out.splitlines()[-1].startswith("Disque compilé en ")
+        assert err.splitlines()[-1].startswith("100 %")
+        assert self.run("inspect", disc, "--project", project) == cli.SUCCESS
+        result = json.loads(capsys.readouterr().out)
+        assert result["problems"] == [] and len(result["checks"]) >= 70
+        assert self.run("inspect", image) == cli.SUCCESS
+        assert json.loads(capsys.readouterr().out)["udf"]["revision"] == "2.50"
 
 
 class TestThroughThePipeline:

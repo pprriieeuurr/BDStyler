@@ -53,7 +53,7 @@ package = ["pyinstaller==6.22.3"]
 bdstyler = "bdstyler.gui.app:main"
 
 [project.scripts]
-bdstyler-cli = "bdstyler.cli:main"  # without a window: validate, inspect (bdstyler/cli.py)
+bdstyler-cli = "bdstyler.cli:main"  # without a window: validate, compile, inspect (bdstyler/cli.py)
 
 [tool.hatch.version]
 path = "src/bdstyler/__init__.py"

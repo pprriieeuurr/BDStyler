@@ -1,11 +1,17 @@
 """Command line: BDStyler without its window.
 
     bdstyler-cli validate PROJECT [--iso] [--json]
+    bdstyler-cli compile PROJECT --out FOLDER [--iso IMAGE] [--draft]
     bdstyler-cli inspect DISC [--project PROJECT]
 
 * ``validate`` says whether a project can be compiled, with the checks of the "Compile disc"
   dialog (:func:`~bdstyler.core.pipeline.assess`): what blocks, what will be degraded, the disc
   it needs. ``--iso``: the ISO image is wanted too, so what it lacks blocks as well.
+* ``compile`` writes the disc folder of a project, and its ISO image with ``--iso``, through
+  the chain of the dialog (:mod:`bdstyler.core.pipeline`); Qt draws the menus and the subtitles
+  without a window (:func:`_start_qt`). The progress goes to the error output, a line at each
+  step and every 5 %. Ctrl+C asks the compilation to stop: it removes what it wrote, as in the
+  dialog; a second Ctrl+C interrupts it at once, its cleanup included.
 * ``inspect`` reads a finished disc back with the independent judges
   (:mod:`bdstyler.diagnostics`) and writes what they find as JSON: the navigation and the
   streams of a disc folder — compared with what a project asks, if ``--project`` names one —,
@@ -14,24 +20,41 @@
 Like the interface, the commands use the ffmpeg folder and the language of the Preferences
 (otherwise the system's language); the JSON keys never change. Their output is UTF-8.
 
-Return codes: 0 success; 1 the project cannot be compiled, or the disc has problems; 2 invalid
-command line, unreadable project, nothing to inspect.
+Return codes: 0 success; 1 the project cannot be compiled, its compilation failed, or the disc
+has problems; 2 invalid command line, unreadable project, nothing to inspect; 130 interrupted
+(Ctrl+C).
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import dataclasses
 import io
 import json
+import os
+import signal
 import sys
-from collections.abc import Callable, Sequence
+import threading
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
+from types import FrameType
 from typing import Any, TextIO
 
 from bdstyler import __version__, i18n
 from bdstyler.bdmv import PlanError, compile_project
-from bdstyler.core.pipeline import assess, default_iso_backend, default_writer, size_outlook
+from bdstyler.core.pipeline import (
+    CompileSettings,
+    Outcome,
+    PipelineError,
+    assess,
+    check_space,
+    default_iso_backend,
+    default_writer,
+    execute,
+    prepare,
+    size_outlook,
+)
 from bdstyler.core.project_io import ProjectFormatError, load_project
 from bdstyler.core.settings import SettingsStore
 from bdstyler.diagnostics import bdparse, semantics, udfcheck
@@ -39,11 +62,11 @@ from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.i18n import join_list, tr, trn
 from bdstyler.models import Project
 
-__all__ = ["PROBLEMS", "PROGRAM", "SUCCESS", "UNUSABLE", "main"]
+__all__ = ["INTERRUPTED", "PROBLEMS", "PROGRAM", "SUCCESS", "UNUSABLE", "main"]
 
 PROGRAM = "bdstyler-cli"
-#: Return codes.
-SUCCESS, PROBLEMS, UNUSABLE = 0, 1, 2
+#: Return codes (130: interrupted by Ctrl+C, as a shell says it).
+SUCCESS, PROBLEMS, UNUSABLE, INTERRUPTED = 0, 1, 2, 130
 
 Command = Callable[[argparse.Namespace], int]
 
@@ -73,6 +96,8 @@ def main(argv: Sequence[str] | None = None, *, settings: SettingsStore | None = 
     except _Unusable as exc:
         print(f"{PROGRAM}: {exc}", file=sys.stderr)
         return UNUSABLE
+    except KeyboardInterrupt:  # Ctrl+C, outside a compilation
+        return INTERRUPTED
 
 
 def _system_languages() -> list[str]:
@@ -128,6 +153,41 @@ def _parser() -> argparse.ArgumentParser:
     options.add_argument("--json", action="store_true", help=tr("écrit le résultat en JSON"))
     options.add_argument("-h", "--help", action="help", help=tr("affiche cette aide et s'arrête"))
     validate.set_defaults(command=_validate)
+
+    compile_disc = commands.add_parser(
+        "compile",
+        add_help=False,
+        help=tr("compile le disque d'un projet"),
+        description=tr(
+            "Compile le disque d'un projet comme la boîte « Compiler le disque » : son "
+            "dossier, et son image ISO avec --iso. Les menus et les sous-titres sont dessinés "
+            "sans fenêtre. Ctrl+C arrête la compilation, qui efface ce qu'elle a écrit. Code de "
+            "sortie : 0 si le disque est compilé, 1 si la compilation est impossible ou échoue, "
+            "2 si le projet est illisible, 130 si elle est interrompue."
+        ),
+    )
+    arguments = compile_disc.add_argument_group(tr("arguments"))
+    arguments.add_argument(
+        "project", type=Path, metavar=tr("PROJET"), help=tr("fichier de projet (.bdstyler)")
+    )
+    options = compile_disc.add_argument_group(tr("options"))
+    options.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        metavar=tr("DOSSIER"),
+        help=tr("dossier du disque à écrire, vide ou absent (obligatoire)"),
+    )
+    options.add_argument(
+        "--iso", type=Path, metavar=tr("IMAGE"), help=tr("écrit aussi l'image ISO du disque")
+    )
+    options.add_argument(
+        "--draft",
+        action="store_true",
+        help=tr("encodage rapide, NON conforme : pour un essai, pas pour graver"),
+    )
+    options.add_argument("-h", "--help", action="help", help=tr("affiche cette aide et s'arrête"))
+    compile_disc.set_defaults(command=_compile)
 
     inspect = commands.add_parser(
         "inspect",
@@ -212,6 +272,120 @@ def _load(path: Path) -> Project:
         raise _Unusable(
             tr("impossible d'ouvrir « {path} » : {error}").format(path=path, error=exc)
         ) from exc
+
+
+# --------------------------------------------------------------------------- #
+# compile
+# --------------------------------------------------------------------------- #
+def _compile(args: argparse.Namespace) -> int:
+    project = _load(args.project)
+    out: Path = args.out
+    iso: Path | None = args.iso
+    settings = CompileSettings(
+        disc_dir=out.resolve(),  # full paths, as the pipeline wants them
+        iso_path=None if iso is None else iso.resolve(),
+        draft=args.draft,
+    )
+    _qt = _start_qt()  # kept until the end of the compilation
+    if not _font_families():
+        message = tr("Aucune police n'est disponible pour dessiner les menus et les sous-titres.")
+        print(tr("Erreur : {error}").format(error=message))
+        return PROBLEMS
+    from bdstyler.gui.menu_raster import render_menu_assets  # Qt: only to compile
+    from bdstyler.gui.subtitle_raster import render_screen
+
+    writer = default_writer()
+    stop = threading.Event()
+    try:
+        with _stopped_by_ctrl_c(stop):
+            try:
+                job = prepare(
+                    project,
+                    settings,
+                    render_assets=render_menu_assets,
+                    writer=writer,
+                    iso_backend=None if settings.iso_path is None else default_iso_backend(),
+                    render_subtitles=render_screen,
+                )
+            except PipelineError as exc:
+                for problem in exc.problems:
+                    print(tr("Erreur : {error}").format(error=problem))
+                return PROBLEMS
+            bound = writer.size_bound(job.plan)
+            for warning in (*job.warnings, *check_space(settings, bound)):
+                print(tr("Avertissement : {warning}").format(warning=warning))
+            if bound is not None:
+                print(size_outlook(bound)[1])
+            sys.stdout.flush()  # seen before the long encode, even through a pipe
+            report = execute(job, progress=_Progress(sys.stderr), cancel=stop.is_set)
+    except KeyboardInterrupt:  # a second Ctrl+C: the compilation cleaned up, then gave way
+        print(tr("Compilation annulée."))
+        return INTERRUPTED
+    for warning in report.warnings:
+        if warning not in job.warnings:  # what the compilation itself found
+            print(tr("Avertissement : {warning}").format(warning=warning))
+    print(report.message)
+    if stop.is_set() or report.outcome is Outcome.CANCELLED:
+        return INTERRUPTED
+    return SUCCESS if report.outcome is Outcome.SUCCEEDED else PROBLEMS
+
+
+def _start_qt() -> object:
+    """Qt without a window, to draw the menus and the subtitles.
+
+    Windows: the native platform, which knows the fonts of the system and shows nothing as long
+    as no window opens; elsewhere "offscreen", without a display, which reads them through
+    fontconfig (Linux) or Core Text (macOS). ``QT_QPA_PLATFORM`` can choose another one.
+    """
+    os.environ.setdefault("QT_QPA_PLATFORM", "windows" if sys.platform == "win32" else "offscreen")
+    from PySide6.QtGui import QGuiApplication
+
+    return QGuiApplication.instance() or QGuiApplication([PROGRAM])
+
+
+def _font_families() -> list[str]:
+    """The fonts Qt can draw with: without any, menus and subtitles would lose their text."""
+    from PySide6.QtGui import QFontDatabase
+
+    return QFontDatabase.families()
+
+
+@contextlib.contextmanager
+def _stopped_by_ctrl_c(stop: threading.Event) -> Iterator[None]:
+    """Ctrl+C sets ``stop``, which the compilation reads: it then removes what it wrote. A second
+    Ctrl+C raises ``KeyboardInterrupt``, which the compilation also cleans up after.
+    """
+
+    def ask(signum: int, frame: FrameType | None) -> None:
+        if stop.is_set():
+            raise KeyboardInterrupt
+        stop.set()
+        print(tr("Arrêt en cours…"), file=sys.stderr, flush=True)
+
+    previous = signal.signal(signal.SIGINT, ask)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGINT, previous)
+
+
+class _Progress:
+    """Writes the progress of the compilation: a line at each new step, then every 5 %."""
+
+    STEP = 5
+
+    def __init__(self, stream: TextIO) -> None:
+        self._stream = stream
+        self._message: str | None = None
+        self._percent = 0
+
+    def __call__(self, message: str, fraction: float) -> None:
+        percent = max(0, min(100, int(fraction * 100)))
+        if message == self._message and percent < self._percent + self.STEP:
+            return
+        self._message, self._percent = message, percent
+        shown = tr("{percent} %").format(percent=percent)
+        print(f"{shown:>5}  {message}", file=self._stream, flush=True)
 
 
 # --------------------------------------------------------------------------- #
