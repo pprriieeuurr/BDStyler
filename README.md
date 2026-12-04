@@ -56,7 +56,9 @@ an ISO image ready to burn.
   6 Mbit/s advised for high definition. Before starting, the most room the disc may take is compared with
   the free space and with the disc chosen; once written, its real size is checked against it, and an ISO
   image is not started without room for it. A draft mode encodes quickly for trials (the disc is **not
-  compliant**), whatever the encoding chosen.
+  compliant**), whatever the encoding chosen. A compliant H.264 video (1080p at 23.976 for now) can instead
+  be **copied without re-encoding**, title by title: an **experimental** option — the copy is examined
+  picture by picture and re-encoded if it is refused, but no player has played one yet.
 * **Diagnose a disc** (**File → Diagnose a disc…**, or the button that a successful compilation shows): a
   disc folder or an ISO image is read back by the independent judges of BDStyler — the files of a folder
   checked with one another or compared with the open project, the UDF structures of an image —, then

@@ -103,6 +103,11 @@
   in a tooltip and in "Analysis report…", and can rerun the analysis. The plan uses it: **compliant AC-3 is
   copied** as is, the rest is encoded to AC-3 (5.1 or stereo), and it warns about frame-rate conversions,
   interlaced sources, losses (TrueHD, DTS-HD MA, PCM → AC-3) and compliant videos that get re-encoded.
+  A compliant H.264 video (1080p at 23.976 for now) is **copied without re-encoding** if its title asks for
+  it ("Copy without re-encoding (experimental)" in the "Title" panel): its clip, once copied, is read
+  picture by picture (`bdmv/h264.py`: SPS, VUI, HRD, slice headers) and judged against the rules x264
+  follows for a Blu-ray (`bdmv/video_copy.py`); its chapters move onto its IDR pictures, and a refused copy
+  is re-encoded, with a warning. **Experimental**: no copied video has been played by a player yet.
 
 * **"Title" panel** (tab next to "Properties", opened by selecting a title in the tree): name, file and
   analysis; end of playback (main menu, a menu, another title, stop) and video processing; **chapter editor**
@@ -121,10 +126,10 @@
   choice made in a menu without starting a title does not hold; a "Choose audio track" without subtitles
   turns them off in libbluray.
 
-**Not yet**: video remux, copying DTS tracks, image subtitles (DVD/DVB), ASS colors and fonts, adjustable
-subtitle style, "forced" subtitles, video backgrounds, deinterlacing, video thumbnails. Writing the folder
-with `bdmvkit` (menu encoding, clip reading) remains a blocking call: a cancellation requested during that
-step takes effect at its end.
+**Not yet**: copying a video other than H.264 1080p at 23.976, copying DTS tracks, image subtitles
+(DVD/DVB), ASS colors and fonts, adjustable subtitle style, "forced" subtitles, video backgrounds,
+deinterlacing, video thumbnails. Writing the folder with `bdmvkit` (menu encoding, clip reading) remains a
+blocking call: a cancellation requested during that step takes effect at its end.
 Limits of `bdmvkit` 0.8.0, reported before anything is written by `BdmvkitWriter.unsupported`: 1080 discs
 only (frame rates 23.976, 25, 29.97; menus 1920×1080).
 
@@ -134,7 +139,7 @@ against the plan, UDF 2.50 read back by an independent parser, folder and image 
 judges are part of the package (`diagnostics/`) and read back every disc of the integration tests, in the
 CI. **On a player**: a single one so far, an older Panasonic, has played qualification discs 1 and 2
 (2026-12-03): menus, playback, sound, chapters and most subtitles work there, three defects are being
-investigated ([QUALIFICATION.md](QUALIFICATION.md) §5).
+investigated ([QUALIFICATION.md](QUALIFICATION.md) §5). The video copy has not been tried on a player.
 
 ## 2. Source tree
 
@@ -226,6 +231,8 @@ BDStyler/
 │  │  ├─ pgs.py                      ✅ PGS subtitle stream (.sup) from images: palette, RLE, compositions, DTS
 │  │  ├─ menu_palette.py             ✅ palette shared by the buttons of a menu: 255 colors, flat areas exact
 │  │  ├─ pes_check.py                ✅ judges: unbounded non-video PES (C9 on a player), PTS/DTS of a stream
+│  │  ├─ h264.py                     ✅ H.264 read for a copy: NAL units, SPS and VUI (HRD), slice headers
+│  │  ├─ video_copy.py               ✅ a copied video judged picture by picture; chapters on IDR pictures
 │  │  └─ hdmv.py · index.py · movie_object.py · playlist.py · clipinfo.py · igs.py · m2ts.py
 │  │                                 🔜 native writer, only if the audit or the tests call for it
 │  │
@@ -344,6 +351,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **Progress and cancellation through Python callbacks** (`tasks.TaskContext`) | The writers know neither Qt nor signals: they receive `progress(message, fraction)` and `cancel()`; each report is also a cancellation point. `gui/compile_dialog.py` turns these callbacks into signals (rate limited to 10 per second, without losing a change of step); cancellation is a `threading.Event`. |
 | **Movies encoded by our own call to ffmpeg**, with a command identical to that of `bdmvkit.encode.encode_clip` | `encode_clip` is a blocking `subprocess.run`: no progress, no way to stop before the end of an encode that lasts hours. `BdmvkitWriter` builds the same command from the functions of `bdmvkit.encode` (`video_args`, `audio_args`, `fit_filter`) and the PIDs of `bdmvkit.formats`, then runs it through `encoders/ffmpeg.py` (`-progress pipe:1`). A test runs the real `encode_clip` of the pinned version, with `subprocess.run` mocked, and compares the two commands: a `bdmvkit` update that changed its settings would make it fail. Only intended difference: streams designated by their absolute index (`0:2`), which leaves cover images out. |
 | **"Fitted to the disc" computed by the writer, as `bdmvkit.plan` does** (`bdmv/bdmvkit_writer.py`) | `bdmvkit.plan.plan_disc` gives every movie the same average rate, from the room of the disc less a 3 % reserve, the sound and the overhead of the stream, capped by the peak of the stream; but it knows nothing of the menus, of the other files or of the slack of the video buffer. The writer takes those off first, as fixed bytes, then applies the same formula; a test compares its rates with `plan_disc`'s, given the reserve that the fixed bytes amount to, on a BD-25 and a BD-50. The rates follow the lengths measured when writing: the checks show them when the analysis gave the lengths. Below 6 Mbit/s, the floor of `bdmvkit.plan` for 1080p, a warning says the picture will suffer. High quality is CRF 17 and nothing else (a test compares the command with `encode_clip`'s); a draft ignores the encoding chosen. No hardware encoder (NVENC, Quick Sync, AMF): its Blu-ray compliance (buffer model, level, slices) is not assured, and not every machine has one. |
+| **A copied video judged in its own stream, and re-encoded when in doubt** (`bdmv/video_copy.py`) | Copying keeps the picture bit for bit and saves hours of encoding, but nothing then makes the stream hold to the rules of the format, and ffprobe sees neither its buffer model (HRD) nor its slices. The copy is therefore asked title by title, never chosen by BDStyler; the analysis first keeps H.264 1080p at 23.976 with square pixels (`compliance.check_copy`), then the clip, once made with `-c:v copy`, is read in a single pass (`bdmv/h264.py`: SPS, VUI, slice headers) and judged against what x264 does in "bluray-compat" mode: level 4.1, an HRD of at most 40 Mbit/s with a 30 Mbit buffer, 4 slices per picture, an IDR picture first then a key picture at least every second… Chapters cannot become key pictures: each one moves onto the nearest IDR picture (two on the same one would shift the numbers that the menus use: refused). A refused copy is re-encoded with a warning, never burned. Copies are made first, so that "fitted to the disc" shares what their measured size leaves. Experimental until a player has played one (the `--copy` qualification disc). |
 | **Processes launched by `encoders/runner.py`** | List of arguments, no standard input, no console on Windows; output read line by line in one thread, errors drained by another (a full pipe never blocks the tool); `cancel` checked every 0.1 s; `terminate` then `kill`; an exception in the callback also stops the program. Measured: a one-hour 1080p encode stops in less than a second. |
 | **Cleanup limited to what the compilation created** (`core/pipeline.py`) | On failure or cancellation, we remove `BDMV/`, `CERTIFICATE/` and the work folder — only if the output was empty or absent at the start —, the folder if it was created, the image and its companions (`.sha256`, `.manifest.json`) that did not exist before. Never anything else. If only the ISO image fails, the complete folder stays: hours of encoding are not thrown away because a disk is full. |
 | **The image's SHA-256 manifest and its read-back computed by BDStyler** (`encoders/iso.py`), not by `udfkit` | `udfkit.manifest.write_manifest` and `verify` each read the whole image without progress or cancellation: on a BD-50, minutes with the bar frozen at 60 % then 80 %, and Cancel without effect. BDStyler reads the image itself, block after block (progress, cancellation, then the image and its manifest removed), and writes the same two files **byte for byte** (a test compares them with `write_manifest`'s): `udfkit verify` still reads them. `udfkit` itself is unchanged. |
@@ -381,18 +389,19 @@ mouse or a panel ─▶ operations.* ─▶ undo_stack.push(Command)
 What happens when a button is deleted (`RemoveElementsCommand`): the navigation neighbors that targeted it
 are cleared, the default button is reset; `undo` restores everything exactly.
 
-## 5. Compilation (✅ end-to-end pipeline, from the interface, subtitles included · 🔜 remux)
+## 5. Compilation (✅ end-to-end pipeline, from the interface, subtitles included, video copy experimental)
 
 ```text
 Project ─▶ validate_project ─▶ compile_project ─▶ DiscPlan (BD numbers, targets)               ✅
    ├─ analysis    : ffprobe → MediaInfo → bdmv.compliance (verdict per stream)              ✅
-   │                (compliant AC-3 copied; video always re-encoded: remux is 🔜)
+   │                (compliant AC-3 copied; a compliant video copied if its title asks: experimental)
    ├─ menus       : gui.menu_raster (background + 3 states/button → PNG)                    ✅
    │                (the ≤ 255-color palette of each menu chosen by bdmv/menu_palette.py,
    │                 flat areas exact; the IG stream is made by bdmvkit)
    ├─ titles      : ffmpeg → H.264 High@4.1 + AC-3 → .m2ts (+ chapters)                     ✅ bdmvkit's command,
    │                (encoders/ffmpeg.py: -progress, immediate stop; share ∝ duration)          run by us
    │                (CRF 19 or 17, or the average rate that fits the disc, as bdmvkit.plan)
+   │                (or -c:v copy, the clip then judged picture by picture: bdmv/video_copy.py)
    ├─ subtitles   : SRT / video's text → screens → images (Qt) → PGS (bdmv/pgs.py)           ✅
    │                (the video's PGS copied; produced before writing, in the worker thread)
    └─ BdmvWriter  : index.bdmv · MovieObject.bdmv · MPLS · CLPI · BACKUP/ · CERTIFICATE/    ✅ bdmvkit
@@ -437,7 +446,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1643 tests** without a display, **10 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1784 tests** without a display, **11 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
   menus, chapters, end actions, the tracks after a button, Top Menu, slots; then in the window: the movie
@@ -523,6 +532,10 @@ the others (SPIKE_BDMVKIT §7).
   Spanish, Italian: window, forms of each element, "Title" panel, start dialog, templates, Preferences,
   "Compile", "Diagnose a disc"): no leftover French, access keys that differ in each menu, numbers,
   sizes and lists written the way of the language.
+  For the video copy: the H.264 reader (bits, emulation prevention, SPS with its VUI and HRD, slice
+  headers) on synthetic streams and on those of the real x264, the judge (each refusal on its own), the
+  chapters moved onto IDR pictures, the copy in the plan and in the "Title" panel, and the writer that
+  copies, examines, measures the room of a copy and re-encodes a refused one.
 * **Integration tests** (`tests/integration/`, `integration` marker): the full pipeline with the real
   ffmpeg, `bdmvkit` and `udfkit` (≈ 15 s; skipped if one is missing, except where
   `BDSTYLER_REQUIRE_INTEGRATION` is set, as in the CI: a missing tool then fails), including compilation through
@@ -536,10 +549,13 @@ the others (SPIKE_BDMVKIT §7).
   **libbluray** (through `ffprobe bluray:`) lists and opens the folder and the image, and sees the subtitle
   track: its list of titles ignores PlayLists shorter than 180 s; and a movie **fitted to the disc** is
   encoded by the real x264 at its Blu-ray settings: its clip takes the room its rate gives it, and the
-  judges find on the disc what the plan asks.
+  judges find on the disc what the plan asks. A movie that x264 made at those settings is also **copied**
+  onto a disc: no encoding, the clip judged picture by picture, its chapter on an IDR picture in the
+  playlist; and the qualification tool makes its short disc twice, the second time with its bonus copied
+  (`--copy`).
 * `ruff` (lint + format, 100 columns): no errors in the whole repository, the Python blocks of the Markdown
   files included (the spike scripts get an `E501` / `RUF059` tolerance in `pyproject.toml`).
-* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 90 files of `src/bdstyler`, verified
+* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 92 files of `src/bdstyler`, verified
   by continuous integration since 2026-12-03. The first pass found 33 errors, fixed without any change in
   behavior (including an `actions()` method that shadowed `QWidget`'s). PySide6 6.12's stubs want the format
   of `QImage.save` as bytes, which Qt refuses at runtime: two commented `type: ignore[call-overload]`. The
@@ -609,8 +625,8 @@ replace, as the LGPL requires.
    interface in step 5.
 3. ✅ **Video analysis** (2026-12-02): `encoders/ffprobe.py`, `bdmv/compliance.py` (BD-ROM rules of level
    B/C, BLURAY_MENUS §8), `core/media_import.py`; import, re-analysis and report in the project tree;
-   compliant AC-3 copied; conversion warnings. **Left**: video remux (in-house encoder with `-c:v copy`, see
-   SPIKE §12), DTS copy (stream type to check), deinterlacing.
+   compliant AC-3 copied; conversion warnings. **Left**: DTS copy (stream type to check), deinterlacing.
+   (Video copy without re-encoding: done in step 8, experimental.)
 4. ✅ **"Title" panel** (2026-12-02): chapter editor (input, automatic, taken from the file), choice and order
    of the audio tracks, language, end of playback, video processing — `gui/title_panel.py`,
    `gui/chapter_editor.py`, `core/tracks.py`, undoable operations in `gui/operations.py`.
@@ -630,8 +646,9 @@ replace, as the LGPL requires.
    and produces a test sheet; the checklist to run in front of the player is in
    [QUALIFICATION.md](QUALIFICATION.md). Menus, playback, sound and chapters work on that player; of the
    three defects found (QUALIFICATION §5), C9 (subtitles) is partly fixed and D1 and D2 are open. **Left**:
-   disc 3 on the player (waiting for new BD-R discs), then depending on its results: IG PES written by us
-   (DTS), fixes for D1 and D2, HDMV menus executed by a full player; results to be recorded in `docs/`.
+   disc 3 on the player (waiting for new BD-R discs) and a disc made with `--copy` (its bonus copied without
+   re-encoding, checklist G), then depending on their results: IG PES written by us (DTS), fixes for D1 and
+   D2, HDMV menus executed by a full player; results to be recorded in `docs/`.
 8. 🟡 **Finishing touches** — *in progress* (2026-12-03): ✅ movable projects (relative paths, files found
    again, missing videos refused before encoding), ✅ recent projects, ✅ preferences (ffmpeg folder),
    ✅ icon, ✅ Qt standard buttons in French, ✅ **standalone application** (PyInstaller 6.22.3, accepted
@@ -658,7 +675,9 @@ replace, as the LGPL requires.
    (schema 3 of the project file, older projects migrated); only the standard encoding has been tried on
    a player, ✅ **playback simulator** (2026-12-04): the simulation mode plays the movies too, chapter by
    chapter, then what follows their end, the tracks chosen and the Top Menu key, as the disc asks for
-   them (`core/playback.py`).
+   them (`core/playback.py`), ✅ **video copy without re-encoding** (2026-12-04, **experimental**): a
+   compliant H.264 video copied if its title asks for it, judged picture by picture once copied, its
+   chapters on its IDR pictures, a refused copy re-encoded — never played by a player yet.
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI. The English translations (interface and documentation) have only been reviewed by

@@ -260,7 +260,8 @@ Consequences to handle in BDStyler:
    memory). Additions: `encoders/iso.py` (`IsoBackend`, `UdfkitBackend`) and `tasks.py` (progress,
    cancellation, errors).
 5. ✅ `ffprobe` analysis (`encoders/ffprobe.py`) and compliance (`bdmv/compliance.py` rather than `core/`: the
-   plan uses it); real import of videos in the interface; compliant AC-3 copied. Video remux and DTS copy: 🔜.
+   plan uses it); real import of videos in the interface; compliant AC-3 copied. Video copy without
+   re-encoding: ✅ experimental (2026-12-04, ARCHITECTURE §9, step 8); DTS copy: 🔜.
 6. ✅ Chapter editor and track choice (the interface's "Title" panel).
 7. ✅ Compilation pipeline with progress and cancellation, connected to the interface (ARCHITECTURE §9,
    step 5).

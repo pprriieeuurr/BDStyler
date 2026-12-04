@@ -259,8 +259,15 @@ backend. **The compiler's default output remains the `BDMV/` folder**, which can
 
 Audio: AC-3, LPCM, DTS, DTS-HD (HR/MA), TrueHD, E-AC3 (secondary). Subtitles: **PGS** (graphics); text
 (SRT) must be converted (tsMuxeR or in-house rendering).
-Reaction to a non-compliant source: **remux** if possible, otherwise **transcode** (`-c:v libx264
--profile:v high -level 4.1`, `-x264-params bluray-compat=1…`); the user decides (`EncodingMode`).
+Reaction to a source: a non-compliant video is **transcoded** (bdmvkit's settings: `-c:v libx264
+-profile:v high -level 4.1`, `-x264-params bluray-compat=1…`), and a compliant one too, unless its title asks
+for a **copy** without re-encoding (`EncodingMode.REMUX`, **experimental**, 2026-12-04). The copy is limited
+for now to H.264 1080p at 23.976 with square pixels (`compliance.check_copy`); the clip, once made with
+`-c:v copy`, is judged picture by picture against what x264 does in "bluray-compat" mode — level ≤ 4.1, a
+NAL HRD of at most 40 Mbit/s with a 30 Mbit buffer, at least 4 slices per picture, an IDR picture first then
+a key picture at least every second… (`bdmv/video_copy.py`, whose docstring lists them all). These rules
+are **to be confirmed** like the table above; a refused copy is re-encoded, and the chapters move onto the
+nearest IDR picture.
 
 ## 9. Validation plan
 
