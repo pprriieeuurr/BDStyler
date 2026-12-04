@@ -933,7 +933,7 @@ msgstr "Apertura con libbluray…"
 msgid "« {path} » est introuvable."
 msgstr "«{path}» non trovato."
 
-#: bdstyler/core/diagnosis.py
+#: bdstyler/core/diagnosis.py bdstyler/gui/diagnosis_dialog.py
 msgid "Lecture du disque…"
 msgstr "Lettura del disco…"
 
@@ -957,6 +957,7 @@ msgid "Juges indépendants"
 msgstr "Giudici indipendenti"
 
 #: bdstyler/core/diagnosis.py bdstyler/gui/compile_dialog.py
+#: bdstyler/gui/diagnosis_dialog.py
 msgid "Image ISO"
 msgstr "Immagine ISO"
 
@@ -1938,6 +1939,18 @@ msgid "Encoder les films, écrire le dossier BDMV et, au choix, l'image ISO"
 msgstr "Codifica i titoli, scrive la cartella BDMV e, a scelta, l'immagine ISO"
 
 #: bdstyler/gui/actions.py
+msgid "&Diagnostiquer un disque…"
+msgstr "&Diagnostica un disco…"
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Relire un disque déjà écrit, dossier ou image ISO : juges indépendants, puis "
+"libbluray"
+msgstr ""
+"Rileggi un disco già scritto, cartella o immagine ISO: giudici indipendenti, "
+"poi libbluray"
+
+#: bdstyler/gui/actions.py
 msgid "&Quitter"
 msgstr "&Esci"
 
@@ -2353,6 +2366,18 @@ msgid "Ouvrir le dossier"
 msgstr "Apri la cartella"
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Diagnostiquer le disque"
+msgstr "Diagnostica il disco"
+
+#: bdstyler/gui/compile_dialog.py
+msgid ""
+"Relire le disque écrit et le comparer au projet : juges indépendants, puis "
+"libbluray"
+msgstr ""
+"Rileggi il disco scritto e confrontalo con il progetto: giudici "
+"indipendenti, poi libbluray"
+
+#: bdstyler/gui/compile_dialog.py
 msgid "Compiler"
 msgstr "Compila"
 
@@ -2360,7 +2385,7 @@ msgstr "Compila"
 msgid "Annuler la compilation"
 msgstr "Annulla la compilazione"
 
-#: bdstyler/gui/compile_dialog.py
+#: bdstyler/gui/compile_dialog.py bdstyler/gui/diagnosis_dialog.py
 msgid "Fermer"
 msgstr "Chiudi"
 
@@ -2422,7 +2447,7 @@ msgstr "tempo rimanente stimato: {duration}"
 msgid "Dossier du disque (vide ou nouveau)"
 msgstr "Cartella del disco (vuota o nuova)"
 
-#: bdstyler/gui/compile_dialog.py
+#: bdstyler/gui/compile_dialog.py bdstyler/gui/diagnosis_dialog.py
 msgid "Images ISO (*.iso);;Tous les fichiers (*)"
 msgstr "Immagini ISO (*.iso);;Tutti i file (*)"
 
@@ -2491,6 +2516,58 @@ msgstr "Scegli i sottotitoli {stream_number}"
 #: bdstyler/gui/descriptions.py
 msgid " puis "
 msgstr " poi "
+
+#: bdstyler/gui/diagnosis_dialog.py
+msgid "Diagnostiquer un disque"
+msgstr "Diagnostica un disco"
+
+#: bdstyler/gui/diagnosis_dialog.py
+msgid "Dossier du disque (celui qui contient BDMV) ou image ISO"
+msgstr "Cartella del disco (quella che contiene BDMV) o immagine ISO"
+
+#: bdstyler/gui/diagnosis_dialog.py
+msgid "Dossier…"
+msgstr "Cartella…"
+
+#: bdstyler/gui/diagnosis_dialog.py
+msgid "Image ISO…"
+msgstr "Immagine ISO…"
+
+#: bdstyler/gui/diagnosis_dialog.py
+msgid "Disque :"
+msgstr "Disco:"
+
+#: bdstyler/gui/diagnosis_dialog.py
+msgid "Comparer au projet ouvert"
+msgstr "Confronta con il progetto aperto"
+
+#: bdstyler/gui/diagnosis_dialog.py
+msgid ""
+"Vérifier aussi que le disque contient ce que demande le projet : titres, "
+"chapitres, menus, boutons et destinations (dossier de disque seulement)"
+msgstr ""
+"Verifica anche che il disco contenga ciò che chiede il progetto: titoli, "
+"capitoli, menu, pulsanti e destinazioni (solo cartella del disco)"
+
+#: bdstyler/gui/diagnosis_dialog.py
+msgid ""
+"Le disque est relu par les juges indépendants de BDStyler, puis ouvert par "
+"libbluray si ffprobe l'embarque. Un disque plein se lit en quelques minutes."
+msgstr ""
+"Il disco viene riletto dai giudici indipendenti di BDStyler, poi aperto da "
+"libbluray se ffprobe lo include. Un disco pieno si legge in pochi minuti."
+
+#: bdstyler/gui/diagnosis_dialog.py
+msgid "Diagnostiquer"
+msgstr "Diagnostica"
+
+#: bdstyler/gui/diagnosis_dialog.py
+msgid "Diagnostic annulé."
+msgstr "Diagnosi annullata."
+
+#: bdstyler/gui/diagnosis_dialog.py
+msgid "Dossier du disque à diagnostiquer"
+msgstr "Cartella del disco da diagnosticare"
 
 #: bdstyler/gui/document.py
 #, python-brace-format

@@ -83,6 +83,14 @@ class WindowActions(QMainWindow):
             shortcut="Ctrl+Shift+B",
             tip=tr("Encoder les films, écrire le dossier BDMV et, au choix, l'image ISO"),
         )
+        self.act_diagnose = a(
+            tr("&Diagnostiquer un disque…"),
+            window.diagnose_disc,
+            tip=tr(
+                "Relire un disque déjà écrit, dossier ou image ISO : juges indépendants, puis "
+                "libbluray"
+            ),
+        )
         self.act_quit = a(tr("&Quitter"), self.close, shortcut=SK.Quit)
         self.act_clear_recent = a(tr("&Vider la liste"), window.clear_recent_projects)
         # Edit
@@ -235,7 +243,7 @@ class WindowActions(QMainWindow):
         window._refresh_recent_menu()
         file_menu.addActions([self.act_save, self.act_save_as])
         file_menu.addSeparator()
-        file_menu.addAction(self.act_compile)
+        file_menu.addActions([self.act_compile, self.act_diagnose])
         file_menu.addSeparator()
         file_menu.addAction(self.act_quit)
 

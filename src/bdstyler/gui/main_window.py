@@ -51,6 +51,7 @@ from .background import run_task
 from .commands import SetFieldCommand
 from .compile_dialog import CompileDialog, default_output_base
 from .descriptions import describe_actions
+from .diagnosis_dialog import DiagnosisDialog
 from .document import ProjectDocument
 from .menu_editor.items import ElementItem
 from .menu_editor.scene import MenuScene
@@ -112,6 +113,7 @@ class MainWindow(ProjectFiles):
         self.disc_writer: Callable[[], pipeline.BdmvWriter] = pipeline.default_writer
         self.iso_backend: Callable[[], pipeline.IsoBackend | None] = pipeline.default_iso_backend
         self.compile_dialog: CompileDialog | None = None
+        self.diagnosis_dialog: DiagnosisDialog | None = None
 
         self.setAcceptDrops(True)
         self.resize(1440, 900)
@@ -518,6 +520,7 @@ class MainWindow(ProjectFiles):
             parent=self,
         )
         dialog.compiled.connect(self._on_compiled)
+        dialog.diagnosis_requested.connect(self._diagnose_compiled)
         self.compile_dialog = dialog
         dialog.open()
         return dialog
@@ -529,6 +532,32 @@ class MainWindow(ProjectFiles):
     def _on_compiled(self, report: pipeline.CompileReport) -> None:
         if self._alive():
             self.statusBar().showMessage(report.message, 15000)
+
+    def diagnose_disc(self, path: Path | None = None, *, compare: bool = False) -> DiagnosisDialog:
+        """Opens the "Diagnose a disc" dialog, modal for this window.
+
+        ``path``: a disc folder or an ISO image to put in it; ``compare``: compare the folder
+        with what the project asks of its disc.
+        """
+        previous = self.diagnosis_dialog
+        if previous is not None and isValid(previous):
+            previous.deleteLater()  # dialog of a previous diagnosis, already closed
+        dialog = DiagnosisDialog(
+            self.document.project,
+            base_dir=default_output_base(self.document.path),
+            path=path,
+            compare=compare,
+            parent=self,
+        )
+        self.diagnosis_dialog = dialog
+        dialog.open()
+        return dialog
+
+    def _diagnose_compiled(self, disc_dir: Path) -> None:
+        """The disc just compiled, compared with the project that gave it: at once."""
+        if self._alive():
+            dialog = self.diagnose_disc(disc_dir, compare=True)
+            QTimer.singleShot(0, dialog.start)  # once the dialog is shown
 
     # ===================================================================== editing
     def _undo(self) -> None:

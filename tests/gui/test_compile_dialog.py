@@ -18,7 +18,7 @@ import pytest
 from PySide6.QtWidgets import QApplication, QDialog
 
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
-from bdstyler.core import pipeline
+from bdstyler.core import diagnosis, pipeline
 from bdstyler.core.pipeline import CompileJob, CompileReport, Outcome
 from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.gui.compile_dialog import CompileDialog, CompileWorker, Phase
@@ -264,6 +264,7 @@ class TestCompilation:
         dialog.open_folder = opened.append
         dialog.open_button.click()
         assert opened == [tmp_path]  # the folder that contains the disc and its image
+        assert dialog.diagnose_button.isVisible()  # the disc can be read back at once
 
     def test_progress_and_remaining_time_are_shown(
         self, make_dialog: Callable[..., CompileDialog]
@@ -292,7 +293,7 @@ class TestCompilation:
         assert dialog.result_label.text().startswith("■  Compilation annulée")
         assert not (tmp_path / "BDSTYLER").exists() and not (tmp_path / "BDSTYLER.iso").exists()
         assert "Annulation demandée." in dialog.log_view.toPlainText()
-        assert not dialog.open_button.isVisible()
+        assert not dialog.open_button.isVisible() and not dialog.diagnose_button.isVisible()
 
     def test_escape_while_running_asks_before_cancelling(
         self, make_dialog: Callable[..., CompileDialog]
@@ -406,3 +407,29 @@ class TestMainWindow:
         window.document.mark_saved()
         window.close()
         assert not window.isVisible()
+
+    def test_the_disc_compiled_is_diagnosed_at_once(
+        self, window: MainWindow, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        asked: list[tuple[Path, bool]] = []
+
+        def diagnose(path: Path, *, expected: Any = None, **kwargs: Any) -> diagnosis.Diagnosis:
+            asked.append((path, expected is not None))
+            return diagnosis.Diagnosis(path, "folder", compared=expected is not None)
+
+        monkeypatch.setattr(diagnosis, "diagnose", diagnose)
+        window.disc_writer = SlowWriter  # without blocking
+        compiling = window.compile_disc()
+        compiling.start()
+        assert compiling.wait() and compiling.diagnose_button.isVisible()
+        compiling.diagnose_button.click()
+        assert not compiling.isVisible()
+        assert compiling.result() == QDialog.DialogCode.Accepted
+        dialog = window.diagnosis_dialog
+        assert dialog is not None and dialog.isVisible() and dialog.isModal()
+        assert Path(dialog.path_edit.text()) == tmp_path / "BDSTYLER"
+        assert dialog.compare_check.isChecked()
+        process_until(lambda: dialog.found is not None)  # without a click
+        assert asked == [(tmp_path / "BDSTYLER", True)]  # compared with the project
+        assert dialog.verdict_label.text().startswith("✓  Aucun problème trouvé.")
+        dialog.reject()

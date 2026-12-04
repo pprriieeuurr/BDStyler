@@ -1,12 +1,12 @@
 """The interface in each language: every displayed text comes from the catalog, with no French
 left.
 
-The real windows (main window and its panels, start dialog, preferences, compilation) are
-walked through in each language of the catalogs, on a project with English names. In English,
-an accented letter, « » quotes, a space before a double punctuation mark or a common French
-word betray a text that ``tr()`` did not mark (or an incomplete catalog). German, Spanish and
-Italian have accents and quotes of their own: there, a line written as in the source catalog
-gives such a text away, as does a mark that only French uses.
+The real windows (main window and its panels, start dialog, preferences, compilation,
+diagnosis) are walked through in each language of the catalogs, on a project with English
+names. In English, an accented letter, « » quotes, a space before a double punctuation mark or
+a common French word betray a text that ``tr()`` did not mark (or an incomplete catalog).
+German, Spanish and Italian have accents and quotes of their own: there, a line written as in
+the source catalog gives such a text away, as does a mark that only French uses.
 """
 
 from __future__ import annotations
@@ -46,11 +46,13 @@ from PySide6.QtWidgets import (
 
 from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteResult
-from bdstyler.core import media_import
+from bdstyler.core import diagnosis, media_import
+from bdstyler.core.diagnosis import Libbluray, Stream
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.templates import Template, templates
 from bdstyler.encoders.tools import ToolInfo, inspect_tool
 from bdstyler.gui.compile_dialog import CompileDialog
+from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.preferences_dialog import PreferencesDialog
@@ -461,6 +463,35 @@ def compile_dialog_texts(qapp: QApplication, project: Project, folder: Path) -> 
     return seen
 
 
+@pytest.fixture
+def libbluray_reads(monkeypatch: pytest.MonkeyPatch) -> None:
+    """libbluray opens every disc and reads a title of 3 minutes 5 seconds."""
+    streams = (
+        Stream("video", "h264", 1920, 1080),
+        Stream("audio", "ac3", language="eng"),
+        Stream("subtitle", "hdmv_pgs_subtitle", language="eng"),
+    )
+    found = Libbluray(opened=True, playlists=(("00001", 185),), streams=streams)
+    monkeypatch.setattr(diagnosis, "probe_libbluray", lambda target, **kwargs: found)
+
+
+def diagnosis_dialog_texts(qapp: QApplication, project: Project, folder: Path) -> list[str]:
+    """The diagnosis dialog before, then after diagnosing a disc whose index cannot be read:
+    its texts, then its report line by line.
+    """
+    disc = folder / "DISC"
+    (disc / "BDMV").mkdir(parents=True)
+    (disc / "BDMV" / "index.bdmv").write_bytes(b"INDY0200" + bytes(100))
+    dialog = DiagnosisDialog(project, base_dir=folder, path=disc)
+    dialog.show()
+    qapp.processEvents()
+    seen = [*texts(dialog), dialog.report_view.placeholderText()]
+    dialog.start()
+    seen += texts(dialog) + dialog.report_view.toPlainText().splitlines()
+    dialog.close()
+    return seen
+
+
 # --------------------------------------------------------------------------- every language
 @pytest.mark.parametrize("interface_language", i18n.available_languages())
 def test_numbers_sizes_and_lists_follow_the_conventions_of_each_language(
@@ -570,6 +601,16 @@ def test_the_compile_dialog_is_in_english(
     assert french_leftovers(seen) == []
 
 
+@pytest.mark.usefixtures("libbluray_reads")
+def test_the_diagnosis_dialog_is_in_english(
+    qapp: QApplication, project: Project, tmp_path: Path
+) -> None:
+    seen = diagnosis_dialog_texts(qapp, project, tmp_path)
+    assert "Diagnose a disc" in seen and "Independent judges" in seen
+    assert any(text.startswith("✗  1 problem found.") for text in seen)
+    assert french_leftovers(seen) == []
+
+
 # --------------------------------------------------------------------------- German, Spanish…
 def test_a_new_project_is_named_in_each_language(
     language: str, translated_project: Project
@@ -638,4 +679,13 @@ def test_the_compile_dialog_is_translated(
 ) -> None:
     seen = compile_dialog_texts(qapp, translated_project, tmp_path)
     assert any(text.startswith("✓  ") for text in seen)  # the checks were made
+    assert untranslated(seen, language) == []
+
+
+@pytest.mark.usefixtures("libbluray_reads")
+def test_the_diagnosis_dialog_is_translated(
+    qapp: QApplication, language: str, translated_project: Project, tmp_path: Path
+) -> None:
+    seen = diagnosis_dialog_texts(qapp, translated_project, tmp_path)
+    assert any(text.startswith("✗  ") for text in seen)  # the disc was diagnosed
     assert untranslated(seen, language) == []

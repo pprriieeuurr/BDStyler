@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from PySide6.QtCore import QLibraryInfo, QObject, QRectF, QTranslator
-from PySide6.QtGui import QColor, QIcon, QPixmap
+from PySide6.QtGui import QColor, QGuiApplication, QIcon, QPixmap
 
 from bdstyler.i18n import tr_noop
 from bdstyler.models import RGBA, Rect
@@ -28,6 +28,8 @@ VIDEO_FILTER = tr_noop(
 
 #: Language of Qt's own texts: nothing to translate.
 QT_SOURCE_LANGUAGE = "en"
+#: Colors of a status (light theme, dark theme): readable on both backgrounds.
+TONES = {"error": ("#b3261e", "#f28b82"), "success": ("#1e7b34", "#81c995")}
 
 
 def qt_translator(
@@ -44,6 +46,12 @@ def qt_translator(
         folder = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
     translator = QTranslator(parent)
     return translator if translator.load(f"qtbase_{language}", folder) else None
+
+
+def tone(kind: str) -> str:
+    """Color for "error" or "success" suited to the current theme (light or dark background)."""
+    dark = QGuiApplication.palette().window().color().lightness() < 128
+    return TONES[kind][int(dark)]
 
 
 def to_qcolor(value: str) -> QColor:

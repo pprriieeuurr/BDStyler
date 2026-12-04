@@ -72,6 +72,7 @@ from bdstyler.i18n import format_decimal, tr, tr_noop, trn
 from bdstyler.models import Project
 
 from .menu_raster import render_menu_assets
+from .qt_utils import tone
 from .subtitle_raster import render_screen
 
 __all__ = ["CompileDialog", "CompileWorker", "Phase", "default_output_base"]
@@ -81,8 +82,6 @@ _STEPS = 1000
 _DRAFT_NOTE = tr_noop(  # translated when displayed
     "Mode brouillon : vidéo encodée en profil Baseline, NON conforme Blu-ray — à ne pas graver."
 )
-#: Colors (light theme, dark theme): readable on both backgrounds.
-_TONES = {"error": ("#b3261e", "#f28b82"), "success": ("#1e7b34", "#81c995")}
 
 
 def default_output_base(project_path: Path | None) -> Path:
@@ -167,6 +166,8 @@ class CompileDialog(QDialog):
 
     #: Emitted at the end of the compilation, whatever the outcome (``CompileReport``).
     compiled = Signal(object)
+    #: "Diagnose the disc", after a success: the disc folder (``Path``); the dialog is closed.
+    diagnosis_requested = Signal(object)
 
     def __init__(
         self,
@@ -234,7 +235,7 @@ class CompileDialog(QDialog):
         form.addRow("", self.draft_check)
         self.output_label = QLabel()
         self.output_label.setWordWrap(True)
-        self.output_label.setStyleSheet(f"color: {_tone('error')};")
+        self.output_label.setStyleSheet(f"color: {tone('error')};")
         form.addRow("", self.output_label)
         layout.addWidget(outputs)
 
@@ -275,6 +276,15 @@ class CompileDialog(QDialog):
         self.open_button = QPushButton(tr("Ouvrir le dossier"))
         self.open_button.setVisible(False)
         buttons.addWidget(self.open_button)
+        self.diagnose_button = QPushButton(tr("Diagnostiquer le disque"))
+        self.diagnose_button.setToolTip(
+            tr(
+                "Relire le disque écrit et le comparer au projet : juges indépendants, puis "
+                "libbluray"
+            )
+        )
+        self.diagnose_button.setVisible(False)
+        buttons.addWidget(self.diagnose_button)
         buttons.addStretch(1)
         self.compile_button = QPushButton(tr("Compiler"))
         self.compile_button.setDefault(True)
@@ -298,6 +308,7 @@ class CompileDialog(QDialog):
         self.cancel_button.clicked.connect(self.request_cancel)
         self.close_button.clicked.connect(self.reject)
         self.open_button.clicked.connect(self._open_result)
+        self.diagnose_button.clicked.connect(self._request_diagnosis)
 
     # ------------------------------------------------------------------ state
     @property
@@ -324,12 +335,12 @@ class CompileDialog(QDialog):
         assessment = self._assessment
         self.checks_list.clear()
         for error in assessment.errors:
-            self._add_check("✗", error, _tone("error"))
+            self._add_check("✗", error, tone("error"))
         if self.iso_check.isChecked():
             for error in assessment.iso_errors:
-                self._add_check("✗", error, _tone("error"))
+                self._add_check("✗", error, tone("error"))
         if self.draft_check.isChecked():
-            self._add_check("⚠", tr(_DRAFT_NOTE), _tone("error"))
+            self._add_check("⚠", tr(_DRAFT_NOTE), tone("error"))
         for warning in assessment.warnings:
             self._add_check("⚠", warning, None)
         for warning in check_space(self.settings(), assessment.size_bound):
@@ -348,7 +359,7 @@ class CompileDialog(QDialog):
                     menus=trn("{count} menu", "{count} menus", menus).format(count=menus),
                     volume=plan.volume_label,
                 ),
-                _tone("success"),
+                tone("success"),
             )
 
     def _add_check(self, symbol: str, text: str, color: str | None) -> None:
@@ -482,9 +493,9 @@ class CompileDialog(QDialog):
             self._log(tr("Avertissement : {warning}").format(warning=warning))
         self._log(report.message)
         symbol, color = {
-            Outcome.SUCCEEDED: ("✓", _tone("success")),
+            Outcome.SUCCEEDED: ("✓", tone("success")),
             Outcome.CANCELLED: ("■", None),
-            Outcome.FAILED: ("✗", _tone("error")),
+            Outcome.FAILED: ("✗", tone("error")),
         }[report.outcome]
         self.step_label.setText(
             {
@@ -498,6 +509,9 @@ class CompileDialog(QDialog):
         self.result_label.setStyleSheet(f"color: {color};" if color else "")
         self.result_label.setVisible(True)
         self.open_button.setVisible(report.disc_dir is not None)
+        self.diagnose_button.setVisible(
+            report.outcome is Outcome.SUCCEEDED and report.disc_dir is not None
+        )
         self._update_times()
         self.setWindowTitle(tr("Compiler le disque — {name}").format(name=self._project.name))
         self._refresh()
@@ -559,6 +573,13 @@ class CompileDialog(QDialog):
             target = target.parent  # the folder that contains the disc and its image
         self.open_folder(target)
 
+    def _request_diagnosis(self) -> None:
+        report = self._report
+        if report is None or report.disc_dir is None:
+            return
+        self.accept()
+        self.diagnosis_requested.emit(report.disc_dir)
+
     def _choose_folder_box(self, start: Path) -> Path | None:
         chosen = QFileDialog.getExistingDirectory(
             self, tr("Dossier du disque (vide ou nouveau)"), str(start.parent)
@@ -616,12 +637,6 @@ def _row(edit: QLineEdit, button: QPushButton) -> QWidget:
     layout.addWidget(edit, 1)
     layout.addWidget(button)
     return widget
-
-
-def _tone(kind: str) -> str:
-    """Color for "error" or "success" suited to the current theme (light or dark background)."""
-    dark = QGuiApplication.palette().window().color().lightness() < 128
-    return _TONES[kind][int(dark)]
 
 
 def _open_folder(path: Path) -> None:
