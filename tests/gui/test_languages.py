@@ -476,14 +476,14 @@ def test_numbers_sizes_and_lists_follow_the_conventions_of_each_language(
     assert found == CONVENTIONS[interface_language]
 
 
-@pytest.mark.parametrize("catalog_language", CATALOG_LANGUAGES)
+@pytest.mark.parametrize("interface_language", i18n.available_languages())
 def test_an_access_key_leads_to_a_single_entry_of_each_menu(
-    qapp: QApplication, catalog_language: str
+    qapp: QApplication, interface_language: str
 ) -> None:
     """In the menu bar and in each menu, the letters after "&" differ (Alt+letter, then the
     letter, opens the menu or triggers the entry at once).
     """
-    with installed(catalog_language):
+    with installed(interface_language):
         window = MainWindow(restore_state=False)
     menus = [("menu bar", window.menuBar().actions())]
     menus += [(menu.title(), menu.actions()) for menu in window.findChildren(QMenu)]

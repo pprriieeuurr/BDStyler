@@ -1857,7 +1857,7 @@ msgid "Fond : &image…"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
-msgid "&Navigation automatique des boutons"
+msgid "Na&vigation automatique des boutons"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
@@ -1884,7 +1884,7 @@ msgid "Retire les titres sans vidéo et les boutons qui y mènent"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
-msgid "Zoom &avant"
+msgid "Zoom a&vant"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
@@ -1892,7 +1892,7 @@ msgid "Zoom a&rrière"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
-msgid "&Ajuster à la fenêtre"
+msgid "Ajuster à la &fenêtre"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
@@ -1912,7 +1912,7 @@ msgid "&Liens de navigation"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
-msgid "&Numéros des boutons"
+msgid "Numéros des &boutons"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
@@ -1928,7 +1928,7 @@ msgid "État &activé"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
-msgid "&Mode simulation (télécommande)"
+msgid "Mode s&imulation (télécommande)"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
@@ -1968,7 +1968,7 @@ msgid "&Ajouter"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
-msgid "A&rrière-plan"
+msgid "Arrièr&e-plan"
 msgstr ""
 
 #: bdstyler/gui/main_window.py

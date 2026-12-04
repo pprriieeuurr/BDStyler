@@ -282,7 +282,7 @@ class MainWindow(QMainWindow):
         self.act_bg_color = a(tr("Fond : &couleur…"), self.choose_background_color)
         self.act_bg_image = a(tr("Fond : &image…"), self.choose_background_image)
         self.act_auto_nav = a(
-            tr("&Navigation automatique des boutons"),
+            tr("Na&vigation automatique des boutons"),
             self.auto_navigation,
             tip=tr("Recalcule les voisins haut/bas/gauche/droite d'après la position des boutons"),
         )
@@ -301,9 +301,9 @@ class MainWindow(QMainWindow):
             tip=tr("Retire les titres sans vidéo et les boutons qui y mènent"),
         )
         # View
-        self.act_zoom_in = a(tr("Zoom &avant"), self.zoom_in, shortcut=SK.ZoomIn)
+        self.act_zoom_in = a(tr("Zoom a&vant"), self.zoom_in, shortcut=SK.ZoomIn)
         self.act_zoom_out = a(tr("Zoom a&rrière"), self.zoom_out, shortcut=SK.ZoomOut)
-        self.act_zoom_fit = a(tr("&Ajuster à la fenêtre"), self.zoom_fit, shortcut="Ctrl+0")
+        self.act_zoom_fit = a(tr("Ajuster à la &fenêtre"), self.zoom_fit, shortcut="Ctrl+0")
         self.act_zoom_100 = a("&" + _zoom_text(1.0), self.zoom_100, shortcut="Ctrl+1")
         s = self._view_settings
         self.act_grid = a(
@@ -329,7 +329,7 @@ class MainWindow(QMainWindow):
             checked=s.navigation,
         )
         self.act_badges = a(
-            tr("&Numéros des boutons"),
+            tr("Numéros des &boutons"),
             partial(self._set_view_flag, "badges"),
             checkable=True,
             checked=s.badges,
@@ -351,7 +351,7 @@ class MainWindow(QMainWindow):
             self._state_group.addAction(action)
             self.state_actions[state] = action
         self.act_simulation = a(
-            tr("&Mode simulation (télécommande)"),
+            tr("Mode s&imulation (télécommande)"),
             self.set_simulation,
             shortcut="F5",
             checkable=True,
@@ -411,7 +411,7 @@ class MainWindow(QMainWindow):
         add_menu.addActions(
             [self.act_add_text, self.act_add_image, self.act_add_shape, self.act_add_button]
         )
-        background = menu_menu.addMenu(tr("A&rrière-plan"))
+        background = menu_menu.addMenu(tr("Arrièr&e-plan"))
         background.addActions([self.act_bg_color, self.act_bg_image])
         menu_menu.addSeparator()
         menu_menu.addAction(self.act_auto_nav)
