@@ -286,9 +286,10 @@ Consequences to handle in BDStyler:
 ## 11. Artifacts
 
 In the repository: [`spikes/bdmvkit/`](../spikes/bdmvkit/README.md) (archived on 2026-12-04: README,
-`validate_pipeline.py`, `make_source_media.py`, `big_file_test.py`, `requirements-spike.txt`; the other
-scripts at [`2a5010a`][spike-2a5010a]), this report and, since §12, the production code
-(`src/bdstyler/bdmv/`, `encoders/iso.py`, `gui/menu_raster.py`, `tasks.py`, `requirements-disc.txt`).
+`validate_pipeline.py`, `make_source_media.py`, `requirements-spike.txt`; the other scripts at
+[`2a5010a`][spike-2a5010a]; `big_file_test.py` became the slow test `tests/integration/test_big_files.py`),
+this report and, since §12, the production code (`src/bdstyler/bdmv/`, `encoders/iso.py`,
+`gui/menu_raster.py`, `tasks.py`, `requirements-disc.txt`).
 
 Outside the repository, unpublished: the files produced on the test machine, in a temporary folder written
 `<temp>` below (the hashes make it possible to recognize a copy):

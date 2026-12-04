@@ -44,7 +44,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         "--run-slow",
         action="store_true",
         default=False,
-        help="also run the tests marked 'slow' (encodings of several minutes of video)",
+        help="also run the tests marked 'slow' (minutes of video to encode, an image over 4 GiB)",
     )
 
 

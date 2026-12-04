@@ -169,7 +169,7 @@ BDStyler/
 ├─ tools/i18n.py                     translations: string extraction (.pot template), update, check
 ├─ spikes/bdmvkit/                   archived spike (its other scripts: commit 2a5010a) — OUTSIDE the package
 │  ├─ README.md · requirements-spike.txt   (dependencies pinned with hashes, for an ISOLATED venv)
-│  ├─ make_source_media.py · big_file_test.py   test sources · udfkit facing files over 4 GiB
+│  ├─ make_source_media.py           test sources (1080p, two audio tracks)
 │  └─ validate_pipeline.py           THE PACKAGE's pipeline → disc of real length → judges
 ├─ src/bdstyler/
 │  ├─ __init__.py                    ✅ __version__
@@ -283,7 +283,8 @@ BDStyler/
    ├─ encoders/                        ISO image with the real udfkit (pure Python, fast)
    ├─ gui/                             document, commands, scene (real mouse events), window, rasterization,
    │                                   background tasks, compilation and diagnosis dialogs
-   └─ integration/                     full pipeline with the real ffmpeg, bdmvkit and udfkit (libbluray: --run-slow)
+   └─ integration/                     full pipeline with the real ffmpeg, bdmvkit and udfkit (libbluray,
+                                       an image over 4 GiB: --run-slow)
 ```
 
 ### Dependency rules

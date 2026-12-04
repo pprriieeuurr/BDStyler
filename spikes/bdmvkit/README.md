@@ -21,6 +21,7 @@ of the repository, as they were at
 | `udfcheck.py` (judge no. 3) | `diagnostics/udfcheck.py` |
 | `ig_reconstruct.py` (judge no. 4) | `diagnostics/ig_pictures.py` |
 | `measure_inproc.py` | none: a measurement of the peak memory of `udfkit`, recorded in docs/SPIKE_BDMVKIT.md §5.4 |
+| `big_file_test.py` (kept until 2026-12-04) | `tests/integration/test_big_files.py`: a slow test on every system, on sparse files, whose image a UDF reader of its own reads back |
 
 The judges of `bdstyler.diagnostics` read back every disc that the integration tests make
 (`tests/integration`), in the CI job with ffmpeg.
@@ -34,7 +35,6 @@ They are only checked by `ruff` (rules `E501` and `RUF059` relaxed for `spikes/*
 | --- | --- | --- |
 | `make_source_media.py` | makes two test video sources (1080p 23.976 fps, two audio tracks) | ffmpeg |
 | `validate_pipeline.py` | a disc of real length made by **the package** (`compile_project` → `BdmvkitWriter` → `UdfkitBackend`), read back by the judges of `bdstyler.diagnostics` and by libbluray | project venv with `.[dev,disc]`, ffmpeg |
-| `big_file_test.py` | `udfkit` facing files over 2 GiB and 4 GiB, and its peak memory (Windows) | `make`: any Python; `build`: a Python with `udfkit`, such as the isolated venv of [`requirements-spike.txt`](requirements-spike.txt) |
 
 ## Validating the package on a disc of real length
 

@@ -72,7 +72,7 @@ testpaths = ["tests"]
 addopts = "-ra --strict-markers --import-mode=importlib"
 markers = [
     "integration: runs the real external tools (ffmpeg, bdmvkit, udfkit); skipped if they are missing",
-    "slow: encodes several minutes of video; skipped unless --run-slow (or BDSTYLER_RUN_SLOW=1)",
+    "slow: long (minutes of encoding, an image over 4 GiB); skipped unless --run-slow (or BDSTYLER_RUN_SLOW=1)",
 ]
 # QT_QPA_PLATFORM=offscreen is set in tests/conftest.py.
 
