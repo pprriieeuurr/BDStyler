@@ -24,7 +24,8 @@ English gloss where useful.
 
 You need the development environment with the disc extras (`pip install -e ".[dev,disc]"`) and `ffmpeg` /
 `ffprobe` (with `libx264`) on the `PATH`. Allow a few minutes: 7 min 05 s of 1080p video are really encoded
-(H.264 High 4.1). In `out\qualification\` (a folder ignored by git):
+(H.264 High 4.1, standard quality: CRF 19; the high quality and the video fitted to the disc have not been
+tried on a player). In `out\qualification\` (a folder ignored by git):
 
 | File | Contents |
 | --- | --- |

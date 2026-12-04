@@ -83,15 +83,18 @@
   `bdmvkit` and `udfkit` are **optional extras, pinned with hashes** (`pip install -e ".[dev,disc]"`);
   without them, everything else works and the compile dialog says what is missing.
 * **Compilation from the interface** (File → "Compile disc…", `Ctrl+Shift+B`, and the toolbar): disc folder
-  and ISO image suggested next to the project (free names found automatically), checks before starting
-  (burnable project, tools present, degradations announced, the most room the disc may take against the
-  free space and a BD-25 or BD-50), draft mode flagged "NOT compliant". Compilation
+  and ISO image suggested next to the project (free names found automatically), the disc to burn on (BD-25
+  or BD-50) and the **encoding of the movies** — standard quality (CRF 19), high quality (CRF 17) or fitted
+  to the disc — chosen there and kept in the project (schema 3 of the project file; undoable), checks
+  before starting (burnable project, tools present, degradations announced, how the movies will be
+  encoded, the most room the disc may take against the free space and the disc chosen, a fitted rate below
+  6 Mbit/s), draft mode flagged "NOT compliant". Compilation
   runs in a **worker thread** (`QThread`): progress bar to a tenth of a percent — each movie weighs in
   according to its duration —, current step, elapsed time and estimated time left, log. **Cancel** stops
   ffmpeg on the spot; Esc or the close button ask for confirmation; quitting BDStyler is refused while a
   compilation is running. Nothing is left of a failed or cancelled write, a complete folder is kept if only
   the image fails (an image without room enough is not even started), and no file that does not come from
-  BDStyler is ever deleted. The real size of the disc is then compared with a BD-25 and a BD-50.
+  BDStyler is ever deleted. The real size of the disc is then compared with the disc chosen and a BD-50.
 * **Real video import**: each added file is analyzed by `ffprobe` (`encoders/ffprobe.py`); the title receives
   the media, all its audio tracks, its subtitles (checked if they can go on the disc) and the file's
   chapters. `bdmv/compliance.py` judges each stream against the BD-ROM rules (video, audio, subtitles); the
@@ -338,6 +341,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **Home-made ATS post-processing** (`bdmv/ats.py`) | ffmpeg writes ATS unrelated to time (seen, measured). The spike's fix (ATS = interpolated PCR) is built in: **streamed** (two passes, constant memory: a clip of several tens of GiB is never loaded), **idempotent** (rerunning repairs an interrupted write), copy bits preserved. Playback is smooth on the only player tried so far (QUALIFICATION §5). |
 | **Progress and cancellation through Python callbacks** (`tasks.TaskContext`) | The writers know neither Qt nor signals: they receive `progress(message, fraction)` and `cancel()`; each report is also a cancellation point. `gui/compile_dialog.py` turns these callbacks into signals (rate limited to 10 per second, without losing a change of step); cancellation is a `threading.Event`. |
 | **Movies encoded by our own call to ffmpeg**, with a command identical to that of `bdmvkit.encode.encode_clip` | `encode_clip` is a blocking `subprocess.run`: no progress, no way to stop before the end of an encode that lasts hours. `BdmvkitWriter` builds the same command from the functions of `bdmvkit.encode` (`video_args`, `audio_args`, `fit_filter`) and the PIDs of `bdmvkit.formats`, then runs it through `encoders/ffmpeg.py` (`-progress pipe:1`). A test runs the real `encode_clip` of the pinned version, with `subprocess.run` mocked, and compares the two commands: a `bdmvkit` update that changed its settings would make it fail. Only intended difference: streams designated by their absolute index (`0:2`), which leaves cover images out. |
+| **"Fitted to the disc" computed by the writer, as `bdmvkit.plan` does** (`bdmv/bdmvkit_writer.py`) | `bdmvkit.plan.plan_disc` gives every movie the same average rate, from the room of the disc less a 3 % reserve, the sound and the overhead of the stream, capped by the peak of the stream; but it knows nothing of the menus, of the other files or of the slack of the video buffer. The writer takes those off first, as fixed bytes, then applies the same formula; a test compares its rates with `plan_disc`'s, given the reserve that the fixed bytes amount to, on a BD-25 and a BD-50. The rates follow the lengths measured when writing: the checks show them when the analysis gave the lengths. Below 6 Mbit/s, the floor of `bdmvkit.plan` for 1080p, a warning says the picture will suffer. High quality is CRF 17 and nothing else (a test compares the command with `encode_clip`'s); a draft ignores the encoding chosen. No hardware encoder (NVENC, Quick Sync, AMF): its Blu-ray compliance (buffer model, level, slices) is not assured, and not every machine has one. |
 | **Processes launched by `encoders/runner.py`** | List of arguments, no standard input, no console on Windows; output read line by line in one thread, errors drained by another (a full pipe never blocks the tool); `cancel` checked every 0.1 s; `terminate` then `kill`; an exception in the callback also stops the program. Measured: a one-hour 1080p encode stops in less than a second. |
 | **Cleanup limited to what the compilation created** (`core/pipeline.py`) | On failure or cancellation, we remove `BDMV/`, `CERTIFICATE/` and the work folder — only if the output was empty or absent at the start —, the folder if it was created, the image and its companions (`.sha256`, `.manifest.json`) that did not exist before. Never anything else. If only the ISO image fails, the complete folder stays: hours of encoding are not thrown away because a disk is full. |
 | **The image's SHA-256 manifest and its read-back computed by BDStyler** (`encoders/iso.py`), not by `udfkit` | `udfkit.manifest.write_manifest` and `verify` each read the whole image without progress or cancellation: on a BD-50, minutes with the bar frozen at 60 % then 80 %, and Cancel without effect. BDStyler reads the image itself, block after block (progress, cancellation, then the image and its manifest removed), and writes the same two files **byte for byte** (a test compares them with `write_manifest`'s): `udfkit verify` still reads them. `udfkit` itself is unchanged. |
@@ -351,7 +355,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **Navigation traps reported, not hidden** | With `bdmvkit`, a title starts with *its* "at start" track unless the button that starts it chose the tracks, and a "Choose audio track" without subtitles turns them off in libbluray: the plan says so button by button (`action.subtitle_choice_reset`, `action.audio_clears_subtitles`) rather than promising what the disc will not do. |
 | **Empty output required; hidden work folder *inside* the output** | We never write into a folder that already contains something. Encoded clips are created on the same volume as the disc (instant move into `BDMV/STREAM`, no duplicate of tens of GiB) and the work folder is deleted at the end, unless the caller provided it. |
 | **An element with "Visible" unchecked is neither drawn nor burned** | A hidden button is left out of the plan (no image, not selectable) and the neighbors that targeted it become "does not move"; a warning reports it. |
-| **Explicit "draft" mode** (`WriteOptions.draft`) | Fast encoding produces H.264 Baseline, which is not compliant: reserved for trials, never the default, and the result carries a warning. |
+| **Explicit "draft" mode** (`WriteOptions.draft`) | Fast encoding produces H.264 Baseline, which is not compliant: reserved for trials, never the default, and the result carries a warning. It ignores the encoding chosen in the project (always CRF 24): the checks then take the size bound of a constant quality, and neither the fitted rate nor its warning. |
 | **The order of the checked audio tracks gives their number on the disc**; no "default" checkbox | The "Choose audio track n" actions target that number. `bdmvkit` knows only *one* default track for the whole disc (the first one marked, applied at startup): a checkbox per title would have promised what it does not do. The first track is the one a player usually starts with. |
 | **At least one audio track checked** | With no track checked, the plan would silently take the file's first one: unchecking the last one is refused instead, with a message. |
 | **Templates drawn with the editor's own elements**, in code (`core/templates.py`) | No image file to ship or license, every part stays editable (texts, shapes, buttons, colors), the texts follow the interface language like those of an empty project, and a test builds, validates and compiles each template. Thumbnails are left out: they are not burned yet. Fonts are common ones (Arial, Georgia, Verdana, Trebuchet MS, Impact); Qt substitutes a missing one, and the editor shows exactly what will be burned. |
@@ -385,6 +389,7 @@ Project ─▶ validate_project ─▶ compile_project ─▶ DiscPlan (BD numbe
    │                 flat areas exact; the IG stream is made by bdmvkit)
    ├─ titles      : ffmpeg → H.264 High@4.1 + AC-3 → .m2ts (+ chapters)                     ✅ bdmvkit's command,
    │                (encoders/ffmpeg.py: -progress, immediate stop; share ∝ duration)          run by us
+   │                (CRF 19 or 17, or the average rate that fits the disc, as bdmvkit.plan)
    ├─ subtitles   : SRT / video's text → screens → images (Qt) → PGS (bdmv/pgs.py)           ✅
    │                (the video's PGS copied; produced before writing, in the worker thread)
    └─ BdmvWriter  : index.bdmv · MovieObject.bdmv · MPLS · CLPI · BACKUP/ · CERTIFICATE/    ✅ bdmvkit
@@ -399,7 +404,10 @@ writer, iso = default_writer(), default_iso_backend()
 assessment = assess(project, writer=writer, iso_backend=iso)  # burnable? what is missing? (instant)
 settings = CompileSettings(disc_dir, iso_path, draft=False)
 check_outputs(settings)  # outputs free?
-check_space(settings, assessment.size_bound)  # room enough? (warnings)
+bound = assessment.bound(draft=settings.draft)  # most room the disc may take, so encoded
+check_space(settings, bound)  # room enough? (warnings)
+video_outlook(assessment.plan, assessment.video_rates)  # how the movies will be encoded
+size_outlook(bound, assessment.plan)  # does the disc chosen hold it?
 job = prepare(  # interface thread: plan + images (Qt)
     project, settings, render_assets=render_menu_assets, writer=writer, iso_backend=iso
 )
@@ -426,7 +434,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1566 tests** without a display, **9 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1613 tests** without a display, **10 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation, main window driven end to end,
   and for the disc: plan (numbering, shifted chapters, hidden buttons, warnings, JSON), ATS (synthetic
@@ -444,8 +452,11 @@ the others (SPIKE_BDMVKIT §7).
   **compared with that of the real `encode_clip`** —, chapters checked again against the measured video,
   orchestration (sequence, shares of progress, cleanup that never touches a foreign file, even in folders
   marked read-only), free space and disc size (the writer's bound **compared with the settings of the real
-  `bdmvkit`**, the room of a folder with an image written by the real `udfkit`) and the "Compile" dialog
-  with a real `QThread` (settings, checks, cancellation, Esc, program failure, refusal to quit). The command
+  `bdmvkit`**, the room of a folder with an image written by the real `udfkit`), the encodings (high quality
+  and the video fitted to the disc: their commands **compared with `encode_clip`'s**, the fitted rates
+  **with `bdmvkit.plan`'s**, the floor warning, a draft that ignores them) and the "Compile" dialog with a
+  real `QThread` (settings, disc and encoding chosen then undone from the main window, checks,
+  cancellation, Esc, program failure, refusal to quit). The command
   line: its three commands, their exit codes, Ctrl+C once then twice (a real `SIGINT`), help without French
   in each language, a real disc compiled through `bdstyler-cli` then accepted by `inspect`; the build
   script's spec file run with stand-ins for PyInstaller, and its check of `bdstyler-cli` against the real
@@ -460,7 +471,8 @@ the others (SPIKE_BDMVKIT §7).
   For the finishing touches: preferences (location per system, tolerant reading, atomic writing, write
   failure), ffmpeg folder in the PATH (placed, replaced, removed without touching the user's PATH), tools
   (`bin` subfolder, version and libx264, program that does not start, real ffmpeg), movable projects (project
-  moved alone, with its videos, with a sibling folder, coming from another system, old schema; search by name
+  moved alone, with its videos, with a sibling folder, coming from another system, old schemas migrated;
+  search by name
   that prefers the same parent folders), missing video refused before encoding, "Preferences" dialog, recent
   projects, files found again on opening, icon, Qt buttons in French. The tests that compile the sample
   project give it real files (`sample_media`).
@@ -516,7 +528,9 @@ the others (SPIKE_BDMVKIT §7).
   copies), the UDF structures of the image, and the buttons decoded from the IG stream (within 4/255 of
   their PNGs). With `--run-slow` (or `BDSTYLER_RUN_SLOW=1`), 3 min 05 movies are encoded so that
   **libbluray** (through `ffprobe bluray:`) lists and opens the folder and the image, and sees the subtitle
-  track: its list of titles ignores PlayLists shorter than 180 s.
+  track: its list of titles ignores PlayLists shorter than 180 s; and a movie **fitted to the disc** is
+  encoded by the real x264 at its Blu-ray settings: its clip takes the room its rate gives it, and the
+  judges find on the disc what the plan asks.
 * `ruff` (lint + format, 100 columns): no errors in the whole repository, the Python blocks of the Markdown
   files included (the spike scripts get an `E501` / `RUF059` tolerance in `pyproject.toml`).
 * **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 89 files of `src/bdstyler`, verified
@@ -633,7 +647,10 @@ replace, as the LGPL requires.
    the disc** (2026-12-04, release 0.4.0): BDStyler chooses the 255 colors of each menu, flat areas exact,
    ✅ **command line** (2026-12-04): `bdstyler-cli` validates, compiles and inspects without the window,
    ✅ **diagnosis of a finished disc** (2026-12-04): "Diagnose a disc…", also offered at the end of a
-   compilation, and `inspect` share the judges and libbluray.
+   compilation, and `inspect` share the judges and libbluray, ✅ **disc and encoding** (2026-12-04): BD-25
+   or BD-50, standard or high quality, or the video fitted to the disc, chosen in the "Compile" dialog
+   (schema 3 of the project file, older projects migrated); only the standard encoding has been tried on
+   a player.
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI. The English translations (interface and documentation) have only been reviewed by

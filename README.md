@@ -49,10 +49,13 @@ an ISO image ready to burn.
   in the Blu-ray format (PGS), italics, bold and top placement included.
 * **Compilation from the interface** (`Ctrl+Shift+B`): preflight checks, encoding (ffmpeg / x264), `BDMV/`
   folder (`bdmvkit`), UDF 2.50 ISO image read back and verified (`udfkit`). Progress bar, estimated time
-  left, log and immediate cancellation. Before starting, the most room the disc may take is compared with
-  the free space and with a BD-25; once written, its real size is checked against a BD-25 and a BD-50, and
-  an ISO image is not started without room for it. A draft mode encodes quickly for trials (the disc is
-  **not compliant**).
+  left, log and immediate cancellation. The disc to burn on (BD-25 or BD-50) and the encoding of the movies
+  are chosen there, and kept in the project: standard quality (CRF 19, the default), high quality (CRF 17,
+  larger files) or **fitted to the disc**, an average rate computed to fill it, with a warning below the
+  6 Mbit/s advised for high definition. Before starting, the most room the disc may take is compared with
+  the free space and with the disc chosen; once written, its real size is checked against it, and an ISO
+  image is not started without room for it. A draft mode encodes quickly for trials (the disc is **not
+  compliant**), whatever the encoding chosen.
 * **Diagnose a disc** (**File → Diagnose a disc…**, or the button that a successful compilation shows): a
   disc folder or an ISO image is read back by the independent judges of BDStyler — the files of a folder
   checked with one another or compared with the open project, the UDF structures of an image —, then
@@ -155,11 +158,13 @@ bdstyler-cli compile movie.bdstyler --out DISC --iso movie.iso
 bdstyler-cli inspect DISC --project movie.bdstyler > report.json
 ```
 
-* `validate PROJECT [--iso] [--json]` runs the checks of the dialog: errors, warnings and the disc it needs.
-  With `--iso`, the ISO image is wanted too, so what it lacks blocks as well.
+* `validate PROJECT [--iso] [--json]` runs the checks of the dialog: errors, warnings, how the movies will be
+  encoded and whether the disc chosen in the project holds them. With `--iso`, the ISO image is wanted too,
+  so what it lacks blocks as well.
 * `compile PROJECT --out FOLDER [--iso IMAGE] [--draft]` writes the disc folder (empty or missing), and its
   ISO image with `--iso`; the progress goes to the error output. **Ctrl+C** stops it and removes what it
-  wrote. `--draft` encodes fast, but not to the Blu-ray specification: for a test, never for burning.
+  wrote. `--draft` encodes fast, but not to the Blu-ray specification: for a test, never for burning. The
+  disc and the encoding of the movies are those chosen in the project (“Compile” dialog).
 * `inspect DISC [--project PROJECT]` makes the diagnosis of **Diagnose a disc** and writes it as JSON: a
   disc folder is read back by the independent judges of BDStyler, which check its files with one another
   or, with `--project`, compare it with what the project asks (`checks`, `compared`); an ISO image gets its
