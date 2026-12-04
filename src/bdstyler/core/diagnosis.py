@@ -13,7 +13,8 @@ What "Diagnose a disc…" (:mod:`bdstyler.gui.diagnosis_dialog`) and ``bdstyler-
   longest.
 
 :func:`report` puts a diagnosis in words, section by section. None of this proves that a player
-reads the disc: only a player does.
+reads the disc: only a player does. :class:`~bdstyler.bdmv.PlanError`, which :func:`expectations`
+raises, is re-exported: the interface knows this module, not ``bdmv``.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from bdstyler.bdmv import compile_project
+from bdstyler.bdmv import PlanError, compile_project
 from bdstyler.core.pipeline import format_duration
 from bdstyler.diagnostics import bdparse, semantics, udfcheck
 from bdstyler.diagnostics.expectations import expectations_from_plan
@@ -42,6 +43,7 @@ __all__ = [
     "DiagnosisError",
     "Libbluray",
     "Line",
+    "PlanError",
     "Section",
     "Stream",
     "diagnose",

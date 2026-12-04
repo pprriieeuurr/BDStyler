@@ -33,7 +33,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from bdstyler.bdmv import PlanError
 from bdstyler.core import diagnosis
 from bdstyler.diagnostics.semantics import ExpectedDisc
 from bdstyler.i18n import tr
@@ -170,7 +169,7 @@ class DiagnosisDialog(QDialog):
             assert self._project is not None  # the box is only enabled with a project
             try:
                 expected = diagnosis.expectations(self._project)
-            except PlanError as exc:  # the project gives no disc to compare with
+            except diagnosis.PlanError as exc:  # the project gives no disc to compare with
                 self._fail(str(exc))
                 return
         try:
