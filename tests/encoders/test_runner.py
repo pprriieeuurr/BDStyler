@@ -119,6 +119,16 @@ class TestCancel:
         (process,) = spawned
         assert process.poll() is not None  # the program is no longer running
 
+    def test_a_program_ending_in_error_after_a_stop_request_is_cancelled(
+        self, spawned: list[subprocess.Popen[str]]
+    ) -> None:
+        # Ctrl+C in a terminal also reaches the program, which stops by itself, in error: the
+        # stop asked meanwhile wins over its exit code
+        with pytest.raises(OperationCancelled):
+            run_process(
+                python("raise SystemExit(255)"), cancel=lambda: spawned[0].poll() is not None
+            )
+
     def test_cancel_works_even_when_the_program_writes_nothing(
         self, spawned: list[subprocess.Popen[str]]
     ) -> None:

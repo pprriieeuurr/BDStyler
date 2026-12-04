@@ -125,6 +125,10 @@ def run_process(
 
     result = ProcessResult(returncode=returncode, stderr_tail="\n".join(tail))
     if check and returncode != 0:
+        if cancel is not None and cancel():
+            # A stop asked meanwhile: Ctrl+C in a terminal also reaches the program (same
+            # process group, POSIX), which stops by itself, in error. Not a failure.
+            raise OperationCancelled
         detail = tail[-1] if tail else tr("aucun message")
         raise ProcessError(
             tr("« {name} » s'est arrêté en erreur (code {returncode}) : {detail}").format(
