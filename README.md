@@ -69,7 +69,7 @@ an ISO image ready to burn.
 * **`.bdstyler` projects** (JSON) that move along with their videos; recent projects.
 * **Interface in English, French, German, Spanish and Italian**: the system language by default (English
   for any other language), changeable in the Preferences.
-* **Standalone Windows application**, built with PyInstaller, that checks itself.
+* **Standalone application** for Windows, macOS and Linux, built with PyInstaller, that checks itself.
 
 ## Download
 
