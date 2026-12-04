@@ -74,10 +74,11 @@ jobs:
           python -m pip install -e . pytest==9.2.0 ruff==0.17.6
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt
 
+      # The whole repository: the code, pyproject.toml and the Python blocks of the Markdown files.
       - name: Lint and formatting (ruff)
         run: |
-          ruff check src tests spikes tools
-          ruff format --check src tests spikes tools
+          ruff check .
+          ruff format --check .
 
       - name: Translation catalogs up to date and complete
         run: python tools/i18n.py check

@@ -163,8 +163,8 @@ native Qt platform). `tools/package_app.py` then makes the packages of the [Down
 .\.venv\Scripts\python -m pip install -e ".[dev]"
 .\.venv\Scripts\python -m pytest                              # tests, without a window (Qt "offscreen")
 .\.venv\Scripts\python -m pytest --run-slow                   # + the tests that encode for several minutes
-.\.venv\Scripts\ruff check src tests spikes tools             # lint
-.\.venv\Scripts\ruff format --check src tests spikes tools    # formatting
+.\.venv\Scripts\ruff check .                                  # lint
+.\.venv\Scripts\ruff format --check .                         # formatting, Python blocks of the .md files too
 .\.venv\Scripts\python -m mypy                                # strict typing (settings in pyproject.toml)
 ```
 

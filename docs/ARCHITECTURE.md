@@ -454,8 +454,8 @@ the others (SPIKE_BDMVKIT §7).
   `--run-slow` (or `BDSTYLER_RUN_SLOW=1`), 3 min 05 movies are encoded so that **libbluray** (through
   `ffprobe bluray:`) lists and opens the folder and the image, and sees the subtitle track: its list of titles
   ignores PlayLists shorter than 180 s.
-* `ruff` (lint + format, 100 columns): no errors on `src`, `tests`, `spikes` and `tools` (the spike scripts
-  get an `E501` / `RUF059` tolerance in `pyproject.toml`).
+* `ruff` (lint + format, 100 columns): no errors in the whole repository, the Python blocks of the Markdown
+  files included (the spike scripts get an `E501` / `RUF059` tolerance in `pyproject.toml`).
 * **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 74 files of `src/bdstyler`, verified
   by continuous integration since 2026-12-03. The first pass found 33 errors, fixed without any change in
   behavior (including an `actions()` method that shadowed `QWidget`'s). PySide6 6.12's stubs want the format
@@ -474,8 +474,8 @@ Running the checks:
 ```powershell
 .\.venv\Scripts\python -m pip install -e ".[dev,disc]"          # or: pip install --require-hashes --no-deps -r requirements-disc.txt
 .\.venv\Scripts\python -m pytest                                # --run-slow: adds reading by libbluray
-.\.venv\Scripts\ruff check src tests spikes tools
-.\.venv\Scripts\ruff format --check src tests spikes tools
+.\.venv\Scripts\ruff check .
+.\.venv\Scripts\ruff format --check .                           # Python blocks of the .md files too
 .\.venv\Scripts\python -m mypy        # on a machine that allows it; CI runs it on every push
 ```
 
