@@ -10,14 +10,17 @@ names too.
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 import re
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import time
+from array import array
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -521,6 +524,198 @@ class TestThroughThePipeline:
         assert time.monotonic() - started < 30
         assert 0 < max(fractions) < 0.5
         assert not settings.disc_dir.exists() and not job.assets_dir.exists()
+
+
+def make_three_tracks(path: Path, seconds: int) -> None:
+    """A film with three sounds: AAC stereo at 440 Hz (stream 1), compliant stereo AC-3 at
+    384 kb/s and 880 Hz (stream 2), AAC 5.1 at 660 Hz (stream 3)."""
+    assert FFMPEG is not None
+    tone = f"sample_rate=48000:duration={seconds}"
+    command = [
+        FFMPEG, "-hide_banner", "-v", "error", "-y",
+        "-f", "lavfi", "-i", f"testsrc2=size=640x360:rate=24000/1001:duration={seconds}",
+        "-f", "lavfi", "-i", f"sine=frequency=440:{tone}",
+        "-f", "lavfi", "-i", f"sine=frequency=880:{tone}",
+        "-f", "lavfi", "-i", f"sine=frequency=660:{tone}",
+        "-map", "0:v", "-map", "1:a", "-map", "2:a", "-map", "3:a",
+        "-c:v", "libx264", "-preset", "ultrafast",
+        "-c:a:0", "aac", "-ac:a:0", "2",
+        "-c:a:1", "ac3", "-b:a:1", "384k", "-ac:a:1", "2",
+        "-c:a:2", "aac", "-ac:a:2", "6",
+        str(path),
+    ]  # fmt: skip
+    subprocess.run(command, check=True, timeout=120)
+
+
+def make_silent(path: Path, seconds: int) -> None:
+    """A film without sound."""
+    assert FFMPEG is not None
+    command = [
+        FFMPEG, "-hide_banner", "-v", "error", "-y",
+        "-f", "lavfi", "-i", f"testsrc2=size=640x360:rate=24000/1001:duration={seconds}",
+        "-c:v", "libx264", "-preset", "ultrafast", str(path),
+    ]  # fmt: skip
+    subprocess.run(command, check=True, timeout=120)
+
+
+@pytest.fixture(scope="module")
+def sounds(tmp_path_factory: pytest.TempPathFactory, qapp: QApplication) -> Built:
+    """A film whose three tracks are chosen in another order than the file's, and a film
+    without sound."""
+    root = tmp_path_factory.mktemp("sons")
+    film_source, silent_source = root / "film.mkv", root / "muet.mkv"
+    make_three_tracks(film_source, 6)
+    make_silent(silent_source, 4)
+    film = Title(
+        name="Film",
+        source_path=film_source,
+        media=probe_media(film_source),
+        audio_tracks=[
+            TrackSelection(stream_index=2, language="fra"),  # AC-3 at 384 kb/s: copied
+            TrackSelection(stream_index=3, language="eng"),  # AAC 5.1: AC-3 5.1
+            TrackSelection(stream_index=1, language="deu"),  # AAC stereo: AC-3 stereo
+        ],
+    )
+    silent = Title(name="Muet", source_path=silent_source, media=probe_media(silent_source))
+    project = Project.new("Pistes audio")
+    project.add_title(film)
+    project.add_title(silent)
+    project.menus[0].elements.append(
+        Button(
+            id="play", label="Lire", rect=Rect(160, 300, 480, 90),
+            actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)],
+        )
+    )  # fmt: skip
+    return build_disc(root, project)
+
+
+def audio_streams(clip: Path) -> dict[str, dict[str, Any]]:
+    """The audio streams of ``clip`` as ffprobe sees them, by PID (``"0x1100"``)."""
+    assert FFPROBE is not None
+    done = subprocess.run(
+        [
+            FFPROBE, "-v", "error", "-select_streams", "a",
+            "-show_entries", "stream=id,codec_name,channels,bit_rate", "-of", "json", str(clip),
+        ],
+        capture_output=True, text=True, timeout=60, check=True,
+    )  # fmt: skip
+    return {stream["id"]: stream for stream in json.loads(done.stdout)["streams"]}
+
+
+def frames(path: Path, stream: str) -> list[tuple[str, str]]:
+    """Size and CRC of each packet of ``stream`` (``0:2``, ``0:#0x1100``), not decoded."""
+    assert FFMPEG is not None
+    done = subprocess.run(
+        [
+            FFMPEG, "-hide_banner", "-v", "error", "-i", str(path),
+            "-map", stream, "-c", "copy", "-f", "framecrc", "-",
+        ],
+        capture_output=True, text=True, timeout=60, check=True,
+    )  # fmt: skip
+    rows = [line.split(",") for line in done.stdout.splitlines() if not line.startswith("#")]
+    return [(row[4].strip(), row[5].strip()) for row in rows if len(row) >= 6]
+
+
+def sound(clip: Path, stream: str, start: float = 0, seconds: float | None = None) -> array[int]:
+    """``stream`` of ``clip`` decoded: 48 kHz, mono, 16 bits."""
+    assert FFMPEG is not None
+    window = ["-ss", str(start), *(["-t", str(seconds)] if seconds else [])]
+    done = subprocess.run(
+        [
+            FFMPEG, "-hide_banner", "-v", "error", *window, "-i", str(clip),
+            "-map", stream, "-ac", "1", "-ar", "48000", "-f", "s16le", "-",
+        ],
+        capture_output=True, timeout=60, check=True,
+    )  # fmt: skip
+    samples = array("h")
+    samples.frombytes(done.stdout)
+    if sys.byteorder == "big":
+        samples.byteswap()
+    return samples
+
+
+def pitch(samples: array[int]) -> float:
+    """Frequency of a pure tone, in Hz: it crosses zero twice per period."""
+    crossings = sum((a < 0) != (b < 0) for a, b in itertools.pairwise(samples))
+    return crossings / 2 / (len(samples) / 48000)
+
+
+def attributes(attr: str) -> tuple[int, str]:
+    """Audio attributes of a playlist entry: its presentation type and its language."""
+    data = bytes.fromhex(attr)
+    return data[0] >> 4, data[1:4].decode("ascii")
+
+
+class TestAudioTracks:
+    """Three tracks of one film — one copied, two encoded, in stereo and in 5.1 — chosen in
+    another order than the file's, and a film without sound, which gets a track of silence:
+    each track of the disc carries the sound it was given, at its place."""
+
+    @staticmethod
+    def clip(built: Built, number: int) -> Path:
+        return built.disc / "BDMV" / "STREAM" / f"{number:05d}.m2ts"
+
+    def test_the_plan_copies_one_track_and_encodes_the_others(self, sounds: Built) -> None:
+        film, silent = sounds.plan.titles
+        assert [(a.stream_index, a.copy, a.channels, a.language) for a in film.audio] == [
+            (2, True, 2, "fra"),
+            (3, False, 6, "eng"),
+            (1, False, 2, "deu"),
+        ]
+        assert [(a.stream_index, a.copy, a.channels) for a in silent.audio] == [(None, False, 2)]
+
+    def test_the_playlists_give_each_track_its_place_and_language(self, sounds: Built) -> None:
+        disc = bdparse.read_disc(sounds.disc, with_ig=False)
+        found = {}
+        for name in ("00001", "00002"):
+            (item,) = disc["playlists"][name]["items"]
+            found[name] = [
+                (stream["pid"], stream["coding"], *attributes(stream["attr"]))
+                for stream in item["streams"]
+                if stream["kind"] == "audio"
+            ]
+        stereo, surround = 3, 6  # the audio presentation types of the playlists
+        assert found == {
+            "00001": [
+                (0x1100, "0x81", stereo, "fra"),
+                (0x1101, "0x81", surround, "eng"),
+                (0x1102, "0x81", stereo, "deu"),
+            ],
+            "00002": [(0x1100, "0x81", stereo, "und")],
+        }
+        judge(sounds.plan, sounds.disc, sounds.iso.path)
+
+    def test_each_track_is_coded_as_planned(self, sounds: Built) -> None:
+        tracks = audio_streams(self.clip(sounds, 1))
+        assert [
+            (tracks[pid]["codec_name"], tracks[pid]["channels"], tracks[pid]["bit_rate"])
+            for pid in ("0x1100", "0x1101", "0x1102")
+        ] == [("ac3", 2, "384000"), ("ac3", 6, "448000"), ("ac3", 2, "192000")]
+        silence = audio_streams(self.clip(sounds, 2))["0x1100"]
+        assert (silence["codec_name"], silence["channels"]) == ("ac3", 2)
+
+    def test_the_copied_track_keeps_the_frames_of_its_source(self, sounds: Built) -> None:
+        source = sounds.project.titles[0].source_path
+        assert source is not None
+        copied = frames(self.clip(sounds, 1), "0:#0x1100")
+        assert len(copied) >= 150  # 32 ms each: about 5 s of sound
+        assert copied == frames(source, "0:2")[: len(copied)]
+
+    def test_each_track_carries_the_sound_of_its_source(self, sounds: Built) -> None:
+        clip = self.clip(sounds, 1)
+        heard = [pitch(sound(clip, f"0:#{pid}", 1, 2)) for pid in ("0x1100", "0x1101", "0x1102")]
+        assert heard == [
+            pytest.approx(880, rel=0.02),
+            pytest.approx(660, rel=0.02),
+            pytest.approx(440, rel=0.02),
+        ]
+
+    def test_the_film_without_sound_gets_silence_as_long_as_its_picture(
+        self, sounds: Built
+    ) -> None:
+        samples = sound(self.clip(sounds, 2), "0:#0x1100")
+        assert max(map(abs, samples)) <= 1
+        assert len(samples) / 48000 == pytest.approx(4.004, abs=0.05)  # 96 pictures at 23.976
 
 
 @pytest.mark.slow
