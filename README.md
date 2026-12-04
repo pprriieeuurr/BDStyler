@@ -208,7 +208,7 @@ assistant and still await a review by native speakers: corrections are welcome.
 | [docs/BLURAY_MENUS.md](docs/BLURAY_MENUS.md) | How to produce interactive Blu-ray menus: what is verified, tools, recommendation |
 | [docs/SPIKE_BDMVKIT.md](docs/SPIKE_BDMVKIT.md) | Trial of `bdmvkit` + `udfkit`: disc produced and read back, measurements, hardware risks |
 | [docs/QUALIFICATION.md](docs/QUALIFICATION.md) | Qualification disc: building it, burning it, the checklist to run on a set-top player |
-| [spikes/bdmvkit/README.md](spikes/bdmvkit/README.md) | The trial's scripts and how to reproduce it |
+| [spikes/bdmvkit/README.md](spikes/bdmvkit/README.md) | The archived trial, and how to validate the package on a disc of real length |
 
 ## License
 

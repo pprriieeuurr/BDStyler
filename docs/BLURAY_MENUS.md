@@ -161,8 +161,8 @@ Hard points, whatever the implementation choice (the first two were **observed**
 * **ATS (packet arrival timestamps)**: `ffmpeg -mpegts_m2ts_mode 1` writes into each 4-byte header an ATS that
   bears no relation to time (constant increment of 879,552,550 ticks, modulo 2³⁰, i.e. a "regression" at
   each packet). A software player ignores it; a set-top player uses it to pace its buffers. Validated fix:
-  `spikes/bdmvkit/fix_ats.py` (ATS = PCR interpolated per packet, pure Python) — after the fix,
-  ΔATS = ΔPCR and no regression remains.
+  the spike's `fix_ats.py`, since then `bdmv/ats.py` (ATS = PCR interpolated per packet, pure Python) —
+  after the fix, ΔATS = ΔPCR and no regression remains.
 * **Rate/memory limits of the graphics decoder**, **seamless menu loop**: subjects for **hardware testing**.
 
 ## 6. Implementation options and recommendation
@@ -215,8 +215,8 @@ pinned with hashes. Criterion (a) above is checked continuously by an integratio
 **Spike measurements on `udfkit` 0.2.1 (D)** — test disc of 605,491,200 bytes (295,650 sectors of 2,048
 bytes; 24 files, 15 folders), image written in 0.74 s:
 
-* **Structures** (independent parser `spikes/bdmvkit/udfcheck.py`): recognition sequence `BEA01` /
-  `NSR03` / `TEA01`; anchor points (AVDP) at sectors 256 and 295,649; PVD, IUVD, PD, LVD, USD, TD
+* **Structures** (independent parser `udfcheck.py`, now `diagnostics/udfcheck.py`): recognition sequence
+  `BEA01` / `NSR03` / `TEA01`; anchor points (AVDP) at sectors 256 and 295,649; PVD, IUVD, PD, LVD, USD, TD
   descriptors with valid tags and CRCs; partition 0 read-only from sector 257; **two partition maps, one of
   them a `*UDF Metadata Partition`**; domain `*OSTA UDF Compliant`, declared revision **2.50 (`0x0250`)**;
   consistent integrity descriptor (read and write revisions 2.50, implementation `*udfkit`). No anomaly.
@@ -283,8 +283,8 @@ the remote control.
 
 > The values come from `bdmvkit`'s code (`hdmv.py`, `igs.py`) — which claims to match libbluray —
 > cross-checked with the community wiki. **Spike (D)**: they were then **read back on the disc produced** by
-> a second parser (`spikes/bdmvkit/bdparse.py`), written from the documentation without reusing `bdmvkit`'s
-> code; the fields "not found" in the first version are filled in below.
+> a second parser (the spike's `bdparse.py`, now `diagnostics/bdparse.py`), written from the documentation
+> without reusing `bdmvkit`'s code; the fields "not found" in the first version are filled in below.
 > Integers are **big-endian**.
 
 ### 10.1 `index.bdmv`
@@ -488,4 +488,5 @@ PNGs, maximum error of **8/255** per channel (`ig_reconstruct.py`).
 * libbluray: <https://code.videolan.org/videolan/libbluray> (Anubis anti-bot challenge: **not bypassed**);
   sources read on the Debian mirror, version 1:1.5.0-3:
   <https://sources.debian.org/src/libbluray/1%3A1.5.0-3/src/libbluray/hdmv/> (`hdmv_insn.h`, `hdmv_vm.c`)
-* Spike: [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md) and the `spikes/bdmvkit/` folder
+* Spike: [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md) and the `spikes/bdmvkit/` folder (archived; its judges are
+  in `src/bdstyler/diagnostics/`)

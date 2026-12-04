@@ -111,10 +111,11 @@ only (frame rates 23.976, 25, 29.97; menus 1920×1080).
 
 **Validated without a player**: the package's pipeline reproduces the spike's disc — the same 109 checks
 against the plan, UDF 2.50 read back by an independent parser, folder and image opened by libbluray
-(`spikes/bdmvkit/validate_pipeline.py`, [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md) §12). **On a player**: a single
-one so far, an older Panasonic, has played qualification discs 1 and 2 (2026-12-03): menus, playback, sound,
-chapters and most subtitles work there, three defects are being investigated
-([QUALIFICATION.md](QUALIFICATION.md) §5).
+(`spikes/bdmvkit/validate_pipeline.py`, [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md) §12); since 2026-12-04, these
+judges are part of the package (`diagnostics/`) and read back every disc of the integration tests, in the
+CI. **On a player**: a single one so far, an older Panasonic, has played qualification discs 1 and 2
+(2026-12-03): menus, playback, sound, chapters and most subtitles work there, three defects are being
+investigated ([QUALIFICATION.md](QUALIFICATION.md) §5).
 
 ## 2. Source tree
 
@@ -142,12 +143,10 @@ BDStyler/
 ├─ tools/build_app.py                standalone application (PyInstaller): icon, licenses, checks, self-test
 ├─ tools/package_app.py              its packages: zip + installer, disk image, tar.gz + Debian package
 ├─ tools/i18n.py                     translations: string extraction (.pot template), update, check
-├─ spikes/bdmvkit/                   spike scripts — OUTSIDE the package, checked by ruff only
+├─ spikes/bdmvkit/                   archived spike (its other scripts: commit 2a5010a) — OUTSIDE the package
 │  ├─ README.md · requirements-spike.txt   (dependencies pinned with hashes, for an ISOLATED venv)
-│  ├─ make_source_media.py · make_plan.py · build_disc.py · fix_ats.py      (original spike)
-│  ├─ bdparse.py · check_semantics.py · udfcheck.py · ig_reconstruct.py     (independent judges)
-│  ├─ big_file_test.py · measure_inproc.py
-│  └─ validate_pipeline.py           THE PACKAGE's pipeline → disc → judges (rerun after any change)
+│  ├─ make_source_media.py · big_file_test.py   test sources · udfkit facing files over 4 GiB
+│  └─ validate_pipeline.py           THE PACKAGE's pipeline → disc of real length → judges
 ├─ src/bdstyler/
 │  ├─ __init__.py                    ✅ __version__
 │  ├─ __main__.py                    ✅ python -m bdstyler
@@ -208,6 +207,13 @@ BDStyler/
 │  │  └─ hdmv.py · index.py · movie_object.py · playlist.py · clipinfo.py · igs.py · m2ts.py
 │  │                                 🔜 native writer, only if the audit or the tests call for it
 │  │
+│  ├─ diagnostics/                   judges of a finished disc, sharing no code with the writer — NO Qt
+│  │  ├─ bdparse.py                  ✅ second reader: index, MovieObject (HDMV), MPLS, CLPI, M2TS, IG
+│  │  ├─ semantics.py                ✅ does the disc do what is expected: titles, menus, buttons, EP tables
+│  │  ├─ expectations.py             ✅ what a DiscPlan expects, derived without the writer's code
+│  │  ├─ ig_pictures.py              ✅ buttons decoded from the IG stream, compared with their PNGs
+│  │  └─ udfcheck.py                 ✅ UDF structures of an image: revision, metadata partition, tags
+│  │
 │  └─ gui/                           PySide6 — the only package that imports Qt
 │     ├─ app.py                      ✅ QApplication, Fusion style, icon, preferences, project as an argument
 │     ├─ self_test.py                ✅ --self-test: on-demand modules, Qt plugins, catalogs, Qt translations, window, templates
@@ -238,6 +244,7 @@ BDStyler/
    ├─ conftest.py                      sample project, session QApplication, --run-slow option
    ├─ models/ · core/ · test_tasks.py  pure logic
    ├─ bdmv/                            plan, ATS (synthetic streams), simulated bdmvkit adapter, extras
+   ├─ diagnostics/                     the judges on discs described by hand, udfkit images, their imports
    ├─ encoders/                        ISO image with the real udfkit (pure Python, fast)
    ├─ gui/                             document, commands, scene (real mouse events), window, rasterization
    └─ integration/                     full pipeline with the real ffmpeg, bdmvkit and udfkit (libbluray: --run-slow)
@@ -254,6 +261,7 @@ gui ─────▶ core ─────▶ models          models knows no o
 
 tasks.py, files.py, subtitles.py, i18n.py (leaves, without dependencies) ◀── models, core, encoders, bdmv, gui
 gui/menu_raster ─▶ bdmv.plan (types only), bdmv.menu_palette    gui/subtitle_raster ─▶ subtitles (types only)
+diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: never the writer
 ```
 
 * `models/`, `core/`, `encoders/`, `bdmv/` **must never import PySide6**: compilation runs in a worker
@@ -267,6 +275,8 @@ gui/menu_raster ─▶ bdmv.plan (types only), bdmv.menu_palette    gui/subtitle
   `gui/menu_raster.py` (which rasterizes exactly what the plan names), and the compliance verdicts, which the
   tree shows through `core/media_import.py`. The compile dialog only knows `core/pipeline.py`, which
   re-exports the `BdmvWriter` / `IsoBackend` interfaces it needs.
+* `diagnostics/` judges what `bdmv` writes: it shares no code with the writer, `bdmvkit` or `udfkit`, so that
+  a mistake of the writer is not repeated by its judge (`tests/diagnostics/test_independence.py`).
 * `bdmv` may use `encoders` (the writer analyzes its sources with `ffprobe` and runs ffmpeg through
   `encoders/ffmpeg.py`); the reverse is forbidden: an encoder knows nothing about the disc format.
 * Compliance lives in `bdmv/compliance.py` and not in `core/` (as originally planned): the plan needs it, and
@@ -387,7 +397,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1293 tests** without a display, **6 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1376 tests** without a display, **7 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation, main window driven end to end,
   and for the disc: plan (numbering, shifted chapters, hidden buttons, warnings, JSON), ATS (synthetic
@@ -442,6 +452,13 @@ the others (SPIKE_BDMVKIT §7).
   the pictures, then **judged by `bdmvkit.igs.quantize`**, which must keep every color as it is (and,
   without it, drops a faint fill and lets light through an opaque one); the rasterized buttons of a
   template's menu fit, their fill unchanged.
+  For the judges of a disc (`diagnostics/`): HDMV instructions, CRCs (with their check values), PTS, PMT
+  and RLE codes read back field by field, then index, MovieObject and MPLS files built by hand; a coherent
+  disc described by hand passes every check, then **each fault slipped into it is found and named** (a
+  jump, a chapter, a button's place or neighbors, a stream setting, an EP table, arrival times, a `BACKUP`
+  copy…); UDF images of the real `udfkit`, damaged on purpose; buttons decoded from a hand-made IG stream
+  (fragments, palette updates, colors of the studio range); the expectations of the sample project; and
+  the independence of the judges, which load neither Qt, nor `bdmvkit`, `udfkit` or the writer.
   For translations: reading `.po` files (errors located at their line), compiled catalog read back by
   `gettext`, plurals (the catalog's English rule, the source's French rule), fuzzy, empty or obsolete entries
   ignored, choice of language, extraction (non-literal calls reported) and merging, the repository's catalogs
@@ -454,13 +471,16 @@ the others (SPIKE_BDMVKIT §7).
   `BDSTYLER_REQUIRE_INTEGRATION` is set, as in the CI: a missing tool then fails), including compilation through
   `core.pipeline` with its real progress and a **real cancellation** in the middle of encoding (nothing is
   left), and a movie carrying an SRT track and a PGS track, plus an SRT file: the three PGS streams are in the
-  clip (PIDs 0x1200 to 0x1202) and **ffmpeg's decoder shows each track at its moment, and only then**. With
-  `--run-slow` (or `BDSTYLER_RUN_SLOW=1`), 3 min 05 movies are encoded so that **libbluray** (through
-  `ffprobe bluray:`) lists and opens the folder and the image, and sees the subtitle track: its list of titles
-  ignores PlayLists shorter than 180 s.
+  clip (PIDs 0x1200 to 0x1202) and **ffmpeg's decoder shows each track at its moment, and only then**. The
+  judges of `diagnostics/` read back these discs: everything the plan asks (titles, chapters, menus, buttons
+  and their neighbors, destinations, stream settings, EP tables against the real key frames, `BACKUP`
+  copies), the UDF structures of the image, and the buttons decoded from the IG stream (within 4/255 of
+  their PNGs). With `--run-slow` (or `BDSTYLER_RUN_SLOW=1`), 3 min 05 movies are encoded so that
+  **libbluray** (through `ffprobe bluray:`) lists and opens the folder and the image, and sees the subtitle
+  track: its list of titles ignores PlayLists shorter than 180 s.
 * `ruff` (lint + format, 100 columns): no errors in the whole repository, the Python blocks of the Markdown
   files included (the spike scripts get an `E501` / `RUF059` tolerance in `pyproject.toml`).
-* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 74 files of `src/bdstyler`, verified
+* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 80 files of `src/bdstyler`, verified
   by continuous integration since 2026-12-03. The first pass found 33 errors, fixed without any change in
   behavior (including an `actions()` method that shadowed `QWidget`'s). PySide6 6.12's stubs want the format
   of `QImage.save` as bytes, which Qt refuses at runtime: two commented `type: ignore[call-overload]`. The

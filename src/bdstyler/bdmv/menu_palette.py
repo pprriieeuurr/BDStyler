@@ -5,7 +5,8 @@ pictures of every button. ``bdmvkit`` (``igs.quantize``) makes the pictures fit 
 low bits of every channel, alpha included, until few enough colors are left: a menu with
 antialiased texts and edges in several colors falls to 4 or even 3 bits per channel, where an
 opaque button becomes 94 % opaque, a faint fill disappears and every color moves by up to 16
-levels (measured on the templates with ``ig_reconstruct.py``: up to 31/255).
+levels (measured on the templates by decoding the IG stream, as ``diagnostics.ig_pictures``
+does: up to 31/255).
 
 :func:`share_palette` chooses the palette beforehand, among the colors of the pictures
 themselves: the most frequent one first, then, one at a time, the color worst served by those

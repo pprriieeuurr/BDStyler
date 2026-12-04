@@ -5,7 +5,9 @@
 > Question asked: *can a real interactive Blu-ray disc (`BDMV/` folder + UDF 2.50 ISO) be made from a
 > BDStyler project with these two libraries, and what remains to be proven?*
 > Levels of evidence **A to D**: see [BLURAY_MENUS.md](BLURAY_MENUS.md) §1 — **D = executed and measured here**.
-> Scripts and instructions: [`spikes/bdmvkit/`](../spikes/bdmvkit/README.md).
+> Scripts and instructions: [`spikes/bdmvkit/`](../spikes/bdmvkit/README.md), archived on 2026-12-04: the
+> scripts of this report are kept at commit [`2a5010a`][spike-2a5010a], and its four judges now live in the
+> package (`src/bdstyler/diagnostics/`), where they read back every disc of the integration tests.
 
 ## 1. Verdict
 
@@ -21,7 +23,7 @@
 **Three conditions before any promise of compatibility:**
 
 1. **ATS** — ffmpeg writes arrival timestamps that bear no relation to time. A pure Python fix is written and
-   validated ([`fix_ats.py`](../spikes/bdmvkit/fix_ats.py)); it remains to integrate it and prove it on a
+   validated ([`fix_ats.py`][fix_ats-2a5010a]); it remains to integrate it and prove it on a
    player.
 2. **DTS of the IG stream** — the menu's PES only have a PTS. **Unresolved**: we will have to write these PES
    ourselves.
@@ -151,7 +153,7 @@ sector 257 (295,392 sectors); two partition maps, one of them a `*UDF Metadata P
 
 Measurement trap: on Windows, `venv\Scripts\python.exe` is a *launcher* that starts the real interpreter in a
 child process; measuring the launcher's pid gives a wrong memory figure (6 MiB) — hence
-[`measure_inproc.py`](../spikes/bdmvkit/measure_inproc.py).
+[`measure_inproc.py`][measure_inproc-2a5010a].
 
 ### 5.5 ATS fix
 
@@ -160,7 +162,7 @@ child process; measuring the launcher's pid gives a wrong memory figure (6 MiB) 
 "regression" at each packet once reduced modulo 2³⁰. A software player ignores it; a set-top player uses it
 to pace its buffers.
 
-[`fix_ats.py`](../spikes/bdmvkit/fix_ats.py) sets ATS = PCR on the packets that carry a PCR and interpolates
+[`fix_ats.py`][fix_ats-2a5010a] sets ATS = PCR on the packets that carry a PCR and interpolates
 linearly between two PCRs (extrapolating at the ends). After the fix, on the four clips: ΔATS = ΔPCR (e.g.
 2,252,400 ticks between two PCRs, about 3,627 ticks per packet), **0 regressions**, and the script is
 idempotent. Accepted limit: the interpolation assumes a uniform bit rate over ~80 ms; a real multiplexer
@@ -282,9 +284,10 @@ Consequences to handle in BDStyler:
 
 ## 11. Artifacts
 
-In the repository: [`spikes/bdmvkit/`](../spikes/bdmvkit/README.md) (scripts, README,
-`requirements-spike.txt`), this report and, since §12, the production code (`src/bdstyler/bdmv/`,
-`encoders/iso.py`, `gui/menu_raster.py`, `tasks.py`, `requirements-disc.txt`).
+In the repository: [`spikes/bdmvkit/`](../spikes/bdmvkit/README.md) (archived on 2026-12-04: README,
+`validate_pipeline.py`, `make_source_media.py`, `big_file_test.py`, `requirements-spike.txt`; the other
+scripts at [`2a5010a`][spike-2a5010a]), this report and, since §12, the production code
+(`src/bdstyler/bdmv/`, `encoders/iso.py`, `gui/menu_raster.py`, `tasks.py`, `requirements-disc.txt`).
 
 Outside the repository, unpublished: the files produced on the test machine, in a temporary folder written
 `<temp>` below (the hashes make it possible to recognize a copy):
@@ -343,6 +346,12 @@ libbluray:
 The disc produced by the package is therefore, on every criterion measured, the spike's — and the default
 mode does give H.264 High @ 4.1.
 
+Since 2026-12-04, the four judges are part of the package (`src/bdstyler/diagnostics/`: `bdparse`,
+`semantics` with the expectations of a plan, `udfcheck`, `ig_pictures`), still without any code of the
+writer; they read back every disc of the integration tests, in the CI, and `validate_pipeline.py` uses
+them. Its first run with them (draft encoding, 2026-12-04): 143 checks out of 143, UDF 2.50 without
+anomaly, buttons within 2/255 of their PNGs, folder and image opened by libbluray.
+
 **After step 5** (movies encoded by our own call to ffmpeg, with `-progress`, instead of `encode_clip`), the
 real validation was replayed on the same media: 109 / 109, UDF 2.50 without anomaly, libbluray opens folder
 and image, and **the 24 files of the disc are identical byte for byte** to those of the measurement above
@@ -387,3 +396,7 @@ it without warning and reads it back without complaint; the player lost the subt
 `bdmv/pgs.py`; judge `bdmv/pes_check.py`. On disc 2, these subtitles (no. 4 and the following ones) only
 appeared as a flash: presumed cause, the lack of DTS. Since disc 3, the PG streams rendered by BDStyler carry
 the PTS/DTS of the decoder model (like tsMuxeR); the IG stream's PES still have none (the menus are shown).
+
+[spike-2a5010a]: https://github.com/pprriieeuurr/BDStyler/tree/2a5010a/spikes/bdmvkit
+[fix_ats-2a5010a]: https://github.com/pprriieeuurr/BDStyler/blob/2a5010a/spikes/bdmvkit/fix_ats.py
+[measure_inproc-2a5010a]: https://github.com/pprriieeuurr/BDStyler/blob/2a5010a/spikes/bdmvkit/measure_inproc.py
