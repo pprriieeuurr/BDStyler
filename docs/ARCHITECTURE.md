@@ -14,8 +14,9 @@
   moving, resizing with handles, snapping, **alignment and distribution**, zoom, stacking, duplication,
   **copy / cut / paste** (between menus, projects and windows; right-click menu), unlimited undo/redo,
   preview of the **three button states**, **directional navigation** (manual or computed), button
-  **actions**, remote-control **simulation mode**, guides (grid, safe areas, navigation arrows, numbered
-  badges).
+  **actions**, remote-control **simulation mode** that plays the disc as `bdmvkit` writes it (menus,
+  movies chapter by chapter, what follows their end, tracks, Top Menu: `core/playback.py`), guides (grid,
+  safe areas, navigation arrows, numbered badges).
 * **Templates and video slots** (`core/templates.py`, `core/slots.py`, `gui/template_dialog.py`): at
   startup without a project to open, and with File → New project…, a start dialog offers six templates
   besides the empty project — movie and chapters, movie and extras, series whose episodes follow one
@@ -204,6 +205,7 @@ BDStyler/
 │  │  ├─ qualification.py            ✅ qualification disc project (content that describes itself)
 │  │  ├─ pipeline.py                 ✅ compilation: check, prepare (Qt), execute (worker thread), clean up
 │  │  ├─ diagnosis.py                ✅ diagnosis of a finished disc: judges, libbluray (ffprobe), report in words
+│  │  ├─ playback.py                 ✅ the disc played without picture: menus, chapters, ends, tracks, Top Menu
 │  │  └─ settings.py                 ✅ preferences (JSON): ffmpeg folder, recent projects
 │  │
 │  ├─ encoders/                      wrappers around the external tools (imported on demand)
@@ -255,7 +257,7 @@ BDStyler/
 │     ├─ project_tree.py             ✅ titles / menus tree
 │     ├─ descriptions.py · qt_utils.py   ✅
 │     ├─ menu_editor/
-│     │  ├─ scene.py                 ✅ MenuScene: model → items, selection, snapping, simulation
+│     │  ├─ scene.py                 ✅ MenuScene: model → items, selection, snapping, simulation (movie over it)
 │     │  ├─ view.py                  ✅ MenuView: zoom, panning, fitting, image drop
 │     │  ├─ items.py                 ✅ Text/Image/Shape/ButtonItem + handles
 │     │  └─ geometry.py              ✅ resize computation (pure)
@@ -353,6 +355,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **Overlapping subtitles merged into screens** (`subtitles.screens`) | A PGS stream shows only one composition at a time: during an overlap, both texts are drawn together (the most recent on top, like libass); screens shorter than 0.2 s are dropped, so nothing flickers. |
 | **Subtitle tracks designated by their rank** | An SRT file has no stream in the source: the operations (check, order, language, at start) target a rank; the rule "what the track becomes" (`plan.subtitle_source_for`) is the same for the panel and for the plan (a test checks it). |
 | **Navigation traps reported, not hidden** | With `bdmvkit`, a title starts with *its* "at start" track unless the button that starts it chose the tracks, and a "Choose audio track" without subtitles turns them off in libbluray: the plan says so button by button (`action.subtitle_choice_reset`, `action.audio_clears_subtitles`) rather than promising what the disc will not do. |
+| **A simulator in `core/`, on the plan** (`core/playback.py`) | The simulation plays the `DiscPlan` that the writer receives, following the commands that `bdmvkit` writes (`bdmvkit.nav`): a button sets its tracks then makes its jump; a movie starts with its own subtitles unless the button that started it chose the tracks; the audio track stays from one movie to the next; at its end, its end action, or the stop; "Top Menu" goes to the main menu (to the first movie on a disc without a menu). Without Qt, it is tested on its own; the scene only draws what it says, and the main window gives it the keys. It shows what the disc **asks**, not what a given player makes of it: on the player of the qualification, the tracks chosen by a button just before a jump were not those shown (case D1 of `docs/QUALIFICATION.md`). A title of a template still without its video plays as a movie of one chapter (`compile_project(..., slots=True)`, for the simulation only); a disc that cannot be made for another reason is simulated as before, its menus only, and the status bar says why. The player is made again after any change of the project. |
 | **Empty output required; hidden work folder *inside* the output** | We never write into a folder that already contains something. Encoded clips are created on the same volume as the disc (instant move into `BDMV/STREAM`, no duplicate of tens of GiB) and the work folder is deleted at the end, unless the caller provided it. |
 | **An element with "Visible" unchecked is neither drawn nor burned** | A hidden button is left out of the plan (no image, not selectable) and the neighbors that targeted it become "does not move"; a warning reports it. |
 | **Explicit "draft" mode** (`WriteOptions.draft`) | Fast encoding produces H.264 Baseline, which is not compliant: reserved for trials, never the default, and the result carries a warning. It ignores the encoding chosen in the project (always CRF 24): the checks then take the size bound of a constant quality, and neither the fitted rate nor its warning. |
@@ -434,9 +437,12 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1613 tests** without a display, **10 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1643 tests** without a display, **10 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
-  interactions** (moving and resizing by handle through `QTest`), simulation, main window driven end to end,
+  interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
+  menus, chapters, end actions, the tracks after a button, Top Menu, slots; then in the window: the movie
+  drawn over the menu, the keys of the remote, a change of the project, a disc that cannot be made), main
+  window driven end to end,
   and for the disc: plan (numbering, shifted chapters, hidden buttons, warnings, JSON), ATS (synthetic
   streams, wrap-around modulo 2³⁰, cancellation then resumption), *simulated* `bdmvkit` adapter (what it asks
   of the library, errors, cancellation, cleanup), ISO image with the real `udfkit` (its manifest
@@ -533,7 +539,7 @@ the others (SPIKE_BDMVKIT §7).
   judges find on the disc what the plan asks.
 * `ruff` (lint + format, 100 columns): no errors in the whole repository, the Python blocks of the Markdown
   files included (the spike scripts get an `E501` / `RUF059` tolerance in `pyproject.toml`).
-* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 89 files of `src/bdstyler`, verified
+* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 90 files of `src/bdstyler`, verified
   by continuous integration since 2026-12-03. The first pass found 33 errors, fixed without any change in
   behavior (including an `actions()` method that shadowed `QWidget`'s). PySide6 6.12's stubs want the format
   of `QImage.save` as bytes, which Qt refuses at runtime: two commented `type: ignore[call-overload]`. The
@@ -650,7 +656,9 @@ replace, as the LGPL requires.
    compilation, and `inspect` share the judges and libbluray, ✅ **disc and encoding** (2026-12-04): BD-25
    or BD-50, standard or high quality, or the video fitted to the disc, chosen in the "Compile" dialog
    (schema 3 of the project file, older projects migrated); only the standard encoding has been tried on
-   a player.
+   a player, ✅ **playback simulator** (2026-12-04): the simulation mode plays the movies too, chapter by
+   chapter, then what follows their end, the tracks chosen and the Top Menu key, as the disc asks for
+   them (`core/playback.py`).
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI. The English translations (interface and documentation) have only been reviewed by

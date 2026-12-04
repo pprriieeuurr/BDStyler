@@ -39,9 +39,10 @@ an ISO image ready to burn.
   snapping, alignment and even spacing, copy and paste (from one menu or project to another), zoom,
   undo/redo. Each button has its three states (normal, selected, activated), its
   remote-control navigation (manual or automatic) and its actions: play a title or a chapter, go to a menu,
-  choose the audio track or the subtitles. A **simulation mode** lets you try the menu as with a remote
-  control. On the disc, the buttons keep their colors: BDStyler itself chooses the 255 colors that a
-  Blu-ray menu may use, its flat areas exact.
+  choose the audio track or the subtitles. A **simulation mode** lets you try the disc as with a remote
+  control: its menus, the movies they start (chapter by chapter, with the tracks chosen), what follows the
+  end of each one and the Top Menu key, as the disc asks for them. On the disc, the buttons keep their
+  colors: BDStyler itself chooses the 255 colors that a Blu-ray menu may use, its flat areas exact.
 * **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,
   ↻ to convert), chapters (typed in, automatic every N minutes, or taken from the file), choice, order and
   language of the audio tracks.
@@ -141,7 +142,9 @@ where the same commands use `.venv/bin/python`.
 2. Select a title in the project tree: the **Title** panel sets its chapters, audio tracks and subtitles.
 3. Compose the main menu: **Menu → Add** (text, image, shape, button) and **Menu → Background**, then, in
    the **Properties** panel, the appearance, navigation and action of each button. **Simulation mode**
-   (**View** menu) lets you try the menu with the remote control.
+   (**View** menu, F5) lets you try the disc with the remote control: arrows and Enter in the menus, Home
+   for the Top Menu, Page Up and Page Down for the chapters of a movie, End for its end. A movie shows
+   over the menu with its chapters and its tracks, and the status bar says what each key did.
 4. **File → Compile disc…**: the disc folder and the ISO image are suggested next to the project. Once
    the disc is written, **Diagnose the disc** reads it back and compares it with the project (**File →
    Diagnose a disc…** does it for any disc folder or ISO image). Burn the image to a BD-R with the burning
