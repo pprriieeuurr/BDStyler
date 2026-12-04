@@ -2086,11 +2086,6 @@ msgid "Tailles d'icône attendues entre 1 et 256 px : {sizes}."
 msgstr "Los tamaños de icono deben estar entre 1 y 256 px: {sizes}."
 
 #: bdstyler/gui/main_window.py
-#, python-brace-format
-msgid "Projets BDStyler (*{extension});;Tous les fichiers (*)"
-msgstr "Proyectos de BDStyler (*{extension});;Todos los archivos (*)"
-
-#: bdstyler/gui/main_window.py
 msgid "Projet"
 msgstr "Proyecto"
 
@@ -2114,148 +2109,6 @@ msgstr[1] "{count} seleccionados"
 #, python-brace-format
 msgid "{name}[*] — BDStyler"
 msgstr "{name}[*] — BDStyler"
-
-#: bdstyler/gui/main_window.py
-#, python-brace-format
-msgid ""
-"Modèle « {name} » : {count} emplacement vidéo à remplir. Glissez vos vidéos "
-"dans la fenêtre, ou Titres → Ajouter des vidéos…"
-msgid_plural ""
-"Modèle « {name} » : {count} emplacements vidéo à remplir. Glissez vos vidéos "
-"dans la fenêtre, ou Titres → Ajouter des vidéos…"
-msgstr[0] ""
-"Plantilla «{name}»: {count} hueco de vídeo por llenar. Arrastra tus vídeos a "
-"la ventana, o Títulos → Añadir vídeos…"
-msgstr[1] ""
-"Plantilla «{name}»: {count} huecos de vídeo por llenar. Arrastra tus vídeos "
-"a la ventana, o Títulos → Añadir vídeos…"
-
-#: bdstyler/gui/main_window.py
-msgid "Ouvrir un projet"
-msgstr "Abrir un proyecto"
-
-#: bdstyler/gui/main_window.py
-msgid "Ouverture impossible"
-msgstr "No se puede abrir"
-
-#: bdstyler/gui/main_window.py
-#, python-brace-format
-msgid "Projet « {name} » ouvert"
-msgstr "Proyecto «{name}» abierto"
-
-#: bdstyler/gui/main_window.py
-#, python-brace-format
-msgid "{count} fichier retrouvé"
-msgid_plural "{count} fichiers retrouvés"
-msgstr[0] "{count} archivo encontrado"
-msgstr[1] "{count} archivos encontrados"
-
-#: bdstyler/gui/main_window.py
-#, python-brace-format
-msgid "{count} fichier introuvable"
-msgid_plural "{count} fichiers introuvables"
-msgstr[0] "{count} archivo no encontrado"
-msgstr[1] "{count} archivos no encontrados"
-
-#: bdstyler/gui/main_window.py
-#, python-brace-format
-msgid "{count} fichier retrouvé dans « {folder} »."
-msgid_plural "{count} fichiers retrouvés dans « {folder} »."
-msgstr[0] "{count} archivo encontrado en «{folder}»."
-msgstr[1] "{count} archivos encontrados en «{folder}»."
-
-#: bdstyler/gui/main_window.py
-#, python-brace-format
-msgid "Aucun n'a été retrouvé dans « {folder} »."
-msgstr "No se encontró ninguno en «{folder}»."
-
-#: bdstyler/gui/main_window.py
-#, python-brace-format
-msgid ""
-"\n"
-"… et {count} autre"
-msgid_plural ""
-"\n"
-"… et {count} autres"
-msgstr[0] ""
-"\n"
-"… y {count} más"
-msgstr[1] ""
-"\n"
-"… y {count} más"
-
-#: bdstyler/gui/main_window.py
-#, python-brace-format
-msgid "{count} fichier de ce projet est introuvable"
-msgid_plural "{count} fichiers de ce projet sont introuvables"
-msgstr[0] "No se encuentra {count} archivo de este proyecto"
-msgstr[1] "No se encuentran {count} archivos de este proyecto"
-
-#: bdstyler/gui/main_window.py
-#, python-brace-format
-msgid ""
-"{missing} :\n"
-"{shown}\n"
-"\n"
-"Indiquez un dossier où les chercher (sous-dossiers compris), ou ouvrez le "
-"projet sans eux : la compilation les signalera."
-msgstr ""
-"{missing}:\n"
-"{shown}\n"
-"\n"
-"Indica una carpeta donde buscarlos (subcarpetas incluidas) o abre el "
-"proyecto sin ellos: la compilación los señalará."
-
-#: bdstyler/gui/main_window.py
-msgid "Fichiers introuvables"
-msgstr "Archivos no encontrados"
-
-#: bdstyler/gui/main_window.py
-msgid "Chercher dans un dossier…"
-msgstr "Buscar en una carpeta…"
-
-#: bdstyler/gui/main_window.py
-msgid "Ouvrir sans eux"
-msgstr "Abrir sin ellos"
-
-#: bdstyler/gui/main_window.py
-msgid "Dossier où chercher les fichiers"
-msgstr "Carpeta donde buscar los archivos"
-
-#: bdstyler/gui/main_window.py
-msgid "Projet introuvable"
-msgstr "Proyecto no encontrado"
-
-#: bdstyler/gui/main_window.py
-#, python-brace-format
-msgid ""
-"{path}\n"
-"\n"
-"Ce projet a été déplacé ou supprimé : il est retiré de la liste des projets "
-"récents."
-msgstr ""
-"{path}\n"
-"\n"
-"Este proyecto se ha movido o eliminado: se quita de la lista de proyectos "
-"recientes."
-
-#: bdstyler/gui/main_window.py
-msgid "Enregistrer le projet"
-msgstr "Guardar el proyecto"
-
-#: bdstyler/gui/main_window.py
-msgid "Enregistrement impossible"
-msgstr "No se puede guardar"
-
-#: bdstyler/gui/main_window.py
-#, python-brace-format
-msgid "Projet enregistré : {path}"
-msgstr "Proyecto guardado: {path}"
-
-#: bdstyler/gui/main_window.py
-#, python-brace-format
-msgid "Enregistrer les modifications de « {display_name} » ?"
-msgstr "¿Guardar los cambios de «{display_name}»?"
 
 #: bdstyler/gui/main_window.py
 msgid "Annulez la compilation ou attendez sa fin avant de quitter BDStyler."
@@ -2720,6 +2573,153 @@ msgstr "Idioma de la interfaz"
 #, python-brace-format
 msgid "✗ Ce dossier n'existe pas : {folder}"
 msgstr "✗ Esta carpeta no existe: {folder}"
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid "Projets BDStyler (*{extension});;Tous les fichiers (*)"
+msgstr "Proyectos de BDStyler (*{extension});;Todos los archivos (*)"
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid ""
+"Modèle « {name} » : {count} emplacement vidéo à remplir. Glissez vos vidéos "
+"dans la fenêtre, ou Titres → Ajouter des vidéos…"
+msgid_plural ""
+"Modèle « {name} » : {count} emplacements vidéo à remplir. Glissez vos vidéos "
+"dans la fenêtre, ou Titres → Ajouter des vidéos…"
+msgstr[0] ""
+"Plantilla «{name}»: {count} hueco de vídeo por llenar. Arrastra tus vídeos a "
+"la ventana, o Títulos → Añadir vídeos…"
+msgstr[1] ""
+"Plantilla «{name}»: {count} huecos de vídeo por llenar. Arrastra tus vídeos "
+"a la ventana, o Títulos → Añadir vídeos…"
+
+#: bdstyler/gui/project_files.py
+msgid "Ouvrir un projet"
+msgstr "Abrir un proyecto"
+
+#: bdstyler/gui/project_files.py
+msgid "Ouverture impossible"
+msgstr "No se puede abrir"
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid "Projet « {name} » ouvert"
+msgstr "Proyecto «{name}» abierto"
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid "{count} fichier retrouvé"
+msgid_plural "{count} fichiers retrouvés"
+msgstr[0] "{count} archivo encontrado"
+msgstr[1] "{count} archivos encontrados"
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid "{count} fichier introuvable"
+msgid_plural "{count} fichiers introuvables"
+msgstr[0] "{count} archivo no encontrado"
+msgstr[1] "{count} archivos no encontrados"
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid "{count} fichier retrouvé dans « {folder} »."
+msgid_plural "{count} fichiers retrouvés dans « {folder} »."
+msgstr[0] "{count} archivo encontrado en «{folder}»."
+msgstr[1] "{count} archivos encontrados en «{folder}»."
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid "Aucun n'a été retrouvé dans « {folder} »."
+msgstr "No se encontró ninguno en «{folder}»."
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid ""
+"\n"
+"… et {count} autre"
+msgid_plural ""
+"\n"
+"… et {count} autres"
+msgstr[0] ""
+"\n"
+"… y {count} más"
+msgstr[1] ""
+"\n"
+"… y {count} más"
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid "{count} fichier de ce projet est introuvable"
+msgid_plural "{count} fichiers de ce projet sont introuvables"
+msgstr[0] "No se encuentra {count} archivo de este proyecto"
+msgstr[1] "No se encuentran {count} archivos de este proyecto"
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid ""
+"{missing} :\n"
+"{shown}\n"
+"\n"
+"Indiquez un dossier où les chercher (sous-dossiers compris), ou ouvrez le "
+"projet sans eux : la compilation les signalera."
+msgstr ""
+"{missing}:\n"
+"{shown}\n"
+"\n"
+"Indica una carpeta donde buscarlos (subcarpetas incluidas) o abre el "
+"proyecto sin ellos: la compilación los señalará."
+
+#: bdstyler/gui/project_files.py
+msgid "Fichiers introuvables"
+msgstr "Archivos no encontrados"
+
+#: bdstyler/gui/project_files.py
+msgid "Chercher dans un dossier…"
+msgstr "Buscar en una carpeta…"
+
+#: bdstyler/gui/project_files.py
+msgid "Ouvrir sans eux"
+msgstr "Abrir sin ellos"
+
+#: bdstyler/gui/project_files.py
+msgid "Dossier où chercher les fichiers"
+msgstr "Carpeta donde buscar los archivos"
+
+#: bdstyler/gui/project_files.py
+msgid "Projet introuvable"
+msgstr "Proyecto no encontrado"
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid ""
+"{path}\n"
+"\n"
+"Ce projet a été déplacé ou supprimé : il est retiré de la liste des projets "
+"récents."
+msgstr ""
+"{path}\n"
+"\n"
+"Este proyecto se ha movido o eliminado: se quita de la lista de proyectos "
+"recientes."
+
+#: bdstyler/gui/project_files.py
+msgid "Enregistrer le projet"
+msgstr "Guardar el proyecto"
+
+#: bdstyler/gui/project_files.py
+msgid "Enregistrement impossible"
+msgstr "No se puede guardar"
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid "Projet enregistré : {path}"
+msgstr "Proyecto guardado: {path}"
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid "Enregistrer les modifications de « {display_name} » ?"
+msgstr "¿Guardar los cambios de «{display_name}»?"
 
 #: bdstyler/gui/project_tree.py
 #, python-brace-format
