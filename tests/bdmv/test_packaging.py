@@ -15,6 +15,7 @@ from typing import Any, NamedTuple
 import pytest
 from packaging.requirements import Requirement  # packaging: a dependency of pytest
 from packaging.utils import canonicalize_name
+from packaging.version import Version
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -67,14 +68,26 @@ def hash_file(name: str = "requirements-disc.txt") -> dict[str, Hashed]:
     return entries
 
 
-def constraints() -> dict[str, str]:
-    """constraints.txt → ``{canonical name: version}``; fails on a line that is not an exact pin."""
+def qt_requirement() -> Requirement:
+    """The requirement of pyproject.toml on Qt for Python."""
+    (qt,) = [
+        requirement
+        for requirement in map(Requirement, pyproject()["project"]["dependencies"])
+        if canonicalize_name(requirement.name) == "pyside6"
+    ]
+    return qt
+
+
+def constraints(name: str = "constraints.txt") -> dict[str, str]:
+    """A constraints file → ``{canonical name: version}``; fails on a line that is not an exact
+    pin.
+    """
     pins: dict[str, str] = {}
-    for raw in (ROOT / "constraints.txt").read_text(encoding="utf-8").splitlines():
+    for raw in (ROOT / name).read_text(encoding="utf-8").splitlines():
         line = raw.partition("#")[0].strip()
         if line:
             match = PIN.fullmatch(line)
-            assert match, f"constraints.txt: {line!r} is not pinned with '=='"
+            assert match, f"{name}: {line!r} is not pinned with '=='"
             pins[canonicalize_name(match["name"])] = match["version"]
     return pins
 
@@ -166,12 +179,24 @@ def test_package_hash_file_lists_every_dependency_it_needs() -> None:
 def test_constraints_pin_qt_at_a_version_that_the_package_accepts() -> None:
     pins = constraints()
     assert set(pins) == {"pyside6"}  # its other distributions follow it (next test)
-    (qt,) = [
-        requirement
-        for requirement in map(Requirement, pyproject()["project"]["dependencies"])
-        if canonicalize_name(requirement.name) == "pyside6"
-    ]
+    qt = qt_requirement()
     assert qt.specifier.contains(pins["pyside6"]), f"{qt} excludes {pins['pyside6']}"
+
+
+def test_the_ci_tries_the_oldest_qt_that_the_package_accepts() -> None:
+    """constraints-oldest.txt pins the floor of pyproject.toml, and the CI installs it for the
+    tests with the oldest Python (the entry of the matrix marked ``oldest``).
+    """
+    floors = [spec.version for spec in qt_requirement().specifier if spec.operator == ">="]
+    assert len(floors) == 1, qt_requirement()
+    pins = constraints("constraints-oldest.txt")
+    assert set(pins) == {"pyside6"}
+    assert Version(pins["pyside6"]) == Version(floors[0])
+    text = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+    (entry,) = [line for line in text.splitlines() if "oldest: true" in line]
+    python = re.search(r'python: "(3\.\d+)"', entry)
+    assert python is not None, entry
+    assert pyproject()["project"]["requires-python"] == f">={python[1]}"
 
 
 def test_qt_requires_its_other_distributions_at_exact_versions() -> None:
@@ -200,8 +225,10 @@ def test_qt_requires_its_other_distributions_at_exact_versions() -> None:
 
 def test_the_ci_installs_the_pinned_qt_and_the_tools_of_the_dev_extra() -> None:
     installs = installs_of_bdstyler("ci.yml")
-    assert len(installs) >= 4, installs  # tests, tests-ffmpeg, typing, app
-    assert all(line.endswith(" -c constraints.txt") for line in installs), installs
+    assert len(installs) >= 5, installs  # tests (pinned Qt, oldest Qt), tests-ffmpeg, typing, app
+    files = [line.rpartition(" -c ")[2] for line in installs]
+    assert files.count("constraints-oldest.txt") == 1, installs
+    assert set(files) == {"constraints.txt", "constraints-oldest.txt"}, installs
     text = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
     assert not re.search(r"\b(pytest|ruff|mypy)==", text)  # their versions: the "dev" extra
     assert 'BDSTYLER_REQUIRE_INTEGRATION: "1"' in text  # tests/integration/test_required_tools.py

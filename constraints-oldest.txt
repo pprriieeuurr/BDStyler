@@ -1,0 +1,9 @@
+# The oldest version of what pyproject.toml bounds from below, for the CI's tests with the
+# oldest Python (3.11, on Windows), which install BDStyler with this file instead of
+# constraints.txt: the floor that pyproject.toml declares is a version really tested.
+#
+#   python -m pip install -e ".[dev]" -c constraints-oldest.txt
+#
+# Qt for Python: the floor of pyproject.toml ("PySide6>=6.6"). Raise both together:
+# tests/bdmv/test_packaging.py checks that they agree.
+PySide6==6.6.0

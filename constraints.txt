@@ -7,5 +7,6 @@
 # exact versions of its other distributions (PySide6_Essentials, PySide6_Addons, shiboken6 and
 # others): this one line fixes them all. The "Latest versions" workflow
 # (.github/workflows/latest.yml) installs without this file every week: once it passes with a
-# newer Qt, raise the version here.
+# newer Qt, raise the version here. The oldest Qt that pyproject.toml accepts is pinned by
+# constraints-oldest.txt, for the CI's tests with the oldest Python.
 PySide6==6.12.1

@@ -2,8 +2,10 @@
 #
 # * "tests": lint (ruff), translation catalogs and pytest suite, on Windows (the development
 #   platform) with the oldest and the newest supported Python versions, on Linux and macOS with
-#   the newest. Without ffmpeg on these machines, the integration tests (real encodings) are
-#   skipped, as their marker intends: "tests-ffmpeg" runs them.
+#   the newest. The oldest Python runs with the oldest Qt for Python that pyproject.toml accepts
+#   (constraints-oldest.txt): that floor is tested too. Without ffmpeg on these machines, the
+#   integration tests (real encodings) are skipped, as their marker intends: "tests-ffmpeg" runs
+#   them.
 # * "tests-ffmpeg": the whole suite on Linux with the ffmpeg of Ubuntu (libx264 and libbluray
 #   included), slow tests too (--run-slow): real encodings, from the project to the ISO image read
 #   back by libbluray (ffprobe "bluray:"). BDSTYLER_REQUIRE_INTEGRATION makes a missing tool fail
@@ -19,8 +21,9 @@
 #   SHA-256 sums to the GitHub release of the tag (created as a draft if it does not exist yet).
 #
 # Versions: every job installs BDStyler with constraints.txt, which pins the Qt for Python of the
-# tests and of the applications; the tools come from the "dev" extra, pinned too. The "Latest
-# versions" workflow (latest.yml) tries the newest Qt every week.
+# tests and of the applications (except the tests with the oldest Python: constraints-oldest.txt);
+# the tools come from the "dev" extra, pinned too. The "Latest versions" workflow (latest.yml)
+# tries the newest Qt every week.
 
 name: CI
 
@@ -55,14 +58,15 @@ env:
 
 jobs:
   tests:
-    name: Tests (${{ matrix.system }}, Python ${{ matrix.python }})
+    name: Tests (${{ matrix.system }}, Python ${{ matrix.python }}${{ matrix.oldest && ', oldest Qt' || '' }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { system: Windows, os: windows-latest, python: "3.11" }
+          # The oldest Python, with the oldest Qt that pyproject.toml accepts (constraints-oldest.txt).
+          - { system: Windows, os: windows-latest, python: "3.11", oldest: true }
           - { system: Windows, os: windows-latest, python: "3.15" }
           - { system: Linux, os: ubuntu-24.04, python: "3.15" }
           - { system: macOS, os: macos-15, python: "3.15" }
@@ -78,8 +82,15 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_QT_PACKAGES
 
       - name: Install BDStyler (Qt of constraints.txt, tools of the "dev" extra), bdmvkit and udfkit
+        if: ${{ !matrix.oldest }}
         run: |
           python -m pip install -e ".[dev]" -c constraints.txt
+          python -m pip install --require-hashes --no-deps -r requirements-disc.txt
+
+      - name: Install BDStyler with the oldest Qt that it accepts (constraints-oldest.txt)
+        if: ${{ matrix.oldest }}
+        run: |
+          python -m pip install -e ".[dev]" -c constraints-oldest.txt
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt
 
       # The whole repository: the code, pyproject.toml and the Python blocks of the Markdown files.

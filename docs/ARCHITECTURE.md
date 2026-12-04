@@ -568,8 +568,10 @@ the others (SPIKE_BDMVKIT §7).
   strict mypy; then, for each of the six targets, the application built, verified by its self-test,
   packaged and installed. **Versions** (2026-12-04): `constraints.txt` pins Qt for Python (6.12.1, a
   single line: PySide6 requires its other distributions at exact versions) for the tests and the
-  applications, the `dev` extra pins pytest, ruff and mypy; every Monday, `.github/workflows/latest.yml`
-  runs the tests and mypy with the newest Qt, to tell when the pin can move.
+  applications, the `dev` extra pins pytest, ruff and mypy; the tests with Python 3.11 take instead the
+  oldest Qt that `pyproject.toml` accepts (`constraints-oldest.txt`, 6.6.0), so that this floor is tested;
+  every Monday, `.github/workflows/latest.yml` runs the tests and mypy with the newest Qt, to tell when the
+  pin can move.
 * No hardware compatibility is claimed: the spike's disc was only read by software (libbluray, Windows,
   parsers written for the occasion) — see SPIKE_BDMVKIT §2; the results of the qualification discs on the
   only player tried are in QUALIFICATION §5.

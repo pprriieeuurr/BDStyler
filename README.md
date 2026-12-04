@@ -233,7 +233,8 @@ below), on the qualification disc and in the test data.
 and 3.15), Linux and macOS (3.15); the same tests on Linux with ffmpeg, where the integration tests, slow
 ones included, encode for real; strict typing (mypy); then builds the application for each of the six
 targets, checks it with its self-test, makes its packages and installs them. Qt for Python is pinned by
-[`constraints.txt`](constraints.txt), the tools by the `dev` extra; every Monday,
+[`constraints.txt`](constraints.txt), the tools by the `dev` extra; the tests with Python 3.11 take the oldest
+Qt that BDStyler accepts instead ([`constraints-oldest.txt`](constraints-oldest.txt)), and every Monday,
 [`latest.yml`](.github/workflows/latest.yml) tries the newest Qt.
 
 **Translations.** The interface strings are written in French in the code and go through `tr()` (`trn()`
