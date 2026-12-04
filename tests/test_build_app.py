@@ -44,16 +44,18 @@ build_app = load_tool()
 
 def fake_app(folder: Path, *, system: str = "win32") -> Path:
     """An application as PyInstaller leaves it, without the real files: a folder, or on macOS
-    a bundle (modules in Contents/Frameworks, data in Contents/Resources).
+    a bundle (modules in Contents/Frameworks, data in Contents/Resources), with the catalog
+    and the Qt translations of each language of the sources.
     """
     app = build_app.app_path(folder, system)
     runtime = build_app.runtime_dir(app, system)
     data = app / "Contents" / "Resources" if system == "darwin" else runtime
+    qt_languages = [language for language in build_app.interface_languages() if language != "en"]
     files = [
         build_app.executable_path(app, system),
         runtime / "PySide6" / "plugins" / "platforms" / build_app.PLATFORM_PLUGINS[system],
-        data / "PySide6" / "translations" / "qtbase_fr.qm",
-        runtime / "bdstyler" / "locale" / "en.po",
+        *(data / "PySide6" / "translations" / f"qtbase_{name}.qm" for name in qt_languages),
+        *(runtime / "bdstyler" / "locale" / catalog.name for catalog in build_app.catalogs()),
         runtime / "bdmvkit-0.8.0.dist-info" / "METADATA",
         runtime / "udfkit-0.2.1.dist-info" / "METADATA",
         build_app.licences_dir(app, system) / "README.txt",
@@ -73,7 +75,7 @@ def report(**changes: Any) -> dict[str, Any]:
         "machine": "ARM64",
         "platform": "windows",
         "libraries": {"bdmvkit": "0.8.0", "udfkit": "0.2.1"},
-        "languages": ["en", "fr"],
+        "languages": list(build_app.interface_languages()),
         "checks": [{"name": "Qt", "ok": True, "detail": "Qt 6.12.1"}],
         "information": [],
     }
@@ -489,7 +491,10 @@ class TestBundle:
     def test_a_complete_application_passes(self, tmp_path: Path, system: str) -> None:
         checks = build_app.check_bundle(fake_app(tmp_path, system=system), PINS, system=system)
         assert all(check.ok for check in checks), checks
-        assert len(checks) == 7
+        # Executable, platform plugin, two metadata, inventory; for each language, its catalog
+        # (but French, the language of the code) and its Qt translations (but English, Qt's).
+        assert len(checks) == 5 + 2 * (len(build_app.interface_languages()) - 1)
+        assert {"BDStyler catalog (it)", "Qt translations (it)"} <= {c.name for c in checks}
 
     def test_the_bundle_is_described_from_its_root(self, tmp_path: Path) -> None:
         checks = build_app.check_bundle(fake_app(tmp_path, system="darwin"), PINS, system="darwin")
@@ -512,11 +517,11 @@ class TestBundle:
 
     def test_each_language_needs_its_catalog_and_qt_translations(self, tmp_path: Path) -> None:
         app = fake_app(tmp_path)
-        checks = build_app.check_bundle(app, PINS, system="win32", languages=["de", "en", "fr"])
+        checks = build_app.check_bundle(app, PINS, system="win32", languages=["en", "fr", "pt"])
         failed = {c.name: c.detail for c in checks if not c.ok}
         assert failed == {
-            "BDStyler catalog (de)": "bdstyler/locale/de.po",
-            "Qt translations (de)": "qtbase_de.qm",
+            "BDStyler catalog (pt)": "bdstyler/locale/pt.po",
+            "Qt translations (pt)": "qtbase_pt.qm",
         }
 
     @pytest.mark.parametrize("system", SYSTEMS)

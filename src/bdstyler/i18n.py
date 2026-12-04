@@ -65,7 +65,13 @@ FALLBACK_LANGUAGE = "en"
 LOCALE_DIR = Path(__file__).resolve().parent / "locale"
 #: Name of each language in that language, for the choice in the Preferences: to be completed
 #: with each new catalog (a test checks it).
-_AUTONYMS = {"en": "English", "fr": "Français"}
+_AUTONYMS = {
+    "de": "Deutsch",
+    "en": "English",
+    "es": "Español",
+    "fr": "Français",
+    "it": "Italiano",
+}
 #: Marking functions and role of their literal arguments (read by ``tools/i18n.py``).
 MARKERS: dict[str, tuple[str, ...]] = {
     "tr": ("msgid",),

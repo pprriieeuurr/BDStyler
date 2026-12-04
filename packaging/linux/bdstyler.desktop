@@ -2,9 +2,15 @@
 Type=Application
 Name=BDStyler
 GenericName=Blu-ray Authoring
+GenericName[de]=Blu-ray-Authoring
+GenericName[es]=Creación de Blu-ray
 GenericName[fr]=Création de Blu-ray
+GenericName[it]=Creazione di Blu-ray
 Comment=Make Blu-ray discs with interactive menus
+Comment[de]=Blu-ray-Discs mit interaktiven Menüs erstellen
+Comment[es]=Crear discos Blu-ray con menús interactivos
 Comment[fr]=Créer des disques Blu-ray avec des menus interactifs
+Comment[it]=Creare dischi Blu-ray con menu interattivi
 Exec=bdstyler %f
 Icon=bdstyler
 Terminal=false

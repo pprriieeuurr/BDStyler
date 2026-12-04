@@ -40,11 +40,12 @@
   folder, checked by running them (version, libx264 encoder) and found in the `bin` subfolder of an archive;
   `settings.json` file in the user's configuration folder (`BDSTYLER_CONFIG_DIR` replaces it), and the
   interface language. Application **icon** drawn by Qt at each size (`gui/icon.py`).
-* **French and English interface** (`i18n.py`, `locale/`): the code's strings are in French, the source
-  language, marked with `tr()` / `trn()` (plurals) / `trc()` (context); gettext `.po` catalogs read at
-  startup, without compilation; language chosen in the Preferences, otherwise the first system language that
-  has a catalog, otherwise English. Qt's standard buttons and dialogs in the same language (PySide6's
-  translations). `tools/i18n.py` extracts the strings (`bdstyler.pot`), updates and checks the catalogs.
+* **Interface in French, English, German, Spanish and Italian** (`i18n.py`, `locale/`): the code's strings
+  are in French, the source language, marked with `tr()` / `trn()` (plurals) / `trc()` (context); gettext
+  `.po` catalogs read at startup, without compilation; language chosen in the Preferences, otherwise the
+  first system language that has a catalog, otherwise English. Qt's standard buttons and dialogs in the
+  same language (PySide6's translations). `tools/i18n.py` extracts the strings (`bdstyler.pot`), updates and
+  checks the catalogs.
 * **Standalone application** (`tools/build_app.py`, `package` extra): PyInstaller builds, for the system
   and the architecture it runs on, `dist/BDStyler/` (windowed `BDStyler.exe` with icon and version resource
   on Windows, `BDStyler` on Linux, `_internal/`, `licences/`) or the `dist/BDStyler.app` bundle on macOS
@@ -154,7 +155,7 @@ BDStyler/
 │  ├─ files.py                       ✅ erasing files and folders, even marked "read-only"
 │  ├─ subtitles.py                   ✅ text subtitles: tolerant SRT reading, styles, non-overlapping screens
 │  ├─ i18n.py                        ✅ tr/trn/trc/tr_noop, .po reading, language choice, numbers and sizes
-│  ├─ locale/                        ✅ bdstyler.pot (template, generated) · en.po (English) — French is in the code
+│  ├─ locale/                        ✅ bdstyler.pot (template, generated) · en.po, de.po, es.po, it.po — French is in the code
 │  │
 │  ├─ models/                        ✅ pure data — NO Qt import
 │  │  ├─ base.py                       new_id()
@@ -295,7 +296,7 @@ gui/menu_raster ─▶ bdmv.plan (types only), bdmv.menu_palette    gui/subtitle
 | **Standalone application with PyInstaller, as a folder** (`tools/build_app.py`) | An application that starts without Python installed (`BDStyler.exe`, `BDStyler.app`, `BDStyler`). A folder rather than a single file: immediate startup (nothing to unpack) and the Qt libraries left as separate files, replaceable by the user. PyInstaller is a build tool only (`package` extra, pinned with hashes, never imported by BDStyler). `bdmvkit` and `udfkit` are loaded through `importlib` at compile time: PyInstaller does not see them on its own, hence `--collect-submodules` and `--copy-metadata` (a test checks that the `DISC_MODULES` list covers every call). **ffmpeg is not bundled**: each release would then have to provide the exact source code of that GPL build with libx264, follow its security updates on every system, and H.264 is covered by patents in some countries; the user installs it and points to it in the Preferences. |
 | **Packages made and installed by the CI** (`tools/package_app.py`, `ci.yml`) | A package can be complete and still not install, or install an application that does not start: the CI installs each one on its system (installer in silent mode then uninstalled, disk image mounted, Debian package installed then removed, and installed again in a clean Debian container) and judges the self-test of the installed application (`build_app.py --installed`, `--judge`). Inno Setup rather than MSI: one script, installation without administrator rights by default. Debian package compressed with xz (older Debian versions cannot read zstd), application in `/opt/bdstyler` behind a `bdstyler` script. Each Linux build needs a C library at least as recent as its build machine's: x64 is built on Ubuntu 22.04 (glibc 2.35), Arm64 on Ubuntu 24.04 (Qt for Python asks for 2.39). No signature: no certificate yet; the README says how to open the applications anyway. |
 | **Self-test built into the application** (`BDStyler --self-test report.json`, `gui/self_test.py`) | A build can succeed while a module loaded on demand, a Qt plugin (JPEG, WebP, TIFF images) or a translation is missing: only the application actually launched can tell. The self-test displays nothing, writes only its JSON report, and `build_app.py` judges it (standalone application, embedded versions, native Qt platform). If Windows refuses to launch the unsigned executable, the application is reported as "built, but not checked": Smart App Control is never bypassed. |
-| **gettext translations read in Python** (`i18n.py`, `.po` catalogs) rather than `QTranslator` / Qt Linguist | Messages also originate outside Qt (`models/`, `core/`, `bdmv/`, `encoders/`, worker thread): a standard-library mechanism translates them everywhere. The `.po` files are read at startup and compiled in memory to the `.mo` format for `gettext.GNUTranslations`: no Babel, no `msgfmt`, no binary file under version control; Poedit and the gettext tools edit them. French stays in the code (the tests read it), English is a catalog. Rules: named fields (`{count}`) that the translator can move, `trn()` for every plural (the catalog's rule, `Plural-Forms`), whole sentences (never "text" + variable: word order changes from one language to another), and the code never compares a translated string (the import summary counts by symbol, the toolbars keep a fixed identifier). One test requires up-to-date and complete catalogs, another walks through the interface in English looking for leftover French; it found three compositions that had escaped extraction. The name of a new project, of the main menu or of a created chapter is taken in the interface language *at creation time*: from then on, it is data. Changing the language takes effect at the next startup (open windows are not retranslated live). |
+| **gettext translations read in Python** (`i18n.py`, `.po` catalogs) rather than `QTranslator` / Qt Linguist | Messages also originate outside Qt (`models/`, `core/`, `bdmv/`, `encoders/`, worker thread): a standard-library mechanism translates them everywhere. The `.po` files are read at startup and compiled in memory to the `.mo` format for `gettext.GNUTranslations`: no Babel, no `msgfmt`, no binary file under version control; Poedit and the gettext tools edit them. French stays in the code (the tests read it), English, German, Spanish and Italian are catalogs. Rules: named fields (`{count}`) that the translator can move, `trn()` for every plural (the catalog's rule, `Plural-Forms`), whole sentences (never "text" + variable: word order changes from one language to another), and the code never compares a translated string (the import summary counts by symbol, the toolbars keep a fixed identifier). One test requires up-to-date and complete catalogs, others walk through the interface in each language looking for leftover French (in English, it found three compositions that had escaped extraction) and check that the access keys of each menu differ. The name of a new project, of the main menu or of a created chapter is taken in the interface language *at creation time*: from then on, it is data. Changing the language takes effect at the next startup (open windows are not retranslated live). |
 | **Installation checked before building** (files of the `RECORD`) | On the test machine, two PyInstaller files disappeared after an installation verified by hashes (cause not identified, neither Defender nor Smart App Control), and PyInstaller failed on an obscure assertion. `importlib.metadata` may not show it (on Python 3.15, `Distribution.files` omits missing files): `build_app.py` reads the `RECORD` of PyInstaller, `bdmvkit` and `udfkit` itself and asks for a reinstall if a file is missing. |
 | **Home-made ATS post-processing** (`bdmv/ats.py`) | ffmpeg writes ATS unrelated to time (seen, measured). The spike's fix (ATS = interpolated PCR) is built in: **streamed** (two passes, constant memory: a clip of several tens of GiB is never loaded), **idempotent** (rerunning repairs an interrupted write), copy bits preserved. Playback is smooth on the only player tried so far (QUALIFICATION §5). |
 | **Progress and cancellation through Python callbacks** (`tasks.TaskContext`) | The writers know neither Qt nor signals: they receive `progress(message, fraction)` and `cancel()`; each report is also a cancellation point. `gui/compile_dialog.py` turns these callbacks into signals (rate limited to 10 per second, without losing a change of step); cancellation is a `threading.Event`. |
@@ -444,8 +445,10 @@ the others (SPIKE_BDMVKIT §7).
   For translations: reading `.po` files (errors located at their line), compiled catalog read back by
   `gettext`, plurals (the catalog's English rule, the source's French rule), fuzzy, empty or obsolete entries
   ignored, choice of language, extraction (non-literal calls reported) and merging, the repository's catalogs
-  **up to date and complete**, and the interface **walked through in English** (window, forms of each
-  element, "Title" panel, Preferences, "Compile"): no leftover French.
+  **up to date and complete**, and the interface **walked through in each language** (English, German,
+  Spanish, Italian: window, forms of each element, "Title" panel, start dialog, templates, Preferences,
+  "Compile"): no leftover French, access keys that differ in each menu, numbers, sizes and lists written
+  the way of the language.
 * **Integration tests** (`tests/integration/`, `integration` marker): the full pipeline with the real
   ffmpeg, `bdmvkit` and `udfkit` (≈ 10 s, skipped if one is missing), including compilation through
   `core.pipeline` with its real progress and a **real cancellation** in the middle of encoding (nothing is
@@ -550,7 +553,8 @@ replace, as the LGPL requires.
    0.3.0): Windows, macOS and Linux packages, built, installed and started by the CI, attached to the
    releases,
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
-   (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application,
+   (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
+   Spanish and Italian (2026-12-04: `de.po`, `es.po`, `it.po`, installers included),
    ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1 and 0.4.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
    strict typing with mypy, applications and packages for six targets), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -562,4 +566,5 @@ replace, as the LGPL requires.
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI. The English translations (interface and documentation) have only been reviewed by
-   their author: a review by a native English speaker is still to be done.
+   their author: a review by a native English speaker is still to be done. The German, Spanish and Italian
+   catalogs were drafted with an AI assistant: a review by native speakers is still to be done too.

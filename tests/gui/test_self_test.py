@@ -84,7 +84,7 @@ class TestCompleteInstall:
         data = read(report)
         assert code == 0 and data["ok"] is True
         assert (data["format"], data["version"]) == ("bdstyler-self-test", 2)
-        assert data["languages"] == ["en", "fr"]
+        assert data["languages"] == ["de", "en", "es", "fr", "it"]
         checks = data["checks"]
         assert isinstance(checks, list)
         assert [check["name"] for check in checks] == CHECK_NAMES

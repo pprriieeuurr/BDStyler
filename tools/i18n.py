@@ -12,7 +12,8 @@ the text (``format()`` would fail).
 
 New language: copy ``src/bdstyler/locale/bdstyler.pot`` to ``<code>.po`` next to it, fill in
 ``Language`` and ``Plural-Forms`` in the header, translate (Poedit, Lokalize… or a text
-editor), then add the name of the language to ``_AUTONYMS`` in ``src/bdstyler/i18n.py``.
+editor), then add the name of the language to ``_AUTONYMS`` in ``src/bdstyler/i18n.py`` and
+the language to the installers (``packaging/``): the tests name what is still missing.
 """
 
 from __future__ import annotations

@@ -186,7 +186,7 @@ class TestLanguage:
         assert i18n.trn("{count} titre", "{count} titres", 0) == "{count} titre"
 
     def test_a_missing_or_broken_catalog_keeps_french(self, catalogs: Path) -> None:
-        assert i18n.install("de", catalogs) == "fr"
+        assert i18n.install("pt", catalogs) == "fr"
         (catalogs / "en.po").write_text('msgid "cassé\n', encoding="utf-8")
         assert i18n.install("en", catalogs) == "fr"
         assert i18n.current_language() == "fr"
@@ -204,9 +204,9 @@ class TestLanguage:
         [
             ("en", ["fr-FR"], "en"),  # the choice of the Preferences first
             (None, ["fr-FR", "en-US"], "fr"),
-            (None, ["de-DE", "en_GB"], "en"),  # first system language that has a catalog
-            (None, ["de-DE"], "en"),  # none: English, more widespread than French
-            ("de", ["FR"], "fr"),  # saved language whose catalog has disappeared
+            (None, ["pt-PT", "en_GB"], "en"),  # first system language that has a catalog
+            (None, ["pt-PT"], "en"),  # none: English, more widespread than French
+            ("pt", ["FR"], "fr"),  # saved language whose catalog has disappeared
         ],
     )
     def test_choose_language(self, preferred: str | None, system: list[str], expected: str) -> None:
@@ -214,12 +214,33 @@ class TestLanguage:
 
     def test_without_any_catalog_french_is_the_only_choice(self, tmp_path: Path) -> None:
         assert i18n.available_languages(tmp_path) == ("fr",)
-        assert i18n.choose_language(None, ["de-DE"], ("fr",)) == "fr"
+        assert i18n.choose_language(None, ["pt-PT"], ("fr",)) == "fr"
+
+    @pytest.mark.parametrize(
+        ("system", "expected"),
+        [
+            (["de-AT"], "de"),  # a regional variant takes the catalog of its language
+            (["es_MX", "en-US"], "es"),
+            (["it-CH"], "it"),
+            (["pt-BR", "it-IT"], "it"),  # first system language that has a catalog
+            (["pt-BR"], "en"),  # none: English
+        ],
+    )
+    def test_the_system_language_picks_a_catalog_of_the_repository(
+        self, system: list[str], expected: str
+    ) -> None:
+        assert i18n.choose_language(None, system) == expected
 
     def test_every_language_has_a_name_of_its_own(self) -> None:
         languages = i18n.available_languages()
-        assert languages == ("en", "fr")
-        assert [i18n.language_name(language) for language in languages] == ["English", "Français"]
+        assert languages == ("de", "en", "es", "fr", "it")
+        assert [i18n.language_name(language) for language in languages] == [
+            "Deutsch",
+            "English",
+            "Español",
+            "Français",
+            "Italiano",
+        ]
 
 
 class TestTool:
@@ -313,7 +334,8 @@ class TestTool:
 
 
 def test_the_catalogs_of_the_repository_are_up_to_date_and_complete() -> None:
-    """Each marked text of the code has its English translation, with the same ``{…}`` fields;
-    otherwise: ``python tools/i18n.py update``, then translate in ``src/bdstyler/locale/en.po``.
+    """Each marked text of the code is translated in every catalog (English, German, Spanish,
+    Italian), with the same ``{…}`` fields; otherwise: ``python tools/i18n.py update``, then
+    translate in ``src/bdstyler/locale/<language>.po``.
     """
     assert tool.check() == []

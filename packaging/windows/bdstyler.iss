@@ -50,12 +50,21 @@ ChangesAssociations=yes
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+Name: "german"; MessagesFile: "compiler:Languages\German.isl"
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
 
 [CustomMessages]
 english.AssociateProjects=Open BDStyler projects (.bdstyler) with BDStyler
 french.AssociateProjects=Ouvrir les projets BDStyler (.bdstyler) avec BDStyler
+german.AssociateProjects=BDStyler-Projekte (.bdstyler) BDStyler zuordnen
+spanish.AssociateProjects=Abrir los proyectos de BDStyler (.bdstyler) con BDStyler
+italian.AssociateProjects=Apri i progetti BDStyler (.bdstyler) con BDStyler
 english.ProjectFile=BDStyler project
 french.ProjectFile=Projet BDStyler
+german.ProjectFile=BDStyler-Projekt
+spanish.ProjectFile=Proyecto de BDStyler
+italian.ProjectFile=Progetto BDStyler
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

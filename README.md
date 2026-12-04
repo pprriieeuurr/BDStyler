@@ -53,8 +53,8 @@ an ISO image ready to burn.
   an ISO image is not started without room for it. A draft mode encodes quickly for trials (the disc is
   **not compliant**).
 * **`.bdstyler` projects** (JSON) that move along with their videos; recent projects.
-* **English and French interface**: the system language by default (English for any other language),
-  changeable in the Preferences.
+* **Interface in English, French, German, Spanish and Italian**: the system language by default (English
+  for any other language), changeable in the Preferences.
 * **Standalone Windows application**, built with PyInstaller, that checks itself.
 
 ## Download
@@ -188,9 +188,12 @@ read at startup and editable with Poedit:
 .\.venv\Scripts\python tools\i18n.py check    # untranslated or fuzzy strings, differing {…} fields
 ```
 
-New language: copy `bdstyler.pot` to `<code>.po` (for example `de.po`), fill in `Language` and
-`Plural-Forms`, then translate. The test suite fails while a catalog is incomplete or behind the code; a
-test also walks through the English interface looking for text left in French.
+New language: copy `bdstyler.pot` to `<code>.po` (for example `pt.po`), fill in `Language` and
+`Plural-Forms`, translate, then give the language its name in `_AUTONYMS` (`src/bdstyler/i18n.py`) and its
+place in the installers (`packaging/`). The test suite fails while a catalog is incomplete or behind the
+code; tests also walk through the interface in each language looking for text left in French, and check
+that the access keys of each menu differ. The German, Spanish and Italian catalogs were drafted with an AI
+assistant and still await a review by native speakers: corrections are welcome.
 
 ## Documentation
 

@@ -21,7 +21,11 @@ from typing import Any
 
 import pytest
 
+from bdstyler import i18n
+
 ROOT = Path(__file__).resolve().parents[1]
+#: Name of each interface language in Inno Setup (its messages: ``Languages\<Name>.isl``).
+INNO_LANGUAGES = {"de": "german", "en": "english", "es": "spanish", "fr": "french", "it": "italian"}
 
 
 def load_tool() -> ModuleType:
@@ -165,6 +169,15 @@ class TestWindowsInstaller:
         assert definitions["SourceDir"] == str(tmp_path / "BDStyler")
         assert command[0] == "ISCC.exe" and command[-1] == str(package_app.INNO_SCRIPT)
 
+    def test_the_installer_speaks_each_language_of_the_interface(self) -> None:
+        script = package_app.INNO_SCRIPT.read_text(encoding="ascii")  # ANSI for Inno Setup
+        declared = re.findall(r'^Name: "(\w+)"; MessagesFile: ', script, re.MULTILINE)
+        wanted = [INNO_LANGUAGES[language] for language in i18n.available_languages()]
+        assert sorted(declared) == sorted(wanted)
+        for name in declared:
+            for message in ("AssociateProjects", "ProjectFile"):
+                assert re.search(rf"^{name}\.{message}=\S", script, re.MULTILINE), (name, message)
+
     def test_an_x64_installer_also_runs_on_arm64_windows(self, tmp_path: Path) -> None:
         command = package_app.inno_command(
             Path("ISCC.exe"), app=tmp_path, out=tmp_path, arch="x64", name="setup.exe",
@@ -257,6 +270,9 @@ class TestDebianPackage:
         assert desktop["Type"] == "Application" and desktop["Exec"] == "bdstyler %f"
         assert desktop["Icon"] == "bdstyler" and desktop["Terminal"] == "false"
         assert desktop["Categories"].endswith(";") and "AudioVideo" in desktop["Categories"]
+        for language in i18n.available_languages():  # English is the default
+            if language != "en":
+                assert desktop[f"GenericName[{language}]"] and desktop[f"Comment[{language}]"]
 
     def test_dpkg_deb_builds_with_xz_and_root_ownership(self, qapp: object, tmp_path: Path) -> None:
         run = recorder()

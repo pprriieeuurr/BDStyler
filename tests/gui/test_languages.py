@@ -1,0 +1,641 @@
+"""The interface in each language: every displayed text comes from the catalog, with no French
+left.
+
+The real windows (main window and its panels, start dialog, preferences, compilation) are
+walked through in each language of the catalogs, on a project with English names. In English,
+an accented letter, « » quotes, a space before a double punctuation mark or a common French
+word betray a text that ``tr()`` did not mark (or an incomplete catalog). German, Spanish and
+Italian have accents and quotes of their own: there, a line written as in the source catalog
+gives such a text away, as does a mark that only French uses.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import functools
+import re
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import QPoint
+from PySide6.QtGui import QAction, QClipboard
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
+    QComboBox,
+    QDockWidget,
+    QDoubleSpinBox,
+    QFontComboBox,
+    QGroupBox,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QMainWindow,
+    QMenu,
+    QMessageBox,
+    QSpinBox,
+    QTabBar,
+    QTableWidget,
+    QToolBar,
+    QTreeWidget,
+    QTreeWidgetItemIterator,
+    QWidget,
+)
+
+from bdstyler import i18n
+from bdstyler.bdmv import DiscPlan, WriteResult
+from bdstyler.core import media_import
+from bdstyler.core.settings import SettingsStore
+from bdstyler.core.templates import Template, templates
+from bdstyler.encoders.tools import ToolInfo, inspect_tool
+from bdstyler.gui.compile_dialog import CompileDialog
+from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.preferences_dialog import PreferencesDialog
+from bdstyler.gui.template_dialog import StartChoice, TemplateDialog
+from bdstyler.i18n import tr
+from bdstyler.models import (
+    FPS_23_976,
+    Action,
+    ActionKind,
+    AudioStreamInfo,
+    Button,
+    MediaInfo,
+    Project,
+    Rect,
+    ShapeElement,
+    SourceChapter,
+    SubtitleStreamInfo,
+    TextElement,
+    VideoStreamInfo,
+)
+
+#: What is not written in English: French accented letters, « » quotes, a space before
+#: a double punctuation mark or a "%", and common French words without an accent (a label
+#: such as "(aucun)" would get through otherwise).
+FRENCH = re.compile(
+    r"[àâçéèêëîïôûùüÿœæ«»]| [:;?!%](?=\s|$)"
+    r"|\b(?:aucune?|introuvable|fichiers?|dossiers?|boutons?|titres?|pistes?|chapitres?"
+    r"|avec|dans|une|des|les|sur|projet|disque|langue)\b",
+    re.IGNORECASE,
+)
+#: What only French writes: letters that German, Spanish and Italian do not use, a space
+#: before a double punctuation mark.
+FRENCH_ONLY = re.compile(r"[çâêîôûëïÿœæ]| [:;?!](?=\s|$)", re.IGNORECASE)
+#: A ``{…}`` field of a catalog text, and a word (outside the fields).
+FIELD = re.compile(r"\{[^{}]*\}")
+WORD = re.compile(r"[^\W\d_]{2,}")
+#: The letter after a single "&": the access key of a menu or of one of its entries.
+ACCESS_KEY = re.compile(r"&([^&])")
+#: The languages that have a catalog; besides English, each one is walked through like it.
+CATALOG_LANGUAGES = [
+    language for language in i18n.available_languages() if language != i18n.SOURCE_LANGUAGE
+]
+TRANSLATED = [language for language in CATALOG_LANGUAGES if language != "en"]
+#: A size in gigabytes, one in megabytes and a list, in each language of the interface.
+CONVENTIONS = {
+    "de": ("4,37 GB", "812 MB", "a; b"),
+    "en": ("4.37 GB", "812 MB", "a; b"),
+    "es": ("4,37 GB", "812 MB", "a; b"),
+    "fr": ("4,37 Go", "812 Mo", "a ; b"),
+    "it": ("4,37 GB", "812 MB", "a; b"),
+}
+
+
+@contextlib.contextmanager
+def installed(language: str) -> Iterator[None]:
+    """The texts made in the block are in ``language``; those made after it, in the previous
+    language again.
+    """
+    previous = i18n.current_language()
+    assert i18n.install(language) == language
+    try:
+        yield
+    finally:
+        i18n.install(previous)
+
+
+@pytest.fixture
+def english() -> Iterator[None]:
+    with installed("en"):
+        yield
+
+
+@pytest.fixture(params=TRANSLATED)
+def language(request: pytest.FixtureRequest) -> Iterator[str]:
+    """Each language translated besides English, installed for the test."""
+    name: str = request.param
+    with installed(name):
+        yield name
+
+
+def french_leftovers(texts: Sequence[str], *, allowed: Sequence[str] = ()) -> list[str]:
+    return sorted({text for text in texts if FRENCH.search(text) and text not in allowed})
+
+
+def _line_pattern(lines: set[str]) -> re.Pattern[str]:
+    """One of ``lines`` that has a word, its fields (``{}``) matching any text."""
+    patterns = [
+        ".+".join(map(re.escape, line.split("{}")))
+        for line in sorted(lines)
+        if WORD.search(line.replace("{}", ""))  # not only fields and signs
+    ]
+    return re.compile("|".join(patterns))
+
+
+@functools.cache
+def catalog_lines(language: str) -> tuple[re.Pattern[str], re.Pattern[str]]:
+    """A line of the source catalog that the translation into ``language`` changes, and a line
+    of that translation.
+    """
+    path = i18n.LOCALE_DIR / f"{language}.po"
+    source: set[str] = set()
+    translated: set[str] = set()
+
+    def lines(*texts: str | None) -> set[str]:
+        return {
+            FIELD.sub("{}", line).strip() for text in texts if text for line in text.split("\n")
+        }
+
+    for message in i18n.parse_po(path.read_text(encoding="utf-8")):
+        if not message.is_header and not message.obsolete:
+            source |= lines(message.msgid, message.msgid_plural)
+            translated |= lines(*message.translations)
+    return _line_pattern(source - translated), _line_pattern(translated)
+
+
+def untranslated(texts: Sequence[str], language: str, *, allowed: Sequence[str] = ()) -> list[str]:
+    """The lines of ``texts`` left in French in ``language``: a mark that only French uses, or
+    a line of the source catalog that no line of the translation explains (otherwise, "{count}
+    film" would take the Italian "Titolo del film" for French).
+    """
+    french, translation = catalog_lines(language)
+    lines = {line.strip() for text in texts if text not in allowed for line in text.split("\n")}
+    return sorted(
+        line
+        for line in lines
+        if FRENCH_ONLY.search(line) or (french.fullmatch(line) and not translation.fullmatch(line))
+    )
+
+
+def repeated_keys(texts: Sequence[str]) -> list[str]:
+    """The access keys that several of ``texts`` share."""
+    keys = [
+        found.group(1).lower()
+        for text in texts
+        if (found := ACCESS_KEY.search(text.replace("&&", ""))) is not None
+    ]
+    return sorted({key for key in keys if keys.count(key) > 1})
+
+
+def texts(root: QWidget) -> list[str]:
+    """The texts that ``root`` and its children display: labels, tooltips, menus, lists…"""
+    found = [root.windowTitle()]
+    if isinstance(root, QMainWindow):
+        found.append(root.statusBar().currentMessage())
+    for widget in [root, *root.findChildren(QWidget)]:
+        found.append(widget.toolTip())
+        if isinstance(widget, (QLabel, QAbstractButton)):
+            found.append(widget.text())
+        if isinstance(widget, QGroupBox):
+            found.append(widget.title())
+        if isinstance(widget, QLineEdit):
+            found += [widget.text(), widget.placeholderText()]
+        if isinstance(widget, QComboBox) and not isinstance(widget, QFontComboBox):
+            found += [widget.itemText(i) for i in range(widget.count())]
+        if isinstance(widget, (QSpinBox, QDoubleSpinBox)):
+            found += [widget.prefix(), widget.suffix()]
+        if isinstance(widget, QTabBar):
+            for i in range(widget.count()):
+                found += [widget.tabText(i), widget.tabToolTip(i)]
+        if isinstance(widget, (QDockWidget, QToolBar)):
+            found.append(widget.windowTitle())
+        if isinstance(widget, QMenu):
+            found.append(widget.title())
+        if isinstance(widget, QTableWidget):
+            found += _table_texts(widget)
+        if isinstance(widget, QListWidget):
+            for i in range(widget.count()):
+                found += [widget.item(i).text(), widget.item(i).toolTip()]
+        if isinstance(widget, QTreeWidget):
+            found += _tree_texts(widget)
+    for action in root.findChildren(QAction):
+        found += [action.text(), action.toolTip(), action.statusTip()]
+    return [text for text in found if text]
+
+
+def _table_texts(table: QTableWidget) -> list[str]:
+    found = []
+    for column in range(table.columnCount()):
+        header = table.horizontalHeaderItem(column)
+        if header is not None:
+            found.append(header.text())
+    for row in range(table.rowCount()):
+        for column in range(table.columnCount()):
+            item = table.item(row, column)
+            if item is not None:
+                found += [item.text(), item.toolTip()]
+    return found
+
+
+def _tree_texts(tree: QTreeWidget) -> list[str]:
+    header = tree.headerItem()
+    found = [header.text(column) for column in range(tree.columnCount())]
+    iterator = QTreeWidgetItemIterator(tree)
+    while (item := iterator.value()) is not None:
+        for column in range(tree.columnCount()):
+            found += [item.text(column), item.toolTip(column)]
+        iterator += 1
+    return found
+
+
+def movie_media(path: Path) -> MediaInfo:
+    """One hour of movie: AC-3 5.1, TrueHD 7.1 (to convert), PGS and text subtitles."""
+    return MediaInfo(
+        path=path,
+        duration_ms=3_600_000,
+        video=VideoStreamInfo(
+            index=0,
+            codec="h264",
+            profile="High",
+            level="4.1",
+            width=1920,
+            height=1080,
+            frame_rate=FPS_23_976,
+            pixel_format="yuv420p",
+        ),
+        audio=[
+            AudioStreamInfo(index=1, codec="ac3", channels=6, bit_rate=448_000, language="eng"),
+            AudioStreamInfo(index=2, codec="truehd", channels=8, language="eng"),
+        ],
+        subtitles=[
+            SubtitleStreamInfo(index=3, codec="hdmv_pgs_subtitle", language="eng"),
+            SubtitleStreamInfo(index=4, codec="subrip", language="spa"),
+        ],
+        chapters=[SourceChapter(time_ms=0, title="Opening"), SourceChapter(time_ms=300_000)],
+    )
+
+
+def new_project(folder: Path, monkeypatch: pytest.MonkeyPatch) -> Project:
+    """Project created in the language of the moment: one analyzed movie (file present in
+    ``folder``, which becomes the current folder), a menu with three items. The names that the
+    user typed are in English.
+    """
+    monkeypatch.chdir(folder)
+    Path("movie.mkv").write_bytes(b"dummy")
+    analysis = media_import.analyze(Path("movie.mkv"), probe=movie_media)
+    movie = media_import.new_title(Path("movie.mkv"), analysis)
+    movie.name = "Movie"
+    project = Project.new()
+    project.add_title(movie)
+    play = Button(
+        id="btn-play",
+        label="Play",
+        rect=Rect(160, 400, 480, 90),
+        actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=movie.id)],
+    )
+    main = project.menus[0]
+    main.elements.extend(
+        [
+            ShapeElement(id="band", name="band", rect=Rect(0, 0, 1920, 220)),
+            TextElement(id="heading", name="heading", rect=Rect(160, 60, 1200, 120), text="Hi"),
+            play,
+        ]
+    )
+    main.default_button_id = play.id
+    return project
+
+
+@pytest.fixture
+def project(english: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Project:
+    """The project of :func:`new_project`, created in English."""
+    return new_project(tmp_path, monkeypatch)
+
+
+@pytest.fixture
+def translated_project(language: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Project:
+    """The project of :func:`new_project`, created in each translated language."""
+    return new_project(tmp_path, monkeypatch)
+
+
+def main_window_texts(qapp: QApplication, project: Project) -> list[str]:
+    """What the main window shows: the form of the menu, of each kind of item (a button with a
+    broken action among them), of a multiple selection and of the title, and the undo of a
+    duplication.
+    """
+    lost = Button(
+        id="btn-lost",
+        label="Lost",
+        rect=Rect(160, 520, 480, 90),
+        actions=[Action(kind=ActionKind.JUMP_TITLE, title_id="gone")],  # broken reference
+    )
+    project.menus[0].elements.append(lost)
+    window = MainWindow(ProjectDocument(project), restore_state=False)
+    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    window.resize(1400, 850)
+    window.show()
+    qapp.processEvents()
+    seen = texts(window)  # form of the menu (nothing selected)
+    scene = window.current_scene()
+    assert scene is not None
+    for element_id in ("band", "heading", "btn-play", "btn-lost"):  # form of each kind of item
+        scene.select_ids([element_id])
+        qapp.processEvents()
+        seen += texts(window)
+    scene.select_ids(["band", "heading"])  # multiple selection
+    qapp.processEvents()
+    seen += texts(window)
+    scene.select_ids(["btn-play"])
+    window.duplicate_selection()  # "&Undo Duplicate"
+    window.show_title(project.titles[0].id)  # panel of the title: chapters, tracks, playback
+    qapp.processEvents()
+    seen += texts(window)
+    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
+    assert window.close()
+    return seen
+
+
+def copy_paste_texts(project: Project) -> list[str]:
+    """The message of a copy, the undo of a paste and of an alignment, the message of an
+    alignment that moves nothing; then the context menu and the tips of the alignments.
+    """
+    window = MainWindow(ProjectDocument(project), restore_state=False)
+    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    scene, view = window.current_scene(), window.current_view()
+    assert scene is not None and view is not None
+    scene.select_ids(["band", "heading"])
+    assert window.copy_selection() == 2
+    seen = [window.statusBar().currentMessage()]
+    window.paste()
+    seen.append(window.act_undo.text())
+    scene.select_ids(["band", "heading"])
+    window.align("left")
+    seen.append(window.act_undo.text())
+    window.align("left")
+    seen.append(window.statusBar().currentMessage())
+    menu = window.context_menu(view, QPoint(0, 0))
+    assert menu is not None
+    seen += [action.text() for action in menu.actions()]
+    seen += [action.statusTip() for action in window.align_actions.values()]
+    seen += [action.statusTip() for action in window.distribute_actions.values()]
+    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
+    assert window.close()
+    return seen
+
+
+def start_dialog_texts() -> list[str]:
+    """The start dialog, with the details of each template."""
+    dialog = TemplateDialog(startup=True, recent=[Path("trip.bdstyler")])
+    seen = texts(dialog)
+    for key in dialog.template_keys():
+        dialog.select_template(key)
+        seen += texts(dialog)
+    return seen
+
+
+def template_texts(template: Template) -> list[str]:
+    """The names and texts of the project that ``template`` builds."""
+    project = template.build()
+    seen = [project.name, *(title.name for title in project.titles)]
+    for menu in project.menus:
+        seen.append(menu.name)
+        for element in menu.elements:
+            seen.append(element.name)
+            if isinstance(element, TextElement):
+                seen.append(element.text)
+            if isinstance(element, Button):
+                seen.append(element.label)
+    return seen
+
+
+def template_window() -> MainWindow:
+    """Main window of a new project made from the "movie and extras" template, on a free slot."""
+    window = MainWindow(restore_state=False)
+    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    window.choose_start = lambda startup: StartChoice(template="movie-bonuses")
+    window.new_project()
+    window.show_title(window.document.project.titles[1].id)  # a free slot
+    return window
+
+
+def preferences(folder: Path) -> PreferencesDialog:
+    """The Preferences, with ffmpeg found and ffprobe really looked for (in vain) in ``folder``."""
+
+    def inspect(tools_dir: Path | None) -> list[ToolInfo]:
+        return [
+            ToolInfo("ffmpeg", Path("tools") / "ffmpeg", "7.1", libx264=True),
+            inspect_tool("ffprobe", folder, environ={"PATH": ""}),
+        ]
+
+    return PreferencesDialog(SettingsStore(environ={"PATH": ""}), inspect=inspect)
+
+
+@dataclass
+class IdleWriter:
+    """Dummy writer: nothing is missing, nothing is written (the dialog is not started)."""
+
+    name: str = "test"
+
+    def missing_requirements(self) -> list[str]:
+        return []
+
+    def unsupported(self, plan: DiscPlan) -> list[str]:
+        return []
+
+    def size_bound(self, plan: DiscPlan) -> int | None:
+        return 30_000_000_000  # more than a BD-25 may hold: the line says so
+
+    def write(self, *args: object, **kwargs: object) -> WriteResult:
+        raise AssertionError("no compilation in this test")
+
+
+def compile_dialog_texts(qapp: QApplication, project: Project, folder: Path) -> list[str]:
+    """The compilation dialog of ``project``, its checks done."""
+    dialog = CompileDialog(project, base_dir=folder, writer=IdleWriter(), iso_backend=None)
+    dialog.show()
+    qapp.processEvents()
+    seen = texts(dialog)
+    dialog.close()
+    return seen
+
+
+# --------------------------------------------------------------------------- every language
+@pytest.mark.parametrize("interface_language", i18n.available_languages())
+def test_numbers_sizes_and_lists_follow_the_conventions_of_each_language(
+    interface_language: str,
+) -> None:
+    assert interface_language in CONVENTIONS, "conventions of the new language to add"
+    with installed(interface_language):
+        found = (
+            i18n.format_size(4_370_000_000, 2),
+            i18n.format_size(812_000_000),
+            i18n.join_list(["a", "b"]),
+        )
+    assert found == CONVENTIONS[interface_language]
+
+
+@pytest.mark.parametrize("catalog_language", CATALOG_LANGUAGES)
+def test_an_access_key_leads_to_a_single_entry_of_each_menu(
+    qapp: QApplication, catalog_language: str
+) -> None:
+    """In the menu bar and in each menu, the letters after "&" differ (Alt+letter, then the
+    letter, opens the menu or triggers the entry at once).
+    """
+    with installed(catalog_language):
+        window = MainWindow(restore_state=False)
+    menus = [("menu bar", window.menuBar().actions())]
+    menus += [(menu.title(), menu.actions()) for menu in window.findChildren(QMenu)]
+    repeated: dict[str, list[str]] = {}
+    for title, actions in menus:
+        shown = [action.text() for action in actions if action.isVisible()]
+        if keys := repeated_keys(shown):
+            repeated[title] = keys
+    assert repeated == {}
+
+
+# --------------------------------------------------------------------------- English
+def test_a_new_project_is_named_in_english(project: Project) -> None:
+    assert project.name == "New project"
+    assert project.menus[0].name == "Main menu"
+    assert [chapter.name for chapter in project.titles[0].chapters] == ["Opening", "Chapter 2"]
+    analysis = media_import.analyze(Path("movie.mkv"), probe=movie_media)
+    assert media_import.summarize([analysis]).startswith("1 title added — ")
+
+
+def test_the_title_report_is_in_english(project: Project) -> None:
+    lines = media_import.describe_title(project.titles[0])
+    assert french_leftovers(lines) == []
+    assert media_import.title_status(project.titles[0])[1] == "needs conversion"
+
+
+def test_the_main_window_is_in_english(qapp: QApplication, project: Project) -> None:
+    seen = main_window_texts(qapp, project)
+    # The forms were indeed built (menu, button, multiple selection, title), with the
+    # placeholders of the lists: no navigation neighbor, target of a broken action.
+    built = {"Default button", "Content", "Source title", "Audio tracks", "&Undo Duplicate"}
+    assert built | {"(none)", "(not found)"} <= set(seen)
+    assert "2 items selected.\nUse the Edit menu to manage them together." in seen
+    assert french_leftovers(seen) == []
+
+
+def test_copy_paste_and_alignment_are_in_english(
+    qapp: QApplication, offscreen_clipboard: QClipboard, project: Project
+) -> None:
+    seen = copy_paste_texts(project)
+    assert seen[:4] == ["2 items copied", "&Undo Paste", "&Undo Align left", "Nothing to move"]
+    assert {"Cu&t", "&Copy", "&Paste", "Ali&gn"} <= set(seen)
+    assert french_leftovers(seen) == []
+
+
+def test_the_start_dialog_is_in_english(qapp: QApplication, english: None) -> None:
+    seen = start_dialog_texts()
+    assert "Welcome to BDStyler" in seen and "Create the project" in seen
+    assert any("4 video slots: Movie; Extra 1; Extra 2; Extra 3" in text for text in seen)
+    assert french_leftovers(seen) == []
+
+
+def test_the_templates_are_in_english(qapp: QApplication, english: None) -> None:
+    for template in templates():
+        assert french_leftovers(template_texts(template)) == [], template.key
+    labels = [b.label for b in templates()[1].build().menus[0].buttons()]
+    assert labels == ["Play", "Chapters"]
+
+
+def test_a_template_in_the_main_window_is_in_english(qapp: QApplication, english: None) -> None:
+    window = template_window()
+    seen = texts(window)
+    message = window.statusBar().currentMessage()
+    assert message.startswith("Template “Movie and extras”: 4 video slots to fill.")
+    assert "○ Extra 1" in seen and "Choose the video…" in seen
+    assert french_leftovers(seen) == []
+
+
+def test_the_preferences_are_in_english(qapp: QApplication, english: None, tmp_path: Path) -> None:
+    dialog = preferences(tmp_path)
+    assert dialog.status_label.text() == (
+        f"✓ ffmpeg 7.1, with libx264 — {Path('tools') / 'ffmpeg'}\n✗ ffprobe: not found"
+    )
+    # The name of each language is written in that language: "Français" stays in French.
+    assert french_leftovers(texts(dialog), allowed=[i18n.language_name("fr")]) == []
+
+
+def test_the_compile_dialog_is_in_english(
+    qapp: QApplication, project: Project, tmp_path: Path
+) -> None:
+    seen = compile_dialog_texts(qapp, project, tmp_path)
+    assert any(text.startswith("✓  Ready: 1 title, 1 menu, volume “") for text in seen)
+    assert any(text.startswith("✓  Size: 30.00 GB at most") for text in seen)
+    assert french_leftovers(seen) == []
+
+
+# --------------------------------------------------------------------------- German, Spanish…
+def test_a_new_project_is_named_in_each_language(
+    language: str, translated_project: Project
+) -> None:
+    chapters = translated_project.titles[0].chapters
+    assert chapters[1].name == tr("Chapitre {number}").format(number=2)
+    analysis = media_import.analyze(Path("movie.mkv"), probe=movie_media)
+    names = [translated_project.name, translated_project.menus[0].name, chapters[1].name]
+    assert untranslated([*names, media_import.summarize([analysis])], language) == []
+
+
+def test_the_title_report_is_translated(language: str, translated_project: Project) -> None:
+    title = translated_project.titles[0]
+    lines = [*media_import.describe_title(title), media_import.title_status(title)[1]]
+    assert untranslated(lines, language) == []
+
+
+def test_the_main_window_is_translated(
+    qapp: QApplication, language: str, translated_project: Project
+) -> None:
+    seen = main_window_texts(qapp, translated_project)
+    built = {tr("Bouton par défaut"), tr("Contenu"), tr("Titre source"), tr("Pistes audio")}
+    built |= {tr("(aucun)"), tr("(introuvable)")}
+    built.add(tr("&Annuler {action}").format(action=tr("Dupliquer")))
+    assert built <= set(seen)
+    assert untranslated(seen, language) == []
+
+
+def test_copy_paste_and_alignment_are_translated(
+    qapp: QApplication,
+    offscreen_clipboard: QClipboard,
+    language: str,
+    translated_project: Project,
+) -> None:
+    seen = copy_paste_texts(translated_project)
+    assert {tr("Co&uper"), tr("&Copier"), tr("C&oller"), tr("Ali&gner")} <= set(seen)
+    assert untranslated(seen, language) == []
+
+
+def test_the_start_dialog_is_translated(qapp: QApplication, language: str) -> None:
+    seen = start_dialog_texts()
+    assert {tr("Bienvenue dans BDStyler"), tr("Créer le projet")} <= set(seen)
+    assert untranslated(seen, language) == []
+
+
+def test_the_templates_are_translated(qapp: QApplication, language: str) -> None:
+    for template in templates():
+        assert untranslated(template_texts(template), language) == [], template.key
+
+
+def test_a_template_in_the_main_window_is_translated(qapp: QApplication, language: str) -> None:
+    seen = texts(template_window())
+    assert tr("Choisir la vidéo…") in seen
+    assert untranslated(seen, language) == []
+
+
+def test_the_preferences_are_translated(qapp: QApplication, language: str, tmp_path: Path) -> None:
+    seen = texts(preferences(tmp_path))
+    names = [i18n.language_name(name) for name in i18n.available_languages()]
+    assert set(names) <= set(seen)  # each one in its own language, "Français" included
+    assert untranslated(seen, language, allowed=[i18n.language_name("fr")]) == []
+
+
+def test_the_compile_dialog_is_translated(
+    qapp: QApplication, language: str, translated_project: Project, tmp_path: Path
+) -> None:
+    seen = compile_dialog_texts(qapp, translated_project, tmp_path)
+    assert any(text.startswith("✓  ") for text in seen)  # the checks were made
+    assert untranslated(seen, language) == []
