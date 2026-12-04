@@ -8,6 +8,7 @@ reader also runs on real discs: ``tests/integration/test_disc_pipeline.py``.
 from __future__ import annotations
 
 import struct
+from pathlib import Path
 
 import pytest
 
@@ -280,3 +281,66 @@ class TestPlayList:
     def test_a_menu_holds_its_picture(self) -> None:
         playlist = bdparse.parse_mpls(playlist_file("00003", [0], still_mode=2))
         assert playlist["items"][0]["still_mode"] == 2
+
+
+def null_packets(count: int) -> bytes:
+    """``count`` source packets of the null PID (0x1FFF), with growing arrival times."""
+    return b"".join(
+        struct.pack(">I", number * 100) + b"\x47\x1f\xff\x10" + bytes(184)
+        for number in range(count)
+    )
+
+
+class Stop(Exception):
+    pass
+
+
+class TestReadingProgress:
+    """A whole disc takes minutes to read: the reading tells how far it is, and can stop."""
+
+    @pytest.fixture(autouse=True)
+    def small_steps(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(bdparse, "PROGRESS_PACKETS", 4)
+
+    def test_a_clip_reports_the_bytes_read(self, tmp_path: Path) -> None:
+        path = tmp_path / "00001.m2ts"
+        path.write_bytes(null_packets(10))
+        reports: list[int] = []
+        info = bdparse.read_m2ts(path, progress=reports.append)
+        assert reports == [0, 4 * 192, 8 * 192, 10 * 192]
+        assert (info["source_packets"], info["sync_errors"], info["aligned"]) == (10, 0, True)
+        assert info["pid_packets"] == {"0x1FFF": 10}
+
+    def test_a_report_can_stop_the_reading(self, tmp_path: Path) -> None:
+        path = tmp_path / "00001.m2ts"
+        path.write_bytes(null_packets(10))
+
+        def stop(read: int) -> None:
+            if read:
+                raise Stop
+
+        with pytest.raises(Stop):
+            bdparse.read_m2ts(path, progress=stop)
+        path.unlink()  # closed (Windows refuses to remove an open file)
+
+    def test_a_disc_reports_the_bytes_of_all_its_clips(self, tmp_path: Path) -> None:
+        bdmv = tmp_path / "BDMV"
+        for folder in ("STREAM", "BACKUP"):
+            (bdmv / folder).mkdir(parents=True)
+        for name, data in (
+            ("index.bdmv", index_file([(0, 0)])),
+            ("MovieObject.bdmv", movie_object_file([[(PLAY_PL, 1, 0)]])),
+        ):
+            (bdmv / name).write_bytes(data)
+            (bdmv / "BACKUP" / name).write_bytes(data)
+        (bdmv / "STREAM" / "00001.m2ts").write_bytes(null_packets(6))
+        (bdmv / "STREAM" / "00002.m2ts").write_bytes(null_packets(3))
+        reports: list[tuple[int, int]] = []
+        disc = bdparse.read_disc(
+            tmp_path, progress=lambda read, total: reports.append((read, total))
+        )
+        total = 9 * 192
+        # first clip: start, 4 packets, end; second clip: start, end
+        assert reports == [(0, total), (768, total), (1152, total), (1152, total), (total, total)]
+        assert sorted(disc["streams"]) == ["00001", "00002"]
+        assert disc["backup_identical"] == {"index.bdmv": True, "MovieObject.bdmv": True}

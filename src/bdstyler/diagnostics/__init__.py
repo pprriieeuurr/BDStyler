@@ -7,7 +7,8 @@ reusing their code: a mistake shared by the writer and its own reader would go u
 * ``bdparse``      — reads back a ``BDMV`` folder: index, MovieObject (and its HDMV commands),
   PlayLists, clip information, transport streams, IG streams of the menus.
 * ``semantics``    — does the disc read back do what was expected (titles, chapters, menus,
-  buttons, neighbors, destinations, stream settings, EP tables, ``BACKUP`` copies)?
+  buttons, neighbors, destinations, stream settings, EP tables, ``BACKUP`` copies)? Without
+  expectations, do its files at least agree with one another (``check_files``)?
 * ``expectations`` — what a :class:`~bdstyler.bdmv.plan.DiscPlan` expects, for ``semantics``.
 * ``ig_pictures``  — the button pictures as a player decodes them, compared with the originals.
 * ``udfcheck``     — the UDF structures of an ISO image (revision 2.50, metadata partition,

@@ -9,6 +9,9 @@ The layout expected is the one BDStyler promises: the movies are the first title
 the menus come after them, each menu is a PlayList held on its picture with an IG stream. The
 commands are replayed statically, conditions aside: what a command does is read from its
 immediate operands, as libbluray would execute it.
+
+Without expectations (a disc whose project is unknown), :func:`check_files` makes the checks that
+need nothing but the disc: do its files agree with one another?
 """
 
 from __future__ import annotations
@@ -91,15 +94,97 @@ def failures(checks: Sequence[Check]) -> list[str]:
     return [check.text for check in checks if not check.ok]
 
 
+def check_files(disc: Mapping[str, Any]) -> list[Check]:
+    """The checks of ``disc`` that need no expectation: do its files agree with one another?
+
+    The lengths written in the navigation files, the EP tables against the real keyframes, the
+    packets declared and found, the synchronization, the CRCs of the PAT and the PMT, the
+    arrival times and the ``BACKUP`` copies: what any disc must satisfy, whatever it was asked
+    to do. :func:`check_disc` makes them too, among the others.
+    """
+    return _Files(disc).run()
+
+
 def check_disc(expected: ExpectedDisc, disc: Mapping[str, Any]) -> list[Check]:
     """All the checks of ``disc`` (a result of :func:`.bdparse.read_disc`) against ``expected``."""
     return _Judge(expected, disc).run()
 
 
-class _Judge:
-    def __init__(self, expected: ExpectedDisc, disc: Mapping[str, Any]) -> None:
-        self.expected = expected
+class _Files:
+    """The checks that need nothing but the disc."""
+
+    def __init__(self, disc: Mapping[str, Any]) -> None:
         self.disc = disc
+        self.checks: list[Check] = []
+
+    def check(self, ok: bool, text: str) -> None:
+        self.checks.append(Check(bool(ok), text))
+
+    def run(self) -> list[Check]:
+        self.check_structure()
+        self.check_clips()
+        self.check_backup()
+        return self.checks
+
+    def check_structure(self) -> None:
+        disc = self.disc
+        self.check(disc["index"]["length_field_consistent"], "index.bdmv: consistent lengths")
+        self.check(disc["mobj"]["length_field_consistent"], "MovieObject.bdmv: consistent lengths")
+        for name, playlist in disc["playlists"].items():
+            consistent = (
+                playlist["playlist_length_consistent"]
+                and playlist["marks_length_consistent"]
+                and all(item["stn_length_consistent"] for item in playlist["items"])
+            )
+            self.check(consistent, f"{name}.mpls: consistent lengths")
+
+    def check_clips(self) -> None:
+        for name, clip in self.disc["clips"].items():
+            stream = self.disc["streams"].get(name)
+            if stream is None:
+                self.check(False, f"clip {name}: no {name}.m2ts")
+                continue
+            maps = clip.get("ep_map") or []
+            if maps:
+                # the "fine" entries keep 17 bits of the packet number and 11 bits of the PTS
+                found = sorted(
+                    (spn & 0x1FFFF, (pts >> 9) & 0x7FF) for pts, spn in stream["keyframes"]
+                )
+                listed = sorted(
+                    (value & 0x1FFFF, (value >> 17) & 0x7FF) for value in maps[0]["fine"]
+                )
+                self.check(
+                    found == listed,
+                    f"clip {name}: EP table ({len(listed)} entries) == real keyframes "
+                    f"({len(found)})",
+                )
+            else:
+                self.check(False, f"clip {name}: no EP table")
+            declared = clip["clip_info"]["source_packets"]
+            self.check(
+                declared == stream["source_packets"],
+                f"clip {name}: {stream['source_packets']} source packets, {declared} declared",
+            )
+            self.check(
+                stream["sync_errors"] == 0 and stream["aligned"],
+                f"clip {name}: stream aligned on 192 bytes, without loss of sync",
+            )
+            pmt = stream.get("pmt") or {}
+            self.check(
+                bool(stream["pat_crc_ok"] and pmt.get("crc_ok")),
+                f"clip {name}: valid CRCs of the PAT and the PMT",
+            )
+            self.check(stream["ats_regressions"] == 0, f"clip {name}: arrival times never go back")
+
+    def check_backup(self) -> None:
+        for name, same in self.disc["backup_identical"].items():
+            self.check(same, f"BACKUP/{name} identical to {name}")
+
+
+class _Judge(_Files):
+    def __init__(self, expected: ExpectedDisc, disc: Mapping[str, Any]) -> None:
+        super().__init__(disc)
+        self.expected = expected
         self.objects: list[dict[str, Any]] = disc["mobj"]["objects"]
         self.titles: list[dict[str, Any]] = disc["index"]["titles"]
         # BD title of each menu: the movies first, then the menus, in their order.
@@ -111,10 +196,6 @@ class _Judge:
             number: self.first(self.title_commands(number), "PLAY_PL")[0]
             for number in range(1, len(self.titles) + 1)
         }
-        self.checks: list[Check] = []
-
-    def check(self, ok: bool, text: str) -> None:
-        self.checks.append(Check(bool(ok), text))
 
     def run(self) -> list[Check]:
         self.check_structure()
@@ -123,8 +204,7 @@ class _Judge:
         for menu in self.expected.menus:
             self.check_menu(menu)
         self.check_clips()
-        for name, same in self.disc["backup_identical"].items():
-            self.check(same, f"BACKUP/{name} identical to {name}")
+        self.check_backup()
         return self.checks
 
     # --- commands -----------------------------------------------------------
@@ -195,18 +275,6 @@ class _Judge:
             self.check(title is None and chapter is None, f"{tag}: no jump")
 
     # --- checks -------------------------------------------------------------
-    def check_structure(self) -> None:
-        disc = self.disc
-        self.check(disc["index"]["length_field_consistent"], "index.bdmv: consistent lengths")
-        self.check(disc["mobj"]["length_field_consistent"], "MovieObject.bdmv: consistent lengths")
-        for name, playlist in disc["playlists"].items():
-            consistent = (
-                playlist["playlist_length_consistent"]
-                and playlist["marks_length_consistent"]
-                and all(item["stn_length_consistent"] for item in playlist["items"])
-            )
-            self.check(consistent, f"{name}.mpls: consistent lengths")
-
     def check_index(self) -> None:
         index, expected = self.disc["index"], self.expected
         movies, menus = len(expected.titles), len(expected.menus)
@@ -385,41 +453,3 @@ class _Judge:
                 shown is True and subtitle == wanted.subtitle,
                 f"{tag}: subtitle setting {subtitle} (expected {wanted.subtitle})",
             )
-
-    def check_clips(self) -> None:
-        for name, clip in self.disc["clips"].items():
-            stream = self.disc["streams"].get(name)
-            if stream is None:
-                self.check(False, f"clip {name}: no {name}.m2ts")
-                continue
-            maps = clip.get("ep_map") or []
-            if maps:
-                # the "fine" entries keep 17 bits of the packet number and 11 bits of the PTS
-                found = sorted(
-                    (spn & 0x1FFFF, (pts >> 9) & 0x7FF) for pts, spn in stream["keyframes"]
-                )
-                listed = sorted(
-                    (value & 0x1FFFF, (value >> 17) & 0x7FF) for value in maps[0]["fine"]
-                )
-                self.check(
-                    found == listed,
-                    f"clip {name}: EP table ({len(listed)} entries) == real keyframes "
-                    f"({len(found)})",
-                )
-            else:
-                self.check(False, f"clip {name}: no EP table")
-            declared = clip["clip_info"]["source_packets"]
-            self.check(
-                declared == stream["source_packets"],
-                f"clip {name}: {stream['source_packets']} source packets, {declared} declared",
-            )
-            self.check(
-                stream["sync_errors"] == 0 and stream["aligned"],
-                f"clip {name}: stream aligned on 192 bytes, without loss of sync",
-            )
-            pmt = stream.get("pmt") or {}
-            self.check(
-                bool(stream["pat_crc_ok"] and pmt.get("crc_ok")),
-                f"clip {name}: valid CRCs of the PAT and the PMT",
-            )
-            self.check(stream["ats_regressions"] == 0, f"clip {name}: arrival times never go back")

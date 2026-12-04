@@ -13,12 +13,15 @@ show them as they are (``json.dumps``).
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 #: An HDMV command: instruction word, destination and source operands.
 Command = tuple[int, int, int]
+#: Source packets read between two reports of a clip's reading (about 12 MB).
+PROGRESS_PACKETS = 1 << 16
 
 
 class ParseError(Exception):
@@ -712,13 +715,18 @@ def parse_ics(payload: bytes) -> dict[str, Any]:
     return out
 
 
-def read_m2ts(path: Path) -> dict[str, Any]:
+def read_m2ts(path: Path, *, progress: Callable[[int], None] | None = None) -> dict[str, Any]:
     """Reads a clip packet by packet: PAT/PMT, video pictures and keyframes, ATS, IG segments.
 
     ``keyframes``: ``(PTS, source packet number)`` of the video pictures that start on a packet
     with the random access indicator. ``ig_segments``: the segments of the IG stream, PES by PES.
+
+    ``progress(read)``: bytes of the clip read so far, at the start, every
+    :data:`PROGRESS_PACKETS` packets and at the end; it may raise an exception to stop the
+    reading (a whole disc takes minutes).
     """
     size = path.stat().st_size
+    every = PROGRESS_PACKETS
     out: dict[str, Any] = {"bytes": size, "source_packets": size // 192, "aligned": size % 192 == 0}
     pid_counts: Counter[int] = Counter()
     sync_errors = ats_regressions = 0
@@ -759,6 +767,8 @@ def read_m2ts(path: Path) -> dict[str, Any]:
 
     with path.open("rb") as handle:
         for spn in range(size // 192):
+            if progress is not None and not spn % every:
+                progress(spn * 192)
             packet = handle.read(192)
             ats = int.from_bytes(packet[:4], "big") & 0x3FFFFFFF
             if spn == 0:
@@ -828,6 +838,8 @@ def read_m2ts(path: Path) -> dict[str, Any]:
                     pes[pid] = bytearray(payload[9 + header_len :])
                 elif pid in pes:
                     pes[pid].extend(payload)
+    if progress is not None:
+        progress(size)
     if ig_pid is not None:
         flush(ig_pid)
     out.update(
@@ -909,8 +921,15 @@ def summarize_ig(segments: list[dict[str, Any]]) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 # Complete disc
 # --------------------------------------------------------------------------- #
-def read_disc(root: Path, *, with_ig: bool = True) -> dict[str, Any]:
-    """Reads the ``BDMV`` folder of a disc (``root`` holds ``BDMV/``)."""
+def read_disc(
+    root: Path, *, with_ig: bool = True, progress: Callable[[int, int], None] | None = None
+) -> dict[str, Any]:
+    """Reads the ``BDMV`` folder of a disc (``root`` holds ``BDMV/``).
+
+    ``progress(read, total)``: bytes of the transport streams read so far, and in all (the
+    navigation files, small, are read before them), as :func:`read_m2ts` reports them; it may
+    raise an exception to stop the reading.
+    """
     bdmv = root / "BDMV"
     disc: dict[str, Any] = {"root": str(root)}
     disc["index"] = parse_index((bdmv / "index.bdmv").read_bytes())
@@ -923,9 +942,13 @@ def read_disc(root: Path, *, with_ig: bool = True) -> dict[str, Any]:
         path.stem: parse_clpi(path.read_bytes())
         for path in sorted((bdmv / "CLIPINF").glob("*.clpi"))
     }
+    clips = sorted((bdmv / "STREAM").glob("*.m2ts"))
+    total = sum(path.stat().st_size for path in clips)
+    before = 0  # bytes of the clips already read
     disc["streams"] = {}
-    for path in sorted((bdmv / "STREAM").glob("*.m2ts")):
-        info = read_m2ts(path)
+    for path in clips:
+        info = read_m2ts(path, progress=_shifted(progress, before, total))
+        before += info["bytes"]
         segments = info.pop("ig_segments")
         if with_ig and segments:
             info["ig"] = summarize_ig(segments)
@@ -940,3 +963,12 @@ def read_disc(root: Path, *, with_ig: bool = True) -> dict[str, Any]:
         for name in names
     }
     return disc
+
+
+def _shifted(
+    progress: Callable[[int, int], None] | None, before: int, total: int
+) -> Callable[[int], None] | None:
+    """The ``progress`` of a whole reading, for a clip that starts after ``before`` bytes."""
+    if progress is None:
+        return None
+    return lambda read: progress(before + read, total)

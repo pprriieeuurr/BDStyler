@@ -18,6 +18,7 @@ from bdstyler.diagnostics.semantics import (
     ExpectedMenu,
     ExpectedTitle,
     check_disc,
+    check_files,
     failures,
 )
 
@@ -91,7 +92,7 @@ def button(
 
 def clip(keyframes: list[tuple[int, int]], packets: int, **extra: Any) -> dict[str, Any]:
     return {
-        "keyframes": keyframes,
+        "keyframes": list(keyframes),  # a test that spoils them spoils only its own disc
         "source_packets": packets,
         "aligned": True,
         "sync_errors": 0,
@@ -320,3 +321,55 @@ def test_a_destination_that_is_not_there_fails_without_a_crash() -> None:
     assert "First Playback: -> title None (expected 2)" in found
     assert "menu Main: picture held forever (still_mode=2)" not in found  # PlayList unknown
     assert "title 2: PlayList None present" in found
+
+
+class TestFiles:
+    """The checks that need no expectation: a disc made elsewhere can have them too."""
+
+    def test_they_are_those_of_the_whole_judge_that_need_nothing_but_the_disc(self) -> None:
+        files = [check.text for check in check_files(coherent_disc())]
+        whole = [check.text for check in check_disc(EXPECTED, coherent_disc())]
+        assert failures(check_files(coherent_disc())) == []
+        assert files == [text for text in whole if text in files]  # same order
+        assert files[0] == "index.bdmv: consistent lengths"
+        assert "clip 00001: EP table (2 entries) == real keyframes (2)" in files
+        assert files[-1] == "BACKUP/MovieObject.bdmv identical to MovieObject.bdmv"
+        assert not any(text.startswith(("title", "menu", "First Playback")) for text in files)
+
+    @pytest.mark.parametrize(
+        ("spoil", "failure"),
+        [
+            (
+                lambda disc: disc["playlists"]["00002"].__setitem__(
+                    "marks_length_consistent", False
+                ),
+                "00002.mpls: consistent lengths",
+            ),
+            (
+                lambda disc: disc["streams"]["00001"]["keyframes"].pop(),
+                "clip 00001: EP table (2 entries) == real keyframes (1)",
+            ),
+            (
+                lambda disc: disc["streams"]["00001"].__setitem__("sync_errors", 1),
+                "clip 00001: stream aligned on 192 bytes, without loss of sync",
+            ),
+            (
+                lambda disc: disc["streams"].pop("00002"),
+                "clip 00002: no 00002.m2ts",
+            ),
+            (
+                lambda disc: disc["backup_identical"].__setitem__("index.bdmv", False),
+                "BACKUP/index.bdmv identical to index.bdmv",
+            ),
+        ],
+    )
+    def test_each_fault_of_the_files_is_named(self, spoil: Any, failure: str) -> None:
+        disc = coherent_disc()
+        spoil(disc)
+        assert failures(check_files(disc)) == [failure]
+
+    def test_what_the_disc_does_is_not_their_business(self) -> None:
+        disc = coherent_disc()
+        menu_button(disc, 0)["commands"][1] = jump_title(2)  # a wrong destination
+        assert failures(check_files(disc)) == []
+        assert judged(disc) == ["menu Main / 'Play': -> title 2 (expected 1)"]
