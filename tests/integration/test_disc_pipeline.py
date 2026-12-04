@@ -15,6 +15,7 @@ import shutil
 import struct
 import subprocess
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,11 +25,14 @@ import pytest
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
+from bdstyler import cli, i18n
 from bdstyler.bdmv import WriteOptions, WriteResult, compile_project
 from bdstyler.bdmv.ats import ats_regressions
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.core.pipeline import CompileSettings, Outcome, execute, prepare
+from bdstyler.core.project_io import save_project
+from bdstyler.core.settings import SettingsStore
 from bdstyler.diagnostics import bdparse, ig_pictures, semantics, udfcheck
 from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.encoders.ffprobe import probe_media
@@ -299,6 +303,37 @@ class TestIndependentJudges:
                     difference = ig_pictures.compare(picture, original, background)
                     # the PNGs already hold the shared palette: only the BT.709 rounding remains
                     assert difference.maximum <= 4, (button.label, state, background, difference)
+
+
+class TestCommandLine:
+    """``bdstyler-cli inspect`` gives the same verdict as the judges, in JSON."""
+
+    @pytest.fixture(autouse=True)
+    def source_language(self) -> Iterator[None]:
+        yield
+        i18n.install(None)
+
+    @staticmethod
+    def inspect(*args: str | Path) -> int:
+        store = SettingsStore(None, environ={})
+        store.settings.language = "fr"
+        return cli.main(["inspect", *(str(arg) for arg in args)], settings=store)
+
+    def test_the_folder_does_what_its_project_asks(
+        self, built: Built, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        project = tmp_path / "integration.bdstyler"
+        save_project(built.project, project)
+        assert self.inspect(built.disc, "--project", project) == cli.SUCCESS
+        result = json.loads(capsys.readouterr().out)
+        assert result["problems"] == [] and len(result["checks"]) >= 70
+        assert sorted(result["disc"]["streams"]) == ["00001", "00002", "00003"]
+
+    def test_the_image_is_udf_2_50(self, built: Built, capsys: pytest.CaptureFixture[str]) -> None:
+        assert self.inspect(built.iso.path) == cli.SUCCESS
+        result = json.loads(capsys.readouterr().out)
+        assert result["problems"] == []
+        assert (result["udf"]["revision"], result["udf"]["metadata_partition"]) == ("2.50", True)
 
 
 class TestThroughThePipeline:

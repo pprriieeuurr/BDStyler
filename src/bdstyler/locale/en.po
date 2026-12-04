@@ -624,6 +624,150 @@ msgstr ""
 "Button “{label}”: only the first destination is kept (a disc button makes a "
 "single jump)."
 
+#: bdstyler/cli.py
+msgid "BDStyler en ligne de commande, sans fenêtre."
+msgstr "BDStyler on the command line, without a window."
+
+#: bdstyler/cli.py
+msgid "commandes"
+msgstr "commands"
+
+#: bdstyler/cli.py
+msgid "COMMANDE"
+msgstr "COMMAND"
+
+#: bdstyler/cli.py
+msgid "options"
+msgstr "options"
+
+#: bdstyler/cli.py
+msgid "affiche cette aide et s'arrête"
+msgstr "show this help and exit"
+
+#: bdstyler/cli.py
+msgid "affiche la version de BDStyler et s'arrête"
+msgstr "show the version of BDStyler and exit"
+
+#: bdstyler/cli.py
+msgid "dit si un projet peut être compilé"
+msgstr "tell whether a project can be compiled"
+
+#: bdstyler/cli.py
+msgid ""
+"Vérifie un projet comme la boîte « Compiler le disque » : ce qui bloque, ce "
+"qui sera dégradé, le disque qu'il lui faut. Code de sortie : 0 si le projet "
+"peut être compilé, 1 sinon, 2 s'il est illisible."
+msgstr ""
+"Checks a project like the “Compile disc” dialog: what blocks it, what will "
+"be degraded, the disc it needs. Exit code: 0 if the project can be compiled, "
+"1 otherwise, 2 if it cannot be read."
+
+#: bdstyler/cli.py
+msgid "arguments"
+msgstr "arguments"
+
+#: bdstyler/cli.py
+msgid "PROJET"
+msgstr "PROJECT"
+
+#: bdstyler/cli.py
+msgid "fichier de projet (.bdstyler)"
+msgstr "project file (.bdstyler)"
+
+#: bdstyler/cli.py
+msgid "l'image ISO est voulue : ce qui lui manque bloque"
+msgstr "the ISO image is wanted: what it lacks is blocking"
+
+#: bdstyler/cli.py
+msgid "écrit le résultat en JSON"
+msgstr "write the result as JSON"
+
+#: bdstyler/cli.py
+msgid "relit un disque terminé avec les juges indépendants"
+msgstr "read a finished disc back with the independent judges"
+
+#: bdstyler/cli.py
+msgid ""
+"Relit un disque terminé avec les juges indépendants de BDStyler et écrit ce "
+"qu'ils trouvent en JSON : la navigation et les flux d'un dossier de disque, "
+"comparés à ce que demande un projet avec --project, ou les structures UDF "
+"d'une image ISO. Code de sortie : 0 sans problème, 1 si un problème est "
+"trouvé, 2 si rien n'est lisible."
+msgstr ""
+"Reads a finished disc back with the independent judges of BDStyler and "
+"writes what they find as JSON: the navigation and the streams of a disc "
+"folder, compared with what a project asks with --project, or the UDF "
+"structures of an ISO image. Exit code: 0 without a problem, 1 if a problem "
+"is found, 2 if nothing can be read."
+
+#: bdstyler/cli.py
+msgid "DISQUE"
+msgstr "DISC"
+
+#: bdstyler/cli.py
+msgid "dossier du disque (celui qui contient BDMV) ou image ISO"
+msgstr "disc folder (the one that holds BDMV) or ISO image"
+
+#: bdstyler/cli.py
+msgid "compare le dossier du disque à ce que demande ce projet"
+msgstr "compare the disc folder with what this project asks"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Erreur : {error}"
+msgstr "Error: {error}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Image ISO impossible : {problem}"
+msgstr "No ISO image: {problem}"
+
+#: bdstyler/cli.py bdstyler/gui/compile_dialog.py
+#, python-brace-format
+msgid "Avertissement : {warning}"
+msgstr "Warning: {warning}"
+
+#: bdstyler/cli.py
+msgid "Le projet peut être compilé."
+msgstr "The project can be compiled."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Le projet ne peut pas être compilé : {count} erreur."
+msgid_plural "Le projet ne peut pas être compilé : {count} erreurs."
+msgstr[0] "The project cannot be compiled: {count} error."
+msgstr[1] "The project cannot be compiled: {count} errors."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "impossible d'ouvrir « {path} » : {error}"
+msgstr "cannot open “{path}”: {error}"
+
+#: bdstyler/cli.py
+msgid ""
+"--project demande un dossier de disque : d'une image ISO, seules les "
+"structures UDF sont lues."
+msgstr ""
+"--project needs a disc folder: of an ISO image, only the UDF structures are "
+"read."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "« {path} » est introuvable."
+msgstr "“{path}” cannot be found."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"« {path} » n'est pas le dossier d'un disque : BDMV/index.bdmv est "
+"introuvable."
+msgstr "“{path}” is not the folder of a disc: BDMV/index.bdmv cannot be found."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "« {path} » ne donne pas de disque : {problems}"
+msgstr "“{path}” does not give a disc: {problems}"
+
 #: bdstyler/core/chapters.py
 #, python-brace-format
 msgid "Timecode invalide : {text!r} (attendu HH:MM:SS.mmm)"
@@ -1950,11 +2094,6 @@ msgstr "Cancellation requested."
 #: bdstyler/gui/compile_dialog.py
 msgid "Erreur interne pendant la compilation (détails dans le journal)."
 msgstr "Internal error during compilation (details in the log)."
-
-#: bdstyler/gui/compile_dialog.py
-#, python-brace-format
-msgid "Avertissement : {warning}"
-msgstr "Warning: {warning}"
 
 #: bdstyler/gui/compile_dialog.py
 msgid "Terminé."

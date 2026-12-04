@@ -639,6 +639,150 @@ msgstr ""
 "Pulsante «{label}»: viene mantenuta solo la prima destinazione (un pulsante "
 "del disco fa un solo salto)."
 
+#: bdstyler/cli.py
+msgid "BDStyler en ligne de commande, sans fenêtre."
+msgstr "BDStyler da riga di comando, senza finestra."
+
+#: bdstyler/cli.py
+msgid "commandes"
+msgstr "comandi"
+
+#: bdstyler/cli.py
+msgid "COMMANDE"
+msgstr "COMANDO"
+
+#: bdstyler/cli.py
+msgid "options"
+msgstr "opzioni"
+
+#: bdstyler/cli.py
+msgid "affiche cette aide et s'arrête"
+msgstr "mostra questo aiuto ed esce"
+
+#: bdstyler/cli.py
+msgid "affiche la version de BDStyler et s'arrête"
+msgstr "mostra la versione di BDStyler ed esce"
+
+#: bdstyler/cli.py
+msgid "dit si un projet peut être compilé"
+msgstr "dice se un progetto può essere compilato"
+
+#: bdstyler/cli.py
+msgid ""
+"Vérifie un projet comme la boîte « Compiler le disque » : ce qui bloque, ce "
+"qui sera dégradé, le disque qu'il lui faut. Code de sortie : 0 si le projet "
+"peut être compilé, 1 sinon, 2 s'il est illisible."
+msgstr ""
+"Verifica un progetto come la finestra «Compila il disco»: cosa lo blocca, "
+"cosa verrà degradato, il disco che gli serve. Codice di uscita: 0 se il "
+"progetto può essere compilato, 1 altrimenti, 2 se non è leggibile."
+
+#: bdstyler/cli.py
+msgid "arguments"
+msgstr "argomenti"
+
+#: bdstyler/cli.py
+msgid "PROJET"
+msgstr "PROGETTO"
+
+#: bdstyler/cli.py
+msgid "fichier de projet (.bdstyler)"
+msgstr "file di progetto (.bdstyler)"
+
+#: bdstyler/cli.py
+msgid "l'image ISO est voulue : ce qui lui manque bloque"
+msgstr "si vuole l'immagine ISO: ciò che le manca è bloccante"
+
+#: bdstyler/cli.py
+msgid "écrit le résultat en JSON"
+msgstr "scrive il risultato in JSON"
+
+#: bdstyler/cli.py
+msgid "relit un disque terminé avec les juges indépendants"
+msgstr "rilegge un disco finito con i giudici indipendenti"
+
+#: bdstyler/cli.py
+msgid ""
+"Relit un disque terminé avec les juges indépendants de BDStyler et écrit ce "
+"qu'ils trouvent en JSON : la navigation et les flux d'un dossier de disque, "
+"comparés à ce que demande un projet avec --project, ou les structures UDF "
+"d'une image ISO. Code de sortie : 0 sans problème, 1 si un problème est "
+"trouvé, 2 si rien n'est lisible."
+msgstr ""
+"Rilegge un disco finito con i giudici indipendenti di BDStyler e scrive ciò "
+"che trovano in JSON: la navigazione e i flussi di una cartella del disco, "
+"confrontati con ciò che chiede un progetto con --project, oppure le "
+"strutture UDF di un'immagine ISO. Codice di uscita: 0 senza problemi, 1 se "
+"viene trovato un problema, 2 se non c'è nulla di leggibile."
+
+#: bdstyler/cli.py
+msgid "DISQUE"
+msgstr "DISCO"
+
+#: bdstyler/cli.py
+msgid "dossier du disque (celui qui contient BDMV) ou image ISO"
+msgstr "cartella del disco (quella che contiene BDMV) o immagine ISO"
+
+#: bdstyler/cli.py
+msgid "compare le dossier du disque à ce que demande ce projet"
+msgstr "confronta la cartella del disco con ciò che chiede questo progetto"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Erreur : {error}"
+msgstr "Errore: {error}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Image ISO impossible : {problem}"
+msgstr "Immagine ISO impossibile: {problem}"
+
+#: bdstyler/cli.py bdstyler/gui/compile_dialog.py
+#, python-brace-format
+msgid "Avertissement : {warning}"
+msgstr "Avviso: {warning}"
+
+#: bdstyler/cli.py
+msgid "Le projet peut être compilé."
+msgstr "Il progetto può essere compilato."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Le projet ne peut pas être compilé : {count} erreur."
+msgid_plural "Le projet ne peut pas être compilé : {count} erreurs."
+msgstr[0] "Il progetto non può essere compilato: {count} errore."
+msgstr[1] "Il progetto non può essere compilato: {count} errori."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "impossible d'ouvrir « {path} » : {error}"
+msgstr "impossibile aprire «{path}»: {error}"
+
+#: bdstyler/cli.py
+msgid ""
+"--project demande un dossier de disque : d'une image ISO, seules les "
+"structures UDF sont lues."
+msgstr ""
+"--project richiede una cartella del disco: di un'immagine ISO si leggono "
+"solo le strutture UDF."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "« {path} » est introuvable."
+msgstr "«{path}» non trovato."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"« {path} » n'est pas le dossier d'un disque : BDMV/index.bdmv est "
+"introuvable."
+msgstr "«{path}» non è la cartella di un disco: BDMV/index.bdmv non trovato."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "« {path} » ne donne pas de disque : {problems}"
+msgstr "«{path}» non produce alcun disco: {problems}"
+
 #: bdstyler/core/chapters.py
 #, python-brace-format
 msgid "Timecode invalide : {text!r} (attendu HH:MM:SS.mmm)"
@@ -1968,11 +2112,6 @@ msgstr "Annullamento richiesto."
 #: bdstyler/gui/compile_dialog.py
 msgid "Erreur interne pendant la compilation (détails dans le journal)."
 msgstr "Errore interno durante la compilazione (dettagli nel registro)."
-
-#: bdstyler/gui/compile_dialog.py
-#, python-brace-format
-msgid "Avertissement : {warning}"
-msgstr "Avviso: {warning}"
 
 #: bdstyler/gui/compile_dialog.py
 msgid "Terminé."
