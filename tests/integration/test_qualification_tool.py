@@ -3,7 +3,8 @@
 Short version (titles of 40 s and 20 s, compliant encoding): the whole tool runs — test media,
 project, compilation, ISO image, software checks except libbluray (titles < 180 s), test sheet.
 Run in a separate process, as the maintainer does, with the tests' "offscreen" Qt platform:
-the tool must then load a font itself.
+the tool must then load a font itself. Then the same disc with its bonus copied without
+re-encoding (``--copy``), without the image.
 """
 
 from __future__ import annotations
@@ -50,3 +51,19 @@ def test_a_folder_that_is_not_empty_is_refused(tmp_path: Path) -> None:
     )  # fmt: skip
     assert done.returncode == 2 and "is not empty" in done.stderr
     assert [p.name for p in tmp_path.iterdir()] == ["deja-la.txt"]
+
+
+def test_the_quick_disc_with_its_bonus_copied(tmp_path: Path) -> None:
+    out = tmp_path / "copie"
+    done = subprocess.run(
+        [sys.executable, str(TOOL), "--quick", "--copy", "--no-iso", "--out", str(out)],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1200,
+        check=False,
+    )  # fmt: skip
+    assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-2000:]
+    assert "RESULT: all passed" in done.stdout
+    assert "Copie de la vidéo du film 2/2 : Bonus" in done.stdout
+    assert "Encodage du film 2/2" not in done.stdout  # the movie only is encoded
+    sheet = (out / "fiche-de-test.md").read_text(encoding="utf-8")
+    assert "| bonus: video copied, not re-encoded | ✓ | copied |" in sheet
+    assert "### G. " in sheet and not (out / "BDSTYLER_ESSAI.iso").exists()

@@ -1,6 +1,7 @@
 """Makes the BDStyler qualification disc: test media → project → BDMV → ISO.
 
     .venv\\Scripts\\python tools\\make_qualification_disc.py [--out FOLDER] [--quick] [--draft]
+        [--copy]
 
 Steps:
 
@@ -20,13 +21,17 @@ Steps:
 
 ``--quick``: short titles (≈ 1 min in all) to check the tool itself — without the libbluray
 check, which ignores titles shorter than 180 s. ``--draft``: fast encoding, **not compliant**:
-do not burn. Return code: 0 if all the checks pass.
+do not burn. ``--copy``: the bonus is encoded the way a Blu-ray wants it (bdmvkit's settings,
+a key picture on its chapter) and its video **copied** onto the disc without re-encoding
+(experimental); three more checks make sure it was copied, and judge its clip picture by
+picture. Return code: 0 if all the checks pass.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib
 import importlib.metadata
 import itertools
 import json
@@ -50,6 +55,7 @@ from bdstyler.bdmv.ats import ats_regressions
 from bdstyler.bdmv.pes_check import pes_stamps, unbounded_pes
 from bdstyler.bdmv.pgs import Display, write_pgs
 from bdstyler.bdmv.plan import DiscPlan
+from bdstyler.bdmv.video_copy import VideoCopyError, copy_problems, scan_video
 from bdstyler.core import media_import
 from bdstyler.core import qualification as q
 from bdstyler.core.pipeline import (
@@ -65,11 +71,15 @@ from bdstyler.diagnostics import bdparse, semantics, udfcheck
 from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.gui.menu_raster import render_menu_assets
 from bdstyler.gui.subtitle_raster import render_screen
+from bdstyler.i18n import tr
+from bdstyler.models import FPS_23_976
 from bdstyler.subtitles import SubtitleStyle, parse_srt, screens
 
 ROOT = Path(__file__).resolve().parent.parent
 GRID = ROOT / "docs" / "QUALIFICATION.md"
 GRID_START, GRID_END = "<!-- grille -->", "<!-- /grille -->"
+#: Checklist of a disc whose bonus is copied (``--copy``), after the grid.
+COPY_START, COPY_END = "<!-- copie -->", "<!-- /copie -->"
 FONTS = (
     Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "arialbd.ttf",
     Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "arial.ttf",
@@ -189,7 +199,12 @@ def render_pgs(srt_text: str, out: Path) -> None:
     write_pgs(out, displays)
 
 
-def make_media(folder: Path, font: Path, spec: q.QualificationSpec) -> q.QualificationSources:
+def make_media(
+    folder: Path, font: Path, spec: q.QualificationSpec, *, copy: bool = False
+) -> q.QualificationSources:
+    """The test media; ``copy``: the bonus encoded the way a Blu-ray wants it (bdmvkit's
+    settings, a key picture on its chapter), to be copied onto the disc as it is.
+    """
     ffmpeg = tool("ffmpeg")
     folder.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(font, folder / "police.ttf")
@@ -234,13 +249,18 @@ def make_media(folder: Path, font: Path, spec: q.QualificationSpec) -> q.Qualifi
     bonus_graph = picture(
         folder, "smptehdbars", spec.bonus_seconds, "TITRE 2 · BONUS", spec.bonus_chapters, "bonus"
     )
+    bonus_video = ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p"]
+    if copy:  # encoded as the writing encodes, its chapter on a key picture: ready to be copied
+        encode = importlib.import_module("bdmvkit.encode")
+        rate = (FPS_23_976.numerator, FPS_23_976.denominator)
+        keys = [start for start in spec.bonus_chapters if start > 0]
+        bonus_video = ["-vf", encode.fit_filter(rate), *encode.video_args(rate, keys=keys)]
     print("  bonus…", flush=True)
     run(
         [
             ffmpeg, "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", bonus_graph,
             *sine(q.BONUS_TONE, spec.bonus_seconds),
-            "-map", "0:v", "-map", "1:a",
-            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p",
+            "-map", "0:v", "-map", "1:a", *bonus_video,
             "-c:a", "ac3", "-b:a", "192k", "-ac", "2",
             "-metadata:s:a:0", "language=fre", "-metadata:s:a:0", "title=Français 2.0 · 660 Hz",
             str(sources.bonus),
@@ -355,6 +375,41 @@ def check_subtitles(film: Path, bonus: Path) -> list[Check]:
             Check(f"bonus: {label} subtitles from 0:01", shown > 200, f"{shown} px at 0:02")
         )
     return checks
+
+
+def check_copied_bonus(plan: DiscPlan, clip: Path, steps: list[str]) -> list[Check]:
+    """``--copy``: the bonus's video asked as a copy by the plan, copied by the writing — which
+    re-encodes a copy that its examination refuses: the steps it announced tell —, and its clip
+    judged picture by picture as a copy is (``bdmv/video_copy.py``).
+    """
+    bonus = plan.titles[1]
+    names = {"number": bonus.number, "count": len(plan.titles), "name": bonus.name}
+    copied = tr("Copie de la vidéo du film {number}/{count} : {name}").format(**names) in steps
+    encoded = tr("Encodage du film {number}/{count} : {name}").format(**names) in steps
+    try:
+        scan = scan_video(clip)
+    except VideoCopyError as exc:  # a clip that cannot be read
+        problems, seen = [str(exc)], ""
+    else:
+        problems = copy_problems(scan, FPS_23_976)
+        seen = f"{scan.pictures} pictures, {len(scan.idr_entries)} IDR entry points"
+    return [
+        Check(
+            "bonus: copy of its video accepted by the plan",
+            bonus.copy_video,
+            "copy" if bonus.copy_video else "refused: see the warnings",
+        ),
+        Check(
+            "bonus: video copied, not re-encoded",
+            copied and not encoded,
+            "re-encoded" if encoded else "copied" if copied else "no copy step",
+        ),
+        Check(
+            "bonus: copied clip judged picture by picture",
+            not problems,
+            "; ".join(problems) or seen,
+        ),
+    ]
 
 
 def check_pes(stream_dir: Path) -> list[Check]:
@@ -521,12 +576,13 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def grid() -> str:
+def grid(start: str = GRID_START, end: str = GRID_END) -> str:
+    """The checklist of ``docs/QUALIFICATION.md`` between the markers ``start`` and ``end``."""
     text = GRID.read_text(encoding="utf-8")
-    start, end = text.find(GRID_START), text.find(GRID_END)
-    if start < 0 or end < 0:
-        raise QualificationError(f"Markers {GRID_START} / {GRID_END} missing from {GRID.name}.")
-    return text[start + len(GRID_START) : end].strip()
+    first, last = text.find(start), text.find(end)
+    if first < 0 or last < 0:
+        raise QualificationError(f"Markers {start} / {end} missing from {GRID.name}.")
+    return text[first + len(start) : last].strip()
 
 
 def write_sheet(
@@ -539,6 +595,7 @@ def write_sheet(
     elapsed: float,
     made: datetime,
     stamp: str,
+    copy: bool = False,
 ) -> Path:
     versions = {
         "BDStyler": __version__,
@@ -556,6 +613,12 @@ def write_sheet(
     ]
     if draft:
         lines += ["> ⚠ **Draft mode: video NOT compliant — do not burn.**", ""]
+    if copy:
+        lines += [
+            "> **Bonus copied without re-encoding** (`--copy`, experimental): its video is the"
+            " file's, examined picture by picture — checklist G at the end.",
+            "",
+        ]
     lines += ["| Item | Value |", "| --- | --- |"]
     lines += [f"| {name} | {value} |" for name, value in versions.items()]
     if iso is not None:
@@ -586,6 +649,8 @@ def write_sheet(
         grid(),
         "",
     ]
+    if copy:
+        lines += [grid(COPY_START, COPY_END), ""]
     sheet = out / "fiche-de-test.md"
     sheet.write_text("\n".join(lines), encoding="utf-8")
     return sheet
@@ -598,6 +663,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--quick", action="store_true", help="short titles (to check the tool)")
     parser.add_argument("--draft", action="store_true", help="fast encoding, NOT compliant")
     parser.add_argument("--no-iso", action="store_true", help="disc folder only")
+    parser.add_argument(
+        "--copy", action="store_true", help="bonus copied without re-encoding (experimental)"
+    )
     args = parser.parse_args(argv)
     spec = q.QUICK if args.quick else q.FULL
     out: Path = args.out.resolve()
@@ -611,7 +679,7 @@ def main(argv: list[str] | None = None) -> int:
         if not QFontDatabase.families():
             QFontDatabase.addApplicationFont(str(font))
         print("1/4 Test media", flush=True)
-        sources = make_media(out / "medias", font, spec)
+        sources = make_media(out / "medias", font, spec, copy=args.copy)
 
         print("2/4 Project and compilation", flush=True)
         film_info = media_import.analyze(sources.film).info
@@ -619,7 +687,12 @@ def main(argv: list[str] | None = None) -> int:
         if film_info is None or bonus_info is None:
             raise QualificationError("The analysis of the test media failed.")
         project = q.build_project(
-            sources, film_info=film_info, bonus_info=bonus_info, spec=spec, stamp=stamp
+            sources,
+            film_info=film_info,
+            bonus_info=bonus_info,
+            spec=spec,
+            stamp=stamp,
+            copy_bonus=args.copy,
         )
         save_project(project, out / "essai.bdstyler")
         disc = out / q.VOLUME_LABEL
@@ -634,17 +707,20 @@ def main(argv: list[str] | None = None) -> int:
         )
         for warning in job.warnings:
             print(f"  ⚠ {warning}")
-        shown = {"step": ""}
+        steps: list[str] = []  # the steps announced by the compilation, in order
 
         def progress(message: str, fraction: float) -> None:
-            if message != shown["step"]:
-                shown["step"] = message
+            if not steps or message != steps[-1]:
+                steps.append(message)
                 print(f"  {fraction:6.1%}  {message}", flush=True)
 
         report = execute(job, progress=progress)
         if report.outcome is not Outcome.SUCCEEDED:
             raise QualificationError(report.message)
         print(f"  {report.message}", flush=True)
+        for warning in report.warnings:
+            if warning not in job.warnings:  # the writing's own (chapters of a copy…)
+                print(f"  ⚠ {warning}")
 
         print("3/4 Software checks", flush=True)
         stream_dir = disc / "BDMV" / "STREAM"
@@ -654,6 +730,8 @@ def main(argv: list[str] | None = None) -> int:
         checks += check_pes(stream_dir)
         checks += check_pg_timing(film_clip)
         checks += check_subtitles(film_clip, bonus_clip)
+        if args.copy:
+            checks += check_copied_bonus(job.plan, bonus_clip, steps)
         checks += check_languages(disc)
         checks += check_judges(job.plan, disc, report.iso.path if report.iso is not None else None)
         if spec is q.FULL:
@@ -681,6 +759,7 @@ def main(argv: list[str] | None = None) -> int:
             elapsed=time.monotonic() - started,
             made=made,
             stamp=stamp,
+            copy=args.copy,
         )
     except QualificationError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

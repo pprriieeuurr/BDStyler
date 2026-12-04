@@ -31,6 +31,7 @@ from bdstyler.models import (
     ActionKind,
     Button,
     Chapter,
+    EncodingMode,
     FontStyle,
     MediaInfo,
     Menu,
@@ -218,11 +219,14 @@ def build_project(
     bonus_info: MediaInfo | None,
     spec: QualificationSpec = FULL,
     stamp: str = "",
+    copy_bonus: bool = False,
 ) -> Project:
     """The disc's project: two titles, three menus (main, chapters, language tests).
 
     ``stamp``: marker written at the bottom right of the main menu (the date it was made, to
-    tell two test discs apart in front of the player).
+    tell two test discs apart in front of the player). ``copy_bonus``: the bonus's video copied
+    onto the disc as it is (``EncodingMode.REMUX``, experimental) — its file must then be
+    encoded the way a Blu-ray wants it, as ``tools/make_qualification_disc.py --copy`` does.
     """
     project = Project.new("Disque d'essai BDStyler")
     project.disc.volume_label = VOLUME_LABEL
@@ -230,6 +234,8 @@ def build_project(
     film = _title(sources.film, film_info, FILM_NAME, spec.film_chapters)
     film.subtitle_tracks.insert(0, subtitle_file_track(sources.film_srt))  # FR = track 1
     bonus = _title(sources.bonus, bonus_info, BONUS_NAME, spec.bonus_chapters)
+    if copy_bonus:
+        bonus.encoding = EncodingMode.REMUX
     english = subtitle_file_track(sources.bonus_srt_en)
     english.default = True  # track 2 shown as soon as the bonus starts (test D3)
     bonus.subtitle_tracks = [subtitle_file_track(sources.bonus_srt), english]

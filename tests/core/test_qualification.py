@@ -16,6 +16,7 @@ from bdstyler.core import qualification as q
 from bdstyler.models import (
     FPS_23_976,
     AudioStreamInfo,
+    EncodingMode,
     MediaInfo,
     SubtitleStreamInfo,
     TextElement,
@@ -48,9 +49,8 @@ def sources(tmp_path: Path) -> q.QualificationSources:
     return result
 
 
-@pytest.fixture
-def plan(sources: q.QualificationSources) -> DiscPlan:
-    """Plan of the disc, with the analysis that the media made by the tool give."""
+def analyses(sources: q.QualificationSources) -> tuple[MediaInfo, MediaInfo]:
+    """The analysis that the media made by the tool give: the movie's, the bonus's."""
     film = MediaInfo(
         path=sources.film,
         duration_ms=240_000,
@@ -70,6 +70,13 @@ def plan(sources: q.QualificationSources) -> DiscPlan:
         video=video(185),
         audio=[AudioStreamInfo(index=1, codec="ac3", channels=2, bit_rate=192_000)],
     )
+    return film, bonus
+
+
+@pytest.fixture
+def plan(sources: q.QualificationSources) -> DiscPlan:
+    """Plan of the disc, with the analysis that the media made by the tool give."""
+    film, bonus = analyses(sources)
     project = q.build_project(sources, film_info=film, bonus_info=bonus)
     return compile_project(project)
 
@@ -132,6 +139,16 @@ class TestDisc:
         assert film.default_subtitle is None and bonus.default_subtitle == 2
         assert bonus.chapters == (0.0, 170.0)
         assert plan.volume_label == "BDSTYLER_ESSAI"
+
+    @pytest.mark.parametrize("copy", [False, True])
+    def test_the_bonus_may_be_copied(self, sources: q.QualificationSources, copy: bool) -> None:
+        film, bonus = analyses(sources)
+        assert bonus.video is not None  # encoded for a Blu-ray, as the tool does with --copy
+        bonus.video.profile, bonus.video.level, bonus.video.pixel_format = "High", "4.1", "yuv420p"
+        project = q.build_project(sources, film_info=film, bonus_info=bonus, copy_bonus=copy)
+        modes = [EncodingMode.AUTO, EncodingMode.REMUX if copy else EncodingMode.AUTO]
+        assert [title.encoding for title in project.titles] == modes
+        assert [title.copy_video for title in compile_project(project).titles] == [False, copy]
 
     def test_where_titles_end(self, plan: DiscPlan) -> None:
         film, bonus = plan.titles
@@ -210,6 +227,13 @@ class TestGrid:
     def test_the_grid_has_its_markers(self) -> None:
         text = GRID.read_text(encoding="utf-8")
         assert text.index("<!-- grille -->") < text.index("<!-- /grille -->")
+
+    def test_the_checklist_of_a_copied_bonus_follows_the_grid(self) -> None:
+        text = GRID.read_text(encoding="utf-8")
+        start, end = text.index("<!-- copie -->"), text.index("<!-- /copie -->")
+        assert text.index("<!-- /grille -->") < start < end
+        block = text[start:end]
+        assert "CHAPITRE 2 / 2" in block and q.clock(q.FULL.bonus_chapters[1]) in block
 
     def test_the_grid_names_every_button(self, plan: DiscPlan) -> None:
         text = GRID.read_text(encoding="utf-8")

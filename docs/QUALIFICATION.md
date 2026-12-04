@@ -52,6 +52,13 @@ by the player).
 `--draft` (fast encoding, **not compliant**) and `--quick` (short titles) only serve to check the tool:
 **never burn those versions**.
 
+`--copy` makes a disc whose **bonus video is copied without re-encoding** (experimental): the tool encodes
+the bonus the way a Blu-ray wants it (bdmvkit's settings, a key picture on its second chapter) and asks for
+its copy ("Copier sans ré-encoder (expérimental)"); the writing examines the copied clip picture by picture
+(`bdmv/video_copy.py`) and moves its chapters onto its IDR pictures. Three more software checks make sure
+the video was copied rather than re-encoded and judge its clip, and the sheet adds checklist G (§3). Make it
+a disc of its own (`--out out\qualification-copie`): no copied video has been played by a player yet.
+
 ## 2. Burning
 
 * A **BD-RE** (rewritable) preferably: it can be reused for the next trials. Slow speed (2× or 4×): fewer
@@ -177,6 +184,19 @@ gives a known interpretation (BLURAY_MENUS §10.3) and which BDStyler's plan rep
 | F2 | (Optional) Try another player: console, another set-top player, PC player | Same results; note the differences | | |
 <!-- /grille -->
 
+<!-- copie -->
+### G. Copied bonus (discs made with `--copy` only)
+
+On these discs the bonus's video is the file's, copied without re-encoding (experimental): the trials C1,
+C3 and C5 again, on the copy.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| G1 | "Bonus", watch it to the end (3:05) | Smooth picture all along, as in the movie: no stutter, freeze or blocks; the burned-in time runs without jumps | the copied stream decoded by the player (H.264 High 4.1, HRD and slices as its SPS/VUI announce them) | | |
+| G2 | "Bonus", then ⏭ | At once "CHAPITRE 2 / 2", time ≈ 00:02:50 (to within a second) | a chapter mark on an IDR picture of the copy | | |
+| G3 | During the bonus: fast forward and rewind | They work; the picture resumes correctly, with its sound | entry point map of the copied clip | | |
+<!-- /copie -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -188,6 +208,8 @@ gives a known interpretation (BLURAY_MENUS §10.3) and which BDStyler's plan rep
 * **C1** (stutters, freezes): ATS fix (`bdmv/ats.py`).
 * **B1 to B4, C13, C14, D1 to D5**: navigation commands (HDMV objects written by `bdmvkit`).
 * **A1**: file system (`udfkit`) or burning — burn again with verification before concluding.
+* **G1 to G3** (`--copy` disc): the copied stream, as `bdmv/h264.py` reads it and `bdmv/video_copy.py`
+  judges it, or its chapters moved onto IDR pictures — until they pass, the copy stays experimental.
 
 ## 5. Results
 
