@@ -92,7 +92,7 @@ class TestRemovePath:
 
     def test_a_folder_with_everything_in_it(self, tmp_path: Path, read_only) -> None:
         disc = a_disc(tmp_path / "disque")
-        read_only.tree(disc)
+        read_only.tree(disc / "BDMV")  # not "disque": the folder around has its own tests
         remove_path(disc / "BDMV")
         assert list(disc.iterdir()) == []
 
