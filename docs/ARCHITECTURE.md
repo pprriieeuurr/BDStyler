@@ -356,13 +356,15 @@ Project ─▶ validate_project ─▶ compile_project ─▶ DiscPlan (BD numbe
 
 ```python
 writer, iso = default_writer(), default_iso_backend()
-assessment = assess(project, writer=writer, iso_backend=iso)     # burnable? what is missing? (instant)
-settings = CompileSettings(disc_dir, iso_path, draft=False)      # check_outputs(settings): outputs free?
-check_space(settings, assessment.size_bound)                     # room enough? (warnings)
-job = prepare(project, settings, render_assets=render_menu_assets,
-              writer=writer, iso_backend=iso)                    # interface thread: plan + images (Qt)
-report = execute(job, progress=..., cancel=...)                  # worker thread: disc, ATS, ISO
-report.outcome, report.message, report.disc_dir, report.iso      # SUCCEEDED / CANCELLED / FAILED
+assessment = assess(project, writer=writer, iso_backend=iso)  # burnable? what is missing? (instant)
+settings = CompileSettings(disc_dir, iso_path, draft=False)
+check_outputs(settings)  # outputs free?
+check_space(settings, assessment.size_bound)  # room enough? (warnings)
+job = prepare(  # interface thread: plan + images (Qt)
+    project, settings, render_assets=render_menu_assets, writer=writer, iso_backend=iso
+)
+report = execute(job, progress=..., cancel=...)  # worker thread: disc, ATS, ISO
+report.outcome, report.message, report.disc_dir, report.iso  # SUCCEEDED / CANCELLED / FAILED
 ```
 
 Overall progress: 90 % for the folder (80 % of it for encoding the movies, in proportion to their durations,
