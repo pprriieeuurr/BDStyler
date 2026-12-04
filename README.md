@@ -53,6 +53,11 @@ an ISO image ready to burn.
   the free space and with a BD-25; once written, its real size is checked against a BD-25 and a BD-50, and
   an ISO image is not started without room for it. A draft mode encodes quickly for trials (the disc is
   **not compliant**).
+* **Diagnose a disc** (**File → Diagnose a disc…**, or the button that a successful compilation shows): a
+  disc folder or an ISO image is read back by the independent judges of BDStyler — the files of a folder
+  checked with one another or compared with the open project, the UDF structures of an image —, then
+  opened by libbluray if ffprobe embeds it. The report says what the disc holds, what was verified and
+  what is wrong; it does not prove that a player plays the disc.
 * **[Command line](#command-line)** (`bdstyler-cli`): check a project, compile it or read a finished disc
   back, without the window — for scripts.
 * **`.bdstyler` projects** (JSON) that move along with their videos; recent projects.
@@ -134,8 +139,10 @@ where the same commands use `.venv/bin/python`.
 3. Compose the main menu: **Menu → Add** (text, image, shape, button) and **Menu → Background**, then, in
    the **Properties** panel, the appearance, navigation and action of each button. **Simulation mode**
    (**View** menu) lets you try the menu with the remote control.
-4. **File → Compile disc…**: the disc folder and the ISO image are suggested next to the project. Burn the
-   image to a BD-R with the burning software of your choice.
+4. **File → Compile disc…**: the disc folder and the ISO image are suggested next to the project. Once
+   the disc is written, **Diagnose the disc** reads it back and compares it with the project (**File →
+   Diagnose a disc…** does it for any disc folder or ISO image). Burn the image to a BD-R with the burning
+   software of your choice.
 
 ## Command line
 

@@ -46,11 +46,17 @@
   first system language that has a catalog, otherwise English. Qt's standard buttons and dialogs in the
   same language (PySide6's translations). `tools/i18n.py` extracts the strings (`bdstyler.pot`), updates and
   checks the catalogs.
+* **Diagnosis of a finished disc** (`core/diagnosis.py`, `gui/diagnosis_dialog.py`; File → Diagnose a
+  disc…, and the "Diagnose the disc" button of a successful compilation): a disc folder is read back by
+  the judges of `diagnostics/`, its files checked with one another or compared with what the open project
+  asks; an ISO image gets its UDF structures checked; both are then opened by libbluray through `ffprobe
+  bluray:`, if ffprobe embeds it. The reading runs outside the interface thread and can be stopped; the
+  report says what the disc holds, what was verified, what libbluray read, and what none of it proves.
 * **Command line** (`cli.py`, `bdstyler-cli`): `validate` runs the checks of the "Compile disc" dialog
   (`--json` for scripts); `compile` writes the disc folder, and the ISO image with `--iso`, through the same
   pipeline, its progress on the error output, Ctrl+C stopping it and removing what it wrote; `inspect`
-  writes as JSON what the judges of `diagnostics/` read in a disc folder (compared with what a project asks,
-  with `--project`) or in an ISO image. Exit codes 0 (success), 1 (cannot be compiled, failed, problems
+  makes the diagnosis of "Diagnose a disc" and writes it as JSON (a folder compared with what a project
+  asks, with `--project`). Exit codes 0 (success), 1 (cannot be compiled, failed, problems
   found), 2 (invalid command line, unreadable project) and 130 (interrupted); messages in the language of
   the Preferences.
 * **Standalone application** (`tools/build_app.py`, `package` extra): PyInstaller builds, for the system
@@ -194,6 +200,7 @@ BDStyler/
 │  │  ├─ slots.py                    ✅ video slots: a video for a slot, chapters for its buttons, removal
 │  │  ├─ qualification.py            ✅ qualification disc project (content that describes itself)
 │  │  ├─ pipeline.py                 ✅ compilation: check, prepare (Qt), execute (worker thread), clean up
+│  │  ├─ diagnosis.py                ✅ diagnosis of a finished disc: judges, libbluray (ffprobe), report in words
 │  │  └─ settings.py                 ✅ preferences (JSON): ffmpeg folder, recent projects
 │  │
 │  ├─ encoders/                      wrappers around the external tools (imported on demand)
@@ -253,7 +260,8 @@ BDStyler/
 │     ├─ track_table.py              ✅ track table shared by its audio and subtitle lists
 │     ├─ chapter_editor.py           ✅ chapter editor (input, adding, deleting, automatic)
 │     ├─ media_browser.py            🔜 media browser / timeline (preview, thumbnails)
-│     └─ compile_dialog.py           ✅ "Compile disc": outputs, checks, QThread, progress, cancellation
+│     ├─ compile_dialog.py           ✅ "Compile disc": outputs, checks, QThread, progress, cancellation
+│     └─ diagnosis_dialog.py         ✅ "Diagnose a disc": folder or image, compared with the project, report
 └─ tests/                            without a display (Qt "offscreen"); see §7 for the counts
    ├─ conftest.py                      sample project, session QApplication, --run-slow option
    ├─ models/ · core/ · test_tasks.py  pure logic
@@ -262,7 +270,7 @@ BDStyler/
    ├─ diagnostics/                     the judges on discs described by hand, udfkit images, their imports
    ├─ encoders/                        ISO image with the real udfkit (pure Python, fast)
    ├─ gui/                             document, commands, scene (real mouse events), window, rasterization,
-   │                                   background tasks
+   │                                   background tasks, compilation and diagnosis dialogs
    └─ integration/                     full pipeline with the real ffmpeg, bdmvkit and udfkit (libbluray: --run-slow)
 ```
 
@@ -290,7 +298,8 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 * The only exceptions to "the gui does not call `bdmv`" are **pure** reads: the plan's types by
   `gui/menu_raster.py` (which rasterizes exactly what the plan names), and the compliance verdicts, which the
   tree shows through `core/media_import.py`. The compile dialog only knows `core/pipeline.py`, which
-  re-exports the `BdmvWriter` / `IsoBackend` interfaces it needs.
+  re-exports the `BdmvWriter` / `IsoBackend` interfaces it needs; the diagnosis dialog only knows
+  `core/diagnosis.py`, which re-exports `PlanError` and reaches the judges of `diagnostics/` for it.
 * `diagnostics/` judges what `bdmv` writes: it shares no code with the writer, `bdmvkit` or `udfkit`, so that
   a mistake of the writer is not repeated by its judge (`tests/diagnostics/test_independence.py`).
 * `bdmv` may use `encoders` (the writer analyzes its sources with `ffprobe` and runs ffmpeg through
@@ -323,6 +332,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **Packages made and installed by the CI** (`tools/package_app.py`, `ci.yml`) | A package can be complete and still not install, or install an application that does not start: the CI installs each one on its system (installer in silent mode then uninstalled, disk image mounted, Debian package installed then removed, and installed again in a clean Debian container) and judges the self-test of the installed application (`build_app.py --installed`, `--judge`). Inno Setup rather than MSI: one script, installation without administrator rights by default. Debian package compressed with xz (older Debian versions cannot read zstd), application in `/opt/bdstyler` behind the `bdstyler` and `bdstyler-cli` scripts. Each Linux build needs a C library at least as recent as its build machine's: x64 is built on Ubuntu 22.04 (glibc 2.35), Arm64 on Ubuntu 24.04 (Qt for Python asks for 2.39). No signature: no certificate yet; the README says how to open the applications anyway. |
 | **Self-test built into the application** (`BDStyler --self-test report.json`, `gui/self_test.py`) | A build can succeed while a module loaded on demand, a Qt plugin (JPEG, WebP, TIFF images) or a translation is missing: only the application actually launched can tell. The self-test displays nothing, writes only its JSON report, and `build_app.py` judges it (standalone application, embedded versions, native Qt platform). If Windows refuses to launch the unsigned executable, the application is reported as "built, but not checked": Smart App Control is never bypassed. |
 | **Command line in a second executable** (`cli.py`, `bdstyler-cli`) | The windowed `BDStyler.exe` of Windows has no console: what it writes goes nowhere and the shell does not wait for it. Hence a console executable next to it, from the same spec file, sharing `_internal/` (on macOS, both in `Contents/MacOS`: the application stays the main executable of the bundle, and its `LSBackgroundOnly`, brought by the console executable, is removed). The commands call the pipeline of the dialog (`core/pipeline.py`) and the judges (`diagnostics/`): the same behavior whatever the entry. Qt still draws the menus and the subtitles, without a window: the native platform on Windows (its "offscreen" platform has no fonts), "offscreen" elsewhere (fontconfig, Core Text). Ctrl+C asks the compilation to stop, which removes what it wrote, like the Cancel button; on POSIX, ffmpeg receives Ctrl+C too and stops in error, which counts as a cancellation (`encoders/runner.py`). argparse's own error messages stay in English. Each build starts the built `bdstyler-cli`, with Preferences of its own, in French. |
+| **One diagnosis for the dialog and the command line** (`core/diagnosis.py`) | "Diagnose a disc…" and `bdstyler-cli inspect` call the same `diagnose`: they cannot disagree about a disc. libbluray, the reference implementation for reading, is asked through `ffprobe bluray:` rather than through a binding of our own: nothing more to build or ship, and the usual ffmpeg builds embed it; an ffprobe without it is said, not counted as a problem. It lists only the PlayLists of at least 180 s and reads the longest, so a shorter disc is opened with nothing more to read: not a problem either. The judges read the clips at about 250 MB/s on the test machine (three minutes for a full BD-50) and report their progress; Cancel stops them, and ffprobe, at once. The words of the report (`report`, `verdict`) are made in `core`: the dialog only lays them out, each line after its mark, and its last section says that only a player proves that a disc plays. |
 | **gettext translations read in Python** (`i18n.py`, `.po` catalogs) rather than `QTranslator` / Qt Linguist | Messages also originate outside Qt (`models/`, `core/`, `bdmv/`, `encoders/`, worker thread): a standard-library mechanism translates them everywhere. The `.po` files are read at startup and compiled in memory to the `.mo` format for `gettext.GNUTranslations`: no Babel, no `msgfmt`, no binary file under version control; Poedit and the gettext tools edit them. French stays in the code (the tests read it), English, German, Spanish and Italian are catalogs. Rules: named fields (`{count}`) that the translator can move, `trn()` for every plural (the catalog's rule, `Plural-Forms`), whole sentences (never "text" + variable: word order changes from one language to another), and the code never compares a translated string (the import summary counts by symbol, the toolbars keep a fixed identifier). One test requires up-to-date and complete catalogs, others walk through the interface in each language looking for leftover French (in English, it found three compositions that had escaped extraction) and check that the access keys of each menu differ. The name of a new project, of the main menu or of a created chapter is taken in the interface language *at creation time*: from then on, it is data. Changing the language takes effect at the next startup (open windows are not retranslated live). |
 | **Installation checked before building** (files of the `RECORD`) | On the test machine, two PyInstaller files disappeared after an installation verified by hashes (cause not identified, neither Defender nor Smart App Control), and PyInstaller failed on an obscure assertion. `importlib.metadata` may not show it (on Python 3.15, `Distribution.files` omits missing files): `build_app.py` reads the `RECORD` of PyInstaller, `bdmvkit` and `udfkit` itself and asks for a reinstall if a file is missing. |
 | **Home-made ATS post-processing** (`bdmv/ats.py`) | ffmpeg writes ATS unrelated to time (seen, measured). The spike's fix (ATS = interpolated PCR) is built in: **streamed** (two passes, constant memory: a clip of several tens of GiB is never loaded), **idempotent** (rerunning repairs an interrupted write), copy bits preserved. Playback is smooth on the only player tried so far (QUALIFICATION §5). |
@@ -416,7 +426,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1500 tests** without a display, **7 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1566 tests** without a display, **9 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation, main window driven end to end,
   and for the disc: plan (numbering, shifted chapters, hidden buttons, warnings, JSON), ATS (synthetic
@@ -483,14 +493,18 @@ the others (SPIKE_BDMVKIT §7).
   jump, a chapter, a button's place or neighbors, a stream setting, an EP table, arrival times, a `BACKUP`
   copy…); UDF images of the real `udfkit`, damaged on purpose; buttons decoded from a hand-made IG stream
   (fragments, palette updates, colors of the studio range); the expectations of the sample project; and
-  the independence of the judges, which load neither Qt, nor `bdmvkit`, `udfkit` or the writer.
+  the independence of the judges, which load neither Qt, nor `bdmvkit`, `udfkit` or the writer. The
+  diagnosis built on them (`core/diagnosis.py`): ffprobe's answers with and without libbluray (copied
+  from the real one), a folder compared with a project or not, an image, the progress and the stop, the
+  report in words; then its dialog (a real worker thread, the File menu, the button of a successful
+  compilation) and `inspect`.
   For translations: reading `.po` files (errors located at their line), compiled catalog read back by
   `gettext`, plurals (the catalog's English rule, the source's French rule), fuzzy, empty or obsolete entries
   ignored, choice of language, extraction (non-literal calls reported) and merging, the repository's catalogs
   **up to date and complete**, and the interface **walked through in each language** (English, German,
   Spanish, Italian: window, forms of each element, "Title" panel, start dialog, templates, Preferences,
-  "Compile"): no leftover French, access keys that differ in each menu, numbers, sizes and lists written
-  the way of the language.
+  "Compile", "Diagnose a disc"): no leftover French, access keys that differ in each menu, numbers,
+  sizes and lists written the way of the language.
 * **Integration tests** (`tests/integration/`, `integration` marker): the full pipeline with the real
   ffmpeg, `bdmvkit` and `udfkit` (≈ 15 s; skipped if one is missing, except where
   `BDSTYLER_REQUIRE_INTEGRATION` is set, as in the CI: a missing tool then fails), including compilation through
@@ -505,7 +519,7 @@ the others (SPIKE_BDMVKIT §7).
   track: its list of titles ignores PlayLists shorter than 180 s.
 * `ruff` (lint + format, 100 columns): no errors in the whole repository, the Python blocks of the Markdown
   files included (the spike scripts get an `E501` / `RUF059` tolerance in `pyproject.toml`).
-* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 87 files of `src/bdstyler`, verified
+* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 89 files of `src/bdstyler`, verified
   by continuous integration since 2026-12-03. The first pass found 33 errors, fixed without any change in
   behavior (including an `actions()` method that shadowed `QWidget`'s). PySide6 6.12's stubs want the format
   of `QImage.save` as bytes, which Qt refuses at runtime: two commented `type: ignore[call-overload]`. The
@@ -616,7 +630,10 @@ replace, as the LGPL requires.
    French, translated by the catalogs), ✅ **menu editor**: copy / cut / paste, alignment and
    distribution (2026-12-03), ✅ **templates and video slots** (2026-12-04, release 0.4.0): start dialog
    with six templates, videos that fill the slots without rebuilding the menus, ✅ **button colors kept on
-   the disc** (2026-12-04, release 0.4.0): BDStyler chooses the 255 colors of each menu, flat areas exact.
+   the disc** (2026-12-04, release 0.4.0): BDStyler chooses the 255 colors of each menu, flat areas exact,
+   ✅ **command line** (2026-12-04): `bdstyler-cli` validates, compiles and inspects without the window,
+   ✅ **diagnosis of a finished disc** (2026-12-04): "Diagnose a disc…", also offered at the end of a
+   compilation, and `inspect` share the judges and libbluray.
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI. The English translations (interface and documentation) have only been reviewed by
