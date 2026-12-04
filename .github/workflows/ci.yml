@@ -11,10 +11,10 @@
 # * "typing": strict typing with mypy (settings in pyproject.toml). The development machine cannot
 #   run it (Smart App Control refuses its compiled libraries): only the CI checks it.
 # * "app": on each system and architecture, builds the standalone application with
-#   tools/build_app.py (PyInstaller), which checks it by starting it (--self-test), makes its
-#   packages with tools/package_app.py, then installs them and starts the installed application
-#   (on Linux, also on a clean Debian, in a container). The packages are kept 14 days as
-#   artifacts of the run.
+#   tools/build_app.py (PyInstaller), which checks it by starting it (--self-test) and its
+#   command line (bdstyler-cli), makes its packages with tools/package_app.py, then installs them
+#   and starts the installed application and command line (on Linux, also on a clean Debian, in
+#   a container). The packages are kept 14 days as artifacts of the run.
 # * "release": for a "v*" tag, once everything has passed, attaches the packages and their
 #   SHA-256 sums to the GitHub release of the tag (created as a draft if it does not exist yet).
 #
@@ -213,7 +213,9 @@ jobs:
           for ($second = 0; $second -lt 60 -and (Test-Path (Join-Path $folder 'BDStyler.exe')); $second++) {
             Start-Sleep -Seconds 1
           }
-          if (Test-Path (Join-Path $folder 'BDStyler.exe')) { throw 'BDStyler.exe is still there after uninstallation' }
+          foreach ($name in 'BDStyler.exe', 'bdstyler-cli.exe') {
+            if (Test-Path (Join-Path $folder $name)) { throw "$name is still there after uninstallation" }
+          }
 
       - name: Install the package and start the installed application (macOS)
         if: runner.os == 'macOS'
@@ -235,7 +237,7 @@ jobs:
           sudo apt-get install -y ./packages/bdstyler_*.deb
           xvfb-run -a -s "$XVFB_SCREEN" python tools/build_app.py --installed /usr/bin/bdstyler
           sudo apt-get remove -y bdstyler
-          test ! -e /opt/bdstyler/BDStyler
+          test ! -e /opt/bdstyler/BDStyler && test ! -e /usr/bin/bdstyler-cli
 
       - name: Install the Debian package on a clean ${{ matrix.clean }}
         if: matrix.clean
@@ -246,6 +248,7 @@ jobs:
             apt-get update -qq
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ./packages/bdstyler_*.deb xvfb xauth > /dev/null
             xvfb-run -a -s "$XVFB_SCREEN" bdstyler --self-test /w/self-test-clean.json || true
+            bdstyler-cli --version
           '
           python tools/build_app.py --judge self-test-clean.json
 

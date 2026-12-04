@@ -14,19 +14,24 @@ Steps:
 2. **icon and version resource**: ``BDStyler.ico`` and the version resource of ``BDStyler.exe``
    (Windows), ``BDStyler.icns`` (macOS), painted by Qt (``gui/icon.py``);
 3. **PyInstaller**: a windowed application in a folder rather than a single file: immediate
-   startup, and the Qt libraries stay separate, replaceable files. ``dist/BDStyler/``
-   (``BDStyler.exe`` or ``BDStyler``, and ``_internal/``) on Windows and Linux, the
-   ``dist/BDStyler.app`` bundle on macOS;
+   startup, and the Qt libraries stay separate, replaceable files. Next to it, ``bdstyler-cli``,
+   the command line (``bdstyler/cli.py``): a console program, which the windowed executable of
+   Windows cannot be; both share the libraries of the folder (a spec file written in the work
+   folder). ``dist/BDStyler/`` (``BDStyler.exe`` and ``bdstyler-cli.exe``, or ``BDStyler`` and
+   ``bdstyler-cli``, and ``_internal/``) on Windows and Linux, the ``dist/BDStyler.app`` bundle
+   on macOS (both in ``Contents/MacOS``);
 4. **licenses**: ``licences/`` (in ``Contents/Resources`` on macOS) receives BDStyler's license,
    the texts shipped by each embedded component, the LGPL and GPL texts under which Qt is used
    and, on Linux, the copyright files of the system libraries that PyInstaller copied, with a
    ``README.txt`` inventory that reports what is missing. On macOS, ``Info.plist`` then receives
    the version, and the bundle is signed again (ad hoc signature, without an Apple identity);
-5. **checks**: expected files (Qt platform plugin, catalog of each interface language and the
-   matching Qt translations, metadata of the libraries, signature on macOS), then
-   ``BDStyler --self-test`` actually started (``gui/self_test.py``): modules loaded on demand,
-   image plugins, readable catalogs, main window, templates, embedded versions, native Qt
-   platform.
+5. **checks**: expected files (both executables, Qt platform plugins, catalog of each
+   interface language and the matching Qt translations, metadata of the libraries, signature on
+   macOS), then ``BDStyler --self-test`` actually started (``gui/self_test.py``): modules loaded
+   on demand, image plugins, readable catalogs, main window, templates, embedded versions,
+   native Qt platform; then ``bdstyler-cli``: its version, and an empty project that
+   ``validate`` and ``compile`` must refuse, ``compile`` after starting Qt without a window and
+   finding fonts.
 
 The ``src/bdstyler/locale/<language>.po`` catalogs are copied as they are into
 ``bdstyler/locale``: the application reads them at startup (``bdstyler/i18n.py``).
@@ -39,8 +44,9 @@ without a display (DISPLAY, WAYLAND_DISPLAY), the self-test runs on Qt's "offscr
 the native platform is not checked: ``xvfb-run`` gives it one.
 
 ``--installed EXECUTABLE`` builds nothing: it starts the self-test of an application installed
-from a package and judges it like that of a built application; ``--judge REPORT`` judges a
-report written elsewhere (in a container, for example).
+from a package, and the ``bdstyler-cli`` next to it, and judges them like those of a built
+application; ``--judge REPORT`` judges a report written elsewhere (in a container, for
+example).
 
 Return codes: 0 built and checked; 1 built, but a check fails; 2 nothing built (prerequisites,
 PyInstaller); 3 built, but the self-test could not run. With ``--installed`` or ``--judge``:
@@ -70,25 +76,36 @@ from pathlib import Path
 from typing import Any
 
 from bdstyler import __version__, i18n
+from bdstyler.cli import PROBLEMS
+from bdstyler.cli import PROGRAM as CLI_NAME
+from bdstyler.core.project_io import save_project
+from bdstyler.core.settings import Settings, write_settings
 from bdstyler.files import remove_tree
 from bdstyler.gui.app import SELF_TEST_OPTION
 from bdstyler.gui.qt_utils import QT_SOURCE_LANGUAGE
 from bdstyler.gui.self_test import DISC_DISTRIBUTIONS, REPORT_FORMAT
+from bdstyler.models import Project
 
 ROOT = Path(__file__).resolve().parent.parent
 ENTRY = ROOT / "src" / "bdstyler" / "__main__.py"
+CLI_ENTRY = ROOT / "src" / "bdstyler" / "cli.py"
 APP_NAME = "BDStyler"
 COPYRIGHT = "Copyright © 2026 the BDStyler authors"
 PROJECT_URL = "https://github.com/pprriieeuurr/BDStyler"
 #: Identifier of the macOS bundle: the reverse domain name of the project's home.
 BUNDLE_ID = "io.github.pprriieeuurr.bdstyler"
 CONTENTS = "_internal"  # dependencies, next to the executable (PyInstaller ≥ 6)
+#: What each executable is, in its version resource (Windows).
+DESCRIPTIONS = {APP_NAME: "Blu-ray authoring", CLI_NAME: "command line"}
 LICENCES = "licences"
 #: Translation catalogs (``<language>.po``) and their place in the application, as in the package.
 LOCALE_SOURCE = ROOT / "src" / "bdstyler" / "locale"
 LOCALE_TARGET = "bdstyler/locale"
 #: Qt platform plugin that the application must embed, per system.
 PLATFORM_PLUGINS = {"win32": "qwindows.dll", "darwin": "libqcocoa.dylib", "linux": "libqxcb.so"}
+#: Qt platform plugin of bdstyler-cli, which draws without a display (``cli._start_qt``):
+#: "offscreen", but on Windows, whose native platform shows nothing as long as no window opens.
+OFFSCREEN_PLUGINS = {"darwin": "libqoffscreen.dylib", "linux": "libqoffscreen.so"}
 #: Qt platforms that the self-test may report, per system: the real ones, never "offscreen".
 NATIVE_PLATFORMS = {"win32": ("windows",), "darwin": ("cocoa",), "linux": ("xcb", "wayland")}
 #: Embedded components whose license texts are copied (along with Python's).
@@ -101,6 +118,8 @@ QT_LICENCE_TEXTS = {
     "GPL-3.0.txt": ROOT / "LICENSE",
 }
 SELF_TEST_TIMEOUT = 120.0
+#: Why bdstyler-cli refuses an empty project, in French (the Preferences of its check).
+EMPTY_PROJECT_ERROR = "Le projet ne contient aucun titre à graver."
 _LICENCE_NAME = re.compile(r"(licen[cs]e|copying|notice|authors)", re.IGNORECASE)
 _GPL_TEXT = re.compile(r"GNU (LESSER |AFFERO )?GENERAL PUBLIC LICENSE")
 _MACOS_TAG = re.compile(r"macosx_(\d+)_(\d+)_")
@@ -159,6 +178,15 @@ def executable_path(app: Path, system: str = sys.platform) -> Path:
     if system == "darwin":
         return app / "Contents" / "MacOS" / APP_NAME
     return app / executable_name(system)
+
+
+def cli_executable_name(system: str = sys.platform) -> str:
+    return f"{CLI_NAME}.exe" if system == "win32" else CLI_NAME
+
+
+def cli_executable_path(app: Path, system: str = sys.platform) -> Path:
+    """``bdstyler-cli``, next to the executable of the application."""
+    return executable_path(app, system).with_name(cli_executable_name(system))
 
 
 def runtime_dir(app: Path, system: str = sys.platform) -> Path:
@@ -285,17 +313,19 @@ def version_numbers(version: str) -> tuple[int, int, int, int]:
     return major, minor, micro, build
 
 
-def version_resource(version: str) -> str:
-    """Version resource of the Windows executable, in PyInstaller's ``--version-file`` format."""
+def version_resource(version: str, name: str = APP_NAME) -> str:
+    """Version resource of the Windows executable ``name`` (``BDStyler`` or ``bdstyler-cli``), in
+    PyInstaller's ``--version-file`` format.
+    """
     numbers = version_numbers(version)
     flags = 0x2 if re.search(r"[A-Za-z]", version) else 0x0  # VS_FF_PRERELEASE: dev, a, b, rc
     strings = {
         "CompanyName": APP_NAME,
-        "FileDescription": f"{APP_NAME} — Blu-ray authoring",
+        "FileDescription": f"{APP_NAME} — {DESCRIPTIONS[name]}",
         "FileVersion": version,
-        "InternalName": APP_NAME,
+        "InternalName": name,
         "LegalCopyright": f"{COPYRIGHT}. GNU GPL v3 or later.",
-        "OriginalFilename": executable_name("win32"),
+        "OriginalFilename": f"{name}.exe",
         "ProductName": APP_NAME,
         "ProductVersion": version,
     }
@@ -303,7 +333,7 @@ def version_resource(version: str) -> str:
         f"\n        StringStruct({key!r}, {value!r})," for key, value in strings.items()
     )
     return (
-        "# Version resource of BDStyler.exe, written by tools/build_app.py (UTF-8).\n"
+        f"# Version resource of {name}.exe, written by tools/build_app.py (UTF-8).\n"
         "VSVersionInfo(\n"
         f"  ffi=FixedFileInfo(filevers={numbers}, prodvers={numbers}, mask=0x3F,\n"
         f"    flags={flags:#x}, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),\n"
@@ -315,13 +345,15 @@ def version_resource(version: str) -> str:
     )
 
 
-def write_resources(work: Path, *, system: str = sys.platform) -> tuple[Path | None, Path | None]:
-    """Icon of the application and version resource of the executable: ``.ico`` and version
-    resource on Windows, ``.icns`` on macOS; nothing on Linux (the icon of its menus comes with
-    the packages, ``tools/package_app.py``).
+def write_resources(
+    work: Path, *, system: str = sys.platform
+) -> tuple[Path | None, dict[str, Path]]:
+    """Icon of the application and version resources of its executables (by name): ``.ico`` and
+    version resources on Windows, ``.icns`` on macOS; nothing on Linux (the icon of its menus
+    comes with the packages, ``tools/package_app.py``).
     """
     if system not in ("win32", "darwin"):
-        return None, None
+        return None, {}
     from PySide6.QtGui import QGuiApplication
 
     from bdstyler.gui.icon import icns_bytes, ico_bytes
@@ -331,51 +363,100 @@ def write_resources(work: Path, *, system: str = sys.platform) -> tuple[Path | N
     if system == "darwin":
         icon = work / f"{APP_NAME}.icns"
         icon.write_bytes(icns_bytes())
-        return icon, None
+        return icon, {}
     icon = work / f"{APP_NAME}.ico"
     icon.write_bytes(ico_bytes())
-    version_file = work / "version.txt"
-    version_file.write_text(version_resource(__version__), encoding="utf-8")
-    return icon, version_file
+    versions: dict[str, Path] = {}
+    for name in DESCRIPTIONS:
+        versions[name] = work / f"version-{name}.txt"
+        versions[name].write_text(version_resource(__version__, name), encoding="utf-8")
+    return icon, versions
 
 
-def pyinstaller_arguments(
+#: Spec file of the application, completed by :func:`pyinstaller_spec`: the options that
+#: ``pyi-makespec`` writes for a windowed application in a folder, for each executable.
+_SPEC = """\
+# {app} and {cli} in one folder, sharing its libraries: written by tools/build_app.py.
+from PyInstaller.utils.hooks import collect_submodules, copy_metadata
+
+datas = {datas!r}
+hiddenimports = []
+for distribution in {distributions!r}:
+    hiddenimports += collect_submodules(distribution)  # only imported at compile time
+    datas += copy_metadata(distribution)  # versions, licenses
+
+
+def program(script, name, console, version):
+    analysis = Analysis(
+        [script], pathex={pathex!r}, binaries=[], datas=datas, hiddenimports=hiddenimports,
+        hookspath=[], hooksconfig={{}}, runtime_hooks=[], excludes=[], noarchive=False, optimize=0,
+    )
+    executable = EXE(
+        PYZ(analysis.pure), analysis.scripts, [], exclude_binaries=True, name=name, debug=False,
+        bootloader_ignore_signals=False, strip=False, upx=True, console=console,
+        disable_windowed_traceback=False, argv_emulation=False, target_arch=None,
+        codesign_identity=None, entitlements_file=None, contents_directory={contents!r},
+        icon={exe_icon!r}, version=version,
+    )
+    return [executable, analysis.binaries, analysis.datas]
+
+
+# The application first: COLLECT and BUNDLE take it for the main executable.
+coll = COLLECT(
+    *program({entry!r}, {app!r}, False, {app_version!r}),
+    *program({cli_entry!r}, {cli!r}, True, {cli_version!r}),
+    strip=False, upx=True, upx_exclude=[], name={app!r},
+)
+"""
+_BUNDLE = "app = BUNDLE(coll, name={name!r}, icon={icon!r}, bundle_identifier={identifier!r})\n"
+
+
+def pyinstaller_spec(
     *,
-    dist: Path,
-    work: Path,
     icon: Path | None = None,
-    version_file: Path | None = None,
+    versions: Mapping[str, Path] | None = None,
     system: str = sys.platform,
-) -> list[str]:
-    """PyInstaller arguments: windowed application in a folder, with the disc libraries.
+) -> str:
+    """Spec file of the application: ``BDStyler``, windowed, and ``bdstyler-cli``, a console
+    program, in one folder whose libraries they share; the ``BDStyler.app`` bundle on macOS.
 
     bdmvkit and udfkit are only imported at compile time: PyInstaller would not see them on
-    its own. Their metadata follow (versions, licenses).
+    its own. Their metadata follow (versions, licenses), and the catalogs, data that
+    PyInstaller does not see either.
     """
-    arguments = [
+    versions = versions or {}
+
+    def text(path: Path | None) -> str | None:
+        return None if path is None else str(path)
+
+    spec = _SPEC.format(
+        app=APP_NAME,
+        cli=CLI_NAME,
+        datas=[(str(catalog), LOCALE_TARGET) for catalog in catalogs()],
+        distributions=list(DISC_DISTRIBUTIONS),
+        pathex=[str(ROOT / "src")],
+        contents=CONTENTS,
+        exe_icon=None if icon is None else [str(icon)],
+        entry=str(ENTRY),
+        app_version=text(versions.get(APP_NAME)),
+        cli_entry=str(CLI_ENTRY),
+        cli_version=text(versions.get(CLI_NAME)),
+    )
+    if system == "darwin":
+        spec += _BUNDLE.format(name=f"{APP_NAME}.app", icon=text(icon), identifier=BUNDLE_ID)
+    return spec
+
+
+def pyinstaller_arguments(*, spec: Path, dist: Path, work: Path) -> list[str]:
+    """PyInstaller arguments: the spec file, a clean build, the output folders."""
+    return [
         "--noconfirm",
         "--clean",
         "--log-level", "WARN",
-        "--name", APP_NAME,
-        "--onedir",
-        "--windowed",
-        "--contents-directory", CONTENTS,
         "--distpath", str(dist),
         "--workpath", str(work),
-        "--specpath", str(work),
-        "--paths", str(ROOT / "src"),
+        str(spec),
     ]  # fmt: skip
-    for distribution in DISC_DISTRIBUTIONS:
-        arguments += ["--collect-submodules", distribution, "--copy-metadata", distribution]
-    for catalog in catalogs():  # data: PyInstaller does not see them on its own
-        arguments += ["--add-data", f"{catalog}:{LOCALE_TARGET}"]
-    if icon is not None:
-        arguments += ["--icon", str(icon)]
-    if version_file is not None:
-        arguments += ["--version-file", str(version_file)]
-    if system == "darwin":
-        arguments += ["--osx-bundle-identifier", BUNDLE_ID]
-    return [*arguments, str(ENTRY)]
 
 
 def catalogs(locale: Path = LOCALE_SOURCE) -> list[Path]:
@@ -465,6 +546,9 @@ def finish_bundle(
     except (OSError, plistlib.InvalidFileException) as exc:
         raise BuildError(f"unreadable Info.plist: {exc}") from exc
     information.update(bundle_information(version, minimum))
+    # bdstyler-cli, a console program, is the last executable of the bundle: PyInstaller then
+    # makes it all a background program, without Dock icon or menu bar. BDStyler has a window.
+    information.pop("LSBackgroundOnly", None)
     plist.write_bytes(plistlib.dumps(information))
     done = _run(["codesign", "--force", "--deep", "--sign", "-", str(app)], run)
     if done.returncode != 0:
@@ -703,12 +787,20 @@ def check_bundle(
     runtime = runtime_dir(app, system)
     # Everything besides the executable: Frameworks and Resources of a macOS bundle.
     contents = app / "Contents" if system == "darwin" else runtime
-    exe = executable_path(app, system)
-    checks = [Check("executable", exe.is_file(), exe.relative_to(app).as_posix())]
-    plugin = PLATFORM_PLUGINS.get(system)
-    if plugin is not None:
-        found = next(contents.rglob(plugin), None) if contents.is_dir() else None
-        checks.append(Check("Qt platform plugin", found is not None, plugin))
+    checks = [
+        Check(name, path.is_file(), path.relative_to(app).as_posix())
+        for name, path in (
+            ("executable", executable_path(app, system)),
+            ("command-line executable", cli_executable_path(app, system)),
+        )
+    ]
+    for name, plugin in (
+        ("Qt platform plugin", PLATFORM_PLUGINS.get(system)),
+        ("Qt platform plugin without display", OFFSCREEN_PLUGINS.get(system)),
+    ):
+        if plugin is not None:
+            found = next(contents.rglob(plugin), None) if contents.is_dir() else None
+            checks.append(Check(name, found is not None, plugin))
     for language in languages if languages is not None else interface_languages():
         if language != i18n.SOURCE_LANGUAGE:  # French is in the code
             catalog = runtime / LOCALE_TARGET / f"{language}.po"
@@ -797,6 +889,99 @@ def read_report(report: Path) -> SelfCheck:
     return SelfCheck(data)
 
 
+@dataclass(frozen=True)
+class ProgramRun:
+    """A program run to its end, or why it did not answer (``code`` is then None)."""
+
+    code: int | None
+    out: str = ""
+    err: str = ""
+
+    def failure(self) -> str:
+        """What a failed check shows: the problem, or the code and the end of the output."""
+        if self.code is None:
+            return self.err
+        return f"code {self.code} {(self.err or self.out).strip()[-600:]}".strip()
+
+
+def run_program(
+    command: Sequence[str], *, timeout: float = SELF_TEST_TIMEOUT, env: Mapping[str, str]
+) -> ProgramRun:
+    try:
+        done = subprocess.run(
+            list(command), capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=timeout, check=False, stdin=subprocess.DEVNULL, env=dict(env),
+        )  # fmt: skip
+    except subprocess.TimeoutExpired:
+        return ProgramRun(None, err=f"no answer in {timeout:.0f} s")
+    except OSError as exc:
+        return ProgramRun(None, err=f"cannot start: {exc}")
+    return ProgramRun(done.returncode, done.stdout, done.stderr)
+
+
+def check_cli(
+    command: Sequence[str],
+    folder: Path,
+    *,
+    timeout: float = SELF_TEST_TIMEOUT,
+    env: Mapping[str, str] | None = None,
+) -> list[Check]:
+    """``bdstyler-cli`` (``command``) actually started, with Preferences of its own in ``folder``
+    (French, the language of the code): its version, then an empty project that ``validate`` and
+    ``compile`` must refuse (code 1) — ``compile`` once Qt runs without a window and finds fonts.
+    """
+    remove_tree(folder)
+    config = folder / "config"
+    write_settings(Settings(language=i18n.SOURCE_LANGUAGE), config / "settings.json")
+    project = folder / "vide.bdstyler"
+    save_project(Project.new("Essai"), project)
+    disc = folder / "disque"
+    environment = {**(os.environ if env is None else env), "BDSTYLER_CONFIG_DIR": str(config)}
+
+    def run(*arguments: str) -> ProgramRun:
+        return run_program([*command, *arguments], timeout=timeout, env=environment)
+
+    wanted = f"BDStyler {__version__}"
+    version = run("--version")
+    validated = run("validate", "--json", str(project))
+    compiled = run("compile", str(project), "--out", str(disc))
+    refusal = f"Erreur : {EMPTY_PROJECT_ERROR}"
+    results = [
+        ("version", version, version.code == 0 and version.out.strip() == wanted, wanted),
+        (
+            "validate",
+            validated,
+            validated.code == PROBLEMS and _refused_for_want_of_titles(validated.out),
+            "empty project refused (code 1)",
+        ),
+        (
+            "compile",
+            compiled,
+            compiled.code == PROBLEMS
+            and refusal in compiled.out.splitlines()
+            and not disc.exists(),
+            "Qt without a window, fonts found; empty project refused (code 1)",
+        ),
+    ]
+    return [
+        Check(f"command line: {name}", ok, detail if ok else done.failure())
+        for name, done, ok, detail in results
+    ]
+
+
+def _refused_for_want_of_titles(output: str) -> bool:
+    """The JSON of ``validate``: the project cannot be compiled, for want of titles."""
+    try:
+        result = json.loads(output)
+    except ValueError:
+        return False
+    return (
+        isinstance(result, dict)
+        and result.get("ready") is False
+        and EMPTY_PROJECT_ERROR in result.get("errors", [])
+    )
+
+
 def assess_report(
     report: Mapping[str, Any],
     pins: Mapping[str, str],
@@ -849,14 +1034,22 @@ def folder_size(folder: Path) -> int:
     return sum(path.stat().st_size for path in files)
 
 
-def judge_installed(result: SelfCheck, *, system: str = sys.platform, native: bool = True) -> int:
+def judge_installed(
+    result: SelfCheck,
+    *,
+    system: str = sys.platform,
+    native: bool = True,
+    extra: Sequence[Check] = (),
+) -> int:
     """Verdict on the self-test of an application installed from a package, or started
-    elsewhere: 0 checked, 1 a check fails, 3 no report.
+    elsewhere, with the ``extra`` checks (of its ``bdstyler-cli``): 0 checked, 1 a check fails,
+    3 no report.
     """
     if result.report is None:
         print(f"RESULT: not checked, the self-test could not run — {result.problem}")
         return 3
     checks = assess_report(result.report, required_versions(), system=system, native=native)
+    checks += extra
     for check in checks:
         print(f"  {'✓' if check.ok else '✗'} {check.name} — {check.detail}", flush=True)
     for line in result.report.get("information", []):
@@ -899,13 +1092,20 @@ def main(argv: list[str] | None = None) -> int:
         return judge_installed(read_report(args.judge), system=system)
     if args.installed is not None:
         work.mkdir(parents=True, exist_ok=True)
+        environment = self_test_environment(system)
         result = run_self_check(
             [str(args.installed)],
             work / "self-test-installed.json",
             timeout=args.timeout,
-            env=self_test_environment(system),
+            env=environment,
         )
-        return judge_installed(result, system=system, native=has_display(system))
+        extra: list[Check] = []
+        if result.report is not None:  # bdstyler-cli is next to it, in every package
+            cli = args.installed.with_name(cli_executable_name(system))
+            extra = check_cli(
+                [str(cli)], work / "cli-installed", timeout=args.timeout, env=environment
+            )
+        return judge_installed(result, system=system, native=has_display(system), extra=extra)
     app = app_path(out, system)
     replaced = previous_outputs(out, system)
     started, made = time.monotonic(), datetime.now()
@@ -921,15 +1121,17 @@ def main(argv: list[str] | None = None) -> int:
             + f"; Python {platform.python_version()}, {platform.system()} {platform.machine()}",
             flush=True,
         )
-        print("2/5 Icon and version resource", flush=True)
+        print("2/5 Icon and version resources", flush=True)
         # The folders of ``replaced`` were checked by check_target.
         clear_previous_build(work / APP_NAME, *(folder for folder, _ in replaced))
         work.mkdir(parents=True, exist_ok=True)
-        icon, version_file = write_resources(work, system=system)
-        print("3/5 PyInstaller (a few minutes)", flush=True)
-        arguments = pyinstaller_arguments(
-            dist=out, work=work, icon=icon, version_file=version_file, system=system
+        icon, versions = write_resources(work, system=system)
+        spec = work / f"{APP_NAME}.spec"
+        spec.write_text(
+            pyinstaller_spec(icon=icon, versions=versions, system=system), encoding="utf-8"
         )
+        print("3/5 PyInstaller (a few minutes)", flush=True)
+        arguments = pyinstaller_arguments(spec=spec, dist=out, work=work)
         warnings = run_pyinstaller(arguments, work / "pyinstaller.log")
         for line in warnings[:15]:
             print(f"  ⚠ {line}")
@@ -954,14 +1156,17 @@ def main(argv: list[str] | None = None) -> int:
     information: list[str] = []
     if not args.no_self_test:
         native = has_display(system)
+        environment = self_test_environment(system)
         result = run_self_check(
             [str(executable_path(app, system))],
             work / "self-test.json",
             timeout=args.timeout,
-            env=self_test_environment(system),
+            env=environment,
         )
         if result.report is not None:
             checks += assess_report(result.report, pins, system=system, native=native)
+            cli = str(cli_executable_path(app, system))
+            checks += check_cli([cli], work / "cli-check", timeout=args.timeout, env=environment)
             information = [str(line) for line in result.report.get("information", [])]
             if not native:
                 information.append(

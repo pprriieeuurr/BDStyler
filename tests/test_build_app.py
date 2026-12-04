@@ -1,8 +1,9 @@
 """Build script of the standalone application (``tools/build_app.py``), without PyInstaller.
 
 The build itself (several minutes) is started by hand or by the continuous integration; these
-tests cover what prepares it and judges it, on each system: layout of the application,
-arguments, resources, macOS bundle, licenses, checks of the folder, reading of the self-test.
+tests cover what prepares it and judges it, on each system: layout of the application, spec
+file and arguments, resources, macOS bundle, licenses, checks of the folder, reading of the
+self-test, the command line actually started.
 """
 
 from __future__ import annotations
@@ -51,9 +52,13 @@ def fake_app(folder: Path, *, system: str = "win32") -> Path:
     runtime = build_app.runtime_dir(app, system)
     data = app / "Contents" / "Resources" if system == "darwin" else runtime
     qt_languages = [language for language in build_app.interface_languages() if language != "en"]
+    platforms = runtime / "PySide6" / "plugins" / "platforms"
+    offscreen = build_app.OFFSCREEN_PLUGINS.get(system)
     files = [
         build_app.executable_path(app, system),
-        runtime / "PySide6" / "plugins" / "platforms" / build_app.PLATFORM_PLUGINS[system],
+        build_app.cli_executable_path(app, system),
+        platforms / build_app.PLATFORM_PLUGINS[system],
+        *([] if offscreen is None else [platforms / offscreen]),
         *(data / "PySide6" / "translations" / f"qtbase_{name}.qm" for name in qt_languages),
         *(runtime / "bdstyler" / "locale" / catalog.name for catalog in build_app.catalogs()),
         runtime / "bdmvkit-0.8.0.dist-info" / "METADATA",
@@ -96,10 +101,14 @@ def answer(code: int = 0, stdout: str = "", stderr: str = "") -> Any:
 
 class TestLayout:
     def test_a_folder_on_windows_and_linux(self, tmp_path: Path) -> None:
-        for system, executable in (("win32", "BDStyler.exe"), ("linux", "BDStyler")):
+        for system, executable, cli in (
+            ("win32", "BDStyler.exe", "bdstyler-cli.exe"),
+            ("linux", "BDStyler", "bdstyler-cli"),
+        ):
             app = build_app.app_path(tmp_path, system)
             assert app == tmp_path / "BDStyler"
             assert build_app.executable_path(app, system) == app / executable
+            assert build_app.cli_executable_path(app, system) == app / cli
             assert build_app.runtime_dir(app, system) == app / "_internal"
             assert build_app.licences_dir(app, system) == app / "licences"
 
@@ -108,6 +117,7 @@ class TestLayout:
         assert app == tmp_path / "BDStyler.app"
         contents = app / "Contents"
         assert build_app.executable_path(app, "darwin") == contents / "MacOS" / "BDStyler"
+        assert build_app.cli_executable_path(app, "darwin") == contents / "MacOS" / "bdstyler-cli"
         assert build_app.runtime_dir(app, "darwin") == contents / "Frameworks"
         assert build_app.licences_dir(app, "darwin") == contents / "Resources" / "licences"
 
@@ -214,53 +224,112 @@ class TestPreviousBuild:
             build_app.clear_previous_build(fake_app(tmp_path))
 
 
-class TestPyInstallerArguments:
-    def test_a_windowed_folder_with_the_disc_libraries(self, tmp_path: Path) -> None:
-        icon, version = tmp_path / "BDStyler.ico", tmp_path / "version.txt"
-        arguments = build_app.pyinstaller_arguments(
-            dist=tmp_path / "dist",
-            work=tmp_path / "build",
-            icon=icon,
-            version_file=version,
-            system="win32",
-        )
-        assert {"--noconfirm", "--clean", "--onedir", "--windowed"} <= set(arguments)
-        assert "--onefile" not in arguments and "--osx-bundle-identifier" not in arguments
+def run_spec(text: str, monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
+    """Runs a spec file with stand-ins for PyInstaller: its targets keep their arguments, its
+    hooks answer for the disc libraries.
+    """
+    made: dict[str, list[Any]] = {name: [] for name in ("Analysis", "PYZ", "EXE", "COLLECT")}
+    made["BUNDLE"] = []
+
+    def target(kind: str) -> type:
+        class Target:
+            def __init__(self, *args: Any, **kwargs: Any) -> None:
+                self.args, self.kwargs = args, kwargs
+                made[kind].append(self)
+                if kind == "Analysis":  # what the spec reads from it
+                    script = Path(args[0][0]).stem
+                    self.pure, self.scripts = f"{script}.pure", f"{script}.scripts"
+                    self.binaries, self.datas = f"{script}.binaries", f"{script}.datas"
+
+        return Target
+
+    hooks = ModuleType("PyInstaller.utils.hooks")
+    hooks.collect_submodules = lambda name: [f"{name}.sub"]  # type: ignore[attr-defined]
+    hooks.copy_metadata = lambda name: [(f"/site/{name}.dist-info", f"{name}.dist-info")]  # type: ignore[attr-defined]
+    for name in ("PyInstaller", "PyInstaller.utils"):
+        monkeypatch.setitem(sys.modules, name, ModuleType(name))
+    monkeypatch.setitem(sys.modules, "PyInstaller.utils.hooks", hooks)
+    exec(compile(text, "BDStyler.spec", "exec"), {name: target(name) for name in made})
+    return made
+
+
+class TestSpec:
+    """The spec file of the two executables, run with stand-ins for PyInstaller."""
+
+    def test_the_arguments_name_the_spec_and_the_folders(self, tmp_path: Path) -> None:
+        spec, dist, work = tmp_path / "BDStyler.spec", tmp_path / "dist", tmp_path / "build"
+        arguments = build_app.pyinstaller_arguments(spec=spec, dist=dist, work=work)
+        assert {"--noconfirm", "--clean"} <= set(arguments) and arguments[-1] == str(spec)
         pairs = set(itertools.pairwise(arguments))
-        for library in ("bdmvkit", "udfkit"):
-            assert ("--collect-submodules", library) in pairs
-            assert ("--copy-metadata", library) in pairs
-        assert ("--name", "BDStyler") in pairs and ("--contents-directory", "_internal") in pairs
-        assert ("--icon", str(icon)) in pairs and ("--version-file", str(version)) in pairs
-        assert ("--distpath", str(tmp_path / "dist")) in pairs
-        catalog = ROOT / "src" / "bdstyler" / "locale" / "en.po"
-        assert ("--add-data", f"{catalog}:bdstyler/locale") in pairs
-        assert arguments[-1] == str(ROOT / "src" / "bdstyler" / "__main__.py")
+        assert ("--distpath", str(dist)) in pairs and ("--workpath", str(work)) in pairs
+        # the options of the application are in the spec: PyInstaller refuses them with one
+        assert not {"--name", "--windowed", "--onedir", "--add-data", "--icon"} & set(arguments)
 
-    def test_every_catalog_is_added_where_the_package_reads_it(self, tmp_path: Path) -> None:
-        added = [b for a, b in itertools.pairwise(build_app.pyinstaller_arguments(
-            dist=tmp_path, work=tmp_path)) if a == "--add-data"]  # fmt: skip
-        catalogs = sorted((ROOT / "src" / "bdstyler" / "locale").glob("*.po"))
-        assert added == [f"{path}:bdstyler/locale" for path in catalogs]
-        assert catalogs and "bdstyler.pot" not in " ".join(added)  # the template stays in sources
-
-    def test_linux_gets_neither_icon_nor_version_resource(self, tmp_path: Path) -> None:
-        assert build_app.write_resources(tmp_path, system="linux") == (None, None)
-        arguments = build_app.pyinstaller_arguments(dist=tmp_path, work=tmp_path, system="linux")
-        assert "--icon" not in arguments and "--version-file" not in arguments
-
-    def test_macos_gets_an_icns_icon_and_a_bundle_identifier(
-        self, qapp: object, tmp_path: Path
+    def test_a_window_and_a_console_in_one_folder(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        icon, version = build_app.write_resources(tmp_path, system="darwin")
+        icon = tmp_path / "BDStyler.ico"
+        versions = {name: tmp_path / f"version-{name}.txt" for name in ("BDStyler", "bdstyler-cli")}
+        spec = build_app.pyinstaller_spec(icon=icon, versions=versions, system="win32")
+        made = run_spec(spec, monkeypatch)
+        source = ROOT / "src" / "bdstyler"
+        scripts = [analysis.args[0] for analysis in made["Analysis"]]
+        assert scripts == [[str(source / "__main__.py")], [str(source / "cli.py")]]
+        gui, cli = made["EXE"]
+        assert (gui.kwargs["name"], gui.kwargs["console"]) == ("BDStyler", False)
+        assert (cli.kwargs["name"], cli.kwargs["console"]) == ("bdstyler-cli", True)
+        for executable, name in ((gui, "BDStyler"), (cli, "bdstyler-cli")):
+            assert executable.kwargs["exclude_binaries"] is True  # a folder, not a single file
+            assert executable.kwargs["contents_directory"] == "_internal"
+            assert executable.kwargs["icon"] == [str(icon)]
+            assert executable.kwargs["version"] == str(versions[name])
+        (folder,) = made["COLLECT"]
+        # the application first: COLLECT and BUNDLE take it for the main executable
+        assert folder.args == (gui, "__main__.binaries", "__main__.datas", cli, "cli.binaries",
+                               "cli.datas")  # fmt: skip
+        assert folder.kwargs["name"] == "BDStyler"
+        assert made["BUNDLE"] == []
+
+    def test_the_disc_libraries_and_the_catalogs_follow(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        made = run_spec(build_app.pyinstaller_spec(system="linux"), monkeypatch)
+        catalogs = sorted((ROOT / "src" / "bdstyler" / "locale").glob("*.po"))
+        assert catalogs
+        for analysis in made["Analysis"]:
+            assert analysis.kwargs["pathex"] == [str(ROOT / "src")]
+            # imported at compile time only: PyInstaller would not see them on its own
+            assert analysis.kwargs["hiddenimports"] == ["bdmvkit.sub", "udfkit.sub"]
+            assert analysis.kwargs["datas"] == [
+                *((str(path), "bdstyler/locale") for path in catalogs),  # where the package reads
+                ("/site/bdmvkit.dist-info", "bdmvkit.dist-info"),
+                ("/site/udfkit.dist-info", "udfkit.dist-info"),
+            ]
+
+    def test_linux_gets_neither_icon_nor_version_resource(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        assert build_app.write_resources(tmp_path, system="linux") == (None, {})
+        made = run_spec(build_app.pyinstaller_spec(system="linux"), monkeypatch)
+        for executable in made["EXE"]:
+            assert executable.kwargs["icon"] is None and executable.kwargs["version"] is None
+        assert made["BUNDLE"] == []
+
+    def test_macos_gets_a_bundle_with_its_icns_icon_and_identifier(
+        self, qapp: object, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        icon, versions = build_app.write_resources(tmp_path, system="darwin")
         assert icon == tmp_path / "BDStyler.icns" and icon.read_bytes()[:4] == b"icns"
-        assert version is None
-        arguments = build_app.pyinstaller_arguments(
-            dist=tmp_path, work=tmp_path, icon=icon, system="darwin"
-        )
-        pairs = set(itertools.pairwise(arguments))
-        assert ("--osx-bundle-identifier", "io.github.pprriieeuurr.bdstyler") in pairs
-        assert ("--icon", str(icon)) in pairs
+        assert versions == {}
+        spec = build_app.pyinstaller_spec(icon=icon, versions=versions, system="darwin")
+        made = run_spec(spec, monkeypatch)
+        (bundle,) = made["BUNDLE"]
+        assert bundle.args == tuple(made["COLLECT"])
+        assert bundle.kwargs == {
+            "name": "BDStyler.app",
+            "icon": str(icon),
+            "bundle_identifier": "io.github.pprriieeuurr.bdstyler",
+        }
 
 
 class TestVersionResource:
@@ -287,12 +356,21 @@ class TestVersionResource:
         assert "'BDStyler.exe'" in text and "'0.1.0.dev0'" in text and "040904B0" in text
         assert "GNU GPL v3 or later" in text  # LegalCopyright
 
+    def test_the_command_line_has_its_own(self) -> None:
+        text = build_app.version_resource("0.5.0", "bdstyler-cli")
+        assert "StringStruct('OriginalFilename', 'bdstyler-cli.exe')" in text
+        assert "StringStruct('InternalName', 'bdstyler-cli')" in text
+        assert "StringStruct('FileDescription', 'BDStyler — command line')" in text
+        assert "StringStruct('ProductName', 'BDStyler')" in text
+
     def test_resources_are_written_for_windows(self, qapp: object, tmp_path: Path) -> None:
-        icon, version = build_app.write_resources(tmp_path, system="win32")
+        icon, versions = build_app.write_resources(tmp_path, system="win32")
         assert icon == tmp_path / "BDStyler.ico" and icon.read_bytes()[:4] == b"\x00\x00\x01\x00"
-        assert version == tmp_path / "version.txt" and "VSVersionInfo(" in version.read_text(
-            encoding="utf-8"
-        )
+        names = ("BDStyler", "bdstyler-cli")
+        assert versions == {name: tmp_path / f"version-{name}.txt" for name in names}
+        for name, path in versions.items():
+            text = path.read_text(encoding="utf-8")
+            assert "VSVersionInfo(" in text and f"'{name}.exe'" in text
 
 
 class TestMacBundle:
@@ -321,7 +399,12 @@ class TestMacBundle:
         app = tmp_path / "BDStyler.app"
         plist = app / "Contents" / "Info.plist"
         plist.parent.mkdir(parents=True)
-        written = {"CFBundleExecutable": "BDStyler", "CFBundleShortVersionString": "0.0.0"}
+        # PyInstaller makes the bundle a background program: its last executable is a console one
+        written = {
+            "CFBundleExecutable": "BDStyler",
+            "CFBundleShortVersionString": "0.0.0",
+            "LSBackgroundOnly": True,
+        }
         plist.write_bytes(plistlib.dumps(written))
         run = answer()
         build_app.finish_bundle(app, version="0.3.0", minimum="14.0", run=run)
@@ -329,6 +412,8 @@ class TestMacBundle:
         assert information["CFBundleExecutable"] == "BDStyler"  # PyInstaller's keys stay
         assert information["CFBundleShortVersionString"] == "0.3.0"
         assert information["LSMinimumSystemVersion"] == "14.0"
+        assert "LSBackgroundOnly" not in information  # BDStyler has a window, in the Dock
+        assert information["NSHighResolutionCapable"] is True
         assert run.commands == [["codesign", "--force", "--deep", "--sign", "-", str(app)]]
 
     def test_a_failed_signature_stops_the_build(self, tmp_path: Path) -> None:
@@ -491,25 +576,41 @@ class TestBundle:
     def test_a_complete_application_passes(self, tmp_path: Path, system: str) -> None:
         checks = build_app.check_bundle(fake_app(tmp_path, system=system), PINS, system=system)
         assert all(check.ok for check in checks), checks
-        # Executable, platform plugin, two metadata, inventory; for each language, its catalog
-        # (but French, the language of the code) and its Qt translations (but English, Qt's).
-        assert len(checks) == 5 + 2 * (len(build_app.interface_languages()) - 1)
+        # Two executables, platform plugin (and, without Windows, the one without display), two
+        # metadata, inventory; for each language, its catalog (but French, the language of the
+        # code) and its Qt translations (but English, Qt's).
+        plugins = 1 if system == "win32" else 2
+        assert len(checks) == 5 + plugins + 2 * (len(build_app.interface_languages()) - 1)
         assert {"BDStyler catalog (it)", "Qt translations (it)"} <= {c.name for c in checks}
 
     def test_the_bundle_is_described_from_its_root(self, tmp_path: Path) -> None:
         checks = build_app.check_bundle(fake_app(tmp_path, system="darwin"), PINS, system="darwin")
         details = {check.name: check.detail for check in checks}
         assert details["executable"] == "Contents/MacOS/BDStyler"
+        assert details["command-line executable"] == "Contents/MacOS/bdstyler-cli"
         assert details["Qt platform plugin"] == "libqcocoa.dylib"
+        assert details["Qt platform plugin without display"] == "libqoffscreen.dylib"
         assert details["license inventory"] == "Contents/Resources/licences/README.txt"
+
+    def test_the_command_line_draws_offscreen_but_on_windows(self, tmp_path: Path) -> None:
+        for system, plugin in (("linux", "libqoffscreen.so"), ("darwin", "libqoffscreen.dylib")):
+            app = fake_app(tmp_path / system, system=system)
+            next(app.rglob(plugin)).unlink()
+            checks = build_app.check_bundle(app, PINS, system=system)
+            failed = {c.name: c.detail for c in checks if not c.ok}
+            assert failed == {"Qt platform plugin without display": plugin}
+        checks = build_app.check_bundle(fake_app(tmp_path / "win32"), PINS, system="win32")
+        assert "Qt platform plugin without display" not in [check.name for check in checks]
 
     def test_each_missing_file_is_named(self, tmp_path: Path) -> None:
         app = fake_app(tmp_path)
+        (app / "bdstyler-cli.exe").unlink()
         (app / "_internal" / "PySide6" / "translations" / "qtbase_fr.qm").unlink()
         (app / "_internal" / "bdstyler" / "locale" / "en.po").unlink()
         (app / "_internal" / "udfkit-0.2.1.dist-info" / "METADATA").unlink()
         failed = [c.name for c in build_app.check_bundle(app, PINS, system="win32") if not c.ok]
         assert failed == [
+            "command-line executable",
             "BDStyler catalog (en)",
             "Qt translations (fr)",
             "metadata of udfkit",
@@ -645,6 +746,46 @@ class TestRunSelfCheck:
         assert environment == {"PATH": "x", "QT_QPA_PLATFORM": "offscreen"}
 
 
+class TestCommandLineCheck:
+    """``bdstyler-cli`` started like that of a built application (``check_cli``)."""
+
+    NAMES = ["command line: version", "command line: validate", "command line: compile"]
+
+    def test_the_real_command_line_passes(self, tmp_path: Path) -> None:
+        pytest.importorskip("bdmvkit")
+        pytest.importorskip("udfkit")
+        command = [sys.executable, "-m", "bdstyler.cli"]
+        environment = build_app.self_test_environment()
+        checks = build_app.check_cli(command, tmp_path / "cli", env=environment)
+        assert [check.name for check in checks] == self.NAMES
+        assert all(check.ok for check in checks), checks
+        # Preferences of its own, in French: the user's are left alone
+        settings = tmp_path / "cli" / "config" / "settings.json"
+        assert json.loads(settings.read_text(encoding="utf-8"))["language"] == "fr"
+
+    def test_a_command_line_that_cannot_start(self, tmp_path: Path) -> None:
+        checks = build_app.check_cli([str(tmp_path / "absent.exe")], tmp_path / "cli")
+        assert [check.name for check in checks] == self.NAMES
+        assert not any(check.ok for check in checks)
+        assert all(check.detail.startswith("cannot start") for check in checks)
+
+    def test_each_wrong_answer_is_told(self, tmp_path: Path) -> None:
+        command = [sys.executable, "-c", "print('BDStyler 0.0')"]  # the same answer to all
+        checks = build_app.check_cli(command, tmp_path / "cli")
+        found = {check.name: (check.ok, check.detail) for check in checks}
+        assert found == dict.fromkeys(self.NAMES, (False, "code 0 BDStyler 0.0"))
+
+    def test_a_command_line_that_hangs_is_given_up(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def hang(*_: object, **__: object) -> None:
+            raise subprocess.TimeoutExpired("bdstyler-cli", 5)
+
+        monkeypatch.setattr(build_app.subprocess, "run", hang)
+        checks = build_app.check_cli(["bdstyler-cli"], tmp_path / "cli", timeout=5)
+        assert [check.detail for check in checks] == ["no answer in 5 s"] * 3
+
+
 class TestInstalledApplication:
     """``--installed`` and ``--judge``: an application installed from a package, judged
     without building anything.
@@ -687,11 +828,34 @@ class TestInstalledApplication:
             started.append(command)
             return build_app.SelfCheck(report(platform=self.NATIVE))
 
+        def cli_check(command: list[str], folder: Path, **kwargs: Any) -> list[Any]:
+            started.append(command)
+            return [build_app.Check("command line: version", True, "BDStyler 0.5.0")]
+
         monkeypatch.setattr(build_app, "run_self_check", self_check)
+        monkeypatch.setattr(build_app, "check_cli", cli_check)
         monkeypatch.setattr(build_app, "has_display", lambda *arguments: True)
         executable = tmp_path / "opt" / "BDStyler"
         code = build_app.main(["--installed", str(executable), "--work", str(tmp_path)])
-        assert code == 0 and started == [[str(executable)]]
+        # bdstyler-cli is next to it: in the folder, in the bundle, in /usr/bin (Debian)
+        cli = executable.with_name(build_app.cli_executable_name())
+        assert code == 0 and started == [[str(executable)], [str(cli)]]
+
+    def test_a_failing_command_line_fails_the_installed_application(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        def self_check(command: list[str], report_path: Path, **kwargs: Any) -> Any:
+            return build_app.SelfCheck(report(platform=self.NATIVE))
+
+        def cli_check(command: list[str], folder: Path, **kwargs: Any) -> list[Any]:
+            return [build_app.Check("command line: compile", False, "code 1 sans polices")]
+
+        monkeypatch.setattr(build_app, "run_self_check", self_check)
+        monkeypatch.setattr(build_app, "check_cli", cli_check)
+        monkeypatch.setattr(build_app, "has_display", lambda *arguments: True)
+        executable = tmp_path / "opt" / "BDStyler"
+        assert build_app.main(["--installed", str(executable), "--work", str(tmp_path)]) == 1
+        assert "✗ command line: compile — code 1 sans polices" in capsys.readouterr().out
 
     def test_a_built_application_cannot_also_be_judged(self) -> None:
         with pytest.raises(SystemExit):

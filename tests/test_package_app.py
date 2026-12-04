@@ -46,7 +46,7 @@ VERSION = package_app.__version__
 def fake_app(folder: Path) -> Path:
     """A built application, reduced to a few files."""
     app = folder / "BDStyler"
-    for relative in ("BDStyler", "_internal/libdemo.so.1", "licences/README.txt"):
+    for relative in ("BDStyler", "bdstyler-cli", "_internal/libdemo.so.1", "licences/README.txt"):
         path = app / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"x" * 3000)
@@ -232,7 +232,10 @@ class TestDebianPackage:
         staging = tmp_path / "deb"
         package_app.stage_deb(app, staging, arch="x64", icons={48: b"png48"}, glibc="2.35")
         assert (staging / "opt" / "bdstyler" / "BDStyler").is_file()
+        assert (staging / "opt" / "bdstyler" / "bdstyler-cli").is_file()
         assert (staging / "opt" / "bdstyler" / "licences" / "README.txt").is_file()
+        command = (staging / "usr" / "bin" / "bdstyler-cli").read_text(encoding="utf-8")
+        assert command == '#!/bin/sh\nexec /opt/bdstyler/bdstyler-cli "$@"\n'
         command = (staging / "usr" / "bin" / "bdstyler").read_text(encoding="utf-8")
         assert command == '#!/bin/sh\nexec /opt/bdstyler/BDStyler "$@"\n'
         share = staging / "usr" / "share"
@@ -250,7 +253,7 @@ class TestDebianPackage:
         assert fields["Version"] == package_app.debian_version(VERSION)
         assert fields["Depends"].startswith("libc6 (>= 2.35), libgl1")
         assert fields["Recommends"] == "ffmpeg"
-        assert int(fields["Installed-Size"]) >= 9  # three files of 3000 bytes, at least
+        assert int(fields["Installed-Size"]) >= 12  # four files of 3000 bytes, at least
 
     def test_the_control_file_is_well_formed(self) -> None:
         control = package_app.debian_control(

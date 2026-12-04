@@ -12,7 +12,8 @@ From ``dist/`` (``--dist``) into ``packages/`` (``--out``), per system:
   a link to the Applications folder (``hdiutil``);
 * **Linux**: ``BDStyler-<version>-linux-<arch>.tar.gz``, the ``BDStyler`` folder to unpack
   anywhere, and ``bdstyler_<version>_<arch>.deb`` for Debian and Ubuntu (``dpkg-deb``): the
-  application in ``/opt/bdstyler``, the ``bdstyler`` command, a menu entry and its icons.
+  application in ``/opt/bdstyler``, the ``bdstyler`` and ``bdstyler-cli`` commands, a menu entry
+  and its icons.
 
 ``<arch>`` is ``x64`` or ``arm64`` (``amd64`` or ``arm64`` in the name of the Debian package):
 the architecture of the Python that built the application, unless ``--arch`` says otherwise.
@@ -40,6 +41,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from bdstyler import __version__
+from bdstyler.cli import PROGRAM as CLI_NAME
 
 ROOT = Path(__file__).resolve().parent.parent
 APP_NAME = "BDStyler"
@@ -272,7 +274,8 @@ def debian_control(*, version: str, arch: str, installed_kib: int, glibc: str | 
         " Pre-alpha: no compatibility is promised with set-top players.",
         " .",
         " This package installs the standalone application in /opt/bdstyler, Python",
-        " and Qt included. Encoding needs ffmpeg built with libx264.",
+        " and Qt included. Encoding needs ffmpeg built with libx264. The bdstyler-cli",
+        " command validates, compiles and inspects discs without a window.",
     ]
     return "\n".join(lines) + "\n"
 
@@ -312,10 +315,11 @@ def stage_deb(
     """The tree of the Debian package in ``staging``, ``DEBIAN/control`` included."""
     shutil.rmtree(staging, ignore_errors=True)
     shutil.copytree(app, staging / "opt" / PACKAGE, symlinks=True)
-    command = staging / "usr" / "bin" / PACKAGE
-    command.parent.mkdir(parents=True)
-    command.write_text(f'#!/bin/sh\nexec /opt/{PACKAGE}/{APP_NAME} "$@"\n', encoding="utf-8")
-    command.chmod(0o755)
+    (staging / "usr" / "bin").mkdir(parents=True)
+    for command, executable in ((PACKAGE, APP_NAME), (CLI_NAME, CLI_NAME)):
+        script = staging / "usr" / "bin" / command
+        script.write_text(f'#!/bin/sh\nexec /opt/{PACKAGE}/{executable} "$@"\n', encoding="utf-8")
+        script.chmod(0o755)
     share = staging / "usr" / "share"
     (share / "applications").mkdir(parents=True)
     shutil.copyfile(DESKTOP_ENTRY, share / "applications" / f"{PACKAGE}.desktop")
