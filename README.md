@@ -153,9 +153,12 @@ bdstyler-cli inspect DISC --project movie.bdstyler > report.json
 * `compile PROJECT --out FOLDER [--iso IMAGE] [--draft]` writes the disc folder (empty or missing), and its
   ISO image with `--iso`; the progress goes to the error output. **Ctrl+C** stops it and removes what it
   wrote. `--draft` encodes fast, but not to the Blu-ray specification: for a test, never for burning.
-* `inspect DISC [--project PROJECT]` reads a disc folder or an ISO image back with the independent judges
-  of BDStyler and writes what they find as JSON; with `--project`, the folder is compared with what the
-  project asks.
+* `inspect DISC [--project PROJECT]` makes the diagnosis of **Diagnose a disc** and writes it as JSON: a
+  disc folder is read back by the independent judges of BDStyler, which check its files with one another
+  or, with `--project`, compare it with what the project asks (`checks`, `compared`); an ISO image gets its
+  UDF structures checked (`udf`); for both, `libbluray` says what libbluray makes of them, if ffprobe
+  embeds it. `problems` lists everything found wrong. The progress goes to the error output; **Ctrl+C**
+  stops the reading.
 
 Exit codes: 0 success; 1 the project cannot be compiled, its compilation failed or the disc has problems;
 2 invalid command line or unreadable project; 130 interrupted. The messages follow the language of the

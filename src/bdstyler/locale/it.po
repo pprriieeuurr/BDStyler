@@ -743,17 +743,22 @@ msgstr "rilegge un disco finito con i giudici indipendenti"
 
 #: bdstyler/cli.py
 msgid ""
-"Relit un disque terminé avec les juges indépendants de BDStyler et écrit ce "
-"qu'ils trouvent en JSON : la navigation et les flux d'un dossier de disque, "
-"comparés à ce que demande un projet avec --project, ou les structures UDF "
-"d'une image ISO. Code de sortie : 0 sans problème, 1 si un problème est "
-"trouvé, 2 si rien n'est lisible."
+"Diagnostique un disque terminé comme « Diagnostiquer un disque » et écrit ce "
+"qui est trouvé en JSON : un dossier de disque relu par les juges "
+"indépendants de BDStyler, ses fichiers contrôlés entre eux ou, avec "
+"--project, comparés à ce que demande le projet ; les structures UDF d'une "
+"image ISO ; pour les deux, ce qu'en fait libbluray si ffprobe l'embarque. "
+"Ctrl+C arrête la lecture. Code de sortie : 0 sans problème, 1 si un problème "
+"est trouvé, 2 si rien n'est lisible, 130 si la lecture est interrompue."
 msgstr ""
-"Rilegge un disco finito con i giudici indipendenti di BDStyler e scrive ciò "
-"che trovano in JSON: la navigazione e i flussi di una cartella del disco, "
-"confrontati con ciò che chiede un progetto con --project, oppure le "
-"strutture UDF di un'immagine ISO. Codice di uscita: 0 senza problemi, 1 se "
-"viene trovato un problema, 2 se non c'è nulla di leggibile."
+"Diagnostica un disco finito come «Diagnostica un disco» e scrive ciò che "
+"trova in JSON: una cartella del disco riletta dai giudici indipendenti di "
+"BDStyler, i suoi file controllati tra loro oppure, con --project, "
+"confrontati con ciò che chiede il progetto; le strutture UDF di un'immagine "
+"ISO; per entrambi, ciò che ne fa libbluray se ffprobe lo include. Ctrl+C "
+"interrompe la lettura. Codice di uscita: 0 senza problemi, 1 se viene "
+"trovato un problema, 2 se non c'è nulla di leggibile, 130 se la lettura "
+"viene interrotta."
 
 #: bdstyler/cli.py
 msgid "DISQUE"
@@ -824,17 +829,9 @@ msgstr ""
 "--project richiede una cartella del disco: di un'immagine ISO si leggono "
 "solo le strutture UDF."
 
-#: bdstyler/cli.py bdstyler/core/diagnosis.py
-#, python-brace-format
-msgid "« {path} » est introuvable."
-msgstr "«{path}» non trovato."
-
-#: bdstyler/cli.py bdstyler/core/diagnosis.py
-#, python-brace-format
-msgid ""
-"« {path} » n'est pas le dossier d'un disque : BDMV/index.bdmv est "
-"introuvable."
-msgstr "«{path}» non è la cartella di un disco: BDMV/index.bdmv non trovato."
+#: bdstyler/cli.py
+msgid "Lecture annulée."
+msgstr "Lettura annullata."
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -904,6 +901,13 @@ msgid "libbluray : {problem}"
 msgstr "libbluray: {problem}"
 
 #: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid ""
+"« {path} » n'est pas le dossier d'un disque : BDMV/index.bdmv est "
+"introuvable."
+msgstr "«{path}» non è la cartella di un disco: BDMV/index.bdmv non trovato."
+
+#: bdstyler/core/diagnosis.py
 msgid ""
 "Comparer à un projet demande le dossier du disque : d'une image ISO, seules "
 "les structures UDF sont lues."
@@ -923,6 +927,11 @@ msgstr "«{path}» non è leggibile: {error}"
 #: bdstyler/core/diagnosis.py
 msgid "Ouverture par libbluray…"
 msgstr "Apertura con libbluray…"
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "« {path} » est introuvable."
+msgstr "«{path}» non trovato."
 
 #: bdstyler/core/diagnosis.py
 msgid "Lecture du disque…"

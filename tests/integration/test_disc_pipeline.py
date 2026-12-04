@@ -30,6 +30,7 @@ from bdstyler.bdmv import WriteOptions, WriteResult, compile_project
 from bdstyler.bdmv.ats import ats_regressions
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.plan import DiscPlan
+from bdstyler.core import diagnosis
 from bdstyler.core.pipeline import CompileSettings, Outcome, execute, prepare
 from bdstyler.core.project_io import save_project
 from bdstyler.core.settings import SettingsStore
@@ -349,8 +350,25 @@ class TestCommandLine:
         assert self.run("inspect", disc, "--project", project) == cli.SUCCESS
         result = json.loads(capsys.readouterr().out)
         assert result["problems"] == [] and len(result["checks"]) >= 70
+        self.check_libbluray(result["libbluray"])
         assert self.run("inspect", image) == cli.SUCCESS
-        assert json.loads(capsys.readouterr().out)["udf"]["revision"] == "2.50"
+        result = json.loads(capsys.readouterr().out)
+        assert result["udf"]["revision"] == "2.50"
+        self.check_libbluray(result["libbluray"])
+
+    @staticmethod
+    def check_libbluray(found: dict[str, Any]) -> None:
+        """libbluray, if ffprobe embeds it, opens the disc: nothing of 3 minutes to list."""
+        if not _has_libbluray():
+            assert found["skipped"]
+            return
+        assert found == {
+            "skipped": None,
+            "opened": True,
+            "playlists": [],
+            "streams": [],
+            "problem": None,
+        }
 
 
 class TestThroughThePipeline:
@@ -479,3 +497,18 @@ class TestLibbluray:
     def test_the_menu_clip_is_readable(self, built_long: Built) -> None:
         streams, _ = self.probe(built_long.disc, playlist=2)
         assert {"codec_name": "h264", "width": 1920, "height": 1080} in streams
+
+    @pytest.mark.parametrize("target", ["disc", "image"])
+    def test_the_diagnosis_says_what_libbluray_reads(self, built_long: Built, target: str) -> None:
+        path = built_long.disc if target == "disc" else built_long.iso.path
+        found = diagnosis.diagnose(path)
+        assert found.problems == []
+        (name, seconds), *others = found.libbluray.playlists
+        assert (name, others) == ("00001", []) and 184 <= seconds <= 185  # the 3 min 05 movie
+        kinds = [(stream.kind, stream.codec) for stream in found.libbluray.streams]
+        assert ("video", "h264") in kinds and ("audio", "ac3") in kinds
+        sections = {section.title: section.lines for section in diagnosis.report(found)}
+        assert [line.text for line in sections["libbluray"][:2]] == [
+            "libbluray ouvre le disque.",
+            f"Titres d'au moins 3 minutes : 00001.mpls (3:0{seconds - 180}).",
+        ]

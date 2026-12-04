@@ -19,11 +19,19 @@ from PySide6.QtWidgets import QApplication
 
 from bdstyler import __version__, cli, i18n
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
+from bdstyler.core import diagnosis
+from bdstyler.core.diagnosis import Libbluray
 from bdstyler.core.project_io import save_project
 from bdstyler.core.settings import SettingsStore
 from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.models import Project
-from bdstyler.tasks import BackendError, CancelCheck, ProgressCallback, TaskContext
+from bdstyler.tasks import (
+    BackendError,
+    CancelCheck,
+    OperationCancelled,
+    ProgressCallback,
+    TaskContext,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -439,18 +447,94 @@ def write_disc(root: Path, *, index: bytes | None = None) -> Path:
     return root
 
 
+@dataclasses.dataclass
+class FakeLibbluray:
+    """libbluray as a test wants it, whatever the ffmpeg of the machine."""
+
+    answer: Libbluray = dataclasses.field(
+        default_factory=lambda: Libbluray(skipped="pas d'essai ici")
+    )
+    targets: list[Path] = dataclasses.field(default_factory=list)
+
+    def __call__(self, target: Path, **kwargs: Any) -> Libbluray:
+        self.targets.append(target)
+        return self.answer
+
+
+@pytest.fixture
+def libbluray(monkeypatch: pytest.MonkeyPatch) -> FakeLibbluray:
+    fake = FakeLibbluray()
+    monkeypatch.setattr(diagnosis, "probe_libbluray", fake)
+    return fake
+
+
+@pytest.mark.usefixtures("libbluray")
 class TestInspectAFolder:
     def test_what_is_read_back(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
         disc = write_disc(tmp_path / "DISQUE")
         assert run("inspect", disc) == cli.SUCCESS
-        result = output(capsys)
+        captured = capsys.readouterr()
+        result = json.loads(captured.out)
         assert (result["kind"], result["path"], result["problems"]) == ("folder", str(disc), [])
         assert len(result["disc"]["index"]["titles"]) == 1
         assert result["disc"]["backup_identical"] == {
             "index.bdmv": True,
             "MovieObject.bdmv": True,
         }
-        assert "checks" not in result  # nothing to compare it with
+        # without a project, its files are checked with one another
+        assert result["compared"] is False
+        assert result["checks"] == [
+            {"ok": True, "text": "index.bdmv: consistent lengths"},
+            {"ok": True, "text": "MovieObject.bdmv: consistent lengths"},
+            {"ok": True, "text": "BACKUP/index.bdmv identical to index.bdmv"},
+            {"ok": True, "text": "BACKUP/MovieObject.bdmv identical to MovieObject.bdmv"},
+        ]
+        assert result["libbluray"] == {
+            "skipped": "pas d'essai ici",
+            "opened": False,
+            "playlists": [],
+            "streams": [],
+            "problem": None,
+        }
+        assert "Lecture du disque…" in captured.err  # the progress, beside the JSON
+
+    def test_a_file_that_disagrees_with_another(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        disc = write_disc(tmp_path / "DISQUE")
+        (disc / "BDMV" / "BACKUP" / "index.bdmv").write_bytes(b"INDX0100")
+        assert run("inspect", disc) == cli.PROBLEMS
+        assert output(capsys)["problems"] == ["BACKUP/index.bdmv identical to index.bdmv"]
+
+    def test_what_libbluray_cannot_open_is_a_problem(
+        self,
+        tmp_path: Path,
+        libbluray: FakeLibbluray,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        libbluray.answer = Libbluray(problem="bd_open() failed")
+        disc = write_disc(tmp_path / "DISQUE")
+        assert run("inspect", disc / "BDMV") == cli.PROBLEMS
+        result = output(capsys)
+        assert result["problems"] == ["libbluray : bd_open() failed"]
+        assert result["libbluray"]["problem"] == "bd_open() failed"
+        assert libbluray.targets == [disc]  # the disc folder, not BDMV
+
+    @pytest.mark.parametrize("stop", [OperationCancelled, KeyboardInterrupt])
+    def test_a_stopped_reading(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        stop: type[BaseException],
+    ) -> None:
+        def stopped(path: Path, **kwargs: Any) -> diagnosis.Diagnosis:
+            raise stop
+
+        monkeypatch.setattr(diagnosis, "diagnose", stopped)
+        assert run("inspect", write_disc(tmp_path / "DISQUE")) == cli.INTERRUPTED
+        captured = capsys.readouterr()
+        assert captured.out == "" and "Lecture annulée." in captured.err
 
     def test_the_bdmv_folder_itself_designates_its_disc(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -477,6 +561,7 @@ class TestInspectAFolder:
         disc = write_disc(tmp_path / "DISQUE")  # one title: the project asks for 2 films, 2 menus
         assert run("inspect", disc, "--project", project_file) == cli.PROBLEMS
         result = output(capsys)
+        assert result["compared"] is True
         failed = [check["text"] for check in result["checks"] if not check["ok"]]
         assert failed and result["problems"] == failed
         assert "index: 1 titles = 2 movies + 2 menus" in failed
@@ -501,6 +586,7 @@ class TestInspectAFolder:
         assert "est introuvable" in capsys.readouterr().err
 
 
+@pytest.mark.usefixtures("libbluray")
 class TestInspectAnImage:
     def test_an_image_of_udfkit(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
         pytest.importorskip("udfkit")
@@ -512,6 +598,7 @@ class TestInspectAnImage:
         assert run("inspect", image) == cli.SUCCESS
         result = output(capsys)
         assert (result["kind"], result["problems"]) == ("image", [])
+        assert "checks" not in result and result["libbluray"]["skipped"] == "pas d'essai ici"
         udf = result["udf"]
         assert (udf["revision"], udf["metadata_partition"]) == ("2.50", True)
         assert udf["integrity"] == {

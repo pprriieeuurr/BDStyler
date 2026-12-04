@@ -679,11 +679,13 @@ msgstr ""
 
 #: bdstyler/cli.py
 msgid ""
-"Relit un disque terminé avec les juges indépendants de BDStyler et écrit ce "
-"qu'ils trouvent en JSON : la navigation et les flux d'un dossier de disque, "
-"comparés à ce que demande un projet avec --project, ou les structures UDF "
-"d'une image ISO. Code de sortie : 0 sans problème, 1 si un problème est "
-"trouvé, 2 si rien n'est lisible."
+"Diagnostique un disque terminé comme « Diagnostiquer un disque » et écrit ce "
+"qui est trouvé en JSON : un dossier de disque relu par les juges "
+"indépendants de BDStyler, ses fichiers contrôlés entre eux ou, avec "
+"--project, comparés à ce que demande le projet ; les structures UDF d'une "
+"image ISO ; pour les deux, ce qu'en fait libbluray si ffprobe l'embarque. "
+"Ctrl+C arrête la lecture. Code de sortie : 0 sans problème, 1 si un problème "
+"est trouvé, 2 si rien n'est lisible, 130 si la lecture est interrompue."
 msgstr ""
 
 #: bdstyler/cli.py
@@ -753,16 +755,8 @@ msgid ""
 "structures UDF sont lues."
 msgstr ""
 
-#: bdstyler/cli.py bdstyler/core/diagnosis.py
-#, python-brace-format
-msgid "« {path} » est introuvable."
-msgstr ""
-
-#: bdstyler/cli.py bdstyler/core/diagnosis.py
-#, python-brace-format
-msgid ""
-"« {path} » n'est pas le dossier d'un disque : BDMV/index.bdmv est "
-"introuvable."
+#: bdstyler/cli.py
+msgid "Lecture annulée."
 msgstr ""
 
 #: bdstyler/cli.py
@@ -833,6 +827,13 @@ msgid "libbluray : {problem}"
 msgstr ""
 
 #: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid ""
+"« {path} » n'est pas le dossier d'un disque : BDMV/index.bdmv est "
+"introuvable."
+msgstr ""
+
+#: bdstyler/core/diagnosis.py
 msgid ""
 "Comparer à un projet demande le dossier du disque : d'une image ISO, seules "
 "les structures UDF sont lues."
@@ -849,6 +850,11 @@ msgstr ""
 
 #: bdstyler/core/diagnosis.py
 msgid "Ouverture par libbluray…"
+msgstr ""
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "« {path} » est introuvable."
 msgstr ""
 
 #: bdstyler/core/diagnosis.py

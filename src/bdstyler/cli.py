@@ -12,10 +12,12 @@
   without a window (:func:`_start_qt`). The progress goes to the error output, a line at each
   step and every 5 %. Ctrl+C asks the compilation to stop: it removes what it wrote, as in the
   dialog; a second Ctrl+C interrupts it at once, its cleanup included.
-* ``inspect`` reads a finished disc back with the independent judges
-  (:mod:`bdstyler.diagnostics`) and writes what they find as JSON: the navigation and the
-  streams of a disc folder — compared with what a project asks, if ``--project`` names one —,
-  or the UDF structures of an ISO image.
+* ``inspect`` diagnoses a finished disc as "Diagnose a disc" does
+  (:mod:`bdstyler.core.diagnosis`) and writes what it finds as JSON: a disc folder read back by
+  the independent judges (:mod:`bdstyler.diagnostics`), its files checked with one another or,
+  if ``--project`` names one, against what the project asks; the UDF structures of an ISO
+  image; for both, what libbluray makes of them if ffprobe embeds it. The progress goes to the
+  error output, as for ``compile``; Ctrl+C stops the reading.
 
 Like the interface, the commands use the ffmpeg folder and the language of the Preferences
 (otherwise the system's language); the JSON keys never change. Their output is UTF-8.
@@ -42,7 +44,8 @@ from types import FrameType
 from typing import Any, TextIO
 
 from bdstyler import __version__, i18n
-from bdstyler.bdmv import PlanError, compile_project
+from bdstyler.bdmv import PlanError
+from bdstyler.core import diagnosis
 from bdstyler.core.pipeline import (
     CompileSettings,
     Outcome,
@@ -57,10 +60,10 @@ from bdstyler.core.pipeline import (
 )
 from bdstyler.core.project_io import ProjectFormatError, load_project
 from bdstyler.core.settings import SettingsStore
-from bdstyler.diagnostics import bdparse, semantics, udfcheck
-from bdstyler.diagnostics.expectations import expectations_from_plan
+from bdstyler.diagnostics import semantics, udfcheck
 from bdstyler.i18n import join_list, tr, trn
 from bdstyler.models import Project
+from bdstyler.tasks import OperationCancelled, TaskContext
 
 __all__ = ["INTERRUPTED", "PROBLEMS", "PROGRAM", "SUCCESS", "UNUSABLE", "main"]
 
@@ -194,10 +197,13 @@ def _parser() -> argparse.ArgumentParser:
         add_help=False,
         help=tr("relit un disque terminé avec les juges indépendants"),
         description=tr(
-            "Relit un disque terminé avec les juges indépendants de BDStyler et écrit ce qu'ils "
-            "trouvent en JSON : la navigation et les flux d'un dossier de disque, comparés à ce "
-            "que demande un projet avec --project, ou les structures UDF d'une image ISO. Code "
-            "de sortie : 0 sans problème, 1 si un problème est trouvé, 2 si rien n'est lisible."
+            "Diagnostique un disque terminé comme « Diagnostiquer un disque » et écrit ce qui "
+            "est trouvé en JSON : un dossier de disque relu par les juges indépendants de "
+            "BDStyler, ses fichiers contrôlés entre eux ou, avec --project, comparés à ce que "
+            "demande le projet ; les structures UDF d'une image ISO ; pour les deux, ce qu'en "
+            "fait libbluray si ffprobe l'embarque. Ctrl+C arrête la lecture. Code de sortie : 0 "
+            "sans problème, 1 si un problème est trouvé, 2 si rien n'est lisible, 130 si la "
+            "lecture est interrompue."
         ),
     )
     arguments = inspect.add_argument_group(tr("arguments"))
@@ -352,8 +358,9 @@ def _font_families() -> list[str]:
 
 @contextlib.contextmanager
 def _stopped_by_ctrl_c(stop: threading.Event) -> Iterator[None]:
-    """Ctrl+C sets ``stop``, which the compilation reads: it then removes what it wrote. A second
-    Ctrl+C raises ``KeyboardInterrupt``, which the compilation also cleans up after.
+    """Ctrl+C sets ``stop``, which the command reads: a compilation then removes what it wrote,
+    a reading stops. A second Ctrl+C raises ``KeyboardInterrupt``, which the compilation also
+    cleans up after.
     """
 
     def ask(signum: int, frame: FrameType | None) -> None:
@@ -370,7 +377,7 @@ def _stopped_by_ctrl_c(stop: threading.Event) -> Iterator[None]:
 
 
 class _Progress:
-    """Writes the progress of the compilation: a line at each new step, then every 5 %."""
+    """Writes the progress of a command: a line at each new step, then every 5 %."""
 
     STEP = 5
 
@@ -394,25 +401,45 @@ class _Progress:
 def _inspect(args: argparse.Namespace) -> int:
     path: Path = args.disc
     project: Path | None = args.project
-    if path.is_file():
-        if project is not None:
+    expected: semantics.ExpectedDisc | None = None
+    if project is not None:
+        if path.is_file():
             raise _Unusable(
                 tr(
                     "--project demande un dossier de disque : d'une image ISO, seules les "
                     "structures UDF sont lues."
                 )
             )
-        result = _inspect_image(path)
-    elif path.is_dir():
-        result = _inspect_folder(_disc_root(path), project)
-    else:
-        raise _Unusable(tr("« {path} » est introuvable.").format(path=path))
-    _print_json(result)
-    return PROBLEMS if result["problems"] else SUCCESS
+        expected = _expected(project)  # before the long reading
+    stop = threading.Event()
+    context = TaskContext(progress=_Progress(sys.stderr), cancel=stop.is_set)
+    try:
+        with _stopped_by_ctrl_c(stop):
+            found = diagnosis.diagnose(path, expected=expected, context=context)
+    except diagnosis.DiagnosisError as exc:
+        raise _Unusable(str(exc)) from exc
+    except (OperationCancelled, KeyboardInterrupt):
+        print(tr("Lecture annulée."), file=sys.stderr)
+        return INTERRUPTED
+    _print_json(_inspection(found))
+    return PROBLEMS if found.problems else SUCCESS
 
 
-def _inspect_image(path: Path) -> dict[str, Any]:
-    report = udfcheck.check_image(path)
+def _inspection(found: diagnosis.Diagnosis) -> dict[str, Any]:
+    """What ``inspect`` writes: the facts of the diagnosis, under keys that never change."""
+    result: dict[str, Any] = {"path": str(found.path), "kind": found.kind}
+    if found.udf is not None:
+        result["udf"] = _udf(found.udf)
+    if found.kind == "folder":
+        result["disc"] = found.disc
+        result["compared"] = found.compared
+        result["checks"] = [dataclasses.asdict(check) for check in found.checks]
+    result["libbluray"] = dataclasses.asdict(found.libbluray)
+    result["problems"] = found.problems
+    return result
+
+
+def _udf(report: udfcheck.UdfReport) -> dict[str, Any]:
     integrity: dict[str, str] | None = None
     if report.integrity is not None:
         minimum_read, minimum_write, maximum_write = report.integrity
@@ -421,56 +448,25 @@ def _inspect_image(path: Path) -> dict[str, Any]:
             "minimum_write": udfcheck.revision_text(minimum_write),
             "maximum_write": udfcheck.revision_text(maximum_write),
         }
-    udf = {
+    return {
         "revision": None if report.revision is None else udfcheck.revision_text(report.revision),
         "metadata_partition": report.metadata_partition,
         "integrity": integrity,
         "partitions": [dataclasses.asdict(partition) for partition in report.partitions],
         "lines": list(report.lines),
     }
-    return {"path": str(path), "kind": "image", "udf": udf, "problems": list(report.problems)}
-
-
-def _disc_root(path: Path) -> Path:
-    """The folder that holds ``BDMV/``: ``path`` itself, or its parent if ``path`` is ``BDMV``."""
-    candidates = (path, path.parent) if path.name.upper() == "BDMV" else (path,)
-    for root in candidates:
-        if (root / "BDMV" / "index.bdmv").is_file():
-            return root
-    raise _Unusable(
-        tr("« {path} » n'est pas le dossier d'un disque : BDMV/index.bdmv est introuvable.").format(
-            path=path
-        )
-    )
-
-
-def _inspect_folder(root: Path, project: Path | None) -> dict[str, Any]:
-    expected = None if project is None else _expected(project)  # before the long reading
-    result: dict[str, Any] = {"path": str(root), "kind": "folder", "disc": None, "problems": []}
-    try:
-        disc = bdparse.read_disc(root)
-    except (bdparse.ParseError, OSError) as exc:
-        result["problems"] = [str(exc)]
-        return result
-    result["disc"] = disc
-    if expected is not None:
-        checks = semantics.check_disc(expected, disc)
-        result["checks"] = [dataclasses.asdict(check) for check in checks]
-        result["problems"] = semantics.failures(checks)
-    return result
 
 
 def _expected(path: Path) -> semantics.ExpectedDisc:
     """What the project of ``path`` asks of its disc."""
     try:
-        plan = compile_project(_load(path))
+        return diagnosis.expectations(_load(path))
     except PlanError as exc:
         raise _Unusable(
             tr("« {path} » ne donne pas de disque : {problems}").format(
                 path=path, problems=join_list(issue.message for issue in exc.issues)
             )
         ) from exc
-    return expectations_from_plan(plan)
 
 
 # --------------------------------------------------------------------------- #
