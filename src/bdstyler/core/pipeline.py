@@ -726,15 +726,17 @@ def _capacity_notes(size: int) -> tuple[str, ...]:
 
 
 def _remove_disc_output(disc_dir: Path, *, created: bool) -> list[Path]:
-    """Removes what a disc write may have created — and only that; returns what stays of it."""
+    """Removes what a disc write may have created — and only that; returns what stays of it,
+    in name order: the same message on every system, whatever order it lists the folder in.
+    """
     try:
         if not disc_dir.is_dir():
             return []
-        ours = [
+        ours = sorted(
             entry
             for entry in disc_dir.iterdir()
             if entry.name in _DISC_ENTRIES or entry.name.startswith(_WORK_PREFIX)
-        ]
+        )
     except OSError:  # unreadable folder: what it holds is unknown
         return [disc_dir]
     left = remove_all(ours)

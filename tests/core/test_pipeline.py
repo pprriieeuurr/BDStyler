@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import dataclasses
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -541,6 +541,30 @@ class TestCleanupObstacles:
             f"« {disc / 'CERTIFICATE'} » : supprimez-les vous-même."
         )
         assert not (disc / ".bdstyler-work-x").exists()  # the rest is gone
+
+    def test_what_stays_is_named_in_name_order(
+        self,
+        sample_project: Project,
+        settings: CompileSettings,
+        stubborn: Callable[[str], None],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The same message on every system, whatever order it lists the disc folder in."""
+        listed = Path.iterdir
+
+        def backwards(folder: Path) -> Iterator[Path]:
+            return iter(sorted(listed(folder), reverse=True))
+
+        monkeypatch.setattr(Path, "iterdir", backwards)
+        for name in ("CERTIFICATE", "BDMV", ".bdstyler-work-x"):
+            stubborn(name)
+        report = execute(prepared(sample_project, settings, FakeWriter(fail="échec")))
+        disc = settings.disc_dir
+        assert report.message == (
+            "La compilation a échoué : échec. Impossible d'effacer "
+            f"« {disc / '.bdstyler-work-x'} » ; « {disc / 'BDMV'} » ; "
+            f"« {disc / 'CERTIFICATE'} » : supprimez-les vous-même."
+        )
 
     def test_an_image_that_stays_is_named(
         self, sample_project: Project, settings: CompileSettings, stubborn: Callable[[str], None]
