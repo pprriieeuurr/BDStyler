@@ -19,7 +19,8 @@ therefore calls this rendering from its worker thread, screen by screen. A
 
 Layout: each line is centered (or aligned left or right, depending on ``{\\anN}``); a line
 too long for the safe area is split between two words; the bottom blocks rest on the bottom
-margin, the top ones on the top margin.
+margin, the top ones on the top margin. Plain text uses the regular face of the font, ``<b>``
+its bold face.
 """
 
 from __future__ import annotations
@@ -158,7 +159,10 @@ def _font(style: SubtitleStyle, span: Span) -> QFont:
     font.setFamilies([style.font_family] if style.font_family else _FAMILIES)
     font.setStyleHint(QFont.StyleHint.SansSerif)
     font.setPixelSize(style.size_px)
-    font.setWeight(QFont.Weight.Bold if span.bold else QFont.Weight.DemiBold)
+    # Plain text in the regular weight. Not semi-bold: a font without a semi-bold face (Arial,
+    # Helvetica, Liberation Sans, DejaVu Sans) would draw it with its bold face, and bold would
+    # no longer show.
+    font.setWeight(QFont.Weight.Bold if span.bold else QFont.Weight.Normal)
     font.setItalic(span.italic)
     font.setUnderline(span.underline)
     return font

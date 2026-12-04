@@ -28,6 +28,12 @@ def centre_x(picture: Picture) -> float:
     return picture.x + picture.width / 2
 
 
+def ink(picture: Picture) -> int:
+    """Light pixels: the white fill of the letters, without their black outline."""
+    data = picture.rgba
+    return sum(1 for k in range(0, len(data), 4) if data[k] >= 128 and data[k + 3] >= 128)
+
+
 @pytest.fixture(autouse=True)
 def _app(qapp: QApplication) -> None:
     """A Qt application (and a font: see ``tests/conftest.py``) for each test."""
@@ -85,16 +91,18 @@ class TestLook:
         italic = render(Block(2, lines("Penché", italic=True)))
         assert upright.rgba != italic.rgba
 
-    def test_bold_and_underline_change_the_drawing(self) -> None:
+    def test_bold_is_clearly_heavier_than_plain_text(self) -> None:
+        # Plain text uses the regular face. A semi-bold would take the bold face of the fonts
+        # that have none (Arial, Helvetica, DejaVu Sans): bold no longer showed (ratio 1.0).
+        plain = render(Block(2, ((Span("Texte"),),)))
+        bold = render(Block(2, ((Span("Texte", bold=True),),)))
+        assert ink(bold) > 1.2 * ink(plain)  # ≈ 1.4 to 1.6 with Arial
+
+    def test_underline_changes_the_drawing(self) -> None:
         plain = render(Block(2, ((Span("Texte"),),)))
         bold = render(Block(2, ((Span("Texte", bold=True),),)))
         underlined = render(Block(2, ((Span("Texte", underline=True),),)))
         assert underlined.rgba not in (plain.rgba, bold.rgba)
-        if bold.rgba == plain.rgba:
-            # Known limitation: plain text asks for semi-bold, which a font without a semi-bold
-            # face (Arial, Helvetica, DejaVu Sans) draws with its bold face. Only the "offscreen"
-            # platform of the Windows tests, with the regular face of Arial alone, tells them apart.
-            pytest.xfail("no semi-bold face: plain text is already drawn bold")
 
     def test_nothing_to_draw(self) -> None:
         assert render_screen([], STYLE) is None

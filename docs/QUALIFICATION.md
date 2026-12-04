@@ -313,6 +313,12 @@ To do on this disc: C8 to C12 (C9 up to 1:20, noting the times at which each num
 disappears); D1 noting the sound heard (440 or 880 Hz) **and** the language of the subtitles; D3 (language
 shown); D2 to D2c; D4, D5; E1 to E3; F1. And, if possible, the model and firmware of the player.
 
+**Known on discs 1 to 3** (found on 2026-12-04): in C9, "5 bis" does not look bold, nor different from the
+other numbers. The rendering asked for semi-bold for plain text; Arial has no semi-bold face, so Windows drew
+all the rendered subtitles in Arial Bold. This is not a defect of the player. Fixed since then
+(`gui/subtitle_raster.py`): plain text uses the regular face, so on the next disc it will look thinner than on
+discs 1 to 3, and only the bold text will be bold.
+
 **First trials, in software** (reported on 2026-12-03): VLC and VideoByte Blu-ray Player play everything
 correctly. They already played discs 1 and 2 without fault: they do not reproduce the player's defects and
 therefore settle neither C9 nor D1. The trial on the player (a fairly old Panasonic, model not noted) awaits
