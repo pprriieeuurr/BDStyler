@@ -8,7 +8,9 @@ import pytest
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
+from bdstyler.bdmv.menu_palette import MAX_COLORS, color_count
 from bdstyler.bdmv.plan import compile_project
+from bdstyler.core.templates import build_template
 from bdstyler.gui.menu_raster import (
     RasterError,
     render_background,
@@ -24,6 +26,12 @@ MENU_BACKGROUND = (0x0B, 0x12, 0x20)
 def rgb(image: QImage, x: int, y: int) -> tuple[int, int, int]:
     color = QColor(image.pixel(x, y))
     return color.red(), color.green(), color.blue()
+
+
+def rgba_bytes(image: QImage) -> bytes:
+    """Pixels in straight RGBA, 4 bytes each (lines of an RGBA8888 image are never padded)."""
+    rgba = image.convertToFormat(QImage.Format.Format_RGBA8888)
+    return bytes(rgba.constBits())[: 4 * rgba.width() * rgba.height()]
 
 
 class TestBackground:
@@ -101,6 +109,29 @@ class TestMenuAssets:
             for button in menu.buttons:
                 image = QImage(str(tmp_path / "assets" / button.images.selected))
                 assert (image.width(), image.height()) == (button.rect.width, button.rect.height)
+
+    def test_the_buttons_of_a_menu_share_one_palette_their_flat_areas_exact(
+        self, qapp: QApplication, tmp_path: Path
+    ) -> None:
+        project = build_template("series")  # two button styles, seven buttons: many shades
+        for number, title in enumerate(project.titles, 1):
+            title.source_path = Path(f"episode{number}.mkv")
+        plan = compile_project(project)
+        render_menu_assets(project, plan, tmp_path)
+        (menu_plan,) = plan.menus
+        written, rendered, middles = [], [], []
+        for button_plan in menu_plan.buttons:
+            button = project.menus[0].get_button(button_plan.id)
+            assert button is not None
+            for state in ButtonState:
+                image = QImage(str(tmp_path / button_plan.images.for_state(state)))
+                original = render_button(button, state)
+                written.append(rgba_bytes(image))
+                rendered.append(rgba_bytes(original))
+                point = (20, button.rect.height // 2)  # inside the fill, left of the text
+                middles.append((image.pixelColor(*point), original.pixelColor(*point)))
+        assert color_count(written) <= MAX_COLORS < color_count(rendered)
+        assert all(shared == drawn for shared, drawn in middles)
 
     def test_hidden_buttons_get_no_image(
         self, qapp: QApplication, sample_project: Project, tmp_path: Path

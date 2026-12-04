@@ -196,7 +196,8 @@ Consequences to handle in BDStyler:
 * **Audio tracks**: a compliance analysis (`core/compliance.py`) is needed before choosing the codec and the
   number of channels; the spike does none.
 * **Color budget**: a menu page only has 255 colors for *all* the states of *all* its buttons; the
-  rasterization will have to warn (or reduce) beyond that.
+  rasterization will have to warn (or reduce) beyond that. Done since: `bdmv/menu_palette.py` chooses the
+  255 colors itself, flat areas exact, instead of letting `bdmvkit` drop bits of every channel.
 * **GPR 5 register / SET_STREAM**: the "Choose audio track" action must always carry the desired subtitle
   state (BLURAY_MENUS §10.3).
 

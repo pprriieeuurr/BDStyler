@@ -197,6 +197,7 @@ BDStyler/
 │  │  ├─ bdmvkit_writer.py           ✅ BdmvkitWriter: adapter for the optional library
 │  │  ├─ ats.py                      ✅ ATS rewritten from the PCRs (streamed, idempotent)
 │  │  ├─ pgs.py                      ✅ PGS subtitle stream (.sup) from images: palette, RLE, compositions, DTS
+│  │  ├─ menu_palette.py             ✅ palette shared by the buttons of a menu: 255 colors, flat areas exact
 │  │  ├─ pes_check.py                ✅ judges: unbounded non-video PES (C9 on a player), PTS/DTS of a stream
 │  │  └─ hdmv.py · index.py · movie_object.py · playlist.py · clipinfo.py · igs.py · m2ts.py
 │  │                                 🔜 native writer, only if the audit or the tests call for it
@@ -246,7 +247,7 @@ gui ─────▶ core ─────▶ models          models knows no o
                        bdmv ─▶ encoders (ffprobe, ffmpeg, runner)    encoders does not know bdmv
 
 tasks.py, subtitles.py, i18n.py (leaves, without dependencies) ◀── models, core, encoders, bdmv, gui
-gui/menu_raster ─▶ bdmv.plan (types only)             gui/subtitle_raster ─▶ subtitles (types only)
+gui/menu_raster ─▶ bdmv.plan (types only), bdmv.menu_palette    gui/subtitle_raster ─▶ subtitles (types only)
 ```
 
 * `models/`, `core/`, `encoders/`, `bdmv/` **must never import PySide6**: compilation runs in a worker
@@ -275,6 +276,7 @@ gui/menu_raster ─▶ bdmv.plan (types only)             gui/subtitle_raster �
 | **References by identifier** (`uuid`), BD numbers computed at compile time | Links (action target, neighbor, default button) survive insertions, deletions and reorderings. The numbers imposed by the format (title, 16-bit `button_id`, PlayList) are never stored. |
 | **A single `QUndoStack` per project**, every change through a `QUndoCommand` | Consistent undo/redo across menus, titles and structure; the "modified" flag comes for free from `isClean()`. Repeated changes to the same field (typing, arrow keys) **merge** into one step. |
 | **The document is the only one to mutate the model**, it emits signals; scene and panels listen | No duplicated state: a graphics item reflects the element, it does not own it. Dragging or resizing only writes to the model (undoable command) when the mouse is **released**. |
+| **The palette of each menu chosen by BDStyler** (`bdmv/menu_palette.py`), not left to the writer | An IG stream gives a menu 255 colors for all the states of all its buttons. `bdmvkit` makes the pictures fit by dropping low bits of every channel, alpha included: the templates' menus fell to 4 or 3 bits — an opaque button 94 % opaque, a faint fill gone, up to 31/255 off on the disc (`ig_reconstruct.py`), where a menu with the default style stays at 5 bits. BDStyler now chooses the palette among the colors of the pictures (the most frequent first, then the color worst served, weighted by the square root of its pixel count), before writing the PNGs: flat areas exact, an antialiasing shade takes the nearest entry; `bdmvkit`, given 255 colors, keeps them. Measured against the editor's rendering, over the menu's background: mean error 0.01 to 0.08 level instead of 2 to 17, pixels more than 8 levels off 0.2 % at most instead of 33 to 99 %; 0.1 to 0.4 s per menu. |
 | **Shared `gui/painting.py`** | Rendering a button in a given state is a pure function of a `QPainter`: the editor and the rasterization (`gui/menu_raster.py`: one PNG per state → `ODS` objects) use it identically — what you see is what you burn. |
 | **Combos with Python values** (`ValueCombo`) | `QComboBox.itemData` converts a `StrEnum` to `str` through `QVariant`: the enumerated type would be silently lost. |
 | **Connections through bound methods + `isValid` guard** | Qt destroys child widgets *before* cutting the window's connections; lambdas/`partial` would call deleted objects (`already deleted` errors seen, then fixed). |
@@ -334,7 +336,8 @@ Project ─▶ validate_project ─▶ compile_project ─▶ DiscPlan (BD numbe
    ├─ analysis    : ffprobe → MediaInfo → bdmv.compliance (verdict per stream)              ✅
    │                (compliant AC-3 copied; video always re-encoded: remux is 🔜)
    ├─ menus       : gui.menu_raster (background + 3 states/button → PNG)                    ✅
-   │                (the ≤ 255-color palette and the IG stream are made by bdmvkit)
+   │                (the ≤ 255-color palette of each menu chosen by bdmv/menu_palette.py,
+   │                 flat areas exact; the IG stream is made by bdmvkit)
    ├─ titles      : ffmpeg → H.264 High@4.1 + AC-3 → .m2ts (+ chapters)                     ✅ bdmvkit's command,
    │                (encoders/ffmpeg.py: -progress, immediate stop; share ∝ duration)          run by us
    ├─ subtitles   : SRT / video's text → screens → images (Qt) → PGS (bdmv/pgs.py)           ✅
@@ -375,7 +378,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1177 tests** without a display, **6 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1190 tests** without a display, **6 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation, main window driven end to end,
   and for the disc: plan (numbering, shifted chapters, hidden buttons, warnings, JSON), ATS (synthetic
@@ -423,6 +426,11 @@ the others (SPIKE_BDMVKIT §7).
   filled in the natural order of the names, chapters spread for the chapter buttons (never in place of
   real ones), removal of the empty slots (episode chains, disc startup, thumbnails, default button, a
   single undo step), start dialog, tree, "Title" panel and messages, in French and in English.
+  For the palette of a menu: at most 255 colors, all taken from the pictures, flat areas and a faint fill
+  exact, a rare shade far from the others kept, transparent pixels untouched, independent of the order of
+  the pictures, then **judged by `bdmvkit.igs.quantize`**, which must keep every color as it is (and,
+  without it, drops a faint fill and lets light through an opaque one); the rasterized buttons of a
+  template's menu fit, their fill unchanged.
   For translations: reading `.po` files (errors located at their line), compiled catalog read back by
   `gettext`, plurals (the catalog's English rule, the source's French rule), fuzzy, empty or obsolete entries
   ignored, choice of language, extraction (non-literal calls reported) and merging, the repository's catalogs
@@ -438,7 +446,7 @@ the others (SPIKE_BDMVKIT §7).
   ignores PlayLists shorter than 180 s.
 * `ruff` (lint + format, 100 columns): no errors on `src`, `tests`, `spikes` and `tools` (the spike scripts
   get an `E501` / `RUF059` tolerance in `pyproject.toml`).
-* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 73 files of `src/bdstyler`, verified
+* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 74 files of `src/bdstyler`, verified
   by continuous integration since 2026-12-03. The first pass found 33 errors, fixed without any change in
   behavior (including an `actions()` method that shadowed `QWidget`'s). PySide6 6.12's stubs want the format
   of `QImage.save` as bytes, which Qt refuses at runtime: two commented `type: ignore[call-overload]`. The
@@ -539,7 +547,8 @@ replace, as the LGPL requires.
    code comments, docstrings, tool messages and commit messages (the interface source strings stay in
    French, translated by the catalogs), ✅ **menu editor**: copy / cut / paste, alignment and
    distribution (2026-12-03), ✅ **templates and video slots** (2026-12-04): start dialog
-   with six templates, videos that fill the slots without rebuilding the menus.
+   with six templates, videos that fill the slots without rebuilding the menus, ✅ **button colors kept on
+   the disc** (2026-12-04): BDStyler chooses the 255 colors of each menu, flat areas exact.
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI. The English translations (interface and documentation) have only been reviewed by

@@ -1,16 +1,19 @@
 """Rasterization of the menus: a background and three images per button, as PNG.
 
 This is the "Qt" half of going from the project to the disc: it produces the files that the
-plan (:class:`~bdstyler.bdmv.plan.DiscPlan`) *names* and that the disc writer then quantizes
-into IG graphics objects. It reuses the painters of :mod:`bdstyler.gui.painting` — those of
-the editor — so what is seen in the editor is exactly what is burned.
+plan (:class:`~bdstyler.bdmv.plan.DiscPlan`) *names* and that the disc writer then turns into
+IG graphics objects. It reuses the painters of :mod:`bdstyler.gui.painting` — those of the
+editor — so what is seen in the editor is exactly what is burned.
 
 Rasterization choices:
 
 * the **background** = color or image of the menu + all the *visible* elements that are not
   buttons, flattened in stacking order (an IG stream only carries buttons); opaque PNG;
 * each **button** = three RGBA images (normal, selected, activated) of the exact size of the
-  button, drawn by ``paint_button``; hidden buttons are absent from the plan.
+  button, drawn by ``paint_button``; hidden buttons are absent from the plan;
+* the buttons of a menu share **one palette** on the disc (255 colors):
+  :func:`~bdstyler.bdmv.menu_palette.share_palette` chooses it here, the flat areas exact, so
+  that the writer keeps the pictures as they are instead of dropping bits of every channel.
 
 To be run in the interface thread: the painters use ``QPixmap``, reserved for that thread,
 and a ``QGuiApplication`` is needed (fonts, paint engine).
@@ -23,6 +26,7 @@ from pathlib import Path
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter
 
+from bdstyler.bdmv.menu_palette import share_palette
 from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.i18n import tr
 from bdstyler.models import BackgroundKind, Button, ButtonState, Menu, Project
@@ -114,6 +118,8 @@ def render_menu_assets(project: Project, plan: DiscPlan, directory: Path) -> lis
                 ).format(name=menu_plan.name)
             )
         _save(render_background(menu), directory / menu_plan.background, written)
+        paths: list[Path] = []
+        pictures: list[QImage] = []
         for button_plan in menu_plan.buttons:
             button = menu.get_button(button_plan.id)
             if button is None or button.rect != button_plan.rect:
@@ -123,9 +129,31 @@ def render_menu_assets(project: Project, plan: DiscPlan, directory: Path) -> lis
                     ).format(label=button_plan.label)
                 )
             for state in ButtonState:
-                path = directory / button_plan.images.for_state(state)
-                _save(render_button(button, state), path, written)
+                paths.append(directory / button_plan.images.for_state(state))
+                pictures.append(render_button(button, state))
+        for path, picture in zip(paths, _share_palette(pictures), strict=True):
+            _save(picture, path, written)
     return written
+
+
+def _share_palette(pictures: list[QImage]) -> list[QImage]:
+    """The button pictures of a menu drawn again with the palette they share on the disc."""
+    rgba = QImage.Format.Format_RGBA8888  # straight alpha, bytes R, G, B, A
+    images = [picture.convertToFormat(rgba) for picture in pictures]
+    shared = share_palette([_rgba_bytes(image) for image in images])
+    return [
+        QImage(data, image.width(), image.height(), 4 * image.width(), rgba).copy()
+        for data, image in zip(shared, images, strict=True)
+    ]
+
+
+def _rgba_bytes(image: QImage) -> bytes:
+    """Pixels of an RGBA8888 image, 4 bytes each, lines end to end."""
+    width, height, stride = image.width(), image.height(), image.bytesPerLine()
+    data = bytes(image.constBits())
+    if stride != width * 4:  # lines possibly padded: tighten them
+        data = b"".join(data[row * stride : row * stride + width * 4] for row in range(height))
+    return data[: width * height * 4]
 
 
 def _save(image: QImage, path: Path, written: list[Path]) -> None:

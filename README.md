@@ -39,7 +39,8 @@ an ISO image ready to burn.
   undo/redo. Each button has its three states (normal, selected, activated), its
   remote-control navigation (manual or automatic) and its actions: play a title or a chapter, go to a menu,
   choose the audio track or the subtitles. A **simulation mode** lets you try the menu as with a remote
-  control.
+  control. On the disc, the buttons keep their colors: BDStyler itself chooses the 255 colors that a
+  Blu-ray menu may use, its flat areas exact.
 * **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,
   ↻ to convert), chapters (typed in, automatic every N minutes, or taken from the file), choice, order and
   language of the audio tracks.
