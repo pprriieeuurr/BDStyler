@@ -255,7 +255,7 @@ msgstr "erzwungen"
 msgid "codec {name} non admis (H.264, MPEG-2 ou VC-1)"
 msgstr "Codec {name} nicht zulässig (H.264, MPEG-2 oder VC-1)"
 
-#: bdstyler/bdmv/compliance.py
+#: bdstyler/bdmv/compliance.py bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid "profil {profile} non admis"
 msgstr "Profil {profile} nicht zulässig"
@@ -264,7 +264,7 @@ msgstr "Profil {profile} nicht zulässig"
 msgid "inconnu"
 msgstr "unbekannt"
 
-#: bdstyler/bdmv/compliance.py
+#: bdstyler/bdmv/compliance.py bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid "niveau {level} (4.1 au plus)"
 msgstr "Level {level} (höchstens 4.1)"
@@ -390,12 +390,12 @@ msgstr "Exp-Golomb-Code zu lang"
 msgid "{name} = {value}, hors des valeurs permises"
 msgstr "{name} = {value}, außerhalb der zulässigen Werte"
 
-#: bdstyler/bdmv/pes_check.py
+#: bdstyler/bdmv/pes_check.py bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid "« {name} » : taille qui n'est pas un multiple de {packet}."
 msgstr "„{name}“: Größe ist kein Vielfaches von {packet}."
 
-#: bdstyler/bdmv/pes_check.py
+#: bdstyler/bdmv/pes_check.py bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid "« {name} » : paquet {number} non synchronisé."
 msgstr "„{name}“: Paket {number} ist nicht synchronisiert."
@@ -666,6 +666,124 @@ msgid ""
 msgstr ""
 "Schaltfläche „{label}“: Nur das erste Ziel wird beibehalten (eine "
 "Disc-Schaltfläche führt nur einen Sprung aus)."
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "Examen de la vidéo copiée : {name}"
+msgstr "Prüfung des kopierten Videos: {name}"
+
+#: bdstyler/bdmv/video_copy.py
+msgid "aucune image vidéo lisible"
+msgstr "kein lesbares Videobild"
+
+#: bdstyler/bdmv/video_copy.py
+msgid "aucun jeu de paramètres de séquence (SPS)"
+msgstr "kein Sequenzparametersatz (SPS)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "jeu de paramètres de séquence illisible : {error}"
+msgstr "unlesbarer Sequenzparametersatz: {error}"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)"
+msgstr "Abtastung {chroma} mit {bits} Bit (4:2:0 mit 8 Bit erwartet)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "image de {width}×{height} (1920×1080 attendu)"
+msgstr "Bild mit {width}×{height} (1920×1080 erwartet)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "pixels de rapport {width}:{height} (carrés attendus)"
+msgstr "Pixel im Verhältnis {width}:{height} (quadratische erwartet)"
+
+#: bdstyler/bdmv/video_copy.py
+msgid "codage entrelacé (images progressives attendues)"
+msgstr "Zeilensprungcodierung (progressive Bilder erwartet)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} images de référence (4 au plus)"
+msgstr "{count} Referenzbilder (höchstens 4)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "cadence de {rate} i/s annoncée par le flux ({disc} attendus)"
+msgstr "vom Stream angegebene Bildrate von {rate} fps ({disc} erwartet)"
+
+#: bdstyler/bdmv/video_copy.py
+msgid "paramètres de séquence qui changent en cours de film"
+msgstr "Sequenzparameter, die sich im Lauf des Films ändern"
+
+#: bdstyler/bdmv/video_copy.py
+msgid "couches SVC ou vue MVC (3D) présentes"
+msgstr "SVC-Schichten oder MVC-Ansicht (3D) vorhanden"
+
+#: bdstyler/bdmv/video_copy.py
+msgid "aucun débit de crête ni tampon annoncé (HRD)"
+msgstr "weder Spitzenbitrate noch Puffer angegeben (HRD)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "débit de crête de {rate:.1f} Mbit/s annoncé (40 au plus)"
+msgstr "angegebene Spitzenbitrate von {rate:.1f} Mbit/s (höchstens 40)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "tampon de {size:.1f} Mbit annoncé (30 au plus)"
+msgstr "angegebener Puffer von {size:.1f} Mbit (höchstens 30)"
+
+#: bdstyler/bdmv/video_copy.py
+msgid "ne commence pas par une image IDR"
+msgstr "beginnt nicht mit einem IDR-Bild"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} image en moins de 4 tranches"
+msgid_plural "{count} images en moins de 4 tranches"
+msgstr[0] "{count} Bild mit weniger als 4 Slices"
+msgstr[1] "{count} Bilder mit weniger als 4 Slices"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} images B à la suite (3 au plus)"
+msgstr "{count} B-Bilder hintereinander (höchstens 3)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{seconds:.3f} s entre deux images clés (1 s au plus)"
+msgstr "{seconds:.3f} s zwischen zwei Schlüsselbildern (höchstens 1 s)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} image clé n'est pas une image I"
+msgid_plural "{count} images clés ne sont pas des images I"
+msgstr[0] "{count} Schlüsselbild ist kein I-Bild"
+msgstr[1] "{count} Schlüsselbilder sind keine I-Bilder"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} image sans délimiteur d'unité d'accès"
+msgid_plural "{count} images sans délimiteur d'unité d'accès"
+msgstr[0] "{count} Bild ohne Access Unit Delimiter"
+msgstr[1] "{count} Bilder ohne Access Unit Delimiter"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} paquet PES sans image ou avec plusieurs"
+msgid_plural "{count} paquets PES sans image ou avec plusieurs"
+msgstr[0] "{count} PES-Paket ohne Bild oder mit mehreren"
+msgstr[1] "{count} PES-Pakete ohne Bild oder mit mehreren"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} tranche illisible"
+msgid_plural "{count} tranches illisibles"
+msgstr[0] "{count} unlesbarer Slice"
+msgstr[1] "{count} unlesbare Slices"
 
 #: bdstyler/cli.py
 msgid "BDStyler en ligne de commande, sans fenêtre."

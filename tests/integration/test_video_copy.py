@@ -15,6 +15,8 @@ from pathlib import Path
 import pytest
 
 from bdstyler.bdmv.h264 import NalType, nal_units, parse_slice_start, parse_sps
+from bdstyler.bdmv.video_copy import align_chapters, copy_problems, scan_video
+from bdstyler.models import FPS_23_976
 
 FFMPEG = shutil.which("ffmpeg")
 FPS = (24000, 1001)
@@ -35,15 +37,42 @@ pytestmark = [
 ]
 
 
-def bluray_stream(out: Path, *, frames: int = 12) -> Path:
-    """A raw H.264 stream (annex B) at 1920×1080, 23.976 fps, encoded as bdmvkit encodes."""
+def encode(out: Path, video: list[str], *, frames: int, muxer: str) -> Path:
+    """``frames`` pictures of a test pattern at 1920×1080, 23.976 fps, encoded with ``video``."""
     assert FFMPEG is not None
-    encode = importlib.import_module("bdmvkit.encode")
     source = f"testsrc2=size=1920x1080:rate={FPS[0]}/{FPS[1]}"
     command = [
-        FFMPEG, "-hide_banner", "-nostdin", "-v", "error", "-y",
-        "-f", "lavfi", "-i", source, "-vf", encode.fit_filter(FPS),
-        *encode.video_args(FPS), "-frames:v", str(frames), "-f", "h264", str(out),
+        FFMPEG, "-hide_banner", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", source,
+        *video, "-frames:v", str(frames), "-f", muxer, str(out),
+    ]  # fmt: skip
+    subprocess.run(command, check=True, timeout=300)
+    return out
+
+
+def bluray_options(*, fast: bool = False) -> list[str]:
+    """bdmvkit's picture and video options (x264 "bluray-compat", a key picture every second…);
+    ``fast``: a faster preset of x264 that stays in the High profile (not "ultrafast", whose
+    stream is Baseline), every Blu-ray setting kept.
+    """
+    encoding = importlib.import_module("bdmvkit.encode")
+    options = ["-vf", encoding.fit_filter(FPS), *encoding.video_args(FPS)]
+    if fast:
+        options[options.index("-preset") + 1] = "superfast"
+    return options
+
+
+def bluray_stream(out: Path, *, frames: int = 12) -> Path:
+    """A raw H.264 stream (annex B), encoded as bdmvkit encodes."""
+    return encode(out, bluray_options(), frames=frames, muxer="h264")
+
+
+def remux(source: Path, out: Path) -> Path:
+    """The video of ``source`` copied into a BDAV clip, on the PID the playlists give it."""
+    assert FFMPEG is not None
+    command = [
+        FFMPEG, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(source),
+        "-map", "0:v", "-c:v", "copy", "-streamid", "0:4113", "-f", "mpegts",
+        "-mpegts_m2ts_mode", "1", "-mpegts_pmt_start_pid", "256", str(out),
     ]  # fmt: skip
     subprocess.run(command, check=True, timeout=300)
     return out
@@ -83,3 +112,36 @@ class TestX264Stream:
         assert len(pictures) == 12
         assert pictures[0] == [NalType.IDR] * 4
         assert all(len(slices) == 4 for slices in pictures)
+
+
+@pytest.fixture(scope="module")
+def copied(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Four seconds of a Blu-ray stream in a Matroska file, copied into a clip."""
+    root = tmp_path_factory.mktemp("copy")
+    source = encode(root / "film.mkv", bluray_options(fast=True), frames=96, muxer="matroska")
+    return remux(source, root / "film.m2ts")
+
+
+class TestCopiedClip:
+    def test_a_bluray_stream_copied_has_no_problem(self, copied: Path) -> None:
+        scan = scan_video(copied)
+        assert scan.pictures == 96
+        assert copy_problems(scan, FPS_23_976) == []
+        assert len(scan.idr_entries) == 4  # a key picture every 24
+
+    def test_its_chapters_are_where_bdmvkit_puts_its_marks(self, copied: Path) -> None:
+        m2ts = importlib.import_module("bdmvkit.m2ts")
+        nav = importlib.import_module("bdmvkit.nav")
+        scan = scan_video(copied)
+        aligned = align_chapters([0.0, 0.9, 2.1, 3.0], scan)
+        assert aligned.merged is None
+        marks = nav.chapter_marks(list(aligned.times), m2ts.scan_m2ts(str(copied)))
+        assert marks == [pts // 2 for pts in scan.idr_entries]
+
+    def test_an_ordinary_x264_stream_is_refused(self, tmp_path: Path) -> None:
+        plain = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"]
+        source = encode(tmp_path / "plain.mkv", plain, frames=48, muxer="matroska")
+        problems = copy_problems(scan_video(remux(source, tmp_path / "plain.m2ts")), FPS_23_976)
+        assert "aucun débit de crête ni tampon annoncé (HRD)" in problems
+        assert "48 images en moins de 4 tranches" in problems
+        assert "2.002 s entre deux images clés (1 s au plus)" in problems

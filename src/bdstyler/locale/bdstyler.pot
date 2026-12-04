@@ -240,7 +240,7 @@ msgstr ""
 msgid "codec {name} non admis (H.264, MPEG-2 ou VC-1)"
 msgstr ""
 
-#: bdstyler/bdmv/compliance.py
+#: bdstyler/bdmv/compliance.py bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid "profil {profile} non admis"
 msgstr ""
@@ -249,7 +249,7 @@ msgstr ""
 msgid "inconnu"
 msgstr ""
 
-#: bdstyler/bdmv/compliance.py
+#: bdstyler/bdmv/compliance.py bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid "niveau {level} (4.1 au plus)"
 msgstr ""
@@ -373,12 +373,12 @@ msgstr ""
 msgid "{name} = {value}, hors des valeurs permises"
 msgstr ""
 
-#: bdstyler/bdmv/pes_check.py
+#: bdstyler/bdmv/pes_check.py bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid "« {name} » : taille qui n'est pas un multiple de {packet}."
 msgstr ""
 
-#: bdstyler/bdmv/pes_check.py
+#: bdstyler/bdmv/pes_check.py bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid "« {name} » : paquet {number} non synchronisé."
 msgstr ""
@@ -611,6 +611,124 @@ msgid ""
 "Bouton « {label} » : seule la première destination est gardée (un bouton de "
 "disque ne fait qu'un saut)."
 msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "Examen de la vidéo copiée : {name}"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+msgid "aucune image vidéo lisible"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+msgid "aucun jeu de paramètres de séquence (SPS)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "jeu de paramètres de séquence illisible : {error}"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "image de {width}×{height} (1920×1080 attendu)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "pixels de rapport {width}:{height} (carrés attendus)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+msgid "codage entrelacé (images progressives attendues)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} images de référence (4 au plus)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "cadence de {rate} i/s annoncée par le flux ({disc} attendus)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+msgid "paramètres de séquence qui changent en cours de film"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+msgid "couches SVC ou vue MVC (3D) présentes"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+msgid "aucun débit de crête ni tampon annoncé (HRD)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "débit de crête de {rate:.1f} Mbit/s annoncé (40 au plus)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "tampon de {size:.1f} Mbit annoncé (30 au plus)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+msgid "ne commence pas par une image IDR"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} image en moins de 4 tranches"
+msgid_plural "{count} images en moins de 4 tranches"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} images B à la suite (3 au plus)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{seconds:.3f} s entre deux images clés (1 s au plus)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} image clé n'est pas une image I"
+msgid_plural "{count} images clés ne sont pas des images I"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} image sans délimiteur d'unité d'accès"
+msgid_plural "{count} images sans délimiteur d'unité d'accès"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} paquet PES sans image ou avec plusieurs"
+msgid_plural "{count} paquets PES sans image ou avec plusieurs"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} tranche illisible"
+msgid_plural "{count} tranches illisibles"
+msgstr[0] ""
+msgstr[1] ""
 
 #: bdstyler/cli.py
 msgid "BDStyler en ligne de commande, sans fenêtre."
