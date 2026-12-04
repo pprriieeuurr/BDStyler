@@ -447,7 +447,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1784 tests** without a display, **11 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1799 tests** without a display, **16 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
   menus, chapters, end actions, the tracks after a button, Top Menu, slots; then in the window: the movie
@@ -538,22 +538,30 @@ the others (SPIKE_BDMVKIT §7).
   chapters moved onto IDR pictures, the copy in the plan and in the "Title" panel, and the writer that
   copies, examines, measures the room of a copy and re-encodes a refused one.
 * **Integration tests** (`tests/integration/`, `integration` marker): the full pipeline with the real
-  ffmpeg, `bdmvkit` and `udfkit` (≈ 15 s; skipped if one is missing, except where
+  ffmpeg, `bdmvkit` and `udfkit` (≈ 25 s; skipped if one is missing, except where
   `BDSTYLER_REQUIRE_INTEGRATION` is set, as in the CI: a missing tool then fails), including compilation through
   `core.pipeline` with its real progress and a **real cancellation** in the middle of encoding (nothing is
   left), and a movie carrying an SRT track and a PGS track, plus an SRT file: the three PGS streams are in the
-  clip (PIDs 0x1200 to 0x1202) and **ffmpeg's decoder shows each track at its moment, and only then**. The
-  judges of `diagnostics/` read back these discs: everything the plan asks (titles, chapters, menus, buttons
-  and their neighbors, destinations, stream settings, EP tables against the real key frames, `BACKUP`
-  copies), the UDF structures of the image, and the buttons decoded from the IG stream (within 4/255 of
-  their PNGs). With `--run-slow` (or `BDSTYLER_RUN_SLOW=1`), 3 min 05 movies are encoded so that
+  clip (PIDs 0x1200 to 0x1202) and **ffmpeg's decoder shows each track at its moment, and only then**; a movie
+  whose three audio tracks are chosen out of the file's order — a compliant AC-3 **copied** frame for frame,
+  an AAC stereo and an AAC 5.1 encoded — and a movie without sound: each track at its PID with its language,
+  **the tone of its source** in each, and **silence** as long as the picture for the silent movie; a whole
+  compilation from folders with **awkward names** (spaces, apostrophes, accents, `[ ] % , ; = # &`: the
+  project, its movie, a subtitle file, a menu picture, the disc, its image and the temporary files), which
+  the judges accept and libbluray opens. The judges of `diagnostics/` read back these discs: everything the
+  plan asks (titles, chapters, menus, buttons and their neighbors, destinations, stream settings, EP tables
+  against the real key frames, `BACKUP` copies), the UDF structures of the image, and the buttons decoded
+  from the IG stream (within 4/255 of their PNGs). With `--run-slow` (or `BDSTYLER_RUN_SLOW=1`), 3 min 05 movies are encoded so that
   **libbluray** (through `ffprobe bluray:`) lists and opens the folder and the image, and sees the subtitle
   track: its list of titles ignores PlayLists shorter than 180 s; and a movie **fitted to the disc** is
   encoded by the real x264 at its Blu-ray settings: its clip takes the room its rate gives it, and the
   judges find on the disc what the plan asks. A movie that x264 made at those settings is also **copied**
   onto a disc: no encoding, the clip judged picture by picture, its chapter on an IDR picture in the
   playlist; and the qualification tool makes its short disc twice, the second time with its bonus copied
-  (`--copy`).
+  (`--copy`). Also slow, without ffmpeg: an image holding a file of **4 GiB + 123,456 bytes** (sparse
+  sources), written by `UdfkitBackend`, then read back by a UDF reader of the test's own (anchor,
+  partitions, metadata file, file entries, each descriptor checked): every byte is its source's, so are the
+  digests of the manifest, and Python never holds more than a few MiB.
 * `ruff` (lint + format, 100 columns): no errors in the whole repository, the Python blocks of the Markdown
   files included (the spike scripts get an `E501` / `RUF059` tolerance in `pyproject.toml`).
 * **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 92 files of `src/bdstyler`, verified
