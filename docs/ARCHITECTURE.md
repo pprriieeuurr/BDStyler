@@ -148,6 +148,7 @@ BDStyler/
 │  ├─ __init__.py                    ✅ __version__
 │  ├─ __main__.py                    ✅ python -m bdstyler
 │  ├─ tasks.py                       ✅ long-task contract: progress, cancellation, tool errors
+│  ├─ files.py                       ✅ erasing files and folders, even marked "read-only"
 │  ├─ subtitles.py                   ✅ text subtitles: tolerant SRT reading, styles, non-overlapping screens
 │  ├─ i18n.py                        ✅ tr/trn/trc/tr_noop, .po reading, language choice, numbers and sizes
 │  ├─ locale/                        ✅ bdstyler.pot (template, generated) · en.po (English) — French is in the code
@@ -246,7 +247,7 @@ gui ─────▶ core ─────▶ models          models knows no o
  └────────────────────▶ models
                        bdmv ─▶ encoders (ffprobe, ffmpeg, runner)    encoders does not know bdmv
 
-tasks.py, subtitles.py, i18n.py (leaves, without dependencies) ◀── models, core, encoders, bdmv, gui
+tasks.py, files.py, subtitles.py, i18n.py (leaves, without dependencies) ◀── models, core, encoders, bdmv, gui
 gui/menu_raster ─▶ bdmv.plan (types only), bdmv.menu_palette    gui/subtitle_raster ─▶ subtitles (types only)
 ```
 

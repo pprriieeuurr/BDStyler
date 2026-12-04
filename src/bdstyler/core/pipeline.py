@@ -21,14 +21,16 @@ must run in a worker thread:
 :func:`execute` does not raise for expected failures (tool error, cancellation, disk full):
 it returns a :class:`CompileReport` whose message is addressed to the user. It **cleans up
 what it created**: nothing remains of a failed or canceled disc write, nor of an unfinished
-ISO image. An ISO image that fails *after* a complete folder leaves that folder in place —
+ISO image, folders marked "read-only" included (:mod:`bdstyler.files`). What cannot be erased
+all the same (a file still open…) is named in the message, never passed over in silence. An
+ISO image that fails *after* a complete folder leaves that folder in place —
 hours of encoding are never thrown away for an image problem. No file that does not come
 from it is ever deleted.
 """
 
 from __future__ import annotations
 
-import shutil
+import contextlib
 import tempfile
 import time
 from collections.abc import Callable, Sequence
@@ -49,7 +51,8 @@ from bdstyler.bdmv.pgs import Display, PgsError, write_pgs
 from bdstyler.bdmv.plan import SubtitlePlan, SubtitleSource, TitlePlan
 from bdstyler.encoders.ffmpeg import extract_text_subtitles
 from bdstyler.encoders.iso import IsoBackend, IsoResult, UdfkitBackend
-from bdstyler.i18n import format_size, join_list, tr
+from bdstyler.files import remove_all, remove_empty_folder, remove_tree
+from bdstyler.i18n import format_size, join_list, tr, trn
 from bdstyler.models import BackgroundKind, ImageElement, Project
 from bdstyler.subtitles import Block, Picture, SubtitleError, SubtitleStyle, read_srt, screens
 from bdstyler.tasks import CancelCheck, OperationCancelled, ProgressCallback, TaskContext, ToolError
@@ -277,7 +280,7 @@ class CompileJob:
 
     def discard(self) -> None:
         """Abandons the compilation without starting it (deletes the prepared images)."""
-        shutil.rmtree(self.assets_dir, ignore_errors=True)
+        _remove_temporary(self.assets_dir)
 
 
 def prepare(
@@ -307,7 +310,7 @@ def prepare(
     try:
         render_assets(project, assessment.plan, assets_dir)
     except Exception as exc:  # Qt rendering: any error becomes a refusal to start
-        shutil.rmtree(assets_dir, ignore_errors=True)
+        _remove_temporary(assets_dir)
         raise PipelineError([tr("rendu des menus impossible : {error}").format(error=exc)]) from exc
     return CompileJob(
         plan=assessment.plan,
@@ -391,16 +394,17 @@ def _run(job: CompileJob, context: TaskContext, clock: _Clock) -> CompileReport:
             cancel=write.cancel,
         )
     except BaseException as exc:
-        if cleanable:
-            _remove_disc_output(disc_dir, created=created)
+        left = _remove_disc_output(disc_dir, created=created) if cleanable else []
         if isinstance(exc, OperationCancelled):
-            return clock.report(
-                Outcome.CANCELLED, tr("Compilation annulée : rien n'a été conservé.")
+            message = (
+                _with_leftovers(tr("Compilation annulée."), left)
+                if left
+                else tr("Compilation annulée : rien n'a été conservé.")
             )
+            return clock.report(Outcome.CANCELLED, message)
         if isinstance(exc, (ToolError, OSError)):
-            return clock.report(
-                Outcome.FAILED, tr("La compilation a échoué : {error}").format(error=exc)
-            )
+            message = tr("La compilation a échoué : {error}").format(error=exc)
+            return clock.report(Outcome.FAILED, _with_leftovers(message, left))
         raise
     warnings = (*job.warnings, *result.warnings)
     done = tr("Disque compilé en {duration} : {disc_dir}").format(
@@ -421,15 +425,17 @@ def _run(job: CompileJob, context: TaskContext, clock: _Clock) -> CompileReport:
             cancel=build.cancel,
         )
     except BaseException as exc:
-        _remove_iso_output(iso_path, keep=preexisting)
+        left = _remove_iso_output(iso_path, keep=preexisting)
         if isinstance(exc, OperationCancelled):
-            message = tr("Image ISO annulée. {kept}").format(kept=kept)
+            message = _with_leftovers(tr("Image ISO annulée. {kept}").format(kept=kept), left)
             return clock.report(Outcome.CANCELLED, message, disc_dir=disc_dir, warnings=warnings)
         if isinstance(exc, (ToolError, OSError)):
             message = tr("L'image ISO n'a pas pu être créée : {error} — {kept}").format(
                 error=exc, kept=kept
             )
-            return clock.report(Outcome.FAILED, message, disc_dir=disc_dir, warnings=warnings)
+            return clock.report(
+                Outcome.FAILED, _with_leftovers(message, left), disc_dir=disc_dir, warnings=warnings
+            )
         raise
     image = tr("{path} ({size}, relue et vérifiée)") if iso.verified else tr("{path} ({size})")
     done = tr("Disque compilé en {duration} : {disc_dir} — image ISO : {image}").format(
@@ -605,22 +611,53 @@ def _inside(path: Path, folder: Path) -> bool:
     return True
 
 
-def _remove_disc_output(disc_dir: Path, *, created: bool) -> None:
-    """Removes what a disc write may have created — and only that."""
-    if not disc_dir.is_dir():
-        return
-    for entry in disc_dir.iterdir():
-        if entry.name in _DISC_ENTRIES or entry.name.startswith(_WORK_PREFIX):
-            if entry.is_dir():
-                shutil.rmtree(entry, ignore_errors=True)
-            else:
-                entry.unlink(missing_ok=True)
-    if created and not any(disc_dir.iterdir()):
-        disc_dir.rmdir()
+def _remove_disc_output(disc_dir: Path, *, created: bool) -> list[Path]:
+    """Removes what a disc write may have created — and only that; returns what stays of it."""
+    try:
+        if not disc_dir.is_dir():
+            return []
+        ours = [
+            entry
+            for entry in disc_dir.iterdir()
+            if entry.name in _DISC_ENTRIES or entry.name.startswith(_WORK_PREFIX)
+        ]
+    except OSError:  # unreadable folder: what it holds is unknown
+        return [disc_dir]
+    left = remove_all(ours)
+    if created and not left:
+        try:
+            if not any(disc_dir.iterdir()):  # never what someone put there meanwhile
+                remove_empty_folder(disc_dir)
+        except OSError:
+            left.append(disc_dir)
+    return left
 
 
-def _remove_iso_output(iso_path: Path, *, keep: set[Path]) -> None:
-    """Removes an unfinished or refused image and its companion files (except ``keep``)."""
-    for path in (iso_path, *(iso_path.with_name(iso_path.name + s) for s in _ISO_SIDECARS)):
-        if path not in keep:
-            path.unlink(missing_ok=True)
+def _remove_iso_output(iso_path: Path, *, keep: set[Path]) -> list[Path]:
+    """Removes an unfinished or refused image and its companion files (except ``keep``);
+    returns those that stay.
+    """
+    candidates = (iso_path, *(iso_path.with_name(iso_path.name + s) for s in _ISO_SIDECARS))
+    # files only: a folder of that name is not ours (the image and its companions are files)
+    return remove_all(path for path in candidates if path not in keep and not path.is_dir())
+
+
+def _remove_temporary(folder: Path) -> None:
+    """Erases a temporary folder of the compilation; one that stays is left to the system."""
+    with contextlib.suppress(OSError):
+        remove_tree(folder)
+
+
+def _with_leftovers(message: str, left: Sequence[Path]) -> str:
+    """``message``, then what could not be erased, if anything: named in full, since the user
+    has to erase it.
+    """
+    if not left:
+        return message
+    paths = join_list([tr("« {name} »").format(name=path) for path in left])
+    erase = trn(
+        "Impossible d'effacer {paths} : supprimez-le vous-même.",
+        "Impossible d'effacer {paths} : supprimez-les vous-même.",
+        len(left),
+    ).format(paths=paths)
+    return f"{_sentence(message)} {erase}"

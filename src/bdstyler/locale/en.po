@@ -128,6 +128,15 @@ msgstr "BDMV folder complete"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid ""
+"Le dossier de travail « {folder} » n'a pas pu être effacé : supprimez-le "
+"vous-même (il n'entre pas dans l'image ISO)."
+msgstr ""
+"The work folder “{folder}” could not be erased: delete it yourself (it is "
+"not part of the ISO image)."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid "source introuvable : {source}"
 msgstr "source not found: {source}"
 
@@ -874,6 +883,10 @@ msgid "Sous-titres impossibles à préparer : {error}"
 msgstr "Subtitles could not be prepared: {error}"
 
 #: bdstyler/core/pipeline.py
+msgid "Compilation annulée."
+msgstr "Compilation canceled."
+
+#: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid "La compilation a échoué : {error}"
 msgstr "Compilation failed: {error}"
@@ -933,6 +946,18 @@ msgstr "the subtitle at {start:.3f} s could not be drawn (no font available?)"
 #: bdstyler/core/pipeline.py
 msgid "Sous-titres prêts"
 msgstr "Subtitles ready"
+
+#: bdstyler/core/pipeline.py bdstyler/gui/descriptions.py
+#, python-brace-format
+msgid "« {name} »"
+msgstr "“{name}”"
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid "Impossible d'effacer {paths} : supprimez-le vous-même."
+msgid_plural "Impossible d'effacer {paths} : supprimez-les vous-même."
+msgstr[0] "Could not erase {paths}: delete it yourself."
+msgstr[1] "Could not erase {paths}: delete them yourself."
 
 #: bdstyler/core/project_io.py
 msgid "Ce fichier n'est pas un projet BDStyler."
@@ -1625,11 +1650,6 @@ msgstr "Go to menu “{name}”"
 #: bdstyler/gui/descriptions.py
 msgid "Aller à un menu (introuvable)"
 msgstr "Go to a menu (not found)"
-
-#: bdstyler/gui/descriptions.py
-#, python-brace-format
-msgid "« {name} »"
-msgstr "“{name}”"
 
 #: bdstyler/gui/descriptions.py bdstyler/gui/properties_panel.py
 msgid "(titre introuvable)"

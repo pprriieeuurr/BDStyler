@@ -8,12 +8,14 @@ The real chain is exercised by ``tests/integration/test_disc_pipeline.py``.
 from __future__ import annotations
 
 import dataclasses
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from bdstyler import files
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.core.pipeline import (
@@ -57,10 +59,19 @@ class FakeWriter:
     fail: str | None = None
     crash: bool = False
     cancel_at: float | None = None  # asks to stop once this fraction is reached
+    #: ``ReadOnly`` (conftest): marks what it wrote "read-only" before an incident.
+    mark: Any = None
     calls: list[dict[str, Any]] = dataclasses.field(default_factory=list)
 
     def missing_requirements(self) -> list[str]:
         return list(self.missing)
+
+    def _incident(self, out_dir: Path) -> None:
+        if self.mark is not None:  # like the folders of Documents on some Windows profiles
+            self.mark.tree(out_dir / "BDMV")
+            self.mark(out_dir / "CERTIFICATE", out_dir / ".bdstyler-work-x")
+            if sys.platform == "win32":  # the disc folder too (POSIX: ours stays writable)
+                self.mark(out_dir)
 
     def unsupported(self, plan: DiscPlan) -> list[str]:
         return list(self.problems)
@@ -84,10 +95,13 @@ class FakeWriter:
         (out_dir / ".bdstyler-work-x").mkdir()
         for fraction in (0.25, 0.5, 0.75, 1.0):
             if self.cancel_at is not None and fraction >= self.cancel_at:
+                self._incident(out_dir)
                 raise OperationCancelled
             if self.fail is not None and fraction >= 0.5:
+                self._incident(out_dir)
                 raise BackendError(self.fail)
             if self.crash and fraction >= 0.5:
+                self._incident(out_dir)
                 raise RuntimeError("défaut du programme")
             context.report("Encodage", fraction)
         (out_dir / "BDMV" / "index.bdmv").write_bytes(b"INDX0200")
@@ -448,6 +462,98 @@ class TestExecute:
         with pytest.raises(RuntimeError, match="défaut du programme"):
             execute(job)
         assert not settings.disc_dir.exists() and not job.assets_dir.exists()
+
+
+class TestCleanupObstacles:
+    """Folders marked "read-only" (some Windows profiles mark all of Documents that way) do not
+    stay behind; what cannot be erased all the same is named, never passed over."""
+
+    @pytest.fixture
+    def stubborn(self, monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
+        """``stubborn("BDMV")``: erasing an entry of that name fails (a file still open…)."""
+        refused: set[str] = set()
+        real = files.remove_path
+
+        def remove_path(path: Path) -> None:
+            if path.name in refused:
+                raise PermissionError(13, "fichier ouvert", str(path))
+            real(path)
+
+        monkeypatch.setattr(files, "remove_path", remove_path)
+        return refused.add
+
+    def test_a_failure_in_read_only_folders_leaves_nothing(
+        self, sample_project: Project, settings: CompileSettings, read_only: Any
+    ) -> None:
+        writer = FakeWriter(fail="ffmpeg a échoué", mark=read_only)
+        report = execute(prepared(sample_project, settings, writer))
+        assert report.message == "La compilation a échoué : ffmpeg a échoué"
+        assert not settings.disc_dir.exists() and settings.disc_dir.parent.exists()
+
+    def test_a_cancel_in_read_only_folders_leaves_nothing(
+        self, sample_project: Project, settings: CompileSettings, read_only: Any
+    ) -> None:
+        writer = FakeWriter(cancel_at=0.5, mark=read_only)
+        report = execute(prepared(sample_project, settings, writer))
+        assert report.message == "Compilation annulée : rien n'a été conservé."
+        assert not settings.disc_dir.exists()
+
+    def test_a_cancel_names_what_stays(
+        self, sample_project: Project, settings: CompileSettings, stubborn: Callable[[str], None]
+    ) -> None:
+        stubborn("BDMV")
+        report = execute(prepared(sample_project, settings, FakeWriter(cancel_at=0.5)))
+        bdmv = settings.disc_dir / "BDMV"
+        assert report.outcome is Outcome.CANCELLED and report.disc_dir is None
+        assert report.message == (
+            f"Compilation annulée. Impossible d'effacer « {bdmv} » : supprimez-le vous-même."
+        )
+        assert bdmv.is_dir() and not (settings.disc_dir / "CERTIFICATE").exists()
+
+    def test_a_failure_names_what_stays(
+        self, sample_project: Project, settings: CompileSettings, stubborn: Callable[[str], None]
+    ) -> None:
+        stubborn("BDMV")
+        stubborn("CERTIFICATE")
+        report = execute(prepared(sample_project, settings, FakeWriter(fail="échec")))
+        disc = settings.disc_dir
+        assert report.outcome is Outcome.FAILED
+        assert report.message == (
+            f"La compilation a échoué : échec. Impossible d'effacer « {disc / 'BDMV'} » ; "
+            f"« {disc / 'CERTIFICATE'} » : supprimez-les vous-même."
+        )
+        assert not (disc / ".bdstyler-work-x").exists()  # the rest is gone
+
+    def test_an_image_that_stays_is_named(
+        self, sample_project: Project, settings: CompileSettings, stubborn: Callable[[str], None]
+    ) -> None:
+        assert settings.iso_path is not None
+        stubborn(settings.iso_path.name)
+        report = execute(prepared(sample_project, settings, iso=FakeIso(fail="disque plein")))
+        assert report.outcome is Outcome.FAILED and report.disc_dir == settings.disc_dir
+        assert report.message.startswith("L'image ISO n'a pas pu être créée : disque plein — ")
+        assert report.message.endswith(
+            f". Impossible d'effacer « {settings.iso_path} » : supprimez-le vous-même."
+        )
+        assert not settings.iso_path.with_name("DEMO.iso.sha256").exists()
+
+    def test_an_image_cancelled_with_a_file_that_stays(
+        self, sample_project: Project, settings: CompileSettings, stubborn: Callable[[str], None]
+    ) -> None:
+        assert settings.iso_path is not None
+        stubborn(settings.iso_path.name)
+        report = execute(prepared(sample_project, settings, iso=FakeIso(cancel=True)))
+        assert report.outcome is Outcome.CANCELLED
+        assert report.message.startswith("Image ISO annulée. Le dossier du disque")
+        assert "Impossible d'effacer" in report.message
+
+    def test_the_prepared_images_go_even_marked_read_only(
+        self, sample_project: Project, settings: CompileSettings, read_only: Any
+    ) -> None:
+        job = prepared(sample_project, settings)
+        read_only.tree(job.assets_dir)
+        job.discard()
+        assert not job.assets_dir.exists()
 
 
 class TestHelpers:

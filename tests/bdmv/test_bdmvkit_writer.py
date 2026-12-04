@@ -418,6 +418,40 @@ class TestWrite:
         self.run(prepared)
         assert work_dirs(prepared.out) == []
 
+    def test_a_read_only_work_folder_is_removed_too(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        monkeypatch: pytest.MonkeyPatch,
+        read_only: Any,
+    ) -> None:
+        fix_ats = BdmvkitWriter._fix_ats
+
+        def fix_then_mark(self: BdmvkitWriter, out_dir: Path, context: Any) -> list[Path]:
+            clips = fix_ats(self, out_dir, context)
+            for work in work_dirs(out_dir):  # like a folder of Documents on some Windows profiles
+                (work / "ffmpeg2pass-0.log").write_text("journal")
+                read_only.tree(work)
+            return clips
+
+        monkeypatch.setattr(BdmvkitWriter, "_fix_ats", fix_then_mark)
+        result = self.run(prepared)
+        assert work_dirs(prepared.out) == [] and result.warnings == ()
+
+    def test_a_work_folder_that_stays_is_a_warning(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def refuse(path: Path) -> None:
+            raise PermissionError(13, "fichier ouvert", str(path))
+
+        monkeypatch.setattr(bdmvkit_writer, "remove_tree", refuse)
+        result = self.run(prepared)
+        (work,) = work_dirs(prepared.out)
+        assert result.warnings == (
+            f"Le dossier de travail « {work} » n'a pas pu être effacé : supprimez-le vous-même "
+            "(il n'entre pas dans l'image ISO).",
+        )
+
     def test_keep_work_dir_keeps_it(self, fake_kit: SimpleNamespace, prepared: Prepared) -> None:
         self.run(prepared, options=WriteOptions(keep_work_dir=True))
         assert len(work_dirs(prepared.out)) == 1

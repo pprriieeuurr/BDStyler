@@ -59,6 +59,7 @@ from bdstyler.bdmv.plan import (
 from bdstyler.encoders.ffmpeg import FfmpegError, run_ffmpeg
 from bdstyler.encoders.ffprobe import ProbeError, probe_media
 from bdstyler.encoders.tools import TOOL_HINT
+from bdstyler.files import remove_tree
 from bdstyler.i18n import join_list, tr, tr_noop, trn
 from bdstyler.models import MediaInfo
 from bdstyler.tasks import (
@@ -342,6 +343,7 @@ class BdmvkitWriter:
         owns_work_dir = options.work_dir is None
         work_dir = options.work_dir or Path(tempfile.mkdtemp(prefix=".bdstyler-work-", dir=out_dir))
         work_dir.mkdir(parents=True, exist_ok=True)
+        work_left = False
         try:
             disc = self._build_disc(
                 kit, encode, formats, plan, jobs, assets_dir.resolve(), work_dir, options, context
@@ -356,13 +358,20 @@ class BdmvkitWriter:
             clips = self._fix_ats(out_dir, context)
         finally:
             if owns_work_dir and not options.keep_work_dir:
-                shutil.rmtree(work_dir, ignore_errors=True)
+                try:
+                    remove_tree(work_dir)  # even marked "read-only" (some Documents folders)
+                except OSError:
+                    work_left = True  # on failure, the caller tries again and says what stays
         context.report(tr("Dossier BDMV terminé"), 1.0)
-        return WriteResult(
-            disc_dir=out_dir,
-            clips=tuple(clips),
-            warnings=(tr(_DRAFT_WARNING),) if options.draft else (),
-        )
+        warnings = [tr(_DRAFT_WARNING)] if options.draft else []
+        if work_left:
+            warnings.append(
+                tr(
+                    "Le dossier de travail « {folder} » n'a pas pu être effacé : supprimez-le "
+                    "vous-même (il n'entre pas dans l'image ISO)."
+                ).format(folder=work_dir)
+            )
+        return WriteResult(disc_dir=out_dir, clips=tuple(clips), warnings=tuple(warnings))
 
     # ------------------------------------------------------------------ steps
     def _preflight(self, plan: DiscPlan, assets_dir: Path, out_dir: Path) -> None:

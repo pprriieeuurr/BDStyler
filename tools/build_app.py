@@ -58,7 +58,6 @@ import platform
 import plistlib
 import re
 import shutil
-import stat
 import subprocess
 import sys
 import time
@@ -71,6 +70,7 @@ from pathlib import Path
 from typing import Any
 
 from bdstyler import __version__, i18n
+from bdstyler.files import remove_tree
 from bdstyler.gui.app import SELF_TEST_OPTION
 from bdstyler.gui.qt_utils import QT_SOURCE_LANGUAGE
 from bdstyler.gui.self_test import DISC_DISTRIBUTIONS, REPORT_FORMAT
@@ -255,24 +255,6 @@ def check_target(folder: Path, marker: str = CONTENTS) -> None:
             f"'{folder}' exists and does not contain a built application: PyInstaller "
             "would erase it. Choose another folder with --out."
         )
-
-
-def _writable_then_retry(function: Callable[[str], object], name: str, *_: object) -> None:
-    """On Windows, a folder marked "read-only" refuses to be erased (access denied): the
-    attribute is removed, then the operation retried (any other error propagates).
-    """
-    os.chmod(name, stat.S_IWRITE)
-    function(name)
-
-
-def remove_tree(path: Path) -> None:
-    """Erases ``path`` if it exists, even when marked "read-only"."""
-    if not path.exists():
-        return
-    if sys.version_info >= (3, 12):
-        shutil.rmtree(path, onexc=_writable_then_retry)
-    else:  # Python 3.11: onexc does not exist yet
-        shutil.rmtree(path, onerror=_writable_then_retry)
 
 
 def clear_previous_build(*folders: Path) -> None:

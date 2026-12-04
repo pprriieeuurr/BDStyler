@@ -12,6 +12,8 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import stat
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -86,6 +88,34 @@ def _load_a_font() -> None:
     for path in _SYSTEM_FONTS:
         if path.is_file() and QFontDatabase.addApplicationFont(str(path)) >= 0:
             return
+
+
+class ReadOnly:
+    """Marks files and folders "read-only", the way some Windows profiles mark every folder of
+    Documents.
+
+    Windows: the "read-only" attribute (``os.rmdir`` then fails: access denied). POSIX: no write
+    permission (nothing can be removed from such a folder). The code under test must get past it.
+    """
+
+    #: As root, POSIX ignores permissions: nothing is refused, the tests then prove less.
+    effective = sys.platform == "win32" or not hasattr(os, "geteuid") or os.geteuid() != 0
+
+    def __call__(self, *paths: Path) -> None:
+        for path in paths:
+            if sys.platform == "win32":
+                os.chmod(path, stat.S_IREAD)
+            else:
+                os.chmod(path, 0o555 if path.is_dir() else 0o444)
+
+    def tree(self, root: Path) -> None:
+        """Marks ``root`` and everything in it."""
+        self(*root.rglob("*"), root)
+
+
+@pytest.fixture
+def read_only() -> ReadOnly:
+    return ReadOnly()
 
 
 @pytest.fixture
