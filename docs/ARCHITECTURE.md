@@ -569,8 +569,9 @@ the others (SPIKE_BDMVKIT §7).
   packaged and installed. **Versions** (2026-12-04): `constraints.txt` pins Qt for Python (6.12.1, a
   single line: PySide6 requires its other distributions at exact versions) for the tests and the
   applications, the `dev` extra pins pytest, ruff and mypy; the tests with Python 3.11 take instead the
-  oldest Qt that `pyproject.toml` accepts (`constraints-oldest.txt`, 6.12.0), so that this floor is
-  tested: the older versions fail the tests (6.6 crashes, 6.7 to 6.11 fail two tests on the menu bar);
+  oldest Qt that `pyproject.toml` accepts (`constraints-oldest.txt`, 6.12.1), so that this floor is
+  tested: the older versions fail the tests (6.6 crashes, 6.7 to 6.11 fail two tests on the menu bar,
+  with 6.12.0 Python dies on leaving them);
   every Monday, `.github/workflows/latest.yml` runs the tests and mypy with the newest Qt, to tell when the
   pin can move.
 * No hardware compatibility is claimed: the spike's disc was only read by software (libbluray, Windows,

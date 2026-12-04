@@ -28,7 +28,7 @@ classifiers = [
 # Core: Qt only. ffmpeg and ffprobe are external programs (called through subprocess), the
 # disc libraries optional extras (below): neither is in this list.
 dependencies = [
-    "PySide6>=6.12",  # the oldest that passes the tests: see constraints-oldest.txt
+    "PySide6>=6.12.1",  # the oldest that passes the tests: see constraints-oldest.txt
 ]
 
 [project.optional-dependencies]
