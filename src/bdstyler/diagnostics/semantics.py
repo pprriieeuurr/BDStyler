@@ -235,9 +235,9 @@ class _Judge:
         return self.titles[number - 1]["playback"] if number <= len(self.titles) else None
 
     def check_titles(self) -> None:
-        for number, playlist in self.playlist_of_title.items():
+        for number, played in self.playlist_of_title.items():
             reference = self.titles[number - 1].get("movie_object", -1)
-            self.check(playlist is not None, f"title {number}: object {reference} plays a PlayList")
+            self.check(played is not None, f"title {number}: object {reference} plays a PlayList")
         for number, title in enumerate(self.expected.titles, 1):
             if number > len(self.titles):
                 break
