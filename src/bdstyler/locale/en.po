@@ -2922,10 +2922,6 @@ msgid "Vidéo en boucle"
 msgstr "Looping video"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Type de fond"
-msgstr "Background type"
-
-#: bdstyler/gui/properties_panel.py
 msgid "Type"
 msgstr "Type"
 
@@ -2960,6 +2956,10 @@ msgstr "Scaling"
 #: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Vidéo"
 msgstr "Video"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Type de fond"
+msgstr "Background type"
 
 #: bdstyler/gui/properties_panel.py
 #, python-brace-format

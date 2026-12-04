@@ -2804,10 +2804,6 @@ msgid "Vidéo en boucle"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
-msgid "Type de fond"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
 msgid "Type"
 msgstr ""
 
@@ -2841,6 +2837,10 @@ msgstr ""
 
 #: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Vidéo"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid "Type de fond"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py

@@ -485,7 +485,7 @@ class PropertiesPanel(QScrollArea):
             return
         if self._ids:
             self.refresh()
-        else:  # menu form: some rows depend on the background type
+        else:  # menu form: most of its fields read the model only when built
             self.set_context(self._doc, self._menu_id, [])
 
     def on_project_changed(self) -> None:
@@ -790,35 +790,53 @@ class PropertiesPanel(QScrollArea):
                 (BackgroundKind.VIDEO, tr("Vidéo en boucle")),
             ]
         )
-        kind.select_value(menu.background.kind)
-        kind.activated.connect(
-            lambda i: self._push_menu("background.kind", kind.value_at(i), tr("Type de fond"))
-        )
         background.addRow(tr("Type"), kind)
         color = ColorButton(menu.background.color)
         color.colorChanged.connect(
             lambda c: self._push_menu("background.color", c, tr("Couleur de fond"))
         )
         background.addRow(tr("Couleur"), color)
-        if menu.background.kind is BackgroundKind.IMAGE:
-            self._menu_path_row(background, tr("Image"), "background.image_path", tr(IMAGE_FILTER))
-            fit = ValueCombo()
-            fit.set_options(
-                [
-                    (FitMode.COVER, tr("Remplir (rogner)")),
-                    (FitMode.CONTAIN, tr("Contenir")),
-                    (FitMode.STRETCH, tr("Étirer")),
-                ]
-            )
-            fit.select_value(menu.background.fit)
-            fit.activated.connect(
-                lambda i: self._push_menu(
-                    "background.fit", fit.value_at(i), tr("Ajustement du fond")
-                )
-            )
-            background.addRow(tr("Ajustement"), fit)
-        elif menu.background.kind is BackgroundKind.VIDEO:
-            self._menu_path_row(background, tr("Vidéo"), "background.video_path", tr(VIDEO_FILTER))
+        image = self._menu_path_row(
+            background, tr("Image"), "background.image_path", tr(IMAGE_FILTER)
+        )
+        fit = ValueCombo()
+        fit.set_options(
+            [
+                (FitMode.COVER, tr("Remplir (rogner)")),
+                (FitMode.CONTAIN, tr("Contenir")),
+                (FitMode.STRETCH, tr("Étirer")),
+            ]
+        )
+        fit.select_value(menu.background.fit)
+        fit.activated.connect(
+            lambda i: self._push_menu("background.fit", fit.value_at(i), tr("Ajustement du fond"))
+        )
+        background.addRow(tr("Ajustement"), fit)
+        video = self._menu_path_row(
+            background, tr("Vidéo"), "background.video_path", tr(VIDEO_FILTER)
+        )
+        # Rows of one type only: all built, those of the other types hidden.
+        kind_rows: list[tuple[QWidget, BackgroundKind]] = [
+            (image, BackgroundKind.IMAGE),
+            (fit, BackgroundKind.IMAGE),
+            (video, BackgroundKind.VIDEO),
+        ]
+
+        def show_background() -> None:
+            current = self._menu()
+            if current is None:
+                return
+            kind.select_value(current.background.kind)
+            for field, row_kind in kind_rows:
+                background.setRowVisible(field, current.background.kind is row_kind)
+
+        def choose_kind(index: int) -> None:
+            self._push_menu("background.kind", kind.value_at(index), tr("Type de fond"))
+            show_background()  # the panel ignores its own changes: show the rows of the new type
+
+        show_background()
+        self._refreshers.append(show_background)
+        kind.activated.connect(choose_kind)
 
         info = QLabel(
             tr("{elements} dont {buttons}").format(
@@ -834,7 +852,8 @@ class PropertiesPanel(QScrollArea):
         self._layout.addWidget(info)
         self._layout.addStretch(1)
 
-    def _menu_path_row(self, form: QFormLayout, label: str, path: str, file_filter: str) -> None:
+    def _menu_path_row(self, form: QFormLayout, label: str, path: str, file_filter: str) -> QWidget:
+        """Adds a "path + browse" row bound to a menu field; returns its field widget."""
         host = QWidget()
         row = QHBoxLayout(host)
         row.setContentsMargins(0, 0, 0, 0)
@@ -857,6 +876,7 @@ class PropertiesPanel(QScrollArea):
         edit.editingFinished.connect(commit)
         browse.clicked.connect(lambda _checked=False: choose())
         form.addRow(label, host)
+        return host
 
     # ------------------------------------------------------------ form: element
     def _build_element_form(self, element: MenuElement) -> None:

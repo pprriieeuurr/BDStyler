@@ -521,6 +521,65 @@ class TestPropertiesPanel:
         assert menu.resolution is MenuResolution.HD_720
         assert resolution() == (["1920 × 1080", "1280 × 720 (non gravable)"], 1, True)
 
+    def test_background_rows_follow_the_type_chosen_in_the_panel(self, window: MainWindow) -> None:
+        from PySide6.QtWidgets import QComboBox, QFormLayout, QGroupBox, QLabel
+
+        from bdstyler.models import BackgroundKind
+
+        scene = window.current_scene()
+        assert scene is not None
+        scene.clearSelection()
+        panel, doc = window._props, window.document
+        menu = doc.project.menus[0]
+        assert menu.background.kind is BackgroundKind.COLOR
+
+        def kind_combo() -> QComboBox:
+            combos = panel.findChildren(QComboBox)
+            return next(c for c in combos if c.count() and c.itemText(0) == "Couleur unie")
+
+        def background() -> tuple[str, list[str]]:
+            """The type shown and the labels of the visible rows of the "Fond" group."""
+            box = next(b for b in panel.findChildren(QGroupBox) if b.title() == "Fond")
+            form = box.layout()
+            assert isinstance(form, QFormLayout)
+            rows = []
+            for row in range(form.rowCount()):
+                item = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
+                label = item.widget() if item is not None else None
+                if isinstance(label, QLabel) and form.isRowVisible(row):
+                    rows.append(label.text())
+            return kind_combo().currentText(), rows
+
+        def choose(text: str) -> None:
+            combo = kind_combo()
+            index = combo.findText(text)
+            combo.setCurrentIndex(index)
+            combo.activated.emit(index)
+
+        solid = ("Couleur unie", ["Type", "Couleur"])
+        image = ("Image fixe", ["Type", "Couleur", "Image", "Ajustement"])
+        video = ("Vidéo en boucle", ["Type", "Couleur", "Vidéo"])
+        assert background() == solid
+        choose("Image fixe")  # the menu is not selected again
+        assert menu.background.kind is BackgroundKind.IMAGE
+        assert background() == image
+        choose("Couleur unie")
+        assert background() == solid
+        choose("Vidéo en boucle")
+        assert menu.background.kind is BackgroundKind.VIDEO
+        assert background() == video
+
+        doc.undo_stack.undo()
+        assert menu.background.kind is BackgroundKind.COLOR
+        assert background() == solid
+        doc.undo_stack.undo()
+        assert menu.background.kind is BackgroundKind.IMAGE
+        assert background() == image
+        doc.undo_stack.redo()
+        doc.undo_stack.redo()
+        assert menu.background.kind is BackgroundKind.VIDEO
+        assert background() == video
+
     def test_multiple_selection_shows_message(self, window: MainWindow) -> None:
         scene = window.current_scene()
         assert scene is not None
