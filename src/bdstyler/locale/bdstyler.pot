@@ -627,6 +627,23 @@ msgstr ""
 msgid "Chapitre {number} introuvable"
 msgstr ""
 
+#: bdstyler/core/locations.py
+#, python-brace-format
+msgid "{count} fichier examiné dans « {folder} »…"
+msgid_plural "{count} fichiers examinés dans « {folder} »…"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "Analyse de « {name} »…"
+msgstr ""
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "Analyse de « {name} » ({number} sur {count})…"
+msgstr ""
+
 #: bdstyler/core/media_import.py
 msgid "vidéo à choisir"
 msgstr ""
@@ -1643,6 +1660,14 @@ msgstr ""
 msgid "Affichage"
 msgstr ""
 
+#: bdstyler/gui/background.py
+msgid "Annuler"
+msgstr ""
+
+#: bdstyler/gui/background.py
+msgid "Arrêt en cours…"
+msgstr ""
+
 #: bdstyler/gui/chapter_editor.py
 msgid "Début"
 msgstr ""
@@ -2126,6 +2151,14 @@ msgid "{message} (Édition → Annuler pour revenir en arrière)."
 msgstr ""
 
 #: bdstyler/gui/main_window.py
+msgid "Analyse des vidéos…"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
+msgid "Analyse annulée : rien n'a changé."
+msgstr ""
+
+#: bdstyler/gui/main_window.py
 msgid "Analyse impossible"
 msgstr ""
 
@@ -2492,6 +2525,11 @@ msgstr[1] ""
 
 #: bdstyler/gui/project_files.py
 #, python-brace-format
+msgid "Recherche dans « {folder} » annulée."
+msgstr ""
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
 msgid "{count} fichier retrouvé dans « {folder} »."
 msgid_plural "{count} fichiers retrouvés dans « {folder} »."
 msgstr[0] ""
@@ -2500,6 +2538,11 @@ msgstr[1] ""
 #: bdstyler/gui/project_files.py
 #, python-brace-format
 msgid "Aucun n'a été retrouvé dans « {folder} »."
+msgstr ""
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid "Recherche des fichiers dans « {folder} »…"
 msgstr ""
 
 #: bdstyler/gui/project_files.py

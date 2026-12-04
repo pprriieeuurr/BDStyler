@@ -25,10 +25,13 @@ import ntpath
 import os
 import posixpath
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path, PurePath
 from types import ModuleType
 from typing import Any, TypeVar, cast
+
+from bdstyler.i18n import trn
+from bdstyler.tasks import TaskContext
 
 __all__ = [
     "find_in_folder",
@@ -45,6 +48,8 @@ T = TypeVar("T")
 #: Maximum number of files examined by :func:`find_in_folder` (a whole drive can hold millions
 #: of them: the search must stay in the order of a second).
 SEARCH_LIMIT = 200_000
+#: :func:`find_in_folder` reports its progress every this many files.
+_REPORT_EVERY = 1000
 _SEPARATORS = re.compile(r"[\\/]+")
 
 
@@ -155,7 +160,11 @@ def _flavour(text: str) -> ModuleType | None:
 # Missing files
 # --------------------------------------------------------------------------- #
 def find_in_folder(
-    missing: Sequence[Path], folder: Path, *, limit: int = SEARCH_LIMIT
+    missing: Sequence[Path],
+    folder: Path,
+    *,
+    limit: int = SEARCH_LIMIT,
+    context: TaskContext | None = None,
 ) -> dict[Path, Path]:
     """Looks for each file of ``missing`` by name in ``folder`` and its subfolders.
 
@@ -163,24 +172,41 @@ def find_in_folder(
     lost path wins (``season1/episode.mkv`` rather than ``season2/episode.mkv``), then the first
     one found. At most ``limit`` files are examined.
     Returns ``{lost path: found path}``.
+
+    ``context`` hears the number of files examined, and can stop the search in each folder
+    and every thousand files (:class:`~bdstyler.tasks.OperationCancelled`).
     """
+    context = context or TaskContext()
     wanted: dict[str, list[Path]] = {}
     for path in missing:
         wanted.setdefault(path.name.casefold(), []).append(path)
     best: dict[Path, tuple[int, Path]] = {}
-    seen = 0
+    for seen, (root, name) in enumerate(_walk(folder, context), start=1):
+        if seen % _REPORT_EVERY == 0:
+            examined = trn(
+                "{count} fichier examiné dans « {folder} »…",
+                "{count} fichiers examinés dans « {folder} »…",
+                seen,
+            )
+            context.report(examined.format(count=seen, folder=folder), 0.0)
+        for lost in wanted.get(name.casefold(), ()):
+            candidate = Path(root) / name
+            score = _common_tail(lost, candidate)
+            if lost not in best or score > best[lost][0]:
+                best[lost] = (score, candidate)
+        if seen >= limit:
+            break
+    context.check()  # a stop asked for during the last files is not forgotten
+    return {lost: found for lost, (_, found) in best.items()}
+
+
+def _walk(folder: Path, context: TaskContext) -> Iterator[tuple[str, str]]:
+    """``(folder, name)`` of each file below ``folder``, in name order; stoppable per folder."""
     for root, dirs, files in os.walk(folder):
+        context.check()
         dirs.sort()
         for name in sorted(files):
-            seen += 1
-            for lost in wanted.get(name.casefold(), ()):
-                candidate = Path(root) / name
-                score = _common_tail(lost, candidate)
-                if lost not in best or score > best[lost][0]:
-                    best[lost] = (score, candidate)
-            if seen >= limit:
-                return {lost: found for lost, (_, found) in best.items()}
-    return {lost: found for lost, (_, found) in best.items()}
+            yield root, name
 
 
 def _common_tail(a: Path, b: Path) -> int:

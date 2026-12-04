@@ -1,7 +1,8 @@
 """Import of a video into a title: ffprobe analysis, tracks, original chapters, compliance.
 
-Pure (no Qt): the interface calls :func:`analyze`, then :func:`new_title` (adding) or
-:func:`refreshed_fields` (new analysis), and pushes the result through undoable commands.
+Pure (no Qt): the interface calls :func:`analyze_all` (outside its own thread: it reports
+each file and can be stopped), then :func:`new_title` (adding) or :func:`refreshed_fields`
+(new analysis), and pushes the result through undoable commands.
 
 The analysis is fast for a local file (ffprobe decodes nothing). It can fail — ffprobe
 missing, unreadable file — without blocking the import: the title is then added "not
@@ -43,11 +44,12 @@ from bdstyler.models import (
     Title,
     TrackSelection,
 )
-from bdstyler.tasks import ToolError
+from bdstyler.tasks import TaskContext, ToolError
 
 __all__ = [
     "Analysis",
     "analyze",
+    "analyze_all",
     "audio_tracks_for",
     "chapters_for",
     "describe_title",
@@ -79,6 +81,28 @@ def analyze(path: Path, probe: Callable[[Path], MediaInfo] | None = None) -> Ana
         return Analysis(path, info=run(path))
     except ToolError as exc:
         return Analysis(path, error=str(exc))
+
+
+def analyze_all(paths: Sequence[Path], context: TaskContext | None = None) -> list[Analysis]:
+    """Analyzes ``paths`` one after the other, in this order.
+
+    ``context`` hears which file is being analyzed, and can stop them between two files
+    (:class:`~bdstyler.tasks.OperationCancelled`), even after the last one: a stop asked
+    for while ffprobe reads a file is not forgotten.
+    """
+    context = context or TaskContext()
+    analyses: list[Analysis] = []
+    for number, path in enumerate(paths, start=1):
+        if len(paths) == 1:
+            message = tr("Analyse de « {name} »…").format(name=path.name)
+        else:
+            message = tr("Analyse de « {name} » ({number} sur {count})…").format(
+                name=path.name, number=number, count=len(paths)
+            )
+        context.report(message, (number - 1) / len(paths))
+        analyses.append(analyze(path))
+    context.check()
+    return analyses
 
 
 # --------------------------------------------------------------------------- #

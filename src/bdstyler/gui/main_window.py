@@ -11,9 +11,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QPoint, QPointF, QSettings, Qt
+from PySide6.QtCore import QByteArray, QPoint, QPointF, QSettings, Qt, QTimer
 from PySide6.QtGui import (
     QCloseEvent,
     QDragEnterEvent,
@@ -41,10 +42,12 @@ from bdstyler.core.settings import SettingsStore
 from bdstyler.core.slots import chapters_needed, empty_slots, natural_order
 from bdstyler.i18n import tr, trn
 from bdstyler.models import ActionKind, BackgroundKind, ButtonState, ElementKind
+from bdstyler.tasks import OperationCancelled
 
 from . import clipboard
 from . import operations as ops
 from .actions import zoom_text
+from .background import run_task
 from .commands import SetFieldCommand
 from .compile_dialog import CompileDialog, default_output_base
 from .descriptions import describe_actions
@@ -811,6 +814,8 @@ class MainWindow(ProjectFiles):
         if not paths:
             return
         analyses = self._analyze_all(natural_order(paths))
+        if analyses is None:
+            return
         filled, _added = ops.add_videos(self.document, analyses)
         self.statusBar().showMessage(media_import.summarize(analyses, len(filled)), 10000)
 
@@ -824,7 +829,10 @@ class MainWindow(ProjectFiles):
         path = self.choose_video(title.name)
         if path is None:
             return
-        (analysis,) = self._analyze_all([path])
+        analyses = self._analyze_all([path])
+        if analyses is None:
+            return
+        (analysis,) = analyses
         ops.assign_video(self.document, title_id, analysis)
         title = self.document.require_title(title_id)
         symbol, status = media_import.title_status(title)
@@ -872,18 +880,28 @@ class MainWindow(ProjectFiles):
             10000,
         )
 
-    def _analyze_all(self, paths: list[Path]) -> list[media_import.Analysis]:
-        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+    def _analyze_all(self, paths: list[Path]) -> list[media_import.Analysis] | None:
+        """Analyzes ``paths`` with ffprobe, outside the interface thread; None if the user
+        stopped it (nothing changes then).
+        """
         try:
-            return [media_import.analyze(path) for path in paths]
-        finally:
-            QApplication.restoreOverrideCursor()
+            return run_task(
+                self,
+                tr("Analyse des vidéos…"),
+                lambda context: media_import.analyze_all(paths, context),
+            )
+        except OperationCancelled:
+            self.statusBar().showMessage(tr("Analyse annulée : rien n'a changé."), 6000)
+            return None
 
     def reanalyze_title(self, title_id: str) -> None:
         title = self.document.project.get_title(title_id)
         if title is None or title.source_path is None:
             return
-        (analysis,) = self._analyze_all([title.source_path])
+        analyses = self._analyze_all([title.source_path])
+        if analyses is None:
+            return
+        (analysis,) = analyses
         if analysis.info is None:
             self.report_error(tr("Analyse impossible"), analysis.error or tr("Erreur inconnue"))
             return
@@ -1026,8 +1044,9 @@ class MainWindow(ProjectFiles):
     def dropEvent(self, event: QDropEvent) -> None:
         paths = self._video_paths(event)
         if paths:
-            self.add_title_paths(paths)
             event.acceptProposedAction()
+            # Analyzed once the drop is over: the program the files come from waits for it.
+            QTimer.singleShot(0, partial(self.add_title_paths, paths))
 
     @staticmethod
     def _video_paths(event: QDragEnterEvent | QDropEvent) -> list[Path]:

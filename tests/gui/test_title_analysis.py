@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
+from PySide6.QtGui import QDropEvent
 from PySide6.QtWidgets import QApplication, QTreeWidgetItem
 
 from bdstyler.core import media_import
 from bdstyler.encoders.ffprobe import ProbeError
+from bdstyler.gui import main_window
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.models import (
@@ -20,6 +23,7 @@ from bdstyler.models import (
     SourceChapter,
     VideoStreamInfo,
 )
+from bdstyler.tasks import OperationCancelled
 
 
 def conformant(path: Path) -> MediaInfo:
@@ -130,6 +134,67 @@ class TestReanalysis:
         window.reanalyze_title(window.document.project.titles[0].id)
         assert errors == [("Analyse impossible", "ffprobe n'a pas pu lire « demo.mkv »")]
         assert window.document.undo_stack.count() == steps
+
+
+class TestInTheBackground:
+    def test_ffprobe_runs_outside_the_interface_thread(
+        self, window: MainWindow, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        in_main_thread: list[bool] = []
+
+        def probe(path: Path) -> MediaInfo:
+            in_main_thread.append(threading.current_thread() is threading.main_thread())
+            return conformant(path)
+
+        monkeypatch.setattr(media_import, "probe_media", probe)
+        window.add_title_paths([Path("a.mkv"), Path("b.mkv")])
+        assert in_main_thread == [False, False]
+        assert window.document.project.titles[-1].media is not None
+
+    @pytest.mark.parametrize("action", ["add", "choose", "reanalyze"])
+    def test_a_stopped_analysis_changes_nothing(
+        self, window: MainWindow, monkeypatch: pytest.MonkeyPatch, action: str
+    ) -> None:
+        def stopped(parent: object, text: str, task: object) -> object:
+            raise OperationCancelled
+
+        monkeypatch.setattr(main_window, "run_task", stopped)
+        project = window.document.project
+        film = project.titles[0]
+        steps, count, source = (
+            window.document.undo_stack.count(),
+            len(project.titles),
+            film.source_path,
+        )
+        if action == "add":
+            window.add_title_paths([Path("a.mkv")])
+        elif action == "choose":
+            window.choose_video = lambda name: Path("autre.mkv")
+            window.choose_title_video(film.id)
+        else:
+            window.reanalyze_title(film.id)
+        assert window.document.undo_stack.count() == steps
+        assert len(project.titles) == count and film.source_path == source
+        assert window.statusBar().currentMessage() == "Analyse annulée : rien n'a changé."
+
+    def test_dropped_videos_are_analyzed_once_the_drop_is_over(
+        self, window: MainWindow, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(media_import, "probe_media", conformant)
+        mime = QMimeData()
+        mime.setUrls([QUrl.fromLocalFile(str(Path.cwd() / "lâché.mkv"))])
+        event = QDropEvent(
+            QPointF(10, 10),
+            Qt.DropAction.CopyAction,
+            mime,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        count = len(window.document.project.titles)
+        window.dropEvent(event)
+        assert len(window.document.project.titles) == count  # the drop is not over yet
+        qapp.processEvents()
+        assert window.document.project.titles[-1].name == "lâché"
 
 
 class TestReport:

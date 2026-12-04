@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from bdstyler.core import locations
 from bdstyler.core.locations import (
     find_in_folder,
     from_stored,
@@ -29,6 +30,7 @@ from bdstyler.models import (
     SubtitleTrack,
     Title,
 )
+from bdstyler.tasks import OperationCancelled, TaskContext
 
 
 def touch(path: Path) -> Path:
@@ -204,3 +206,32 @@ class TestFinding:
         touch(tmp_path / "b.mkv")
         lost = [tmp_path / "x" / "a.mkv", tmp_path / "x" / "b.mkv"]
         assert find_in_folder(lost, tmp_path, limit=1) == {lost[0]: tmp_path / "a.mkv"}
+
+    def test_search_reports_the_files_examined(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(locations, "_REPORT_EVERY", 2)
+        for name in ("a.mkv", "b.mkv", "c/d.mkv", "c/e.mkv", "c/f.mkv"):
+            touch(tmp_path / name)
+        reports: list[tuple[str, float]] = []
+        context = TaskContext(progress=lambda text, share: reports.append((text, share)))
+        lost = [tmp_path / "x" / "f.mkv"]
+        assert find_in_folder(lost, tmp_path, context=context) == {
+            lost[0]: tmp_path / "c" / "f.mkv"
+        }
+        assert reports == [
+            (f"{count} fichiers examinés dans « {tmp_path} »…", 0.0) for count in (2, 4)
+        ]
+
+    @pytest.mark.parametrize("stop_after", [0, 1, 3])
+    def test_search_can_be_stopped(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stop_after: int
+    ) -> None:
+        # In each folder, every few files, and once the last one is examined.
+        monkeypatch.setattr(locations, "_REPORT_EVERY", 2)
+        for name in ("a.mkv", "b/c.mkv", "b/d.mkv"):
+            touch(tmp_path / name)
+        checks = iter(range(stop_after + 1))
+        context = TaskContext(cancel=lambda: next(checks) == stop_after)
+        with pytest.raises(OperationCancelled):
+            find_in_folder([tmp_path / "x" / "c.mkv"], tmp_path, context=context)

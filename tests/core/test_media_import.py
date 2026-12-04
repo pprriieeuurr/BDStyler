@@ -10,6 +10,7 @@ from bdstyler.core import media_import
 from bdstyler.core.media_import import (
     Analysis,
     analyze,
+    analyze_all,
     audio_tracks_for,
     chapters_for,
     describe_title,
@@ -33,7 +34,7 @@ from bdstyler.models import (
     TrackSelection,
     VideoStreamInfo,
 )
-from bdstyler.tasks import BackendUnavailableError
+from bdstyler.tasks import BackendUnavailableError, OperationCancelled, TaskContext
 
 FILM = Path("films/film.mkv")
 
@@ -100,6 +101,46 @@ class TestAnalyze:
     def test_default_probe_is_looked_up_at_call_time(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(media_import, "probe_media", lambda path: media())
         assert analyze(FILM).info is not None
+
+
+class TestAnalyzeAll:
+    def test_each_file_in_order_with_its_share(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(media_import, "probe_media", lambda path: media(path=path))
+        reports: list[tuple[str, float]] = []
+        context = TaskContext(progress=lambda text, share: reports.append((text, share)))
+        paths = [Path("a.mkv"), Path("b.mkv"), Path("c.mkv"), Path("d.mkv")]
+        analyses = analyze_all(paths, context)
+        assert [analysis.path for analysis in analyses] == paths
+        assert reports == [
+            ("Analyse de « a.mkv » (1 sur 4)…", 0.0),
+            ("Analyse de « b.mkv » (2 sur 4)…", 0.25),
+            ("Analyse de « c.mkv » (3 sur 4)…", 0.5),
+            ("Analyse de « d.mkv » (4 sur 4)…", 0.75),
+        ]
+
+    def test_a_single_file_is_not_counted(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(media_import, "probe_media", lambda path: media())
+        reports: list[str] = []
+        analyze_all([FILM], TaskContext(progress=lambda text, share: reports.append(text)))
+        assert reports == ["Analyse de « film.mkv »…"]
+
+    def test_without_a_context(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(media_import, "probe_media", lambda path: media())
+        assert len(analyze_all([FILM, FILM])) == 2
+
+    @pytest.mark.parametrize("stop_after", [0, 1, 2])
+    def test_a_stop_is_heard_between_files_and_after_the_last(
+        self, monkeypatch: pytest.MonkeyPatch, stop_after: int
+    ) -> None:
+        probed: list[Path] = []
+        monkeypatch.setattr(
+            media_import, "probe_media", lambda path: probed.append(path) or media()
+        )
+        checks = iter(range(stop_after + 1))
+        context = TaskContext(cancel=lambda: next(checks) == stop_after)
+        with pytest.raises(OperationCancelled):
+            analyze_all([Path("a.mkv"), Path("b.mkv")], context)
+        assert probed == [Path("a.mkv"), Path("b.mkv")][:stop_after]
 
 
 class TestFromMediaToTitle:

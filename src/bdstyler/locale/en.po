@@ -667,6 +667,23 @@ msgstr "A chapter already starts at {timecode}."
 msgid "Chapitre {number} introuvable"
 msgstr "Chapter {number} not found"
 
+#: bdstyler/core/locations.py
+#, python-brace-format
+msgid "{count} fichier examiné dans « {folder} »…"
+msgid_plural "{count} fichiers examinés dans « {folder} »…"
+msgstr[0] "{count} file examined in “{folder}”…"
+msgstr[1] "{count} files examined in “{folder}”…"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "Analyse de « {name} »…"
+msgstr "Analyzing “{name}”…"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "Analyse de « {name} » ({number} sur {count})…"
+msgstr "Analyzing “{name}” ({number} of {count})…"
+
 #: bdstyler/core/media_import.py
 msgid "vidéo à choisir"
 msgstr "video to choose"
@@ -1716,6 +1733,14 @@ msgstr "Items"
 msgid "Affichage"
 msgstr "View"
 
+#: bdstyler/gui/background.py
+msgid "Annuler"
+msgstr "Cancel"
+
+#: bdstyler/gui/background.py
+msgid "Arrêt en cours…"
+msgstr "Stopping…"
+
 #: bdstyler/gui/chapter_editor.py
 msgid "Début"
 msgstr "Start"
@@ -2208,6 +2233,14 @@ msgid "{message} (Édition → Annuler pour revenir en arrière)."
 msgstr "{message} (Edit → Undo to go back)."
 
 #: bdstyler/gui/main_window.py
+msgid "Analyse des vidéos…"
+msgstr "Analyzing the videos…"
+
+#: bdstyler/gui/main_window.py
+msgid "Analyse annulée : rien n'a changé."
+msgstr "Analysis canceled: nothing changed."
+
+#: bdstyler/gui/main_window.py
 msgid "Analyse impossible"
 msgstr "Analysis failed"
 
@@ -2593,6 +2626,11 @@ msgstr[1] "{count} files missing"
 
 #: bdstyler/gui/project_files.py
 #, python-brace-format
+msgid "Recherche dans « {folder} » annulée."
+msgstr "Search in “{folder}” canceled."
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
 msgid "{count} fichier retrouvé dans « {folder} »."
 msgid_plural "{count} fichiers retrouvés dans « {folder} »."
 msgstr[0] "{count} file found in “{folder}”."
@@ -2602,6 +2640,11 @@ msgstr[1] "{count} files found in “{folder}”."
 #, python-brace-format
 msgid "Aucun n'a été retrouvé dans « {folder} »."
 msgstr "None was found in “{folder}”."
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid "Recherche des fichiers dans « {folder} »…"
+msgstr "Searching “{folder}” for the files…"
 
 #: bdstyler/gui/project_files.py
 #, python-brace-format

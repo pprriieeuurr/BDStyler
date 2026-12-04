@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
+from typing import TypeVar
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
@@ -14,6 +16,7 @@ from bdstyler.core.locations import map_paths
 from bdstyler.core.project_io import FILE_EXTENSION, load_project, save_project
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.templates import BLANK
+from bdstyler.gui import project_files
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.preferences_dialog import PreferencesDialog
@@ -30,6 +33,9 @@ from bdstyler.models import (
     TextElement,
     Title,
 )
+from bdstyler.tasks import OperationCancelled, TaskContext
+
+T = TypeVar("T")
 
 
 @pytest.fixture
@@ -779,6 +785,37 @@ class TestMissingFiles:
             ([lost], f"Aucun n'a été retrouvé dans « {tmp_path / 'vide'} »."),
         ]
         assert "1 fichier retrouvé" in win.statusBar().currentMessage()
+
+    def test_a_stopped_search_asks_for_a_folder_again(
+        self, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        lost = tmp_path / "ancien" / "film.mkv"
+        project = Project.new("Déplacé")
+        project.add_title(Title(name="Film", source_path=lost))
+        target = tmp_path / "projet" / "p.bdstyler"
+        save_project(project, target)
+        found = tmp_path / "nouveau" / "film.mkv"
+        found.parent.mkdir(parents=True)
+        found.write_bytes(b"x")
+        stops = iter([True, False])
+
+        def stopped_once(parent: object, text: str, task: Callable[[TaskContext], T]) -> T:
+            if next(stops):
+                raise OperationCancelled
+            return task(TaskContext())
+
+        monkeypatch.setattr(project_files, "run_task", stopped_once)
+        win = MainWindow(restore_state=False)
+        notes: list[str] = []
+
+        def ask(missing: list[Path], note: str) -> Path | None:
+            notes.append(note)
+            return tmp_path / "nouveau"
+
+        win.ask_missing_folder = ask
+        assert win.open_project_path(target)
+        assert win.document.project.titles[0].source_path == found
+        assert notes == ["", f"Recherche dans « {tmp_path / 'nouveau'} » annulée."]
 
 
 class TestPreferences:

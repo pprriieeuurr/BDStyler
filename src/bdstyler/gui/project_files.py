@@ -13,9 +13,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMessageBox
+from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox
 
 from bdstyler.core import locations
 from bdstyler.core.project_io import FILE_EXTENSION, ProjectFormatError, load_project, save_project
@@ -24,8 +23,10 @@ from bdstyler.core.slots import empty_slots
 from bdstyler.core.templates import get_template
 from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import Project
+from bdstyler.tasks import OperationCancelled
 
 from .actions import WindowActions
+from .background import run_task
 from .document import ProjectDocument
 from .template_dialog import StartChoice, TemplateDialog
 
@@ -150,11 +151,10 @@ class ProjectFiles(WindowActions):
             folder = self.ask_missing_folder(missing, note)
             if folder is None:
                 break
-            QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-            try:
-                found = locations.find_in_folder(missing, folder)
-            finally:
-                QApplication.restoreOverrideCursor()
+            found = self._search_folder(missing, folder)
+            if found is None:
+                note = tr("Recherche dans « {folder} » annulée.").format(folder=folder)
+                continue
             project = locations.relink(project, found)
             found_total += len(found)
             missing = locations.missing_files(project)
@@ -168,6 +168,17 @@ class ProjectFiles(WindowActions):
                 else tr("Aucun n'a été retrouvé dans « {folder} ».").format(folder=folder)
             )
         return project, found_total, missing
+
+    def _search_folder(self, missing: list[Path], folder: Path) -> dict[Path, Path] | None:
+        """Looks for ``missing`` in ``folder``, outside the interface thread; None if stopped."""
+        try:
+            return run_task(
+                self,
+                tr("Recherche des fichiers dans « {folder} »…").format(folder=folder),
+                lambda context: locations.find_in_folder(missing, folder, context=context),
+            )
+        except OperationCancelled:
+            return None
 
     def _ask_missing_folder_box(self, missing: list[Path], note: str) -> Path | None:
         shown = "\n".join(f"• {path.name} — {path.parent}" for path in missing[:8])
