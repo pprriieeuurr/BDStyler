@@ -1,27 +1,25 @@
-"""Main window: menu tabs, side panels, actions, status bar.
+"""Main window: menu tabs, side panels, status bar, and what its actions do.
 
 The window contains *no* editing logic: it translates the user's actions into calls to
-:mod:`bdstyler.gui.operations` (undoable) and orchestrates the views. Dialogs are isolated in
-small replaceable methods (``report_error``, ``ask_save_changes``) so that the tests can drive
-the window without interaction.
+:mod:`bdstyler.gui.operations` (undoable) and orchestrates the views. The actions themselves,
+their menus and toolbars come from its base class (:mod:`bdstyler.gui.actions`). Dialogs are
+isolated in small replaceable methods (``report_error``, ``ask_save_changes``) so that the tests
+can drive the window without interaction.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import partial
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QPoint, QPointF, QSettings, Qt
 from PySide6.QtGui import (
     QAction,
-    QActionGroup,
     QCloseEvent,
     QDragEnterEvent,
     QDropEvent,
     QImageReader,
-    QKeySequence,
 )
 from PySide6.QtWidgets import (
     QApplication,
@@ -31,12 +29,9 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QInputDialog,
     QLabel,
-    QMainWindow,
     QMenu,
     QMessageBox,
     QTabWidget,
-    QToolBar,
-    QToolButton,
     QWidget,
 )
 from shiboken6 import isValid
@@ -53,6 +48,7 @@ from bdstyler.models import ActionKind, BackgroundKind, ButtonState, ElementKind
 
 from . import clipboard
 from . import operations as ops
+from .actions import WindowActions, zoom_text
 from .commands import SetFieldCommand
 from .compile_dialog import CompileDialog, default_output_base
 from .descriptions import describe_actions
@@ -85,7 +81,7 @@ class ViewSettings:
     simulation: bool = False
 
 
-class MainWindow(QMainWindow):
+class MainWindow(WindowActions):
     def __init__(
         self,
         document: ProjectDocument | None = None,
@@ -180,315 +176,6 @@ class MainWindow(QMainWindow):
         dock.setWidget(widget)
         self.addDockWidget(area, dock)
         return dock
-
-    def _make_action(
-        self,
-        text: str,
-        slot: Callable[..., object],
-        *,
-        shortcut: str | QKeySequence.StandardKey | None = None,
-        checkable: bool = False,
-        checked: bool = False,
-        tip: str = "",
-    ) -> QAction:
-        action = QAction(text, self)
-        if shortcut is not None:
-            action.setShortcut(QKeySequence(shortcut))
-        if tip:
-            action.setStatusTip(tip)
-        if checkable:
-            action.setCheckable(True)
-            action.setChecked(checked)
-            action.toggled.connect(slot)
-        else:
-            action.triggered.connect(lambda _checked=False, s=slot: s())
-        return action
-
-    def _build_actions(self) -> None:
-        a = self._make_action
-        SK = QKeySequence.StandardKey
-        # File
-        self.act_new = a(
-            tr("&Nouveau projet…"),
-            self.new_project,
-            shortcut=SK.New,
-            tip=tr("Partir d'un modèle (menus et boutons prêts) ou d'un projet vide"),
-        )
-        self.act_open = a(tr("&Ouvrir…"), self.open_project, shortcut=SK.Open)
-        self.act_save = a(tr("&Enregistrer"), self.save, shortcut=SK.Save)
-        self.act_save_as = a(tr("Enregistrer &sous…"), self.save_as, shortcut="Ctrl+Shift+S")
-        self.act_compile = a(
-            tr("&Compiler le disque…"),
-            self.compile_disc,
-            shortcut="Ctrl+Shift+B",
-            tip=tr("Encoder les films, écrire le dossier BDMV et, au choix, l'image ISO"),
-        )
-        self.act_quit = a(tr("&Quitter"), self.close, shortcut=SK.Quit)
-        self.act_clear_recent = a(tr("&Vider la liste"), self.clear_recent_projects)
-        # Edit
-        self.act_undo = a(tr("&Annuler"), self._undo, shortcut=SK.Undo)
-        self.act_redo = a(tr("&Rétablir"), self._redo, shortcut=SK.Redo)
-        self.act_cut = a(tr("Co&uper"), self.cut_selection, shortcut=SK.Cut)
-        self.act_copy = a(tr("&Copier"), self.copy_selection, shortcut=SK.Copy)
-        self.act_paste = a(tr("C&oller"), self.paste, shortcut=SK.Paste)
-        # Their keys only act in the menu editor: in a list, a table or a field, Ctrl+X, Ctrl+C
-        # and Ctrl+V keep handling text. The entries of the Edit menu work from anywhere.
-        for action in (self.act_cut, self.act_copy, self.act_paste):
-            action.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-        self._tabs.addActions([self.act_cut, self.act_copy, self.act_paste])
-        self.act_delete = a(tr("&Supprimer"), self.delete_selection, shortcut=SK.Delete)
-        self.act_duplicate = a(tr("&Dupliquer"), self.duplicate_selection, shortcut="Ctrl+D")
-        self.act_select_all = a(tr("&Tout sélectionner"), self.select_all, shortcut=SK.SelectAll)
-        align_tip = tr("Sur l'ensemble de la sélection ; un élément seul s'aligne sur le menu")
-        self.align_actions: dict[AlignMode, QAction] = {
-            mode: a(tr(label), partial(self.align, mode), tip=align_tip)
-            for mode, label in ops.ALIGN_LABELS.items()
-        }
-        distribute_tip = tr(
-            "Espaces égaux entre au moins trois éléments ; les deux extrêmes ne bougent pas"
-        )
-        self.distribute_actions: dict[Axis, QAction] = {
-            axis: a(tr(label), partial(self.distribute, axis), tip=distribute_tip)
-            for axis, label in ops.DISTRIBUTE_LABELS.items()
-        }
-        self.act_front = a(
-            tr("Premier plan"), partial(self.reorder, "front"), shortcut="Ctrl+Shift+]"
-        )
-        self.act_forward = a(tr("Avancer"), partial(self.reorder, "forward"), shortcut="Ctrl+]")
-        self.act_backward = a(tr("Reculer"), partial(self.reorder, "backward"), shortcut="Ctrl+[")
-        self.act_back = a(
-            tr("Arrière-plan"), partial(self.reorder, "back"), shortcut="Ctrl+Shift+["
-        )
-        self.act_preferences = a(
-            tr("&Préférences…"),
-            self.edit_preferences,
-            shortcut=SK.Preferences,
-            tip=tr("Dossier de ffmpeg et ffprobe"),
-        )
-        self.act_preferences.setMenuRole(QAction.MenuRole.PreferencesRole)
-        # Menus
-        self.act_new_menu = a(tr("&Nouveau menu"), self.new_menu)
-        self.act_rename_menu = a(tr("&Renommer le menu…"), self.rename_menu)
-        self.act_delete_menu = a(tr("&Supprimer le menu"), self.delete_menu)
-        self.act_set_main = a(tr("Définir comme menu &principal"), self.set_main_menu)
-        self.act_add_text = a(
-            tr("&Texte"), partial(self.add_element, ElementKind.TEXT), shortcut="T"
-        )
-        self.act_add_image = a(tr("&Image…"), self.add_image)
-        self.act_add_shape = a(tr("&Forme"), partial(self.add_element, ElementKind.SHAPE))
-        self.act_add_button = a(
-            tr("&Bouton"), partial(self.add_element, ElementKind.BUTTON), shortcut="B"
-        )
-        self.act_bg_color = a(tr("Fond : &couleur…"), self.choose_background_color)
-        self.act_bg_image = a(tr("Fond : &image…"), self.choose_background_image)
-        self.act_auto_nav = a(
-            tr("Na&vigation automatique des boutons"),
-            self.auto_navigation,
-            tip=tr("Recalcule les voisins haut/bas/gauche/droite d'après la position des boutons"),
-        )
-        # Titles
-        self.act_add_title = a(
-            tr("&Ajouter des vidéos…"),
-            self.add_titles,
-            tip=tr(
-                "Les vidéos remplissent d'abord les emplacements libres, dans l'ordre de leurs "
-                "noms ; les autres deviennent de nouveaux titres"
-            ),
-        )
-        self.act_remove_slots = a(
-            tr("&Retirer les emplacements vides"),
-            self.remove_empty_slots,
-            tip=tr("Retire les titres sans vidéo et les boutons qui y mènent"),
-        )
-        # View
-        self.act_zoom_in = a(tr("Zoom a&vant"), self.zoom_in, shortcut=SK.ZoomIn)
-        self.act_zoom_out = a(tr("Zoom a&rrière"), self.zoom_out, shortcut=SK.ZoomOut)
-        self.act_zoom_fit = a(tr("Ajuster à la &fenêtre"), self.zoom_fit, shortcut="Ctrl+0")
-        self.act_zoom_100 = a("&" + _zoom_text(1.0), self.zoom_100, shortcut="Ctrl+1")
-        s = self._view_settings
-        self.act_grid = a(
-            tr("&Grille"),
-            partial(self._set_view_flag, "grid"),
-            shortcut="Ctrl+'",
-            checkable=True,
-            checked=s.grid,
-        )
-        self.act_snap = a(
-            tr("&Magnétisme"), partial(self._set_view_flag, "snap"), checkable=True, checked=s.snap
-        )
-        self.act_safe = a(
-            tr("&Zones de sécurité (action 93 %, titre 90 %)"),
-            partial(self._set_view_flag, "safe_area"),
-            checkable=True,
-            checked=s.safe_area,
-        )
-        self.act_links = a(
-            tr("&Liens de navigation"),
-            partial(self._set_view_flag, "navigation"),
-            checkable=True,
-            checked=s.navigation,
-        )
-        self.act_badges = a(
-            tr("Numéros des &boutons"),
-            partial(self._set_view_flag, "badges"),
-            checkable=True,
-            checked=s.badges,
-        )
-        self._state_group = QActionGroup(self)
-        self._state_group.setExclusive(True)
-        self.state_actions: dict[ButtonState, QAction] = {}
-        for state, label in (
-            (ButtonState.NORMAL, tr("État &normal")),
-            (ButtonState.SELECTED, tr("État &sélectionné")),
-            (ButtonState.ACTIVATED, tr("État &activé")),
-        ):
-            action = a(
-                label,
-                partial(self._set_preview_state, state),
-                checkable=True,
-                checked=state is s.preview,
-            )
-            self._state_group.addAction(action)
-            self.state_actions[state] = action
-        self.act_simulation = a(
-            tr("Mode s&imulation (télécommande)"),
-            self.set_simulation,
-            shortcut="F5",
-            checkable=True,
-            tip=tr("Flèches : naviguer · Entrée : valider · F5 : revenir à l'édition"),
-        )
-        # Help
-        self.act_about = a(tr("À &propos de BDStyler"), self.about)
-        self.act_about_qt = a(tr("À propos de &Qt"), QApplication.aboutQt)
-
-    def _build_menus(self) -> None:
-        bar = self.menuBar()
-        file_menu = bar.addMenu(tr("&Fichier"))
-        file_menu.addActions([self.act_new, self.act_open])
-        self._recent_menu = QMenu(tr("Projets &récents"), self)
-        self._recent_menu.triggered.connect(self._on_recent_triggered)
-        file_menu.addMenu(self._recent_menu)
-        self._refresh_recent_menu()
-        file_menu.addActions([self.act_save, self.act_save_as])
-        file_menu.addSeparator()
-        file_menu.addAction(self.act_compile)
-        file_menu.addSeparator()
-        file_menu.addAction(self.act_quit)
-
-        edit_menu = bar.addMenu(tr("&Édition"))
-        edit_menu.addActions([self.act_undo, self.act_redo])
-        edit_menu.addSeparator()
-        edit_menu.addActions(
-            [
-                self.act_cut,
-                self.act_copy,
-                self.act_paste,
-                self.act_duplicate,
-                self.act_delete,
-                self.act_select_all,
-            ]
-        )
-        edit_menu.addSeparator()
-        self._align_menu = QMenu(tr("Ali&gner"), self)
-        aligns = list(self.align_actions.values())
-        self._align_menu.addActions(aligns[:3])  # horizontally
-        self._align_menu.addSeparator()
-        self._align_menu.addActions(aligns[3:])  # vertically
-        self._align_menu.addSeparator()
-        self._align_menu.addActions(list(self.distribute_actions.values()))
-        edit_menu.addMenu(self._align_menu)
-        edit_menu.addSeparator()
-        edit_menu.addActions([self.act_front, self.act_forward, self.act_backward, self.act_back])
-        edit_menu.addSeparator()
-        edit_menu.addAction(self.act_preferences)
-
-        menu_menu = bar.addMenu(tr("&Menu"))
-        menu_menu.addActions(
-            [self.act_new_menu, self.act_rename_menu, self.act_delete_menu, self.act_set_main]
-        )
-        menu_menu.addSeparator()
-        add_menu = menu_menu.addMenu(tr("&Ajouter"))
-        add_menu.addActions(
-            [self.act_add_text, self.act_add_image, self.act_add_shape, self.act_add_button]
-        )
-        background = menu_menu.addMenu(tr("Arrièr&e-plan"))
-        background.addActions([self.act_bg_color, self.act_bg_image])
-        menu_menu.addSeparator()
-        menu_menu.addAction(self.act_auto_nav)
-
-        bar.addMenu(tr("&Titres")).addActions([self.act_add_title, self.act_remove_slots])
-
-        view_menu = bar.addMenu(tr("&Affichage"))
-        view_menu.addActions(
-            [self.act_zoom_in, self.act_zoom_out, self.act_zoom_fit, self.act_zoom_100]
-        )
-        view_menu.addSeparator()
-        view_menu.addActions(
-            [self.act_grid, self.act_snap, self.act_safe, self.act_links, self.act_badges]
-        )
-        view_menu.addSeparator()
-        view_menu.addActions(list(self.state_actions.values()))
-        view_menu.addSeparator()
-        view_menu.addAction(self.act_simulation)
-        view_menu.addSeparator()
-        view_menu.addActions(
-            [self._tree_dock.toggleViewAction(), self._props_dock.toggleViewAction()]
-        )
-
-        help_menu = bar.addMenu(tr("A&ide"))
-        help_menu.addActions([self.act_about, self.act_about_qt])
-
-    def _build_toolbars(self) -> None:
-        def bar(name: str, title: str, actions: list[QAction | None]) -> QToolBar:
-            toolbar = self.addToolBar(title)
-            toolbar.setObjectName(f"toolbar-{name}")  # stable: finds the saved state again
-            toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-            for action in actions:
-                toolbar.addSeparator() if action is None else toolbar.addAction(action)
-            return toolbar
-
-        bar(
-            "fichier",
-            tr("Fichier"),
-            [
-                self.act_new,
-                self.act_open,
-                self.act_save,
-                None,
-                self.act_add_title,
-                self.act_compile,
-            ],
-        )
-        bar("édition", tr("Édition"), [self.act_undo, self.act_redo])
-        align = self._align_menu.menuAction()
-        items = bar(
-            "éléments",
-            tr("Éléments"),
-            [
-                self.act_add_text,
-                self.act_add_image,
-                self.act_add_shape,
-                self.act_add_button,
-                None,
-                align,
-            ],
-        )
-        button = items.widgetForAction(align)
-        if isinstance(button, QToolButton):  # one click opens the list of alignments
-            button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        bar(
-            "affichage",
-            tr("Affichage"),
-            [
-                self.act_zoom_out,
-                self.act_zoom_fit,
-                self.act_zoom_in,
-                None,
-                *self.state_actions.values(),
-                None,
-                self.act_simulation,
-            ],
-        )
 
     def _build_statusbar(self) -> None:
         status = self.statusBar()
@@ -664,7 +351,7 @@ class MainWindow(QMainWindow):
         self._sync_panels()
         self._update_actions()
         view = self.current_view()
-        self._zoom_label.setText(_zoom_text(view.zoom) if view is not None else "")
+        self._zoom_label.setText(zoom_text(view.zoom) if view is not None else "")
 
     def _on_menu_changed(self, menu_id: str) -> None:
         view, doc = self._views.get(menu_id), self._doc
@@ -708,7 +395,7 @@ class MainWindow(QMainWindow):
     def _on_zoom_changed(self, zoom: float) -> None:
         view = self.sender()
         if self._alive() and isinstance(view, MenuView) and view is self.current_view():
-            self._zoom_label.setText(_zoom_text(zoom))
+            self._zoom_label.setText(zoom_text(zoom))
 
     def _on_cursor_moved(self, x: int, y: int) -> None:
         if self._alive():
@@ -1624,11 +1311,6 @@ def about_text() -> str:
 def project_filter() -> str:
     """Filter of BDStyler projects for the file dialogs, in the language of the interface."""
     return tr(PROJECT_FILTER).format(extension=FILE_EXTENSION)
-
-
-def _zoom_text(zoom: float) -> str:
-    """Zoom text: "31 %" in French, "31%" in English (same text as the compilation progress)."""
-    return tr("{percent} %").format(percent=round(zoom * 100))
 
 
 def _undo_label(action: str) -> str:

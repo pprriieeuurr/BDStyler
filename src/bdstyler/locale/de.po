@@ -1445,6 +1445,309 @@ msgstr "startet nicht ({error})"
 msgid "a échoué (code {returncode})"
 msgstr "fehlgeschlagen (Code {returncode})"
 
+#: bdstyler/gui/actions.py bdstyler/gui/compile_dialog.py
+#, python-brace-format
+msgid "{percent} %"
+msgstr "{percent} %"
+
+#: bdstyler/gui/actions.py
+msgid "&Nouveau projet…"
+msgstr "&Neues Projekt…"
+
+#: bdstyler/gui/actions.py
+msgid "Partir d'un modèle (menus et boutons prêts) ou d'un projet vide"
+msgstr ""
+"Mit einer Vorlage (fertige Menüs und Schaltflächen) oder einem leeren "
+"Projekt beginnen"
+
+#: bdstyler/gui/actions.py
+msgid "&Ouvrir…"
+msgstr "Ö&ffnen…"
+
+#: bdstyler/gui/actions.py
+msgid "&Enregistrer"
+msgstr "&Speichern"
+
+#: bdstyler/gui/actions.py
+msgid "Enregistrer &sous…"
+msgstr "Speichern &unter…"
+
+#: bdstyler/gui/actions.py
+msgid "&Compiler le disque…"
+msgstr "Disc &kompilieren…"
+
+#: bdstyler/gui/actions.py
+msgid "Encoder les films, écrire le dossier BDMV et, au choix, l'image ISO"
+msgstr "Titel kodieren, BDMV-Ordner und optional das ISO-Abbild schreiben"
+
+#: bdstyler/gui/actions.py
+msgid "&Quitter"
+msgstr "&Beenden"
+
+#: bdstyler/gui/actions.py
+msgid "&Vider la liste"
+msgstr "Liste &leeren"
+
+#: bdstyler/gui/actions.py bdstyler/gui/main_window.py
+msgid "&Annuler"
+msgstr "&Rückgängig"
+
+#: bdstyler/gui/actions.py bdstyler/gui/main_window.py
+msgid "&Rétablir"
+msgstr "&Wiederherstellen"
+
+#: bdstyler/gui/actions.py
+msgid "Co&uper"
+msgstr "&Ausschneiden"
+
+#: bdstyler/gui/actions.py
+msgid "&Copier"
+msgstr "&Kopieren"
+
+#: bdstyler/gui/actions.py
+msgid "C&oller"
+msgstr "&Einfügen"
+
+#: bdstyler/gui/actions.py
+msgid "&Supprimer"
+msgstr "&Löschen"
+
+#: bdstyler/gui/actions.py
+msgid "&Dupliquer"
+msgstr "&Duplizieren"
+
+#: bdstyler/gui/actions.py
+msgid "&Tout sélectionner"
+msgstr "Alles &markieren"
+
+#: bdstyler/gui/actions.py
+msgid "Sur l'ensemble de la sélection ; un élément seul s'aligne sur le menu"
+msgstr ""
+"Bezogen auf die gesamte Auswahl; ein einzelnes Element wird am Menü "
+"ausgerichtet"
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Espaces égaux entre au moins trois éléments ; les deux extrêmes ne bougent "
+"pas"
+msgstr ""
+"Gleiche Abstände zwischen mindestens drei Elementen; die beiden äußeren "
+"bleiben an ihrem Platz"
+
+#: bdstyler/gui/actions.py bdstyler/gui/operations.py
+msgid "Premier plan"
+msgstr "In den Vordergrund"
+
+#: bdstyler/gui/actions.py bdstyler/gui/operations.py
+msgid "Avancer"
+msgstr "Eine Ebene nach vorne"
+
+#: bdstyler/gui/actions.py bdstyler/gui/operations.py
+msgid "Reculer"
+msgstr "Eine Ebene nach hinten"
+
+#: bdstyler/gui/actions.py bdstyler/gui/operations.py
+msgid "Arrière-plan"
+msgstr "In den Hintergrund"
+
+#: bdstyler/gui/actions.py
+msgid "&Préférences…"
+msgstr "Ein&stellungen…"
+
+#: bdstyler/gui/actions.py bdstyler/gui/preferences_dialog.py
+msgid "Dossier de ffmpeg et ffprobe"
+msgstr "Ordner von ffmpeg und ffprobe"
+
+#: bdstyler/gui/actions.py
+msgid "&Nouveau menu"
+msgstr "&Neues Menü"
+
+#: bdstyler/gui/actions.py
+msgid "&Renommer le menu…"
+msgstr "Menü &umbenennen…"
+
+#: bdstyler/gui/actions.py
+msgid "&Supprimer le menu"
+msgstr "Menü &löschen"
+
+#: bdstyler/gui/actions.py
+msgid "Définir comme menu &principal"
+msgstr "Als Haupt&menü festlegen"
+
+#: bdstyler/gui/actions.py
+msgid "&Texte"
+msgstr "&Text"
+
+#: bdstyler/gui/actions.py
+msgid "&Image…"
+msgstr "&Bild…"
+
+#: bdstyler/gui/actions.py
+msgid "&Forme"
+msgstr "&Form"
+
+#: bdstyler/gui/actions.py
+msgid "&Bouton"
+msgstr "&Schaltfläche"
+
+#: bdstyler/gui/actions.py
+msgid "Fond : &couleur…"
+msgstr "Hintergrund: &Farbe…"
+
+#: bdstyler/gui/actions.py
+msgid "Fond : &image…"
+msgstr "Hintergrund: &Bild…"
+
+#: bdstyler/gui/actions.py
+msgid "Na&vigation automatique des boutons"
+msgstr "&Automatische Navigation der Schaltflächen"
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Recalcule les voisins haut/bas/gauche/droite d'après la position des boutons"
+msgstr ""
+"Berechnet die Nachbarn oben/unten/links/rechts anhand der Position der "
+"Schaltflächen neu"
+
+#: bdstyler/gui/actions.py
+msgid "&Ajouter des vidéos…"
+msgstr "Videos &hinzufügen…"
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Les vidéos remplissent d'abord les emplacements libres, dans l'ordre de "
+"leurs noms ; les autres deviennent de nouveaux titres"
+msgstr ""
+"Die Videos füllen zuerst die leeren Platzhalter, in der Reihenfolge ihrer "
+"Namen; die übrigen werden zu neuen Titeln"
+
+#: bdstyler/gui/actions.py
+msgid "&Retirer les emplacements vides"
+msgstr "Leere Platzhalter &entfernen"
+
+#: bdstyler/gui/actions.py
+msgid "Retire les titres sans vidéo et les boutons qui y mènent"
+msgstr ""
+"Entfernt die Titel ohne Video und die Schaltflächen, die zu ihnen führen"
+
+#: bdstyler/gui/actions.py
+msgid "Zoom a&vant"
+msgstr "&Vergrößern"
+
+#: bdstyler/gui/actions.py
+msgid "Zoom a&rrière"
+msgstr "Ver&kleinern"
+
+#: bdstyler/gui/actions.py
+msgid "Ajuster à la &fenêtre"
+msgstr "An &Fenster anpassen"
+
+#: bdstyler/gui/actions.py
+msgid "&Grille"
+msgstr "&Raster"
+
+#: bdstyler/gui/actions.py
+msgid "&Magnétisme"
+msgstr "&Einrasten"
+
+#: bdstyler/gui/actions.py
+msgid "&Zones de sécurité (action 93 %, titre 90 %)"
+msgstr "&Sicherheitsbereiche (Aktion 93 %, Titel 90 %)"
+
+#: bdstyler/gui/actions.py
+msgid "&Liens de navigation"
+msgstr "Navigations&links"
+
+#: bdstyler/gui/actions.py
+msgid "Numéros des &boutons"
+msgstr "Schaltflächen&nummern"
+
+#: bdstyler/gui/actions.py
+msgid "État &normal"
+msgstr "N&ormalzustand"
+
+#: bdstyler/gui/actions.py
+msgid "État &sélectionné"
+msgstr "&Ausgewählter Zustand"
+
+#: bdstyler/gui/actions.py
+msgid "État &activé"
+msgstr "Ak&tivierter Zustand"
+
+#: bdstyler/gui/actions.py
+msgid "Mode s&imulation (télécommande)"
+msgstr "Si&mulationsmodus (Fernbedienung)"
+
+#: bdstyler/gui/actions.py
+msgid "Flèches : naviguer · Entrée : valider · F5 : revenir à l'édition"
+msgstr ""
+"Pfeiltasten: navigieren · Eingabe: bestätigen · F5: zurück zur Bearbeitung"
+
+#: bdstyler/gui/actions.py
+msgid "À &propos de BDStyler"
+msgstr "Ü&ber BDStyler"
+
+#: bdstyler/gui/actions.py
+msgid "À propos de &Qt"
+msgstr "Über &Qt"
+
+#: bdstyler/gui/actions.py
+msgid "&Fichier"
+msgstr "&Datei"
+
+#: bdstyler/gui/actions.py
+msgid "Projets &récents"
+msgstr "&Letzte Projekte"
+
+#: bdstyler/gui/actions.py
+msgid "&Édition"
+msgstr "&Bearbeiten"
+
+#: bdstyler/gui/actions.py
+msgid "Ali&gner"
+msgstr "A&usrichten"
+
+#: bdstyler/gui/actions.py
+msgid "&Menu"
+msgstr "&Menü"
+
+#: bdstyler/gui/actions.py
+msgid "&Ajouter"
+msgstr "&Hinzufügen"
+
+#: bdstyler/gui/actions.py
+msgid "Arrièr&e-plan"
+msgstr "Hinter&grund"
+
+#: bdstyler/gui/actions.py
+msgid "&Titres"
+msgstr "&Titel"
+
+#: bdstyler/gui/actions.py
+msgid "&Affichage"
+msgstr "&Ansicht"
+
+#: bdstyler/gui/actions.py
+msgid "A&ide"
+msgstr "&Hilfe"
+
+#: bdstyler/gui/actions.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/title_panel.py
+msgid "Fichier"
+msgstr "Datei"
+
+#: bdstyler/gui/actions.py
+msgid "Édition"
+msgstr "Bearbeiten"
+
+#: bdstyler/gui/actions.py
+msgid "Éléments"
+msgstr "Elemente"
+
+#: bdstyler/gui/actions.py
+msgid "Affichage"
+msgstr "Ansicht"
+
 #: bdstyler/gui/chapter_editor.py
 msgid "Début"
 msgstr "Beginn"
@@ -1672,11 +1975,6 @@ msgstr "Abgebrochen."
 msgid "Échec."
 msgstr "Fehlgeschlagen."
 
-#: bdstyler/gui/compile_dialog.py bdstyler/gui/main_window.py
-#, python-brace-format
-msgid "{percent} %"
-msgstr "{percent} %"
-
 #: bdstyler/gui/compile_dialog.py
 #, python-brace-format
 msgid "{percent} % — Compilation de {name}"
@@ -1815,304 +2113,6 @@ msgstr "Eigenschaften"
 #: bdstyler/gui/title_panel.py
 msgid "Titre"
 msgstr "Titel"
-
-#: bdstyler/gui/main_window.py
-msgid "&Nouveau projet…"
-msgstr "&Neues Projekt…"
-
-#: bdstyler/gui/main_window.py
-msgid "Partir d'un modèle (menus et boutons prêts) ou d'un projet vide"
-msgstr ""
-"Mit einer Vorlage (fertige Menüs und Schaltflächen) oder einem leeren "
-"Projekt beginnen"
-
-#: bdstyler/gui/main_window.py
-msgid "&Ouvrir…"
-msgstr "Ö&ffnen…"
-
-#: bdstyler/gui/main_window.py
-msgid "&Enregistrer"
-msgstr "&Speichern"
-
-#: bdstyler/gui/main_window.py
-msgid "Enregistrer &sous…"
-msgstr "Speichern &unter…"
-
-#: bdstyler/gui/main_window.py
-msgid "&Compiler le disque…"
-msgstr "Disc &kompilieren…"
-
-#: bdstyler/gui/main_window.py
-msgid "Encoder les films, écrire le dossier BDMV et, au choix, l'image ISO"
-msgstr "Titel kodieren, BDMV-Ordner und optional das ISO-Abbild schreiben"
-
-#: bdstyler/gui/main_window.py
-msgid "&Quitter"
-msgstr "&Beenden"
-
-#: bdstyler/gui/main_window.py
-msgid "&Vider la liste"
-msgstr "Liste &leeren"
-
-#: bdstyler/gui/main_window.py
-msgid "&Annuler"
-msgstr "&Rückgängig"
-
-#: bdstyler/gui/main_window.py
-msgid "&Rétablir"
-msgstr "&Wiederherstellen"
-
-#: bdstyler/gui/main_window.py
-msgid "Co&uper"
-msgstr "&Ausschneiden"
-
-#: bdstyler/gui/main_window.py
-msgid "&Copier"
-msgstr "&Kopieren"
-
-#: bdstyler/gui/main_window.py
-msgid "C&oller"
-msgstr "&Einfügen"
-
-#: bdstyler/gui/main_window.py
-msgid "&Supprimer"
-msgstr "&Löschen"
-
-#: bdstyler/gui/main_window.py
-msgid "&Dupliquer"
-msgstr "&Duplizieren"
-
-#: bdstyler/gui/main_window.py
-msgid "&Tout sélectionner"
-msgstr "Alles &markieren"
-
-#: bdstyler/gui/main_window.py
-msgid "Sur l'ensemble de la sélection ; un élément seul s'aligne sur le menu"
-msgstr ""
-"Bezogen auf die gesamte Auswahl; ein einzelnes Element wird am Menü "
-"ausgerichtet"
-
-#: bdstyler/gui/main_window.py
-msgid ""
-"Espaces égaux entre au moins trois éléments ; les deux extrêmes ne bougent "
-"pas"
-msgstr ""
-"Gleiche Abstände zwischen mindestens drei Elementen; die beiden äußeren "
-"bleiben an ihrem Platz"
-
-#: bdstyler/gui/main_window.py bdstyler/gui/operations.py
-msgid "Premier plan"
-msgstr "In den Vordergrund"
-
-#: bdstyler/gui/main_window.py bdstyler/gui/operations.py
-msgid "Avancer"
-msgstr "Eine Ebene nach vorne"
-
-#: bdstyler/gui/main_window.py bdstyler/gui/operations.py
-msgid "Reculer"
-msgstr "Eine Ebene nach hinten"
-
-#: bdstyler/gui/main_window.py bdstyler/gui/operations.py
-msgid "Arrière-plan"
-msgstr "In den Hintergrund"
-
-#: bdstyler/gui/main_window.py
-msgid "&Préférences…"
-msgstr "Ein&stellungen…"
-
-#: bdstyler/gui/main_window.py bdstyler/gui/preferences_dialog.py
-msgid "Dossier de ffmpeg et ffprobe"
-msgstr "Ordner von ffmpeg und ffprobe"
-
-#: bdstyler/gui/main_window.py
-msgid "&Nouveau menu"
-msgstr "&Neues Menü"
-
-#: bdstyler/gui/main_window.py
-msgid "&Renommer le menu…"
-msgstr "Menü &umbenennen…"
-
-#: bdstyler/gui/main_window.py
-msgid "&Supprimer le menu"
-msgstr "Menü &löschen"
-
-#: bdstyler/gui/main_window.py
-msgid "Définir comme menu &principal"
-msgstr "Als Haupt&menü festlegen"
-
-#: bdstyler/gui/main_window.py
-msgid "&Texte"
-msgstr "&Text"
-
-#: bdstyler/gui/main_window.py
-msgid "&Image…"
-msgstr "&Bild…"
-
-#: bdstyler/gui/main_window.py
-msgid "&Forme"
-msgstr "&Form"
-
-#: bdstyler/gui/main_window.py
-msgid "&Bouton"
-msgstr "&Schaltfläche"
-
-#: bdstyler/gui/main_window.py
-msgid "Fond : &couleur…"
-msgstr "Hintergrund: &Farbe…"
-
-#: bdstyler/gui/main_window.py
-msgid "Fond : &image…"
-msgstr "Hintergrund: &Bild…"
-
-#: bdstyler/gui/main_window.py
-msgid "Na&vigation automatique des boutons"
-msgstr "&Automatische Navigation der Schaltflächen"
-
-#: bdstyler/gui/main_window.py
-msgid ""
-"Recalcule les voisins haut/bas/gauche/droite d'après la position des boutons"
-msgstr ""
-"Berechnet die Nachbarn oben/unten/links/rechts anhand der Position der "
-"Schaltflächen neu"
-
-#: bdstyler/gui/main_window.py
-msgid "&Ajouter des vidéos…"
-msgstr "Videos &hinzufügen…"
-
-#: bdstyler/gui/main_window.py
-msgid ""
-"Les vidéos remplissent d'abord les emplacements libres, dans l'ordre de "
-"leurs noms ; les autres deviennent de nouveaux titres"
-msgstr ""
-"Die Videos füllen zuerst die leeren Platzhalter, in der Reihenfolge ihrer "
-"Namen; die übrigen werden zu neuen Titeln"
-
-#: bdstyler/gui/main_window.py
-msgid "&Retirer les emplacements vides"
-msgstr "Leere Platzhalter &entfernen"
-
-#: bdstyler/gui/main_window.py
-msgid "Retire les titres sans vidéo et les boutons qui y mènent"
-msgstr ""
-"Entfernt die Titel ohne Video und die Schaltflächen, die zu ihnen führen"
-
-#: bdstyler/gui/main_window.py
-msgid "Zoom a&vant"
-msgstr "&Vergrößern"
-
-#: bdstyler/gui/main_window.py
-msgid "Zoom a&rrière"
-msgstr "Ver&kleinern"
-
-#: bdstyler/gui/main_window.py
-msgid "Ajuster à la &fenêtre"
-msgstr "An &Fenster anpassen"
-
-#: bdstyler/gui/main_window.py
-msgid "&Grille"
-msgstr "&Raster"
-
-#: bdstyler/gui/main_window.py
-msgid "&Magnétisme"
-msgstr "&Einrasten"
-
-#: bdstyler/gui/main_window.py
-msgid "&Zones de sécurité (action 93 %, titre 90 %)"
-msgstr "&Sicherheitsbereiche (Aktion 93 %, Titel 90 %)"
-
-#: bdstyler/gui/main_window.py
-msgid "&Liens de navigation"
-msgstr "Navigations&links"
-
-#: bdstyler/gui/main_window.py
-msgid "Numéros des &boutons"
-msgstr "Schaltflächen&nummern"
-
-#: bdstyler/gui/main_window.py
-msgid "État &normal"
-msgstr "N&ormalzustand"
-
-#: bdstyler/gui/main_window.py
-msgid "État &sélectionné"
-msgstr "&Ausgewählter Zustand"
-
-#: bdstyler/gui/main_window.py
-msgid "État &activé"
-msgstr "Ak&tivierter Zustand"
-
-#: bdstyler/gui/main_window.py
-msgid "Mode s&imulation (télécommande)"
-msgstr "Si&mulationsmodus (Fernbedienung)"
-
-#: bdstyler/gui/main_window.py
-msgid "Flèches : naviguer · Entrée : valider · F5 : revenir à l'édition"
-msgstr ""
-"Pfeiltasten: navigieren · Eingabe: bestätigen · F5: zurück zur Bearbeitung"
-
-#: bdstyler/gui/main_window.py
-msgid "À &propos de BDStyler"
-msgstr "Ü&ber BDStyler"
-
-#: bdstyler/gui/main_window.py
-msgid "À propos de &Qt"
-msgstr "Über &Qt"
-
-#: bdstyler/gui/main_window.py
-msgid "&Fichier"
-msgstr "&Datei"
-
-#: bdstyler/gui/main_window.py
-msgid "Projets &récents"
-msgstr "&Letzte Projekte"
-
-#: bdstyler/gui/main_window.py
-msgid "&Édition"
-msgstr "&Bearbeiten"
-
-#: bdstyler/gui/main_window.py
-msgid "Ali&gner"
-msgstr "A&usrichten"
-
-#: bdstyler/gui/main_window.py
-msgid "&Menu"
-msgstr "&Menü"
-
-#: bdstyler/gui/main_window.py
-msgid "&Ajouter"
-msgstr "&Hinzufügen"
-
-#: bdstyler/gui/main_window.py
-msgid "Arrièr&e-plan"
-msgstr "Hinter&grund"
-
-#: bdstyler/gui/main_window.py
-msgid "&Titres"
-msgstr "&Titel"
-
-#: bdstyler/gui/main_window.py
-msgid "&Affichage"
-msgstr "&Ansicht"
-
-#: bdstyler/gui/main_window.py
-msgid "A&ide"
-msgstr "&Hilfe"
-
-#: bdstyler/gui/main_window.py bdstyler/gui/properties_panel.py
-#: bdstyler/gui/title_panel.py
-msgid "Fichier"
-msgstr "Datei"
-
-#: bdstyler/gui/main_window.py
-msgid "Édition"
-msgstr "Bearbeiten"
-
-#: bdstyler/gui/main_window.py
-msgid "Éléments"
-msgstr "Elemente"
-
-#: bdstyler/gui/main_window.py
-msgid "Affichage"
-msgstr "Ansicht"
 
 #: bdstyler/gui/main_window.py
 #, python-brace-format
