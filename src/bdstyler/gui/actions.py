@@ -91,6 +91,14 @@ class WindowActions(QMainWindow):
                 "libbluray"
             ),
         )
+        self.act_burn = a(
+            tr("&Graver une image ISO…"),
+            window.burn_image,
+            tip=tr(
+                "Ouvrir l'outil de gravure du système sur une image ISO, celle d'un disque "
+                "compilé par exemple"
+            ),
+        )
         self.act_quit = a(tr("&Quitter"), self.close, shortcut=SK.Quit)
         self.act_clear_recent = a(tr("&Vider la liste"), window.clear_recent_projects)
         # Edit
@@ -246,7 +254,7 @@ class WindowActions(QMainWindow):
         window._refresh_recent_menu()
         file_menu.addActions([self.act_save, self.act_save_as])
         file_menu.addSeparator()
-        file_menu.addActions([self.act_compile, self.act_diagnose])
+        file_menu.addActions([self.act_compile, self.act_diagnose, self.act_burn])
         file_menu.addSeparator()
         file_menu.addAction(self.act_quit)
 

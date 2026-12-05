@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QApplication, QDialog
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
 from bdstyler.core import diagnosis, pipeline
 from bdstyler.core.pipeline import CompileJob, CompileReport, Outcome
+from bdstyler.encoders.burner import BurnTool
 from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.gui.compile_dialog import CompileDialog, CompileWorker, Phase
 from bdstyler.gui.document import ProjectDocument
@@ -448,6 +449,104 @@ class TestCompilation:
         assert dialog.phase is Phase.SETUP and "n'est pas vide" in dialog.output_label.text()
 
 
+BURN_TOOL = BurnTool("Graveur d'essai", Path("graveur"), ("{image}",))
+HANDED_OVER = "Gravure confiée à « Graveur d'essai ». Dans sa fenêtre, choisissez le graveur"
+
+
+def fake_burner(dialog: CompileDialog, tool: BurnTool | None = BURN_TOOL) -> list[Path]:
+    """The dialog burns with ``tool`` (``None``: no tool here); returns the images handed over."""
+    burned: list[Path] = []
+    dialog.burner.find = lambda: tool
+    dialog.burner.start = lambda tool, image: burned.append(image)
+    dialog.burner.confirm = lambda question: pytest.fail(f"question inattendue : {question}")
+    dialog.burner.report = lambda text: burned.append(Path(text))  # what was said instead
+    return burned
+
+
+class TestBurn:
+    def test_the_compiled_disc_is_handed_to_the_burning_tool(
+        self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
+    ) -> None:
+        dialog = make_dialog()
+        burned = fake_burner(dialog)
+        assert not dialog.burn_button.isVisible()  # nothing to burn before the compilation
+        assert dialog.burn_check.isEnabled() and not dialog.burn_check.isChecked()
+        dialog.start()
+        assert not dialog.burn_check.isEnabled()  # a choice of before the compilation
+        assert dialog.wait()
+        assert burned == []  # not asked: nothing opens by itself
+        assert dialog.burn_button.isVisible() and dialog.burn_button.isEnabled()
+        assert dialog.burn_button.text() == "Graver le disque…"
+        assert "outil de gravure du système" in dialog.burn_button.toolTip()
+        dialog.burn_button.click()
+        assert burned == [tmp_path / "BDSTYLER.iso"]
+        assert dialog.step_label.text().startswith(HANDED_OVER)
+        assert HANDED_OVER in dialog.log_view.toPlainText()
+        assert dialog.isVisible() and dialog.phase is Phase.FINISHED  # the dialog stays
+
+    def test_asked_before_the_compilation_the_tool_opens_at_its_end(
+        self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
+    ) -> None:
+        dialog = make_dialog()
+        burned = fake_burner(dialog)
+        dialog.burn_check.setChecked(True)
+        dialog.start()
+        assert dialog.wait()
+        assert burned == [tmp_path / "BDSTYLER.iso"]
+        assert dialog.step_label.text().startswith(HANDED_OVER)
+
+    def test_without_an_image_there_is_nothing_to_burn(
+        self, make_dialog: Callable[..., CompileDialog]
+    ) -> None:
+        dialog = make_dialog()
+        burned = fake_burner(dialog)
+        dialog.burn_check.setChecked(True)
+        dialog.iso_check.setChecked(False)
+        assert not dialog.burn_check.isEnabled()  # the image is what gets burned
+        dialog.start()
+        assert dialog.wait()
+        assert dialog.burn_button.isVisible() and not dialog.burn_button.isEnabled()
+        assert dialog.burn_button.toolTip() == (
+            "Pour graver le disque, compilez-le avec son image ISO."
+        )
+        assert not dialog.burn() and burned == []
+
+    def test_a_draft_is_not_burned(self, make_dialog: Callable[..., CompileDialog]) -> None:
+        dialog = make_dialog()
+        burned = fake_burner(dialog)
+        dialog.burn_check.setChecked(True)
+        dialog.draft_check.setChecked(True)
+        assert not dialog.burn_check.isEnabled()
+        dialog.start()
+        assert dialog.wait()
+        report = dialog.report
+        assert report is not None and report.iso is not None  # the image exists, though
+        assert dialog.burn_button.isVisible() and not dialog.burn_button.isEnabled()
+        assert "mode brouillon" in dialog.burn_button.toolTip()
+        assert not dialog.burn() and burned == []
+
+    def test_a_compilation_that_failed_offers_no_burn(
+        self, make_dialog: Callable[..., CompileDialog]
+    ) -> None:
+        dialog = make_dialog(writer=SlowWriter(crash=True))
+        burned = fake_burner(dialog)
+        dialog.burn_check.setChecked(True)
+        dialog.start()
+        assert dialog.wait()
+        assert not dialog.burn_button.isVisible() and burned == []
+
+    def test_without_a_burning_tool_the_reason_is_said(
+        self, make_dialog: Callable[..., CompileDialog]
+    ) -> None:
+        dialog = make_dialog()
+        said = fake_burner(dialog, tool=None)
+        dialog.start()
+        assert dialog.wait()
+        dialog.burn_button.click()
+        assert len(said) == 1 and str(said[0]).startswith("Aucun ")
+        assert dialog.step_label.text() == "Terminé."  # nothing was handed over
+
+
 class TestWorker:
     def test_progress_signals_are_throttled_but_keep_steps_and_end(
         self, qapp: QApplication
@@ -578,6 +677,26 @@ class TestMainWindow:
         window.document.mark_saved()
         window.close()
         assert not window.isVisible()
+
+    def test_an_image_is_burned_from_the_file_menu(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        file_menu = window.menuBar().actions()[0].menu()
+        assert file_menu is not None
+        actions = file_menu.actions()
+        assert actions[actions.index(window.act_diagnose) + 1] is window.act_burn
+        assert window.act_burn.text() == "&Graver une image ISO…"
+        image = tmp_path / "film.iso"
+        burned: list[Path] = []
+        window.burner.find = lambda: BURN_TOOL
+        window.burner.start = lambda tool, path: burned.append(path)
+        window.choose_image = lambda: None  # the file dialog is canceled
+        window.act_burn.trigger()
+        assert burned == [] and window.statusBar().currentMessage() == ""
+        window.choose_image = lambda: image
+        window.act_burn.trigger()
+        assert burned == [image]
+        assert window.statusBar().currentMessage().startswith(HANDED_OVER)
 
     def test_the_disc_compiled_is_diagnosed_at_once(
         self, window: MainWindow, monkeypatch: pytest.MonkeyPatch, tmp_path: Path

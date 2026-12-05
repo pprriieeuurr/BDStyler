@@ -13,6 +13,8 @@ Written modules:
 * ``tools``   — where ffmpeg and ffprobe are: preferences folder at the head of the PATH, version.
 * ``iso``     — making the ``.iso`` image: ``IsoBackend`` interface and ``UdfkitBackend``
   (UDF 2.50 + metadata; see ``docs/BLURAY_MENUS.md`` §7 and ``docs/SPIKE_BDMVKIT.md``).
+* ``burner``  — burning that image: it is handed to the burning tool of the system (the disc
+  image burner of Windows, Brasero, K3b or Xfburn, ``hdiutil``), started without being followed.
 
 Planned modules: video thumbnails; ``tsmuxer`` (``.meta`` file, titles without a menu) if
 needed.

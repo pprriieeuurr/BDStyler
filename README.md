@@ -70,8 +70,17 @@ an ISO image ready to burn.
   checked with one another or compared with the open project, the UDF structures of an image —, then
   opened by libbluray if ffprobe embeds it. The report says what the disc holds, what was verified and
   what is wrong; it does not prove that a player plays the disc.
-* **[Command line](#command-line)** (`bdstyler-cli`): check a project, compile it or read a finished disc
-  back, without the window — for scripts.
+* **Burn the disc**: once the disc is compiled with its ISO image, the **Burn the disc…** button hands
+  that image to the burning tool of the system, which does the burn in its own window — at once if “Burn
+  the disc at the end of the compilation” was ticked before; **File → Burn an ISO image…** does it for any
+  image. The tool is the Windows Disc Image Burner on Windows (choose the drive, tick “Verify disc after
+  burning”, click “Burn”), Brasero, K3b or Xfburn on Linux, and `hdiutil` in a Terminal window on macOS,
+  which burns as soon as a disc is in the drive: BDStyler asks before starting it. BDStyler has no burning
+  engine of its own and does not follow the burn; a draft is not offered for burning. **No disc has been
+  burned this way yet**: the opening of the Windows tool on an image has been tried on a machine without a
+  burner, the Linux and macOS tools have not been opened by anyone.
+* **[Command line](#command-line)** (`bdstyler-cli`): check a project, compile it, read a finished disc
+  back or hand its image to the burning tool, without the window — for scripts.
 * **`.bdstyler` projects** (JSON) that move along with their videos; recent projects.
 * **Interface in English, French, German, Spanish and Italian**: the system language by default (English
   for any other language), changeable in the Preferences.
@@ -168,8 +177,9 @@ where the same commands use `.venv/bin/python`.
    over the menu with its chapters and its tracks, and the status bar says what each key did.
 4. **File → Compile disc…**: the disc folder and the ISO image are suggested next to the project. Once
    the disc is written, **Diagnose the disc** reads it back and compares it with the project (**File →
-   Diagnose a disc…** does it for any disc folder or ISO image). Burn the image to a BD-R with the burning
-   software of your choice.
+   Diagnose a disc…** does it for any disc folder or ISO image).
+5. **Burn the disc…**, in the same dialog, opens the burning tool of your system on the image: put a BD-R
+   in the burner, and start the burn in the window of that tool. Any other burning software does as well.
 
 ## Command line
 
@@ -180,6 +190,7 @@ check a disc:
 bdstyler-cli validate movie.bdstyler                  # can it be compiled? what blocks, what is degraded
 bdstyler-cli compile movie.bdstyler --out DISC --iso movie.iso
 bdstyler-cli inspect DISC --project movie.bdstyler > report.json
+bdstyler-cli burn movie.iso                           # open the burning tool of the system on the image
 ```
 
 * `validate PROJECT [--iso] [--json]` runs the checks of the dialog: errors, warnings, how the movies will be
@@ -195,9 +206,13 @@ bdstyler-cli inspect DISC --project movie.bdstyler > report.json
   UDF structures checked (`udf`); for both, `libbluray` says what libbluray makes of them, if ffprobe
   embeds it. `problems` lists everything found wrong. The progress goes to the error output; **Ctrl+C**
   stops the reading.
+* `burn IMAGE` opens the burning tool of the system on an ISO image, as **Burn the disc** does, and returns
+  at once: the burn is started and followed in the window of that tool, not by the command. On macOS the
+  tool is `hdiutil` in a Terminal window, which burns as soon as a disc is in the drive.
 
-Exit codes: 0 success; 1 the project cannot be compiled, its compilation failed or the disc has problems;
-2 invalid command line or unreadable project; 130 interrupted. The messages follow the language of the
+Exit codes: 0 success; 1 the project cannot be compiled, its compilation failed, the disc has problems or
+no burning tool could be opened; 2 invalid command line, unreadable project or image not found; 130
+interrupted. The messages follow the language of the
 Preferences, and `--help` details each command. `bdstyler-cli.exe` is next to `BDStyler.exe` (the
 installer does not add its folder to the `PATH`), in `BDStyler.app/Contents/MacOS/` on macOS, next to
 `BDStyler` in the Linux archive; from source, `bdstyler-cli` or `python -m bdstyler.cli`.

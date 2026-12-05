@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -13,6 +14,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
 from bdstyler.core.settings import Settings, SettingsStore
+from bdstyler.encoders.burner import BurnTool
 from bdstyler.encoders.tools import ToolInfo
 from bdstyler.gui import app as app_module
 from bdstyler.gui import self_test
@@ -103,7 +105,26 @@ class TestCompleteInstall:
         code = self_test.run_self_test(ready_app, report, settings=store, inspect=inspector)
         assert code == 0  # ffprobe not found: reported, not blocking
         assert inspector.asked == [tmp_path / "ffmpeg"]  # the folder chosen in the Preferences
-        assert read(report)["information"] == [describe_tool(i) for i in inspector(None)]
+        information = read(report)["information"]
+        assert isinstance(information, list)
+        tools = [describe_tool(i) for i in inspector(None)]
+        assert information[: len(tools)] == tools
+        # then the burning tool: which one is the machine's own business
+        assert information[len(tools)].startswith("burning tool: ")
+
+    def test_the_burning_tool_is_information_too(self) -> None:
+        tool = BurnTool("Graveur d'essai", Path("/usr/bin/graveur"), ("{image}",))
+        bundle = os.path.join(os.sep, "opt", "bdstyler", "_internal")
+        environ = {"LD_LIBRARY_PATH": bundle, "QT_PLUGIN_PATH": bundle, "LANG": "fr_FR.UTF-8"}
+        assert self_test.burning_information(lambda: None, {"LANG": "C"}) == [
+            "burning tool: none known on this system"
+        ]
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(sys, "_MEIPASS", bundle, raising=False)  # a packaged application
+            assert self_test.burning_information(lambda: tool, environ) == [
+                f"burning tool: Graveur d'essai — {tool.program}",
+                "kept from the programs of the system: LD_LIBRARY_PATH, QT_PLUGIN_PATH",
+            ]
 
     def test_without_file_the_report_goes_to_stdout(
         self, ready_app: QApplication, capsys: pytest.CaptureFixture[str]

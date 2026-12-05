@@ -17,6 +17,10 @@ During the compilation, the dialog does not close: Esc or the close button first
 to interrupt (hours of encoding are not lost to a keystroke). The message boxes and the
 opening of the folder are replaceable attributes, so that the tests can drive the dialog.
 
+Once the disc is compiled with its ISO image, "Burn the disc" hands that image to the burning
+tool of the system (:mod:`.burn`), at once when it was asked before the compilation. A draft
+is not burned: it is not a compliant disc.
+
 The disc to burn on and the encoding of the movies are chosen here too: they belong to the
 project (``DiscSettings``), which the dialog changes through ``set_disc_field`` — in the main
 window, a command that can be undone — before checking everything again.
@@ -75,9 +79,11 @@ from bdstyler.core.pipeline import (
     suggest_outputs,
     video_outlook,
 )
+from bdstyler.encoders.burner import handed_over
 from bdstyler.i18n import format_decimal, tr, tr_noop, trn
 from bdstyler.models import DiscType, Project, SubtitleColor, SubtitleSize, VideoQuality
 
+from .burn import Burner
 from .menu_raster import render_menu_assets
 from .qt_utils import picture_readable, tone
 from .subtitle_raster import render_screen
@@ -265,12 +271,15 @@ class CompileDialog(QDialog):
         self._started = 0.0
         self._fraction = 0.0
         self._message = ""
+        self._draft = False  # what is being compiled, or was, is a draft
 
         # Extension points: replaced by the tests to avoid modal dialogs.
         self.confirm_cancel: Callable[[], bool] = self._confirm_cancel_box
         self.open_folder: Callable[[Path], None] = _open_folder
         self.choose_folder: Callable[[Path], Path | None] = self._choose_folder_box
         self.choose_iso: Callable[[Path], Path | None] = self._choose_iso_box
+        #: Hands the image to the burning tool of the system (its attributes are replaceable).
+        self.burner = Burner(self)
 
         self.setWindowTitle(tr("Compiler le disque — {name}").format(name=project.name))
         self.setMinimumWidth(720)
@@ -301,6 +310,14 @@ class CompileDialog(QDialog):
         self.iso_edit = QLineEdit()
         self.iso_button = QPushButton(tr("Parcourir…"))
         form.addRow(tr("Image ISO :"), _row(self.iso_edit, self.iso_button))
+        self.burn_check = QCheckBox(tr("Graver le disque à la fin de la compilation"))
+        self.burn_check.setToolTip(
+            tr(
+                "Une fois le disque compilé, ouvrir l'outil de gravure du système sur son image "
+                "ISO : la gravure se lance et se suit dans sa fenêtre"
+            )
+        )
+        form.addRow("", self.burn_check)
         self.output_label = QLabel()
         self.output_label.setWordWrap(True)
         self.output_label.setStyleSheet(f"color: {tone('error')};")
@@ -405,6 +422,9 @@ class CompileDialog(QDialog):
         )
         self.diagnose_button.setVisible(False)
         buttons.addWidget(self.diagnose_button)
+        self.burn_button = QPushButton(tr("Graver le disque…"))
+        self.burn_button.setVisible(False)
+        buttons.addWidget(self.burn_button)
         buttons.addStretch(1)
         self.compile_button = QPushButton(tr("Compiler"))
         self.compile_button.setDefault(True)
@@ -422,6 +442,7 @@ class CompileDialog(QDialog):
         self.iso_check.toggled.connect(self._refresh)
         self.iso_check.toggled.connect(self._fill_checks)
         self.draft_check.toggled.connect(self._fill_checks)
+        self.draft_check.toggled.connect(self._refresh)
         self.disc_combo.currentIndexChanged.connect(self._disc_chosen)
         self.quality_combo.currentIndexChanged.connect(self._quality_chosen)
         self.subtitle_size_combo.currentIndexChanged.connect(self._subtitles_chosen)
@@ -433,6 +454,7 @@ class CompileDialog(QDialog):
         self.close_button.clicked.connect(self.reject)
         self.open_button.clicked.connect(self._open_result)
         self.diagnose_button.clicked.connect(self._request_diagnosis)
+        self.burn_button.clicked.connect(self.burn)
 
     # ------------------------------------------------------------------ state
     @property
@@ -553,6 +575,8 @@ class CompileDialog(QDialog):
         self.iso_check.setEnabled(setup and self._iso_backend is not None)
         self.iso_edit.setEnabled(setup and iso_wanted)
         self.iso_button.setEnabled(setup and iso_wanted)
+        # the image is what gets burned, and a draft is not to be burned
+        self.burn_check.setEnabled(setup and iso_wanted and not self.draft_check.isChecked())
         problems = check_outputs(self.settings()) if setup else []
         self.output_label.setText("\n".join(problems))
         self.output_label.setVisible(bool(problems))
@@ -587,6 +611,7 @@ class CompileDialog(QDialog):
             QGuiApplication.restoreOverrideCursor()
 
         self._phase = Phase.RUNNING
+        self._draft = settings.draft
         self._started = time.monotonic()
         self._fraction, self._message = 0.0, ""
         self.checks_list.setMaximumHeight(96)
@@ -687,14 +712,21 @@ class CompileDialog(QDialog):
         self.result_label.setStyleSheet(f"color: {color};" if color else "")
         self.result_label.setVisible(True)
         self.open_button.setVisible(report.disc_dir is not None)
-        self.diagnose_button.setVisible(
-            report.outcome is Outcome.SUCCEEDED and report.disc_dir is not None
+        succeeded = report.outcome is Outcome.SUCCEEDED and report.disc_dir is not None
+        self.diagnose_button.setVisible(succeeded)
+        obstacle = self._burn_obstacle(report)
+        self.burn_button.setVisible(succeeded)
+        self.burn_button.setEnabled(not obstacle)
+        self.burn_button.setToolTip(
+            obstacle or tr("Ouvrir l'outil de gravure du système sur l'image ISO du disque")
         )
         self._update_times()
         self.setWindowTitle(tr("Compiler le disque — {name}").format(name=self._project.name))
         self._refresh()
         self.close_button.setFocus()
         self.compiled.emit(report)
+        if succeeded and not obstacle and self.burn_check.isChecked():
+            self.burn()  # asked before the compilation
 
     # ------------------------------------------------------------------ display
     def _show_fraction(self, fraction: float) -> None:
@@ -750,6 +782,30 @@ class CompileDialog(QDialog):
         if report.iso is not None and report.iso.path.parent == target.parent:
             target = target.parent  # the folder that contains the disc and its image
         self.open_folder(target)
+
+    def _burn_obstacle(self, report: CompileReport) -> str:
+        """Why the disc just compiled cannot be burned from here; empty: it can."""
+        if self._draft:
+            return tr("Disque compilé en mode brouillon : non conforme, à ne pas graver.")
+        if report.iso is None:
+            return tr("Pour graver le disque, compilez-le avec son image ISO.")
+        return ""
+
+    def burn(self) -> bool:
+        """Hands the image just compiled to the burning tool of the system.
+
+        ``False``: nothing was opened (no image, no tool, or the user declined).
+        """
+        report = self._report
+        if report is None or report.iso is None or self._burn_obstacle(report):
+            return False
+        tool = self.burner.burn(report.iso.path)
+        if tool is None:
+            return False
+        message = handed_over(tool)
+        self._log(message)
+        self.step_label.setText(message)
+        return True
 
     def _request_diagnosis(self) -> None:
         report = self._report

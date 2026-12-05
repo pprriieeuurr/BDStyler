@@ -1046,6 +1046,33 @@ msgid "compare le dossier du disque à ce que demande ce projet"
 msgstr "confronta la cartella del disco con ciò che chiede questo progetto"
 
 #: bdstyler/cli.py
+msgid "grave une image ISO avec l'outil de gravure du système"
+msgstr ""
+"masterizza un'immagine ISO con lo strumento di masterizzazione del sistema"
+
+#: bdstyler/cli.py
+msgid ""
+"Ouvre l'outil de gravure du système sur une image ISO, comme « Graver le "
+"disque », et rend la main aussitôt : la gravure se lance et se suit dans la "
+"fenêtre de cet outil. Windows : le graveur d'image disque de Windows. Linux "
+": Brasero, K3b ou Xfburn. macOS : hdiutil dans une fenêtre du Terminal, qui "
+"grave dès qu'un disque est dans le graveur. Code de sortie : 0 si l'outil "
+"est ouvert, 1 s'il n'y en a aucun ou s'il ne se lance pas, 2 si l'image est "
+"introuvable."
+msgstr ""
+"Apre lo strumento di masterizzazione del sistema su un'immagine ISO, come "
+"«Masterizza il disco», e ritorna subito: la masterizzazione si avvia e si "
+"segue nella finestra di quello strumento. Windows: il Masterizzatore "
+"immagini disco di Windows. Linux: Brasero, K3b o Xfburn. macOS: hdiutil in "
+"una finestra del Terminale, che masterizza non appena c'è un disco "
+"nell'unità. Codice di uscita: 0 se lo strumento è aperto, 1 se non ce n'è "
+"nessuno o se non si avvia, 2 se l'immagine non si trova."
+
+#: bdstyler/cli.py
+msgid "image ISO du disque à graver"
+msgstr "immagine ISO da masterizzare"
+
+#: bdstyler/cli.py
 #, python-brace-format
 msgid "Erreur : {error}"
 msgstr "Errore: {error}"
@@ -1093,6 +1120,11 @@ msgstr "Arresto in corso…"
 #, python-brace-format
 msgid "{percent} %"
 msgstr "{percent}%"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "l'image « {path} » est introuvable"
+msgstr "l'immagine «{path}» non si trova"
 
 #: bdstyler/cli.py
 msgid ""
@@ -2233,6 +2265,73 @@ msgstr "Il flusso {stream_index} non è nella selezione"
 msgid "Au moins une piste audio doit rester cochée."
 msgstr "Almeno una traccia audio deve restare selezionata."
 
+#: bdstyler/encoders/burner.py
+msgid ""
+"Dans sa fenêtre, choisissez le graveur, demandez la vérification du disque "
+"si elle est proposée, puis lancez la gravure."
+msgstr ""
+"Nella sua finestra, scegli il masterizzatore, chiedi la verifica del disco "
+"se viene proposta, poi avvia la masterizzazione."
+
+#: bdstyler/encoders/burner.py
+msgid ""
+"Dans sa fenêtre, choisissez le graveur, cochez « Vérifier le disque après la "
+"gravure », puis cliquez sur « Graver »."
+msgstr ""
+"Nella sua finestra, scegli il masterizzatore, spunta la verifica del disco "
+"dopo la masterizzazione, poi fai clic su «Masterizza»."
+
+#: bdstyler/encoders/burner.py
+msgid ""
+"Suivez la gravure dans la fenêtre du Terminal : hdiutil demande un disque, "
+"le grave, puis le vérifie."
+msgstr ""
+"Segui la masterizzazione nella finestra del Terminale: hdiutil chiede un "
+"disco, lo masterizza, poi lo verifica."
+
+#: bdstyler/encoders/burner.py
+msgid "Graveur d'image disque Windows"
+msgstr "Masterizzatore immagini disco di Windows"
+
+#: bdstyler/encoders/burner.py
+msgid ""
+"Aucun logiciel de gravure connu n'est installé : installez Brasero, K3b ou "
+"Xfburn, ou gravez l'image avec un autre logiciel."
+msgstr ""
+"Nessun programma di masterizzazione conosciuto è installato: installa "
+"Brasero, K3b o Xfburn, oppure masterizza l'immagine con un altro programma."
+
+#: bdstyler/encoders/burner.py
+msgid ""
+"Aucun outil de gravure n'a été trouvé sur ce système : gravez l'image avec "
+"un logiciel de gravure."
+msgstr ""
+"Nessuno strumento di masterizzazione è stato trovato su questo sistema: "
+"masterizza l'immagine con un programma di masterizzazione."
+
+#: bdstyler/encoders/burner.py
+#, python-brace-format
+msgid "Gravure confiée à « {name} ». {advice}"
+msgstr "Masterizzazione affidata a «{name}». {advice}"
+
+#: bdstyler/encoders/burner.py
+#, python-brace-format
+msgid "L'image « {path} » est introuvable."
+msgstr "L'immagine «{path}» non si trova."
+
+#: bdstyler/encoders/burner.py bdstyler/encoders/runner.py
+#, python-brace-format
+msgid "Impossible de lancer « {name} » : {error}"
+msgstr "Impossibile avviare «{name}»: {error}"
+
+#: bdstyler/encoders/burner.py
+msgid "Gravure terminée."
+msgstr "Masterizzazione terminata."
+
+#: bdstyler/encoders/burner.py
+msgid "La gravure a échoué : voyez ce qui est écrit ci-dessus."
+msgstr "La masterizzazione non è riuscita: guarda quanto scritto sopra."
+
 #: bdstyler/encoders/ffmpeg.py bdstyler/encoders/runner.py
 msgid "La commande est vide."
 msgstr "Il comando è vuoto."
@@ -2342,11 +2441,6 @@ msgstr "Impossibile rileggere «{path}»: {error}"
 
 #: bdstyler/encoders/runner.py
 #, python-brace-format
-msgid "Impossible de lancer « {name} » : {error}"
-msgstr "Impossibile avviare «{name}»: {error}"
-
-#: bdstyler/encoders/runner.py
-#, python-brace-format
 msgid "« {name} » s'est arrêté en erreur (code {returncode}) : {detail}"
 msgstr "«{name}» si è arrestato con un errore (codice {returncode}): {detail}"
 
@@ -2422,6 +2516,18 @@ msgid ""
 msgstr ""
 "Rileggi un disco già scritto, cartella o immagine ISO: giudici indipendenti, "
 "poi libbluray"
+
+#: bdstyler/gui/actions.py
+msgid "&Graver une image ISO…"
+msgstr "Masterizza un'&immagine ISO…"
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Ouvrir l'outil de gravure du système sur une image ISO, celle d'un disque "
+"compilé par exemple"
+msgstr ""
+"Aprire lo strumento di masterizzazione del sistema su un'immagine ISO, per "
+"esempio quella di un disco compilato"
 
 #: bdstyler/gui/actions.py
 msgid "&Quitter"
@@ -2692,6 +2798,19 @@ msgstr "Visualizza"
 msgid "Annuler"
 msgstr "Annulla"
 
+#: bdstyler/gui/burn.py
+#, python-brace-format
+msgid ""
+"« {name} » ne pose aucune question : la gravure commence dès qu'un disque "
+"est dans le graveur. Graver l'image « {image} » ?"
+msgstr ""
+"«{name}» non fa nessuna domanda: la masterizzazione comincia non appena c'è "
+"un disco nel masterizzatore. Masterizzare l'immagine «{image}»?"
+
+#: bdstyler/gui/burn.py
+msgid "Graver le disque"
+msgstr "Masterizza il disco"
+
 #: bdstyler/gui/chapter_editor.py
 msgid "Début"
 msgstr "Inizio"
@@ -2888,6 +3007,19 @@ msgid "Image ISO :"
 msgstr "Immagine ISO:"
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Graver le disque à la fin de la compilation"
+msgstr "Masterizza il disco alla fine della compilazione"
+
+#: bdstyler/gui/compile_dialog.py
+msgid ""
+"Une fois le disque compilé, ouvrir l'outil de gravure du système sur son "
+"image ISO : la gravure se lance et se suit dans sa fenêtre"
+msgstr ""
+"Una volta compilato il disco, aprire lo strumento di masterizzazione del "
+"sistema sulla sua immagine ISO: la masterizzazione si avvia e si segue nella "
+"sua finestra"
+
+#: bdstyler/gui/compile_dialog.py
 msgid "Encodage"
 msgstr "Codifica"
 
@@ -2948,6 +3080,10 @@ msgstr ""
 "indipendenti, poi libbluray"
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Graver le disque…"
+msgstr "Masterizza il disco…"
+
+#: bdstyler/gui/compile_dialog.py
 msgid "Compiler"
 msgstr "Compila"
 
@@ -2999,6 +3135,12 @@ msgid "Échec."
 msgstr "Non riuscito."
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Ouvrir l'outil de gravure du système sur l'image ISO du disque"
+msgstr ""
+"Aprire lo strumento di masterizzazione del sistema sull'immagine ISO del "
+"disco"
+
+#: bdstyler/gui/compile_dialog.py
 #, python-brace-format
 msgid "{percent} % — Compilation de {name}"
 msgstr "{percent}% — Compilazione di {name}"
@@ -3014,10 +3156,19 @@ msgid "restant estimé : {duration}"
 msgstr "tempo rimanente stimato: {duration}"
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Disque compilé en mode brouillon : non conforme, à ne pas graver."
+msgstr "Disco compilato in modalità bozza: non conforme, da non masterizzare."
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Pour graver le disque, compilez-le avec son image ISO."
+msgstr "Per masterizzare il disco, compilalo con la sua immagine ISO."
+
+#: bdstyler/gui/compile_dialog.py
 msgid "Dossier du disque (vide ou nouveau)"
 msgstr "Cartella del disco (vuota o nuova)"
 
 #: bdstyler/gui/compile_dialog.py bdstyler/gui/diagnosis_dialog.py
+#: bdstyler/gui/main_window.py
 msgid "Images ISO (*.iso);;Tous les fichiers (*)"
 msgstr "Immagini ISO (*.iso);;Tutti i file (*)"
 
@@ -3208,6 +3359,10 @@ msgstr "Dimensione dei sottotitoli"
 #: bdstyler/gui/main_window.py
 msgid "Couleur des sous-titres"
 msgstr "Colore dei sottotitoli"
+
+#: bdstyler/gui/main_window.py
+msgid "Image ISO à graver"
+msgstr "Immagine ISO da masterizzare"
 
 #: bdstyler/gui/main_window.py
 msgid "Ajouter une image"

@@ -1030,6 +1030,31 @@ msgid "compare le dossier du disque à ce que demande ce projet"
 msgstr "compare the disc folder with what this project asks"
 
 #: bdstyler/cli.py
+msgid "grave une image ISO avec l'outil de gravure du système"
+msgstr "burns an ISO image with the burning tool of the system"
+
+#: bdstyler/cli.py
+msgid ""
+"Ouvre l'outil de gravure du système sur une image ISO, comme « Graver le "
+"disque », et rend la main aussitôt : la gravure se lance et se suit dans la "
+"fenêtre de cet outil. Windows : le graveur d'image disque de Windows. Linux "
+": Brasero, K3b ou Xfburn. macOS : hdiutil dans une fenêtre du Terminal, qui "
+"grave dès qu'un disque est dans le graveur. Code de sortie : 0 si l'outil "
+"est ouvert, 1 s'il n'y en a aucun ou s'il ne se lance pas, 2 si l'image est "
+"introuvable."
+msgstr ""
+"Opens the burning tool of the system on an ISO image, as “Burn the disc” "
+"does, and returns at once: the burn is started and followed in the window of "
+"that tool. Windows: the Windows Disc Image Burner. Linux: Brasero, K3b or "
+"Xfburn. macOS: hdiutil in a Terminal window, which burns as soon as a disc "
+"is in the drive. Exit code: 0 if the tool is open, 1 if there is none or if "
+"it does not start, 2 if the image cannot be found."
+
+#: bdstyler/cli.py
+msgid "image ISO du disque à graver"
+msgstr "ISO image of the disc to burn"
+
+#: bdstyler/cli.py
 #, python-brace-format
 msgid "Erreur : {error}"
 msgstr "Error: {error}"
@@ -1077,6 +1102,11 @@ msgstr "Stopping…"
 #, python-brace-format
 msgid "{percent} %"
 msgstr "{percent}%"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "l'image « {path} » est introuvable"
+msgstr "the image “{path}” cannot be found"
 
 #: bdstyler/cli.py
 msgid ""
@@ -2211,6 +2241,73 @@ msgstr "Stream {stream_index} is not in the selection"
 msgid "Au moins une piste audio doit rester cochée."
 msgstr "At least one audio track must stay checked."
 
+#: bdstyler/encoders/burner.py
+msgid ""
+"Dans sa fenêtre, choisissez le graveur, demandez la vérification du disque "
+"si elle est proposée, puis lancez la gravure."
+msgstr ""
+"In its window, choose the burner, ask for the disc to be verified if that is "
+"offered, then start the burn."
+
+#: bdstyler/encoders/burner.py
+msgid ""
+"Dans sa fenêtre, choisissez le graveur, cochez « Vérifier le disque après la "
+"gravure », puis cliquez sur « Graver »."
+msgstr ""
+"In its window, choose the burner, tick “Verify disc after burning”, then "
+"click “Burn”."
+
+#: bdstyler/encoders/burner.py
+msgid ""
+"Suivez la gravure dans la fenêtre du Terminal : hdiutil demande un disque, "
+"le grave, puis le vérifie."
+msgstr ""
+"Follow the burn in the Terminal window: hdiutil asks for a disc, burns it, "
+"then verifies it."
+
+#: bdstyler/encoders/burner.py
+msgid "Graveur d'image disque Windows"
+msgstr "Windows Disc Image Burner"
+
+#: bdstyler/encoders/burner.py
+msgid ""
+"Aucun logiciel de gravure connu n'est installé : installez Brasero, K3b ou "
+"Xfburn, ou gravez l'image avec un autre logiciel."
+msgstr ""
+"No known burning program is installed: install Brasero, K3b or Xfburn, or "
+"burn the image with another program."
+
+#: bdstyler/encoders/burner.py
+msgid ""
+"Aucun outil de gravure n'a été trouvé sur ce système : gravez l'image avec "
+"un logiciel de gravure."
+msgstr ""
+"No burning tool was found on this system: burn the image with a burning "
+"program."
+
+#: bdstyler/encoders/burner.py
+#, python-brace-format
+msgid "Gravure confiée à « {name} ». {advice}"
+msgstr "Burn handed over to “{name}”. {advice}"
+
+#: bdstyler/encoders/burner.py
+#, python-brace-format
+msgid "L'image « {path} » est introuvable."
+msgstr "The image “{path}” cannot be found."
+
+#: bdstyler/encoders/burner.py bdstyler/encoders/runner.py
+#, python-brace-format
+msgid "Impossible de lancer « {name} » : {error}"
+msgstr "Cannot start “{name}”: {error}"
+
+#: bdstyler/encoders/burner.py
+msgid "Gravure terminée."
+msgstr "Burn finished."
+
+#: bdstyler/encoders/burner.py
+msgid "La gravure a échoué : voyez ce qui est écrit ci-dessus."
+msgstr "The burn failed: see what is written above."
+
 #: bdstyler/encoders/ffmpeg.py bdstyler/encoders/runner.py
 msgid "La commande est vide."
 msgstr "The command is empty."
@@ -2320,11 +2417,6 @@ msgstr "Cannot read “{path}” back: {error}"
 
 #: bdstyler/encoders/runner.py
 #, python-brace-format
-msgid "Impossible de lancer « {name} » : {error}"
-msgstr "Cannot start “{name}”: {error}"
-
-#: bdstyler/encoders/runner.py
-#, python-brace-format
 msgid "« {name} » s'est arrêté en erreur (code {returncode}) : {detail}"
 msgstr "“{name}” stopped with an error (code {returncode}): {detail}"
 
@@ -2401,6 +2493,18 @@ msgid ""
 msgstr ""
 "Read back a disc already written, folder or ISO image: independent judges, "
 "then libbluray"
+
+#: bdstyler/gui/actions.py
+msgid "&Graver une image ISO…"
+msgstr "&Burn an ISO image…"
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Ouvrir l'outil de gravure du système sur une image ISO, celle d'un disque "
+"compilé par exemple"
+msgstr ""
+"Open the burning tool of the system on an ISO image, that of a compiled disc "
+"for instance"
 
 #: bdstyler/gui/actions.py
 msgid "&Quitter"
@@ -2671,6 +2775,19 @@ msgstr "View"
 msgid "Annuler"
 msgstr "Cancel"
 
+#: bdstyler/gui/burn.py
+#, python-brace-format
+msgid ""
+"« {name} » ne pose aucune question : la gravure commence dès qu'un disque "
+"est dans le graveur. Graver l'image « {image} » ?"
+msgstr ""
+"“{name}” asks no question: the burn starts as soon as a disc is in the "
+"burner. Burn the image “{image}”?"
+
+#: bdstyler/gui/burn.py
+msgid "Graver le disque"
+msgstr "Burn the disc"
+
 #: bdstyler/gui/chapter_editor.py
 msgid "Début"
 msgstr "Start"
@@ -2867,6 +2984,18 @@ msgid "Image ISO :"
 msgstr "ISO image:"
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Graver le disque à la fin de la compilation"
+msgstr "Burn the disc at the end of the compilation"
+
+#: bdstyler/gui/compile_dialog.py
+msgid ""
+"Une fois le disque compilé, ouvrir l'outil de gravure du système sur son "
+"image ISO : la gravure se lance et se suit dans sa fenêtre"
+msgstr ""
+"Once the disc is compiled, open the burning tool of the system on its ISO "
+"image: the burn is started and followed in its window"
+
+#: bdstyler/gui/compile_dialog.py
 msgid "Encodage"
 msgstr "Encoding"
 
@@ -2927,6 +3056,10 @@ msgstr ""
 "judges, then libbluray"
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Graver le disque…"
+msgstr "Burn the disc…"
+
+#: bdstyler/gui/compile_dialog.py
 msgid "Compiler"
 msgstr "Compile"
 
@@ -2978,6 +3111,10 @@ msgid "Échec."
 msgstr "Failed."
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Ouvrir l'outil de gravure du système sur l'image ISO du disque"
+msgstr "Open the burning tool of the system on the ISO image of the disc"
+
+#: bdstyler/gui/compile_dialog.py
 #, python-brace-format
 msgid "{percent} % — Compilation de {name}"
 msgstr "{percent}% — Compiling {name}"
@@ -2993,10 +3130,19 @@ msgid "restant estimé : {duration}"
 msgstr "estimated time left: {duration}"
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Disque compilé en mode brouillon : non conforme, à ne pas graver."
+msgstr "Disc compiled in draft mode: not compliant, not to be burned."
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Pour graver le disque, compilez-le avec son image ISO."
+msgstr "To burn the disc, compile it with its ISO image."
+
+#: bdstyler/gui/compile_dialog.py
 msgid "Dossier du disque (vide ou nouveau)"
 msgstr "Disc folder (empty or new)"
 
 #: bdstyler/gui/compile_dialog.py bdstyler/gui/diagnosis_dialog.py
+#: bdstyler/gui/main_window.py
 msgid "Images ISO (*.iso);;Tous les fichiers (*)"
 msgstr "ISO images (*.iso);;All files (*)"
 
@@ -3187,6 +3333,10 @@ msgstr "Subtitle size"
 #: bdstyler/gui/main_window.py
 msgid "Couleur des sous-titres"
 msgstr "Subtitle color"
+
+#: bdstyler/gui/main_window.py
+msgid "Image ISO à graver"
+msgstr "ISO image to burn"
 
 #: bdstyler/gui/main_window.py
 msgid "Ajouter une image"

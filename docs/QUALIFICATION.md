@@ -75,6 +75,10 @@ has been played by a player yet.
   burning errors, which would skew the diagnosis.
 * Windows: right-click `BDSTYLER_ESSAI.iso` → "Burn disc image", ticking "Verify disc after burning".
   ImgBurn works too ("Write image file to disc", with verification).
+* From BDStyler: **File → Burn an ISO image…** (or `bdstyler-cli burn out\qualification\BDSTYLER_ESSAI.iso`)
+  opens that same Windows tool on the image — Brasero, K3b or Xfburn on Linux, `hdiutil` in a Terminal on
+  macOS. Tick the verification there too. No disc has been burned this way yet: note on the sheet how the
+  disc was burned.
 * Optional, before burning: VLC plays the `BDSTYLER_ESSAI\` folder with its menus. This is **not** a
   qualification (VLC uses libbluray, already used by the checks), only a last look.
 

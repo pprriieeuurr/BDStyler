@@ -42,6 +42,7 @@ from bdstyler.core.alignment import AlignMode, Axis
 from bdstyler.core.playback import Playback, Player, RemoteKey, Screen
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.slots import chapters_needed, empty_slots, natural_order
+from bdstyler.encoders.burner import handed_over
 from bdstyler.i18n import tr, trn
 from bdstyler.models import (
     ActionKind,
@@ -55,6 +56,7 @@ from . import clipboard
 from . import operations as ops
 from .actions import zoom_text
 from .background import run_task
+from .burn import Burner
 from .commands import SetFieldCommand
 from .compile_dialog import CompileDialog, DiscChoice, default_output_base
 from .descriptions import describe_actions
@@ -127,6 +129,10 @@ class MainWindow(ProjectFiles):
         self.iso_backend: Callable[[], pipeline.IsoBackend | None] = pipeline.default_iso_backend
         self.compile_dialog: CompileDialog | None = None
         self.diagnosis_dialog: DiagnosisDialog | None = None
+        #: ISO image to burn: file chosen, or ``None``.
+        self.choose_image: Callable[[], Path | None] = self._choose_image_box
+        #: Hands an image to the burning tool of the system (its attributes are replaceable).
+        self.burner = Burner(self)
 
         self.setAcceptDrops(True)
         self.resize(1440, 900)
@@ -605,6 +611,30 @@ class MainWindow(ProjectFiles):
         self.diagnosis_dialog = dialog
         dialog.open()
         return dialog
+
+    def burn_image(self, path: Path | None = None) -> bool:
+        """Hands an ISO image to the burning tool of the system; ``path``: the image, which is
+        asked for when it is not given.
+
+        ``False``: nothing was opened (no image chosen, no tool, or the user declined).
+        """
+        image = path if path is not None else self.choose_image()
+        if image is None:
+            return False
+        tool = self.burner.burn(image)
+        if tool is None:
+            return False
+        self.statusBar().showMessage(handed_over(tool), 15000)
+        return True
+
+    def _choose_image_box(self) -> Path | None:
+        chosen, _ = QFileDialog.getOpenFileName(
+            self,
+            tr("Image ISO à graver"),
+            str(default_output_base(self.document.path)),
+            tr("Images ISO (*.iso);;Tous les fichiers (*)"),
+        )
+        return Path(chosen) if chosen else None
 
     def _diagnose_compiled(self, disc_dir: Path) -> None:
         """The disc just compiled, compared with the project that gave it: at once."""

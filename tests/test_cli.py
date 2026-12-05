@@ -24,6 +24,7 @@ from bdstyler.core import diagnosis
 from bdstyler.core.diagnosis import Libbluray
 from bdstyler.core.project_io import save_project
 from bdstyler.core.settings import SettingsStore
+from bdstyler.encoders.burner import BurnError, BurnTool
 from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.models import DiscType, Project, VideoQuality
 from bdstyler.tasks import (
@@ -284,7 +285,7 @@ class TestCommandLine:
         assert capsys.readouterr().out.strip() == f"BDStyler {__version__}"
 
     @pytest.mark.parametrize("language", ["en", "de", "es", "it"])
-    @pytest.mark.parametrize("command", [[], ["validate"], ["compile"], ["inspect"]])
+    @pytest.mark.parametrize("command", [[], ["validate"], ["compile"], ["inspect"], ["burn"]])
     def test_the_help_leaves_no_french_behind(
         self, language: str, command: list[str], capsys: pytest.CaptureFixture[str]
     ) -> None:
@@ -293,7 +294,8 @@ class TestCommandLine:
         assert "bdstyler-cli" in help_text
         french = re.findall(
             r"\b(commandes|COMMANDE|PROJET|DISQUE|DOSSIER|affiche|fichier|dossier|disque|projet|"
-            r"Vérifie|Relit|relit|écrit|compare le|encodage|dessinés|obligatoire|aussi)\b",
+            r"Vérifie|Relit|relit|écrit|compare le|encodage|dessinés|obligatoire|aussi|"
+            r"Ouvre|outil|gravure|graveur|grave|graver|aussitôt)\b",
             help_text,
         )
         assert french == []
@@ -463,6 +465,82 @@ class TestCompile:
 
     def test_the_output_folder_is_required(self, project_file: Path) -> None:
         assert run("compile", project_file) == cli.UNUSABLE
+
+
+class TestBurn:
+    TOOL = BurnTool("Graveur d'essai", Path("graveur"), ("{image}",))
+
+    @pytest.fixture
+    def image(self, tmp_path: Path) -> Path:
+        path = tmp_path / "film.iso"
+        path.write_bytes(bytes(2048))
+        return path
+
+    @pytest.fixture
+    def started(self, monkeypatch: pytest.MonkeyPatch) -> list[tuple[BurnTool, Path]]:
+        """The system has a burning tool, which is not really started."""
+        calls: list[tuple[BurnTool, Path]] = []
+        monkeypatch.setattr(cli, "find_burn_tool", lambda: self.TOOL)
+        monkeypatch.setattr(cli, "start_burn", lambda tool, image: calls.append((tool, image)))
+        return calls
+
+    def test_the_image_is_handed_to_the_tool_of_the_system(
+        self,
+        image: Path,
+        started: list[tuple[BurnTool, Path]],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        assert run("burn", image) == cli.SUCCESS
+        assert started == [(self.TOOL, image)]
+        said = capsys.readouterr().out
+        assert said.startswith("Gravure confiée à « Graveur d'essai ». Dans sa fenêtre, ")
+
+    def test_what_is_said_follows_the_language(
+        self,
+        image: Path,
+        started: list[tuple[BurnTool, Path]],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        assert run("burn", image, language="en") == cli.SUCCESS
+        said = capsys.readouterr().out
+        assert "Graveur d'essai" in said and "Gravure" not in said and "fenêtre" not in said
+
+    def test_a_system_without_a_burning_tool(
+        self,
+        image: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        monkeypatch.setattr(cli, "find_burn_tool", lambda: None)
+        assert run("burn", image) == cli.PROBLEMS
+        assert capsys.readouterr().out.startswith("Erreur : Aucun ")
+
+    def test_a_tool_that_does_not_start(
+        self,
+        image: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        def refuse(tool: BurnTool, image: Path) -> None:
+            raise BurnError("Impossible de lancer « Graveur d'essai » : accès refusé")
+
+        monkeypatch.setattr(cli, "find_burn_tool", lambda: self.TOOL)
+        monkeypatch.setattr(cli, "start_burn", refuse)
+        assert run("burn", image) == cli.PROBLEMS
+        assert capsys.readouterr().out.strip() == (
+            "Erreur : Impossible de lancer « Graveur d'essai » : accès refusé"
+        )
+
+    def test_an_image_that_does_not_exist(
+        self,
+        tmp_path: Path,
+        started: list[tuple[BurnTool, Path]],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        assert run("burn", tmp_path / "absente.iso") == cli.UNUSABLE
+        assert run("burn", tmp_path) == cli.UNUSABLE  # a folder is no image
+        assert started == []
+        assert "est introuvable" in capsys.readouterr().err
 
 
 def test_ctrl_c_outside_a_compilation(

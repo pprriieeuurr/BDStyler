@@ -14,7 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import stat
 import sys
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -55,6 +55,25 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     for item in items:
         if "slow" in item.keywords:
             item.add_marker(skip)
+
+
+@pytest.fixture(autouse=True)
+def no_burning_tool(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """No test ever opens the burning tool of the machine: a real disc could be in its drive.
+
+    What would start it is replaced for every test, and a test that got that far fails. The
+    tests of the burn give their own start, or replace the search of the tool.
+    """
+    from bdstyler.encoders import burner
+
+    started: list[list[str]] = []
+
+    def remember(command: Sequence[str], environ: Mapping[str, str]) -> None:
+        started.append(list(command))
+
+    monkeypatch.setattr(burner, "_spawn", remember)
+    yield
+    assert not started, f"a test tried to open a burning tool: {started}"
 
 
 @pytest.fixture(scope="session")

@@ -3,6 +3,7 @@
     bdstyler-cli validate PROJECT [--iso] [--json]
     bdstyler-cli compile PROJECT --out FOLDER [--iso IMAGE] [--draft]
     bdstyler-cli inspect DISC [--project PROJECT]
+    bdstyler-cli burn IMAGE
 
 * ``validate`` says whether a project can be compiled, with the checks of the "Compile disc"
   dialog (:func:`~bdstyler.core.pipeline.assess`): what blocks, what will be degraded, the disc
@@ -18,13 +19,16 @@
   if ``--project`` names one, against what the project asks; the UDF structures of an ISO
   image; for both, what libbluray makes of them if ffprobe embeds it. The progress goes to the
   error output, as for ``compile``; Ctrl+C stops the reading.
+* ``burn`` hands an ISO image to the burning tool of the system
+  (:mod:`bdstyler.encoders.burner`), as "Burn the disc" does, and returns at once: the burn is
+  started and followed in the window of that tool.
 
 Like the interface, the commands use the ffmpeg folder and the language of the Preferences
 (otherwise the system's language); the JSON keys never change. Their output is UTF-8.
 
-Return codes: 0 success; 1 the project cannot be compiled, its compilation failed, or the disc
-has problems; 2 invalid command line, unreadable project, nothing to inspect; 130 interrupted
-(Ctrl+C).
+Return codes: 0 success; 1 the project cannot be compiled, its compilation failed, the disc has
+problems, or no burning tool could be opened; 2 invalid command line, unreadable project,
+nothing to inspect or to burn; 130 interrupted (Ctrl+C).
 """
 
 from __future__ import annotations
@@ -63,6 +67,13 @@ from bdstyler.core.pipeline import (
 from bdstyler.core.project_io import ProjectFormatError, load_project
 from bdstyler.core.settings import SettingsStore
 from bdstyler.diagnostics import semantics, udfcheck
+from bdstyler.encoders.burner import (
+    BurnError,
+    find_burn_tool,
+    handed_over,
+    missing_tool_hint,
+    start_burn,
+)
 from bdstyler.i18n import join_list, tr, trn
 from bdstyler.models import Project
 from bdstyler.tasks import OperationCancelled, TaskContext
@@ -224,6 +235,27 @@ def _parser() -> argparse.ArgumentParser:
     )
     options.add_argument("-h", "--help", action="help", help=tr("affiche cette aide et s'arrête"))
     inspect.set_defaults(command=_inspect)
+
+    burn = commands.add_parser(
+        "burn",
+        add_help=False,
+        help=tr("grave une image ISO avec l'outil de gravure du système"),
+        description=tr(
+            "Ouvre l'outil de gravure du système sur une image ISO, comme « Graver le disque », "
+            "et rend la main aussitôt : la gravure se lance et se suit dans la fenêtre de cet "
+            "outil. Windows : le graveur d'image disque de Windows. Linux : Brasero, K3b ou "
+            "Xfburn. macOS : hdiutil dans une fenêtre du Terminal, qui grave dès qu'un disque "
+            "est dans le graveur. Code de sortie : 0 si l'outil est ouvert, 1 s'il n'y en a "
+            "aucun ou s'il ne se lance pas, 2 si l'image est introuvable."
+        ),
+    )
+    arguments = burn.add_argument_group(tr("arguments"))
+    arguments.add_argument(
+        "image", type=Path, metavar=tr("IMAGE"), help=tr("image ISO du disque à graver")
+    )
+    options = burn.add_argument_group(tr("options"))
+    options.add_argument("-h", "--help", action="help", help=tr("affiche cette aide et s'arrête"))
+    burn.set_defaults(command=_burn)
     return parser
 
 
@@ -423,6 +455,26 @@ class _Progress:
         self._message, self._percent = message, percent
         shown = tr("{percent} %").format(percent=percent)
         print(f"{shown:>5}  {message}", file=self._stream, flush=True)
+
+
+# --------------------------------------------------------------------------- #
+# burn
+# --------------------------------------------------------------------------- #
+def _burn(args: argparse.Namespace) -> int:
+    image: Path = args.image
+    if not image.is_file():
+        raise _Unusable(tr("l'image « {path} » est introuvable").format(path=image))
+    tool = find_burn_tool()
+    if tool is None:
+        print(tr("Erreur : {error}").format(error=missing_tool_hint()))
+        return PROBLEMS
+    try:
+        start_burn(tool, image)
+    except BurnError as exc:
+        print(tr("Erreur : {error}").format(error=exc))
+        return PROBLEMS
+    print(handed_over(tool))
+    return SUCCESS
 
 
 # --------------------------------------------------------------------------- #

@@ -10,7 +10,8 @@ without the build failing.
   offered on import, icon, main window, templates of the start dialog (built, drawn and
   valid), disc writing libraries (bdmvkit, udfkit) with their modules loaded on demand.
 * **Information** (never blocking): ffmpeg and ffprobe, which the user installs themselves
-  and designates in the Preferences.
+  and designates in the Preferences; the burning tool of the system that "Burn the disc" would
+  open, and the search paths of a packaged application that such a program is spared.
 
 The report is a JSON (``"format": "bdstyler-self-test"``) written to the given file,
 otherwise to the standard output. The windowed application has none: give it a file
@@ -21,9 +22,10 @@ from __future__ import annotations
 
 import importlib
 import json
+import os
 import platform
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from importlib import metadata
 from pathlib import Path
@@ -35,6 +37,7 @@ from PySide6.QtGui import QGuiApplication, QImageReader
 from bdstyler import __version__, i18n
 from bdstyler.core.settings import SettingsStore, inspect_tools
 from bdstyler.core.templates import templates
+from bdstyler.encoders.burner import BurnTool, find_burn_tool, system_environment
 from bdstyler.encoders.tools import ToolInfo
 from bdstyler.models import Severity, validate_project
 
@@ -48,6 +51,7 @@ __all__ = [
     "DISC_MODULES",
     "REPORT_FORMAT",
     "Check",
+    "burning_information",
     "run_checks",
     "run_self_test",
     "self_test_report",
@@ -222,6 +226,27 @@ def check_disc_libraries() -> tuple[Check, dict[str, str | None]]:
     return Check(name, True, ", ".join(f"{d} {v}" for d, v in versions.items())), versions
 
 
+def burning_information(
+    find: Callable[[], BurnTool | None] = find_burn_tool,
+    environ: Mapping[str, str] | None = None,
+) -> list[str]:
+    """The burning tool that "Burn the disc" would open (none is required), then the search
+    paths that this application changed for itself and that a program of the system is spared.
+    """
+    env = os.environ if environ is None else environ
+    tool = find()
+    lines = [
+        "burning tool: none known on this system"
+        if tool is None
+        else f"burning tool: {tool.name} — {tool.program}"
+    ]
+    for_the_system = system_environment(env)
+    spared = sorted(name for name, value in env.items() if for_the_system.get(name) != value)
+    if spared:
+        lines.append("kept from the programs of the system: " + ", ".join(spared))
+    return lines
+
+
 def self_test_report(
     app: QGuiApplication,
     *,
@@ -244,7 +269,10 @@ def self_test_report(
         "languages": list(i18n.available_languages()),
         "ok": all(check.ok for check in checks),
         "checks": [asdict(check) for check in checks],
-        "information": [describe_tool(info) for info in inspect(settings.settings.tools_dir)],
+        "information": [
+            *(describe_tool(info) for info in inspect(settings.settings.tools_dir)),
+            *burning_information(),
+        ],
     }
 
 
