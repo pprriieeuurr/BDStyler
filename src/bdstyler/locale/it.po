@@ -209,6 +209,7 @@ msgid "« {title} » : durée de {file} inconnue."
 msgstr "«{title}»: durata di {file} sconosciuta."
 
 #: bdstyler/bdmv/bdmvkit_writer.py bdstyler/encoders/ffmpeg.py
+#: bdstyler/raster/menus.py
 #, python-brace-format
 msgid "« ffmpeg » est introuvable : {hint}."
 msgstr "«ffmpeg» non trovato: {hint}."
@@ -3344,12 +3345,12 @@ msgstr "Inizio: Top Menu"
 msgid "La rasterisation nécessite une QGuiApplication (polices, dessin)."
 msgstr "La rasterizzazione richiede una QGuiApplication (caratteri, disegno)."
 
-#: bdstyler/gui/menu_raster.py
+#: bdstyler/gui/menu_raster.py bdstyler/raster/menus.py
 #, python-brace-format
 msgid "Le menu « {name} » a changé depuis la compilation du plan : recompilez."
 msgstr "Il menu «{name}» è cambiato dalla compilazione del piano: ricompila."
 
-#: bdstyler/gui/menu_raster.py
+#: bdstyler/gui/menu_raster.py bdstyler/raster/menus.py
 #, python-brace-format
 msgid ""
 "Le bouton « {label} » a changé depuis la compilation du plan : recompilez."
@@ -3509,11 +3510,11 @@ msgstr "Lingua dei sottotitoli"
 msgid "Sous-titres au lancement"
 msgstr "Sottotitoli all'avvio"
 
-#: bdstyler/gui/painting.py
+#: bdstyler/gui/painting.py bdstyler/raster/menus.py
 msgid "aucune image"
 msgstr "nessuna immagine"
 
-#: bdstyler/gui/painting.py
+#: bdstyler/gui/painting.py bdstyler/raster/menus.py
 #, python-brace-format
 msgid ""
 "Image introuvable\n"
@@ -4723,6 +4724,15 @@ msgstr "non c'è alcun menu a cui andare."
 #: bdstyler/models/validation.py
 msgid "numéro de piste audio manquant."
 msgstr "numero di traccia audio mancante."
+
+#: bdstyler/raster/fonts.py
+#, python-brace-format
+msgid ""
+"« {text} » ne peut pas être dessiné : seuls les alphabets latin, grec et "
+"cyrillique le sont."
+msgstr ""
+"Impossibile disegnare «{text}»: sono supportati solo gli alfabeti latino, "
+"greco e cirillico."
 
 #: bdstyler/subtitles.py
 #, python-brace-format

@@ -285,4 +285,5 @@ Why this license: BDStyler sits next to programs under the GPL (DVDStyler, which
 x264), and every component it embeds allows it: PySide6/Qt (used under the LGPL-3.0), `bdmvkit` (LGPL-3.0 or
 later), `udfkit` (Apache-2.0, compatible with version 3 of the GPL but not with version 2) and the bootloader
 of PyInstaller (GPL with an exception for the programs it packages). The standalone application carries
-their license texts in its `licences/` folder. ffmpeg is not provided: install it yourself.
+their license texts in its `licences/` folder. ffmpeg is not provided: install it yourself. The Android
+application contains the Liberation Sans fonts (SIL Open Font License 1.1).

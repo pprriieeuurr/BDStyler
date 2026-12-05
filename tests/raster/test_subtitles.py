@@ -1,0 +1,78 @@
+"""The subtitles drawn without Qt against those that Qt draws: places, sizes and colors."""
+
+from __future__ import annotations
+
+from operator import mul
+from pathlib import Path
+
+import pytest
+
+from bdstyler.gui import subtitle_raster
+from bdstyler.raster import subtitles
+from bdstyler.subtitles import Block, Picture, Span, SubtitleError, SubtitleStyle
+
+STYLE = SubtitleStyle(font_family="Liberation Sans")
+
+
+def block(alignment: int, *lines: str, **style: bool) -> Block:
+    return Block(alignment, tuple((Span(line, **style),) for line in lines))
+
+
+def visible(picture: Picture | None) -> tuple[int, int, int, int]:
+    """Left, top, right and bottom of what a disc shows of a picture."""
+    assert picture is not None
+    width, opacity = picture.width, picture.rgba[3::4]
+    assert len(opacity) == width * picture.height
+    rows = [y for y in range(picture.height) if max(opacity[y * width : (y + 1) * width]) >= 64]
+    columns = [x for x in range(width) if max(opacity[x::width]) >= 64]
+    left, top = picture.x, picture.y
+    return left + columns[0], top + rows[0], left + columns[-1] + 1, top + rows[-1] + 1
+
+
+def ink(picture: Picture | None) -> tuple[int, int]:
+    """Amount of white, then of white and black together."""
+    assert picture is not None
+    *colors, opacity = (picture.rgba[channel::4] for channel in range(4))
+    return sum(sum(map(mul, color, opacity)) for color in colors), 3 * 255 * sum(opacity)
+
+
+@pytest.mark.parametrize(
+    "blocks",
+    [
+        pytest.param([block(2, "Bonjour, tout le monde !", "Où êtes-vous ?")], id="two lines"),
+        pytest.param([block(2, "Une phrase bien trop longue pour une ligne " * 2)], id="cut"),
+        pytest.param([block(1, "À gauche"), block(9, "À droite"), block(5, "Ici")], id="corners"),
+        pytest.param([block(8, "♪ En chantant !", italic=True)], id="italic"),
+        pytest.param([block(2, "En gras", bold=True)], id="bold"),
+        pytest.param([block(2, "Souligné", underline=True)], id="underline"),
+        pytest.param([block(2, "W" * 60)], id="wider than the frame"),
+    ],
+)
+def test_like_qt(blocks: list[Block], fonts: Path) -> None:
+    qt = subtitle_raster.render_screen(blocks, STYLE)
+    ours = subtitles.render_screen(blocks, STYLE, fonts)
+    assert visible(ours) == pytest.approx(visible(qt), abs=2)
+    assert ink(ours) == pytest.approx(ink(qt), rel=0.05)
+
+
+def test_without_outline(fonts: Path) -> None:
+    picture = subtitles.render_screen([block(2, "Nu")], SubtitleStyle(outline_px=0), fonts)
+    white, total = ink(picture)
+    assert white == total
+
+
+def test_the_picture_stays_inside_the_frame(fonts: Path) -> None:
+    style = SubtitleStyle(margin_bottom=-30)  # half below the frame: cut
+    picture = subtitles.render_screen([block(2, "Rogné")], style, fonts)
+    assert picture is not None and picture.y + picture.height == style.frame_height
+
+
+def test_nothing_to_draw(fonts: Path) -> None:
+    assert subtitles.render_screen([], STYLE, fonts) is None
+    assert subtitles.render_screen([Block(2, ())], STYLE, fonts) is None
+
+
+@pytest.mark.parametrize("text", ["Le mot שלום", "こんにちは", "مرحبا"])
+def test_another_alphabet_is_refused(text: str, fonts: Path) -> None:
+    with pytest.raises(SubtitleError, match=f"{text.split()[-1]} » ne peut pas être dessiné"):
+        subtitles.render_screen([block(2, text)], STYLE, fonts)

@@ -162,7 +162,8 @@ BDStyler/
 │  ├─ SPIKE_BDMVKIT.md               spike report: disc produced with bdmvkit + udfkit, read back, risks
 │  └─ images/                        main window screenshot (README)
 ├─ android/                          Android application (Gradle): Kotlin and Compose, and the Python core
-│                                    embedded by Chaquopy, without gui/ (a first step: it checks the core)
+│                                    embedded by Chaquopy, without gui/ (a first step: it checks the core);
+│                                    the fonts that raster/ draws with: Liberation Sans
 ├─ packaging/                        what the packages need: licenses/LGPL-3.0.txt (Qt),
 │                                    windows/bdstyler.iss (Inno Setup), linux/bdstyler.desktop (menu)
 ├─ tools/make_qualification_disc.py  qualification disc: test media, compilation, checks, test sheet
@@ -245,6 +246,12 @@ BDStyler/
 │  │  ├─ ig_pictures.py              ✅ buttons decoded from the IG stream, compared with their PNGs
 │  │  └─ udfcheck.py                 ✅ UDF structures of an image: revision, metadata partition, tags
 │  │
+│  ├─ raster/                        menus and subtitles drawn in pure Python, for Android — NO Qt
+│  │  ├─ menus.py                    ✅ the pictures of gui/menu_raster.py (ffmpeg reads the images of the menus)
+│  │  ├─ subtitles.py                ✅ the pictures of gui/subtitle_raster.py
+│  │  ├─ fonts.py                    ✅ Liberation Sans: outlines, widths and kerning of its letters
+│  │  └─ canvas.py                   ✅ outlines filled with smooth edges, pictures laid over them, PNG
+│  │
 │  └─ gui/                           PySide6 — the only package that imports Qt
 │     ├─ app.py                      ✅ QApplication, Fusion style, icon, preferences, project as an argument
 │     ├─ self_test.py                ✅ --self-test: on-demand modules, Qt plugins, catalogs, Qt translations, window, templates
@@ -283,6 +290,7 @@ BDStyler/
    ├─ bdmv/                            plan, ATS (synthetic streams), simulated bdmvkit adapter, extras
    ├─ diagnostics/                     the judges on discs described by hand, udfkit images, their imports
    ├─ encoders/                        ISO image with the real udfkit (pure Python, fast)
+   ├─ raster/                          the drawing without Qt against that of Qt: places, sizes, colors
    ├─ gui/                             document, commands, scene (real mouse events), window, rasterization,
    │                                   background tasks, compilation and diagnosis dialogs
    └─ integration/                     full pipeline with the real ffmpeg, bdmvkit and udfkit (libbluray,
@@ -298,15 +306,17 @@ gui ─────▶ core ─────▶ models          models knows no o
  └────────────────────▶ models
                        bdmv ─▶ encoders (ffprobe, ffmpeg, runner)    encoders does not know bdmv
 
-tasks.py, files.py, subtitles.py, i18n.py (leaves, without dependencies) ◀── models, core, encoders, bdmv, gui
+tasks.py, files.py, subtitles.py, i18n.py (leaves, without dependencies) ◀── all the others
 gui/menu_raster ─▶ bdmv.plan (types only), bdmv.menu_palette    gui/subtitle_raster ─▶ subtitles (types only)
+raster.menus, raster.subtitles ─▶ the same, and models
 diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: never the writer
 ```
 
-* `models/`, `core/`, `encoders/`, `bdmv/` **must never import PySide6**: compilation runs in a worker
+* `models/`, `core/`, `encoders/`, `bdmv/`, `raster/` **must never import PySide6**: compilation runs in a worker
   thread/process and must stay testable without a display. A test starts a fresh interpreter and checks that
   importing the package loads neither Qt, nor `bdmvkit`, nor `udfkit` (`tests/bdmv/test_packaging.py`).
-  The Android application relies on it (`tests/test_android_bridge.py`).
+  The Android application relies on it (`tests/test_android_bridge.py`); a disc is compiled as it will do it,
+  without Qt, by `tests/integration/test_disc_without_qt.py`.
 * `i18n.py` depends only on the standard library (gettext): the messages of `models/`, `core/`, `encoders/`
   and `bdmv/` are translated without Qt, in the worker thread as in the interface.
 * The optional libraries (`bdmvkit`, `udfkit`) are only imported **when writing**, through `importlib`;
@@ -335,6 +345,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **The document is the only one to mutate the model**, it emits signals; scene and panels listen | No duplicated state: a graphics item reflects the element, it does not own it. Dragging or resizing only writes to the model (undoable command) when the mouse is **released**. |
 | **The palette of each menu chosen by BDStyler** (`bdmv/menu_palette.py`), not left to the writer | An IG stream gives a menu 255 colors for all the states of all its buttons. `bdmvkit` makes the pictures fit by dropping low bits of every channel, alpha included: the templates' menus fell to 4 or 3 bits — an opaque button 94 % opaque, a faint fill gone, up to 31/255 off on the disc (`ig_reconstruct.py`), where a menu with the default style stays at 5 bits. BDStyler now chooses the palette among the colors of the pictures (the most frequent first, then the color worst served, weighted by the square root of its pixel count), before writing the PNGs: flat areas exact, an antialiasing shade takes the nearest entry; `bdmvkit`, given 255 colors, keeps them. Measured against the editor's rendering, over the menu's background: mean error 0.01 to 0.08 level instead of 2 to 17, pixels more than 8 levels off 0.2 % at most instead of 33 to 99 %; 0.1 to 0.4 s per menu. |
 | **Shared `gui/painting.py`** | Rendering a button in a given state is a pure function of a `QPainter`: the editor and the rasterization (`gui/menu_raster.py`: one PNG per state → `ODS` objects) use it identically — what you see is what you burn. |
+| **The same pictures without Qt, in pure Python** (`raster/`), for Android | Chaquopy has neither PySide6 nor Pillow for Python 3.15, and the `Canvas` of Android only runs on a device, where no test could compare it with Qt. This code runs everywhere, and `tests/raster/` holds it to the pictures of Qt: same places (to a pixel or two), same colors, same palette shared by the buttons. Its price: a single family of fonts, Liberation Sans (as wide as Arial, in the Android application only), which replaces any other, and the Latin, Greek and Cyrillic alphabets only: text in another one is refused rather than drawn wrong. On the development PC, the menus of a template take 0.3 to 1.4 s (Qt: 0.2 to 0.8 s) and a subtitle 11 ms (Qt: 4 ms). |
 | **Combos with Python values** (`ValueCombo`) | `QComboBox.itemData` converts a `StrEnum` to `str` through `QVariant`: the enumerated type would be silently lost. |
 | **Connections through bound methods + `isValid` guard** | Qt destroys child widgets *before* cutting the window's connections; lambdas/`partial` would call deleted objects (`already deleted` errors seen, then fixed). |
 | **Versioned JSON project file, atomic write** | Readable in a diff, migratable (`_MIGRATIONS`), never a half-written project. |
@@ -450,7 +461,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1800 tests** without a display, **16 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1828 tests** without a display, **16 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
   menus, chapters, end actions, the tracks after a button, Top Menu, slots; then in the window: the movie
@@ -460,7 +471,7 @@ the others (SPIKE_BDMVKIT §7).
   streams, wrap-around modulo 2³⁰, cancellation then resumption), *simulated* `bdmvkit` adapter (what it asks
   of the library, errors, cancellation, cleanup), ISO image with the real `udfkit` (its manifest
   identical to `udfkit`'s byte for byte, progress and cancellation while it is read back, a damaged file or
-  structure named), rasterization,
+  structure named), rasterization (with Qt, and without it for Android: the same pictures),
   consistency of the extras (`pyproject.toml` ↔ `requirements-disc.txt`); for analysis: translation of
   recorded ffprobe replies ("N/A" fields, levels, cover image), ffprobe errors and timeouts, compliance rules
   (one per case), import and re-analysis in the interface (a single undo step), and a real MKV made by
