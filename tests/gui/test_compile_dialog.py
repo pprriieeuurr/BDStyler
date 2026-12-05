@@ -211,13 +211,8 @@ class TestSetup:
             iso_backend=QuickIso(),
             readable=readable,
         )
-        try:
-            assert asked == [Path("img/logo.png")]
-            assert unreadable not in checks(told)
-        finally:
-            # Without a parent, the dialog would wait for the cyclic garbage collector, which
-            # can run on the worker thread of a later test: Qt widgets die on their own thread.
-            shiboken6.delete(told)
+        assert asked == [Path("img/logo.png")]
+        assert unreadable not in checks(told)  # deleted after the test, as any such dialog
 
     def test_a_missing_tool_blocks_and_says_so(
         self, make_dialog: Callable[..., CompileDialog]
