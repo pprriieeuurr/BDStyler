@@ -324,7 +324,9 @@ jobs:
         if: steps.ffmpeg.outputs.cache-hit != 'true'
         run: |
           ndk=$(sed -n 's/^NDK_VERSION=//p' android/ffmpeg/build.sh)
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
+          # "yes" ends on a broken pipe once sdkmanager is done: only sdkmanager decides.
+          { yes 2> /dev/null || true; } |
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
           ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$ndk" bash android/ffmpeg/build.sh
 
       # The same objects linked statically (out/test), which qemu runs here: the libx264 encoder,
@@ -342,8 +344,9 @@ jobs:
             chmod +x "$tools/$tool"
           done
           export PATH="$tools:$PATH"
-          ffmpeg -hide_banner -version | head -n 1
-          ffprobe -hide_banner -version | head -n 1
+          # sed reads to the end: head would close the pipe under a slow program (SIGPIPE).
+          ffmpeg -hide_banner -version | sed -n 1p
+          ffprobe -hide_banner -version | sed -n 1p
           ffmpeg -hide_banner -encoders | grep -E '^ V\S* libx264 '
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt
           PYTHONPATH=src:android/app/src/main/python \
@@ -374,7 +377,9 @@ jobs:
           package="packages/BDStyler-$version-android-arm64.apk"
           mkdir packages
           cp android/app/build/outputs/apk/release/app-release.apk "$package"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$package"
+          # The newest build tools of the runner: their versions change with its image.
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)
+          "$tools/apksigner" verify --print-certs "$package"
           unzip -l "$package" lib/arm64-v8a/libffmpeg.so lib/arm64-v8a/libffprobe.so \
             assets/ffmpeg/README.txt
           ffmpeg=android/ffmpeg
