@@ -145,7 +145,10 @@ def make_dialog(
 
     yield make  # type: ignore[misc]
     for dialog in created:  # never a worker thread still alive at the end of a test
-        dialog.wait()
+        # Without a parent, the dialog would wait for the cyclic garbage collector, which can
+        # run on the worker thread of a later test: Qt widgets die on their own thread, here.
+        if dialog.wait() and shiboken6.isValid(dialog):
+            shiboken6.delete(dialog)
 
 
 def checks(dialog: CompileDialog) -> list[str]:
