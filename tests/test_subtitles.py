@@ -55,6 +55,7 @@ class TestParse:
             ("00:01,000 --> 00:02,000", 1.0, 2.0),  # without the hours
             ("01:02:03,004 --> 01:02:04,000 X1:10 X2:20 Y1:30 Y2:40", 3723.004, 3724.0),
             ("00:00:01,000-->00:00:02,000", 1.0, 2.0),
+            ("00:00:01.250000 --> 00:00:02.500999", 1.25, 2.5),  # microseconds: dropped
         ],
     )
     def test_timings_in_their_usual_variants(self, timing: str, start: float, end: float) -> None:

@@ -7,7 +7,8 @@ Three steps:
 
 * :func:`read_srt` / :func:`parse_srt`: SRT text → :class:`Cue` (start, end, styled lines,
   alignment). Reading is tolerant — files without an empty line between the blocks, missing
-  numbers, one-digit hours, dot instead of comma, UTF-8, UTF-16 or Windows-1252 encoding —
+  numbers, one-digit hours, dot instead of comma, microseconds, UTF-8, UTF-16 or Windows-1252
+  encoding —
   and counts what it ignores (unreadable or reversed timing, empty text, or text made of
   characters that draw nothing) instead of failing;
 * recognized styles: ``<i>``, ``<b>``, ``<u>`` (and ``{\\i1}``, ``{\\b1}``, ``{\\u1}``),
@@ -55,8 +56,8 @@ MIN_DISPLAY_S = 0.2
 BOTTOM_CENTER = 2
 
 _TIMING = re.compile(
-    r"^\s*(?P<start>\d{1,3}:\d{1,2}(?::\d{1,2})?(?:[.,]\d{1,3})?)\s*-->\s*"
-    r"(?P<end>\d{1,3}:\d{1,2}(?::\d{1,2})?(?:[.,]\d{1,3})?)"
+    r"^\s*(?P<start>\d{1,3}:\d{1,2}(?::\d{1,2})?(?:[.,]\d+)?)\s*-->\s*"
+    r"(?P<end>\d{1,3}:\d{1,2}(?::\d{1,2})?(?:[.,]\d+)?)"
 )
 _INDEX = re.compile(r"^\s*\d+\s*$")
 #: Recognized tags: ``<i>``, ``<b>``, ``<u>``, ``<s>``, ``<font …>``, ``<br>``, and the ASS
@@ -232,7 +233,9 @@ def parse_srt(text: str) -> ParsedSubtitles:
 
 
 def _seconds(text: str) -> float | None:
-    """``HH:MM:SS,mmm`` (or ``MM:SS.mmm``…) → seconds."""
+    """``HH:MM:SS,mmm`` (or ``MM:SS.mmm``…) → seconds; what follows the milliseconds (the
+    microseconds some tools write) is dropped.
+    """
     whole, _, fraction = text.replace(",", ".").partition(".")
     parts = whole.split(":")
     try:
