@@ -1,0 +1,6 @@
+# Shell scripts (the Gradle wrapper, ffmpeg/build.sh) only run with LF line endings, whatever the
+# system.
+/gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.jar binary

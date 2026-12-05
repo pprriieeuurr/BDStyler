@@ -14,6 +14,17 @@ dist/
 /packages/
 *.spec
 
+# Android application (android/): Gradle and Android Studio outputs, SDK folder of the machine
+android/.gradle/
+android/.idea/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+# ffmpeg for Android (android/ffmpeg/build.sh): its work files and what it makes
+android/ffmpeg/out/
+android/ffmpeg/work/
+
 # Development tools
 .pytest_cache/
 .mypy_cache/
@@ -25,6 +36,9 @@ htmlcov/
 # Local settings and secrets: never versioned
 .env
 .env.*
+# Signing keys of the Android application
+*.jks
+*.keystore
 # Local Claude Code settings (may contain personal paths)
 .claude/settings.local.json
 

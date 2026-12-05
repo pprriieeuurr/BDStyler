@@ -17,6 +17,14 @@
 #   command line (bdstyler-cli), makes its packages with tools/package_app.py, then installs them
 #   and starts the installed application and command line (on Linux, also on a clean Debian, in
 #   a container). The packages are kept 14 days as artifacts of the run.
+# * "android": builds the Android application (android/: Kotlin, and the Python core through
+#   Chaquopy) for arm64, with ffmpeg and ffprobe built from pinned sources by
+#   android/ffmpeg/build.sh (kept in the cache while the script does not change). This ffmpeg is
+#   checked through qemu, its objects linked statically (the programs of the application need
+#   Android): the sample disc of the application is compiled with it and checked by the judges.
+#   Then the programs in the application, and its signature: that of the ANDROID_* secrets or,
+#   without them, of a debug key, new at each run (such an application cannot update another).
+#   The sources of ffmpeg and x264 go with the application (GPL).
 # * "release": for a "v*" tag, once everything has passed, attaches the packages and their
 #   SHA-256 sums to the GitHub release of the tag (created as a draft if it does not exist yet).
 #
@@ -281,10 +289,124 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  android:
+    name: Application (android-arm64)
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      # The version that the application embeds: Chaquopy installs and compiles its Python code.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle.kts
+            android/gradle/libs.versions.toml
+            android/gradle/wrapper/gradle-wrapper.properties
+
+      # ffmpeg and ffprobe of the application: pinned sources, the NDK that the script names.
+      - name: ffmpeg for Android, from the cache
+        id: ffmpeg
+        uses: actions/cache@v6
+        with:
+          path: android/ffmpeg/out
+          key: ffmpeg-android-arm64-${{ hashFiles('android/ffmpeg/build.sh') }}
+
+      - name: Build ffmpeg and ffprobe for Android
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: |
+          ndk=$(sed -n 's/^NDK_VERSION=//p' android/ffmpeg/build.sh)
+          # "yes" ends on a broken pipe once sdkmanager is done: only sdkmanager decides.
+          { yes 2> /dev/null || true; } |
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$ndk" bash android/ffmpeg/build.sh
+
+      # The same objects linked statically (out/test), which qemu runs here: the libx264 encoder,
+      # then the sample disc of the application, compiled with them and checked by the judges.
+      - name: Check this ffmpeg through qemu, with the sample disc of the application
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            qemu-user-static
+          tools="$RUNNER_TEMP/arm64-tools"
+          mkdir -p "$tools"
+          for tool in ffmpeg ffprobe; do
+            printf '#!/bin/sh\nexec qemu-aarch64-static %s "$@"\n' \
+              "$PWD/android/ffmpeg/out/test/$tool" > "$tools/$tool"
+            chmod +x "$tools/$tool"
+          done
+          export PATH="$tools:$PATH"
+          # sed reads to the end: head would close the pipe under a slow program (SIGPIPE).
+          ffmpeg -hide_banner -version | sed -n 1p
+          ffprobe -hide_banner -version | sed -n 1p
+          ffmpeg -hide_banner -encoders | grep -E '^ V\S* libx264 '
+          python -m pip install --require-hashes --no-deps -r requirements-disc.txt
+          PYTHONPATH=src:android/app/src/main/python \
+            python -m bdstyler_android.sample_disc "$RUNNER_TEMP/sample-disc"
+
+      - name: Release key, if the repository has one
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            base64 --decode <<< "$KEYSTORE" > "$RUNNER_TEMP/release.keystore"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build the application
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleRelease
+
+      # Next to the application, the sources of its ffmpeg and x264, the script that built them and
+      # what it built (README.txt): the GPL asks for them. Inside it, the inventory of the licenses
+      # (tools/android_licences.py), shown as that of the desktop applications; a gap fails here:
+      # what the APK embeds does not depend on the runner.
+      - name: Name the package like the others, check its signature, ffmpeg and licenses, add the sources
+        run: |
+          version=$(PYTHONPATH=src python -c "import bdstyler; print(bdstyler.__version__)")
+          package="packages/BDStyler-$version-android-arm64.apk"
+          mkdir packages
+          cp android/app/build/outputs/apk/release/app-release.apk "$package"
+          # The newest build tools of the runner: their versions change with its image.
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)
+          "$tools/apksigner" verify --print-certs "$package"
+          unzip -l "$package" lib/arm64-v8a/libffmpeg.so lib/arm64-v8a/libffprobe.so \
+            assets/ffmpeg/README.txt assets/licences/README.txt
+          unzip -p "$package" assets/licences/README.txt > "$RUNNER_TEMP/licences.txt"
+          cat "$RUNNER_TEMP/licences.txt"
+          if grep -q '^Gaps found' "$RUNNER_TEMP/licences.txt"; then
+            echo "::error::The inventory of the licenses of the APK has gaps (above)."
+            exit 1
+          fi
+          ffmpeg=android/ffmpeg
+          tar -cf "packages/BDStyler-$version-android-arm64-ffmpeg-sources.tar" \
+            -C "$ffmpeg/out/sources" . -C "$PWD/$ffmpeg/out/assets/ffmpeg" README.txt \
+            -C "$PWD/$ffmpeg" build.sh
+          tar -tvf "packages/BDStyler-$version-android-arm64-ffmpeg-sources.tar"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-android-arm64
+          path: packages/
+          if-no-files-found: error
+          retention-days: 14
+
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [tests, tests-ffmpeg, typing, app]
+    needs: [tests, tests-ffmpeg, typing, app, android]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

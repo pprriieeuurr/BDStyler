@@ -11,6 +11,7 @@ Layout of the subpackages (details in ``docs/ARCHITECTURE.md``):
   (``udfkit``).
 * :mod:`bdstyler.diagnostics` — independent judges of a finished disc (no code shared with the
   writer).
+* :mod:`bdstyler.raster`      — menus and subtitles drawn without Qt, for Android.
 * :mod:`bdstyler.gui`         — PySide6 interface (WYSIWYG menu editor, main window).
 """
 

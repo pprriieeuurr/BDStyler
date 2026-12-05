@@ -96,6 +96,15 @@ Python and Qt included:
   `bdstyler` and `bdstyler-cli` commands, with ffmpeg (recommended by the package). Elsewhere, unpack the
   archive and start `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your
   desktop.
+* **Android** 8 or newer, arm64 (`BDStyler-<version>-android-arm64.apk`, in the releases after 0.6.0):
+  a disc of the videos of the phone. Choose up to 8 videos and a template, change the name of the disc and
+  the texts of its menus: the phone compiles the ISO image into `Download/BDStyler`, checks the disc with
+  the judges of “Diagnose a disc”, and you burn it on a computer. The compilation takes about as long as
+  the videos, often
+  longer, and goes on with the screen off. The menus are those of the templates, with your texts: they
+  cannot be designed on the phone. A sample disc (a film of 4 seconds that it makes, with subtitles and a
+  menu) checks that the core of BDStyler runs on the device, with the ffmpeg that it carries. Its
+  “Licenses” screen shows the license of every component it embeds.
 
 **The applications are not signed** with a publisher certificate:
 
@@ -210,6 +219,20 @@ empty project that it must refuse). `tools/package_app.py` then makes the packag
 * On the development machine (Windows 11 Arm64), Smart App Control sometimes refuses the unsigned executable
   that was just built: the build is then reported as “built, but not checked”.
 
+The Android application is a Gradle project in `android/`: Kotlin and Jetpack Compose, with the Python core
+embedded by [Chaquopy](https://chaquo.com/chaquopy/), without Qt. It needs JDK 17, the Android SDK
+(`ANDROID_HOME`) and Python 3.15:
+
+```powershell
+cd android
+.\gradlew :app:assembleDebug    # android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Its ffmpeg and ffprobe are built for arm64 from pinned sources (ffmpeg 9.0.3 and x264) by
+[`android/ffmpeg/build.sh`](android/ffmpeg/build.sh), on Linux or macOS with the Android NDK 29: the
+continuous integration does it. Without them, on Windows for instance, the application builds all the same
+and says that ffmpeg is missing.
+
 ## Development
 
 ```powershell
@@ -232,10 +255,11 @@ below), on the qualification disc and in the test data.
 ([`ci.yml`](.github/workflows/ci.yml)) runs the lint, the catalog check and the tests on Windows (Python 3.11
 and 3.15), Linux and macOS (3.15); the same tests on Linux with ffmpeg, where the integration tests, slow
 ones included, encode for real; strict typing (mypy); then builds the application for each of the six
-targets, checks it with its self-test, makes its packages and installs them. Qt for Python is pinned by
-[`constraints.txt`](constraints.txt), the tools by the `dev` extra; the tests with Python 3.11 take the oldest
-Qt that BDStyler accepts instead ([`constraints-oldest.txt`](constraints-oldest.txt)), and every Monday,
-[`latest.yml`](.github/workflows/latest.yml) tries the newest Qt.
+targets, checks it with its self-test, makes its packages and installs them, and builds the Android
+application with its ffmpeg, whose sample disc it compiles and checks through qemu. Qt for Python is
+pinned by [`constraints.txt`](constraints.txt), the tools by the `dev` extra; the tests with Python 3.11
+take the oldest Qt that BDStyler accepts instead ([`constraints-oldest.txt`](constraints-oldest.txt)), and
+every Monday, [`latest.yml`](.github/workflows/latest.yml) tries the newest Qt.
 
 **Translations.** The interface strings are written in French in the code and go through `tr()` (`trn()`
 for a plural) from `bdstyler.i18n`. Each language is a gettext catalog `src/bdstyler/locale/<language>.po`,
@@ -273,4 +297,8 @@ Why this license: BDStyler sits next to programs under the GPL (DVDStyler, which
 x264), and every component it embeds allows it: PySide6/Qt (used under the LGPL-3.0), `bdmvkit` (LGPL-3.0 or
 later), `udfkit` (Apache-2.0, compatible with version 3 of the GPL but not with version 2) and the bootloader
 of PyInstaller (GPL with an exception for the programs it packages). The standalone application carries
-their license texts in its `licences/` folder. ffmpeg is not provided: install it yourself.
+their license texts in its `licences/` folder. ffmpeg is not provided: install it yourself. The Android
+application contains the Liberation Sans fonts (SIL Open Font License 1.1), and ffmpeg and x264 (GPL,
+version 2 or later), built from their sources, which go with each release
+(`BDStyler-<version>-android-arm64-ffmpeg-sources.tar`); it carries the license texts of everything it
+embeds (Python, Chaquopy, the Android libraries…), which its “Licenses” screen shows.

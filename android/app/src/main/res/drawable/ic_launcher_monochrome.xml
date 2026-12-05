@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The layer of the icon that Android paints in the colors of the theme: the disc of
+     ic_launcher_foreground, at the same place, and its "play" badge, apart from the disc. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- The disc, without its hole nor a margin around the badge: clipped to the disc, since the
+         margin goes beyond it. -->
+    <group>
+        <clip-path android:pathData="M28.1,54a25.9,25.9 0,1 0,51.8 0a25.9,25.9 0,1 0,-51.8 0z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M28.1,54a25.9,25.9 0,1 0,51.8 0a25.9,25.9 0,1 0,-51.8 0zM50,54a4,4 0,1 0,8 0a4,4 0,1 0,-8 0zM54.1,68a13.9,13.9 0,1 0,27.8 0a13.9,13.9 0,1 0,-27.8 0z" />
+    </group>
+    <!-- The badge, its triangle cut out. -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M55.6,68a12.4,12.4 0,1 0,24.8 0a12.4,12.4 0,1 0,-24.8 0zM63.5,62.1v11.8l10.4,-5.9z" />
+</vector>

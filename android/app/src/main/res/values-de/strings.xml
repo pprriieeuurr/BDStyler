@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="starting">Python wird gestartet…</string>
+    <string name="failed">Der Python-Kern konnte nicht starten</string>
+    <string name="sample_title">Testdisc</string>
+    <string name="sample_explanation">Das Telefon erstellt einen 4 Sekunden langen Film mit Untertiteln, kompiliert eine Disc mit Menü und ihrem ISO-Abbild wie ein Computer und prüft dann die Disc.</string>
+    <string name="sample_start">Testdisc kompilieren</string>
+    <string name="sample_unavailable">Ohne ffmpeg und ffprobe kann das Telefon die Testdisc nicht erstellen.</string>
+    <string name="phase_film">Film wird erstellt</string>
+    <string name="phase_compile">Disc wird kompiliert</string>
+    <string name="phase_check">Disc wird geprüft</string>
+    <string name="sample_running">%1$s… %2$d s</string>
+    <string name="sample_succeeded">Disc in %1$s s kompiliert und geprüft: ISO-Abbild mit %2$s MB, %3$d Prüfungen bestanden.</string>
+    <string name="sample_failed">Die Testdisc ist fehlgeschlagen: %1$s</string>
+    <string name="sample_checks_failed">Fehlgeschlagene Prüfungen:</string>
+    <string name="sample_stopped">Die Testdisc wurde durch einen Fehler abgebrochen</string>
+    <string name="sample_phase_seconds">%1$s: %2$s s</string>
+    <string name="disc_title">Disc aus Videos</string>
+    <string name="disc_explanation">Videos des Telefons und eine Vorlage: Das Telefon bereitet die Disc vor, deren Name und Menütexte sich ändern lassen, und kompiliert dann ihr ISO-Abbild in Download/BDStyler, bereit zum Brennen am Computer.</string>
+    <string name="disc_unavailable">Ohne ffmpeg und ffprobe kann das Telefon keine Disc kompilieren.</string>
+    <string name="videos_choose">Videos auswählen</string>
+    <string name="videos_refused">Ohne Zugriff auf die Videos kann das Telefon keine Disc daraus erstellen: Der Zugriff lässt sich in den Einstellungen der App erteilen.</string>
+    <plurals name="videos_chosen">
+        <item quantity="one">%d Video ausgewählt:</item>
+        <item quantity="other">%d Videos ausgewählt:</item>
+    </plurals>
+    <string name="template_title">Vorlage</string>
+    <plurals name="template_slots">
+        <item quantity="one">%d Video</item>
+        <item quantity="other">höchstens %d Videos</item>
+    </plurals>
+    <string name="disc_prepare">Disc vorbereiten</string>
+    <string name="phase_analyze">Videos werden analysiert</string>
+    <string name="disc_analyzing">%1$s wird analysiert…</string>
+    <string name="disc_not_prepared">Die Disc konnte nicht vorbereitet werden</string>
+    <string name="disc_frame_rate">Bildrate: %1$s Bilder pro Sekunde</string>
+    <string name="disc_size">höchstens %1$s GB</string>
+    <string name="size_gb">%1$s GB</string>
+    <string name="disc_room">Nur %1$s GB frei auf dem Telefon: Die Kompilierung kann bis zu %2$s GB benötigen (die Disc, dann ihr Abbild).</string>
+    <string name="disc_name">Name der Disc</string>
+    <string name="disc_texts">Texte der Menüs</string>
+    <string name="disc_button">Schaltfläche</string>
+    <string name="disc_text">Text</string>
+    <string name="disc_draft">Entwurfsmodus: schnelle Kodierung, NICHT konform (für Tests, nicht brennen)</string>
+    <string name="disc_compile">Disc kompilieren</string>
+    <string name="compile_running">%1$s – %2$s: %3$s (%4$s)</string>
+    <string name="compile_stopping">Wird angehalten…</string>
+    <string name="compile_stop">Anhalten</string>
+    <string name="compile_advice">Die Kompilierung läuft bei ausgeschaltetem Bildschirm und in anderen Apps weiter. Sie dauert etwa so lange wie die Videos, oft länger: am besten mit angeschlossenem Ladegerät.</string>
+    <string name="compile_error">Die Kompilierung wurde durch einen Fehler abgebrochen</string>
+    <string name="compile_succeeded">Disc in %4$s kompiliert und geprüft: %1$s (%2$s GB), %3$d Prüfungen bestanden.</string>
+    <string name="compile_cancelled">Kompilierung angehalten: Es wurde nichts behalten.</string>
+    <string name="compile_failed">Die Disc ist fehlgeschlagen: %1$s</string>
+    <string name="videos_title">Videos des Telefons</string>
+    <string name="videos_cancel">Abbrechen</string>
+    <string name="videos_done">OK (%1$d/%2$d)</string>
+    <string name="videos_unreadable">Die Videos des Telefons konnten nicht gelesen werden</string>
+    <string name="videos_none">Kein Video, das die App lesen kann.</string>
+    <string name="notification_channel">Kompilierung von Discs</string>
+    <string name="notification_compiling">%1$s wird kompiliert</string>
+    <string name="notification_ready">Disc kompiliert und geprüft: Das Abbild liegt in Download/BDStyler.</string>
+    <string name="notification_failed">Die Disc ist fehlgeschlagen: Details in BDStyler.</string>
+    <string name="licences_title">Lizenzen</string>
+    <string name="licences_back">Zurück</string>
+    <string name="licences_none">Diese Version der Anwendung enthält keine Lizenzdateien.</string>
+</resources>
