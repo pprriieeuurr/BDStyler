@@ -8,7 +8,8 @@ Three steps:
 * :func:`read_srt` / :func:`parse_srt`: SRT text → :class:`Cue` (start, end, styled lines,
   alignment). Reading is tolerant — files without an empty line between the blocks, missing
   numbers, one-digit hours, dot instead of comma, UTF-8, UTF-16 or Windows-1252 encoding —
-  and counts what it ignores (unreadable or reversed timing, empty text) instead of failing;
+  and counts what it ignores (unreadable or reversed timing, empty text, or text made of
+  characters that draw nothing) instead of failing;
 * recognized styles: ``<i>``, ``<b>``, ``<u>`` (and ``{\\i1}``, ``{\\b1}``, ``{\\u1}``),
   ``{\\anN}`` alignment (numeric keypad, 2 = bottom center); colors (``<font>``) and the
   other tags are removed, their text kept;
@@ -23,6 +24,7 @@ from __future__ import annotations
 import codecs
 import itertools
 import re
+import unicodedata
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -61,6 +63,9 @@ _INDEX = re.compile(r"^\s*\d+\s*$")
 #: blocks ``{\…}``; any other ``<…>`` ("a < b") or ``{…}`` stays text.
 _TAG = re.compile(r"<(/?)(i|b|u|s|font|br)\b[^>]*>|\{(\\[^}]*)\}", re.IGNORECASE)
 _OVERRIDE = re.compile(r"\\([a-zA-Z]+)(\d*)")
+#: Unicode categories of the characters that draw nothing: format marks (zero-width space,
+#: direction marks, soft hyphen, a byte order mark left inside a file) and control characters.
+_INVISIBLE = frozenset({"Cf", "Cc"})
 
 
 class SubtitleError(ValueError):
@@ -118,7 +123,7 @@ class Screen:
 @dataclass(frozen=True, slots=True)
 class ParsedSubtitles:
     cues: tuple[Cue, ...]
-    #: Ignored blocks (unreadable or reversed timing, empty text).
+    #: Ignored blocks (unreadable or reversed timing, empty text, nothing that can be seen).
     skipped: int = 0
 
 
@@ -252,10 +257,19 @@ def _cue(timing: re.Match[str], body: list[str]) -> Cue | None:
     if start is None or end is None or end <= start or not body:
         return None
     lines, alignment = _styled_lines("\n".join(body))
-    lines = tuple(line for line in lines if any(span.text.strip() for span in line))
+    # A line of characters that draw nothing is no line: a screen of them alone would leave the
+    # renderer without a picture, which the compilation takes for a broken rendering.
+    lines = tuple(line for line in lines if any(_visible(span.text) for span in line))
     if not lines:
         return None
     return Cue(start=start, end=end, lines=lines, alignment=alignment)
+
+
+def _visible(text: str) -> bool:
+    """Whether ``text`` holds a character that can be seen: neither a space nor a format or
+    control character (zero-width space, direction mark, soft hyphen…).
+    """
+    return any(not char.isspace() and unicodedata.category(char) not in _INVISIBLE for char in text)
 
 
 def _styled_lines(text: str) -> tuple[tuple[Line, ...], int]:

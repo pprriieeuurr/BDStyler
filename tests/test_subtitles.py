@@ -79,6 +79,31 @@ class TestParse:
         parsed = parse_srt(text)
         assert [plain(c) for c in parsed.cues] == ["Bon"] and parsed.skipped == 3
 
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "​",  # zero-width space
+            "‎",  # left-to-right mark
+            "­",  # soft hyphen
+            "⁠",  # word joiner
+            "﻿",  # a byte order mark left inside the file
+            "​ ‎",
+            "<i>​</i>",
+        ],
+    )
+    def test_a_text_that_draws_nothing_is_skipped_and_counted(self, text: str) -> None:
+        srt = f"1\n00:00:01,000 --> 00:00:02,000\n{text}\n\n2\n00:00:03,000 --> 00:00:04,000\nBon\n"
+        parsed = parse_srt(srt)
+        assert [plain(c) for c in parsed.cues] == ["Bon"] and parsed.skipped == 1
+
+    def test_a_line_that_draws_nothing_leaves_the_other_lines(self) -> None:
+        (only,) = parse_srt("1\n00:00:01,000 --> 00:00:02,000\nUn\n​\nDeux\n").cues
+        assert plain(only) == "Un\nDeux"
+
+    def test_invisible_characters_stay_inside_a_text_that_shows(self) -> None:
+        (only,) = parse_srt("1\n00:00:01,000 --> 00:00:02,000\nmot­coupé ‎!\n").cues
+        assert plain(only) == "mot­coupé ‎!"
+
     def test_cues_are_sorted_by_start(self) -> None:
         text = "1\n00:00:05,000 --> 00:00:06,000\nB\n\n2\n00:00:01,000 --> 00:00:02,000\nA\n"
         assert [plain(c) for c in parse_srt(text).cues] == ["A", "B"]

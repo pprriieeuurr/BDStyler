@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QApplication
 
 from bdstyler.gui import subtitle_raster
 from bdstyler.gui.subtitle_raster import RasterError, render_screen
-from bdstyler.subtitles import Block, Picture, Span, SubtitleStyle
+from bdstyler.subtitles import Block, Picture, Span, SubtitleStyle, parse_srt, screens
 
 STYLE = SubtitleStyle()
 
@@ -107,6 +107,20 @@ class TestLook:
     def test_nothing_to_draw(self) -> None:
         assert render_screen([], STYLE) is None
         assert render_screen([Block(2, ())], STYLE) is None
+
+
+class TestWholeFiles:
+    def test_every_screen_of_a_file_with_invisible_subtitles_is_drawn(self) -> None:
+        """A subtitle made of characters that draw nothing left the renderer without a picture:
+        the compilation took that for a rendering without fonts, and failed.
+        """
+        text = (
+            "1\n00:00:01,000 --> 00:00:02,000\n​\n\n"
+            "2\n00:00:03,000 --> 00:00:04,000\n‎\n\n"
+            "3\n00:00:05,000 --> 00:00:06,000\nVisible​\n"
+        )
+        shots = screens(parse_srt(text).cues)
+        assert [render_screen(shot.blocks, STYLE) is not None for shot in shots] == [True]
 
 
 class TestThreads:
