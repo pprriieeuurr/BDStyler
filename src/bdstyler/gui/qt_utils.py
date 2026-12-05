@@ -6,10 +6,18 @@ import os
 from pathlib import Path
 
 from PySide6.QtCore import QLibraryInfo, QObject, QRectF, QTranslator
-from PySide6.QtGui import QColor, QGuiApplication, QIcon, QPixmap
+from PySide6.QtGui import QColor, QGuiApplication, QIcon, QImage, QPixmap
 
 from bdstyler.i18n import tr_noop
 from bdstyler.models import RGBA, Rect
+
+#: Format of the images painted for the disc (menus, subtitles). Under Windows, Qt draws text
+#: with ClearType on ``Format_ARGB32_Premultiplied`` and ``Format_RGB32``, whatever the font
+#: asks (``QFont.StyleStrategy.NoSubpixelAntialias`` changes nothing): antialiasing by
+#: subpixel, made for a computer screen, whose blue and orange edges a television shows as they
+#: are. This format holds the same premultiplied pixels, bytes in another order, and Qt
+#: antialiases text on it in gray.
+RASTER_FORMAT = QImage.Format.Format_RGBA8888_Premultiplied
 
 #: Accepted image extensions (drag and drop, file dialogs).
 IMAGE_EXTENSIONS = frozenset({".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".tif", ".tiff"})
