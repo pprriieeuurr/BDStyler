@@ -97,7 +97,9 @@ Python and Qt included:
   archive and start `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your
   desktop.
 * **Android** 8 or newer, arm64 (`BDStyler-<version>-android-arm64.apk`, in the releases after 0.6.0):
-  a first step, which only checks that the core of BDStyler runs on the device. It cannot make discs yet.
+  a first step. It checks that the core of BDStyler runs on the device, with the ffmpeg that it carries, and
+  compiles a sample disc there: a film of 4 seconds that it makes, with subtitles and a menu, and its ISO
+  image, which it checks. It cannot make discs of your own films yet.
 
 **The applications are not signed** with a publisher certificate:
 
@@ -221,6 +223,11 @@ cd android
 .\gradlew :app:assembleDebug    # android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
+Its ffmpeg and ffprobe are built for arm64 from pinned sources (ffmpeg 9.0.3 and x264) by
+[`android/ffmpeg/build.sh`](android/ffmpeg/build.sh), on Linux or macOS with the Android NDK 29: the
+continuous integration does it. Without them, on Windows for instance, the application builds all the same
+and says that ffmpeg is missing.
+
 ## Development
 
 ```powershell
@@ -244,10 +251,10 @@ below), on the qualification disc and in the test data.
 and 3.15), Linux and macOS (3.15); the same tests on Linux with ffmpeg, where the integration tests, slow
 ones included, encode for real; strict typing (mypy); then builds the application for each of the six
 targets, checks it with its self-test, makes its packages and installs them, and builds the Android
-application. Qt for Python is pinned by [`constraints.txt`](constraints.txt), the tools by the `dev` extra;
-the tests with Python 3.11 take the oldest Qt that BDStyler accepts instead
-([`constraints-oldest.txt`](constraints-oldest.txt)), and every Monday,
-[`latest.yml`](.github/workflows/latest.yml) tries the newest Qt.
+application with its ffmpeg, whose sample disc it compiles and checks through qemu. Qt for Python is
+pinned by [`constraints.txt`](constraints.txt), the tools by the `dev` extra; the tests with Python 3.11
+take the oldest Qt that BDStyler accepts instead ([`constraints-oldest.txt`](constraints-oldest.txt)), and
+every Monday, [`latest.yml`](.github/workflows/latest.yml) tries the newest Qt.
 
 **Translations.** The interface strings are written in French in the code and go through `tr()` (`trn()`
 for a plural) from `bdstyler.i18n`. Each language is a gettext catalog `src/bdstyler/locale/<language>.po`,
@@ -286,4 +293,6 @@ x264), and every component it embeds allows it: PySide6/Qt (used under the LGPL-
 later), `udfkit` (Apache-2.0, compatible with version 3 of the GPL but not with version 2) and the bootloader
 of PyInstaller (GPL with an exception for the programs it packages). The standalone application carries
 their license texts in its `licences/` folder. ffmpeg is not provided: install it yourself. The Android
-application contains the Liberation Sans fonts (SIL Open Font License 1.1).
+application contains the Liberation Sans fonts (SIL Open Font License 1.1), and ffmpeg and x264 (GPL,
+version 2 or later), built from their sources, which go with each release
+(`BDStyler-<version>-android-arm64-ffmpeg-sources.tar`).

@@ -62,10 +62,22 @@ android {
         compose = true
     }
 
-    // To come: ffmpeg and ffprobe, in src/main/jniLibs/arm64-v8a/. Android only runs programs from
-    // the folder of the native libraries: they need names like libffmpeg.so there, and
-    // packaging.jniLibs.useLegacyPackaging = true to be extracted. The ISO image needs no program:
-    // udfkit writes UDF 2.50 in Python.
+    // ffmpeg and ffprobe, from ../ffmpeg/build.sh (the CI runs it; built without them, the
+    // application says they are missing). Android only runs programs from the folder where it
+    // unpacks the native libraries: hence their names, libffmpeg.so and libffprobe.so, and the
+    // unpacking at installation (useLegacyPackaging). Their licenses go into the assets. The ISO
+    // image needs no program: udfkit writes UDF 2.50 in Python.
+    sourceSets {
+        getByName("main") {
+            jniLibs.directories += "../ffmpeg/out/jniLibs"
+            assets.directories += "../ffmpeg/out/assets"
+        }
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 }
 
 chaquopy {

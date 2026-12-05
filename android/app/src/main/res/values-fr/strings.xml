@@ -2,4 +2,17 @@
 <resources>
     <string name="starting">Démarrage de Python…</string>
     <string name="failed">Le cœur Python n’a pas démarré</string>
+    <string name="sample_title">Disque d’essai</string>
+    <string name="sample_explanation">Le téléphone fabrique un film sous-titré de 4 secondes, compile un disque avec un menu et son image ISO comme le ferait un ordinateur, puis contrôle le disque.</string>
+    <string name="sample_start">Compiler un disque d’essai</string>
+    <string name="sample_unavailable">Sans ffmpeg ni ffprobe, le téléphone ne peut pas fabriquer le disque d’essai.</string>
+    <string name="phase_film">Fabrication du film</string>
+    <string name="phase_compile">Compilation du disque</string>
+    <string name="phase_check">Contrôle du disque</string>
+    <string name="sample_running">%1$s… %2$d s</string>
+    <string name="sample_succeeded">Disque compilé et contrôlé en %1$s s : image ISO de %2$s Mo, %3$d contrôles réussis.</string>
+    <string name="sample_failed">Le disque d’essai a échoué : %1$s</string>
+    <string name="sample_checks_failed">Contrôles en échec :</string>
+    <string name="sample_stopped">Le disque d’essai s’est arrêté sur une erreur</string>
+    <string name="sample_phase_seconds">%1$s : %2$s s</string>
 </resources>

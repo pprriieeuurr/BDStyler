@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="starting">Iniciando Python…</string>
+    <string name="failed">El núcleo de Python no se ha iniciado</string>
+    <string name="sample_title">Disco de prueba</string>
+    <string name="sample_explanation">El teléfono crea una película de 4 segundos con subtítulos, compila un disco con un menú y su imagen ISO como lo haría un ordenador y después comprueba el disco.</string>
+    <string name="sample_start">Compilar un disco de prueba</string>
+    <string name="sample_unavailable">Sin ffmpeg ni ffprobe, el teléfono no puede crear el disco de prueba.</string>
+    <string name="phase_film">Creando la película</string>
+    <string name="phase_compile">Compilando el disco</string>
+    <string name="phase_check">Comprobando el disco</string>
+    <string name="sample_running">%1$s… %2$d s</string>
+    <string name="sample_succeeded">Disco compilado y comprobado en %1$s s: imagen ISO de %2$s MB, %3$d comprobaciones superadas.</string>
+    <string name="sample_failed">El disco de prueba ha fallado: %1$s</string>
+    <string name="sample_checks_failed">Comprobaciones fallidas:</string>
+    <string name="sample_stopped">El disco de prueba se detuvo por un error</string>
+    <string name="sample_phase_seconds">%1$s: %2$s s</string>
+</resources>

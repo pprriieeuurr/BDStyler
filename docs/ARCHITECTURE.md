@@ -162,8 +162,9 @@ BDStyler/
 │  ├─ SPIKE_BDMVKIT.md               spike report: disc produced with bdmvkit + udfkit, read back, risks
 │  └─ images/                        main window screenshot (README)
 ├─ android/                          Android application (Gradle): Kotlin and Compose, and the Python core
-│                                    embedded by Chaquopy, without gui/ (a first step: it checks the core);
-│                                    the fonts that raster/ draws with: Liberation Sans
+│                                    embedded by Chaquopy, without gui/ (a first step: it checks the core
+│                                    and compiles a sample disc); the fonts that raster/ draws with:
+│                                    Liberation Sans; ffmpeg/build.sh: its ffmpeg, from pinned sources
 ├─ packaging/                        what the packages need: licenses/LGPL-3.0.txt (Qt),
 │                                    windows/bdstyler.iss (Inno Setup), linux/bdstyler.desktop (menu)
 ├─ tools/make_qualification_disc.py  qualification disc: test media, compilation, checks, test sheet
@@ -287,6 +288,7 @@ BDStyler/
    ├─ conftest.py                      sample project, session QApplication, --run-slow option
    ├─ models/ · core/ · test_tasks.py  pure logic
    ├─ test_cli.py                      the command line: its commands, help in each language, Ctrl+C
+   ├─ test_android_bridge.py           the Python side of the Android application: imports, ffmpeg, language
    ├─ bdmv/                            plan, ATS (synthetic streams), simulated bdmvkit adapter, extras
    ├─ diagnostics/                     the judges on discs described by hand, udfkit images, their imports
    ├─ encoders/                        ISO image with the real udfkit (pure Python, fast)
@@ -316,7 +318,8 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
   thread/process and must stay testable without a display. A test starts a fresh interpreter and checks that
   importing the package loads neither Qt, nor `bdmvkit`, nor `udfkit` (`tests/bdmv/test_packaging.py`).
   The Android application relies on it (`tests/test_android_bridge.py`); a disc is compiled as it will do it,
-  without Qt, by `tests/integration/test_disc_without_qt.py`.
+  without Qt, by `tests/integration/test_disc_without_qt.py`, and its sample disc by
+  `tests/integration/test_android_sample_disc.py`.
 * `i18n.py` depends only on the standard library (gettext): the messages of `models/`, `core/`, `encoders/`
   and `bdmv/` are translated without Qt, in the worker thread as in the interface.
 * The optional libraries (`bdmvkit`, `udfkit`) are only imported **when writing**, through `importlib`;
@@ -346,6 +349,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **The palette of each menu chosen by BDStyler** (`bdmv/menu_palette.py`), not left to the writer | An IG stream gives a menu 255 colors for all the states of all its buttons. `bdmvkit` makes the pictures fit by dropping low bits of every channel, alpha included: the templates' menus fell to 4 or 3 bits — an opaque button 94 % opaque, a faint fill gone, up to 31/255 off on the disc (`ig_reconstruct.py`), where a menu with the default style stays at 5 bits. BDStyler now chooses the palette among the colors of the pictures (the most frequent first, then the color worst served, weighted by the square root of its pixel count), before writing the PNGs: flat areas exact, an antialiasing shade takes the nearest entry; `bdmvkit`, given 255 colors, keeps them. Measured against the editor's rendering, over the menu's background: mean error 0.01 to 0.08 level instead of 2 to 17, pixels more than 8 levels off 0.2 % at most instead of 33 to 99 %; 0.1 to 0.4 s per menu. |
 | **Shared `gui/painting.py`** | Rendering a button in a given state is a pure function of a `QPainter`: the editor and the rasterization (`gui/menu_raster.py`: one PNG per state → `ODS` objects) use it identically — what you see is what you burn. |
 | **The same pictures without Qt, in pure Python** (`raster/`), for Android | Chaquopy has neither PySide6 nor Pillow for Python 3.15, and the `Canvas` of Android only runs on a device, where no test could compare it with Qt. This code runs everywhere, and `tests/raster/` holds it to the pictures of Qt: same places (to a pixel or two), same colors, same palette shared by the buttons. Its price: a single family of fonts, Liberation Sans (as wide as Arial, in the Android application only), which replaces any other, and the Latin, Greek and Cyrillic alphabets only: text in another one is refused rather than drawn wrong. On the development PC, the menus of a template take 0.3 to 1.4 s (Qt: 0.2 to 0.8 s) and a subtitle 11 ms (Qt: 4 ms). |
+| **ffmpeg in the APK, as programs named like libraries** (`android/ffmpeg/build.sh`) | An application that targets Android 10 or later may only run programs from the folder where Android unpacks its native libraries: ffmpeg and ffprobe go there as `libffmpeg.so` and `libffprobe.so`, unpacked at installation, and the Python side links them as `ffmpeg` and `ffprobe` in a folder at the head of the PATH, again at each start since that folder moves at each update: the core and `bdmvkit` find them with `shutil.which`, unchanged. Each program holds the libraries of ffmpeg and x264, and needs only those that every Android offers (libc, libm, libdl, libz): a static program would carry the libc of the newest Android, whose system calls the seccomp filter of an older one may refuse. These programs need Android: the CI links the same objects statically and runs those through qemu, up to the sample disc of the application, checked by the judges. |
 | **Combos with Python values** (`ValueCombo`) | `QComboBox.itemData` converts a `StrEnum` to `str` through `QVariant`: the enumerated type would be silently lost. |
 | **Connections through bound methods + `isValid` guard** | Qt destroys child widgets *before* cutting the window's connections; lambdas/`partial` would call deleted objects (`already deleted` errors seen, then fixed). |
 | **Versioned JSON project file, atomic write** | Readable in a diff, migratable (`_MIGRATIONS`), never a half-written project. |
@@ -461,7 +465,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1828 tests** without a display, **16 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1831 tests** without a display, **16 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
   menus, chapters, end actions, the tracks after a button, Top Menu, slots; then in the window: the movie

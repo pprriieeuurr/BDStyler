@@ -3,4 +3,18 @@
     <string name="app_name" translatable="false">BDStyler</string>
     <string name="starting">Starting Python…</string>
     <string name="failed">The Python core did not start</string>
+    <!-- The sample disc: bdstyler_android/sample_disc.py (a film of 4 seconds, SECONDS). -->
+    <string name="sample_title">Sample disc</string>
+    <string name="sample_explanation">The phone makes a 4-second film with subtitles, compiles a disc with a menu and its ISO image as a computer would, then checks the disc.</string>
+    <string name="sample_start">Compile a sample disc</string>
+    <string name="sample_unavailable">Without ffmpeg and ffprobe, the phone cannot make the sample disc.</string>
+    <string name="phase_film">Making the film</string>
+    <string name="phase_compile">Compiling the disc</string>
+    <string name="phase_check">Checking the disc</string>
+    <string name="sample_running">%1$s… %2$d s</string>
+    <string name="sample_succeeded">Disc compiled and checked in %1$s s: ISO image of %2$s MB, %3$d checks passed.</string>
+    <string name="sample_failed">The sample disc failed: %1$s</string>
+    <string name="sample_checks_failed">Checks that failed:</string>
+    <string name="sample_stopped">The sample disc stopped on an error</string>
+    <string name="sample_phase_seconds">%1$s: %2$s s</string>
 </resources>

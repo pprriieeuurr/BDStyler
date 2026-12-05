@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="starting">Python wird gestartet…</string>
+    <string name="failed">Der Python-Kern konnte nicht starten</string>
+    <string name="sample_title">Testdisc</string>
+    <string name="sample_explanation">Das Telefon erstellt einen 4 Sekunden langen Film mit Untertiteln, kompiliert eine Disc mit Menü und ihrem ISO-Abbild wie ein Computer und prüft dann die Disc.</string>
+    <string name="sample_start">Testdisc kompilieren</string>
+    <string name="sample_unavailable">Ohne ffmpeg und ffprobe kann das Telefon die Testdisc nicht erstellen.</string>
+    <string name="phase_film">Film wird erstellt</string>
+    <string name="phase_compile">Disc wird kompiliert</string>
+    <string name="phase_check">Disc wird geprüft</string>
+    <string name="sample_running">%1$s… %2$d s</string>
+    <string name="sample_succeeded">Disc in %1$s s kompiliert und geprüft: ISO-Abbild mit %2$s MB, %3$d Prüfungen bestanden.</string>
+    <string name="sample_failed">Die Testdisc ist fehlgeschlagen: %1$s</string>
+    <string name="sample_checks_failed">Fehlgeschlagene Prüfungen:</string>
+    <string name="sample_stopped">Die Testdisc wurde durch einen Fehler abgebrochen</string>
+    <string name="sample_phase_seconds">%1$s: %2$s s</string>
+</resources>

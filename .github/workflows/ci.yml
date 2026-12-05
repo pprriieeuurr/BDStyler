@@ -18,8 +18,13 @@
 #   and starts the installed application and command line (on Linux, also on a clean Debian, in
 #   a container). The packages are kept 14 days as artifacts of the run.
 # * "android": builds the Android application (android/: Kotlin, and the Python core through
-#   Chaquopy) for arm64, and checks its signature: that of the ANDROID_* secrets or, without them,
-#   of a debug key, new at each run (such an application cannot update another).
+#   Chaquopy) for arm64, with ffmpeg and ffprobe built from pinned sources by
+#   android/ffmpeg/build.sh (kept in the cache while the script does not change). This ffmpeg is
+#   checked through qemu, its objects linked statically (the programs of the application need
+#   Android): the sample disc of the application is compiled with it and checked by the judges.
+#   Then the programs in the application, and its signature: that of the ANDROID_* secrets or,
+#   without them, of a debug key, new at each run (such an application cannot update another).
+#   The sources of ffmpeg and x264 go with the application (GPL).
 # * "release": for a "v*" tag, once everything has passed, attaches the packages and their
 #   SHA-256 sums to the GitHub release of the tag (created as a draft if it does not exist yet).
 #
@@ -287,8 +292,8 @@ jobs:
   android:
     name: Application (android-arm64)
     needs: tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
@@ -307,6 +312,43 @@ jobs:
             android/gradle/libs.versions.toml
             android/gradle/wrapper/gradle-wrapper.properties
 
+      # ffmpeg and ffprobe of the application: pinned sources, the NDK that the script names.
+      - name: ffmpeg for Android, from the cache
+        id: ffmpeg
+        uses: actions/cache@v6
+        with:
+          path: android/ffmpeg/out
+          key: ffmpeg-android-arm64-${{ hashFiles('android/ffmpeg/build.sh') }}
+
+      - name: Build ffmpeg and ffprobe for Android
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: |
+          ndk=$(sed -n 's/^NDK_VERSION=//p' android/ffmpeg/build.sh)
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$ndk" bash android/ffmpeg/build.sh
+
+      # The same objects linked statically (out/test), which qemu runs here: the libx264 encoder,
+      # then the sample disc of the application, compiled with them and checked by the judges.
+      - name: Check this ffmpeg through qemu, with the sample disc of the application
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            qemu-user-static
+          tools="$RUNNER_TEMP/arm64-tools"
+          mkdir -p "$tools"
+          for tool in ffmpeg ffprobe; do
+            printf '#!/bin/sh\nexec qemu-aarch64-static %s "$@"\n' \
+              "$PWD/android/ffmpeg/out/test/$tool" > "$tools/$tool"
+            chmod +x "$tools/$tool"
+          done
+          export PATH="$tools:$PATH"
+          ffmpeg -hide_banner -version | head -n 1
+          ffprobe -hide_banner -version | head -n 1
+          ffmpeg -hide_banner -encoders | grep -E '^ V\S* libx264 '
+          python -m pip install --require-hashes --no-deps -r requirements-disc.txt
+          PYTHONPATH=src:android/app/src/main/python \
+            python -m bdstyler_android.sample_disc "$RUNNER_TEMP/sample-disc"
+
       - name: Release key, if the repository has one
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -324,13 +366,22 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease
 
-      - name: Name the package like the others, and check its signature
+      # Next to the application, the sources of its ffmpeg and x264, the script that built them and
+      # what it built (README.txt): the GPL asks for them.
+      - name: Name the package like the others, check its signature and its ffmpeg, add the sources
         run: |
           version=$(PYTHONPATH=src python -c "import bdstyler; print(bdstyler.__version__)")
           package="packages/BDStyler-$version-android-arm64.apk"
           mkdir packages
           cp android/app/build/outputs/apk/release/app-release.apk "$package"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$package"
+          unzip -l "$package" lib/arm64-v8a/libffmpeg.so lib/arm64-v8a/libffprobe.so \
+            assets/ffmpeg/README.txt
+          ffmpeg=android/ffmpeg
+          tar -cf "packages/BDStyler-$version-android-arm64-ffmpeg-sources.tar" \
+            -C "$ffmpeg/out/sources" . -C "$PWD/$ffmpeg/out/assets/ffmpeg" README.txt \
+            -C "$PWD/$ffmpeg" build.sh
+          tar -tvf "packages/BDStyler-$version-android-arm64-ffmpeg-sources.tar"
 
       - uses: actions/upload-artifact@v7
         with:
