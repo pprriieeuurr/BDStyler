@@ -18,6 +18,8 @@ from .enums import (
     MenuResolution,
     ScanType,
     ShapeKind,
+    SubtitleColor,
+    SubtitleSize,
     TextAlign,
     VideoQuality,
 )
@@ -90,6 +92,8 @@ __all__ = [
     "ShapeKind",
     "SourceChapter",
     "StateStyle",
+    "SubtitleColor",
+    "SubtitleSize",
     "SubtitleStreamInfo",
     "SubtitleTrack",
     "TextAlign",

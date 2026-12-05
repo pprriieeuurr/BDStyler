@@ -25,7 +25,7 @@ from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.gui.compile_dialog import CompileDialog, CompileWorker, Phase
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.models import DiscType, Project, VideoQuality
+from bdstyler.models import DiscType, Project, SubtitleColor, SubtitleSize, VideoQuality
 from bdstyler.tasks import CancelCheck, ProgressCallback, TaskContext
 
 # The sample project cites videos: they must exist to be compiled.
@@ -358,6 +358,8 @@ class TestCompilation:
         assert dialog.phase is Phase.RUNNING and not dialog.close_button.isEnabled()
         assert dialog.cancel_button.isVisible() and not dialog.folder_edit.isEnabled()
         assert not dialog.disc_combo.isEnabled() and not dialog.quality_combo.isEnabled()
+        assert not dialog.subtitle_size_combo.isEnabled()
+        assert not dialog.subtitle_color_combo.isEnabled()
         assert dialog.wait()
         report = dialog.report
         assert report is not None and report.outcome is Outcome.SUCCEEDED
@@ -503,6 +505,37 @@ class TestMainWindow:
         assert dialog is not None and dialog.isVisible() and dialog.isModal()
         assert Path(dialog.folder_edit.text()) == tmp_path / "BDSTYLER"  # next to the project
         dialog.reject()
+
+    def test_the_look_of_the_subtitles_is_chosen_here_and_can_be_undone(
+        self, window: MainWindow
+    ) -> None:
+        disc, stack = window.document.project.disc, window.document.undo_stack
+        dialog = window.compile_disc()
+        sizes, colors = dialog.subtitle_size_combo, dialog.subtitle_color_combo
+        assert [sizes.itemText(i) for i in range(sizes.count())] == ["Petits", "Normaux", "Grands"]
+        assert [colors.itemText(i) for i in range(colors.count())] == ["Blancs", "Jaunes"]
+        assert (sizes.currentIndex(), colors.currentIndex()) == (1, 0)  # as in the project
+        sizes.setCurrentIndex(2)
+        colors.setCurrentIndex(1)
+        assert (disc.subtitle_size, disc.subtitle_color) == (
+            SubtitleSize.LARGE,
+            SubtitleColor.YELLOW,
+        )
+        assert [stack.text(i) for i in range(stack.count())] == [
+            "Taille des sous-titres",
+            "Couleur des sous-titres",
+        ]
+        dialog.reject()
+        window.act_undo.trigger()
+        window.act_undo.trigger()
+        assert (disc.subtitle_size, disc.subtitle_color) == (
+            SubtitleSize.NORMAL,
+            SubtitleColor.WHITE,
+        )
+        disc.subtitle_size = SubtitleSize.SMALL
+        reopened = window.compile_disc()
+        assert reopened.subtitle_size_combo.currentIndex() == 0
+        reopened.reject()
 
     def test_the_choices_of_the_dialog_can_be_undone(self, window: MainWindow) -> None:
         disc, stack = window.document.project.disc, window.document.undo_stack

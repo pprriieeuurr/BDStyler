@@ -58,7 +58,16 @@ from bdstyler.encoders.ffmpeg import extract_text_subtitles
 from bdstyler.encoders.iso import IsoBackend, IsoResult, UdfkitBackend
 from bdstyler.files import remove_all, remove_empty_folder, remove_tree
 from bdstyler.i18n import format_rate, format_size, join_list, tr, trn
-from bdstyler.models import BackgroundKind, DiscType, ImageElement, Project, VideoQuality
+from bdstyler.models import (
+    BackgroundKind,
+    DiscSettings,
+    DiscType,
+    ImageElement,
+    Project,
+    SubtitleColor,
+    SubtitleSize,
+    VideoQuality,
+)
 from bdstyler.subtitles import Block, Picture, SubtitleError, SubtitleStyle, read_srt, screens
 from bdstyler.tasks import CancelCheck, OperationCancelled, ProgressCallback, TaskContext, ToolError
 
@@ -85,6 +94,7 @@ __all__ = [
     "format_duration",
     "prepare",
     "size_outlook",
+    "subtitle_style",
     "suggest_outputs",
     "video_outlook",
 ]
@@ -453,6 +463,21 @@ def video_outlook(plan: DiscPlan, rates: tuple[int, ...] | None) -> str:
 # --------------------------------------------------------------------------- #
 # Preparation (interface thread)
 # --------------------------------------------------------------------------- #
+#: Height of the letters (pixels of a 1080-line picture: 4, 5 and 6 % of it) and their color.
+_SUBTITLE_SIZES = {SubtitleSize.SMALL: 43, SubtitleSize.NORMAL: 54, SubtitleSize.LARGE: 65}
+_SUBTITLE_COLORS = {SubtitleColor.WHITE: "#FFFFFF", SubtitleColor.YELLOW: "#FFE600"}
+
+
+def subtitle_style(disc: DiscSettings) -> SubtitleStyle:
+    """Look of the subtitles drawn from a text, as the project asks for it: the height of the
+    letters, their outline in proportion (an eighteenth of it), and their color.
+    """
+    size = _SUBTITLE_SIZES[disc.subtitle_size]
+    return SubtitleStyle(
+        size_px=size, outline_px=size / 18, fill=_SUBTITLE_COLORS[disc.subtitle_color]
+    )
+
+
 @dataclass(slots=True)
 class CompileJob:
     """Compilation ready to start: plan, menu images and settings (consumed once)."""
@@ -513,6 +538,7 @@ def prepare(
         iso_backend=iso_backend if settings.iso_path is not None else None,
         warnings=assessment.all_warnings(draft=settings.draft),
         render_subtitles=render_subtitles,
+        subtitle_style=subtitle_style(project.disc),
         size_bound=assessment.bound(draft=settings.draft),
         video_rates=None if settings.draft else assessment.video_rates,
     )

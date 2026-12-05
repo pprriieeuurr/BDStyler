@@ -76,13 +76,20 @@ from bdstyler.core.pipeline import (
     video_outlook,
 )
 from bdstyler.i18n import format_decimal, tr, tr_noop, trn
-from bdstyler.models import DiscType, Project, VideoQuality
+from bdstyler.models import DiscType, Project, SubtitleColor, SubtitleSize, VideoQuality
 
 from .menu_raster import render_menu_assets
 from .qt_utils import picture_readable, tone
 from .subtitle_raster import render_screen
 
-__all__ = ["CompileDialog", "CompileWorker", "Phase", "SetDiscField", "default_output_base"]
+__all__ = [
+    "CompileDialog",
+    "CompileWorker",
+    "DiscChoice",
+    "Phase",
+    "SetDiscField",
+    "default_output_base",
+]
 
 #: Steps of the progress bar (0.1 %: a long encode visibly advances).
 _STEPS = 1000
@@ -119,9 +126,22 @@ _QUALITIES = (
     ),
 )
 
-#: Changes a field of the project's disc settings (``"disc_type"``, ``"video_quality"``): the
-#: main window makes it a command that can be undone.
-SetDiscField = Callable[[str, DiscType | VideoQuality], None]
+_SUBTITLE_SIZES = (
+    (SubtitleSize.SMALL, tr_noop("Petits")),
+    (SubtitleSize.NORMAL, tr_noop("Normaux")),
+    (SubtitleSize.LARGE, tr_noop("Grands")),
+)
+_SUBTITLE_COLORS = (
+    (SubtitleColor.WHITE, tr_noop("Blancs")),
+    (SubtitleColor.YELLOW, tr_noop("Jaunes")),
+)
+
+#: A choice of the dialog kept in the project's disc settings.
+DiscChoice = DiscType | VideoQuality | SubtitleSize | SubtitleColor
+#: Changes a field of the project's disc settings (``"disc_type"``, ``"video_quality"``,
+#: ``"subtitle_size"``, ``"subtitle_color"``): the main window makes it a command that can be
+#: undone.
+SetDiscField = Callable[[str, DiscChoice], None]
 
 
 def default_output_base(project_path: Path | None) -> Path:
@@ -309,6 +329,31 @@ class CompileDialog(QDialog):
         self.quality_combo.setCurrentIndex(self.quality_combo.findData(disc.video_quality.value))
         self._show_quality()
         form.addRow(tr("Vidéo :"), self.quality_combo)
+        self.subtitle_size_combo = QComboBox()
+        for size, name in _SUBTITLE_SIZES:
+            self.subtitle_size_combo.addItem(tr(name), size.value)
+        self.subtitle_size_combo.setCurrentIndex(
+            self.subtitle_size_combo.findData(disc.subtitle_size.value)
+        )
+        self.subtitle_color_combo = QComboBox()
+        for color, name in _SUBTITLE_COLORS:
+            self.subtitle_color_combo.addItem(tr(name), color.value)
+        self.subtitle_color_combo.setCurrentIndex(
+            self.subtitle_color_combo.findData(disc.subtitle_color.value)
+        )
+        for combo in (self.subtitle_size_combo, self.subtitle_color_combo):
+            combo.setToolTip(
+                tr(
+                    "Taille et couleur des sous-titres dessinés à partir d'un texte (fichiers "
+                    "SRT, pistes texte des vidéos) ; une piste PGS copiée garde les siennes"
+                )
+            )
+        subtitles = QWidget()
+        subtitle_row = QHBoxLayout(subtitles)
+        subtitle_row.setContentsMargins(0, 0, 0, 0)
+        subtitle_row.addWidget(self.subtitle_size_combo, 1)
+        subtitle_row.addWidget(self.subtitle_color_combo, 1)
+        form.addRow(tr("Sous-titres :"), subtitles)
         self.draft_check = QCheckBox(tr("Mode brouillon : encodage rapide, NON conforme (essais)"))
         self.draft_check.setToolTip(tr(_DRAFT_NOTE))
         form.addRow("", self.draft_check)
@@ -379,6 +424,8 @@ class CompileDialog(QDialog):
         self.draft_check.toggled.connect(self._fill_checks)
         self.disc_combo.currentIndexChanged.connect(self._disc_chosen)
         self.quality_combo.currentIndexChanged.connect(self._quality_chosen)
+        self.subtitle_size_combo.currentIndexChanged.connect(self._subtitles_chosen)
+        self.subtitle_color_combo.currentIndexChanged.connect(self._subtitles_chosen)
         self.folder_button.clicked.connect(self._browse_folder)
         self.iso_button.clicked.connect(self._browse_iso)
         self.compile_button.clicked.connect(self.start)
@@ -414,11 +461,21 @@ class CompileDialog(QDialog):
         self._show_quality()
         self._choose("video_quality", VideoQuality(self.quality_combo.currentData()))
 
+    def _subtitles_chosen(self) -> None:
+        """The look of the subtitles: into the project; it changes none of the checks."""
+        choices: tuple[tuple[str, DiscChoice], ...] = (
+            ("subtitle_size", SubtitleSize(self.subtitle_size_combo.currentData())),
+            ("subtitle_color", SubtitleColor(self.subtitle_color_combo.currentData())),
+        )
+        for name, value in choices:
+            if getattr(self._project.disc, name) != value:
+                self._set_disc_field(name, value)
+
     def _show_quality(self) -> None:
         """The closed list says what the encoding chosen does, as the open list does for each."""
         self.quality_combo.setToolTip(self.quality_combo.currentData(Qt.ItemDataRole.ToolTipRole))
 
-    def _choose(self, name: str, value: DiscType | VideoQuality) -> None:
+    def _choose(self, name: str, value: DiscChoice) -> None:
         """A choice of disc or of encoding: into the project, then everything checked again."""
         if getattr(self._project.disc, name) != value:
             self._set_disc_field(name, value)
@@ -431,7 +488,7 @@ class CompileDialog(QDialog):
         self._fill_checks()
         self._refresh()
 
-    def _set_directly(self, name: str, value: DiscType | VideoQuality) -> None:
+    def _set_directly(self, name: str, value: DiscChoice) -> None:
         setattr(self._project.disc, name, value)
 
     def _fill_checks(self) -> None:
@@ -488,6 +545,8 @@ class CompileDialog(QDialog):
             self.folder_button,
             self.disc_combo,
             self.quality_combo,
+            self.subtitle_size_combo,
+            self.subtitle_color_combo,
             self.draft_check,
         ):
             widget.setEnabled(setup)

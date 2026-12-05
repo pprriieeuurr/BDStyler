@@ -2859,6 +2859,26 @@ msgstr ""
 "bekannt, die Qualität hängt von der Dauer ab"
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Petits"
+msgstr "Klein"
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Normaux"
+msgstr "Normal"
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Grands"
+msgstr "Groß"
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Blancs"
+msgstr "Weiß"
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Jaunes"
+msgstr "Gelb"
+
+#: bdstyler/gui/compile_dialog.py
 #, python-brace-format
 msgid "Compiler le disque — {name}"
 msgstr "Disc kompilieren — {name}"
@@ -2902,6 +2922,18 @@ msgstr "Disc:"
 #: bdstyler/gui/compile_dialog.py
 msgid "Vidéo :"
 msgstr "Video:"
+
+#: bdstyler/gui/compile_dialog.py
+msgid ""
+"Taille et couleur des sous-titres dessinés à partir d'un texte (fichiers "
+"SRT, pistes texte des vidéos) ; une piste PGS copiée garde les siennes"
+msgstr ""
+"Größe und Farbe der aus einem Text gezeichneten Untertitel (SRT-Dateien, "
+"Textspuren der Videos); eine kopierte PGS-Spur behält ihre eigenen"
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Sous-titres :"
+msgstr "Untertitel:"
 
 #: bdstyler/gui/compile_dialog.py
 msgid "Mode brouillon : encodage rapide, NON conforme (essais)"
@@ -3186,6 +3218,14 @@ msgstr "Disc-Typ"
 #: bdstyler/gui/main_window.py
 msgid "Qualité de la vidéo"
 msgstr "Videoqualität"
+
+#: bdstyler/gui/main_window.py
+msgid "Taille des sous-titres"
+msgstr "Größe der Untertitel"
+
+#: bdstyler/gui/main_window.py
+msgid "Couleur des sous-titres"
+msgstr "Farbe der Untertitel"
 
 #: bdstyler/gui/main_window.py
 msgid "Ajouter une image"

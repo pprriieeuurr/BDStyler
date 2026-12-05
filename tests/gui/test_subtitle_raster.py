@@ -7,8 +7,10 @@ import threading
 import pytest
 from PySide6.QtWidgets import QApplication
 
+from bdstyler.core.pipeline import subtitle_style
 from bdstyler.gui import subtitle_raster
 from bdstyler.gui.subtitle_raster import RasterError, render_screen
+from bdstyler.models import DiscSettings, SubtitleSize
 from bdstyler.subtitles import Block, Picture, Span, SubtitleStyle, parse_srt, screens
 
 STYLE = SubtitleStyle()
@@ -138,3 +140,23 @@ def test_without_any_font_rendering_refuses(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr(subtitle_raster.QFontDatabase, "families", staticmethod(list))
     with pytest.raises(RasterError, match="Aucune police"):
         render_screen([Block(2, lines("x"))], STYLE)
+
+
+class TestLookOfTheProject:
+    """The sizes that a project may ask for (``DiscSettings.subtitle_size``)."""
+
+    def test_each_size_draws_taller_letters_at_the_same_place(self) -> None:
+        pictures = [
+            render(
+                Block(2, lines("Texte")),
+                style=subtitle_style(DiscSettings(subtitle_size=size)),
+            )
+            for size in (SubtitleSize.SMALL, SubtitleSize.NORMAL, SubtitleSize.LARGE)
+        ]
+        small, normal, large = (picture.height for picture in pictures)
+        assert small < normal < large
+        assert small / normal == pytest.approx(43 / 54, abs=0.06)
+        assert large / normal == pytest.approx(65 / 54, abs=0.06)
+        bottoms = [picture.y + picture.height for picture in pictures]
+        assert max(bottoms) - min(bottoms) <= 4  # the same bottom margin, outline aside
+        assert normal == render(Block(2, lines("Texte"))).height  # the look of every earlier disc

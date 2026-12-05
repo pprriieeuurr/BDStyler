@@ -2668,6 +2668,26 @@ msgid ""
 msgstr ""
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Petits"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Normaux"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Grands"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Blancs"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Jaunes"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
 #, python-brace-format
 msgid "Compiler le disque — {name}"
 msgstr ""
@@ -2708,6 +2728,16 @@ msgstr ""
 
 #: bdstyler/gui/compile_dialog.py
 msgid "Vidéo :"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid ""
+"Taille et couleur des sous-titres dessinés à partir d'un texte (fichiers "
+"SRT, pistes texte des vidéos) ; une piste PGS copiée garde les siennes"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Sous-titres :"
 msgstr ""
 
 #: bdstyler/gui/compile_dialog.py
@@ -2983,6 +3013,14 @@ msgstr ""
 
 #: bdstyler/gui/main_window.py
 msgid "Qualité de la vidéo"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
+msgid "Taille des sous-titres"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
+msgid "Couleur des sous-titres"
 msgstr ""
 
 #: bdstyler/gui/main_window.py

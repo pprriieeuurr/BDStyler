@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import dataclasses
 import sys
 from operator import mul
 from pathlib import Path
 
 import pytest
 
+from bdstyler.core.pipeline import subtitle_style
 from bdstyler.gui import subtitle_raster
+from bdstyler.models import DiscSettings, SubtitleSize
 from bdstyler.raster import subtitles
 from bdstyler.subtitles import Block, Picture, Span, SubtitleError, SubtitleStyle
 
@@ -78,3 +81,15 @@ def test_nothing_to_draw(fonts: Path) -> None:
 def test_another_alphabet_is_refused(text: str, fonts: Path) -> None:
     with pytest.raises(SubtitleError, match=f"{text.split()[-1]} » ne peut pas être dessiné"):
         subtitles.render_screen([block(2, text)], STYLE, fonts)
+
+
+@pytest.mark.parametrize("size", list(SubtitleSize))
+def test_the_sizes_of_the_project_like_qt(size: SubtitleSize, fonts: Path) -> None:
+    """The look chosen in the project (``DiscSettings``) is drawn alike with and without Qt."""
+    style = dataclasses.replace(
+        subtitle_style(DiscSettings(subtitle_size=size)), font_family="Liberation Sans"
+    )
+    blocks = [block(2, "Bonjour, tout le monde !", "Où êtes-vous ?")]
+    qt = subtitle_raster.render_screen(blocks, style)
+    ours = subtitles.render_screen(blocks, style, fonts)
+    assert visible(ours) == pytest.approx(visible(qt), abs=2)

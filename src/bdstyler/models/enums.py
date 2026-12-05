@@ -114,6 +114,21 @@ class VideoQuality(StrEnum):
     FIT = "fit"  # average rate that fills the disc (bdmvkit.plan): the size is known in advance
 
 
+class SubtitleSize(StrEnum):
+    """Height of the letters of the subtitles drawn from a text, against the picture's."""
+
+    SMALL = "small"  # 4 % of the height of the picture
+    NORMAL = "normal"  # 5 %
+    LARGE = "large"  # 6 %
+
+
+class SubtitleColor(StrEnum):
+    """Color of the letters of the subtitles drawn from a text (their outline stays black)."""
+
+    WHITE = "white"
+    YELLOW = "yellow"
+
+
 class ScanType(StrEnum):
     PROGRESSIVE = "progressive"
     INTERLACED = "interlaced"

@@ -135,13 +135,17 @@
   targeted by "Choose subtitles n") and, optionally, one track **shown when the title starts**. At compile
   time, the text is read (tolerant SRT: encodings, badly separated blocks, italics, bold, `{\an8}`), overlaps
   are merged into screens, each screen is **drawn by Qt in the worker thread** then encoded into a **PGS**
-  stream by our own encoder (`bdmv/pgs.py`); the video's PGS tracks are copied over. The plan warns about
+  stream by our own encoder (`bdmv/pgs.py`); the video's PGS tracks are copied over. The size of the
+  letters (small, normal, large: 4, 5 and 6 % of the picture's height, their outline in proportion) and
+  their color (white or yellow) are chosen for the whole disc in the "Compile" dialog and kept in the
+  project (`DiscSettings.subtitle_size`, `subtitle_color`; `core.pipeline.subtitle_style`); a PGS track
+  copied from a video keeps its own look. The plan warns about
   what is not burned (DVD/DVB images, PGS for another frame size) and about navigation traps: a subtitle
   choice made in a menu without starting a title does not hold; a "Choose audio track" without subtitles
   turns them off in libbluray.
 
 **Not yet**: copying a video other than H.264 1080p at 23.976, copying DTS tracks, image subtitles
-(DVD/DVB), ASS colors and fonts, adjustable subtitle style, "forced" subtitles, video backgrounds,
+(DVD/DVB), ASS colors and fonts, the font and the place of the subtitles, "forced" subtitles, video backgrounds,
 a music that starts again from a chosen point, deinterlacing, video thumbnails. Writing the folder with `bdmvkit` (menu encoding, clip reading) remains a
 blocking call: a cancellation requested during that step takes effect at its end.
 Limits of `bdmvkit` 0.8.0, reported before anything is written by `BdmvkitWriter.unsupported`: 1080 discs
@@ -746,7 +750,9 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    compliant H.264 video copied if its title asks for it, judged picture by picture once copied, its
    chapters on its IDR pictures, a refused copy re-encoded — never played by a player yet, ✅ **music in
    the menus** (2026-12-05, release 0.8.0, **experimental**): a sound file played again and again while
-   a menu is shown, its clip as long as the music — never played by a player yet, ✅ **Android
+   a menu is shown, its clip as long as the music — never played by a player yet, ✅ **look of the
+   subtitles** (2026-12-05, release 0.8.0): the size and the color of the subtitles drawn from a text,
+   chosen for the disc, ✅ **Android
    application** (2026-12-05, release 0.7.0): a disc of the videos of the phone, compiled on the phone
    (`android/`: Kotlin and Compose, the core embedded by Chaquopy, `raster/` instead of Qt, ffmpeg built
    for the APK), its licenses shown by the application.

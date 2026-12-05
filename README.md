@@ -52,7 +52,8 @@ an ISO image ready to burn.
   ↻ to convert), chapters (typed in, automatic every N minutes, or taken from the file), choice, order and
   language of the audio tracks.
 * **Subtitles**: the video's own tracks (text or PGS) and SRT files. Text is rendered to images and written
-  in the Blu-ray format (PGS), italics, bold and top placement included.
+  in the Blu-ray format (PGS), italics, bold and top placement included, in the size (small, normal,
+  large) and the color (white or yellow) chosen for the disc.
 * **Compilation from the interface** (`Ctrl+Shift+B`): preflight checks, encoding (ffmpeg / x264), `BDMV/`
   folder (`bdmvkit`), UDF 2.50 ISO image read back and verified (`udfkit`). Progress bar, estimated time
   left, log and immediate cancellation. The disc to burn on (BD-25 or BD-50) and the encoding of the movies

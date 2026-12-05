@@ -8,7 +8,7 @@ from typing import ClassVar
 from bdstyler.i18n import tr
 
 from .action import Action, ActionKind
-from .enums import DiscType, MenuResolution, VideoQuality
+from .enums import DiscType, MenuResolution, SubtitleColor, SubtitleSize, VideoQuality
 from .media import FPS_23_976, FrameRate
 from .menu import Menu
 from .title import Title
@@ -27,6 +27,9 @@ class DiscSettings:
     disc_type: DiscType = DiscType.BD25
     #: Encoding of the movies.
     video_quality: VideoQuality = VideoQuality.STANDARD
+    #: Look of the subtitles drawn from a text (a PGS track copied from a video keeps its own).
+    subtitle_size: SubtitleSize = SubtitleSize.NORMAL
+    subtitle_color: SubtitleColor = SubtitleColor.WHITE
 
 
 @dataclass(kw_only=True)

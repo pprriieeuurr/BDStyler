@@ -47,9 +47,7 @@ from bdstyler.models import (
     ActionKind,
     BackgroundKind,
     ButtonState,
-    DiscType,
     ElementKind,
-    VideoQuality,
 )
 from bdstyler.tasks import OperationCancelled
 
@@ -58,7 +56,7 @@ from . import operations as ops
 from .actions import zoom_text
 from .background import run_task
 from .commands import SetFieldCommand
-from .compile_dialog import CompileDialog, default_output_base
+from .compile_dialog import CompileDialog, DiscChoice, default_output_base
 from .descriptions import describe_actions
 from .diagnosis_dialog import DiagnosisDialog
 from .document import ProjectDocument
@@ -568,9 +566,14 @@ class MainWindow(ProjectFiles):
         dialog.open()
         return dialog
 
-    def _set_disc_field(self, name: str, value: DiscType | VideoQuality) -> None:
+    def _set_disc_field(self, name: str, value: DiscChoice) -> None:
         """A choice of the "Compile" dialog: into the project, undoable like any change."""
-        texts = {"disc_type": tr("Type de disque"), "video_quality": tr("Qualité de la vidéo")}
+        texts = {
+            "disc_type": tr("Type de disque"),
+            "video_quality": tr("Qualité de la vidéo"),
+            "subtitle_size": tr("Taille des sous-titres"),
+            "subtitle_color": tr("Couleur des sous-titres"),
+        }
         self.document.undo_stack.push(
             SetFieldCommand.for_project(self.document, f"disc.{name}", value, texts[name])
         )

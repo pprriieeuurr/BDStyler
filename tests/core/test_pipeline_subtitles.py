@@ -17,7 +17,16 @@ import pytest
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
 from bdstyler.core import pipeline
 from bdstyler.core.pipeline import CompileSettings, Outcome, PipelineError, execute, prepare
-from bdstyler.models import MediaInfo, Project, SubtitleStreamInfo, SubtitleTrack, VideoStreamInfo
+from bdstyler.models import (
+    DiscSettings,
+    MediaInfo,
+    Project,
+    SubtitleColor,
+    SubtitleSize,
+    SubtitleStreamInfo,
+    SubtitleTrack,
+    VideoStreamInfo,
+)
 from bdstyler.subtitles import Block, Picture, SubtitleStyle
 from bdstyler.tasks import CancelCheck, ProgressCallback
 
@@ -222,3 +231,66 @@ class TestFailures:
         )
         assert report.outcome is Outcome.CANCELLED and writer.seen == []
         assert len(drawn) == 1
+
+
+class TestSubtitleLook:
+    """The size and the color chosen in the project reach the renderer and the PGS stream."""
+
+    def test_the_default_look_is_that_of_every_earlier_disc(self) -> None:
+        assert pipeline.subtitle_style(DiscSettings()) == SubtitleStyle()
+
+    @pytest.mark.parametrize(
+        ("size", "pixels"),
+        [(SubtitleSize.SMALL, 43), (SubtitleSize.NORMAL, 54), (SubtitleSize.LARGE, 65)],
+    )
+    def test_the_size_sets_the_letters_and_their_outline(
+        self, size: SubtitleSize, pixels: int
+    ) -> None:
+        style = pipeline.subtitle_style(DiscSettings(subtitle_size=size))
+        assert style.size_px == pixels  # 4, 5 and 6 % of the 1080 lines
+        assert style.outline_px == pytest.approx(pixels / 18)
+        assert (style.fill, style.outline) == ("#FFFFFF", "#000000")
+
+    def test_yellow_letters_keep_their_black_outline(self) -> None:
+        style = pipeline.subtitle_style(DiscSettings(subtitle_color=SubtitleColor.YELLOW))
+        assert (style.fill, style.outline, style.size_px) == ("#FFE600", "#000000", 54)
+
+    @staticmethod
+    def chroma(stream: bytes) -> set[tuple[int, int]]:
+        """(Cr, Cb) of every opaque color of the palettes of ``stream``."""
+        return {
+            (entry[1], entry[2])
+            for _, _, palette in kit.decode(stream)
+            for entry in palette.values()
+            if entry[3] == 255
+        }
+
+    def test_the_look_of_the_project_reaches_the_renderer_and_the_stream(
+        self, sample_project: Project, srt: Path, tmp_path: Path
+    ) -> None:
+        sample_project.titles[0].subtitle_tracks = [SubtitleTrack(path=srt, language="fre")]
+        styles: list[SubtitleStyle] = []
+
+        def render(blocks: Sequence[Block], style: SubtitleStyle) -> Picture | None:
+            styles.append(style)
+            return box(blocks, style)
+
+        white = Writer()
+        assert compile_with(sample_project, tmp_path / "a", white, render=render).outcome is (
+            Outcome.SUCCEEDED
+        )
+        assert set(styles) == {SubtitleStyle()}
+        assert all(
+            abs(cr - 128) <= 2 and abs(cb - 128) <= 2
+            for cr, cb in self.chroma(white.streams["t01_s01.sup"])
+        )  # white and black: no color at all
+
+        styles.clear()
+        sample_project.disc.subtitle_size = SubtitleSize.LARGE
+        sample_project.disc.subtitle_color = SubtitleColor.YELLOW
+        yellow = Writer()
+        assert compile_with(sample_project, tmp_path / "b", yellow, render=render).outcome is (
+            Outcome.SUCCEEDED
+        )
+        assert {(style.size_px, style.fill) for style in styles} == {(65, "#FFE600")}
+        assert min(cb for _, cb in self.chroma(yellow.streams["t01_s01.sup"])) < 60  # yellow

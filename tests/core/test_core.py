@@ -19,7 +19,17 @@ from bdstyler.core.project_io import (
     project_to_dict,
     save_project,
 )
-from bdstyler.models import Button, Direction, DiscType, Project, Rect, VideoQuality
+from bdstyler.models import (
+    Button,
+    Direction,
+    DiscType,
+    MenuMusic,
+    Project,
+    Rect,
+    SubtitleColor,
+    SubtitleSize,
+    VideoQuality,
+)
 
 # --------------------------------------------------------------------------- #
 # Chapters
@@ -213,6 +223,55 @@ class TestProjectIO:
         path.write_text(opening * 200_000, encoding="utf-8")
         with pytest.raises(ProjectFormatError, match="JSON invalide"):
             load_project(path)
+
+    def test_the_look_of_the_subtitles_and_the_music_of_a_menu_are_kept(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        sample_project.disc.subtitle_size = SubtitleSize.LARGE
+        sample_project.disc.subtitle_color = SubtitleColor.YELLOW
+        music = tmp_path / "theme.mp3"
+        music.write_bytes(b"mp3")
+        sample_project.menus[0].music = MenuMusic(path=music, duration_ms=95_500)
+        path = tmp_path / "p.bdstyler"
+        save_project(sample_project, path)
+        saved = json.loads(path.read_text(encoding="utf-8"))["project"]
+        assert (saved["disc"]["subtitle_size"], saved["disc"]["subtitle_color"]) == (
+            "large",
+            "yellow",
+        )
+        assert saved["menus"][0]["music"] == {"path": "theme.mp3", "duration_ms": 95_500}
+        assert saved["menus"][1]["music"] is None
+        loaded = load_project(path)
+        assert loaded.disc.subtitle_size is SubtitleSize.LARGE
+        assert loaded.disc.subtitle_color is SubtitleColor.YELLOW
+        assert loaded.menus[0].music == MenuMusic(path=music, duration_ms=95_500)
+
+    def test_a_project_of_an_earlier_version_gets_the_usual_look_and_silent_menus(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "p.bdstyler"
+        save_project(sample_project, path)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        del data["project"]["disc"]["subtitle_size"], data["project"]["disc"]["subtitle_color"]
+        for menu in data["project"]["menus"]:
+            del menu["music"]
+        path.write_text(json.dumps(data), encoding="utf-8")
+        loaded = load_project(path)
+        assert loaded.disc.subtitle_size is SubtitleSize.NORMAL
+        assert loaded.disc.subtitle_color is SubtitleColor.WHITE
+        assert [menu.music for menu in loaded.menus] == [None, None]
+
+    def test_the_music_of_a_menu_follows_a_project_moved_with_its_files(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        before, after = tmp_path / "avant", tmp_path / "après"
+        (before / "sons").mkdir(parents=True)
+        (before / "sons" / "theme.mp3").write_bytes(b"mp3")
+        sample_project.menus[0].music = MenuMusic(path=before / "sons" / "theme.mp3")
+        save_project(sample_project, before / "p.bdstyler")
+        before.rename(after)
+        music = load_project(after / "p.bdstyler").menus[0].music
+        assert music is not None and music.path == after / "sons" / "theme.mp3"
 
     def test_the_disc_choices_are_kept(self, sample_project: Project, tmp_path: Path) -> None:
         sample_project.disc.disc_type = DiscType.BD50
