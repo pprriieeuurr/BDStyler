@@ -17,4 +17,55 @@
     <string name="sample_checks_failed">Checks that failed:</string>
     <string name="sample_stopped">The sample disc stopped on an error</string>
     <string name="sample_phase_seconds">%1$s: %2$s s</string>
+    <!-- A disc of the videos of the phone: bdstyler_android/films_disc.py, FilmsDisc.kt,
+         CompileService.kt. The draft mode is that of the desktop (gui/compile_dialog.py). -->
+    <string name="disc_title">Disc of videos</string>
+    <string name="disc_explanation">Videos of the phone and a template: the phone prepares the disc, whose name and menu texts can be changed, then compiles its ISO image into Download/BDStyler, ready to burn on a computer.</string>
+    <string name="disc_unavailable">Without ffmpeg and ffprobe, the phone cannot compile a disc.</string>
+    <string name="videos_choose">Choose videos</string>
+    <string name="videos_refused">Without access to the videos, the phone cannot make a disc of them: the access can be granted in the settings of the application.</string>
+    <plurals name="videos_chosen">
+        <item quantity="one">%d video chosen:</item>
+        <item quantity="other">%d videos chosen:</item>
+    </plurals>
+    <string name="template_title">Template</string>
+    <plurals name="template_slots">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos at most</item>
+    </plurals>
+    <string name="disc_prepare">Prepare the disc</string>
+    <string name="phase_analyze">Analyzing the videos</string>
+    <string name="disc_analyzing">Analyzing %1$s…</string>
+    <string name="disc_not_prepared">The disc could not be prepared</string>
+    <string name="disc_frame_rate">Frame rate: %1$s frames per second</string>
+    <string name="disc_size">%1$s GB at most</string>
+    <string name="size_gb">%1$s GB</string>
+    <!-- The room free on the phone, and the most that the disc and its image may take. -->
+    <string name="disc_room">Only %1$s GB free on the phone: the compilation may need up to %2$s GB (the disc, then its image).</string>
+    <string name="disc_name">Name of the disc</string>
+    <string name="disc_texts">Texts of the menus</string>
+    <string name="disc_button">Button</string>
+    <string name="disc_text">Text</string>
+    <string name="disc_draft">Draft mode: fast encoding, NOT compliant (for tests, not to burn)</string>
+    <string name="disc_compile">Compile the disc</string>
+    <!-- Name of the disc, phase, per cent done, time since the start. -->
+    <string name="compile_running">%1$s — %2$s: %3$s (%4$s)</string>
+    <string name="compile_stopping">Stopping…</string>
+    <string name="compile_stop">Stop</string>
+    <string name="compile_advice">The compilation goes on with the screen off and in other applications. It takes about as long as the videos, often longer: better with the phone plugged in.</string>
+    <string name="compile_error">The compilation stopped on an error</string>
+    <!-- Path of the image, its size, the checks passed, the time it took. -->
+    <string name="compile_succeeded">Disc compiled and checked in %4$s: %1$s (%2$s GB), %3$d checks passed.</string>
+    <string name="compile_cancelled">Compilation stopped: nothing was kept.</string>
+    <string name="compile_failed">The disc failed: %1$s</string>
+    <string name="videos_title">Videos of the phone</string>
+    <string name="videos_cancel">Cancel</string>
+    <!-- The videos chosen, and the most that a template takes. -->
+    <string name="videos_done">OK (%1$d/%2$d)</string>
+    <string name="videos_unreadable">The videos of the phone could not be read</string>
+    <string name="videos_none">No video that the application can read.</string>
+    <string name="notification_channel">Compilation of discs</string>
+    <string name="notification_compiling">Compiling %1$s</string>
+    <string name="notification_ready">Disc compiled and checked: its image is in Download/BDStyler.</string>
+    <string name="notification_failed">The disc failed: the details are in BDStyler.</string>
 </resources>

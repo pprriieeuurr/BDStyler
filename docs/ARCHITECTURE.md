@@ -162,9 +162,10 @@ BDStyler/
 │  ├─ SPIKE_BDMVKIT.md               spike report: disc produced with bdmvkit + udfkit, read back, risks
 │  └─ images/                        main window screenshot (README)
 ├─ android/                          Android application (Gradle): Kotlin and Compose, and the Python core
-│                                    embedded by Chaquopy, without gui/ (a first step: it checks the core
-│                                    and compiles a sample disc); the fonts that raster/ draws with:
-│                                    Liberation Sans; ffmpeg/build.sh: its ffmpeg, from pinned sources
+│                                    embedded by Chaquopy, without gui/: a disc of the videos of the phone
+│                                    (a template and its texts, compiled by a foreground service) and a
+│                                    sample disc; the fonts that raster/ draws with: Liberation Sans;
+│                                    ffmpeg/build.sh: its ffmpeg, from pinned sources
 ├─ packaging/                        what the packages need: licenses/LGPL-3.0.txt (Qt),
 │                                    windows/bdstyler.iss (Inno Setup), linux/bdstyler.desktop (menu)
 ├─ tools/make_qualification_disc.py  qualification disc: test media, compilation, checks, test sheet
@@ -289,6 +290,7 @@ BDStyler/
    ├─ models/ · core/ · test_tasks.py  pure logic
    ├─ test_cli.py                      the command line: its commands, help in each language, Ctrl+C
    ├─ test_android_bridge.py           the Python side of the Android application: imports, ffmpeg, language
+   ├─ test_android_films_disc.py       its disc of videos: slots of the template, frame rate, texts, image name
    ├─ bdmv/                            plan, ATS (synthetic streams), simulated bdmvkit adapter, extras
    ├─ diagnostics/                     the judges on discs described by hand, udfkit images, their imports
    ├─ encoders/                        ISO image with the real udfkit (pure Python, fast)
@@ -318,8 +320,9 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
   thread/process and must stay testable without a display. A test starts a fresh interpreter and checks that
   importing the package loads neither Qt, nor `bdmvkit`, nor `udfkit` (`tests/bdmv/test_packaging.py`).
   The Android application relies on it (`tests/test_android_bridge.py`); a disc is compiled as it will do it,
-  without Qt, by `tests/integration/test_disc_without_qt.py`, and its sample disc by
-  `tests/integration/test_android_sample_disc.py`.
+  without Qt, by `tests/integration/test_disc_without_qt.py`, its sample disc by
+  `tests/integration/test_android_sample_disc.py`, and a disc of videos, up to its stop, by
+  `tests/integration/test_android_films_disc.py`.
 * `i18n.py` depends only on the standard library (gettext): the messages of `models/`, `core/`, `encoders/`
   and `bdmv/` are translated without Qt, in the worker thread as in the interface.
 * The optional libraries (`bdmvkit`, `udfkit`) are only imported **when writing**, through `importlib`;
@@ -350,6 +353,8 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **Shared `gui/painting.py`** | Rendering a button in a given state is a pure function of a `QPainter`: the editor and the rasterization (`gui/menu_raster.py`: one PNG per state → `ODS` objects) use it identically — what you see is what you burn. |
 | **The same pictures without Qt, in pure Python** (`raster/`), for Android | Chaquopy has neither PySide6 nor Pillow for Python 3.15, and the `Canvas` of Android only runs on a device, where no test could compare it with Qt. This code runs everywhere, and `tests/raster/` holds it to the pictures of Qt: same places (to a pixel or two), same colors, same palette shared by the buttons. Its price: a single family of fonts, Liberation Sans (as wide as Arial, in the Android application only), which replaces any other, and the Latin, Greek and Cyrillic alphabets only: text in another one is refused rather than drawn wrong. On the development PC, the menus of a template take 0.3 to 1.4 s (Qt: 0.2 to 0.8 s) and a subtitle 11 ms (Qt: 4 ms). |
 | **ffmpeg in the APK, as programs named like libraries** (`android/ffmpeg/build.sh`) | An application that targets Android 10 or later may only run programs from the folder where Android unpacks its native libraries: ffmpeg and ffprobe go there as `libffmpeg.so` and `libffprobe.so`, unpacked at installation, and the Python side links them as `ffmpeg` and `ffprobe` in a folder at the head of the PATH, again at each start since that folder moves at each update: the core and `bdmvkit` find them with `shutil.which`, unchanged. Each program holds the libraries of ffmpeg and x264, and needs only those that every Android offers (libc, libm, libdl, libz): a static program would carry the libc of the newest Android, whose system calls the seccomp filter of an older one may refuse. These programs need Android: the CI links the same objects statically and runs those through qemu, up to the sample disc of the application, checked by the judges. |
+| **The videos of the phone read by their path, the image written into `Download/BDStyler`** (`android/…/Videos.kt`) | ffmpeg is a program of its own: it opens paths, not the `content://` addresses of the picker of Android, and copying each video first would take as much room again. The application lists the videos itself (MediaStore) and gives ffmpeg their paths, which Android lets its programs read through its file system of shared storage (Android 11 and later; before, with the permission to read storage): all the videos, or on Android 14 those the user chose, who can choose others at each new request. The image goes by path into `Download/BDStyler`, which every file manager shows and from which a computer copies it; its name carries the date and time, so it never meets a file left by an earlier installation, which the application could neither see nor replace. The disc itself is made in the storage of the application, emptied each time. |
+| **The compilation in a foreground service** (`CompileService.kt`) | It lasts as long as the videos, often more, and Android stops an application in the background: the service shows its progress in a notification that can stop it, and a partial wake lock keeps the processor going with the screen off. Its type is `specialUse`: the types that would fit (`dataSync`, `mediaProcessing`) are stopped after 6 hours by Android 15, less than some compilations on a phone. The disc is prepared as on the desktop (`core.slots`, `core.pipeline.assess`), from a template whose empty slots are removed, at the Blu-ray frame rate closest to that of most of their duration; the judges then check it as “Diagnose a disc” does. |
 | **Combos with Python values** (`ValueCombo`) | `QComboBox.itemData` converts a `StrEnum` to `str` through `QVariant`: the enumerated type would be silently lost. |
 | **Connections through bound methods + `isValid` guard** | Qt destroys child widgets *before* cutting the window's connections; lambdas/`partial` would call deleted objects (`already deleted` errors seen, then fixed). |
 | **Versioned JSON project file, atomic write** | Readable in a diff, migratable (`_MIGRATIONS`), never a half-written project. |
@@ -465,7 +470,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1831 tests** without a display, **16 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1852 tests** without a display, **16 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
   menus, chapters, end actions, the tracks after a button, Top Menu, slots; then in the window: the movie

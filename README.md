@@ -97,9 +97,13 @@ Python and Qt included:
   archive and start `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your
   desktop.
 * **Android** 8 or newer, arm64 (`BDStyler-<version>-android-arm64.apk`, in the releases after 0.6.0):
-  a first step. It checks that the core of BDStyler runs on the device, with the ffmpeg that it carries, and
-  compiles a sample disc there: a film of 4 seconds that it makes, with subtitles and a menu, and its ISO
-  image, which it checks. It cannot make discs of your own films yet.
+  a disc of the videos of the phone. Choose up to 8 videos and a template, change the name of the disc and
+  the texts of its menus: the phone compiles the ISO image into `Download/BDStyler`, checks the disc with
+  the judges of “Diagnose a disc”, and you burn it on a computer. The compilation takes about as long as
+  the videos, often
+  longer, and goes on with the screen off. The menus are those of the templates, with your texts: they
+  cannot be designed on the phone. A sample disc (a film of 4 seconds that it makes, with subtitles and a
+  menu) checks that the core of BDStyler runs on the device, with the ffmpeg that it carries.
 
 **The applications are not signed** with a publisher certificate:
 

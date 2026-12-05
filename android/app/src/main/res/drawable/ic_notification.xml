@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon of the notifications: the disc of the icon of the application (ic_launcher_foreground),
+     in white (Android keeps only its shape), filling the 24 dp of a notification icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+
+    <group
+        android:translateX="-24"
+        android:translateY="-24">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M28.1,54a25.9,25.9 0,1 0,51.8 0a25.9,25.9 0,1 0,-51.8 0zM48,54a6,6 0,1 0,12 0a6,6 0,1 0,-12 0z" />
+    </group>
+</vector>

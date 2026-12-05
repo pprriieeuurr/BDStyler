@@ -25,10 +25,17 @@ PACKAGES = (
 
 
 class ProgressListener(Protocol):
-    """What the Kotlin code gives to follow a long task (``ProgressListener`` in MainActivity.kt):
-    see :data:`.sample_disc.Report`."""
+    """What the Kotlin code gives to follow a long task (``ProgressListener`` in Kotlin): see
+    :data:`.compiling.Report`."""
 
     def report(self, phase: str, message: str, done: float) -> None: ...
+
+
+class StopSignal(Protocol):
+    """What the Kotlin code gives to stop a long task (``StopSignal`` in Kotlin): asked regularly
+    whether the user wants it stopped."""
+
+    def stopRequested(self) -> bool: ...  # named as in Kotlin
 
 
 def set_up(native_library_dir: str, files_dir: str, languages: str) -> str:
@@ -64,6 +71,53 @@ def compile_sample_disc(work_dir: str, listener: ProgressListener | None = None)
 
     report = None if listener is None else listener.report
     return json.dumps(sample_disc.compile_sample_disc(Path(work_dir), report))
+
+
+def get_templates() -> str:
+    """The templates that take videos (:func:`.films_disc.template_choices`)."""
+    from bdstyler_android import films_disc
+
+    return json.dumps(films_disc.template_choices())
+
+
+def plan_disc(
+    videos: str, template: str, work_dir: str, listener: ProgressListener | None = None
+) -> str:
+    """The disc of the videos (a JSON list of their paths) with a template, prepared in
+    ``work_dir`` (:func:`.films_disc.plan_disc`).
+    """
+    from bdstyler_android import films_disc
+
+    paths = [Path(path) for path in json.loads(videos)]
+    report = None if listener is None else listener.report
+    return json.dumps(films_disc.plan_disc(paths, template, Path(work_dir), report))
+
+
+def compile_disc(
+    work_dir: str,
+    name: str,
+    texts: str,
+    output_dir: str,
+    draft: bool,
+    listener: ProgressListener | None = None,
+    stop: StopSignal | None = None,
+) -> str:
+    """The disc prepared in ``work_dir``, named ``name``, with the ``texts`` of its menus (a JSON
+    object: identifier of an element → its text), compiled into an ISO image in ``output_dir``
+    (:func:`.films_disc.compile_disc`).
+    """
+    from bdstyler_android import films_disc
+
+    result = films_disc.compile_disc(
+        Path(work_dir),
+        name,
+        json.loads(texts),
+        Path(output_dir),
+        None if listener is None else listener.report,
+        draft=bool(draft),
+        cancel=None if stop is None else lambda: bool(stop.stopRequested()),
+    )
+    return json.dumps(result)
 
 
 def _import_error(package: str) -> str | None:

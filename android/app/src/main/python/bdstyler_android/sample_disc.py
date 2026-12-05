@@ -20,23 +20,11 @@ import shutil
 import subprocess
 import sys
 import time
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from bdstyler.core import media_import
-from bdstyler.core.pipeline import (
-    CompileSettings,
-    Outcome,
-    PipelineError,
-    default_iso_backend,
-    default_writer,
-    execute,
-    prepare,
-)
 from bdstyler.core.tracks import subtitle_file_track
-from bdstyler.diagnostics import bdparse, semantics
-from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.files import remove_tree
 from bdstyler.models import (
     Action,
@@ -48,15 +36,12 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
 )
-from bdstyler_android.rendering import render_menu_assets, render_screen
+from bdstyler_android.compiling import Report, compile_and_check, new_result
 
 #: Length of the film, in seconds.
 SECONDS = 4
 #: The phases of the work, in order, with their share of the whole.
 PHASES = {"film": 0.1, "compile": 0.85, "check": 0.05}
-#: How the work goes: its phase, what the core says of it ("" when nothing), and the share of the
-#: whole work that is done, from 0 to 1.
-Report = Callable[[str, str, float], None]
 
 
 def compile_sample_disc(folder: Path, report: Report | None = None) -> dict[str, Any]:
@@ -70,10 +55,7 @@ def compile_sample_disc(folder: Path, report: Report | None = None) -> dict[str,
     ``warnings`` of the compilation.
     """
     tell = report or _silent
-    result: dict[str, Any] = {
-        "ok": False, "outcome": Outcome.FAILED.value, "message": "", "seconds": {},
-        "iso_bytes": None, "iso_verified": None, "checks": 0, "failures": [], "warnings": [],
-    }  # fmt: skip
+    result = new_result()
     seconds: dict[str, float] = result["seconds"]
     remove_tree(folder)
     folder.mkdir(parents=True)
@@ -88,44 +70,15 @@ def compile_sample_disc(folder: Path, report: Report | None = None) -> dict[str,
         result["message"] = problem if analysis is None else analysis.error or ""
         return result
 
-    start, compiling = time.monotonic(), PHASES["film"]
-    tell("compile", "", compiling)
-    disc_dir, iso = folder / "DISC", folder / "sample.iso"
-    try:
-        job = prepare(
-            sample_project(analysis, subtitles),
-            CompileSettings(disc_dir, iso),
-            render_assets=render_menu_assets,
-            writer=default_writer(),
-            iso_backend=default_iso_backend(),
-            render_subtitles=render_screen,
-        )
-    except PipelineError as exc:
-        seconds["compile"] = time.monotonic() - start
-        result["message"] = str(exc)
-        return result
-    share = PHASES["compile"]
-    compiled = execute(
-        job, progress=lambda message, part: tell("compile", message, compiling + share * part)
+    return compile_and_check(
+        sample_project(analysis, subtitles),
+        folder / "DISC",
+        folder / "sample.iso",
+        tell,
+        start=PHASES["film"],
+        checking=PHASES["film"] + PHASES["compile"],
+        result=result,
     )
-    seconds["compile"] = time.monotonic() - start
-    result.update(
-        outcome=compiled.outcome.value, message=compiled.message, warnings=list(compiled.warnings)
-    )
-    if compiled.iso is not None:
-        result.update(iso_bytes=compiled.iso.size_bytes, iso_verified=compiled.iso.verified)
-    if compiled.outcome is not Outcome.SUCCEEDED:
-        return result
-
-    start = time.monotonic()
-    tell("check", "", compiling + share)
-    checks = semantics.check_disc(expectations_from_plan(job.plan), bdparse.read_disc(disc_dir))
-    seconds["check"] = time.monotonic() - start
-    failures = semantics.failures(checks)
-    result.update(checks=len(checks), failures=failures)
-    result["ok"] = bool(checks) and not failures and result["iso_verified"] is True
-    tell("check", "", 1.0)
-    return result
 
 
 def make_film(film: Path, subtitles: Path) -> str | None:
