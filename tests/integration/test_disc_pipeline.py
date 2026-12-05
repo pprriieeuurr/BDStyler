@@ -55,6 +55,7 @@ from bdstyler.models import (
     ButtonState,
     Chapter,
     DiscType,
+    MenuMusic,
     Navigation,
     Project,
     Rect,
@@ -824,3 +825,37 @@ class TestLibbluray:
             "libbluray ouvre le disque.",
             f"Titres d'au moins 3 minutes : 00001.mpls (3:0{seconds - 180}).",
         ]
+
+
+class TestMenuMusic:
+    """A menu with music made by the real tools: its clip lasts as long as the sound file and
+    carries its sound, and the judges read back a menu that plays it again without end.
+    """
+
+    def test_the_menu_plays_its_music_again_and_again(
+        self, tmp_path: Path, qapp: QApplication
+    ) -> None:
+        assert FFMPEG is not None
+        music = tmp_path / "theme.wav"  # 660 Hz for 3 s; the film has 440 and 880 Hz
+        tone = ["-f", "lavfi", "-i", "sine=frequency=660:duration=3"]
+        subprocess.run(
+            [FFMPEG, "-hide_banner", "-v", "error", "-y", *tone, str(music)], check=True, timeout=60
+        )
+        project = one_film(tmp_path, 4)
+        project.menus[0].music = MenuMusic(path=music)  # never analyzed: the writer measures it
+        built = build_disc(tmp_path, project)
+
+        (menu,) = built.plan.menus
+        assert menu.music == music
+        texts = [check.text for check in judge(built.plan, built.disc, built.iso.path)]
+        assert f"menu {menu.name}: played to the end of its music (still_mode=0)" in texts
+        assert f"menu {menu.name}: 1 audio track(s) in the MPLS (its music: 1)" in texts
+        assert f"menu {menu.name}: its object plays PlayList 2 again without end" in texts
+
+        clip = built.disc / "BDMV" / "STREAM" / "00002.m2ts"
+        assert ats_regressions(clip) == 0
+        info = probe_media(clip)
+        (track,) = info.audio
+        assert (track.codec, track.channels, track.sample_rate) == ("ac3", 2, 48000)
+        assert info.duration_ms == pytest.approx(3000, abs=200)  # as long as the music
+        assert pitch(sound(clip, "0:a:0", 0.5, 2.0)) == pytest.approx(660, abs=5)

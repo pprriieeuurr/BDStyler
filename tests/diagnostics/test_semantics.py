@@ -7,6 +7,7 @@ the judge names it, and only it.
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Any
 
 import pytest
@@ -30,6 +31,10 @@ def jump_title(number: int) -> Command:
 
 def jump_object(number: int) -> Command:
     return (0x21800000, number, 0)
+
+
+def goto(command: int) -> Command:
+    return (0x20810000, command, 0)
 
 
 def play_pl(number: int) -> Command:
@@ -373,3 +378,70 @@ class TestFiles:
         menu_button(disc, 0)["commands"][1] = jump_title(2)  # a wrong destination
         assert failures(check_files(disc)) == []
         assert judged(disc) == ["menu Main / 'Play': -> title 2 (expected 1)"]
+
+
+class TestMenuMusic:
+    """A menu with music is not a held picture: its clip has a sound track and is played again."""
+
+    EXPECTED = dataclasses.replace(
+        EXPECTED, menus=(dataclasses.replace(EXPECTED.menus[0], music=True),)
+    )
+
+    @staticmethod
+    def disc() -> dict[str, Any]:
+        """The coherent disc, its menu as bdmvkit writes one with music."""
+        disc = coherent_disc()
+        disc["playlists"]["00002"] = playlist("00002", ["video", "audio", "ig"], marks=1)
+        disc["mobj"]["objects"][1]["commands"] = [play_pl(2), play_pl_mark(2, 0), goto(1)]
+        return disc
+
+    def test_a_menu_with_music_passes_every_check(self) -> None:
+        checks = check_disc(self.EXPECTED, self.disc())
+        assert failures(checks) == []
+        texts = [check.text for check in checks]
+        assert "menu Main: played to the end of its music (still_mode=0)" in texts
+        assert "menu Main: 1 audio track(s) in the MPLS (its music: 1)" in texts
+        assert "menu Main: its object plays PlayList 2 again without end" in texts
+        assert "menu Main: picture held forever (still_mode=2)" not in texts
+
+    @pytest.mark.parametrize(
+        ("spoil", "failure"),
+        [
+            (
+                lambda disc: disc["playlists"]["00002"]["items"][0].__setitem__("still_mode", 2),
+                "menu Main: played to the end of its music (still_mode=2)",
+            ),
+            (
+                lambda disc: disc["playlists"]["00002"]["items"][0]["streams"].pop(1),
+                "menu Main: 0 audio track(s) in the MPLS (its music: 1)",
+            ),
+            (
+                lambda disc: disc["mobj"]["objects"][1]["commands"].pop(),
+                "menu Main: its object plays PlayList 2 again without end",
+            ),
+            (
+                lambda disc: disc["mobj"]["objects"][1]["commands"].__setitem__(2, goto(3)),
+                "menu Main: its object plays PlayList 2 again without end",
+            ),
+        ],
+        ids=["held picture", "no sound track", "played twice only", "a jump forward"],
+    )
+    def test_each_fault_of_the_music_is_named(self, spoil: Any, failure: str) -> None:
+        disc = self.disc()
+        spoil(disc)
+        assert judged(disc, self.EXPECTED) == [failure]
+
+    def test_a_single_play_with_a_jump_back_is_a_loop_too(self) -> None:
+        disc = self.disc()
+        disc["mobj"]["objects"][1]["commands"] = [play_pl(2), goto(0)]
+        assert judged(disc, self.EXPECTED) == []
+
+    def test_a_silent_menu_was_expected(self) -> None:
+        assert judged(self.disc()) == ["menu Main: picture held forever (still_mode=2)"]
+
+    def test_music_was_expected_of_a_silent_menu(self) -> None:
+        assert judged(coherent_disc(), self.EXPECTED) == [
+            "menu Main: played to the end of its music (still_mode=2)",
+            "menu Main: 0 audio track(s) in the MPLS (its music: 1)",
+            "menu Main: its object plays PlayList 2 again without end",
+        ]

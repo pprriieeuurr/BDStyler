@@ -48,6 +48,14 @@ in the images folder, rendered from a text by ``core.pipeline``), or as a PGS st
 source, copied; both are multiplexed as is (``-c:s copy``) with the PID the playlists give
 them.
 
+Music of a menu (``MenuPlan.music``, **experimental**): ``bdmvkit`` makes the clip of the menu as
+long as the sound file (its first audio track, encoded in AC-3 stereo), its picture held all
+along, and the object of the menu plays it again from its start for as long as the menu is
+shown; a silent menu stays a clip of one second whose last picture is held. The length of each
+music is measured before anything is encoded (:meth:`BdmvkitWriter._measured_music`). The clip
+is encoded by ``bdmvkit`` in step 3, without progress: about a quarter of the length of the music
+on the development machine (45 s for 3 minutes), which the message of that step announces.
+
 Writing the folder (step 3: encoding the menus, reading the clips) remains a blocking call of
 ``bdmvkit``: a cancellation requested during this step takes effect at its end.
 
@@ -75,6 +83,7 @@ from bdstyler.bdmv.plan import (
     Destination,
     DestinationKind,
     DiscPlan,
+    MenuPlan,
     SubtitlePlan,
     TitlePlan,
 )
@@ -113,6 +122,10 @@ _MUX_OVERHEAD = 1.08
 #: those of the disc with its file system.
 _SUBTITLE_BPS = 256_000
 _MENU_BYTES = 32_000_000
+#: The picture of a menu with music, held as long as the music lasts and encoded at constant
+#: quality, a key frame a second: measured from 0.1 Mbit/s (a plain color) to 2 Mbit/s (a
+#: detailed drawing) with bdmvkit 0.8.0. Only a picture of pure noise takes more (18 Mbit/s).
+_MENU_PICTURE_BPS = 8_000_000
 _TITLE_FILES_BYTES = 2_000_000
 _DISC_FILES_BYTES = 16_000_000
 #: "Fit to disc", as ``bdmvkit.plan`` 0.8.0 computes it (checked by a test): the bytes of each disc
@@ -341,16 +354,32 @@ def _other_bps(title: TitlePlan) -> int:
     return sum(_audio_bps(audio) for audio in title.audio) + _SUBTITLE_BPS * len(title.subtitles)
 
 
+def _menu_bytes(menu: MenuPlan) -> int:
+    """Room allowed for the clip of a menu: with music, its picture and its sound (AC-3 stereo)
+    for as long as the music lasts — a length still unknown counts for nothing: see
+    :func:`_durations`.
+    """
+    if menu.music is None or menu.music_s is None:
+        return _MENU_BYTES
+    bits = (_MENU_PICTURE_BPS + _AC3_BPS[0]) * menu.music_s
+    return _MENU_BYTES + math.ceil(bits / 8 * _MUX_OVERHEAD)
+
+
 def _fixed_bytes(plan: DiscPlan) -> int:
     """Room that no rate decides: the files of the disc, the menus, and for each movie its files
     and the slack of the video buffer (as ``size_bound`` counts them, rounding included).
     """
     movie = _TITLE_FILES_BYTES + math.ceil(_VBV_BITS / 8 * _MUX_OVERHEAD) + 1
-    return _DISC_FILES_BYTES + _MENU_BYTES * len(plan.menus) + movie * len(plan.titles)
+    menus = sum(_menu_bytes(menu) for menu in plan.menus)
+    return _DISC_FILES_BYTES + menus + movie * len(plan.titles)
 
 
 def _durations(plan: DiscPlan) -> list[float] | None:
-    """Length of each movie from the analysis; ``None`` while one is unknown."""
+    """Length of each movie from the analysis; ``None`` while one is unknown, or the length of
+    the music of a menu: nothing can be counted yet.
+    """
+    if any(menu.music is not None and menu.music_s is None for menu in plan.menus):
+        return None
     found: list[float] = []
     for title in plan.titles:
         if title.duration_s is None:
@@ -536,11 +565,13 @@ class BdmvkitWriter:
         """Every movie at the peak video rate (the encoding at constant quality stays below it,
         a copy too: its examination holds it to it), or at its average rate when the video is
         fitted to the disc (the reserve of the disc takes the encoder missing it; a copy at its
-        own), its sound at the rate of its codec, plus room for the menus and the navigation
-        files.
+        own), its sound at the rate of its codec, plus room for the menus (with music: for as
+        long as it lasts) and the navigation files.
         """
+        if _durations(plan) is None:
+            return None
         rates = self.video_rates(plan)
-        total = _DISC_FILES_BYTES + _MENU_BYTES * len(plan.menus)
+        total = _DISC_FILES_BYTES + sum(_menu_bytes(menu) for menu in plan.menus)
         for number, title in enumerate(plan.titles):
             if title.duration_s is None:
                 return None
@@ -582,6 +613,7 @@ class BdmvkitWriter:
         kit, encode, formats = _import_kit()
         context.report(tr("Analyse des sources"), 0.0)
         jobs = self._clip_jobs(plan, assets_dir, context)  # before writing anything
+        plan = self._measured_music(plan, context)
         if plan.video_quality is VideoQuality.FIT and not options.draft:
             jobs = _fitted(plan, jobs)  # the copies as estimated: measured once made
 
@@ -594,9 +626,16 @@ class BdmvkitWriter:
             disc, notes = self._build_disc(
                 kit, encode, formats, plan, jobs, assets_dir.resolve(), work_dir, options, context
             )
-            context.report(
-                tr("Écriture du disque : listes de lecture, menus, index…"), _ENCODE_SHARE
+            # bdmvkit encodes the menus here, without progress: a music takes its time
+            writing = (
+                tr(
+                    "Écriture du disque : menus et leur musique (cette étape peut durer "
+                    "plusieurs minutes), listes de lecture, index…"
+                )
+                if any(menu.music is not None for menu in plan.menus)
+                else tr("Écriture du disque : listes de lecture, menus, index…")
             )
+            context.report(writing, _ENCODE_SHARE)
             try:
                 disc.write(str(out_dir), move=True, play_all=False, fast=options.draft)
             except kit.BdmvError as exc:
@@ -642,6 +681,8 @@ class BdmvkitWriter:
                 for name in wanted
                 if not (assets_dir / name).is_file()
             ]
+            if menu.music is not None and not menu.music.is_file():
+                problems.append(tr("musique introuvable : {music}").format(music=menu.music))
         if problems:
             shown = join_list(problems[:5])
             others = len(problems) - 5
@@ -698,6 +739,37 @@ class BdmvkitWriter:
                 )
             )
         return jobs
+
+    def _measured_music(self, plan: DiscPlan, context: TaskContext) -> DiscPlan:
+        """The plan with the length of the music of each menu as measured just now (once per
+        file): bdmvkit makes the clip of the menu that long, and "fit to disc" counts it. A
+        file without sound is refused here, before anything is encoded.
+        """
+        lengths: dict[Path, float] = {}
+        menus: list[MenuPlan] = []
+        for menu in plan.menus:
+            music = menu.music
+            if music is None:
+                menus.append(menu)
+                continue
+            context.check()
+            if music not in lengths:
+                info = self._probe(music)
+                if not info.audio:
+                    raise BackendError(
+                        tr("Menu « {menu} » : {file} ne contient aucune piste audio.").format(
+                            menu=menu.name, file=music.name
+                        )
+                    )
+                if info.duration_ms <= 0:
+                    raise BackendError(
+                        tr("Menu « {menu} » : durée de {file} inconnue.").format(
+                            menu=menu.name, file=music.name
+                        )
+                    )
+                lengths[music] = info.duration_ms / 1000
+            menus.append(replace(menu, music_s=lengths[music]))
+        return replace(plan, menus=tuple(menus))
 
     def _build_disc(
         self,
@@ -806,6 +878,8 @@ class BdmvkitWriter:
                         subtitle=subtitle,
                     )
                 )
+            # with music, bdmvkit makes the clip as long as the music and plays it again
+            sound = {"music": str(menu.music)} if menu.music is not None else {}
             try:
                 disc.add_menu(
                     menu.slug,
@@ -813,6 +887,7 @@ class BdmvkitWriter:
                     buttons,
                     fps=fps,
                     default=menu.default_button,
+                    **sound,
                 )
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc

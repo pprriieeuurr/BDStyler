@@ -60,6 +60,7 @@ def expectations_from_plan(plan: DiscPlan) -> ExpectedDisc:
             buttons=tuple(button(item) for item in plan_menu.buttons),
             width=plan_menu.width,
             height=plan_menu.height,
+            music=plan_menu.music is not None,
         )
 
     return ExpectedDisc(

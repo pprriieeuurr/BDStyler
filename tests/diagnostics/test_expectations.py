@@ -10,7 +10,7 @@ import pytest
 from bdstyler.bdmv import STOP, compile_project
 from bdstyler.bdmv.plan import Destination
 from bdstyler.diagnostics.expectations import expectations_from_plan
-from bdstyler.models import Action, ActionKind, Button, Project
+from bdstyler.models import Action, ActionKind, Button, MenuMusic, Project
 
 
 def test_the_sample_project_as_expectations(sample_project: Project, sample_media: Path) -> None:
@@ -72,3 +72,13 @@ def test_hidden_buttons_are_not_expected(sample_project: Project, sample_media: 
     assert [button.id for button in expected.menus[0].buttons] == ["btn-scenes", "btn-extras"]
     assert expected.menus[0].default == "btn-scenes"
     assert expected.menus[0].buttons[0].neighbors == {"down": "btn-extras"}
+
+
+def test_a_menu_with_music_is_expected_to_play_it(
+    sample_project: Project, sample_media: Path, tmp_path: Path
+) -> None:
+    music = tmp_path / "theme.mp3"
+    music.write_bytes(b"mp3")
+    sample_project.menus[1].music = MenuMusic(path=music)
+    main, chapters = expectations_from_plan(compile_project(sample_project)).menus
+    assert (main.music, chapters.music) == (False, True)

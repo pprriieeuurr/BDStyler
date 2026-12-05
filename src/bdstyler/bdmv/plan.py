@@ -274,6 +274,10 @@ class MenuPlan:
     background: str  # relative path of the background image
     default_button: str  # identifier of the button selected on opening
     buttons: tuple[ButtonPlan, ...]
+    #: Sound file played while the menu is shown, again and again; ``None``: a silent menu.
+    music: Path | None = None
+    #: Length of the music (s) from its analysis; ``None``: unknown, or no music.
+    music_s: float | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -415,6 +419,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         plan, notes = _menu_plan(menu, menu_numbers[menu.id], numbering, subtitle_counts)
         menu_plans.append(plan)
         warnings += notes
+    warnings += _music_notes(menu_plans)
 
     first_play, first_notes = _follow_up(numbering, project.first_play, tr("Lancement du disque"))
     warnings += first_notes
@@ -498,6 +503,18 @@ def _blocking_issues(project: Project, *, slots: bool = False) -> list[Issue]:
             if track.enabled and track.path is not None and not track.path.is_file()
         )
     for menu in project.menus:
+        music = menu.music
+        if music is not None and not slots and not music.path.is_file():
+            found.append(
+                Issue(
+                    Severity.ERROR,
+                    "menu.music_file_missing",
+                    tr(
+                        "Menu « {name} » : le fichier de musique « {path} » est introuvable."
+                    ).format(name=menu.name, path=music.path),
+                    menu_id=menu.id,
+                )
+            )
         if not any(button.visible for button in menu.buttons()):
             found.append(
                 Issue(
@@ -926,6 +943,8 @@ def _menu_plan(
     wanted = menu.default_button()
     default = wanted if wanted is not None and wanted.id in shown_ids else shown[0]
     width, height = menu.size
+    music = menu.music
+    length_ms = music.duration_ms if music is not None else None
     plan = MenuPlan(
         number=number,
         slug=slug,
@@ -936,8 +955,56 @@ def _menu_plan(
         background=f"menus/{slug}/background.png",
         default_button=default.id,
         buttons=tuple(buttons),
+        music=music.path if music is not None else None,
+        music_s=length_ms / 1000 if length_ms is not None else None,
     )
     return plan, notes
+
+
+def _music_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
+    """What the music of the menus puts at risk; nothing on a disc of silent menus.
+
+    A menu with music is a clip with one sound track. A button chooses the sound track of the
+    movies by writing its number in the register of the player, and a player checks that register
+    against the clip it plays: track 2 does not exist in the menu, so the player may go back to
+    track 1 — while a silent menu, which has no sound track at all, leaves the register alone.
+    """
+    with_music = [menu for menu in menus if menu.music is not None]
+    if not with_music:
+        return []
+    notes = [
+        Issue(
+            Severity.WARNING,
+            "menu.music_experimental",
+            tr(
+                "Musique des menus : fonction expérimentale, relue par des logiciels mais "
+                "qu'aucune platine n'a encore jouée."
+            ),
+            with_music[0].source_id,
+        )
+    ]
+    choosing = [
+        (menu, button)
+        for menu in menus
+        for button in menu.buttons
+        if button.audio is not None and button.audio > 1
+    ]
+    if choosing:
+        menu, button = choosing[0]
+        notes.append(
+            Issue(
+                Severity.WARNING,
+                "menu.music_audio_choice",
+                tr(
+                    "Le bouton « {label} » choisit la piste audio {number} et un menu a de la "
+                    "musique : une platine peut oublier ce choix en jouant la musique, et lancer "
+                    "le film avec sa première piste."
+                ).format(label=button.label, number=button.audio),
+                menu.source_id,
+                button.id,
+            )
+        )
+    return notes
 
 
 def _stream_notes(

@@ -1474,3 +1474,127 @@ class TestCopyEstimates:
             plan, titles=(dataclasses.replace(film, copy_video=False, copy_bps=None), bonus)
         )
         assert copied == BdmvkitWriter().size_bound(encoded)  # refused, it is encoded
+
+
+class TestMenuMusic:
+    """A menu with music: the sound file goes to bdmvkit, which makes the clip of the menu as
+    long as it; its length is measured before anything is encoded, and counted in the sizes.
+    """
+
+    @staticmethod
+    def with_music(plan: DiscPlan, music: Path, seconds: float | None = None) -> DiscPlan:
+        """``plan``, its first menu (the main one) with ``music``, of a length known or not."""
+        main, *others = plan.menus
+        return dataclasses.replace(
+            plan, menus=(dataclasses.replace(main, music=music, music_s=seconds), *others)
+        )
+
+    @pytest.fixture
+    def music(self, tmp_path: Path, fake_kit: SimpleNamespace) -> Path:
+        """A sound file of 95 s, with one audio stream and no picture."""
+        path = tmp_path / "theme.mp3"
+        path.write_bytes(b"mp3")
+        fake_kit.media["theme.mp3"] = media(path, seconds=95.0, audio=(0,), video=None)
+        return path
+
+    def test_the_music_goes_to_bdmvkit_with_its_menu(self, prepared: Prepared, music: Path) -> None:
+        plan = self.with_music(prepared.plan, music)
+        BdmvkitWriter().write(plan, prepared.assets, prepared.out)
+        (disc,) = FakeDisc.instances
+        main, chapters = disc.menus
+        assert main["music"] == str(music)
+        assert "music" not in chapters  # a silent menu: added as it always was
+
+    def test_the_step_that_encodes_the_music_says_it_may_last(
+        self, prepared: Prepared, music: Path
+    ) -> None:
+        def steps(plan: DiscPlan, out: Path) -> list[str]:
+            seen: list[str] = []
+            BdmvkitWriter().write(
+                plan, prepared.assets, out, progress=lambda message, _: seen.append(message)
+            )
+            return [message for message in seen if message.startswith("Écriture du disque")]
+
+        (silent,) = set(steps(prepared.plan, prepared.out))
+        assert silent == "Écriture du disque : listes de lecture, menus, index…"
+        (loud,) = set(steps(self.with_music(prepared.plan, music), prepared.out.with_name("b")))
+        assert "leur musique (cette étape peut durer plusieurs minutes)" in loud
+
+    def test_a_missing_music_stops_everything_before_any_encoding(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, tmp_path: Path
+    ) -> None:
+        plan = self.with_music(prepared.plan, tmp_path / "absente.mp3", 95.0)
+        with pytest.raises(BackendError, match=r"musique introuvable : .*absente\.mp3"):
+            BdmvkitWriter().write(plan, prepared.assets, prepared.out)
+        assert fake_kit.encodes == [] and not prepared.out.exists()
+
+    def test_a_file_without_sound_is_refused_before_any_encoding(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, music: Path
+    ) -> None:
+        fake_kit.media["theme.mp3"] = media(music, seconds=95.0, audio=())
+        plan = self.with_music(prepared.plan, music, 95.0)
+        with pytest.raises(BackendError, match=r"theme\.mp3 ne contient aucune piste audio"):
+            BdmvkitWriter().write(plan, prepared.assets, prepared.out)
+        assert fake_kit.encodes == []
+
+    def test_a_music_without_a_length_is_refused(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, music: Path
+    ) -> None:
+        fake_kit.media["theme.mp3"] = media(music, seconds=0.0, audio=(0,), video=None)
+        with pytest.raises(BackendError, match=r"durée de theme\.mp3 inconnue"):
+            BdmvkitWriter().write(
+                self.with_music(prepared.plan, music), prepared.assets, prepared.out
+            )
+        assert fake_kit.encodes == []
+
+    def test_the_menu_counts_for_as_long_as_its_music_lasts(self, prepared: Prepared) -> None:
+        silent = TestFitToDisc.fitted(prepared.plan, 3600.0, 600.0)
+        silent = dataclasses.replace(silent, video_quality=VideoQuality.STANDARD)
+        writer = BdmvkitWriter()
+        without = writer.size_bound(silent)
+        with_it = writer.size_bound(self.with_music(silent, Path("theme.mp3"), 180.0))
+        assert without is not None and with_it is not None
+        # the picture held (8 Mbit/s allowed) and the AC-3 stereo sound, for three minutes
+        assert with_it - without == pytest.approx((8_000_000 + 192_000) * 180 / 8 * 1.08, abs=1)
+
+    def test_nothing_is_counted_while_the_length_of_a_music_is_unknown(
+        self, prepared: Prepared
+    ) -> None:
+        fitted = TestFitToDisc.fitted(prepared.plan, 3600.0, 600.0)
+        unknown = self.with_music(fitted, Path("theme.mp3"))
+        writer = BdmvkitWriter()
+        assert writer.size_bound(unknown) is None and writer.video_rates(unknown) is None
+        assert writer.unsupported(unknown) == []  # nothing to say yet
+
+    def test_fit_to_disc_leaves_the_music_its_room(self, prepared: Prepared) -> None:
+        fitted = TestFitToDisc.fitted(prepared.plan, 7200.0, 3600.0)
+        writer = BdmvkitWriter()
+        silent = writer.video_rates(fitted)
+        loud = writer.video_rates(self.with_music(fitted, Path("theme.mp3"), 600.0))
+        assert silent is not None and loud is not None
+        room = (8_000_000 + 192_000) * 600  # bits of the menu, taken off the pictures of 3 hours
+        assert [a - b for a, b in zip(silent, loud, strict=True)] == pytest.approx(
+            [room / 10_800] * 2, abs=2
+        )
+        bound = writer.size_bound(self.with_music(fitted, Path("theme.mp3"), 600.0))
+        assert bound is not None and bound <= int(25_025_000_000 * 0.97)  # still fills, no more
+
+    def test_the_rates_are_fitted_to_the_length_measured_at_writing(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, music: Path
+    ) -> None:
+        """The project said nothing of the length of the music (or something out of date): the
+        rates of the movies are computed from what the file lasts now.
+        """
+        fake_kit.media["film.mkv"] = media(Path("film.mkv"), seconds=7200.0)
+        fake_kit.media["bonus.mkv"] = media(Path("bonus.mkv"), seconds=3600.0)
+        fitted = TestFitToDisc.fitted(prepared.plan, 7200.0, 3600.0)
+        fitted = dataclasses.replace(
+            fitted, titles=tuple(dataclasses.replace(t, audio=()) for t in fitted.titles)
+        )
+        BdmvkitWriter().write(
+            self.with_music(fitted, music, 5.0), prepared.assets, prepared.out
+        )  # 5 s said, 95 s measured
+        expected = BdmvkitWriter().video_rates(self.with_music(fitted, music, 95.0))
+        assert expected is not None
+        used = tuple(int(option(job["command"], "-b:v")) for job in fake_kit.encodes)
+        assert used == expected

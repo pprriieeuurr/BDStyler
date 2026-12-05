@@ -33,6 +33,15 @@ class Background:
 
 
 @dataclass(kw_only=True)
+class MenuMusic:
+    """Sound file played while the menu is shown, again and again from its start."""
+
+    path: Path
+    #: Length of the file (ms), from its analysis; ``None``: not analyzed (ffprobe was missing).
+    duration_ms: int | None = None
+
+
+@dataclass(kw_only=True)
 class Menu:
     """A menu = an IGS page (buttons) + its background (video/image) in a dedicated clip."""
 
@@ -40,6 +49,8 @@ class Menu:
     name: str = "Menu"
     resolution: MenuResolution = MenuResolution.HD_1080
     background: Background = field(default_factory=Background)
+    #: Music of the menu; ``None``: a silent menu, its picture held.
+    music: MenuMusic | None = None
     #: Stacking order: the last element is in the foreground.
     elements: list[MenuElement] = field(default_factory=list)
     #: Button selected when the menu is shown (``None`` → first button).

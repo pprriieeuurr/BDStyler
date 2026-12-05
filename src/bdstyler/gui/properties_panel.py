@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListWidget,
+    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
@@ -41,6 +42,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from bdstyler.core import media_import
 from bdstyler.core.chapters import format_timecode, parse_timecode
 from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import (
@@ -54,6 +56,7 @@ from bdstyler.models import (
     ImageElement,
     Menu,
     MenuElement,
+    MenuMusic,
     MenuResolution,
     Project,
     ShapeElement,
@@ -61,12 +64,20 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
 )
+from bdstyler.tasks import ToolError
 
 from . import operations as ops
 from .commands import SetFieldCommand
 from .descriptions import describe_action
 from .document import ProjectDocument, get_by_path
-from .qt_utils import IMAGE_FILTER, VIDEO_FILTER, color_swatch_icon, from_qcolor, to_qcolor
+from .qt_utils import (
+    AUDIO_FILTER,
+    IMAGE_FILTER,
+    VIDEO_FILTER,
+    color_swatch_icon,
+    from_qcolor,
+    to_qcolor,
+)
 
 _ERROR_STYLE = "color: #d32f2f;"
 
@@ -82,6 +93,14 @@ _STATE_LABELS = {
     ButtonState.SELECTED: tr_noop("Sélectionné"),
     ButtonState.ACTIVATED: tr_noop("Activé"),
 }
+
+
+def _music_label(music: MenuMusic) -> str:
+    """Name of the sound file, and how long it lasts when its analysis said so."""
+    if music.duration_ms is None:
+        return music.path.name
+    seconds = round(music.duration_ms / 1000)
+    return f"{music.path.name} ({seconds // 60}:{seconds % 60:02d})"
 
 
 def _quiet(widget: QWidget, setter: Callable[..., Any], *args: Any) -> None:
@@ -834,6 +853,7 @@ class PropertiesPanel(QScrollArea):
         show_background()
         self._refreshers.append(show_background)
         kind.activated.connect(choose_kind)
+        self._build_menu_music()
 
         info = QLabel(
             tr("{elements} dont {buttons}").format(
@@ -848,6 +868,60 @@ class PropertiesPanel(QScrollArea):
         info.setEnabled(False)
         self._layout.addWidget(info)
         self._layout.addStretch(1)
+
+    def _build_menu_music(self) -> None:
+        """The music of the menu: a sound file played again and again while the menu is shown."""
+        form = self._group(tr("Musique"))
+        name = QLabel()
+        name.setWordWrap(True)
+        host = QWidget()
+        row = QHBoxLayout(host)
+        row.setContentsMargins(0, 0, 0, 0)
+        choose = QPushButton(tr("Choisir…"))
+        remove = QPushButton(tr("Retirer"))
+        row.addWidget(choose)
+        row.addWidget(remove)
+        row.addStretch(1)
+        form.addRow(tr("Fichier"), name)
+        form.addRow(host)
+
+        def show_music() -> None:
+            menu = self._menu()
+            if menu is None:
+                return
+            music = menu.music
+            remove.setEnabled(music is not None)
+            if music is None:
+                name.setText(tr("Aucune : le menu est silencieux."))
+                name.setToolTip("")
+                return
+            name.setText(_music_label(music))
+            name.setToolTip(str(music.path))
+
+        def choose_music() -> None:
+            menu = self._menu()
+            start = str(menu.music.path) if menu is not None and menu.music is not None else ""
+            chosen, _ = QFileDialog.getOpenFileName(
+                self, tr("Musique du menu"), start, tr(AUDIO_FILTER)
+            )
+            if not chosen:
+                return
+            try:
+                music = media_import.menu_music(Path(chosen))
+            except ToolError as exc:
+                QMessageBox.warning(self, tr("Musique du menu"), str(exc))
+                return
+            self._push_menu("music", music, tr("Musique du menu"))
+            show_music()  # the panel ignores its own changes
+
+        def remove_music() -> None:
+            self._push_menu("music", None, tr("Retirer la musique du menu"))
+            show_music()
+
+        show_music()
+        self._refreshers.append(show_music)
+        choose.clicked.connect(lambda _checked=False: choose_music())
+        remove.clicked.connect(lambda _checked=False: remove_music())
 
     def _menu_path_row(self, form: QFormLayout, label: str, path: str, file_filter: str) -> QWidget:
         """Adds a "path + browse" row bound to a menu field; returns its field widget."""

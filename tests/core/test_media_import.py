@@ -14,6 +14,7 @@ from bdstyler.core.media_import import (
     audio_tracks_for,
     chapters_for,
     describe_title,
+    menu_music,
     new_title,
     refreshed_fields,
     subtitle_tracks_for,
@@ -29,6 +30,7 @@ from bdstyler.models import (
     EncodingMode,
     FrameRate,
     MediaInfo,
+    MenuMusic,
     SourceChapter,
     SubtitleStreamInfo,
     SubtitleTrack,
@@ -335,3 +337,42 @@ class TestPresentation:
         slot = Title(name="Épisode 1")
         assert title_status(slot) == ("○", "vidéo à choisir")
         assert describe_title(slot)[0].startswith("Emplacement libre : choisissez sa vidéo")
+
+
+class TestMenuMusic:
+    """A sound file chosen as the music of a menu: taken with its length, refused without sound."""
+
+    def test_a_sound_file_is_taken_with_its_length(self) -> None:
+        path = Path("theme.mp3")
+        info = MediaInfo(path=path, duration_ms=185_300, audio=[AudioStreamInfo(index=0)])
+        assert menu_music(path, lambda _: info) == MenuMusic(path=path, duration_ms=185_300)
+
+    def test_a_video_with_sound_is_taken_for_its_sound(self) -> None:
+        path = Path("clip.mp4")
+        assert menu_music(path, lambda _: media(path=path)).duration_ms == media().duration_ms
+
+    def test_a_file_without_sound_is_refused(self) -> None:
+        path = Path("muet.mp4")
+        with pytest.raises(ProbeError, match=r"« muet\.mp4 » ne contient aucune piste audio"):
+            menu_music(path, lambda _: media(path=path, audio=[]))
+
+    def test_a_file_that_cannot_be_read_is_refused(self) -> None:
+        def probe(path: Path) -> MediaInfo:
+            raise ProbeError("ffprobe n'a pas pu lire « notes.txt »")
+
+        with pytest.raises(ProbeError, match=r"notes\.txt"):
+            menu_music(Path("notes.txt"), probe)
+
+    def test_a_length_that_the_file_does_not_tell_stays_unknown(self) -> None:
+        path = Path("flux.aac")
+        info = MediaInfo(path=path, duration_ms=0, audio=[AudioStreamInfo(index=0)])
+        assert menu_music(path, lambda _: info) == MenuMusic(path=path)
+
+    def test_without_ffprobe_the_file_is_taken_as_it_is(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def probe(path: Path) -> MediaInfo:
+            raise BackendUnavailableError("« ffprobe » est introuvable")
+
+        monkeypatch.setattr(media_import, "probe_media", probe)  # the one used by default
+        assert menu_music(Path("theme.mp3")) == MenuMusic(path=Path("theme.mp3"))

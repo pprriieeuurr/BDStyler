@@ -37,7 +37,7 @@ from .media import (
     SubtitleStreamInfo,
     VideoStreamInfo,
 )
-from .menu import Background, Menu, MenuElement
+from .menu import Background, Menu, MenuElement, MenuMusic
 from .project import DiscSettings, Project
 from .serialization import SerializationError, from_jsonable, to_jsonable
 from .title import Chapter, SubtitleTrack, Title, TrackSelection
@@ -78,6 +78,7 @@ __all__ = [
     "MediaInfo",
     "Menu",
     "MenuElement",
+    "MenuMusic",
     "MenuResolution",
     "Navigation",
     "Project",

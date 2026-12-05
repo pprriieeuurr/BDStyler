@@ -108,6 +108,20 @@
   picture by picture (`bdmv/h264.py`: SPS, VUI, HRD, slice headers) and judged against the rules x264
   follows for a Blu-ray (`bdmv/video_copy.py`); its chapters move onto its IDR pictures, and a refused copy
   is re-encoded, with a warning. **Experimental**: no copied video has been played by a player yet.
+* **Music of a menu** (`Menu.music`: a sound file and its length, chosen in the "Music" group of the
+  menu's properties, where `core.media_import.menu_music` analyzes it; one undo step): the plan carries
+  the file to the writer (`MenuPlan.music`, `music_s`), which measures it again before encoding anything
+  and gives it to `bdmvkit`: the clip of the menu lasts as long as the music (its first audio track,
+  encoded in AC-3 stereo), its picture held, and the object of the menu plays it again without end. The
+  sizes count it (8 Mbit/s allowed for the held picture, measured at 0.1 to 2 Mbit/s), "fit to disc"
+  leaves it its room, and the judges expect of such a menu a clip played to its end, one sound track
+  and an object that loops (`diagnostics/semantics.py`). A missing file stops the compilation before it
+  starts. **Experimental**: read back by the judges and by ffprobe (the tone of the file found in the
+  clip), never played by a player. A known trap, announced by the plan: a button chooses the audio
+  track of the movies by writing a register of the player, which a player checks against the clip it
+  plays — a menu with music has one sound track, so the choice of another track may be lost there
+  (a silent menu has none and leaves the register alone); `bdmvkit` does not keep the choice in a
+  register of its own.
 
 * **"Title" panel** (tab next to "Properties", opened by selecting a title in the tree): name, file and
   analysis; end of playback (main menu, a menu, another title, stop) and video processing; **chapter editor**
@@ -128,7 +142,7 @@
 
 **Not yet**: copying a video other than H.264 1080p at 23.976, copying DTS tracks, image subtitles
 (DVD/DVB), ASS colors and fonts, adjustable subtitle style, "forced" subtitles, video backgrounds,
-deinterlacing, video thumbnails. Writing the folder with `bdmvkit` (menu encoding, clip reading) remains a
+a music that starts again from a chosen point, deinterlacing, video thumbnails. Writing the folder with `bdmvkit` (menu encoding, clip reading) remains a
 blocking call: a cancellation requested during that step takes effect at its end.
 Limits of `bdmvkit` 0.8.0, reported before anything is written by `BdmvkitWriter.unsupported`: 1080 discs
 only (frame rates 23.976, 25, 29.97; menus 1920×1080).
@@ -730,7 +744,9 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    chapter, then what follows their end, the tracks chosen and the Top Menu key, as the disc asks for
    them (`core/playback.py`), ✅ **video copy without re-encoding** (2026-12-04, release 0.6.0, **experimental**): a
    compliant H.264 video copied if its title asks for it, judged picture by picture once copied, its
-   chapters on its IDR pictures, a refused copy re-encoded — never played by a player yet, ✅ **Android
+   chapters on its IDR pictures, a refused copy re-encoded — never played by a player yet, ✅ **music in
+   the menus** (2026-12-05, release 0.8.0, **experimental**): a sound file played again and again while
+   a menu is shown, its clip as long as the music — never played by a player yet, ✅ **Android
    application** (2026-12-05, release 0.7.0): a disc of the videos of the phone, compiled on the phone
    (`android/`: Kotlin and Compose, the core embedded by Chaquopy, `raster/` instead of Qt, ffmpeg built
    for the APK), its licenses shown by the application.

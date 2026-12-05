@@ -28,6 +28,7 @@ from bdstyler.models import (
     DiscType,
     EncodingMode,
     MediaInfo,
+    MenuMusic,
     Project,
     Rect,
     SerializationError,
@@ -459,3 +460,75 @@ class TestDestinationAndJson:
             )
         ]
         assert len(set(names)) == len(names)
+
+
+class TestMenuMusic:
+    """The music of a menu: carried to the plan with its length, announced as experimental."""
+
+    @pytest.fixture
+    def music(self, tmp_path: Path) -> Path:
+        path = tmp_path / "theme.mp3"
+        path.write_bytes(b"mp3")
+        return path
+
+    def test_a_silent_disc_says_nothing_of_music(self, sample_project: Project) -> None:
+        plan = compile_project(sample_project)
+        assert [(menu.music, menu.music_s) for menu in plan.menus] == [(None, None)] * 2
+        assert not {code for code in codes(plan) if code.startswith("menu.music")}
+
+    def test_the_music_and_its_length_reach_the_plan(
+        self, sample_project: Project, music: Path
+    ) -> None:
+        sample_project.menus[0].music = MenuMusic(path=music, duration_ms=95_500)
+        plan = compile_project(sample_project)
+        main, chapters = plan.menus
+        assert (main.music, main.music_s) == (music, 95.5)
+        assert (chapters.music, chapters.music_s) == (None, None)
+        (note,) = [w for w in plan.warnings if w.code == "menu.music_experimental"]
+        assert "expérimentale" in note.message and note.menu_id == sample_project.menus[0].id
+        assert "menu.music_audio_choice" not in codes(plan)
+
+    def test_a_length_never_measured_stays_unknown(
+        self, sample_project: Project, music: Path
+    ) -> None:
+        sample_project.menus[1].music = MenuMusic(path=music)
+        chapters = compile_project(sample_project).menus[1]
+        assert (chapters.music, chapters.music_s) == (music, None)
+
+    def test_a_missing_music_file_is_an_error(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        sample_project.menus[0].music = MenuMusic(path=tmp_path / "absente.mp3", duration_ms=1000)
+        with pytest.raises(PlanError) as error:
+            compile_project(sample_project)
+        assert "menu.music_file_missing" in error_codes(error)
+        assert "absente.mp3" in str(error.value)
+        # the simulation of the disc reads no file: it plays the menu all the same
+        assert compile_project(sample_project, slots=True).menus[0].music is not None
+
+    def test_a_button_choosing_another_sound_track_is_warned_about(
+        self, sample_project: Project, music: Path
+    ) -> None:
+        """A menu with music has one sound track: a player checks the track a button chose
+        against it, and may go back to the first one.
+        """
+        film = sample_project.titles[0]
+        play = sample_project.menus[0].get_button("btn-play")
+        assert play is not None
+        play.actions = [
+            Action(kind=ActionKind.SET_AUDIO, stream_number=2),
+            Action(kind=ActionKind.JUMP_TITLE, title_id=film.id),
+        ]
+        assert "menu.music_audio_choice" not in codes(compile_project(sample_project))  # silent
+        sample_project.menus[1].music = MenuMusic(path=music, duration_ms=1000)
+        plan = compile_project(sample_project)
+        (note,) = [w for w in plan.warnings if w.code == "menu.music_audio_choice"]
+        assert "« Lire le film »" in note.message and "piste audio 2" in note.message
+        assert note.element_id == "btn-play"
+        play.actions[0] = Action(kind=ActionKind.SET_AUDIO, stream_number=1)  # the first track
+        assert "menu.music_audio_choice" not in codes(compile_project(sample_project))
+
+    def test_the_plan_with_music_survives_json(self, sample_project: Project, music: Path) -> None:
+        sample_project.menus[0].music = MenuMusic(path=music, duration_ms=95_500)
+        plan = compile_project(sample_project)
+        assert plan_from_json(plan_to_json(plan)) == plan

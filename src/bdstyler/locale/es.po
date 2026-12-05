@@ -145,6 +145,14 @@ msgid "Analyse des sources"
 msgstr "Análisis de las fuentes"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
+msgid ""
+"Écriture du disque : menus et leur musique (cette étape peut durer plusieurs "
+"minutes), listes de lecture, index…"
+msgstr ""
+"Escritura del disco: menús y su música (este paso puede durar varios "
+"minutos), listas de reproducción, índice…"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
 msgid "Écriture du disque : listes de lecture, menus, index…"
 msgstr "Escritura del disco: listas de reproducción, menús, índice…"
 
@@ -181,6 +189,11 @@ msgstr "faltan los subtítulos: {asset}"
 msgid "image manquante : {name}"
 msgstr "falta la imagen: {name}"
 
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "musique introuvable : {music}"
+msgstr "música no encontrada: {music}"
+
 #: bdstyler/bdmv/bdmvkit_writer.py bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid " (+ {count} autre)"
@@ -208,6 +221,16 @@ msgstr "«{title}»: {file} no contiene ninguna pista de vídeo."
 #, python-brace-format
 msgid "« {title} » : durée de {file} inconnue."
 msgstr "«{title}»: duración de {file} desconocida."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "Menu « {menu} » : {file} ne contient aucune piste audio."
+msgstr "Menú «{menu}»: {file} no contiene ninguna pista de audio."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "Menu « {menu} » : durée de {file} inconnue."
+msgstr "Menú «{menu}»: duración de {file} desconocida."
 
 #: bdstyler/bdmv/bdmvkit_writer.py bdstyler/encoders/ffmpeg.py
 #: bdstyler/raster/menus.py
@@ -552,6 +575,11 @@ msgstr "«{name}»: no se encuentra el archivo de subtítulos «{path}»."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
+msgid "Menu « {name} » : le fichier de musique « {path} » est introuvable."
+msgstr "Menú «{name}»: no se encuentra el archivo de música «{path}»."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
 msgid ""
 "Le menu « {name} » n'a aucun bouton visible : un menu de disque en exige un."
 msgstr ""
@@ -690,6 +718,25 @@ msgstr ""
 #, python-brace-format
 msgid "Bouton « {label} » masqué : il n'est ni gravé ni sélectionnable."
 msgstr "Botón «{label}» oculto: no se graba ni se puede seleccionar."
+
+#: bdstyler/bdmv/plan.py
+msgid ""
+"Musique des menus : fonction expérimentale, relue par des logiciels mais "
+"qu'aucune platine n'a encore jouée."
+msgstr ""
+"Música de los menús: función experimental, releída por programas pero que "
+"ningún reproductor ha reproducido todavía."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"Le bouton « {label} » choisit la piste audio {number} et un menu a de la "
+"musique : une platine peut oublier ce choix en jouant la musique, et lancer "
+"le film avec sa première piste."
+msgstr ""
+"El botón «{label}» elige la pista de audio {number} y un menú tiene música: "
+"un reproductor puede olvidar esta elección al reproducir la música, e "
+"iniciar la película con su primera pista."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -1371,6 +1418,11 @@ msgid "{count} fichier examiné dans « {folder} »…"
 msgid_plural "{count} fichiers examinés dans « {folder} »…"
 msgstr[0] "{count} archivo examinado en «{folder}»…"
 msgstr[1] "{count} archivos examinados en «{folder}»…"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "« {name} » ne contient aucune piste audio."
+msgstr "«{name}» no contiene ninguna pista de audio."
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
@@ -4051,6 +4103,30 @@ msgstr[0] "{count} elemento"
 msgstr[1] "{count} elementos"
 
 #: bdstyler/gui/properties_panel.py
+msgid "Musique"
+msgstr "Música"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Choisir…"
+msgstr "Elegir…"
+
+#: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
+msgid "Retirer"
+msgstr "Quitar"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Aucune : le menu est silencieux."
+msgstr "Ninguna: el menú es silencioso."
+
+#: bdstyler/gui/properties_panel.py
+msgid "Musique du menu"
+msgstr "Música del menú"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Retirer la musique du menu"
+msgstr "Quitar la música del menú"
+
+#: bdstyler/gui/properties_panel.py
 msgid "Forme"
 msgstr "Forma"
 
@@ -4195,6 +4271,14 @@ msgstr ""
 "Vídeos (*.mkv *.mp4 *.mov *.avi *.m2ts *.mts *.ts *.m4v *.wmv);;Todos los "
 "archivos (*)"
 
+#: bdstyler/gui/qt_utils.py
+msgid ""
+"Sons (*.mp3 *.m4a *.aac *.flac *.ogg *.opus *.wav *.wma *.ac3 *.mka);;Tous "
+"les fichiers (*)"
+msgstr ""
+"Sonidos (*.mp3 *.m4a *.aac *.flac *.ogg *.opus *.wav *.wma *.ac3 "
+"*.mka);;Todos los archivos (*)"
+
 #: bdstyler/gui/subtitle_raster.py
 msgid "Le rendu des sous-titres nécessite une QGuiApplication (polices)."
 msgstr ""
@@ -4304,10 +4388,6 @@ msgstr "Añadir SRT…"
 #: bdstyler/gui/title_panel.py
 msgid "Ajouter des fichiers de sous-titres SRT à ce titre"
 msgstr "Añadir archivos de subtítulos SRT a este título"
-
-#: bdstyler/gui/title_panel.py
-msgid "Retirer"
-msgstr "Quitar"
 
 #: bdstyler/gui/title_panel.py
 msgid "Retirer le fichier SRT sélectionné"

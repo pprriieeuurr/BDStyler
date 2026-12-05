@@ -43,6 +43,11 @@ an ISO image ready to burn.
   control: its menus, the movies they start (chapter by chapter, with the tracks chosen), what follows the
   end of each one and the Top Menu key, as the disc asks for them. On the disc, the buttons keep their
   colors: BDStyler itself chooses the 255 colors that a Blu-ray menu may use, its flat areas exact.
+* **Music in the menus**: a sound file (MP3, AAC, FLAC, WAV…) chosen in the properties of a menu is
+  played while the menu is shown, again and again from its start. An **experimental** option: the disc
+  is read back and checked by software, but no player has played a menu with music yet, and a player
+  may forget the audio track that a button chose once such a menu plays its music (the compilation
+  warns about it).
 * **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,
   ↻ to convert), chapters (typed in, automatic every N minutes, or taken from the file), choice, order and
   language of the audio tracks.

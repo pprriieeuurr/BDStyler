@@ -33,6 +33,9 @@ IMAGE_FILTER = tr_noop(
 VIDEO_FILTER = tr_noop(
     "Vidéos (*.mkv *.mp4 *.mov *.avi *.m2ts *.mts *.ts *.m4v *.wmv);;Tous les fichiers (*)"
 )
+AUDIO_FILTER = tr_noop(
+    "Sons (*.mp3 *.m4a *.aac *.flac *.ogg *.opus *.wav *.wma *.ac3 *.mka);;Tous les fichiers (*)"
+)
 
 #: Language of Qt's own texts: nothing to translate.
 QT_SOURCE_LANGUAGE = "en"

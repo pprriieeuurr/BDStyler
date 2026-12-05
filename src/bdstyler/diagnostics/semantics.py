@@ -52,12 +52,15 @@ class ExpectedButton:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ExpectedMenu:
+    """A menu; ``music``: it plays a sound track again and again instead of holding a picture."""
+
     id: str
     name: str
     default: str  # button selected when the menu opens
     buttons: tuple[ExpectedButton, ...]
     width: int = 1920
     height: int = 1080
+    music: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -369,7 +372,10 @@ class _Judge(_Files):
         item = playlist["items"][0]
         stream = self.disc["streams"].get(item["clip"], {})
         name = menu.name
-        self.check(item["still_mode"] == 2, f"menu {name}: picture held forever (still_mode=2)")
+        if menu.music:
+            self.check_music(menu, number, item)
+        else:
+            self.check(item["still_mode"] == 2, f"menu {name}: picture held forever (still_mode=2)")
         has_ig = stream.get("ig_pid") == IG_PID and "ig" in stream
         self.check(has_ig, f"menu {name}: clip {item['clip']} carries an IG stream")
         if not has_ig or "ics" not in stream["ig"]:
@@ -400,6 +406,33 @@ class _Judge(_Files):
         objects = stream["ig"]["objects"]
         for wanted, found in zip(menu.buttons, buttons, strict=False):
             self.check_button(name, wanted, found, objects, disc_ids, wanted_ids)
+
+    def check_music(self, menu: ExpectedMenu, number: int, item: Mapping[str, Any]) -> None:
+        """A menu with music: its clip is played to its end, with one sound track, and the
+        object of the menu plays it again without end."""
+        name = menu.name
+        self.check(
+            item["still_mode"] == 0,
+            f"menu {name}: played to the end of its music (still_mode={item['still_mode']})",
+        )
+        sound = [stream["kind"] for stream in item["streams"]].count("audio")
+        self.check(sound == 1, f"menu {name}: {sound} audio track(s) in the MPLS (its music: 1)")
+        played = self.playlist_of_title.get(number)
+        commands = self.title_commands(number)
+        plays = [
+            index
+            for index, command in enumerate(commands)
+            if immediate_operands(command)[0] in ("PLAY_PL", "PLAY_PL_PM")
+            and immediate_operands(command)[1] == played
+        ]
+        loops = False
+        for index, command in enumerate(commands):
+            found, target, _ = immediate_operands(command)
+            if found == "GOTO" and target is not None:  # back to a play of the PlayList, or before
+                earlier = [play for play in plays if play < index]
+                if earlier and target <= max(earlier):
+                    loops = True
+        self.check(loops, f"menu {name}: its object plays PlayList {played} again without end")
 
     def check_button(
         self,

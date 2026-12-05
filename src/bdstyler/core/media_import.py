@@ -35,19 +35,20 @@ from bdstyler.bdmv.compliance import (
     subtitle_format,
 )
 from bdstyler.bdmv.plan import audio_plan_for
-from bdstyler.encoders.ffprobe import probe_media
+from bdstyler.encoders.ffprobe import ProbeError, probe_media
 from bdstyler.i18n import format_size, join_list, tr, trn
 from bdstyler.models import (
     Chapter,
     EncodingMode,
     FrameRate,
     MediaInfo,
+    MenuMusic,
     SubtitleTrack,
     Title,
     TrackSelection,
     VideoStreamInfo,
 )
-from bdstyler.tasks import TaskContext, ToolError
+from bdstyler.tasks import BackendUnavailableError, TaskContext, ToolError
 
 __all__ = [
     "Analysis",
@@ -56,6 +57,7 @@ __all__ = [
     "audio_tracks_for",
     "chapters_for",
     "describe_title",
+    "menu_music",
     "new_title",
     "refreshed_fields",
     "subtitle_tracks_for",
@@ -84,6 +86,23 @@ def analyze(path: Path, probe: Callable[[Path], MediaInfo] | None = None) -> Ana
         return Analysis(path, info=run(path))
     except ToolError as exc:
         return Analysis(path, error=str(exc))
+
+
+def menu_music(path: Path, probe: Callable[[Path], MediaInfo] | None = None) -> MenuMusic:
+    """The music of a menu from the sound file ``path``, with its length; raises
+    :class:`~bdstyler.tasks.ToolError` when the file cannot be read or holds no sound.
+
+    Without ffprobe the file is taken as it is: its length stays unknown, the compilation
+    measures it.
+    """
+    run = probe or probe_media  # resolved at call time: the tests can replace ``probe_media``
+    try:
+        info = run(path)
+    except BackendUnavailableError:
+        return MenuMusic(path=path)
+    if not info.audio:
+        raise ProbeError(tr("« {name} » ne contient aucune piste audio.").format(name=path.name))
+    return MenuMusic(path=path, duration_ms=info.duration_ms if info.duration_ms > 0 else None)
 
 
 def analyze_all(paths: Sequence[Path], context: TaskContext | None = None) -> list[Analysis]:
