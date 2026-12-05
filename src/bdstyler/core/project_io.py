@@ -147,10 +147,15 @@ def save_project(project: Project, path: str | os.PathLike[str]) -> None:
 
 
 def load_project(path: str | os.PathLike[str]) -> Project:
-    """Reads a project file; ``OSError`` if unreadable, :class:`ProjectFormatError` if invalid."""
+    """Reads a project file; ``OSError`` if unreadable, :class:`ProjectFormatError` if invalid.
+
+    A byte order mark at the start is accepted: a text editor (the Notepad of Windows, for one)
+    adds it when a project corrected by hand is saved, and the file is the same project.
+    """
     raw = Path(path).read_bytes()
     try:
-        data = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        data = json.loads(raw.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
+        # RecursionError: brackets nested by the thousand, which no project holds.
         raise ProjectFormatError(tr("Fichier JSON invalide : {error}").format(error=exc)) from exc
     return project_from_dict(data, Path(path))

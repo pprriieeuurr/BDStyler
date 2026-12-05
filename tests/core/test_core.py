@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import codecs
 import json
 from pathlib import Path
 
@@ -196,6 +197,21 @@ class TestProjectIO:
         path = tmp_path / "x.bdstyler"
         path.write_bytes(b"\xff\xfe\x00\x01")
         with pytest.raises(ProjectFormatError):
+            load_project(path)
+
+    def test_a_byte_order_mark_is_accepted(self, sample_project: Project, tmp_path: Path) -> None:
+        """A project saved again by a text editor that marks its UTF-8 files (Notepad)."""
+        path = tmp_path / "p.bdstyler"
+        save_project(sample_project, path)
+        expected = load_project(path)
+        path.write_bytes(codecs.BOM_UTF8 + path.read_bytes())
+        assert load_project(path) == expected and expected.name == sample_project.name
+
+    @pytest.mark.parametrize("opening", ["[", '{"a":'])
+    def test_rejects_brackets_nested_without_end(self, opening: str, tmp_path: Path) -> None:
+        path = tmp_path / "x.bdstyler"
+        path.write_text(opening * 200_000, encoding="utf-8")
+        with pytest.raises(ProjectFormatError, match="JSON invalide"):
             load_project(path)
 
     def test_the_disc_choices_are_kept(self, sample_project: Project, tmp_path: Path) -> None:
