@@ -3,8 +3,9 @@
 :func:`render_screen` draws a subtitle screen (:class:`bdstyler.subtitles.Screen`, one or
 several blocks of styled lines) at its place in the video picture and returns the useful
 area as RGBA, with its position. Convention expected by ``bdmv/pgs.py``: **white** text,
-**black** outline, antialiased; the chosen colors (``SubtitleStyle.fill`` / ``outline``)
-only apply to the palette of the stream.
+**black** outline, antialiased in gray — never with ClearType, whose red channel alone the
+stream would keep: see :data:`~bdstyler.gui.qt_utils.RASTER_FORMAT`; the chosen colors
+(``SubtitleStyle.fill`` / ``outline``) only apply to the palette of the stream.
 
 The outline is obtained by drawing the text in black **shifted in sixteen directions**, then
 in white on top: this is the usual subtitle technique, eight times faster here than a real
@@ -42,6 +43,8 @@ from PySide6.QtGui import (
 
 from bdstyler.i18n import tr
 from bdstyler.subtitles import Block, Line, Picture, Span, SubtitleStyle
+
+from .qt_utils import RASTER_FORMAT
 
 __all__ = ["RasterError", "render_screen"]
 
@@ -125,7 +128,7 @@ def _paint(placed: Sequence[_Placed], style: SubtitleStyle) -> Picture | None:
     if right <= left or bottom <= top:
         return None
     width, height = right - left, bottom - top
-    image = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
+    image = QImage(width, height, RASTER_FORMAT)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
     try:

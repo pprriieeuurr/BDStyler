@@ -13,7 +13,10 @@ Rasterization choices:
   button, drawn by ``paint_button``; hidden buttons are absent from the plan;
 * the buttons of a menu share **one palette** on the disc (255 colors):
   :func:`~bdstyler.bdmv.menu_palette.share_palette` chooses it here, the flat areas exact, so
-  that the writer keeps the pictures as they are instead of dropping bits of every channel.
+  that the writer keeps the pictures as they are instead of dropping bits of every channel;
+* text antialiased in **gray** on every system: everything is painted in
+  :data:`~bdstyler.gui.qt_utils.RASTER_FORMAT`, never in a format where Qt uses ClearType
+  under Windows (blue and orange edges, made for a computer screen).
 
 To be run in the interface thread: the painters use ``QPixmap``, reserved for that thread,
 and a ``QGuiApplication`` is needed (fonts, paint engine).
@@ -32,7 +35,7 @@ from bdstyler.i18n import tr
 from bdstyler.models import BackgroundKind, Button, ButtonState, Menu, Project
 
 from .painting import draw_pixmap_fitted, paint_button, paint_element
-from .qt_utils import load_pixmap, to_qcolor
+from .qt_utils import RASTER_FORMAT, load_pixmap, to_qcolor
 
 __all__ = [
     "RasterError",
@@ -50,7 +53,7 @@ class RasterError(RuntimeError):
 def render_background(menu: Menu) -> QImage:
     """Opaque background of the menu: color, image, then the visible non-button elements."""
     width, height = menu.size
-    image = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
+    image = QImage(width, height, RASTER_FORMAT)
     painter = QPainter(image)
     painter.fillRect(
         0, 0, width, height, QColor("black")
@@ -74,7 +77,7 @@ def render_background(menu: Menu) -> QImage:
 
 def render_button(button: Button, state: ButtonState) -> QImage:
     """RGBA image (straight alpha) of the size of the button, in the requested state."""
-    image = QImage(button.rect.width, button.rect.height, QImage.Format.Format_ARGB32_Premultiplied)
+    image = QImage(button.rect.width, button.rect.height, RASTER_FORMAT)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
     paint_button(painter, button, state)
