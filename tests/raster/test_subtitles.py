@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from operator import mul
 from pathlib import Path
 
@@ -52,7 +53,8 @@ def test_like_qt(blocks: list[Block], fonts: Path) -> None:
     qt = subtitle_raster.render_screen(blocks, STYLE)
     ours = subtitles.render_screen(blocks, STYLE, fonts)
     assert visible(ours) == pytest.approx(visible(qt), abs=2)
-    assert ink(ours) == pytest.approx(ink(qt), rel=0.05)
+    if sys.platform != "darwin":  # Core Text, which Qt uses there, draws bolder glyphs
+        assert ink(ours) == pytest.approx(ink(qt), rel=0.05)
 
 
 def test_without_outline(fonts: Path) -> None:

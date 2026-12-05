@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -108,6 +109,11 @@ def test_shapes_borders_and_colors(tmp_path: Path, fonts: Path) -> None:
         assert difference(pair, 1) < 0.02, number
 
 
+@pytest.mark.skipif(
+    sys.platform == "darwin",
+    reason="Qt lays text out through Core Text on macOS: other line heights than on Windows "
+    "and Linux, which the phone follows",
+)
 def test_texts_are_at_the_same_place(tmp_path: Path, fonts: Path) -> None:
     def text(color: str, area: Rect, text: str, size: int, **style: bool) -> TextElement:
         font = FontStyle(family="Liberation Sans", size=size, **style)
