@@ -9,7 +9,7 @@ an ISO image ready to burn.
 ![BDStyler main window: project tree, main menu editor and properties of the selected “Play” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 0.6.1, pre-alpha.** The whole pipeline works and its output has been read back by independent
+> **Version 0.7.0, pre-alpha.** The whole pipeline works and its output has been read back by independent
 > software (libbluray, VLC), but only one set-top player has tried it: menus, playback, sound, chapters and
 > most subtitles work there; three defects it revealed are being fixed
 > ([QUALIFICATION §5](docs/QUALIFICATION.md)). **No compatibility is promised** with other players: do not
@@ -96,7 +96,7 @@ Python and Qt included:
   `bdstyler` and `bdstyler-cli` commands, with ffmpeg (recommended by the package). Elsewhere, unpack the
   archive and start `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your
   desktop.
-* **Android** 8 or newer, arm64 (`BDStyler-<version>-android-arm64.apk`, in the releases after 0.6.0):
+* **Android** 8 or newer, arm64 (`BDStyler-<version>-android-arm64.apk`, in the releases since 0.7.0):
   a disc of the videos of the phone. Choose up to 8 videos and a template, change the name of the disc and
   the texts of its menus: the phone compiles the ISO image into `Download/BDStyler`, checks the disc with
   the judges of “Diagnose a disc”, and you burn it on a computer. The compilation takes about as long as
@@ -113,10 +113,14 @@ Python and Qt included:
   there (below).
 * **macOS**: the first opening is refused (“Apple could not verify…”): in **System Settings → Privacy &
   Security**, click **Open Anyway** next to the message about BDStyler, once.
+* **Android**: the APK is signed with the key of the project, but does not come from Google Play: Android
+  asks once to let your browser or your file manager install unknown apps. From 0.7.0 on, each version
+  installs over the previous one.
 
 Each package is built, installed and started (self-test) by the continuous integration on its system; the
 Debian packages are also installed on a clean Debian. Beyond that, the Linux and macOS versions have not
-been used by anyone yet.
+been used by anyone yet. The APK is only built there: the same ffmpeg, linked statically, compiles the
+sample disc of the application in an emulator. The application itself has been tried on one phone.
 
 ## Installation from source
 

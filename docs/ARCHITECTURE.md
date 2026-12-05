@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **pre-alpha (0.6.1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **pre-alpha (0.7.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -712,10 +712,10 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0 and 0.6.1,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1 and 0.7.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
-   with mypy, applications and packages for six targets), ✅ **repository in English** (2026-12-03): README and `docs/`, then
+   with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
    code comments, docstrings, tool messages and commit messages (the interface source strings stay in
    French, translated by the catalogs), ✅ **menu editor**: copy / cut / paste, alignment and
    distribution (2026-12-03), ✅ **templates and video slots** (2026-12-04, release 0.4.0): start dialog
@@ -730,9 +730,13 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    chapter, then what follows their end, the tracks chosen and the Top Menu key, as the disc asks for
    them (`core/playback.py`), ✅ **video copy without re-encoding** (2026-12-04, release 0.6.0, **experimental**): a
    compliant H.264 video copied if its title asks for it, judged picture by picture once copied, its
-   chapters on its IDR pictures, a refused copy re-encoded — never played by a player yet.
+   chapters on its IDR pictures, a refused copy re-encoded — never played by a player yet, ✅ **Android
+   application** (2026-12-05, release 0.7.0): a disc of the videos of the phone, compiled on the phone
+   (`android/`: Kotlin and Compose, the core embedded by Chaquopy, `raster/` instead of Qt, ffmpeg built
+   for the APK), its licenses shown by the application.
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
-   self-test, in the CI. The English translations (interface and documentation) have only been reviewed by
+   self-test, in the CI; the Android application has been tried on one phone only, and its speed has not
+   been measured. The English translations (interface and documentation) have only been reviewed by
    their author: a review by a native English speaker is still to be done. The German, Spanish and Italian
    catalogs were drafted with an AI assistant: a review by native speakers is still to be done too.
