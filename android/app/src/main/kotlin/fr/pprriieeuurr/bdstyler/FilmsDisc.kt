@@ -136,6 +136,7 @@ class DiscModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openLibrary() {
+        if (_plan.value is Plan.Running) return // the plan would not be that of the videos
         _library.value = Library.Loading
         viewModelScope.launch(Dispatchers.IO) {
             val read = runCatching { queryVideos(context) }
@@ -173,7 +174,7 @@ class DiscModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun chooseTemplate(key: String) {
-        if (key == _template.value) return
+        if (key == _template.value || _plan.value is Plan.Running) return
         _template.value = key
         _plan.value = Plan.None
     }
@@ -244,7 +245,9 @@ fun DiscSection(model: DiscModel, ready: Boolean, busy: Boolean) {
     val template by model.template.collectAsState()
     val plan by model.plan.collectAsState()
     val compilation by Compilation.state.collectAsState()
-    val locked = busy || compilation is Compilation.Running
+    // While the videos are analyzed, neither they nor the template change: the plan would not be
+    // theirs.
+    val locked = busy || compilation is Compilation.Running || plan is Plan.Running
     var refused by remember { mutableStateOf(false) }
     val askVideos = rememberLauncherForActivityResult(RequestMultiplePermissions()) {
         refused = !canReadVideos(context)
@@ -275,7 +278,7 @@ fun DiscSection(model: DiscModel, ready: Boolean, busy: Boolean) {
         Templates(model, templates, template, chosen.size, locked)
         Button(
             onClick = model::prepare,
-            enabled = template != null && plan !is Plan.Running && !locked,
+            enabled = template != null && !locked,
         ) {
             Text(stringResource(R.string.disc_prepare))
         }
