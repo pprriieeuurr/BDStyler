@@ -62,4 +62,7 @@
     <string name="notification_compiling">Compilation de %1$s</string>
     <string name="notification_ready">Disque compilé et contrôlé : son image est dans Download/BDStyler.</string>
     <string name="notification_failed">Le disque a échoué : le détail est dans BDStyler.</string>
+    <string name="licences_title">Licences</string>
+    <string name="licences_back">Retour</string>
+    <string name="licences_none">Cette version de l’application n’a pas de fichiers de licences.</string>
 </resources>

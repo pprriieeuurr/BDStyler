@@ -370,8 +370,10 @@ jobs:
         run: ./gradlew :app:assembleRelease
 
       # Next to the application, the sources of its ffmpeg and x264, the script that built them and
-      # what it built (README.txt): the GPL asks for them.
-      - name: Name the package like the others, check its signature and its ffmpeg, add the sources
+      # what it built (README.txt): the GPL asks for them. Inside it, the inventory of the licenses
+      # (tools/android_licences.py), shown as that of the desktop applications; a gap fails here:
+      # what the APK embeds does not depend on the runner.
+      - name: Name the package like the others, check its signature, ffmpeg and licenses, add the sources
         run: |
           version=$(PYTHONPATH=src python -c "import bdstyler; print(bdstyler.__version__)")
           package="packages/BDStyler-$version-android-arm64.apk"
@@ -381,7 +383,13 @@ jobs:
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)
           "$tools/apksigner" verify --print-certs "$package"
           unzip -l "$package" lib/arm64-v8a/libffmpeg.so lib/arm64-v8a/libffprobe.so \
-            assets/ffmpeg/README.txt
+            assets/ffmpeg/README.txt assets/licences/README.txt
+          unzip -p "$package" assets/licences/README.txt > "$RUNNER_TEMP/licences.txt"
+          cat "$RUNNER_TEMP/licences.txt"
+          if grep -q '^Gaps found' "$RUNNER_TEMP/licences.txt"; then
+            echo "::error::The inventory of the licenses of the APK has gaps (above)."
+            exit 1
+          fi
           ffmpeg=android/ffmpeg
           tar -cf "packages/BDStyler-$version-android-arm64-ffmpeg-sources.tar" \
             -C "$ffmpeg/out/sources" . -C "$PWD/$ffmpeg/out/assets/ffmpeg" README.txt \

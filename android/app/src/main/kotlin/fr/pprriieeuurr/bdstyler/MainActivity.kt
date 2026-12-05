@@ -25,12 +25,16 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,8 +50,8 @@ import org.json.JSONObject
 
 private const val TAG = "BDStyler"
 
-/** A disc of the videos of the phone, a sample disc that the phone compiles and checks, and what
- * the Python core says of itself. */
+/** A disc of the videos of the phone, a sample disc that the phone compiles and checks, what the
+ * Python core says of itself, and the licenses of what the application embeds. */
 class MainActivity : ComponentActivity() {
     private val model: MainModel by viewModels()
     private val disc: DiscModel by viewModels()
@@ -62,10 +66,18 @@ class MainActivity : ComponentActivity() {
                     val sample by model.sample.collectAsState()
                     val library by disc.library.collectAsState()
                     val scroll = rememberScrollState() // kept while the videos are chosen
-                    if (library is Library.Closed) {
-                        MainScreen(environment, disc, sample, model::compileSampleDisc, scroll)
-                    } else {
-                        VideoPicker(disc)
+                    var licences by rememberSaveable { mutableStateOf(false) }
+                    when {
+                        licences -> LicencesScreen(close = { licences = false })
+                        library is Library.Closed -> MainScreen(
+                            environment,
+                            disc,
+                            sample,
+                            model::compileSampleDisc,
+                            scroll,
+                            openLicences = { licences = true },
+                        )
+                        else -> VideoPicker(disc)
                     }
                 }
             }
@@ -137,6 +149,7 @@ private fun MainScreen(
     sample: SampleDisc,
     compileSample: () -> Unit,
     scroll: ScrollState,
+    openLicences: () -> Unit,
 ) {
     val compilation by Compilation.state.collectAsState()
     Column(
@@ -171,6 +184,8 @@ private fun MainScreen(
                 }
             }
         }
+        // Reachable even if Python does not start.
+        TextButton(onClick = openLicences) { Text(stringResource(R.string.licences_title)) }
     }
 }
 

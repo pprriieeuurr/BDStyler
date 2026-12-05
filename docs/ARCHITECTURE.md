@@ -165,11 +165,14 @@ BDStyler/
 │                                    embedded by Chaquopy, without gui/: a disc of the videos of the phone
 │                                    (a template and its texts, compiled by a foreground service) and a
 │                                    sample disc; the fonts that raster/ draws with: Liberation Sans;
+│                                    a screen of the licenses of what it embeds;
 │                                    ffmpeg/build.sh: its ffmpeg, from pinned sources
-├─ packaging/                        what the packages need: licenses/LGPL-3.0.txt (Qt),
+├─ packaging/                        what the packages need: licenses/ (LGPL-3.0 for Qt; Apache-2.0,
+│                                    Chaquopy, libffi, bzip2, Zstandard for the APK),
 │                                    windows/bdstyler.iss (Inno Setup), linux/bdstyler.desktop (menu)
 ├─ tools/make_qualification_disc.py  qualification disc: test media, compilation, checks, test sheet
 ├─ tools/build_app.py                standalone application (PyInstaller): icon, licenses, checks, self-test
+├─ tools/android_licences.py         licenses of the APK and their inventory (run by its Gradle build)
 ├─ tools/package_app.py              its packages: zip + installer, disk image, tar.gz + Debian package
 ├─ tools/i18n.py                     translations: string extraction (.pot template), update, check
 ├─ spikes/bdmvkit/                   archived spike (its other scripts: commit 2a5010a) — OUTSIDE the package
@@ -291,6 +294,7 @@ BDStyler/
    ├─ test_cli.py                      the command line: its commands, help in each language, Ctrl+C
    ├─ test_android_bridge.py           the Python side of the Android application: imports, ffmpeg, language
    ├─ test_android_films_disc.py       its disc of videos: slots of the template, frame rate, texts, image name
+   ├─ test_android_licences.py         the licenses of the APK: inventory, gaps, texts not shipped by a package
    ├─ bdmv/                            plan, ATS (synthetic streams), simulated bdmvkit adapter, extras
    ├─ diagnostics/                     the judges on discs described by hand, udfkit images, their imports
    ├─ encoders/                        ISO image with the real udfkit (pure Python, fast)
@@ -355,6 +359,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **ffmpeg in the APK, as programs named like libraries** (`android/ffmpeg/build.sh`) | An application that targets Android 10 or later may only run programs from the folder where Android unpacks its native libraries: ffmpeg and ffprobe go there as `libffmpeg.so` and `libffprobe.so`, unpacked at installation, and the Python side links them as `ffmpeg` and `ffprobe` in a folder at the head of the PATH, again at each start since that folder moves at each update: the core and `bdmvkit` find them with `shutil.which`, unchanged. Each program holds the libraries of ffmpeg and x264, and needs only those that every Android offers (libc, libm, libdl, libz): a static program would carry the libc of the newest Android, whose system calls the seccomp filter of an older one may refuse. These programs need Android: the CI links the same objects statically and runs those through qemu, up to the sample disc of the application, checked by the judges. |
 | **The videos of the phone read by their path, the image written into `Download/BDStyler`** (`android/…/Videos.kt`) | ffmpeg is a program of its own: it opens paths, not the `content://` addresses of the picker of Android, and copying each video first would take as much room again. The application lists the videos itself (MediaStore) and gives ffmpeg their paths, which Android lets its programs read through its file system of shared storage (Android 11 and later; before, with the permission to read storage): all the videos, or on Android 14 those the user chose, who can choose others at each new request. The image goes by path into `Download/BDStyler`, which every file manager shows and from which a computer copies it; its name carries the date and time, so it never meets a file left by an earlier installation, which the application could neither see nor replace. The disc itself is made in the storage of the application, emptied each time. |
 | **The compilation in a foreground service** (`CompileService.kt`) | It lasts as long as the videos, often more, and Android stops an application in the background: the service shows its progress in a notification that can stop it, and a partial wake lock keeps the processor going with the screen off. Its type is `specialUse`: the types that would fit (`dataSync`, `mediaProcessing`) are stopped after 6 hours by Android 15, less than some compilations on a phone. The disc is prepared as on the desktop (`core.slots`, `core.pipeline.assess`), from a template whose empty slots are removed, at the Blu-ray frame rate closest to that of most of their duration; the judges then check it as “Diagnose a disc” does. |
+| **The licenses of the APK inventoried at each build** (`tools/android_licences.py`) | What an APK embeds is decided by Chaquopy and Gradle, not listed anywhere by hand: the script reads it where they put it, the metadata of the Python packages in the zips of Chaquopy and the Android libraries in the graph of the variant, so that a new dependency appears in the inventory by itself. An Android library is under the Apache License 2.0 only if its group is known to be (AndroidX, Kotlin, kotlinx, and three named ones): any other is a gap, which the CI refuses. The texts that no package ships are kept in `packaging/licenses/`: that of Chaquopy (its tag 17.2.0), and those that python.org ships in its Windows build for libffi, bzip2 and Zstandard, the same libraries as in the Python of Chaquopy. |
 | **Combos with Python values** (`ValueCombo`) | `QComboBox.itemData` converts a `StrEnum` to `str` through `QVariant`: the enumerated type would be silently lost. |
 | **Connections through bound methods + `isValid` guard** | Qt destroys child widgets *before* cutting the window's connections; lambdas/`partial` would call deleted objects (`already deleted` errors seen, then fixed). |
 | **Versioned JSON project file, atomic write** | Readable in a diff, migratable (`_MIGRATIONS`), never a half-written project. |
@@ -471,7 +476,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1855 tests** without a display, **16 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1881 tests** without a display, **16 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
   menus, chapters, end actions, the tracks after a button, Top Menu, slots; then in the window: the movie
@@ -481,8 +486,8 @@ the others (SPIKE_BDMVKIT §7).
   streams, wrap-around modulo 2³⁰, cancellation then resumption), *simulated* `bdmvkit` adapter (what it asks
   of the library, errors, cancellation, cleanup), ISO image with the real `udfkit` (its manifest
   identical to `udfkit`'s byte for byte, progress and cancellation while it is read back, a damaged file or
-  structure named), rasterization (with Qt, and without it for Android: the same pictures),
-  consistency of the extras (`pyproject.toml` ↔ `requirements-disc.txt`); for analysis: translation of
+  structure named), rasterization (with Qt, and without it for Android: the same pictures), the
+  inventory of the licenses of the APK (zips made like those of Chaquopy, gaps), consistency of the extras (`pyproject.toml` ↔ `requirements-disc.txt`); for analysis: translation of
   recorded ffprobe replies ("N/A" fields, levels, cover image), ffprobe errors and timeouts, compliance rules
   (one per case), import and re-analysis in the interface (a single undo step), and a real MKV made by
   ffmpeg then analyzed.
@@ -647,6 +652,16 @@ the Debian `copyright` file of each system library. `licences/README.txt` is the
 where the source code is (tag of BDStyler, tags of Qt and Qt for Python, Debian source packages) and a link
 to the licenses of the third-party code inside Qt. The Qt libraries stay separate files that the user can
 replace, as the LGPL requires.
+
+**Android application** (`tools/android_licences.py`, run by its Gradle build): the same inventory, in
+`licences/` of the assets of the APK, which its “Licenses” screen shows. It covers BDStyler, Python (the
+license of the build machine's, without the conditions of python.org's Windows build) and the libraries
+inside the Python of Chaquopy (OpenSSL, libffi, bzip2, Zstandard; SQLite and xz ask for no notice),
+Chaquopy and what its runtime holds (setuptools, pyelftools), `bdmvkit` and `udfkit` (read in the zips
+that Chaquopy puts into the APK), the Liberation fonts, and the Android libraries of the variant, from
+the graph of Gradle (AndroidX, Kotlin: Apache-2.0). ffmpeg and x264 keep their own `ffmpeg/` folder,
+from `android/ffmpeg/build.sh`, and their sources go with each release. The texts that no package ships
+are in `packaging/licenses/`. The CI shows the inventory and refuses one with a gap.
 
 ## 9. Proposed roadmap
 

@@ -103,7 +103,8 @@ Python and Qt included:
   the videos, often
   longer, and goes on with the screen off. The menus are those of the templates, with your texts: they
   cannot be designed on the phone. A sample disc (a film of 4 seconds that it makes, with subtitles and a
-  menu) checks that the core of BDStyler runs on the device, with the ffmpeg that it carries.
+  menu) checks that the core of BDStyler runs on the device, with the ffmpeg that it carries. Its
+  “Licenses” screen shows the license of every component it embeds.
 
 **The applications are not signed** with a publisher certificate:
 
@@ -299,4 +300,5 @@ of PyInstaller (GPL with an exception for the programs it packages). The standal
 their license texts in its `licences/` folder. ffmpeg is not provided: install it yourself. The Android
 application contains the Liberation Sans fonts (SIL Open Font License 1.1), and ffmpeg and x264 (GPL,
 version 2 or later), built from their sources, which go with each release
-(`BDStyler-<version>-android-arm64-ffmpeg-sources.tar`).
+(`BDStyler-<version>-android-arm64-ffmpeg-sources.tar`); it carries the license texts of everything it
+embeds (Python, Chaquopy, the Android libraries…), which its “Licenses” screen shows.

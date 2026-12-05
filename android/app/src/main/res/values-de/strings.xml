@@ -60,4 +60,7 @@
     <string name="notification_compiling">%1$s wird kompiliert</string>
     <string name="notification_ready">Disc kompiliert und geprüft: Das Abbild liegt in Download/BDStyler.</string>
     <string name="notification_failed">Die Disc ist fehlgeschlagen: Details in BDStyler.</string>
+    <string name="licences_title">Lizenzen</string>
+    <string name="licences_back">Zurück</string>
+    <string name="licences_none">Diese Version der Anwendung enthält keine Lizenzdateien.</string>
 </resources>

@@ -68,4 +68,9 @@
     <string name="notification_compiling">Compiling %1$s</string>
     <string name="notification_ready">Disc compiled and checked: its image is in Download/BDStyler.</string>
     <string name="notification_failed">The disc failed: the details are in BDStyler.</string>
+    <!-- The licenses of what the application embeds: Licences.kt (licences/ and ffmpeg/ of the
+         assets, from tools/android_licences.py and android/ffmpeg/build.sh). -->
+    <string name="licences_title">Licenses</string>
+    <string name="licences_back">Back</string>
+    <string name="licences_none">This build of the application has no license files.</string>
 </resources>
