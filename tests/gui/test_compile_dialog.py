@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import shiboken6
 from PySide6.QtWidgets import QApplication, QDialog
 
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
@@ -207,8 +208,13 @@ class TestSetup:
             iso_backend=QuickIso(),
             readable=readable,
         )
-        assert asked == [Path("img/logo.png")]
-        assert unreadable not in checks(told)
+        try:
+            assert asked == [Path("img/logo.png")]
+            assert unreadable not in checks(told)
+        finally:
+            # Without a parent, the dialog would wait for the cyclic garbage collector, which
+            # can run on the worker thread of a later test: Qt widgets die on their own thread.
+            shiboken6.delete(told)
 
     def test_a_missing_tool_blocks_and_says_so(
         self, make_dialog: Callable[..., CompileDialog]
