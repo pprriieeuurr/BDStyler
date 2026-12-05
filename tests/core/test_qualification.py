@@ -18,6 +18,7 @@ from bdstyler.models import (
     AudioStreamInfo,
     EncodingMode,
     MediaInfo,
+    MenuMusic,
     SubtitleStreamInfo,
     TextElement,
     VideoStreamInfo,
@@ -78,6 +79,17 @@ def plan(sources: q.QualificationSources) -> DiscPlan:
     """Plan of the disc, with the analysis that the media made by the tool give."""
     film, bonus = analyses(sources)
     project = q.build_project(sources, film_info=film, bonus_info=bonus)
+    return compile_project(project)
+
+
+@pytest.fixture
+def music_plan(sources: q.QualificationSources) -> DiscPlan:
+    """Plan of the disc that the tool makes with ``--music``: its main menu plays a music."""
+    film, bonus = analyses(sources)
+    path = sources.film.with_name("musique.flac")
+    path.write_bytes(b"fLaC")
+    music = MenuMusic(path=path, duration_ms=q.FULL.music_seconds * 1000)
+    project = q.build_project(sources, film_info=film, bonus_info=bonus, music=music)
     return compile_project(project)
 
 
@@ -223,6 +235,56 @@ class TestDisc:
         ]
 
 
+class TestMusic:
+    """The disc made with ``--music``: the same disc, its main menu playing a music."""
+
+    def test_the_music_is_three_notes_and_a_silence(self) -> None:
+        assert (q.FULL.music_seconds, q.QUICK.music_seconds) == (20, 4)
+        tones = {q.FILM_FRENCH_TONE, q.FILM_ENGLISH_TONE, q.BONUS_TONE}
+        assert list(q.MUSIC_NOTES) == sorted(q.MUSIC_NOTES)  # rising
+        assert tones.isdisjoint(q.MUSIC_NOTES)  # never taken for the sound of a title
+
+    def test_the_main_menu_alone_plays_it(self, plan: DiscPlan, music_plan: DiscPlan) -> None:
+        assert [menu.music for menu in plan.menus] == [None, None, None]
+        played = [(menu.name, menu.music, menu.music_s) for menu in music_plan.menus]
+        (music,) = [path for _, path, _ in played if path is not None]
+        assert music.name == "musique.flac"
+        assert played == [
+            ("Menu principal", music, 20.0),
+            ("Chapitres", None, None),
+            ("Langues (essais)", None, None),
+        ]
+
+    def test_one_more_button_chooses_a_track_before_the_music(
+        self, plan: DiscPlan, music_plan: DiscPlan
+    ) -> None:
+        before, after = buttons(plan, "Langues (essais)"), buttons(music_plan, "Langues (essais)")
+        assert list(after) == [*before, q.AUDIO_THEN_MENU]  # the buttons of before, where they were
+        added = after[q.AUDIO_THEN_MENU]
+        assert (added.audio, added.subtitle) == (2, None)  # type: ignore[attr-defined]
+        assert (added.jump.kind, added.jump.number) == (  # type: ignore[attr-defined]
+            DestinationKind.MENU,
+            1,
+        )
+        assert list(buttons(music_plan, "Menu principal")) == list(buttons(plan, "Menu principal"))
+        assert list(buttons(music_plan, "Chapitres")) == list(buttons(plan, "Chapitres"))
+
+    def test_the_plan_warns_as_for_any_project_with_a_music(
+        self, plan: DiscPlan, music_plan: DiscPlan
+    ) -> None:
+        assert not [issue for issue in plan.warnings if issue.code.startswith("menu.music")]
+        notes = {issue.code: issue.message for issue in music_plan.warnings}
+        assert "menu.music_experimental" in notes
+        assert "« Film en VO sous-titrée »" in notes["menu.music_audio_choice"]  # tests H6, H7
+        codes = sorted(i.code for i in music_plan.warnings if i.code.startswith("action."))
+        assert codes == [
+            "action.audio_clears_subtitles",  # "Film, audio 2 seul" (test E3)
+            "action.audio_clears_subtitles",  # "Audio 2, puis menu" (H7)
+            "action.subtitle_choice_reset",
+            "action.subtitle_choice_reset",
+        ]
+
+
 class TestGrid:
     def test_the_grid_has_its_markers(self) -> None:
         text = GRID.read_text(encoding="utf-8")
@@ -235,9 +297,21 @@ class TestGrid:
         block = text[start:end]
         assert "CHAPITRE 2 / 2" in block and q.clock(q.FULL.bonus_chapters[1]) in block
 
-    def test_the_grid_names_every_button(self, plan: DiscPlan) -> None:
+    def test_the_checklist_of_the_music_follows_the_others(self) -> None:
         text = GRID.read_text(encoding="utf-8")
-        labels = [button.label for menu in plan.menus for button in menu.buttons]
+        start, end = text.index("<!-- musique -->"), text.index("<!-- /musique -->")
+        assert text.index("<!-- /copie -->") < start < end
+        block = text[start:end]
+        assert f'"{q.AUDIO_THEN_MENU}"' in block and '"Film en VO sous-titrée"' in block
+        assert [f"| H{k} |" in block for k in range(1, 8)] == [True] * 7
+        low, middle, high = q.MUSIC_NOTES
+        assert f"{low}, {middle} and {high} Hz" in text  # what the tool makes, as §1 says it
+        assert f"{q.FULL.music_note} s each" in block
+        assert f"every {q.FULL.music_seconds} s" in block
+
+    def test_the_grid_names_every_button(self, plan: DiscPlan, music_plan: DiscPlan) -> None:
+        text = GRID.read_text(encoding="utf-8")
+        labels = [button.label for p in (plan, music_plan) for m in p.menus for button in m.buttons]
         missing = [label for label in labels if label not in text and "Chapitre " not in label]
         assert missing == []
 

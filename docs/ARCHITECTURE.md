@@ -157,7 +157,8 @@ against the plan, UDF 2.50 read back by an independent parser, folder and image 
 judges are part of the package (`diagnostics/`) and read back every disc of the integration tests, in the
 CI. **On a player**: a single one so far, an older Panasonic, has played qualification discs 1 and 2
 (2026-12-03): menus, playback, sound, chapters and most subtitles work there, three defects are being
-investigated ([QUALIFICATION.md](QUALIFICATION.md) §5). The video copy has not been tried on a player.
+investigated ([QUALIFICATION.md](QUALIFICATION.md) §5). Neither the video copy nor the music of a menu
+has been tried on a player: the qualification tool makes a disc for each (`--copy`, `--music`).
 
 ## 2. Source tree
 
@@ -494,7 +495,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1967 tests** without a display, **16 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1973 tests** without a display, **17 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
   menus, chapters, end actions, the tracks after a button, Top Menu, slots; then in the window: the movie
@@ -605,8 +606,8 @@ the others (SPIKE_BDMVKIT §7).
   encoded by the real x264 at its Blu-ray settings: its clip takes the room its rate gives it, and the
   judges find on the disc what the plan asks. A movie that x264 made at those settings is also **copied**
   onto a disc: no encoding, the clip judged picture by picture, its chapter on an IDR picture in the
-  playlist; and the qualification tool makes its short disc twice, the second time with its bonus copied
-  (`--copy`). Also slow, without ffmpeg: an image holding a file of **4 GiB + 123,456 bytes** (sparse
+  playlist; and the qualification tool makes its short disc three times: as it is, with its bonus copied
+  (`--copy`), and with a music in its main menu (`--music`), whose clip it listens to. Also slow, without ffmpeg: an image holding a file of **4 GiB + 123,456 bytes** (sparse
   sources), written by `UdfkitBackend`, then read back by a UDF reader of the test's own (anchor,
   partitions, metadata file, file entries, each descriptor checked): every byte is its source's, so are the
   digests of the manifest, and Python never holds more than a few MiB.
@@ -717,9 +718,10 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    and produces a test sheet; the checklist to run in front of the player is in
    [QUALIFICATION.md](QUALIFICATION.md). Menus, playback, sound and chapters work on that player; of the
    three defects found (QUALIFICATION §5), C9 (subtitles) is partly fixed and D1 and D2 are open. **Left**:
-   disc 3 on the player (waiting for new BD-R discs) and a disc made with `--copy` (its bonus copied without
-   re-encoding, checklist G), then depending on their results: IG PES written by us (DTS), fixes for D1 and
-   D2, HDMV menus executed by a full player; results to be recorded in `docs/`.
+   disc 3 on the player (waiting for new BD-R discs), a disc made with `--copy` (its bonus copied without
+   re-encoding, checklist G) and one made with `--music` (its main menu playing a music, checklist H), then
+   depending on their results: IG PES written by us (DTS), fixes for D1 and D2, HDMV menus executed by a
+   full player; results to be recorded in `docs/`.
 8. 🟡 **Finishing touches** — *in progress* (2026-12-03): ✅ movable projects (relative paths, files found
    again, missing videos refused before encoding), ✅ recent projects, ✅ preferences (ffmpeg folder),
    ✅ icon, ✅ Qt standard buttons in French, ✅ **standalone application** (PyInstaller 6.22.3, accepted

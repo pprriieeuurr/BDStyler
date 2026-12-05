@@ -4,7 +4,7 @@ Short version (titles of 40 s and 20 s, compliant encoding): the whole tool runs
 project, compilation, ISO image, software checks except libbluray (titles < 180 s), test sheet.
 Run in a separate process, as the maintainer does, with the tests' "offscreen" Qt platform:
 the tool must then load a font itself. Then the same disc with its bonus copied without
-re-encoding (``--copy``), without the image.
+re-encoding (``--copy``), and with a music in its main menu (``--music``), without the image.
 """
 
 from __future__ import annotations
@@ -67,3 +67,28 @@ def test_the_quick_disc_with_its_bonus_copied(tmp_path: Path) -> None:
     sheet = (out / "fiche-de-test.md").read_text(encoding="utf-8")
     assert "| bonus: video copied, not re-encoded | ✓ | copied |" in sheet
     assert "### G. " in sheet and not (out / "BDSTYLER_ESSAI.iso").exists()
+
+
+def test_the_quick_disc_with_music_in_its_main_menu(tmp_path: Path) -> None:
+    out = tmp_path / "musique"
+    done = subprocess.run(
+        [sys.executable, str(TOOL), "--quick", "--music", "--no-iso", "--out", str(out)],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1200,
+        check=False,
+    )  # fmt: skip
+    assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-2000:]
+    assert "RESULT: all passed" in done.stdout
+    assert "Musique des menus : fonction expérimentale" in done.stdout  # the plan's warnings
+    assert "Le bouton « Film en VO sous-titrée » choisit la piste audio 2" in done.stdout
+    assert (out / "medias" / "musique.flac").is_file()
+    sheet = (out / "fiche-de-test.md").read_text(encoding="utf-8")
+    # the clips of the three menus follow those of the two titles: the main menu's is the third
+    assert "| 00003.m2ts (main menu): its music, one stereo AC-3 track | ✓ | 0x1100: 2 |" in sheet
+    heard = "262 Hz, 330 Hz, 392 Hz, then a peak of 0"
+    assert (
+        f"| 00003.m2ts (main menu): its three notes in order, then a silence | ✓ | {heard} |"
+        in sheet
+    )
+    assert "| other menus: silent | ✓ | 2 clip(s) without sound |" in sheet
+    assert "### H. " in sheet and "### G. " not in sheet
+    assert "✗" not in sheet.split("## Player")[0]  # no software check failed

@@ -6,6 +6,8 @@ has an expected result that can be seen or heard with no other tool than the rem
 * the picture carries, burned in, the name of the title, the number of the current chapter with
   its expected start, and the elapsed time;
 * each audio track has its own tone (440 Hz continuous, 880 Hz with beeps, 660 Hz);
+* the music of the main menu, on the discs that have one, is three rising notes then a silence:
+  the moment it starts again can be heard;
 * each subtitle announces the instant it must appear at ("FR n° 3 — prévu à 0:25"): comparing
   it with the burned-in time is enough to judge the synchronization.
 
@@ -35,6 +37,7 @@ from bdstyler.models import (
     FontStyle,
     MediaInfo,
     Menu,
+    MenuMusic,
     Project,
     Rect,
     ShapeElement,
@@ -73,6 +76,13 @@ class QualificationSpec:
     bonus_chapters: tuple[int, ...]
     #: Gap between two numbered subtitles (s).
     cue_every: int = 10
+    #: Length of each of the three notes of the menu's music, and of the silence after them (s).
+    music_note: int = 5
+
+    @property
+    def music_seconds(self) -> int:
+        """Length of the music of the main menu: three notes and a silence."""
+        return (len(MUSIC_NOTES) + 1) * self.music_note
 
 
 FULL = QualificationSpec(
@@ -87,12 +97,17 @@ QUICK = QualificationSpec(
     film_chapters=(0, 10, 20, 30),
     bonus_seconds=20,
     bonus_chapters=(0, 15),
+    music_note=1,
 )
 
 #: Tones of the audio tracks (Hz), announced in the checklist.
 FILM_FRENCH_TONE = 440
 FILM_ENGLISH_TONE = 880
 BONUS_TONE = 660
+#: Notes of the music of the main menu (Hz), one after the other, then a silence.
+MUSIC_NOTES = (262, 330, 392)
+#: Button of the "Langues (essais)" menu that only a disc with music has (test H7).
+AUDIO_THEN_MENU = "Audio 2, puis menu"
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +117,7 @@ class QualificationSources:
     film_srt: Path  # French subtitles of the movie (separate file)
     bonus_srt: Path  # French subtitles of the bonus (track 1)
     bonus_srt_en: Path  # English subtitles of the bonus (track 2), shown at startup
+    music: Path | None = None  # music of the main menu (``--music``): three notes, a silence
 
 
 # --------------------------------------------------------------------------- #
@@ -220,6 +236,7 @@ def build_project(
     spec: QualificationSpec = FULL,
     stamp: str = "",
     copy_bonus: bool = False,
+    music: MenuMusic | None = None,
 ) -> Project:
     """The disc's project: two titles, three menus (main, chapters, language tests).
 
@@ -227,6 +244,10 @@ def build_project(
     tell two test discs apart in front of the player). ``copy_bonus``: the bonus's video copied
     onto the disc as it is (``EncodingMode.REMUX``, experimental) — its file must then be
     encoded the way a Blu-ray wants it, as ``tools/make_qualification_disc.py --copy`` does.
+    ``music``: played by the main menu, again and again (experimental; ``--music`` of the tool);
+    the two other menus stay silent, and the "Langues (essais)" menu gets one more button, which
+    chooses the second audio track then goes back to the main menu: does the player still know
+    that choice once it has played the music (test H7)?
     """
     project = Project.new("Disque d'essai BDStyler")
     project.disc.volume_label = VOLUME_LABEL
@@ -243,6 +264,7 @@ def build_project(
     project.add_title(bonus)
 
     main = project.menus[0]
+    main.music = music
     chapters = Menu(name="Chapitres")
     languages = Menu(name="Langues (essais)")
     project.add_menu(chapters)
@@ -297,21 +319,26 @@ def build_project(
         ]
         + [("Retour au menu", [to_main])],
     )
+    trials: list[tuple[str, list[Action]]] = [
+        # choice made in a menu, then playback started from the main menu: does it hold?
+        (
+            "Sous-titres FR, puis menu",
+            [Action(kind=ActionKind.SET_SUBTITLE, stream_number=1), to_main],
+        ),
+        ("Sous-titres coupés, puis menu", [Action(kind=ActionKind.SET_SUBTITLE), to_main]),
+        # "audio only" before starting the movie: do the current subtitles survive?
+        ("Film, audio 2 seul", [Action(kind=ActionKind.SET_AUDIO, stream_number=2), play]),
+        ("Retour au menu", [to_main]),
+    ]
+    if music is not None:  # a track chosen here, then the main menu and its music: does it hold?
+        trials.append(
+            (AUDIO_THEN_MENU, [Action(kind=ActionKind.SET_AUDIO, stream_number=2), to_main])
+        )
     _fill_menu(
         languages,
         "Langues — comportements à observer",
         "Chaque essai est décrit dans la grille (section E) : notez ce que fait la platine",
-        [
-            # choice made in a menu, then playback started from the main menu: does it hold?
-            (
-                "Sous-titres FR, puis menu",
-                [Action(kind=ActionKind.SET_SUBTITLE, stream_number=1), to_main],
-            ),
-            ("Sous-titres coupés, puis menu", [Action(kind=ActionKind.SET_SUBTITLE), to_main]),
-            # "audio only" before starting the movie: do the current subtitles survive?
-            ("Film, audio 2 seul", [Action(kind=ActionKind.SET_AUDIO, stream_number=2), play]),
-            ("Retour au menu", [to_main]),
-        ],
+        trials,
     )
     return project
 

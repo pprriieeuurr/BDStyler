@@ -59,6 +59,16 @@ its copy ("Copier sans ré-encoder (expérimental)"); the writing examines the c
 the video was copied rather than re-encoded and judge its clip, and the sheet adds checklist G (§3). Make it
 a disc of its own (`--out out\qualification-copie`): no copied video has been played by a player yet.
 
+`--music` makes a disc whose **main menu plays a music** again and again (experimental): three rising notes
+of 5 s each (262, 330 and 392 Hz), then 5 s of silence — 20 s in all, so that the moment the music starts
+again is heard. The two other menus stay silent, and "Langues (essais)" gets one more button, "Audio 2, puis
+menu" (audio 2, then the menu). Four more software checks listen to the clip of the main menu (one stereo
+AC-3 track as long as the music, its notes in order, its silence) and make sure that the other menus have no
+sound, and the sheet adds checklist H (§3). The compilation warns twice, as it does for any project with a
+music: the function is experimental, and a player may forget the audio track that a button chooses — which
+is what H6 and H7 try. Make it a disc of its own too (`--out out\qualification-musique`): no menu with music
+has been played by a player yet.
+
 ## 2. Burning
 
 * A **BD-RE** (rewritable) preferably: it can be reused for the next trials. Slow speed (2× or 4×): fewer
@@ -197,6 +207,25 @@ C3 and C5 again, on the copy.
 | G3 | During the bonus: fast forward and rewind | They work; the picture resumes correctly, with its sound | entry point map of the copied clip | | |
 <!-- /copie -->
 
+<!-- musique -->
+### H. Music of the main menu (discs made with `--music` only)
+
+On these discs the main menu plays a music again and again (experimental): three rising notes of 5 s each,
+then 5 s of silence. The "Chapitres" and "Langues (essais)" menus are silent; the latter has a fifth button,
+"Audio 2, puis menu" (audio 2, then the menu). No player has played a menu with music yet: note what you
+hear and see, even where it is not what the table expects.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| H1 | Insert the disc and wait in the main menu for a minute, without touching anything | The music is heard as soon as the menu shows: three rising notes, a silence, and again. The buttons stay on screen all along | a menu clip with a sound track (AC-3 2.0), played again by the menu's object | | |
+| H2 | ↓ to "Chapitres", then listen to the music starting again (every 20 s) | The first note comes back after the 5 s of silence. **Note what happens at that moment**: nothing to see; a black flash; the buttons going away for an instant; the selection going back to "Lire le film" | the playlist played again from its start (nothing promises that it is seamless) | | |
+| H3 | While a note plays: ↑, ↓, → | The selection moves at once; the note goes on without a break | buttons (IG) over a clip that plays sound | | |
+| H4 | "Chapitres", wait 10 s, then "Retour au menu" | The "Chapitres" menu is **silent**; back in the main menu, the music starts from its first note | a silent menu after a menu with music, and back | | |
+| H5 | "Lire le film", then Top Menu after 10 s | The movie with its continuous 440 Hz and nothing of the music; back in the menu, the music from its first note | the music stays in its menu | | |
+| H6 | "Film en VO sous-titrée" | As D1 on a disc without music: 880 Hz with beeps, English subtitles from 0:05. **440 Hz** would mean that the player forgot the track chosen by the button: note the sound heard | an audio track chosen by a button of a menu that has a sound track of its own | | |
+| H7 | Top Menu, "Langues (essais)" → "Audio 2, puis menu"; let the music play 10 s, then "Lire le film" | Not a promise, a behavior to observe: 880 Hz with beeps if the player kept the track chosen in the silent menu, 440 Hz if playing the music made it forget | an audio track chosen in a silent menu, then a menu with music before the movie | | |
+<!-- /musique -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -210,6 +239,10 @@ C3 and C5 again, on the copy.
 * **A1**: file system (`udfkit`) or burning — burn again with verification before concluding.
 * **G1 to G3** (`--copy` disc): the copied stream, as `bdmv/h264.py` reads it and `bdmv/video_copy.py`
   judges it, or its chapters moved onto IDR pictures — until they pass, the copy stays experimental.
+* **H1 to H5** (`--music` disc): the menu clip that `bdmvkit` encodes with its sound, and the object that
+  plays it again — until they pass, the music stays experimental. **H6, H7**: the audio track that a button
+  chooses is written in the player's register only; a 440 Hz there calls for a copy of that choice kept by the
+  disc and set again when the movie starts, which `bdmvkit` does not do yet.
 
 ## 5. Results
 

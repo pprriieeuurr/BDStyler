@@ -1,7 +1,7 @@
 """Makes the BDStyler qualification disc: test media → project → BDMV → ISO.
 
     .venv\\Scripts\\python tools\\make_qualification_disc.py [--out FOLDER] [--quick] [--draft]
-        [--copy]
+        [--copy] [--music]
 
 Steps:
 
@@ -24,7 +24,10 @@ check, which ignores titles shorter than 180 s. ``--draft``: fast encoding, **no
 do not burn. ``--copy``: the bonus is encoded the way a Blu-ray wants it (bdmvkit's settings,
 a key picture on its chapter) and its video **copied** onto the disc without re-encoding
 (experimental); three more checks make sure it was copied, and judge its clip picture by
-picture. Return code: 0 if all the checks pass.
+picture. ``--music``: the main menu plays a music again and again (experimental): three rising
+notes then a silence, so that the moment it starts again is heard; four more checks listen to
+the clip of that menu and make sure that the other menus stay silent. Return code: 0 if all the
+checks pass.
 """
 
 from __future__ import annotations
@@ -42,6 +45,7 @@ import shutil
 import subprocess
 import sys
 import time
+from array import array
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -80,6 +84,8 @@ GRID = ROOT / "docs" / "QUALIFICATION.md"
 GRID_START, GRID_END = "<!-- grille -->", "<!-- /grille -->"
 #: Checklist of a disc whose bonus is copied (``--copy``), after the grid.
 COPY_START, COPY_END = "<!-- copie -->", "<!-- /copie -->"
+#: Checklist of a disc whose main menu plays a music (``--music``), after the others.
+MUSIC_START, MUSIC_END = "<!-- musique -->", "<!-- /musique -->"
 FONTS = (
     Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "arialbd.ttf",
     Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "arial.ttf",
@@ -200,10 +206,11 @@ def render_pgs(srt_text: str, out: Path) -> None:
 
 
 def make_media(
-    folder: Path, font: Path, spec: q.QualificationSpec, *, copy: bool = False
+    folder: Path, font: Path, spec: q.QualificationSpec, *, copy: bool = False, music: bool = False
 ) -> q.QualificationSources:
     """The test media; ``copy``: the bonus encoded the way a Blu-ray wants it (bdmvkit's
-    settings, a key picture on its chapter), to be copied onto the disc as it is.
+    settings, a key picture on its chapter), to be copied onto the disc as it is; ``music``:
+    the music of the main menu too, three notes then a silence.
     """
     ffmpeg = tool("ffmpeg")
     folder.mkdir(parents=True, exist_ok=True)
@@ -214,6 +221,7 @@ def make_media(
         film_srt=folder / "film.fr.srt",
         bonus_srt=folder / "bonus.fr.srt",
         bonus_srt_en=folder / "bonus.en.srt",
+        music=folder / "musique.flac" if music else None,
     )
     sources.film_srt.write_text(q.film_subtitles_fr(spec), encoding="utf-8")
     sources.bonus_srt.write_text(q.bonus_subtitles_fr(spec), encoding="utf-8")
@@ -267,6 +275,18 @@ def make_media(
         ],
         cwd=folder,
     )  # fmt: skip
+    if sources.music is not None:
+        print("  music of the main menu…", flush=True)
+        notes = list(itertools.chain.from_iterable(sine(n, spec.music_note) for n in q.MUSIC_NOTES))
+        joined = "".join(f"[{k}:a]" for k in range(len(q.MUSIC_NOTES)))
+        graph = f"{joined}concat=n={len(q.MUSIC_NOTES)}:v=0:a=1,apad=pad_dur={spec.music_note}[a]"
+        run(
+            [
+                ffmpeg, "-hide_banner", "-v", "error", "-y", *notes, "-filter_complex", graph,
+                "-map", "[a]", "-c:a", "flac", str(sources.music),
+            ],
+            cwd=folder,
+        )  # fmt: skip
     (folder / "police.ttf").unlink()  # working copy for drawtext: no use afterwards
     return sources
 
@@ -408,6 +428,87 @@ def check_copied_bonus(plan: DiscPlan, clip: Path, steps: list[str]) -> list[Che
             "bonus: copied clip judged picture by picture",
             not problems,
             "; ".join(problems) or seen,
+        ),
+    ]
+
+
+def heard(clip: Path, start: float, seconds: float) -> tuple[float, int]:
+    """What the first sound track of ``clip`` holds over a window: the frequency of its tone
+    (Hz: a pure tone crosses zero twice per period) and its loudest sample (of 32,768).
+    """
+    done = subprocess.run(
+        [
+            tool("ffmpeg"), "-hide_banner", "-v", "error", "-ss", f"{start:.3f}",
+            "-t", f"{seconds:.3f}", "-i", str(clip), "-map", "0:a:0", "-ac", "1",
+            "-ar", "48000", "-f", "s16le", "-",
+        ],
+        capture_output=True, timeout=300, check=True,
+    )  # fmt: skip
+    samples = array("h")
+    samples.frombytes(done.stdout[: len(done.stdout) // 2 * 2])
+    if sys.byteorder == "big":
+        samples.byteswap()
+    if not samples:
+        return 0.0, 0
+    crossings = sum((a < 0) != (b < 0) for a, b in itertools.pairwise(samples))
+    return crossings / 2 / (len(samples) / 48000), max(abs(sample) for sample in samples)
+
+
+def check_music(plan: DiscPlan, stream_dir: Path, spec: q.QualificationSpec) -> list[Check]:
+    """``--music``: the clip of the main menu holds its music — one stereo AC-3 track as long
+    as the sound file, its three notes in their order then its silence — and the clips of the
+    other menus have no sound. The clips of the menus follow those of the titles, in order.
+    """
+    clips = [
+        stream_dir / f"{number:05d}.m2ts"
+        for number, _ in enumerate(plan.menus, len(plan.titles) + 1)
+    ]
+    main, others = clips[0], clips[1:]
+    sound = [s for s in streams(main) if s.get("codec_name") == "ac3"]
+    tracks = [(str(s.get("id")), int(str(s.get("channels") or 0))) for s in sound]
+    length = float(
+        run(
+            [
+                tool("ffprobe"), "-v", "error", "-show_entries", "format=duration",
+                "-of", "default=nokey=1:noprint_wrappers=1", str(main),
+            ]
+        ).strip()
+        or 0
+    )  # fmt: skip
+    note, margin = spec.music_note, spec.music_note / 4  # away from the change of note
+    tones, silence = [], (0.0, 0)
+    if sound:
+        tones = [
+            heard(main, k * note + margin, note - 2 * margin)[0] for k in range(len(q.MUSIC_NOTES))
+        ]
+        silence = heard(main, len(q.MUSIC_NOTES) * note + margin, note - 2 * margin)
+    noisy = [
+        clip.name for clip in others if any(s.get("codec_type") == "audio" for s in streams(clip))
+    ]
+    return [
+        Check(
+            f"{main.name} (main menu): its music, one stereo AC-3 track",
+            tracks == [("0x1100", 2)],
+            ", ".join(f"{pid}: {channels}" for pid, channels in tracks) or "no sound",
+        ),
+        Check(
+            f"{main.name} (main menu): as long as its music ({spec.music_seconds} s)",
+            abs(length - spec.music_seconds) <= 0.2,
+            f"{length:.2f} s",
+        ),
+        Check(
+            f"{main.name} (main menu): its three notes in order, then a silence",
+            len(tones) == len(q.MUSIC_NOTES)
+            and all(abs(tone - want) <= 5 for tone, want in zip(tones, q.MUSIC_NOTES, strict=True))
+            and silence[1] < 330,  # 1 % of the full scale
+            ", ".join(f"{tone:.0f} Hz" for tone in tones) + f", then a peak of {silence[1]}"
+            if tones
+            else "nothing to listen to",
+        ),
+        Check(
+            "other menus: silent",
+            not noisy,
+            ", ".join(noisy) or f"{len(others)} clip(s) without sound",
         ),
     ]
 
@@ -596,6 +697,7 @@ def write_sheet(
     made: datetime,
     stamp: str,
     copy: bool = False,
+    music: bool = False,
 ) -> Path:
     versions = {
         "BDStyler": __version__,
@@ -617,6 +719,13 @@ def write_sheet(
         lines += [
             "> **Bonus copied without re-encoding** (`--copy`, experimental): its video is the"
             " file's, examined picture by picture — checklist G at the end.",
+            "",
+        ]
+    if music:
+        lines += [
+            "> **Music in the main menu** (`--music`, experimental): three rising notes"
+            f" ({', '.join(str(note) for note in q.MUSIC_NOTES)} Hz, {spec.music_note} s each)"
+            f" then {spec.music_note} s of silence, again and again — checklist H at the end.",
             "",
         ]
     lines += ["| Item | Value |", "| --- | --- |"]
@@ -651,6 +760,8 @@ def write_sheet(
     ]
     if copy:
         lines += [grid(COPY_START, COPY_END), ""]
+    if music:
+        lines += [grid(MUSIC_START, MUSIC_END), ""]
     sheet = out / "fiche-de-test.md"
     sheet.write_text("\n".join(lines), encoding="utf-8")
     return sheet
@@ -666,6 +777,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--copy", action="store_true", help="bonus copied without re-encoding (experimental)"
     )
+    parser.add_argument(
+        "--music", action="store_true", help="music in the main menu (experimental)"
+    )
     args = parser.parse_args(argv)
     spec = q.QUICK if args.quick else q.FULL
     out: Path = args.out.resolve()
@@ -679,7 +793,7 @@ def main(argv: list[str] | None = None) -> int:
         if not QFontDatabase.families():
             QFontDatabase.addApplicationFont(str(font))
         print("1/4 Test media", flush=True)
-        sources = make_media(out / "medias", font, spec, copy=args.copy)
+        sources = make_media(out / "medias", font, spec, copy=args.copy, music=args.music)
 
         print("2/4 Project and compilation", flush=True)
         film_info = media_import.analyze(sources.film).info
@@ -693,6 +807,7 @@ def main(argv: list[str] | None = None) -> int:
             spec=spec,
             stamp=stamp,
             copy_bonus=args.copy,
+            music=media_import.menu_music(sources.music) if sources.music is not None else None,
         )
         save_project(project, out / "essai.bdstyler")
         disc = out / q.VOLUME_LABEL
@@ -732,6 +847,8 @@ def main(argv: list[str] | None = None) -> int:
         checks += check_subtitles(film_clip, bonus_clip)
         if args.copy:
             checks += check_copied_bonus(job.plan, bonus_clip, steps)
+        if args.music:
+            checks += check_music(job.plan, stream_dir, spec)
         checks += check_languages(disc)
         checks += check_judges(job.plan, disc, report.iso.path if report.iso is not None else None)
         if spec is q.FULL:
@@ -760,6 +877,7 @@ def main(argv: list[str] | None = None) -> int:
             made=made,
             stamp=stamp,
             copy=args.copy,
+            music=args.music,
         )
     except QualificationError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
