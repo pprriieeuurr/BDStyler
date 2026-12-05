@@ -9,7 +9,7 @@ an ISO image ready to burn.
 ![BDStyler main window: project tree, main menu editor and properties of the selected “Play” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 0.6.0, pre-alpha.** The whole pipeline works and its output has been read back by independent
+> **Version 0.6.1, pre-alpha.** The whole pipeline works and its output has been read back by independent
 > software (libbluray, VLC), but only one set-top player has tried it: menus, playback, sound, chapters and
 > most subtitles work there; three defects it revealed are being fixed
 > ([QUALIFICATION §5](docs/QUALIFICATION.md)). **No compatibility is promised** with other players: do not
