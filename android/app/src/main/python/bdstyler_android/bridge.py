@@ -77,5 +77,5 @@ def _import_error(package: str) -> str | None:
 
 
 def _tool(name: str) -> dict[str, str | None]:
-    info = inspect_tool(name)
+    info = inspect_tool(name, tools.linked_dir())  # the links of set_up, then the system PATH
     return {"version": info.version, "problem": info.problem}

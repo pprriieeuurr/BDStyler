@@ -15,6 +15,17 @@ from pathlib import Path
 
 from bdstyler.encoders.tools import TOOLS, use_tools_dir
 
+#: Folder of the links, once :func:`link_tools` has made them.
+_linked: Path | None = None
+
+
+def linked_dir() -> Path | None:
+    """Folder that :func:`link_tools` placed at the head of the PATH; ``None`` before.
+
+    ``inspect_tool`` must be given it: it looks in the PATH *without* the folder placed there.
+    """
+    return _linked
+
 
 def library_name(tool: str) -> str:
     """Name of the program ``tool`` in the APK: ``libffmpeg.so`` for ``ffmpeg``."""
@@ -28,6 +39,7 @@ def link_tools(native_library_dir: Path, bin_dir: Path) -> dict[str, Path | None
     Answers the program of each tool; ``None`` for one that the APK lacks (built without
     ffmpeg), whose link is removed: the core then says that the tool cannot be found.
     """
+    global _linked
     bin_dir.mkdir(parents=True, exist_ok=True)
     programs: dict[str, Path | None] = {}
     for tool in TOOLS:
@@ -43,4 +55,5 @@ def link_tools(native_library_dir: Path, bin_dir: Path) -> dict[str, Path | None
             fresh.replace(link)  # at once: never a moment without the tool
         programs[tool] = program
     use_tools_dir(bin_dir)
+    _linked = bin_dir
     return programs
