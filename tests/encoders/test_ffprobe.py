@@ -199,6 +199,32 @@ class TestParse:
         assert info.audio[0].language == "und"  # "French" is not an ISO 639 code
         assert info.audio[0].channels == 2 and info.audio[0].sample_rate == 48_000
 
+    @pytest.mark.parametrize("value", ["nan", "-nan", "inf", "-inf", "1e999", "Infinity"])
+    def test_values_that_are_no_quantity_count_as_missing(self, value: str) -> None:
+        """A damaged file can make ffprobe write them: the analysis goes on without them."""
+        data = {
+            "format": {"duration": value, "size": value, "bit_rate": value},
+            "streams": [
+                {"codec_type": "video", "codec_name": "h264", "duration": value, "level": value},
+                {"codec_type": "audio", "codec_name": "ac3", "channels": value, "bit_rate": value},
+            ],
+            "chapters": [{"start_time": value}, {"start_time": "60.5"}],
+        }
+        info = parse_probe(data, Path("x"))
+        assert (info.duration_ms, info.size_bytes) == (0, None)
+        assert info.video is not None and info.video.duration_ms is None
+        assert (info.audio[0].channels, info.audio[0].bit_rate) == (2, None)
+        assert [chapter.time_ms for chapter in info.chapters] == [60_500]
+
+    def test_the_bare_numbers_that_json_lets_through_too(self) -> None:
+        answer = (
+            '{"format": {"duration": NaN, "size": Infinity}, "chapters": [{"start_time": NaN}]}'
+        )
+        info = parse_probe(answer, Path("x"))
+        assert (info.duration_ms, info.size_bytes, info.chapters) == (0, None, [])
+        huge = '{"format": {"duration": %s}}' % ("9" * 400)  # an integer too large for a float
+        assert parse_probe(huge, Path("x")).duration_ms == 0
+
     def test_a_file_without_video_has_none(self) -> None:
         info = parse_probe({"streams": [{"codec_type": "audio", "codec_name": "flac"}]}, Path("x"))
         assert info.video is None and len(info.audio) == 1
@@ -208,6 +234,10 @@ class TestParse:
             parse_probe("{pas du json", Path("x.mkv"))
         with pytest.raises(ProbeError, match="inattendue"):
             parse_probe("[1, 2]", Path("x.mkv"))
+        with pytest.raises(ProbeError, match="illisible"):  # an integer that Python will not read
+            parse_probe('{"format": {"size": ' + "9" * 5000 + "}}", Path("x.mkv"))
+        with pytest.raises(ProbeError, match="illisible"):
+            parse_probe("[" * 200_000, Path("x.mkv"))
 
 
 class TestRun:

@@ -224,6 +224,13 @@ class TestProjectIO:
         with pytest.raises(ProjectFormatError, match="JSON invalide"):
             load_project(path)
 
+    def test_rejects_an_integer_of_thousands_of_digits(self, tmp_path: Path) -> None:
+        """Python refuses to read it, with an error that is not the one of a bad JSON text."""
+        path = tmp_path / "x.bdstyler"
+        path.write_text('{"schema_version": ' + "9" * 5000 + "}", encoding="utf-8")
+        with pytest.raises(ProjectFormatError, match="JSON invalide"):
+            load_project(path)
+
     def test_the_look_of_the_subtitles_and_the_music_of_a_menu_are_kept(
         self, sample_project: Project, tmp_path: Path
     ) -> None:

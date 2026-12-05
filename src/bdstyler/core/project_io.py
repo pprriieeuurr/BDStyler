@@ -155,7 +155,9 @@ def load_project(path: str | os.PathLike[str]) -> Project:
     raw = Path(path).read_bytes()
     try:
         data = json.loads(raw.decode("utf-8-sig"))
-    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
-        # RecursionError: brackets nested by the thousand, which no project holds.
+    except (ValueError, RecursionError) as exc:
+        # ValueError: bytes that are not UTF-8, a text that is not JSON, or an integer of
+        # thousands of digits, which Python refuses to read. RecursionError: brackets nested by
+        # the thousand. No project holds either.
         raise ProjectFormatError(tr("Fichier JSON invalide : {error}").format(error=exc)) from exc
     return project_from_dict(data, Path(path))

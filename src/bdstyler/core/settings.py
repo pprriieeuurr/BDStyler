@@ -80,7 +80,10 @@ def read_settings(path: Path) -> Settings:
     """Preferences read from ``path``; whatever is missing or unreadable takes its default value."""
     try:
         data: Any = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+    except (OSError, ValueError, RecursionError):
+        # ValueError: not UTF-8, not JSON, or an integer that Python refuses to read (thousands
+        # of digits); RecursionError: brackets nested by the thousand. The application starts
+        # all the same, with its defaults.
         return Settings()
     if not isinstance(data, dict) or data.get("format") != FORMAT_ID:
         return Settings()

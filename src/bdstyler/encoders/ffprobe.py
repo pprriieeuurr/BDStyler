@@ -17,6 +17,7 @@ language); each subtitle stream; the file's chapters.
 from __future__ import annotations
 
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -107,7 +108,7 @@ def parse_probe(data: str | Mapping[str, Any], path: Path) -> MediaInfo:
     if isinstance(data, str):
         try:
             payload: Any = json.loads(data)
-        except json.JSONDecodeError as exc:
+        except (ValueError, RecursionError) as exc:  # not JSON, or numbers and nesting without end
             raise ProbeError(
                 tr("Réponse de ffprobe illisible pour « {name} ».").format(name=path.name)
             ) from exc
@@ -223,16 +224,17 @@ def _int(value: Any) -> int | None:
 
 
 def _float(value: Any) -> float | None:
+    """A number of the answer, or ``None``: "N/A", a text that is no number, and the values
+    that are no quantity ("nan", "inf", a number too large for a float), which ffprobe can write
+    for a damaged file and which would otherwise be rounded — an error.
+    """
     if isinstance(value, bool):
         return None
-    if isinstance(value, (int, float)):
-        return float(value)
-    if isinstance(value, str):
-        try:
-            return float(value)
-        except ValueError:
-            return None
-    return None
+    try:
+        number = float(value) if isinstance(value, (int, float, str)) else None
+    except (ValueError, OverflowError):  # OverflowError: an integer of hundreds of digits
+        return None
+    return number if number is not None and math.isfinite(number) else None
 
 
 def _flag(stream: Mapping[str, Any], name: str) -> bool:

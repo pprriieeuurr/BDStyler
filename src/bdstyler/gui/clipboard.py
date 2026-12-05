@@ -37,7 +37,7 @@ def decode_elements(data: bytes) -> list[MenuElement]:
     """Elements carried by a clipboard content; empty if it cannot be read as such."""
     try:
         payload = json.loads(data.decode("utf-8"))
-    except ValueError:  # not UTF-8, or not JSON
+    except (ValueError, RecursionError):  # not UTF-8, not JSON, or nested without end
         return []
     if (
         not isinstance(payload, dict)

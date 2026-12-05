@@ -60,6 +60,8 @@ class TestEncoding:
             b"\xff\xfe\x00",  # not UTF-8
             b"not json",
             b"[1, 2]",  # not an object
+            b"[" * 200_000,  # nested without end
+            b'{"version": ' + b"9" * 5000 + b"}",  # an integer that Python refuses to read
             payload(format="another-application"),
             payload(version=clipboard.FORMAT_VERSION + 1),  # from a newer BDStyler
             payload(elements="none"),

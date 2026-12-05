@@ -55,7 +55,15 @@ class TestReadWrite:
 
     @pytest.mark.parametrize(
         "content",
-        [b"", b"{ pas du json", b"\xff\xfe\x00", b"[1, 2]", b'{"format": "autre chose"}'],
+        [
+            b"",
+            b"{ pas du json",
+            b"\xff\xfe\x00",
+            b"[1, 2]",
+            b'{"format": "autre chose"}',
+            b"[" * 200_000,  # nested without end
+            b'{"version": ' + b"9" * 5000 + b"}",  # an integer that Python refuses to read
+        ],
     )
     def test_an_unreadable_file_gives_the_defaults(self, tmp_path: Path, content: bytes) -> None:
         path = tmp_path / "settings.json"

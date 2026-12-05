@@ -159,7 +159,7 @@ def probe_libbluray(
 def _streams(text: str) -> tuple[Stream, ...]:
     try:
         found = json.loads(text or "{}").get("streams", [])
-    except (ValueError, AttributeError):
+    except (ValueError, AttributeError, RecursionError):
         return ()
     return tuple(
         Stream(
