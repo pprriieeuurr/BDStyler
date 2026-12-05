@@ -23,8 +23,8 @@
 #   sources/            the sources of both commits (git archive), which the CI attaches to each
 #                       release next to the application.
 #
-# Usage, on Linux x86-64 or macOS, with git, make, pkg-config and a C compiler for the machine
-# itself (ffmpeg builds a small tool with it):
+# Usage, on Linux x86-64 or macOS, with git, make, perl, pkg-config and a C compiler for the
+# machine itself (ffmpeg builds a small tool with it):
 #   ANDROID_NDK_HOME=<Android NDK 29.0.14206865> android/ffmpeg/build.sh
 # Work files go into android/ffmpeg/work/. Nothing is rebuilt if out/ comes from this same script
 # (out/.stamp); delete out/ to build again.
@@ -59,7 +59,9 @@ case "$(uname -s)" in
   Darwin) host=darwin-x86_64 ;;
   *) fail "Linux or macOS only" ;;
 esac
-command -v pkg-config > /dev/null || fail "pkg-config is missing"
+for tool in perl pkg-config; do
+  command -v "$tool" > /dev/null || fail "$tool is missing"
+done
 toolchain=$ndk/toolchains/llvm/prebuilt/$host
 bin=$toolchain/bin
 cc=$bin/aarch64-linux-android$API-clang
@@ -110,6 +112,14 @@ configuration=(
 (
   cd "$work/ffmpeg"
   PKG_CONFIG_LIBDIR=$x264/lib/pkgconfig PKG_CONFIG_PATH='' ./configure "${configuration[@]}"
+  # configure adds libandroid and libmediandk to the libraries of every program as soon as the NDK
+  # has them, for MediaCodec (the video hardware of the phone), even when it is left out, as here:
+  # the core encodes with x264. Nothing uses them, and they have no static version for the test
+  # programs: they go.
+  perl -pi -e 's/\s-l(?:android|mediandk|camera2ndk)\b//g' ffbuild/config.mak
+  if grep -Eq -- '-l(android|mediandk|camera2ndk)([^[:alnum:]_]|$)' ffbuild/config.mak; then
+    fail "ffbuild/config.mak still links the libraries of MediaCodec"
+  fi
   make -j"$jobs" ffmpeg ffprobe
 )
 
