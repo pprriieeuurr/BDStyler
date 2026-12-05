@@ -12,6 +12,7 @@ from types import ModuleType
 
 import pytest
 
+from bdstyler.bdmv import compile_project
 from bdstyler.core.media_import import Analysis
 from bdstyler.core.slots import empty_slots
 from bdstyler.models import (
@@ -25,6 +26,7 @@ from bdstyler.models import (
     FrameRate,
     MediaInfo,
     Project,
+    SourceChapter,
     TextElement,
     VideoStreamInfo,
 )
@@ -103,6 +105,58 @@ def test_a_chapter_menu_gets_its_chapters(films_disc: ModuleType) -> None:
     project = films_disc.build_project("movie", [video("film.mp4", seconds=600)])
     (film,) = project.titles  # 10 minutes, 6 chapter buttons: one chapter every 100 s
     assert [chapter.time_ms for chapter in film.chapters] == [n * 100_000 for n in range(6)]
+
+
+def chapters_asked(project: Project) -> list[int]:
+    """The chapter that each button of the menus asks for."""
+    return [
+        action.chapter_number
+        for button in buttons(project)
+        for action in button.actions
+        if action.kind is ActionKind.PLAY_CHAPTER
+    ]
+
+
+def assert_navigation_kept(project: Project) -> None:
+    """The navigation of each menu only leads to its buttons, and its default one is there."""
+    for menu in project.menus:
+        kept = {button.id for button in menu.buttons()}
+        for button in menu.buttons():
+            assert set(button.navigation.targets()) <= kept
+        assert menu.default_button_id is None or menu.default_button_id in kept
+
+
+@pytest.mark.parametrize(
+    ("template", "seconds", "asked"),
+    [
+        pytest.param("movie", 5, [1], id="film: 5 s, too short for 6 chapters of a second"),
+        pytest.param("movie", 6, [1, 2, 3, 4, 5, 6], id="film: 6 s, a chapter each second"),
+        pytest.param("movie-bonuses", 3, [1], id="film and bonuses: 3 s, 4 chapter buttons"),
+        pytest.param("direct-play", 2, [1], id="direct play: 2 s, 6 chapter buttons"),
+        pytest.param("concert", 9, [1], id="concert: 9 s, 10 songs"),
+    ],
+)
+def test_a_video_too_short_for_the_chapter_menu_keeps_the_buttons_it_can_play(
+    films_disc: ModuleType, template: str, seconds: int, asked: list[int]
+) -> None:
+    # Before, the plan refused the disc ("chapter 2 asked, « Film » has only 1"), and there is
+    # no editor on the phone to remove the buttons left over.
+    project = films_disc.build_project(template, [video("clip.mp4", seconds=seconds)])
+    assert chapters_asked(project) == asked
+    compile_project(project)  # no PlanError
+    assert_navigation_kept(project)
+
+
+def test_the_chapters_of_a_video_stay_and_the_buttons_left_over_go(films_disc: ModuleType) -> None:
+    analysis = video("film.mkv", seconds=600)
+    assert analysis.info is not None
+    analysis.info.chapters = [SourceChapter(time_ms=time) for time in (0, 120_000, 300_000)]
+    project = films_disc.build_project("movie", [analysis])
+    (film,) = project.titles  # its own 3 chapters, not 6 spread over it
+    assert [chapter.time_ms for chapter in film.chapters] == [0, 120_000, 300_000]
+    assert chapters_asked(project) == [1, 2, 3]
+    compile_project(project)
+    assert_navigation_kept(project)
 
 
 def test_more_videos_than_slots_or_none_are_refused(films_disc: ModuleType) -> None:

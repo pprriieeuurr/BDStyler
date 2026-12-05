@@ -293,7 +293,7 @@ BDStyler/
    ├─ models/ · core/ · test_tasks.py  pure logic
    ├─ test_cli.py                      the command line: its commands, help in each language, Ctrl+C
    ├─ test_android_bridge.py           the Python side of the Android application: imports, ffmpeg, language
-   ├─ test_android_films_disc.py       its disc of videos: slots of the template, frame rate, texts, image name
+   ├─ test_android_films_disc.py       its disc of videos: slots of the template, chapter buttons, frame rate, texts, image name
    ├─ test_android_licences.py         the licenses of the APK: inventory, gaps, texts not shipped by a package
    ├─ bdmv/                            plan, ATS (synthetic streams), simulated bdmvkit adapter, extras
    ├─ diagnostics/                     the judges on discs described by hand, udfkit images, their imports
@@ -401,7 +401,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **At least one audio track checked** | With no track checked, the plan would silently take the file's first one: unchecking the last one is refused instead, with a message. |
 | **Templates drawn with the editor's own elements**, in code (`core/templates.py`) | No image file to ship or license, every part stays editable (texts, shapes, buttons, colors), the texts follow the interface language like those of an empty project, and a test builds, validates and compiles each template. Thumbnails are left out: they are not burned yet. Fonts are common ones (Arial, Georgia, Verdana, Trebuchet MS, Impact); Qt substitutes a missing one, and the editor shows exactly what will be burned. |
 | **A slot is a title without a video** (`source_path` is `None`), not a new kind of object | Buttons, end of playback and startup already designate titles by identifier: filling a slot is setting fields of a title (one undo step), the file format does not change, and an old project simply has no slot. Removing the empty slots is planned on the model alone (`plan_slot_removal`), then applied through the usual undoable commands. |
-| **Chapters made for the chapter buttons only when the video has none** | A template's chapter menu must work with a home video (no chapters); but the real chapters of a movie or of a concert are worth more than an even split: they are kept, and the validation points at the buttons left over. |
+| **Chapters made for the chapter buttons only when the video has none** | A template's chapter menu must work with a home video (no chapters); but the real chapters of a movie or of a concert are worth more than an even split: they are kept, and the validation points at the buttons left over (as at a video too short for a chapter a second). The Android application, which has no editor, removes those buttons (`films_disc.remove_missing_chapters`). |
 | **Tables re-read after their signal, never during it** (`QTimer.singleShot(0, …)`) | Rebuilding a `QTableWidget` inside its own `itemChanged` destroys the item still being edited: re-reading the model is deferred by one turn of the event loop. |
 
 ## 4. Flow of a change

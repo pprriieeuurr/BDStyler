@@ -4,9 +4,10 @@ What the desktop application does when a template is chosen at its start, videos
 the empty slots are removed (``gui/operations.py``), done here on the model alone, in two steps:
 
 1. :func:`plan_disc` analyzes the videos (ffprobe), fills the slots of the template with them in
-   the order of their names, removes the slots left empty and the buttons that led to them,
-   chooses the frame rate of the disc, and saves the project in a working folder. It answers what
-   the disc will hold, what prevents it or degrades it, and the texts of its menus;
+   the order of their names, removes the slots left empty and the buttons that led to them, then
+   the buttons that ask a video for a chapter that it does not have, chooses the frame rate of the
+   disc, and saves the project in a working folder. It answers what the disc will hold, what
+   prevents it or degrades it, and the texts of its menus;
 2. :func:`compile_disc` gives the project its name and the texts the user wrote, compiles the
    disc and its ISO image, and checks them (:mod:`.compiling`). Only the image is kept.
 
@@ -36,6 +37,7 @@ from bdstyler.models import (
     FPS_24,
     FPS_25,
     FPS_29_97,
+    ActionKind,
     Button,
     FrameRate,
     Menu,
@@ -135,7 +137,8 @@ def room(folder: Path, size_bound: int | None) -> dict[str, int] | None:
 
 def build_project(template: str, analyses: Sequence[media_import.Analysis]) -> Project:
     """The project of ``template`` whose slots play the analyzed videos, in this order; the slots
-    left empty are removed, with the buttons that led to them.
+    left empty are removed, with the buttons that led to them, and so are the buttons that ask a
+    video for a chapter that it does not have (:func:`remove_missing_chapters`).
     """
     project = build_template(template)
     slots = empty_slots(project)
@@ -145,6 +148,7 @@ def build_project(template: str, analyses: Sequence[media_import.Analysis]) -> P
         for name, value in video_fields(project, slot, analysis).items():
             setattr(slot, name, value)
     remove_empty_slots(project)
+    remove_missing_chapters(project)
     project.disc.frame_rate = disc_frame_rate(analyses)
     return project
 
@@ -174,12 +178,40 @@ def remove_empty_slots(project: Project) -> None:
         project.first_play = removal.first_play
     for title_id in removal.titles:
         project.remove_title(title_id)
-    for menu_id in removal.buttons:  # without a default button, the first one is selected
-        menu = _menu(project, menu_id)
-        for button_id, navigation in auto_navigation(menu.buttons()).items():
-            button = menu.get_button(button_id)
-            if button is not None:
-                button.navigation = navigation
+    for menu_id in removal.buttons:
+        _navigate_again(_menu(project, menu_id))
+
+
+def remove_missing_chapters(project: Project) -> None:
+    """The buttons that ask a video for a chapter that it does not have are removed, and the menus
+    that lose some get their navigation computed again.
+
+    A chapter menu of a template gets as many chapters as it has buttons, spread over a video
+    without any (``core.slots.video_fields``), unless the video is too short for them (a second
+    each at least); the chapters of a video that has some are kept, even fewer than the buttons.
+    The desktop application then points at the buttons left over, for the user to remove them:
+    there is no editor on the phone, and the disc would be refused.
+    """
+    chapters = {
+        title.id: max(1, len(title.chapters))  # a title without chapters has its start
+        for title in project.titles
+        if title.source_path is not None
+    }
+
+    def asks_too_much(button: Button) -> bool:
+        return any(
+            action.kind is ActionKind.PLAY_CHAPTER
+            and action.chapter_number > chapters.get(action.title_id or "", action.chapter_number)
+            for action in button.actions
+        )
+
+    for menu in project.menus:
+        gone = {button.id for button in menu.buttons() if asks_too_much(button)}
+        if gone:
+            menu.elements = [element for element in menu.elements if element.id not in gone]
+            if menu.default_button_id in gone:
+                menu.default_button_id = None
+            _navigate_again(menu)
 
 
 def disc_frame_rate(analyses: Sequence[media_import.Analysis]) -> FrameRate:
@@ -291,6 +323,16 @@ def _menu(project: Project, menu_id: str) -> Menu:
     menu = project.get_menu(menu_id)
     assert menu is not None, menu_id
     return menu
+
+
+def _navigate_again(menu: Menu) -> None:
+    """The navigation of the buttons left in ``menu``, computed again; without a default button,
+    the first one is selected.
+    """
+    for button_id, navigation in auto_navigation(menu.buttons()).items():
+        button = menu.get_button(button_id)
+        if button is not None:
+            button.navigation = navigation
 
 
 def _silent(phase: str, message: str, done: float) -> None:
