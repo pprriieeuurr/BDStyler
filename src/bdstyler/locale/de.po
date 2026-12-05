@@ -1579,11 +1579,30 @@ msgstr ""
 #: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid ""
+"Menu « {menu} » : l'image de fond « {image} » ne peut pas être lue (fichier "
+"abîmé ou format inconnu) ; le fond sera de couleur unie."
+msgstr ""
+"Menü „{menu}“: Das Hintergrundbild „{image}“ ist nicht lesbar (beschädigte "
+"Datei oder unbekanntes Format); der Hintergrund wird einfarbig."
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
 "Menu « {menu} » : l'image « {image} » est introuvable ; un repère « Image "
 "introuvable » sera gravé à sa place."
 msgstr ""
 "Menü „{menu}“: Das Bild „{image}“ wurde nicht gefunden; an seiner Stelle "
 "wird ein Hinweis „Bild nicht gefunden“ gebrannt."
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"Menu « {menu} » : l'image « {image} » ne peut pas être lue (fichier abîmé ou "
+"format inconnu) ; un repère « Image introuvable » sera gravé à sa place."
+msgstr ""
+"Menü „{menu}“: Das Bild „{image}“ ist nicht lesbar (beschädigte Datei oder "
+"unbekanntes Format); an seiner Stelle wird ein Hinweis „Bild nicht gefunden“ "
+"gebrannt."
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format

@@ -72,6 +72,7 @@ __all__ = [
     "IsoResult",
     "Outcome",
     "PipelineError",
+    "ReadablePicture",
     "RenderAssets",
     "RenderSubtitles",
     "assess",
@@ -92,6 +93,9 @@ __all__ = [
 RenderAssets = Callable[[Project, DiscPlan, Path], object]
 #: Renders a subtitle screen as an image; called from the worker thread (see the module).
 RenderSubtitles = Callable[[Sequence[Block], SubtitleStyle], Picture | None]
+#: Says whether a picture of the menus can be read by what will draw it (``gui.qt_utils``):
+#: one that cannot is announced, as a missing one is, instead of a disc burned without it.
+ReadablePicture = Callable[[Path], bool]
 
 #: Share of the progress reserved for the disc folder when an ISO image follows.
 _WRITE_SHARE = 0.90
@@ -177,9 +181,17 @@ class PipelineError(ToolError):
 
 
 def assess(
-    project: Project, *, writer: BdmvWriter, iso_backend: IsoBackend | None = None
+    project: Project,
+    *,
+    writer: BdmvWriter,
+    iso_backend: IsoBackend | None = None,
+    readable: ReadablePicture | None = None,
 ) -> Assessment:
-    """Can the project be burned? What the writer lacks or does not handle, what gets degraded."""
+    """Can the project be burned? What the writer lacks or does not handle, what gets degraded.
+
+    ``readable``: whether a picture of the menus can be read where it will be drawn; ``None``:
+    only the missing ones are announced.
+    """
     try:
         plan = compile_project(project)
     except PlanError as exc:
@@ -194,7 +206,9 @@ def assess(
         if iso_backend is not None
         else ()
     )
-    warnings = tuple(issue.message for issue in plan.warnings) + _missing_pictures(project)
+    warnings = tuple(issue.message for issue in plan.warnings) + _missing_pictures(
+        project, readable
+    )
     rates = writer.video_rates(plan)
     bound = writer.size_bound(plan)
     draft_bound = (
@@ -256,30 +270,47 @@ def _missing_videos(plan: DiscPlan) -> list[str]:
     ]
 
 
-def _missing_pictures(project: Project) -> tuple[str, ...]:
-    """Missing menu images: the disc would be burned without them."""
+def _missing_pictures(project: Project, readable: ReadablePicture | None) -> tuple[str, ...]:
+    """Menu images missing, or that cannot be read (``readable``): the disc would be burned
+    without them.
+    """
     found: list[str] = []
     for menu in project.menus:
         background = menu.background
         path = background.image_path
-        if background.kind is BackgroundKind.IMAGE and path is not None and not path.is_file():
-            found.append(
-                tr(
-                    "Menu « {menu} » : l'image de fond « {image} » est introuvable ; le fond "
-                    "sera de couleur unie."
-                ).format(menu=menu.name, image=path.name)
-            )
-        found.extend(
-            tr(
-                "Menu « {menu} » : l'image « {image} » est introuvable ; un repère "
-                "« Image introuvable » sera gravé à sa place."
-            ).format(menu=menu.name, image=element.path.name)
-            for element in menu.elements
-            if isinstance(element, ImageElement)
-            and element.visible
-            and element.path is not None
-            and not element.path.is_file()
-        )
+        if background.kind is BackgroundKind.IMAGE and path is not None:
+            if not path.is_file():
+                found.append(
+                    tr(
+                        "Menu « {menu} » : l'image de fond « {image} » est introuvable ; le fond "
+                        "sera de couleur unie."
+                    ).format(menu=menu.name, image=path.name)
+                )
+            elif readable is not None and not readable(path):
+                found.append(
+                    tr(
+                        "Menu « {menu} » : l'image de fond « {image} » ne peut pas être lue "
+                        "(fichier abîmé ou format inconnu) ; le fond sera de couleur unie."
+                    ).format(menu=menu.name, image=path.name)
+                )
+        for element in menu.elements:
+            if not isinstance(element, ImageElement) or not element.visible or element.path is None:
+                continue
+            if not element.path.is_file():
+                found.append(
+                    tr(
+                        "Menu « {menu} » : l'image « {image} » est introuvable ; un repère "
+                        "« Image introuvable » sera gravé à sa place."
+                    ).format(menu=menu.name, image=element.path.name)
+                )
+            elif readable is not None and not readable(element.path):
+                found.append(
+                    tr(
+                        "Menu « {menu} » : l'image « {image} » ne peut pas être lue (fichier "
+                        "abîmé ou format inconnu) ; un repère « Image introuvable » sera gravé à "
+                        "sa place."
+                    ).format(menu=menu.name, image=element.path.name)
+                )
     return tuple(found)
 
 
@@ -452,13 +483,14 @@ def prepare(
     writer: BdmvWriter,
     iso_backend: IsoBackend | None = None,
     render_subtitles: RenderSubtitles | None = None,
+    readable: ReadablePicture | None = None,
 ) -> CompileJob:
     """Checks everything, translates the project and produces the menu images; raises
-    :class:`PipelineError` if the compilation cannot start.
+    :class:`PipelineError` if the compilation cannot start. ``readable``: see :func:`assess`.
     """
     if settings.iso_path is not None and iso_backend is None:
         raise PipelineError([tr("aucun outil d'image ISO n'est configuré")])
-    assessment = assess(project, writer=writer, iso_backend=iso_backend)
+    assessment = assess(project, writer=writer, iso_backend=iso_backend, readable=readable)
     problems = list(assessment.errors)
     if settings.iso_path is not None:
         problems += assessment.iso_errors

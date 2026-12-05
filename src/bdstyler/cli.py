@@ -50,6 +50,7 @@ from bdstyler.core.pipeline import (
     CompileSettings,
     Outcome,
     PipelineError,
+    ReadablePicture,
     assess,
     check_space,
     default_iso_backend,
@@ -232,7 +233,12 @@ def _parser() -> argparse.ArgumentParser:
 def _validate(args: argparse.Namespace) -> int:
     path: Path = args.project
     wants_iso: bool = args.iso
-    assessment = assess(_load(path), writer=default_writer(), iso_backend=default_iso_backend())
+    assessment = assess(
+        _load(path),
+        writer=default_writer(),
+        iso_backend=default_iso_backend(),
+        readable=_qt_reading(),
+    )
     ready = assessment.ready(iso=wants_iso)
     plan, bound, rates = assessment.plan, assessment.size_bound, assessment.video_rates
     warnings = assessment.all_warnings(draft=False)
@@ -306,6 +312,7 @@ def _compile(args: argparse.Namespace) -> int:
         print(tr("Erreur : {error}").format(error=message))
         return PROBLEMS
     from bdstyler.gui.menu_raster import render_menu_assets  # Qt: only to compile
+    from bdstyler.gui.qt_utils import picture_readable
     from bdstyler.gui.subtitle_raster import render_screen
 
     writer = default_writer()
@@ -320,6 +327,7 @@ def _compile(args: argparse.Namespace) -> int:
                     writer=writer,
                     iso_backend=None if settings.iso_path is None else default_iso_backend(),
                     render_subtitles=render_screen,
+                    readable=picture_readable,
                 )
             except PipelineError as exc:
                 for problem in exc.problems:
@@ -357,6 +365,18 @@ def _start_qt() -> object:
     from PySide6.QtGui import QGuiApplication
 
     return QGuiApplication.instance() or QGuiApplication([PROGRAM])
+
+
+def _qt_reading() -> ReadablePicture | None:
+    """Whether Qt reads a picture of the menus, as it will to draw them (no window, no Qt
+    application needed); ``None`` where Qt cannot be loaded: only the missing pictures are then
+    announced.
+    """
+    try:
+        from bdstyler.gui.qt_utils import picture_readable
+    except ImportError:
+        return None
+    return picture_readable
 
 
 def _font_families() -> list[str]:

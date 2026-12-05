@@ -1466,8 +1466,22 @@ msgstr ""
 #: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid ""
+"Menu « {menu} » : l'image de fond « {image} » ne peut pas être lue (fichier "
+"abîmé ou format inconnu) ; le fond sera de couleur unie."
+msgstr ""
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
 "Menu « {menu} » : l'image « {image} » est introuvable ; un repère « Image "
 "introuvable » sera gravé à sa place."
+msgstr ""
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"Menu « {menu} » : l'image « {image} » ne peut pas être lue (fichier abîmé ou "
+"format inconnu) ; un repère « Image introuvable » sera gravé à sa place."
 msgstr ""
 
 #: bdstyler/core/pipeline.py

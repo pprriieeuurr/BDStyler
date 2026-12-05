@@ -62,6 +62,7 @@ from bdstyler.core.pipeline import (
     IsoBackend,
     Outcome,
     PipelineError,
+    ReadablePicture,
     RenderAssets,
     RenderSubtitles,
     assess,
@@ -78,7 +79,7 @@ from bdstyler.i18n import format_decimal, tr, tr_noop, trn
 from bdstyler.models import DiscType, Project, VideoQuality
 
 from .menu_raster import render_menu_assets
-from .qt_utils import tone
+from .qt_utils import picture_readable, tone
 from .subtitle_raster import render_screen
 
 __all__ = ["CompileDialog", "CompileWorker", "Phase", "SetDiscField", "default_output_base"]
@@ -204,7 +205,8 @@ class CompileDialog(QDialog):
     """Compiles the project: open it with ``open()`` (modal for the main window).
 
     ``set_disc_field`` changes the disc and the encoding chosen in the project (by default,
-    directly).
+    directly); ``readable`` says whether Qt reads a picture of the menus (by default,
+    :func:`~.qt_utils.picture_readable`).
     """
 
     #: Emitted at the end of the compilation, whatever the outcome (``CompileReport``).
@@ -222,6 +224,7 @@ class CompileDialog(QDialog):
         render_assets: RenderAssets | None = None,
         render_subtitles: RenderSubtitles | None = None,
         set_disc_field: SetDiscField | None = None,
+        readable: ReadablePicture | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -232,7 +235,10 @@ class CompileDialog(QDialog):
         # subtitle rendering: called from the worker thread (QImage only)
         self._render_subtitles = render_subtitles or render_screen
         self._set_disc_field = set_disc_field or self._set_directly
-        self._assessment = assess(project, writer=writer, iso_backend=iso_backend)
+        self._readable = readable or picture_readable
+        self._assessment = assess(
+            project, writer=writer, iso_backend=iso_backend, readable=self._readable
+        )
         self._phase = Phase.SETUP
         self._worker: CompileWorker | None = None
         self._report: CompileReport | None = None
@@ -416,7 +422,12 @@ class CompileDialog(QDialog):
         """A choice of disc or of encoding: into the project, then everything checked again."""
         if getattr(self._project.disc, name) != value:
             self._set_disc_field(name, value)
-        self._assessment = assess(self._project, writer=self._writer, iso_backend=self._iso_backend)
+        self._assessment = assess(
+            self._project,
+            writer=self._writer,
+            iso_backend=self._iso_backend,
+            readable=self._readable,
+        )
         self._fill_checks()
         self._refresh()
 
@@ -507,6 +518,7 @@ class CompileDialog(QDialog):
                 writer=self._writer,
                 iso_backend=self._iso_backend if settings.iso_path is not None else None,
                 render_subtitles=self._render_subtitles,
+                readable=self._readable,
             )
         except PipelineError as exc:
             self.output_label.setText("\n".join(exc.problems))

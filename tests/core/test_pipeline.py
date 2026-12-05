@@ -306,6 +306,47 @@ class TestAssess:
             "introuvable » sera gravé à sa place.",
         )
 
+    def test_menu_pictures_that_cannot_be_read_are_announced(
+        self, sample_project: Project, sample_media: Path
+    ) -> None:
+        (sample_media / "fond.png").write_bytes(b"abime")
+        menu = sample_project.menus[0]
+        menu.background = Background(kind=BackgroundKind.IMAGE, image_path=Path("fond.png"))
+        asked: list[Path] = []
+
+        def unreadable(path: Path) -> bool:
+            asked.append(path)
+            return False
+
+        result = assess(sample_project, writer=FakeWriter(), readable=unreadable)
+        assert result.ready(iso=False)  # a warning: the disc is burned without them
+        assert result.warnings[-2:] == (
+            "Menu « Menu principal » : l'image de fond « fond.png » ne peut pas être lue "
+            "(fichier abîmé ou format inconnu) ; le fond sera de couleur unie.",
+            "Menu « Menu principal » : l'image « logo.png » ne peut pas être lue (fichier abîmé "
+            "ou format inconnu) ; un repère « Image introuvable » sera gravé à sa place.",
+        )
+        assert asked == [Path("fond.png"), Path("img/logo.png")]
+
+    def test_only_the_pictures_found_are_read(
+        self, sample_project: Project, sample_media: Path
+    ) -> None:
+        menu = sample_project.menus[0]
+        menu.background = Background(kind=BackgroundKind.IMAGE, image_path=Path("fond.png"))
+        asked: list[Path] = []
+
+        def readable(path: Path) -> bool:
+            asked.append(path)
+            return True
+
+        result = assess(sample_project, writer=FakeWriter(), readable=readable)
+        assert asked == [Path("img/logo.png")]  # the background is missing: said so, not read
+        assert result.warnings[-1] == (
+            "Menu « Menu principal » : l'image de fond « fond.png » est introuvable ; le fond "
+            "sera de couleur unie."
+        )
+        assert not any("ne peut pas être lue" in warning for warning in result.warnings)
+
 
 class TestOutputs:
     def test_suggestions_avoid_what_exists(self, tmp_path: Path) -> None:
@@ -407,6 +448,23 @@ class TestPrepare:
     ) -> None:
         with pytest.raises(PipelineError, match="aucun outil d'image ISO"):
             prepare(sample_project, settings, render_assets=render, writer=FakeWriter())
+
+    def test_the_pictures_are_read_before_anything_is_drawn(
+        self, sample_project: Project, settings: CompileSettings
+    ) -> None:
+        job = prepare(
+            sample_project,
+            settings,
+            render_assets=render,
+            writer=FakeWriter(),
+            iso_backend=FakeIso(),
+            readable=lambda path: False,
+        )
+        job.discard()
+        assert job.warnings[-1] == (
+            "Menu « Menu principal » : l'image « logo.png » ne peut pas être lue (fichier abîmé "
+            "ou format inconnu) ; un repère « Image introuvable » sera gravé à sa place."
+        )
 
 
 class TestExecute:

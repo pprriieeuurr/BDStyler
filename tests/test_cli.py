@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import __version__, cli, i18n
@@ -34,6 +35,11 @@ from bdstyler.tasks import (
 )
 
 ROOT = Path(__file__).resolve().parent.parent
+#: The logo of the sample project, which is not a picture (``sample_media``).
+UNREADABLE_LOGO = (
+    "Menu « Menu principal » : l'image « logo.png » ne peut pas être lue (fichier abîmé ou format "
+    "inconnu) ; un repère « Image introuvable » sera gravé à sa place."
+)
 
 
 @dataclasses.dataclass
@@ -242,6 +248,21 @@ class TestValidate:
         assert run("validate", project_file, language="en") == cli.SUCCESS
         assert capsys.readouterr().out.splitlines()[-1] == "The project can be compiled."
 
+    def test_a_menu_picture_that_cannot_be_read_is_announced(
+        self,
+        tools: object,
+        project_file: Path,
+        sample_media: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        assert run("validate", project_file, "--json") == cli.SUCCESS  # a warning only
+        assert UNREADABLE_LOGO in output(capsys)["warnings"]  # the sample's logo is no picture
+        logo = QImage(8, 6, QImage.Format.Format_RGB32)
+        logo.fill(QColor("#336699"))
+        assert logo.save(str(sample_media / "img" / "logo.png"), "PNG")
+        assert run("validate", project_file, "--json") == cli.SUCCESS
+        assert UNREADABLE_LOGO not in output(capsys)["warnings"]
+
     @pytest.mark.parametrize("content", [None, b"{ not json", b'{"format": "autre"}'])
     def test_an_unreadable_project(
         self, tools: object, tmp_path: Path, capsys: pytest.CaptureFixture[str], content: bytes
@@ -325,6 +346,18 @@ class TestCompile:
         assert "  2 %  Encodage du film 1/1 : Film" in progress
         assert not any(line.startswith("  3 %") for line in progress)
         assert progress[-1] == "100 %  Dossier BDMV terminé"
+
+    def test_a_menu_picture_that_cannot_be_read_is_announced_before_encoding(
+        self,
+        tools: tuple[Writer, Iso],
+        project_file: Path,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        assert run("compile", project_file, "--out", tmp_path / "DISQUE") == cli.SUCCESS
+        lines = capsys.readouterr().out.splitlines()
+        announced = lines.index(f"Avertissement : {UNREADABLE_LOGO}")
+        assert announced < lines.index("Avertissement : avertissement de l'écrivain")
 
     def test_a_draft_with_its_image(
         self,

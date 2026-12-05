@@ -36,7 +36,7 @@
   folder is recorded relative to it; the others keep their full path, found again on opening if they followed
   the project (even to another drive or another system). Whatever remains missing is reported on opening,
   with the option to **search a folder** for it (by name, preferring the same parent folders); the "Compile"
-  dialog refuses a missing video *before* any encoding and reports missing menu images.
+  dialog refuses a missing video *before* any encoding and reports menu images missing or unreadable.
 * **Preferences** (`core/settings.py`, `gui/preferences_dialog.py`, Edit → Preferences): ffmpeg and ffprobe
   folder, checked by running them (version, libx264 encoder) and found in the `bin` subfolder of an archive;
   `settings.json` file in the user's configuration folder (`BDSTYLER_CONFIG_DIR` replaces it), and the
@@ -476,7 +476,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **1881 tests** without a display, **16 of them slow** (`--run-slow`) — models, serialization
+* `pytest`: **1901 tests** without a display, **16 of them slow** (`--run-slow`) — models, serialization
   (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
   menus, chapters, end actions, the tracks after a button, Top Menu, slots; then in the window: the movie

@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from PySide6.QtCore import QLibraryInfo, QObject, QRectF, QTranslator
-from PySide6.QtGui import QColor, QGuiApplication, QIcon, QImage, QPixmap
+from PySide6.QtGui import QColor, QGuiApplication, QIcon, QImage, QImageReader, QPixmap
 
 from bdstyler.i18n import tr_noop
 from bdstyler.models import RGBA, Rect
@@ -128,3 +128,27 @@ def load_pixmap(path: Path | None) -> QPixmap | None:
         _PIXMAP_CACHE.clear()
     _PIXMAP_CACHE[key] = pixmap
     return pixmap
+
+
+_READABLE_CACHE: dict[tuple[str, int, int], bool] = {}
+
+
+def picture_readable(path: Path) -> bool:
+    """True if Qt can read the picture at ``path``, as :func:`load_pixmap` reads it to draw the
+    menus: a file damaged, or in a format that Qt does not know, cannot be (``ReadablePicture``
+    of ``core.pipeline``). Cache invalidated by the modification date and the size.
+
+    Reads with ``QImageReader``: from any thread, even without a Qt application.
+    """
+    try:
+        status = os.stat(path)
+    except OSError:
+        return False
+    key = (str(path), status.st_mtime_ns, status.st_size)
+    readable = _READABLE_CACHE.get(key)
+    if readable is None:
+        readable = not QImageReader(str(path)).read().isNull()
+        if len(_READABLE_CACHE) >= _PIXMAP_CACHE_LIMIT:
+            _READABLE_CACHE.clear()
+        _READABLE_CACHE[key] = readable
+    return readable

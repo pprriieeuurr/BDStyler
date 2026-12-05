@@ -181,6 +181,35 @@ class TestSetup:
         assert not dialog.compile_button.isEnabled()
         assert any(line.startswith("✗") for line in checks(dialog))
 
+    def test_a_menu_picture_that_cannot_be_read_is_announced(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        sample_project: Project,
+        tmp_path: Path,
+    ) -> None:
+        unreadable = (
+            "⚠  Menu « Menu principal » : l'image « logo.png » ne peut pas être lue (fichier "
+            "abîmé ou format inconnu) ; un repère « Image introuvable » sera gravé à sa place."
+        )
+        dialog = make_dialog()  # the logo of the sample project is no picture: Qt says so
+        assert unreadable in checks(dialog)
+        assert dialog.compile_button.isEnabled()  # a warning, not a refusal
+        asked: list[Path] = []
+
+        def readable(path: Path) -> bool:
+            asked.append(path)
+            return True
+
+        told = CompileDialog(
+            sample_project,
+            base_dir=tmp_path,
+            writer=SlowWriter(),
+            iso_backend=QuickIso(),
+            readable=readable,
+        )
+        assert asked == [Path("img/logo.png")]
+        assert unreadable not in checks(told)
+
     def test_a_missing_tool_blocks_and_says_so(
         self, make_dialog: Callable[..., CompileDialog]
     ) -> None:
