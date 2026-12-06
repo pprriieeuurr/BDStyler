@@ -4,6 +4,7 @@ Two test discs have been played by a fairly old Panasonic set-top player (trials
 most tests pass, three fail — results, causes and fixes in §5. A third disc never reached that player (new
 BD-R discs were needed), though VLC and VideoByte play it without fault, like the previous ones; a fourth,
 made with version 0.10.0, takes its place for these trials, with two more for the experimental options (§5).
+These three were burned on 2026-12-06 by BDStyler itself (§2) and await the player.
 The discs are read back by software — libbluray, ffmpeg, Windows, parsers written for the occasion — but the
 remaining risks are **hardware** ones ([SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md) §7): packet timestamps (ATS),
 menu (IG) and subtitle (PG) packets without DTS, execution of the navigation commands (HDMV), recognition of
@@ -72,16 +73,39 @@ has been played by a player yet.
 
 ## 2. Burning
 
-* A **BD-RE** (rewritable) preferably: it can be reused for the next trials. Slow speed (2× or 4×): fewer
-  burning errors, which would skew the diagnosis.
-* Windows: right-click `BDSTYLER_ESSAI.iso` → "Burn disc image", ticking "Verify disc after burning".
-  ImgBurn works too ("Write image file to disc", with verification).
-* From BDStyler: **File → Burn an ISO image…** (or `bdstyler-cli burn out\qualification\BDSTYLER_ESSAI.iso`)
-  opens that same Windows tool on the image — Brasero, K3b or Xfburn on Linux, `hdiutil` in a Terminal on
-  macOS. Tick the verification there too. No disc has been burned this way yet: note on the sheet how the
-  disc was burned.
+* From BDStyler, on a blank **BD-R**: **File → Burn an ISO image…** (or
+  `bdstyler-cli burn out\qualification\BDSTYLER_ESSAI.iso`). BDStyler burns the disc itself: keep the
+  automatic speed (4× at most) and the verification, which reads the whole disc again and compares it with
+  the image. Tried on Windows with one burner (below); on Linux and on macOS, no disc has been burned yet.
+* With another tool, for a **BD-RE** (rewritable: it can be reused for the next trials, and BDStyler does
+  not burn it itself) or a burner on which the burn of BDStyler fails: on Windows, right-click
+  `BDSTYLER_ESSAI.iso` → "Burn disc image", ticking "Verify disc after burning" — the tool that "System
+  tool…" opens from the burn dialog of BDStyler (Brasero, K3b or Xfburn on Linux, `hdiutil` in a Terminal
+  on macOS). ImgBurn works too ("Write image file to disc", with verification). Slow speed (2× or 4×):
+  fewer burning errors, which would skew the diagnosis.
+* Note on the sheet how the disc was burned.
 * Optional, before burning: VLC plays the `BDSTYLER_ESSAI\` folder with its menus. This is **not** a
   qualification (VLC uses libbluray, already used by the checks), only a last look.
+
+**The discs that BDStyler burned** (2026-12-06, version 0.11.0 before its release; Windows 11, an HL-DT-ST
+BU40N burner on USB, firmware 1.04; CMC Magnetics BD-R of 25 GB, media ID `CMCMAG-BA5-000`; automatic
+speed). They are the three discs of §5 that await the player:
+
+| Disc | Image | Burned through | Time | Checked after the burn |
+| --- | --- | --- | --- | --- |
+| Disc 4 | `09a3c986…d8ad` | `bdstyler-cli burn --no-eject` | 1 min 46 s | read back in full and identical to the image (the burn itself); then, through Windows, its 29 files identical to the manifest of the image; opened by libbluray (`ffprobe bluray:`) |
+| Bonus copied without re-encoding | `8d1bcfff…be80` | the "Burn the disc" dialog, ejection unticked | 1 min 49 s | the same three |
+| Music in the main menu | `1eba2068…907d` | `bdstyler-cli burn`, nothing but the image | 1 min 49 s | read back in full and identical to the image (the burn itself), then ejected by it |
+
+Each image is 313 MB: the drive, asked for 4×, wrote it at about 2× — such an image only fills the start
+of a disc, where drives usually write slowest. It took 26 to 29 s before the first sector, while it
+adjusted its laser, and about a quarter of a minute to close and finalize the disc; it then read the closed
+disc at once, and Windows mounted it as soon as BDStyler released the drive. A burned disc proves the
+burn, not the playback: the checklist of §3 is still to be run on the player.
+
+A fourth BD-R was given up to the trials of the engine before these three (sessions closed one after the
+other, the speeds, the stops): it holds nothing to play. What these trials taught is kept in the engine
+(`burn/engine.py`), above all that this drive closes a disc badly at its top speed (6×): hence the 4×.
 
 ## 3. Running the checklist
 
