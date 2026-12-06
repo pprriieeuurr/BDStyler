@@ -488,6 +488,7 @@ the same files. Two things differ, and only two: the palette, and the pixels of 
 | The colors are chosen by | `bdmvkit`: bits dropped from every channel until they fit | BDStyler, since release 0.4.0: 255 colors, flat areas exact |
 | Palette of the main menu | 228 entries, 0 to 227 | **256 entries, 0 to 255** |
 | Entry 255 | not defined | defined, a visible color, used by pixels |
+| Fully opaque entries (alpha 255) | none: 251 at most, bits were dropped from the alpha too | 10 |
 
 A palette has 256 entries, and the last one is not for a color: entry 255 is transparent by definition of
 the format, and a palette does not define it. libbluray says so of the palettes it hands over ("Entry 0xff
@@ -499,6 +500,12 @@ as they were drawn. What this player does with such a palette is not known: that
 and not buttons short of one color, suggests that it refuses the whole palette — objects with no color at
 all are not seen —, and this is a deduction.
 
+The palettes differ in one more way, the opaque entries of the table, and this is not what the player
+refuses: the palettes of the subtitles of discs 1 and 2 hold 16 opaque entries each, and it drew those
+subtitles (C8, C10, C11) — with another decoder, but palettes of the same kind. Nothing else sets the
+palettes of the menus apart: on every disc, each of their values is in range (Y 16 to 235, Cr and Cb 16 to
+240), and their entries are written once each, in order.
+
 * **Fix (release 0.11.0)**: BDStyler chooses 254 colors (`bdmv/menu_palette.py`), which `bdmvkit` writes in
   entries 1 to 254.
 * **Judge**: the check of the files of a disc (`diagnostics/semantics.py`) refuses a palette that defines
@@ -508,9 +515,9 @@ all are not seen —, and this is a deduction.
 * **Discs concerned**: every disc made by releases 0.4.0 to 0.10.0 with a menu whose buttons hold 255
   colors or more — antialiased text is enough. They play in software; for a set-top player, they are to
   be compiled again.
-* **This is a hypothesis until a player says so**: the one difference found between the menus that this
-  player drew and those it did not, and a rule of the format that only the latter broke; but the fixed
-  disc has not been played yet.
+* **This is a hypothesis until a player says so**: of what sets the palettes that this player drew apart
+  from those it did not, entry 255 is the part that it has not shown it accepts elsewhere, and a rule of
+  the format that only the latter broke; but the fixed disc has not been played yet.
 * **The subtitles** are not concerned: the palette of `bdmv/pgs.py` has 241 entries, 0 to 240. A PGS track
   **copied** from a video goes through as it is.
 
@@ -522,9 +529,14 @@ line). It is disc 4 with the fix of the palettes, and nothing else:
 
 * navigation unchanged, byte for byte (`index.bdmv`, `MovieObject.bdmv`, the five playlists, the clip
   information of the three menus), and the composition of each menu is still that of disc 2;
-* each palette has **255 entries, 0 to 254**, and no pixel uses entry 255;
+* each palette has **255 entries, 0 to 254**, and no pixel uses entry 255; its 10 opaque entries are those
+  of disc 4: the trial is about entry 255 alone;
 * decoded as a player decodes them, the buttons are those of disc 4 but for 25 to 162 pixels per menu
   (0.02 % at most), off by 3 levels out of 255 at most: the 255th color took the nearest one.
+
+**A control, before this disc is burned**: disc 1 or disc 2, if it is still at hand, back in the player
+(the stamp of disc 2 reads "fabriqué le 03/12/2026 à 10:35"). Its buttons must be drawn, as they were on
+2026-12-03. If they are not, the player has changed, not the discs, and a BD-R is saved.
 
 To do on this disc: **A2 and A3 first** — are the 6 buttons drawn, "Lire le film" selected (blue
 background, yellow frame)? —, then B1 to B4. If they are, the whole checklist, as it was asked of disc 4:
