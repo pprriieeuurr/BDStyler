@@ -6,6 +6,54 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 what a project file holds (older projects are migrated when they are opened), and no compatibility with
 set-top players is promised (see the warning of the [README](README.md)).
 
+## 0.11.0 — 2026-12-06
+
+BDStyler burns the disc itself — and a fault of the menus, which the first discs it burned showed on a
+set-top player, is fixed.
+
+### Added
+
+* **Burning a BD-R from BDStyler.** The **Burn the disc…** button of a successful compilation and
+  **File → Burn an ISO image…** now open a dialog of BDStyler: the burners of the machine, what the chosen
+  one holds, the speeds that the drive offers for that disc (**Automatic**: up to 4×, no faster), then the
+  burn — the image written, the disc closed, **read again in full and compared with the image, byte for
+  byte**, and ejected — with its progress, its speed and a log. **Stop the burn** stops it: a disc whose
+  writing has begun is then lost, and it is closed properly. A disc that is put in the drive is seen by
+  itself, and another disc can be burned from the same dialog. With “Burn the disc at the end of the
+  compilation”, the burn starts by itself if a blank BD-R is in the drive.
+* On **Windows** and **Linux**, BDStyler commands the drive itself, with the SCSI commands of the optical
+  drives: nothing else to install, and no administrator rights on Windows. On **macOS**, it starts
+  `hdiutil` and follows it.
+* **`bdstyler-cli burn IMAGE`** burns too: `--drive`, `--speed`, `--no-verify`, `--no-eject`, and
+  `--list-drives` to name the burners and their disc. Ctrl+C stops the burn.
+* **What has been tried**: on Windows, with one burner (HL-DT-ST BU40N, USB) and one kind of disc (CMC
+  Magnetics BD-R, 25 GB), three discs of 313 MB burned and verified — three qualification discs, which a
+  set-top player then read ([QUALIFICATION §2](docs/QUALIFICATION.md)); a disc filled to its capacity has
+  not been burned yet. **On Linux and on macOS, no disc has been burned yet.** Only a blank BD-R is burned:
+  no BD-RE, DVD or CD.
+
+### Changed
+
+* **`bdstyler-cli burn IMAGE` used to open the burning tool of the system and return at once**: that is
+  now `bdstyler-cli burn IMAGE --system-tool`. In the interface, the tool of the system is the **System
+  tool…** button of the burn dialog — for a rewritable disc, a DVD, or a drive on which the burn of
+  BDStyler fails.
+* The self-test of the application (`--self-test`) also says how BDStyler burns on the system and names
+  the optical drives that it finds.
+
+### Fixed
+
+* **Menus whose buttons a set-top player did not draw.** Since 0.4.0, BDStyler chose 255 colors for the
+  buttons of a menu, and the last one took entry 255 of the palette — an entry that the Blu-ray format
+  keeps transparent, and that a palette does not define. Software players show such a palette as it is
+  written; the one set-top player that has tried such discs, an LG BD350, showed the picture of the menu
+  and **none of its buttons**, which answered the remote all the same. BDStyler now chooses 254 colors,
+  and the entry stays free. **A disc made by 0.4.0 to 0.10.0 has this fault as soon as its menu holds
+  antialiased text**: compile it again for a set-top player. The fixed menus are verified by software;
+  that player has not played them yet ([QUALIFICATION §5](docs/QUALIFICATION.md)).
+* **“Diagnose a disc…” and `bdstyler-cli inspect` report such a palette** in any disc folder: “palette
+  0 of the buttons defines entries up to 255”.
+
 ## 0.10.0 — 2026-12-06
 
 A safety net before a stable version: nothing new goes on the disc.
