@@ -8,11 +8,15 @@
 > judges; results, measurements and limits are in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md). The passages
 > concerned below are marked "**Spike**".
 >
-> **Update after the first player sessions (2026-12-03)**: a set-top player, an older Panasonic, has since
-> played qualification discs 1 and 2: the menus are shown and navigable despite an IG stream without DTS,
-> playback is smooth with the fixed ATS, and three defects were found (subtitles, a stream choice,
-> chapters): see [QUALIFICATION.md](QUALIFICATION.md) §5. The statements below that no player was tried
-> date from 2026-12-02.
+> **Update after the first player sessions (2026-12-03)**: a set-top player, an LG BD350 (reported at
+> first as an older Panasonic), has since played qualification discs 1 and 2: the menus are shown and
+> navigable despite an IG stream without DTS, playback is smooth with the fixed ATS, and three defects
+> were found (subtitles, a stream choice, chapters): see [QUALIFICATION.md](QUALIFICATION.md) §5. The
+> statements below that no player was tried date from 2026-12-02.
+>
+> **Update of 2026-12-06**: the same player drew no button of the menus made by releases 0.4.0 to
+> 0.10.0, whose palette defined entry 255 — transparent by definition of the format, which the
+> statements below did not know. Fixed in 0.11.0: step 2 of the table of §5, and QUALIFICATION §5.
 
 ## 0. Short answer
 
@@ -139,7 +143,7 @@ images with libdvdnav/libbluray on every change (advertised).
 | # | Step | Who | Remarks |
 | --- | --- | --- | --- |
 | 1 | **Rasterize** the background (PNG) and each state of each button (RGBA) | BDStyler (Qt) | `gui/painting.py` already draws these states; the same code for the editor and the compilation (WYSIWYG). |
-| 2 | **Quantize** to a palette of **≤ 255 colors + transparent index 0**, shared by all the buttons of the page | BDStyler | Structural constraint of an IG stream: one palette per page. `bdmvkit.igs.quantize` does it in pure Python (bit reduction per channel). |
+| 2 | **Quantize** to a palette of **≤ 254 colors + transparent index 0**, shared by all the buttons of the page | BDStyler | Structural constraint of an IG stream: one palette per page, and entry 255 of a palette is transparent by definition: a palette does not define it. `bdmvkit.igs.quantize` does it in pure Python (bit reduction per channel) and keeps up to 255 colors, the last one in entry 255: since release 0.11.0, BDStyler chooses 254 colors beforehand (`bdmv/menu_palette.py`; a set-top player drew no button of a menu whose palette defined entry 255, QUALIFICATION §5). |
 | 3 | **RLE-encode** (`ODS` objects), colors in **YCrCb + alpha** | BDStyler / bdmvkit | Palette entry = (index, Y, Cr, Cb, alpha). |
 | 4 | **Assemble the segments** `ICS` (page, buttons, neighbors, commands), `PDS`, `ODS`, `END` | BDStyler / bdmvkit | Details in §10. |
 | 5 | **Multiplex** background video (still picture or loop) + optional audio + IG stream into a `.m2ts` | ffmpeg + PMT fix | `bdmvkit`'s trick: the IG stream is written as a PGS `.sup`, **muxed by ffmpeg as a PGS stream** (stream type `0x90`), then the PMT is patched to `0x91` (IG) with the CRC recomputed. Level **A**; **reproduced by the spike (D)**: PAT/PMT read back with valid CRCs, IG stream on PID `0x1400`, type `0x91`. |

@@ -10,10 +10,11 @@ an ISO image, and burn it on a BD-R.
 
 > [!WARNING]
 > **Version 0.10.0, pre-alpha.** The whole pipeline works and its output has been read back by independent
-> software (libbluray, VLC), but only one set-top player has tried it: menus, playback, sound, chapters and
-> most subtitles work there; three defects it revealed are being fixed
-> ([QUALIFICATION §5](docs/QUALIFICATION.md)). **No compatibility is promised** with other players: do not
-> burn anything counting on it.
+> software (libbluray, VLC), but only one set-top player has tried it, an LG BD350. On the first discs,
+> menus, playback, sound, chapters and most subtitles worked there, and three defects it revealed are being
+> fixed; on discs made by versions 0.4.0 to 0.10.0, it drew **none of the buttons** of the menus — fixed in
+> 0.11.0, a fix that this player has not tried yet ([QUALIFICATION §5](docs/QUALIFICATION.md)). **No
+> compatibility is promised** with other players: do not burn anything counting on it.
 
 ## Contents
 
@@ -43,7 +44,7 @@ an ISO image, and burn it on a BD-R.
   choose the audio track or the subtitles. A **simulation mode** lets you try the disc as with a remote
   control: its menus, the movies they start (chapter by chapter, with the tracks chosen), what follows the
   end of each one and the Top Menu key, as the disc asks for them. On the disc, the buttons keep their
-  colors: BDStyler itself chooses the 255 colors that a Blu-ray menu may use, its flat areas exact.
+  colors: BDStyler itself chooses the 254 colors that it gives a Blu-ray menu, its flat areas exact.
 * **Music in the menus**: a sound file (MP3, AAC, FLAC, WAV…) chosen in the properties of a menu is
   played while the menu is shown, again and again from its start. An **experimental** option: the disc
   is read back and checked by software, but no player has played a menu with music yet, and a player

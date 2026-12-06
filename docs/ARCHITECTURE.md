@@ -223,10 +223,13 @@ only (frame rates 23.976, 25, 29.97; menus 1920×1080).
 against the plan, UDF 2.50 read back by an independent parser, folder and image opened by libbluray
 (`spikes/bdmvkit/validate_pipeline.py`, [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md) §12); since 2026-12-04, these
 judges are part of the package (`diagnostics/`) and read back every disc of the integration tests, in the
-CI. **On a player**: a single one so far, an older Panasonic, has played qualification discs 1 and 2
+CI. **On a player**: a single one so far, an LG BD350. It played qualification discs 1 and 2
 (2026-12-03): menus, playback, sound, chapters and most subtitles work there, three defects are being
-investigated ([QUALIFICATION.md](QUALIFICATION.md) §5). Neither the video copy nor the music of a menu
-has been tried on a player: the qualification tool makes a disc for each (`--copy`, `--music`).
+investigated ([QUALIFICATION.md](QUALIFICATION.md) §5). It then read the three discs that BDStyler
+burned (2026-12-06) and drew none of their buttons: the palette of the menus, as releases 0.4.0 to
+0.10.0 chose it, defined an entry that the format keeps transparent — fixed in 0.11.0, a fix that
+awaits the player. The music of a menu was heard there; the rest of its checklist and the video copy
+have not been tried: the qualification tool makes a disc for each (`--copy`, `--music`).
 
 ## 2. Source tree
 
@@ -344,7 +347,7 @@ BDStyler/
 │  │  ├─ bdmvkit_writer.py           ✅ BdmvkitWriter: adapter for the optional library
 │  │  ├─ ats.py                      ✅ ATS rewritten from the PCRs (streamed, idempotent)
 │  │  ├─ pgs.py                      ✅ PGS subtitle stream (.sup) from images: palette, RLE, compositions, DTS
-│  │  ├─ menu_palette.py             ✅ palette shared by the buttons of a menu: 255 colors, flat areas exact
+│  │  ├─ menu_palette.py             ✅ palette shared by the buttons of a menu: 254 colors, flat areas exact
 │  │  ├─ pes_check.py                ✅ judges: unbounded non-video PES (C9 on a player), PTS/DTS of a stream
 │  │  ├─ h264.py                     ✅ H.264 read for a copy: NAL units, SPS and VUI (HRD), slice headers
 │  │  ├─ video_copy.py               ✅ a copied video judged picture by picture; chapters on IDR pictures
@@ -480,7 +483,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **References by identifier** (`uuid`), BD numbers computed at compile time | Links (action target, neighbor, default button) survive insertions, deletions and reorderings. The numbers imposed by the format (title, 16-bit `button_id`, PlayList) are never stored. |
 | **A single `QUndoStack` per project**, every change through a `QUndoCommand` | Consistent undo/redo across menus, titles and structure; the "modified" flag comes for free from `isClean()`. Repeated changes to the same field (typing, arrow keys) **merge** into one step. |
 | **The document is the only one to mutate the model**, it emits signals; scene and panels listen | No duplicated state: a graphics item reflects the element, it does not own it. Dragging or resizing only writes to the model (undoable command) when the mouse is **released**. |
-| **The palette of each menu chosen by BDStyler** (`bdmv/menu_palette.py`), not left to the writer | An IG stream gives a menu 255 colors for all the states of all its buttons. `bdmvkit` makes the pictures fit by dropping low bits of every channel, alpha included: the templates' menus fell to 4 or 3 bits — an opaque button 94 % opaque, a faint fill gone, up to 31/255 off on the disc (`ig_reconstruct.py`), where a menu with the default style stays at 5 bits. BDStyler now chooses the palette among the colors of the pictures (the most frequent first, then the color worst served, weighted by the square root of its pixel count), before writing the PNGs: flat areas exact, an antialiasing shade takes the nearest entry; `bdmvkit`, given 255 colors, keeps them. Measured against the editor's rendering, over the menu's background: mean error 0.01 to 0.08 level instead of 2 to 17, pixels more than 8 levels off 0.2 % at most instead of 33 to 99 %; 0.1 to 0.4 s per menu. |
+| **The palette of each menu chosen by BDStyler** (`bdmv/menu_palette.py`), not left to the writer | An IG stream gives a menu one palette for all the states of all its buttons. `bdmvkit` makes the pictures fit by dropping low bits of every channel, alpha included: the templates' menus fell to 4 or 3 bits — an opaque button 94 % opaque, a faint fill gone, up to 31/255 off on the disc (`ig_reconstruct.py`), where a menu with the default style stays at 5 bits. BDStyler now chooses the palette among the colors of the pictures (the most frequent first, then the color worst served, weighted by the square root of its pixel count), before writing the PNGs: flat areas exact, an antialiasing shade takes the nearest entry; `bdmvkit`, given 254 colors, keeps them. **254, not 255** (2026-12-06, release 0.11.0): a palette has 256 entries, `bdmvkit` keeps entry 0 for what is transparent and numbers the colors from 1, and entry 255 is transparent by definition of the format — a palette does not define it. Releases 0.4.0 to 0.10.0 chose 255 colors, and the last one took entry 255: libbluray shows such a palette as it is written, and a set-top player drew no button at all, though the buttons answered the remote (QUALIFICATION §5). The judge of a finished disc (`diagnostics/semantics.py`) now refuses a palette that defines entry 255. Measured against the editor's rendering, over the menu's background: mean error 0.01 to 0.08 level instead of 2 to 17, pixels more than 8 levels off 0.2 % at most instead of 33 to 99 %; 0.1 to 0.4 s per menu. |
 | **Shared `gui/painting.py`** | Rendering a button in a given state is a pure function of a `QPainter`: the editor and the rasterization (`gui/menu_raster.py`: one PNG per state → `ODS` objects) use it identically — what you see is what you burn. |
 | **The same pictures without Qt, in pure Python** (`raster/`), for Android | Chaquopy has neither PySide6 nor Pillow for Python 3.15, and the `Canvas` of Android only runs on a device, where no test could compare it with Qt. This code runs everywhere, and `tests/raster/` holds it to the pictures of Qt: same places (to a pixel or two), same colors, same palette shared by the buttons. Its price: a single family of fonts, Liberation Sans (as wide as Arial, in the Android application only), which replaces any other, and the Latin, Greek and Cyrillic alphabets only: text in another one is refused rather than drawn wrong. On the development PC, the menus of a template take 0.3 to 1.4 s (Qt: 0.2 to 0.8 s) and a subtitle 11 ms (Qt: 4 ms). It antialiases in gray, one coverage per pixel, like Qt on `RASTER_FORMAT` (below): never ClearType's colored edges. |
 | **ffmpeg in the APK, as programs named like libraries** (`android/ffmpeg/build.sh`) | An application that targets Android 10 or later may only run programs from the folder where Android unpacks its native libraries: ffmpeg and ffprobe go there as `libffmpeg.so` and `libffprobe.so`, unpacked at installation, and the Python side links them as `ffmpeg` and `ffprobe` in a folder at the head of the PATH, again at each start since that folder moves at each update: the core and `bdmvkit` find them with `shutil.which`, unchanged. Each program holds the libraries of ffmpeg and x264, and needs only those that every Android offers (libc, libm, libdl, libz): a static program would carry the libc of the newest Android, whose system calls the seccomp filter of an older one may refuse. These programs need Android: the CI links the same objects statically and runs those through qemu, up to the sample disc of the application, checked by the judges. |
@@ -610,7 +613,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **2464 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **2470 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
@@ -692,24 +695,25 @@ the others (SPIKE_BDMVKIT §7).
   filled in the natural order of the names, chapters spread for the chapter buttons (never in place of
   real ones), removal of the empty slots (episode chains, disc startup, thumbnails, default button, a
   single undo step), start dialog, tree, "Title" panel and messages, in French and in English.
-  For the palette of a menu: at most 255 colors, all taken from the pictures, flat areas and a faint fill
+  For the palette of a menu: at most 254 colors, all taken from the pictures, flat areas and a faint fill
   exact, a rare shade far from the others kept, transparent pixels untouched, independent of the order of
   the pictures, then **judged by `bdmvkit.igs.quantize`**, which must keep every color as it is (and,
-  without it, drops a faint fill and lets light through an opaque one); the rasterized buttons of a
-  template's menu fit, their fill unchanged.
-  For the judges of a disc (`diagnostics/`): HDMV instructions, CRCs (with their check values), PTS, PMT
-  and RLE codes read back field by field, then index, MovieObject and MPLS files built by hand; a coherent
-  disc described by hand passes every check, then **each fault slipped into it is found and named** (a
-  jump, a chapter, a button's place or neighbors, a stream setting, an EP table, arrival times, a `BACKUP`
-  copy…); UDF images of the real `udfkit`, damaged on purpose, then sound ones that a judge must not call
-  damaged (file data that starts like an anchor, a third anchor where the standard puts it, two anchors
-  wherever they are); buttons decoded from a hand-made IG stream
-  (fragments, palette updates, colors of the studio range); the expectations of the sample project; and
-  the independence of the judges, which load neither Qt, nor `bdmvkit`, `udfkit` or the writer. The
-  diagnosis built on them (`core/diagnosis.py`): ffprobe's answers with and without libbluray (copied
-  from the real one), a folder compared with a project or not, an image, the progress and the stop, the
-  report in words; then its dialog (a real worker thread, the File menu, the button of a successful
-  compilation) and `inspect`.
+  without it, drops a faint fill and lets light through an opaque one); the palette that `bdmvkit` then
+  writes ends at entry 254, where a 255th color would take entry 255, which the format keeps
+  transparent; the rasterized buttons of a template's menu fit, their fill unchanged.
+  For the judges of a disc (`diagnostics/`): HDMV instructions, CRCs (with their check values), PTS, PMT and
+  RLE codes read back field by field, then index, MovieObject and MPLS files built by hand; a coherent disc
+  described by hand passes every check, then **each fault slipped into it is found and named** (a jump, a
+  chapter, a button's place or neighbors, a stream setting, an EP table, arrival times, a palette that
+  defines the entry kept transparent, a `BACKUP` copy…); UDF images of the real `udfkit`, damaged on
+  purpose, then sound ones that a judge must not call damaged (file data that starts like an anchor, a third
+  anchor where the standard puts it, two anchors wherever they are); buttons decoded from a hand-made IG
+  stream (fragments, palette updates, colors of the studio range); the expectations of the sample project;
+  and the independence of the judges, which load neither Qt, nor `bdmvkit`, `udfkit` or the writer. The
+  diagnosis built on them (`core/diagnosis.py`): ffprobe's answers with and without libbluray (copied from
+  the real one), a folder compared with a project or not, an image, the progress and the stop, the report in
+  words; then its dialog (a real worker thread, the File menu, the button of a successful compilation) and
+  `inspect`.
   For translations: reading `.po` files (errors located at their line), compiled catalog read back by
   `gettext`, plurals (the catalog's English rule, the source's French rule), fuzzy, empty or obsolete entries
   ignored, choice of language, extraction (non-literal calls reported) and merging, the repository's catalogs
@@ -864,15 +868,19 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    extraction of the video's text tracks (`encoders/ffmpeg.py`), PGS tracks copied, track at start, "Title"
    panel; the plan reports subtitle choices that do not hold and the audio-only `SET_STREAM`. **Left**:
    DVD/DVB image subtitles, ASS styles, adjustable style, "forced" flag.
-7. 🟡 **Hardware qualification** — *discs 1 and 2 tried on one player* (2026-12-03):
+7. 🟡 **Hardware qualification** — *discs 1 and 2 tried on one player* (2026-12-03), *three more on
+   2026-12-06*:
    `tools/make_qualification_disc.py` builds a disc that describes itself (title, chapter and time burned
    into the picture, one tone per audio track, subtitles that announce their time), checks it by software
    and produces a test sheet; the checklist to run in front of the player is in
    [QUALIFICATION.md](QUALIFICATION.md). Menus, playback, sound and chapters work on that player; of the
-   three defects found (QUALIFICATION §5), C9 (subtitles) is partly fixed and D1 and D2 are open. **Left**:
-   disc 4 on the player (disc 3 as 0.10.0 makes it), a disc made with `--copy` (its bonus copied without
-   re-encoding, checklist G) and one made with `--music` (its main menu playing a music, checklist H) —
-   the three were burned by BDStyler itself on 2026-12-06 (QUALIFICATION §2 and §5) —, then
+   three defects found (QUALIFICATION §5), C9 (subtitles) is partly fixed and D1 and D2 are open. Disc 4
+   (disc 3 as 0.10.0 makes it), a disc made with `--copy` (its bonus copied without re-encoding,
+   checklist G) and one made with `--music` (its main menu playing a music, checklist H) were burned by
+   BDStyler itself on 2026-12-06 and read by the player, which drew **none of their buttons**: since
+   release 0.4.0, the palette of a menu defined entry 255, which the format keeps transparent — fixed
+   in 0.11.0 (QUALIFICATION §2 and §5). **Left**: disc 5 on the player (disc 4 with that fix), then the
+   checklists that the missing buttons kept from being run (C8 to C12, D1 to D5, G, H), then
    depending on their results: IG PES written by us (DTS), fixes for D1 and D2, HDMV menus executed by a
    full player; results to be recorded in `docs/`.
 8. 🟡 **Finishing touches** — *in progress* (2026-12-03): ✅ movable projects (relative paths, files found
@@ -893,7 +901,8 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    French, translated by the catalogs), ✅ **menu editor**: copy / cut / paste, alignment and
    distribution (2026-12-03), ✅ **templates and video slots** (2026-12-04, release 0.4.0): start dialog
    with six templates, videos that fill the slots without rebuilding the menus, ✅ **button colors kept on
-   the disc** (2026-12-04, release 0.4.0): BDStyler chooses the 255 colors of each menu, flat areas exact,
+   the disc** (2026-12-04, release 0.4.0): BDStyler chooses the colors of each menu, flat areas exact
+   (254 of them since release 0.11.0: a 255th took the palette entry that the format keeps transparent),
    ✅ **command line** (2026-12-04, release 0.6.0): `bdstyler-cli` validates, compiles and inspects without the window,
    ✅ **diagnosis of a finished disc** (2026-12-04, release 0.6.0): "Diagnose a disc…", also offered at the end of a
    compilation, and `inspect` share the judges and libbluray, ✅ **disc and encoding** (2026-12-04, release 0.6.0): BD-25
@@ -927,7 +936,8 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    still to be done too.
 9. 🔜 **A first stable version**. What software can prove without a player and without a person is
    done, and kept by the tests; what separates 0.x from 1.0 is the rest: the defects that the first
-   player showed (C9, D1, D2) closed or documented; the experimental options (video copy, music of a
+   player showed (C9, D1, D2, the buttons that it did not draw) closed or documented; the experimental
+   options (video copy, music of a
    menu) played by a player, or kept under their label; discs played by more than one player; one real
    burn through "Burn the disc…" on each system (done on Windows, with one drive; Linux and macOS are
    still to do), a disc filled to its capacity, and burns on more than one drive; the macOS, Linux and

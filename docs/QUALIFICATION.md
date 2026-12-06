@@ -1,10 +1,14 @@
 # Qualification on a set-top player
 
-Two test discs have been played by a fairly old Panasonic set-top player (trials reported on 2026-12-03):
-most tests pass, three fail — results, causes and fixes in §5. A third disc never reached that player (new
-BD-R discs were needed), though VLC and VideoByte play it without fault, like the previous ones; a fourth,
-made with version 0.10.0, takes its place for these trials, with two more for the experimental options (§5).
-These three were burned on 2026-12-06 by BDStyler itself (§2) and await the player.
+One set-top player has played the test discs so far: an LG BD350, reported at first as "a fairly old
+Panasonic" (corrected on 2026-12-06). Discs 1 and 2 (trials reported on 2026-12-03): most tests pass,
+three fail — results, causes and fixes in §5. A third disc never reached that player (new BD-R discs were
+needed), though VLC and VideoByte play it without fault, like the previous ones; a fourth, made with
+version 0.10.0, took its place, with two more for the experimental options (§5). These three were burned
+on 2026-12-06 by BDStyler itself (§2) and tried the same day: the player reads them — the picture of the
+menu, the movie, the music of a menu — but **draws none of their buttons**, which answer the remote all
+the same. The cause was found in the palette of the menus, as releases 0.4.0 to 0.10.0 chose it, and
+fixed in 0.11.0; disc 5, made with that fix, awaits the player (§5).
 The discs are read back by software — libbluray, ffmpeg, Windows, parsers written for the occasion — but the
 remaining risks are **hardware** ones ([SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md) §7): packet timestamps (ATS),
 menu (IG) and subtitle (PG) packets without DTS, execution of the navigation commands (HDMV), recognition of
@@ -41,9 +45,10 @@ The tool refuses an output folder that is not empty (`--out` to choose another o
 `--out out\qualification-3` for a third disc) and ends with **software checks**: streams of each clip, ATS,
 bounded non-video PES packets, timestamps (DTS) of the subtitles rendered by BDStyler, subtitles shown by
 ffmpeg's decoder at their moment, languages declared by the playlists, the independent judges of
-`bdstyler.diagnostics` (the disc does what the plan asks, UDF structures of the image), libbluray on the
-folder and on the image. Only burn if the last line says "RESULT: all passed". The build date is written
-at the bottom right of the main menu: it tells two test discs apart in front of the player.
+`bdstyler.diagnostics` (the disc does what the plan asks, the palette of the buttons of each menu leaves
+entry 255 alone, UDF structures of the image), libbluray on the folder and on the image. Only burn if the
+last line says "RESULT: all passed". The build date is written at the bottom right of the main menu: it
+tells two test discs apart in front of the player.
 
 For this disc as for every BDStyler disc (the spike's reference disc included), libbluray writes
 `00001.m2ts: no timestamp for SPN 0`. Read in its sources (1.5.0): it is a **debug** message from the
@@ -89,7 +94,8 @@ has been played by a player yet.
 
 **The discs that BDStyler burned** (2026-12-06, version 0.11.0 before its release; Windows 11, an HL-DT-ST
 BU40N burner on USB, firmware 1.04; CMC Magnetics BD-R of 25 GB, media ID `CMCMAG-BA5-000`; automatic
-speed). They are the three discs of §5 that await the player:
+speed). They are disc 4 and the discs of the two experimental options of §5, tried on the player the
+same day:
 
 | Disc | Image | Burned through | Time | Checked after the burn |
 | --- | --- | --- | --- | --- |
@@ -101,7 +107,8 @@ Each image is 313 MB: the drive, asked for 4×, wrote it at about 2× — such a
 of a disc, where drives usually write slowest. It took 26 to 29 s before the first sector, while it
 adjusted its laser, and about a quarter of a minute to close and finalize the disc; it then read the closed
 disc at once, and Windows mounted it as soon as BDStyler released the drive. A burned disc proves the
-burn, not the playback: the checklist of §3 is still to be run on the player.
+burn, not the playback. The player then read the three of them — the picture of their menu, a movie, the
+music of a menu (§5): what keeps their buttons from being drawn is in the image, not in the burn.
 
 A fourth BD-R was given up to the trials of the engine before these three (sessions closed one after the
 other, the speeds, the stops): it holds nothing to play. What these trials taught is kept in the engine
@@ -259,6 +266,9 @@ hear and see, even where it is not what the table expects.
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
   disc) before any promise of compatibility, which will only hold for the players tried.
+* **A2 failing with the picture of the menu shown, no button drawn, and OK starting the movie all the
+  same**: the palette of the menu — it defined entry 255 on the discs made by releases 0.4.0 to 0.10.0
+  (§5); "Diagnose a disc…" and `bdstyler-cli inspect` say so of a disc folder.
 * **A2, A3 failing** (menu missing or unstable): first suspect, the timestamps of the IG stream's packets (no
   DTS) — fix considered: write these packets ourselves instead of letting ffmpeg do it (SPIKE §7); **C8 to
   C11** (subtitles): the timestamps of the PG streams (DTS of the decoder model since disc 3) and the length
@@ -277,7 +287,8 @@ hear and see, even where it is not what the table expects.
 
 ### Disc 1 — built on 2026-12-02, image `60032098…4a32`
 
-Trials reported on 2026-12-03. Player, disc and burning: not noted yet.
+Trials reported on 2026-12-03. Player: an LG BD350 (reported then as "a fairly old Panasonic", corrected
+on 2026-12-06; firmware not noted). Disc and burning: not noted.
 
 | Tests | Result |
 | --- | --- |
@@ -407,8 +418,8 @@ discs 1 to 3, and only the bold text will be bold.
 
 **First trials, in software** (reported on 2026-12-03): VLC and VideoByte Blu-ray Player play everything
 correctly. They already played discs 1 and 2 without fault: they do not reproduce the player's defects and
-therefore settle neither C9 nor D1. The trial on the player (a fairly old Panasonic, model not noted) awaits
-new BD-R discs.
+therefore settle neither C9 nor D1. The trial on the player awaited new BD-R discs; disc 3 was never
+burned, and disc 4 took its place.
 
 ### Disc 4 — built on 2026-12-06 at 11:23, image `09a3c986…d8ad`
 
@@ -430,8 +441,8 @@ would be qualified with —, noting what disc 3 asked for: in C9, the times at w
 disappears; in D1, the sound heard (440 or 880 Hz) **and** the language of the subtitles; in D3, the language
 shown. And the model and firmware of the player.
 
-Two more discs await the same player, one for each experimental option; each has the whole checklist, and
-its own at the end:
+Two more discs were made for the same player, one for each experimental option; each has the whole
+checklist, and its own at the end:
 
 | Disc | Folder | Built | Image | Its own checklist |
 | --- | --- | --- | --- | --- |
@@ -446,3 +457,78 @@ would make.
 last sector, and the judge of the UDF structures took file data near the end of the image for a third anchor,
 because it started with the same two bytes. Fixed in 0.10.0 (`diagnostics/udfcheck.py`); the disc was then
 made again, and that second image is the one described here.
+
+#### Trials of 2026-12-06 — the discs are read, no button is drawn
+
+Reported on 2026-12-06 for the three discs that BDStyler burned (§2), on the LG BD350, with a photo of the
+main menu — alike on the three discs, but for its stamp:
+
+| Disc | Seen and heard |
+| --- | --- |
+| Disc 4 | The disc starts and the main menu shows its picture — title, help line, stamp — but **none of its 6 buttons** (A2 KO). OK on the remote starts the movie all the same: "Lire le film", selected at startup, answers without being drawn. |
+| Bonus copied without re-encoding | The same menu, without its buttons. |
+| Music in the main menu | The same menu, without its buttons; **its music is heard**. |
+
+Nothing else was tried: without its buttons, a menu cannot be run through the checklist as it is written.
+
+What this establishes, **for this player only**: a disc burned by BDStyler is recognized and read (file
+system, startup, the clip of a menu, a movie); the composition of a menu is decoded and executed — a button
+is selected, and its commands run —; a menu with music plays its music (the first step of H1). And what it
+shows: buttons that are there, and not drawn.
+
+#### A2 — cause found: the palette of the menus defined entry 255
+
+The same player drew the buttons of discs 1 and 2 (A2, A3, B1 to B4: OK). Read segment by segment, the IG
+stream of each menu of disc 4 has **the composition of disc 2, byte for byte** (page, buttons, neighbors,
+commands), the same timestamps, and objects of the same numbers and sizes; the playlists of the menus are
+the same files. Two things differ, and only two: the palette, and the pixels of the objects, coded with it.
+
+| | Discs 1 to 3 | Disc 4, "copy", "music" |
+| --- | --- | --- |
+| The colors are chosen by | `bdmvkit`: bits dropped from every channel until they fit | BDStyler, since release 0.4.0: 255 colors, flat areas exact |
+| Palette of the main menu | 228 entries, 0 to 227 | **256 entries, 0 to 255** |
+| Entry 255 | not defined | defined, a visible color, used by pixels |
+
+A palette has 256 entries, and the last one is not for a color: entry 255 is transparent by definition of
+the format, and a palette does not define it. libbluray says so of the palettes it hands over ("Entry 0xff
+is always transparent", `overlay.h`), its maintainer of the format (entry 255 kept for the transparent
+background: libbluray-devel, June 2015), and BDSup2Sub in the comments of its reader. `bdmvkit` keeps
+entry 0 for what is transparent and numbers the colors from 1: the 255th takes entry 255. libbluray stores
+a palette as it is written, whatever its entries — hence the software checks, which decode these buttons
+as they were drawn. What this player does with such a palette is not known: that it drew **no** button,
+and not buttons short of one color, suggests that it refuses the whole palette — objects with no color at
+all are not seen —, and this is a deduction.
+
+* **Fix (release 0.11.0)**: BDStyler chooses 254 colors (`bdmv/menu_palette.py`), which `bdmvkit` writes in
+  entries 1 to 254.
+* **Judge**: the check of the files of a disc (`diagnostics/semantics.py`) refuses a palette that defines
+  entry 255: "Diagnose a disc…" and `bdstyler-cli inspect` report it for any disc folder — three problems
+  for disc 4, none for disc 2 —, the qualification tool gives it a line of its sheet, and a test pins what
+  `bdmvkit` does with 255 colors.
+* **Discs concerned**: every disc made by releases 0.4.0 to 0.10.0 with a menu whose buttons hold 255
+  colors or more — antialiased text is enough. They play in software; for a set-top player, they are to
+  be compiled again.
+* **This is a hypothesis until a player says so**: the one difference found between the menus that this
+  player drew and those it did not, and a rule of the format that only the latter broke; but the fixed
+  disc has not been played yet.
+* **The subtitles** are not concerned: the palette of `bdmv/pgs.py` has 241 entries, 0 to 240. A PGS track
+  **copied** from a video goes through as it is.
+
+### Disc 5 — built on 2026-12-06 at 20:49, image `7d9f0bf1…adac`
+
+In `out\qualification-5\`; stamp "fabriqué le 06/12/2026 à 20:49" at the bottom right of the main menu. Made
+with BDStyler 0.11.0; all the software checks pass (27: the palette of the buttons of each menu has its
+line). It is disc 4 with the fix of the palettes, and nothing else:
+
+* navigation unchanged, byte for byte (`index.bdmv`, `MovieObject.bdmv`, the five playlists, the clip
+  information of the three menus), and the composition of each menu is still that of disc 2;
+* each palette has **255 entries, 0 to 254**, and no pixel uses entry 255;
+* decoded as a player decodes them, the buttons are those of disc 4 but for 25 to 162 pixels per menu
+  (0.02 % at most), off by 3 levels out of 255 at most: the 255th color took the nearest one.
+
+To do on this disc: **A2 and A3 first** — are the 6 buttons drawn, "Lire le film" selected (blue
+background, yellow frame)? —, then B1 to B4. If they are, the whole checklist, as it was asked of disc 4:
+in C9, the times at which each number appears and disappears; in D1, the sound heard (440 or 880 Hz)
+**and** the language of the subtitles; in D3, the language shown; and the firmware of the player. If they
+are not, the palette was not the cause, or not the only one: note what the menu shows, and whether moving
+the selection (↓, →) makes anything appear.
