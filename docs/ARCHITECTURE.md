@@ -190,7 +190,7 @@ BDStyler/
 │  ├─ BLURAY_MENUS.md                verification: IGS, index/MovieObject, tools, UDF
 │  ├─ QUALIFICATION.md               qualification disc: building, burning, test checklist on a player
 │  ├─ SPIKE_BDMVKIT.md               spike report: disc produced with bdmvkit + udfkit, read back, risks
-│  └─ images/                        main window screenshot (README)
+│  └─ images/                        screenshots of the README (made by tools/make_screenshots.py)
 ├─ android/                          Android application (Gradle): Kotlin and Compose, and the Python core
 │                                    embedded by Chaquopy, without gui/: a disc of the videos of the phone
 │                                    (a template and its texts, compiled by a foreground service) and a
@@ -201,6 +201,8 @@ BDStyler/
 │                                    Chaquopy, libffi, bzip2, Zstandard for the APK),
 │                                    windows/bdstyler.iss (Inno Setup), linux/bdstyler.desktop (menu)
 ├─ tools/make_qualification_disc.py  qualification disc: test media, compilation, checks, test sheet
+├─ tools/make_screenshots.py         the screenshots of the README: sample media and project, the window
+│                                    photographed offscreen, a real compilation and its diagnosis
 ├─ tools/build_app.py                standalone application (PyInstaller): icon, licenses, checks, self-test
 ├─ tools/android_licences.py         licenses of the APK and their inventory (run by its Gradle build)
 ├─ tools/package_app.py              its packages: zip + installer, disk image, tar.gz + Debian package
@@ -627,7 +629,9 @@ the others (SPIKE_BDMVKIT §7).
   judges find on the disc what the plan asks. A movie that x264 made at those settings is also **copied**
   onto a disc: no encoding, the clip judged picture by picture, its chapter on an IDR picture in the
   playlist; and the qualification tool makes its short disc three times: as it is, with its bonus copied
-  (`--copy`), and with a music in its main menu (`--music`), whose clip it listens to. Also slow, without ffmpeg: an image holding a file of **4 GiB + 123,456 bytes** (sparse
+  (`--copy`), and with a music in its main menu (`--music`), whose clip it listens to; the screenshot tool of
+  the README makes its four images of the windows (the compilation and the diagnosis it also photographs are
+  left out). Also slow, without ffmpeg: an image holding a file of **4 GiB + 123,456 bytes** (sparse
   sources), written by `UdfkitBackend`, then read back by a UDF reader of the test's own (anchor,
   partitions, metadata file, file entries, each descriptor checked): every byte is its source's, so are the
   digests of the manifest, and Python never holds more than a few MiB.
