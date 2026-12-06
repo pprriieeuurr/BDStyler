@@ -149,7 +149,7 @@
   its progress, its speed and a log. A burn stopped while it writes closes the disc properly and says
   that the disc is lost; quitting BDStyler is refused while a disc burns.
   **Tried for real on Windows only**, with one drive (HL-DT-ST BU40N, USB) and one kind of disc (CMC
-  Magnetics BD-R, 25 GB): one disc given up to the trials of the engine, then three discs burned and
+  Magnetics BD-R, 25 GB): one disc given up to the trials of the engine, then four discs burned and
   verified with the finished one, through the command line and through the dialog
   ([QUALIFICATION §2](QUALIFICATION.md)) — images of 313 MB: **a disc filled to its capacity has never
   been burned**, nor a BD-R of two layers. **The Linux and macOS paths have never met a drive**: their

@@ -84,7 +84,7 @@ an ISO image, and burn it on a BD-R.
   not offered for burning. On Windows and Linux, BDStyler commands the drive itself (SCSI commands:
   nothing else to install); on macOS it starts `hdiutil` and follows it. **What has been tried**: on
   Windows, with one burner (an HL-DT-ST BU40N on USB) and one kind of disc (CMC Magnetics BD-R, 25 GB),
-  three discs of 313 MB were burned and verified, two of them then read back file by file through the
+  four discs of 313 MB were burned and verified, three of them then read back file by file through the
   system and opened by libbluray; a disc filled to its capacity has not been burned yet. **On Linux and
   on macOS, no disc has been burned yet.** Only a blank BD-R is burned — no BD-RE, DVD or CD. For those,
   or if the burn fails on your drive, **System tool…** hands the image to the burning tool of the system

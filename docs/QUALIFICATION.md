@@ -92,25 +92,26 @@ has been played by a player yet.
 * Optional, before burning: VLC plays the `BDSTYLER_ESSAI\` folder with its menus. This is **not** a
   qualification (VLC uses libbluray, already used by the checks), only a last look.
 
-**The discs that BDStyler burned** (2026-12-06, version 0.11.0 before its release; Windows 11, an HL-DT-ST
-BU40N burner on USB, firmware 1.04; CMC Magnetics BD-R of 25 GB, media ID `CMCMAG-BA5-000`; automatic
-speed). They are disc 4 and the discs of the two experimental options of §5, tried on the player the
-same day:
+**The discs that BDStyler burned** (2026-12-06; Windows 11, an HL-DT-ST BU40N burner on USB, firmware 1.04;
+CMC Magnetics BD-R of 25 GB, media ID `CMCMAG-BA5-000`; automatic speed). They are disc 4 and the discs of
+the two experimental options of §5, burned with version 0.11.0 before its release and tried on the player
+the same day, then disc 5, burned that evening with release 0.11.0:
 
 | Disc | Image | Burned through | Time | Checked after the burn |
 | --- | --- | --- | --- | --- |
 | Disc 4 | `09a3c986…d8ad` | `bdstyler-cli burn --no-eject` | 1 min 46 s | read back in full and identical to the image (the burn itself); then, through Windows, its 29 files identical to the manifest of the image; opened by libbluray (`ffprobe bluray:`) |
 | Bonus copied without re-encoding | `8d1bcfff…be80` | the "Burn the disc" dialog, ejection unticked | 1 min 49 s | the same three |
 | Music in the main menu | `1eba2068…907d` | `bdstyler-cli burn`, nothing but the image | 1 min 49 s | read back in full and identical to the image (the burn itself), then ejected by it |
+| Disc 5 | `7d9f0bf1…adac` | `bdstyler-cli burn --no-eject` | 1 min 48 s | the same three; then `bdstyler-cli inspect` on the disc itself: no problem, each palette of the buttons from 0 to 254 |
 
 Each image is 313 MB: the drive, asked for 4×, wrote it at about 2× — such an image only fills the start
 of a disc, where drives usually write slowest. It took 26 to 29 s before the first sector, while it
 adjusted its laser, and about a quarter of a minute to close and finalize the disc; it then read the closed
 disc at once, and Windows mounted it as soon as BDStyler released the drive. A burned disc proves the
-burn, not the playback. The player then read the three of them — the picture of their menu, a movie, the
+burn, not the playback. The player then read the first three — the picture of their menu, a movie, the
 music of a menu (§5): what keeps their buttons from being drawn is in the image, not in the burn.
 
-A fourth BD-R was given up to the trials of the engine before these three (sessions closed one after the
+One more BD-R was given up to the trials of the engine before these discs (sessions closed one after the
 other, the speeds, the stops): it holds nothing to play. What these trials taught is kept in the engine
 (`burn/engine.py`), above all that this drive closes a disc badly at its top speed (6×): hence the 4×.
 
@@ -534,9 +535,10 @@ line). It is disc 4 with the fix of the palettes, and nothing else:
 * decoded as a player decodes them, the buttons are those of disc 4 but for 25 to 162 pixels per menu
   (0.02 % at most), off by 3 levels out of 255 at most: the 255th color took the nearest one.
 
-**A control, before this disc is burned**: disc 1 or disc 2, if it is still at hand, back in the player
-(the stamp of disc 2 reads "fabriqué le 03/12/2026 à 10:35"). Its buttons must be drawn, as they were on
-2026-12-03. If they are not, the player has changed, not the discs, and a BD-R is saved.
+Burned on 2026-12-06, on the last of the five BD-R of these trials (§2); it awaits the player. **A control,
+before or after it**: disc 1 or disc 2, if it is still at hand, back in the player (the stamp of disc 2
+reads "fabriqué le 03/12/2026 à 10:35"). Its buttons must be drawn, as they were on 2026-12-03. If they are
+not, the player has changed, not the discs.
 
 To do on this disc: **A2 and A3 first** — are the 6 buttons drawn, "Lire le film" selected (blue
 background, yellow frame)? —, then B1 to B4. If they are, the whole checklist, as it was asked of disc 4:
