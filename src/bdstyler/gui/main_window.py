@@ -36,14 +36,16 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 from bdstyler import __version__
+from bdstyler import burn as burning
 from bdstyler.bdmv import PlanError, compile_project
+from bdstyler.burn import Backend, BurnReport
+from bdstyler.burn.system_tool import handed_over
 from bdstyler.core import media_import, pipeline
 from bdstyler.core.alignment import AlignMode, Axis
 from bdstyler.core.playback import Playback, Player, RemoteKey, Screen
 from bdstyler.core.recovery import Recovery
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.slots import chapters_needed, empty_slots, natural_order
-from bdstyler.encoders.burner import handed_over
 from bdstyler.i18n import tr, trn
 from bdstyler.models import (
     ActionKind,
@@ -58,6 +60,7 @@ from . import operations as ops
 from .actions import zoom_text
 from .background import run_task
 from .burn import Burner
+from .burn_dialog import BurnDialog
 from .commands import SetFieldCommand
 from .compile_dialog import CompileDialog, DiscChoice, default_output_base
 from .descriptions import describe_actions
@@ -139,8 +142,11 @@ class MainWindow(ProjectFiles):
         self.diagnosis_dialog: DiagnosisDialog | None = None
         #: ISO image to burn: file chosen, or ``None``.
         self.choose_image: Callable[[], Path | None] = self._choose_image_box
+        #: What burns on this system; ``None``: only the tool of the system does.
+        self.burn_backend: Callable[[], Backend | None] = burning.backend
         #: Hands an image to the burning tool of the system (its attributes are replaceable).
         self.burner = Burner(self)
+        self.burn_dialog: BurnDialog | None = None
         #: Unsaved changes found at startup: the copy to open and those to delete.
         self.ask_recovery: Callable[[list[Recovery]], RecoveryChoice] = self._ask_recovery_box
         #: A page in the browser, a folder in the file manager (never opened by the tests).
@@ -540,6 +546,13 @@ class MainWindow(ProjectFiles):
                 tr("Annulez la compilation ou attendez sa fin avant de quitter BDStyler."),
             )
             return
+        if self._burning():
+            event.ignore()
+            self.show_information(
+                tr("Gravure en cours"),
+                tr("Arrêtez la gravure ou attendez sa fin avant de quitter BDStyler."),
+            )
+            return
         if not self._confirm_discard_changes():
             event.ignore()
             return
@@ -629,19 +642,43 @@ class MainWindow(ProjectFiles):
         return dialog
 
     def burn_image(self, path: Path | None = None) -> bool:
-        """Hands an ISO image to the burning tool of the system; ``path``: the image, which is
-        asked for when it is not given.
+        """Opens the burn dialog on an ISO image; ``path``: the image, which is asked for when
+        it is not given. Where BDStyler burns nothing itself, the image is handed to the
+        burning tool of the system.
 
         ``False``: nothing was opened (no image chosen, no tool, or the user declined).
         """
         image = path if path is not None else self.choose_image()
         if image is None:
             return False
-        tool = self.burner.burn(image)
-        if tool is None:
-            return False
-        self.statusBar().showMessage(handed_over(tool), 15000)
+        backend = self.burn_backend()
+        if backend is None:
+            tool = self.burner.burn(image)
+            if tool is None:
+                return False
+            self.statusBar().showMessage(handed_over(tool), 15000)
+            return True
+        previous = self.burn_dialog
+        if previous is not None and isValid(previous):
+            previous.deleteLater()  # dialog of a previous burn, already closed
+        dialog = BurnDialog(image, backend=backend, parent=self)
+        dialog.system_burner = self.burner
+        dialog.burned.connect(self._on_burned)
+        self.burn_dialog = dialog
+        dialog.open()
         return True
+
+    def _burning(self) -> bool:
+        """A burn is in progress, from here or from the "Compile disc" dialog."""
+        dialog = self.burn_dialog
+        if dialog is not None and isValid(dialog) and dialog.is_running():
+            return True
+        compiling = self.compile_dialog
+        return compiling is not None and isValid(compiling) and compiling.is_burning()
+
+    def _on_burned(self, report: BurnReport) -> None:
+        if self._alive():
+            self.statusBar().showMessage(report.summary(), 15000)
 
     def _choose_image_box(self) -> Path | None:
         chosen, _ = QFileDialog.getOpenFileName(

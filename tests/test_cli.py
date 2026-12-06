@@ -9,7 +9,7 @@ import re
 import signal
 import struct
 import tomllib
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -20,11 +20,14 @@ from PySide6.QtWidgets import QApplication
 
 from bdstyler import __version__, cli, i18n
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
+from bdstyler.burn import BurnError, BurnOptions, BurnReport, Drive
+from bdstyler.burn.engine import MmcBackend
+from bdstyler.burn.simulator import SimulatedDrive
+from bdstyler.burn.system_tool import BurnTool
 from bdstyler.core import diagnosis
 from bdstyler.core.diagnosis import Libbluray
 from bdstyler.core.project_io import save_project
 from bdstyler.core.settings import SettingsStore
-from bdstyler.encoders.burner import BurnError, BurnTool
 from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.models import DiscType, Project, VideoQuality
 from bdstyler.tasks import (
@@ -468,6 +471,245 @@ class TestCompile:
 
 
 class TestBurn:
+    """``burn`` on a simulated drive: the engine is the real one."""
+
+    @pytest.fixture
+    def image(self, tmp_path: Path) -> Path:
+        path = tmp_path / "film.iso"
+        path.write_bytes(bytes(range(256)) * 8 * 300 + b"fin")  # 300 sectors and a little more
+        return path
+
+    @pytest.fixture
+    def drive(
+        self, monkeypatch: pytest.MonkeyPatch, burner_on: Callable[[SimulatedDrive], MmcBackend]
+    ) -> SimulatedDrive:
+        """The machine has one burner, which holds a blank BD-R."""
+        simulated = SimulatedDrive(settle_polls=0)
+        backend = burner_on(simulated)
+        monkeypatch.setattr(cli.burning, "backend", lambda: backend)
+        return simulated
+
+    @staticmethod
+    def on_disc(image: Path) -> bytes:
+        data = image.read_bytes()
+        return data + bytes(-len(data) % 2048)
+
+    def test_the_image_is_burned_checked_and_ejected(
+        self, image: Path, drive: SimulatedDrive, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert run("burn", image) == cli.SUCCESS
+        assert drive.image == self.on_disc(image) and drive.finalized and drive.ejected
+        assert drive.speed == 17984  # by itself: 4×, when the drive offers 6×
+        said = capsys.readouterr()
+        lines = said.out.splitlines()
+        assert lines[:3] == [
+            "Graveur : S: — BDSTYLER SIMULATED BD-R",
+            "Disque : BD-R vierge, 25,0 Go (BDSTYL-SIM-000)",
+            "Image : film.iso (1 Mo)",
+        ]
+        assert lines[3] == "Disque gravé et vérifié : il est identique à l'image."
+        assert re.fullmatch(r"Durée : 0 min 0\d s", lines[4])
+        progress = said.err.splitlines()
+        assert progress[0].endswith("Préparation du graveur…")
+        assert any("Gravure : " in line for line in progress)
+        assert any("Vérification" in line for line in progress)
+        assert progress[-1].startswith("100 %")
+
+    def test_what_is_said_follows_the_language(
+        self, image: Path, drive: SimulatedDrive, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert run("burn", image, language="en") == cli.SUCCESS
+        said = capsys.readouterr()
+        assert "Graveur" not in said.out and "gravé" not in said.out
+        assert "Gravure" not in said.err and "Vérification" not in said.err
+
+    def test_without_the_check_and_without_ejecting(
+        self, image: Path, drive: SimulatedDrive, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert run("burn", image, "--no-verify", "--no-eject") == cli.SUCCESS
+        assert drive.image == self.on_disc(image) and not drive.ejected
+        assert not any(command[0] == 0x28 for command in drive.commands)  # nothing read again
+        assert "Disque gravé (non vérifié)." in capsys.readouterr().out
+
+    @pytest.mark.parametrize(
+        ("asked", "first"), [("2", 8992), ("4x", 17984), ("6", 26976), ("max", 26976), ("3", 8992)]
+    )
+    def test_the_speed_is_a_multiple_or_the_fastest(
+        self, image: Path, drive: SimulatedDrive, asked: str, first: int
+    ) -> None:
+        assert run("burn", image, "--speed", asked, "--no-eject") == cli.SUCCESS
+        assert drive.speeds_asked[0] == first
+
+    def test_a_speed_that_means_nothing(
+        self, image: Path, drive: SimulatedDrive, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert run("burn", image, "--speed", "vite") == cli.UNUSABLE
+        assert "vitesse « vite » incomprise" in capsys.readouterr().err
+        assert drive.commands == []
+
+    @pytest.mark.parametrize("name", ["S:", "s", "sim:0", "bdstyler simulated bd-r"])
+    def test_the_drive_can_be_named(self, image: Path, drive: SimulatedDrive, name: str) -> None:
+        assert run("burn", image, "--drive", name, "--no-verify") == cli.SUCCESS
+        assert drive.image == self.on_disc(image)
+
+    def test_a_drive_that_the_machine_does_not_have(
+        self, image: Path, drive: SimulatedDrive, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert run("burn", image, "--drive", "Z:") == cli.UNUSABLE
+        assert capsys.readouterr().err.strip() == (
+            "bdstyler-cli: aucun graveur « Z: » ; ceux de la machine : S: — BDSTYLER SIMULATED BD-R"
+        )
+        assert drive.image == b""
+
+    def test_the_drives_are_named_with_their_disc(
+        self, drive: SimulatedDrive, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert run("burn", "--list-drives") == cli.SUCCESS
+        assert capsys.readouterr().out.strip() == (
+            "S: — BDSTYLER SIMULATED BD-R : BD-R vierge, 25,0 Go (BDSTYL-SIM-000)"
+        )
+        drive.loaded = False
+        assert run("burn", "--list-drives") == cli.SUCCESS
+        assert capsys.readouterr().out.strip().endswith(": Aucun disque dans le graveur.")
+        assert not any(command[0] in (0x2A, 0x5B, 0x1B) for command in drive.commands)
+
+    def test_a_machine_without_a_drive(
+        self,
+        image: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        monkeypatch.setattr(cli.burning, "backend", lambda: MmcBackend(list, SimulatedDrive))
+        assert run("burn", "--list-drives") == cli.SUCCESS
+        assert capsys.readouterr().out.strip() == "Aucun graveur n'a été trouvé."
+        assert run("burn", image) == cli.UNUSABLE
+        assert "aucun graveur n'a été trouvé" in capsys.readouterr().err
+
+    def test_a_drive_without_a_disc(
+        self, image: Path, drive: SimulatedDrive, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        drive.loaded = False
+        assert run("burn", image) == cli.PROBLEMS
+        lines = capsys.readouterr().out.splitlines()
+        assert lines[1] == "Disque : Aucun disque dans le graveur."
+        assert lines[-1] == "Erreur : Aucun disque dans le graveur."
+
+    def test_a_disc_that_reads_back_altered(
+        self, image: Path, drive: SimulatedDrive, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        drive.corrupt_sector = 100
+        assert run("burn", image) == cli.PROBLEMS
+        assert capsys.readouterr().out.splitlines()[-1] == (
+            "Erreur : Le disque gravé diffère de l'image au secteur 100 : il ne faut pas s'y fier."
+        )
+        assert not drive.ejected
+
+    def test_a_disc_that_the_drive_could_not_close_is_a_problem(
+        self, image: Path, drive: SimulatedDrive, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        drive.forgets_closing_above = 0
+        assert run("burn", image, "--no-eject") == cli.PROBLEMS
+        assert "n'a toutefois pas pu fermer le disque" in capsys.readouterr().out
+
+    def test_ctrl_c_stops_the_burn_and_closes_what_was_written(
+        self,
+        image: Path,
+        drive: SimulatedDrive,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        backend = cli.burning.backend()
+        assert backend is not None
+
+        class CtrlC:
+            """The same burner, with a Ctrl+C once the writing has begun."""
+
+            drives = backend.drives
+            disc = backend.disc
+
+            def burn(
+                self, image: Path, drive: Drive, options: BurnOptions, context: TaskContext
+            ) -> BurnReport:
+                pressed = False
+
+                def progress(message: str, fraction: float) -> None:
+                    nonlocal pressed
+                    assert context.progress is not None
+                    context.progress(message, fraction)
+                    if message.startswith("Gravure : ") and not pressed:
+                        pressed = True
+                        signal.raise_signal(signal.SIGINT)
+
+                return backend.burn(image, drive, options, TaskContext(progress, context.cancel))
+
+        monkeypatch.setattr(cli.burning, "backend", CtrlC)
+        drive.seconds_per_megabyte = 2.0  # slow enough for the writing to be told before its end
+        assert run("burn", image) == cli.INTERRUPTED
+        said = capsys.readouterr()
+        assert said.out.splitlines()[-1] == (
+            "Gravure interrompue : le disque est incomplet et ne peut plus servir."
+        )
+        assert "Arrêt en cours…" in said.err
+        assert 0 < len(drive.image) < len(self.on_disc(image))
+        assert drive.closed_sessions == 1 and not drive.locked and not drive.ejected
+
+    def test_where_bdstyler_burns_nothing_itself(
+        self, image: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert run("burn", image) == cli.PROBLEMS  # no engine for this system
+        assert capsys.readouterr().out.strip() == (
+            "Erreur : BDStyler ne grave pas lui-même sur ce système : --system-tool ouvre "
+            "l'outil de gravure du système."
+        )
+        assert run("burn", "--list-drives") == cli.SUCCESS
+        assert capsys.readouterr().out.strip() == "Aucun graveur n'a été trouvé."
+
+    def test_an_image_that_does_not_exist(
+        self, tmp_path: Path, drive: SimulatedDrive, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert run("burn", tmp_path / "absente.iso") == cli.UNUSABLE
+        assert run("burn", tmp_path) == cli.UNUSABLE  # a folder is no image
+        assert "est introuvable" in capsys.readouterr().err
+        assert run("burn") == cli.UNUSABLE
+        assert "aucune image à graver n'est donnée" in capsys.readouterr().err
+        assert drive.commands == []
+
+
+class TestBurnProgress:
+    def test_a_line_at_each_step_then_every_five_percent(self) -> None:
+        stream = io.StringIO()
+        now = [0.0]
+        progress = cli._BurnProgress(stream, clock=lambda: now[0])
+        progress("Préparation du graveur…", 0.0)
+        progress("Gravure : 1,00 Mo sur 100 Mo", 0.01)
+        progress("Gravure : 2,00 Mo sur 100 Mo (4×)", 0.02)  # the same step, 1 % further
+        progress("Gravure : 7,00 Mo sur 100 Mo (4×)", 0.07)
+        progress("Fermeture du disque…", 0.55)
+        progress("Fermeture du disque…", 0.56)
+        assert stream.getvalue().splitlines() == [
+            "  0 %  Préparation du graveur…",
+            "  1 %  Gravure : 1,00 Mo sur 100 Mo",
+            "  7 %  Gravure : 7,00 Mo sur 100 Mo (4×)",
+            " 55 %  Fermeture du disque…",
+        ]
+
+    def test_a_step_that_lasts_is_said_again_every_half_minute(self) -> None:
+        stream = io.StringIO()
+        now = [0.0]
+        progress = cli._BurnProgress(stream, clock=lambda: now[0])
+        progress("Fermeture du disque…", 0.55)
+        now[0] = 29.0
+        progress("Fermeture du disque…", 0.55)
+        now[0] = 31.0
+        progress("Fermeture du disque…", 0.55)
+        progress("Disque gravé (non vérifié).", 1.0)
+        progress("Disque gravé (non vérifié).", 1.0)  # the end is always said
+        assert len(stream.getvalue().splitlines()) == 4
+
+
+class TestBurnWithTheToolOfTheSystem:
+    """``burn --system-tool``: the image is handed to the burning program of the system."""
+
     TOOL = BurnTool("Graveur d'essai", Path("graveur"), ("{image}",))
 
     @pytest.fixture
@@ -490,7 +732,7 @@ class TestBurn:
         started: list[tuple[BurnTool, Path]],
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        assert run("burn", image) == cli.SUCCESS
+        assert run("burn", image, "--system-tool") == cli.SUCCESS
         assert started == [(self.TOOL, image)]
         said = capsys.readouterr().out
         assert said.startswith("Gravure confiée à « Graveur d'essai ». Dans sa fenêtre, ")
@@ -501,7 +743,7 @@ class TestBurn:
         started: list[tuple[BurnTool, Path]],
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        assert run("burn", image, language="en") == cli.SUCCESS
+        assert run("burn", "--system-tool", image, language="en") == cli.SUCCESS
         said = capsys.readouterr().out
         assert "Graveur d'essai" in said and "Gravure" not in said and "fenêtre" not in said
 
@@ -512,7 +754,7 @@ class TestBurn:
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         monkeypatch.setattr(cli, "find_burn_tool", lambda: None)
-        assert run("burn", image) == cli.PROBLEMS
+        assert run("burn", image, "--system-tool") == cli.PROBLEMS
         assert capsys.readouterr().out.startswith("Erreur : Aucun ")
 
     def test_a_tool_that_does_not_start(
@@ -526,7 +768,7 @@ class TestBurn:
 
         monkeypatch.setattr(cli, "find_burn_tool", lambda: self.TOOL)
         monkeypatch.setattr(cli, "start_burn", refuse)
-        assert run("burn", image) == cli.PROBLEMS
+        assert run("burn", image, "--system-tool") == cli.PROBLEMS
         assert capsys.readouterr().out.strip() == (
             "Erreur : Impossible de lancer « Graveur d'essai » : accès refusé"
         )
@@ -537,8 +779,7 @@ class TestBurn:
         started: list[tuple[BurnTool, Path]],
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        assert run("burn", tmp_path / "absente.iso") == cli.UNUSABLE
-        assert run("burn", tmp_path) == cli.UNUSABLE  # a folder is no image
+        assert run("burn", tmp_path / "absente.iso", "--system-tool") == cli.UNUSABLE
         assert started == []
         assert "est introuvable" in capsys.readouterr().err
 

@@ -19,10 +19,13 @@ import shiboken6
 from PySide6.QtWidgets import QApplication, QDialog
 
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
+from bdstyler.burn.engine import MmcBackend
+from bdstyler.burn.simulator import SimulatedDrive
+from bdstyler.burn.system_tool import BurnTool
 from bdstyler.core import diagnosis, pipeline
 from bdstyler.core.pipeline import CompileJob, CompileReport, Outcome
-from bdstyler.encoders.burner import BurnTool
 from bdstyler.encoders.iso import IsoConformance, IsoResult
+from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog, CompileWorker, Phase
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
@@ -148,8 +151,19 @@ def make_dialog(
     for dialog in created:  # never a worker thread still alive at the end of a test
         # Without a parent, the dialog would wait for the cyclic garbage collector, which can
         # run on the worker thread of a later test: Qt widgets die on their own thread, here.
-        if dialog.wait() and shiboken6.isValid(dialog):
+        if dialog.wait() and burn_ended(dialog.burn_dialog) and shiboken6.isValid(dialog):
             shiboken6.delete(dialog)
+
+
+def burn_ended(dialog: BurnDialog | None) -> bool:
+    """Ends what a burn dialog does (its burn is stopped, its drive is left alone); ``False``:
+    its burn did not end, and its thread must not be deleted."""
+    if dialog is None or not shiboken6.isValid(dialog):
+        return True
+    dialog.request_cancel()
+    ended = dialog.wait()
+    dialog.stop_looking(5.0)
+    return ended
 
 
 def checks(dialog: CompileDialog) -> list[str]:
@@ -464,6 +478,10 @@ def fake_burner(dialog: CompileDialog, tool: BurnTool | None = BURN_TOOL) -> lis
 
 
 class TestBurn:
+    """What is offered once the disc is compiled. BDStyler burns nothing itself in these
+    tests, as on a system that it does not know (fixture ``no_real_drive``): the image goes to
+    the burning tool of the system."""
+
     def test_the_compiled_disc_is_handed_to_the_burning_tool(
         self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
     ) -> None:
@@ -477,9 +495,9 @@ class TestBurn:
         assert burned == []  # not asked: nothing opens by itself
         assert dialog.burn_button.isVisible() and dialog.burn_button.isEnabled()
         assert dialog.burn_button.text() == "Graver le disque…"
-        assert "outil de gravure du système" in dialog.burn_button.toolTip()
+        assert dialog.burn_button.toolTip() == "Graver l'image ISO du disque sur un BD-R"
         dialog.burn_button.click()
-        assert burned == [tmp_path / "BDSTYLER.iso"]
+        assert burned == [tmp_path / "BDSTYLER.iso"] and dialog.burn_dialog is None
         assert dialog.step_label.text().startswith(HANDED_OVER)
         assert HANDED_OVER in dialog.log_view.toPlainText()
         assert dialog.isVisible() and dialog.phase is Phase.FINISHED  # the dialog stays
@@ -545,6 +563,114 @@ class TestBurn:
         dialog.burn_button.click()
         assert len(said) == 1 and str(said[0]).startswith("Aucun ")
         assert dialog.step_label.text() == "Terminé."  # nothing was handed over
+
+
+class TestBurnWithTheEngine:
+    """Where BDStyler burns itself: the burn dialog opens on the image, here on a simulated
+    drive that holds a blank BD-R."""
+
+    @pytest.fixture
+    def drive(self) -> SimulatedDrive:
+        return SimulatedDrive(settle_polls=0)
+
+    @pytest.fixture
+    def compiled(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        drive: SimulatedDrive,
+        burner_on: Callable[[SimulatedDrive], MmcBackend],
+    ) -> CompileDialog:
+        """A dialog whose disc is compiled, without the burn having been asked."""
+        dialog = make_dialog()
+        fake_burner(dialog, tool=None)
+        dialog.burn_backend = lambda: burner_on(drive)
+        dialog.start()
+        assert dialog.wait()
+        return dialog
+
+    def test_the_button_opens_the_burn_dialog_on_the_image(
+        self, compiled: CompileDialog, drive: SimulatedDrive, tmp_path: Path
+    ) -> None:
+        assert compiled.burn_dialog is None  # not asked: nothing opens by itself
+        compiled.burn_button.click()
+        burning = compiled.burn_dialog
+        assert burning is not None and burning.isVisible() and burning.isModal()
+        assert burning.parent() is compiled
+        assert burning.windowTitle() == "Graver le disque — BDSTYLER.iso"
+        assert burning.image_label.toolTip() == str(tmp_path / "BDSTYLER.iso")
+        assert burning.wait()
+        assert burning.disc_label.text() == "BD-R vierge, 25,0 Go (BDSTYL-SIM-000)"
+        assert not burning.is_running() and drive.image == b""  # the user says when
+        assert not compiled.is_burning()
+        burning.burn_button.click()
+        assert compiled.is_burning()
+        assert burning.wait()
+        assert not compiled.is_burning()
+        assert drive.image == (tmp_path / "BDSTYLER.iso").read_bytes() and drive.finalized
+        said = "Disque gravé et vérifié : il est identique à l'image."
+        assert compiled.step_label.text() == said and said in compiled.log_view.toPlainText()
+        burning.reject()
+        assert not burning.isVisible() and compiled.isVisible()
+
+    def test_asked_before_the_compilation_the_burn_starts_at_its_end(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        drive: SimulatedDrive,
+        burner_on: Callable[[SimulatedDrive], MmcBackend],
+        tmp_path: Path,
+    ) -> None:
+        dialog = make_dialog()
+        fake_burner(dialog, tool=None)
+        dialog.burn_backend = lambda: burner_on(drive)
+        dialog.burn_check.setChecked(True)
+        assert "la gravure commence d'elle-même" in dialog.burn_check.toolTip()
+        dialog.start()
+        assert dialog.wait()
+        burning = dialog.burn_dialog
+        assert burning is not None and burning.isVisible()
+        assert burning.wait()  # the look at the drive, then the burn: without a click
+        assert drive.image == (tmp_path / "BDSTYLER.iso").read_bytes() and drive.finalized
+        assert burning.report is not None and burning.isVisible()
+        assert dialog.step_label.text().startswith("Disque gravé et vérifié")
+
+    def test_asked_before_the_compilation_without_a_disc_nothing_starts(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        drive: SimulatedDrive,
+        burner_on: Callable[[SimulatedDrive], MmcBackend],
+    ) -> None:
+        drive.loaded = False
+        dialog = make_dialog()
+        dialog.burn_backend = lambda: burner_on(drive)
+        dialog.burn_check.setChecked(True)
+        dialog.start()
+        assert dialog.wait()
+        burning = dialog.burn_dialog
+        assert burning is not None and burning.wait()
+        assert burning.disc_label.text() == "Aucun disque dans le graveur."
+        assert not burning.is_running() and burning.report is None
+        assert dialog.step_label.text() == "Terminé."
+
+    def test_the_tool_of_the_system_stays_at_hand(
+        self, compiled: CompileDialog, tmp_path: Path
+    ) -> None:
+        handed = fake_burner(compiled)
+        compiled.burn()
+        burning = compiled.burn_dialog
+        assert burning is not None and burning.wait()
+        burning.system_button.click()
+        assert handed == [tmp_path / "BDSTYLER.iso"]
+        assert burning.result_label.text().startswith(HANDED_OVER)
+
+    def test_each_click_opens_a_dialog_of_its_own(self, compiled: CompileDialog) -> None:
+        compiled.burn()
+        first = compiled.burn_dialog
+        assert first is not None and first.wait()
+        first.reject()
+        compiled.burn()
+        second = compiled.burn_dialog
+        assert second is not None and second is not first and second.wait()
+        assert second.isVisible()
 
 
 class TestWorker:
@@ -704,8 +830,91 @@ class TestMainWindow:
         assert burned == [] and window.statusBar().currentMessage() == ""
         window.choose_image = lambda: image
         window.act_burn.trigger()
-        assert burned == [image]
+        assert burned == [image] and window.burn_dialog is None
         assert window.statusBar().currentMessage().startswith(HANDED_OVER)
+
+    def test_where_bdstyler_burns_itself_the_file_menu_opens_the_burn_dialog(
+        self,
+        window: MainWindow,
+        burner_on: Callable[[SimulatedDrive], MmcBackend],
+        tmp_path: Path,
+    ) -> None:
+        image = tmp_path / "film.iso"
+        image.write_bytes(bytes(range(256)) * 8 * 40)
+        drive = SimulatedDrive(settle_polls=0)
+        window.burn_backend = lambda: burner_on(drive)
+        window.burner.find = lambda: pytest.fail("outil du système inattendu")
+        window.choose_image = lambda: None  # the file dialog is canceled
+        window.act_burn.trigger()
+        assert window.burn_dialog is None
+        window.choose_image = lambda: image
+        window.act_burn.trigger()
+        dialog = window.burn_dialog
+        assert dialog is not None and dialog.isVisible() and dialog.isModal()
+        assert dialog.windowTitle() == "Graver le disque — film.iso"
+        assert dialog.wait() and not dialog.is_running()  # the user says when
+        dialog.burn_button.click()
+        assert dialog.wait()
+        assert drive.image == image.read_bytes() and drive.finalized
+        assert window.statusBar().currentMessage() == (
+            "Disque gravé et vérifié : il est identique à l'image."
+        )
+        dialog.reject()
+        assert burn_ended(dialog)
+
+    def test_quitting_is_refused_while_burning(
+        self,
+        window: MainWindow,
+        burner_on: Callable[[SimulatedDrive], MmcBackend],
+        tmp_path: Path,
+    ) -> None:
+        image = tmp_path / "film.iso"
+        image.write_bytes(bytes(range(256)) * 8 * 300)
+        drive = SimulatedDrive(settle_polls=0, seconds_per_megabyte=2.0)
+        window.burn_backend = lambda: burner_on(drive)
+        assert window.burn_image(image)
+        dialog = window.burn_dialog
+        assert dialog is not None and dialog.wait()
+        assert dialog.start()
+        told: list[str] = []
+        window.show_information = lambda title, text: told.append(title)
+        window.close()
+        assert window.isVisible() and told == ["Gravure en cours"]
+        dialog.request_cancel()
+        assert dialog.wait()
+        dialog.reject()
+        assert burn_ended(dialog)
+        window.document.mark_saved()
+        window.close()
+        assert not window.isVisible()
+
+    def test_quitting_is_refused_while_the_compiled_disc_burns(
+        self,
+        window: MainWindow,
+        burner_on: Callable[[SimulatedDrive], MmcBackend],
+    ) -> None:
+        drive = SimulatedDrive(settle_polls=0)
+        window.disc_writer = SlowWriter  # without blocking
+        compiling = window.compile_disc()
+        compiling.burn_backend = lambda: burner_on(drive)
+        compiling.start()
+        assert compiling.wait()
+        assert compiling.burn()
+        burning = compiling.burn_dialog
+        assert burning is not None and burning.wait()
+        drive.seconds_per_megabyte = 60.0  # 4096 bytes: a quarter of a second
+        assert burning.start()
+        told: list[str] = []
+        window.show_information = lambda title, text: told.append(title)
+        window.close()
+        assert window.isVisible() and told == ["Gravure en cours"]
+        assert burning.wait() and burning.report is not None
+        burning.reject()
+        assert burn_ended(burning)
+        compiling.reject()
+        window.document.mark_saved()
+        window.close()
+        assert not window.isVisible()
 
     def test_the_disc_compiled_is_diagnosed_at_once(
         self, window: MainWindow, monkeypatch: pytest.MonkeyPatch, tmp_path: Path

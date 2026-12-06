@@ -6,15 +6,18 @@ import ast
 import json
 import os
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
+from bdstyler import burn as burning
+from bdstyler.burn.engine import MmcBackend
+from bdstyler.burn.simulator import SimulatedDrive
+from bdstyler.burn.system_tool import BurnTool
 from bdstyler.core.settings import Settings, SettingsStore
-from bdstyler.encoders.burner import BurnTool
 from bdstyler.encoders.tools import ToolInfo
 from bdstyler.gui import app as app_module
 from bdstyler.gui import self_test
@@ -109,22 +112,54 @@ class TestCompleteInstall:
         assert isinstance(information, list)
         tools = [describe_tool(i) for i in inspector(None)]
         assert information[: len(tools)] == tools
-        # then the burning tool: which one is the machine's own business
-        assert information[len(tools)].startswith("burning tool: ")
+        # then how BDStyler burns here, and the burning tool of the system: which ones is
+        # the machine's own business
+        assert information[len(tools)].startswith("burning engine: ")
+        assert any(line.startswith("burning tool: ") for line in information)
 
-    def test_the_burning_tool_is_information_too(self) -> None:
+    def test_what_burns_is_information_too(
+        self, burner_on: Callable[[SimulatedDrive], MmcBackend]
+    ) -> None:
         tool = BurnTool("Graveur d'essai", Path("/usr/bin/graveur"), ("{image}",))
         bundle = os.path.join(os.sep, "opt", "bdstyler", "_internal")
         environ = {"LD_LIBRARY_PATH": bundle, "QT_PLUGIN_PATH": bundle, "LANG": "fr_FR.UTF-8"}
-        assert self_test.burning_information(lambda: None, {"LANG": "C"}) == [
-            "burning tool: none known on this system"
+        assert self_test.burning_information(lambda: None, {"LANG": "C"}, engine="") == [
+            "burning engine: none on this system",
+            "burning tool: none known on this system",
         ]
+        backend = burner_on(SimulatedDrive())
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(sys, "_MEIPASS", bundle, raising=False)  # a packaged application
-            assert self_test.burning_information(lambda: tool, environ) == [
+            assert self_test.burning_information(
+                lambda: tool, environ, backend=lambda: backend, engine="SCSI commands of a test"
+            ) == [
+                "burning engine: SCSI commands of a test",
+                "optical drives: S: — BDSTYLER SIMULATED BD-R",
                 f"burning tool: Graveur d'essai — {tool.program}",
                 "kept from the programs of the system: LD_LIBRARY_PATH, QT_PLUGIN_PATH",
             ]
+
+    def test_the_engine_is_the_one_of_this_system(self) -> None:
+        # no test lists the drives of the machine: the engine is named, and that is all
+        name = burning.backend_name()
+        assert self_test.burning_information(lambda: None, {})[0] == (
+            f"burning engine: {name or 'none on this system'}"
+        )
+
+    def test_a_machine_without_a_drive_and_drives_that_cannot_be_listed(self) -> None:
+        def none() -> MmcBackend:
+            return MmcBackend(list, lambda drive: pytest.fail("aucun graveur à ouvrir"))
+
+        def broken() -> MmcBackend:
+            raise RuntimeError("défaut simulé")
+
+        said = self_test.burning_information(lambda: None, {}, backend=none, engine="essai")
+        assert said[1] == "optical drives: none found"
+        said = self_test.burning_information(lambda: None, {}, backend=broken, engine="essai")
+        assert said[1:] == [
+            "optical drives: not listed (RuntimeError: défaut simulé)",
+            "burning tool: none known on this system",
+        ]
 
     def test_without_file_the_report_goes_to_stdout(
         self, ready_app: QApplication, capsys: pytest.CaptureFixture[str]

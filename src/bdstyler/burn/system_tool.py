@@ -1,9 +1,9 @@
-"""Burning a disc image: it is handed to the burning program of the system.
+"""Burning a disc image with the burning program of the system: the other way.
 
-BDStyler writes no disc itself. A burning engine cannot be trusted before it has burned discs
-in many drives, and a write-once disc that fails is lost: the image that BDStyler made goes to
-a program that has done this for years, which shows the drive, the progress and the check of
-the disc in its own window.
+BDStyler burns a BD-R itself (:mod:`.engine`). What it does not burn — a rewritable disc, a
+DVD, a drive on a system where its engine has no way to the drives — and whoever prefers the
+program they know can hand the image to the burning program of the system, which shows the
+drive, the progress and the check of the disc in its own window.
 
 * **Windows**: the disc image burner of Windows (``isoburn.exe``, the one behind "Burn disc
   image" in the Explorer), opened on the image. The drive is chosen and "Burn" is clicked
@@ -41,7 +41,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from bdstyler.i18n import tr, tr_noop
-from bdstyler.tasks import ToolError
+
+from .job import BurnError
 
 __all__ = [
     "BurnError",
@@ -97,10 +98,6 @@ _TERMINAL_ADVICE = tr_noop(
     "Suivez la gravure dans la fenêtre du Terminal : hdiutil demande un disque, le grave, puis "
     "le vérifie."
 )
-
-
-class BurnError(ToolError):
-    """The burning program could not be started; the message is addressed to the user."""
 
 
 @dataclass(frozen=True, slots=True)

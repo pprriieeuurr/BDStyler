@@ -1,0 +1,289 @@
+"""What a burn is asked, and what it answers: the drive, its disc, the options, the report.
+
+These are the words that the interface, the command line and the burning engines share. A
+:class:`Backend` is what burns on one system: the MMC engine of BDStyler (:mod:`.engine`) through
+the SCSI commands of Windows or Linux, or ``hdiutil`` on macOS (:mod:`.macos`).
+
+No Qt import, nothing of the operating system here.
+"""
+
+from __future__ import annotations
+
+import enum
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+from bdstyler.i18n import format_decimal, format_size, tr
+from bdstyler.tasks import OperationCancelled, TaskContext, ToolError
+
+__all__ = [
+    "BD_1X_BYTES",
+    "FASTEST_KBPS",
+    "PRUDENT_KBPS",
+    "Backend",
+    "BurnCancelled",
+    "BurnError",
+    "BurnOptions",
+    "BurnReport",
+    "Disc",
+    "DiscState",
+    "Drive",
+    "automatic_speed",
+    "format_speed",
+    "speed_of",
+]
+
+#: Bytes per second of the nominal speed of a Blu-ray disc, "1×" (36 Mbit/s).
+BD_1X_BYTES = 4_495_625
+
+
+#: Thousands of bytes per second that a burn does not exceed by itself: 4×, and what drives
+#: round it to.
+PRUDENT_KBPS = 18_500
+#: A speed that no drive reaches: asked for, it means the fastest one of the drive.
+FASTEST_KBPS = 1_000_000
+
+
+def speed_of(factor: float) -> int:
+    """Thousands of bytes per second of a multiple of the nominal speed, with what drives add
+    when they round theirs: the "4×" of a drive is asked by ``speed_of(4)``."""
+    return round(factor * BD_1X_BYTES / 1000 * 1.03)
+
+
+def automatic_speed(speeds: Sequence[int]) -> int | None:
+    """The speed of a burn when none is asked: the fastest one that the drive offers up to 4×,
+    the slowest one when all are faster; ``None`` when the drive offers none.
+
+    The top speed of a drive is the one it can reach, not the one it does well. The drive of
+    the trials (an HL-DT-ST BU40N) wrote a BD-R at its 6×, then took minutes to close it, did
+    not record the closing, and stopped answering when asked to write on at that speed; at 4×
+    it did all of it at once. A disc that is written once deserves the careful speed: the fast
+    ones are for who asks for them.
+    """
+    if not speeds:
+        return None
+    prudent = [speed for speed in speeds if speed <= PRUDENT_KBPS]
+    return max(prudent) if prudent else min(speeds)
+
+
+def format_speed(kbps: float) -> str:
+    """A writing speed as a multiple of the nominal one: "4×", "2,5×"."""
+    factor = kbps * 1000 / BD_1X_BYTES
+    decimals = 0 if abs(factor - round(factor)) < 0.08 else 1
+    return tr("{factor}×").format(factor=format_decimal(factor, decimals))
+
+
+@dataclass(frozen=True, slots=True)
+class Drive:
+    """An optical drive of the machine."""
+
+    #: What opens it: a device interface path on Windows, ``/dev/sr0`` on Linux, the device
+    #: path that ``hdiutil`` gives on macOS (empty: the burner that the system chooses).
+    address: str
+    #: Who it says it is: "HL-DT-ST BD-RE BU40N".
+    name: str
+    #: Where the user knows it: "D:" on Windows, "/dev/sr0" on Linux; may be empty.
+    location: str = ""
+
+    @property
+    def label(self) -> str:
+        """The drive as a list shows it: "D: — HL-DT-ST BD-RE BU40N"."""
+        if self.location and self.name:
+            return tr("{location} — {name}").format(location=self.location, name=self.name)
+        return self.location or self.name or self.address
+
+
+class DiscState(enum.Enum):
+    """What a burn can do with what is in the drive."""
+
+    #: A blank BD-R: it can be burned.
+    BLANK = "blank"
+    #: The drive is empty, or its tray is open.
+    NO_DISC = "no-disc"
+    #: The drive is still looking at its disc.
+    NOT_READY = "not-ready"
+    #: A BD-R that was written already.
+    NOT_BLANK = "not-blank"
+    #: Not a BD-R: a CD, a DVD, a pressed or a rewritable Blu-ray disc.
+    UNSUPPORTED = "unsupported"
+    #: The drive burns no Blu-ray disc.
+    NOT_A_BURNER = "not-a-burner"
+    #: The system does not let BDStyler look (macOS: ``hdiutil`` checks the disc itself).
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True, slots=True)
+class Disc:
+    """What is in a drive, as far as a burn cares."""
+
+    state: DiscState
+    #: The kind of disc, as its case prints it ("BD-R", "DVD+RW"); empty when unknown.
+    kind: str = ""
+    #: Bytes that can be written on it.
+    capacity: int = 0
+    #: Who made it, as the disc says it ("CMCMAG-BA5-000"); empty when it does not.
+    media_id: str = ""
+    #: Speeds at which the drive writes it, fastest first, in thousands of bytes per second.
+    speeds: tuple[int, ...] = ()
+    #: What the drive answered when it is not ready, for the journal.
+    detail: str = ""
+
+    @property
+    def ready(self) -> bool:
+        """A burn may start: a blank BD-R, or a disc that the system checks itself."""
+        return self.state in (DiscState.BLANK, DiscState.UNKNOWN)
+
+    def describe(self) -> str:
+        """The disc in one sentence, for the user."""
+        if self.state is DiscState.BLANK:
+            text = tr("{kind} vierge, {capacity}").format(
+                kind=self.kind or "BD-R", capacity=format_size(self.capacity)
+            )
+            return f"{text} ({self.media_id})" if self.media_id else text
+        if self.state is DiscState.NO_DISC:
+            return tr("Aucun disque dans le graveur.")
+        if self.state is DiscState.NOT_READY:
+            return tr("Le graveur n'est pas prêt : il examine peut-être son disque.")
+        if self.state is DiscState.NOT_BLANK:
+            if not self.kind:  # a closed disc, whatever it was
+                return tr("Le disque du graveur est déjà gravé : il faut un BD-R vierge.")
+            return tr("Le {kind} du graveur a déjà été gravé : il faut un BD-R vierge.").format(
+                kind=self.kind
+            )
+        if self.state is DiscState.UNSUPPORTED:
+            if self.kind:
+                return tr("Le disque du graveur est un {kind} : il faut un BD-R vierge.").format(
+                    kind=self.kind
+                )
+            return tr("Le disque du graveur n'est pas un BD-R vierge.")
+        if self.state is DiscState.NOT_A_BURNER:
+            return tr("Ce lecteur ne grave pas les disques Blu-ray.")
+        return tr("Le système vérifiera le disque au moment de graver.")
+
+    def obstacle(self, image_size: int) -> str | None:
+        """Why an image of ``image_size`` bytes cannot be burned on this disc; ``None``: it can."""
+        if not self.ready:
+            return self.describe()
+        if self.state is DiscState.BLANK and image_size > self.capacity:
+            return tr("L'image ({size}) ne tient pas sur le disque ({capacity}).").format(
+                size=format_size(image_size, 2), capacity=format_size(self.capacity, 2)
+            )
+        return None
+
+
+@dataclass(frozen=True, slots=True)
+class BurnOptions:
+    """How to burn."""
+
+    #: Thousands of bytes per second, one of :attr:`Disc.speeds`; ``None``: the careful speed of
+    #: :func:`automatic_speed`.
+    speed: int | None = None
+    #: Read the whole disc again and compare it with the image.
+    verify: bool = True
+    #: Open the tray once everything is done.
+    eject: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class BurnReport:
+    """A burn that reached its end."""
+
+    drive: Drive
+    #: Bytes of the image.
+    size: int
+    #: Seconds of the writing itself, and of the whole burn.
+    write_seconds: float
+    total_seconds: float
+    #: ``True``: read again and identical; ``None``: the check was not asked.
+    verified: bool | None = None
+    media_id: str = ""
+    ejected: bool = False
+    #: The drive recorded the closing of the disc; ``False``: everything is written, but the
+    #: disc stays open, and a player may refuse it.
+    closed: bool = True
+
+    @property
+    def average_kbps(self) -> float:
+        """Thousands of bytes written per second, on average."""
+        return self.size / 1000 / self.write_seconds if self.write_seconds > 0 else 0.0
+
+    def summary(self) -> str:
+        """The burn in one sentence, for the user."""
+        if self.verified:
+            text = tr("Disque gravé et vérifié : il est identique à l'image.")
+        else:
+            text = tr("Disque gravé (non vérifié).")
+        if not self.closed:
+            text = tr(
+                "{summary} Le graveur n'a toutefois pas pu fermer le disque : certains lecteurs "
+                "peuvent le refuser."
+            ).format(summary=text)
+        return text
+
+    def duration(self) -> str:
+        """How long the whole burn took, for the user: "Durée : 3 min 07 s"."""
+        whole = max(0, round(self.total_seconds))
+        return tr("Durée : {minutes} min {seconds} s").format(
+            minutes=whole // 60, seconds=f"{whole % 60:02d}"
+        )
+
+
+class BurnError(ToolError):
+    """The burn failed; the message is addressed to the user.
+
+    ``written``: the disc received data, a write-once disc is therefore lost; ``False``: it is
+    as it was.
+    """
+
+    def __init__(self, message: str, *, written: bool = False) -> None:
+        super().__init__(message)
+        self.written = written
+
+
+class BurnCancelled(OperationCancelled):
+    """The burn was stopped at the user's request.
+
+    ``written``: the disc received data before the stop (a write-once disc is lost);
+    ``complete``: everything was written and the disc was closed, only its check was stopped.
+    """
+
+    def __init__(self, *, written: bool, complete: bool = False) -> None:
+        super().__init__()
+        self.written = written
+        self.complete = complete
+
+    def describe(self) -> str:
+        """What the stop leaves, for the user."""
+        if self.complete:
+            return tr("Vérification interrompue : le disque est gravé, mais n'a pas été relu.")
+        if self.written:
+            return tr("Gravure interrompue : le disque est incomplet et ne peut plus servir.")
+        return tr("Gravure annulée avant d'écrire : le disque n'a pas été touché.")
+
+
+class Backend(Protocol):
+    """What burns disc images on one operating system."""
+
+    def drives(self) -> list[Drive]:
+        """The optical drives of the machine; never raises."""
+        ...
+
+    def disc(self, drive: Drive) -> Disc:
+        """What ``drive`` holds now; raises :class:`BurnError` when the drive cannot be asked."""
+        ...
+
+    def burn(
+        self,
+        image: Path,
+        drive: Drive,
+        options: BurnOptions,
+        context: TaskContext | None = None,
+    ) -> BurnReport:
+        """Burns ``image`` on the disc of ``drive``.
+
+        ``context`` receives the progress and says when the user wants to stop. Raises
+        :class:`BurnError`, or :class:`BurnCancelled` after a stop.
+        """
+        ...

@@ -9,6 +9,8 @@ Layout of the subpackages (details in ``docs/ARCHITECTURE.md``):
   subtitles, examination of a copied video.
 * :mod:`bdstyler.encoders`    — external tools: ffprobe and ffmpeg (``subprocess``), the ISO image
   (``udfkit``).
+* :mod:`bdstyler.burn`        — burning a disc image on a BD-R: the SCSI commands of the drives
+  (Windows, Linux), ``hdiutil`` followed on macOS, and the burning tool of the system.
 * :mod:`bdstyler.diagnostics` — independent judges of a finished disc (no code shared with the
   writer).
 * :mod:`bdstyler.raster`      — menus and subtitles drawn without Qt, for Android.

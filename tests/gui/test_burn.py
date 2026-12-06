@@ -12,7 +12,7 @@ import pytest
 import shiboken6
 from PySide6.QtWidgets import QApplication, QWidget
 
-from bdstyler.encoders.burner import BurnError, BurnTool, handed_over
+from bdstyler.burn.system_tool import BurnError, BurnTool, handed_over
 from bdstyler.gui.burn import Burner
 
 WINDOW_TOOL = BurnTool("Graveur d'essai", Path("graveur"), ("{image}",))

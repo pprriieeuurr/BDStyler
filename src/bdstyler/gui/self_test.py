@@ -10,8 +10,10 @@ without the build failing.
   offered on import, icon, main window, templates of the start dialog (built, drawn and
   valid), disc writing libraries (bdmvkit, udfkit) with their modules loaded on demand.
 * **Information** (never blocking): ffmpeg and ffprobe, which the user installs themselves
-  and designates in the Preferences; the burning tool of the system that "Burn the disc" would
-  open, and the search paths of a packaged application that such a program is spared.
+  and designates in the Preferences; how BDStyler burns on this system and the optical drives
+  that it finds (they are named, nothing is asked of their disc); the burning tool of the
+  system that "Tool of the system" would open, and the search paths of a packaged application
+  that such a program is spared.
 
 The report is a JSON (``"format": "bdstyler-self-test"``) written to the given file,
 otherwise to the standard output. The windowed application has none: give it a file
@@ -35,9 +37,11 @@ from PySide6.QtCore import qVersion
 from PySide6.QtGui import QGuiApplication, QImageReader
 
 from bdstyler import __version__, i18n
+from bdstyler import burn as burning
+from bdstyler.burn import Backend
+from bdstyler.burn.system_tool import BurnTool, find_burn_tool, system_environment
 from bdstyler.core.settings import SettingsStore, inspect_tools
 from bdstyler.core.templates import templates
-from bdstyler.encoders.burner import BurnTool, find_burn_tool, system_environment
 from bdstyler.encoders.tools import ToolInfo
 from bdstyler.models import Severity, validate_project
 
@@ -229,17 +233,33 @@ def check_disc_libraries() -> tuple[Check, dict[str, str | None]]:
 def burning_information(
     find: Callable[[], BurnTool | None] = find_burn_tool,
     environ: Mapping[str, str] | None = None,
+    *,
+    backend: Callable[[], Backend | None] | None = None,
+    engine: str | None = None,
 ) -> list[str]:
-    """The burning tool that "Burn the disc" would open (none is required), then the search
-    paths that this application changed for itself and that a program of the system is spared.
+    """How BDStyler burns here and the optical drives it finds (none is required), the burning
+    tool of the system that would be opened instead, then the search paths that this
+    application changed for itself and that a program of the system is spared.
+
+    ``backend`` gives what burns on this system and ``engine`` names it (by default, those of
+    :mod:`bdstyler.burn`).
     """
     env = os.environ if environ is None else environ
+    name = burning.backend_name() if engine is None else engine
+    lines = [f"burning engine: {name or 'none on this system'}"]
+    try:
+        found = (backend or burning.backend)()
+        if found is not None:
+            drives = [drive.label for drive in found.drives()]
+            lines.append("optical drives: " + ("; ".join(drives) if drives else "none found"))
+    except Exception as exc:  # an information: what goes wrong is said, and blocks nothing
+        lines.append(f"optical drives: not listed ({type(exc).__name__}: {exc})")
     tool = find()
-    lines = [
+    lines.append(
         "burning tool: none known on this system"
         if tool is None
         else f"burning tool: {tool.name} — {tool.program}"
-    ]
+    )
     for_the_system = system_environment(env)
     spared = sorted(name for name, value in env.items() if for_the_system.get(name) != value)
     if spared:

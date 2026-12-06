@@ -1,0 +1,579 @@
+"""A Blu-ray burner that exists in memory only.
+
+:class:`SimulatedDrive` is a :class:`~.scsi.Transport`: it takes the commands of a burn and
+answers as a drive does, with a disc that is written in memory. The tests burn on it — a disc
+that fails is not lost —, and what it answers follows, byte for byte, what a real drive
+answered (an HL-DT-ST BU40N holding a blank BD-R; ``tests/burn/data``).
+
+It keeps the rules that a real BD-R enforces: a sector is written once, at the next writable
+address and nowhere else; a closed session takes nothing more; a finalized disc neither. What
+makes a burn fail can be asked of it: a drive whose buffer is full for a while
+(``busy_writes``), an operation that takes time to end (``settle_polls``), a sector that cannot
+be written (``fail_write_at``) or read (``fail_read_at``), one that reads back differently
+(``corrupt_sector``), a drive held by another program (``in_use``) — and what the real drive of
+the trials did at its top speed: a closing answered "done" and not recorded
+(``forgets_closing_above``), a write never answered (``stalls_above``), a closed disc that is
+read only once it is loaded again (``stale_until_reload``), with a tray that closes by itself
+(``motor_tray``) or that a hand pushes back (``hand_closes_after``).
+
+Two smaller helpers stand beside it: :class:`RecordedDrive` answers what a real drive answered
+to the same commands, and nothing else — what was recorded during the trials is read by the
+tests through it —, and :class:`SimulatedClock` is a clock on which nothing is waited for.
+
+No Qt import, nothing of the operating system here.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+
+from .mmc import PROFILE_BD_R, PROFILE_BD_ROM, WriteSpeed
+from .scsi import (
+    DEFAULT_TIMEOUT,
+    ILLEGAL_REQUEST,
+    MEDIUM_ERROR,
+    NOT_READY,
+    SECTOR,
+    UNIT_ATTENTION,
+    Buffer,
+    ScsiError,
+    Sense,
+    TransportError,
+    command_name,
+)
+
+__all__ = ["BD25_SECTORS", "RecordedDrive", "SimulatedClock", "SimulatedDrive"]
+
+#: Sectors of a blank single-layer BD-R that was never formatted.
+BD25_SECTORS = 12_219_392
+#: Sectors of an error-correction block: a closed track ends on one.
+_CLUSTER = 32
+
+_DEFAULT_SPEEDS = (
+    WriteSpeed(kbps=26976, read_kbps=26976, end_lba=BD25_SECTORS - 1, rotation=1),
+    WriteSpeed(kbps=17984, read_kbps=26976, end_lba=BD25_SECTORS - 1, rotation=1),
+    WriteSpeed(kbps=8992, read_kbps=26976, end_lba=BD25_SECTORS - 1, rotation=0),
+)
+#: Kinds of disc that the simulated drive says it handles (GET CONFIGURATION, profile list).
+_PROFILES = (0x43, 0x42, 0x41, 0x40, 0x2B, 0x1B, 0x1A, 0x14, 0x13, 0x11, 0x10, 0x0A, 0x09, 0x08)
+
+
+class SimulatedClock:
+    """A clock for a simulated burn: it advances a little each time it is read, and at once
+    when it is asked to sleep. Nothing is waited for."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+        #: Seconds that were slept in all.
+        self.slept = 0.0
+
+    def __call__(self) -> float:
+        self.now += 0.001
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds
+        self.slept += seconds
+
+
+class RecordedDrive:
+    """A drive that answers what a real one answered to the same commands, and nothing else.
+
+    ``exchanges``: each command as hexadecimal (``"cdb"``) with what the drive answered
+    (``"answer"``, hexadecimal) or refused (``"sense"``: ``"5/24/00"``). A command that was not
+    recorded raises ``KeyError``: whoever replays the recording asked something else.
+    """
+
+    max_transfer = 64 * 1024
+
+    def __init__(self, exchanges: Iterable[Mapping[str, str]]) -> None:
+        self._answers: dict[bytes, bytes | Sense] = {}
+        for exchange in exchanges:
+            cdb = bytes.fromhex(exchange["cdb"])
+            if "sense" in exchange:
+                key, asc, ascq = (int(part, 16) for part in exchange["sense"].split("/"))
+                self._answers[cdb] = Sense(key, asc, ascq)
+            else:
+                self._answers[cdb] = bytes.fromhex(exchange["answer"])
+        #: Every command received, in order.
+        self.commands: list[bytes] = []
+
+    def execute(
+        self,
+        cdb: bytes,
+        *,
+        data_in: int = 0,
+        data_out: Buffer | None = None,
+        timeout: float = DEFAULT_TIMEOUT,
+    ) -> bytes:
+        self.commands.append(bytes(cdb))
+        try:
+            answer = self._answers[bytes(cdb)]
+        except KeyError:
+            raise KeyError(f"not recorded: {command_name(cdb)} {bytes(cdb).hex()}") from None
+        if isinstance(answer, Sense):
+            raise ScsiError(cdb, answer)
+        return answer[:data_in]
+
+    def claim(self) -> None:
+        raise TransportError("a recording is not burned on", denied=True)
+
+    def release(self) -> None:
+        return None
+
+    def close(self) -> None:
+        return None
+
+
+@dataclass(slots=True)
+class _Track:
+    start: int
+    #: Sectors written.
+    written: int = 0
+    closed: bool = False
+    session: int = 1
+
+
+@dataclass(slots=True)
+class SimulatedDrive:
+    """A burner and its disc, in memory. Every field can be set by a test."""
+
+    #: The kind of disc in the drive (0: none); ``loaded``: a disc is in, tray closed.
+    profile: int = PROFILE_BD_R
+    loaded: bool = True
+    #: Sectors of the disc.
+    capacity: int = BD25_SECTORS
+    #: The drive burns Blu-ray discs.
+    burner: bool = True
+    vendor: str = "BDSTYLER"
+    product: str = "SIMULATED BD-R"
+    revision: str = "1.00"
+    media_id: tuple[str, str, int] = ("BDSTYL", "SIM", 0)
+    speeds: tuple[WriteSpeed, ...] = _DEFAULT_SPEEDS
+    max_transfer: int = 64 * 1024
+
+    # what goes wrong
+    #: Another program holds the drive: :meth:`claim` is refused.
+    in_use: bool = False
+    #: Writes that the drive refuses first with "long write in progress" (its buffer is full).
+    busy_writes: int = 0
+    #: "Not ready yet" answers after a flush or a closing, before the drive is ready again.
+    settle_polls: int = 2
+    #: "Unit attention" answers to come: the disc was changed, the drive was reset.
+    attentions: int = 0
+    #: "Becoming ready" answers to come: the drive is looking at its disc.
+    loading_polls: int = 0
+    #: Sector whose write fails with a write error; whose read fails; that reads back altered.
+    fail_write_at: int | None = None
+    fail_read_at: int | None = None
+    corrupt_sector: int | None = None
+    #: The drive refuses SET STREAMING.
+    refuse_speed: bool = False
+    #: Speed (thousands of bytes per second) above which the drive answers "done" to the
+    #: closing of a session or of the disc and records nothing.
+    forgets_closing_above: int | None = None
+    #: Speed above which the drive never answers a write: the system gives the command up.
+    stalls_above: int | None = None
+    #: Once a session or the disc is closed, the drive refuses to read until the disc is loaded
+    #: again (tray opened, then closed).
+    stale_until_reload: bool = False
+    #: Once its disc is closed, the drive calls it a BD-ROM, as the drive of the trials does.
+    rom_once_closed: bool = True
+    #: The tray closes by itself when asked (a desktop drive); a slim drive waits for a hand.
+    motor_tray: bool = True
+    #: "Are you ready?" questions after which a hand pushes back an open tray; ``None``: never.
+    hand_closes_after: int | None = None
+    #: Seconds that a megabyte takes to be written or read (0: no waiting).
+    seconds_per_megabyte: float = 0.0
+
+    # what happened
+    data: bytearray = field(default_factory=bytearray)
+    tracks: list[_Track] = field(default_factory=lambda: [_Track(start=0)])
+    #: Sessions that are closed.
+    closed_sessions: int = 0
+    finalized: bool = False
+    locked: bool = False
+    claimed: bool = False
+    closed: bool = False
+    ejected: bool = False
+    #: The speed asked by the last SET STREAMING, in thousands of bytes per second.
+    speed: int | None = None
+    #: Every speed asked, in order.
+    speeds_asked: list[int] = field(default_factory=list)
+    #: Every command received, in order.
+    commands: list[bytes] = field(default_factory=list)
+    #: Times the tray was opened.
+    ejections: int = 0
+    _settling: int = 0
+    _stale: bool = False
+    _open_polls: int = 0
+
+    # ------------------------------------------------------------------ the transport
+    def claim(self) -> None:
+        if self.in_use:
+            raise TransportError("the simulated drive is held by another program", in_use=True)
+        self.claimed = True
+
+    def release(self) -> None:
+        self.claimed = False
+
+    def close(self) -> None:
+        self.release()
+        self.closed = True
+
+    def execute(
+        self,
+        cdb: bytes,
+        *,
+        data_in: int = 0,
+        data_out: Buffer | None = None,
+        timeout: float = DEFAULT_TIMEOUT,
+    ) -> bytes:
+        if self.closed:
+            raise TransportError("the simulated drive is closed")
+        self.commands.append(bytes(cdb))
+        size = data_in or (len(data_out) if data_out is not None else 0)
+        if size > self.max_transfer:
+            raise TransportError("more data than one command may carry", code=87)
+        operation = cdb[0]
+        handler = _HANDLERS.get(operation)
+        if handler is None:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x20)
+        if operation not in _ALWAYS_ANSWERED:
+            if self.attentions > 0:
+                self.attentions -= 1
+                raise self._refuse(cdb, UNIT_ATTENTION, 0x28)
+            if operation not in _WITHOUT_DISC:
+                self._ready(cdb)
+        answer = handler(self, cdb, bytes(data_out) if data_out is not None else b"")
+        return answer[:data_in]
+
+    # ------------------------------------------------------------------ helpers
+    def _refuse(self, cdb: bytes, key: int, asc: int, ascq: int = 0) -> ScsiError:
+        return ScsiError(cdb, Sense(key, asc, ascq))
+
+    def _ready(self, cdb: bytes) -> None:
+        """Raises what a drive answers while it cannot serve a command about its disc."""
+        if self.ejected and self.hand_closes_after is not None:
+            self._open_polls += 1
+            if self._open_polls > self.hand_closes_after:
+                self.ejected = False  # a hand pushed the tray back
+        if not self.loaded or self.ejected:
+            raise self._refuse(cdb, NOT_READY, 0x3A, 0x02 if self.ejected else 0x01)
+        if self.loading_polls > 0:
+            self.loading_polls -= 1
+            raise self._refuse(cdb, NOT_READY, 0x04, 0x01)
+        if self._settling > 0:
+            self._settling -= 1
+            raise ScsiError(cdb, Sense(NOT_READY, 0x04, 0x08, progress=0.5))
+
+    @property
+    def open_track(self) -> _Track:
+        return self.tracks[-1]
+
+    @property
+    def next_writable(self) -> int:
+        track = self.open_track
+        return track.start + track.written
+
+    @property
+    def recorded(self) -> int:
+        """Sectors that READ CAPACITY counts: everything up to the last closed session."""
+        closed = [track for track in self.tracks if track.session <= self.closed_sessions]
+        return max((track.start + track.written for track in closed), default=0)
+
+    @property
+    def readable(self) -> int:
+        """Sectors that can be read: everything up to the last closed track, whether its
+        session is closed or not (the real drive does so)."""
+        closed = [track for track in self.tracks if track.closed]
+        return max((track.start + track.written for track in closed), default=0)
+
+    @property
+    def current_speed(self) -> int:
+        """The speed in use: the one asked last, the fastest one otherwise."""
+        if self.speed is not None:
+            return self.speed
+        return max((speed.kbps for speed in self.speeds), default=0)
+
+    @property
+    def image(self) -> bytes:
+        """Everything that was written, from the first sector."""
+        return bytes(self.data)
+
+    def _wait(self, size: int) -> None:
+        if self.seconds_per_megabyte > 0:
+            time.sleep(self.seconds_per_megabyte * size / 1e6)
+
+    # ------------------------------------------------------------------ the drive
+    def _test_unit_ready(self, cdb: bytes, data: bytes) -> bytes:
+        return b""
+
+    def _inquiry(self, cdb: bytes, data: bytes) -> bytes:
+        answer = bytearray(36)
+        answer[0], answer[1], answer[2], answer[3], answer[4] = 0x05, 0x80, 0x00, 0x32, 0x5B
+        answer[8:16] = self.vendor.encode("ascii")[:8].ljust(8)
+        answer[16:32] = self.product.encode("ascii")[:16].ljust(16)
+        answer[32:36] = self.revision.encode("ascii")[:4].ljust(4)
+        return bytes(answer)
+
+    def _configuration(self, cdb: bytes, data: bytes) -> bytes:
+        present = self.loaded and not self.ejected
+        profile = self.profile if present else 0
+        if profile == PROFILE_BD_R and self.finalized and self.rom_once_closed:
+            profile = PROFILE_BD_ROM
+        profiles = b"".join(
+            code.to_bytes(2, "big") + bytes([0x01 if code == profile else 0x00, 0])
+            for code in _PROFILES
+            if self.burner or code not in (0x41, 0x42, 0x43)
+        )
+        features = _feature(0x0000, 0x03, profiles)
+        features += _feature(0x0001, 0x0B, bytes([0, 0, 0, 0x07, 0x01, 0, 0, 0]))
+        features += _feature(
+            0x0040, 0x09 if profile in (0x40, 0x41, 0x42, 0x43) else 0x08, bytes(28)
+        )
+        if self.burner:
+            features += _feature(0x0041, 0x05 if profile in (0x41, 0x42, 0x43) else 0x04, bytes(20))
+        features += _feature(0x0107, 0x15, bytes([0x1F, 0, 0, 0]))
+        body = bytes([0, 0, profile >> 8, profile & 0xFF]) + features
+        return len(body).to_bytes(4, "big") + body
+
+    # ------------------------------------------------------------------ the disc
+    def _disc_information(self, cdb: bytes, data: bytes) -> bytes:
+        if self.finalized:
+            status, session = 2, 3
+        elif self.closed_sessions or self.next_writable:
+            # a session that holds data and is not closed is "incomplete", as the real drive says
+            current = self.closed_sessions + 1
+            begun = any(track.session == current and track.written for track in self.tracks)
+            status, session = 1, 1 if begun else 0
+        else:
+            status, session = 0, 0
+        sessions = self.closed_sessions + (0 if self.finalized else 1)
+        last = len(self.tracks) if not self.finalized else self._last_closed_track()
+        first = min(
+            (n for n, track in enumerate(self.tracks, 1) if track.session == sessions),
+            default=last,
+        )
+        answer = bytearray(34)
+        answer[0:2] = (32).to_bytes(2, "big")
+        answer[2] = status | (session << 2)
+        answer[3] = 1
+        answer[4], answer[9] = sessions & 0xFF, sessions >> 8
+        answer[5], answer[10] = first & 0xFF, first >> 8
+        answer[6], answer[11] = last & 0xFF, last >> 8
+        answer[7] = 0x20
+        return bytes(answer)
+
+    def _last_closed_track(self) -> int:
+        closed = [n for n, track in enumerate(self.tracks, 1) if track.closed]
+        return closed[-1] if closed else 1
+
+    def _track_information(self, cdb: bytes, data: bytes) -> bytes:
+        number = int.from_bytes(cdb[2:6], "big")
+        visible = len(self.tracks) if not self.finalized else self._last_closed_track()
+        if cdb[1] & 0x03 != 0x01 or not 1 <= number <= visible:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
+        track = self.tracks[number - 1]
+        answer = bytearray(36)
+        answer[0:2] = (38).to_bytes(2, "big")
+        answer[2], answer[32] = number & 0xFF, number >> 8
+        answer[3], answer[33] = track.session & 0xFF, track.session >> 8
+        answer[5] = 0x04
+        answer[8:12] = track.start.to_bytes(4, "big")
+        answer[20:24] = _CLUSTER.to_bytes(4, "big")
+        if track.closed:
+            answer[6] = 0x01
+            answer[7] = 0x02  # the last recorded address is valid
+            answer[24:28] = track.written.to_bytes(4, "big")
+            answer[28:32] = max(0, track.start + track.written - 1).to_bytes(4, "big")
+        else:
+            free = self.capacity - track.start - track.written
+            answer[6] = 0x61 if track.written == 0 else 0x21
+            answer[7] = 0x01  # the next writable address is valid
+            answer[12:16] = (track.start + track.written).to_bytes(4, "big")
+            answer[16:20] = free.to_bytes(4, "big")
+            answer[24:28] = (self.capacity - track.start).to_bytes(4, "big")
+        return bytes(answer)
+
+    def _read_capacity(self, cdb: bytes, data: bytes) -> bytes:
+        last = max(0, self.recorded - 1)
+        return last.to_bytes(4, "big") + SECTOR.to_bytes(4, "big")
+
+    def _format_capacities(self, cdb: bytes, data: bytes) -> bytes:
+        blank = not self.closed_sessions and not self.next_writable
+        blocks = self.capacity if blank else self.recorded
+        current = (
+            blocks.to_bytes(4, "big") + bytes([0x01 if blank else 0x02]) + bytes([0x03, 0x10, 0])
+        )
+        return bytes([0, 0, 0, len(current)]) + current
+
+    def _disc_structure(self, cdb: bytes, data: bytes) -> bytes:
+        if cdb[1] & 0x0F != 0x01 or cdb[7] != 0x00:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
+        unit = bytearray(4096)
+        maker, kind, revision = self.media_id
+        unit[0:2] = b"DI"
+        unit[2], unit[3] = 0x01, 0x28
+        unit[8:11] = b"BDR"
+        unit[100:106] = maker.encode("ascii")[:6].ljust(6, b"\0")
+        unit[106:109] = kind.encode("ascii")[:3].ljust(3, b"\0")
+        unit[111] = revision & 0xFF
+        return (4098).to_bytes(2, "big") + bytes(2) + bytes(unit)
+
+    # ------------------------------------------------------------------ speed
+    def _performance(self, cdb: bytes, data: bytes) -> bytes:
+        if cdb[10] != 0x03:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
+        descriptors = b"".join(
+            bytes([(speed.rotation << 3) | (0x02 if speed.exact else 0), 0, 0, 0])
+            + speed.end_lba.to_bytes(4, "big")
+            + speed.read_kbps.to_bytes(4, "big")
+            + speed.kbps.to_bytes(4, "big")
+            for speed in self.speeds
+        )
+        return (len(descriptors) + 4).to_bytes(4, "big") + bytes(4) + descriptors
+
+    def _set_streaming(self, cdb: bytes, data: bytes) -> bytes:
+        if self.refuse_speed:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x26)
+        if len(data) != 28 or int.from_bytes(cdb[9:11], "big") != 28:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x1A)
+        if int.from_bytes(data[16:20], "big") == 0 or int.from_bytes(data[24:28], "big") == 0:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x26)
+        self.speed = int.from_bytes(data[20:24], "big") * 1000 // int.from_bytes(data[24:28], "big")
+        self.speeds_asked.append(self.speed)
+        return b""
+
+    # ------------------------------------------------------------------ writing
+    def _write(self, cdb: bytes, data: bytes) -> bytes:
+        lba, blocks = int.from_bytes(cdb[2:6], "big"), int.from_bytes(cdb[7:9], "big")
+        if self.profile != PROFILE_BD_R or self.finalized or self.open_track.closed:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x30, 0x05)
+        if len(data) != blocks * SECTOR:
+            raise TransportError("the data do not match the sectors of the command", code=87)
+        if self.busy_writes > 0:
+            self.busy_writes -= 1
+            raise self._refuse(cdb, NOT_READY, 0x04, 0x08)
+        if self.stalls_above is not None and self.current_speed > self.stalls_above:
+            raise TransportError("the simulated drive did not answer in time", code=121)
+        if lba != self.next_writable:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x21, 0x02)
+        if lba + blocks > self.capacity:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x21)
+        failing = self.fail_write_at
+        if failing is not None and lba <= failing < lba + blocks:
+            raise self._refuse(cdb, MEDIUM_ERROR, 0x0C)
+        self._wait(len(data))
+        self.data.extend(bytes(lba * SECTOR - len(self.data)))  # the gap after a closed track
+        self.data.extend(data)
+        self.open_track.written += blocks
+        return b""
+
+    def _synchronize(self, cdb: bytes, data: bytes) -> bytes:
+        self._settling = self.settle_polls
+        return b""
+
+    def _close(self, cdb: bytes, data: bytes) -> bytes:
+        function, number = cdb[2] & 0x07, int.from_bytes(cdb[4:6], "big")
+        if self.finalized:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x2C)
+        if function == 0b001:
+            if number != len(self.tracks) or self.open_track.written == 0:
+                raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
+            self._close_track()
+        elif function in (0b010, 0b110):
+            forgets = self.forgets_closing_above
+            if forgets is not None and self.current_speed > forgets:
+                self._settling = self.settle_polls
+                return b""
+            if self.open_track.written:
+                self._close_track()
+            session = self.closed_sessions + 1
+            if not any(track.session == session and track.closed for track in self.tracks):
+                raise self._refuse(cdb, ILLEGAL_REQUEST, 0x2C, 0x04)  # an empty session
+            self.closed_sessions = session
+            self.open_track.session = session + 1
+            self._stale = self.stale_until_reload
+            if function == 0b110:
+                self.finalized = True
+        else:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
+        self._settling = self.settle_polls
+        return b""
+
+    def _close_track(self) -> None:
+        """The open track gets its end, and a blank one starts on the next block."""
+        track = self.open_track
+        track.closed = True
+        end = track.start + track.written
+        start = -(-end // _CLUSTER) * _CLUSTER
+        self.tracks.append(_Track(start=start, session=track.session))
+
+    # ------------------------------------------------------------------ reading
+    def _read(self, cdb: bytes, data: bytes) -> bytes:
+        lba, blocks = int.from_bytes(cdb[2:6], "big"), int.from_bytes(cdb[7:9], "big")
+        if self._stale:  # what the real drive answered to everything about its closed disc
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
+        if lba + blocks > self.readable:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x21)
+        failing = self.fail_read_at
+        if failing is not None and lba <= failing < lba + blocks:
+            raise self._refuse(cdb, MEDIUM_ERROR, 0x11)
+        self._wait(blocks * SECTOR)
+        answer = bytearray(self.data[lba * SECTOR : (lba + blocks) * SECTOR])
+        answer.extend(bytes(blocks * SECTOR - len(answer)))
+        altered = self.corrupt_sector
+        if altered is not None and lba <= altered < lba + blocks:
+            answer[(altered - lba) * SECTOR] ^= 0xFF
+        return bytes(answer)
+
+    # ------------------------------------------------------------------ the tray
+    def _removal(self, cdb: bytes, data: bytes) -> bytes:
+        self.locked = bool(cdb[4] & 0x01)
+        return b""
+
+    def _start_stop(self, cdb: bytes, data: bytes) -> bytes:
+        action = cdb[4] & 0x03
+        if action == 0x02:  # eject
+            if self.locked:
+                raise self._refuse(cdb, ILLEGAL_REQUEST, 0x53, 0x02)
+            self.ejected = True
+            self.ejections += 1
+            self._open_polls = 0
+            self._stale = False  # the disc is looked at anew when it comes back
+        elif action == 0x03 and self.ejected:  # load
+            if not self.motor_tray:
+                raise self._refuse(cdb, ILLEGAL_REQUEST, 0x53)
+            self.ejected = False
+        return b""
+
+
+def _feature(code: int, flags: int, data: bytes) -> bytes:
+    return code.to_bytes(2, "big") + bytes([flags, len(data)]) + data
+
+
+_HANDLERS = {
+    0x00: SimulatedDrive._test_unit_ready,
+    0x12: SimulatedDrive._inquiry,
+    0x1B: SimulatedDrive._start_stop,
+    0x1E: SimulatedDrive._removal,
+    0x23: SimulatedDrive._format_capacities,
+    0x25: SimulatedDrive._read_capacity,
+    0x28: SimulatedDrive._read,
+    0x2A: SimulatedDrive._write,
+    0x35: SimulatedDrive._synchronize,
+    0x46: SimulatedDrive._configuration,
+    0x51: SimulatedDrive._disc_information,
+    0x52: SimulatedDrive._track_information,
+    0x5B: SimulatedDrive._close,
+    0xAC: SimulatedDrive._performance,
+    0xAD: SimulatedDrive._disc_structure,
+    0xB6: SimulatedDrive._set_streaming,
+}
+#: Commands that a drive answers whatever its state (no unit attention, no "not ready").
+_ALWAYS_ANSWERED = frozenset({0x12})
+#: Commands that need no disc.
+_WITHOUT_DISC = frozenset({0x12, 0x46, 0x1B, 0x1E, 0xAC, 0xB6})

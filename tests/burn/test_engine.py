@@ -1,0 +1,524 @@
+"""The burn of a BD-R (``bdstyler.burn.engine``) on a simulated drive: what goes well, what a
+drive or a disc refuses, what the drive of the trials did at its top speed, and the stops."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+
+from bdstyler.burn import engine
+from bdstyler.burn.engine import MmcBackend
+from bdstyler.burn.job import (
+    BurnCancelled,
+    BurnError,
+    BurnOptions,
+    BurnReport,
+    DiscState,
+    Drive,
+)
+from bdstyler.burn.mmc import DiscStatus, Mmc, SessionState
+from bdstyler.burn.scsi import TransportError
+from bdstyler.burn.simulator import SimulatedClock, SimulatedDrive
+from bdstyler.tasks import TaskContext
+
+DRIVE = Drive("sim:0", "BDSTYLER SIMULATED BD-R", "S:")
+KEPT = BurnOptions(eject=False)  # the disc stays in the drive, to be looked at
+
+
+def padded(image: Path) -> bytes:
+    """The image as a disc holds it: whole sectors, the last one completed with zeros."""
+    data = image.read_bytes()
+    return data + bytes(-len(data) % 2048)
+
+
+class Burn:
+    """One burn on a simulated drive, and what was told of it."""
+
+    def __init__(
+        self,
+        drive: SimulatedDrive,
+        image: Path,
+        options: BurnOptions = KEPT,
+        *,
+        cancel: Callable[[], bool] | None = None,
+        finalize: bool = True,
+        appendable: bool = False,
+    ) -> None:
+        self.drive = drive
+        self.messages: list[tuple[str, float]] = []
+        self.report: BurnReport | None = None
+        self.error: BurnError | None = None
+        self.stop: BurnCancelled | None = None
+        self.clock = SimulatedClock()
+        context = TaskContext(
+            progress=lambda message, fraction: self.messages.append((message, fraction)),
+            cancel=cancel,
+        )
+        try:
+            self.report = engine.burn(
+                drive,
+                image,
+                DRIVE,
+                options,
+                context,
+                finalize=finalize,
+                appendable=appendable,
+                sleep=self.clock.sleep,
+                clock=self.clock,
+            )
+        except BurnCancelled as exc:
+            self.stop = exc
+        except BurnError as exc:
+            self.error = exc
+
+    @property
+    def said(self) -> list[str]:
+        return [message for message, _fraction in self.messages]
+
+    @property
+    def fractions(self) -> list[float]:
+        return [fraction for _message, fraction in self.messages]
+
+    def failure(self) -> str:
+        assert self.error is not None, "the burn did not fail"
+        return str(self.error)
+
+
+def after(calls: int) -> Callable[[], bool]:
+    """A stop that is asked once the burn has looked for it ``calls`` times."""
+    count = 0
+
+    def cancel() -> bool:
+        nonlocal count
+        count += 1
+        return count > calls
+
+    return cancel
+
+
+def left_in_order(drive: SimulatedDrive) -> bool:
+    """The drive is given back as it must be: unlocked, and to the other programs."""
+    return not drive.locked and not drive.claimed
+
+
+class TestABurnThatGoesWell:
+    def test_the_disc_holds_the_image_and_is_closed_for_good(self, image: Path) -> None:
+        drive = SimulatedDrive()
+        burn = Burn(drive, image)
+        report = burn.report
+        assert report is not None and report.verified is True and report.closed
+        assert report.summary() == "Disque gravé et vérifié : il est identique à l'image."
+        assert report.size == image.stat().st_size and report.media_id == "BDSTYL-SIM-000"
+        assert drive.image == padded(image)
+        assert drive.finalized and drive.closed_sessions == 1
+        information = Mmc(drive, sleep=lambda seconds: None).disc_information()
+        assert information.status is DiscStatus.COMPLETE
+        assert left_in_order(drive) and not drive.ejected and not report.ejected
+
+    def test_the_progress_is_told_from_start_to_end(self, image: Path) -> None:
+        burn = Burn(SimulatedDrive(), image)
+        assert burn.said[:2] == ["Préparation du graveur…", "Le graveur se prépare à écrire…"]
+        assert any(message.startswith("Gravure : ") for message in burn.said)
+        assert "Fermeture du disque…" in burn.said
+        assert any(message.startswith("Vérification : ") for message in burn.said)
+        assert burn.messages[-1] == ("Disque gravé et vérifié : il est identique à l'image.", 1.0)
+        assert burn.fractions == sorted(burn.fractions)  # it never goes back
+        assert all(0.0 <= fraction <= 1.0 for fraction in burn.fractions)
+
+    def test_the_disc_is_ejected_at_the_end(self, image: Path) -> None:
+        drive = SimulatedDrive()
+        report = Burn(drive, image, BurnOptions()).report
+        assert report is not None and report.ejected
+        assert drive.ejected and drive.ejections == 1 and left_in_order(drive)
+
+    def test_without_the_check_nothing_is_read_again(self, image: Path) -> None:
+        drive = SimulatedDrive()
+        burn = Burn(drive, image, BurnOptions(verify=False, eject=False))
+        report = burn.report
+        assert report is not None and report.verified is None
+        assert report.summary() == "Disque gravé (non vérifié)."
+        assert not any(command[0] == 0x28 for command in drive.commands)  # no READ(10)
+        assert drive.image == padded(image) and drive.finalized
+        assert burn.fractions[-1] == 1.0
+
+    def test_the_tray_is_locked_while_the_disc_is_written(self, image: Path) -> None:
+        drive = SimulatedDrive()
+        Burn(drive, image)
+        locks = [command[4] & 1 for command in drive.commands if command[0] == 0x1E]
+        assert locks == [1, 0]  # locked before the first sector, unlocked at the end
+        first_write = next(i for i, command in enumerate(drive.commands) if command[0] == 0x2A)
+        lock = next(i for i, command in enumerate(drive.commands) if command[0] == 0x1E)
+        assert lock < first_write
+
+    def test_one_error_correction_block_per_command(self, image: Path) -> None:
+        drive = SimulatedDrive()
+        Burn(drive, image)
+        sizes = [int.from_bytes(c[7:9], "big") for c in drive.commands if c[0] == 0x2A]
+        assert set(sizes[:-1]) == {32}
+        assert sum(sizes) * 2048 == len(padded(image))
+
+    def test_an_adapter_that_carries_less(self, image: Path) -> None:
+        drive = SimulatedDrive(max_transfer=16 * 2048)
+        assert Burn(drive, image).report is not None
+        sizes = [int.from_bytes(c[7:9], "big") for c in drive.commands if c[0] == 0x2A]
+        assert max(sizes) == 16 and drive.image == padded(image)
+
+    def test_a_drive_that_is_slow_to_answer_is_waited_for(self, image: Path) -> None:
+        drive = SimulatedDrive(busy_writes=7, attentions=2, loading_polls=3, settle_polls=9)
+        burn = Burn(drive, image)
+        assert burn.report is not None and burn.report.verified is True
+        assert drive.image == padded(image) and drive.finalized
+        assert burn.clock.slept > 0
+
+
+class TestTheSpeed:
+    def test_by_itself_the_burn_is_careful(self, image: Path) -> None:
+        drive = SimulatedDrive()
+        Burn(drive, image)
+        assert drive.speed == 17984  # 4×, when the drive offers 6×
+
+    @pytest.mark.parametrize(("asked", "used"), [(26976, 17984), (17984, 17984), (8992, 8992)])
+    def test_the_speed_that_is_asked_is_the_one_that_writes(
+        self, image: Path, asked: int, used: int
+    ) -> None:
+        drive = SimulatedDrive()
+        Burn(drive, image, BurnOptions(speed=asked, eject=False))
+        assert drive.speeds_asked[0] == asked
+        assert drive.speed == used  # the closing is never done faster than the careful speed
+
+    def test_a_speed_between_two_is_the_one_below(self, image: Path) -> None:
+        drive = SimulatedDrive()
+        Burn(drive, image, BurnOptions(speed=20000, eject=False))
+        assert drive.speed == 17984
+
+    def test_a_drive_that_refuses_the_speed_keeps_its_own(self, image: Path) -> None:
+        drive = SimulatedDrive(refuse_speed=True)
+        burn = Burn(drive, image)
+        assert burn.report is not None and burn.report.verified is True
+        assert drive.speed is None
+
+
+class TestWhatCannotBeBurned:
+    @pytest.mark.parametrize(
+        ("drive", "reason"),
+        [
+            (SimulatedDrive(loaded=False), "Aucun disque dans le graveur."),
+            (
+                SimulatedDrive(profile=0x1B),
+                "Le disque du graveur est un DVD+R : il faut un BD-R vierge.",
+            ),
+            (
+                SimulatedDrive(profile=0x43),
+                "Le disque du graveur est un BD-RE : il faut un BD-R vierge.",
+            ),
+            (
+                SimulatedDrive(burner=False, profile=0x40),
+                "Ce lecteur ne grave pas les disques Blu-ray.",
+            ),
+        ],
+        ids=["no disc", "a DVD", "a rewritable disc", "not a burner"],
+    )
+    def test_the_reason_is_said_and_the_drive_left_alone(
+        self, image: Path, drive: SimulatedDrive, reason: str
+    ) -> None:
+        burn = Burn(drive, image)
+        assert burn.failure() == reason
+        assert burn.error is not None and not burn.error.written
+        assert not any(command[0] == 0x2A for command in drive.commands)
+        assert left_in_order(drive)
+
+    def test_an_image_larger_than_the_disc(self, image: Path) -> None:
+        drive = SimulatedDrive(capacity=1000)
+        burn = Burn(drive, image)
+        assert burn.failure() == "L'image (3 Mo) ne tient pas sur le disque (2 Mo)."
+        assert drive.image == b""
+
+    def test_a_disc_that_was_burned_already(self, image: Path) -> None:
+        # the drive of the trials calls a BD-R that it has closed a BD-ROM
+        drive = SimulatedDrive()
+        assert Burn(drive, image).report is not None
+        again = Burn(drive, image)
+        assert again.failure() == "Le disque du graveur est déjà gravé : il faut un BD-R vierge."
+        assert again.error is not None and not again.error.written
+
+    def test_a_disc_that_was_burned_already_and_is_still_called_a_bd_r(self, image: Path) -> None:
+        drive = SimulatedDrive(rom_once_closed=False)
+        assert Burn(drive, image).report is not None
+        again = Burn(drive, image)
+        assert again.failure() == "Le BD-R du graveur a déjà été gravé : il faut un BD-R vierge."
+        assert again.error is not None and not again.error.written
+
+    def test_a_drive_that_another_program_holds(self, image: Path) -> None:
+        burn = Burn(SimulatedDrive(in_use=True), image)
+        assert burn.failure() == (
+            "Le graveur « S: — BDSTYLER SIMULATED BD-R » est utilisé par un autre programme, ou "
+            "des fichiers de son disque sont ouverts : fermez-les, puis recommencez."
+        )
+
+    def test_a_drive_that_still_looks_at_its_disc_is_waited_for(self, image: Path) -> None:
+        burn = Burn(SimulatedDrive(loading_polls=40), image)
+        assert burn.report is not None  # half a minute of "becoming ready", then the burn
+
+    def test_an_image_that_is_missing_or_empty(self, tmp_path: Path) -> None:
+        drive = SimulatedDrive()
+        missing = Burn(drive, tmp_path / "absente.iso")
+        assert missing.failure().startswith("L'image « ") and "illisible" in missing.failure()
+        empty = tmp_path / "vide.iso"
+        empty.write_bytes(b"")
+        assert Burn(drive, empty).failure() == f"L'image « {empty} » est vide."
+        assert drive.commands == []  # the drive was not even asked
+
+
+class TestWhatGoesWrong:
+    def test_a_sector_that_cannot_be_written_loses_the_disc(self, image: Path) -> None:
+        drive = SimulatedDrive(fail_write_at=1000)
+        burn = Burn(drive, image)
+        assert burn.failure() == (
+            "La gravure a échoué au secteur 992 : WRITE(10): [3 0C 00] Write error. Le disque est "
+            "inutilisable."
+        )
+        assert burn.error is not None and burn.error.written
+        assert left_in_order(drive)
+
+    def test_a_first_write_that_fails_is_tried_again_slower(self, image: Path) -> None:
+        drive = SimulatedDrive(fail_write_at=0)
+        burn = Burn(drive, image)
+        assert burn.failure() == (
+            "La gravure a échoué au secteur 0 : WRITE(10): [3 0C 00] Write error. Le disque n'a "
+            "pas été touché."
+        )
+        assert burn.error is not None and not burn.error.written
+        assert drive.speed == 8992  # the second try was made at the slowest speed
+        # the disc is as it was: it can still be burned
+        assert engine.examine(Mmc(drive, sleep=lambda seconds: None))[0].state is DiscState.BLANK
+
+    def test_a_sector_that_does_not_read_back(self, image: Path) -> None:
+        drive = SimulatedDrive(fail_read_at=1500)
+        burn = Burn(drive, image)
+        assert burn.failure() == (
+            "Le disque gravé ne se relit pas au secteur 1472 : READ(10): [3 11 00] Unrecovered "
+            "read error. Il ne faut pas s'y fier."
+        )
+        assert burn.error is not None and burn.error.written and left_in_order(drive)
+
+    def test_a_sector_that_reads_back_altered(self, image: Path) -> None:
+        drive = SimulatedDrive(corrupt_sector=1234)
+        burn = Burn(drive, image)
+        assert burn.failure() == (
+            "Le disque gravé diffère de l'image au secteur 1234 : il ne faut pas s'y fier."
+        )
+        assert burn.error is not None and burn.error.written
+
+    def test_a_failed_disc_is_not_ejected_as_a_good_one(self, image: Path) -> None:
+        drive = SimulatedDrive(corrupt_sector=10)
+        Burn(drive, image, BurnOptions())
+        assert not drive.ejected and left_in_order(drive)
+
+    def test_an_image_that_shrinks_while_it_is_burned(self, image: Path) -> None:
+        whole = image.read_bytes()
+        calls = 0
+
+        def shrink() -> bool:
+            nonlocal calls
+            calls += 1
+            if calls == 5:
+                image.write_bytes(whole[: 40 * 2048])
+            return False
+
+        burn = Burn(SimulatedDrive(), image, cancel=shrink)
+        assert burn.failure().startswith("L'image a changé pendant la gravure : ")
+        assert burn.failure().endswith("Le disque est inutilisable.")
+
+
+class TestWhatTheDriveOfTheTrialsDid:
+    """At its top speed, the BU40N answered "done" to closings that it did not record, and did
+    not answer at all when asked to write on; once closed, a disc was sometimes not read until
+    it was loaded again."""
+
+    def test_a_closing_forgotten_at_the_top_speed_is_not_met_at_the_careful_one(
+        self, image: Path
+    ) -> None:
+        drive = SimulatedDrive(forgets_closing_above=20000, stalls_above=20000)
+        burn = Burn(drive, image)
+        assert burn.report is not None and burn.report.closed and drive.finalized
+
+    def test_asked_for_the_top_speed_the_closing_is_still_made_at_the_careful_one(
+        self, image: Path
+    ) -> None:
+        drive = SimulatedDrive(forgets_closing_above=20000)
+        burn = Burn(drive, image, BurnOptions(speed=26976, eject=False))
+        assert burn.report is not None and burn.report.closed
+        assert drive.finalized and drive.speed == 17984
+
+    def test_a_closing_that_no_speed_records_is_told(self, image: Path) -> None:
+        drive = SimulatedDrive(forgets_closing_above=0)
+        burn = Burn(drive, image)
+        report = burn.report
+        assert report is not None and not report.closed and report.verified is True
+        assert report.summary() == (
+            "Disque gravé et vérifié : il est identique à l'image. Le graveur n'a toutefois pas "
+            "pu fermer le disque : certains lecteurs peuvent le refuser."
+        )
+        assert drive.speed == 8992  # asked again at the slowest speed, in vain
+        assert not drive.finalized
+
+    def test_a_first_write_never_answered_is_tried_again_slower(self, image: Path) -> None:
+        drive = SimulatedDrive(stalls_above=20000)
+        burn = Burn(drive, image, BurnOptions(speed=26976, eject=False))
+        assert burn.report is not None and burn.report.verified is True
+        assert drive.speed == 8992 and drive.image == padded(image)
+
+    def test_a_drive_that_never_answers_a_write(self, image: Path) -> None:
+        drive = SimulatedDrive(stalls_above=0)
+        burn = Burn(drive, image)
+        assert burn.failure() == (
+            "Le graveur ne répond plus : the simulated drive did not answer in time. Le disque "
+            "n'a pas été touché."
+        )
+        assert burn.error is not None and not burn.error.written
+
+    def test_a_closed_disc_that_a_tray_with_a_motor_loads_again(self, image: Path) -> None:
+        drive = SimulatedDrive(stale_until_reload=True)
+        burn = Burn(drive, image)
+        assert burn.report is not None and burn.report.verified is True
+        assert drive.ejections == 1 and not drive.ejected  # opened, closed, read
+
+    def test_a_closed_disc_whose_tray_is_pushed_back_by_hand(self, image: Path) -> None:
+        drive = SimulatedDrive(stale_until_reload=True, motor_tray=False, hand_closes_after=5)
+        burn = Burn(drive, image, BurnOptions())
+        assert burn.report is not None and burn.report.verified is True
+        assert "Refermez le tiroir du graveur : le disque va être vérifié." in burn.said
+        assert drive.ejections == 2  # for its check, then at the end
+
+    def test_a_closed_disc_that_nobody_pushes_back(self, image: Path) -> None:
+        drive = SimulatedDrive(stale_until_reload=True, motor_tray=False)
+        burn = Burn(drive, image)
+        assert burn.failure().startswith(
+            "Le disque est gravé, mais le graveur ne le relit pas tant qu'il n'a pas été rechargé"
+        )
+        assert burn.error is not None and burn.error.written
+        assert 600 <= burn.clock.now < 700  # ten minutes were given
+
+    def test_the_wait_for_the_tray_can_be_stopped(self, image: Path) -> None:
+        drive = SimulatedDrive(stale_until_reload=True, motor_tray=False)
+        burn = Burn(drive, image, cancel=after(150))
+        assert burn.stop is not None and burn.stop.written and burn.stop.complete
+
+
+class TestAStop:
+    def test_before_the_first_sector_the_disc_is_as_it_was(self, image: Path) -> None:
+        drive = SimulatedDrive()
+        burn = Burn(drive, image, cancel=lambda: True)
+        assert burn.stop is not None and not burn.stop.written and not burn.stop.complete
+        assert burn.stop.describe() == (
+            "Gravure annulée avant d'écrire : le disque n'a pas été touché."
+        )
+        assert drive.image == b"" and left_in_order(drive)
+        assert engine.examine(Mmc(drive, sleep=lambda seconds: None))[0].state is DiscState.BLANK
+
+    def test_while_writing_the_disc_is_lost_and_closed_properly(self, image: Path) -> None:
+        drive = SimulatedDrive()
+        burn = Burn(drive, image, cancel=after(20))
+        assert burn.stop is not None and burn.stop.written and not burn.stop.complete
+        assert burn.stop.describe() == (
+            "Gravure interrompue : le disque est incomplet et ne peut plus servir."
+        )
+        assert burn.said[-1] == "Arrêt de la gravure : fermeture du disque…"
+        assert burn.fractions == sorted(burn.fractions)
+        assert 0 < len(drive.image) < len(padded(image))
+        # what was written is closed: the drive does not find a half-open disc next time
+        information = Mmc(drive, sleep=lambda seconds: None).disc_information()
+        assert information.last_session is SessionState.EMPTY and drive.closed_sessions == 1
+        assert not drive.finalized and left_in_order(drive) and not drive.ejected
+
+    def test_while_checking_the_disc_is_burned(self, image: Path) -> None:
+        drive = SimulatedDrive()
+        burn = Burn(drive, image, cancel=after(60))
+        assert burn.stop is not None and burn.stop.written and burn.stop.complete
+        assert burn.stop.describe() == (
+            "Vérification interrompue : le disque est gravé, mais n'a pas été relu."
+        )
+        assert drive.image == padded(image) and drive.finalized and left_in_order(drive)
+
+    def test_a_fault_of_the_program_closes_what_was_written(self, image: Path) -> None:
+        drive = SimulatedDrive()
+        calls = 0
+
+        def crash() -> bool:
+            nonlocal calls
+            calls += 1
+            if calls == 20:
+                raise KeyboardInterrupt
+            return False
+
+        with pytest.raises(KeyboardInterrupt):
+            Burn(drive, image, cancel=crash)
+        assert drive.closed_sessions == 1 and left_in_order(drive)
+
+
+class TestSessionsOneAfterTheOther:
+    """For trials on a disc that is given up: ``finalize=False`` and ``appendable=True``."""
+
+    def test_each_burn_goes_after_the_one_before(self, image: Path) -> None:
+        drive = SimulatedDrive()
+        first = Burn(drive, image, finalize=False, appendable=True)
+        assert first.report is not None and not drive.finalized and drive.closed_sessions == 1
+        second = Burn(drive, image, finalize=False, appendable=True)
+        assert second.report is not None and second.report.verified is True
+        assert drive.closed_sessions == 2
+        assert drive.image[-len(padded(image)) :] == padded(image)
+        refused = Burn(drive, image)  # an ordinary burn does not take such a disc
+        assert refused.failure().endswith("il faut un BD-R vierge.")
+        last = Burn(drive, image, appendable=True)
+        assert last.report is not None and drive.finalized
+        assert Burn(drive, image, appendable=True).error is not None  # nothing after that
+
+
+class TestTheBackend:
+    @staticmethod
+    def backend(drive: SimulatedDrive) -> MmcBackend:
+        def open_drive(_: Drive) -> SimulatedDrive:
+            drive.closed = False  # a drive is opened as often as wanted
+            return drive
+
+        return MmcBackend(lambda: [DRIVE], open_drive)
+
+    def test_the_drives_and_the_disc(self) -> None:
+        drive = SimulatedDrive()
+        backend = self.backend(drive)
+        assert backend.drives() == [DRIVE]
+        disc = backend.disc(DRIVE)
+        assert disc.state is DiscState.BLANK and disc.speeds == (26976, 17984, 8992)
+        assert drive.closed  # what was opened to look is closed
+        assert not drive.claimed and not any(c[0] in (0x2A, 0x5B, 0x1E) for c in drive.commands)
+
+    def test_a_burn_through_the_backend(self, image: Path) -> None:
+        drive = SimulatedDrive(settle_polls=0)
+        report = self.backend(drive).burn(image, DRIVE, BurnOptions(verify=False))
+        assert report.closed and report.ejected and drive.closed
+        assert drive.image == padded(image)
+
+    def test_a_list_of_drives_that_fails_is_an_empty_list(self) -> None:
+        def broken() -> list[Drive]:
+            raise OSError("no such device")
+
+        assert MmcBackend(broken, lambda drive: SimulatedDrive()).drives() == []
+
+    def test_a_drive_that_does_not_open(self, image: Path) -> None:
+        def refuse(_: Drive) -> SimulatedDrive:
+            raise TransportError("Accès refusé (error 5)", code=5, denied=True)
+
+        backend = MmcBackend(lambda: [DRIVE], refuse)
+        with pytest.raises(BurnError, match="Le système refuse l'accès au graveur"):
+            backend.disc(DRIVE)
+        with pytest.raises(BurnError, match="Le système refuse l'accès au graveur"):
+            backend.burn(image, DRIVE, BurnOptions())
+
+    def test_a_drive_that_has_gone(self) -> None:
+        def gone(_: Drive) -> SimulatedDrive:
+            raise OSError(2, "No such file or directory")
+
+        with pytest.raises(BurnError, match="ne répond pas : No such file or directory"):
+            MmcBackend(lambda: [DRIVE], gone).disc(DRIVE)

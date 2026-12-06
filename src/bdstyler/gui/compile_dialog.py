@@ -17,9 +17,11 @@ During the compilation, the dialog does not close: Esc or the close button first
 to interrupt (hours of encoding are not lost to a keystroke). The message boxes and the
 opening of the folder are replaceable attributes, so that the tests can drive the dialog.
 
-Once the disc is compiled with its ISO image, "Burn the disc" hands that image to the burning
-tool of the system (:mod:`.burn`), at once when it was asked before the compilation. A draft
-is not burned: it is not a compliant disc.
+Once the disc is compiled with its ISO image, "Burn the disc" opens the burn dialog on that
+image (:mod:`.burn_dialog`) — which starts by itself, if a blank disc is in the drive, when the
+burn was asked before the compilation. Where BDStyler burns nothing itself, the image is handed
+to the burning tool of the system instead (:mod:`.burn`). A draft is not burned: it is not a
+compliant disc.
 
 The disc to burn on and the encoding of the movies are chosen here too: they belong to the
 project (``DiscSettings``), which the dialog changes through ``set_disc_field`` — in the main
@@ -57,7 +59,11 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import isValid
 
+from bdstyler import burn as burning
+from bdstyler.burn import Backend, BurnReport
+from bdstyler.burn.system_tool import handed_over
 from bdstyler.core import pipeline
 from bdstyler.core.pipeline import (
     BdmvWriter,
@@ -80,12 +86,12 @@ from bdstyler.core.pipeline import (
     suggest_outputs,
     video_outlook,
 )
-from bdstyler.encoders.burner import handed_over
 from bdstyler.i18n import format_decimal, tr, tr_noop, trn
 from bdstyler.models import DiscType, Project, SubtitleColor, SubtitleSize, VideoQuality
 
 from . import links
 from .burn import Burner
+from .burn_dialog import BurnDialog
 from .menu_raster import render_menu_assets
 from .qt_utils import picture_readable, tone
 from .subtitle_raster import render_screen
@@ -283,8 +289,12 @@ class CompileDialog(QDialog):
         self.open_folder: Callable[[Path], None] = _open_folder
         self.choose_folder: Callable[[Path], Path | None] = self._choose_folder_box
         self.choose_iso: Callable[[Path], Path | None] = self._choose_iso_box
+        #: What burns on this system; ``None``: only the tool of the system does.
+        self.burn_backend: Callable[[], Backend | None] = burning.backend
         #: Hands the image to the burning tool of the system (its attributes are replaceable).
         self.burner = Burner(self)
+        #: The burn dialog opened last.
+        self.burn_dialog: BurnDialog | None = None
 
         self.setWindowTitle(tr("Compiler le disque — {name}").format(name=project.name))
         self.setMinimumWidth(720)
@@ -318,8 +328,8 @@ class CompileDialog(QDialog):
         self.burn_check = QCheckBox(tr("Graver le disque à la fin de la compilation"))
         self.burn_check.setToolTip(
             tr(
-                "Une fois le disque compilé, ouvrir l'outil de gravure du système sur son image "
-                "ISO : la gravure se lance et se suit dans sa fenêtre"
+                "Une fois le disque compilé, graver son image ISO : la gravure commence "
+                "d'elle-même si un BD-R vierge est dans le graveur"
             )
         )
         form.addRow("", self.burn_check)
@@ -722,16 +732,14 @@ class CompileDialog(QDialog):
         obstacle = self._burn_obstacle(report)
         self.burn_button.setVisible(succeeded)
         self.burn_button.setEnabled(not obstacle)
-        self.burn_button.setToolTip(
-            obstacle or tr("Ouvrir l'outil de gravure du système sur l'image ISO du disque")
-        )
+        self.burn_button.setToolTip(obstacle or tr("Graver l'image ISO du disque sur un BD-R"))
         self._update_times()
         self.setWindowTitle(tr("Compiler le disque — {name}").format(name=self._project.name))
         self._refresh()
         self.close_button.setFocus()
         self.compiled.emit(report)
         if succeeded and not obstacle and self.burn_check.isChecked():
-            self.burn()  # asked before the compilation
+            self.burn(auto_start=True)  # asked before the compilation
 
     # ------------------------------------------------------------------ display
     def _show_fraction(self, fraction: float) -> None:
@@ -797,21 +805,44 @@ class CompileDialog(QDialog):
             return tr("Pour graver le disque, compilez-le avec son image ISO.")
         return ""
 
-    def burn(self) -> bool:
-        """Hands the image just compiled to the burning tool of the system.
+    def burn(self, *, auto_start: bool = False) -> bool:
+        """Opens the burn dialog on the image just compiled; ``auto_start``: the burn starts by
+        itself if a disc to burn is in the drive. Where BDStyler burns nothing itself, the
+        image is handed to the burning tool of the system.
 
         ``False``: nothing was opened (no image, no tool, or the user declined).
         """
         report = self._report
         if report is None or report.iso is None or self._burn_obstacle(report):
             return False
-        tool = self.burner.burn(report.iso.path)
-        if tool is None:
-            return False
-        message = handed_over(tool)
-        self._log(message)
-        self.step_label.setText(message)
+        backend = self.burn_backend()
+        if backend is None:
+            tool = self.burner.burn(report.iso.path)
+            if tool is None:
+                return False
+            message = handed_over(tool)
+            self._log(message)
+            self.step_label.setText(message)
+            return True
+        previous = self.burn_dialog
+        if previous is not None and isValid(previous):
+            previous.deleteLater()  # dialog of a previous burn, already closed
+        dialog = BurnDialog(report.iso.path, backend=backend, auto_start=auto_start, parent=self)
+        dialog.system_burner = self.burner
+        dialog.burned.connect(self._on_burned)
+        self.burn_dialog = dialog
+        dialog.open()
         return True
+
+    def is_burning(self) -> bool:
+        """A burn started from here is in progress."""
+        dialog = self.burn_dialog
+        return dialog is not None and isValid(dialog) and dialog.is_running()
+
+    @Slot(object)
+    def _on_burned(self, report: BurnReport) -> None:
+        self._log(report.summary())
+        self.step_label.setText(report.summary())
 
     def _request_diagnosis(self) -> None:
         report = self._report

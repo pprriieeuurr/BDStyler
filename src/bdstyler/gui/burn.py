@@ -1,9 +1,10 @@
-"""Burning from the interface: what is asked and said before the tool of the system opens.
+"""The burning tool of the system, from the interface: what is asked and said before it opens.
 
-The burn itself is not BDStyler's: :mod:`bdstyler.encoders.burner` hands the image to the
-burning program of the system, which has its own window. :class:`Burner` is what a window of
-BDStyler uses for it: it says when no such program exists or when it does not start, and asks
-before starting a tool that burns without asking.
+BDStyler burns a BD-R itself, in its own dialog (:mod:`.burn_dialog`). The other way stays:
+:mod:`bdstyler.burn.system_tool` hands the image to the burning program of the system, which
+has its own window — for what BDStyler does not burn, and where it burns nothing itself.
+:class:`Burner` is what a window of BDStyler uses for it: it says when no such program exists
+or when it does not start, and asks before starting a tool that burns without asking.
 
 Its four attributes are replaced by the tests: none of them ever starts a program of the
 system or opens a modal box.
@@ -16,7 +17,7 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QMessageBox, QWidget
 
-from bdstyler.encoders.burner import (
+from bdstyler.burn.system_tool import (
     BurnError,
     BurnTool,
     find_burn_tool,

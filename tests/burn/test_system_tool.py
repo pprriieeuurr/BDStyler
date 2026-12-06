@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from bdstyler.encoders import burner
-from bdstyler.encoders.burner import (
+from bdstyler.burn import system_tool as burner
+from bdstyler.burn.system_tool import (
     BurnError,
     BurnTool,
     burn_command,

@@ -11,6 +11,7 @@ from PySide6.QtGui import QClipboard, QGuiApplication
 from PySide6.QtWidgets import QApplication
 
 from bdstyler.gui import links
+from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.document import ProjectDocument
@@ -24,6 +25,7 @@ from bdstyler.models import Project
 #: such a window would die on whatever thread runs the collector, maybe the worker of a later
 #: test, while Qt widgets must die on their own thread: the CI of v0.7.1 crashed so once.
 FREED_BY_THE_COLLECTOR = (
+    BurnDialog,
     CompileDialog,
     DiagnosisDialog,
     PreferencesDialog,
@@ -35,8 +37,8 @@ FREED_BY_THE_COLLECTOR = (
 @pytest.fixture(autouse=True)
 def delete_parentless_windows() -> Iterator[None]:
     """After each test, deletes on the main thread the windows above that it left without a
-    parent; a compilation still running is left alone (deleting its thread would abort), and
-    ``make_dialog`` deletes its dialogs itself once their compilation has ended.
+    parent; a compilation or a burn still running is left alone (deleting its thread would
+    abort), and ``make_dialog`` deletes its dialogs itself once their work has ended.
     """
     yield
     if QApplication.instance() is None:
@@ -46,7 +48,7 @@ def delete_parentless_windows() -> Iterator[None]:
             isinstance(widget, FREED_BY_THE_COLLECTOR)
             and shiboken6.isValid(widget)  # not deleted with a window before it
             and widget.parent() is None
-            and not (isinstance(widget, CompileDialog) and widget.is_running())
+            and not (isinstance(widget, (BurnDialog, CompileDialog)) and widget.is_running())
         ):
             shiboken6.delete(widget)
 

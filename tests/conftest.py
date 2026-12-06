@@ -14,7 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import stat
 import sys
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -22,6 +22,9 @@ import pytest
 
 if TYPE_CHECKING:
     from PySide6.QtWidgets import QApplication
+
+    from bdstyler.burn.engine import MmcBackend
+    from bdstyler.burn.simulator import SimulatedDrive
 
 from bdstyler.models import (
     Action,
@@ -64,7 +67,7 @@ def no_burning_tool(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     What would start it is replaced for every test, and a test that got that far fails. The
     tests of the burn give their own start, or replace the search of the tool.
     """
-    from bdstyler.encoders import burner
+    from bdstyler.burn import system_tool as burner
 
     started: list[list[str]] = []
 
@@ -74,6 +77,61 @@ def no_burning_tool(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setattr(burner, "_spawn", remember)
     yield
     assert not started, f"a test tried to open a burning tool: {started}"
+
+
+@pytest.fixture(autouse=True)
+def no_real_drive(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
+    """No test ever talks to an optical drive of the machine: a real disc could be in it.
+
+    For every test, BDStyler burns nothing itself (:func:`bdstyler.burn.backend` gives
+    ``None``, as on a system that it does not know), and each door to the drives of a system
+    is shut: one that a test reaches fails that test — at once, and at its end too, should
+    the refusal have been caught on the way (a look at the drives never raises). The tests of
+    the burn use a simulated drive, and those of a door give it their own system.
+
+    The value is the list of the doors that were reached: the test of the doors empties it.
+    """
+    from bdstyler import burn
+    from bdstyler.burn import linux, macos, windows
+
+    reached: list[str] = []
+
+    def shut(door: str) -> Callable[..., None]:
+        def refuse(*args: object, **kwargs: object) -> None:
+            reached.append(door)
+            raise AssertionError("a test tried to reach an optical drive of the machine")
+
+        return refuse
+
+    monkeypatch.setattr(burn, "backend", lambda platform=sys.platform: None)
+    for module, door in (
+        (windows, "_kernel32"),
+        (windows, "_cfgmgr32"),
+        (linux, "_open"),
+        (linux, "_ioctl"),
+        (macos, "_run"),
+        (macos, "_start"),
+    ):
+        monkeypatch.setattr(module, door, shut(f"{module.__name__}.{door}"))
+    yield reached
+    assert not reached, f"a test tried to reach an optical drive of the machine: {reached}"
+
+
+@pytest.fixture
+def burner_on() -> Callable[[SimulatedDrive], MmcBackend]:
+    """The burning engine of BDStyler on a simulated drive, ``S:``, which is opened as often as
+    wanted: ``burner_on(SimulatedDrive())`` is what a dialog or a command burns with."""
+    from bdstyler.burn.engine import MmcBackend
+    from bdstyler.burn.job import Drive
+
+    def backend(drive: SimulatedDrive) -> MmcBackend:
+        def open_drive(_: Drive) -> SimulatedDrive:
+            drive.closed = False
+            return drive
+
+        return MmcBackend(lambda: [Drive("sim:0", "BDSTYLER SIMULATED BD-R", "S:")], open_drive)
+
+    return backend
 
 
 @pytest.fixture(scope="session")

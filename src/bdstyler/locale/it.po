@@ -912,6 +912,335 @@ msgid_plural "{count} tranches illisibles"
 msgstr[0] "{count} slice illeggibile"
 msgstr[1] "{count} slice illeggibili"
 
+#: bdstyler/burn/engine.py bdstyler/burn/macos.py
+#, python-brace-format
+msgid "L'image « {path} » est illisible : {error}"
+msgstr "L'immagine «{path}» non è leggibile: {error}"
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "L'image « {path} » est vide."
+msgstr "L'immagine «{path}» è vuota."
+
+#: bdstyler/burn/engine.py
+msgid "Préparation du graveur…"
+msgstr "Preparazione del masterizzatore…"
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "Le graveur a refusé une commande : {detail}."
+msgstr "Il masterizzatore ha rifiutato un comando: {detail}."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "Le graveur ne répond plus : {detail}."
+msgstr "Il masterizzatore non risponde più: {detail}."
+
+#: bdstyler/burn/engine.py
+msgid "Le graveur se prépare à écrire…"
+msgstr "Il masterizzatore si prepara a scrivere…"
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "Gravure : {done} sur {total}"
+msgstr "Masterizzazione: {done} di {total}"
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "{progress} ({speed})"
+msgstr "{progress} ({speed})"
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "{progress} — reste environ {minutes} min"
+msgstr "{progress} — restano circa {minutes} min"
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "La gravure a échoué au secteur {sector} : {detail}."
+msgstr "La masterizzazione non è riuscita al settore {sector}: {detail}."
+
+#: bdstyler/burn/engine.py
+msgid "Arrêt de la gravure : fermeture du disque…"
+msgstr "Arresto della masterizzazione: chiusura del disco…"
+
+#: bdstyler/burn/engine.py
+msgid "Fermeture du disque…"
+msgstr "Chiusura del disco…"
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
+"Le disque n'a pas pu être fermé : {detail}. Il est sans doute inutilisable."
+msgstr ""
+"Non è stato possibile chiudere il disco: {detail}. Probabilmente è "
+"inutilizzabile."
+
+#: bdstyler/burn/engine.py
+msgid "Vérification du disque…"
+msgstr "Verifica del disco…"
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
+"Le disque gravé ne se relit pas au secteur {sector} : {detail}. Il ne faut "
+"pas s'y fier."
+msgstr ""
+"Il disco masterizzato non si rilegge al settore {sector}: {detail}. Non "
+"bisogna fidarsene."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
+"Le disque gravé diffère de l'image au secteur {sector} : il ne faut pas s'y "
+"fier."
+msgstr ""
+"Il disco masterizzato differisce dall'immagine al settore {sector}: non "
+"bisogna fidarsene."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "Vérification : {done} sur {total}"
+msgstr "Verifica: {done} di {total}"
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
+"Le disque est gravé, mais le graveur ne le relit pas tant qu'il n'a pas été "
+"rechargé ({detail}) : il n'a pas été vérifié. Sortez-le, remettez-le, et "
+"contrôlez-le avant de vous y fier."
+msgstr ""
+"Il disco è masterizzato, ma il masterizzatore non lo rilegge finché non "
+"viene ricaricato ({detail}): non è stato verificato. Toglilo, rimettilo e "
+"controllalo prima di fidartene."
+
+#: bdstyler/burn/engine.py
+msgid "Refermez le tiroir du graveur : le disque va être vérifié."
+msgstr "Richiudi il cassetto del masterizzatore: il disco verrà verificato."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
+"L'image a changé pendant la gravure : elle s'arrête au secteur {sector}."
+msgstr ""
+"L'immagine è cambiata durante la masterizzazione: finisce al settore "
+"{sector}."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "{message} Le disque est inutilisable."
+msgstr "{message} Il disco è inutilizzabile."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "{message} Le disque n'a pas été touché."
+msgstr "{message} Il disco non è stato toccato."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
+"Le graveur « {drive} » est utilisé par un autre programme, ou des fichiers "
+"de son disque sont ouverts : fermez-les, puis recommencez."
+msgstr ""
+"Il masterizzatore «{drive}» è usato da un altro programma, oppure dei file "
+"del suo disco sono aperti: chiudili, poi riprova."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "Le système refuse l'accès au graveur « {drive} » : {detail}"
+msgstr "Il sistema nega l'accesso al masterizzatore «{drive}»: {detail}"
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "Le graveur « {drive} » ne répond pas : {detail}"
+msgstr "Il masterizzatore «{drive}» non risponde: {detail}"
+
+#: bdstyler/burn/job.py
+#, python-brace-format
+msgid "{factor}×"
+msgstr "{factor}×"
+
+#: bdstyler/burn/job.py
+#, python-brace-format
+msgid "{location} — {name}"
+msgstr "{location} — {name}"
+
+#: bdstyler/burn/job.py
+#, python-brace-format
+msgid "{kind} vierge, {capacity}"
+msgstr "{kind} vergine, {capacity}"
+
+#: bdstyler/burn/job.py
+msgid "Aucun disque dans le graveur."
+msgstr "Nessun disco nel masterizzatore."
+
+#: bdstyler/burn/job.py
+msgid "Le graveur n'est pas prêt : il examine peut-être son disque."
+msgstr "Il masterizzatore non è pronto: forse sta esaminando il suo disco."
+
+#: bdstyler/burn/job.py
+msgid "Le disque du graveur est déjà gravé : il faut un BD-R vierge."
+msgstr "Il disco nel masterizzatore è già masterizzato: serve un BD-R vergine."
+
+#: bdstyler/burn/job.py
+#, python-brace-format
+msgid "Le {kind} du graveur a déjà été gravé : il faut un BD-R vierge."
+msgstr ""
+"Il {kind} nel masterizzatore è già stato masterizzato: serve un BD-R vergine."
+
+#: bdstyler/burn/job.py
+#, python-brace-format
+msgid "Le disque du graveur est un {kind} : il faut un BD-R vierge."
+msgstr "Il disco nel masterizzatore è un {kind}: serve un BD-R vergine."
+
+#: bdstyler/burn/job.py
+msgid "Le disque du graveur n'est pas un BD-R vierge."
+msgstr "Il disco nel masterizzatore non è un BD-R vergine."
+
+#: bdstyler/burn/job.py
+msgid "Ce lecteur ne grave pas les disques Blu-ray."
+msgstr "Questa unità non masterizza i dischi Blu-ray."
+
+#: bdstyler/burn/job.py
+msgid "Le système vérifiera le disque au moment de graver."
+msgstr "Il sistema verificherà il disco al momento di masterizzare."
+
+#: bdstyler/burn/job.py
+#, python-brace-format
+msgid "L'image ({size}) ne tient pas sur le disque ({capacity})."
+msgstr "L'immagine ({size}) non entra nel disco ({capacity})."
+
+#: bdstyler/burn/job.py
+msgid "Disque gravé et vérifié : il est identique à l'image."
+msgstr "Disco masterizzato e verificato: è identico all'immagine."
+
+#: bdstyler/burn/job.py
+msgid "Disque gravé (non vérifié)."
+msgstr "Disco masterizzato (non verificato)."
+
+#: bdstyler/burn/job.py
+#, python-brace-format
+msgid ""
+"{summary} Le graveur n'a toutefois pas pu fermer le disque : certains "
+"lecteurs peuvent le refuser."
+msgstr ""
+"{summary} Il masterizzatore, tuttavia, non è riuscito a chiudere il disco: "
+"alcuni lettori possono rifiutarlo."
+
+#: bdstyler/burn/job.py
+#, python-brace-format
+msgid "Durée : {minutes} min {seconds} s"
+msgstr "Durata: {minutes} min {seconds} s"
+
+#: bdstyler/burn/job.py
+msgid "Vérification interrompue : le disque est gravé, mais n'a pas été relu."
+msgstr "Verifica interrotta: il disco è masterizzato, ma non è stato riletto."
+
+#: bdstyler/burn/job.py
+msgid "Gravure interrompue : le disque est incomplet et ne peut plus servir."
+msgstr ""
+"Masterizzazione interrotta: il disco è incompleto e non può più servire."
+
+#: bdstyler/burn/job.py
+msgid "Gravure annulée avant d'écrire : le disque n'a pas été touché."
+msgstr ""
+"Masterizzazione annullata prima di scrivere: il disco non è stato toccato."
+
+#: bdstyler/burn/linux.py
+#, python-brace-format
+msgid ""
+"{message} (votre compte doit avoir le droit d'écrire sur ce périphérique : "
+"c'est souvent le groupe « cdrom »)"
+msgstr ""
+"{message} (il tuo account deve avere il permesso di scrivere su questo "
+"dispositivo: spesso è il gruppo «cdrom»)"
+
+#: bdstyler/burn/macos.py
+msgid "hdiutil, l'outil de gravure de macOS, est introuvable."
+msgstr ""
+"hdiutil, lo strumento di masterizzazione di macOS, non è stato trovato."
+
+#: bdstyler/burn/macos.py bdstyler/burn/system_tool.py
+#: bdstyler/encoders/runner.py
+#, python-brace-format
+msgid "Impossible de lancer « {name} » : {error}"
+msgstr "Impossibile avviare «{name}»: {error}"
+
+#: bdstyler/burn/macos.py
+msgid "aucune explication"
+msgstr "nessuna spiegazione"
+
+#: bdstyler/burn/macos.py
+#, python-brace-format
+msgid "hdiutil n'a pas gravé le disque (code {code}) : {detail}"
+msgstr "hdiutil non ha masterizzato il disco (codice {code}): {detail}"
+
+#: bdstyler/burn/macos.py
+msgid "Gravure par hdiutil…"
+msgstr "Masterizzazione con hdiutil…"
+
+#: bdstyler/burn/system_tool.py
+msgid ""
+"Dans sa fenêtre, choisissez le graveur, demandez la vérification du disque "
+"si elle est proposée, puis lancez la gravure."
+msgstr ""
+"Nella sua finestra, scegli il masterizzatore, chiedi la verifica del disco "
+"se viene proposta, poi avvia la masterizzazione."
+
+#: bdstyler/burn/system_tool.py
+msgid ""
+"Dans sa fenêtre, choisissez le graveur, cochez « Vérifier le disque après la "
+"gravure », puis cliquez sur « Graver »."
+msgstr ""
+"Nella sua finestra, scegli il masterizzatore, spunta la verifica del disco "
+"dopo la masterizzazione, poi fai clic su «Masterizza»."
+
+#: bdstyler/burn/system_tool.py
+msgid ""
+"Suivez la gravure dans la fenêtre du Terminal : hdiutil demande un disque, "
+"le grave, puis le vérifie."
+msgstr ""
+"Segui la masterizzazione nella finestra del Terminale: hdiutil chiede un "
+"disco, lo masterizza, poi lo verifica."
+
+#: bdstyler/burn/system_tool.py
+msgid "Graveur d'image disque Windows"
+msgstr "Masterizzatore immagini disco di Windows"
+
+#: bdstyler/burn/system_tool.py
+msgid ""
+"Aucun logiciel de gravure connu n'est installé : installez Brasero, K3b ou "
+"Xfburn, ou gravez l'image avec un autre logiciel."
+msgstr ""
+"Nessun programma di masterizzazione conosciuto è installato: installa "
+"Brasero, K3b o Xfburn, oppure masterizza l'immagine con un altro programma."
+
+#: bdstyler/burn/system_tool.py
+msgid ""
+"Aucun outil de gravure n'a été trouvé sur ce système : gravez l'image avec "
+"un logiciel de gravure."
+msgstr ""
+"Nessuno strumento di masterizzazione è stato trovato su questo sistema: "
+"masterizza l'immagine con un programma di masterizzazione."
+
+#: bdstyler/burn/system_tool.py
+#, python-brace-format
+msgid "Gravure confiée à « {name} ». {advice}"
+msgstr "Masterizzazione affidata a «{name}». {advice}"
+
+#: bdstyler/burn/system_tool.py bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "L'image « {path} » est introuvable."
+msgstr "L'immagine «{path}» non si trova."
+
+#: bdstyler/burn/system_tool.py
+msgid "Gravure terminée."
+msgstr "Masterizzazione terminata."
+
+#: bdstyler/burn/system_tool.py
+msgid "La gravure a échoué : voyez ce qui est écrit ci-dessus."
+msgstr "La masterizzazione non è riuscita: guarda quanto scritto sopra."
+
 #: bdstyler/cli.py
 msgid "BDStyler en ligne de commande, sans fenêtre."
 msgstr "BDStyler da riga di comando, senza finestra."
@@ -1046,31 +1375,72 @@ msgid "compare le dossier du disque à ce que demande ce projet"
 msgstr "confronta la cartella del disco con ciò che chiede questo progetto"
 
 #: bdstyler/cli.py
-msgid "grave une image ISO avec l'outil de gravure du système"
-msgstr ""
-"masterizza un'immagine ISO con lo strumento di masterizzazione del sistema"
+msgid "grave une image ISO sur un BD-R"
+msgstr "masterizza un'immagine ISO su un BD-R"
 
 #: bdstyler/cli.py
 msgid ""
-"Ouvre l'outil de gravure du système sur une image ISO, comme « Graver le "
-"disque », et rend la main aussitôt : la gravure se lance et se suit dans la "
-"fenêtre de cet outil. Windows : le graveur d'image disque de Windows. Linux "
-": Brasero, K3b ou Xfburn. macOS : hdiutil dans une fenêtre du Terminal, qui "
-"grave dès qu'un disque est dans le graveur. Code de sortie : 0 si l'outil "
-"est ouvert, 1 s'il n'y en a aucun ou s'il ne se lance pas, 2 si l'image est "
-"introuvable."
+"Grave une image ISO sur un BD-R vierge, comme « Graver le disque » : l'image "
+"est écrite, le disque est fermé, relu en entier et comparé à l'image, puis "
+"éjecté. Sans --drive, le graveur est celui qui contient un BD-R vierge ; "
+"sans --speed, la vitesse est prudente (4× au plus). Ctrl+C arrête la gravure "
+": un disque dont l'écriture a commencé est perdu. --system-tool ouvre à la "
+"place l'outil de gravure du système sur l'image et rend la main aussitôt. "
+"Code de sortie : 0 si le disque est gravé, 1 si la gravure échoue ou est "
+"impossible, 2 si l'image ou le graveur est introuvable, 130 si elle est "
+"interrompue."
 msgstr ""
-"Apre lo strumento di masterizzazione del sistema su un'immagine ISO, come "
-"«Masterizza il disco», e ritorna subito: la masterizzazione si avvia e si "
-"segue nella finestra di quello strumento. Windows: il Masterizzatore "
-"immagini disco di Windows. Linux: Brasero, K3b o Xfburn. macOS: hdiutil in "
-"una finestra del Terminale, che masterizza non appena c'è un disco "
-"nell'unità. Codice di uscita: 0 se lo strumento è aperto, 1 se non ce n'è "
-"nessuno o se non si avvia, 2 se l'immagine non si trova."
+"Masterizza un'immagine ISO su un BD-R vergine, come «Masterizza il disco»: "
+"l'immagine viene scritta, il disco viene chiuso, riletto per intero e "
+"confrontato con l'immagine, poi espulso. Senza --drive, il masterizzatore è "
+"quello che contiene un BD-R vergine; senza --speed, la velocità è prudente "
+"(4× al massimo). Ctrl+C arresta la masterizzazione: un disco la cui "
+"scrittura è cominciata è perso. --system-tool apre invece lo strumento di "
+"masterizzazione del sistema sull'immagine e ritorna subito. Codice di "
+"uscita: 0 se il disco è masterizzato, 1 se la masterizzazione fallisce o è "
+"impossibile, 2 se l'immagine o il masterizzatore non si trova, 130 se viene "
+"interrotta."
 
 #: bdstyler/cli.py
 msgid "image ISO du disque à graver"
 msgstr "immagine ISO da masterizzare"
+
+#: bdstyler/cli.py
+msgid "GRAVEUR"
+msgstr "MASTERIZZATORE"
+
+#: bdstyler/cli.py
+msgid "graveur à utiliser, comme --list-drives le nomme (D:, /dev/sr0)"
+msgstr "masterizzatore da usare, come lo chiama --list-drives (D:, /dev/sr0)"
+
+#: bdstyler/cli.py
+msgid "VITESSE"
+msgstr "VELOCITÀ"
+
+#: bdstyler/cli.py
+msgid ""
+"vitesse d'écriture : un multiple (2, 4, 6…) ou « max » ; sinon 4× au plus"
+msgstr ""
+"velocità di scrittura: un multiplo (2, 4, 6…) o «max»; altrimenti 4× al "
+"massimo"
+
+#: bdstyler/cli.py
+msgid "ne relit pas le disque après la gravure"
+msgstr "non rilegge il disco dopo la masterizzazione"
+
+#: bdstyler/cli.py
+msgid "n'éjecte pas le disque à la fin"
+msgstr "non espelle il disco alla fine"
+
+#: bdstyler/cli.py
+msgid "nomme les graveurs de la machine et leur disque, et s'arrête"
+msgstr "elenca i masterizzatori della macchina e il loro disco, e termina"
+
+#: bdstyler/cli.py
+msgid "ouvre l'outil de gravure du système sur l'image, au lieu de la graver"
+msgstr ""
+"apre lo strumento di masterizzazione del sistema sull'immagine, invece di "
+"masterizzarla"
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -1116,15 +1486,70 @@ msgstr "Compilazione annullata."
 msgid "Arrêt en cours…"
 msgstr "Arresto in corso…"
 
-#: bdstyler/cli.py bdstyler/gui/actions.py bdstyler/gui/compile_dialog.py
+#: bdstyler/cli.py bdstyler/gui/actions.py bdstyler/gui/burn_dialog.py
+#: bdstyler/gui/compile_dialog.py
 #, python-brace-format
 msgid "{percent} %"
 msgstr "{percent}%"
 
 #: bdstyler/cli.py
+msgid "aucune image à graver n'est donnée"
+msgstr "non è stata indicata nessuna immagine da masterizzare"
+
+#: bdstyler/cli.py
 #, python-brace-format
 msgid "l'image « {path} » est introuvable"
 msgstr "l'immagine «{path}» non si trova"
+
+#: bdstyler/cli.py
+msgid ""
+"BDStyler ne grave pas lui-même sur ce système : --system-tool ouvre l'outil "
+"de gravure du système."
+msgstr ""
+"BDStyler non masterizza da sé su questo sistema: --system-tool apre lo "
+"strumento di masterizzazione del sistema."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Graveur : {drive}"
+msgstr "Masterizzatore: {drive}"
+
+#: bdstyler/cli.py bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "Disque : {disc}"
+msgstr "Disco: {disc}"
+
+#: bdstyler/cli.py bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "Image : {name} ({size})"
+msgstr "Immagine: {name} ({size})"
+
+#: bdstyler/cli.py
+msgid "Gravure interrompue."
+msgstr "Masterizzazione interrotta."
+
+#: bdstyler/cli.py bdstyler/gui/burn_dialog.py
+msgid "Aucun graveur n'a été trouvé."
+msgstr "Nessun masterizzatore è stato trovato."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{drive} : {state}"
+msgstr "{drive}: {state}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "vitesse « {speed} » incomprise : un multiple (2, 4, 6…) ou « max »"
+msgstr "velocità «{speed}» non compresa: un multiplo (2, 4, 6…) o «max»"
+
+#: bdstyler/cli.py
+msgid "aucun graveur n'a été trouvé"
+msgstr "nessun masterizzatore è stato trovato"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "aucun graveur « {name} » ; ceux de la machine : {drives}"
+msgstr "nessun masterizzatore «{name}»; quelli della macchina: {drives}"
 
 #: bdstyler/cli.py
 msgid ""
@@ -2265,73 +2690,6 @@ msgstr "Il flusso {stream_index} non è nella selezione"
 msgid "Au moins une piste audio doit rester cochée."
 msgstr "Almeno una traccia audio deve restare selezionata."
 
-#: bdstyler/encoders/burner.py
-msgid ""
-"Dans sa fenêtre, choisissez le graveur, demandez la vérification du disque "
-"si elle est proposée, puis lancez la gravure."
-msgstr ""
-"Nella sua finestra, scegli il masterizzatore, chiedi la verifica del disco "
-"se viene proposta, poi avvia la masterizzazione."
-
-#: bdstyler/encoders/burner.py
-msgid ""
-"Dans sa fenêtre, choisissez le graveur, cochez « Vérifier le disque après la "
-"gravure », puis cliquez sur « Graver »."
-msgstr ""
-"Nella sua finestra, scegli il masterizzatore, spunta la verifica del disco "
-"dopo la masterizzazione, poi fai clic su «Masterizza»."
-
-#: bdstyler/encoders/burner.py
-msgid ""
-"Suivez la gravure dans la fenêtre du Terminal : hdiutil demande un disque, "
-"le grave, puis le vérifie."
-msgstr ""
-"Segui la masterizzazione nella finestra del Terminale: hdiutil chiede un "
-"disco, lo masterizza, poi lo verifica."
-
-#: bdstyler/encoders/burner.py
-msgid "Graveur d'image disque Windows"
-msgstr "Masterizzatore immagini disco di Windows"
-
-#: bdstyler/encoders/burner.py
-msgid ""
-"Aucun logiciel de gravure connu n'est installé : installez Brasero, K3b ou "
-"Xfburn, ou gravez l'image avec un autre logiciel."
-msgstr ""
-"Nessun programma di masterizzazione conosciuto è installato: installa "
-"Brasero, K3b o Xfburn, oppure masterizza l'immagine con un altro programma."
-
-#: bdstyler/encoders/burner.py
-msgid ""
-"Aucun outil de gravure n'a été trouvé sur ce système : gravez l'image avec "
-"un logiciel de gravure."
-msgstr ""
-"Nessuno strumento di masterizzazione è stato trovato su questo sistema: "
-"masterizza l'immagine con un programma di masterizzazione."
-
-#: bdstyler/encoders/burner.py
-#, python-brace-format
-msgid "Gravure confiée à « {name} ». {advice}"
-msgstr "Masterizzazione affidata a «{name}». {advice}"
-
-#: bdstyler/encoders/burner.py
-#, python-brace-format
-msgid "L'image « {path} » est introuvable."
-msgstr "L'immagine «{path}» non si trova."
-
-#: bdstyler/encoders/burner.py bdstyler/encoders/runner.py
-#, python-brace-format
-msgid "Impossible de lancer « {name} » : {error}"
-msgstr "Impossibile avviare «{name}»: {error}"
-
-#: bdstyler/encoders/burner.py
-msgid "Gravure terminée."
-msgstr "Masterizzazione terminata."
-
-#: bdstyler/encoders/burner.py
-msgid "La gravure a échoué : voyez ce qui est écrit ci-dessus."
-msgstr "La masterizzazione non è riuscita: guarda quanto scritto sopra."
-
 #: bdstyler/encoders/ffmpeg.py bdstyler/encoders/runner.py
 msgid "La commande est vide."
 msgstr "Il comando è vuoto."
@@ -2522,12 +2880,10 @@ msgid "&Graver une image ISO…"
 msgstr "Masterizza un'&immagine ISO…"
 
 #: bdstyler/gui/actions.py
-msgid ""
-"Ouvrir l'outil de gravure du système sur une image ISO, celle d'un disque "
-"compilé par exemple"
+msgid "Graver une image ISO sur un BD-R, celle d'un disque compilé par exemple"
 msgstr ""
-"Aprire lo strumento di masterizzazione del sistema su un'immagine ISO, per "
-"esempio quella di un disco compilato"
+"Masterizzare un'immagine ISO su un BD-R, per esempio quella di un disco "
+"compilato"
 
 #: bdstyler/gui/actions.py
 msgid "&Quitter"
@@ -2852,6 +3208,213 @@ msgstr ""
 msgid "Graver le disque"
 msgstr "Masterizza il disco"
 
+#: bdstyler/gui/burn_dialog.py
+msgid "Erreur interne en interrogeant le graveur (détails dans le journal)."
+msgstr ""
+"Errore interno durante l'interrogazione del masterizzatore (dettagli nel "
+"registro)."
+
+#: bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "Graver le disque — {name}"
+msgstr "Masterizza il disco — {name}"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Graveur"
+msgstr "Masterizzatore"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Actualiser"
+msgstr "Aggiorna"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Chercher à nouveau les graveurs de la machine"
+msgstr "Cerca di nuovo i masterizzatori della macchina"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Graveur :"
+msgstr "Masterizzatore:"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Recherche des graveurs…"
+msgstr "Ricerca dei masterizzatori…"
+
+#: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
+#: bdstyler/gui/diagnosis_dialog.py
+msgid "Disque :"
+msgstr "Disco:"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Options"
+msgstr "Opzioni"
+
+#: bdstyler/gui/burn_dialog.py
+msgid ""
+"Automatique : la vitesse la plus rapide jusqu'à 4×, la plus sûre pour un "
+"disque qui ne s'écrit qu'une fois ; les autres sont celles que le graveur "
+"annonce pour ce disque"
+msgstr ""
+"Automatica: la velocità più alta fino a 4×, la più sicura per un disco che "
+"si scrive una sola volta; le altre sono quelle che il masterizzatore "
+"annuncia per questo disco"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Vitesse :"
+msgstr "Velocità:"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Vérifier le disque après la gravure"
+msgstr "Verifica il disco dopo la masterizzazione"
+
+#: bdstyler/gui/burn_dialog.py
+msgid ""
+"Le disque gravé est relu en entier et comparé à l'image, octet par octet"
+msgstr ""
+"Il disco masterizzato viene riletto per intero e confrontato con l'immagine, "
+"byte per byte"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Éjecter le disque à la fin"
+msgstr "Espelli il disco alla fine"
+
+#: bdstyler/gui/burn_dialog.py
+msgid ""
+"BDStyler grave les BD-R vierges. Un disque dont l'écriture a commencé ne se "
+"reprend pas : pendant la gravure, ne débranchez pas le graveur et laissez "
+"l'ordinateur allumé."
+msgstr ""
+"BDStyler masterizza i BD-R vergini. Un disco la cui scrittura è cominciata "
+"non si può riprendere: durante la masterizzazione, non scollegare il "
+"masterizzatore e lascia il computer acceso."
+
+#: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
+msgid "Progression"
+msgstr "Avanzamento"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Outil du système…"
+msgstr "Strumento del sistema…"
+
+#: bdstyler/gui/burn_dialog.py
+msgid ""
+"Confier plutôt l'image à l'outil de gravure du système : pour un disque "
+"réinscriptible, un DVD, ou un graveur que BDStyler ne voit pas"
+msgstr ""
+"Affida piuttosto l'immagine allo strumento di masterizzazione del sistema: "
+"per un disco riscrivibile, un DVD o un masterizzatore che BDStyler non vede"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Graver"
+msgstr "Masterizza"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Arrêter la gravure"
+msgstr "Arresta la masterizzazione"
+
+#: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
+#: bdstyler/gui/diagnosis_dialog.py
+msgid "Fermer"
+msgstr "Chiudi"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Le disque du graveur n'a pas encore été examiné."
+msgstr "Il disco nel masterizzatore non è ancora stato esaminato."
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Graver un autre disque"
+msgstr "Masterizza un altro disco"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Examen du disque…"
+msgstr "Esame del disco…"
+
+#: bdstyler/gui/burn_dialog.py
+msgid ""
+"Aucun graveur n'a été trouvé. Branchez-en un, puis cliquez sur « Actualiser "
+"»."
+msgstr ""
+"Nessun masterizzatore è stato trovato. Collegane uno, poi fai clic su "
+"«Aggiorna»."
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Automatique"
+msgstr "Automatica"
+
+#: bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "Automatique ({speed})"
+msgstr "Automatica ({speed})"
+
+#: bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "Gravure lancée : {image} sur {drive}"
+msgstr "Masterizzazione avviata: {image} su {drive}"
+
+#: bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "Vitesse : {speed} — vérification : {verify} — éjection : {eject}"
+msgstr "Velocità: {speed} — verifica: {verify} — espulsione: {eject}"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "oui"
+msgstr "sì"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "non"
+msgstr "no"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Arrêt en cours… (le graveur termine ce qu'il a commencé)"
+msgstr "Arresto in corso… (il masterizzatore termina ciò che ha cominciato)"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Arrêt demandé."
+msgstr "Arresto richiesto."
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Le disque a été éjecté."
+msgstr "Il disco è stato espulso."
+
+#: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
+msgid "Terminé."
+msgstr "Completato."
+
+#: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
+msgid "Échec."
+msgstr "Non riuscito."
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Arrêté."
+msgstr "Arrestato."
+
+#: bdstyler/gui/burn_dialog.py
+msgid ""
+"Erreur interne pendant la gravure (détails dans le journal). Si l'écriture "
+"avait commencé, le disque est perdu."
+msgstr ""
+"Errore interno durante la masterizzazione (dettagli nel registro). Se la "
+"scrittura era cominciata, il disco è perso."
+
+#: bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "{percent} % — Gravure de {name}"
+msgstr "{percent}% — Masterizzazione di {name}"
+
+#: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
+#, python-brace-format
+msgid "Écoulé : {duration}"
+msgstr "Trascorso: {duration}"
+
+#: bdstyler/gui/burn_dialog.py bdstyler/gui/main_window.py
+msgid "Gravure en cours"
+msgstr "Masterizzazione in corso"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Arrêter la gravure ? Un disque dont l'écriture a commencé sera perdu."
+msgstr ""
+"Arrestare la masterizzazione? Un disco la cui scrittura è cominciata andrà "
+"perso."
+
 #: bdstyler/gui/chapter_editor.py
 msgid "Début"
 msgstr "Inizio"
@@ -3053,12 +3616,11 @@ msgstr "Masterizza il disco alla fine della compilazione"
 
 #: bdstyler/gui/compile_dialog.py
 msgid ""
-"Une fois le disque compilé, ouvrir l'outil de gravure du système sur son "
-"image ISO : la gravure se lance et se suit dans sa fenêtre"
+"Une fois le disque compilé, graver son image ISO : la gravure commence "
+"d'elle-même si un BD-R vierge est dans le graveur"
 msgstr ""
-"Una volta compilato il disco, aprire lo strumento di masterizzazione del "
-"sistema sulla sua immagine ISO: la masterizzazione si avvia e si segue nella "
-"sua finestra"
+"Una volta compilato il disco, masterizzare la sua immagine ISO: la "
+"masterizzazione comincia da sé se nel masterizzatore c'è un BD-R vergine"
 
 #: bdstyler/gui/compile_dialog.py
 msgid "Encodage"
@@ -3071,10 +3633,6 @@ msgid ""
 msgstr ""
 "Il disco da masterizzare: la dimensione del disco compilato viene "
 "confrontata con esso, e il video «Adattato al disco» lo riempie"
-
-#: bdstyler/gui/compile_dialog.py bdstyler/gui/diagnosis_dialog.py
-msgid "Disque :"
-msgstr "Disco:"
 
 #: bdstyler/gui/compile_dialog.py
 msgid "Vidéo :"
@@ -3099,10 +3657,6 @@ msgstr "Modalità bozza: codifica rapida, NON conforme (per prove)"
 #: bdstyler/gui/compile_dialog.py
 msgid "Vérifications"
 msgstr "Verifiche"
-
-#: bdstyler/gui/compile_dialog.py
-msgid "Progression"
-msgstr "Avanzamento"
 
 #: bdstyler/gui/compile_dialog.py
 msgid "Ouvrir le dossier"
@@ -3132,10 +3686,6 @@ msgstr "Compila"
 msgid "Annuler la compilation"
 msgstr "Annulla la compilazione"
 
-#: bdstyler/gui/compile_dialog.py bdstyler/gui/diagnosis_dialog.py
-msgid "Fermer"
-msgstr "Chiudi"
-
 #: bdstyler/gui/compile_dialog.py
 #, python-brace-format
 msgid "Prêt : {films}, {menus}, volume « {volume} »."
@@ -3164,32 +3714,17 @@ msgid "Erreur interne pendant la compilation (détails dans le journal)."
 msgstr "Errore interno durante la compilazione (dettagli nel registro)."
 
 #: bdstyler/gui/compile_dialog.py
-msgid "Terminé."
-msgstr "Completato."
-
-#: bdstyler/gui/compile_dialog.py
 msgid "Annulé."
 msgstr "Annullato."
 
 #: bdstyler/gui/compile_dialog.py
-msgid "Échec."
-msgstr "Non riuscito."
-
-#: bdstyler/gui/compile_dialog.py
-msgid "Ouvrir l'outil de gravure du système sur l'image ISO du disque"
-msgstr ""
-"Aprire lo strumento di masterizzazione del sistema sull'immagine ISO del "
-"disco"
+msgid "Graver l'image ISO du disque sur un BD-R"
+msgstr "Masterizzare l'immagine ISO del disco su un BD-R"
 
 #: bdstyler/gui/compile_dialog.py
 #, python-brace-format
 msgid "{percent} % — Compilation de {name}"
 msgstr "{percent}% — Compilazione di {name}"
-
-#: bdstyler/gui/compile_dialog.py
-#, python-brace-format
-msgid "Écoulé : {duration}"
-msgstr "Trascorso: {duration}"
 
 #: bdstyler/gui/compile_dialog.py
 #, python-brace-format
@@ -3416,6 +3951,11 @@ msgstr "{name}[*] — BDStyler"
 msgid "Annulez la compilation ou attendez sa fin avant de quitter BDStyler."
 msgstr ""
 "Annulla la compilazione o attendi che finisca prima di uscire da BDStyler."
+
+#: bdstyler/gui/main_window.py
+msgid "Arrêtez la gravure ou attendez sa fin avant de quitter BDStyler."
+msgstr ""
+"Arresta la masterizzazione o attendi che finisca prima di uscire da BDStyler."
 
 #: bdstyler/gui/main_window.py
 msgid "Type de disque"

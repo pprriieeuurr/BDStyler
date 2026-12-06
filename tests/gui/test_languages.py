@@ -14,7 +14,7 @@ from __future__ import annotations
 import contextlib
 import functools
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -48,6 +48,8 @@ from PySide6.QtWidgets import (
 from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteResult
 from bdstyler.bdmv.plan import compile_project
+from bdstyler.burn.engine import MmcBackend
+from bdstyler.burn.simulator import SimulatedDrive
 from bdstyler.core import diagnosis, media_import
 from bdstyler.core.diagnosis import Libbluray, Stream
 from bdstyler.core.playback import Player, screen_lines, tracks_line
@@ -56,6 +58,7 @@ from bdstyler.core.settings import SettingsStore
 from bdstyler.core.templates import Template, templates
 from bdstyler.encoders.tools import ToolInfo, inspect_tool
 from bdstyler.gui import operations as ops
+from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.crash import ErrorDialog
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
@@ -476,6 +479,27 @@ def compile_dialog_texts(qapp: QApplication, project: Project, folder: Path) -> 
     return seen
 
 
+def burn_dialog_texts(
+    burner_on: Callable[[SimulatedDrive], MmcBackend], folder: Path
+) -> tuple[list[str], str]:
+    """The burn dialog on a drive that holds a blank BD-R, before the burn then after it: its
+    texts and its log line by line, without the stamp of each line. With them, the path of
+    the image, which the dialog shows as it is.
+    """
+    image = folder / "film.iso"
+    image.write_bytes(bytes(2048 * 40))
+    dialog = BurnDialog(image, backend=burner_on(SimulatedDrive(settle_polls=0)))
+    dialog.show()
+    assert dialog.wait()
+    seen = texts(dialog)
+    assert dialog.start() and dialog.wait()
+    seen += texts(dialog)
+    seen += [line.split("] ", 1)[-1] for line in dialog.log_view.toPlainText().splitlines()]
+    dialog.stop_looking()
+    dialog.close()
+    return seen, str(image)
+
+
 @pytest.fixture
 def libbluray_reads(monkeypatch: pytest.MonkeyPatch) -> None:
     """libbluray opens every disc and reads a title of 3 minutes 5 seconds."""
@@ -723,6 +747,35 @@ def test_the_compile_dialog_is_in_english(
     assert french_leftovers(seen) == []
 
 
+def test_the_burn_dialog_is_in_english(
+    qapp: QApplication,
+    english: None,
+    burner_on: Callable[[SimulatedDrive], MmcBackend],
+    tmp_path: Path,
+) -> None:
+    seen, image = burn_dialog_texts(burner_on, tmp_path)
+    assert {
+        "Burn the disc — film.iso",
+        "Burner",
+        "Refresh",
+        "Blank BD-R, 25.0 GB (BDSTYL-SIM-000)",
+        "Automatic (4×)",
+        "Verify the disc after the burn",
+        "System tool…",
+        "Burn another disc",
+        "Done.",
+    } <= set(seen)
+    assert f"Burn started: {image} on S: — BDSTYLER SIMULATED BD-R" in seen
+    assert "Speed: Automatic (4×) — verification: yes — ejection: yes" in seen
+    assert any(
+        text.startswith("✓  Disc burned and verified: it is identical to the image.\nDuration: ")
+        and text.endswith("\nThe disc was ejected.")
+        for text in seen
+    )
+    # the path of the image is the machine's own business
+    assert french_leftovers([text for text in seen if image not in text]) == []
+
+
 @pytest.mark.usefixtures("libbluray_reads")
 def test_the_diagnosis_dialog_is_in_english(
     qapp: QApplication, project: Project, tmp_path: Path
@@ -814,6 +867,18 @@ def test_the_compile_dialog_is_translated(
     seen = compile_dialog_texts(qapp, translated_project, tmp_path)
     assert any(text.startswith("✓  ") for text in seen)  # the checks were made
     assert untranslated(seen, language) == []
+
+
+def test_the_burn_dialog_is_translated(
+    qapp: QApplication,
+    language: str,
+    burner_on: Callable[[SimulatedDrive], MmcBackend],
+    tmp_path: Path,
+) -> None:
+    seen, image = burn_dialog_texts(burner_on, tmp_path)
+    assert any(text.startswith("✓  ") for text in seen)  # the disc was burned
+    assert {tr("Graver un autre disque"), tr("Outil du système…"), tr("Terminé.")} <= set(seen)
+    assert untranslated([text for text in seen if image not in text], language) == []
 
 
 @pytest.mark.usefixtures("libbluray_reads")
