@@ -20,7 +20,7 @@ from PySide6.QtCore import (
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import __version__, i18n
-from bdstyler.core import logs
+from bdstyler.core import logs, recovery
 from bdstyler.core.settings import SettingsStore
 
 from .crash import ErrorReporter
@@ -118,8 +118,9 @@ def run_event_loop(app: QApplication) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     """Starts BDStyler; an optional argument designates a ``.bdstyler`` project to open.
 
-    Without one, the start dialog offers the templates and the recent projects, once
-    the window is shown.
+    Once the window is shown, the unsaved changes of a session that ended badly are offered
+    for recovery; then, without a project to open, the start dialog offers the templates and
+    the recent projects.
     """
     args = list(sys.argv if argv is None else argv)
     wanted, report = self_test_target(args)
@@ -130,7 +131,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     settings.apply()
     language = install_language(app, settings.settings.language)
     log_dir = start_journal(language)
-    window = MainWindow(settings=settings, log_dir=log_dir)
+    window = MainWindow(settings=settings, recovery_dir=recovery.recovery_dir(), log_dir=log_dir)
     reporter = ErrorReporter(
         app,
         window=lambda: window,
@@ -142,8 +143,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if paths:
         window.open_project_path(Path(paths[0]))
     window.show()
-    if not paths:
-        QTimer.singleShot(0, window.show_start_dialog)
+    QTimer.singleShot(0, lambda: window.show_startup(start_dialog=not paths))
     try:
         return run_event_loop(app)
     finally:

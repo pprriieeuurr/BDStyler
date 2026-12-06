@@ -1,10 +1,11 @@
-"""New project, opening and saving, recent projects, files a project lost.
+"""New project, opening and saving, recent projects, files a project lost, unsaved changes
+recovered at startup.
 
 :class:`ProjectFiles` is a base class of :class:`~bdstyler.gui.main_window.MainWindow`, above
 its actions (:mod:`bdstyler.gui.actions`, which create the recent projects menu). The window
 provides the rest, declared below for the type checkers: the document shown, the preferences,
 and the dialogs that the tests replace (``choose_start``, ``ask_missing_folder``,
-``ask_save_changes``, ``report_error``).
+``ask_save_changes``, ``ask_recovery``, ``report_error``).
 """
 
 from __future__ import annotations
@@ -18,7 +19,9 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox
 
 from bdstyler.core import locations
+from bdstyler.core import recovery as recovery_copies
 from bdstyler.core.project_io import FILE_EXTENSION, ProjectFormatError, load_project, save_project
+from bdstyler.core.recovery import Recovery
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.slots import empty_slots
 from bdstyler.core.templates import get_template
@@ -29,6 +32,7 @@ from bdstyler.tasks import OperationCancelled
 from .actions import WindowActions
 from .background import run_task
 from .document import ProjectDocument
+from .recovery import RecoveryChoice, RecoveryDialog, RecoveryKeeper
 from .template_dialog import StartChoice, TemplateDialog
 
 __all__ = ["PROJECT_FILTER", "ProjectFiles", "project_filter"]
@@ -49,7 +53,9 @@ class ProjectFiles(WindowActions):
 
     if TYPE_CHECKING:  # provided by the window
         settings_store: SettingsStore
+        recovery: RecoveryKeeper
         report_error: Callable[[str, str], None]
+        ask_recovery: Callable[[list[Recovery]], RecoveryChoice]
         ask_save_changes: Callable[[], QMessageBox.StandardButton]
         ask_missing_folder: Callable[[list[Path], str], Path | None]
         choose_start: Callable[[bool], StartChoice | None]
@@ -76,6 +82,67 @@ class ProjectFiles(WindowActions):
         choice = self.choose_start(True)
         if choice is not None:
             self._start(choice)
+
+    def show_startup(self, *, start_dialog: bool = True) -> None:
+        """Once the window is shown: the unsaved changes that a session that ended badly left,
+        if any; then, unless one was recovered or a project is already there (given on the
+        command line), the start dialog.
+        """
+        if self.offer_recovery() or not start_dialog:
+            return
+        if self.document.path is None and not self.document.is_modified:
+            self.show_start_dialog()
+
+    # ------------------------------------------------------------------ recovery
+    def offer_recovery(self) -> bool:
+        """Offers the recovery copies left by sessions that no longer run; ``True`` if one was
+        opened in this window.
+
+        The copy opened becomes the project of the window, marked as modified: its file, if it
+        has one, is untouched until the user saves. Its copy is deleted once this session has
+        written its own; the others stay for a later start, unless the user deleted them.
+        """
+        keeper = self.recovery
+        copies = keeper.orphans()
+        if not copies:
+            return False
+        chosen, deleted = self.ask_recovery(copies)
+        for each in deleted:
+            _LOG.info("Recovery copy deleted by the user: %s", each.name)
+            keeper.remove(each.session)
+        opened = chosen is not None and self._open_recovery(chosen)
+        for each in copies:  # those left for later, and one that could not be opened
+            keeper.release(each.session)
+        return opened
+
+    def _open_recovery(self, chosen: Recovery) -> bool:
+        if not self._confirm_discard_changes():
+            return False
+        try:
+            project = recovery_copies.read(chosen)
+        except (OSError, ProjectFormatError) as exc:
+            self.report_error(tr("Récupération impossible"), f"{chosen.name}\n\n{exc}")
+            return False
+        document = ProjectDocument(project, chosen.project_path)
+        document.mark_modified()  # differs from its file, or has none
+        self.set_document(document)
+        if self.recovery.save_now():  # this session keeps it from now on
+            self.recovery.remove(chosen.session)
+        _LOG.info("Recovery copy opened: %s", chosen.name)
+        self.statusBar().showMessage(
+            tr("« {name} » récupéré : enregistrez-le pour garder ses modifications.").format(
+                name=chosen.name
+            ),
+            15000,
+        )
+        return True
+
+    def _ask_recovery_box(self, copies: list[Recovery]) -> RecoveryChoice:
+        dialog = RecoveryDialog(copies, parent=self)
+        dialog.exec()
+        choice = dialog.choice()
+        dialog.deleteLater()
+        return choice
 
     def _start(self, choice: StartChoice) -> None:
         if choice.path is not None:

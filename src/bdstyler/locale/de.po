@@ -3957,6 +3957,17 @@ msgid "Projets BDStyler (*{extension});;Tous les fichiers (*)"
 msgstr "BDStyler-Projekte (*{extension});;Alle Dateien (*)"
 
 #: bdstyler/gui/project_files.py
+msgid "Récupération impossible"
+msgstr "Wiederherstellung nicht möglich"
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid "« {name} » récupéré : enregistrez-le pour garder ses modifications."
+msgstr ""
+"„{name}“ wiederhergestellt: Speichern Sie es, um seine Änderungen zu "
+"behalten."
+
+#: bdstyler/gui/project_files.py
 #, python-brace-format
 msgid ""
 "Modèle « {name} » : {count} emplacement vidéo à remplir. Glissez vos vidéos "
@@ -4571,6 +4582,68 @@ msgid ""
 msgstr ""
 "Audiodateien (*.mp3 *.m4a *.aac *.flac *.ogg *.opus *.wav *.wma *.ac3 "
 "*.mka);;Alle Dateien (*)"
+
+#: bdstyler/gui/recovery.py
+#, python-brace-format
+msgid "{name} — copie du {moment}"
+msgstr "{name} — Kopie vom {moment}"
+
+#: bdstyler/gui/recovery.py
+msgid "Projet jamais enregistré"
+msgstr "Nie gespeichertes Projekt"
+
+#: bdstyler/gui/recovery.py
+msgid "Récupération de projets"
+msgstr "Wiederherstellung von Projekten"
+
+#: bdstyler/gui/recovery.py
+msgid ""
+"BDStyler ne s'est pas fermé normalement. Les modifications non enregistrées "
+"de ce projet ont été conservées :"
+msgid_plural ""
+"BDStyler ne s'est pas fermé normalement. Les modifications non enregistrées "
+"de ces projets ont été conservées :"
+msgstr[0] ""
+"BDStyler wurde nicht normal beendet. Die nicht gespeicherten Änderungen "
+"dieses Projekts wurden aufbewahrt:"
+msgstr[1] ""
+"BDStyler wurde nicht normal beendet. Die nicht gespeicherten Änderungen "
+"dieser Projekte wurden aufbewahrt:"
+
+#: bdstyler/gui/recovery.py
+msgid ""
+"« Récupérer » rouvre le projet tel qu'il était, sans toucher à son fichier : "
+"enregistrez-le ensuite si vous voulez le garder. « Plus tard » repose la "
+"question au prochain démarrage."
+msgstr ""
+"„Wiederherstellen“ öffnet das Projekt so, wie es war, ohne seine Datei "
+"anzurühren: Speichern Sie es anschließend, wenn Sie es behalten möchten. "
+"„Später“ stellt die Frage beim nächsten Start erneut."
+
+#: bdstyler/gui/recovery.py
+msgid "&Récupérer"
+msgstr "&Wiederherstellen"
+
+#: bdstyler/gui/recovery.py
+msgid "&Supprimer la copie"
+msgstr "Kopie &löschen"
+
+#: bdstyler/gui/recovery.py
+msgid "&Plus tard"
+msgstr "&Später"
+
+#: bdstyler/gui/recovery.py
+msgid "Supprimer la copie"
+msgstr "Kopie löschen"
+
+#: bdstyler/gui/recovery.py
+#, python-brace-format
+msgid ""
+"Supprimer la copie de « {name} » ? Les modifications qu'elle contient seront "
+"perdues."
+msgstr ""
+"Die Kopie von „{name}“ löschen? Die darin enthaltenen Änderungen gehen "
+"verloren."
 
 #: bdstyler/gui/subtitle_raster.py
 msgid "Le rendu des sous-titres nécessite une QGuiApplication (polices)."

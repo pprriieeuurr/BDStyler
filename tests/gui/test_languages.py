@@ -16,6 +16,7 @@ import functools
 import re
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -50,6 +51,7 @@ from bdstyler.bdmv.plan import compile_project
 from bdstyler.core import diagnosis, media_import
 from bdstyler.core.diagnosis import Libbluray, Stream
 from bdstyler.core.playback import Player, screen_lines, tracks_line
+from bdstyler.core.recovery import Recovery
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.templates import Template, templates
 from bdstyler.encoders.tools import ToolInfo, inspect_tool
@@ -60,6 +62,7 @@ from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.preferences_dialog import PreferencesDialog
+from bdstyler.gui.recovery import RecoveryDialog
 from bdstyler.gui.template_dialog import StartChoice, TemplateDialog
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -822,7 +825,7 @@ def test_the_diagnosis_dialog_is_translated(
     assert untranslated(seen, language) == []
 
 
-# ----------------------------------------------------------------------- unexpected error
+# ------------------------------------------------- unexpected error, recovery of projects
 def error_dialog() -> ErrorDialog:
     return ErrorDialog(
         "what runs, then the trace", log_dir=Path("logs"), open_url=str, open_folder=str
@@ -834,6 +837,22 @@ def error_dialog_texts() -> list[str]:
     return [*texts(error_dialog()), tr("Détails &copiés")]
 
 
+def recovery_dialog(count: int) -> RecoveryDialog:
+    """The copies of ``count`` projects: the first never saved, the others with their file."""
+    moment = datetime(2026, 12, 6, 14, 3)
+    copies = [
+        Recovery(
+            f"s{number}",
+            Path(f"s{number}.recovery.json"),
+            moment,
+            Path(f"Trip {number}.bdstyler") if number else None,
+            f"Trip {number}",
+        )
+        for number in range(count)
+    ]
+    return RecoveryDialog(copies)
+
+
 def test_the_error_dialog_is_in_english(qapp: QApplication, english: None) -> None:
     seen = error_dialog_texts()
     assert {"Unexpected error", "&Copy details", "Details &copied"} <= set(seen)
@@ -841,7 +860,40 @@ def test_the_error_dialog_is_in_english(qapp: QApplication, english: None) -> No
     assert french_leftovers(seen) == []
 
 
+def test_the_recovery_dialog_is_in_english(qapp: QApplication, english: None) -> None:
+    seen = texts(recovery_dialog(2))
+    assert {"Project recovery", "&Recover", "&Delete the copy", "&Later"} <= set(seen)
+    assert any(text.endswith("of these projects were kept:") for text in seen)
+    assert any(text.endswith("\nProject never saved") for text in seen)
+    assert french_leftovers(seen) == []
+    assert any(text.endswith("of this project were kept:") for text in texts(recovery_dialog(1)))
+
+
 def test_the_error_dialog_is_translated(qapp: QApplication, language: str) -> None:
     seen = error_dialog_texts()
     assert {tr("Erreur inattendue"), tr("&Copier les détails")} <= set(seen)
     assert untranslated(seen, language) == []
+
+
+def test_the_recovery_dialog_is_translated(qapp: QApplication, language: str) -> None:
+    for count in (1, 2):
+        seen = texts(recovery_dialog(count))
+        assert {tr("Récupération de projets"), tr("&Récupérer")} <= set(seen)
+        assert untranslated(seen, language) == []
+
+
+@pytest.mark.parametrize("interface_language", i18n.available_languages())
+def test_the_buttons_of_these_dialogs_have_their_own_access_key(
+    qapp: QApplication, interface_language: str
+) -> None:
+    with installed(interface_language):
+        error, recovery = error_dialog(), recovery_dialog(2)
+        copied = tr("Détails &copiés")
+        # The note of the recovery dialog names two of its buttons: as they are written.
+        note = recovery.findChildren(QLabel)[-1].text()
+    for dialog in (error, recovery):
+        buttons = [button.text() for button in dialog.findChildren(QAbstractButton)]
+        assert len(buttons) >= 3 and repeated_keys(buttons) == [], buttons
+    assert repeated_keys([copied, error.report_button.text(), error.folder_button.text()]) == []
+    for button in (recovery.open_button, recovery.later_button):
+        assert button.text().replace("&", "") in note

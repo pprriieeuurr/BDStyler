@@ -40,6 +40,7 @@ from bdstyler.bdmv import PlanError, compile_project
 from bdstyler.core import media_import, pipeline
 from bdstyler.core.alignment import AlignMode, Axis
 from bdstyler.core.playback import Playback, Player, RemoteKey, Screen
+from bdstyler.core.recovery import Recovery
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.slots import chapters_needed, empty_slots, natural_order
 from bdstyler.encoders.burner import handed_over
@@ -70,6 +71,7 @@ from .project_files import ProjectFiles
 from .project_tree import ProjectTree
 from .properties_panel import PropertiesPanel
 from .qt_utils import IMAGE_FILTER, VIDEO_EXTENSIONS, VIDEO_FILTER, from_qcolor, to_qcolor
+from .recovery import RecoveryChoice, RecoveryKeeper
 from .template_dialog import StartChoice
 from .title_panel import TitlePanel
 
@@ -96,11 +98,14 @@ class MainWindow(ProjectFiles):
         *,
         restore_state: bool = True,
         settings: SettingsStore | None = None,
+        recovery_dir: Path | None = None,
         log_dir: Path | None = None,
     ) -> None:
         super().__init__()
         #: Preferences (recent projects, ffmpeg folder); without a file if not provided.
         self.settings_store = settings if settings is not None else SettingsStore()
+        #: Recovery copies of the unsaved changes; without a folder, none is written.
+        self.recovery = RecoveryKeeper(self, recovery_dir)
         #: Folder of the journal, which the Help menu opens; ``None``: no journal is kept.
         self.log_dir = log_dir
         self._doc: ProjectDocument | None = None
@@ -136,6 +141,8 @@ class MainWindow(ProjectFiles):
         self.choose_image: Callable[[], Path | None] = self._choose_image_box
         #: Hands an image to the burning tool of the system (its attributes are replaceable).
         self.burner = Burner(self)
+        #: Unsaved changes found at startup: the copy to open and those to delete.
+        self.ask_recovery: Callable[[list[Recovery]], RecoveryChoice] = self._ask_recovery_box
         #: A page in the browser, a folder in the file manager (never opened by the tests).
         self.open_url: Callable[[str], object] = links.open_url
         self.open_folder: Callable[[Path], object] = links.open_folder
@@ -227,6 +234,7 @@ class MainWindow(ProjectFiles):
             old.deleteLater()
         self._doc = doc
         self._disc_changes += 1  # another disc: the simulation plays this one
+        self.recovery.bind(doc)  # the previous project was saved or given up: its copy goes
         self._bind(doc)
         self._update_title_actions()
         self._tree.set_document(doc)
@@ -539,6 +547,7 @@ class MainWindow(ProjectFiles):
             settings = QSettings("BDStyler", "BDStyler")
             settings.setValue("window/geometry", self.saveGeometry())
             settings.setValue("window/state", self.saveState())
+        self.recovery.close()  # closed normally: nothing to recover at the next start
         super().closeEvent(event)
 
     def _restore_geometry(self) -> None:
@@ -564,6 +573,7 @@ class MainWindow(ProjectFiles):
                 current.activateWindow()
                 return current
             current.deleteLater()  # dialog of a previous compilation, already closed
+        self.recovery.save_now()  # hours of encoding ahead: the unsaved changes are put aside
         dialog = CompileDialog(
             self.document.project,
             base_dir=default_output_base(self.document.path),

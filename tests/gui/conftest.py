@@ -15,6 +15,7 @@ from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.preferences_dialog import PreferencesDialog
+from bdstyler.gui.recovery import RecoveryDialog
 from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.models import Project
 
@@ -22,7 +23,13 @@ from bdstyler.models import Project
 #: (in the tests, ``MainWindow`` is never freed and ``TrackTable`` at once). Without a parent,
 #: such a window would die on whatever thread runs the collector, maybe the worker of a later
 #: test, while Qt widgets must die on their own thread: the CI of v0.7.1 crashed so once.
-FREED_BY_THE_COLLECTOR = (CompileDialog, DiagnosisDialog, PreferencesDialog, TitlePanel)
+FREED_BY_THE_COLLECTOR = (
+    CompileDialog,
+    DiagnosisDialog,
+    PreferencesDialog,
+    RecoveryDialog,
+    TitlePanel,
+)
 
 
 @pytest.fixture(autouse=True)

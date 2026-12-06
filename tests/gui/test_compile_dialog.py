@@ -605,6 +605,15 @@ class TestMainWindow:
         assert Path(dialog.folder_edit.text()) == tmp_path / "BDSTYLER"  # next to the project
         dialog.reject()
 
+    def test_the_unsaved_changes_are_put_aside_before_the_dialog_opens(
+        self, window: MainWindow
+    ) -> None:
+        # Hours of encoding ahead: the recovery copy does not wait for its minute.
+        asked: list[bool] = []
+        window.recovery.save_now = lambda: bool(asked.append(window.compile_dialog is None))  # type: ignore[method-assign]
+        window.compile_disc().reject()
+        assert asked == [True]
+
     def test_the_look_of_the_subtitles_is_chosen_here_and_can_be_undone(
         self, window: MainWindow
     ) -> None:
