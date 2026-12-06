@@ -98,6 +98,64 @@ def test_errors_name_the_faulty_field(
     assert excinfo.value.path == expected_path
 
 
+@pytest.mark.parametrize(
+    ("mutate", "expected_path", "said"),
+    [
+        (
+            lambda d: d["menus"][0]["elements"][1]["font"].update(size=2**63),
+            "menus[0].elements[1].font.size",
+            "nombre démesuré",
+        ),
+        (
+            lambda d: d["menus"][0]["elements"][1]["font"].update(size=100_000),
+            "menus[0].elements[1].font",
+            "FontStyle.size : valeur 100000 hors limites (de 1 à 2000)",
+        ),
+        (
+            lambda d: d["menus"][0]["elements"][1]["rect"].update(x=-(10**9)),
+            "menus[0].elements[1].rect",
+            "Rect.x : valeur -1000000000 hors limites",
+        ),
+        (
+            lambda d: d["menus"][0]["elements"][0].update(stroke_width=5000),
+            "menus[0].elements[0]",
+            "ShapeElement.stroke_width",
+        ),
+        (
+            lambda d: d["titles"][0]["chapters"][1].update(time_ms=-(2**70)),
+            "titles[0].chapters[1].time_ms",
+            "nombre démesuré",
+        ),
+        (
+            lambda d: d["titles"][0]["chapters"][1].update(time_ms=1e300),
+            "titles[0].chapters[1].time_ms",
+            "nombre démesuré",
+        ),
+    ],
+)
+def test_numbers_out_of_all_proportion_are_refused(
+    sample_project: Project, mutate: Any, expected_path: str, said: str
+) -> None:
+    # A project file corrected by hand, or damaged: refused where it is read, with its place,
+    # rather than accepted and fatal to the editor (Qt counts in 32 bits).
+    with pytest.raises(SerializationError) as refused:
+        from_jsonable(Project, _mutated(sample_project, mutate))
+    assert refused.value.path == expected_path
+    assert said in str(refused.value)
+
+
+@dataclass
+class _WithNumber:
+    number: int = 0
+
+
+def test_the_largest_exact_integer_of_json_is_still_read() -> None:
+    assert from_jsonable(_WithNumber, {"number": 2**53}).number == 2**53
+    assert from_jsonable(_WithNumber, {"number": -(2**53)}).number == -(2**53)
+    with pytest.raises(SerializationError, match="nombre démesuré"):
+        from_jsonable(_WithNumber, {"number": 2**53 + 1})
+
+
 def test_missing_required_field_is_reported(sample_project: Project) -> None:
     data = to_jsonable(sample_project)
     del data["menus"][0]["elements"][1]["rect"]["height"]

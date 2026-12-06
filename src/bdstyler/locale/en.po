@@ -4766,6 +4766,11 @@ msgstr "Action: the chapter number starts at 1"
 msgid "Action : le numéro de piste commence à 1"
 msgstr "Action: the track number starts at 1"
 
+#: bdstyler/models/base.py
+#, python-brace-format
+msgid "{name} : valeur {value} hors limites (de {low} à {high})"
+msgstr "{name}: value {value} out of range ({low} to {high})"
+
 #: bdstyler/models/button.py
 msgid "StateStyle : l'épaisseur de bordure doit être ≥ 0"
 msgstr "StateStyle: the border width must be ≥ 0"
@@ -4805,6 +4810,10 @@ msgstr "FrameRate: numerator and denominator must be > 0"
 msgid "Cadence invalide : {text!r}"
 msgstr "Invalid frame rate: {text!r}"
 
+#: bdstyler/models/media.py
+msgid "AudioStreamInfo : canaux et fréquence doivent être ≥ 1"
+msgstr "AudioStreamInfo: channels and sample rate must be ≥ 1"
+
 #: bdstyler/models/serialization.py
 #, python-brace-format
 msgid "{path} : {message}"
@@ -4839,6 +4848,11 @@ msgstr "integer expected, got {name}"
 #, python-brace-format
 msgid "entier attendu, reçu {data!r}"
 msgstr "integer expected, got {data!r}"
+
+#: bdstyler/models/serialization.py
+#, python-brace-format
+msgid "nombre démesuré : {data!r}"
+msgstr "number far too large: {data!r}"
 
 #: bdstyler/models/serialization.py
 #, python-brace-format

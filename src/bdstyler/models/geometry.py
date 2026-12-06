@@ -6,6 +6,8 @@ from dataclasses import dataclass
 
 from bdstyler.i18n import tr
 
+from .base import COORDINATE_LIMIT, check_range
+
 
 @dataclass(frozen=True, slots=True)
 class Rect:
@@ -31,6 +33,10 @@ class Rect:
                     width=self.width, height=self.height
                 )
             )
+        for name in ("x", "y"):
+            check_range(f"Rect.{name}", getattr(self, name), -COORDINATE_LIMIT, COORDINATE_LIMIT)
+        for name in ("width", "height"):
+            check_range(f"Rect.{name}", getattr(self, name), 1, COORDINATE_LIMIT)
 
     @property
     def right(self) -> int:

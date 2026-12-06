@@ -8,6 +8,7 @@ from typing import ClassVar
 from bdstyler.i18n import tr
 
 from .action import Action
+from .base import COORDINATE_LIMIT, STROKE_LIMIT, check_range
 from .color import WHITE, normalize_color
 from .elements import ElementBase, FontStyle
 from .enums import ButtonState, Direction, ElementKind
@@ -29,6 +30,7 @@ class StateStyle:
         self.text_color = normalize_color(self.text_color)
         if self.border_width < 0:
             raise ValueError(tr("StateStyle : l'épaisseur de bordure doit être ≥ 0"))
+        check_range("StateStyle.border_width", self.border_width, 0, STROKE_LIMIT)
 
 
 @dataclass(kw_only=True)
@@ -59,6 +61,7 @@ class ButtonStyle:
     def __post_init__(self) -> None:
         if self.corner_radius < 0:
             raise ValueError(tr("ButtonStyle : le rayon de coin doit être ≥ 0"))
+        check_range("ButtonStyle.corner_radius", self.corner_radius, 0, COORDINATE_LIMIT)
 
     def for_state(self, state: ButtonState) -> StateStyle:
         if state is ButtonState.SELECTED:

@@ -4805,6 +4805,11 @@ msgstr "Acción: el número de capítulo empieza en 1"
 msgid "Action : le numéro de piste commence à 1"
 msgstr "Acción: el número de pista empieza en 1"
 
+#: bdstyler/models/base.py
+#, python-brace-format
+msgid "{name} : valeur {value} hors limites (de {low} à {high})"
+msgstr "{name}: valor {value} fuera de los límites (de {low} a {high})"
+
 #: bdstyler/models/button.py
 msgid "StateStyle : l'épaisseur de bordure doit être ≥ 0"
 msgstr "StateStyle: el grosor del borde debe ser ≥ 0"
@@ -4844,6 +4849,10 @@ msgstr "FrameRate: el numerador y el denominador deben ser > 0"
 msgid "Cadence invalide : {text!r}"
 msgstr "Velocidad de fotogramas no válida: {text!r}"
 
+#: bdstyler/models/media.py
+msgid "AudioStreamInfo : canaux et fréquence doivent être ≥ 1"
+msgstr "AudioStreamInfo: los canales y la frecuencia deben ser ≥ 1"
+
 #: bdstyler/models/serialization.py
 #, python-brace-format
 msgid "{path} : {message}"
@@ -4878,6 +4887,11 @@ msgstr "se esperaba un entero, se recibió {name}"
 #, python-brace-format
 msgid "entier attendu, reçu {data!r}"
 msgstr "se esperaba un entero, se recibió {data!r}"
+
+#: bdstyler/models/serialization.py
+#, python-brace-format
+msgid "nombre démesuré : {data!r}"
+msgstr "número desmesurado: {data!r}"
 
 #: bdstyler/models/serialization.py
 #, python-brace-format

@@ -13,7 +13,7 @@ from typing import ClassVar
 
 from bdstyler.i18n import tr
 
-from .base import new_id
+from .base import COORDINATE_LIMIT, FONT_SIZE_LIMIT, STROKE_LIMIT, check_range, new_id
 from .color import TRANSPARENT, WHITE, normalize_color
 from .enums import ElementKind, FitMode, ShapeKind, TextAlign
 from .geometry import Rect
@@ -31,6 +31,7 @@ class FontStyle:
     def __post_init__(self) -> None:
         if self.size < 1:
             raise ValueError(tr("FontStyle : la taille doit être ≥ 1 px"))
+        check_range("FontStyle.size", self.size, 1, FONT_SIZE_LIMIT)
 
 
 @dataclass(kw_only=True)
@@ -83,3 +84,5 @@ class ShapeElement(ElementBase):
         self.stroke_color = normalize_color(self.stroke_color)
         if self.stroke_width < 0 or self.corner_radius < 0:
             raise ValueError(tr("ShapeElement : épaisseur et rayon doivent être ≥ 0"))
+        check_range("ShapeElement.stroke_width", self.stroke_width, 0, STROKE_LIMIT)
+        check_range("ShapeElement.corner_radius", self.corner_radius, 0, COORDINATE_LIMIT)

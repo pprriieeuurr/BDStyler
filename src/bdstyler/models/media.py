@@ -115,6 +115,11 @@ class AudioStreamInfo:
     #: Codec variant according to ffprobe: "DTS-HD MA", "DTS-HD HRA", "DTS", "LC" (AAC)…
     profile: str | None = None
 
+    def __post_init__(self) -> None:
+        # The analysis never gives less (encoders/ffprobe.py); a project file could.
+        if self.channels < 1 or self.sample_rate < 1:
+            raise ValueError(tr("AudioStreamInfo : canaux et fréquence doivent être ≥ 1"))
+
 
 @dataclass(kw_only=True)
 class SubtitleStreamInfo:

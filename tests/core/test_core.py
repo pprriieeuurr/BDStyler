@@ -20,9 +20,11 @@ from bdstyler.core.project_io import (
     save_project,
 )
 from bdstyler.models import (
+    AudioStreamInfo,
     Button,
     Direction,
     DiscType,
+    MediaInfo,
     MenuMusic,
     Project,
     Rect,
@@ -351,6 +353,37 @@ class TestProjectIO:
         path = tmp_path / "x.bdstyler"
         path.write_text(json.dumps(data), encoding="utf-8")
         with pytest.raises(ProjectFormatError, match=r"menus\[0\]\.elements\[1\]\.rect\.width"):
+            load_project(path)
+
+    def test_a_number_out_of_all_proportion_is_an_invalid_project(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        # Found by feeding damaged files to the editor: a font of 2**63 pixels was accepted,
+        # then killed the window when Qt was given it; zero channels stopped the compilation.
+        path = tmp_path / "x.bdstyler"
+        data = project_to_dict(sample_project)
+        data["project"]["menus"][0]["elements"][1]["font"]["size"] = 2**63
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with pytest.raises(ProjectFormatError, match=r"elements\[1\]\.font\.size.*démesuré"):
+            load_project(path)
+        data["project"]["menus"][0]["elements"][1]["font"]["size"] = 50_000
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with pytest.raises(ProjectFormatError, match=r"FontStyle\.size.*hors limites"):
+            load_project(path)
+
+    def test_an_audio_stream_without_channels_is_an_invalid_project(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        sample_project.titles[0].media = MediaInfo(
+            path=Path("films/demo.mkv"),
+            duration_ms=60_000,
+            audio=[AudioStreamInfo(index=1, codec="ac3")],
+        )
+        data = project_to_dict(sample_project)
+        data["project"]["titles"][0]["media"]["audio"][0]["channels"] = 0
+        path = tmp_path / "x.bdstyler"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with pytest.raises(ProjectFormatError, match=r"titles\[0\]\.media\.audio\[0\]"):
             load_project(path)
 
     def test_missing_file_raises_oserror(self, tmp_path: Path) -> None:

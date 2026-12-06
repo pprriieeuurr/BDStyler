@@ -27,6 +27,10 @@ from bdstyler.i18n import tr
 __all__ = ["SerializationError", "from_jsonable", "to_jsonable"]
 
 _NONE_TYPE = type(None)
+#: Largest integer a project holds: no size, duration or rate comes near 2**53 (the largest
+#: integer that JSON readers keep exact), and what would use a larger one (Qt, a 64-bit field
+#: of the disc) would overflow rather than refuse it.
+_INTEGER_LIMIT = 2**53
 _UNION_ORIGINS: tuple[Any, ...] = (Union, types.UnionType)
 
 
@@ -147,7 +151,9 @@ def _load_class(tp: type[Any], data: Any, path: str) -> Any:
                 raise SerializationError(
                     tr("entier attendu, reçu {data!r}").format(data=data), path
                 )
-            return int(data)
+            data = int(data)
+        if abs(data) > _INTEGER_LIMIT:
+            raise SerializationError(tr("nombre démesuré : {data!r}").format(data=data), path)
         return data
     if tp is float:
         if isinstance(data, bool) or not isinstance(data, (int, float)):

@@ -12,9 +12,12 @@ from bdstyler.models import (
     FPS_50,
     FPS_59_94,
     RGBA,
+    AudioStreamInfo,
     Button,
+    ButtonStyle,
     Direction,
     DiscType,
+    FontStyle,
     FrameRate,
     Menu,
     MenuResolution,
@@ -22,6 +25,7 @@ from bdstyler.models import (
     Project,
     Rect,
     ShapeElement,
+    StateStyle,
     normalize_color,
     with_alpha,
 )
@@ -181,3 +185,52 @@ class TestProject:
         assert project.remove_menu(menu.id) is menu
         with pytest.raises(KeyError):
             project.remove_menu(menu.id)
+
+
+class TestLimits:
+    """Numbers no menu needs are refused rather than handed to Qt, which counts in 32 bits: a
+    font of billions of pixels, read from a damaged project file, made the editor crash.
+    """
+
+    def test_a_rectangle_stays_within_a_million_pixels(self) -> None:
+        Rect(-1_000_000, 1_000_000, 1_000_000, 1)  # the bounds themselves are allowed
+        for x, y, width, height in (
+            (1_000_001, 0, 10, 10),
+            (0, -1_000_001, 10, 10),
+            (0, 0, 1_000_001, 10),
+            (0, 0, 10, 2**40),
+        ):
+            with pytest.raises(ValueError, match="hors limites"):
+                Rect(x, y, width, height)
+
+    def test_the_message_names_the_field_its_value_and_its_bounds(self) -> None:
+        with pytest.raises(ValueError) as refused:
+            FontStyle(size=2**63)
+        assert str(refused.value) == f"FontStyle.size : valeur {2**63} hors limites (de 1 à 2000)"
+
+    def test_font_sizes_outlines_and_radii_are_bounded(self) -> None:
+        FontStyle(size=2000)
+        ShapeElement(stroke_width=1000, corner_radius=1_000_000)
+        StateStyle(border_width=1000)
+        ButtonStyle(corner_radius=1_000_000)
+        for make in (
+            lambda: FontStyle(size=0),
+            lambda: FontStyle(size=2001),
+            lambda: ShapeElement(stroke_width=-1),
+            lambda: ShapeElement(stroke_width=1001),
+            lambda: ShapeElement(corner_radius=1_000_001),
+            lambda: StateStyle(border_width=-1),
+            lambda: StateStyle(border_width=1001),
+            lambda: ButtonStyle(corner_radius=-1),
+            lambda: ButtonStyle(corner_radius=1_000_001),
+        ):
+            with pytest.raises(ValueError):
+                make()
+
+    def test_an_audio_stream_has_channels_and_a_sample_rate(self) -> None:
+        # Zero channels in a project file stopped the compilation with an error of the plan.
+        AudioStreamInfo(channels=1, sample_rate=8000)
+        with pytest.raises(ValueError, match="canaux et fréquence"):
+            AudioStreamInfo(channels=0)
+        with pytest.raises(ValueError, match="canaux et fréquence"):
+            AudioStreamInfo(sample_rate=-48000)
