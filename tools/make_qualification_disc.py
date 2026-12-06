@@ -15,7 +15,8 @@ Steps:
 3. **software checks** before any burning: streams of each clip (H.264 High 4.1, audio tracks,
    PGS tracks), ATS, bounded PES packets outside video, subtitles shown by ffmpeg's decoder at
    their time, the independent judges of ``bdstyler.diagnostics`` (the disc does what the plan
-   asks, UDF structures of the image), libbluray on the folder and on the image;
+   asks, the palette of the buttons of each menu, UDF structures of the image), libbluray on the
+   folder and on the image;
 4. **test sheet** ``fiche-de-test.md``: identity of the disc (SHA-256), result of the checks,
    and the checklist to fill in in front of the player (copied from ``docs/QUALIFICATION.md``).
 
@@ -49,6 +50,7 @@ from array import array
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("QT_QPA_PLATFORM", "windows" if sys.platform == "win32" else "offscreen")
 
@@ -633,11 +635,31 @@ def check_languages(disc: Path) -> list[Check]:
     return checks
 
 
+def check_palettes(read: dict[str, Any]) -> Check:
+    """The palette of the buttons of each menu, among the checks of the judge: it must end before
+    entry 255, transparent by definition of the format. A set-top player drew no button of the
+    menus whose palette defined it (docs/QUALIFICATION.md §5): the sheet says where each ends.
+    """
+    last = {
+        name: max((palette["max_index"] or 0 for palette in stream["ig"]["palettes"]), default=0)
+        for name, stream in read["streams"].items()
+        if "ig" in stream
+    }
+    return Check(
+        "menus: palette of the buttons, entry 255 left alone (independent judge)",
+        bool(last) and all(entry < semantics.TRANSPARENT_ENTRY for entry in last.values()),
+        ", ".join(f"{name}.m2ts: entries up to {entry}" for name, entry in last.items())
+        or "no menu found",
+    )
+
+
 def check_judges(plan: DiscPlan, disc: Path, iso: Path | None) -> list[Check]:
     """The independent judges of ``bdstyler.diagnostics``, which share no code with the writer:
-    the disc does what the plan asks (titles, chapters, menus, buttons, EP tables, BACKUP), and
-    the image has sound UDF structures."""
-    judged = semantics.check_disc(expectations_from_plan(plan), bdparse.read_disc(disc))
+    the disc does what the plan asks (titles, chapters, menus, buttons, EP tables, BACKUP), the
+    palette of its menus leaves alone the entry that the format keeps transparent, and the image
+    has sound UDF structures."""
+    read = bdparse.read_disc(disc)
+    judged = semantics.check_disc(expectations_from_plan(plan), read)
     failed = semantics.failures(judged)
     passed = f"{len(judged) - len(failed)} checks out of {len(judged)}"
     checks = [
@@ -645,7 +667,8 @@ def check_judges(plan: DiscPlan, disc: Path, iso: Path | None) -> list[Check]:
             "the disc does what the plan asks (independent judge)",
             not failed,
             "; ".join([passed, *failed[:3]]),
-        )
+        ),
+        check_palettes(read),
     ]
     if iso is not None:
         report = udfcheck.check_image(iso)

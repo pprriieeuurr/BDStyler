@@ -321,6 +321,17 @@ class TestIndependentJudges:
                     # the PNGs already hold the shared palette: only the BT.709 rounding remains
                     assert difference.maximum <= 4, (button.label, state, background, difference)
 
+    def test_the_palette_of_the_buttons_leaves_the_transparent_entry_alone(
+        self, built: Built
+    ) -> None:
+        """Entry 255 of a palette is transparent by definition, and no palette defines it: a
+        set-top player drew no button of the menus that did (docs/QUALIFICATION.md §5)."""
+        for menu in built.plan.menus:
+            clip = f"{built.plan.menu_title_number(menu.number):05d}.m2ts"
+            segments = bdparse.read_m2ts(built.disc / "BDMV" / "STREAM" / clip)["ig_segments"]
+            (palette,) = bdparse.summarize_ig(segments)["palettes"]
+            assert palette["entries"] <= 255 and palette["max_index"] <= 254, menu.name
+
 
 class TestCommandLine:
     """``bdstyler-cli``: ``inspect`` gives the same verdict as the judges, in JSON; ``compile``

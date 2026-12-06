@@ -1,9 +1,11 @@
-"""Palette shared by the buttons of a menu: at most 255 colors, flat areas kept exactly — and
-``bdmvkit.igs.quantize``, the judge, then keeps every color as it is.
+"""Palette shared by the buttons of a menu: at most 254 colors, flat areas kept exactly — and
+``bdmvkit.igs.quantize``, the judge, then keeps every color as it is, in entries 1 to 254: entry
+255 of the palette written on the disc, transparent by definition of the format, stays undefined.
 """
 
 from __future__ import annotations
 
+import struct
 from types import ModuleType
 
 import pytest
@@ -36,7 +38,26 @@ def igs() -> ModuleType:
     return pytest.importorskip("bdmvkit.igs")
 
 
+def palette_entries(stream: bytes) -> list[int]:
+    """The entries that the palette of an IG stream (``.sup`` layout) defines, in its order."""
+    found: list[int] = []
+    offset = 0
+    while offset < len(stream):
+        assert stream[offset : offset + 2] == b"PG"
+        kind, size = struct.unpack_from(">BH", stream, offset + 10)
+        payload = stream[offset + 13 : offset + 13 + size]
+        if kind == 0x14:  # palette: its number, its version, then 5 bytes per entry
+            found += list(payload[2::5])
+        offset += 13 + size
+    return found
+
+
 class TestSharePalette:
+    def test_two_entries_of_the_palette_are_not_for_colors(self) -> None:
+        """Entry 0 is the transparent one that ``bdmvkit`` writes first, entry 255 the one that
+        the format keeps transparent: a 255th color would take it."""
+        assert MAX_COLORS == 256 - 2
+
     def test_pictures_that_fit_come_back_unchanged(self) -> None:
         pictures = [RED * 50 + shades(200), WHITE * 10 + bytes([1, 2, 3, 0]) * 5]
         assert share_palette(pictures) == pictures
@@ -94,6 +115,36 @@ class TestSharePalette:
 
 class TestJudgedByBdmvkit:
     """``igs.quantize`` drops low bits of every channel until at most 255 colors are left."""
+
+    @staticmethod
+    def stream(igs: ModuleType, picture: bytes, width: int, height: int) -> bytes:
+        """The IG stream of a menu of one button, which shows ``picture`` when selected."""
+        assert len(picture) == 4 * width * height
+        button = igs.Button("play", 100, 200, width, height, selected=picture)
+        stream: bytes = igs.ig_stream([button], frame_rate=1)
+        return stream
+
+    def test_the_palette_on_the_disc_never_defines_the_transparent_entry(
+        self, igs: ModuleType
+    ) -> None:
+        """What discs made by BDStyler 0.4.0 to 0.10.0 got wrong: 255 colors, the last one in
+        entry 255. A set-top player then drew no button (docs/QUALIFICATION.md §5)."""
+        picture = RED * 3000 + shades(1000)
+        (shared,) = share_palette([picture])
+        entries = palette_entries(self.stream(igs, shared, 80, 50))
+        assert entries == list(range(MAX_COLORS + 1))  # transparent, then one entry per color
+        assert max(entries) == 254
+
+    def test_bdmvkit_alone_gives_its_255th_color_the_transparent_entry(
+        self, igs: ModuleType
+    ) -> None:
+        """The version of ``bdmvkit`` that BDStyler pins numbers up to 255 colors from 1: this is
+        why BDStyler gives it 254 at most. A version that leaves entry 255 alone would make this
+        test fail — and the 255th color could then come back."""
+        picture = RED * 3746 + shades(254)  # 255 colors: what BDStyler 0.4.0 to 0.10.0 gave it
+        assert color_count([picture]) == 255
+        entries = palette_entries(self.stream(igs, picture, 80, 50))
+        assert entries == list(range(256))
 
     def test_the_shared_colors_go_through_unchanged(self, igs: ModuleType) -> None:
         pictures = [RED * 3000 + shades(700), FAINT * 2000 + WHITE * 500 + shades(400, 90)]

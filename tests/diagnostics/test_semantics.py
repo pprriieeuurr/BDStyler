@@ -132,6 +132,11 @@ def playlist(clip_name: str, kinds: list[str], marks: int, still_mode: int = 0) 
 
 FILM_KEYS = [(126_000, 0), (346_000, 1_400)]
 MENU_KEYS = [(126_000, 0)]
+#: The check of the palette of the menu's buttons, whose entries end at ``last``.
+PALETTE = (
+    "clip 00002: palette 0 of the buttons defines entries up to {last} "
+    "(expected: 254 at most, 255 stays transparent)"
+)
 
 
 def coherent_disc() -> dict[str, Any]:
@@ -180,6 +185,7 @@ def coherent_disc() -> dict[str, Any]:
                     "objects": {
                         number: {"w": 400, "h": 80, "rle": {"ok": True}} for number in range(6)
                     },
+                    "palettes": [{"id": 0, "version": 0, "entries": 255, "max_index": 254}],
                 },
             ),
         },
@@ -338,6 +344,7 @@ class TestFiles:
         assert files == [text for text in whole if text in files]  # same order
         assert files[0] == "index.bdmv: consistent lengths"
         assert "clip 00001: EP table (2 entries) == real keyframes (2)" in files
+        assert PALETTE.format(last=254) in files
         assert files[-1] == "BACKUP/MovieObject.bdmv identical to MovieObject.bdmv"
         assert not any(text.startswith(("title", "menu", "First Playback")) for text in files)
 
@@ -366,12 +373,27 @@ class TestFiles:
                 lambda disc: disc["backup_identical"].__setitem__("index.bdmv", False),
                 "BACKUP/index.bdmv identical to index.bdmv",
             ),
+            (
+                # 255 colors after the transparent entry 0: the last one takes the entry that
+                # the format keeps transparent, and a set-top player drew no button at all
+                lambda disc: disc["streams"]["00002"]["ig"]["palettes"][0].update(
+                    entries=256, max_index=255
+                ),
+                PALETTE.format(last=255),
+            ),
         ],
     )
     def test_each_fault_of_the_files_is_named(self, spoil: Any, failure: str) -> None:
         disc = coherent_disc()
         spoil(disc)
         assert failures(check_files(disc)) == [failure]
+
+    def test_a_menu_read_without_its_palettes_is_not_blamed_for_them(self) -> None:
+        disc = coherent_disc()
+        del disc["streams"]["00002"]["ig"]["palettes"]  # a disc read by an earlier reader
+        assert failures(check_files(disc)) == []
+        disc["streams"]["00002"]["ig"]["palettes"] = [{"id": 0, "entries": 0, "max_index": None}]
+        assert failures(check_files(disc)) == []  # an empty palette defines nothing
 
     def test_what_the_disc_does_is_not_their_business(self) -> None:
         disc = coherent_disc()

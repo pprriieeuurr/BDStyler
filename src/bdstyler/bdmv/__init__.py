@@ -15,7 +15,7 @@ Written modules:
 * ``bdmvkit_writer`` — ``BdmvkitWriter``: adapter for the optional ``bdmvkit`` library
   (encodes the movies itself, with progress and cancellation: see the module).
 * ``ats``            — rewriting of the arrival time stamps (ATS) of a ``.m2ts`` clip.
-* ``menu_palette``   — the palette shared by the buttons of a menu (255 colors, flat areas
+* ``menu_palette``   — the palette shared by the buttons of a menu (254 colors, flat areas
   exact), chosen before the writer would drop bits of every channel.
 
 Planned modules (native writer, if the audit or the tests require it):

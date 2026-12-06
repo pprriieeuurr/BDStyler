@@ -11,7 +11,7 @@ Rasterization choices:
   buttons, flattened in stacking order (an IG stream only carries buttons); opaque PNG;
 * each **button** = three RGBA images (normal, selected, activated) of the exact size of the
   button, drawn by ``paint_button``; hidden buttons are absent from the plan;
-* the buttons of a menu share **one palette** on the disc (255 colors):
+* the buttons of a menu share **one palette** on the disc (254 colors):
   :func:`~bdstyler.bdmv.menu_palette.share_palette` chooses it here, the flat areas exact, so
   that the writer keeps the pictures as they are instead of dropping bits of every channel;
 * text antialiased in **gray** on every system: everything is painted in

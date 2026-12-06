@@ -1,12 +1,18 @@
-"""The palette that the buttons of a menu share on the disc: at most 255 colors.
+"""The palette that the buttons of a menu share on the disc: at most 254 colors.
 
-An IG stream gives a menu one palette of 255 colors plus transparency, shared by the three
-pictures of every button. ``bdmvkit`` (``igs.quantize``) makes the pictures fit by dropping the
-low bits of every channel, alpha included, until few enough colors are left: a menu with
-antialiased texts and edges in several colors falls to 4 or even 3 bits per channel, where an
-opaque button becomes 94 % opaque, a faint fill disappears and every color moves by up to 16
-levels (measured on the templates by decoding the IG stream, as ``diagnostics.ig_pictures``
-does: up to 31/255).
+An IG stream gives a menu one palette of 256 entries, shared by the three pictures of every
+button. Two of them are not for its colors: ``bdmvkit`` keeps entry 0 for what is transparent
+and numbers the colors from 1, and entry 255 is transparent by definition of the format — a
+palette does not define it. A 255th color takes that entry: BDStyler 0.4.0 to 0.10.0 gave
+``bdmvkit`` 255 colors, software players showed such a palette as it was written, and a set-top
+player drew none of the buttons, which still answered the remote (docs/QUALIFICATION.md §5).
+Hence 254 colors (:data:`MAX_COLORS`).
+
+``bdmvkit`` (``igs.quantize``) makes the pictures fit by dropping the low bits of every channel,
+alpha included, until few enough colors are left: a menu with antialiased texts and edges in
+several colors falls to 4 or even 3 bits per channel, where an opaque button becomes 94 %
+opaque, a faint fill disappears and every color moves by up to 16 levels (measured on the
+templates by decoding the IG stream, as ``diagnostics.ig_pictures`` does: up to 31/255).
 
 :func:`share_palette` chooses the palette beforehand, among the colors of the pictures
 themselves: the most frequent one first, then, one at a time, the color worst served by those
@@ -16,8 +22,8 @@ from everything still gets its entry (weighting by the count itself served the e
 measured on the templates, worst pixel 32 levels off instead of 22, for the same mean error);
 each remaining color, an antialiasing shade, takes the nearest chosen one. Distances are
 measured on premultiplied colors (what a pixel adds over what lies behind it) and on opacity,
-so that two nearly transparent pixels count as close. Given at most 255 colors, ``bdmvkit``
-keeps them as they are.
+so that two nearly transparent pixels count as close. Given at most 254 colors, ``bdmvkit``
+keeps them as they are, in entries 1 to 254.
 
 Pure Python, no Qt: ``gui/menu_raster.py`` calls it on the pictures of each menu before writing
 them.
@@ -32,8 +38,9 @@ from collections.abc import Sequence
 
 __all__ = ["MAX_COLORS", "color_count", "share_palette"]
 
-MAX_COLORS = 255
-"""Colors of an IG palette besides its transparent entry."""
+MAX_COLORS = 254
+"""Colors of the palette of a menu: its 256 entries less the transparent one that ``bdmvkit``
+writes first (0) and the one that the format keeps transparent (255)."""
 
 if array("I").itemsize != 4:  # pragma: no cover - every supported platform has 32-bit ints
     raise ImportError("menu_palette needs 32-bit unsigned ints")

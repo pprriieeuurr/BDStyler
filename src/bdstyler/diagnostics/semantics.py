@@ -25,6 +25,10 @@ from bdstyler.diagnostics.bdparse import Command, immediate_operands, stream_set
 DIRECTIONS = ("up", "down", "left", "right")
 IG_PID = "0x1400"
 NO_OBJECT = 0xFFFF
+#: The palette entry that the format keeps transparent: a palette does not define it. libbluray
+#: takes it as it is written; a set-top player drew no button of the menus whose palette did
+#: (docs/QUALIFICATION.md §5).
+TRANSPARENT_ENTRY = 0xFF
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -102,8 +106,8 @@ def check_files(disc: Mapping[str, Any]) -> list[Check]:
 
     The lengths written in the navigation files, the EP tables against the real keyframes, the
     packets declared and found, the synchronization, the CRCs of the PAT and the PMT, the
-    arrival times and the ``BACKUP`` copies: what any disc must satisfy, whatever it was asked
-    to do. :func:`check_disc` makes them too, among the others.
+    arrival times, the palettes of the buttons and the ``BACKUP`` copies: what any disc must
+    satisfy, whatever it was asked to do. :func:`check_disc` makes them too, among the others.
     """
     return _Files(disc).run()
 
@@ -178,6 +182,14 @@ class _Files:
                 f"clip {name}: valid CRCs of the PAT and the PMT",
             )
             self.check(stream["ats_regressions"] == 0, f"clip {name}: arrival times never go back")
+            for palette in (stream.get("ig") or {}).get("palettes", ()):
+                last = palette["max_index"]
+                self.check(
+                    last is None or last < TRANSPARENT_ENTRY,
+                    f"clip {name}: palette {palette['id']} of the buttons defines entries up to "
+                    f"{last} (expected: {TRANSPARENT_ENTRY - 1} at most, {TRANSPARENT_ENTRY} "
+                    "stays transparent)",
+                )
 
     def check_backup(self) -> None:
         for name, same in self.disc["backup_identical"].items():

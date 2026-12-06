@@ -40,6 +40,11 @@ def test_the_quick_disc_is_built_checked_and_documented(tmp_path: Path) -> None:
     sheet = (out / "fiche-de-test.md").read_text(encoding="utf-8")
     assert "| SHA-256 |" in sheet and "## Test checklist" in sheet
     assert "✗" not in sheet.split("## Player")[0]  # no software check failed
+    # the clips of the three menus follow those of the two titles; their buttons hold more colors
+    # than a palette, which ends at entry 254: the format keeps entry 255 transparent
+    ends = ", ".join(f"{clip:05d}.m2ts: entries up to 254" for clip in (3, 4, 5))
+    name = "menus: palette of the buttons, entry 255 left alone (independent judge)"
+    assert f"| {name} | ✓ | {ends} |" in sheet
 
 
 def test_a_folder_that_is_not_empty_is_refused(tmp_path: Path) -> None:

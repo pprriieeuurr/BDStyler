@@ -60,7 +60,7 @@ class TestPalette:
     def test_entries_and_colours(self) -> None:
         entries = palette("#FFFFFF", "#000000")
         assert len(entries) == 241 and entries[0] == (0, 16, 128, 128, 0)
-        assert [entry[0] for entry in entries] == list(range(241))
+        assert [entry[0] for entry in entries] == list(range(241))  # 255 is left alone: reserved
         white = entries[-1]  # maximum blending (text), maximum opacity
         black = entries[15]  # blending 0 (outline), maximum opacity
         assert white[1:] == (235, 128, 128, 255) and black[1:] == (16, 128, 128, 255)

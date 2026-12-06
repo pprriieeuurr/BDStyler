@@ -38,7 +38,7 @@ class ButtonStyle:
     """The three mandatory appearances of a Blu-ray button (normal / selected / activated).
 
     At compile time each state is rasterized into a separate graphics object (ODS) of the IGS
-    stream; the three share the palette (≤ 255 colors + transparency) of the menu page.
+    stream; the three share the palette (≤ 254 colors + transparency) of the menu page.
     """
 
     normal: StateStyle = field(
