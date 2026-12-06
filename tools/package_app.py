@@ -49,6 +49,9 @@ PACKAGE = "bdstyler"  # Debian package, command and menu entry
 PROJECT_URL = "https://github.com/pprriieeuurr/BDStyler"
 INNO_SCRIPT = ROOT / "packaging" / "windows" / "bdstyler.iss"
 DESKTOP_ENTRY = ROOT / "packaging" / "linux" / "bdstyler.desktop"
+#: The type of the project files (shared-mime-info), which the menu entry says BDStyler opens.
+MIME_TYPE = "application/x-bdstyler-project"
+MIME_PACKAGE = ROOT / "packaging" / "linux" / "bdstyler.xml"
 #: Sizes of the menu icons (``/usr/share/icons/hicolor``).
 LINUX_ICON_SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
 INNO_ARCHITECTURES = {"x64": "x64compatible", "arm64": "arm64"}
@@ -323,6 +326,10 @@ def stage_deb(
     share = staging / "usr" / "share"
     (share / "applications").mkdir(parents=True)
     shutil.copyfile(DESKTOP_ENTRY, share / "applications" / f"{PACKAGE}.desktop")
+    # The type of the .bdstyler files: dpkg then has shared-mime-info and desktop-file-utils
+    # update their databases (their triggers on these two folders), where they are installed.
+    (share / "mime" / "packages").mkdir(parents=True)
+    shutil.copyfile(MIME_PACKAGE, share / "mime" / "packages" / f"{PACKAGE}.xml")
     for size, png in icons.items():
         icon = share / "icons" / "hicolor" / f"{size}x{size}" / "apps" / f"{PACKAGE}.png"
         icon.parent.mkdir(parents=True)

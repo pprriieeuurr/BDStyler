@@ -67,7 +67,7 @@ from .menu_editor.items import ElementItem
 from .menu_editor.scene import MenuScene
 from .menu_editor.view import MenuView
 from .preferences_dialog import PreferencesDialog
-from .project_files import ProjectFiles
+from .project_files import ProjectFiles, is_project_file
 from .project_tree import ProjectTree
 from .properties_panel import PropertiesPanel
 from .qt_utils import IMAGE_FILTER, VIDEO_EXTENSIONS, VIDEO_FILTER, from_qcolor, to_qcolor
@@ -1253,23 +1253,40 @@ class MainWindow(ProjectFiles):
 
     # ================================================================= drag and drop
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
-        if self._video_paths(event):
+        if self._dropped_project(event) is not None or self._video_paths(event):
             event.acceptProposedAction()
 
     def dropEvent(self, event: QDropEvent) -> None:
+        project = self._dropped_project(event)
         paths = self._video_paths(event)
-        if paths:
+        if project is not None:
             event.acceptProposedAction()
-            # Analyzed once the drop is over: the program the files come from waits for it.
+            # Opened once the drop is over: the program the file comes from waits for it, and
+            # the question about unsaved changes must not be asked inside the drop.
+            QTimer.singleShot(0, partial(self.open_file, project))
+        elif paths:
+            event.acceptProposedAction()
+            # Analyzed once the drop is over, for the same reason.
             QTimer.singleShot(0, partial(self.add_title_paths, paths))
 
     @staticmethod
-    def _video_paths(event: QDragEnterEvent | QDropEvent) -> list[Path]:
+    def _dropped_paths(event: QDragEnterEvent | QDropEvent) -> list[Path]:
         mime = event.mimeData()
         if not mime.hasUrls():
             return []
-        paths = [Path(url.toLocalFile()) for url in mime.urls() if url.isLocalFile()]
+        return [Path(url.toLocalFile()) for url in mime.urls() if url.isLocalFile()]
+
+    @classmethod
+    def _video_paths(cls, event: QDragEnterEvent | QDropEvent) -> list[Path]:
+        paths = cls._dropped_paths(event)
         return [p for p in paths if p.suffix.lower() in VIDEO_EXTENSIONS]
+
+    @classmethod
+    def _dropped_project(cls, event: QDragEnterEvent | QDropEvent) -> Path | None:
+        """The project file among what is dropped: a project dropped on the window is opened
+        (the first one: the window shows one project).
+        """
+        return next((p for p in cls._dropped_paths(event) if is_project_file(p)), None)
 
     # ======================================================================== help
     def about(self) -> None:

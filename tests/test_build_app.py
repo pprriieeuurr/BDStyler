@@ -24,6 +24,9 @@ from typing import Any
 
 import pytest
 
+from bdstyler import i18n
+from bdstyler.core.project_io import FILE_EXTENSION
+
 ROOT = Path(__file__).resolve().parents[1]
 PINS = {"pyinstaller": "6.22.3", "bdmvkit": "0.8.0", "udfkit": "0.2.1"}
 SYSTEMS = ("win32", "darwin", "linux")
@@ -394,6 +397,25 @@ class TestMacBundle:
         assert information["LSMinimumSystemVersion"] == "14.0"
         assert "GPL" in information["NSHumanReadableCopyright"]
         assert "LSMinimumSystemVersion" not in build_app.bundle_information("1.0")
+
+    def test_the_bundle_speaks_the_languages_of_the_interface(self) -> None:
+        # Without them macOS shows its own dialogs (file choosers, menus) in English only.
+        information = build_app.bundle_information("1.0")
+        assert information["CFBundleDevelopmentRegion"] == "en"
+        assert information["CFBundleLocalizations"] == list(i18n.available_languages())
+        assert set(information["CFBundleLocalizations"]) == {"de", "en", "es", "fr", "it"}
+
+    def test_the_bundle_declares_the_project_files_and_opens_them(self) -> None:
+        information = build_app.bundle_information("1.0")
+        (declared,) = information["UTExportedTypeDeclarations"]
+        assert declared["UTTypeIdentifier"] == f"{build_app.BUNDLE_ID}.project"
+        assert declared["UTTypeConformsTo"] == ["public.json"]  # a project is a JSON text
+        extensions = declared["UTTypeTagSpecification"]["public.filename-extension"]
+        assert [f".{extension}" for extension in extensions] == [FILE_EXTENSION]
+        (document,) = information["CFBundleDocumentTypes"]
+        assert document["LSItemContentTypes"] == [declared["UTTypeIdentifier"]]
+        assert document["CFBundleTypeRole"] == "Editor" and document["LSHandlerRank"] == "Owner"
+        assert plistlib.loads(plistlib.dumps(information)) == information  # a property list
 
     def test_info_plist_is_completed_then_the_bundle_signed_again(self, tmp_path: Path) -> None:
         app = tmp_path / "BDStyler.app"

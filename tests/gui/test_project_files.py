@@ -7,11 +7,15 @@ from __future__ import annotations
 
 import ast
 import inspect
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
+from PySide6.QtGui import QDropEvent
+from PySide6.QtWidgets import QApplication, QMessageBox
 
+from bdstyler.core.project_io import save_project
 from bdstyler.gui import project_files
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
@@ -21,7 +25,9 @@ from bdstyler.models import Project
 @pytest.fixture
 def window(qapp: QApplication, sample_project: Project) -> Iterator[MainWindow]:
     win = MainWindow(ProjectDocument(sample_project), restore_state=False)
+    win.ask_missing_folder = lambda missing, note: None
     yield win
+    win.ask_save_changes = lambda: QMessageBox.StandardButton.Discard
     win.close()
 
 
@@ -51,3 +57,137 @@ def test_project_filter_names_the_extension(qapp: QApplication) -> None:
     assert project_files.project_filter() == (
         "Projets BDStyler (*.bdstyler);;Tous les fichiers (*)"
     )
+
+
+def test_a_project_file_is_known_by_its_extension() -> None:
+    assert project_files.is_project_file(Path("Vacances.bdstyler"))
+    assert project_files.is_project_file(Path("VACANCES.BDSTYLER"))
+    assert not project_files.is_project_file(Path("Vacances.bdstyler.bak"))
+    assert not project_files.is_project_file(Path("film.mkv"))
+
+
+@pytest.fixture
+def dropped() -> Callable[..., QDropEvent]:
+    """Makes what the system gives when files are dragged over the window, then dropped."""
+    carried: list[QMimeData] = []  # an event does not own what it carries: kept for the test
+
+    def make(*paths: Path) -> QDropEvent:
+        mime = QMimeData()
+        mime.setUrls([QUrl.fromLocalFile(str(path)) for path in paths])
+        carried.append(mime)
+        return QDropEvent(
+            QPointF(10, 10),
+            Qt.DropAction.CopyAction,
+            mime,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+
+    return make
+
+
+class TestProjectFromTheSystem:
+    """A project dropped on the window, or double-clicked in the file manager of macOS."""
+
+    @pytest.fixture
+    def other(self, tmp_path: Path) -> Path:
+        project = Project.new()
+        project.name = "Autre projet"
+        target = tmp_path / "Autre.bdstyler"
+        save_project(project, target)
+        return target
+
+    def test_the_window_takes_projects_and_videos_and_nothing_else(
+        self,
+        window: MainWindow,
+        dropped: Callable[..., QDropEvent],
+        other: Path,
+        tmp_path: Path,
+    ) -> None:
+        accepted = {}
+        for name in ("Autre.bdstyler", "film.mkv", "notes.txt"):
+            event = dropped(tmp_path / name)
+            window.dragEnterEvent(event)  # type: ignore[arg-type]  # reads what a drop gives
+            accepted[name] = event.isAccepted()
+        assert accepted == {"Autre.bdstyler": True, "film.mkv": True, "notes.txt": False}
+
+    def test_a_dropped_project_is_opened_once_the_drop_is_over(
+        self,
+        window: MainWindow,
+        qapp: QApplication,
+        dropped: Callable[..., QDropEvent],
+        other: Path,
+    ) -> None:
+        event = dropped(other)
+        window.dropEvent(event)
+        assert event.isAccepted()
+        assert window.document.path is None  # the program it comes from still waits
+        qapp.processEvents()
+        assert window.document.path == other
+        assert window.document.project.name == "Autre projet"
+        assert window.statusBar().currentMessage() == "Projet « Autre.bdstyler » ouvert"
+
+    def test_the_unsaved_changes_are_asked_about_first(
+        self,
+        window: MainWindow,
+        qapp: QApplication,
+        dropped: Callable[..., QDropEvent],
+        other: Path,
+    ) -> None:
+        window.document.mark_modified()
+        window.ask_save_changes = lambda: QMessageBox.StandardButton.Cancel
+        window.dropEvent(dropped(other))
+        qapp.processEvents()
+        assert window.document.path is None and window.document.project.name == "Démo"
+        window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard
+        window.dropEvent(dropped(other))
+        qapp.processEvents()
+        assert window.document.path == other
+
+    def test_a_project_dropped_with_videos_is_opened_alone(
+        self,
+        window: MainWindow,
+        qapp: QApplication,
+        dropped: Callable[..., QDropEvent],
+        other: Path,
+        tmp_path: Path,
+    ) -> None:
+        analyzed: list[list[Path]] = []
+        window.add_title_paths = analyzed.append  # type: ignore[method-assign]
+        window.dropEvent(dropped(tmp_path / "film.mkv", other))
+        qapp.processEvents()
+        assert window.document.path == other and analyzed == []
+
+    def test_dropped_videos_alone_are_still_added(
+        self,
+        window: MainWindow,
+        qapp: QApplication,
+        dropped: Callable[..., QDropEvent],
+        tmp_path: Path,
+    ) -> None:
+        analyzed: list[list[Path]] = []
+        window.add_title_paths = analyzed.append  # type: ignore[method-assign]
+        window.dropEvent(dropped(tmp_path / "film.mkv", tmp_path / "notes.txt"))
+        qapp.processEvents()
+        assert analyzed == [[tmp_path / "film.mkv"]]
+
+    def test_a_file_that_is_no_project_is_reported_and_the_project_kept(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        broken = tmp_path / "Abîmé.bdstyler"
+        broken.write_text("{", encoding="utf-8")
+        errors: list[tuple[str, str]] = []
+        window.report_error = lambda title, text: errors.append((title, text))
+        assert not window.open_file(broken)
+        ((title, text),) = errors
+        assert title == "Ouverture impossible" and text.startswith("Abîmé.bdstyler\n\n")
+        assert window.document.project.name == "Démo"
+
+    def test_a_refused_save_keeps_the_project_and_opens_nothing(
+        self, window: MainWindow, other: Path
+    ) -> None:
+        window.document.mark_modified()
+        window.ask_save_changes = lambda: QMessageBox.StandardButton.Cancel
+        assert not window.open_file(other)
+        assert window.document.project.name == "Démo"
+        window.document.mark_saved()  # the window closes without a question

@@ -9,14 +9,17 @@ from pathlib import Path
 
 from PySide6.QtCore import (
     QCoreApplication,
+    QEvent,
     QLocale,
     QMessageLogContext,
+    QObject,
     QTimer,
     QtMsgType,
     QTranslator,
     qInstallMessageHandler,
     qVersion,
 )
+from PySide6.QtGui import QFileOpenEvent
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import __version__, i18n
@@ -26,10 +29,15 @@ from bdstyler.core.settings import SettingsStore
 from .crash import ErrorReporter
 from .icon import app_icon
 from .main_window import MainWindow
+from .project_files import is_project_file
 from .qt_utils import qt_translator
 from .self_test import run_self_test
 
 _LOG = logging.getLogger(__name__)
+
+#: Delay (ms) before the start dialog on macOS: a project double-clicked in the Finder reaches
+#: the application as an event, shortly after its start, and must find no dialog in its way.
+_MACOS_START_DELAY_MS = 300
 
 #: ``BDStyler --self-test [REPORT.json]``: checks the application without showing it (self_test.py).
 SELF_TEST_OPTION = "--self-test"
@@ -85,6 +93,29 @@ def self_test_target(args: Sequence[str]) -> tuple[bool, Path | None]:
     return True, None
 
 
+class FileOpener(QObject):
+    """Opens the projects that the system hands to the running application.
+
+    macOS does not give a double-clicked document on the command line: it sends the
+    application a ``FileOpen`` event, at its start or while it runs. An event filter on the
+    application gives them to ``open_file`` (:meth:`MainWindow.open_file`).
+    """
+
+    def __init__(self, window: MainWindow, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self._window = window
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.FileOpen and isinstance(event, QFileOpenEvent):
+            name = event.file()
+            if name and is_project_file(Path(name)):
+                path = Path(name)
+                # Outside the delivery of the event: opening may ask about unsaved changes.
+                QTimer.singleShot(0, lambda: self._window.open_file(path))
+                return True
+        return super().eventFilter(watched, event)
+
+
 def log_qt_message(kind: QtMsgType, _context: QMessageLogContext, message: str) -> None:
     """What Qt itself complains about goes to the journal: warnings and worse (its debug and
     information chatter is dropped).
@@ -126,7 +157,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     wanted, report = self_test_target(args)
     if wanted:
         return run_self_test(create_application(args[:1]), report)
+    already = QApplication.instance() is not None
     app = create_application(args)
+    # Qt takes its own options out of the arguments ("-platform xcb", "-style fusion"): the
+    # value of one of them is not a project to open. An application made before this call
+    # (the tests) took nothing of ``args``.
+    remaining = args[1:] if already else app.arguments()[1:]
     settings = SettingsStore.default()  # recent projects, ffmpeg folder, language
     settings.apply()
     language = install_language(app, settings.settings.language)
@@ -139,11 +175,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         extra=(("Qt", qVersion()), ("Interface language", language)),
     )
     reporter.install()
-    paths = [arg for arg in args[1:] if not arg.startswith("-")]
+    app.installEventFilter(FileOpener(window, app))
+    paths = [arg for arg in remaining if not arg.startswith("-")]
     if paths:
         window.open_project_path(Path(paths[0]))
     window.show()
-    QTimer.singleShot(0, lambda: window.show_startup(start_dialog=not paths))
+    delay = _MACOS_START_DELAY_MS if sys.platform == "darwin" and not paths else 0
+    QTimer.singleShot(delay, lambda: window.show_startup(start_dialog=not paths))
     try:
         return run_event_loop(app)
     finally:

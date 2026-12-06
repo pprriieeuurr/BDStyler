@@ -94,6 +94,9 @@ COPYRIGHT = "Copyright © 2026 the BDStyler authors"
 PROJECT_URL = "https://github.com/pprriieeuurr/BDStyler"
 #: Identifier of the macOS bundle: the reverse domain name of the project's home.
 BUNDLE_ID = "io.github.pprriieeuurr.bdstyler"
+#: Type of the project files for macOS (a JSON text), which the bundle declares and opens.
+PROJECT_TYPE_ID = f"{BUNDLE_ID}.project"
+PROJECT_EXTENSION = "bdstyler"
 CONTENTS = "_internal"  # dependencies, next to the executable (PyInstaller ≥ 6)
 #: What each executable is, in its version resource (Windows).
 DESCRIPTIONS = {APP_NAME: "Blu-ray authoring", CLI_NAME: "command line"}
@@ -510,7 +513,10 @@ def wheel_tags(name: str) -> list[str]:
 
 def bundle_information(version: str, minimum: str | None = None) -> dict[str, Any]:
     """What ``Info.plist`` gets on top of what PyInstaller writes: versions (three numbers, as
-    macOS wants them), copyright, category, and the oldest macOS that Qt accepts.
+    macOS wants them), copyright, category, the oldest macOS that Qt accepts, the languages of
+    the interface (the dialogs of macOS itself then follow them), and the project files: their
+    type is declared, and BDStyler opens them (the Finder sends a double-clicked project as an
+    event: ``gui.app.FileOpener``).
     """
     numbers = ".".join(str(number) for number in version_numbers(version)[:3])
     information: dict[str, Any] = {
@@ -521,6 +527,24 @@ def bundle_information(version: str, minimum: str | None = None) -> dict[str, An
         "NSHumanReadableCopyright": f"{COPYRIGHT}. GNU GPL v3 or later.",
         "LSApplicationCategoryType": "public.app-category.video",
         "NSHighResolutionCapable": True,
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleLocalizations": list(i18n.available_languages()),
+        "UTExportedTypeDeclarations": [
+            {
+                "UTTypeIdentifier": PROJECT_TYPE_ID,
+                "UTTypeDescription": f"{APP_NAME} project",
+                "UTTypeConformsTo": ["public.json"],
+                "UTTypeTagSpecification": {"public.filename-extension": [PROJECT_EXTENSION]},
+            }
+        ],
+        "CFBundleDocumentTypes": [
+            {
+                "CFBundleTypeName": f"{APP_NAME} project",
+                "CFBundleTypeRole": "Editor",
+                "LSHandlerRank": "Owner",
+                "LSItemContentTypes": [PROJECT_TYPE_ID],
+            }
+        ],
     }
     if minimum is not None:
         information["LSMinimumSystemVersion"] = minimum

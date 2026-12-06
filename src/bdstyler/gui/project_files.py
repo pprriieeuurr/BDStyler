@@ -35,7 +35,7 @@ from .document import ProjectDocument
 from .recovery import RecoveryChoice, RecoveryDialog, RecoveryKeeper
 from .template_dialog import StartChoice, TemplateDialog
 
-__all__ = ["PROJECT_FILTER", "ProjectFiles", "project_filter"]
+__all__ = ["PROJECT_FILTER", "ProjectFiles", "is_project_file", "project_filter"]
 
 _LOG = logging.getLogger(__name__)
 
@@ -46,6 +46,11 @@ PROJECT_FILTER = tr_noop("Projets BDStyler (*{extension});;Tous les fichiers (*)
 def project_filter() -> str:
     """Filter of BDStyler projects for the file dialogs, in the language of the interface."""
     return tr(PROJECT_FILTER).format(extension=FILE_EXTENSION)
+
+
+def is_project_file(path: Path) -> bool:
+    """A file named like a BDStyler project (its content is judged when it is opened)."""
+    return path.suffix.lower() == FILE_EXTENSION
 
 
 class ProjectFiles(WindowActions):
@@ -86,7 +91,7 @@ class ProjectFiles(WindowActions):
     def show_startup(self, *, start_dialog: bool = True) -> None:
         """Once the window is shown: the unsaved changes that a session that ended badly left,
         if any; then, unless one was recovered or a project is already there (given on the
-        command line), the start dialog.
+        command line, or opened meanwhile by the system), the start dialog.
         """
         if self.offer_recovery() or not start_dialog:
             return
@@ -188,6 +193,14 @@ class ProjectFiles(WindowActions):
         )
         if chosen:
             self.open_project_path(Path(chosen))
+
+    def open_file(self, path: Path) -> bool:
+        """Opens a project handed by the system (dropped on the window, double-clicked in the
+        file manager of macOS), once the changes of the current one are saved or given up.
+        """
+        if not self._confirm_discard_changes():
+            return False
+        return self.open_project_path(path)
 
     def open_project_path(self, path: Path) -> bool:
         try:

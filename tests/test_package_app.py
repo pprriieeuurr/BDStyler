@@ -18,10 +18,12 @@ import zipfile
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from xml.etree import ElementTree
 
 import pytest
 
 from bdstyler import i18n
+from bdstyler.core.project_io import FILE_EXTENSION
 
 ROOT = Path(__file__).resolve().parents[1]
 #: Name of each interface language in Inno Setup (its messages: ``Languages\<Name>.isl``).
@@ -240,6 +242,9 @@ class TestDebianPackage:
         assert command == '#!/bin/sh\nexec /opt/bdstyler/BDStyler "$@"\n'
         share = staging / "usr" / "share"
         assert (share / "applications" / "bdstyler.desktop").is_file()
+        assert (share / "mime" / "packages" / "bdstyler.xml").read_bytes() == (
+            package_app.MIME_PACKAGE.read_bytes()
+        )
         assert (share / "icons" / "hicolor" / "48x48" / "apps" / "bdstyler.png").read_bytes() == (
             b"png48"
         )
@@ -273,9 +278,31 @@ class TestDebianPackage:
         assert desktop["Type"] == "Application" and desktop["Exec"] == "bdstyler %f"
         assert desktop["Icon"] == "bdstyler" and desktop["Terminal"] == "false"
         assert desktop["Categories"].endswith(";") and "AudioVideo" in desktop["Categories"]
+        assert desktop["MimeType"] == f"{package_app.MIME_TYPE};"  # BDStyler opens its projects
         for language in i18n.available_languages():  # English is the default
             if language != "en":
                 assert desktop[f"GenericName[{language}]"] and desktop[f"Comment[{language}]"]
+
+    def test_the_type_of_the_project_files(self) -> None:
+        # What makes a file manager show "BDStyler project" and open the file with BDStyler.
+        space = "{http://www.freedesktop.org/standards/shared-mime-info}"
+        root = ElementTree.parse(package_app.MIME_PACKAGE).getroot()
+        assert root.tag == f"{space}mime-info"
+        (declared,) = root.findall(f"{space}mime-type")
+        assert declared.get("type") == package_app.MIME_TYPE == "application/x-bdstyler-project"
+        globs = [glob.get("pattern") for glob in declared.findall(f"{space}glob")]
+        assert globs == [f"*{FILE_EXTENSION}"]
+        parents = [parent.get("type") for parent in declared.findall(f"{space}sub-class-of")]
+        assert parents == ["application/json"]  # a text editor still opens it
+        icon = declared.find(f"{space}icon")
+        assert icon is not None and icon.get("name") == "bdstyler"
+        comments = {
+            comment.get("{http://www.w3.org/XML/1998/namespace}lang"): comment.text
+            for comment in declared.findall(f"{space}comment")
+        }
+        assert comments[None] == "BDStyler project"  # English is the default
+        assert set(comments) == {None, *(set(i18n.available_languages()) - {"en"})}
+        assert all(comments.values())
 
     def test_dpkg_deb_builds_with_xz_and_root_ownership(self, qapp: object, tmp_path: Path) -> None:
         run = recorder()
