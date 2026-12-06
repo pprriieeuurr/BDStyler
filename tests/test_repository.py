@@ -1,6 +1,7 @@
 """What the application and the documentation send their reader to exists in the repository:
-the forms of the page that "Report a problem…" opens, the address of the project, and the
-files and headings that the Markdown documents link to.
+the forms of the page that "Report a problem…" opens, the address of the project, the version
+that the package and the documents name, and the files and headings that the Markdown documents
+link to.
 
 No YAML reader is installed with the tests: the forms are read line by line, as much as it
 takes to catch what makes GitHub refuse one (a missing key, an unknown kind of field, the same
@@ -14,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+import bdstyler
 from bdstyler.gui import links
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,6 +77,21 @@ def test_the_address_of_the_project_is_the_same_everywhere() -> None:
     for path in written:
         for found in re.findall(rf"{re.escape(owner)}/([\w.-]+)", path.read_text(encoding="utf-8")):
             assert f"{owner}/{found.removesuffix('.git')}" == links.PROJECT_URL, (path.name, found)
+
+
+def test_a_release_is_named_the_same_everywhere() -> None:
+    # The steps of a release are done by hand: the package, the documents that name its version
+    # and the changelog, which says what it changed, go together.
+    version = re.escape(bdstyler.__version__)
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert re.search(rf"^> \*\*Version {version}[,.]", readme, re.MULTILINE)
+    architecture = (ROOT / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+    assert re.search(rf"^> Status: \*\*[\w -]+ \({version}\)\*\*", architecture, re.MULTILINE)
+    assert re.search(rf"releases [\d., ]+ and {version},", architecture)
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert re.search(rf"^## {version} — \d{{4}}-\d\d-\d\d$", changelog, re.MULTILINE)
+    example = (ROOT / "src" / "bdstyler" / "core" / "project_io.py").read_text(encoding="utf-8")
+    assert re.search(rf'"app_version": "{version}"', example)
 
 
 def slug(heading: str) -> str:

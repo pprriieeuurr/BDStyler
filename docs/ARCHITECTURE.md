@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **pre-alpha (0.9.1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **pre-alpha (0.10.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -374,7 +374,7 @@ BDStyler/
    ├─ conftest.py                      sample project, session QApplication, --run-slow option
    ├─ models/ · core/ · test_tasks.py  pure logic
    ├─ test_cli.py                      the command line: its commands, help in each language, Ctrl+C
-   ├─ test_repository.py               the forms that "Report a problem…" opens, the links of the documents
+   ├─ test_repository.py               the forms that "Report a problem…" opens, the links of the documents, the version
    ├─ test_android_bridge.py           the Python side of the Android application: imports, ffmpeg, language
    ├─ test_android_films_disc.py       its disc of videos: slots of the template, chapter buttons, frame rate, texts, image name
    ├─ test_android_licences.py         the licenses of the APK: inventory, gaps, texts not shipped by a package
@@ -567,7 +567,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **2205 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **2206 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
@@ -676,8 +676,9 @@ the others (SPIKE_BDMVKIT §7).
   exception raised in a slot and one raised in a thread reach the dialog on the interface thread, the
   same error once, Ctrl+C left alone); the Help menu — **no test opens a browser**, a fixture records
   what would have been opened —; a project dropped on the window or handed by the system
-  (`QFileOpenEvent`); the forms of the page that "Report a problem…" opens and the links of the
-  Markdown documents, file and heading; and the entry point itself: `main()` with and without a project, then **in a
+  (`QFileOpenEvent`); the forms of the page that "Report a problem…" opens, the links of the
+  Markdown documents, file and heading, and the version, which the package, the README, this document
+  and the changelog name alike; and the entry point itself: `main()` with and without a project, then **in a
   separate process, with an option of Qt before the project**. No test may open a modal dialog (the
   suite would wait for ever): the windows of these tests fail on any question they did not replace.
 * **Integration tests** (`tests/integration/`, `integration` marker): the full pipeline with the real
@@ -829,7 +830,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0 and 0.9.1,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1 and 0.10.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
