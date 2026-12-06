@@ -57,10 +57,18 @@ def test_clean_removes_what_a_previous_run_made_and_nothing_else(tmp_path: Path)
     work = tmp_path / "work"
     (work / "media").mkdir(parents=True)
     (work / "media" / "Day 1.mkv").write_text("x", encoding="utf-8")
-    (work / "Summer Holiday.bdstyler").write_text("{}", encoding="utf-8")
+    (work / "SUMMER_HOLIDAY" / "BDMV").mkdir(parents=True)
+    # what a complete run leaves: the project, the image and the two files written beside it
+    for name in (
+        "Summer Holiday.bdstyler",
+        "SUMMER_HOLIDAY.iso",
+        "SUMMER_HOLIDAY.iso.sha256",
+        "SUMMER_HOLIDAY.iso.manifest.json",
+    ):
+        (work / name).write_text("x", encoding="utf-8")
     (work / "mine.txt").write_text("mine", encoding="utf-8")
     done = run_tool("--work", str(work), "--clean", "--out", str(tmp_path / "images"), timeout=300)
-    assert done.returncode == 2 and "is not empty" in done.stderr  # mine.txt is not the tool's
+    assert done.returncode == 2 and "is not empty (mine.txt)" in done.stderr  # not the tool's
     assert [path.name for path in work.iterdir()] == ["mine.txt"]
 
 

@@ -24,7 +24,8 @@ Steps:
 ``--work`` is required: **its path is visible** in the compile and diagnosis dialogs, so take a
 neutral one (nothing with a user name). The folder must be empty or missing; the disc written by
 step 4 stays in it, which is why a second run needs ``--clean``: it removes what a previous run
-made there (the media, the project, the disc folder and its image), and nothing else.
+made there (the media, the project, the disc folder, its image and the two files beside the
+image), and nothing else.
 ``--only`` makes some of the images only (the compilation is the slow one, about two minutes).
 Each image is framed by a thin gray line, so that a light window does not melt into a light page.
 Return code: 0 if every image was made.
@@ -59,8 +60,13 @@ from bdstyler.models import Button, Project, TextElement
 ROOT = Path(__file__).resolve().parent.parent
 NAME = "Summer Holiday"
 VOLUME = NAME.upper().replace(" ", "_")  # the volume label of the disc: its folder and its image
+#: What the application writes beside an ISO image: its checksum and its manifest (``udfkit``).
+IMAGE_COMPANIONS = (".sha256", ".manifest.json")
 #: What the tool makes in the work folder, and what ``--clean`` removes (nothing else).
-OWN_FILES = ("media", f"{NAME}{FILE_EXTENSION}", VOLUME, f"{VOLUME}.iso")
+OWN_FILES = (
+    "media", f"{NAME}{FILE_EXTENSION}", VOLUME, f"{VOLUME}.iso",
+    *(f"{VOLUME}.iso{suffix}" for suffix in IMAGE_COMPANIONS),
+)  # fmt: skip
 #: The six videos of the series: title, length (s). ``Day 1`` is the rich one.
 DAYS = (
     ("Day 1", 190),
@@ -111,7 +117,8 @@ class ScreenshotError(RuntimeError):
 # Sample media
 # --------------------------------------------------------------------------- #
 def remove_own_files(work: Path) -> None:
-    """What a previous run left in ``work``: its media, project, disc folder and ISO image."""
+    """What a previous run left in ``work``: its media, project, disc folder and ISO image (with
+    the checksum and the manifest that the application writes beside it)."""
     for name in OWN_FILES:
         path = work / name
         if path.is_dir():
@@ -447,7 +454,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.clean:
         remove_own_files(work)
     if work.exists() and any(work.iterdir()):
-        parser.error(f"{work} is not empty (--clean removes what a previous run made, no more)")
+        left = ", ".join(sorted(path.name for path in work.iterdir())[:6])
+        parser.error(
+            f"{work} is not empty ({left}); --clean removes what a previous run made, no more"
+        )
 
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     os.environ["QT_SCALE_FACTOR"] = str(args.scale)
