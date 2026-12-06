@@ -28,8 +28,11 @@ to run in front of the player. The form “A disc on a player” of the page abo
 and model of the player, what works, what does not. A disc that plays perfectly is worth reporting too: it
 is a player that BDStyler can then name.
 
-A rewritable disc (BD-RE) can be burned again and again; so far, no disc has been burned through
-**Burn the disc…** itself: saying how it went on your system is useful as well.
+**Burning a disc with BDStyler** is worth a report too: **Burn the disc…** has burned BD-R discs with
+one burner, on Windows, and never on Linux nor on macOS. Saying how it went with your burner and your
+system — the make and model of the burner, the disc, what the dialog and its log said — is useful, above
+all when it fails. A rewritable disc (BD-RE), which other software burns again and again, is not burned
+by BDStyler itself.
 
 ## Translating
 
@@ -65,7 +68,9 @@ reasons of the design. What a change is held to:
   the document is the only one to change the model.
 * **Tests.** A change comes with its tests; a fix, with the test that failed before it. The suite runs
   without a display. No test opens a modal dialog (the suite would wait for ever), a browser, the real
-  clipboard or a burning tool: fixtures of `tests/gui/conftest.py` stand in for them.
+  clipboard or a burning tool, and none talks to an optical drive of the machine: fixtures of
+  `tests/conftest.py` and `tests/gui/conftest.py` stand in for them, and the burn is tested on a drive
+  that exists in memory only (`bdstyler.burn.simulator`).
 * **Languages.** Identifiers, comments, docstrings, tool messages and commit messages are in English. The
   texts of the interface are in French in the code, through `tr()` / `trn()` from `bdstyler.i18n`; after
   adding or changing one, `python tools/i18n.py update`, translate it in each catalog, then

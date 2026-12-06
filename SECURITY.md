@@ -36,9 +36,17 @@ is not what the continuous integration built.
   Project files are JSON: they are read as data, never executed, and what they hold is bounded when
   they are opened.
 * **Other programs.** BDStyler runs `ffmpeg` and `ffprobe` — those of the folder set in the Preferences,
-  otherwise of the `PATH` — with a list of arguments, never through a shell. **Burn the disc…** starts
-  the burning tool of the system on the image, after asking where the tool burns without a question
-  (macOS). Nothing else is started.
+  otherwise of the `PATH` — with a list of arguments, never through a shell. To burn a disc, it starts
+  `hdiutil` on macOS and, on Linux, `systemd-inhibit` with `cat` if it is there (so that the computer
+  does not go to sleep while the disc burns: a request that ends with the burn, or with BDStyler);
+  **System tool…**, in the burn dialog, starts the burning tool of the system on the image, after asking
+  where the tool burns without a question (macOS). Nothing else is started.
+* **The burner.** **Burn the disc…** and `bdstyler-cli burn` write on the disc of the burner you chose,
+  and only on a blank BD-R: on Windows and Linux, BDStyler sends the commands to the drive itself, with
+  the rights of your session (no administrator rights, no driver, no service). While it burns, the drive
+  is locked for BDStyler and the computer is asked not to go to sleep; both end with the burn, or with
+  BDStyler. Looking at a drive — the dialog does so every two seconds — only reads what the drive says
+  of itself and of its disc.
 * **Dependencies.** The libraries that write the disc (`bdmvkit`, `udfkit`) and the build tool
   (PyInstaller) are pinned to exact versions and installed with their SHA-256 hashes; Qt for Python is
   pinned by `constraints.txt`.

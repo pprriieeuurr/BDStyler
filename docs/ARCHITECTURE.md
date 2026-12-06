@@ -91,10 +91,12 @@
   (`--json` for scripts); `compile` writes the disc folder, and the ISO image with `--iso`, through the same
   pipeline, its progress on the error output, Ctrl+C stopping it and removing what it wrote; `inspect`
   makes the diagnosis of "Diagnose a disc" and writes it as JSON (a folder compared with what a project
-  asks, with `--project`); `burn` hands an ISO image to the burning tool of the system and returns at
-  once. Exit codes 0 (success), 1 (cannot be compiled, failed, problems found, no burning tool opened),
-  2 (invalid command line, unreadable project, image not found) and 130 (interrupted); messages in the
-  language of the Preferences.
+  asks, with `--project`); `burn` burns an ISO image on a blank BD-R as the "Burn the disc" dialog does
+  (`--drive`, `--speed`, `--no-verify`, `--no-eject`; `--list-drives` names the burners and their disc),
+  its progress on the error output, Ctrl+C stopping it — or, with `--system-tool`, hands the image to the
+  burning tool of the system and returns at once. Exit codes 0 (success), 1 (cannot be compiled, failed,
+  problems found, burn failed or impossible, no burning tool opened), 2 (invalid command line, unreadable
+  project, image or burner not found) and 130 (interrupted); messages in the language of the Preferences.
 * **Standalone application** (`tools/build_app.py`, `package` extra): PyInstaller builds, for the system
   and the architecture it runs on, `dist/BDStyler/` (windowed `BDStyler.exe` with icon and version resource
   on Windows, `BDStyler` on Linux, the console `bdstyler-cli` next to it, `_internal/`, `licences/`) or the
@@ -131,16 +133,36 @@
   compilation is running. Nothing is left of a failed or cancelled write, a complete folder is kept if only
   the image fails (an image without room enough is not even started), and no file that does not come from
   BDStyler is ever deleted. The real size of the disc is then compared with the disc chosen and a BD-50.
-* **Burning** (`encoders/burner.py`, `gui/burn.py`): the "Burn the disc…" button of a successful
-  compilation that made its ISO image, the "Burn the disc at the end of the compilation" box ticked before
-  it, File → "Burn an ISO image…" and `bdstyler-cli burn` hand an image to **the burning tool of the
-  system**, started without being followed: the Windows Disc Image Burner (`isoburn.exe`, never with its
-  `/Q` option: the drive, the verification and "Burn" stay in its window), Brasero, K3b or Xfburn on Linux
-  (the one of the desktop first), `hdiutil burn` in a Terminal window on macOS — it burns as soon as a disc
-  is in the drive, so the interface asks first. A draft is not offered for burning; without a tool, the
-  interface says what to install. Tried up to the opening of the Windows tool on a machine without a
-  burner: **no disc has been burned through it yet**, and the Linux and macOS tools have never been opened
-  (their commands come from their manuals; the script of macOS is run by the tests with a stand-in).
+* **Burning** (`burn/`, `gui/burn_dialog.py`, `gui/burn.py`): BDStyler burns the ISO image on a blank
+  **BD-R** itself. The "Burn the disc…" button of a successful compilation that made its ISO image, the
+  "Burn the disc at the end of the compilation" box ticked before it (the burn then starts by itself if a
+  blank BD-R is in the drive), File → "Burn an ISO image…" and `bdstyler-cli burn` all reach the same burn
+  (`burn.backend()`). On Windows and Linux, an engine written for BDStyler commands the drive with the
+  SCSI commands of the optical drives (MMC; `burn/engine.py`), carried by the pass-through of each system
+  (`burn/windows.py`: `IOCTL_SCSI_PASS_THROUGH_DIRECT`; `burn/linux.py`: `SG_IO`); on macOS, which keeps
+  its drives for its own engine, `hdiutil burn -puppetstrings` is started and followed (`burn/macos.py`).
+  The drive is taken away from the other programs, its disc examined (a BD-R, blank, large enough), the
+  speed asked — by itself, the fastest one up to 4× —, the image written from the first sector, the track
+  closed and the disc finalized, then **the whole disc read again and compared with the image**, and
+  ejected. The dialog lists the burners and looks at the disc of the chosen one every two seconds, in a
+  thread of its own (a disc that is put in is seen by itself); the burn runs in a worker thread, with
+  its progress, its speed and a log. A burn stopped while it writes closes the disc properly and says
+  that the disc is lost; quitting BDStyler is refused while a disc burns.
+  **Tried for real on Windows only**, with one drive (HL-DT-ST BU40N, USB) and one kind of disc (CMC
+  Magnetics BD-R, 25 GB): one disc given up to the trials of the engine, then three discs burned and
+  verified with the finished one, through the command line and through the dialog
+  ([QUALIFICATION §2](QUALIFICATION.md)). **The Linux and macOS paths have never met a drive**: their
+  structures and their commands are checked by the tests on every system, no more. BD-RE, DVD and CD are
+  not burned.
+  The other way stays (`burn/system_tool.py`, `gui/burn.py`; "System tool…" in the dialog, `bdstyler-cli
+  burn --system-tool`, and the only way on a system where `burn.backend()` gives nothing): the image is
+  handed to **the burning tool of the system**, started without being followed — the Windows Disc Image
+  Burner (`isoburn.exe`, never with its `/Q` option: the drive, the verification and "Burn" stay in its
+  window), Brasero, K3b or Xfburn on Linux (the one of the desktop first), `hdiutil burn` in a Terminal
+  window on macOS, which burns as soon as a disc is in the drive, so the interface asks first. Without a
+  tool, the interface says what to install. A draft is not offered for burning, by either way. The Linux
+  and macOS tools have never been opened (their commands come from their manuals; the script of macOS is
+  run by the tests with a stand-in).
 * **Real video import**: each added file is analyzed by `ffprobe` (`encoders/ffprobe.py`); the title receives
   the media, all its audio tracks, its subtitles (checked if they can go on the disc) and the file's
   chapters. `bdmv/compliance.py` judges each stream against the BD-ROM rules (video, audio, subtitles); the
@@ -300,8 +322,18 @@ BDStyler/
 │  │  ├─ ffprobe.py                  ✅ analysis → MediaInfo (pure command, tolerant JSON reply, timeout)
 │  │  ├─ ffmpeg.py                   ✅ run followed through -progress (fraction, explained failure, cancellation)
 │  │  ├─ tools.py                    ✅ where ffmpeg and ffprobe are: folder at the head of PATH, version, libx264
-│  │  ├─ burner.py                   ✅ burning an image: the tool of the system, its command, its environment, its start
 │  │  └─ tsmuxer.py                  🔜 .meta file + execution (titles without menus)
+│  │
+│  ├─ burn/                          burning a disc image on a BD-R — NO Qt import
+│  │  ├─ job.py                      ✅ Drive, Disc, BurnOptions, BurnReport, the errors; Backend: what burns on a system
+│  │  ├─ scsi.py                     ✅ a SCSI command and its answer: Transport, sense data, errors
+│  │  ├─ mmc.py                      ✅ the commands of the optical drives (MMC) and their answers, decoded
+│  │  ├─ engine.py                   ✅ the burn of a BD-R: examine, write, close, finalize, read back; MmcBackend
+│  │  ├─ windows.py                  ✅ Windows: the drives, the SCSI pass-through, the drive taken from the system
+│  │  ├─ linux.py                    ✅ Linux: /dev/sr*, SG_IO, O_EXCL — never tried on a drive
+│  │  ├─ macos.py                    ✅ macOS: hdiutil burn started and followed — never tried on a drive
+│  │  ├─ simulator.py                ✅ a burner in memory that keeps the rules of a BD-R; recorded answers replayed
+│  │  └─ system_tool.py              ✅ the other way: the tool of the system, its command, its environment, its start
 │  │
 │  ├─ bdmv/                          disc format behind the BdmvWriter interface — NO Qt import
 │  │  ├─ plan.py                     ✅ DiscPlan + compile_project: the "neutral plan" boundary (JSON)
@@ -368,7 +400,8 @@ BDStyler/
 │     ├─ chapter_editor.py           ✅ chapter editor (input, adding, deleting, automatic)
 │     ├─ media_browser.py            🔜 media browser / timeline (preview, thumbnails)
 │     ├─ compile_dialog.py           ✅ "Compile disc": outputs, checks, QThread, progress, cancellation, burn
-│     ├─ burn.py                     ✅ burning from a window: no tool, a tool that asks nothing, a tool that fails
+│     ├─ burn_dialog.py              ✅ "Burn the disc": burners, disc, speed, QThread, progress, stop, another disc
+│     ├─ burn.py                     ✅ the tool of the system from a window: none, one that asks nothing, one that fails
 │     └─ diagnosis_dialog.py         ✅ "Diagnose a disc": folder or image, compared with the project, report
 └─ tests/                            without a display (Qt "offscreen"); see §7 for the counts
    ├─ conftest.py                      sample project, session QApplication, --run-slow option
@@ -380,11 +413,13 @@ BDStyler/
    ├─ test_android_licences.py         the licenses of the APK: inventory, gaps, texts not shipped by a package
    ├─ bdmv/                            plan, ATS (synthetic streams), simulated bdmvkit adapter, extras
    ├─ diagnostics/                     the judges on discs described by hand, udfkit images, their imports
-   ├─ encoders/                        ISO image with the real udfkit (pure Python, fast); burning tools
-   │                                   found and started as stand-ins (no test opens a real one)
+   ├─ encoders/                        ISO image with the real udfkit (pure Python, fast)
+   ├─ burn/                            the burn on a simulated drive and on the recorded answers of a real one
+   │                                   (data/), the structures of each system, hdiutil as a stand-in; burning
+   │                                   tools found and started as stand-ins (no test reaches a real drive)
    ├─ raster/                          the drawing without Qt against that of Qt: places, sizes, colors
    ├─ gui/                             document, commands, scene (real mouse events), window, rasterization,
-   │                                   background tasks, compilation and diagnosis dialogs, recovery (a
+   │                                   background tasks, compilation, burn and diagnosis dialogs, recovery (a
    │                                   session killed for real), unexpected errors, the entry point
    └─ integration/                     full pipeline with the real ffmpeg, bdmvkit and udfkit (libbluray,
                                        an image over 4 GiB: --run-slow)
@@ -398,6 +433,7 @@ gui ─────▶ core ─────▶ models          models knows no o
  │          └─▶ encoders, bdmv         (through core.pipeline only — the gui does not call them directly)
  └────────────────────▶ models
                        bdmv ─▶ encoders (ffprobe, ffmpeg, runner)    encoders does not know bdmv
+gui, cli ─▶ burn                       burn knows tasks.py and i18n.py only: an image is a file to it
 
 tasks.py, files.py, subtitles.py, i18n.py (leaves, without dependencies) ◀── all the others
 gui/menu_raster ─▶ bdmv.plan (types only), bdmv.menu_palette    gui/subtitle_raster ─▶ subtitles (types only)
@@ -405,9 +441,11 @@ raster.menus, raster.subtitles ─▶ the same, and models
 diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: never the writer
 ```
 
-* `models/`, `core/`, `encoders/`, `bdmv/`, `raster/` **must never import PySide6**: compilation runs in a worker
-  thread/process and must stay testable without a display. A test starts a fresh interpreter and checks that
-  importing the package loads neither Qt, nor `bdmvkit`, nor `udfkit` (`tests/bdmv/test_packaging.py`).
+* `models/`, `core/`, `encoders/`, `bdmv/`, `burn/`, `raster/` **must never import PySide6**: compilation
+  runs in a worker thread/process and must stay testable without a display. A test starts a fresh
+  interpreter and checks that importing the package loads neither Qt, nor `bdmvkit`, nor `udfkit`
+  (`tests/bdmv/test_packaging.py`; for `burn/`, each of its modules, those of the other systems included:
+  `tests/burn/test_job.py`).
   The Android application relies on it (`tests/test_android_bridge.py`); a disc is compiled as it will do it,
   without Qt, by `tests/integration/test_disc_without_qt.py`, its sample disc by
   `tests/integration/test_android_sample_disc.py`, and a disc of videos, up to its stop, by
@@ -427,6 +465,9 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
   `encoders/ffmpeg.py`); the reverse is forbidden: an encoder knows nothing about the disc format.
 * Compliance lives in `bdmv/compliance.py` and not in `core/` (as originally planned): the plan needs it, and
   `bdmv` must not depend on `core` (it is `core` that depends on `bdmv`).
+* `burn/` is a leaf of its own: it knows neither the project nor the disc format, and nothing but the
+  interface and the command line calls it. Its modules for Windows, Linux and macOS are imported on every
+  system (their structures are checked everywhere); only the functions that call a system need it.
 * External programs are **always** called through `subprocess` (never with `shell=True`), with a list of
   arguments; paths come from the settings, never from a concatenated string.
 
@@ -466,7 +507,8 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **Movies encoded by our own call to ffmpeg**, with a command identical to that of `bdmvkit.encode.encode_clip` | `encode_clip` is a blocking `subprocess.run`: no progress, no way to stop before the end of an encode that lasts hours. `BdmvkitWriter` builds the same command from the functions of `bdmvkit.encode` (`video_args`, `audio_args`, `fit_filter`) and the PIDs of `bdmvkit.formats`, then runs it through `encoders/ffmpeg.py` (`-progress pipe:1`). A test runs the real `encode_clip` of the pinned version, with `subprocess.run` mocked, and compares the two commands: a `bdmvkit` update that changed its settings would make it fail. Only intended difference: streams designated by their absolute index (`0:2`), which leaves cover images out. |
 | **"Fitted to the disc" computed by the writer, as `bdmvkit.plan` does** (`bdmv/bdmvkit_writer.py`) | `bdmvkit.plan.plan_disc` gives every movie the same average rate, from the room of the disc less a 3 % reserve, the sound and the overhead of the stream, capped by the peak of the stream; but it knows nothing of the menus, of the other files or of the slack of the video buffer. The writer takes those off first, as fixed bytes, then applies the same formula; a test compares its rates with `plan_disc`'s, given the reserve that the fixed bytes amount to, on a BD-25 and a BD-50. The rates follow the lengths measured when writing: the checks show them when the analysis gave the lengths. Below 6 Mbit/s, the floor of `bdmvkit.plan` for 1080p, a warning says the picture will suffer. High quality is CRF 17 and nothing else (a test compares the command with `encode_clip`'s); a draft ignores the encoding chosen. No hardware encoder (NVENC, Quick Sync, AMF): its Blu-ray compliance (buffer model, level, slices) is not assured, and not every machine has one. |
 | **A copied video judged in its own stream, and re-encoded when in doubt** (`bdmv/video_copy.py`) | Copying keeps the picture bit for bit and saves hours of encoding, but nothing then makes the stream hold to the rules of the format, and ffprobe sees neither its buffer model (HRD) nor its slices. The copy is therefore asked title by title, never chosen by BDStyler; the analysis first keeps H.264 1080p at 23.976 with square pixels (`compliance.check_copy`), then the clip, once made with `-c:v copy`, is read in a single pass (`bdmv/h264.py`: SPS, VUI, slice headers) and judged against what x264 does in "bluray-compat" mode: level 4.1, an HRD of at most 40 Mbit/s with a 30 Mbit buffer, 4 slices per picture, an IDR picture first then a key picture at least every second… Chapters cannot become key pictures: each one moves onto the nearest IDR picture (two on the same one would shift the numbers that the menus use: refused). A refused copy is re-encoded with a warning, never burned. Copies are made first, so that "fitted to the disc" shares what their measured size leaves. Experimental until a player has played one (the `--copy` qualification disc). |
-| **Burning handed to the tool of the system** (`encoders/burner.py`), no burning engine in BDStyler | A burning engine drives a drive through IMAPI2, libburn or DiscRecording, and can only be trusted after it has burned discs in many drives; a write-once disc that fails is lost, and the development machine has no burner. Each system already has a tool that does it, with its drive choice, its progress and its verification: BDStyler opens it on the image and stops there. The command of each tool is built in a pure way (tested without the tool), and the start is detached: no pipe to BDStyler, its own session (POSIX) or process group (Windows), so the burn outlives BDStyler and a Ctrl+C in the terminal of `bdstyler-cli` — an interrupted burn loses the disc. `isoburn.exe` is never given `/Q`, which would start the burn without its window asking. `hdiutil` has no window: a script written for the occasion runs it in a Terminal (`open` on a `.command` file, each word quoted for the shell, removed by its own first line), and since it burns as soon as a disc is in, the caller must ask first (`BurnTool.starts_at_once`). A packaged BDStyler puts its own folders in `LD_LIBRARY_PATH`, `QT_PLUGIN_PATH`… (PyInstaller); K3b, a Qt program, would load BDStyler's Qt: the tool gets the environment without the entries inside the application (`system_environment`). In the tests, what starts a tool is replaced for every test and a test that got that far fails (`tests/conftest.py`, `no_burning_tool`): a disc could be in the drive. |
+| **A burning engine of BDStyler's own for BD-R** (`burn/`): the SCSI commands of the drives, sent through the pass-through of Windows and of Linux; `hdiutil` followed on macOS | Burning from BDStyler itself, on every system, is what DVDStyler offers for DVDs. The engines of the systems are three different things — IMAPI2 (COM) on Windows, libburn or growisofs (programs to install) on Linux, DiscRecording (Objective-C) on macOS — while the drives speak one language everywhere: the MMC commands. A BD-R written in one go needs a dozen of them (no formatting, no mode page, no spare area), so one engine in pure Python (`ctypes`, no dependency) serves Windows and Linux, and a drive in memory that keeps the rules of a BD-R (`burn/simulator.py`) lets every test burn. macOS keeps its drives for DiscRecording: there the burn is `hdiutil burn -puppetstrings`, started and followed. On Windows the drive is opened by its device interface path, not by its letter (a letter opens the volume, and `cdrom.sys` refuses its exclusive lock to such a handle); the volume is locked and dismounted, the drive taken with `IOCTL_CDROM_EXCLUSIVE_ACCESS`, the data laid in page-aligned memory (a USB adapter refuses a misaligned buffer), and no administrator right is needed. What the trials on a real drive taught is kept in the engine: by itself the speed is the fastest one up to 4× (at its 6×, the drive of the trials answered "done" to the closings and had recorded nothing); the drive is asked whether the disc is closed indeed, and the closing is asked again at the slowest speed when it is not; a first write that fails on a disc still blank is tried again at the slowest speed; a disc that the drive will not read after its closing is loaded again before the verification. The whole disc is read again and compared with the image unless the user declines: a write-once disc that a player refuses costs more than the minutes of the check. Only a blank BD-R is taken: BD-RE (formatting, overwriting), DVD and CD have other rules, and the tool of the system burns them. A burning engine can only be trusted after it has burned discs in many drives: this one has burned in one, the README says so, and "System tool…" stays one click away. In the tests, `burn.backend` gives nothing and every door to the drives of a system is shut, for every test: one that reaches a door fails, at once and at its end too, should the refusal have been swallowed on the way (`tests/conftest.py`, `no_real_drive`): a real disc could be in the drive. |
+| **The tool of the system as the other way** (`burn/system_tool.py`) | Each system already has a tool that burns an image, with its drive choice, its progress and its verification; it burns what the engine does not (BD-RE, DVD) and on a drive where the engine fails: BDStyler opens it on the image and stops there. The command of each tool is built in a pure way (tested without the tool), and the start is detached: no pipe to BDStyler, its own session (POSIX) or process group (Windows), so the burn outlives BDStyler and a Ctrl+C in the terminal of `bdstyler-cli` — an interrupted burn loses the disc. `isoburn.exe` is never given `/Q`, which would start the burn without its window asking. `hdiutil` has no window: a script written for the occasion runs it in a Terminal (`open` on a `.command` file, each word quoted for the shell, removed by its own first line), and since it burns as soon as a disc is in, the caller must ask first (`BurnTool.starts_at_once`). A packaged BDStyler puts its own folders in `LD_LIBRARY_PATH`, `QT_PLUGIN_PATH`… (PyInstaller); K3b, a Qt program, would load BDStyler's Qt: the tool gets the environment without the entries inside the application (`system_environment`). In the tests, what starts a tool is replaced for every test and a test that got that far fails (`tests/conftest.py`, `no_burning_tool`): a disc could be in the drive. |
 | **Processes launched by `encoders/runner.py`** | List of arguments, no standard input, no console on Windows; output read line by line in one thread, errors drained by another (a full pipe never blocks the tool); `cancel` checked every 0.1 s; `terminate` then `kill`; an exception in the callback also stops the program. Measured: a one-hour 1080p encode stops in less than a second. |
 | **Cleanup limited to what the compilation created** (`core/pipeline.py`) | On failure or cancellation, we remove `BDMV/`, `CERTIFICATE/` and the work folder — only if the output was empty or absent at the start —, the folder if it was created, the image and its companions (`.sha256`, `.manifest.json`) that did not exist before. Never anything else. If only the ISO image fails, the complete folder stays: hours of encoding are not thrown away because a disk is full. |
 | **The image's SHA-256 manifest and its read-back computed by BDStyler** (`encoders/iso.py`), not by `udfkit` | `udfkit.manifest.write_manifest` and `verify` each read the whole image without progress or cancellation: on a BD-50, minutes with the bar frozen at 60 % then 80 %, and Cancel without effect. BDStyler reads the image itself, block after block (progress, cancellation, then the image and its manifest removed), and writes the same two files **byte for byte** (a test compares them with `write_manifest`'s): `udfkit verify` still reads them. `udfkit` itself is unchanged. |
@@ -567,7 +609,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **2206 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **2464 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
@@ -593,16 +635,28 @@ the others (SPIKE_BDMVKIT §7).
   and the video fitted to the disc: their commands **compared with `encode_clip`'s**, the fitted rates
   **with `bdmvkit.plan`'s**, the floor warning, a draft that ignores them) and the "Compile" dialog with a
   real `QThread` (settings, disc and encoding chosen then undone from the main window, checks,
-  cancellation, Esc, program failure, refusal to quit). For burning: the tool found on each system
-  (Windows, the Linux desktops in their order, macOS), its command, the environment without the folders of
-  a packaged BDStyler, the start with stand-ins — **no test opens a real burning tool**, a fixture makes
-  one that tried fail —, the script of macOS **run by a real shell** with a stand-in for `hdiutil` and a
-  file name full of quotes (POSIX), a real program started detached, the questions and refusals of the
-  interface, the button and the box of the "Compile" dialog, the entry of the File menu. The command
-  line: its four commands, their exit codes, Ctrl+C once then twice (a real `SIGINT`), help without French
-  in each language, a real disc compiled through `bdstyler-cli` then accepted by `inspect`; the build
-  script's spec file run with stand-ins for PyInstaller, and its check of `bdstyler-cli` against the real
-  one.
+  cancellation, Esc, program failure, refusal to quit). For burning: the engine on **a drive in memory
+  that keeps the rules of a BD-R** — a disc written, closed, finalized and read back; a drive whose buffer
+  is full, a sector that cannot be written or read, one that reads back differently, a closing answered
+  "done" and not recorded, a write never answered, a disc to load again, a stop at each stage — and on
+  **the recorded answers of the real drive** (blank disc, disc that BDStyler closed: `tests/burn/data/`);
+  each command and each answer of the drives, byte by byte; the structures of Windows and Linux, their
+  sizes and offsets checked on every system, and their calls on a stand-in for the system; the request not
+  to sleep of Linux with a real pipe and real programs (it ends with the burn, and with a BDStyler that is
+  killed); `hdiutil` followed as a stand-in, its progress, its failures, its stop; the "Burn the disc"
+  dialog with a real worker thread and a real look at the drive (a disc put in, a drive unplugged, the burn
+  asked before the compilation, another disc from the same dialog, closing while it burns, a defect that is
+  reported and not frozen, the room given to what appears) — **no test reaches a real drive**: the doors to
+  the drives of each system are shut for every test, and one that reached a door fails. For the tool of the
+  system: the tool found on each system (Windows, the Linux desktops in their order, macOS), its command,
+  the environment without the folders of a packaged BDStyler, the start with stand-ins — **no test opens a
+  real burning tool**, a fixture makes one that tried fail —, the script of macOS **run by a real shell**
+  with a stand-in for `hdiutil` and a file name full of quotes (POSIX), a real program started detached, the
+  questions and refusals of the interface, the button and the box of the "Compile" dialog, the entry of the
+  File menu. The command line: its four commands, their exit codes, a burn on a simulated drive and its
+  stop, Ctrl+C once then twice (a real `SIGINT`), help without French in each language, a real disc compiled
+  through `bdstyler-cli` then accepted by `inspect`; the build script's spec file run with stand-ins for
+  PyInstaller, and its check of `bdstyler-cli` against the real one.
   For subtitles: SRT reading (timing variants, encodings, styles, `{\anN}`, skipped blocks), merging of
   overlaps, guessed languages, plan (sources, numbering, track at start, button traps, rule shared with the
   panel), PGS encoder read back by `bdmvkit.pgs` (palette, cropping, ranges, compositions, split segments), Qt
@@ -815,9 +869,9 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    and produces a test sheet; the checklist to run in front of the player is in
    [QUALIFICATION.md](QUALIFICATION.md). Menus, playback, sound and chapters work on that player; of the
    three defects found (QUALIFICATION §5), C9 (subtitles) is partly fixed and D1 and D2 are open. **Left**:
-   disc 4 on the player (disc 3 as 0.10.0 makes it; waiting for new BD-R discs), a disc made with `--copy`
-   (its bonus copied without re-encoding, checklist G) and one made with `--music` (its main menu playing a
-   music, checklist H), the three images being ready (QUALIFICATION §5), then
+   disc 4 on the player (disc 3 as 0.10.0 makes it), a disc made with `--copy` (its bonus copied without
+   re-encoding, checklist G) and one made with `--music` (its main menu playing a music, checklist H) —
+   the three were burned by BDStyler itself on 2026-12-06 (QUALIFICATION §2 and §5) —, then
    depending on their results: IG PES written by us (DTS), fixes for D1 and D2, HDMV menus executed by a
    full player; results to be recorded in `docs/`.
 8. 🟡 **Finishing touches** — *in progress* (2026-12-03): ✅ movable projects (relative paths, files found
@@ -858,17 +912,22 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    for the APK), its licenses shown by the application, ✅ **a safety net before a stable version**
    (2026-12-06, release 0.10.0): unsaved changes recovered after a crash, a journal and a dialog for
    the unexpected errors, a Help menu, project files opened by the system on Windows, macOS and Linux,
-   and a project file that says anything refused on opening instead of fatal to the editor.
+   and a project file that says anything refused on opening instead of fatal to the editor,
+   ✅ **burning from BDStyler** (2026-12-06, release 0.11.0): a blank BD-R burned, closed and read back
+   by BDStyler itself, from a dialog or by `bdstyler-cli burn` — an engine of its own on Windows and
+   Linux, `hdiutil` followed on macOS (`burn/`).
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI; the Android application has been tried on one phone only, and its speed has not
-   been measured. The English translations (interface and documentation) have only been reviewed by
+   been measured; the burn has been tried with one drive, on Windows: never on Linux nor on macOS. The
+   English translations (interface and documentation) have only been reviewed by
    their author: a review by a native English speaker is still to be done. The German, Spanish and Italian
    catalogs were drafted with an AI assistant: a review by native speakers is still to be done too.
 9. 🔜 **A first stable version**. What software can prove without a player and without a person is
    done, and kept by the tests; what separates 0.x from 1.0 is the rest: the defects that the first
    player showed (C9, D1, D2) closed or documented; the experimental options (video copy, music of a
    menu) played by a player, or kept under their label; discs played by more than one player; one real
-   burn through "Burn the disc…" on each system; the macOS, Linux and Windows x64 applications used by
+   burn through "Burn the disc…" on each system (done on Windows, with one drive; Linux and macOS are
+   still to do), and burns on more than one drive; the macOS, Linux and Windows x64 applications used by
    someone; the translations reviewed by native speakers; the applications signed, or the warnings of
    the systems accepted and documented. Until then the README keeps its warning.

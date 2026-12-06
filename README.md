@@ -4,7 +4,7 @@
 
 **Make Blu-ray discs with real interactive menus**, the way DVDStyler does for DVDs: import your videos,
 draw the menus with the mouse, set chapters, audio tracks and subtitles, then compile a `BDMV/` folder and
-an ISO image ready to burn.
+an ISO image, and burn it on a BD-R.
 
 ![BDStyler main window: the project tree with its six titles, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
@@ -71,17 +71,25 @@ an ISO image ready to burn.
   checked with one another or compared with the open project, the UDF structures of an image —, then
   opened by libbluray if ffprobe embeds it. The report says what the disc holds, what was verified and
   what is wrong; it does not prove that a player plays the disc.
-* **Burn the disc**: once the disc is compiled with its ISO image, the **Burn the disc…** button hands
-  that image to the burning tool of the system, which does the burn in its own window — at once if “Burn
-  the disc at the end of the compilation” was ticked before; **File → Burn an ISO image…** does it for any
-  image. The tool is the Windows Disc Image Burner on Windows (choose the drive, tick “Verify disc after
-  burning”, click “Burn”), Brasero, K3b or Xfburn on Linux, and `hdiutil` in a Terminal window on macOS,
-  which burns as soon as a disc is in the drive: BDStyler asks before starting it. BDStyler has no burning
-  engine of its own and does not follow the burn; a draft is not offered for burning. **No disc has been
-  burned this way yet**: the opening of the Windows tool on an image has been tried on a machine without a
-  burner, the Linux and macOS tools have not been opened by anyone.
+* **Burn the disc**: BDStyler burns the ISO image of a compiled disc on a blank **BD-R** itself. The
+  **Burn the disc…** button of a successful compilation — or **File → Burn an ISO image…** for any image —
+  opens a dialog that names the burners of the machine, says what the chosen one holds (a blank BD-R and
+  its size, or why that disc cannot be burned) and offers the speeds of the drive for it; **Automatic**
+  goes up to 4× and no faster, the careful choice for a disc that is written once. The image is written,
+  the disc is closed, then **read again in full and compared with the image, byte for byte**, and
+  ejected. The dialog shows the progress, the speed and a log; **Stop the burn** stops it, and a disc
+  whose writing has begun is then lost. With “Burn the disc at the end of the compilation” ticked before,
+  the burn starts by itself as soon as the disc is compiled, if a blank BD-R is in the drive. A draft is
+  not offered for burning. On Windows and Linux, BDStyler commands the drive itself (SCSI commands:
+  nothing else to install); on macOS it starts `hdiutil` and follows it. **What has been tried**: on
+  Windows, with one burner (an HL-DT-ST BU40N on USB) and one kind of disc (CMC Magnetics BD-R, 25 GB),
+  three discs were burned and verified, two of them then read back file by file through the system and
+  opened by libbluray. **On Linux and on macOS, no disc has been burned yet.** Only a blank BD-R is
+  burned — no BD-RE, DVD or CD. For those, or if the burn fails on your drive, **System tool…** hands the
+  image to the burning tool of the system instead (the Windows Disc Image Burner; Brasero, K3b or Xfburn
+  on Linux; `hdiutil` in a Terminal window on macOS), which burns in its own window.
 * **[Command line](#command-line)** (`bdstyler-cli`): check a project, compile it, read a finished disc
-  back or hand its image to the burning tool, without the window — for scripts.
+  back or burn its image, without the window — for scripts.
 * **`.bdstyler` projects** (JSON) that move along with their videos; recent projects. A project opens
   when it is dropped on the window, or by a double click where BDStyler is installed (Windows installer,
   macOS application, Debian package).
@@ -213,8 +221,13 @@ where the same commands use `.venv/bin/python`.
 
    ![The diagnosis of that disc: what it holds, the checks of the independent judges, and what libbluray makes of it](docs/images/diagnosis.png)
 
-5. **Burn the disc…**, in the same dialog, opens the burning tool of your system on the image: put a BD-R
-   in the burner, and start the burn in the window of that tool. Any other burning software does as well.
+5. **Burn the disc…**, in the same dialog: put a blank BD-R in the burner — the dialog sees it by
+   itself —, keep the automatic speed and the verification, and click **Burn**. The disc is written,
+   closed, read again and compared with the image, then ejected; the first megabyte can take half a
+   minute, while the drive adjusts its laser. **System tool…** opens the burning tool of your system on
+   the image instead, and any other burning software does as well.
+
+   ![The Burn the disc dialog while it writes: the burner and its blank BD-R, the speed, the verification and the ejection, the progress and the log](docs/images/burn-dialog.png)
 
 ## Getting help
 
@@ -240,14 +253,15 @@ system and, for a disc that a player refuses, the make and model of the player a
 
 ## Command line
 
-`bdstyler-cli` does without the window what the **Compile disc** dialog does, to script a compilation or to
-check a disc:
+`bdstyler-cli` does without the window what the **Compile disc** dialog does, to script a compilation, to
+check a disc or to burn it:
 
 ```powershell
 bdstyler-cli validate movie.bdstyler                  # can it be compiled? what blocks, what is degraded
 bdstyler-cli compile movie.bdstyler --out DISC --iso movie.iso
 bdstyler-cli inspect DISC --project movie.bdstyler > report.json
-bdstyler-cli burn movie.iso                           # open the burning tool of the system on the image
+bdstyler-cli burn --list-drives                       # the burners of the machine, and their disc
+bdstyler-cli burn movie.iso                           # burn the image on the blank BD-R, and verify it
 ```
 
 * `validate PROJECT [--iso] [--json]` runs the checks of the dialog: errors, warnings, how the movies will be
@@ -263,13 +277,18 @@ bdstyler-cli burn movie.iso                           # open the burning tool of
   UDF structures checked (`udf`); for both, `libbluray` says what libbluray makes of them, if ffprobe
   embeds it. `problems` lists everything found wrong. The progress goes to the error output; **Ctrl+C**
   stops the reading.
-* `burn IMAGE` opens the burning tool of the system on an ISO image, as **Burn the disc** does, and returns
-  at once: the burn is started and followed in the window of that tool, not by the command. On macOS the
-  tool is `hdiutil` in a Terminal window, which burns as soon as a disc is in the drive.
+* `burn IMAGE [--drive DRIVE] [--speed SPEED] [--no-verify] [--no-eject]` burns an ISO image on a blank
+  BD-R, as **Burn the disc** does: the image is written, the disc is closed, read again and compared with
+  the image, then ejected; the progress goes to the error output. The burner is the one that holds a blank
+  BD-R, or the one that `--drive` names (`D:`, `/dev/sr0`) as `burn --list-drives` lists them; the speed
+  goes up to 4× and no faster unless `--speed` asks (`2`, `6`…, `max`). **Ctrl+C** stops the burn: a disc
+  whose writing has begun is lost. `burn IMAGE --system-tool` opens the burning tool of the system on the
+  image instead, and returns at once: the burn is started and followed in the window of that tool (on
+  macOS, `hdiutil` in a Terminal window, which burns as soon as a disc is in the drive).
 
-Exit codes: 0 success; 1 the project cannot be compiled, its compilation failed, the disc has problems or
-no burning tool could be opened; 2 invalid command line, unreadable project or image not found; 130
-interrupted. The messages follow the language of the
+Exit codes: 0 success; 1 the project cannot be compiled, its compilation failed, the disc has problems,
+the burn failed or cannot be done, or no burning tool could be opened; 2 invalid command line, unreadable
+project, image or burner not found; 130 interrupted. The messages follow the language of the
 Preferences, and `--help` details each command. `bdstyler-cli.exe` is next to `BDStyler.exe` (the
 installer does not add its folder to the `PATH`), in `BDStyler.app/Contents/MacOS/` on macOS, next to
 `BDStyler` in the Linux archive; from source, `bdstyler-cli` or `python -m bdstyler.cli`.
@@ -336,7 +355,8 @@ below), on the qualification disc and in the test data.
 **Screenshots.** The images of this page (`docs/images/`) are made again from the sources by
 `tools/make_screenshots.py`: it makes sample videos and a sample project, photographs the application on
 Qt's “offscreen” platform (no window opens and the system clipboard is untouched), compiles the disc for
-real and diagnoses it. The folder given to `--work` appears in two of the images: choose a neutral path.
+real, burns its image on a drive that exists in memory only (no real drive is asked anything) and
+diagnoses it. The folder given to `--work` appears in three of the images: choose a neutral path.
 
 ```powershell
 .\.venv\Scripts\python tools\make_screenshots.py --work "C:\Movies\Summer Holiday" --clean
