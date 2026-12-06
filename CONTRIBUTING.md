@@ -1,0 +1,89 @@
+# Contributing to BDStyler
+
+BDStyler is pre-alpha, and what it lacks most is not code: it is **discs played by real players**, and
+people who use it on systems its author does not have. Every kind of help below is welcome.
+
+## Reporting a problem
+
+**Help → Report a problem…** opens the page of the project where a problem is described
+(<https://github.com/pprriieeuurr/BDStyler/issues/new/choose>). A report that can be acted on says:
+
+* what you did, step by step, what you expected, and what happened;
+* the version of BDStyler (**Help → About BDStyler**), your system, and how BDStyler was installed;
+* for an unexpected error, the details that its dialog shows (**Copy details**);
+* if it helps, the end of the journal: **Help → Open the log folder**, file `bdstyler.log`
+  (`crash.log` if BDStyler disappeared without a word).
+
+BDStyler sends nothing by itself. The details of an error and the journal name the files and folders you
+worked on: remove what you do not want to publish. A project file (`.bdstyler`) names your videos and
+their folders; it does not contain them.
+
+A security problem is not reported in a public issue: see [SECURITY.md](SECURITY.md).
+
+## Trying a disc on a player
+
+This is the help that counts most. [docs/QUALIFICATION.md](docs/QUALIFICATION.md) explains how to build
+the qualification disc — a disc that describes itself on screen —, how to burn it, and gives the checklist
+to run in front of the player. The form “A disc on a player” of the page above takes the result: the make
+and model of the player, what works, what does not. A disc that plays perfectly is worth reporting too: it
+is a player that BDStyler can then name.
+
+A rewritable disc (BD-RE) can be burned again and again; so far, no disc has been burned through
+**Burn the disc…** itself: saying how it went on your system is useful as well.
+
+## Translating
+
+The interface is written in French in the code and translated by gettext catalogs,
+`src/bdstyler/locale/<language>.po`, which [Poedit](https://poedit.net/) edits. The German, Spanish and
+Italian catalogs were drafted with an AI assistant, and the English one has only been reviewed by its
+author: a review by a native speaker is welcome, even a partial one. The [README](README.md#development) says how to
+update and check the catalogs, and how to add a language. Two rules that the tests enforce: every `{…}`
+field of a text is kept as it is, and the access keys (the letter after `&`) differ within each menu and
+each dialog.
+
+## Changing the code
+
+```powershell
+git clone https://github.com/pprriieeuurr/BDStyler.git
+cd BDStyler
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -e ".[dev]" -c constraints.txt
+.\.venv\Scripts\python -m pip install --require-hashes --no-deps -r requirements-disc.txt
+.\.venv\Scripts\python -m pytest
+.\.venv\Scripts\ruff check .
+.\.venv\Scripts\ruff format --check .
+.\.venv\Scripts\python -m mypy
+```
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) describes the source tree, the role of each module and the
+reasons of the design. What a change is held to:
+
+* **Layers.** `models/`, `core/`, `encoders/`, `bdmv/`, `diagnostics/` and `raster/` never import Qt:
+  `gui/` is the only package that does. The disc is written behind the `BdmvWriter` and `IsoBackend`
+  interfaces; the judges of `diagnostics/` share no code with the writer.
+* **Every change of a project goes through an undo command** (`gui/commands.py`, `gui/operations.py`):
+  the document is the only one to change the model.
+* **Tests.** A change comes with its tests; a fix, with the test that failed before it. The suite runs
+  without a display. No test opens a modal dialog (the suite would wait for ever), a browser, the real
+  clipboard or a burning tool: fixtures of `tests/gui/conftest.py` stand in for them.
+* **Languages.** Identifiers, comments, docstrings, tool messages and commit messages are in English. The
+  texts of the interface are in French in the code, through `tr()` / `trn()` from `bdstyler.i18n`; after
+  adding or changing one, `python tools/i18n.py update`, translate it in each catalog, then
+  `python tools/i18n.py check`.
+* **Project files.** A change of what a `.bdstyler` file holds comes with a migration
+  (`core/project_io.py`): projects saved by an older version must still open.
+* **Dependencies.** `bdmvkit`, `udfkit`, PyInstaller and Qt for Python are pinned on purpose; a change of
+  version is a change of its own, with its reasons.
+* **Honesty about the disc.** What has not been played by a player is said so, in the interface and in the
+  documentation; an option that no player has tried is labeled experimental.
+
+The continuous integration runs the tests on Windows, Linux and macOS, the strict typing, and builds and
+installs the six desktop packages and the Android application: a pull request is merged once it is green.
+Commit messages say what changed and why, in the imperative or as a statement of the new behavior, with
+the area first (`Menu editor: the view shows the background of the menu and the grid`).
+
+## License
+
+BDStyler is free software under the [GNU General Public License](LICENSE), version 3 or (at your option)
+any later version. By contributing, you agree that your contribution is distributed under the same
+license.

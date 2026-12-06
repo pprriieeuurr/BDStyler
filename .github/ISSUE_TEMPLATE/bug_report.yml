@@ -1,0 +1,53 @@
+name: "A defect of BDStyler"
+description: "An error, a crash, a window or a disc that is not what BDStyler said it would be"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time to report this: BDStyler is pre-alpha, and reports are what makes it better.
+
+        BDStyler sends nothing by itself: what you write here is what you choose to show. The details of an error and the journal name the files and folders you worked on: remove what you do not want to publish.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: "What happened?"
+      description: "What you did, step by step, what you expected, and what BDStyler did instead."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Version of BDStyler"
+      description: "Help → About BDStyler."
+      placeholder: "0.10.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: "System"
+      options:
+        - "Windows"
+        - "macOS"
+        - "Linux"
+        - "Android"
+    validations:
+      required: true
+  - type: input
+    id: installation
+    attributes:
+      label: "Version of the system, and how BDStyler was installed"
+      description: "Installer, portable version, disk image, Debian package, archive, APK, or from source."
+      placeholder: "Windows 11 on Arm, installer"
+  - type: textarea
+    id: details
+    attributes:
+      label: "Details of the error"
+      description: "If a dialog said “Unexpected error”, its “Copy details” button, then paste here. Otherwise the last lines of bdstyler.log (Help → Open the log folder), if they say something."
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: "Anything else"
+      description: "A screenshot; the project file if you can share it (it names your videos and their folders, it does not contain them); the version of ffmpeg."

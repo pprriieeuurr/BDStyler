@@ -21,6 +21,7 @@ an ISO image ready to burn.
 * [Download](#download)
 * [Installation from source](#installation-from-source)
 * [Usage](#usage)
+* [Getting help](#getting-help)
 * [Command line](#command-line)
 * [Building the application](#building-the-application)
 * [Development](#development)
@@ -81,7 +82,15 @@ an ISO image ready to burn.
   burner, the Linux and macOS tools have not been opened by anyone.
 * **[Command line](#command-line)** (`bdstyler-cli`): check a project, compile it, read a finished disc
   back or hand its image to the burning tool, without the window — for scripts.
-* **`.bdstyler` projects** (JSON) that move along with their videos; recent projects.
+* **`.bdstyler` projects** (JSON) that move along with their videos; recent projects. A project opens
+  when it is dropped on the window, or by a double click where BDStyler is installed (Windows installer,
+  macOS application, Debian package).
+* **Unsaved changes are not lost**: while a project has unsaved changes, BDStyler puts a copy of it aside
+  every minute — never over the project file. After a crash, a power cut or a killed process, the next
+  start offers to open that copy, to delete it, or to decide later.
+* **Errors are told, and nothing is sent**: an unexpected error shows a dialog with the details to copy
+  into a report instead of passing in silence, and BDStyler keeps a journal of what it did
+  ([Getting help](#getting-help)).
 * **Interface in English, French, German, Spanish and Italian**: the system language by default (English
   for any other language), changeable in the Preferences.
 * **Standalone application** for Windows, macOS and Linux, built with PyInstaller, that checks itself.
@@ -105,12 +114,13 @@ Python and Qt included:
 
 * **Windows**: the installer works without administrator rights (for you alone) or for all users, and can
   open `.bdstyler` projects with BDStyler. The portable version is a folder to unzip anywhere: start
-  `BDStyler.exe`. In both cases the settings are kept in `%APPDATA%\BDStyler`.
-* **macOS**: open the disk image and drag BDStyler to Applications.
+  `BDStyler.exe`.
+* **macOS**: open the disk image and drag BDStyler to Applications; `.bdstyler` projects then open with
+  it.
 * **Linux**: `sudo apt install ./bdstyler_<version>_amd64.deb` adds BDStyler to the menu and the
-  `bdstyler` and `bdstyler-cli` commands, with ffmpeg (recommended by the package). Elsewhere, unpack the
-  archive and start `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your
-  desktop.
+  `bdstyler` and `bdstyler-cli` commands, with ffmpeg (recommended by the package), and tells the file
+  manager that BDStyler opens `.bdstyler` projects. Elsewhere, unpack the archive and start
+  `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your desktop.
 * **Android** 8 or newer, arm64 (`BDStyler-<version>-android-arm64.apk`, in the releases since 0.7.0):
   a disc of the videos of the phone. Choose up to 8 videos and a template, change the name of the disc and
   the texts of its menus: the phone compiles the ISO image into `Download/BDStyler`, checks the disc with
@@ -120,6 +130,12 @@ Python and Qt included:
   cannot be designed on the phone. A sample disc (a film of 4 seconds that it makes, with subtitles and a
   menu) checks that the core of BDStyler runs on the device, with the ffmpeg that it carries. Its
   “Licenses” screen shows the license of every component it embeds.
+
+**Where BDStyler keeps its own files**: its preferences (`settings.json`), its journal (`logs/`) and the
+copies of unsaved changes (`recovery/`) are in one folder — `%APPDATA%\BDStyler` on Windows,
+`~/Library/Application Support/BDStyler` on macOS, `~/.config/bdstyler` on Linux (or under
+`$XDG_CONFIG_HOME`). The `BDSTYLER_CONFIG_DIR` environment variable names another folder, for a portable
+installation. Uninstalling BDStyler leaves that folder in place.
 
 **The applications are not signed** with a publisher certificate:
 
@@ -199,6 +215,28 @@ where the same commands use `.venv/bin/python`.
 
 5. **Burn the disc…**, in the same dialog, opens the burning tool of your system on the image: put a BD-R
    in the burner, and start the burn in the window of that tool. Any other burning software does as well.
+
+## Getting help
+
+The **Help** menu leads to this page (**Online documentation**, F1 on Windows and Linux), to the newest
+release (**Latest version online**: compare it with the version of **Help → About BDStyler**; BDStyler
+itself never goes on the network), and to the page where a problem is reported (**Report a problem…**).
+
+* **A project that was not saved**: if BDStyler or the computer stopped while a project had unsaved
+  changes, start BDStyler again: it offers the copy it had put aside. **Recover** reopens the project as
+  it was, without touching its file — save it to keep it —, **Later** asks again at the next start.
+* **An unexpected error**: the dialog that says so shows what happened; **Copy details** puts it on the
+  clipboard, for a report.
+* **The journal**: **Help → Open the log folder** shows `bdstyler.log` (what BDStyler did: the projects
+  opened and saved, the steps of each compilation, every unexpected error; older files are numbered
+  `.1` to `.3`) and `crash.log` (what Python could still say if the program died for good). These files
+  stay on your computer: **nothing is ever sent**. They name the files and folders you worked on: read
+  them before attaching them to a report.
+
+A useful report says what you did, what you expected and what happened, with the version of BDStyler, your
+system and, for a disc that a player refuses, the make and model of the player and what
+**File → Diagnose a disc…** says about the disc. See [CONTRIBUTING.md](CONTRIBUTING.md), and
+[SECURITY.md](SECURITY.md) for a security problem.
 
 ## Command line
 
@@ -339,6 +377,9 @@ assistant and still await a review by native speakers: corrections are welcome.
 | [docs/SPIKE_BDMVKIT.md](docs/SPIKE_BDMVKIT.md) | Trial of `bdmvkit` + `udfkit`: disc produced and read back, measurements, hardware risks |
 | [docs/QUALIFICATION.md](docs/QUALIFICATION.md) | Qualification disc: building it, burning it, the checklist to run on a set-top player |
 | [spikes/bdmvkit/README.md](spikes/bdmvkit/README.md) | The archived trial, and how to validate the package on a disc of real length |
+| [CHANGELOG.md](CHANGELOG.md) | What each release changed |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Reporting a problem, testing on a player, translating, changing the code |
+| [SECURITY.md](SECURITY.md) | Reporting a security problem; what BDStyler does with your files and with the network |
 
 ## License
 

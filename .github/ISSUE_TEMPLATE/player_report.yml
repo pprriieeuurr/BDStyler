@@ -1,0 +1,67 @@
+name: "A disc on a player"
+description: "What a set-top player, a console or a software player made of a disc compiled by BDStyler: what works counts as much as what fails"
+title: "Player: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        BDStyler has been tried on very few players: every report helps, a disc that plays perfectly included.
+
+        The most useful disc to try is the qualification disc, which describes itself on screen and comes with a checklist: see [docs/QUALIFICATION.md](https://github.com/pprriieeuurr/BDStyler/blob/main/docs/QUALIFICATION.md). A disc of your own is welcome too.
+  - type: input
+    id: player
+    attributes:
+      label: "Player"
+      description: "Make and model; its firmware version if the player shows it."
+      placeholder: "Make and model, firmware 1.23"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Version of BDStyler that compiled the disc"
+      placeholder: "0.10.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: disc
+    attributes:
+      label: "The disc"
+      options:
+        - "Qualification disc"
+        - "Qualification disc made with --copy"
+        - "Qualification disc made with --music"
+        - "A disc of my own"
+    validations:
+      required: true
+  - type: input
+    id: media
+    attributes:
+      label: "Media and burning"
+      description: "BD-R or BD-RE, 25 or 50 GB, its brand; the burner and the burning software; or an ISO image played from a file."
+      placeholder: "BD-RE 25 GB, burned by the Windows Disc Image Burner"
+  - type: checkboxes
+    id: works
+    attributes:
+      label: "What works"
+      description: "Tick what you saw working; leave the rest unticked and describe it below."
+      options:
+        - label: "The disc is recognized and starts as the project asks"
+        - label: "The menus are shown, with the colors of their buttons"
+        - label: "The arrows of the remote control move from button to button, and OK activates them"
+        - label: "The movies play smoothly, picture and sound"
+        - label: "The chapters: next, previous, and the chapter buttons"
+        - label: "The audio tracks chosen in a menu, or with the remote control"
+        - label: "The subtitles: shown at the right moment, chosen in a menu or with the remote control"
+        - label: "The end of a movie leads where the project asks; the Top Menu key comes back to the menu"
+  - type: textarea
+    id: wrong
+    attributes:
+      label: "What does not work, or anything odd"
+      description: "What you did with the remote control, what the player did, and whether it happens every time. For the qualification disc: the letters and numbers of the lines of its checklist."
+  - type: textarea
+    id: diagnosis
+    attributes:
+      label: "Diagnosis of the disc"
+      description: "The report of File → Diagnose a disc… on the disc folder or its ISO image (select the text and copy it), or what “bdstyler-cli inspect” writes."
+      render: text

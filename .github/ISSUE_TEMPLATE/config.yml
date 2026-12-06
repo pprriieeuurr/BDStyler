@@ -1,0 +1,10 @@
+# The page that Help → "Report a problem…" opens (bdstyler.gui.links.ISSUES_URL): the forms of
+# this folder, a blank issue, and the links below.
+blank_issues_enabled: true
+contact_links:
+  - name: "A security problem"
+    url: "https://github.com/pprriieeuurr/BDStyler/security/policy"
+    about: "Please do not describe it in a public issue: this page says how to report it privately."
+  - name: "How to use BDStyler"
+    url: "https://github.com/pprriieeuurr/BDStyler#readme"
+    about: "Installation, usage, command line, getting help, where BDStyler keeps its files."

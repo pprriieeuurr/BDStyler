@@ -1,0 +1,21 @@
+name: "An idea"
+description: "Something BDStyler does not do yet, or could do better"
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: "What would you like to do?"
+      description: "The disc you want to make, or the step that takes you too long, rather than the button you would add: there may be another way."
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: "How do you do it today?"
+      description: "With BDStyler, with another program, or not at all."
+  - type: textarea
+    id: more
+    attributes:
+      label: "Anything else"
+      description: "A screenshot, a disc or a program that does it well."

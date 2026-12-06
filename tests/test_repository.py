@@ -1,0 +1,103 @@
+"""What the application and the documentation send their reader to exists in the repository:
+the forms of the page that "Report a problem…" opens, the address of the project, and the
+files and headings that the Markdown documents link to.
+
+No YAML reader is installed with the tests: the forms are read line by line, as much as it
+takes to catch what makes GitHub refuse one (a missing key, an unknown kind of field, the same
+identifier twice).
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+from bdstyler.gui import links
+
+ROOT = Path(__file__).resolve().parents[1]
+FORMS = ROOT / ".github" / "ISSUE_TEMPLATE"
+#: The kinds of fields of an issue form of GitHub.
+FIELD_KINDS = {"markdown", "textarea", "input", "dropdown", "checkboxes"}
+#: The documents written for a reader of the repository (the spikes keep their own notes).
+DOCUMENTS = sorted([*ROOT.glob("*.md"), *(ROOT / "docs").glob("*.md")])
+
+LINK = re.compile(r"\[[^\]\n]*\]\(([^)\s]+)\)")
+HEADING = re.compile(r"^#{1,6} +(.+?) *$", re.MULTILINE)
+FENCE = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
+
+
+def forms() -> list[Path]:
+    return sorted(path for path in FORMS.glob("*.yml") if path.name != "config.yml")
+
+
+def test_report_a_problem_leads_to_the_forms_of_the_repository() -> None:
+    assert f"{links.PROJECT_URL}/issues/new/choose" == links.ISSUES_URL
+    assert (FORMS / "config.yml").is_file()
+    assert [path.stem for path in forms()] == ["bug_report", "feature_request", "player_report"]
+
+
+@pytest.mark.parametrize("form", forms(), ids=lambda path: path.stem)
+def test_a_form_is_one_that_github_accepts(form: Path) -> None:
+    text = form.read_text(encoding="utf-8")
+    assert "\t" not in text  # YAML indents with spaces
+    keys = re.findall(r"^([a-z_]+):", text, re.MULTILINE)
+    assert keys[:2] == ["name", "description"] and keys[-1] == "body", keys
+    assert set(keys) <= {"name", "description", "title", "labels", "body"}, keys
+    fields = re.split(r"^  - type: ", text.split("\nbody:\n", 1)[1], flags=re.MULTILINE)[1:]
+    assert fields, "a form without a field"
+    identifiers = []
+    for field in fields:
+        kind = field.splitlines()[0].strip()
+        assert kind in FIELD_KINDS, kind
+        assert "\n    attributes:\n" in field, field
+        if kind == "markdown":
+            assert "\n      value: |\n" in field
+            continue
+        found = re.findall(r"^    id: ([a-z][a-z-]*)$", field, re.MULTILINE)
+        assert len(found) == 1, field
+        identifiers += found
+        assert re.search(r'^      label: ".+"$', field, re.MULTILINE), field
+        if kind in ("dropdown", "checkboxes"):
+            assert "\n      options:\n" in field, field
+    assert len(set(identifiers)) == len(identifiers), identifiers
+    assert "required: true" in text  # an empty report cannot be sent
+
+
+def test_the_address_of_the_project_is_the_same_everywhere() -> None:
+    # The Help menu, the "about" texts of the packages and the documents: one repository.
+    for tool in ("build_app.py", "package_app.py", "android_licences.py"):
+        source = (ROOT / "tools" / tool).read_text(encoding="utf-8")
+        assert f'PROJECT_URL = "{links.PROJECT_URL}"' in source, tool
+    owner = links.PROJECT_URL.rsplit("/", 1)[0]
+    written = [*DOCUMENTS, *FORMS.glob("*.yml")]
+    for path in written:
+        for found in re.findall(rf"{re.escape(owner)}/([\w.-]+)", path.read_text(encoding="utf-8")):
+            assert f"{owner}/{found.removesuffix('.git')}" == links.PROJECT_URL, (path.name, found)
+
+
+def slug(heading: str) -> str:
+    """The anchor GitHub gives a heading: lower case, punctuation gone, spaces as hyphens."""
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading).lower()
+    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+
+
+def anchors(path: Path) -> set[str]:
+    text = FENCE.sub("", path.read_text(encoding="utf-8"))
+    return {slug(heading) for heading in HEADING.findall(text)}
+
+
+@pytest.mark.parametrize("document", DOCUMENTS, ids=lambda path: path.name)
+def test_the_links_of_a_document_lead_somewhere(document: Path) -> None:
+    text = FENCE.sub("", document.read_text(encoding="utf-8"))
+    broken = []
+    for target in LINK.findall(text):
+        if re.match(r"[a-z][a-z0-9+.-]*:", target):  # https:, mailto:: not ours to check
+            continue
+        name, _, anchor = target.partition("#")
+        file = document if not name else (document.parent / name).resolve()
+        missing = not file.exists()
+        if missing or (anchor and file.suffix == ".md" and anchor not in anchors(file)):
+            broken.append(target)
+    assert not broken, broken

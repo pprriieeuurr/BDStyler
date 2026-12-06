@@ -37,6 +37,40 @@
   the project (even to another drive or another system). Whatever remains missing is reported on opening,
   with the option to **search a folder** for it (by name, preferring the same parent folders); the "Compile"
   dialog refuses a missing video *before* any encoding and reports menu images missing or unreadable.
+* **A project file that says anything is refused, not fatal** (`models/base.py`,
+  `models/serialization.py`): positions and sizes (a million pixels), font sizes (2000), outlines and
+  borders (1000), corner radii and the numbers of a sound stream are bounded where the objects are built,
+  and an integer beyond 2⁵³ — what JSON keeps exact — is refused where it is read, with its place
+  (`menus[0].elements[1].font.size`). A file corrected by hand, or damaged, used to open and then crash
+  the editor, whose Qt counts in 32 bits.
+* **Unsaved changes kept aside** (`core/recovery.py`, `gui/recovery.py`): while a project has unsaved
+  changes, its window writes a copy of it every minute into the `recovery` folder of the configuration
+  folder — atomically, and never over the project file: saving stays the user's decision —, and once more
+  before the "Compile" dialog opens. The copy goes when the project is saved, when its changes are given
+  up and when the window closes normally. Each window is a session that holds a lock (`QLockFile`) for as
+  long as its process lives: at startup, the copies whose lock can be taken come from sessions that ended
+  badly (a crash, a power cut, a killed process), and a dialog offers to open one — the project comes
+  back as it was, marked as modified, its file untouched —, to delete it, or to decide later. A copy that
+  cannot be read is reported and left where it is; the locks that dead sessions left without a copy are
+  swept.
+* **Journal and unexpected errors** (`core/logs.py`, `gui/crash.py`): the windowed application keeps a
+  journal in the `logs` folder of the configuration folder, through the standard `logging` —
+  `bdstyler.log`, a megabyte, then three older files: what runs (version, system, Qt, language), the
+  projects opened and saved, the lines of the "Compile" dialog, what Qt complains about, and the trace of
+  every unexpected error; `crash.log` receives what `faulthandler` can still say when the program dies
+  for good. An exception that nothing catches — in a slot, an event handler or a thread — used to pass
+  in silence, Qt going on and the packaged application having no console: it now goes to the journal,
+  then a dialog tells it from the event loop, once per distinct error, with the details to copy into a
+  report. **Nothing is ever sent**; a journal that cannot be written never blocks the application; the
+  command line keeps none.
+* **Help menu** (`gui/links.py`): the documentation, the newest release and the page where a problem is
+  reported open in the browser of the system, the folder of the journal in its file manager. BDStyler
+  itself never reads the network: "Latest version online" is a link, not a check.
+* **Projects handed by the system**: a `.bdstyler` file dropped on the window is opened, once the unsaved
+  changes are saved or given up; the Windows installer, the macOS bundle (`CFBundleDocumentTypes`, and the
+  `FileOpen` event that `gui.app.FileOpener` takes) and the Debian package (a shared-mime-info type,
+  `packaging/linux/bdstyler.xml`, which the menu entry names) declare the project files, so that a double
+  click opens them. The value of an option of Qt (`-platform xcb`) is no longer taken for a project.
 * **Preferences** (`core/settings.py`, `gui/preferences_dialog.py`, Edit → Preferences): ffmpeg and ffprobe
   folder, checked by running them (version, libx264 encoder) and found in the `bin` subfolder of an archive;
   `settings.json` file in the user's configuration folder (`BDSTYLER_CONFIG_DIR` replaces it), and the
@@ -185,6 +219,10 @@ BDStyler/
 ├─ requirements-disc.txt             disc extras pinned with SHA-256 hashes (--require-hashes)
 ├─ requirements-package.txt          PyInstaller and its dependencies, pinned with hashes (build)
 ├─ README.md
+├─ CHANGELOG.md                      what each release changed
+├─ CONTRIBUTING.md                   reporting a problem, testing on a player, translating, changing the code
+├─ SECURITY.md                       reporting a security problem; what BDStyler does with files and network
+├─ .github/ISSUE_TEMPLATE/           the forms of the page that Help → "Report a problem…" opens
 ├─ docs/
 │  ├─ ARCHITECTURE.md                (this file)
 │  ├─ BLURAY_MENUS.md                verification: IGS, index/MovieObject, tools, UDF
@@ -199,7 +237,8 @@ BDStyler/
 │                                    ffmpeg/build.sh: its ffmpeg, from pinned sources
 ├─ packaging/                        what the packages need: licenses/ (LGPL-3.0 for Qt; Apache-2.0,
 │                                    Chaquopy, libffi, bzip2, Zstandard for the APK),
-│                                    windows/bdstyler.iss (Inno Setup), linux/bdstyler.desktop (menu)
+│                                    windows/bdstyler.iss (Inno Setup), linux/bdstyler.desktop (menu),
+│                                    linux/bdstyler.xml (the type of the project files)
 ├─ tools/make_qualification_disc.py  qualification disc: test media, compilation, checks, test sheet
 ├─ tools/make_screenshots.py         the screenshots of the README: sample media and project, the window
 │                                    photographed offscreen, a real compilation and its diagnosis
@@ -251,7 +290,9 @@ BDStyler/
 │  │  ├─ pipeline.py                 ✅ compilation: check, prepare (Qt), execute (worker thread), clean up
 │  │  ├─ diagnosis.py                ✅ diagnosis of a finished disc: judges, libbluray (ffprobe), report in words
 │  │  ├─ playback.py                 ✅ the disc played without picture: menus, chapters, ends, tracks, Top Menu
-│  │  └─ settings.py                 ✅ preferences (JSON): ffmpeg folder, recent projects
+│  │  ├─ settings.py                 ✅ preferences (JSON): ffmpeg folder, recent projects
+│  │  ├─ logs.py                     ✅ journal of the application (logging): rotating file, crash file, what runs
+│  │  └─ recovery.py                 ✅ recovery copies of unsaved changes: written, listed, read, removed
 │  │
 │  ├─ encoders/                      wrappers around the external tools (imported on demand)
 │  │  ├─ iso.py                      ✅ IsoBackend + UdfkitBackend: UDF 2.50 + metadata; manifest and read-back, cancellable
@@ -291,13 +332,20 @@ BDStyler/
 │  │  └─ canvas.py                   ✅ outlines filled with smooth edges, pictures laid over them, PNG
 │  │
 │  └─ gui/                           PySide6 — the only package that imports Qt
-│     ├─ app.py                      ✅ QApplication, Fusion style, icon, preferences, project as an argument
+│     ├─ app.py                      ✅ QApplication, Fusion style, icon, preferences, journal, project as an
+│     │                                 argument or handed by the system (FileOpener)
+│     ├─ crash.py                    ✅ unexpected errors: journal, then a dialog told once from the event loop
+│     ├─ links.py                    ✅ the addresses of the Help menu; the only doors to the browser and the
+│     │                                 file manager
+│     ├─ recovery.py                 ✅ the copy a window keeps of its unsaved changes, the offer at startup
 │     ├─ self_test.py                ✅ --self-test: on-demand modules, Qt plugins, catalogs, Qt translations, window, templates
 │     ├─ icon.py                     ✅ icon drawn by Qt (16 to 256 px) and the executable's .ico file
 │     ├─ preferences_dialog.py       ✅ "Preferences": ffmpeg folder, status of the tools found, language
-│     ├─ main_window.py              ✅ the window: docks, right-click menu, status bar, drag and drop
-│     ├─ actions.py                  ✅ its 56 actions, menu tabs and toolbars (`WindowActions`, base class)
-│     ├─ project_files.py            ✅ new, open, recent, save, missing files (`ProjectFiles`, base class)
+│     ├─ main_window.py              ✅ the window: docks, right-click menu, status bar, videos and projects
+│     │                                 dropped on it, Help menu
+│     ├─ actions.py                  ✅ its 60 actions, menu tabs and toolbars (`WindowActions`, base class)
+│     ├─ project_files.py            ✅ new, open, recent, save, missing files, recovery at startup
+│     │                                 (`ProjectFiles`, base class)
 │     ├─ background.py               ✅ a task outside the interface thread, behind a dialog that can stop it
 │     ├─ template_dialog.py          ✅ start dialog: gallery of the templates (previews), recent projects
 │     ├─ document.py                 ✅ ProjectDocument: model + QUndoStack + signals
@@ -326,6 +374,7 @@ BDStyler/
    ├─ conftest.py                      sample project, session QApplication, --run-slow option
    ├─ models/ · core/ · test_tasks.py  pure logic
    ├─ test_cli.py                      the command line: its commands, help in each language, Ctrl+C
+   ├─ test_repository.py               the forms that "Report a problem…" opens, the links of the documents
    ├─ test_android_bridge.py           the Python side of the Android application: imports, ffmpeg, language
    ├─ test_android_films_disc.py       its disc of videos: slots of the template, chapter buttons, frame rate, texts, image name
    ├─ test_android_licences.py         the licenses of the APK: inventory, gaps, texts not shipped by a package
@@ -335,7 +384,8 @@ BDStyler/
    │                                   found and started as stand-ins (no test opens a real one)
    ├─ raster/                          the drawing without Qt against that of Qt: places, sizes, colors
    ├─ gui/                             document, commands, scene (real mouse events), window, rasterization,
-   │                                   background tasks, compilation and diagnosis dialogs
+   │                                   background tasks, compilation and diagnosis dialogs, recovery (a
+   │                                   session killed for real), unexpected errors, the entry point
    └─ integration/                     full pipeline with the real ffmpeg, bdmvkit and udfkit (libbluray,
                                        an image over 4 GiB: --run-slow)
 ```
@@ -439,6 +489,11 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **A slot is a title without a video** (`source_path` is `None`), not a new kind of object | Buttons, end of playback and startup already designate titles by identifier: filling a slot is setting fields of a title (one undo step), the file format does not change, and an old project simply has no slot. Removing the empty slots is planned on the model alone (`plan_slot_removal`), then applied through the usual undoable commands. |
 | **Chapters made for the chapter buttons only when the video has none** | A template's chapter menu must work with a home video (no chapters); but the real chapters of a movie or of a concert are worth more than an even split: they are kept, and the validation points at the buttons left over (as at a video too short for a chapter a second). The Android application, which has no editor, removes those buttons (`films_disc.remove_missing_chapters`). |
 | **Tables re-read after their signal, never during it** (`QTimer.singleShot(0, …)`) | Rebuilding a `QTableWidget` inside its own `itemChanged` destroys the item still being edited: re-reading the model is deferred by one turn of the event loop. |
+| **Recovery copies beside the project, never over it** (`core/recovery.py`) | An autosave that writes the project file decides in the user's place and destroys the last state they chose to keep. The copy goes to the configuration folder, named after its session, its paths written in full (it is not next to the files of the project); opening it gives back a project marked as modified, and saving stays a decision. |
+| **A lock per session tells the dead from the living** (`QLockFile`, `gui/recovery.py`) | A copy on disk belongs either to a BDStyler that still runs (two windows are allowed) or to one that died. Qt's lock knows whether the process that took it is alive, on each system: a copy whose lock can be taken is orphaned. No age rule (`setStaleLockTime(0)`): a session lasts for hours. The lock is held by the interface, the files are read and written by `core/`, without Qt. |
+| **The journal through `logging`, started by the entry point only** (`core/logs.py`) | The lower layers log with `logging.getLogger(__name__)` and know nothing of the file; the package gives itself a handler that drops everything, so a library user or the command line gets no file and no noise. The handler never raises and never writes to the error output: two BDStyler share the file, and Windows then refuses to rename it. A megabyte and three older files bound it. |
+| **Unexpected errors told from the event loop, once each** (`gui/crash.py`) | A dialog opened inside the handler that raised would run a nested event loop in the middle of a paint or of a drop; a defect that comes back at each repaint would open it without end. The hook only logs and emits a queued signal — which also brings the errors of the threads to the interface thread —, and the same error (same last frame, same message) is shown once. The report is a text the user copies: nothing is sent. |
+| **One door to the browser and the file manager** (`gui/links.py`) | Every page or folder BDStyler opens goes through `open_url` and `open_folder`: the tests close them (a fixture records what would have been opened) so that no test opens a browser, and what the application may hand to the system is listed in one place. |
 
 ## 4. Flow of a change
 
@@ -512,8 +567,9 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **2048 tests** without a display, **18 of them slow** (`--run-slow`) — models, serialization
-  (pinpointed errors, tuples), project I/O, automatic navigation, undo commands, scene, **real mouse
+* `pytest`: **2201 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+  bounds of what they hold), serialization (pinpointed errors, tuples, numbers out of all proportion
+  refused), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
   menus, chapters, end actions, the tracks after a button, Top Menu, slots; then in the window: the movie
   drawn over the menu, the keys of the remote, a change of the project, a disc that cannot be made), main
@@ -571,11 +627,11 @@ the others (SPIKE_BDMVKIT §7).
   reported, checks of the folder, running the self-test (the real `python -m bdstyler --self-test`, missing
   program, refused by Windows, silent, without a report), damaged installation spotted before building,
   bundled catalogs and languages reported by the self-test, "read-only" folders from a previous build
-  deleted; layout of the application on each system (folder, macOS bundle), `.icns` icon, `Info.plist` and
-  signature, licenses of Qt and of the Linux system libraries, native Qt platform of each system, display
+  deleted; layout of the application on each system (folder, macOS bundle), `.icns` icon, `Info.plist`
+  (its languages, the project files it declares and opens) and signature, licenses of Qt and of the Linux system libraries, native Qt platform of each system, display
   of Linux, `--installed` and `--judge`. For the packages: names, architecture, zip and tar contents,
   definitions of the Inno Setup script, `hdiutil` commands (tried again when busy), tree and `control` file
-  of the Debian package, menu entry.
+  of the Debian package, menu entry and type of the project files.
   For the templates: each one valid as it is (only the videos missing, elements inside the menu, every
   button reachable), wired to its slots, then **compiled into a plan** once its videos are chosen; slots
   filled in the natural order of the names, chapters spread for the chapter buttons (never in place of
@@ -608,6 +664,20 @@ the others (SPIKE_BDMVKIT §7).
   headers) on synthetic streams and on those of the real x264, the judge (each refusal on its own), the
   chapters moved onto IDR pictures, the copy in the plan and in the "Title" panel, and the writer that
   copies, examines, measures the room of a copy and re-encodes a refused one.
+  For what protects the work and tells the errors: the journal (its lines, its rotation, a folder that
+  cannot be made, a file that Windows refuses to rename, `faulthandler` given back as it was, and **a
+  real hard crash** in a separate process, found in `crash.log`); the recovery copies (atomic writing,
+  an unreadable copy left where it is) and their keeper (a copy only while there are unsaved changes,
+  removed by saving, by a new project and by a normal close; **a session killed for real**, whose copy
+  the next one finds, while the copy of a session that still runs is left alone; locks swept); the offer
+  at startup (recover, later, delete, a copy that cannot be read); the reporter of unexpected errors (an
+  exception raised in a slot and one raised in a thread reach the dialog on the interface thread, the
+  same error once, Ctrl+C left alone); the Help menu — **no test opens a browser**, a fixture records
+  what would have been opened —; a project dropped on the window or handed by the system
+  (`QFileOpenEvent`); the forms of the page that "Report a problem…" opens and the links of the
+  Markdown documents, file and heading; and the entry point itself: `main()` with and without a project, then **in a
+  separate process, with an option of Qt before the project**. No test may open a modal dialog (the
+  suite would wait for ever): the windows of these tests fail on any question they did not replace.
 * **Integration tests** (`tests/integration/`, `integration` marker): the full pipeline with the real
   ffmpeg, `bdmvkit` and `udfkit` (≈ 25 s; skipped if one is missing, except where
   `BDSTYLER_REQUIRE_INTEGRATION` is set, as in the CI: a missing tool then fails), including compilation through
@@ -637,7 +707,7 @@ the others (SPIKE_BDMVKIT §7).
   digests of the manifest, and Python never holds more than a few MiB.
 * `ruff` (lint + format, 100 columns): no errors in the whole repository, the Python blocks of the Markdown
   files included (the spike scripts get an `E501` / `RUF059` tolerance in `pyproject.toml`).
-* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 92 files of `src/bdstyler`, verified
+* **`mypy` (strict, configured in `pyproject.toml`)**: no errors in the 104 files of `src/bdstyler`, verified
   by continuous integration since 2026-12-03. The first pass found 33 errors, fixed without any change in
   behavior (including an `actions()` method that shadowed `QWidget`'s). PySide6 6.12's stubs want the format
   of `QImage.save` as bytes, which Qt refuses at runtime: two commented `type: ignore[call-overload]`. The
@@ -781,10 +851,20 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    chosen for the disc, ✅ **Android
    application** (2026-12-05, release 0.7.0): a disc of the videos of the phone, compiled on the phone
    (`android/`: Kotlin and Compose, the core embedded by Chaquopy, `raster/` instead of Qt, ffmpeg built
-   for the APK), its licenses shown by the application.
+   for the APK), its licenses shown by the application, ✅ **a safety net before a stable version**
+   (2026-12-06, release 0.10.0): unsaved changes recovered after a crash, a journal and a dialog for
+   the unexpected errors, a Help menu, project files opened by the system on Windows, macOS and Linux,
+   and a project file that says anything refused on opening instead of fatal to the editor.
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI; the Android application has been tried on one phone only, and its speed has not
    been measured. The English translations (interface and documentation) have only been reviewed by
    their author: a review by a native English speaker is still to be done. The German, Spanish and Italian
    catalogs were drafted with an AI assistant: a review by native speakers is still to be done too.
+9. 🔜 **A first stable version**. What software can prove without a player and without a person is
+   done, and kept by the tests; what separates 0.x from 1.0 is the rest: the defects that the first
+   player showed (C9, D1, D2) closed or documented; the experimental options (video copy, music of a
+   menu) played by a player, or kept under their label; discs played by more than one player; one real
+   burn through "Burn the disc…" on each system; the macOS, Linux and Windows x64 applications used by
+   someone; the translations reviewed by native speakers; the applications signed, or the warnings of
+   the systems accepted and documented. Until then the README keeps its warning.
