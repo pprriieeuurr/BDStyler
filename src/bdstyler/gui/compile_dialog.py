@@ -28,6 +28,7 @@ window, a command that can be undone — before checking everything again.
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 import traceback
@@ -35,8 +36,8 @@ from collections.abc import Callable
 from enum import Enum, auto
 from pathlib import Path
 
-from PySide6.QtCore import QStandardPaths, Qt, QThread, QTimer, QUrl, Signal, Slot
-from PySide6.QtGui import QBrush, QCloseEvent, QColor, QDesktopServices, QGuiApplication
+from PySide6.QtCore import QStandardPaths, Qt, QThread, QTimer, Signal, Slot
+from PySide6.QtGui import QBrush, QCloseEvent, QColor, QGuiApplication
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -83,6 +84,7 @@ from bdstyler.encoders.burner import handed_over
 from bdstyler.i18n import format_decimal, tr, tr_noop, trn
 from bdstyler.models import DiscType, Project, SubtitleColor, SubtitleSize, VideoQuality
 
+from . import links
 from .burn import Burner
 from .menu_raster import render_menu_assets
 from .qt_utils import picture_readable, tone
@@ -156,6 +158,9 @@ def default_output_base(project_path: Path | None) -> Path:
         return project_path.parent
     movies = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.MoviesLocation)
     return Path(movies) if movies else Path.home()
+
+
+_LOG = logging.getLogger(__name__)
 
 
 # --------------------------------------------------------------------------- #
@@ -762,6 +767,7 @@ class CompileDialog(QDialog):
     def _log(self, text: str) -> None:
         stamp = format_duration(self._elapsed()) if self._started else "0:00"
         self.log_view.appendPlainText(f"[{stamp}] {text}")
+        _LOG.info("[%s] %s", stamp, text)  # the journal keeps what the dialog showed
 
     # ------------------------------------------------------------------ buttons
     def _browse_folder(self) -> None:
@@ -874,4 +880,4 @@ def _row(edit: QLineEdit, button: QPushButton) -> QWidget:
 
 
 def _open_folder(path: Path) -> None:
-    QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+    links.open_folder(path)

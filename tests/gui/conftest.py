@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 import shiboken6
 from PySide6.QtGui import QClipboard, QGuiApplication
 from PySide6.QtWidgets import QApplication
 
+from bdstyler.gui import links
 from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.document import ProjectDocument
@@ -40,6 +42,23 @@ def delete_parentless_windows() -> Iterator[None]:
             and not (isinstance(widget, CompileDialog) and widget.is_running())
         ):
             shiboken6.delete(widget)
+
+
+@pytest.fixture(autouse=True)
+def opened_outside(monkeypatch: pytest.MonkeyPatch) -> list[str | Path]:
+    """No test opens a browser or a file manager: what BDStyler would have handed to the
+    system (:mod:`bdstyler.gui.links`, its only doors) is noted here instead, the addresses as
+    they are and the folders as their path.
+    """
+    opened: list[str | Path] = []
+
+    def note(target: str | Path) -> bool:
+        opened.append(target)
+        return True
+
+    monkeypatch.setattr(links, "open_url", note)
+    monkeypatch.setattr(links, "open_folder", note)
+    return opened
 
 
 @pytest.fixture

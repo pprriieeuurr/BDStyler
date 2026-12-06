@@ -15,4 +15,11 @@ Layout of the subpackages (details in ``docs/ARCHITECTURE.md``):
 * :mod:`bdstyler.gui`         — PySide6 interface (WYSIWYG menu editor, main window).
 """
 
+import logging
+
 __version__ = "0.9.1"
+
+# The journal of the application (bdstyler.core.logs) is started by its entry points; until
+# then, and for whoever uses the package as a library, what the modules log is dropped rather
+# than written to the error output by Python's handler of last resort.
+logging.getLogger(__name__).addHandler(logging.NullHandler())

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from PySide6.QtGui import QAction
@@ -78,3 +79,80 @@ def test_view_actions_start_from_the_view_settings(window: MainWindow) -> None:
 def test_zoom_text() -> None:
     assert zoom_text(0.314) == "31 %"
     assert zoom_text(1.0) == "100 %"
+
+
+class TestHelpMenu:
+    def test_the_menu_goes_from_the_documentation_to_the_about_boxes(
+        self, window: MainWindow
+    ) -> None:
+        menu = window.menuBar().actions()[-1].menu()
+        assert menu.title() == "A&ide"
+        assert [action.text() for action in menu.actions()] == [
+            "&Documentation en ligne",
+            "Dernière &version en ligne",
+            "",
+            "&Signaler un problème…",
+            "Ouvrir le dossier du &journal",
+            "",
+            "À &propos de BDStyler",
+            "À propos de &Qt",
+        ]
+        assert all(action.statusTip() for action in menu.actions()[:5] if action.text())
+
+    def test_the_pages_of_the_project_open_in_the_browser(
+        self, window: MainWindow, opened_outside: list[str | Path]
+    ) -> None:
+        window.act_documentation.trigger()
+        window.act_releases.trigger()
+        window.act_report_problem.trigger()
+        assert opened_outside == [
+            "https://github.com/pprriieeuurr/BDStyler#readme",
+            "https://github.com/pprriieeuurr/BDStyler/releases/latest",
+            "https://github.com/pprriieeuurr/BDStyler/issues/new/choose",
+        ]
+
+    def test_the_folder_of_the_journal_is_made_then_shown(
+        self,
+        qapp: QApplication,
+        sample_project: Project,
+        tmp_path: Path,
+        opened_outside: list[str | Path],
+    ) -> None:
+        folder = tmp_path / "config" / "logs"  # nothing was logged yet: it does not exist
+        win = MainWindow(ProjectDocument(sample_project), restore_state=False, log_dir=folder)
+        try:
+            win.act_log_folder.trigger()
+            assert folder.is_dir() and opened_outside == [folder]
+        finally:
+            win.close()
+
+    def test_a_window_without_a_journal_says_so(
+        self, window: MainWindow, opened_outside: list[str | Path]
+    ) -> None:
+        told: list[tuple[str, str]] = []
+        window.show_information = lambda title, text: told.append((title, text))
+        window.act_log_folder.trigger()
+        assert told == [("Journal", "Aucun journal n'est tenu pour cette fenêtre.")]
+        assert opened_outside == []
+
+    def test_a_journal_folder_that_cannot_be_made_is_reported(
+        self,
+        qapp: QApplication,
+        sample_project: Project,
+        tmp_path: Path,
+        opened_outside: list[str | Path],
+    ) -> None:
+        blocker = tmp_path / "file"
+        blocker.write_text("not a folder", encoding="utf-8")
+        win = MainWindow(
+            ProjectDocument(sample_project), restore_state=False, log_dir=blocker / "logs"
+        )
+        errors: list[tuple[str, str]] = []
+        win.report_error = lambda title, text: errors.append((title, text))
+        try:
+            win.act_log_folder.trigger()
+            ((title, text),) = errors
+            assert title == "Journal" and text.startswith(str(blocker / "logs"))
+            assert opened_outside == []
+        finally:
+            win.close()

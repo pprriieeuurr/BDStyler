@@ -240,6 +240,32 @@ class WindowActions(QMainWindow):
             ),
         )
         # Help
+        self.act_documentation = a(
+            tr("&Documentation en ligne"),
+            window.show_documentation,
+            shortcut=SK.HelpContents,
+            tip=tr("Ouvrir le mode d'emploi de BDStyler dans le navigateur"),
+        )
+        self.act_report_problem = a(
+            tr("&Signaler un problème…"),
+            window.report_problem,
+            tip=tr(
+                "Ouvrir la page de BDStyler où décrire un problème ; rien n'est envoyé "
+                "automatiquement"
+            ),
+        )
+        self.act_log_folder = a(
+            tr("Ouvrir le dossier du &journal"),
+            window.show_log_folder,
+            tip=tr(
+                "Les fichiers à joindre à un signalement : ce que BDStyler a fait et ses erreurs"
+            ),
+        )
+        self.act_releases = a(
+            tr("Dernière &version en ligne"),
+            window.show_releases,
+            tip=tr("Ouvrir la page de la dernière version publiée, à comparer avec la vôtre"),
+        )
         self.act_about = a(tr("À &propos de BDStyler"), window.about)
         self.act_about_qt = a(tr("À propos de &Qt"), QApplication.aboutQt)
 
@@ -319,6 +345,10 @@ class WindowActions(QMainWindow):
         )
 
         help_menu = bar.addMenu(tr("A&ide"))
+        help_menu.addActions([self.act_documentation, self.act_releases])
+        help_menu.addSeparator()
+        help_menu.addActions([self.act_report_problem, self.act_log_folder])
+        help_menu.addSeparator()
         help_menu.addActions([self.act_about, self.act_about_qt])
 
     def _build_toolbars(self) -> None:

@@ -55,6 +55,7 @@ from bdstyler.core.templates import Template, templates
 from bdstyler.encoders.tools import ToolInfo, inspect_tool
 from bdstyler.gui import operations as ops
 from bdstyler.gui.compile_dialog import CompileDialog
+from bdstyler.gui.crash import ErrorDialog
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
@@ -818,4 +819,29 @@ def test_the_diagnosis_dialog_is_translated(
 ) -> None:
     seen = diagnosis_dialog_texts(qapp, translated_project, tmp_path)
     assert any(text.startswith("✗  ") for text in seen)  # the disc was diagnosed
+    assert untranslated(seen, language) == []
+
+
+# ----------------------------------------------------------------------- unexpected error
+def error_dialog() -> ErrorDialog:
+    return ErrorDialog(
+        "what runs, then the trace", log_dir=Path("logs"), open_url=str, open_folder=str
+    )
+
+
+def error_dialog_texts() -> list[str]:
+    """The dialog of an unexpected error, and what its first button says once clicked."""
+    return [*texts(error_dialog()), tr("Détails &copiés")]
+
+
+def test_the_error_dialog_is_in_english(qapp: QApplication, english: None) -> None:
+    seen = error_dialog_texts()
+    assert {"Unexpected error", "&Copy details", "Details &copied"} <= set(seen)
+    assert any("(File → Save as…)" in text for text in seen)  # the menu, as it is named
+    assert french_leftovers(seen) == []
+
+
+def test_the_error_dialog_is_translated(qapp: QApplication, language: str) -> None:
+    seen = error_dialog_texts()
+    assert {tr("Erreur inattendue"), tr("&Copier les détails")} <= set(seen)
     assert untranslated(seen, language) == []

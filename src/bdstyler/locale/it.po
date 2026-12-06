@@ -2730,6 +2730,47 @@ msgstr ""
 "capitoli · Fine: fine del titolo · F5: tornare alla modifica"
 
 #: bdstyler/gui/actions.py
+msgid "&Documentation en ligne"
+msgstr "&Documentazione online"
+
+#: bdstyler/gui/actions.py
+msgid "Ouvrir le mode d'emploi de BDStyler dans le navigateur"
+msgstr "Aprire la guida all'uso di BDStyler nel browser"
+
+#: bdstyler/gui/actions.py
+msgid "&Signaler un problème…"
+msgstr "&Segnala un problema…"
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Ouvrir la page de BDStyler où décrire un problème ; rien n'est envoyé "
+"automatiquement"
+msgstr ""
+"Aprire la pagina di BDStyler in cui descrivere un problema; nulla viene "
+"inviato automaticamente"
+
+#: bdstyler/gui/actions.py bdstyler/gui/crash.py
+msgid "Ouvrir le dossier du &journal"
+msgstr "Apri la cartella del &registro"
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Les fichiers à joindre à un signalement : ce que BDStyler a fait et ses "
+"erreurs"
+msgstr ""
+"I file da allegare a una segnalazione: ciò che BDStyler ha fatto e i suoi "
+"errori"
+
+#: bdstyler/gui/actions.py
+msgid "Dernière &version en ligne"
+msgstr "Ultima &versione online"
+
+#: bdstyler/gui/actions.py
+msgid "Ouvrir la page de la dernière version publiée, à comparer avec la vôtre"
+msgstr ""
+"Aprire la pagina dell'ultima versione pubblicata, da confrontare con la tua"
+
+#: bdstyler/gui/actions.py
 msgid "À &propos de BDStyler"
 msgstr "&Informazioni su BDStyler"
 
@@ -3180,6 +3221,38 @@ msgstr "Compilazione in corso"
 msgid "Interrompre la compilation ? Les fichiers déjà écrits seront supprimés."
 msgstr "Interrompere la compilazione? I file già scritti verranno eliminati."
 
+#: bdstyler/gui/crash.py
+msgid "Erreur inattendue"
+msgstr "Errore imprevisto"
+
+#: bdstyler/gui/crash.py
+msgid ""
+"<b>BDStyler a rencontré une erreur inattendue.</b><br><br>Votre projet reste "
+"ouvert. Par précaution, enregistrez-le sous un autre nom (Fichier → "
+"Enregistrer sous…), puis redémarrez BDStyler.<br><br>Si l'erreur revient, "
+"signalez-la : les détails ci-dessous aident à la corriger. Rien n'est envoyé "
+"sans vous : copiez-les dans votre signalement, après avoir retiré ce que "
+"vous ne voulez pas montrer (noms de fichiers, dossiers)."
+msgstr ""
+"<b>BDStyler ha riscontrato un errore imprevisto.</b><br><br>Il tuo progetto "
+"resta aperto. Per precauzione, salvalo con un altro nome (File → Salva con "
+"nome…), poi riavvia BDStyler.<br><br>Se l'errore si ripresenta, segnalalo: i "
+"dettagli qui sotto aiutano a correggerlo. Nulla viene inviato senza di te: "
+"copiali nella tua segnalazione, dopo aver tolto ciò che non vuoi mostrare "
+"(nomi di file, cartelle)."
+
+#: bdstyler/gui/crash.py
+msgid "&Copier les détails"
+msgstr "&Copia i dettagli"
+
+#: bdstyler/gui/crash.py
+msgid "&Signaler le problème…"
+msgstr "&Segnala il problema…"
+
+#: bdstyler/gui/crash.py
+msgid "Détails &copiés"
+msgstr "Dettagli &copiati"
+
 #: bdstyler/gui/descriptions.py bdstyler/gui/properties_panel.py
 msgid "Aucune action"
 msgstr "Nessuna azione"
@@ -3537,6 +3610,14 @@ msgstr "«{label}» → {actions}"
 #: bdstyler/gui/main_window.py
 msgid "À propos de BDStyler"
 msgstr "Informazioni su BDStyler"
+
+#: bdstyler/gui/main_window.py
+msgid "Journal"
+msgstr "Registro"
+
+#: bdstyler/gui/main_window.py
+msgid "Aucun journal n'est tenu pour cette fenêtre."
+msgstr "Per questa finestra non viene tenuto alcun registro."
 
 #: bdstyler/gui/main_window.py
 #, python-brace-format

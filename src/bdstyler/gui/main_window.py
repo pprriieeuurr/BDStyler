@@ -52,7 +52,7 @@ from bdstyler.models import (
 )
 from bdstyler.tasks import OperationCancelled
 
-from . import clipboard
+from . import clipboard, links
 from . import operations as ops
 from .actions import zoom_text
 from .background import run_task
@@ -96,10 +96,13 @@ class MainWindow(ProjectFiles):
         *,
         restore_state: bool = True,
         settings: SettingsStore | None = None,
+        log_dir: Path | None = None,
     ) -> None:
         super().__init__()
         #: Preferences (recent projects, ffmpeg folder); without a file if not provided.
         self.settings_store = settings if settings is not None else SettingsStore()
+        #: Folder of the journal, which the Help menu opens; ``None``: no journal is kept.
+        self.log_dir = log_dir
         self._doc: ProjectDocument | None = None
         self._scenes: dict[str, MenuScene] = {}
         self._views: dict[str, MenuView] = {}
@@ -133,6 +136,9 @@ class MainWindow(ProjectFiles):
         self.choose_image: Callable[[], Path | None] = self._choose_image_box
         #: Hands an image to the burning tool of the system (its attributes are replaceable).
         self.burner = Burner(self)
+        #: A page in the browser, a folder in the file manager (never opened by the tests).
+        self.open_url: Callable[[str], object] = links.open_url
+        self.open_folder: Callable[[Path], object] = links.open_folder
 
         self.setAcceptDrops(True)
         self.resize(1440, 900)
@@ -1258,6 +1264,32 @@ class MainWindow(ProjectFiles):
     # ======================================================================== help
     def about(self) -> None:
         QMessageBox.about(self, tr("À propos de BDStyler"), about_text())
+
+    def show_documentation(self) -> None:
+        """Help → Documentation: the README of the project, in the browser."""
+        self.open_url(links.DOCUMENTATION_URL)
+
+    def report_problem(self) -> None:
+        """Help → Report a problem: the page of the project where one is described."""
+        self.open_url(links.ISSUES_URL)
+
+    def show_releases(self) -> None:
+        """Help → Latest version: the page of the newest release (nothing is read from here:
+        the user compares it with the version of Help → About).
+        """
+        self.open_url(links.RELEASES_URL)
+
+    def show_log_folder(self) -> None:
+        """Help → Open the journal folder: the files to attach to a report."""
+        if self.log_dir is None:
+            self.show_information(tr("Journal"), tr("Aucun journal n'est tenu pour cette fenêtre."))
+            return
+        try:
+            self.log_dir.mkdir(parents=True, exist_ok=True)
+        except OSError as error:
+            self.report_error(tr("Journal"), f"{self.log_dir}\n\n{error}")
+            return
+        self.open_folder(self.log_dir)
 
 
 def about_text() -> str:

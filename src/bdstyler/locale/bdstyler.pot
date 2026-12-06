@@ -2543,6 +2543,42 @@ msgid ""
 msgstr ""
 
 #: bdstyler/gui/actions.py
+msgid "&Documentation en ligne"
+msgstr ""
+
+#: bdstyler/gui/actions.py
+msgid "Ouvrir le mode d'emploi de BDStyler dans le navigateur"
+msgstr ""
+
+#: bdstyler/gui/actions.py
+msgid "&Signaler un problème…"
+msgstr ""
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Ouvrir la page de BDStyler où décrire un problème ; rien n'est envoyé "
+"automatiquement"
+msgstr ""
+
+#: bdstyler/gui/actions.py bdstyler/gui/crash.py
+msgid "Ouvrir le dossier du &journal"
+msgstr ""
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Les fichiers à joindre à un signalement : ce que BDStyler a fait et ses "
+"erreurs"
+msgstr ""
+
+#: bdstyler/gui/actions.py
+msgid "Dernière &version en ligne"
+msgstr ""
+
+#: bdstyler/gui/actions.py
+msgid "Ouvrir la page de la dernière version publiée, à comparer avec la vôtre"
+msgstr ""
+
+#: bdstyler/gui/actions.py
 msgid "À &propos de BDStyler"
 msgstr ""
 
@@ -2972,6 +3008,32 @@ msgstr ""
 msgid "Interrompre la compilation ? Les fichiers déjà écrits seront supprimés."
 msgstr ""
 
+#: bdstyler/gui/crash.py
+msgid "Erreur inattendue"
+msgstr ""
+
+#: bdstyler/gui/crash.py
+msgid ""
+"<b>BDStyler a rencontré une erreur inattendue.</b><br><br>Votre projet reste "
+"ouvert. Par précaution, enregistrez-le sous un autre nom (Fichier → "
+"Enregistrer sous…), puis redémarrez BDStyler.<br><br>Si l'erreur revient, "
+"signalez-la : les détails ci-dessous aident à la corriger. Rien n'est envoyé "
+"sans vous : copiez-les dans votre signalement, après avoir retiré ce que "
+"vous ne voulez pas montrer (noms de fichiers, dossiers)."
+msgstr ""
+
+#: bdstyler/gui/crash.py
+msgid "&Copier les détails"
+msgstr ""
+
+#: bdstyler/gui/crash.py
+msgid "&Signaler le problème…"
+msgstr ""
+
+#: bdstyler/gui/crash.py
+msgid "Détails &copiés"
+msgstr ""
+
 #: bdstyler/gui/descriptions.py bdstyler/gui/properties_panel.py
 msgid "Aucune action"
 msgstr ""
@@ -3315,6 +3377,14 @@ msgstr ""
 
 #: bdstyler/gui/main_window.py
 msgid "À propos de BDStyler"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
+msgid "Journal"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
+msgid "Aucun journal n'est tenu pour cette fenêtre."
 msgstr ""
 
 #: bdstyler/gui/main_window.py

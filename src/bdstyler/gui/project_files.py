@@ -9,6 +9,7 @@ and the dialogs that the tests replace (``choose_start``, ``ask_missing_folder``
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -31,6 +32,8 @@ from .document import ProjectDocument
 from .template_dialog import StartChoice, TemplateDialog
 
 __all__ = ["PROJECT_FILTER", "ProjectFiles", "project_filter"]
+
+_LOG = logging.getLogger(__name__)
 
 #: Filter of the project file dialog (translated when displayed: ``project_filter()``).
 PROJECT_FILTER = tr_noop("Projets BDStyler (*{extension});;Tous les fichiers (*)")
@@ -123,8 +126,10 @@ class ProjectFiles(WindowActions):
         try:
             project = load_project(path)
         except (OSError, ProjectFormatError) as exc:
+            _LOG.info("Project not opened: %s (%s)", path, exc)
             self.report_error(tr("Ouverture impossible"), f"{path.name}\n\n{exc}")
             return False
+        _LOG.info("Project opened: %s", path)
         project, found, missing = self._find_missing_files(project)
         document = ProjectDocument(project, path)
         if found:  # paths corrected: the project differs from its file
@@ -282,8 +287,10 @@ class ProjectFiles(WindowActions):
         try:
             save_project(doc.project, path)
         except (OSError, TypeError, ValueError) as exc:
+            _LOG.warning("Project not saved: %s (%s)", path, exc)
             self.report_error(tr("Enregistrement impossible"), f"{path}\n\n{exc}")
             return False
+        _LOG.info("Project saved: %s", path)
         doc.set_path(path)
         doc.mark_saved()
         self._settings_saved(self.settings_store.remember(path))
