@@ -567,7 +567,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **2201 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **2205 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
@@ -646,7 +646,9 @@ the others (SPIKE_BDMVKIT §7).
   and RLE codes read back field by field, then index, MovieObject and MPLS files built by hand; a coherent
   disc described by hand passes every check, then **each fault slipped into it is found and named** (a
   jump, a chapter, a button's place or neighbors, a stream setting, an EP table, arrival times, a `BACKUP`
-  copy…); UDF images of the real `udfkit`, damaged on purpose; buttons decoded from a hand-made IG stream
+  copy…); UDF images of the real `udfkit`, damaged on purpose, then sound ones that a judge must not call
+  damaged (file data that starts like an anchor, a third anchor where the standard puts it, two anchors
+  wherever they are); buttons decoded from a hand-made IG stream
   (fragments, palette updates, colors of the studio range); the expectations of the sample project; and
   the independence of the judges, which load neither Qt, nor `bdmvkit`, `udfkit` or the writer. The
   diagnosis built on them (`core/diagnosis.py`): ffprobe's answers with and without libbluray (copied

@@ -172,13 +172,17 @@ def _check(image: _Image, lines: list[str], problems: list[str]) -> UdfReport:
     ):
         problems.append("incomplete volume recognition sequence (BEA01, NSR0x, TEA01)")
 
-    # Anchors: at least two of sectors 256, N - 256 and N - 1 (ECMA-167 3/8.4.2.1)
+    # Anchors: at least two of sectors 256, N - 256 and N, N being the last sector of the volume
+    # (ECMA-167 3/8.4.2.1). An image need not have all three, and file data may lie where it
+    # has none: only a sector whose tag says "anchor" and sums right is one, sound or damaged.
+    # Data that merely starts with the two bytes of that identifier is no damaged anchor.
     main: tuple[int, int] | None = None
     anchors = 0
-    for location in dict.fromkeys((256, image.sectors - 256, image.sectors - 1)):
+    last = image.sectors - 1
+    for location in dict.fromkeys((256, last - 256, last)):
         block = image.sector(location)
         tag = read_tag(block, location) if block is not None else None
-        if block is None or tag is None or tag.id != 2:
+        if block is None or tag is None or tag.id != 2 or not tag.checksum_ok:
             lines.append(f"sector {location}: no anchor")
             continue
         length, start = struct.unpack("<II", block[16:24])

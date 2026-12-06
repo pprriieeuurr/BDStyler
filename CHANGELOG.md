@@ -41,6 +41,10 @@ A safety net before a stable version: nothing new goes on the disc.
   rather than at the compilation.
 * **`BDStyler -platform xcb project.bdstyler`**: the value of an option of Qt was taken for the project
   to open.
+* **“Diagnose a disc” no longer calls a sound ISO image damaged.** The judge of the UDF structures (also
+  behind `bdstyler-cli inspect`) looked for the optional third anchor one sector too far, and took file
+  data that happened to start like one for a “damaged anchor”. It now reads the three places the standard
+  gives, and two valid anchors are enough wherever they are. The images themselves were never at fault.
 
 ## 0.9.1 — 2026-12-06
 
