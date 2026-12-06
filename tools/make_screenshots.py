@@ -1,0 +1,485 @@
+"""Redoes the screenshots of the README (``docs/images/``) from the sources of the application.
+
+    .venv\\Scripts\\python tools\\make_screenshots.py --work "C:\\Movies\\Summer Holiday"
+        [--out docs\\images] [--scale 1.5] [--fonts FOLDER] [--only NAME[,NAME…]]
+
+The application runs on Qt's "offscreen" platform and is photographed with ``QWidget.grab``: no
+window appears, the real desktop and the system clipboard are never touched, nothing is burned.
+The interface is the light one, in English, with the Windows fonts (Segoe UI…) loaded from
+``--fonts``, since the offscreen platform has none (on another system, the fonts of the system).
+
+Steps:
+
+1. **sample media** (ffmpeg) in ``WORK/media``: six three-minute 1080p videos of plain colour with
+   silent AC-3 tracks, ``Day 1`` also with four chapters, a second audio track and two subtitle
+   tracks (it is the one that is Blu-ray compliant, the others have to be converted);
+2. **sample project** ``WORK/Summer Holiday.bdstyler``, made from the "Series" template: its
+   videos are added the way the window adds them (ffprobe analysis);
+3. **screenshots** of the project reopened: ``main-window.png``, ``title-panel.png``,
+   ``start-dialog.png`` and ``simulation.png``;
+4. a **real compilation** (encoding, ``BDMV/`` folder, ISO image) in the dialog of the
+   application, photographed when it ends (``compile-dialog.png``), then the diagnosis of the
+   disc that it has just written (``diagnosis.png``).
+
+``--work`` is required: **its path is visible** in the compile and diagnosis dialogs, so take a
+neutral one (nothing with a user name). The folder must be empty or missing; the disc written by
+step 4 stays in it, which is why a second run needs ``--clean``: it removes what a previous run
+made there (the media, the project, the disc folder and its image), and nothing else.
+``--only`` makes some of the images only (the compilation is the slow one, about two minutes).
+Each image is framed by a thin gray line, so that a light window does not melt into a light page.
+Return code: 0 if every image was made.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+from PySide6.QtCore import QEvent, QEventLoop, QLocale, Qt
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QImage, QKeyEvent, QPainter
+from PySide6.QtWidgets import QApplication, QTextBrowser, QWidget
+
+from bdstyler.core.pipeline import Outcome
+from bdstyler.core.project_io import FILE_EXTENSION
+from bdstyler.core.settings import SettingsStore
+from bdstyler.core.templates import build_template
+from bdstyler.gui.app import create_application, install_language
+from bdstyler.gui.compile_dialog import CompileDialog, Phase
+from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.template_dialog import TemplateDialog
+from bdstyler.models import Button, Project, TextElement
+
+ROOT = Path(__file__).resolve().parent.parent
+NAME = "Summer Holiday"
+VOLUME = NAME.upper().replace(" ", "_")  # the volume label of the disc: its folder and its image
+#: What the tool makes in the work folder, and what ``--clean`` removes (nothing else).
+OWN_FILES = ("media", f"{NAME}{FILE_EXTENSION}", VOLUME, f"{VOLUME}.iso")
+#: The six videos of the series: title, length (s). ``Day 1`` is the rich one.
+DAYS = (
+    ("Day 1", 190),
+    ("Day 2", 186),
+    ("Day 3", 183),
+    ("Day 4", 188),
+    ("Day 5", 181),
+    ("Day 6", 184),
+)
+CHAPTERS = ((0, "Arrival"), (47, "The beach"), (95, "The hike"), (142, "Sunset"))
+SUBTITLES = {
+    "eng": (
+        (4.0, 7.5, "We finally made it."),
+        (52.0, 56.0, "Look at the colour of that water!"),
+        (100.0, 104.5, "<i>Are we sure this is the right path?</i>"),
+        (148.0, 152.0, "Best holiday ever."),
+    ),
+    "fra": (
+        (4.0, 7.5, "On y est enfin arrivés."),
+        (52.0, 56.0, "Regardez la couleur de l'eau !"),
+        (100.0, 104.5, "<i>Êtes-vous sûrs que c'est le bon chemin ?</i>"),
+        (148.0, 152.0, "Les meilleures vacances."),
+    ),
+}
+COLORS = ("0x16202e", "0x2a1f3d", "0x1f3d2a", "0x3d2a1f", "0x1f2a3d", "0x3d1f2a")
+FONT_FILES = (
+    "segoeui*.ttf", "seguisym.ttf", "arial*.ttf", "georgia*.ttf", "impact.ttf", "verdana*.ttf",
+    "trebuc*.ttf",
+)  # fmt: skip
+# Size of the main window, in interface pixels (1.5 times more in the image). Its height makes the
+# Properties panel, which scrolls, end between two rows instead of in the middle of one.
+WINDOW = (1440, 940)
+SIMULATION_HEIGHT = 720
+# The report of the diagnosis ends on its first lines of "Details of the checks" (see fit_report).
+DETAILS_HEADING = "Details of the checks"
+DETAILS_LINES = 3
+FRAME = QColor("#a6a6a6")
+IMAGES = (
+    "main-window", "title-panel", "start-dialog", "simulation", "compile-dialog", "diagnosis",
+)  # fmt: skip
+
+
+class ScreenshotError(RuntimeError):
+    """The tool cannot go on; the message says why."""
+
+
+# --------------------------------------------------------------------------- #
+# Sample media
+# --------------------------------------------------------------------------- #
+def remove_own_files(work: Path) -> None:
+    """What a previous run left in ``work``: its media, project, disc folder and ISO image."""
+    for name in OWN_FILES:
+        path = work / name
+        if path.is_dir():
+            shutil.rmtree(path)
+        elif path.exists():
+            path.unlink()
+
+
+def run(command: list[str]) -> None:
+    done = subprocess.run(
+        command, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
+    )
+    if done.returncode != 0:
+        raise ScreenshotError(f"{Path(command[0]).name} failed: {done.stderr.strip()[-600:]}")
+
+
+def srt(cues: tuple[tuple[float, float, str], ...]) -> str:
+    def stamp(seconds: float) -> str:
+        whole, millis = divmod(round(seconds * 1000), 1000)
+        return f"{whole // 3600:02d}:{whole // 60 % 60:02d}:{whole % 60:02d},{millis:03d}"
+
+    return "\n".join(
+        f"{number}\n{stamp(start)} --> {stamp(end)}\n{text}\n"
+        for number, (start, end, text) in enumerate(cues, 1)
+    )
+
+
+def make_media(folder: Path) -> list[Path]:
+    """The six videos of the series in ``folder``; ``Day 1`` has two audio tracks, two subtitle
+    tracks and four chapters, and is the only one that the analysis (ffprobe) finds compliant
+    with the Blu-ray format (x264 "veryfast" gives a High profile, "ultrafast" a Constrained
+    Baseline one, which has to be converted).
+    """
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None or shutil.which("ffprobe") is None:
+        raise ScreenshotError("ffmpeg and ffprobe cannot be found in the PATH.")
+    folder.mkdir(parents=True, exist_ok=True)
+    metadata = folder / "chapters.ffmeta"
+    ends = [start for start, _ in CHAPTERS[1:]] + [DAYS[0][1]]
+    metadata.write_text(
+        ";FFMETADATA1\n"
+        + "".join(
+            f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={start * 1000}\nEND={end * 1000}\ntitle={name}\n"
+            for (start, name), end in zip(CHAPTERS, ends, strict=True)
+        ),
+        encoding="utf-8",
+    )
+    for language, cues in SUBTITLES.items():
+        (folder / f"{language}.srt").write_text(srt(cues), encoding="utf-8")
+
+    def source(kind: str, seconds: int) -> list[str]:
+        return ["-f", "lavfi", "-i", f"{kind}:d={seconds}"]
+
+    paths: list[Path] = []
+    for (name, seconds), color in zip(DAYS, COLORS, strict=True):
+        path = folder / f"{name}.mkv"
+        video = ["-c:v", "libx264", "-profile:v", "high", "-level:v", "4.1", "-pix_fmt", "yuv420p"]
+        picture = source(f"color=c={color}:s=1920x1080:r=24000/1001", seconds)
+        if name == DAYS[0][0]:
+            command = [
+                ffmpeg, "-y", "-v", "error", *picture,
+                *source("anullsrc=r=48000:cl=5.1", seconds),
+                *source("anullsrc=r=48000:cl=stereo", seconds),
+                "-i", str(folder / "eng.srt"), "-i", str(folder / "fra.srt"), "-i", str(metadata),
+                "-map", "0:v", "-map", "1:a", "-map", "2:a", "-map", "3", "-map", "4",
+                "-map_metadata", "5", "-map_chapters", "5",
+                *video, "-preset", "veryfast",
+                "-c:a:0", "ac3", "-b:a:0", "640k", "-c:a:1", "ac3", "-b:a:1", "192k", "-c:s", "srt",
+                "-metadata:s:a:0", "language=eng", "-metadata:s:a:1", "language=fra",
+                "-metadata:s:s:0", "language=eng", "-metadata:s:s:1", "language=fra",
+                str(path),
+            ]  # fmt: skip
+        else:
+            command = [
+                ffmpeg, "-y", "-v", "error", *picture,
+                *source("anullsrc=r=48000:cl=stereo", seconds),
+                "-map", "0:v", "-map", "1:a", *video, "-preset", "ultrafast",
+                "-c:a", "ac3", "-b:a", "192k", "-metadata:s:a:0", "language=eng", str(path),
+            ]  # fmt: skip
+        run(command)
+        paths.append(path)
+    return paths
+
+
+# --------------------------------------------------------------------------- #
+# Sample project
+# --------------------------------------------------------------------------- #
+def sample_project() -> Project:
+    """The "Series" template, renamed: six days by the sea."""
+    project = build_template("series")
+    project.name = NAME
+    project.disc.volume_label = VOLUME
+    renamed: dict[str, str] = {}  # the old name of a title -> its new one
+    for title, (name, _) in zip(project.titles, DAYS, strict=True):
+        renamed[title.name] = name
+        title.name = name
+    main = project.main_menu()
+    if main is None:
+        raise ScreenshotError("the template has no main menu")
+    texts = sorted(
+        (element for element in main.elements if isinstance(element, TextElement)),
+        key=lambda element: element.font.size,
+        reverse=True,
+    )
+    for text, words in zip(texts, (NAME, "Six days by the sea"), strict=False):
+        text.text = text.name = words
+    for button in main.buttons():
+        button.label = renamed.get(button.label, button.label)
+    return project
+
+
+def prepare_project(app: QApplication, work: Path, media: list[Path]) -> Path:
+    """Adds the videos to the sample project the way the window does, and saves it."""
+    path = work / f"{NAME}{FILE_EXTENSION}"
+    window = MainWindow(
+        ProjectDocument(sample_project()), restore_state=False, settings=SettingsStore()
+    )
+    window.resize(*WINDOW)
+    window.show()
+    settle(app)
+    window.add_title_paths(media)
+    if any(title.media is None for title in window.document.project.titles):
+        raise ScreenshotError("the sample videos were not analyzed (is ffprobe working?)")
+    for track in window.document.project.titles[0].subtitle_tracks:
+        track.default = track.language == "eng"  # shown from the start of the first day
+    if not window.save_to(path):
+        raise ScreenshotError(f"{path} cannot be written")
+    window.close()
+    window.deleteLater()
+    settle(app)
+    return path
+
+
+# --------------------------------------------------------------------------- #
+# The application, photographed
+# --------------------------------------------------------------------------- #
+def settle(app: QApplication, rounds: int = 8) -> None:
+    for _ in range(rounds):
+        app.processEvents()
+
+
+def wait_until(app: QApplication, done: Callable[[], bool], what: str, timeout: float) -> None:
+    deadline = time.monotonic() + timeout
+    while not done():
+        if time.monotonic() > deadline:
+            raise ScreenshotError(f"timeout while waiting for {what}")
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 50)
+        time.sleep(0.02)
+
+
+def key(code: Qt.Key) -> QKeyEvent:
+    return QKeyEvent(QEvent.Type.KeyPress, code, Qt.KeyboardModifier.NoModifier)
+
+
+class Shooter:
+    """Takes the pictures: ``grab`` of a widget, a thin frame around it, a PNG in ``out``."""
+
+    def __init__(self, app: QApplication, out: Path, scale: float) -> None:
+        self.app, self.out = app, out
+        self.frame = max(1, round(scale))  # a line of about one pixel for the page
+        self.made: list[Path] = []
+
+    def shoot(self, widget: QWidget, name: str) -> Path:
+        settle(self.app)
+        picture = widget.grab().toImage()
+        picture.setDevicePixelRatio(1.0)  # drawn pixel for pixel, not at its (smaller) logical size
+        framed = QImage(
+            picture.width() + 2 * self.frame,
+            picture.height() + 2 * self.frame,
+            QImage.Format.Format_RGB32,
+        )
+        framed.fill(FRAME)
+        painter = QPainter(framed)
+        painter.drawImage(self.frame, self.frame, picture)
+        painter.end()
+        path = self.out / f"{name}.png"
+        self.out.mkdir(parents=True, exist_ok=True)
+        if not framed.save(str(path), "PNG", 0):  # 0: the most compressed
+            raise ScreenshotError(f"{path} cannot be written")
+        print(
+            f"  {path.name}: {framed.width()}x{framed.height()}, {path.stat().st_size // 1024} KiB"
+        )
+        self.made.append(path)
+        return path
+
+
+def load_fonts(folder: Path) -> int:
+    count = 0
+    for pattern in FONT_FILES:
+        for path in sorted(folder.glob(pattern)):
+            if QFontDatabase.addApplicationFont(str(path)) >= 0:
+                count += 1
+    return count
+
+
+def open_window(project: Path) -> MainWindow:
+    window = MainWindow(restore_state=False, settings=SettingsStore())
+    window.resize(*WINDOW)
+    window.show()
+    if not window.open_project_path(project):
+        raise ScreenshotError(f"{project} cannot be opened")
+    window.statusBar().clearMessage()
+    return window
+
+
+def select_button(window: MainWindow, label: str) -> Button:
+    scene = window.current_scene()
+    menu = scene.menu() if scene is not None else None
+    button = next((b for b in menu.buttons() if b.label == label), None) if menu else None
+    if scene is None or button is None:
+        raise ScreenshotError(f"no button '{label}' in the main menu")
+    scene.select_ids([button.id])
+    return button
+
+
+def shoot_window(shooter: Shooter, window: MainWindow, wanted: set[str]) -> None:
+    if "main-window" in wanted:
+        select_button(window, "Play all")
+        window.statusBar().clearMessage()
+        shooter.shoot(window, "main-window")
+    if "title-panel" in wanted:
+        window.show_title(window.document.project.titles[0].id)
+        window.statusBar().clearMessage()
+        # the panel scrolls: its content is photographed whole, whatever the height of the window
+        content = window._title_panel.widget()
+        content.resize(content.width(), content.sizeHint().height())
+        shooter.shoot(content, "title-panel")
+        window._props_dock.raise_()
+    if "simulation" in wanted:
+        scene = window.current_scene()
+        if scene is None:
+            raise ScreenshotError("no menu is open")
+        scene.select_ids([])
+        window.set_simulation(True)
+        settle(shooter.app)
+        scene.keyPressEvent(key(Qt.Key.Key_Return))  # "Play all": the first day, from its start
+        scene.keyPressEvent(key(Qt.Key.Key_PageDown))  # its second chapter
+        docks = (window._tree_dock, window._props_dock, window._title_dock)
+        for dock in docks:
+            dock.hide()  # the disc takes the whole window
+        window.resize(WINDOW[0], SIMULATION_HEIGHT)  # a lower one: the disc is wider than high
+        shooter.shoot(window, "simulation")
+        window.resize(*WINDOW)
+        for dock in docks[:2]:
+            dock.show()
+        window.set_simulation(False)
+
+
+def shoot_start_dialog(shooter: Shooter, window: MainWindow, project: Path) -> None:
+    others = [
+        project.with_name(f"{name}{FILE_EXTENSION}") for name in ("Family Reunion", "Road Trip")
+    ]
+    dialog = TemplateDialog(startup=True, recent=[project, *others], parent=window)
+    dialog.resize(1060, 660)  # its size on a screen of normal size (the offscreen one is small)
+    dialog.select_template("series")
+    dialog.show()
+    shooter.shoot(dialog, "start-dialog")
+    dialog.close()
+    dialog.deleteLater()
+
+
+def fit_report(view: QTextBrowser, heading: str, lines: int) -> None:
+    """Grows or shrinks the dialog of ``view`` until the report ends ``lines`` lines after the
+    first paragraph that reads ``heading``, whole lines only: the report goes on for hundreds of
+    lines (the details of the checks), so the whole of it would make an image of 6000 pixels."""
+    document = view.document()
+    block = document.find(heading).block()
+    if not block.isValid():
+        return  # the report has changed: the dialog keeps its natural size
+    for _ in range(lines):
+        if block.next().isValid():
+            block = block.next()
+    end = document.documentLayout().blockBoundingRect(block).bottom() + document.documentMargin()
+    dialog = view.window()
+    dialog.resize(dialog.width(), dialog.height() + round(end) - view.viewport().height())
+
+
+def compile_and_diagnose(shooter: Shooter, window: MainWindow, wanted: set[str]) -> None:
+    """A real compilation in the dialog, then the diagnosis of what it wrote."""
+    app = shooter.app
+    dialog = window.compile_disc()
+    settle(app)
+    if not isinstance(dialog, CompileDialog) or not dialog.start():
+        raise ScreenshotError("the compilation did not start")
+    wait_until(app, lambda: dialog.phase is Phase.FINISHED, "the end of the compilation", 1800)
+    report = dialog.report
+    if report is None or report.outcome is not Outcome.SUCCEEDED:
+        raise ScreenshotError(f"the compilation failed: {report.message if report else '?'}")
+    if "compile-dialog" in wanted:
+        shooter.shoot(dialog, "compile-dialog")
+    if "diagnosis" in wanted:
+        dialog.diagnose_button.click()
+        wait_until(
+            app,
+            lambda: (
+                window.diagnosis_dialog is not None and window.diagnosis_dialog.found is not None
+            ),
+            "the diagnosis",
+            600,
+        )
+        diagnosis = window.diagnosis_dialog
+        assert diagnosis is not None
+        if diagnosis.found is not None and diagnosis.found.problems:
+            raise ScreenshotError("the disc has problems: " + "; ".join(diagnosis.found.problems))
+        fit_report(diagnosis.report_view, DETAILS_HEADING, DETAILS_LINES)
+        shooter.shoot(diagnosis, "diagnosis")
+
+
+# --------------------------------------------------------------------------- #
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="make_screenshots", description="Redoes the screenshots of the README."
+    )
+    parser.add_argument("--work", type=Path, required=True, help="empty or missing work folder")
+    parser.add_argument("--out", type=Path, default=ROOT / "docs" / "images")
+    parser.add_argument("--scale", type=float, default=1.5, help="pixels per interface pixel")
+    parser.add_argument(
+        "--fonts",
+        type=Path,
+        default=Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts",
+        help="folder of the fonts to load (Segoe UI, Arial, Georgia, Impact, Verdana, Trebuchet)",
+    )
+    parser.add_argument("--only", default=",".join(IMAGES), help="comma-separated image names")
+    parser.add_argument(
+        "--clean", action="store_true", help="first removes what a previous run made in --work"
+    )
+    args = parser.parse_args(argv)
+    wanted = {name.strip() for name in args.only.split(",") if name.strip()}
+    unknown = wanted - set(IMAGES)
+    if unknown:
+        parser.error(f"unknown image(s): {', '.join(sorted(unknown))}; known: {', '.join(IMAGES)}")
+    work: Path = args.work.resolve()
+    if args.clean:
+        remove_own_files(work)
+    if work.exists() and any(work.iterdir()):
+        parser.error(f"{work} is not empty (--clean removes what a previous run made, no more)")
+
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    os.environ["QT_SCALE_FACTOR"] = str(args.scale)
+    try:
+        print("Sample media...")
+        media = make_media(work / "media")
+        app = create_application(["make_screenshots"])
+        if not load_fonts(args.fonts):
+            print(
+                f"Warning: no font in {args.fonts}: the images use the fonts of this system.",
+                file=sys.stderr,
+            )
+        app.setFont(QFont("Segoe UI", 9))
+        install_language(app, "en", ["en"])
+        QLocale.setDefault(QLocale("en_US"))  # "5.0 min", not the decimal comma of the system
+        print("Sample project...")
+        project = prepare_project(app, work, media)
+        shooter = Shooter(app, args.out, args.scale)
+        window = open_window(project)
+        print("Screenshots...")
+        shoot_window(shooter, window, wanted)
+        if "start-dialog" in wanted:
+            shoot_start_dialog(shooter, window, project)
+        if wanted & {"compile-dialog", "diagnosis"}:
+            print("Compilation (encoding, disc folder, ISO image)...")
+            compile_and_diagnose(shooter, window, wanted)
+    except ScreenshotError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    print(f"{len(shooter.made)} image(s) in {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
