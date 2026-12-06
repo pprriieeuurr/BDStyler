@@ -814,8 +814,9 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    and produces a test sheet; the checklist to run in front of the player is in
    [QUALIFICATION.md](QUALIFICATION.md). Menus, playback, sound and chapters work on that player; of the
    three defects found (QUALIFICATION §5), C9 (subtitles) is partly fixed and D1 and D2 are open. **Left**:
-   disc 3 on the player (waiting for new BD-R discs), a disc made with `--copy` (its bonus copied without
-   re-encoding, checklist G) and one made with `--music` (its main menu playing a music, checklist H), then
+   disc 4 on the player (disc 3 as 0.10.0 makes it; waiting for new BD-R discs), a disc made with `--copy`
+   (its bonus copied without re-encoding, checklist G) and one made with `--music` (its main menu playing a
+   music, checklist H), the three images being ready (QUALIFICATION §5), then
    depending on their results: IG PES written by us (DTS), fixes for D1 and D2, HDMV menus executed by a
    full player; results to be recorded in `docs/`.
 8. 🟡 **Finishing touches** — *in progress* (2026-12-03): ✅ movable projects (relative paths, files found

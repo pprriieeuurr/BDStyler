@@ -1,13 +1,14 @@
 # Qualification on a set-top player
 
 Two test discs have been played by a fairly old Panasonic set-top player (trials reported on 2026-12-03):
-most tests pass, three fail — results, causes and fixes in §5. A third disc awaits its trials on that player
-(new BD-R discs are needed); VLC and VideoByte play it without fault, like the previous ones. The discs are
-read back by software — libbluray, ffmpeg, Windows, parsers written for the occasion — but the remaining
-risks are **hardware** ones ([SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md) §7): packet timestamps (ATS), menu (IG)
-and subtitle (PG) packets without DTS, execution of the navigation commands (HDMV), recognition of the file
-system (UDF 2.50). The **qualification disc** puts them all to the test, and this document says what to do
-and what to look for, test by test.
+most tests pass, three fail — results, causes and fixes in §5. A third disc never reached that player (new
+BD-R discs were needed), though VLC and VideoByte play it without fault, like the previous ones; a fourth,
+made with version 0.10.0, takes its place for these trials, with two more for the experimental options (§5).
+The discs are read back by software — libbluray, ffmpeg, Windows, parsers written for the occasion — but the
+remaining risks are **hardware** ones ([SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md) §7): packet timestamps (ATS),
+menu (IG) and subtitle (PG) packets without DTS, execution of the navigation commands (HDMV), recognition of
+the file system (UDF 2.50). The **qualification disc** puts them all to the test, and this document says what
+to do and what to look for, test by test.
 
 The disc describes itself: the picture shows the title, the current chapter with its expected start and the
 elapsed time; each audio track has its own tone; each subtitle announces the time at which it should appear.
@@ -384,3 +385,40 @@ discs 1 to 3, and only the bold text will be bold.
 correctly. They already played discs 1 and 2 without fault: they do not reproduce the player's defects and
 therefore settle neither C9 nor D1. The trial on the player (a fairly old Panasonic, model not noted) awaits
 new BD-R discs.
+
+### Disc 4 — built on 2026-12-06 at 11:23, image `09a3c986…d8ad`
+
+In `out\qualification-4\`; stamp "fabriqué le 06/12/2026 à 11:23" at the bottom right of the main menu. Made
+with BDStyler 0.10.0; all the software checks pass (26). It is disc 3 as BDStyler makes it today. Navigation
+unchanged, byte for byte (`index.bdmv`, `MovieObject.bdmv`, playlists), same tracks, same timestamps of the
+subtitles; what is drawn has changed three times since:
+
+* **plain subtitles use the regular face** of the font (2026-12-04): only "5 bis" is bold in C9, and the
+  other numbers look thinner than on discs 1 to 3;
+* **the 255 colors of each menu are chosen by BDStyler** (2026-12-04), its flat areas exact: A3 looks at them;
+* **no colored edges** (2026-12-05, release 0.6.1): under Windows, ClearType gave the texts of the menus blue
+  and orange edges, and the subtitles another mix of outline and letter. Discs 1 to 3 have them.
+
+French no. 4 is still one object in two segments (65,519 and 10,633 bytes): the conditions of C9 hold.
+
+To do on this disc, in place of disc 3: the whole checklist, A1 to F1 — it is the disc a first stable version
+would be qualified with —, noting what disc 3 asked for: in C9, the times at which each number appears and
+disappears; in D1, the sound heard (440 or 880 Hz) **and** the language of the subtitles; in D3, the language
+shown. And the model and firmware of the player.
+
+Two more discs await the same player, one for each experimental option; each has the whole checklist, and
+its own at the end:
+
+| Disc | Folder | Built | Image | Its own checklist |
+| --- | --- | --- | --- | --- |
+| Bonus copied without re-encoding (`--copy`) | `out\qualification-copie\` | 2026-12-06 at 11:18, BDStyler 0.10.0, 29 checks passed | `8d1bcfff…be80` | G |
+| Music in the main menu (`--music`) | `out\qualification-musique\` | 2026-12-05 at 22:15, BDStyler 0.8.1, 30 checks passed | `1eba2068…907d` | H |
+
+Nothing that writes a disc has changed between 0.8.1 and 0.10.0: the disc with music is the one that 0.10.0
+would make.
+
+**A fault of the judge, not of the disc** (2026-12-06): a first image of disc 4 failed one software check,
+"damaged anchor at sector 152546". The image was sound: `udfkit` records its anchors at sector 256 and in the
+last sector, and the judge of the UDF structures took file data near the end of the image for a third anchor,
+because it started with the same two bytes. Fixed in 0.10.0 (`diagnostics/udfcheck.py`); the disc was then
+made again, and that second image is the one described here.
