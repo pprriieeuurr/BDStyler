@@ -12,6 +12,7 @@ from PySide6.QtGui import (
     QDropEvent,
     QMouseEvent,
     QPainter,
+    QPalette,
     QResizeEvent,
     QWheelEvent,
 )
@@ -53,7 +54,12 @@ class MenuView(QGraphicsView):
             | QPainter.RenderHint.TextAntialiasing
         )
         self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
-        self.setBackgroundBrush(QColor("#1e1e1e"))
+        # Dark gray beyond the menu, through the palette: a background brush on the view would
+        # hide the menu's own background (and the grid), which the scene paints, because
+        # QGraphicsView asks its scene for the background only when it has no brush of its own.
+        palette = self.palette()
+        palette.setColor(QPalette.ColorRole.Base, QColor("#1e1e1e"))
+        self.setPalette(palette)
         # The overlays (navigation arrows, grid) go beyond the items' rectangles: the whole view
         # is repainted rather than partial areas.
         self.setViewportUpdateMode(QGraphicsView.ViewportUpdateMode.FullViewportUpdate)

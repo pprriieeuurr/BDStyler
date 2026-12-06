@@ -17,7 +17,7 @@ from bdstyler.gui.menu_editor.items import ButtonItem
 from bdstyler.gui.menu_editor.scene import MenuScene
 from bdstyler.gui.menu_editor.view import MenuView
 from bdstyler.gui.painting import paint_button
-from bdstyler.models import Button, ButtonState, ElementKind, MenuResolution, Rect
+from bdstyler.models import Background, Button, ButtonState, ElementKind, MenuResolution, Rect
 
 
 @pytest.fixture
@@ -224,6 +224,50 @@ class TestRealMouse:
         qapp.processEvents()
         assert item.element.rect.width == before.width + 60
         assert item.element.rect.x == before.x
+        view.close()
+
+
+class TestViewBackground:
+    """What the view itself paints: the background of the menu, then dark gray around it.
+
+    ``QGraphicsView`` asks its scene for the background only while the view has no brush of its
+    own, so rendering the scene (``TestRendering``) cannot tell: the view is looked at here.
+    """
+
+    @staticmethod
+    def shown(qapp: QApplication, scene: MenuScene) -> MenuView:
+        view = MenuView(scene)
+        view.resize(1100, 700)
+        view.show()
+        qapp.processEvents()
+        return view
+
+    def test_the_view_paints_the_background_of_the_menu_and_gray_around_it(
+        self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        doc.require_menu(scene.menu_id).background = Background(color="#336699")
+        view = self.shown(qapp, scene)
+        image = view.viewport().grab().toImage()
+        free = view.mapFromScene(QPointF(1500, 900))  # no element of the sample menu there
+        assert image.pixelColor(free).name() == "#336699"
+        assert image.pixelColor(2, 2).name() == "#1e1e1e"  # beyond the menu: above its frame
+        view.close()
+
+    def test_the_view_paints_the_grid_on_request(
+        self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        doc.require_menu(scene.menu_id).background = Background(color="#336699")
+        view = self.shown(qapp, scene)
+        view.set_zoom(1.0)  # at a smaller zoom the grid is too dense to be drawn
+        start = view.mapFromScene(QPointF(1000, 800))
+
+        def row(image: QImage) -> set[str]:
+            return {image.pixelColor(start.x() + dx, start.y()).name() for dx in range(30)}
+
+        assert row(view.viewport().grab().toImage()) == {"#336699"}
+        scene.set_show_grid(True)
+        qapp.processEvents()
+        assert len(row(view.viewport().grab().toImage())) > 1  # the lines, lighter than the menu
         view.close()
 
 
