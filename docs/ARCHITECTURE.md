@@ -151,7 +151,8 @@
   **Tried for real on Windows only**, with one drive (HL-DT-ST BU40N, USB) and one kind of disc (CMC
   Magnetics BD-R, 25 GB): one disc given up to the trials of the engine, then three discs burned and
   verified with the finished one, through the command line and through the dialog
-  ([QUALIFICATION §2](QUALIFICATION.md)). **The Linux and macOS paths have never met a drive**: their
+  ([QUALIFICATION §2](QUALIFICATION.md)) — images of 313 MB: **a disc filled to its capacity has never
+  been burned**, nor a BD-R of two layers. **The Linux and macOS paths have never met a drive**: their
   structures and their commands are checked by the tests on every system, no more. BD-RE, DVD and CD are
   not burned.
   The other way stays (`burn/system_tool.py`, `gui/burn.py`; "System tool…" in the dialog, `bdstyler-cli
@@ -919,15 +920,17 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI; the Android application has been tried on one phone only, and its speed has not
-   been measured; the burn has been tried with one drive, on Windows: never on Linux nor on macOS. The
-   English translations (interface and documentation) have only been reviewed by
-   their author: a review by a native English speaker is still to be done. The German, Spanish and Italian
-   catalogs were drafted with an AI assistant: a review by native speakers is still to be done too.
+   been measured; the burn has been tried with one drive, on Windows, and with short images: never on
+   Linux nor on macOS, never on a full disc. The English translations (interface and documentation) have
+   only been reviewed by their author: a review by a native English speaker is still to be done. The
+   German, Spanish and Italian catalogs were drafted with an AI assistant: a review by native speakers is
+   still to be done too.
 9. 🔜 **A first stable version**. What software can prove without a player and without a person is
    done, and kept by the tests; what separates 0.x from 1.0 is the rest: the defects that the first
    player showed (C9, D1, D2) closed or documented; the experimental options (video copy, music of a
    menu) played by a player, or kept under their label; discs played by more than one player; one real
    burn through "Burn the disc…" on each system (done on Windows, with one drive; Linux and macOS are
-   still to do), and burns on more than one drive; the macOS, Linux and Windows x64 applications used by
-   someone; the translations reviewed by native speakers; the applications signed, or the warnings of
-   the systems accepted and documented. Until then the README keeps its warning.
+   still to do), a disc filled to its capacity, and burns on more than one drive; the macOS, Linux and
+   Windows x64 applications used by someone; the translations reviewed by native speakers; the
+   applications signed, or the warnings of the systems accepted and documented. Until then the README
+   keeps its warning.
