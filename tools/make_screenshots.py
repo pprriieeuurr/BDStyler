@@ -4,7 +4,8 @@
         [--out docs\\images] [--scale 1.5] [--fonts FOLDER] [--only NAME[,NAME…]]
 
 The application runs on Qt's "offscreen" platform and is photographed with ``QWidget.grab``: no
-window appears, the real desktop and the system clipboard are never touched, nothing is burned.
+window appears, the real desktop and the system clipboard are never touched, and no optical drive
+is asked anything: the burn that is photographed runs on a drive that exists in memory only.
 The interface is the light one, in English, with the Windows fonts (Segoe UI…) loaded from
 ``--fonts``, since the offscreen platform has none (on another system, the fonts of the system).
 
@@ -18,12 +19,15 @@ Steps:
 3. **screenshots** of the project reopened: ``main-window.png``, ``title-panel.png``,
    ``start-dialog.png`` and ``simulation.png``;
 4. a **real compilation** (encoding, ``BDMV/`` folder, ISO image) in the dialog of the
-   application, photographed when it ends (``compile-dialog.png``), then the diagnosis of the
-   disc that it has just written (``diagnosis.png``).
+   application, photographed when it ends (``compile-dialog.png``); then the burn of that image
+   in the dialog of the application, photographed while it writes (``burn-dialog.png``) — on a
+   simulated drive (:mod:`bdstyler.burn.simulator`) that bears the name of the drive of
+   BDStyler's own trials and goes at the pace of a real one at 4×; then the diagnosis of the disc
+   that was written (``diagnosis.png``).
 
-``--work`` is required: **its path is visible** in the compile and diagnosis dialogs, so take a
-neutral one (nothing with a user name). The folder must be empty or missing; the disc written by
-step 4 stays in it, which is why a second run needs ``--clean``: it removes what a previous run
+``--work`` is required: **its path is visible** in the compile, burn and diagnosis dialogs, so
+take a neutral one (nothing with a user name). The folder must be empty or missing; the disc written
+by step 4 stays in it, which is why a second run needs ``--clean``: it removes what a previous run
 made there (the media, the project, the disc folder, its image and the two files beside the
 image), and nothing else.
 ``--only`` makes some of the images only (the compilation is the slow one, about two minutes).
@@ -46,6 +50,9 @@ from PySide6.QtCore import QEvent, QEventLoop, QLocale, Qt
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QImage, QKeyEvent, QPainter
 from PySide6.QtWidgets import QApplication, QTextBrowser, QWidget
 
+from bdstyler.burn.engine import MmcBackend
+from bdstyler.burn.job import BD_1X_BYTES, Drive
+from bdstyler.burn.simulator import SimulatedDrive
 from bdstyler.core.pipeline import Outcome
 from bdstyler.core.project_io import FILE_EXTENSION
 from bdstyler.core.settings import SettingsStore
@@ -104,8 +111,16 @@ SIMULATION_HEIGHT = 720
 DETAILS_HEADING = "Details of the checks"
 DETAILS_LINES = 3
 FRAME = QColor("#a6a6a6")
+# The drive of the burn dialog: it exists in memory only, under the name and the letter of the drive
+# on which BDStyler was tried, with a disc named as those that it burned. It writes at 4x, and the
+# picture is taken at this share of the bar.
+BURNER = ("HL-DT-ST", "BD-RE BU40N", "D:")
+BURNER_DISC = ("CMCMAG", "BA5", 0)
+BURNER_SPEED = 4
+BURN_SHOWN = 0.3
 IMAGES = (
-    "main-window", "title-panel", "start-dialog", "simulation", "compile-dialog", "diagnosis",
+    "main-window", "title-panel", "start-dialog", "simulation", "compile-dialog", "burn-dialog",
+    "diagnosis",
 )  # fmt: skip
 
 
@@ -396,8 +411,48 @@ def fit_report(view: QTextBrowser, heading: str, lines: int) -> None:
     dialog.resize(dialog.width(), dialog.height() + round(end) - view.viewport().height())
 
 
+def shoot_burn_dialog(shooter: Shooter, compiling: CompileDialog) -> None:
+    """The burn of the image just compiled, photographed while it writes: on a drive that exists
+    in memory only, opened by the "Burn the disc" button as a real one would be."""
+    app = shooter.app
+    megabyte = 1_000_000
+    simulated = SimulatedDrive(
+        vendor=BURNER[0],
+        product=BURNER[1],
+        media_id=BURNER_DISC,
+        settle_polls=0,
+        seconds_per_megabyte=megabyte / (BURNER_SPEED * BD_1X_BYTES),
+    )
+
+    def open_drive(_: Drive) -> SimulatedDrive:
+        simulated.closed = False
+        return simulated
+
+    drive = Drive("simulated:0", " ".join(BURNER[:2]), BURNER[2])
+    compiling.burn_backend = lambda: MmcBackend(lambda: [drive], open_drive)
+    compiling.burn_button.click()
+    dialog = compiling.burn_dialog
+    if dialog is None:
+        raise ScreenshotError("the burn dialog did not open")
+    wait_until(app, dialog.burn_button.isEnabled, "the look at the simulated drive", 60)
+    if not dialog.start():
+        raise ScreenshotError("the simulated burn did not start")
+    bar = dialog.progress_bar
+    wait_until(app, lambda: bar.value() >= BURN_SHOWN * bar.maximum(), "the simulated burn", 600)
+    if not dialog.is_running():
+        raise ScreenshotError("the simulated burn ended before its picture")
+    shooter.shoot(dialog, "burn-dialog")
+    wait_until(app, lambda: not dialog.is_running(), "the end of the simulated burn", 1800)
+    if dialog.report is None or not dialog.report.verified:
+        raise ScreenshotError("the simulated burn failed: " + dialog.result_label.text())
+    dialog.stop_looking(5.0)
+    dialog.close()
+    settle(app)
+
+
 def compile_and_diagnose(shooter: Shooter, window: MainWindow, wanted: set[str]) -> None:
-    """A real compilation in the dialog, then the diagnosis of what it wrote."""
+    """A real compilation in the dialog, the burn of its image on a simulated drive, then the
+    diagnosis of what was written."""
     app = shooter.app
     dialog = window.compile_disc()
     settle(app)
@@ -409,6 +464,8 @@ def compile_and_diagnose(shooter: Shooter, window: MainWindow, wanted: set[str])
         raise ScreenshotError(f"the compilation failed: {report.message if report else '?'}")
     if "compile-dialog" in wanted:
         shooter.shoot(dialog, "compile-dialog")
+    if "burn-dialog" in wanted:
+        shoot_burn_dialog(shooter, dialog)
     if "diagnosis" in wanted:
         dialog.diagnose_button.click()
         wait_until(
@@ -481,7 +538,7 @@ def main(argv: list[str] | None = None) -> int:
         shoot_window(shooter, window, wanted)
         if "start-dialog" in wanted:
             shoot_start_dialog(shooter, window, project)
-        if wanted & {"compile-dialog", "diagnosis"}:
+        if wanted & {"compile-dialog", "burn-dialog", "diagnosis"}:
             print("Compilation (encoding, disc folder, ISO image)...")
             compile_and_diagnose(shooter, window, wanted)
     except ScreenshotError as exc:
