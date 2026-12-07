@@ -6,6 +6,43 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 what a project file holds (older projects are migrated when they are opened), and no compatibility with
 set-top players is promised (see the warning of the [README](README.md)).
 
+## 0.12.0 — 2026-12-07
+
+A modern interface, laid out like an office suite. The earlier one stays, as the **legacy** interface, and
+you choose between the two. Nothing new goes on the disc.
+
+### Added
+
+* **A modern interface.** A **ribbon** of tabs (Home, Insert, Design, Titles, Disc, View, Help), which
+  folds away with Ctrl+F1 and whose groups fold into a button in a narrow window. Above it: Save, Undo,
+  Redo, the name of the project and whether it is saved, and a **search of commands** (`Alt+Q`). On the
+  left, the menus as numbered thumbnails and the titles with their state, duration and chapters; on the
+  right, the **Properties** and **Title** panels; in the status bar, the editing and simulation views and a
+  zoom slider. A **File** view holds the templates and the recent projects, New, Open, the information
+  about the project, Help, and the commands on the whole project: save, compile, burn, diagnose,
+  preferences. It follows the light or dark colors of the system, and its dialogs take its look.
+* **The choice of the interface**: in the Preferences (**Modern** or **Classic (legacy)**), or by one
+  command — **View → Classic interface (legacy)** in the modern one, **View → Modern interface** in the
+  legacy one. The window changes at once, without closing BDStyler: the open project, its unsaved changes,
+  its undo history and its open menus stay. Not while a disc compiles or burns.
+
+### Changed
+
+* **BDStyler now starts with the modern interface.** The window of the earlier releases is unchanged, but
+  for the command and the preference above. Each interface keeps the sizes of its own panes. On macOS,
+  the menu bar stays at the top of the screen with both.
+* The screenshots of the README show the modern interface.
+* The self-test of the application (`--self-test`) opens the modern window too.
+
+### Fixed
+
+* At its first start, the window no longer opens larger than the screen, which hid its status bar under the
+  taskbar on a Full HD laptop whose display is enlarged to 150 %.
+
+The modern interface has been tried on Windows only, and otherwise by the tests and by the self-test of
+the applications that the CI builds: **it has not been used on macOS nor on Linux yet**, and the new texts
+in English, German, Spanish and Italian have not been reviewed by a native speaker.
+
 ## 0.11.0 — 2026-12-06
 
 BDStyler burns the disc itself — and a fault of the menus, which the first discs it burned showed on a
