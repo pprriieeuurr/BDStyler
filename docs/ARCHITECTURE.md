@@ -17,19 +17,36 @@
   **actions**, remote-control **simulation mode** that plays the disc as `bdmvkit` writes it (menus,
   movies chapter by chapter, what follows their end, tracks, Top Menu: `core/playback.py`), guides (grid,
   safe areas, navigation arrows, numbered badges).
+* **Two interfaces** (`gui/modern/`, `gui/main_window.py`, `gui/switching.py`; `Settings.interface`):
+  the **modern** one, the default, laid out like an office suite, and the **legacy** one, the window of
+  the earlier releases (menu bar, toolbars, docks). The modern window has a header in the accent color
+  (save, undo, redo, the name of the project and whether it is saved, a search of commands, Alt+Q), a
+  **ribbon** (tabs Home, Insert, Design, Titles, Disc, View and Help, whose groups fold into a button
+  when the window narrows; Ctrl+F1 folds the ribbon away), a **left pane** with the menus as numbered
+  thumbnails then the titles with their state, duration and chapters, the editor without tabs, a
+  **right pane** that holds the "Properties" or the "Title" panel, view buttons and a zoom slider in the
+  status bar, and a **File view** (Home: templates and recent projects; New; Open; Information; Help;
+  with Save, Compile, Burn, Diagnose, Preferences and Quit). Its colors follow the light or dark scheme
+  of the system; its icons are drawn by BDStyler (SVG paths in the code). macOS also keeps the menu bar
+  at the top of the screen. Both windows share their actions, editor, panels and dialogs. The interface
+  is chosen in the Preferences or by one command (View tab or menu), and **changes without restarting**:
+  the new window takes over the same document — its undo history, its unsaved changes and their recovery
+  copy —, its open menus, view options and place on the screen. Refused while a disc compiles or burns.
 * **Templates and video slots** (`core/templates.py`, `core/slots.py`, `gui/template_dialog.py`): at
-  startup without a project to open, and with File → New project…, a start dialog offers six templates
-  besides the empty project — movie and chapters, movie and extras, series whose episodes follow one
-  another, memories, direct play (the movie starts the disc), concert cut into songs —, each with its
-  own look, shown as a preview of its main menu, and at startup the recent projects. Their buttons lead
-  to **slots**: titles without a video yet. "Add videos" fills them first, in the natural order of the
-  file names, then adds new titles; "Choose the video…" (tree, "Title" panel, double click on a slot)
-  gives one slot its video, or replaces the video of a title, which keeps its name, its end of playback
-  and the buttons that lead to it. A video without chapters gets as many chapters, spread evenly, as the
-  chapter buttons need; the real chapters of a video are never replaced. "Remove the empty slots" takes
-  out the titles still without a video and the buttons that lead to them, sends what followed them on
-  (next episode kept, menu), and computes the navigation again; one undo step for each of these. A slot
-  is tolerated in a draft (warning, chapter buttons not checked yet) but blocks compilation.
+  startup without a project to open, and with File → New, six templates are offered besides the empty
+  project (File view of the modern interface, start dialog of the legacy one) — movie and chapters,
+  movie and extras, series whose episodes follow one another, memories, direct play (the movie starts
+  the disc), concert cut into songs —, each with its own look, shown as a preview of its main menu, and
+  at startup the recent projects. Their buttons lead to **slots**: titles without a video yet. "Add
+  videos" fills them first, in the natural order of the file names, then adds new titles; "Choose the
+  video…" (list of titles, "Title" panel, double click on a slot, and the Titles tab of the modern
+  interface) gives one slot its video, or replaces the video of a title, which keeps its name, its end
+  of playback and the buttons that lead to it. A video without chapters gets as many chapters, spread
+  evenly, as the chapter buttons need; the real chapters of a video are never replaced. "Remove the
+  empty slots" takes out the titles still without a video and the buttons that lead to them, sends what
+  followed them on (next episode kept, menu), and computes the navigation again; one undo step for each
+  of these. A slot is tolerated in a draft (warning, chapter buttons not checked yet) but blocks
+  compilation.
 * Atomic saving / opening of projects; **recent projects** (File → Recent projects, ten at most; a project
   that has disappeared is removed from the list when it is chosen).
 * **Movable projects** (`core/locations.py`, schema 2 of the project file): a file stored in the project
@@ -71,10 +88,12 @@
   `FileOpen` event that `gui.app.FileOpener` takes) and the Debian package (a shared-mime-info type,
   `packaging/linux/bdstyler.xml`, which the menu entry names) declare the project files, so that a double
   click opens them. The value of an option of Qt (`-platform xcb`) is no longer taken for a project.
-* **Preferences** (`core/settings.py`, `gui/preferences_dialog.py`, Edit → Preferences): ffmpeg and ffprobe
-  folder, checked by running them (version, libx264 encoder) and found in the `bin` subfolder of an archive;
-  `settings.json` file in the user's configuration folder (`BDSTYLER_CONFIG_DIR` replaces it), and the
-  interface language. Application **icon** drawn by Qt at each size (`gui/icon.py`).
+* **Preferences** (`core/settings.py`, `gui/preferences_dialog.py`; Edit → Preferences in the legacy
+  interface, File → Preferences in the modern one): ffmpeg and ffprobe folder, checked by running them
+  (version, libx264 encoder) and found in the `bin` subfolder of an archive; the interface (modern or
+  legacy), applied at once, and its language; kept in the `settings.json` file of the user's
+  configuration folder (`BDSTYLER_CONFIG_DIR` replaces it). Application **icon** drawn by Qt at each
+  size (`gui/icon.py`).
 * **Interface in French, English, German, Spanish and Italian** (`i18n.py`, `locale/`): the code's strings
   are in French, the source language, marked with `tr()` / `trn()` (plurals) / `trc()` (context); gettext
   `.po` catalogs read at startup, without compilation; language chosen in the Preferences, otherwise the
@@ -167,8 +186,9 @@
 * **Real video import**: each added file is analyzed by `ffprobe` (`encoders/ffprobe.py`); the title receives
   the media, all its audio tracks, its subtitles (checked if they can go on the disc) and the file's
   chapters. `bdmv/compliance.py` judges each stream against the BD-ROM rules (video, audio, subtitles); the
-  project tree shows each title's status (✓ compliant, ↻ to convert, ✗ unusable, ? not analyzed), its report
-  in a tooltip and in "Analysis report…", and can rerun the analysis. The plan uses it: **compliant AC-3 is
+  list of titles (project tree, or left pane) shows each title's status (✓ compliant, ↻ to convert, ✗
+  unusable, ? not analyzed), its report in a tooltip and in "Analysis report…", and can rerun the analysis.
+  The plan uses it: **compliant AC-3 is
   copied** as is, the rest is encoded to AC-3 (5.1 or stereo), and it warns about frame-rate conversions,
   interlaced sources, losses (TrueHD, DTS-HD MA, PCM → AC-3) and compliant videos that get re-encoded.
   A compliant H.264 video (1080p at 23.976 for now) is **copied without re-encoding** if its title asks for
@@ -191,7 +211,8 @@
   (a silent menu has none and leaves the register alone); `bdmvkit` does not keep the choice in a
   register of its own.
 
-* **"Title" panel** (tab next to "Properties", opened by selecting a title in the tree): name, file and
+* **"Title" panel** (tab next to "Properties", or the right pane of the modern interface; opened by
+  selecting a title): name, file and
   analysis; end of playback (main menu, a menu, another title, stop) and video processing; **chapter editor**
   (`HH:MM:SS.mmm` input in the table or with the keyboard, adding after the last one, deletion, **automatic
   chapters** every N minutes, chapters taken from the file); **audio tracks** (check, order, language code)
@@ -266,8 +287,9 @@ BDStyler/
 │                                    windows/bdstyler.iss (Inno Setup), linux/bdstyler.desktop (menu),
 │                                    linux/bdstyler.xml (the type of the project files)
 ├─ tools/make_qualification_disc.py  qualification disc: test media, compilation, checks, test sheet
-├─ tools/make_screenshots.py         the screenshots of the README: sample media and project, the window
-│                                    photographed offscreen, a real compilation and its diagnosis
+├─ tools/make_screenshots.py         the screenshots of the README: sample media and project, the modern
+│                                    window (and once the legacy one) photographed offscreen, a real
+│                                    compilation and its diagnosis
 ├─ tools/build_app.py                standalone application (PyInstaller): icon, licenses, checks, self-test
 ├─ tools/android_licences.py         licenses of the APK and their inventory (run by its Gradle build)
 ├─ tools/package_app.py              its packages: zip + installer, disk image, tar.gz + Debian package
@@ -374,16 +396,32 @@ BDStyler/
 │     ├─ links.py                    ✅ the addresses of the Help menu; the only doors to the browser and the
 │     │                                 file manager
 │     ├─ recovery.py                 ✅ the copy a window keeps of its unsaved changes, the offer at startup
-│     ├─ self_test.py                ✅ --self-test: on-demand modules, Qt plugins, catalogs, Qt translations, window, templates
+│     ├─ self_test.py                ✅ --self-test: on-demand modules, Qt plugins, catalogs, Qt translations,
+│     │                                 both windows, templates
 │     ├─ icon.py                     ✅ icon drawn by Qt (16 to 256 px) and the executable's .ico file
-│     ├─ preferences_dialog.py       ✅ "Preferences": ffmpeg folder, status of the tools found, language
-│     ├─ main_window.py              ✅ the window: docks, right-click menu, status bar, videos and projects
-│     │                                 dropped on it, Help menu
-│     ├─ actions.py                  ✅ its 60 actions, menu tabs and toolbars (`WindowActions`, base class)
+│     ├─ preferences_dialog.py       ✅ "Preferences": ffmpeg folder, status of the tools found, interface,
+│     │                                 language
+│     ├─ main_window.py              ✅ the legacy window, base of the modern one: docks, right-click menu,
+│     │                                 status bar, videos and projects dropped on it, Help menu; the hooks
+│     │                                 that the modern window redefines
+│     ├─ switching.py                ✅ changing the interface without restarting: the new window takes over
+│     ├─ modern/                     ✅ the modern interface (`ModernWindow`, derived from the window above)
+│     │  ├─ window.py                ✅ assembles its parts; the ribbon, the File view, its layout settings
+│     │  ├─ theme.py                 ✅ colors and style sheet, light and dark, over Fusion
+│     │  ├─ icons.py                 ✅ its icons, SVG paths drawn by Qt in the colors of the theme
+│     │  ├─ ribbon.py                ✅ tabs, groups that fold when the window narrows, access keys
+│     │  ├─ header.py                ✅ quick access, name of the project, search of commands
+│     │  ├─ navigation.py            ✅ left pane: thumbnails of the menus, titles; requests like the tree's
+│     │  ├─ format_pane.py           ✅ right pane: the "Properties" or the "Title" panel
+│     │  ├─ status.py                ✅ view buttons and zoom slider of the status bar
+│     │  └─ backstage.py             ✅ File view: Home, New, Open, Information, Help
+│     ├─ actions.py                  ✅ the actions of both windows, menus and toolbars of the legacy one
+│     │                                 (`WindowActions`, base class)
 │     ├─ project_files.py            ✅ new, open, recent, save, missing files, recovery at startup
 │     │                                 (`ProjectFiles`, base class)
 │     ├─ background.py               ✅ a task outside the interface thread, behind a dialog that can stop it
-│     ├─ template_dialog.py          ✅ start dialog: gallery of the templates (previews), recent projects
+│     ├─ template_dialog.py          ✅ start dialog of the legacy interface: gallery of the templates
+│     │                                 (previews, shared with the File view), recent projects
 │     ├─ document.py                 ✅ ProjectDocument: model + QUndoStack + signals
 │     ├─ commands.py                 ✅ QUndoCommand (mergeable SetField, Add/Remove/Reorder…)
 │     ├─ operations.py               ✅ high-level editing operations (testable without widgets)
@@ -392,7 +430,7 @@ BDStyler/
 │     ├─ menu_raster.py              ✅ rasterization: background + 3 states per button → PNG (reads a DiscPlan), previews
 │     ├─ subtitle_raster.py          ✅ subtitles rendered to images (QImage: usable in a worker thread)
 │     ├─ properties_panel.py         ✅ inspector: menu, text, image, shape, button, action editor
-│     ├─ project_tree.py             ✅ titles / menus tree
+│     ├─ project_tree.py             ✅ titles / menus tree of the legacy interface; the right-click menu
 │     ├─ descriptions.py · qt_utils.py   ✅
 │     ├─ menu_editor/
 │     │  ├─ scene.py                 ✅ MenuScene: model → items, selection, snapping, simulation (movie over it)
@@ -422,9 +460,10 @@ BDStyler/
    │                                   (data/), the structures of each system, hdiutil as a stand-in; burning
    │                                   tools found and started as stand-ins (no test reaches a real drive)
    ├─ raster/                          the drawing without Qt against that of Qt: places, sizes, colors
-   ├─ gui/                             document, commands, scene (real mouse events), window, rasterization,
-   │                                   background tasks, compilation, burn and diagnosis dialogs, recovery (a
-   │                                   session killed for real), unexpected errors, the entry point
+   ├─ gui/                             document, commands, scene (real mouse events), both windows and the
+   │                                   switch between them, rasterization, background tasks, compilation, burn
+   │                                   and diagnosis dialogs, recovery (a session killed for real), unexpected
+   │                                   errors, the entry point
    └─ integration/                     full pipeline with the real ffmpeg, bdmvkit and udfkit (libbluray,
                                        an image over 4 GiB: --run-slow)
 ```
@@ -492,6 +531,8 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **The licenses of the APK inventoried at each build** (`tools/android_licences.py`) | What an APK embeds is decided by Chaquopy and Gradle, not listed anywhere by hand: the script reads it where they put it, the metadata of the Python packages in the zips of Chaquopy and the Android libraries in the graph of the variant, so that a new dependency appears in the inventory by itself. An Android library is under the Apache License 2.0 only if its group is known to be (AndroidX, Kotlin, kotlinx, and three named ones): any other is a gap, which the CI refuses. The texts that no package ships are kept in `packaging/licenses/`: that of Chaquopy (its tag 17.2.0), and those that python.org ships in its Windows build for libffi, bzip2 and Zstandard, the same libraries as in the Python of Chaquopy. |
 | **Combos with Python values** (`ValueCombo`) | `QComboBox.itemData` converts a `StrEnum` to `str` through `QVariant`: the enumerated type would be silently lost. |
 | **Connections through bound methods + `isValid` guard** | Qt destroys child widgets *before* cutting the window's connections; lambdas/`partial` would call deleted objects (`already deleted` errors seen, then fixed). |
+| **The modern interface derived from the legacy window** (`gui/modern/`) | It changes what surrounds the editor, never what it does: `ModernWindow` derives from `MainWindow` and redefines its `_build_*` methods and a few hooks, so the actions, panels, dialogs and undo steps are the same, and a feature added to one interface is in the other (a test checks that every command is within reach). The ribbon's buttons follow the window's `QAction`s; without a menu bar, the window itself holds the actions, so their shortcuts keep working; macOS keeps its menu bar at the top of the screen. The icons are SVG paths in the code, drawn in the colors of the theme: no image file to ship or license. The style sheet reaches the modern window and its dialogs only, over Fusion. Two traps of Qt, each held by a test: setting a style sheet again puts back the palette it first found, so it is removed before the palette of the other color scheme is set; `border: none` on a styled group box squeezed the rows of a form that holds a wrapped text, so its side borders are transparent instead. Pane widths and folded parts are kept under keys of their own: the dock layout of the legacy window is left as it was. |
+| **The other interface takes over the document** (`gui/switching.py`) | Changing the interface at once, without losing anything: the new window receives the same `ProjectDocument` — its undo stack and unsaved changes, which the recovery copy keeps throughout — with the open menus, view options and geometry; the old window then deletes itself, from the event loop rather than inside the code that asked. Refused while a compilation or a burn runs, whose dialog belongs to the window. |
 | **Versioned JSON project file, atomic write** | Readable in a diff, migratable (`_MIGRATIONS`), never a half-written project. |
 | **Paths stored with `/`, relative to the project folder when they are inside it** (`core/locations.py`) | Windows / Linux portability, and a project that moves along with its videos. The other files keep their full path (a project moved alone finds them again); the folder it was saved in (`saved_in`) makes it possible to find those that followed the project (`../videos`, another drive, another system). In memory, all paths are full; a generic walk over the dataclasses (`map_paths`) handles every `Path` field, present or future. |
 | **ffmpeg folder put at the head of the process's PATH** (`encoders/tools.py`) | `bdmvkit` looks for ffmpeg and ffprobe itself (`shutil.which`, and a fragile name substitution): passing a path to our own calls only would not be enough. The chosen folder is therefore put at the head of the PATH — our calls, the library's and the programs they launch use the same executable — then removed or replaced cleanly (`BDSTYLER_TOOLS_DIR` marker). |
@@ -613,7 +654,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **2470 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **2535 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
@@ -695,6 +736,15 @@ the others (SPIKE_BDMVKIT §7).
   filled in the natural order of the names, chapters spread for the chapter buttons (never in place of
   real ones), removal of the empty slots (episode chains, disc startup, thumbnails, default button, a
   single undo step), start dialog, tree, "Title" panel and messages, in French and in English.
+  For the two interfaces: the preference (default, unknown values left out), its choice in the
+  Preferences, the **switch without restarting** (the same document, undo history, open menus, view
+  options, place and recovery copy, back and forth; refused while a disc compiles or burns), and the
+  modern window: **every command of the legacy one within reach** of the ribbon, the header, the status
+  bar or the File view, icons, shortcuts without a menu bar and the menu bar of macOS, an access key of
+  its own for each tab in each language, the File view, the panes, the search of commands, the folding
+  of the ribbon's groups, the light and dark colors, its layout kept apart from that of the legacy
+  window, a dialog whose rows the style leaves whole, and, for both, a first window no larger than the
+  screen.
   For the palette of a menu: at most 254 colors, all taken from the pictures, flat areas and a faint fill
   exact, a rare shade far from the others kept, transparent pixels untouched, independent of the order of
   the pictures, then **judged by `bdmvkit.igs.quantize`**, which must keep every color as it is (and,
@@ -718,9 +768,9 @@ the others (SPIKE_BDMVKIT §7).
   `gettext`, plurals (the catalog's English rule, the source's French rule), fuzzy, empty or obsolete entries
   ignored, choice of language, extraction (non-literal calls reported) and merging, the repository's catalogs
   **up to date and complete**, and the interface **walked through in each language** (English, German,
-  Spanish, Italian: window, forms of each element, "Title" panel, start dialog, templates, Preferences,
-  "Compile", "Diagnose a disc"): no leftover French, access keys that differ in each menu, numbers,
-  sizes and lists written the way of the language.
+  Spanish, Italian: the windows of both interfaces, forms of each element, "Title" panel, start dialog
+  and File view, templates, Preferences, "Compile", "Burn", "Diagnose a disc"): no leftover French,
+  access keys that differ in each menu, numbers, sizes and lists written the way of the language.
   For the video copy: the H.264 reader (bits, emulation prevention, SPS with its VUI and HRD, slice
   headers) on synthetic streams and on those of the real x264, the judge (each refusal on its own), the
   chapters moved onto IDR pictures, the copy in the plan and in the "Title" panel, and the writer that
@@ -762,8 +812,8 @@ the others (SPIKE_BDMVKIT §7).
   onto a disc: no encoding, the clip judged picture by picture, its chapter on an IDR picture in the
   playlist; and the qualification tool makes its short disc three times: as it is, with its bonus copied
   (`--copy`), and with a music in its main menu (`--music`), whose clip it listens to; the screenshot tool of
-  the README makes its four images of the windows (the compilation and the diagnosis it also photographs are
-  left out). Also slow, without ffmpeg: an image holding a file of **4 GiB + 123,456 bytes** (sparse
+  the README makes its five images of the windows (the compilation, the burn and the diagnosis it also
+  photographs are left out). Also slow, without ffmpeg: an image holding a file of **4 GiB + 123,456 bytes** (sparse
   sources), written by `UdfkitBackend`, then read back by a UDF reader of the test's own (anchor,
   partitions, metadata file, file entries, each descriptor checked): every byte is its source's, so are the
   digests of the manifest, and Python never holds more than a few MiB.
@@ -925,7 +975,11 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    and a project file that says anything refused on opening instead of fatal to the editor,
    ✅ **burning from BDStyler** (2026-12-06, release 0.11.0): a blank BD-R burned, closed and read back
    by BDStyler itself, from a dialog or by `bdstyler-cli burn` — an engine of its own on Windows and
-   Linux, `hdiutil` followed on macOS (`burn/`).
+   Linux, `hdiutil` followed on macOS (`burn/`), ✅ **modern interface** (2026-12-07, release 0.12.0):
+   a second window laid out like an office suite — ribbon, panes of thumbnails and properties, File
+   view, search of commands, light and dark —, the default one; the earlier window stays as the legacy
+   interface, and one command changes between the two without restarting (`gui/modern/`,
+   `gui/switching.py`).
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI; the Android application has been tried on one phone only, and its speed has not

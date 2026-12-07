@@ -6,7 +6,7 @@
 draw the menus with the mouse, set chapters, audio tracks and subtitles, then compile a `BDMV/` folder and
 an ISO image, and burn it on a BD-R.
 
-![BDStyler main window: the project tree with its six titles, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
+![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
 > **Version 0.11.0, pre-alpha.** The whole pipeline works and its output has been read back by independent
@@ -31,7 +31,12 @@ an ISO image, and burn it on a BD-R.
 
 ## Features
 
-* **Ready-made templates** at startup (and with **File → New project…**): a movie and its chapters, a
+* **Two interfaces**: by default the **modern** one, laid out like an office suite — a ribbon of tabs, the
+  menus as thumbnails beside the titles, a **File** view with the templates and recent projects, a search of
+  commands (`Alt+Q`) —; or the **legacy** one, the window of the earlier versions, with its menu bar,
+  toolbars and panels. Choose in the Preferences, or switch with one command (**View** tab or menu): the
+  window changes at once, the open project, its unsaved changes and its undo history untouched.
+* **Ready-made templates** at startup (and with **File → New**): a movie and its chapters, a
   movie and its extras, a series whose episodes follow one another, a collection of memories, a disc that
   starts the movie right away, a concert cut into songs — each with its own look, or an empty project.
   Their buttons already lead to **video slots**: add your videos and they fill the slots in the order of
@@ -67,13 +72,13 @@ an ISO image, and burn it on a BD-R.
   compliant**), whatever the encoding chosen. A compliant H.264 video (1080p at 23.976 for now) can instead
   be **copied without re-encoding**, title by title: an **experimental** option — the copy is examined
   picture by picture and re-encoded if it is refused, but no player has played one yet.
-* **Diagnose a disc** (**File → Diagnose a disc…**, or the button that a successful compilation shows): a
+* **Diagnose a disc** (**File → Diagnose a disc**, or the button that a successful compilation shows): a
   disc folder or an ISO image is read back by the independent judges of BDStyler — the files of a folder
   checked with one another or compared with the open project, the UDF structures of an image —, then
   opened by libbluray if ffprobe embeds it. The report says what the disc holds, what was verified and
   what is wrong; it does not prove that a player plays the disc.
 * **Burn the disc**: BDStyler burns the ISO image of a compiled disc on a blank **BD-R** itself. The
-  **Burn the disc…** button of a successful compilation — or **File → Burn an ISO image…** for any image —
+  **Burn the disc…** button of a successful compilation — or **File → Burn an ISO image** for any image —
   opens a dialog that names the burners of the machine, says what the chosen one holds (a blank BD-R and
   its size, or why that disc cannot be burned) and offers the speeds of the drive for it; **Automatic**
   goes up to 4× and no faster, the careful choice for a disc that is written once. The image is written,
@@ -120,7 +125,8 @@ Python and Qt included:
 | Linux Arm64: Ubuntu 24.04, Debian 13 or newer (glibc 2.39) | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
 
 `SHA256SUMS.txt` gives the SHA-256 sum of each file. **ffmpeg is not included**: install it, built with
-`libx264`, and point to its folder in **Edit → Preferences** if it is not on the `PATH`.
+`libx264`, and point to its folder in the Preferences (**File → Preferences**) if it is not on the
+`PATH`.
 
 * **Windows**: the installer works without administrator rights (for you alone) or for all users, and can
   open `.bdstyler` projects with BDStyler. The portable version is a folder to unzip anywhere: start
@@ -169,7 +175,7 @@ Requirements:
 
 * **Python 3.11 or newer**;
 * **ffmpeg and ffprobe**, built with `libx264`, for analysis and compilation: on the `PATH`, or in a folder
-  set later in **Edit → Preferences**.
+  set later in the Preferences.
 
 ```powershell
 git clone https://github.com/pprriieeuurr/BDStyler.git
@@ -190,15 +196,26 @@ where the same commands use `.venv/bin/python`.
 
 ## Usage
 
-1. **At startup** (or **File → New project…**), pick a template or the empty project, then **Titles → Add
-   videos…** (or drop the files on the window): the videos fill the free slots of the template first, in
-   the order of their names, then become new titles, each one analyzed right away (tracks, chapters,
-   compliance). Double-click a free slot in the project tree to choose its video alone; **Titles → Remove
-   the empty slots** takes out the slots left over and the buttons that lead to them.
+The steps below follow the modern interface. The legacy one holds the same commands in its menus (**File**,
+**Edit**, **Menu**, **Titles**, **View**, **Help**), with the Preferences in **Edit**.
 
-   ![The start dialog: an empty project and six templates, the “Series” one selected, and the recent projects](docs/images/start-dialog.png)
+<details>
+<summary>The legacy interface, chosen in the Preferences</summary>
 
-2. Select a title in the project tree: the **Title** panel sets its chapters, audio tracks and subtitles.
+![The legacy interface on the same project: menu bar, toolbars, the project tree on the left, the menu in a tab and the properties on the right](docs/images/legacy-window.png)
+
+</details>
+
+1. **At startup** (or **File → New**), pick a template or the empty project, then **Add videos** (**Home**
+   or **Titles** tab, or drop the files on the window): the videos fill the free slots of the template
+   first, in the order of their names, then become new titles, each one analyzed right away (tracks,
+   chapters, compliance). Double-click a free slot in the left pane to choose its video alone; **Titles →
+   Remove the empty slots** takes out the slots left over and the buttons that lead to them.
+
+   ![The templates in the File view: an empty project and six templates, the “Series” one selected with what it holds](docs/images/start-page.png)
+
+2. Select a title in the left pane: the **Title** pane on the right sets its chapters, audio tracks and
+   subtitles.
 
    <details>
    <summary>The Title panel of a video with four chapters, two audio tracks and two subtitle tracks</summary>
@@ -207,17 +224,18 @@ where the same commands use `.venv/bin/python`.
 
    </details>
 
-3. Compose the main menu: **Menu → Add** (text, image, shape, button) and **Menu → Background**, then, in
-   the **Properties** panel, the appearance, navigation and action of each button. **Simulation mode**
-   (**View** menu, F5) lets you try the disc with the remote control: arrows and Enter in the menus, Home
-   for the Top Menu, Page Up and Page Down for the chapters of a movie, End for its end. A movie shows
-   over the menu with its chapters and its tracks, and the status bar says what each key did.
+3. Compose the main menu: add a text, an image, a shape or a button (**Insert** tab) and set its
+   background (**Design** tab), then, in the **Properties** pane, the appearance, navigation and action of
+   each button. **Simulation** (status bar, **View** tab, or F5) lets you try the disc with the remote
+   control: arrows and Enter in the menus, Home for the Top Menu, Page Up and Page Down for the chapters of
+   a movie, End for its end. A movie shows over the menu with its chapters and its tracks, and the status
+   bar says what each key did.
 
    ![The simulation mode: the first title started from the menu and stopped at its second chapter, with the chapters, the tracks chosen and the keys of the remote control](docs/images/simulation.png)
 
-4. **File → Compile disc…**: the disc folder and the ISO image are suggested next to the project. Once
-   the disc is written, **Diagnose the disc** reads it back and compares it with the project (**File →
-   Diagnose a disc…** does it for any disc folder or ISO image).
+4. **Compile** (**Home** or **Disc** tab): the disc folder and the ISO image are suggested next to the
+   project. Once the disc is written, **Diagnose the disc** reads it back and compares it with the project
+   (**Disc → Diagnose** does it for any disc folder or ISO image).
 
    ![The Compile disc dialog once the disc is written: the checks, the log, and the buttons to open the folder, diagnose or burn the disc](docs/images/compile-dialog.png)
 
@@ -233,24 +251,25 @@ where the same commands use `.venv/bin/python`.
 
 ## Getting help
 
-The **Help** menu leads to this page (**Online documentation**, F1 on Windows and Linux), to the newest
-release (**Latest version online**: compare it with the version of **Help → About BDStyler**; BDStyler
-itself never goes on the network), and to the page where a problem is reported (**Report a problem…**).
+The **Help** tab (menu in the legacy interface) leads to this page (**Documentation**, F1 on Windows and
+Linux), to the newest release (**Latest version**: compare it with the version of **About BDStyler**;
+BDStyler itself never goes on the network), and to the page where a problem is reported (**Report a
+problem**).
 
 * **A project that was not saved**: if BDStyler or the computer stopped while a project had unsaved
   changes, start BDStyler again: it offers the copy it had put aside. **Recover** reopens the project as
   it was, without touching its file — save it to keep it —, **Later** asks again at the next start.
 * **An unexpected error**: the dialog that says so shows what happened; **Copy details** puts it on the
   clipboard, for a report.
-* **The journal**: **Help → Open the log folder** shows `bdstyler.log` (what BDStyler did: the projects
-  opened and saved, the steps of each compilation, every unexpected error; older files are numbered
-  `.1` to `.3`) and `crash.log` (what Python could still say if the program died for good). These files
+* **The journal**: **Help → Log folder** (**Open the log folder** in the legacy menu) shows
+  `bdstyler.log` (what BDStyler did: the projects opened and saved, the steps of each compilation, every
+  unexpected error; older files are numbered `.1` to `.3`) and `crash.log` (what Python could still say if the program died for good). These files
   stay on your computer: **nothing is ever sent**. They name the files and folders you worked on: read
   them before attaching them to a report.
 
 A useful report says what you did, what you expected and what happened, with the version of BDStyler, your
 system and, for a disc that a player refuses, the make and model of the player and what
-**File → Diagnose a disc…** says about the disc. See [CONTRIBUTING.md](CONTRIBUTING.md), and
+**File → Diagnose a disc** says about the disc. See [CONTRIBUTING.md](CONTRIBUTING.md), and
 [SECURITY.md](SECURITY.md) for a security problem.
 
 ## Command line
