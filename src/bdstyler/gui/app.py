@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import sys
 from collections.abc import Sequence
+from functools import partial
 from pathlib import Path
 
 from PySide6.QtCore import (
@@ -24,14 +25,16 @@ from PySide6.QtWidgets import QApplication
 
 from bdstyler import __version__, i18n
 from bdstyler.core import logs, recovery
-from bdstyler.core.settings import SettingsStore
+from bdstyler.core.settings import LEGACY_INTERFACE, SettingsStore
 
 from .crash import ErrorReporter
 from .icon import app_icon
 from .main_window import MainWindow
+from .modern.window import ModernWindow
 from .project_files import is_project_file
 from .qt_utils import qt_translator
 from .self_test import run_self_test
+from .switching import InterfaceSwitcher
 
 _LOG = logging.getLogger(__name__)
 
@@ -105,6 +108,10 @@ class FileOpener(QObject):
         super().__init__(parent)
         self._window = window
 
+    def set_window(self, window: MainWindow) -> None:
+        """The window that opens them from now on (the interface changed)."""
+        self._window = window
+
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if event.type() == QEvent.Type.FileOpen and isinstance(event, QFileOpenEvent):
             name = event.file()
@@ -126,7 +133,25 @@ def log_qt_message(kind: QtMsgType, _context: QMessageLogContext, message: str) 
     logging.getLogger("bdstyler.qt").log(level, "%s", message)
 
 
-def start_journal(language: str) -> Path | None:
+def create_window(
+    interface: str,
+    *,
+    settings: SettingsStore,
+    recovery_dir: Path | None,
+    log_dir: Path | None,
+) -> MainWindow:
+    """A window of the interface ``interface``: the legacy one, or else the modern one."""
+    kind = MainWindow if interface == LEGACY_INTERFACE else ModernWindow
+    return kind(settings=settings, recovery_dir=recovery_dir, log_dir=log_dir)
+
+
+def _environment(language: str, interface: str | None) -> tuple[tuple[str, str], ...]:
+    """What a journal or an error report says of this run, besides the system."""
+    extra = (("Qt", qVersion()), ("Interface language", language))
+    return extra if interface is None else (*extra, ("Interface", interface))
+
+
+def start_journal(language: str, interface: str | None = None) -> Path | None:
     """Starts the journal of this run and writes what runs into it; returns its folder, or
     ``None`` if no journal can be kept.
     """
@@ -134,7 +159,7 @@ def start_journal(language: str) -> Path | None:
     if journal is None:
         return None
     logs.watch_crashes()
-    extra = (("Qt", qVersion()), ("Interface language", language))
+    extra = _environment(language, interface)
     for line in logs.environment(extra):
         _LOG.info("%s", line)
     qInstallMessageHandler(log_qt_message)
@@ -163,25 +188,37 @@ def main(argv: Sequence[str] | None = None) -> int:
     # value of one of them is not a project to open. An application made before this call
     # (the tests) took nothing of ``args``.
     remaining = args[1:] if already else app.arguments()[1:]
-    settings = SettingsStore.default()  # recent projects, ffmpeg folder, language
+    settings = SettingsStore.default()  # recent projects, ffmpeg folder, language, interface
     settings.apply()
     language = install_language(app, settings.settings.language)
-    log_dir = start_journal(language)
-    window = MainWindow(settings=settings, recovery_dir=recovery.recovery_dir(), log_dir=log_dir)
+    interface = settings.settings.chosen_interface()
+    log_dir = start_journal(language, interface)
+    switcher = InterfaceSwitcher(
+        partial(
+            create_window,
+            settings=settings,
+            recovery_dir=recovery.recovery_dir(),
+            log_dir=log_dir,
+        )
+    )
+    window = switcher.open(interface)
     reporter = ErrorReporter(
         app,
-        window=lambda: window,
+        window=lambda: switcher.window,
         log_dir=log_dir,
-        extra=(("Qt", qVersion()), ("Interface language", language)),
+        extra=_environment(language, interface),
     )
     reporter.install()
-    app.installEventFilter(FileOpener(window, app))
+    switcher.replaced.append(lambda new: reporter.set_extra(_environment(language, new.INTERFACE)))
+    opener = FileOpener(window, app)
+    switcher.replaced.append(opener.set_window)
+    app.installEventFilter(opener)
     paths = [arg for arg in remaining if not arg.startswith("-")]
     if paths:
         window.open_project_path(Path(paths[0]))
     window.show()
     delay = _MACOS_START_DELAY_MS if sys.platform == "darwin" and not paths else 0
-    QTimer.singleShot(delay, lambda: window.show_startup(start_dialog=not paths))
+    QTimer.singleShot(delay, lambda: switcher.window.show_startup(start_dialog=not paths))
     try:
         return run_event_loop(app)
     finally:

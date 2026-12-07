@@ -5,16 +5,22 @@ The window contains *no* editing logic: it translates the user's actions into ca
 their menus and toolbars come from its base class (:mod:`bdstyler.gui.actions`). Dialogs are
 isolated in small replaceable methods (``report_error``, ``ask_save_changes``) so that the tests
 can drive the window without interaction.
+
+This window is the *legacy* interface. The modern one (:mod:`bdstyler.gui.modern`) derives from
+it and only changes what surrounds the editor, through the ``_build_*`` methods and the few
+hooks after them. One interface takes over from the other without restarting
+(:mod:`bdstyler.gui.switching`).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
+from typing import Any, Protocol
 
-from PySide6.QtCore import QByteArray, QPoint, QPointF, QSettings, Qt, QTimer
+from PySide6.QtCore import QByteArray, QPoint, QPointF, QSettings, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QCloseEvent,
     QDragEnterEvent,
@@ -44,7 +50,7 @@ from bdstyler.core import media_import, pipeline
 from bdstyler.core.alignment import AlignMode, Axis
 from bdstyler.core.playback import Playback, Player, RemoteKey, Screen
 from bdstyler.core.recovery import Recovery
-from bdstyler.core.settings import SettingsStore
+from bdstyler.core.settings import LEGACY_INTERFACE, SettingsStore
 from bdstyler.core.slots import chapters_needed, empty_slots, natural_order
 from bdstyler.i18n import tr, trn
 from bdstyler.models import (
@@ -79,6 +85,8 @@ from .template_dialog import StartChoice
 from .title_panel import TitlePanel
 
 ZOOM_STEP = 1.25
+#: Left free around a new window for its frame and its title bar.
+_FRAME_ROOM = QSize(32, 64)
 
 
 @dataclass
@@ -94,7 +102,33 @@ class ViewSettings:
     simulation: bool = False
 
 
+@dataclass(frozen=True)
+class WorkState:
+    """What a window shows of its project, for the window that takes its place."""
+
+    open_menus: tuple[str, ...]
+    current_menu: str | None
+    title_id: str | None
+    view: ViewSettings
+
+
+class ProjectView(Protocol):
+    """The view of the project beside the editor: :class:`ProjectTree`, or the modern pane."""
+
+    def set_document(self, doc: ProjectDocument | None) -> None: ...
+
+    def select_title(self, title_id: str) -> None: ...
+
+
 class MainWindow(ProjectFiles):
+    #: Which interface this window is (:data:`bdstyler.core.settings.INTERFACES`).
+    INTERFACE = LEGACY_INTERFACE
+    #: The user asks for the other interface: the application replaces this window by one of
+    #: it, which takes over the project (:mod:`bdstyler.gui.switching`).
+    interfaceRequested = Signal(str)
+
+    _tree: ProjectView
+
     def __init__(
         self,
         document: ProjectDocument | None = None,
@@ -159,8 +193,8 @@ class MainWindow(ProjectFiles):
         self._tabs.setTabsClosable(True)
         self._tabs.setMovable(True)
         self._tabs.setDocumentMode(True)
-        self.setCentralWidget(self._tabs)
 
+        self._build_central()
         self._build_docks()
         self._build_actions()
         self._build_menus()
@@ -175,31 +209,22 @@ class MainWindow(ProjectFiles):
             self._restore_geometry()
 
     # ================================================================== construction
+    def _build_central(self) -> None:
+        """The menu tabs, in the middle of the window."""
+        self.setCentralWidget(self._tabs)
+
     def _build_docks(self) -> None:
-        self._tree = ProjectTree()
-        self._tree.menuActivated.connect(self.open_menu)
-        self._tree.addMenuRequested.connect(self.new_menu)
-        self._tree.addTitleRequested.connect(self.add_titles)
-        self._tree.renameRequested.connect(self._rename_requested)
-        self._tree.deleteRequested.connect(self._delete_requested)
-        self._tree.setMainMenuRequested.connect(self.set_main_menu)
-        self._tree.analyzeRequested.connect(self.reanalyze_title)
-        self._tree.reportRequested.connect(self.show_title_report)
-        self._tree.titleSelected.connect(self.show_title)
-        self._tree.chooseVideoRequested.connect(self.choose_title_video)
-        self._tree.removeSlotsRequested.connect(self.remove_empty_slots)
+        tree = ProjectTree()
+        self._connect_tree(tree)
+        self._tree = tree
         self._tree_dock = self._dock(
-            tr("Projet"), "dock-project", self._tree, Qt.DockWidgetArea.LeftDockWidgetArea
+            tr("Projet"), "dock-project", tree, Qt.DockWidgetArea.LeftDockWidgetArea
         )
 
-        self._props = PropertiesPanel()
+        self._build_panels()
         self._props_dock = self._dock(
             tr("Propriétés"), "dock-properties", self._props, Qt.DockWidgetArea.RightDockWidgetArea
         )
-        self._title_panel = TitlePanel()
-        self._title_panel.analyzeRequested.connect(self.reanalyze_title)
-        self._title_panel.reportRequested.connect(self.show_title_report)
-        self._title_panel.chooseVideoRequested.connect(self.choose_title_video)
         self._title_dock = self._dock(
             tr("Titre"), "dock-title", self._title_panel, Qt.DockWidgetArea.RightDockWidgetArea
         )
@@ -207,6 +232,28 @@ class MainWindow(ProjectFiles):
         self.tabifyDockWidget(self._props_dock, self._title_dock)
         self.resizeDocks([self._props_dock], [400], Qt.Orientation.Horizontal)
         self._props_dock.raise_()
+
+    def _connect_tree(self, tree: Any) -> None:
+        """The window answers the requests of the project view (same signals for both)."""
+        tree.menuActivated.connect(self.open_menu)
+        tree.addMenuRequested.connect(self.new_menu)
+        tree.addTitleRequested.connect(self.add_titles)
+        tree.renameRequested.connect(self._rename_requested)
+        tree.deleteRequested.connect(self._delete_requested)
+        tree.setMainMenuRequested.connect(self.set_main_menu)
+        tree.analyzeRequested.connect(self.reanalyze_title)
+        tree.reportRequested.connect(self.show_title_report)
+        tree.titleSelected.connect(self.show_title)
+        tree.chooseVideoRequested.connect(self.choose_title_video)
+        tree.removeSlotsRequested.connect(self.remove_empty_slots)
+
+    def _build_panels(self) -> None:
+        """The properties and title panels, which both interfaces show."""
+        self._props = PropertiesPanel()
+        self._title_panel = TitlePanel()
+        self._title_panel.analyzeRequested.connect(self.reanalyze_title)
+        self._title_panel.reportRequested.connect(self.show_title_report)
+        self._title_panel.chooseVideoRequested.connect(self.choose_title_video)
 
     def _dock(self, title: str, name: str, widget: QWidget, area: Qt.DockWidgetArea) -> QDockWidget:
         dock = QDockWidget(title, self)
@@ -416,7 +463,7 @@ class MainWindow(ProjectFiles):
         self._sync_panels()
         self._update_actions()
         view = self.current_view()
-        self._zoom_label.setText(zoom_text(view.zoom) if view is not None else "")
+        self._show_zoom(view.zoom if view is not None else None)
         self._follow_tab_in_simulation()
 
     def _on_menu_changed(self, menu_id: str) -> None:
@@ -461,7 +508,11 @@ class MainWindow(ProjectFiles):
     def _on_zoom_changed(self, zoom: float) -> None:
         view = self.sender()
         if self._alive() and isinstance(view, MenuView) and view is self.current_view():
-            self._zoom_label.setText(zoom_text(zoom))
+            self._show_zoom(zoom)
+
+    def _show_zoom(self, zoom: float | None) -> None:
+        """The zoom of the menu shown, in the status bar (``None``: no menu is shown)."""
+        self._zoom_label.setText(zoom_text(zoom) if zoom is not None else "")
 
     def _on_cursor_moved(self, x: int, y: int) -> None:
         if self._alive():
@@ -527,8 +578,79 @@ class MainWindow(ProjectFiles):
         """Opens the "Preferences" dialog (modal for this window)."""
         dialog = PreferencesDialog(self.settings_store, self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.accepted.connect(self._follow_interface_preference)
         dialog.open()
         return dialog
+
+    def _follow_interface_preference(self) -> None:
+        """The interface chosen in the Preferences, if it is not this one, is asked for."""
+        self.request_interface(self.settings_store.settings.chosen_interface())
+
+    def request_interface(self, interface: str) -> None:
+        """Keeps the choice of ``interface`` and asks for it (``interfaceRequested``)."""
+        if interface == self.INTERFACE:
+            return
+        if self._compiling() or self._burning():
+            self.show_information(
+                tr("Interface"),
+                tr("L'interface ne peut pas changer pendant une compilation ou une gravure."),
+            )
+            return
+        self._settings_saved(self.settings_store.set_interface(interface))
+        self.interfaceRequested.emit(interface)
+
+    # --------------------------------------------------------- switching interface
+    def work_state(self) -> WorkState:
+        """What this window shows: the menus open, the title of its panel, the view options."""
+        scene = self.current_scene()
+        return WorkState(
+            open_menus=tuple(self.open_menu_ids()),
+            current_menu=scene.menu_id if scene is not None else None,
+            title_id=self._title_panel.title_id,
+            view=replace(self._view_settings, simulation=False),
+        )
+
+    def release_document(self) -> ProjectDocument:
+        """Ends the work of this window on its project, which another window takes over: no
+        simulation, no menu open. The window is then only good to be retired.
+        """
+        if self.act_simulation.isChecked():
+            self.act_simulation.setChecked(False)
+        for menu_id in list(self._views):
+            self._discard_tab(menu_id)
+        return self.document
+
+    def take_over(self, doc: ProjectDocument, state: WorkState) -> None:
+        """Shows ``doc`` as the window that gives it up showed it (:meth:`work_state`)."""
+        view = state.view
+        for action, checked in (
+            (self.act_grid, view.grid),
+            (self.act_snap, view.snap),
+            (self.act_safe, view.safe_area),
+            (self.act_links, view.navigation),
+            (self.act_badges, view.badges),
+        ):
+            action.setChecked(checked)
+        self.state_actions[view.preview].setChecked(True)
+        self.set_document(doc)
+        for menu_id in list(self._views):  # the main menu, which set_document opened
+            self._discard_tab(menu_id)
+        for menu_id in state.open_menus:
+            self.open_menu(menu_id)
+        if state.current_menu is not None:
+            self.open_menu(state.current_menu)
+        elif self.current_view() is None and (main := doc.project.main_menu()) is not None:
+            self.open_menu(main.id)
+        if state.title_id is not None and doc.project.get_title(state.title_id) is not None:
+            self._title_panel.set_context(doc, state.title_id)
+
+    def retire(self) -> None:
+        """The window gives way to another one on the same project: it goes without asking about
+        unsaved changes, which the other window has, and deletes itself.
+        """
+        self.recovery.close()  # the other window keeps its own copy from now on
+        self.hide()
+        self.deleteLater()
 
     def _show_error_box(self, title: str, text: str) -> None:
         QMessageBox.critical(self, title, text)
@@ -556,20 +678,37 @@ class MainWindow(ProjectFiles):
         if not self._confirm_discard_changes():
             event.ignore()
             return
+        self.save_window_settings()
+        self.recovery.close()  # closed normally: nothing to recover at the next start
+        super().closeEvent(event)
+
+    def save_window_settings(self) -> None:
+        """Keeps the size and the layout of the window for the next time (see
+        :meth:`_restore_geometry`); nothing for a window made without ``restore_state``.
+        """
         if self._restore_state:
             settings = QSettings("BDStyler", "BDStyler")
             settings.setValue("window/geometry", self.saveGeometry())
             settings.setValue("window/state", self.saveState())
-        self.recovery.close()  # closed normally: nothing to recover at the next start
-        super().closeEvent(event)
 
     def _restore_geometry(self) -> None:
         settings = QSettings("BDStyler", "BDStyler")
         geometry, state = settings.value("window/geometry"), settings.value("window/state")
         if isinstance(geometry, QByteArray):
             self.restoreGeometry(geometry)
+        else:
+            self._fit_the_screen()
         if isinstance(state, QByteArray):
             self.restoreState(state)
+
+    def _fit_the_screen(self) -> None:
+        """At the first start, a window no larger than the screen, its frame included: a laptop
+        that shows its Full HD screen at 150 % has 1280 × 752 pixels for it.
+        """
+        screen = self.screen()
+        if screen is not None:
+            room = screen.availableGeometry().size() - _FRAME_ROOM
+            self.resize(self.size().boundedTo(room))
 
     # ================================================================= compilation
     def compile_disc(self) -> CompileDialog:
@@ -1040,10 +1179,11 @@ class MainWindow(ProjectFiles):
                     count=removal.button_count
                 ),
             )
-        self.statusBar().showMessage(
-            tr("{message} (Édition → Annuler pour revenir en arrière).").format(message=message),
-            10000,
-        )
+        self.statusBar().showMessage(self._with_undo_advice(message), 10000)
+
+    def _with_undo_advice(self, message: str) -> str:
+        """``message``, followed by how to undo what it says was done."""
+        return tr("{message} (Édition → Annuler pour revenir en arrière).").format(message=message)
 
     def _analyze_all(self, paths: list[Path]) -> list[media_import.Analysis] | None:
         """Analyzes ``paths`` with ffprobe, outside the interface thread; None if the user
@@ -1085,6 +1225,10 @@ class MainWindow(ProjectFiles):
             return
         if self._title_panel.title_id != title_id:
             self._title_panel.set_context(self.document, title_id)
+        self._reveal_title_panel()
+
+    def _reveal_title_panel(self) -> None:
+        """Brings the "Title" panel to the front."""
         self._title_dock.show()
         self._title_dock.raise_()
 
@@ -1158,15 +1302,16 @@ class MainWindow(ProjectFiles):
             if view is not None:
                 view.setFocus()
             if self._simulated_player() is not None:  # otherwise the reason is shown
-                self.statusBar().showMessage(
-                    tr(
-                        "Simulation : flèches et Entrée dans les menus, Origine pour le Top Menu, "
-                        "Pg préc. et Pg suiv. pour les chapitres, Fin pour la fin du titre, F5 "
-                        "pour quitter"
-                    )
-                )
+                self.statusBar().showMessage(self._simulation_keys())
         else:
             self.statusBar().clearMessage()
+
+    def _simulation_keys(self) -> str:
+        """The keys of the remote, which the status bar says when the simulation starts."""
+        return tr(
+            "Simulation : flèches et Entrée dans les menus, Origine pour le Top Menu, Pg préc. "
+            "et Pg suiv. pour les chapitres, Fin pour la fin du titre, F5 pour quitter"
+        )
 
     def _simulated_player(self) -> Player | None:
         """The player of the simulation, made again if the project has changed since: it then

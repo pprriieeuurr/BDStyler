@@ -8,6 +8,8 @@ for its video.
 
 from __future__ import annotations
 
+from typing import Any
+
 from PySide6.QtCore import QPoint, QSignalBlocker, Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QMenu, QTreeWidget, QTreeWidgetItem, QWidget
@@ -153,8 +155,7 @@ class ProjectTree(QTreeWidget):
         return (data[0], data[1]) if data else ("", "")
 
     def _is_slot(self, title_id: str) -> bool:
-        title = self._doc.project.get_title(title_id) if self._doc is not None else None
-        return title is not None and is_slot(title)
+        return _slot(self._doc, title_id)
 
     def _on_double_click(self, item: QTreeWidgetItem, _column: int) -> None:
         kind, identifier = self._kind_and_id(item)
@@ -175,42 +176,57 @@ class ProjectTree(QTreeWidget):
     def _show_context_menu(self, position: QPoint) -> None:
         kind, identifier = self._kind_and_id(self.itemAt(position))
         menu = QMenu(self)
-        if kind == "menu":
-            menu.addAction(tr("Ouvrir"), lambda: self.menuActivated.emit(identifier))
-            menu.addAction(tr("Renommer…"), lambda: self.renameRequested.emit("menu", identifier))
-            menu.addAction(
-                tr("Définir comme menu principal"),
-                lambda: self.setMainMenuRequested.emit(identifier),
-            )
-            menu.addSeparator()
-            menu.addAction(tr("Supprimer"), lambda: self.deleteRequested.emit("menu", identifier))
-        elif kind == "title":
-            slot = self._is_slot(identifier)
-            menu.addAction(
-                tr("Choisir la vidéo…") if slot else tr("Remplacer la vidéo…"),
-                lambda: self.chooseVideoRequested.emit(identifier),
-            )
-            menu.addSeparator()
-            report = menu.addAction(
-                tr("Rapport d'analyse…"), lambda: self.reportRequested.emit(identifier)
-            )
-            analyze = menu.addAction(
-                tr("Analyser à nouveau"), lambda: self.analyzeRequested.emit(identifier)
-            )
-            for action in (report, analyze):
-                action.setEnabled(not slot)
-            menu.addSeparator()
-            menu.addAction(tr("Renommer…"), lambda: self.renameRequested.emit("title", identifier))
-            menu.addAction(tr("Supprimer"), lambda: self.deleteRequested.emit("title", identifier))
-        elif kind == "menus":
-            menu.addAction(tr("Ajouter un menu"), self.addMenuRequested.emit)
-        elif kind == "titles":
-            menu.addAction(tr("Ajouter des vidéos…"), self.addTitleRequested.emit)
-            remove = menu.addAction(
-                tr("Retirer les emplacements vides"), self.removeSlotsRequested.emit
-            )
-            remove.setEnabled(self._doc is not None and bool(empty_slots(self._doc.project)))
-        else:
-            menu.addAction(tr("Ajouter un menu"), self.addMenuRequested.emit)
-            menu.addAction(tr("Ajouter des vidéos…"), self.addTitleRequested.emit)
+        fill_context_menu(menu, self, self._doc, kind, identifier)
         menu.exec(self.viewport().mapToGlobal(position))
+
+
+def _slot(doc: ProjectDocument | None, title_id: str) -> bool:
+    title = doc.project.get_title(title_id) if doc is not None else None
+    return title is not None and is_slot(title)
+
+
+def fill_context_menu(
+    menu: QMenu, view: Any, doc: ProjectDocument | None, kind: str, identifier: str
+) -> None:
+    """The entries of a right click in a view of the project: ``kind`` "menu" or "title" (the
+    item ``identifier``), "menus" or "titles" (a heading), or "" (beside them). ``view`` emits
+    the requests, with the signals of :class:`ProjectTree`.
+    """
+    if kind == "menu":
+        menu.addAction(tr("Ouvrir"), lambda: view.menuActivated.emit(identifier))
+        menu.addAction(tr("Renommer…"), lambda: view.renameRequested.emit("menu", identifier))
+        menu.addAction(
+            tr("Définir comme menu principal"),
+            lambda: view.setMainMenuRequested.emit(identifier),
+        )
+        menu.addSeparator()
+        menu.addAction(tr("Supprimer"), lambda: view.deleteRequested.emit("menu", identifier))
+    elif kind == "title":
+        slot = _slot(doc, identifier)
+        menu.addAction(
+            tr("Choisir la vidéo…") if slot else tr("Remplacer la vidéo…"),
+            lambda: view.chooseVideoRequested.emit(identifier),
+        )
+        menu.addSeparator()
+        report = menu.addAction(
+            tr("Rapport d'analyse…"), lambda: view.reportRequested.emit(identifier)
+        )
+        analyze = menu.addAction(
+            tr("Analyser à nouveau"), lambda: view.analyzeRequested.emit(identifier)
+        )
+        for action in (report, analyze):
+            action.setEnabled(not slot)
+        menu.addSeparator()
+        menu.addAction(tr("Renommer…"), lambda: view.renameRequested.emit("title", identifier))
+        menu.addAction(tr("Supprimer"), lambda: view.deleteRequested.emit("title", identifier))
+    elif kind == "menus":
+        menu.addAction(tr("Ajouter un menu"), view.addMenuRequested.emit)
+    elif kind == "titles":
+        menu.addAction(tr("Ajouter des vidéos…"), view.addTitleRequested.emit)
+        remove = menu.addAction(
+            tr("Retirer les emplacements vides"), view.removeSlotsRequested.emit
+        )
+        remove.setEnabled(doc is not None and bool(empty_slots(doc.project)))
+    else:
+        menu.addAction(tr("Ajouter un menu"), view.addMenuRequested.emit)
+        menu.addAction(tr("Ajouter des vidéos…"), view.addTitleRequested.emit)

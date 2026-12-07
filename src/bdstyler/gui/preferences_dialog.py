@@ -1,11 +1,14 @@
-"""The "Preferences" dialog: folder of ffmpeg and ffprobe, and what BDStyler finds there; language.
+"""The "Preferences" dialog: folder of ffmpeg and ffprobe, and what BDStyler finds there; the
+interface (modern or legacy) and its language.
 
 The folder is checked by running the tools (version, libx264 encoder): when the dialog opens,
 after "Browse…", when leaving the field and on "Check". Accepting applies it at once to the
 whole of BDStyler (analysis, compilation) and saves it in the user's preferences.
 
-The interface language is saved for the next startup: texts are translated when the windows
-are created (:mod:`bdstyler.i18n`).
+The interface chosen is saved too; the window that opened the dialog switches to it at once
+(:meth:`~bdstyler.gui.main_window.MainWindow.edit_preferences`). The interface language is
+saved for the next startup: texts are translated when the windows are created
+(:mod:`bdstyler.i18n`).
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication,
+    QButtonGroup,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -26,11 +30,19 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QPushButton,
+    QRadioButton,
     QVBoxLayout,
     QWidget,
 )
 
-from bdstyler.core.settings import SettingsStore, ToolInfo, inspect_tools, locate_tools_dir
+from bdstyler.core.settings import (
+    LEGACY_INTERFACE,
+    MODERN_INTERFACE,
+    SettingsStore,
+    ToolInfo,
+    inspect_tools,
+    locate_tools_dir,
+)
 from bdstyler.i18n import (
     available_languages,
     current_language,
@@ -49,6 +61,21 @@ _EXPLANATION = tr_noop(  # translated when displayed
     "l'encodeur libx264. Indiquez le dossier qui les contient (celui d'une archive décompressée "
     "suffit : son sous-dossier « bin » est trouvé d'office), ou laissez vide pour employer ceux du "
     "PATH."
+)
+
+
+#: The choices of interface: key, name, what it looks like (translated when displayed).
+_INTERFACES = (
+    (
+        MODERN_INTERFACE,
+        tr_noop("Moderne"),
+        tr_noop("Un ruban à onglets, les menus en vignettes, comme dans une suite bureautique."),
+    ),
+    (
+        LEGACY_INTERFACE,
+        tr_noop("Classique (legacy)"),
+        tr_noop("Une barre de menus, des barres d'outils et des panneaux, comme auparavant."),
+    ),
 )
 
 
@@ -113,6 +140,22 @@ class PreferencesDialog(QDialog):
         inner.addLayout(row)
         inner.addWidget(self.status_label)
 
+        interface_group = QGroupBox(tr("Interface"))
+        interface_layout = QVBoxLayout(interface_group)
+        self.interface_buttons = QButtonGroup(self)
+        self.interface_radios: dict[str, QRadioButton] = {}
+        for key, name, description in _INTERFACES:
+            radio = QRadioButton(tr(name))
+            note = QLabel(tr(description))
+            note.setWordWrap(True)
+            note.setEnabled(False)
+            note.setIndent(24)
+            self.interface_buttons.addButton(radio)
+            self.interface_radios[key] = radio
+            interface_layout.addWidget(radio)
+            interface_layout.addWidget(note)
+        self.interface_radios[store.settings.chosen_interface()].setChecked(True)
+
         self.language_combo = QComboBox()
         self.language_combo.addItem(tr("Automatique (langue du système)"), None)
         for language in sorted(available_languages(), key=language_name):
@@ -137,6 +180,7 @@ class PreferencesDialog(QDialog):
         self.buttons.rejected.connect(self.reject)
         layout = QVBoxLayout(self)
         layout.addWidget(group)
+        layout.addWidget(interface_group)
         layout.addWidget(language_group)
         layout.addStretch(1)
         layout.addWidget(self.buttons)
@@ -152,6 +196,10 @@ class PreferencesDialog(QDialog):
         """Chosen language; ``None``: the system's."""
         data = self.language_combo.currentData()
         return data if isinstance(data, str) else None
+
+    def chosen_interface(self) -> str:
+        """The interface checked, one of :data:`~bdstyler.core.settings.INTERFACES`."""
+        return next(key for key, radio in self.interface_radios.items() if radio.isChecked())
 
     def refresh(self) -> None:
         """Checks the typed folder and shows what BDStyler finds there."""
@@ -188,6 +236,8 @@ class PreferencesDialog(QDialog):
         error = self._store.set_tools_dir(folder)
         if self.chosen_language() != self._store.settings.language:
             error = self._store.set_language(self.chosen_language()) or error
+        if self.chosen_interface() != self._store.settings.chosen_interface():
+            error = self._store.set_interface(self.chosen_interface()) or error
         if error is not None:  # applied for the session, even if the file could not be written
             self.report_error(tr("Préférences"), error)
         super().accept()

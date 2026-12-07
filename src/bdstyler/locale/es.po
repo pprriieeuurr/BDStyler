@@ -1734,7 +1734,7 @@ msgid "menu, {duration}"
 msgstr "menú, {duration}"
 
 #: bdstyler/core/diagnosis.py bdstyler/gui/chapter_editor.py
-#: bdstyler/gui/project_tree.py
+#: bdstyler/gui/modern/navigation.py bdstyler/gui/project_tree.py
 #, python-brace-format
 msgid "{count} chapitre"
 msgid_plural "{count} chapitres"
@@ -2490,7 +2490,7 @@ msgid "Film"
 msgstr "Película"
 
 #: bdstyler/core/templates.py bdstyler/gui/main_window.py
-#: bdstyler/models/project.py
+#: bdstyler/gui/modern/window.py bdstyler/models/project.py
 msgid "Menu principal"
 msgstr "Menú principal"
 
@@ -2795,11 +2795,11 @@ msgstr "«{name}» se detuvo con un error (código {returncode}): {detail}"
 
 #: bdstyler/encoders/tools.py
 msgid ""
-"installez ffmpeg, puis indiquez son dossier dans Édition → Préférences ou "
+"installez ffmpeg, puis indiquez son dossier dans les Préférences ou "
 "ajoutez-le au PATH"
 msgstr ""
-"instala ffmpeg y luego indica su carpeta en Edición → Preferencias o añádela "
-"al PATH"
+"instala ffmpeg y luego indica su carpeta en las Preferencias o añádela al "
+"PATH"
 
 #: bdstyler/encoders/tools.py bdstyler/gui/preferences_dialog.py
 msgid "introuvable"
@@ -2948,9 +2948,21 @@ msgstr "Enviar al fondo"
 msgid "&Préférences…"
 msgstr "Pre&ferencias…"
 
-#: bdstyler/gui/actions.py bdstyler/gui/preferences_dialog.py
-msgid "Dossier de ffmpeg et ffprobe"
-msgstr "Carpeta de ffmpeg y ffprobe"
+#: bdstyler/gui/actions.py
+msgid "Dossier de ffmpeg et ffprobe, interface et langue"
+msgstr "Carpeta de ffmpeg y ffprobe, interfaz e idioma"
+
+#: bdstyler/gui/actions.py
+msgid "Interface m&oderne"
+msgstr "Interfaz mo&derna"
+
+#: bdstyler/gui/actions.py
+msgid "Interface &classique (legacy)"
+msgstr "Interfaz &clásica (legacy)"
+
+#: bdstyler/gui/actions.py
+msgid "Changer d'interface sans fermer le projet"
+msgstr "Cambiar de interfaz sin cerrar el proyecto"
 
 #: bdstyler/gui/actions.py
 msgid "&Nouveau menu"
@@ -3129,20 +3141,20 @@ msgid "À propos de &Qt"
 msgstr "Acerca de &Qt"
 
 #: bdstyler/gui/actions.py
+msgid "Ali&gner"
+msgstr "&Alinear"
+
+#: bdstyler/gui/actions.py bdstyler/gui/modern/window.py
 msgid "&Fichier"
 msgstr "&Archivo"
 
-#: bdstyler/gui/actions.py
+#: bdstyler/gui/actions.py bdstyler/gui/modern/window.py
 msgid "Projets &récents"
 msgstr "Proyectos &recientes"
 
 #: bdstyler/gui/actions.py
 msgid "&Édition"
 msgstr "&Edición"
-
-#: bdstyler/gui/actions.py
-msgid "Ali&gner"
-msgstr "&Alinear"
 
 #: bdstyler/gui/actions.py
 msgid "&Menu"
@@ -3156,7 +3168,7 @@ msgstr "&Añadir"
 msgid "Arrièr&e-plan"
 msgstr "&Fondo"
 
-#: bdstyler/gui/actions.py
+#: bdstyler/gui/actions.py bdstyler/gui/modern/window.py
 msgid "&Titres"
 msgstr "&Títulos"
 
@@ -3173,11 +3185,11 @@ msgstr "A&yuda"
 msgid "Fichier"
 msgstr "Archivo"
 
-#: bdstyler/gui/actions.py
+#: bdstyler/gui/actions.py bdstyler/gui/modern/window.py
 msgid "Édition"
 msgstr "Edición"
 
-#: bdstyler/gui/actions.py
+#: bdstyler/gui/actions.py bdstyler/gui/modern/window.py
 msgid "Éléments"
 msgstr "Elementos"
 
@@ -3294,7 +3306,7 @@ msgstr ""
 "Confiar mejor la imagen a la herramienta de grabación del sistema: para un "
 "disco regrabable, un DVD o una grabadora que BDStyler no ve"
 
-#: bdstyler/gui/burn_dialog.py
+#: bdstyler/gui/burn_dialog.py bdstyler/gui/modern/window.py
 msgid "Graver"
 msgstr "Grabar"
 
@@ -3422,7 +3434,7 @@ msgid "Ajouter"
 msgstr "Añadir"
 
 #: bdstyler/gui/chapter_editor.py bdstyler/gui/commands.py
-#: bdstyler/gui/project_tree.py
+#: bdstyler/gui/modern/window.py bdstyler/gui/project_tree.py
 msgid "Supprimer"
 msgstr "Eliminar"
 
@@ -3666,7 +3678,7 @@ msgstr ""
 msgid "Graver le disque…"
 msgstr "Grabar el disco…"
 
-#: bdstyler/gui/compile_dialog.py
+#: bdstyler/gui/compile_dialog.py bdstyler/gui/modern/window.py
 msgid "Compiler"
 msgstr "Compilar"
 
@@ -3870,7 +3882,7 @@ msgstr ""
 "Los jueces independientes de BDStyler releen el disco y luego libbluray lo "
 "abre si ffprobe lo incluye. Un disco lleno se lee en unos minutos."
 
-#: bdstyler/gui/diagnosis_dialog.py
+#: bdstyler/gui/diagnosis_dialog.py bdstyler/gui/modern/window.py
 msgid "Diagnostiquer"
 msgstr "Diagnosticar"
 
@@ -3914,12 +3926,13 @@ msgstr "Los tamaños de icono deben estar entre 1 y 256 px: {sizes}."
 msgid "Projet"
 msgstr "Proyecto"
 
-#: bdstyler/gui/main_window.py
+#: bdstyler/gui/main_window.py bdstyler/gui/modern/format_pane.py
+#: bdstyler/gui/modern/window.py
 msgid "Propriétés"
 msgstr "Propiedades"
 
-#: bdstyler/gui/main_window.py bdstyler/gui/properties_panel.py
-#: bdstyler/gui/title_panel.py
+#: bdstyler/gui/main_window.py bdstyler/gui/modern/format_pane.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Titre"
 msgstr "Título"
 
@@ -3935,6 +3948,16 @@ msgstr[1] "{count} seleccionados"
 msgid "{name}[*] — BDStyler"
 msgstr "{name}[*] — BDStyler"
 
+#: bdstyler/gui/main_window.py bdstyler/gui/modern/window.py
+#: bdstyler/gui/preferences_dialog.py
+msgid "Interface"
+msgstr "Interfaz"
+
+#: bdstyler/gui/main_window.py
+msgid "L'interface ne peut pas changer pendant une compilation ou une gravure."
+msgstr ""
+"La interfaz no se puede cambiar durante una compilación o una grabación."
+
 #: bdstyler/gui/main_window.py
 msgid "Annulez la compilation ou attendez sa fin avant de quitter BDStyler."
 msgstr ""
@@ -3944,7 +3967,7 @@ msgstr ""
 msgid "Arrêtez la gravure ou attendez sa fin avant de quitter BDStyler."
 msgstr "Detén la grabación o espera a que termine antes de salir de BDStyler."
 
-#: bdstyler/gui/main_window.py
+#: bdstyler/gui/main_window.py bdstyler/gui/modern/backstage.py
 msgid "Type de disque"
 msgstr "Tipo de disco"
 
@@ -3990,11 +4013,12 @@ msgstr[1] "Navegación recalculada para {count} botones"
 msgid "Navigation déjà à jour"
 msgstr "La navegación ya está actualizada"
 
-#: bdstyler/gui/main_window.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/main_window.py bdstyler/gui/modern/window.py
+#: bdstyler/gui/properties_panel.py
 msgid "Couleur de fond"
 msgstr "Color de fondo"
 
-#: bdstyler/gui/main_window.py
+#: bdstyler/gui/main_window.py bdstyler/gui/modern/window.py
 msgid "Image de fond"
 msgstr "Imagen de fondo"
 
@@ -4002,7 +4026,8 @@ msgstr "Imagen de fondo"
 msgid "Fond du menu"
 msgstr "Fondo del menú"
 
-#: bdstyler/gui/main_window.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/main_window.py bdstyler/gui/modern/window.py
+#: bdstyler/gui/properties_panel.py
 msgid "Fond"
 msgstr "Fondo"
 
@@ -4065,8 +4090,8 @@ msgstr[1] "{count} huecos vacíos quitados"
 msgid "{slots}, avec {buttons} qui y menaient"
 msgstr "{slots}, con {buttons} que llevaban a ellos"
 
-#: bdstyler/gui/main_window.py bdstyler/gui/project_tree.py
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/main_window.py bdstyler/gui/modern/navigation.py
+#: bdstyler/gui/project_tree.py bdstyler/gui/properties_panel.py
 #, python-brace-format
 msgid "{count} bouton"
 msgid_plural "{count} boutons"
@@ -4134,7 +4159,7 @@ msgstr ""
 msgid "« {label} » → {actions}"
 msgstr "«{label}» → {actions}"
 
-#: bdstyler/gui/main_window.py
+#: bdstyler/gui/main_window.py bdstyler/gui/modern/window.py
 msgid "À propos de BDStyler"
 msgstr "Acerca de BDStyler"
 
@@ -4239,6 +4264,367 @@ msgstr ""
 msgid "Impossible d'écrire l'image « {path} »."
 msgstr "No se puede escribir la imagen «{path}»."
 
+#: bdstyler/gui/modern/backstage.py
+msgid "Revenir au projet (Échap)"
+msgstr "Volver al proyecto (Esc)"
+
+#: bdstyler/gui/modern/backstage.py
+msgid "Revenir au projet"
+msgstr "Volver al proyecto"
+
+#: bdstyler/gui/modern/backstage.py
+msgid "Accueil"
+msgstr "Inicio"
+
+#: bdstyler/gui/modern/backstage.py
+msgid "Nouveau"
+msgstr "Nuevo"
+
+#: bdstyler/gui/modern/backstage.py bdstyler/gui/project_tree.py
+msgid "Ouvrir"
+msgstr "Abrir"
+
+#: bdstyler/gui/modern/backstage.py
+msgid "Informations"
+msgstr "Información"
+
+#: bdstyler/gui/modern/backstage.py bdstyler/gui/modern/window.py
+msgid "Aide"
+msgstr "Ayuda"
+
+#: bdstyler/gui/modern/backstage.py
+msgid "Tous les modèles"
+msgstr "Todas las plantillas"
+
+#: bdstyler/gui/modern/backstage.py bdstyler/gui/template_dialog.py
+msgid "Projets récents"
+msgstr "Proyectos recientes"
+
+#: bdstyler/gui/modern/backstage.py
+msgid "Aucun projet récent."
+msgstr "Ningún proyecto reciente."
+
+#: bdstyler/gui/modern/backstage.py bdstyler/gui/template_dialog.py
+msgid "Ouvrir un projet…"
+msgstr "Abrir un proyecto…"
+
+#: bdstyler/gui/modern/backstage.py bdstyler/gui/template_dialog.py
+msgid ""
+"Partez d'un modèle : menus, boutons et navigation sont prêts, il ne reste "
+"qu'à ajouter vos vidéos. Tout reste modifiable."
+msgstr ""
+"Empieza con una plantilla: los menús, los botones y la navegación están "
+"listos, solo te queda añadir tus vídeos. Todo sigue siendo editable."
+
+#: bdstyler/gui/modern/backstage.py bdstyler/gui/template_dialog.py
+msgid "Créer le projet"
+msgstr "Crear el proyecto"
+
+#: bdstyler/gui/modern/backstage.py
+msgid "Emplacement"
+msgstr "Ubicación"
+
+#: bdstyler/gui/modern/backstage.py
+msgid "État"
+msgstr "Estado"
+
+#: bdstyler/gui/modern/backstage.py
+msgid "Nom du volume"
+msgstr "Nombre del volumen"
+
+#: bdstyler/gui/modern/backstage.py bdstyler/gui/modern/window.py
+msgid "Menus"
+msgstr "Menús"
+
+#: bdstyler/gui/modern/backstage.py
+msgid "Titres"
+msgstr "Títulos"
+
+#: bdstyler/gui/modern/backstage.py
+msgid "Ouvrir le dossier du projet"
+msgstr "Abrir la carpeta del proyecto"
+
+#: bdstyler/gui/modern/backstage.py bdstyler/gui/modern/navigation.py
+#: bdstyler/gui/project_tree.py
+#, python-brace-format
+msgid "{count} emplacement libre"
+msgid_plural "{count} emplacements libres"
+msgstr[0] "{count} hueco libre"
+msgstr[1] "{count} huecos libres"
+
+#: bdstyler/gui/modern/format_pane.py
+msgid "Fermer le volet"
+msgstr "Cerrar el panel"
+
+#: bdstyler/gui/modern/header.py
+msgid "Modifications non enregistrées"
+msgstr "Cambios sin guardar"
+
+#: bdstyler/gui/modern/header.py
+msgid "Enregistré"
+msgstr "Guardado"
+
+#: bdstyler/gui/modern/header.py
+msgid "Pas encore enregistré"
+msgstr "Aún sin guardar"
+
+#: bdstyler/gui/modern/header.py
+msgid "Rechercher une commande (Alt+Q)"
+msgstr "Buscar un comando (Alt+Q)"
+
+#: bdstyler/gui/modern/navigation.py bdstyler/gui/modern/window.py
+msgid "Nouveau menu"
+msgstr "Nuevo menú"
+
+#: bdstyler/gui/modern/navigation.py bdstyler/gui/project_tree.py
+msgid "Ajouter des vidéos…"
+msgstr "Añadir vídeos…"
+
+#: bdstyler/gui/modern/navigation.py
+msgid "Glissez des vidéos dans la fenêtre pour les ajouter."
+msgstr "Arrastra vídeos a la ventana para añadirlos."
+
+#: bdstyler/gui/modern/navigation.py bdstyler/gui/project_tree.py
+msgid "menu principal"
+msgstr "menú principal"
+
+#: bdstyler/gui/modern/navigation.py bdstyler/gui/project_tree.py
+#, python-brace-format
+msgid "Menus ({count})"
+msgstr "Menús ({count})"
+
+#: bdstyler/gui/modern/navigation.py bdstyler/gui/project_tree.py
+#, python-brace-format
+msgid "Titres ({count})"
+msgstr "Títulos ({count})"
+
+#: bdstyler/gui/modern/status.py bdstyler/gui/modern/window.py
+msgid "Zoom"
+msgstr "Zoom"
+
+#: bdstyler/gui/modern/window.py
+#, python-brace-format
+msgid ""
+"{count} éléments sélectionnés.\n"
+"Utilisez l'onglet Accueil du ruban pour les gérer ensemble."
+msgstr ""
+"{count} elementos seleccionados.\n"
+"Usa la pestaña Inicio de la cinta para gestionarlos a la vez."
+
+#: bdstyler/gui/modern/window.py
+msgid "Aucun menu à afficher."
+msgstr "Ningún menú que mostrar."
+
+#: bdstyler/gui/modern/window.py
+msgid "Sélectionnez un titre dans le volet de gauche."
+msgstr "Selecciona un título en el panel de la izquierda."
+
+#: bdstyler/gui/modern/window.py
+msgid "Mode é&dition"
+msgstr "Modo e&dición"
+
+#: bdstyler/gui/modern/window.py
+msgid "Modifier les menus"
+msgstr "Editar los menús"
+
+#: bdstyler/gui/modern/window.py
+msgid "Simulation"
+msgstr "Simulación"
+
+#: bdstyler/gui/modern/window.py
+msgid "&Rechercher une commande"
+msgstr "&Buscar un comando"
+
+#: bdstyler/gui/modern/window.py
+msgid "Réduire le &ruban"
+msgstr "Contraer la &cinta"
+
+#: bdstyler/gui/modern/window.py
+msgid "Volet des &menus et des titres"
+msgstr "Panel de &menús y títulos"
+
+#: bdstyler/gui/modern/window.py
+msgid "Volet des &propriétés"
+msgstr "Panel de &propiedades"
+
+#: bdstyler/gui/modern/window.py
+msgid "&Choisir la vidéo…"
+msgstr "&Elegir el vídeo…"
+
+#: bdstyler/gui/modern/window.py
+msgid "&Analyser à nouveau"
+msgstr "Volver a &analizar"
+
+#: bdstyler/gui/modern/window.py
+msgid "&Rapport d'analyse…"
+msgstr "&Informe de análisis…"
+
+#: bdstyler/gui/modern/window.py
+msgid "Re&nommer le titre…"
+msgstr "Re&nombrar el título…"
+
+#: bdstyler/gui/modern/window.py
+msgid "&Supprimer le titre"
+msgstr "&Eliminar el título"
+
+#: bdstyler/gui/modern/window.py
+msgid "&Accueil"
+msgstr "&Inicio"
+
+#: bdstyler/gui/modern/window.py
+msgid "&Insertion"
+msgstr "I&nsertar"
+
+#: bdstyler/gui/modern/window.py
+msgid "&Création"
+msgstr "&Diseño"
+
+#: bdstyler/gui/modern/window.py
+msgid "&Disque"
+msgstr "Di&sco"
+
+#: bdstyler/gui/modern/window.py
+msgid "Afficha&ge"
+msgstr "&Vista"
+
+#: bdstyler/gui/modern/window.py
+msgid "Aid&e"
+msgstr "Ay&uda"
+
+#: bdstyler/gui/modern/window.py
+msgid "Renommer"
+msgstr "Renombrar"
+
+#: bdstyler/gui/modern/window.py
+msgid "Presse-papiers"
+msgstr "Portapapeles"
+
+#: bdstyler/gui/modern/window.py
+msgid "Insérer"
+msgstr "Insertar"
+
+#: bdstyler/gui/modern/window.py
+msgid "Organiser"
+msgstr "Organizar"
+
+#: bdstyler/gui/modern/window.py
+msgid "Aligner"
+msgstr "Alinear"
+
+#: bdstyler/gui/modern/window.py
+msgid "Vidéos"
+msgstr "Vídeos"
+
+#: bdstyler/gui/modern/window.py
+msgid "Disque"
+msgstr "Disco"
+
+#: bdstyler/gui/modern/window.py bdstyler/gui/properties_panel.py
+msgid "Navigation"
+msgstr "Navegación"
+
+#: bdstyler/gui/modern/window.py bdstyler/gui/operations.py
+msgid "Navigation automatique"
+msgstr "Navegación automática"
+
+#: bdstyler/gui/modern/window.py bdstyler/gui/properties_panel.py
+msgid "Menu"
+msgstr "Menú"
+
+#: bdstyler/gui/modern/window.py
+msgid "Titre sélectionné"
+msgstr "Título seleccionado"
+
+#: bdstyler/gui/modern/window.py
+msgid "Fabrication"
+msgstr "Creación"
+
+#: bdstyler/gui/modern/window.py
+msgid "Vérification"
+msgstr "Comprobación"
+
+#: bdstyler/gui/modern/window.py
+msgid "Réglages"
+msgstr "Ajustes"
+
+#: bdstyler/gui/modern/window.py
+msgid "Modes"
+msgstr "Modos"
+
+#: bdstyler/gui/modern/window.py
+msgid "Afficher"
+msgstr "Mostrar"
+
+#: bdstyler/gui/modern/window.py
+msgid "Zones de sécurité"
+msgstr "Zonas seguras"
+
+#: bdstyler/gui/modern/window.py
+msgid "État des boutons"
+msgstr "Estado de los botones"
+
+#: bdstyler/gui/modern/window.py bdstyler/gui/properties_panel.py
+msgid "Normal"
+msgstr "Normal"
+
+#: bdstyler/gui/modern/window.py bdstyler/gui/properties_panel.py
+msgid "Sélectionné"
+msgstr "Seleccionado"
+
+#: bdstyler/gui/modern/window.py bdstyler/gui/properties_panel.py
+msgid "Activé"
+msgstr "Activado"
+
+#: bdstyler/gui/modern/window.py
+msgid "Ajuster"
+msgstr "Ajustar"
+
+#: bdstyler/gui/modern/window.py
+msgid "Volets"
+msgstr "Paneles"
+
+#: bdstyler/gui/modern/window.py
+msgid "Menus et titres"
+msgstr "Menús y títulos"
+
+#: bdstyler/gui/modern/window.py
+msgid "Documentation"
+msgstr "Documentación"
+
+#: bdstyler/gui/modern/window.py
+msgid "Dernière version"
+msgstr "Última versión"
+
+#: bdstyler/gui/modern/window.py
+msgid "En cas de problème"
+msgstr "Si hay problemas"
+
+#: bdstyler/gui/modern/window.py
+msgid "Dossier du journal"
+msgstr "Carpeta del registro"
+
+#: bdstyler/gui/modern/window.py
+msgid "À propos"
+msgstr "Acerca de"
+
+#: bdstyler/gui/modern/window.py
+#, python-brace-format
+msgid "Menu {number} sur {count}"
+msgstr "Menú {number} de {count}"
+
+#: bdstyler/gui/modern/window.py
+#, python-brace-format
+msgid "{message} ({keys} pour revenir en arrière)."
+msgstr "{message} ({keys} para volver atrás)."
+
+#: bdstyler/gui/modern/window.py
+msgid ""
+"F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : "
+"chapitres · Fin : fin du titre"
+msgstr ""
+"F5: edición · flechas, Intro · Inicio: Top Menu · RePág/AvPág: capítulos · "
+"Fin: final del título"
+
 #: bdstyler/gui/operations.py bdstyler/gui/properties_panel.py
 msgid "Texte"
 msgstr "Texto"
@@ -4291,10 +4677,6 @@ msgstr "Distribuir horizontalmente"
 #: bdstyler/gui/operations.py
 msgid "Répartir verticalement"
 msgstr "Distribuir verticalmente"
-
-#: bdstyler/gui/operations.py
-msgid "Navigation automatique"
-msgstr "Navegación automática"
 
 #: bdstyler/gui/operations.py bdstyler/gui/properties_panel.py
 msgid "Bouton par défaut"
@@ -4413,6 +4795,26 @@ msgstr ""
 "automáticamente) o déjalo vacío para usar los del PATH."
 
 #: bdstyler/gui/preferences_dialog.py
+msgid "Moderne"
+msgstr "Moderna"
+
+#: bdstyler/gui/preferences_dialog.py
+msgid ""
+"Un ruban à onglets, les menus en vignettes, comme dans une suite bureautique."
+msgstr ""
+"Una cinta con pestañas y los menús en miniaturas, como en una suite "
+"ofimática."
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Classique (legacy)"
+msgstr "Clásica (legacy)"
+
+#: bdstyler/gui/preferences_dialog.py
+msgid ""
+"Une barre de menus, des barres d'outils et des panneaux, comme auparavant."
+msgstr "Una barra de menús, barras de herramientas y paneles, como antes."
+
+#: bdstyler/gui/preferences_dialog.py
 #, python-brace-format
 msgid "✗ {tool} : {problem}"
 msgstr "✗ {tool}: {problem}"
@@ -4438,6 +4840,10 @@ msgstr "Vacío: ffmpeg y ffprobe del PATH"
 #: bdstyler/gui/preferences_dialog.py
 msgid "Vérifier"
 msgstr "Comprobar"
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Dossier de ffmpeg et ffprobe"
+msgstr "Carpeta de ffmpeg y ffprobe"
 
 #: bdstyler/gui/preferences_dialog.py
 msgid "Automatique (langue du système)"
@@ -4627,31 +5033,6 @@ msgid "Enregistrer les modifications de « {display_name} » ?"
 msgstr "¿Guardar los cambios de «{display_name}»?"
 
 #: bdstyler/gui/project_tree.py
-#, python-brace-format
-msgid "Titres ({count})"
-msgstr "Títulos ({count})"
-
-#: bdstyler/gui/project_tree.py
-#, python-brace-format
-msgid "{count} emplacement libre"
-msgid_plural "{count} emplacements libres"
-msgstr[0] "{count} hueco libre"
-msgstr[1] "{count} huecos libres"
-
-#: bdstyler/gui/project_tree.py
-#, python-brace-format
-msgid "Menus ({count})"
-msgstr "Menús ({count})"
-
-#: bdstyler/gui/project_tree.py
-msgid "menu principal"
-msgstr "menú principal"
-
-#: bdstyler/gui/project_tree.py
-msgid "Ouvrir"
-msgstr "Abrir"
-
-#: bdstyler/gui/project_tree.py
 msgid "Renommer…"
 msgstr "Renombrar…"
 
@@ -4675,10 +5056,6 @@ msgstr "Informe de análisis…"
 msgid "Analyser à nouveau"
 msgstr "Volver a analizar"
 
-#: bdstyler/gui/project_tree.py
-msgid "Ajouter des vidéos…"
-msgstr "Añadir vídeos…"
-
 #: bdstyler/gui/properties_panel.py
 msgid "Haut"
 msgstr "Arriba"
@@ -4694,18 +5071,6 @@ msgstr "Izquierda"
 #: bdstyler/gui/properties_panel.py
 msgid "Droite"
 msgstr "Derecha"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Normal"
-msgstr "Normal"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Sélectionné"
-msgstr "Seleccionado"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Activé"
-msgstr "Activado"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Choisir une couleur"
@@ -4748,10 +5113,6 @@ msgid "Action"
 msgstr "Acción"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Menu"
-msgstr "Menú"
-
-#: bdstyler/gui/properties_panel.py
 msgid "(menu principal)"
 msgstr "(menú principal)"
 
@@ -4776,10 +5137,6 @@ msgid "Désactivés"
 msgstr "Desactivados"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Aucun menu ouvert."
-msgstr "Ningún menú abierto."
-
-#: bdstyler/gui/properties_panel.py
 #, python-brace-format
 msgid ""
 "{count} éléments sélectionnés.\n"
@@ -4787,6 +5144,10 @@ msgid ""
 msgstr ""
 "{count} elementos seleccionados.\n"
 "Usa el menú Edición para gestionarlos juntos."
+
+#: bdstyler/gui/properties_panel.py
+msgid "Aucun menu ouvert."
+msgstr "Ningún menú abierto."
 
 #: bdstyler/gui/properties_panel.py
 msgid "Police"
@@ -5002,10 +5363,6 @@ msgid "Apparence (3 états)"
 msgstr "Apariencia (3 estados)"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Navigation"
-msgstr "Navegación"
-
-#: bdstyler/gui/properties_panel.py
 msgid "Calculer la navigation du menu"
 msgstr "Calcular la navegación del menú"
 
@@ -5183,28 +5540,8 @@ msgid "Bienvenue dans BDStyler"
 msgstr "Te damos la bienvenida a BDStyler"
 
 #: bdstyler/gui/template_dialog.py
-msgid ""
-"Partez d'un modèle : menus, boutons et navigation sont prêts, il ne reste "
-"qu'à ajouter vos vidéos. Tout reste modifiable."
-msgstr ""
-"Empieza con una plantilla: los menús, los botones y la navegación están "
-"listos, solo te queda añadir tus vídeos. Todo sigue siendo editable."
-
-#: bdstyler/gui/template_dialog.py
-msgid "Projets récents"
-msgstr "Proyectos recientes"
-
-#: bdstyler/gui/template_dialog.py
 msgid "Double-cliquez sur un projet pour l'ouvrir."
 msgstr "Haz doble clic en un proyecto para abrirlo."
-
-#: bdstyler/gui/template_dialog.py
-msgid "Créer le projet"
-msgstr "Crear el proyecto"
-
-#: bdstyler/gui/template_dialog.py
-msgid "Ouvrir un projet…"
-msgstr "Abrir un proyecto…"
 
 #: bdstyler/gui/title_panel.py
 msgid "Automatique (convertir si nécessaire)"

@@ -440,6 +440,12 @@ class ActionsEditor(QWidget):
 # --------------------------------------------------------------------------- #
 # Main panel
 # --------------------------------------------------------------------------- #
+def _several_in_the_edit_menu(count: int) -> str:
+    return tr(
+        "{count} éléments sélectionnés.\nUtilisez le menu Édition pour les gérer ensemble."
+    ).format(count=count)
+
+
 class PropertiesPanel(QScrollArea):
     """Inspector: menu (no selection), element (one selection) or message (several)."""
 
@@ -454,6 +460,9 @@ class PropertiesPanel(QScrollArea):
         self._refreshers: list[Callable[[], None]] = []
         self._primary_field: QWidget | None = None
         self._pushing = False  # true while the panel itself pushes a command
+        #: What several selected elements show: how many, and where to act on them (replaced
+        #: by the modern interface, which has no Edit menu).
+        self.describe_several: Callable[[int], str] = _several_in_the_edit_menu
         self._host = QWidget()
         self._layout = QVBoxLayout(self._host)
         self._layout.setContentsMargins(8, 8, 8, 8)
@@ -476,12 +485,7 @@ class PropertiesPanel(QScrollArea):
         elif len(self._ids) == 1 and (element := self._element()) is not None:
             self._build_element_form(element)
         else:
-            self._show_message(
-                tr(
-                    "{count} éléments sélectionnés.\nUtilisez le menu Édition pour les gérer "
-                    "ensemble."
-                ).format(count=len(self._ids))
-            )
+            self._show_message(self.describe_several(len(self._ids)))
 
     def refresh(self) -> None:
         """Reads the model's values again into the existing widgets (without rebuilding)."""

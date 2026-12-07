@@ -33,6 +33,7 @@ CHECK_NAMES = [
     "image formats",
     "icon",
     "main window",
+    "modern interface",
     "templates",
     "disc libraries",
 ]

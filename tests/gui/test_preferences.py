@@ -1,5 +1,5 @@
 """The "Preferences" dialog: state of the tools, nonexistent folder, bin subfolder, application,
-interface language.
+interface (modern or legacy), interface language.
 """
 
 from __future__ import annotations
@@ -12,7 +12,13 @@ from pathlib import Path
 import pytest
 from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox
 
-from bdstyler.core.settings import SettingsStore, ToolInfo, read_settings
+from bdstyler.core.settings import (
+    LEGACY_INTERFACE,
+    MODERN_INTERFACE,
+    SettingsStore,
+    ToolInfo,
+    read_settings,
+)
 from bdstyler.gui import preferences_dialog
 from bdstyler.gui.preferences_dialog import PreferencesDialog, describe_tool
 
@@ -114,6 +120,36 @@ def test_a_write_failure_is_reported(
     dialog.accept()
     assert len(errors) == 1 and errors[0].startswith("Préférences non enregistrées")
     assert dialog.result() == QDialog.DialogCode.Accepted
+
+
+def test_the_interface_is_chosen_between_the_two(
+    qapp: QApplication, inspector: FakeInspector, tmp_path: Path
+) -> None:
+    path = tmp_path / "settings.json"
+    store = SettingsStore(path, environ={"PATH": ""})
+    dialog = PreferencesDialog(store, inspect=inspector)
+    names = {key: radio.text() for key, radio in dialog.interface_radios.items()}
+    assert names == {MODERN_INTERFACE: "Moderne", LEGACY_INTERFACE: "Classique (legacy)"}
+    assert dialog.chosen_interface() == MODERN_INTERFACE  # nothing chosen yet
+    dialog.accept()
+    assert read_settings(path).interface is None  # nothing changed: nothing chosen
+
+    again = PreferencesDialog(store, inspect=inspector)
+    again.interface_radios[LEGACY_INTERFACE].setChecked(True)
+    assert not again.interface_radios[MODERN_INTERFACE].isChecked()  # one or the other
+    again.accept()
+    assert read_settings(path).interface == LEGACY_INTERFACE
+    assert PreferencesDialog(store, inspect=inspector).chosen_interface() == LEGACY_INTERFACE
+
+
+def test_cancelling_keeps_the_interface(
+    qapp: QApplication, inspector: FakeInspector, tmp_path: Path
+) -> None:
+    store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
+    dialog = PreferencesDialog(store, inspect=inspector)
+    dialog.interface_radios[LEGACY_INTERFACE].setChecked(True)
+    dialog.reject()
+    assert store.settings.chosen_interface() == MODERN_INTERFACE
 
 
 def test_the_language_is_saved_for_the_next_start(

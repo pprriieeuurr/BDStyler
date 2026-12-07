@@ -170,6 +170,10 @@ class ErrorReporter(QObject):
         # raised (see the module).
         self._raised.connect(self._tell, Qt.ConnectionType.QueuedConnection)
 
+    def set_extra(self, extra: tuple[tuple[str, str], ...]) -> None:
+        """What the reports say of this run besides the system, from now on."""
+        self._extra = extra
+
     # ------------------------------------------------------------------ hooks
     def install(self) -> None:
         """Takes ``sys.excepthook`` and ``threading.excepthook``."""

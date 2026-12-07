@@ -1,0 +1,503 @@
+"""The modern interface: every command within reach from the ribbon, the header and the File view,
+the panes around the editor, the status bar, the search of commands, the colors, the layout kept.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from collections.abc import Callable, Iterator
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import QSettings, Qt
+from PySide6.QtGui import QAction, QIcon, QPalette
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QMessageBox, QToolButton
+
+from bdstyler import i18n
+from bdstyler.burn.engine import MmcBackend
+from bdstyler.burn.simulator import SimulatedDrive
+from bdstyler.core.project_io import save_project
+from bdstyler.core.settings import SettingsStore
+from bdstyler.core.templates import templates
+from bdstyler.gui import main_window as main_window_module
+from bdstyler.gui.burn_dialog import BurnDialog
+from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.modern import window as window_module
+from bdstyler.gui.modern.backstage import HOME, INFO, NEW, OPEN
+from bdstyler.gui.modern.format_pane import PROPERTIES, TITLE
+from bdstyler.gui.modern.ribbon import RibbonButton, RibbonPage
+from bdstyler.gui.modern.status import slider_position
+from bdstyler.gui.modern.theme import DARK, LIGHT
+from bdstyler.gui.modern.window import ModernWindow
+from bdstyler.gui.operations import ElementKind
+from bdstyler.models import Project
+
+LANGUAGES = ("fr", "en", "de", "es", "it")
+
+
+def make_window(project: Project, store: SettingsStore | None = None) -> ModernWindow:
+    """A window on ``project``, shown, which asks nothing and keeps nothing on the system."""
+    window = ModernWindow(ProjectDocument(project), restore_state=False, settings=store)
+    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    window.ask_save_changes = lambda: pytest.fail("asked about unsaved changes")
+    window.resize(1400, 850)
+    window.show()
+    QApplication.processEvents()
+    return window
+
+
+@pytest.fixture
+def store(tmp_path: Path) -> SettingsStore:
+    return SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
+
+
+@pytest.fixture
+def window(qapp: QApplication, sample_project: Project, store: SettingsStore) -> ModernWindow:
+    return make_window(sample_project, store)
+
+
+@pytest.fixture
+def french() -> Iterator[None]:
+    """The language of the tests again after a test that installs another one."""
+    previous = i18n.current_language()
+    yield
+    i18n.install(previous)
+
+
+def commands(window: MainWindow) -> dict[str, QAction]:
+    """Every command of the window, by name."""
+    found = {name: action for name, action in vars(window).items() if name.startswith("act_")}
+    found.update({f"align_{mode}": a for mode, a in window.align_actions.items()})
+    found.update({f"distribute_{axis}": a for axis, a in window.distribute_actions.items()})
+    found.update({f"state_{state.value}": a for state, a in window.state_actions.items()})
+    return found
+
+
+def within_reach(window: ModernWindow) -> list[QAction]:
+    """The actions that the ribbon, the quick access toolbar, the File view and the status bar
+    run, with the entries of their menus.
+    """
+    ribbon = [
+        action
+        for page in window._ribbon.pages().values()
+        for group in page.groups
+        for action in group.actions_list
+    ]
+    buttons = [*window._header.quick_buttons, *window._zoom_controls.findChildren(QToolButton)]
+    backstage = [action for _button, action in window._backstage.command_buttons]
+    actions = [*ribbon, *backstage]
+    actions += [action for button in buttons for action in button.actions()]
+    actions += [button.defaultAction() for button in buttons if button.defaultAction()]
+    for action in list(actions):
+        if (menu := action.menu()) is not None:
+            actions += menu.actions()  # the alignments, in the menu of "Align"
+    return actions
+
+
+def letters(window: ModernWindow) -> list[str]:
+    """The access letters of the "File" button and of the tabs of the ribbon."""
+    found = [re.search(r"&([^&])", title) for title in window._ribbon.titles.values()]
+    return [match.group(1).lower() for match in found if match is not None]
+
+
+class TestCommands:
+    def test_every_command_is_within_reach(self, window: ModernWindow) -> None:
+        reach = within_reach(window)
+        elsewhere = {
+            "act_new",  # the "New" page of the File view
+            "act_open",  # its "Open" page
+            "act_clear_recent",  # the button of that page
+            "act_search",  # the field of the header
+        }
+        missing = [
+            name
+            for name, action in commands(window).items()
+            if action not in reach and name not in elsewhere
+        ]
+        assert missing == []
+        assert {name for name in commands(window) if name in elsewhere} == elsewhere
+
+    def test_the_ribbon_shows_an_icon_for_each_command(self, window: ModernWindow) -> None:
+        buttons = window._ribbon.findChildren(RibbonButton)
+        assert len(buttons) > 30
+        assert [button.text() for button in buttons if button.icon().isNull()] == []
+
+    def test_shortcuts_work_without_a_menu_bar(self, window: ModernWindow) -> None:
+        if sys.platform == "darwin":
+            pytest.skip("macOS keeps its menu bar")
+        assert window.menuBar().actions() == []
+        editor_only = (window.act_cut, window.act_copy, window.act_paste)
+        unheld = [
+            name
+            for name, action in commands(window).items()
+            if not action.shortcut().isEmpty()
+            and action not in window.actions()
+            and action not in editor_only
+        ]
+        assert unheld == []
+        window.activateWindow()
+        QTest.keyClick(window, Qt.Key.Key_F1, Qt.KeyboardModifier.ControlModifier)
+        assert window._ribbon.collapsed
+
+    def test_the_menu_bar_of_macos(
+        self, qapp: QApplication, sample_project: Project, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(ModernWindow, "_uses_system_menu_bar", lambda self: True)
+        shown = make_window(sample_project)
+        titles = [action.text() for action in shown.menuBar().actions()]
+        assert titles == ["&Fichier", "&Édition", "&Menu", "&Titres", "&Affichage", "A&ide"]
+
+    @pytest.mark.parametrize("language", LANGUAGES)
+    def test_each_tab_has_its_own_access_key(
+        self, qapp: QApplication, sample_project: Project, french: None, language: str
+    ) -> None:
+        assert i18n.install(language) == language
+        shown = make_window(sample_project)
+        found = letters(shown)
+        assert len(found) == 8  # "File" and the seven tabs
+        assert len(set(found)) == len(found), found
+        assert "q" not in found  # Alt+Q searches the commands
+        if sys.platform != "darwin":
+            assert len(shown._ribbon.access_keys) == len(found)
+
+    def test_an_access_key_shows_its_tab(self, window: ModernWindow) -> None:
+        ribbon = window._ribbon
+        ribbon.set_collapsed(True)
+        ribbon.show_tab("disc")
+        assert ribbon.current_key() == "disc" and not ribbon.collapsed
+        assert not window.act_collapse_ribbon.isChecked()
+
+
+class TestFileView:
+    def test_the_editor_waits_while_it_is_open(self, window: ModernWindow) -> None:
+        assert window.add_element(ElementKind.TEXT) is not None
+        assert window.act_undo.isEnabled() and window.act_add_text.isEnabled()
+        window._ribbon.file_button.click()
+        assert window._backstage_open() and window._backstage.current_page == HOME
+        assert not window.statusBar().isVisible()
+        for action in (window.act_add_text, window.act_undo, window.act_new_menu):
+            assert not action.isEnabled(), action.text()
+        assert window.act_save.isEnabled()
+        window._backstage.back_button.click()
+        assert not window._backstage_open() and window.statusBar().isVisible()
+        for action in (window.act_add_text, window.act_undo, window.act_new_menu):
+            assert action.isEnabled(), action.text()
+
+    def test_escape_goes_back(self, window: ModernWindow) -> None:
+        window.activateWindow()
+        window.open_backstage()
+        QTest.keyClick(window._backstage, Qt.Key.Key_Escape)
+        assert not window._backstage_open()
+
+    def test_a_new_project_is_chosen_there(self, window: ModernWindow) -> None:
+        window.new_project()
+        backstage = window._backstage
+        assert backstage.current_page == NEW
+        assert backstage.gallery.values() == [template.key for template in templates()]
+        assert backstage.home_gallery.values() == [template.key for template in templates()[:4]]
+        assert backstage.create_button.isEnabled() and backstage.details.text()
+        backstage.gallery.setCurrentRow(backstage.gallery.values().index("series"))
+        old = window.document
+        backstage.create_button.click()
+        assert not window._backstage_open() and window.document is not old
+        assert len(window.document.project.titles) > 2
+
+    def test_a_template_of_the_home_page_starts_at_a_click(self, window: ModernWindow) -> None:
+        window.show_start_dialog()
+        gallery = window._backstage.home_gallery
+        gallery.setCurrentRow(gallery.values().index("movie"))
+        old = window.document
+        QTest.keyClick(gallery, Qt.Key.Key_Return)
+        assert not window._backstage_open() and window.document is not old
+
+    def test_recent_projects_are_opened_from_there(
+        self,
+        qapp: QApplication,
+        sample_project: Project,
+        store: SettingsStore,
+        tmp_path: Path,
+    ) -> None:
+        saved = tmp_path / "Vacances.bdstyler"
+        save_project(sample_project, saved)
+        store.remember(tmp_path / "gone.bdstyler")  # no longer there: not offered
+        store.remember(saved)
+        shown = make_window(Project.new(), store)
+        shown.ask_missing_folder = lambda missing, note: None
+        shown.open_backstage(OPEN)
+        recent = shown._backstage.recent_list
+        assert recent.values() == [str(saved)] == shown._backstage.home_recent.values()
+        recent.setCurrentRow(0)
+        QTest.keyClick(recent, Qt.Key.Key_Return)
+        assert shown.document.path == saved and not shown._backstage_open()
+        shown.open_backstage(OPEN)
+        shown._backstage.clear_button.click()
+        assert shown._backstage.recent_list.values() == []
+        assert not shown._backstage.clear_button.isVisible()
+
+    def test_the_information_page_describes_the_project(
+        self, window: ModernWindow, tmp_path: Path, opened_outside: list[str | Path]
+    ) -> None:
+        backstage = window._backstage
+        window.open_backstage(INFO)
+        values = {key: label.text() for key, label in backstage.info_values.items()}
+        assert backstage.info_name.text() == window.document.display_name()
+        assert values["location"] == "—" and not backstage.folder_button.isEnabled()
+        assert values["menus"] == "2" and values["titles"] == "2"
+        assert values["state"] == "Pas encore enregistré"
+        window.close_backstage()
+        assert window.save_to(tmp_path / "p.bdstyler")
+        window.open_backstage(INFO)
+        assert backstage.info_values["location"].text() == str(tmp_path)
+        assert backstage.info_values["state"].text() == "Enregistré"
+        backstage.folder_button.click()
+        assert opened_outside == [tmp_path]
+
+    def test_a_command_of_the_rail_leaves_it_first(
+        self, window: ModernWindow, tmp_path: Path
+    ) -> None:
+        assert window.save_to(tmp_path / "p.bdstyler")
+        window.new_menu()
+        window.open_backstage()
+        button = next(
+            button
+            for button, action in window._backstage.command_buttons
+            if action is window.act_save
+        )
+        button.click()
+        assert not window._backstage_open() and not window.document.is_modified
+
+    def test_opening_a_project_leaves_it(
+        self, window: ModernWindow, sample_project: Project
+    ) -> None:
+        window.open_backstage()
+        window.set_document(ProjectDocument(Project.new()))
+        assert not window._backstage_open()
+
+
+class TestPanes:
+    def test_the_left_pane_lists_the_menus_and_titles(self, window: ModernWindow) -> None:
+        pane = window._navigation
+        project = window.document.project
+        assert pane.menu_list.count() == 2 and pane.video_list.count() == 2
+        assert pane.menu_list.current_id() == project.menus[0].id
+        assert window._menu_label.text() == "Menu 1 sur 2"
+        pane.menu_list.setCurrentRow(1)
+        scene = window.current_scene()
+        assert scene is not None and scene.menu_id == project.menus[1].id
+        assert window._menu_label.text() == "Menu 2 sur 2"
+
+    def test_a_menu_is_always_shown(
+        self, window: ModernWindow, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(
+            main_window_module.QMessageBox,
+            "question",
+            lambda *args: QMessageBox.StandardButton.Yes,
+        )
+        main, chapters = window.document.project.menus
+        window.open_menu(chapters.id)
+        window.delete_menu(chapters.id)
+        scene = window.current_scene()
+        assert scene is not None and scene.menu_id == main.id  # not left without a menu
+        window.delete_menu(main.id)
+        assert window._canvas.currentWidget() is window._empty_canvas
+        assert window._menu_label.text() == ""
+        window.new_menu()
+        assert window._canvas.currentWidget() is window._tabs
+        assert window._menu_label.text() == "Menu 1 sur 1"
+
+    def test_a_title_is_shown_on_the_right(self, window: ModernWindow) -> None:
+        film = window.document.project.titles[0]
+        window._navigation.video_list.setCurrentRow(0)
+        assert window._format_pane.current == TITLE
+        assert window._title_panel.title_id == film.id
+        for action in (window.act_title_video, window.act_title_analyze, window.act_title_delete):
+            assert action.isEnabled(), action.text()
+        scene = window.current_scene()
+        assert scene is not None
+        scene.select_ids(["btn-play"])
+        assert window._format_pane.current == PROPERTIES
+        window.act_title_delete.trigger()
+        assert film not in window.document.project.titles
+        assert not window.act_title_delete.isEnabled()
+
+    def test_an_empty_slot_has_nothing_to_analyze(self, window: ModernWindow) -> None:
+        window.new_from_template("movie-bonuses")
+        slot = window.document.project.titles[1]
+        window.show_title(slot.id)
+        assert window.act_title_video.isEnabled() and window.act_title_rename.isEnabled()
+        assert not window.act_title_analyze.isEnabled()
+        assert not window.act_title_report.isEnabled()
+
+    def test_the_panes_can_be_closed(self, window: ModernWindow) -> None:
+        window._format_pane.close_button.click()
+        assert not window.act_format_pane.isChecked() and window._format_pane.isHidden()
+        window.show_title(window.document.project.titles[0].id)
+        assert window.act_format_pane.isChecked() and not window._format_pane.isHidden()
+        window.act_navigation_pane.trigger()
+        assert window._navigation.isHidden()
+
+
+class TestStatusAndHeader:
+    def test_the_zoom_of_the_status_bar(self, window: ModernWindow) -> None:
+        window._zoom_controls.slider.setValue(slider_position(0.5))
+        view = window.current_view()
+        assert view is not None and view.zoom == pytest.approx(0.5, rel=0.02)
+        assert "50" in window._zoom_label.text()
+
+    def test_the_two_modes(self, window: ModernWindow) -> None:
+        assert window.act_edit_view.isChecked()
+        window._zoom_controls.simulation_button.click()
+        assert window.act_simulation.isChecked() and not window.act_edit_view.isChecked()
+        window._zoom_controls.edit_button.click()
+        assert not window.act_simulation.isChecked() and window.act_edit_view.isChecked()
+        window._zoom_controls.edit_button.click()  # stays: one mode or the other
+        assert window.act_edit_view.isChecked()
+
+    def test_the_header_names_the_project(self, window: ModernWindow, tmp_path: Path) -> None:
+        header = window._header
+        assert header.document_label.text() == window.document.display_name()
+        window.new_menu()
+        assert header.state_label.text() == "Modifications non enregistrées"
+        assert window.save_to(tmp_path / "Nouveau.bdstyler")
+        assert header.document_label.text() == window.document.display_name()
+        assert header.state_label.text() == "Enregistré"
+
+    def test_the_search_finds_and_runs_a_command(self, window: ModernWindow) -> None:
+        search = window._header.search
+        names = search.search("grille")
+        assert names[0] == "Grille"
+        search.run(names[0])
+        QApplication.processEvents()
+        assert window.act_grid.isChecked()
+        assert search.search("sécurite") == search.search("securité") != []  # accents ignored
+        assert "Coller" not in search.search("coller")  # nothing to paste: left out
+        assert search.search("   ") == []
+
+    def test_alt_q_goes_to_the_search(self, window: ModernWindow) -> None:
+        window.open_backstage()
+        window.act_search.trigger()
+        assert not window._backstage_open()
+        assert window.focusWidget() is window._header.search
+
+
+class TestDialogs:
+    def test_the_style_of_the_dialogs_leaves_their_rows_whole(
+        self,
+        window: ModernWindow,
+        tmp_path: Path,
+        burner_on: Callable[[SimulatedDrive], MmcBackend],
+    ) -> None:
+        """The style of the group boxes once squeezed the row of the burner, its "Refresh"
+        button cut at the bottom while a disc was burned.
+        """
+        image = tmp_path / "film.iso"
+        image.write_bytes(bytes(2048 * 1000))
+        simulated = burner_on(SimulatedDrive(settle_polls=0, seconds_per_megabyte=0.5))
+        dialog = BurnDialog(image, backend=simulated, parent=window)
+        dialog.show()
+        assert dialog.wait()
+        assert dialog.start()  # the progress appears: the dialog makes room for it
+        for _ in range(10):
+            QApplication.processEvents()
+        assert dialog.is_running()
+        button = dialog.refresh_button
+        height, wanted = button.height(), button.sizeHint().height()
+        assert dialog.wait()
+        assert height >= wanted
+        dialog.stop_looking()
+        dialog.close()
+
+
+class TestLayout:
+    def test_groups_fold_when_the_window_is_narrow(self, window: ModernWindow) -> None:
+        page = window._ribbon.page("home")
+        assert not any(group.folded for group in page.groups)
+        window.resize(760, 700)
+        QApplication.processEvents()
+        assert any(group.folded for group in page.groups) and not page.groups[0].folded
+        assert sum(group.width() for group in page.groups) <= page.width()
+        window.resize(1400, 850)
+        QApplication.processEvents()
+        assert not any(group.folded for group in page.groups)
+
+    def test_a_wide_group_folded_spares_those_on_its_right(self, qapp: QApplication) -> None:
+        page = RibbonPage()
+        first, wide, last = (page.add_group(name, QIcon()) for name in ("One", "Two", "Three"))
+        first.add_large(QAction("A", page), "A")
+        for number in range(6):
+            wide.add_large(QAction(f"B{number}", page), "A much longer label")
+        for number in range(3):
+            last.add_large(QAction(f"C{number}", page), "C")
+        assert last.expanded_width() > last.folded_width()  # folding it saves a little
+        margins = page.layout().contentsMargins()
+        room = margins.left() + margins.right() + 2  # and the two separators
+        room += first.expanded_width() + wide.folded_width() + last.expanded_width()
+        page.fit(room)  # folding "last" is not enough: "wide" folds, and "last" comes back
+        assert [group.folded for group in page.groups] == [False, True, False]
+
+    def test_the_colors_follow_the_system(
+        self, window: ModernWindow, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        view = window.current_view()
+        assert view is not None
+        for theme in (DARK, LIGHT):
+            monkeypatch.setattr(window_module, "current_theme", lambda theme=theme: theme)
+            window._apply_theme()
+            for widget in (view, view.viewport()):
+                assert widget.palette().color(QPalette.ColorRole.Base).name() == theme.canvas
+            for role, color in (
+                (QPalette.ColorRole.Window, theme.surface),
+                (QPalette.ColorRole.Text, theme.text),
+            ):
+                assert window.palette().color(role).name() == color
+
+    def test_the_layout_is_kept_apart_from_the_legacy_one(
+        self,
+        qapp: QApplication,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        kept = tmp_path / "layout.ini"
+
+        def settings(*_names: str) -> QSettings:
+            return QSettings(str(kept), QSettings.Format.IniFormat)
+
+        monkeypatch.setattr(window_module, "QSettings", settings)  # never the system's
+        monkeypatch.setattr(main_window_module, "QSettings", settings)
+        settings().setValue("window/state", "as the legacy interface left it")
+
+        first = ModernWindow(restore_state=True)
+        first.act_collapse_ribbon.trigger()
+        first.act_format_pane.trigger()
+        first.save_window_settings()
+        assert settings().value("window/state") == "as the legacy interface left it"
+
+        again = ModernWindow(restore_state=True)
+        assert again._ribbon.collapsed and again.act_collapse_ribbon.isChecked()
+        assert not again.act_format_pane.isChecked() and again.act_navigation_pane.isChecked()
+
+        untouched = ModernWindow(restore_state=False)
+        assert not untouched._ribbon.collapsed
+
+    @pytest.mark.parametrize("kind", [ModernWindow, MainWindow])
+    def test_the_first_window_fits_the_screen(
+        self,
+        qapp: QApplication,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        kind: type[MainWindow],
+    ) -> None:
+        def nothing_kept(*_names: str) -> QSettings:
+            return QSettings(str(tmp_path / "layout.ini"), QSettings.Format.IniFormat)
+
+        monkeypatch.setattr(window_module, "QSettings", nothing_kept)  # never the system's
+        monkeypatch.setattr(main_window_module, "QSettings", nothing_kept)
+        window = kind(restore_state=True)
+        window.show()
+        QApplication.processEvents()
+        room = window.screen().availableGeometry()
+        assert window.width() < room.width() and window.height() < room.height()

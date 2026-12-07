@@ -100,6 +100,8 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # Experiment scripts (spikes/): the readability of an analysis script beats the line length.
 "spikes/**" = ["E501", "RUF059"]
+# The drawings of the icons, one per line.
+"src/bdstyler/gui/modern/icons.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.11"

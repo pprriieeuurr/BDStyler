@@ -1,4 +1,4 @@
-"""BDStyler preferences: ffmpeg folder, language, recent projects (JSON file, no Qt).
+"""BDStyler preferences: ffmpeg folder, language, interface, recent projects (JSON file, no Qt).
 
 The ``settings.json`` file lives in the user's configuration folder (:func:`config_dir`);
 the ``BDSTYLER_CONFIG_DIR`` variable replaces it (portable installation, trials). A missing,
@@ -25,6 +25,10 @@ from bdstyler.encoders.tools import TOOLS, ToolInfo, inspect_tool, locate_tools_
 from bdstyler.i18n import tr
 
 __all__ = [
+    "DEFAULT_INTERFACE",
+    "INTERFACES",
+    "LEGACY_INTERFACE",
+    "MODERN_INTERFACE",
     "RECENT_LIMIT",
     "Settings",
     "SettingsStore",
@@ -42,6 +46,12 @@ __all__ = [
 FORMAT_ID = "bdstyler-settings"
 #: Number of recent projects kept.
 RECENT_LIMIT = 10
+#: The interfaces of BDStyler: the modern one (a ribbon, like office suites) and the classic one,
+#: "legacy" (menu bar, toolbars, side panels).
+MODERN_INTERFACE = "modern"
+LEGACY_INTERFACE = "legacy"
+INTERFACES = (MODERN_INTERFACE, LEGACY_INTERFACE)
+DEFAULT_INTERFACE = MODERN_INTERFACE
 
 
 @dataclass(slots=True)
@@ -55,6 +65,12 @@ class Settings:
     language: str | None = None
     #: Projects recently opened or saved, the most recent first.
     recent_projects: list[Path] = field(default_factory=list)
+    #: Interface, one of :data:`INTERFACES`; ``None``: :data:`DEFAULT_INTERFACE`.
+    interface: str | None = None
+
+    def chosen_interface(self) -> str:
+        """The interface to show: the one chosen, or the default one."""
+        return self.interface or DEFAULT_INTERFACE
 
 
 def config_dir(environ: Mapping[str, str] | None = None, platform: str = sys.platform) -> Path:
@@ -90,9 +106,11 @@ def read_settings(path: Path) -> Settings:
     tools = data.get("tools_dir")
     language = data.get("language")
     recent = data.get("recent_projects")
+    interface = data.get("interface")
     settings = Settings(
         tools_dir=Path(tools) if isinstance(tools, str) and tools else None,
         language=(language.strip() or None) if isinstance(language, str) else None,
+        interface=interface if interface in INTERFACES else None,
     )
     if isinstance(recent, list):
         for item in recent:
@@ -109,6 +127,7 @@ def write_settings(settings: Settings, path: Path) -> None:
         "tools_dir": str(settings.tools_dir) if settings.tools_dir is not None else None,
         "language": settings.language,
         "recent_projects": [str(project) for project in settings.recent_projects],
+        "interface": settings.interface,
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(prefix=f"{path.name}.", suffix=".tmp", dir=path.parent)
@@ -182,6 +201,13 @@ class SettingsStore:
     def set_language(self, language: str | None) -> str | None:
         """Interface language (``None``: the system's), effective at the next startup."""
         self.settings.language = language
+        return self._save()
+
+    def set_interface(self, interface: str | None) -> str | None:
+        """Modern or legacy interface (:data:`INTERFACES`); ``None``: the default one."""
+        if interface is not None and interface not in INTERFACES:
+            raise ValueError(f"unknown interface: {interface!r}")
+        self.settings.interface = interface
         return self._save()
 
     def remember(self, project: Path) -> str | None:

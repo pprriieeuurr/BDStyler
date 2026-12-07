@@ -34,7 +34,7 @@ __all__ = [
 TOOLS = ("ffmpeg", "ffprobe")
 #: What to do when a tool is missing (message shared by the whole application).
 TOOL_HINT = tr_noop(
-    "installez ffmpeg, puis indiquez son dossier dans Édition → Préférences ou ajoutez-le au PATH"
+    "installez ffmpeg, puis indiquez son dossier dans les Préférences ou ajoutez-le au PATH"
 )
 #: Environment variable: folder that BDStyler placed at the head of the PATH.
 _MARK = "BDSTYLER_TOOLS_DIR"

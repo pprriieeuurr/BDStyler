@@ -35,11 +35,18 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 from bdstyler import __version__, i18n
 from bdstyler.core import logs
 from bdstyler.core.project_io import save_project
-from bdstyler.core.settings import Settings, read_settings, write_settings
+from bdstyler.core.settings import (
+    LEGACY_INTERFACE,
+    MODERN_INTERFACE,
+    Settings,
+    read_settings,
+    write_settings,
+)
 from bdstyler.gui import app as app_module
 from bdstyler.gui.app import FileOpener, log_qt_message, main, start_journal
 from bdstyler.gui.crash import ErrorReporter
 from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.models import Project
 
 
@@ -189,7 +196,8 @@ def run(
 ) -> Iterator[Callable[..., tuple[int, Run]]]:
     """Runs ``main`` with these arguments, on the application of the tests: its event loop is
     a moment long, its window keeps the saved geometry of the user out of it and notes what
-    startup asks instead of opening a dialog. Everything it installed is taken away afterwards.
+    startup asks instead of opening a dialog. ``then``: what the user does with the window
+    while the loop runs. Everything ``main`` installed is taken away afterwards.
     """
     write_settings(Settings(language="fr"), config / "settings.json")
     language = i18n.current_language()
@@ -197,20 +205,29 @@ def run(
     windows: list[MainWindow] = []
     startups: list[bool] = []
     runs: list[Run] = []
+    steps: list[Callable[[MainWindow], None]] = []
 
-    class Window(MainWindow):
-        def __init__(self, **options: Any) -> None:
-            super().__init__(restore_state=False, **options)
-            # No modal dialog here: it would wait for a user who is not there.
-            self.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
-            self.ask_missing_folder = lambda missing, note: None
-            windows.append(self)
+    def quiet(base: type[MainWindow]) -> type[MainWindow]:
+        """The window ``base`` of an interface, which asks nothing and notes its startup."""
 
-        def show_startup(self, *, start_dialog: bool = True) -> None:
-            startups.append(start_dialog)
+        class Window(base):  # type: ignore[valid-type, misc]
+            def __init__(self, **options: Any) -> None:
+                super().__init__(restore_state=False, **options)
+                # No modal dialog here: it would wait for a user who is not there.
+                self.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+                self.ask_missing_folder = lambda missing, note: None
+                windows.append(self)
+
+            def show_startup(self, *, start_dialog: bool = True) -> None:
+                startups.append(start_dialog)
+
+        return Window
 
     def loop(app: QApplication) -> int:
         QTest.qWait(app_module._MACOS_START_DELAY_MS + 200 if sys.platform == "darwin" else 50)
+        for step in steps:
+            step(windows[-1])
+            QTest.qWait(50)
         runs.append(
             Run(
                 windows[-1],
@@ -222,14 +239,19 @@ def run(
         )
         return 7
 
-    monkeypatch.setattr(app_module, "MainWindow", Window)
+    monkeypatch.setattr(app_module, "MainWindow", quiet(MainWindow))
+    monkeypatch.setattr(app_module, "ModernWindow", quiet(ModernWindow))
     monkeypatch.setattr(app_module, "run_event_loop", loop)
 
-    def start(*arguments: str) -> tuple[int, Run]:
+    def start(*arguments: str, then: Callable[[MainWindow], None] | None = None) -> tuple[int, Run]:
+        if then is not None:
+            steps.append(then)
         return main(["bdstyler", *arguments]), runs[-1]
 
     yield start
     for window in windows:
+        if not shiboken6.isValid(window):
+            continue  # replaced by the window of the other interface
         window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard
         window.close()
     for opener in qapp.findChildren(FileOpener):
@@ -308,6 +330,39 @@ class TestMain:
         _, seen = run("--unknown-option")
         assert seen.window.document.path is None and seen.startups == [True]
 
+    @pytest.mark.parametrize(
+        ("chosen", "opened"),
+        [
+            (None, MODERN_INTERFACE),  # the modern interface, unless chosen otherwise
+            (MODERN_INTERFACE, MODERN_INTERFACE),
+            (LEGACY_INTERFACE, LEGACY_INTERFACE),
+        ],
+    )
+    def test_the_window_is_of_the_interface_chosen_in_the_preferences(
+        self,
+        run: Callable[..., tuple[int, Run]],
+        config: Path,
+        chosen: str | None,
+        opened: str,
+    ) -> None:
+        write_settings(Settings(language="fr", interface=chosen), config / "settings.json")
+        _, seen = run()
+        assert opened == seen.window.INTERFACE
+        assert isinstance(seen.window, ModernWindow) == (opened == MODERN_INTERFACE)
+        assert f"INFO    bdstyler.gui.app: Interface: {opened}" in journal(config)
+
+    def test_after_a_change_of_interface_the_new_window_is_the_one_of_the_application(
+        self, run: Callable[..., tuple[int, Run]], qapp: QApplication, tmp_path: Path
+    ) -> None:
+        _, seen = run(then=lambda window: window.request_interface(LEGACY_INTERFACE))
+        assert seen.window.INTERFACE == LEGACY_INTERFACE and seen.window.isVisible()
+        (reporter,) = seen.reporters
+        assert ("Interface", LEGACY_INTERFACE) in reporter._extra  # what a report would say
+        project_file = saved_project(tmp_path / "Depuis le Finder.bdstyler")
+        QCoreApplication.sendEvent(qapp, QFileOpenEvent(str(project_file)))
+        qapp.processEvents()
+        assert seen.window.document.path == project_file
+
 
 def test_the_value_of_an_option_of_qt_is_not_a_project(tmp_path: Path) -> None:
     # "BDStyler -platform offscreen Vacances.bdstyler", in a process of its own: Qt takes its
@@ -320,9 +375,9 @@ def test_the_value_of_an_option_of_qt_is_not_a_project(tmp_path: Path) -> None:
         "from PySide6.QtTest import QTest\n"
         "from PySide6.QtWidgets import QApplication\n"
         "from bdstyler.gui import app as app_module\n"
-        "from bdstyler.gui.main_window import MainWindow\n"
+        "from bdstyler.gui.modern.window import ModernWindow\n"
         "seen = {}\n"
-        "class Window(MainWindow):\n"
+        "class Window(ModernWindow):\n"
         "    def __init__(self, **options):\n"
         "        super().__init__(restore_state=False, **options)\n"
         "        seen['window'] = self\n"
@@ -343,7 +398,7 @@ def test_the_value_of_an_option_of_qt_is_not_a_project(tmp_path: Path) -> None:
         "    out.write(f'PLATFORM {QApplication.platformName()}\\n'.encode('utf-8'))\n"
         "    window.close()\n"
         "    return 0\n"
-        "app_module.MainWindow = Window\n"
+        "app_module.ModernWindow = Window\n"  # the interface of a new configuration
         "app_module.run_event_loop = loop\n"
         "raise SystemExit(app_module.main(sys.argv))\n"
     )

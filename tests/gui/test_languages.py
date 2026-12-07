@@ -1,10 +1,10 @@
 """The interface in each language: every displayed text comes from the catalog, with no French
 left.
 
-The real windows (main window and its panels, start dialog, preferences, compilation,
-diagnosis) are walked through in each language of the catalogs, on a project with English
-names. In English, an accented letter, « » quotes, a space before a double punctuation mark or
-a common French word betray a text that ``tr()`` did not mark (or an incomplete catalog).
+The real windows (main window of each interface and its panels, start dialog, preferences,
+compilation, diagnosis) are walked through in each language of the catalogs, on a project with
+English names. In English, an accented letter, « » quotes, a space before a double punctuation
+mark or a common French word betray a text that ``tr()`` did not mark (or an incomplete catalog).
 German, Spanish and Italian have accents and quotes of their own: there, a line written as in
 the source catalog gives such a text away, as does a mark that only French uses.
 """
@@ -40,6 +40,7 @@ from PySide6.QtWidgets import (
     QTabBar,
     QTableWidget,
     QToolBar,
+    QToolButton,
     QTreeWidget,
     QTreeWidgetItemIterator,
     QWidget,
@@ -64,6 +65,9 @@ from bdstyler.gui.crash import ErrorDialog
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.modern import navigation
+from bdstyler.gui.modern.backstage import HELP, HOME, INFO, NEW, OPEN
+from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.recovery import RecoveryDialog
 from bdstyler.gui.template_dialog import StartChoice, TemplateDialog
@@ -370,6 +374,81 @@ def main_window_texts(qapp: QApplication, project: Project) -> list[str]:
     window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
     assert window.close()
     return seen
+
+
+def modern_texts(window: ModernWindow) -> list[str]:
+    """:func:`texts`, with the names that the icon buttons give to a screen reader and the
+    second line of the titles in the left pane, which the pane paints itself. The labels of the
+    ribbon are read on one line, without the arrow of those that open a list.
+    """
+    labels = {
+        button.text(): " ".join(button.text().removesuffix(" ▾").split("\n"))
+        for button in window.findChildren(QToolButton)
+    }
+    found = [labels.get(text, text) for text in texts(window)]
+    for widget in window.findChildren(QWidget):
+        found.append(widget.accessibleName())
+        if isinstance(widget, QListWidget):
+            for row in range(widget.count()):
+                detail = widget.item(row).data(navigation._DETAIL)
+                found.append(detail if isinstance(detail, str) else "")
+    return [text for text in found if text]
+
+
+def modern_window_texts(qapp: QApplication, project: Project) -> list[str]:
+    """What the modern window shows: its header, ribbon, panes and status bar over a button, a
+    multiple selection and a title, the commands that its search lists, then each page of its
+    File view, with a recent project and the details of each template. The paths of this
+    machine are left out.
+    """
+    window = ModernWindow(ProjectDocument(project), restore_state=False)
+    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    window.resize(1400, 850)
+    window.show()
+    qapp.processEvents()
+    seen = modern_texts(window)
+    scene = window.current_scene()
+    assert scene is not None
+    for ids in (["band", "heading"], ["btn-play"]):  # multiple selection, then a button
+        scene.select_ids(ids)
+        qapp.processEvents()
+        seen += modern_texts(window)
+    window.duplicate_selection()  # the undo of a duplication
+    window.show_title(project.titles[0].id)
+    qapp.processEvents()
+    seen += modern_texts(window)
+    seen += window._header.search.search("a")  # the commands that the search lists
+    recent = Path("trip.bdstyler").resolve()
+    recent.write_bytes(b"")
+    window.settings_store.remember(recent)
+    for page in (HOME, OPEN, INFO, HELP, NEW):
+        window.open_backstage(page)
+        qapp.processEvents()
+        seen += modern_texts(window)
+    gallery = window._backstage.gallery
+    for row in range(gallery.count()):
+        gallery.setCurrentRow(row)
+        seen += modern_texts(window)
+    window.close_backstage()
+    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
+    assert window.close()
+    return [text for text in seen if str(recent.parent) not in text]
+
+
+def modern_parts() -> set[str]:
+    """One text of each part of the modern window, to tell that the walk reached it."""
+    return {
+        tr("Presse-papiers"),  # a group of the ribbon
+        tr("Rechercher une commande (Alt+Q)"),  # the header
+        tr("Menus ({count})").format(count=1),  # the left pane
+        tr(
+            "{count} éléments sélectionnés.\nUtilisez l'onglet Accueil du ruban pour les gérer "
+            "ensemble."
+        ).format(count=2),
+        tr("Tous les modèles"),  # the Home page of the File view
+        tr("Créer le projet"),  # its New page
+        tr("Ouvrir le dossier du projet"),  # its Information page
+    }
 
 
 def copy_paste_texts(project: Project) -> list[str]:
@@ -692,6 +771,12 @@ def test_the_main_window_is_in_english(qapp: QApplication, project: Project) -> 
     assert french_leftovers(seen) == []
 
 
+def test_the_modern_window_is_in_english(qapp: QApplication, project: Project) -> None:
+    seen = modern_window_texts(qapp, project)
+    assert modern_parts() <= set(seen)
+    assert french_leftovers(seen) == []
+
+
 def test_copy_paste_and_alignment_are_in_english(
     qapp: QApplication, offscreen_clipboard: QClipboard, project: Project
 ) -> None:
@@ -823,6 +908,14 @@ def test_the_main_window_is_translated(
     built |= {tr("(aucun)"), tr("(introuvable)")}
     built.add(tr("&Annuler {action}").format(action=tr("Dupliquer")))
     assert built <= set(seen)
+    assert untranslated(seen, language) == []
+
+
+def test_the_modern_window_is_translated(
+    qapp: QApplication, language: str, translated_project: Project
+) -> None:
+    seen = modern_window_texts(qapp, translated_project)
+    assert modern_parts() <= set(seen)
     assert untranslated(seen, language) == []
 
 

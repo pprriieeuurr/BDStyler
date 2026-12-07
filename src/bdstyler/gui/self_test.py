@@ -7,8 +7,9 @@ without the build failing.
 
 * **Checks** (return code 1 if one fails): Qt and its platform, translations of Qt's
   standard buttons and BDStyler's catalogs for each interface language, image formats
-  offered on import, icon, main window, templates of the start dialog (built, drawn and
-  valid), disc writing libraries (bdmvkit, udfkit) with their modules loaded on demand.
+  offered on import, icon, main window of each interface (the modern one draws its icons
+  with Qt's SVG), templates of the start dialog (built, drawn and valid), disc writing
+  libraries (bdmvkit, udfkit) with their modules loaded on demand.
 * **Information** (never blocking): ffmpeg and ffprobe, which the user installs themselves
   and designates in the Preferences; how BDStyler burns on this system and the optical drives
   that it finds (they are named, nothing is asked of their disc); the burning tool of the
@@ -46,6 +47,7 @@ from bdstyler.encoders.tools import ToolInfo
 from bdstyler.models import Severity, validate_project
 
 from .main_window import MainWindow
+from .modern.window import ModernWindow
 from .preferences_dialog import describe_tool
 from .qt_utils import IMAGE_EXTENSIONS, QT_SOURCE_LANGUAGE, qt_translator
 from .template_dialog import TemplateDialog
@@ -100,6 +102,7 @@ def run_checks(app: QGuiApplication) -> tuple[list[Check], dict[str, str | None]
         check_image_formats(),
         check_icon(app),
         check_main_window(),
+        check_modern_interface(),
         check_templates(),
         disc,
     ]
@@ -189,6 +192,25 @@ def check_main_window() -> Check:
     except Exception as exc:  # the self-test reports the failure instead of stopping
         return Check("main window", False, f"{type(exc).__name__}: {exc}")
     return Check("main window", bool(menus), "menus: " + ", ".join(menus))
+
+
+def check_modern_interface() -> Check:
+    """The modern interface: its ribbon built, and its icons drawn (which needs Qt's SVG)."""
+    name = "modern interface"
+    try:
+        window = ModernWindow(restore_state=False)
+        tabs = window.ribbon_tabs()
+        image = window.act_compile.icon().pixmap(32, 32).toImage()
+        drawn = any(
+            image.pixelColor(x, y).alpha()
+            for x in range(image.width())
+            for y in range(image.height())
+        )
+    except Exception as exc:  # the self-test reports the failure instead of stopping
+        return Check(name, False, f"{type(exc).__name__}: {exc}")
+    if not drawn:
+        return Check(name, False, "its icons are blank: Qt's SVG renderer draws nothing")
+    return Check(name, bool(tabs), "ribbon: " + ", ".join(tabs))
 
 
 def check_templates() -> Check:

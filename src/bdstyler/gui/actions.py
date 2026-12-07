@@ -4,6 +4,9 @@
 creates every action (``act_*``, ``align_actions``, ``distribute_actions``, ``state_actions``),
 then places them in the menus and the toolbars; what they do stays in the window, whose slots
 they call. The window enables them as the project, the selection and the undo stack change.
+
+The modern interface (:mod:`bdstyler.gui.modern`) keeps these actions and places them in its
+ribbon instead.
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ from PySide6.QtGui import QAction, QActionGroup, QKeySequence
 from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QToolBar, QToolButton
 
 from bdstyler.core.alignment import AlignMode, Axis
+from bdstyler.core.settings import LEGACY_INTERFACE, MODERN_INTERFACE
 from bdstyler.i18n import tr
 from bdstyler.models import ButtonState, ElementKind
 
@@ -136,9 +140,16 @@ class WindowActions(QMainWindow):
             tr("&Préférences…"),
             window.edit_preferences,
             shortcut=SK.Preferences,
-            tip=tr("Dossier de ffmpeg et ffprobe"),
+            tip=tr("Dossier de ffmpeg et ffprobe, interface et langue"),
         )
         self.act_preferences.setMenuRole(QAction.MenuRole.PreferencesRole)
+        # The other interface: the window asks the application to replace it.
+        legacy = window.INTERFACE == LEGACY_INTERFACE
+        self.act_switch_interface = a(
+            tr("Interface m&oderne") if legacy else tr("Interface &classique (legacy)"),
+            partial(window.request_interface, MODERN_INTERFACE if legacy else LEGACY_INTERFACE),
+            tip=tr("Changer d'interface sans fermer le projet"),
+        )
         # Menus
         self.act_new_menu = a(tr("&Nouveau menu"), window.new_menu)
         self.act_rename_menu = a(tr("&Renommer le menu…"), window.rename_menu)
@@ -266,6 +277,21 @@ class WindowActions(QMainWindow):
         self.act_about = a(tr("À &propos de BDStyler"), window.about)
         self.act_about_qt = a(tr("À propos de &Qt"), QApplication.aboutQt)
 
+    def _build_align_menu(self) -> None:
+        """The list of alignments, of the Edit menu, the toolbar and the canvas."""
+        self._align_menu = QMenu(tr("Ali&gner"), self)
+        aligns = list(self.align_actions.values())
+        self._align_menu.addActions(aligns[:3])  # horizontally
+        self._align_menu.addSeparator()
+        self._align_menu.addActions(aligns[3:])  # vertically
+        self._align_menu.addSeparator()
+        self._align_menu.addActions(list(self.distribute_actions.values()))
+
+    def _panel_actions(self) -> list[QAction]:
+        """The entries of the View menu that show or hide the panels."""
+        window = cast("MainWindow", self)
+        return [window._tree_dock.toggleViewAction(), window._props_dock.toggleViewAction()]
+
     def _build_menus(self) -> None:
         window = cast("MainWindow", self)
         bar = self.menuBar()
@@ -295,13 +321,7 @@ class WindowActions(QMainWindow):
             ]
         )
         edit_menu.addSeparator()
-        self._align_menu = QMenu(tr("Ali&gner"), self)
-        aligns = list(self.align_actions.values())
-        self._align_menu.addActions(aligns[:3])  # horizontally
-        self._align_menu.addSeparator()
-        self._align_menu.addActions(aligns[3:])  # vertically
-        self._align_menu.addSeparator()
-        self._align_menu.addActions(list(self.distribute_actions.values()))
+        self._build_align_menu()
         edit_menu.addMenu(self._align_menu)
         edit_menu.addSeparator()
         edit_menu.addActions([self.act_front, self.act_forward, self.act_backward, self.act_back])
@@ -337,9 +357,9 @@ class WindowActions(QMainWindow):
         view_menu.addSeparator()
         view_menu.addAction(self.act_simulation)
         view_menu.addSeparator()
-        view_menu.addActions(
-            [window._tree_dock.toggleViewAction(), window._props_dock.toggleViewAction()]
-        )
+        view_menu.addActions(self._panel_actions())
+        view_menu.addSeparator()
+        view_menu.addAction(self.act_switch_interface)
 
         help_menu = bar.addMenu(tr("A&ide"))
         help_menu.addActions([self.act_documentation, self.act_releases])

@@ -38,7 +38,13 @@ from bdstyler.models import Project
 
 from .menu_raster import render_menu_preview
 
-__all__ = ["PREVIEW_SIZE", "StartChoice", "TemplateDialog", "describe_contents"]
+__all__ = [
+    "PREVIEW_SIZE",
+    "StartChoice",
+    "TemplateDialog",
+    "describe_contents",
+    "template_preview",
+]
 
 #: Size of the previews of the gallery (16:9, like the menus).
 PREVIEW_SIZE = QSize(224, 126)
@@ -82,7 +88,7 @@ def describe_contents(project: Project) -> list[str]:
     return lines
 
 
-def _preview(template: Template, project: Project, ratio: float = 1.0) -> QPixmap:
+def template_preview(template: Template, project: Project, ratio: float = 1.0) -> QPixmap:
     """The main menu, reduced; the empty project gets a "+" so as not to look broken.
 
     Drawn with as many pixels as the screen shows (``ratio``: its device pixel ratio), so that
@@ -143,7 +149,7 @@ class TemplateDialog(QDialog):
         ratio = self.devicePixelRatioF()
         for template in templates():
             project = template.build()
-            icon = QIcon(_preview(template, project, ratio))
+            icon = QIcon(template_preview(template, project, ratio))
             item = QListWidgetItem(icon, template.name)
             item.setData(_KEY, template.key)
             item.setToolTip(template.description)
