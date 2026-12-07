@@ -52,12 +52,15 @@ from bdstyler.core.playback import Playback, Player, RemoteKey, Screen
 from bdstyler.core.recovery import Recovery
 from bdstyler.core.settings import LEGACY_INTERFACE, SettingsStore
 from bdstyler.core.slots import chapters_needed, empty_slots, natural_order
+from bdstyler.core.templates import infer_coloring
+from bdstyler.core.user_templates import TemplateStore, UserTemplate, is_template_file
 from bdstyler.i18n import tr, trn
 from bdstyler.models import (
     ActionKind,
     BackgroundKind,
     ButtonState,
     ElementKind,
+    Project,
     ShapeKind,
 )
 from bdstyler.tasks import OperationCancelled
@@ -76,13 +79,16 @@ from .document import ProjectDocument
 from .menu_editor.items import ElementItem
 from .menu_editor.scene import MenuScene
 from .menu_editor.view import MenuView
+from .palette_dialog import PaletteDialog
 from .preferences_dialog import PreferencesDialog
-from .project_files import ProjectFiles, is_project_file
+from .project_files import is_project_file
 from .project_tree import ProjectTree
 from .properties_panel import PropertiesPanel
 from .qt_utils import IMAGE_FILTER, VIDEO_EXTENSIONS, VIDEO_FILTER, from_qcolor, to_qcolor
 from .recovery import RecoveryChoice, RecoveryKeeper
 from .template_dialog import StartChoice
+from .template_files import TemplateFiles
+from .template_form import TemplateForm
 from .title_panel import TitlePanel
 
 ZOOM_STEP = 1.25
@@ -121,7 +127,7 @@ class ProjectView(Protocol):
     def select_title(self, title_id: str) -> None: ...
 
 
-class MainWindow(ProjectFiles):
+class MainWindow(TemplateFiles):
     #: Which interface this window is (:data:`bdstyler.core.settings.INTERFACES`).
     INTERFACE = LEGACY_INTERFACE
     #: The user asks for the other interface: the application replaces this window by one of
@@ -138,10 +144,13 @@ class MainWindow(ProjectFiles):
         settings: SettingsStore | None = None,
         recovery_dir: Path | None = None,
         log_dir: Path | None = None,
+        template_store: TemplateStore | None = None,
     ) -> None:
         super().__init__()
         #: Preferences (recent projects, ffmpeg folder); without a file if not provided.
         self.settings_store = settings if settings is not None else SettingsStore()
+        #: The templates of the user; without a folder, there are none and none can be saved.
+        self.template_store = template_store if template_store is not None else TemplateStore(None)
         #: Recovery copies of the unsaved changes; without a folder, none is written.
         self.recovery = RecoveryKeeper(self, recovery_dir)
         #: Folder of the journal, which the Help menu opens; ``None``: no journal is kept.
@@ -170,6 +179,19 @@ class MainWindow(ProjectFiles):
         self.choose_video: Callable[[str], Path | None] = self._choose_video_box
         #: Start dialog (templates; at startup, the projects to open too): choice, or ``None``.
         self.choose_start: Callable[[bool], StartChoice | None] = self._choose_start_box
+        #: Template made from the project: what names it, or ``None``.
+        self.ask_new_template: Callable[[Project], TemplateForm | None] = self._ask_new_template_box
+        #: A template of the user renamed: its new name and description, or ``None``.
+        self.ask_template_name: Callable[[UserTemplate], tuple[str, str] | None] = (
+            self._ask_template_name_box
+        )
+        #: Whether the template of that name is deleted.
+        self.confirm_delete_template: Callable[[str], bool] = self._confirm_delete_template_box
+        #: Template file to import, and where to export one (a file name is proposed).
+        self.choose_template_file: Callable[[], Path | None] = self._choose_template_file_box
+        self.choose_template_destination: Callable[[str], Path | None] = (
+            self._choose_template_destination_box
+        )
         # … and to compile without really encoding (simulated writer and ISO image).
         self.disc_writer: Callable[[], pipeline.BdmvWriter] = pipeline.default_writer
         self.iso_backend: Callable[[], pipeline.IsoBackend | None] = pipeline.default_iso_backend
@@ -570,6 +592,9 @@ class MainWindow(ProjectFiles):
         for action in self.distribute_actions.values():
             action.setEnabled(len(selected) >= 3)
         self.act_paste.setEnabled(editing and clipboard.has_elements())
+        # the colors of all the menus, whichever one is shown
+        has_menus = self._doc is not None and bool(self._doc.project.menus)
+        self.act_palette.setEnabled(has_menus and not self._view_settings.simulation)
         for action in (self.act_rename_menu, self.act_delete_menu, self.act_set_main):
             action.setEnabled(scene is not None)
         for action in (self.act_zoom_in, self.act_zoom_out, self.act_zoom_fit, self.act_zoom_100):
@@ -657,10 +682,16 @@ class MainWindow(ProjectFiles):
         self.deleteLater()
 
     def _show_error_box(self, title: str, text: str) -> None:
-        QMessageBox.critical(self, title, text)
+        self._show_box(QMessageBox.Icon.Critical, title, text)
 
     def _show_information_box(self, title: str, text: str) -> None:
-        QMessageBox.information(self, title, text)
+        self._show_box(QMessageBox.Icon.Information, title, text)
+
+    def _show_box(self, kind: QMessageBox.Icon, title: str, text: str) -> None:
+        box = QMessageBox(kind, title, text, parent=self._dialog_parent())
+        box.setTextFormat(Qt.TextFormat.PlainText)  # names and paths shown as they are
+        box.exec()
+        box.deleteLater()
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self._compiling():
@@ -1037,6 +1068,28 @@ class MainWindow(ProjectFiles):
         chosen, _ = QFileDialog.getOpenFileName(self, tr("Image de fond"), "", tr(IMAGE_FILTER))
         if chosen:
             self.set_background(image_path=Path(chosen))
+
+    def edit_palette(self) -> PaletteDialog:
+        """Opens the "Color palette" dialog (modal for this window); once accepted, the colors
+        change in one undo step.
+        """
+        project = self.document.project
+        scene = self.current_scene()
+        dialog = PaletteDialog(
+            project,
+            scene.menu_id if scene is not None else None,
+            coloring=project.coloring or infer_coloring(project),
+            parent=self,
+        )
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.accepted.connect(self._apply_palette)
+        dialog.open()
+        return dialog
+
+    def _apply_palette(self) -> None:
+        dialog = self.sender()
+        if isinstance(dialog, PaletteDialog) and dialog.is_changed():
+            ops.recolor(self.document, dialog.changes(), dialog.coloring())
 
     def set_background(self, *, color: str | None = None, image_path: Path | None = None) -> None:
         """Changes the background of the current menu (a single undo step)."""
@@ -1451,17 +1504,17 @@ class MainWindow(ProjectFiles):
 
     # ================================================================= drag and drop
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
-        if self._dropped_project(event) is not None or self._video_paths(event):
+        if self._dropped_file(event) is not None or self._video_paths(event):
             event.acceptProposedAction()
 
     def dropEvent(self, event: QDropEvent) -> None:
-        project = self._dropped_project(event)
+        dropped = self._dropped_file(event)
         paths = self._video_paths(event)
-        if project is not None:
+        if dropped is not None:
             event.acceptProposedAction()
             # Opened once the drop is over: the program the file comes from waits for it, and
             # the question about unsaved changes must not be asked inside the drop.
-            QTimer.singleShot(0, partial(self.open_file, project))
+            QTimer.singleShot(0, partial(self.open_file, dropped))
         elif paths:
             event.acceptProposedAction()
             # Analyzed once the drop is over, for the same reason.
@@ -1480,11 +1533,18 @@ class MainWindow(ProjectFiles):
         return [p for p in paths if p.suffix.lower() in VIDEO_EXTENSIONS]
 
     @classmethod
-    def _dropped_project(cls, event: QDragEnterEvent | QDropEvent) -> Path | None:
-        """The project file among what is dropped: a project dropped on the window is opened
-        (the first one: the window shows one project).
+    def _dropped_file(cls, event: QDragEnterEvent | QDropEvent) -> Path | None:
+        """The project or template file among what is dropped (the first one): a project is
+        opened, a template added to those of the user.
         """
-        return next((p for p in cls._dropped_paths(event) if is_project_file(p)), None)
+        return next(
+            (
+                path
+                for path in cls._dropped_paths(event)
+                if is_project_file(path) or is_template_file(path)
+            ),
+            None,
+        )
 
     # ======================================================================== help
     def about(self) -> None:

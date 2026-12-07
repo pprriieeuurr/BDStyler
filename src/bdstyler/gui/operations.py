@@ -22,6 +22,7 @@ from bdstyler.core.chapters import (
 )
 from bdstyler.core.media_import import Analysis, chapters_for, new_title, refreshed_fields
 from bdstyler.core.navigation import auto_navigation
+from bdstyler.core.palette import Change
 from bdstyler.core.slots import SlotRemoval, empty_slots, plan_slot_removal, video_fields
 from bdstyler.core.tracks import (
     moved,
@@ -37,6 +38,7 @@ from bdstyler.core.tracks import (
 from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import (
     Button,
+    Coloring,
     ElementKind,
     FontStyle,
     ImageElement,
@@ -435,6 +437,30 @@ def set_default_button(doc: ProjectDocument, menu_id: str, button_id: str | None
             doc, menu_id, "default_button_id", button_id, tr("Bouton par défaut"), mergeable=False
         )
     )
+
+
+def recolor(doc: ProjectDocument, changes: Sequence[Change], coloring: Coloring | None) -> int:
+    """Gives fields of the menus other colors (see :mod:`bdstyler.core.palette`) and records how
+    they follow the variants of the template, in one undo step; returns the number of fields
+    changed. Nothing is recorded if nothing changes.
+    """
+    keep = coloring == doc.project.coloring
+    if not changes and keep:
+        return 0
+    text = tr("Changer les couleurs")
+    with doc.macro(text):
+        for use, color in changes:
+            command = (
+                SetFieldCommand.for_element(
+                    doc, use.menu_id, use.element_id, use.field, color, text
+                )
+                if use.element_id
+                else SetFieldCommand.for_menu(doc, use.menu_id, use.field, color, text)
+            )
+            doc.undo_stack.push(command)
+        if not keep:
+            doc.undo_stack.push(SetFieldCommand.for_project(doc, "coloring", coloring, text))
+    return len(changes)
 
 
 # --------------------------------------------------------------------------- #

@@ -7,6 +7,7 @@ commands that make them.
 
 from __future__ import annotations
 
+import codecs
 import configparser
 import importlib.util
 import itertools
@@ -24,6 +25,7 @@ import pytest
 
 from bdstyler import i18n
 from bdstyler.core.project_io import FILE_EXTENSION
+from bdstyler.core.user_templates import FILE_EXTENSION as TEMPLATE_EXTENSION
 
 ROOT = Path(__file__).resolve().parents[1]
 #: Name of each interface language in Inno Setup (its messages: ``Languages\<Name>.isl``).
@@ -152,6 +154,15 @@ class TestArchives:
             assert archive.getmember("BDStyler/BDStyler").mode & 0o111
 
 
+def inno_script() -> str:
+    """The script of the Windows installer. Its BOM makes Inno Setup read it as UTF-8, rather
+    than in the code page of the machine that compiles it.
+    """
+    raw = package_app.INNO_SCRIPT.read_bytes()
+    assert raw.startswith(codecs.BOM_UTF8)
+    return raw.decode("utf-8-sig")
+
+
 class TestWindowsInstaller:
     def test_the_script_gets_every_definition_it_uses(self, tmp_path: Path) -> None:
         command = package_app.inno_command(
@@ -162,7 +173,7 @@ class TestWindowsInstaller:
         definitions = dict(
             argument[2:].split("=", 1) for argument in command if argument.startswith("/D")
         )
-        script = package_app.INNO_SCRIPT.read_text(encoding="ascii")  # ANSI for Inno Setup
+        script = inno_script()
         used = set(re.findall(r"\{#(\w+)\}", script))
         assert used and used == set(definitions)
         assert definitions["VersionNumbers"] == "0.3.0.0"
@@ -172,13 +183,31 @@ class TestWindowsInstaller:
         assert command[0] == "ISCC.exe" and command[-1] == str(package_app.INNO_SCRIPT)
 
     def test_the_installer_speaks_each_language_of_the_interface(self) -> None:
-        script = package_app.INNO_SCRIPT.read_text(encoding="ascii")  # ANSI for Inno Setup
+        script = inno_script()
         declared = re.findall(r'^Name: "(\w+)"; MessagesFile: ', script, re.MULTILINE)
         wanted = [INNO_LANGUAGES[language] for language in i18n.available_languages()]
         assert sorted(declared) == sorted(wanted)
         for name in declared:
-            for message in ("AssociateProjects", "ProjectFile"):
+            for message in ("AssociateProjects", "ProjectFile", "TemplateFile"):
                 assert re.search(rf"^{name}\.{message}=\S", script, re.MULTILINE), (name, message)
+
+    @pytest.mark.parametrize(
+        ("extension", "kind"),
+        [(FILE_EXTENSION, "BDStyler.Project"), (TEMPLATE_EXTENSION, "BDStyler.Template")],
+    )
+    def test_the_installer_associates_projects_and_templates(
+        self, extension: str, kind: str
+    ) -> None:
+        entries = [line for line in inno_script().splitlines() if line.startswith("Root: HKA;")]
+        keys = {entry.split('Subkey: "', 1)[1].split('"', 1)[0] for entry in entries}
+        assert {
+            rf"Software\Classes\{extension}\OpenWithProgids",
+            rf"Software\Classes\{kind}",
+            rf"Software\Classes\{kind}\DefaultIcon",
+            rf"Software\Classes\{kind}\shell\open\command",
+        } <= keys
+        assert any(f'ValueName: "{extension}"' in entry for entry in entries)  # SupportedTypes
+        assert all(entry.endswith("Tasks: associate") for entry in entries)
 
     def test_an_x64_installer_also_runs_on_arm64_windows(self, tmp_path: Path) -> None:
         command = package_app.inno_command(
@@ -278,31 +307,42 @@ class TestDebianPackage:
         assert desktop["Type"] == "Application" and desktop["Exec"] == "bdstyler %f"
         assert desktop["Icon"] == "bdstyler" and desktop["Terminal"] == "false"
         assert desktop["Categories"].endswith(";") and "AudioVideo" in desktop["Categories"]
-        assert desktop["MimeType"] == f"{package_app.MIME_TYPE};"  # BDStyler opens its projects
+        # BDStyler opens its projects and its templates
+        types = (package_app.MIME_TYPE, package_app.TEMPLATE_MIME_TYPE)
+        assert desktop["MimeType"] == "".join(f"{name};" for name in types)
         for language in i18n.available_languages():  # English is the default
             if language != "en":
                 assert desktop[f"GenericName[{language}]"] and desktop[f"Comment[{language}]"]
 
-    def test_the_type_of_the_project_files(self) -> None:
+    def test_the_types_of_the_project_and_template_files(self) -> None:
         # What makes a file manager show "BDStyler project" and open the file with BDStyler.
         space = "{http://www.freedesktop.org/standards/shared-mime-info}"
         root = ElementTree.parse(package_app.MIME_PACKAGE).getroot()
         assert root.tag == f"{space}mime-info"
-        (declared,) = root.findall(f"{space}mime-type")
-        assert declared.get("type") == package_app.MIME_TYPE == "application/x-bdstyler-project"
-        globs = [glob.get("pattern") for glob in declared.findall(f"{space}glob")]
-        assert globs == [f"*{FILE_EXTENSION}"]
-        parents = [parent.get("type") for parent in declared.findall(f"{space}sub-class-of")]
-        assert parents == ["application/json"]  # a text editor still opens it
-        icon = declared.find(f"{space}icon")
-        assert icon is not None and icon.get("name") == "bdstyler"
-        comments = {
-            comment.get("{http://www.w3.org/XML/1998/namespace}lang"): comment.text
-            for comment in declared.findall(f"{space}comment")
-        }
-        assert comments[None] == "BDStyler project"  # English is the default
-        assert set(comments) == {None, *(set(i18n.available_languages()) - {"en"})}
-        assert all(comments.values())
+        declared = root.findall(f"{space}mime-type")
+        assert [kind.get("type") for kind in declared] == [
+            package_app.MIME_TYPE,
+            package_app.TEMPLATE_MIME_TYPE,
+        ]
+        assert package_app.MIME_TYPE == "application/x-bdstyler-project"
+        expected = [
+            (FILE_EXTENSION, "application/json", "BDStyler project"),  # a text editor opens it too
+            (TEMPLATE_EXTENSION, "application/zip", "BDStyler template"),
+        ]
+        for kind, (extension, parent, name) in zip(declared, expected, strict=True):
+            globs = [glob.get("pattern") for glob in kind.findall(f"{space}glob")]
+            assert globs == [f"*{extension}"]
+            parents = [above.get("type") for above in kind.findall(f"{space}sub-class-of")]
+            assert parents == [parent]
+            icon = kind.find(f"{space}icon")
+            assert icon is not None and icon.get("name") == "bdstyler"
+            comments = {
+                comment.get("{http://www.w3.org/XML/1998/namespace}lang"): comment.text
+                for comment in kind.findall(f"{space}comment")
+            }
+            assert comments[None] == name  # English is the default
+            assert set(comments) == {None, *(set(i18n.available_languages()) - {"en"})}
+            assert all(comments.values())
 
     def test_dpkg_deb_builds_with_xz_and_root_ownership(self, qapp: object, tmp_path: Path) -> None:
         run = recorder()

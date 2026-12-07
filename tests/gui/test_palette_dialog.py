@@ -1,0 +1,261 @@
+"""The "Color palette" dialog and what the window does with it: one color for another everywhere,
+the colorings of the template, one undo step, in both interfaces.
+"""
+
+from __future__ import annotations
+
+import weakref
+from collections.abc import Callable, Iterator
+
+import pytest
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMessageBox
+
+from bdstyler import i18n
+from bdstyler.core.palette import apply_changes, color_uses, palette_of
+from bdstyler.core.templates import get_template, infer_coloring
+from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.modern.window import ModernWindow
+from bdstyler.gui.palette_dialog import PaletteDialog, describe_color
+from bdstyler.models import Menu, Project
+
+
+def painted(project: Project) -> list[tuple[str, str]]:
+    return [(use.kind, use.color) for use in color_uses(project)]
+
+
+def series(variant: str = "teal") -> Project:
+    return get_template("series").build(variant)
+
+
+def dialog_for(project: Project) -> PaletteDialog:
+    coloring = project.coloring or infer_coloring(project)
+    return PaletteDialog(project, coloring=coloring)
+
+
+def picking(color: str | None) -> Callable[[str], str | None]:
+    return lambda _rgb: color
+
+
+@pytest.fixture(params=[MainWindow, ModernWindow], ids=["legacy", "modern"])
+def window(qapp: QApplication, request: pytest.FixtureRequest) -> Iterator[MainWindow]:
+    win = request.param(ProjectDocument(series()), restore_state=False)
+    win.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    win.ask_save_changes = lambda: QMessageBox.StandardButton.Discard
+    win.show()
+    qapp.processEvents()
+    yield win
+    win.close()
+
+
+class TestDialog:
+    def test_it_lists_the_colors_that_the_menus_show(self, qapp: QApplication) -> None:
+        project = series()
+        dialog = dialog_for(project)
+        assert dialog.colors() == [color.rgb for color in palette_of(project)]
+        first = palette_of(project)[0]
+        button = dialog.color_buttons[first.rgb]
+        assert button.text() == first.rgb
+        assert describe_color(first) in button.accessibleName()
+        assert not dialog.is_changed() and dialog.changes() == []
+
+    def test_a_color_changes_everywhere_it_is_used(self, qapp: QApplication) -> None:
+        project = series()
+        dialog = dialog_for(project)
+        first = dialog.colors()[0]
+        dialog.pick_color = picking("#123456")
+        dialog.color_buttons[first].click()
+        assert "#123456" in dialog.colors() and first not in dialog.colors()
+        changed = {use.color[:7] for use, _color in dialog.changes()}
+        assert changed == {first}
+        assert {color[:7] for _use, color in dialog.changes()} == {"#123456"}
+        assert painted(project) == painted(series())  # the project itself is left alone
+
+    def test_nothing_changes_without_another_color(self, qapp: QApplication) -> None:
+        dialog = dialog_for(series())
+        first = dialog.colors()[0]
+        for answer in (None, first.lower()):
+            dialog.pick_color = picking(answer)
+            dialog.change_color(first)
+            assert not dialog.is_changed()
+
+    def test_it_offers_the_colorings_of_the_template(self, qapp: QApplication) -> None:
+        project = series()
+        dialog = dialog_for(project)
+        template = get_template("series")
+        assert dialog.variants.variant_keys() == [variant.key for variant in template.variants]
+        assert dialog.variants.current_variant() == "teal"
+        assert template.name in dialog.variants_label.text()
+
+        dialog.variants.select_variant("amber")  # as a click does
+        assert dialog.variants.current_variant() == "amber"
+        apply_changes(project, dialog.changes())
+        assert painted(project) == painted(series("amber"))
+
+    def test_no_coloring_is_chosen_once_a_color_was_changed_by_hand(
+        self, qapp: QApplication
+    ) -> None:
+        dialog = dialog_for(series())
+        dialog.pick_color = picking("#123456")
+        dialog.change_color(dialog.colors()[0])
+        assert dialog.variants.current_variant() is None
+        dialog.variants.select_variant("amber")
+        assert dialog.variants.current_variant() == "amber"
+        assert "#123456" not in dialog.colors()
+
+    def test_reset_brings_back_the_colors_of_the_opening(self, qapp: QApplication) -> None:
+        dialog = dialog_for(series())
+        colors = dialog.colors()
+        dialog.variants.select_variant("amber")
+        dialog.pick_color = picking("#123456")
+        dialog.change_color(dialog.colors()[0])
+        dialog.reset_button.click()
+        assert dialog.colors() == colors
+        assert dialog.variants.current_variant() == "teal"
+        assert not dialog.is_changed()
+
+    def test_the_menu_previewed_is_chosen_in_a_list(self, qapp: QApplication) -> None:
+        project = get_template("movie").build()  # two menus
+        dialog = dialog_for(project)
+        assert not dialog.menu_combo.isHidden()
+        assert [dialog.menu_combo.itemText(i) for i in range(dialog.menu_combo.count())] == [
+            menu.name for menu in project.menus
+        ]
+        before = dialog.preview.pixmap().toImage()
+        dialog.menu_combo.setCurrentIndex(1)
+        assert dialog.preview.pixmap().toImage() != before
+
+    def test_without_a_known_template_only_the_colors_are_offered(self, qapp: QApplication) -> None:
+        project = Project(menus=[Menu(name="Accueil")])
+        dialog = dialog_for(project)
+        assert dialog.variants.isHidden() and dialog.variants_label.isHidden()
+        assert dialog.menu_combo.isHidden()  # a single menu
+        assert dialog.colors() == [color.rgb for color in palette_of(project)]
+
+    def test_the_colorings_of_a_template_unknown_here_are_offered(self, qapp: QApplication) -> None:
+        # a project made with a template that a later version of BDStyler added
+        project = series()
+        coloring = infer_coloring(project)
+        assert coloring is not None
+        coloring.template = "from-a-later-version"
+        project.coloring = coloring
+        dialog = dialog_for(project)
+        assert dialog.variants_label.text() == "Coloris"
+        assert dialog.variants.variant_keys() == [v.key for v in get_template("series").variants]
+        assert dialog.variants.item(0).text() == dialog.variants.variant_keys()[0]
+
+    def test_long_descriptions_are_shown_whole(self, qapp: QApplication) -> None:
+        previous = i18n.current_language()
+        assert i18n.install("de") == "de"  # the longest ones
+        try:
+            dialog = dialog_for(get_template("travel").build())
+        finally:
+            i18n.install(previous)
+        dialog.show()
+        for width in (dialog.sizeHint().width(), dialog.minimumSizeHint().width()):
+            dialog.resize(width, dialog.sizeHint().height())
+            qapp.processEvents()
+            labels = [
+                label
+                for label in dialog.color_buttons[dialog.colors()[0]].parent().findChildren(QLabel)
+                if label.isVisible()
+            ]
+            assert len(labels) == len(dialog.colors())
+            clipped = [
+                label.text()
+                for label in labels
+                if label.height() < label.heightForWidth(label.width())
+            ]
+            assert clipped == []
+        dialog.close()
+
+    def test_it_is_freed_as_soon_as_it_is_dropped(self, qapp: QApplication) -> None:
+        # a dialog held by a cycle of references would die on whatever thread runs the collector
+        dialog = dialog_for(series())
+        reference = weakref.ref(dialog)
+        del dialog
+        assert reference() is None
+
+
+class TestWindow:
+    def test_the_colors_change_in_one_undo_step(self, window: MainWindow) -> None:
+        before = painted(window.document.project)
+        assert window.act_palette.isEnabled()
+        dialog = window.edit_palette()
+        assert dialog.parent() is window and dialog.isVisible()
+        dialog.variants.select_variant("amber")
+        dialog.accept()
+        assert painted(window.document.project) == painted(series("amber"))
+        assert window.document.undo_stack.undoText() == "Changer les couleurs"
+
+        window.act_undo.trigger()
+        assert painted(window.document.project) == before
+        assert not window.document.is_modified
+        window.act_redo.trigger()
+        assert painted(window.document.project) == painted(series("amber"))
+
+    def test_the_coloring_is_recorded_with_the_project(self, window: MainWindow) -> None:
+        dialog = window.edit_palette()
+        dialog.variants.select_variant("amber")
+        dialog.accept()
+        coloring = window.document.project.coloring
+        assert coloring is not None
+        assert {slot.current for slot in coloring.slots} == {
+            slot.colors[coloring.variants.index("amber")] for slot in coloring.slots
+        }
+        again = window.edit_palette()
+        assert again.variants.current_variant() == "amber"
+        again.reject()
+
+    def test_a_project_made_before_colorings_gets_one(self, window: MainWindow) -> None:
+        window.document.project.coloring = None  # as an earlier version saved it
+        dialog = window.edit_palette()
+        assert dialog.variants.current_variant() == "teal"
+        dialog.accept()  # nothing changed: nothing recorded
+        assert window.document.project.coloring is None
+        assert window.document.undo_stack.count() == 0
+
+        dialog = window.edit_palette()
+        dialog.pick_color = picking("#123456")
+        dialog.change_color(dialog.colors()[0])
+        dialog.accept()
+        coloring = window.document.project.coloring
+        assert coloring is not None and coloring.template == "series"
+        again = window.edit_palette()  # no longer guessed from the colors, but read
+        assert again.variants.variant_keys() == coloring.variants
+        again.reject()
+
+    def test_cancel_leaves_the_project_alone(self, window: MainWindow) -> None:
+        before = painted(window.document.project)
+        dialog = window.edit_palette()
+        dialog.variants.select_variant("amber")
+        dialog.reject()
+        assert painted(window.document.project) == before
+        assert not window.document.is_modified
+
+    def test_the_preview_shows_the_menu_that_is_open(self, window: MainWindow) -> None:
+        window.set_document(ProjectDocument(get_template("movie").build()))
+        other = window.document.project.menus[1]
+        window.open_menu(other.id)
+        dialog = window.edit_palette()
+        assert dialog.menu_combo.currentData() == other.id
+        dialog.reject()
+        assert dialog.result() == QDialog.DialogCode.Rejected
+
+    def test_the_palette_needs_a_menu_and_no_simulation(self, window: MainWindow) -> None:
+        window.set_simulation(True)
+        assert not window.act_palette.isEnabled()
+        window.set_simulation(False)
+        assert window.act_palette.isEnabled()
+        window.set_document(ProjectDocument(Project(name="vide")))
+        assert not window.act_palette.isEnabled()
+
+
+def test_the_legacy_menu_bar_offers_the_palette(qapp: QApplication) -> None:
+    window = MainWindow(ProjectDocument(series()), restore_state=False)
+    try:
+        menus = [action.menu() for action in window.menuBar().actions()]
+        found = [menu for menu in menus if window.act_palette in menu.actions()]
+        assert [menu.title() for menu in found] == ["&Menu"]
+    finally:
+        window.close()

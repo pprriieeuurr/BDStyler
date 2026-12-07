@@ -16,15 +16,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox
+from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from bdstyler.core import locations
 from bdstyler.core import recovery as recovery_copies
 from bdstyler.core.project_io import FILE_EXTENSION, ProjectFormatError, load_project, save_project
 from bdstyler.core.recovery import Recovery
 from bdstyler.core.settings import SettingsStore
-from bdstyler.core.slots import empty_slots
-from bdstyler.core.templates import get_template
 from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import Project
 from bdstyler.tasks import OperationCancelled
@@ -33,7 +31,7 @@ from .actions import WindowActions
 from .background import run_task
 from .document import ProjectDocument
 from .recovery import RecoveryChoice, RecoveryDialog, RecoveryKeeper
-from .template_dialog import StartChoice, TemplateDialog
+from .template_dialog import StartChoice
 
 __all__ = ["PROJECT_FILTER", "ProjectFiles", "is_project_file", "project_filter"]
 
@@ -71,6 +69,9 @@ class ProjectFiles(WindowActions):
             raise NotImplementedError
 
         def set_document(self, doc: ProjectDocument) -> None:
+            raise NotImplementedError
+
+        def new_from_template(self, key: str, variant: str | None = None) -> None:
             raise NotImplementedError
 
         def _alive(self) -> bool:
@@ -156,35 +157,6 @@ class ProjectFiles(WindowActions):
             self.open_project()
         elif choice.template is not None and self._confirm_discard_changes():
             self.new_from_template(choice.template, choice.variant)
-
-    def new_from_template(self, key: str, variant: str | None = None) -> None:
-        """Replaces the project, without asking, by a new one made from the template ``key``,
-        in the colors of ``variant`` (the usual ones by default).
-        """
-        template = get_template(key)
-        self.set_document(ProjectDocument(template.build(variant)))
-        free = len(empty_slots(self.document.project))
-        if free:
-            self.statusBar().showMessage(
-                trn(
-                    "Modèle « {name} » : {count} emplacement vidéo à remplir. Glissez vos vidéos "
-                    "dans la fenêtre, ou Titres → Ajouter des vidéos…",
-                    "Modèle « {name} » : {count} emplacements vidéo à remplir. Glissez vos vidéos "
-                    "dans la fenêtre, ou Titres → Ajouter des vidéos…",
-                    free,
-                ).format(name=template.name, count=free),
-                30000,
-            )
-
-    def _choose_start_box(self, startup: bool) -> StartChoice | None:
-        recent = self.settings_store.settings.recent_projects if startup else []
-        dialog = TemplateDialog(
-            startup=startup, recent=[path for path in recent if path.is_file()], parent=self
-        )
-        accepted = dialog.exec() == QDialog.DialogCode.Accepted
-        choice = dialog.choice() if accepted else None
-        dialog.deleteLater()
-        return choice
 
     def open_project(self) -> None:
         if not self._confirm_discard_changes():

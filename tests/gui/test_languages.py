@@ -1,10 +1,11 @@
 """The interface in each language: every displayed text comes from the catalog, with no French
 left.
 
-The real windows (main window of each interface and its panels, start dialog, preferences,
-compilation, diagnosis) are walked through in each language of the catalogs, on a project with
-English names. In English, an accented letter, « » quotes, a space before a double punctuation
-mark or a common French word betray a text that ``tr()`` did not mark (or an incomplete catalog).
+The real windows (main window of each interface and its panels, start dialog, color palette,
+templates of the user, preferences, compilation, diagnosis) are walked through in each language
+of the catalogs, on a project with English names. In English, an accented letter, « » quotes, a
+space before a double punctuation mark or a common French word betray a text that ``tr()`` did
+not mark (or an incomplete catalog).
 German, Spanish and Italian have accents and quotes of their own: there, a line written as in
 the source catalog gives such a text away, as does a mark that only French uses.
 """
@@ -56,7 +57,8 @@ from bdstyler.core.diagnosis import Libbluray, Stream
 from bdstyler.core.playback import Player, screen_lines, tracks_line
 from bdstyler.core.recovery import Recovery
 from bdstyler.core.settings import SettingsStore
-from bdstyler.core.templates import Template, templates
+from bdstyler.core.templates import Template, get_template, infer_coloring, templates
+from bdstyler.core.user_templates import TemplateStore
 from bdstyler.encoders.tools import ToolInfo, inspect_tool
 from bdstyler.gui import operations as ops
 from bdstyler.gui.burn_dialog import BurnDialog
@@ -68,9 +70,12 @@ from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.modern import navigation
 from bdstyler.gui.modern.backstage import HELP, HOME, INFO, NEW, OPEN
 from bdstyler.gui.modern.window import ModernWindow
+from bdstyler.gui.palette_dialog import PaletteDialog
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.recovery import RecoveryDialog
 from bdstyler.gui.template_dialog import StartChoice, TemplateDialog
+from bdstyler.gui.template_files import template_filter
+from bdstyler.gui.template_form import RenameTemplateDialog, SaveTemplateDialog, TemplateForm
 from bdstyler.i18n import tr
 from bdstyler.models import (
     FPS_23_976,
@@ -980,6 +985,137 @@ def test_the_diagnosis_dialog_is_translated(
 ) -> None:
     seen = diagnosis_dialog_texts(qapp, translated_project, tmp_path)
     assert any(text.startswith("✗  ") for text in seen)  # the disc was diagnosed
+    assert untranslated(seen, language) == []
+
+
+# --------------------------------------------------------- color palette, templates of the user
+def palette_texts() -> list[str]:
+    """The color palette of a project made from the "series" template: its colorings, its colors
+    and the names that these give to a screen reader.
+    """
+    project = get_template("series").build()
+    dialog = PaletteDialog(project, coloring=project.coloring or infer_coloring(project))
+    return texts(dialog) + [button.accessibleName() for button in dialog.color_buttons.values()]
+
+
+def user_template_texts(folder: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """What the templates of the user add: the start dialog and the File view over one of them,
+    the dialogs that name it and the one that confirms its deletion, then what the window says as
+    one is saved, exported, deleted, imported, imported again and refused. The names that the
+    user typed are in English; the folders of this machine are left out.
+    """
+    store = TemplateStore(folder / "config")
+    own = store.add(get_template("series").build(), "Trip")
+    seen: list[str] = [template_filter()]
+
+    dialog = TemplateDialog(startup=False, store=store)
+    for key in (own.key, "movie"):
+        dialog.select_template(key)
+        seen += texts(dialog)
+
+    modern = ModernWindow(restore_state=False, template_store=store)
+    modern.open_backstage(NEW)
+    gallery = modern._backstage.gallery
+    gallery.setCurrentRow(gallery.values().index(own.key))
+    seen += modern_texts(modern)
+    assert modern.close()
+
+    save = SaveTemplateDialog(get_template("series").build(), taken=["Trip"])
+    seen += texts(save)
+    save.name_edit.setText("Trip")  # it will take the place of that one
+    seen += texts(save)
+    rename = RenameTemplateDialog("Mine", "", others=["Trip"])
+    rename.name_edit.setText("Trip")  # refused
+    seen += texts(rename)
+
+    def say(title: str, text: str) -> None:
+        seen.extend([title, *text.split("\n")])
+
+    def shown(box: QMessageBox) -> int:
+        seen.extend([box.windowTitle(), box.text(), *(b.text() for b in box.buttons())])
+        return 0  # no button clicked: the template stays
+
+    monkeypatch.setattr(QMessageBox, "exec", shown)
+    window = MainWindow(
+        ProjectDocument(get_template("series").build()),
+        restore_state=False,
+        template_store=store,
+    )
+    window.report_error = window.show_information = say
+    assert not window._confirm_delete_template_box("Trip")
+    window.ask_new_template = lambda project: TemplateForm(
+        name="Mine", description="", slot_names=tuple(title.name for title in project.titles)
+    )
+    window.save_as_template()
+    seen.append(window.statusBar().currentMessage())
+    shared = folder / "shared.bdtemplate"
+    window.choose_template_destination = lambda name: shared
+    window.export_template(own.key)
+    seen.append(window.statusBar().currentMessage())
+    window.confirm_delete_template = lambda name: True
+    window.delete_template(own.key)
+    seen.append(window.statusBar().currentMessage())
+    window.choose_template_file = lambda: shared
+    window.import_template()  # added
+    seen.append(window.statusBar().currentMessage())
+    window.import_template(shared)  # already there
+    broken = folder / "notes.bdtemplate"
+    broken.write_bytes(b"not a template")
+    window.import_template(broken)
+    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
+    assert window.close()
+    return [text.replace(str(folder), "") for text in seen if text]
+
+
+def test_the_color_palette_is_in_english(qapp: QApplication, english: None) -> None:
+    seen = palette_texts()
+    assert {
+        "Color palette",
+        "Change a color: it changes everywhere it is used.",
+        "Color schemes of the “Series” template",
+        "Choose another color",
+    } <= set(seen)
+    assert any(text.startswith("Menu backgrounds") for text in seen)
+    assert french_leftovers(seen) == []
+
+
+def test_the_color_palette_is_translated(qapp: QApplication, language: str) -> None:
+    seen = palette_texts()
+    assert {tr("Palette de couleurs"), tr("Choisir une autre couleur")} <= set(seen)
+    assert untranslated(seen, language) == []
+
+
+def test_the_templates_of_the_user_are_in_english(
+    qapp: QApplication, english: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = user_template_texts(tmp_path, monkeypatch)
+    assert {
+        "BDStyler templates (*.bdtemplate);;All files (*)",
+        "Your template",
+        "Export…",
+        "Import a template…",
+        "Save as template",
+        "A template already has this name: it will be replaced.",
+        "Replace",
+        "Another template already has this name.",
+        "Delete the template “Trip”? The projects made from it do not change.",
+        "Template “Mine” saved: File → New offers it.",
+        "Template “Trip” deleted.",
+        "Template “Trip” added: File → New offers it.",
+        "Template already there",
+        "Cannot import",
+        "This file is not a BDStyler template.",
+    } <= set(seen)
+    assert french_leftovers(seen) == []
+
+
+def test_the_templates_of_the_user_are_translated(
+    qapp: QApplication, language: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = user_template_texts(tmp_path, monkeypatch)
+    wanted = {tr("Votre modèle"), tr("Exporter…"), tr("Remplacer")}
+    wanted |= {tr("Modèle déjà présent"), tr("Import impossible")}
+    assert wanted <= set(seen)
     assert untranslated(seen, language) == []
 
 

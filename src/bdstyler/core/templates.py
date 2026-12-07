@@ -21,6 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from bdstyler.core.navigation import auto_navigation
+from bdstyler.core.palette import color_uses, coloring_of_variants
 from bdstyler.i18n import tr, tr_noop, trc
 from bdstyler.models import (
     TRANSPARENT,
@@ -29,6 +30,7 @@ from bdstyler.models import (
     Background,
     Button,
     ButtonStyle,
+    Coloring,
     FontStyle,
     Menu,
     Project,
@@ -41,7 +43,15 @@ from bdstyler.models import (
     Title,
 )
 
-__all__ = ["BLANK", "Template", "Variant", "build_template", "get_template", "templates"]
+__all__ = [
+    "BLANK",
+    "Template",
+    "Variant",
+    "build_template",
+    "get_template",
+    "infer_coloring",
+    "templates",
+]
 
 #: Key of the empty project (a main menu without elements).
 BLANK = "blank"
@@ -96,17 +106,20 @@ class Template:
         return [Variant(look.key, tr(look.name)) for look in self.looks]
 
     def build(self, variant: str | None = None) -> Project:
-        """A new project with the colors of ``variant`` (the usual ones by default);
+        """A new project with the colors of ``variant`` (the usual ones by default), and how
+        they follow the other variants (:attr:`~bdstyler.models.project.Project.coloring`);
         ``KeyError`` if the template has no such variant.
         """
+        keys = [look.key for look in self.looks]
+        if variant is not None and variant not in keys:
+            raise KeyError(variant)
         if not self.looks:
-            if variant is not None:
-                raise KeyError(variant)
             return self.builder()
-        for look in self.looks:
-            if variant in (None, look.key):
-                return self.builder(look.theme)
-        raise KeyError(variant)
+        chosen = 0 if variant is None else keys.index(variant)
+        builds = [self.builder(look.theme) for look in self.looks]
+        project = builds[chosen]
+        project.coloring = coloring_of_variants(self.key, keys, builds, chosen)
+        return project
 
 
 # --------------------------------------------------------------------------- #
@@ -1378,3 +1391,25 @@ def build_template(key: str, variant: str | None = None) -> Project:
     by default); ``KeyError`` if the template or the variant does not exist.
     """
     return get_template(key).build(variant)
+
+
+def infer_coloring(project: Project) -> Coloring | None:
+    """The coloring of a project made from a template by an earlier version of BDStyler, which
+    did not record it: found when its menus still have, field after field, the colors that a
+    variant of a template gives them; ``None`` otherwise.
+    """
+
+    def painted(of: Project) -> list[tuple[str, str]]:
+        return [(use.kind, use.color) for use in color_uses(of)]
+
+    wanted = painted(project)
+    for template in templates():
+        keys = [look.key for look in template.looks]
+        if len(keys) < 2:
+            continue
+        builds = [template.builder(look.theme) for look in template.looks]
+        for chosen, build in enumerate(builds):
+            if painted(build) == wanted:
+                builds[chosen] = project  # its own identifiers
+                return coloring_of_variants(template.key, keys, builds, chosen)
+    return None

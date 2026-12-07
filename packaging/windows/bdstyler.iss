@@ -1,4 +1,4 @@
-; Installer of BDStyler for Windows, compiled by Inno Setup 6.3 or newer (ISCC).
+﻿; Installer of BDStyler for Windows, compiled by Inno Setup 6.3 or newer (ISCC).
 ; tools/package_app.py compiles it with these definitions (ISCC /DName=value):
 ;
 ;   AppVersion      version of BDStyler, as shown (0.3.0)
@@ -55,16 +55,21 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
 
 [CustomMessages]
-english.AssociateProjects=Open BDStyler projects (.bdstyler) with BDStyler
-french.AssociateProjects=Ouvrir les projets BDStyler (.bdstyler) avec BDStyler
-german.AssociateProjects=BDStyler-Projekte (.bdstyler) BDStyler zuordnen
-spanish.AssociateProjects=Abrir los proyectos de BDStyler (.bdstyler) con BDStyler
-italian.AssociateProjects=Apri i progetti BDStyler (.bdstyler) con BDStyler
+english.AssociateProjects=Open BDStyler files (projects and templates) with BDStyler
+french.AssociateProjects=Ouvrir les fichiers BDStyler (projets et modèles) avec BDStyler
+german.AssociateProjects=BDStyler-Dateien (Projekte und Vorlagen) BDStyler zuordnen
+spanish.AssociateProjects=Abrir los archivos de BDStyler (proyectos y plantillas) con BDStyler
+italian.AssociateProjects=Apri i file di BDStyler (progetti e modelli) con BDStyler
 english.ProjectFile=BDStyler project
 french.ProjectFile=Projet BDStyler
 german.ProjectFile=BDStyler-Projekt
 spanish.ProjectFile=Proyecto de BDStyler
 italian.ProjectFile=Progetto BDStyler
+english.TemplateFile=BDStyler template
+french.TemplateFile=Modèle BDStyler
+german.TemplateFile=BDStyler-Vorlage
+spanish.TemplateFile=Plantilla de BDStyler
+italian.TemplateFile=Modello BDStyler
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -88,6 +93,12 @@ Root: HKA; Subkey: "Software\Classes\BDStyler.Project"; ValueType: string; Value
 Root: HKA; Subkey: "Software\Classes\BDStyler.Project\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\BDStyler.exe,0"; Tasks: associate
 Root: HKA; Subkey: "Software\Classes\BDStyler.Project\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\BDStyler.exe"" ""%1"""; Tasks: associate
 Root: HKA; Subkey: "Software\Classes\Applications\BDStyler.exe\SupportedTypes"; ValueType: string; ValueName: ".bdstyler"; ValueData: ""; Flags: uninsdeletekey; Tasks: associate
+; A template received from someone else: opened, it is added to those of the user.
+Root: HKA; Subkey: "Software\Classes\.bdtemplate\OpenWithProgids"; ValueType: string; ValueName: "BDStyler.Template"; ValueData: ""; Flags: uninsdeletevalue; Tasks: associate
+Root: HKA; Subkey: "Software\Classes\BDStyler.Template"; ValueType: string; ValueName: ""; ValueData: "{cm:TemplateFile}"; Flags: uninsdeletekey; Tasks: associate
+Root: HKA; Subkey: "Software\Classes\BDStyler.Template\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\BDStyler.exe,0"; Tasks: associate
+Root: HKA; Subkey: "Software\Classes\BDStyler.Template\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\BDStyler.exe"" ""%1"""; Tasks: associate
+Root: HKA; Subkey: "Software\Classes\Applications\BDStyler.exe\SupportedTypes"; ValueType: string; ValueName: ".bdtemplate"; ValueData: ""; Flags: uninsdeletekey; Tasks: associate
 
 [Run]
 Filename: "{app}\BDStyler.exe"; Description: "{cm:LaunchProgram,BDStyler}"; Flags: nowait postinstall skipifsilent

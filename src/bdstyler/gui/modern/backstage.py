@@ -44,11 +44,19 @@ from PySide6.QtWidgets import (
 )
 
 from bdstyler.core.slots import empty_slots
-from bdstyler.core.templates import Template, templates
+from bdstyler.core.user_templates import TemplateStore
 from bdstyler.i18n import tr, trn
 
 from ..document import ProjectDocument
-from ..template_dialog import PREVIEW_SIZE, TemplateDetails, preview_icon
+from ..template_dialog import (
+    PREVIEW_SIZE,
+    Offered,
+    TemplateDetails,
+    key_after_refill,
+    offered_templates,
+    preview_icon,
+    template_tooltip,
+)
 from .header import saved_state
 from .icons import icon, themed_icon
 from .ribbon import plain_text
@@ -248,11 +256,17 @@ def _row(*buttons: QPushButton) -> QHBoxLayout:
 class Backstage(QWidget):
     """The File view. ``commands``: the actions of the rail that work on the project (save,
     compile…); ``preferences`` and ``quit_action``: those at the bottom of the rail;
-    ``help_actions``: those of the Help page, below the ``about`` text.
+    ``help_actions``: those of the Help page, below the ``about`` text. With a ``store``, the
+    templates of the user are offered too, and can be managed: the signals below ask the window
+    to do it, which it has done when they return.
     """
 
     backRequested = Signal()
     templateChosen = Signal(str, str)  # key of the template, of its variant ("": the usual one)
+    importRequested = Signal()  # a template of the user from a file
+    exportRequested = Signal(str)  # key of a template of the user
+    renameRequested = Signal(str)
+    deleteRequested = Signal(str)
     recentChosen = Signal(str)  # path of a recent project
     browseRequested = Signal()  # another project is to be opened
     folderRequested = Signal(str)  # the folder of the project is to be shown
@@ -269,6 +283,7 @@ class Backstage(QWidget):
         help_actions: Sequence[QAction],
         clear_recent: QAction,
         about: str,
+        store: TemplateStore | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -277,8 +292,11 @@ class Backstage(QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self._theme = theme
         self._folder: Path | None = None
-        self._filled = False  # the previews of the templates are drawn when first needed
-        self._templates: dict[str, Template] = {}
+        self._store = store
+        # The previews of the templates are drawn when first needed, then again once the files
+        # of the templates of the user have changed: what they were when the galleries were drawn.
+        self._filled: tuple[tuple[str, int, int], ...] | None = None
+        self._templates: dict[str, Offered] = {}
         #: Buttons that run an action of the window, with that action.
         self.command_buttons: list[tuple[QPushButton, QAction]] = []
 
@@ -420,14 +438,22 @@ class Backstage(QWidget):
 
     def _build_new(self) -> None:
         layout = self._page(NEW, tr("Nouveau"))
-        layout.addWidget(
+        intro = QHBoxLayout()
+        intro.addWidget(
             _muted(
                 tr(
                     "Partez d'un modèle : menus, boutons et navigation sont prêts, il ne reste "
                     "qu'à ajouter vos vidéos. Tout reste modifiable."
                 )
-            )
+            ),
+            1,
         )
+        self.import_button = QPushButton(tr("Importer un modèle…"))
+        self.import_button.setToolTip(tr("Ajouter à vos modèles celui d'un fichier reçu"))
+        self.import_button.clicked.connect(self._import)
+        intro.addWidget(self.import_button, 0, Qt.AlignmentFlag.AlignTop)
+        layout.addLayout(intro)
+        self.import_button.setVisible(self._store is not None and self._store.available)
         # the templates scroll: the chosen one, its colors and the button stay below them
         self.gallery = _Gallery(single_click=False, scrolls=True)
         self.gallery.chosen.connect(self._create)
@@ -439,9 +465,13 @@ class Backstage(QWidget):
         layout.addWidget(line)
         self.details_panel = TemplateDetails()
         self.details_panel.variantChosen.connect(self._create)
+        self.details_panel.exportRequested.connect(self.exportRequested)
+        self.details_panel.renameRequested.connect(self._rename)
+        self.details_panel.deleteRequested.connect(self._delete)
         self.details_title = self.details_panel.title
         self.details_title.setObjectName("backstageSection")
         self.details_panel.variants_label.setObjectName("backstageSection")
+        self.details_panel.own_label.setObjectName("backstageSection")
         self.details = self.details_panel.text
         self.details.setObjectName("backstageMuted")
         self.variants = self.details_panel.variants
@@ -524,24 +554,49 @@ class Backstage(QWidget):
 
     # ------------------------------------------------------------------ contents
     def _fill_galleries(self) -> None:
-        """Draws the templates, the first time one of their pages is shown."""
-        if self._filled:
+        """Draws the templates, the first time one of their pages is shown, and again once those
+        of the user have changed.
+        """
+        signature = self._store.signature() if self._store is not None else ()
+        if signature == self._filled:
             return
-        self._filled = True
+        self._filled = signature
+        before, current = self.gallery.values(), self.gallery.current_value()
+        self.gallery.clear()
+        self.home_gallery.clear()
+        self._templates.clear()
         ratio = self.devicePixelRatioF()
-        for number, template in enumerate(templates()):
+        for number, (template, project) in enumerate(offered_templates(self._store)):
             self._templates[template.key] = template
-            image = preview_icon(template, template.build(), ratio)
+            image = preview_icon(template, project, ratio)
             galleries = [self.gallery]
             if number < _HOME_TEMPLATES:
                 galleries.append(self.home_gallery)
             for gallery in galleries:
                 item = QListWidgetItem(image, template.name)
                 item.setData(_VALUE, template.key)
-                item.setToolTip(template.description)
+                item.setToolTip(template_tooltip(template))
                 gallery.addItem(item)
         self.home_gallery.fit()
-        self.gallery.setCurrentRow(0)
+        keys = self.gallery.values()
+        self.gallery.setCurrentRow(keys.index(key_after_refill(before, current, keys)))
+
+    def reload(self) -> None:
+        """Draws the templates again, after those of the user changed."""
+        self._filled = None
+        self._fill_galleries()
+
+    def _import(self) -> None:
+        self.importRequested.emit()  # done when it returns
+        self.reload()
+
+    def _rename(self, key: str) -> None:
+        self.renameRequested.emit(key)
+        self.reload()
+
+    def _delete(self, key: str) -> None:
+        self.deleteRequested.emit(key)
+        self.reload()
 
     def _show_details(self, current: QListWidgetItem | None, _previous: object = None) -> None:
         template = self._templates.get(_value(current))

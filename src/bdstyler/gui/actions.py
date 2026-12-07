@@ -82,6 +82,12 @@ class WindowActions(QMainWindow):
         self.act_open = a(tr("&Ouvrir…"), window.open_project, shortcut=SK.Open)
         self.act_save = a(tr("&Enregistrer"), window.save, shortcut=SK.Save)
         self.act_save_as = a(tr("Enregistrer &sous…"), window.save_as, shortcut="Ctrl+Shift+S")
+        self.act_save_template = a(
+            tr("Enregistrer comme &modèle…"),
+            window.save_as_template,
+            tip=tr("Garder ces menus comme modèle, à réutiliser et à partager"),
+        )
+        self.act_save_template.setEnabled(window.template_store.available)
         self.act_compile = a(
             tr("&Compiler le disque…"),
             window.compile_disc,
@@ -180,6 +186,11 @@ class WindowActions(QMainWindow):
         )
         self.act_bg_color = a(tr("Fond : &couleur…"), window.choose_background_color)
         self.act_bg_image = a(tr("Fond : &image…"), window.choose_background_image)
+        self.act_palette = a(
+            tr("Palette de &couleurs…"),
+            window.edit_palette,
+            tip=tr("Changer une couleur dans tous les menus, ou le coloris du modèle"),
+        )
         self.act_auto_nav = a(
             tr("Na&vigation automatique des boutons"),
             window.auto_navigation,
@@ -316,7 +327,7 @@ class WindowActions(QMainWindow):
         self._recent_menu.triggered.connect(window._on_recent_triggered)
         file_menu.addMenu(self._recent_menu)
         window._refresh_recent_menu()
-        file_menu.addActions([self.act_save, self.act_save_as])
+        file_menu.addActions([self.act_save, self.act_save_as, self.act_save_template])
         file_menu.addSeparator()
         file_menu.addActions([self.act_compile, self.act_diagnose, self.act_burn])
         file_menu.addSeparator()
@@ -354,6 +365,7 @@ class WindowActions(QMainWindow):
         )
         background = menu_menu.addMenu(tr("Arrièr&e-plan"))
         background.addActions([self.act_bg_color, self.act_bg_image])
+        menu_menu.addAction(self.act_palette)
         menu_menu.addSeparator()
         menu_menu.addAction(self.act_auto_nav)
 

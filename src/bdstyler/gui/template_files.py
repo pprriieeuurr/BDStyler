@@ -1,0 +1,305 @@
+"""Templates in the window: a new project from one of them, the project saved as a template of
+the user, and those templates imported, exported, renamed and deleted
+(:mod:`bdstyler.core.user_templates`).
+
+:class:`TemplateFiles` is a base class of :class:`~bdstyler.gui.main_window.MainWindow`, above
+what the File menu does with projects (:mod:`bdstyler.gui.project_files`). The window provides
+the store of the templates and the dialogs that the tests replace (``ask_new_template``,
+``ask_template_name``, ``confirm_delete_template``, ``choose_template_file``,
+``choose_template_destination``).
+"""
+
+from __future__ import annotations
+
+import copy
+import logging
+from collections.abc import Callable
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMessageBox, QWidget
+
+from bdstyler.core.slots import empty_slots
+from bdstyler.core.templates import get_template
+from bdstyler.core.user_templates import (
+    FILE_EXTENSION,
+    KEY_PREFIX,
+    TemplateError,
+    TemplateStore,
+    UserTemplate,
+    is_template_file,
+    suggested_file_name,
+)
+from bdstyler.i18n import tr, tr_noop, trn
+from bdstyler.models import Project
+
+from .document import ProjectDocument
+from .project_files import ProjectFiles
+from .template_dialog import StartChoice, TemplateDialog
+from .template_form import RenameTemplateDialog, SaveTemplateDialog, TemplateForm
+
+__all__ = ["TEMPLATE_FILTER", "TemplateFiles", "template_filter"]
+
+_LOG = logging.getLogger(__name__)
+
+#: Filter of the template file dialogs (translated when displayed: ``template_filter()``).
+TEMPLATE_FILTER = tr_noop("Modèles BDStyler (*{extension});;Tous les fichiers (*)")
+
+
+def template_filter() -> str:
+    """Filter of BDStyler templates for the file dialogs, in the language of the interface."""
+    return tr(TEMPLATE_FILTER).format(extension=FILE_EXTENSION)
+
+
+class TemplateFiles(ProjectFiles):
+    """What the window does with templates."""
+
+    if TYPE_CHECKING:  # provided by the window
+        template_store: TemplateStore
+        show_information: Callable[[str, str], None]
+        ask_new_template: Callable[[Project], TemplateForm | None]
+        ask_template_name: Callable[[UserTemplate], tuple[str, str] | None]
+        confirm_delete_template: Callable[[str], bool]
+        choose_template_file: Callable[[], Path | None]
+        choose_template_destination: Callable[[str], Path | None]
+
+    # ------------------------------------------------------------------ new project
+    def new_from_template(self, key: str, variant: str | None = None) -> None:
+        """Replaces the project, without asking, by a new one made from the template ``key``,
+        of BDStyler or of the user, in the colors of ``variant`` (the usual ones by default).
+        """
+        try:
+            template = (
+                self.template_store.get(key) if key.startswith(KEY_PREFIX) else get_template(key)
+            )
+            project = template.build(variant)
+        except KeyError:
+            self.report_error(tr("Modèle introuvable"), tr("Ce modèle n'existe plus."))
+            return
+        except TemplateError as exc:
+            _LOG.warning("Template not used: %s (%s)", key, exc)
+            self.report_error(tr("Modèle illisible"), str(exc))
+            return
+        self.set_document(ProjectDocument(project))
+        free = len(empty_slots(self.document.project))
+        if free:
+            self.statusBar().showMessage(
+                trn(
+                    "Modèle « {name} » : {count} emplacement vidéo à remplir. Glissez vos vidéos "
+                    "dans la fenêtre, ou Titres → Ajouter des vidéos…",
+                    "Modèle « {name} » : {count} emplacements vidéo à remplir. Glissez vos vidéos "
+                    "dans la fenêtre, ou Titres → Ajouter des vidéos…",
+                    free,
+                ).format(name=template.name, count=free),
+                30000,
+            )
+
+    def _choose_start_box(self, startup: bool) -> StartChoice | None:
+        recent = self.settings_store.settings.recent_projects if startup else []
+        dialog = TemplateDialog(
+            startup=startup,
+            recent=[path for path in recent if path.is_file()],
+            store=self.template_store,
+            parent=self,
+        )
+        dialog.importRequested.connect(self.import_template)
+        dialog.exportRequested.connect(self.export_template)
+        dialog.renameRequested.connect(self.rename_template)
+        dialog.deleteRequested.connect(self.delete_template)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        choice = dialog.choice() if accepted else None
+        dialog.deleteLater()
+        return choice
+
+    # ------------------------------------------------------------------ the templates
+    def save_as_template(self) -> None:
+        """File → Save as template: the menus of the project, its titles as empty video
+        slots, under a name of one's own; a template of that name is replaced.
+        """
+        store = self.template_store
+        if not store.available:
+            return
+        project = self.document.project
+        form = self.ask_new_template(project)
+        if form is None:
+            return
+        kept = copy.deepcopy(project)
+        for title, name in zip(kept.titles, form.slot_names, strict=True):
+            title.name = name or title.name
+        try:
+            template = store.add(
+                kept, form.name, form.description, replacing=store.named(form.name)
+            )
+        except TemplateError as exc:
+            _LOG.warning("Template not saved: %s", exc)
+            self.report_error(tr("Modèle non enregistré"), str(exc))
+            return
+        _LOG.info("Template saved: %s", template.path)
+        self.statusBar().showMessage(
+            tr("Modèle « {name} » enregistré : il est proposé dans Fichier → Nouveau.").format(
+                name=template.name
+            ),
+            10000,
+        )
+
+    def import_template(self, source: Path | None = None) -> UserTemplate | None:
+        """Adds a template file to those of the user: ``source``, or the one chosen; returns the
+        template, ``None`` if there is none.
+        """
+        store = self.template_store
+        if not store.available:
+            return None
+        dropped = source is not None
+        source = source if source is not None else self.choose_template_file()
+        if source is None:
+            return None
+        before = {template.key for template in store.templates()}
+        try:
+            template = store.import_file(source)
+        except TemplateError as exc:
+            _LOG.warning("Template not imported: %s (%s)", source, exc)
+            self.report_error(tr("Import impossible"), f"{source.name}\n\n{exc}")
+            return None
+        _LOG.info("Template imported: %s", source)
+        if template.key in before:
+            self.show_information(
+                tr("Modèle déjà présent"),
+                tr("Le modèle « {name} » est déjà dans vos modèles.").format(name=template.name),
+            )
+            return template
+        message = tr("Modèle « {name} » ajouté : il est proposé dans Fichier → Nouveau.").format(
+            name=template.name
+        )
+        if dropped:  # nothing else shows that it is there
+            self.show_information(tr("Modèle importé"), message)
+        else:
+            self.statusBar().showMessage(message, 10000)
+        return template
+
+    def export_template(self, key: str) -> None:
+        """Copies the template of the user ``key`` where chosen, to share it."""
+        template = self._user_template(key)
+        if template is None:
+            return
+        destination = self.choose_template_destination(suggested_file_name(template.name))
+        if destination is None:
+            return
+        if destination.suffix.lower() != FILE_EXTENSION:
+            destination = destination.with_name(destination.name + FILE_EXTENSION)
+        try:
+            self.template_store.export(template, destination)
+        except TemplateError as exc:
+            _LOG.warning("Template not exported: %s (%s)", destination, exc)
+            self.report_error(tr("Export impossible"), str(exc))
+            return
+        _LOG.info("Template exported: %s", destination)
+        self.statusBar().showMessage(tr("Modèle exporté : {path}").format(path=destination), 10000)
+
+    def rename_template(self, key: str) -> None:
+        """Gives the template of the user ``key`` another name and description."""
+        template = self._user_template(key)
+        if template is None:
+            return
+        values = self.ask_template_name(template)
+        if values is None:
+            return
+        name, description = values
+        other = self.template_store.named(name)
+        if other is not None and other.key != template.key:
+            self.report_error(tr("Renommer le modèle"), tr("Un autre modèle porte déjà ce nom."))
+            return
+        try:
+            self.template_store.rename(template, name, description)
+        except TemplateError as exc:
+            _LOG.warning("Template not renamed: %s (%s)", template.path, exc)
+            self.report_error(tr("Renommage impossible"), str(exc))
+
+    def delete_template(self, key: str) -> None:
+        """Deletes the template of the user ``key``, once confirmed."""
+        template = self._user_template(key)
+        if template is None or not self.confirm_delete_template(template.name):
+            return
+        try:
+            self.template_store.delete(template)
+        except TemplateError as exc:
+            _LOG.warning("Template not deleted: %s (%s)", template.path, exc)
+            self.report_error(tr("Suppression impossible"), str(exc))
+            return
+        _LOG.info("Template deleted: %s", template.path)
+        self.statusBar().showMessage(
+            tr("Modèle « {name} » supprimé.").format(name=template.name), 10000
+        )
+
+    def _user_template(self, key: str) -> UserTemplate | None:
+        try:
+            return self.template_store.get(key)
+        except KeyError:  # deleted meanwhile, by another window
+            self.report_error(tr("Modèle introuvable"), tr("Ce modèle n'existe plus."))
+            return None
+
+    # ------------------------------------------------------------------ files received
+    def open_file(self, path: Path) -> bool:
+        """A template handed by the system is added to those of the user: the project stays."""
+        if is_template_file(path):
+            return self.import_template(path) is not None
+        return super().open_file(path)
+
+    # ------------------------------------------------------------------ dialogs
+    def _dialog_parent(self) -> QWidget:
+        """What the next dialog opens over: the dialog already open, if any."""
+        return QApplication.activeModalWidget() or self
+
+    def _ask_new_template_box(self, project: Project) -> TemplateForm | None:
+        dialog = SaveTemplateDialog(
+            project,
+            taken=[template.name for template in self.template_store.templates()],
+            parent=self._dialog_parent(),
+        )
+        form = dialog.form() if dialog.exec() == QDialog.DialogCode.Accepted else None
+        dialog.deleteLater()
+        return form
+
+    def _ask_template_name_box(self, template: UserTemplate) -> tuple[str, str] | None:
+        dialog = RenameTemplateDialog(
+            template.name,
+            template.description,
+            others=[
+                other.name for other in self.template_store.templates() if other.key != template.key
+            ],
+            parent=self._dialog_parent(),
+        )
+        values = dialog.values() if dialog.exec() == QDialog.DialogCode.Accepted else None
+        dialog.deleteLater()
+        return values
+
+    def _confirm_delete_template_box(self, name: str) -> bool:
+        box = QMessageBox(
+            QMessageBox.Icon.Question,
+            tr("Supprimer le modèle"),
+            tr(
+                "Supprimer le modèle « {name} » ? Les projets créés à partir de lui ne changent "
+                "pas."
+            ).format(name=name),
+            parent=self._dialog_parent(),
+        )
+        box.setTextFormat(Qt.TextFormat.PlainText)  # a name that may come from someone else
+        delete = box.addButton(tr("Supprimer"), QMessageBox.ButtonRole.DestructiveRole)
+        cancel = box.addButton(QMessageBox.StandardButton.Cancel)
+        box.setDefaultButton(cancel)
+        box.exec()
+        confirmed = box.clickedButton() is delete
+        box.deleteLater()
+        return confirmed
+
+    def _choose_template_file_box(self) -> Path | None:
+        chosen, _ = QFileDialog.getOpenFileName(
+            self._dialog_parent(), tr("Importer un modèle"), "", template_filter()
+        )
+        return Path(chosen) if chosen else None
+
+    def _choose_template_destination_box(self, name: str) -> Path | None:
+        chosen, _ = QFileDialog.getSaveFileName(
+            self._dialog_parent(), tr("Exporter le modèle"), name, template_filter()
+        )
+        return Path(chosen) if chosen else None

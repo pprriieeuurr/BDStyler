@@ -25,7 +25,8 @@ from PySide6.QtWidgets import QApplication
 
 from bdstyler import __version__, i18n
 from bdstyler.core import logs, recovery
-from bdstyler.core.settings import LEGACY_INTERFACE, SettingsStore
+from bdstyler.core.settings import LEGACY_INTERFACE, SettingsStore, config_dir
+from bdstyler.core.user_templates import TemplateStore, is_template_file
 
 from .crash import ErrorReporter
 from .icon import app_icon
@@ -97,7 +98,8 @@ def self_test_target(args: Sequence[str]) -> tuple[bool, Path | None]:
 
 
 class FileOpener(QObject):
-    """Opens the projects that the system hands to the running application.
+    """Opens the projects that the system hands to the running application, and adds the
+    templates to those of the user.
 
     macOS does not give a double-clicked document on the command line: it sends the
     application a ``FileOpen`` event, at its start or while it runs. An event filter on the
@@ -115,7 +117,7 @@ class FileOpener(QObject):
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if event.type() == QEvent.Type.FileOpen and isinstance(event, QFileOpenEvent):
             name = event.file()
-            if name and is_project_file(Path(name)):
+            if name and (is_project_file(Path(name)) or is_template_file(Path(name))):
                 path = Path(name)
                 # Outside the delivery of the event: opening may ask about unsaved changes.
                 QTimer.singleShot(0, lambda: self._window.open_file(path))
@@ -139,10 +141,16 @@ def create_window(
     settings: SettingsStore,
     recovery_dir: Path | None,
     log_dir: Path | None,
+    template_store: TemplateStore | None = None,
 ) -> MainWindow:
     """A window of the interface ``interface``: the legacy one, or else the modern one."""
     kind = MainWindow if interface == LEGACY_INTERFACE else ModernWindow
-    return kind(settings=settings, recovery_dir=recovery_dir, log_dir=log_dir)
+    return kind(
+        settings=settings,
+        recovery_dir=recovery_dir,
+        log_dir=log_dir,
+        template_store=template_store,
+    )
 
 
 def _environment(language: str, interface: str | None) -> tuple[tuple[str, str], ...]:
@@ -172,7 +180,8 @@ def run_event_loop(app: QApplication) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Starts BDStyler; an optional argument designates a ``.bdstyler`` project to open.
+    """Starts BDStyler; an optional argument designates a ``.bdstyler`` project to open, or a
+    ``.bdtemplate`` template to add to those of the user.
 
     Once the window is shown, the unsaved changes of a session that ended badly are offered
     for recovery; then, without a project to open, the start dialog offers the templates and
@@ -199,6 +208,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             settings=settings,
             recovery_dir=recovery.recovery_dir(),
             log_dir=log_dir,
+            template_store=TemplateStore(config_dir()),
         )
     )
     window = switcher.open(interface)
@@ -214,11 +224,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     switcher.replaced.append(opener.set_window)
     app.installEventFilter(opener)
     paths = [arg for arg in remaining if not arg.startswith("-")]
-    if paths:
-        window.open_project_path(Path(paths[0]))
+    given = Path(paths[0]) if paths else None
+    # A project is opened at once. A template is added to those of the user once the window is
+    # there, and the start dialog then offers it.
+    template = given if given is not None and is_template_file(given) else None
+    if given is not None and template is None:
+        window.open_project_path(given)
     window.show()
+
+    def started() -> None:
+        if template is not None:
+            switcher.window.import_template(template)
+        switcher.window.show_startup(start_dialog=given is None or template is not None)
+
     delay = _MACOS_START_DELAY_MS if sys.platform == "darwin" and not paths else 0
-    QTimer.singleShot(delay, lambda: switcher.window.show_startup(start_dialog=not paths))
+    QTimer.singleShot(delay, started)
     try:
         return run_event_loop(app)
     finally:

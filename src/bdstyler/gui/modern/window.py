@@ -64,6 +64,7 @@ _ICONS = {
     "act_open": "open",
     "act_save": "save",
     "act_save_as": "save_as",
+    "act_save_template": "template",
     "act_compile": "compile",
     "act_diagnose": "diagnose",
     "act_burn": "burn",
@@ -93,6 +94,7 @@ _ICONS = {
     "act_add_button": "button",
     "act_bg_color": "bg_color",
     "act_bg_image": "bg_image",
+    "act_palette": "swatches",
     "act_auto_nav": "auto_nav",
     "act_add_title": "video_add",
     "act_remove_slots": "slots_remove",
@@ -337,6 +339,7 @@ class ModernWindow(MainWindow):
             commands=[
                 self.act_save,
                 self.act_save_as,
+                self.act_save_template,
                 self.act_compile,
                 self.act_burn,
                 self.act_diagnose,
@@ -354,9 +357,14 @@ class ModernWindow(MainWindow):
             ],
             clear_recent=self.act_clear_recent,
             about=about_text(),
+            store=self.template_store,
         )
         backstage.backRequested.connect(self.close_backstage)
         backstage.templateChosen.connect(self._create_from_backstage)
+        backstage.importRequested.connect(self.import_template)
+        backstage.exportRequested.connect(self.export_template)
+        backstage.renameRequested.connect(self.rename_template)
+        backstage.deleteRequested.connect(self.delete_template)
         backstage.recentChosen.connect(self._open_from_backstage)
         backstage.browseRequested.connect(self._browse_from_backstage)
         backstage.folderRequested.connect(self._open_project_folder)
@@ -435,6 +443,8 @@ class ModernWindow(MainWindow):
         group = self._group(page, tr("Fond"), "bg_image")
         group.add_large(self.act_bg_color, tr("Couleur de fond"))
         group.add_large(self.act_bg_image, tr("Image de fond"))
+        group = self._group(page, tr("Couleurs"), "swatches")
+        group.add_large(self.act_palette, tr("Palette de couleurs"))
         group = self._group(page, tr("Navigation"), "auto_nav")
         group.add_large(self.act_auto_nav, tr("Navigation automatique"))
         group = self._group(page, tr("Menu"), "menu")
@@ -748,6 +758,7 @@ class ModernWindow(MainWindow):
             *self.shape_actions.values(),
             self.act_bg_color,
             self.act_bg_image,
+            self.act_palette,
             self.act_auto_nav,
             self.act_select_all,
             self.act_cut,

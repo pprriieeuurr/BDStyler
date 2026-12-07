@@ -35,6 +35,7 @@ ICONS: dict[str, str] = {
     "folder": '<path d="M3 19V6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v11z"/>',
     "save": f'<path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><path d="M7 20v-7h10v7" {_ACCENT}/>',
     "save_as": f'<path d="M11 20H4V4h13l3 3v4"/><path d="M8 4v4h7V4"/><path d="M12.5 19l6-6 2.5 2.5-6 6h-2.5z" {_ACCENT}/>',
+    "template": f'<path d="M11.5 20H4V4h16v7.5"/><path d="M4 9h16M9.5 9v11"/><path d="M17.5 12.8l1.4 2.8 3.1.5-2.2 2.2.5 3.1-2.8-1.5-2.8 1.5.5-3.1-2.2-2.2 3.1-.5z" {_ACCENT}/>',
     "recent": f'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2" {_ACCENT}/>',
     "home": f'<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6" {_ACCENT}/>',
     "quit": f'<path d="M14 4H5v16h9"/><path d="M10 12h11M17.5 8.5L21 12l-3.5 3.5" {_ACCENT}/>',
@@ -73,6 +74,7 @@ ICONS: dict[str, str] = {
     "button": f'<rect x="3" y="6.5" width="18" height="11" rx="3.5"/><path d="M10.5 9.5l4 2.5-4 2.5z" {_FILL}/>',
     "bg_color": f'<path d="M4.5 10.5l7-7 7 7-6 6a1.4 1.4 0 0 1-2 0z"/><path d="M4.5 10.5h14"/><path d="M20 13.5s2 2.4 2 3.8a2 2 0 0 1-4 0c0-1.4 2-3.8 2-3.8z" {_FILL}/><path d="M4 21h11" stroke="{{a}}" stroke-width="2.6"/>',
     "bg_image": f'<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="6" y="6" width="12" height="12" {_ACCENT}/><path d="M6 16l3.5-3.5 3 3 2-2L18 17" {_ACCENT}/>',
+    "swatches": f'<path d="M3.5 4h6.5v13.25a3.25 3.25 0 0 1-6.5 0z"/><path d="M10 9.5L15 4.5 19.5 9 10 18.5" {_ACCENT}/><path d="M15.5 13.5H21v7H7" {_ACCENT}/><path d="M6.75 17.25h.01" stroke="{{a}}" stroke-width="2.4"/>',
     "auto_nav": f'<path d="M12 4v16M4 12h16"/><path d="M9.5 6L12 3.5 14.5 6M9.5 18l2.5 2.5 2.5-2.5M6 9.5L3.5 12 6 14.5M18 9.5l2.5 2.5-2.5 2.5" {_ACCENT}/>',
     # -- videos -----------------------------------------------------------
     "video": f'<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/><path d="M10.5 9.5l4 2.5-4 2.5z" {_FILL}/>',

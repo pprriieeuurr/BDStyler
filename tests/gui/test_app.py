@@ -42,6 +42,8 @@ from bdstyler.core.settings import (
     read_settings,
     write_settings,
 )
+from bdstyler.core.templates import get_template
+from bdstyler.core.user_templates import write_template
 from bdstyler.gui import app as app_module
 from bdstyler.gui.app import FileOpener, log_qt_message, main, start_journal
 from bdstyler.gui.crash import ErrorReporter
@@ -185,6 +187,7 @@ class Run:
     hooks: tuple[object, object]
     reporters: list[ErrorReporter]
     openers: list[FileOpener]
+    told: list[str]  # the titles of what the window said in a box
 
 
 @pytest.fixture
@@ -204,6 +207,7 @@ def run(
     translators = len(qapp.findChildren(QTranslator))
     windows: list[MainWindow] = []
     startups: list[bool] = []
+    told: list[str] = []
     runs: list[Run] = []
     steps: list[Callable[[MainWindow], None]] = []
 
@@ -216,6 +220,7 @@ def run(
                 # No modal dialog here: it would wait for a user who is not there.
                 self.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
                 self.ask_missing_folder = lambda missing, note: None
+                self.show_information = lambda title, text: told.append(title)
                 windows.append(self)
 
             def show_startup(self, *, start_dialog: bool = True) -> None:
@@ -235,6 +240,7 @@ def run(
                 (sys.excepthook, threading.excepthook),
                 app.findChildren(ErrorReporter),
                 app.findChildren(FileOpener),
+                list(told),
             )
         )
         return 7
@@ -288,6 +294,20 @@ class TestMain:
         assert "INFO    bdstyler.gui.app: Interface language: fr" in lines
         assert f"INFO    bdstyler.gui.project_files: Project opened: {project_file}" in lines
         assert lines[-1] == "INFO    bdstyler.gui.app: BDStyler closed"
+
+    def test_a_template_named_on_the_command_line_is_added_before_the_start_dialog(
+        self, run: Callable[..., tuple[int, Run]], config: Path, tmp_path: Path
+    ) -> None:
+        # what a double click on a template received from someone else does
+        template = tmp_path / "Sea.bdtemplate"
+        write_template(template, get_template("movie").build(), "Sea")
+        code, seen = run(str(template))
+        assert code == 7
+        assert [own.name for own in seen.window.template_store.templates()] == ["Sea"]
+        assert seen.window.template_store.base == config
+        assert seen.window.document.path is None and not seen.window.document.is_modified
+        assert seen.told == ["Modèle importé"] and seen.startups == [True]
+        assert not any("Project not opened" in line for line in journal(config))
 
     def test_without_a_project_startup_offers_the_start_dialog(
         self, run: Callable[..., tuple[int, Run]]

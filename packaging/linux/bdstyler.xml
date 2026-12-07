@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The type of the project files, for the file managers of Linux (shared-mime-info):
-     installed as /usr/share/mime/packages/bdstyler.xml by the Debian package. The menu entry
-     (bdstyler.desktop) says that BDStyler opens this type. -->
+<!-- The types of the project and template files, for the file managers of Linux
+     (shared-mime-info): installed as /usr/share/mime/packages/bdstyler.xml by the Debian
+     package. The menu entry (bdstyler.desktop) says that BDStyler opens these types. -->
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-bdstyler-project">
     <comment>BDStyler project</comment>
@@ -11,6 +11,16 @@
     <comment xml:lang="it">Progetto BDStyler</comment>
     <sub-class-of type="application/json"/>
     <glob pattern="*.bdstyler"/>
+    <icon name="bdstyler"/>
+  </mime-type>
+  <mime-type type="application/x-bdstyler-template">
+    <comment>BDStyler template</comment>
+    <comment xml:lang="de">BDStyler-Vorlage</comment>
+    <comment xml:lang="es">Plantilla de BDStyler</comment>
+    <comment xml:lang="fr">Modèle BDStyler</comment>
+    <comment xml:lang="it">Modello BDStyler</comment>
+    <sub-class-of type="application/zip"/>
+    <glob pattern="*.bdtemplate"/>
     <icon name="bdstyler"/>
   </mime-type>
 </mime-info>

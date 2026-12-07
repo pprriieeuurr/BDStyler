@@ -8,6 +8,7 @@ from typing import ClassVar
 from bdstyler.i18n import tr
 
 from .action import Action, ActionKind
+from .coloring import Coloring
 from .enums import DiscType, MenuResolution, SubtitleColor, SubtitleSize, VideoQuality
 from .media import FPS_23_976, FrameRate
 from .menu import Menu
@@ -49,6 +50,9 @@ class Project:
     #: What is started when the disc is inserted (the index's "First Playback");
     #: ``JUMP_MENU`` without a target = main menu.
     first_play: Action = field(default_factory=lambda: Action(kind=ActionKind.JUMP_MENU))
+    #: How the colors of a project made from a template follow its variants; ``None``: unknown.
+    #: An earlier version of BDStyler ignores it.
+    coloring: Coloring | None = None
 
     # -- factory ------------------------------------------------------------
     @classmethod

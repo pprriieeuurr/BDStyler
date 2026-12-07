@@ -6,6 +6,7 @@ from .action import Action, ActionKind
 from .base import new_id
 from .button import Button, ButtonStyle, Navigation, StateStyle
 from .color import BLACK, RGBA, TRANSPARENT, WHITE, is_valid_color, normalize_color, with_alpha
+from .coloring import Coloring, ColorSlot
 from .elements import ElementBase, FontStyle, ImageElement, ShapeElement, TextElement
 from .enums import (
     BackgroundKind,
@@ -66,6 +67,8 @@ __all__ = [
     "ButtonState",
     "ButtonStyle",
     "Chapter",
+    "ColorSlot",
+    "Coloring",
     "Direction",
     "DiscSettings",
     "DiscType",

@@ -2455,7 +2455,8 @@ msgstr "Preferences not saved ({path}): {error}"
 msgid "Décor"
 msgstr "Decoration"
 
-#: bdstyler/core/templates.py bdstyler/gui/template_dialog.py
+#: bdstyler/core/templates.py bdstyler/core/user_templates.py
+#: bdstyler/gui/template_dialog.py bdstyler/gui/template_form.py
 #: bdstyler/models/project.py
 msgid "Nouveau projet"
 msgstr "New project"
@@ -2948,6 +2949,60 @@ msgstr "Stream {stream_index} is not in the selection"
 msgid "Au moins une piste audio doit rester cochée."
 msgstr "At least one audio track must stay checked."
 
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "« {name} » n'est pas une image ou un son qu'un modèle accepte."
+msgstr "“{name}” is not a picture or sound that a template accepts."
+
+#: bdstyler/core/user_templates.py
+msgid "Donnez un nom au modèle."
+msgstr "Give the template a name."
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Fichiers introuvables : {files}"
+msgstr "Files not found: {files}"
+
+#: bdstyler/core/user_templates.py
+msgid "Le modèle est trop volumineux."
+msgstr "The template is too large."
+
+#: bdstyler/core/user_templates.py
+msgid "Ce projet utilise des fichiers qu'un modèle ne peut pas contenir."
+msgstr "This project uses files that a template cannot hold."
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Le modèle contient un fichier inattendu : {name}"
+msgstr "The template holds an unexpected file: {name}"
+
+#: bdstyler/core/user_templates.py
+msgid "Ce fichier n'est pas un modèle BDStyler."
+msgstr "This file is not a BDStyler template."
+
+#: bdstyler/core/user_templates.py
+msgid "Ce modèle a été créé par une version plus récente de BDStyler."
+msgstr "This template was created by a newer version of BDStyler."
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Modèle invalide — {error}"
+msgstr "Invalid template — {error}"
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Le modèle est incomplet : il manque {name}."
+msgstr "The template is incomplete: {name} is missing."
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Modèle illisible : {error}"
+msgstr "Unreadable template: {error}"
+
+#: bdstyler/core/user_templates.py
+msgid "Aucun dossier de modèles."
+msgstr "There is no folder for templates."
+
 #: bdstyler/encoders/ffmpeg.py bdstyler/encoders/runner.py
 msgid "La commande est vide."
 msgstr "The command is empty."
@@ -3113,6 +3168,14 @@ msgid "Enregistrer &sous…"
 msgstr "Save &as…"
 
 #: bdstyler/gui/actions.py
+msgid "Enregistrer comme &modèle…"
+msgstr "Save as &template…"
+
+#: bdstyler/gui/actions.py
+msgid "Garder ces menus comme modèle, à réutiliser et à partager"
+msgstr "Keep these menus as a template, to use again and to share"
+
+#: bdstyler/gui/actions.py
 msgid "&Compiler le disque…"
 msgstr "&Compile disc…"
 
@@ -3271,6 +3334,14 @@ msgstr "Background: &color…"
 #: bdstyler/gui/actions.py
 msgid "Fond : &image…"
 msgstr "Background: &image…"
+
+#: bdstyler/gui/actions.py
+msgid "Palette de &couleurs…"
+msgstr "&Color palette…"
+
+#: bdstyler/gui/actions.py
+msgid "Changer une couleur dans tous les menus, ou le coloris du modèle"
+msgstr "Change a color in all the menus, or the color scheme of the template"
 
 #: bdstyler/gui/actions.py
 msgid "Na&vigation automatique des boutons"
@@ -3695,6 +3766,7 @@ msgstr "Add"
 
 #: bdstyler/gui/chapter_editor.py bdstyler/gui/commands.py
 #: bdstyler/gui/modern/window.py bdstyler/gui/project_tree.py
+#: bdstyler/gui/template_files.py
 msgid "Supprimer"
 msgstr "Delete"
 
@@ -4597,6 +4669,14 @@ msgstr ""
 "left is to add your videos. Everything stays editable."
 
 #: bdstyler/gui/modern/backstage.py bdstyler/gui/template_dialog.py
+msgid "Importer un modèle…"
+msgstr "Import a template…"
+
+#: bdstyler/gui/modern/backstage.py bdstyler/gui/template_dialog.py
+msgid "Ajouter à vos modèles celui d'un fichier reçu"
+msgstr "Add the template of a file you were given to your templates"
+
+#: bdstyler/gui/modern/backstage.py bdstyler/gui/template_dialog.py
 msgid "Créer le projet"
 msgstr "Create the project"
 
@@ -4787,7 +4867,7 @@ msgstr "Vie&w"
 msgid "Aid&e"
 msgstr "H&elp"
 
-#: bdstyler/gui/modern/window.py
+#: bdstyler/gui/modern/window.py bdstyler/gui/template_form.py
 msgid "Renommer"
 msgstr "Rename"
 
@@ -4814,6 +4894,14 @@ msgstr "Videos"
 #: bdstyler/gui/modern/window.py
 msgid "Disque"
 msgstr "Disc"
+
+#: bdstyler/gui/modern/window.py bdstyler/gui/template_dialog.py
+msgid "Couleurs"
+msgstr "Colors"
+
+#: bdstyler/gui/modern/window.py bdstyler/gui/palette_dialog.py
+msgid "Palette de couleurs"
+msgstr "Color palette"
 
 #: bdstyler/gui/modern/window.py bdstyler/gui/properties_panel.py
 msgid "Navigation"
@@ -5039,6 +5127,10 @@ msgid "Bouton par défaut"
 msgstr "Default button"
 
 #: bdstyler/gui/operations.py
+msgid "Changer les couleurs"
+msgstr "Change colors"
+
+#: bdstyler/gui/operations.py
 #, python-brace-format
 msgid "Menu {number}"
 msgstr "Menu {number}"
@@ -5135,6 +5227,59 @@ msgid ""
 msgstr ""
 "Image not found\n"
 "{name}"
+
+#: bdstyler/gui/palette_dialog.py
+msgid "fond des menus"
+msgstr "menu backgrounds"
+
+#: bdstyler/gui/palette_dialog.py
+msgid "textes"
+msgstr "texts"
+
+#: bdstyler/gui/palette_dialog.py
+msgid "décors"
+msgstr "decorations"
+
+#: bdstyler/gui/palette_dialog.py
+msgid "fond des boutons"
+msgstr "button backgrounds"
+
+#: bdstyler/gui/palette_dialog.py
+msgid "bords des boutons"
+msgstr "button borders"
+
+#: bdstyler/gui/palette_dialog.py
+msgid "texte des boutons"
+msgstr "button text"
+
+#: bdstyler/gui/palette_dialog.py
+msgid "bouton sélectionné"
+msgstr "selected button"
+
+#: bdstyler/gui/palette_dialog.py
+msgid "bouton activé"
+msgstr "activated button"
+
+#: bdstyler/gui/palette_dialog.py
+msgid "Changez une couleur : elle change partout où elle sert."
+msgstr "Change a color: it changes everywhere it is used."
+
+#: bdstyler/gui/palette_dialog.py bdstyler/gui/properties_panel.py
+msgid "Choisir une couleur"
+msgstr "Choose a color"
+
+#: bdstyler/gui/palette_dialog.py
+msgid "Coloris"
+msgstr "Color schemes"
+
+#: bdstyler/gui/palette_dialog.py
+#, python-brace-format
+msgid "Coloris du modèle « {name} »"
+msgstr "Color schemes of the “{name}” template"
+
+#: bdstyler/gui/palette_dialog.py
+msgid "Choisir une autre couleur"
+msgstr "Choose another color"
 
 #: bdstyler/gui/preferences_dialog.py
 msgid ""
@@ -5234,21 +5379,6 @@ msgstr "Cannot recover"
 #, python-brace-format
 msgid "« {name} » récupéré : enregistrez-le pour garder ses modifications."
 msgstr "“{name}” recovered: save it to keep its changes."
-
-#: bdstyler/gui/project_files.py
-#, python-brace-format
-msgid ""
-"Modèle « {name} » : {count} emplacement vidéo à remplir. Glissez vos vidéos "
-"dans la fenêtre, ou Titres → Ajouter des vidéos…"
-msgid_plural ""
-"Modèle « {name} » : {count} emplacements vidéo à remplir. Glissez vos vidéos "
-"dans la fenêtre, ou Titres → Ajouter des vidéos…"
-msgstr[0] ""
-"Template “{name}”: {count} video slot to fill. Drop your videos into the "
-"window, or Titles → Add videos…"
-msgstr[1] ""
-"Template “{name}”: {count} video slots to fill. Drop your videos into the "
-"window, or Titles → Add videos…"
 
 #: bdstyler/gui/project_files.py
 msgid "Ouvrir un projet"
@@ -5387,7 +5517,7 @@ msgstr "Project saved: {path}"
 msgid "Enregistrer les modifications de « {display_name} » ?"
 msgstr "Save changes to “{display_name}”?"
 
-#: bdstyler/gui/project_tree.py
+#: bdstyler/gui/project_tree.py bdstyler/gui/template_dialog.py
 msgid "Renommer…"
 msgstr "Rename…"
 
@@ -5426,10 +5556,6 @@ msgstr "Left"
 #: bdstyler/gui/properties_panel.py
 msgid "Droite"
 msgstr "Right"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Choisir une couleur"
-msgstr "Choose a color"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Lire un titre"
@@ -5887,8 +6013,32 @@ msgstr[0] "{count} menu: {names}"
 msgstr[1] "{count} menus: {names}"
 
 #: bdstyler/gui/template_dialog.py
-msgid "Couleurs"
-msgstr "Colors"
+msgid "Un de vos modèles"
+msgstr "One of your templates"
+
+#: bdstyler/gui/template_dialog.py
+msgid "Votre modèle"
+msgstr "Your template"
+
+#: bdstyler/gui/template_dialog.py
+msgid "Exporter…"
+msgstr "Export…"
+
+#: bdstyler/gui/template_dialog.py
+msgid "Enregistrer ce modèle dans un fichier, pour le partager"
+msgstr "Save this template in a file, to share it"
+
+#: bdstyler/gui/template_dialog.py
+msgid "Changer le nom et la description de ce modèle"
+msgstr "Change the name and the description of this template"
+
+#: bdstyler/gui/template_dialog.py
+msgid "Supprimer…"
+msgstr "Delete…"
+
+#: bdstyler/gui/template_dialog.py
+msgid "Retirer ce modèle de vos modèles"
+msgstr "Remove this template from your templates"
 
 #: bdstyler/gui/template_dialog.py
 msgid "Bienvenue dans BDStyler"
@@ -5897,6 +6047,168 @@ msgstr "Welcome to BDStyler"
 #: bdstyler/gui/template_dialog.py
 msgid "Double-cliquez sur un projet pour l'ouvrir."
 msgstr "Double-click a project to open it."
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid "Modèles BDStyler (*{extension});;Tous les fichiers (*)"
+msgstr "BDStyler templates (*{extension});;All files (*)"
+
+#: bdstyler/gui/template_files.py
+msgid "Modèle introuvable"
+msgstr "Template not found"
+
+#: bdstyler/gui/template_files.py
+msgid "Ce modèle n'existe plus."
+msgstr "This template no longer exists."
+
+#: bdstyler/gui/template_files.py
+msgid "Modèle illisible"
+msgstr "Unreadable template"
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid ""
+"Modèle « {name} » : {count} emplacement vidéo à remplir. Glissez vos vidéos "
+"dans la fenêtre, ou Titres → Ajouter des vidéos…"
+msgid_plural ""
+"Modèle « {name} » : {count} emplacements vidéo à remplir. Glissez vos vidéos "
+"dans la fenêtre, ou Titres → Ajouter des vidéos…"
+msgstr[0] ""
+"Template “{name}”: {count} video slot to fill. Drop your videos into the "
+"window, or Titles → Add videos…"
+msgstr[1] ""
+"Template “{name}”: {count} video slots to fill. Drop your videos into the "
+"window, or Titles → Add videos…"
+
+#: bdstyler/gui/template_files.py
+msgid "Modèle non enregistré"
+msgstr "Template not saved"
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid "Modèle « {name} » enregistré : il est proposé dans Fichier → Nouveau."
+msgstr "Template “{name}” saved: File → New offers it."
+
+#: bdstyler/gui/template_files.py
+msgid "Import impossible"
+msgstr "Cannot import"
+
+#: bdstyler/gui/template_files.py
+msgid "Modèle déjà présent"
+msgstr "Template already there"
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid "Le modèle « {name} » est déjà dans vos modèles."
+msgstr "The template “{name}” is already among your templates."
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid "Modèle « {name} » ajouté : il est proposé dans Fichier → Nouveau."
+msgstr "Template “{name}” added: File → New offers it."
+
+#: bdstyler/gui/template_files.py
+msgid "Modèle importé"
+msgstr "Template imported"
+
+#: bdstyler/gui/template_files.py
+msgid "Export impossible"
+msgstr "Cannot export"
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid "Modèle exporté : {path}"
+msgstr "Template exported: {path}"
+
+#: bdstyler/gui/template_files.py bdstyler/gui/template_form.py
+msgid "Renommer le modèle"
+msgstr "Rename template"
+
+#: bdstyler/gui/template_files.py bdstyler/gui/template_form.py
+msgid "Un autre modèle porte déjà ce nom."
+msgstr "Another template already has this name."
+
+#: bdstyler/gui/template_files.py
+msgid "Renommage impossible"
+msgstr "Cannot rename"
+
+#: bdstyler/gui/template_files.py
+msgid "Suppression impossible"
+msgstr "Cannot delete"
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid "Modèle « {name} » supprimé."
+msgstr "Template “{name}” deleted."
+
+#: bdstyler/gui/template_files.py
+msgid "Supprimer le modèle"
+msgstr "Delete template"
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid ""
+"Supprimer le modèle « {name} » ? Les projets créés à partir de lui ne "
+"changent pas."
+msgstr "Delete the template “{name}”? The projects made from it do not change."
+
+#: bdstyler/gui/template_files.py
+msgid "Importer un modèle"
+msgstr "Import a template"
+
+#: bdstyler/gui/template_files.py
+msgid "Exporter le modèle"
+msgstr "Export template"
+
+#: bdstyler/gui/template_form.py
+msgid "&Nom :"
+msgstr "&Name:"
+
+#: bdstyler/gui/template_form.py
+msgid "&Description :"
+msgstr "&Description:"
+
+#: bdstyler/gui/template_form.py
+msgid "Enregistrer comme modèle"
+msgstr "Save as template"
+
+#: bdstyler/gui/template_form.py
+msgid "Nom du modèle"
+msgstr "Template name"
+
+#: bdstyler/gui/template_form.py
+msgid "Facultative"
+msgstr "Optional"
+
+#: bdstyler/gui/template_form.py
+#, python-brace-format
+msgid "Emplacement {number} :"
+msgstr "Slot {number}:"
+
+#: bdstyler/gui/template_form.py
+msgid "Emplacements vidéo"
+msgstr "Video slots"
+
+#: bdstyler/gui/template_form.py
+msgid ""
+"Le modèle garde les menus, avec leurs images et leur musique. Les vidéos, "
+"les sous-titres et les chapitres n'en font pas partie : chaque titre devient "
+"un emplacement à remplir."
+msgstr ""
+"The template keeps the menus, with their pictures and music. Videos, "
+"subtitles and chapters are not part of it: each title becomes a slot to fill."
+
+#: bdstyler/gui/template_form.py
+msgid "Un modèle porte déjà ce nom : il sera remplacé."
+msgstr "A template already has this name: it will be replaced."
+
+#: bdstyler/gui/template_form.py
+msgid "Remplacer"
+msgstr "Replace"
+
+#: bdstyler/gui/template_form.py
+msgid "Enregistrer le modèle"
+msgstr "Save template"
 
 #: bdstyler/gui/title_panel.py
 msgid "Automatique (convertir si nécessaire)"
@@ -6195,6 +6507,10 @@ msgstr "Button: the thumbnail time cannot be negative"
 #, python-brace-format
 msgid "Couleur invalide : {value!r} (attendu #RRGGBB ou #RRGGBBAA)"
 msgstr "Invalid color: {value!r} (#RRGGBB or #RRGGBBAA expected)"
+
+#: bdstyler/models/coloring.py
+msgid "Coloring : une couleur par variante est attendue"
+msgstr "Coloring: one color per variant is expected"
 
 #: bdstyler/models/elements.py
 msgid "FontStyle : la taille doit être ≥ 1 px"

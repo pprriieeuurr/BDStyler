@@ -26,6 +26,7 @@ import pytest
 
 from bdstyler import i18n
 from bdstyler.core.project_io import FILE_EXTENSION
+from bdstyler.core.user_templates import FILE_EXTENSION as TEMPLATE_EXTENSION
 
 ROOT = Path(__file__).resolve().parents[1]
 PINS = {"pyinstaller": "6.22.3", "bdmvkit": "0.8.0", "udfkit": "0.2.1"}
@@ -405,16 +406,26 @@ class TestMacBundle:
         assert information["CFBundleLocalizations"] == list(i18n.available_languages())
         assert set(information["CFBundleLocalizations"]) == {"de", "en", "es", "fr", "it"}
 
-    def test_the_bundle_declares_the_project_files_and_opens_them(self) -> None:
+    def test_the_bundle_declares_the_project_and_template_files_and_opens_them(self) -> None:
         information = build_app.bundle_information("1.0")
-        (declared,) = information["UTExportedTypeDeclarations"]
-        assert declared["UTTypeIdentifier"] == f"{build_app.BUNDLE_ID}.project"
-        assert declared["UTTypeConformsTo"] == ["public.json"]  # a project is a JSON text
-        extensions = declared["UTTypeTagSpecification"]["public.filename-extension"]
-        assert [f".{extension}" for extension in extensions] == [FILE_EXTENSION]
-        (document,) = information["CFBundleDocumentTypes"]
-        assert document["LSItemContentTypes"] == [declared["UTTypeIdentifier"]]
-        assert document["CFBundleTypeRole"] == "Editor" and document["LSHandlerRank"] == "Owner"
+        declared = information["UTExportedTypeDeclarations"]
+        assert [kind["UTTypeIdentifier"] for kind in declared] == [
+            f"{build_app.BUNDLE_ID}.project",
+            f"{build_app.BUNDLE_ID}.template",
+        ]
+        # a project is a JSON text; a template, a ZIP archive that is not to be unpacked
+        assert [kind["UTTypeConformsTo"] for kind in declared] == [["public.json"], ["public.data"]]
+        extensions = [
+            [f".{name}" for name in kind["UTTypeTagSpecification"]["public.filename-extension"]]
+            for kind in declared
+        ]
+        assert extensions == [[FILE_EXTENSION], [TEMPLATE_EXTENSION]]
+        documents = information["CFBundleDocumentTypes"]
+        assert [document["LSItemContentTypes"] for document in documents] == [
+            [kind["UTTypeIdentifier"]] for kind in declared
+        ]
+        assert [document["CFBundleTypeRole"] for document in documents] == ["Editor", "Viewer"]
+        assert {document["LSHandlerRank"] for document in documents} == {"Owner"}
         assert plistlib.loads(plistlib.dumps(information)) == information  # a property list
 
     def test_info_plist_is_completed_then_the_bundle_signed_again(self, tmp_path: Path) -> None:
