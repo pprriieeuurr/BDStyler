@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -43,7 +44,15 @@ def delete_parentless_windows() -> Iterator[None]:
     yield
     if QApplication.instance() is None:
         return
-    for widget in QApplication.topLevelWidgets():
+    # The collector is kept off while the list is made: before Python 3.12, the Python objects
+    # made for it could start it halfway, destroy a window still to be listed and crash the
+    # interpreter (the CI of v0.12.0, on Python 3.11).
+    gc.disable()
+    try:
+        widgets = QApplication.topLevelWidgets()
+    finally:
+        gc.enable()
+    for widget in widgets:
         if (
             isinstance(widget, FREED_BY_THE_COLLECTOR)
             and shiboken6.isValid(widget)  # not deleted with a window before it
