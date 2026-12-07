@@ -10,7 +10,8 @@
 * Data models `Project`, `Title`, `Menu`, `Button` (+ text, image, shape): typed, validatable, serialized to
   JSON (`.bdstyler`), without any dependency on Qt.
 * WYSIWYG menu editor (PySide6, `QGraphicsScene` / `QGraphicsView`) at 1920×1080 (a 1280×720 menu of
-  an existing project still opens, flagged as impossible to burn): adding,
+  an existing project still opens, flagged as impossible to burn): adding (text, images, buttons, and
+  fifteen **shapes** turned by quarter turns, `models/shapes.py`),
   moving, resizing with handles, snapping, **alignment and distribution**, zoom, stacking, duplication,
   **copy / cut / paste** (between menus, projects and windows; right-click menu), unlimited undo/redo,
   preview of the **three button states**, **directional navigation** (manual or computed), button
@@ -27,17 +28,21 @@
   **right pane** that holds the "Properties" or the "Title" panel, view buttons and a zoom slider in the
   status bar, and a **File view** (Home: templates and recent projects; New; Open; Information; Help;
   with Save, Compile, Burn, Diagnose, Preferences and Quit). Its colors follow the light or dark scheme
-  of the system; its icons are drawn by BDStyler (SVG paths in the code). macOS also keeps the menu bar
+  of the system; its icons are drawn by BDStyler (SVG paths in the code). Its **main color** is the
+  user's (View tab or Preferences; `Settings.accent`: one of eight, or any "#rrggbb"), and the ribbon
+  **animates** a change of tab, unless Windows turns animations off. macOS also keeps the menu bar
   at the top of the screen. Both windows share their actions, editor, panels and dialogs. The interface
   is chosen in the Preferences or by one command (View tab or menu), and **changes without restarting**:
   the new window takes over the same document — its undo history, its unsaved changes and their recovery
   copy —, its open menus, view options and place on the screen. Refused while a disc compiles or burns.
 * **Templates and video slots** (`core/templates.py`, `core/slots.py`, `gui/template_dialog.py`): at
-  startup without a project to open, and with File → New, six templates are offered besides the empty
+  startup without a project to open, and with File → New, eleven templates are offered besides the empty
   project (File view of the modern interface, start dialog of the legacy one) — movie and chapters,
   movie and extras, series whose episodes follow one another, memories, direct play (the movie starts
-  the disc), concert cut into songs —, each with its own look, shown as a preview of its main menu, and
-  at startup the recent projects. Their buttons lead to **slots**: titles without a video yet. "Add
+  the disc), concert cut into songs, wedding, birthday, travel, sport, show —, each with its own layout,
+  shown as a preview of its main menu, and in three **variants** (the same menus in other colors,
+  previewed beside the chosen template); at startup, the recent projects too. Their buttons lead to
+  **slots**: titles without a video yet. "Add
   videos" fills them first, in the natural order of the file names, then adds new titles; "Choose the
   video…" (list of titles, "Title" panel, double click on a slot, and the Titles tab of the modern
   interface) gives one slot its video, or replaces the video of a title, which keeps its name, its end
@@ -317,6 +322,7 @@ BDStyler/
 │  │  ├─ media.py                      FrameRate (exact fraction), MediaInfo, video/audio/subtitle streams
 │  │  ├─ title.py                      Title, Chapter, TrackSelection
 │  │  ├─ elements.py                   ElementBase, TextElement, ImageElement, ShapeElement, FontStyle
+│  │  ├─ shapes.py                     outlines of the shapes as polygons, their stroke inside (pure geometry)
 │  │  ├─ button.py                     Button, ButtonStyle (3 states), Navigation
 │  │  ├─ menu.py                       Menu, Background, MenuElement
 │  │  ├─ project.py                    Project, DiscSettings
@@ -332,13 +338,15 @@ BDStyler/
 │  │  ├─ navigation.py               ✅ automatic directional neighbors
 │  │  ├─ alignment.py                ✅ aligning and evenly spacing rectangles (pure geometry)
 │  │  ├─ media_import.py             ✅ ffprobe analysis → title (tracks, chapters), status, analysis report
-│  │  ├─ templates.py                ✅ the templates of a new project: menus drawn with the editor's elements
+│  │  ├─ templates.py                ✅ the templates of a new project and their variants (colors): menus drawn
+│  │  │                                 with the editor's elements
 │  │  ├─ slots.py                    ✅ video slots: a video for a slot, chapters for its buttons, removal
 │  │  ├─ qualification.py            ✅ qualification disc project (content that describes itself)
 │  │  ├─ pipeline.py                 ✅ compilation: check, prepare (Qt), execute (worker thread), clean up
 │  │  ├─ diagnosis.py                ✅ diagnosis of a finished disc: judges, libbluray (ffprobe), report in words
 │  │  ├─ playback.py                 ✅ the disc played without picture: menus, chapters, ends, tracks, Top Menu
-│  │  ├─ settings.py                 ✅ preferences (JSON): ffmpeg folder, recent projects
+│  │  ├─ settings.py                 ✅ preferences (JSON): ffmpeg folder, language, interface, main color,
+│  │  │                                 recent projects
 │  │  ├─ logs.py                     ✅ journal of the application (logging): rotating file, crash file, what runs
 │  │  └─ recovery.py                 ✅ recovery copies of unsaved changes: written, listed, read, removed
 │  │
@@ -407,9 +415,13 @@ BDStyler/
 │     ├─ switching.py                ✅ changing the interface without restarting: the new window takes over
 │     ├─ modern/                     ✅ the modern interface (`ModernWindow`, derived from the window above)
 │     │  ├─ window.py                ✅ assembles its parts; the ribbon, the File view, its layout settings
-│     │  ├─ theme.py                 ✅ colors and style sheet, light and dark, over Fusion
+│     │  ├─ theme.py                 ✅ colors and style sheet, light and dark, over Fusion, around the main
+│     │  │                              color (its other shades kept readable)
+│     │  ├─ accent.py                ✅ the choice of the main color: swatches, a color of one's own
+│     │  ├─ motion.py                ✅ whether the system wants animations
 │     │  ├─ icons.py                 ✅ its icons, SVG paths drawn by Qt in the colors of the theme
-│     │  ├─ ribbon.py                ✅ tabs, groups that fold when the window narrows, access keys
+│     │  ├─ ribbon.py                ✅ tabs, groups that fold when the window narrows, access keys, the
+│     │  │                              animation of a change of tab
 │     │  ├─ header.py                ✅ quick access, name of the project, search of commands
 │     │  ├─ navigation.py            ✅ left pane: thumbnails of the menus, titles; requests like the tree's
 │     │  ├─ format_pane.py           ✅ right pane: the "Properties" or the "Title" panel
@@ -420,8 +432,8 @@ BDStyler/
 │     ├─ project_files.py            ✅ new, open, recent, save, missing files, recovery at startup
 │     │                                 (`ProjectFiles`, base class)
 │     ├─ background.py               ✅ a task outside the interface thread, behind a dialog that can stop it
-│     ├─ template_dialog.py          ✅ start dialog of the legacy interface: gallery of the templates
-│     │                                 (previews, shared with the File view), recent projects
+│     ├─ template_dialog.py          ✅ start dialog of the legacy interface: gallery of the templates, choice
+│     │                                 of a variant (both shared with the File view), recent projects
 │     ├─ document.py                 ✅ ProjectDocument: model + QUndoStack + signals
 │     ├─ commands.py                 ✅ QUndoCommand (mergeable SetField, Add/Remove/Reorder…)
 │     ├─ operations.py               ✅ high-level editing operations (testable without widgets)
@@ -523,6 +535,9 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **A single `QUndoStack` per project**, every change through a `QUndoCommand` | Consistent undo/redo across menus, titles and structure; the "modified" flag comes for free from `isClean()`. Repeated changes to the same field (typing, arrow keys) **merge** into one step. |
 | **The document is the only one to mutate the model**, it emits signals; scene and panels listen | No duplicated state: a graphics item reflects the element, it does not own it. Dragging or resizing only writes to the model (undoable command) when the mouse is **released**. |
 | **The palette of each menu chosen by BDStyler** (`bdmv/menu_palette.py`), not left to the writer | An IG stream gives a menu one palette for all the states of all its buttons. `bdmvkit` makes the pictures fit by dropping low bits of every channel, alpha included: the templates' menus fell to 4 or 3 bits — an opaque button 94 % opaque, a faint fill gone, up to 31/255 off on the disc (`ig_reconstruct.py`), where a menu with the default style stays at 5 bits. BDStyler now chooses the palette among the colors of the pictures (the most frequent first, then the color worst served, weighted by the square root of its pixel count), before writing the PNGs: flat areas exact, an antialiasing shade takes the nearest entry; `bdmvkit`, given 254 colors, keeps them. **254, not 255** (2026-12-06, release 0.11.0): a palette has 256 entries, `bdmvkit` keeps entry 0 for what is transparent and numbers the colors from 1, and entry 255 is transparent by definition of the format — a palette does not define it. Releases 0.4.0 to 0.10.0 chose 255 colors, and the last one took entry 255: libbluray shows such a palette as it is written, and a set-top player drew no button at all, though the buttons answered the remote (QUALIFICATION §5). The judge of a finished disc (`diagnostics/semantics.py`) now refuses a palette that defines entry 255. Measured against the editor's rendering, over the menu's background: mean error 0.01 to 0.08 level instead of 2 to 17, pixels more than 8 levels off 0.2 % at most instead of 33 to 99 %; 0.1 to 0.4 s per menu. |
+| **Shapes as polygons, in the models** (`models/shapes.py`) | The editor (Qt) and the pictures made without Qt for Android (`raster/`) draw the very same outlines: a shape is a list of points in its box, and its stroke a ring inside it rather than the pen of one toolkit, so that both agree and the stroke never leaves the element. Rectangles and ellipses keep their earlier painting, so existing menus look exactly as before. |
+| **A variant is the same builder with other colors** (`core/templates.py`) | Texts, positions, navigation and slots are written once per template; a variant only changes the theme given to it, which the tests check (same content, different colors). |
+| **A transition over the real commands** (`gui/modern/ribbon.py`) | A change of tab shows the new commands at once, then animates a picture of them over them, which lets clicks through: nothing waits for the animation, and a test or a fast user is never refused. |
 | **Shared `gui/painting.py`** | Rendering a button in a given state is a pure function of a `QPainter`: the editor and the rasterization (`gui/menu_raster.py`: one PNG per state → `ODS` objects) use it identically — what you see is what you burn. |
 | **The same pictures without Qt, in pure Python** (`raster/`), for Android | Chaquopy has neither PySide6 nor Pillow for Python 3.15, and the `Canvas` of Android only runs on a device, where no test could compare it with Qt. This code runs everywhere, and `tests/raster/` holds it to the pictures of Qt: same places (to a pixel or two), same colors, same palette shared by the buttons. Its price: a single family of fonts, Liberation Sans (as wide as Arial, in the Android application only), which replaces any other, and the Latin, Greek and Cyrillic alphabets only: text in another one is refused rather than drawn wrong. On the development PC, the menus of a template take 0.3 to 1.4 s (Qt: 0.2 to 0.8 s) and a subtitle 11 ms (Qt: 4 ms). It antialiases in gray, one coverage per pixel, like Qt on `RASTER_FORMAT` (below): never ClearType's colored edges. |
 | **ffmpeg in the APK, as programs named like libraries** (`android/ffmpeg/build.sh`) | An application that targets Android 10 or later may only run programs from the folder where Android unpacks its native libraries: ffmpeg and ffprobe go there as `libffmpeg.so` and `libffprobe.so`, unpacked at installation, and the Python side links them as `ffmpeg` and `ffprobe` in a folder at the head of the PATH, again at each start since that folder moves at each update: the core and `bdmvkit` find them with `shutil.which`, unchanged. Each program holds the libraries of ffmpeg and x264, and needs only those that every Android offers (libc, libm, libdl, libz): a static program would carry the libc of the newest Android, whose system calls the seccomp filter of an older one may refuse. These programs need Android: the CI links the same objects statically and runs those through qemu, up to the sample disc of the application, checked by the judges. |
@@ -654,8 +669,9 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **2535 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
-  bounds of what they hold), serialization (pinpointed errors, tuples, numbers out of all proportion
+* `pytest`: **2875 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+  bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
+  the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
   menus, chapters, end actions, the tracks after a button, Top Menu, slots; then in the window: the movie
@@ -731,8 +747,10 @@ the others (SPIKE_BDMVKIT §7).
   of Linux, `--installed` and `--judge`. For the packages: names, architecture, zip and tar contents,
   definitions of the Inno Setup script, `hdiutil` commands (tried again when busy), tree and `control` file
   of the Debian package, menu entry and type of the project files.
-  For the templates: each one valid as it is (only the videos missing, elements inside the menu, every
-  button reachable), wired to its slots, then **compiled into a plan** once its videos are chosen; slots
+  For the templates, **in each of their variants**: valid as it is (only the videos missing, elements
+  inside the menu, every button reachable), wired to its slots, saved and read back, then **compiled into a
+  plan** once its videos are chosen; the variants of a template keep its content and change its colors,
+  chosen in the start dialog or the File view; slots
   filled in the natural order of the names, chapters spread for the chapter buttons (never in place of
   real ones), removal of the empty slots (episode chains, disc startup, thumbnails, default button, a
   single undo step), start dialog, tree, "Title" panel and messages, in French and in English.
@@ -742,8 +760,9 @@ the others (SPIKE_BDMVKIT §7).
   modern window: **every command of the legacy one within reach** of the ribbon, the header, the status
   bar or the File view, icons, shortcuts without a menu bar and the menu bar of macOS, an access key of
   its own for each tab in each language, the File view, the panes, the search of commands, the folding
-  of the ribbon's groups, the light and dark colors, its layout kept apart from that of the legacy
-  window, a dialog whose rows the style leaves whole, and, for both, a first window no larger than the
+  of the ribbon's groups, the animation of a change of tab (and none where the system turns animations
+  off), the main color (each one kept readable, light and dark), the light and dark colors, its layout kept
+  apart from that of the legacy window, a dialog whose rows the style leaves whole, and, for both, a first window no larger than the
   screen.
   For the palette of a menu: at most 254 colors, all taken from the pictures, flat areas and a faint fill
   exact, a rare shade far from the others kept, transparent pixels untouched, independent of the order of
@@ -979,7 +998,9 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    a second window laid out like an office suite — ribbon, panes of thumbnails and properties, File
    view, search of commands, light and dark —, the default one; the earlier window stays as the legacy
    interface, and one command changes between the two without restarting (`gui/modern/`,
-   `gui/switching.py`).
+   `gui/switching.py`), ✅ **shapes, templates and colors** (2026-12-07, release 0.13.0): thirteen new
+   shapes, five new templates and three variants of each, a main color for the modern interface and the
+   animation of its tabs.
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI; the Android application has been tried on one phone only, and its speed has not

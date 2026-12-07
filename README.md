@@ -33,18 +33,20 @@ an ISO image, and burn it on a BD-R.
 
 * **Two interfaces**: by default the **modern** one, laid out like an office suite — a ribbon of tabs, the
   menus as thumbnails beside the titles, a **File** view with the templates and recent projects, a search of
-  commands (`Alt+Q`) —; or the **legacy** one, the window of the earlier versions, with its menu bar,
-  toolbars and panels. Choose in the Preferences, or switch with one command (**View** tab or menu): the
-  window changes at once, the open project, its unsaved changes and its undo history untouched.
+  commands (`Alt+Q`), in the main color of your choice —; or the **legacy** one, the window of the earlier
+  versions, with its menu bar, toolbars and panels. Choose in the Preferences, or switch with one command
+  (**View** tab or menu): the window changes at once, the open project, its unsaved changes and its undo
+  history untouched.
 * **Ready-made templates** at startup (and with **File → New**): a movie and its chapters, a
   movie and its extras, a series whose episodes follow one another, a collection of memories, a disc that
-  starts the movie right away, a concert cut into songs — each with its own look, or an empty project.
-  Their buttons already lead to **video slots**: add your videos and they fill the slots in the order of
-  their names (“Episode 2” before “Episode 10”), without touching the menus; a chapter menu gets its
-  chapters, spread over a video that has none. Unused slots go away in one click, with their buttons.
-* **WYSIWYG menu editor** (1920×1080): text, images, shapes and buttons; moving, resizing,
-  snapping, alignment and even spacing, copy and paste (from one menu or project to another), zoom,
-  undo/redo. Each button has its three states (normal, selected, activated), its
+  starts the movie right away, a concert cut into songs, a wedding, a birthday, a trip, a match, a show —
+  or an empty project. Each one comes in **three colorings**, previewed before you choose. Their buttons
+  already lead to **video slots**: add your videos and they fill the slots in the order of their names
+  (“Episode 2” before “Episode 10”), without touching the menus; a chapter menu gets its chapters, spread
+  over a video that has none. Unused slots go away in one click, with their buttons.
+* **WYSIWYG menu editor** (1920×1080): text, images, shapes (fifteen, from the rectangle to the heart, the
+  star or the speech bubble) and buttons; moving, resizing, snapping, alignment and even spacing, copy and
+  paste (from one menu or project to another), zoom, undo/redo. Each button has its three states (normal, selected, activated), its
   remote-control navigation (manual or automatic) and its actions: play a title or a chapter, go to a menu,
   choose the audio track or the subtitles. A **simulation mode** lets you try the disc as with a remote
   control: its menus, the movies they start (chapter by chapter, with the tracks chosen), what follows the
@@ -142,10 +144,10 @@ Python and Qt included:
   the texts of its menus: the phone compiles the ISO image into `Download/BDStyler`, checks the disc with
   the judges of “Diagnose a disc”, and you burn it on a computer. The compilation takes about as long as
   the videos, often
-  longer, and goes on with the screen off. The menus are those of the templates, with your texts: they
-  cannot be designed on the phone. A sample disc (a film of 4 seconds that it makes, with subtitles and a
-  menu) checks that the core of BDStyler runs on the device, with the ffmpeg that it carries. Its
-  “Licenses” screen shows the license of every component it embeds.
+  longer, and goes on with the screen off. The menus are those of the templates, in their first coloring,
+  with your texts: they cannot be designed on the phone. A sample disc (a film of 4 seconds that it makes,
+  with subtitles and a menu) checks that the core of BDStyler runs on the device, with the ffmpeg that it
+  carries. Its “Licenses” screen shows the license of every component it embeds.
 
 **Where BDStyler keeps its own files**: its preferences (`settings.json`), its journal (`logs/`) and the
 copies of unsaved changes (`recovery/`) are in one folder — `%APPDATA%\BDStyler` on Windows,
@@ -206,13 +208,13 @@ The steps below follow the modern interface. The legacy one holds the same comma
 
 </details>
 
-1. **At startup** (or **File → New**), pick a template or the empty project, then **Add videos** (**Home**
-   or **Titles** tab, or drop the files on the window): the videos fill the free slots of the template
-   first, in the order of their names, then become new titles, each one analyzed right away (tracks,
-   chapters, compliance). Double-click a free slot in the left pane to choose its video alone; **Titles →
+1. **At startup** (or **File → New**), pick a template and its colors, or the empty project, then
+   **Add videos** (**Home** or **Titles** tab, or drop the files on the window): the videos fill the free
+   slots of the template first, in the order of their names, then become new titles, each one analyzed
+   right away (tracks, chapters, compliance). Double-click a free slot in the left pane to choose its video alone; **Titles →
    Remove the empty slots** takes out the slots left over and the buttons that lead to them.
 
-   ![The templates in the File view: an empty project and six templates, the “Series” one selected with what it holds](docs/images/start-page.png)
+   ![The templates in the File view: an empty project and eleven templates, the “Series” one selected with what it holds and its three colorings](docs/images/start-page.png)
 
 2. Select a title in the left pane: the **Title** pane on the right sets its chapters, audio tracks and
    subtitles.
@@ -224,9 +226,9 @@ The steps below follow the modern interface. The legacy one holds the same comma
 
    </details>
 
-3. Compose the main menu: add a text, an image, a shape or a button (**Insert** tab) and set its
-   background (**Design** tab), then, in the **Properties** pane, the appearance, navigation and action of
-   each button. **Simulation** (status bar, **View** tab, or F5) lets you try the disc with the remote
+3. Compose the main menu: add a text, an image, a shape (**Shape** lists them) or a button (**Insert**
+   tab) and set its background (**Design** tab), then, in the **Properties** pane, the appearance,
+   navigation and action of each button. **Simulation** (status bar, **View** tab, or F5) lets you try the disc with the remote
    control: arrows and Enter in the menus, Home for the Top Menu, Page Up and Page Down for the chapters of
    a movie, End for its end. A movie shows over the menu with its chapters and its tracks, and the status
    bar says what each key did.
