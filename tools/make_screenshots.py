@@ -17,8 +17,9 @@ Steps:
 2. **sample project** ``WORK/Summer Holiday.bdstyler``, made from the "Series" template: its
    videos are added the way the window adds them (ffprobe analysis);
 3. **screenshots** of the project reopened in the modern interface: ``main-window.png``,
-   ``title-panel.png``, ``start-page.png`` (the templates, in the File view) and
-   ``simulation.png``; then ``legacy-window.png``, the same project in the legacy interface;
+   ``title-panel.png``, ``color-palette.png`` (its colors and the variants of its template),
+   ``start-page.png`` (the templates, in the File view) and ``simulation.png``; then
+   ``legacy-window.png``, the same project in the legacy interface;
 4. a **real compilation** (encoding, ``BDMV/`` folder, ISO image) in the dialog of the
    application, photographed when it ends (``compile-dialog.png``); then the burn of that image
    in the dialog of the application, photographed while it writes (``burn-dialog.png``) — on a
@@ -58,6 +59,7 @@ from bdstyler.core.pipeline import Outcome
 from bdstyler.core.project_io import FILE_EXTENSION
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.templates import build_template
+from bdstyler.core.user_templates import TemplateStore
 from bdstyler.gui.app import create_application, install_language
 from bdstyler.gui.compile_dialog import CompileDialog, Phase
 from bdstyler.gui.document import ProjectDocument
@@ -121,8 +123,8 @@ BURNER_DISC = ("CMCMAG", "BA5", 0)
 BURNER_SPEED = 4
 BURN_SHOWN = 0.3
 IMAGES = (
-    "main-window", "title-panel", "start-page", "simulation", "legacy-window", "compile-dialog",
-    "burn-dialog", "diagnosis",
+    "main-window", "title-panel", "color-palette", "start-page", "simulation", "legacy-window",
+    "compile-dialog", "burn-dialog", "diagnosis",
 )  # fmt: skip
 
 
@@ -332,7 +334,9 @@ def load_fonts(folder: Path) -> int:
 
 
 def open_window(project: Path, kind: type[MainWindow] = ModernWindow) -> MainWindow:
-    window = kind(restore_state=False, settings=SettingsStore())
+    # a folder of templates, empty, so that the windows offer to save and import templates
+    templates = TemplateStore(project.parent / "config")
+    window = kind(restore_state=False, settings=SettingsStore(), template_store=templates)
     window.resize(*WINDOW)
     window.show()
     if not window.open_project_path(project):
@@ -382,6 +386,14 @@ def shoot_window(shooter: Shooter, window: ModernWindow, wanted: set[str]) -> No
         for pane in panes:
             pane.setChecked(True)
         window.act_simulation.setChecked(False)
+
+
+def shoot_palette(shooter: Shooter, window: ModernWindow) -> None:
+    """The color palette of the sample project, made from the "Series" template."""
+    dialog = window.edit_palette()
+    shooter.shoot(dialog, "color-palette")
+    dialog.reject()
+    settle(shooter.app)
 
 
 def shoot_start_page(shooter: Shooter, window: ModernWindow) -> None:
@@ -551,6 +563,8 @@ def main(argv: list[str] | None = None) -> int:
         assert isinstance(window, ModernWindow)
         print("Screenshots...")
         shoot_window(shooter, window, wanted)
+        if "color-palette" in wanted:
+            shoot_palette(shooter, window)
         if "start-page" in wanted:
             shoot_start_page(shooter, window)
         if wanted & {"compile-dialog", "burn-dialog", "diagnosis"}:

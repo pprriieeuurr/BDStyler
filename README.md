@@ -44,6 +44,15 @@ an ISO image, and burn it on a BD-R.
   already lead to **video slots**: add your videos and they fill the slots in the order of their names
   (“Episode 2” before “Episode 10”), without touching the menus; a chapter menu gets its chapters, spread
   over a video that has none. Unused slots go away in one click, with their buttons.
+* **Colors that can change at any time**: the **color palette** (**Design** tab, **Menu** menu in the
+  legacy interface) lists the colors that the menus show, each one with what it paints; change one and it
+  changes everywhere it is used. A project made from a template switches between its three colorings,
+  previewed, whenever you like.
+* **Your own templates**: **Save as template** (**File** view or menu) keeps the menus of your project,
+  with their images and music, and its titles as video slots to fill. Your templates are offered with the
+  others, can be renamed or deleted, and are shared as `.bdtemplate` files: **Export…** writes one,
+  **Import a template…** (or a drop on the window, or a double click where BDStyler is installed) adds one
+  that you received. A template holds no video, subtitle or chapter.
 * **WYSIWYG menu editor** (1920×1080): text, images, shapes (fifteen, from the rectangle to the heart, the
   star or the speech bubble) and buttons; moving, resizing, snapping, alignment and even spacing, copy and
   paste (from one menu or project to another), zoom, undo/redo. Each button has its three states (normal, selected, activated), its
@@ -131,14 +140,15 @@ Python and Qt included:
 `PATH`.
 
 * **Windows**: the installer works without administrator rights (for you alone) or for all users, and can
-  open `.bdstyler` projects with BDStyler. The portable version is a folder to unzip anywhere: start
-  `BDStyler.exe`.
-* **macOS**: open the disk image and drag BDStyler to Applications; `.bdstyler` projects then open with
-  it.
+  open `.bdstyler` projects and `.bdtemplate` templates with BDStyler. The portable version is a folder to
+  unzip anywhere: start `BDStyler.exe`.
+* **macOS**: open the disk image and drag BDStyler to Applications; `.bdstyler` projects and `.bdtemplate`
+  templates then open with it.
 * **Linux**: `sudo apt install ./bdstyler_<version>_amd64.deb` adds BDStyler to the menu and the
   `bdstyler` and `bdstyler-cli` commands, with ffmpeg (recommended by the package), and tells the file
-  manager that BDStyler opens `.bdstyler` projects. Elsewhere, unpack the archive and start
-  `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your desktop.
+  manager that BDStyler opens `.bdstyler` projects and `.bdtemplate` templates. Elsewhere, unpack the
+  archive and start `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your
+  desktop.
 * **Android** 8 or newer, arm64 (`BDStyler-<version>-android-arm64.apk`, in the releases since 0.7.0):
   a disc of the videos of the phone. Choose up to 8 videos and a template, change the name of the disc and
   the texts of its menus: the phone compiles the ISO image into `Download/BDStyler`, checks the disc with
@@ -149,8 +159,9 @@ Python and Qt included:
   with subtitles and a menu) checks that the core of BDStyler runs on the device, with the ffmpeg that it
   carries. Its “Licenses” screen shows the license of every component it embeds.
 
-**Where BDStyler keeps its own files**: its preferences (`settings.json`), its journal (`logs/`) and the
-copies of unsaved changes (`recovery/`) are in one folder — `%APPDATA%\BDStyler` on Windows,
+**Where BDStyler keeps its own files**: its preferences (`settings.json`), its journal (`logs/`), the
+copies of unsaved changes (`recovery/`), your templates (`templates/`) and the images and music of the
+projects made from them (`template-files/`) are in one folder — `%APPDATA%\BDStyler` on Windows,
 `~/Library/Application Support/BDStyler` on macOS, `~/.config/bdstyler` on Linux (or under
 `$XDG_CONFIG_HOME`). The `BDSTYLER_CONFIG_DIR` environment variable names another folder, for a portable
 installation. Uninstalling BDStyler leaves that folder in place.
@@ -208,13 +219,14 @@ The steps below follow the modern interface. The legacy one holds the same comma
 
 </details>
 
-1. **At startup** (or **File → New**), pick a template and its colors, or the empty project, then
-   **Add videos** (**Home** or **Titles** tab, or drop the files on the window): the videos fill the free
-   slots of the template first, in the order of their names, then become new titles, each one analyzed
-   right away (tracks, chapters, compliance). Double-click a free slot in the left pane to choose its video alone; **Titles →
-   Remove the empty slots** takes out the slots left over and the buttons that lead to them.
+1. **At startup** (or **File → New**), pick a template (one of BDStyler's, in its colors, or one of
+   yours) or the empty project, then **Add videos** (**Home** or **Titles** tab, or drop the files on the
+   window): the videos fill the free slots of the template first, in the order of their names, then become
+   new titles, each one analyzed right away (tracks, chapters, compliance). Double-click a free slot in
+   the left pane to choose its video alone; **Titles → Remove the empty slots** takes out the slots left
+   over and the buttons that lead to them.
 
-   ![The templates in the File view: an empty project and eleven templates, the “Series” one selected with what it holds and its three colorings](docs/images/start-page.png)
+   ![The templates in the File view: an empty project and eleven templates, the “Series” one selected with what it holds and its three colorings, and the button that imports a template](docs/images/start-page.png)
 
 2. Select a title in the left pane: the **Title** pane on the right sets its chapters, audio tracks and
    subtitles.
@@ -227,11 +239,18 @@ The steps below follow the modern interface. The legacy one holds the same comma
    </details>
 
 3. Compose the main menu: add a text, an image, a shape (**Shape** lists them) or a button (**Insert**
-   tab) and set its background (**Design** tab), then, in the **Properties** pane, the appearance,
-   navigation and action of each button. **Simulation** (status bar, **View** tab, or F5) lets you try the disc with the remote
-   control: arrows and Enter in the menus, Home for the Top Menu, Page Up and Page Down for the chapters of
-   a movie, End for its end. A movie shows over the menu with its chapters and its tracks, and the status
-   bar says what each key did.
+   tab), set its background and change its colors (**Design** tab), then, in the **Properties** pane, the
+   appearance, navigation and action of each button. **Simulation** (status bar, **View** tab, or F5) lets
+   you try the disc with the remote control: arrows and Enter in the menus, Home for the Top Menu, Page Up
+   and Page Down for the chapters of a movie, End for its end. A movie shows over the menu with its
+   chapters and its tracks, and the status bar says what each key did.
+
+   <details>
+   <summary>The color palette: change a color everywhere, or switch to another coloring of the template</summary>
+
+   ![The color palette of the series: the three colorings of its template, each color of the menus with what it paints, and the main menu in these colors](docs/images/color-palette.png)
+
+   </details>
 
    ![The simulation mode: the first title started from the menu and stopped at its second chapter, with the chapters, the tracks chosen and the keys of the remote control](docs/images/simulation.png)
 

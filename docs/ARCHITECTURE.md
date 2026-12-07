@@ -52,6 +52,22 @@
   followed them on (next episode kept, menu), and computes the navigation again; one undo step for each
   of these. A slot is tolerated in a draft (warning, chapter buttons not checked yet) but blocks
   compilation.
+* **Color palette** (`core/palette.py`, `models/coloring.py`, `gui/palette_dialog.py`; Design tab, Menu
+  menu of the legacy interface): the colors that the menus show, without their opacities, each one with
+  what it paints, previewed on a menu of the project. A color changed changes in every field that has it,
+  each one keeping its opacity. A project made from a template records its **coloring** (`Project.coloring`:
+  for each color of the template, what it is in each variant and the fields it paints), which offers the
+  variants again afterwards: a field follows its color from one variant to the next, one painted by hand in
+  another color keeps it. A project of an earlier release gets its coloring when its menus still have,
+  field after field, the colors of a variant (`infer_coloring`). One undo step.
+* **Templates of the user** (`core/user_templates.py`, `gui/template_files.py`, `gui/template_form.py`):
+  "Save as template" keeps the menus of the project with their pictures and musics, its titles as empty
+  video slots (their names can be changed), what they play when they end, what the disc starts with, its
+  coloring, the resolution of new menus and the look of the subtitles — no video, subtitle, chapter or disc
+  setting otherwise. They are offered with the templates of BDStyler, where they are renamed, deleted,
+  exported and imported; a template file is also imported when dropped on the window or opened with
+  BDStyler. Kept in `templates/` of the configuration folder; a project made from one refers to copies of
+  its files in `template-files/`, named after their content, which deleting the template leaves in place.
 * Atomic saving / opening of projects; **recent projects** (File → Recent projects, ten at most; a project
   that has disappeared is removed from the list when it is chosen).
 * **Movable projects** (`core/locations.py`, schema 2 of the project file): a file stored in the project
@@ -88,11 +104,13 @@
 * **Help menu** (`gui/links.py`): the documentation, the newest release and the page where a problem is
   reported open in the browser of the system, the folder of the journal in its file manager. BDStyler
   itself never reads the network: "Latest version online" is a link, not a check.
-* **Projects handed by the system**: a `.bdstyler` file dropped on the window is opened, once the unsaved
-  changes are saved or given up; the Windows installer, the macOS bundle (`CFBundleDocumentTypes`, and the
-  `FileOpen` event that `gui.app.FileOpener` takes) and the Debian package (a shared-mime-info type,
-  `packaging/linux/bdstyler.xml`, which the menu entry names) declare the project files, so that a double
-  click opens them. The value of an option of Qt (`-platform xcb`) is no longer taken for a project.
+* **Files handed by the system**: a `.bdstyler` file dropped on the window is opened, once the unsaved
+  changes are saved or given up, and a `.bdtemplate` file is added to the templates of the user (at
+  startup, before the start dialog, which then offers it); the Windows installer, the macOS bundle
+  (`CFBundleDocumentTypes`, and the `FileOpen` event that `gui.app.FileOpener` takes) and the Debian
+  package (shared-mime-info types, `packaging/linux/bdstyler.xml`, which the menu entry names) declare both
+  kinds of files, so that a double click opens them. The value of an option of Qt (`-platform xcb`) is no
+  longer taken for a project.
 * **Preferences** (`core/settings.py`, `gui/preferences_dialog.py`; Edit → Preferences in the legacy
   interface, File → Preferences in the modern one): ffmpeg and ffprobe folder, checked by running them
   (version, libx264 encoder) and found in the `bin` subfolder of an archive; the interface (modern or
@@ -326,6 +344,7 @@ BDStyler/
 │  │  ├─ button.py                     Button, ButtonStyle (3 states), Navigation
 │  │  ├─ menu.py                       Menu, Background, MenuElement
 │  │  ├─ project.py                    Project, DiscSettings
+│  │  ├─ coloring.py                   Coloring, ColorSlot: how the colors follow the variants of a template
 │  │  ├─ validation.py                 validate_project() → [Issue]
 │  │  └─ serialization.py              generic to_jsonable / from_jsonable (dataclasses, discriminated unions)
 │  │
@@ -341,6 +360,8 @@ BDStyler/
 │  │  ├─ templates.py                ✅ the templates of a new project and their variants (colors): menus drawn
 │  │  │                                 with the editor's elements
 │  │  ├─ slots.py                    ✅ video slots: a video for a slot, chapters for its buttons, removal
+│  │  ├─ palette.py                  ✅ colors of the menus: what paints them, replacing one, a variant
+│  │  ├─ user_templates.py           ✅ templates of the user: .bdtemplate files, written, checked, kept
 │  │  ├─ qualification.py            ✅ qualification disc project (content that describes itself)
 │  │  ├─ pipeline.py                 ✅ compilation: check, prepare (Qt), execute (worker thread), clean up
 │  │  ├─ diagnosis.py                ✅ diagnosis of a finished disc: judges, libbluray (ffprobe), report in words
@@ -398,8 +419,8 @@ BDStyler/
 │  │  └─ canvas.py                   ✅ outlines filled with smooth edges, pictures laid over them, PNG
 │  │
 │  └─ gui/                           PySide6 — the only package that imports Qt
-│     ├─ app.py                      ✅ QApplication, Fusion style, icon, preferences, journal, project as an
-│     │                                 argument or handed by the system (FileOpener)
+│     ├─ app.py                      ✅ QApplication, Fusion style, icon, preferences, journal, project or
+│     │                                 template as an argument or handed by the system (FileOpener)
 │     ├─ crash.py                    ✅ unexpected errors: journal, then a dialog told once from the event loop
 │     ├─ links.py                    ✅ the addresses of the Help menu; the only doors to the browser and the
 │     │                                 file manager
@@ -434,6 +455,10 @@ BDStyler/
 │     ├─ background.py               ✅ a task outside the interface thread, behind a dialog that can stop it
 │     ├─ template_dialog.py          ✅ start dialog of the legacy interface: gallery of the templates, choice
 │     │                                 of a variant (both shared with the File view), recent projects
+│     ├─ template_files.py           ✅ templates in the window: new project, save as template, import,
+│     │                                 export, rename, delete (`TemplateFiles`, base class)
+│     ├─ template_form.py            ✅ the dialogs that name a template
+│     ├─ palette_dialog.py           ✅ "Color palette": colors, variants, preview
 │     ├─ document.py                 ✅ ProjectDocument: model + QUndoStack + signals
 │     ├─ commands.py                 ✅ QUndoCommand (mergeable SetField, Add/Remove/Reorder…)
 │     ├─ operations.py               ✅ high-level editing operations (testable without widgets)
@@ -537,6 +562,8 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **The palette of each menu chosen by BDStyler** (`bdmv/menu_palette.py`), not left to the writer | An IG stream gives a menu one palette for all the states of all its buttons. `bdmvkit` makes the pictures fit by dropping low bits of every channel, alpha included: the templates' menus fell to 4 or 3 bits — an opaque button 94 % opaque, a faint fill gone, up to 31/255 off on the disc (`ig_reconstruct.py`), where a menu with the default style stays at 5 bits. BDStyler now chooses the palette among the colors of the pictures (the most frequent first, then the color worst served, weighted by the square root of its pixel count), before writing the PNGs: flat areas exact, an antialiasing shade takes the nearest entry; `bdmvkit`, given 254 colors, keeps them. **254, not 255** (2026-12-06, release 0.11.0): a palette has 256 entries, `bdmvkit` keeps entry 0 for what is transparent and numbers the colors from 1, and entry 255 is transparent by definition of the format — a palette does not define it. Releases 0.4.0 to 0.10.0 chose 255 colors, and the last one took entry 255: libbluray shows such a palette as it is written, and a set-top player drew no button at all, though the buttons answered the remote (QUALIFICATION §5). The judge of a finished disc (`diagnostics/semantics.py`) now refuses a palette that defines entry 255. Measured against the editor's rendering, over the menu's background: mean error 0.01 to 0.08 level instead of 2 to 17, pixels more than 8 levels off 0.2 % at most instead of 33 to 99 %; 0.1 to 0.4 s per menu. |
 | **Shapes as polygons, in the models** (`models/shapes.py`) | The editor (Qt) and the pictures made without Qt for Android (`raster/`) draw the very same outlines: a shape is a list of points in its box, and its stroke a ring inside it rather than the pen of one toolkit, so that both agree and the stroke never leaves the element. Rectangles and ellipses keep their earlier painting, so existing menus look exactly as before. |
 | **A variant is the same builder with other colors** (`core/templates.py`) | Texts, positions, navigation and slots are written once per template; a variant only changes the theme given to it, which the tests check (same content, different colors). |
+| **A palette read from the menus; the variants recorded in the project** (`core/palette.py`) | The colors are not names that the elements refer to: every element keeps its own colors, as before, and the palette is what the menus show at that moment. Colors are compared without opacity, so that a faded shade follows the color it fades. The variants cannot be read back from the menus, since two colors of one variant may be the same one in another: `Template.build` records them (`coloring_of_variants`, fields grouped when they agree in every variant), and a field follows its group only while it has its color. An earlier release ignores the record. |
+| **A template of the user is a ZIP of a project and its files, read as a file from a stranger** (`core/user_templates.py`) | Sharing is the purpose, so a template may come from anyone. Nothing in it is run; only `template.json` and `assets/imageN.ext` / `assets/musicN.ext` are accepted, stored or deflated, within size limits; each file must start as its extension says (a "music" that is a playlist would let ffmpeg read other files of the machine); the project goes through the same reading as a project file, then through `template_project`, which keeps no video. Extracted files are named after their content, in a folder that BDStyler chooses. An imported template is written again rather than copied. A template of a later format or project schema is refused. |
 | **A transition over the real commands** (`gui/modern/ribbon.py`) | A change of tab shows the new commands at once, then animates a picture of them over them, which lets clicks through: nothing waits for the animation, and a test or a fast user is never refused. |
 | **Shared `gui/painting.py`** | Rendering a button in a given state is a pure function of a `QPainter`: the editor and the rasterization (`gui/menu_raster.py`: one PNG per state → `ODS` objects) use it identically — what you see is what you burn. |
 | **The same pictures without Qt, in pure Python** (`raster/`), for Android | Chaquopy has neither PySide6 nor Pillow for Python 3.15, and the `Canvas` of Android only runs on a device, where no test could compare it with Qt. This code runs everywhere, and `tests/raster/` holds it to the pictures of Qt: same places (to a pixel or two), same colors, same palette shared by the buttons. Its price: a single family of fonts, Liberation Sans (as wide as Arial, in the Android application only), which replaces any other, and the Latin, Greek and Cyrillic alphabets only: text in another one is refused rather than drawn wrong. On the development PC, the menus of a template take 0.3 to 1.4 s (Qt: 0.2 to 0.8 s) and a subtitle 11 ms (Qt: 4 ms). It antialiases in gray, one coverage per pixel, like Qt on `RASTER_FORMAT` (below): never ClearType's colored edges. |
@@ -743,10 +770,11 @@ the others (SPIKE_BDMVKIT §7).
   program, refused by Windows, silent, without a report), damaged installation spotted before building,
   bundled catalogs and languages reported by the self-test, "read-only" folders from a previous build
   deleted; layout of the application on each system (folder, macOS bundle), `.icns` icon, `Info.plist`
-  (its languages, the project files it declares and opens) and signature, licenses of Qt and of the Linux system libraries, native Qt platform of each system, display
+  (its languages, the project and template files it declares and opens) and signature, licenses of Qt and of the Linux system libraries, native Qt platform of each system, display
   of Linux, `--installed` and `--judge`. For the packages: names, architecture, zip and tar contents,
-  definitions of the Inno Setup script, `hdiutil` commands (tried again when busy), tree and `control` file
-  of the Debian package, menu entry and type of the project files.
+  definitions of the Inno Setup script and the files it associates, `hdiutil` commands (tried again when
+  busy), tree and `control` file of the Debian package, menu entry and types of the project and template
+  files.
   For the templates, **in each of their variants**: valid as it is (only the videos missing, elements
   inside the menu, every button reachable), wired to its slots, saved and read back, then **compiled into a
   plan** once its videos are chosen; the variants of a template keep its content and change its colors,
@@ -754,6 +782,15 @@ the others (SPIKE_BDMVKIT §7).
   filled in the natural order of the names, chapters spread for the chapter buttons (never in place of
   real ones), removal of the empty slots (episode chains, disc startup, thumbnails, default button, a
   single undo step), start dialog, tree, "Title" panel and messages, in French and in English.
+  For the palette: every field that holds a color found, a color replaced everywhere with its opacities,
+  the variants applied to a project (one painted by hand keeping its color), recorded by the templates and
+  found again for a project of an earlier release; the dialog (colors, variants, preview, reset, long
+  descriptions shown whole) and one undo step in both interfaces.
+  For the templates of the user: what a template keeps of a project, written and read back with its files,
+  and **refused** when it is not one (another ZIP, a foreign or oversized entry, a path outside, a
+  compression BDStyler does not write, a "music" that is not a sound, a later format); import (twice, a
+  name already taken), export, renaming and deletion, which leaves the projects their files; the dialogs
+  and the galleries of both interfaces, and a template file dropped on the window or given at startup.
   For the two interfaces: the preference (default, unknown values left out), its choice in the
   Preferences, the **switch without restarting** (the same document, undo history, open menus, view
   options, place and recovery copy, back and forth; refused while a disc compiles or burns), and the
@@ -788,7 +825,8 @@ the others (SPIKE_BDMVKIT §7).
   ignored, choice of language, extraction (non-literal calls reported) and merging, the repository's catalogs
   **up to date and complete**, and the interface **walked through in each language** (English, German,
   Spanish, Italian: the windows of both interfaces, forms of each element, "Title" panel, start dialog
-  and File view, templates, Preferences, "Compile", "Burn", "Diagnose a disc"): no leftover French,
+  and File view, templates (those of the user and their dialogs too), color palette, Preferences,
+  "Compile", "Burn", "Diagnose a disc"): no leftover French,
   access keys that differ in each menu, numbers, sizes and lists written the way of the language.
   For the video copy: the H.264 reader (bits, emulation prevention, SPS with its VUI and HRD, slice
   headers) on synthetic streams and on those of the real x264, the judge (each refusal on its own), the
@@ -1000,7 +1038,9 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    interface, and one command changes between the two without restarting (`gui/modern/`,
    `gui/switching.py`), ✅ **shapes, templates and colors** (2026-12-07, release 0.13.0): thirteen new
    shapes, five new templates and three variants of each, a main color for the modern interface and the
-   animation of its tabs.
+   animation of its tabs, ✅ **colors changed afterwards, templates of the user** (2026-12-07, release
+   0.14.0): a palette of the menus and the variants of their template, and templates of one's own, saved,
+   shared as `.bdtemplate` files and imported.
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI; the Android application has been tried on one phone only, and its speed has not
