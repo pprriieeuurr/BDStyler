@@ -4,15 +4,29 @@ The window takes the palette and the style sheet of the scheme of the system
 (:func:`current_theme`), over the Fusion style that the application uses on every system. Only
 the parts of the modern interface are restyled; fields and lists keep their Fusion shapes, with
 the colors of the palette.
+
+The main color, blue by default, is the user's choice (:func:`accented`): the others are made
+dark or light enough for what they carry to stay readable.
 """
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 from PySide6.QtGui import QColor, QGuiApplication, QPalette
 
-__all__ = ["DARK", "LIGHT", "Theme", "current_theme", "palette", "stylesheet"]
+from bdstyler.core.settings import ACCENT_COLORS, DEFAULT_ACCENT
+
+__all__ = [
+    "DARK",
+    "LIGHT",
+    "Theme",
+    "accented",
+    "contrast",
+    "current_theme",
+    "palette",
+    "stylesheet",
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,6 +117,89 @@ def current_theme() -> Theme:
     return DARK if dark else LIGHT
 
 
+# --------------------------------------------------------------------------- #
+# The main color
+# --------------------------------------------------------------------------- #
+def _luminance(color: str) -> float:
+    """Relative luminance of a color (WCAG 2)."""
+
+    def linear(value: float) -> float:
+        return value / 12.92 if value <= 0.04045 else float(((value + 0.055) / 1.055) ** 2.4)
+
+    rgb = QColor(color)
+    channels = (rgb.redF(), rgb.greenF(), rgb.blueF())
+    red, green, blue = (linear(value) for value in channels)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast(first: str, second: str) -> float:
+    """Contrast ratio of two colors (WCAG 2): 1 for the same color, 21 for black on white."""
+    darker, lighter = sorted((_luminance(first), _luminance(second)))
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def _mix(first: str, second: str, share: float) -> str:
+    """``first`` with ``share`` of ``second``."""
+    a, b = QColor(first), QColor(second)
+    channels = (
+        (a.red(), b.red()),
+        (a.green(), b.green()),
+        (a.blue(), b.blue()),
+    )
+    return QColor(*(round(x + (y - x) * share) for x, y in channels)).name()
+
+
+def _readable(color: str, background: str, ratio: float) -> str:
+    """``color``, darkened or lightened until it reads on ``background`` with that contrast."""
+    toward = "#000000" if _luminance(background) > 0.18 else "#ffffff"
+    for step in range(21):
+        candidate = _mix(color, toward, step / 20)
+        if contrast(candidate, background) >= ratio:
+            return candidate
+    return toward
+
+
+def accented(theme: Theme, accent: str) -> Theme:
+    """``theme`` with ``accent`` as its main color: a name of
+    :data:`~bdstyler.core.settings.ACCENT_COLORS` or "#rrggbb".
+
+    The default one keeps the colors drawn for it.
+    """
+    if accent == DEFAULT_ACCENT:
+        return theme
+    base = ACCENT_COLORS.get(accent, accent)
+    if theme.dark:
+        main = _readable(_mix(base, "#ffffff", 0.25), theme.surface, 4.8)
+        header = _readable(_mix(base, "#000000", 0.5), "#ffffff", 9.0)
+        return replace(
+            theme,
+            header=header,
+            header_hover=_mix(header, "#ffffff", 0.12),
+            header_selected=_mix(header, "#000000", 0.3),
+            header_disabled=_mix(header, "#ffffff", 0.4),
+            selected=_mix(theme.surface, main, 0.28),
+            accent=main,
+            accent_hover=_mix(main, "#ffffff", 0.18),
+            accent_text=_readable(_mix(base, "#000000", 0.7), main, 4.5),
+            icon_accent=_mix(main, "#ffffff", 0.08),
+        )
+    main = _readable(base, theme.surface, 4.5)
+    header = _readable(_mix(base, "#000000", 0.2), "#ffffff", 7.0)
+    return replace(
+        theme,
+        header=header,
+        header_hover=_mix(header, "#ffffff", 0.15),
+        header_selected=_mix(header, "#000000", 0.2),
+        header_disabled=_mix(header, "#ffffff", 0.45),
+        hover=_mix("#f0f1f3", main, 0.04),
+        pressed=_mix("#e4e6ea", main, 0.12),
+        selected=_mix(theme.surface, main, 0.13),
+        accent=main,
+        accent_hover=_mix(main, "#000000", 0.15),
+        icon_accent=main,
+    )
+
+
 def palette(theme: Theme) -> QPalette:
     """The colors of ``theme`` for the widgets that Fusion draws."""
     result = QPalette()
@@ -168,7 +265,8 @@ QTabBar#ribbonTabs::tab {{
     border-bottom: 3px solid transparent; padding: 6px 11px 4px 11px; margin: 0 1px;
 }}
 QTabBar#ribbonTabs::tab:hover {{ background: {hover}; border-radius: 4px; }}
-QTabBar#ribbonTabs::tab:selected {{ font-weight: 600; border-bottom: 3px solid {accent}; }}
+/* the line under the current tab is painted by the tab bar, which makes it slide */
+QTabBar#ribbonTabs::tab:selected {{ font-weight: 600; }}
 QToolButton#ribbonCollapse {{
     background: transparent; border: none; border-radius: 4px; padding: 3px; margin-right: 8px;
 }}
@@ -295,16 +393,19 @@ QWidget#backstagePage {{ background: {surface}; }}
 QLabel#backstageTitle {{ font-size: 26px; color: {text}; }}
 QLabel#backstageSection {{ font-size: 14px; font-weight: 600; color: {text}; }}
 QLabel#backstageMuted {{ color: {muted}; }}
-QListWidget#templateGallery, QListWidget#recentList {{
+QListWidget#templateGallery, QListWidget#recentList, QListWidget#variantPicker {{
     background: transparent; border: none; outline: none;
 }}
-QListWidget#templateGallery::item {{
+QListWidget#templateGallery::item, QListWidget#variantPicker::item {{
     border: 2px solid transparent; border-radius: 6px; color: {text};
 }}
-QListWidget#templateGallery::item:hover {{ background: {hover}; }}
-QListWidget#templateGallery::item:selected {{
+QListWidget#templateGallery::item:hover, QListWidget#variantPicker::item:hover {{
+    background: {hover};
+}}
+QListWidget#templateGallery::item:selected, QListWidget#variantPicker::item:selected {{
     background: {selected}; border-color: {accent}; color: {text};
 }}
+QFrame#backstageLine {{ background: {border}; border: none; }}
 
 /* ---- scroll bars ------------------------------------------------------------ */
 QScrollBar:vertical {{ background: transparent; width: 12px; margin: 0; }}

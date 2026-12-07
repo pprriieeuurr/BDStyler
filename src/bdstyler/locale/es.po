@@ -2596,6 +2596,253 @@ msgid "{number:02d} · Morceau {number}"
 msgstr "{number:02d} · Canción {number}"
 
 #: bdstyler/core/templates.py
+msgid "La cérémonie"
+msgstr "La ceremonia"
+
+#: bdstyler/core/templates.py
+msgid "Le vin d'honneur"
+msgstr "El cóctel"
+
+#: bdstyler/core/templates.py
+msgid "Le repas"
+msgstr "El banquete"
+
+#: bdstyler/core/templates.py
+msgid "La soirée"
+msgstr "La fiesta"
+
+#: bdstyler/core/templates.py
+msgid "Prénom & Prénom"
+msgstr "Nombre & Nombre"
+
+#: bdstyler/core/templates.py
+msgid "Date du mariage"
+msgstr "Fecha de la boda"
+
+#: bdstyler/core/templates.py
+msgid "La fête"
+msgstr "La fiesta"
+
+#: bdstyler/core/templates.py
+msgid "Le gâteau"
+msgstr "La tarta"
+
+#: bdstyler/core/templates.py
+msgid "Les cadeaux"
+msgstr "Los regalos"
+
+#: bdstyler/core/templates.py
+msgid "Les messages"
+msgstr "Los mensajes"
+
+#: bdstyler/core/templates.py
+msgid "Surprise !"
+msgstr "¡Sorpresa!"
+
+#: bdstyler/core/templates.py
+msgid "Joyeux anniversaire !"
+msgstr "¡Feliz cumpleaños!"
+
+#: bdstyler/core/templates.py
+msgid "Prénom, 10 ans"
+msgstr "Nombre, 10 años"
+
+#: bdstyler/core/templates.py
+#, python-brace-format
+msgid "Étape {number}"
+msgstr "Etapa {number}"
+
+#: bdstyler/core/templates.py
+msgid "Notre voyage"
+msgstr "Nuestro viaje"
+
+#: bdstyler/core/templates.py
+msgid "Pays, ville ou année"
+msgstr "País, ciudad o año"
+
+#: bdstyler/core/templates.py
+msgid "Tout le voyage"
+msgstr "Todo el viaje"
+
+#: bdstyler/core/templates.py
+msgid "Match"
+msgstr "Partido"
+
+#: bdstyler/core/templates.py
+msgid "Interviews"
+msgstr "Entrevistas"
+
+#: bdstyler/core/templates.py
+msgid "Temps forts"
+msgstr "Mejores momentos"
+
+#: bdstyler/core/templates.py
+msgid "LE GRAND MATCH"
+msgstr "EL GRAN PARTIDO"
+
+#: bdstyler/core/templates.py
+msgid "Équipe A – Équipe B"
+msgstr "Equipo A – Equipo B"
+
+#: bdstyler/core/templates.py
+msgid "Voir le match"
+msgstr "Ver el partido"
+
+#: bdstyler/core/templates.py
+msgid "TEMPS FORTS"
+msgstr "MEJORES MOMENTOS"
+
+#: bdstyler/core/templates.py
+#, python-brace-format
+msgid "Temps fort {number}"
+msgstr "Momento {number}"
+
+#: bdstyler/core/templates.py
+msgid "Spectacle"
+msgstr "Espectáculo"
+
+#: bdstyler/core/templates.py
+msgid "Coulisses"
+msgstr "Entre bastidores"
+
+#: bdstyler/core/templates.py
+msgid "LE SPECTACLE"
+msgstr "EL ESPECTÁCULO"
+
+#: bdstyler/core/templates.py
+msgid "Troupe, salle et date"
+msgstr "Compañía, sala y fecha"
+
+#: bdstyler/core/templates.py
+msgid "Voir le spectacle"
+msgstr "Ver el espectáculo"
+
+#: bdstyler/core/templates.py
+#, python-brace-format
+msgid "Acte {number}"
+msgstr "Acto {number}"
+
+#: bdstyler/core/templates.py bdstyler/gui/modern/accent.py
+msgid "Rouge"
+msgstr "Rojo"
+
+#: bdstyler/core/templates.py
+msgid "Or"
+msgstr "Oro"
+
+#: bdstyler/core/templates.py
+msgid "Bleu nuit"
+msgstr "Azul noche"
+
+#: bdstyler/core/templates.py
+msgid "Marine"
+msgstr "Azul marino"
+
+#: bdstyler/core/templates.py
+msgid "Bordeaux"
+msgstr "Burdeos"
+
+#: bdstyler/core/templates.py
+msgid "Émeraude"
+msgstr "Esmeralda"
+
+#: bdstyler/core/templates.py bdstyler/gui/modern/accent.py
+msgid "Sarcelle"
+msgstr "Verde azulado"
+
+#: bdstyler/core/templates.py
+msgid "Ambre"
+msgstr "Ámbar"
+
+#: bdstyler/core/templates.py bdstyler/gui/modern/accent.py
+msgid "Violet"
+msgstr "Violeta"
+
+#: bdstyler/core/templates.py
+msgid "Corail"
+msgstr "Coral"
+
+#: bdstyler/core/templates.py
+msgid "Océan"
+msgstr "Océano"
+
+#: bdstyler/core/templates.py
+msgid "Nuit d'été"
+msgstr "Noche de verano"
+
+#: bdstyler/core/templates.py
+msgid "Noir"
+msgstr "Negro"
+
+#: bdstyler/core/templates.py
+msgid "Blanc"
+msgstr "Blanco"
+
+#: bdstyler/core/templates.py
+msgid "Ardoise"
+msgstr "Pizarra"
+
+#: bdstyler/core/templates.py
+msgid "Néon"
+msgstr "Neón"
+
+#: bdstyler/core/templates.py
+msgid "Électrique"
+msgstr "Eléctrico"
+
+#: bdstyler/core/templates.py
+msgid "Braise"
+msgstr "Brasa"
+
+#: bdstyler/core/templates.py
+msgid "Ivoire"
+msgstr "Marfil"
+
+#: bdstyler/core/templates.py
+msgid "Rose poudré"
+msgstr "Rosa empolvado"
+
+#: bdstyler/core/templates.py
+msgid "Sauge"
+msgstr "Salvia"
+
+#: bdstyler/core/templates.py
+msgid "Confettis"
+msgstr "Confeti"
+
+#: bdstyler/core/templates.py bdstyler/gui/modern/accent.py
+msgid "Bleu"
+msgstr "Azul"
+
+#: bdstyler/core/templates.py
+msgid "Nuit festive"
+msgstr "Noche de fiesta"
+
+#: bdstyler/core/templates.py
+msgid "Sable"
+msgstr "Arena"
+
+#: bdstyler/core/templates.py
+msgid "Forêt"
+msgstr "Bosque"
+
+#: bdstyler/core/templates.py
+msgid "Stade"
+msgstr "Estadio"
+
+#: bdstyler/core/templates.py
+msgid "Rideau rouge"
+msgstr "Telón rojo"
+
+#: bdstyler/core/templates.py
+msgid "Bleu scène"
+msgstr "Azul escenario"
+
+#: bdstyler/core/templates.py
+msgid "Noir et or"
+msgstr "Negro y oro"
+
+#: bdstyler/core/templates.py
 msgid "Projet vide"
 msgstr "Proyecto vacío"
 
@@ -2604,8 +2851,8 @@ msgid "Un menu principal vide, à composer soi-même."
 msgstr "Un menú principal vacío, para diseñarlo tú mismo."
 
 #: bdstyler/core/templates.py
-msgid "Un film et un menu de 6 chapitres, sur un fond noir de cinéma."
-msgstr "Una película y un menú de 6 capítulos, sobre un fondo negro de cine."
+msgid "Un film et un menu de 6 chapitres, au style cinéma."
+msgstr "Una película y un menú de 6 capítulos, con estilo de cine."
 
 #: bdstyler/core/templates.py
 msgid "Film et bonus"
@@ -2613,10 +2860,10 @@ msgstr "Película y extras"
 
 #: bdstyler/core/templates.py
 msgid ""
-"Un film, 4 chapitres et 3 bonus, dans un cadre doré. Après un bonus, retour "
-"au menu des bonus."
+"Un film, 4 chapitres et 3 bonus, dans un cadre élégant. Après un bonus, "
+"retour au menu des bonus."
 msgstr ""
-"Una película, 4 capítulos y 3 extras, en un marco dorado. Después de un "
+"Una película, 4 capítulos y 3 extras, en un marco elegante. Después de un "
 "extra, se vuelve al menú de extras."
 
 #: bdstyler/core/templates.py
@@ -2633,8 +2880,8 @@ msgid "Souvenirs"
 msgstr "Recuerdos"
 
 #: bdstyler/core/templates.py
-msgid "8 vidéos sur un fond clair et coloré ; chacune revient au menu."
-msgstr "8 vídeos sobre un fondo claro y colorido; cada uno vuelve al menú."
+msgid "8 vidéos et de grandes formes rondes ; chacune revient au menu."
+msgstr "8 vídeos y grandes formas redondas; cada uno vuelve al menú."
 
 #: bdstyler/core/templates.py
 msgid "Lecture directe"
@@ -2649,8 +2896,53 @@ msgstr ""
 "da acceso a 6 capítulos."
 
 #: bdstyler/core/templates.py
-msgid "Un concert découpé en 10 morceaux, sur un fond néon."
-msgstr "Un concierto dividido en 10 canciones, sobre un fondo de neón."
+msgid "Un concert découpé en 10 morceaux, aux lignes lumineuses."
+msgstr "Un concierto dividido en 10 canciones, con líneas luminosas."
+
+#: bdstyler/core/templates.py
+msgid "Mariage"
+msgstr "Boda"
+
+#: bdstyler/core/templates.py
+msgid ""
+"La cérémonie, le vin d'honneur, le repas et la soirée : chaque moment "
+"enchaîne sur le suivant."
+msgstr ""
+"La ceremonia, el cóctel, el banquete y la fiesta: cada momento continúa con "
+"el siguiente."
+
+#: bdstyler/core/templates.py
+msgid "Anniversaire"
+msgstr "Cumpleaños"
+
+#: bdstyler/core/templates.py
+msgid ""
+"4 vidéos d'une fête, avec ballons et confettis ; chacune revient au menu."
+msgstr "4 vídeos de una fiesta, con globos y confeti; cada uno vuelve al menú."
+
+#: bdstyler/core/templates.py
+msgid "Voyage"
+msgstr "Viaje"
+
+#: bdstyler/core/templates.py
+msgid ""
+"Un voyage en 4 étapes sur un itinéraire : chaque étape enchaîne sur la "
+"suivante."
+msgstr ""
+"Un viaje en 4 etapas por un itinerario: cada etapa continúa con la siguiente."
+
+#: bdstyler/core/templates.py
+msgid "Sport"
+msgstr "Deporte"
+
+#: bdstyler/core/templates.py
+msgid "Un match, 6 temps forts et les interviews."
+msgstr "Un partido, 6 mejores momentos y las entrevistas."
+
+#: bdstyler/core/templates.py
+msgid "Un spectacle en 4 actes et ses coulisses, sur une scène à rideaux."
+msgstr ""
+"Un espectáculo en 4 actos y su trastienda, en un escenario con telones."
 
 #: bdstyler/core/tracks.py
 #, python-brace-format
@@ -2991,6 +3283,10 @@ msgstr "&Imagen…"
 #: bdstyler/gui/actions.py
 msgid "&Forme"
 msgstr "&Forma"
+
+#: bdstyler/gui/actions.py
+msgid "Ajouter une forme au menu"
+msgstr "Añadir una forma al menú"
 
 #: bdstyler/gui/actions.py
 msgid "&Bouton"
@@ -4264,6 +4560,34 @@ msgstr ""
 msgid "Impossible d'écrire l'image « {path} »."
 msgstr "No se puede escribir la imagen «{path}»."
 
+#: bdstyler/gui/modern/accent.py
+msgid "Vert"
+msgstr "Verde"
+
+#: bdstyler/gui/modern/accent.py
+msgid "Rose"
+msgstr "Rosa"
+
+#: bdstyler/gui/modern/accent.py
+msgid "Orange"
+msgstr "Naranja"
+
+#: bdstyler/gui/modern/accent.py
+msgid "Graphite"
+msgstr "Grafito"
+
+#: bdstyler/gui/modern/accent.py bdstyler/gui/modern/window.py
+msgid "Couleur principale"
+msgstr "Color principal"
+
+#: bdstyler/gui/modern/accent.py
+msgid "Couleur personnalisée"
+msgstr "Color personalizado"
+
+#: bdstyler/gui/modern/accent.py
+msgid "Autre…"
+msgstr "Otro…"
+
 #: bdstyler/gui/modern/backstage.py
 msgid "Revenir au projet (Échap)"
 msgstr "Volver al proyecto (Esc)"
@@ -4468,6 +4792,22 @@ msgid "&Supprimer le titre"
 msgstr "&Eliminar el título"
 
 #: bdstyler/gui/modern/window.py
+msgid "Autre c&ouleur principale…"
+msgstr "Otro c&olor principal…"
+
+#: bdstyler/gui/modern/window.py
+msgid "Choisir une couleur à soi pour l'interface"
+msgstr "Elegir tu propio color para la interfaz"
+
+#: bdstyler/gui/modern/window.py
+msgid "&Couleur principale"
+msgstr "&Color principal"
+
+#: bdstyler/gui/modern/window.py
+msgid "La couleur de l'interface, bleue à l'origine"
+msgstr "El color de la interfaz, azul al principio"
+
+#: bdstyler/gui/modern/window.py
 msgid "&Accueil"
 msgstr "&Inicio"
 
@@ -4624,6 +4964,66 @@ msgid ""
 msgstr ""
 "F5: edición · flechas, Intro · Inicio: Top Menu · RePág/AvPág: capítulos · "
 "Fin: final del título"
+
+#: bdstyler/gui/operations.py
+msgid "Rectangle"
+msgstr "Rectángulo"
+
+#: bdstyler/gui/operations.py
+msgid "Ellipse"
+msgstr "Elipse"
+
+#: bdstyler/gui/operations.py
+msgid "Triangle"
+msgstr "Triángulo"
+
+#: bdstyler/gui/operations.py
+msgid "Losange"
+msgstr "Rombo"
+
+#: bdstyler/gui/operations.py
+msgid "Pentagone"
+msgstr "Pentágono"
+
+#: bdstyler/gui/operations.py
+msgid "Hexagone"
+msgstr "Hexágono"
+
+#: bdstyler/gui/operations.py
+msgid "Octogone"
+msgstr "Octógono"
+
+#: bdstyler/gui/operations.py
+msgid "Étoile"
+msgstr "Estrella"
+
+#: bdstyler/gui/operations.py
+msgid "Cœur"
+msgstr "Corazón"
+
+#: bdstyler/gui/operations.py
+msgid "Flèche"
+msgstr "Flecha"
+
+#: bdstyler/gui/operations.py
+msgid "Chevron"
+msgstr "Galón"
+
+#: bdstyler/gui/operations.py
+msgid "Parallélogramme"
+msgstr "Paralelogramo"
+
+#: bdstyler/gui/operations.py
+msgid "Croix"
+msgstr "Cruz"
+
+#: bdstyler/gui/operations.py
+msgid "Banderole"
+msgstr "Banderola"
+
+#: bdstyler/gui/operations.py
+msgid "Bulle de dialogue"
+msgstr "Bocadillo"
 
 #: bdstyler/gui/operations.py bdstyler/gui/properties_panel.py
 msgid "Texte"
@@ -4844,6 +5244,10 @@ msgstr "Comprobar"
 #: bdstyler/gui/preferences_dialog.py
 msgid "Dossier de ffmpeg et ffprobe"
 msgstr "Carpeta de ffmpeg y ffprobe"
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Couleur principale :"
+msgstr "Color principal:"
 
 #: bdstyler/gui/preferences_dialog.py
 msgid "Automatique (langue du système)"
@@ -5327,12 +5731,12 @@ msgid "Centré"
 msgstr "Centrado"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Rectangle"
-msgstr "Rectángulo"
+msgid "Aucune"
+msgstr "Ninguna"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Ellipse"
-msgstr "Elipse"
+msgid "Rotation"
+msgstr "Rotación"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Remplissage"
@@ -5534,6 +5938,10 @@ msgid "{count} menu : {names}"
 msgid_plural "{count} menus : {names}"
 msgstr[0] "{count} menú: {names}"
 msgstr[1] "{count} menús: {names}"
+
+#: bdstyler/gui/template_dialog.py
+msgid "Couleurs"
+msgstr "Colores"
 
 #: bdstyler/gui/template_dialog.py
 msgid "Bienvenue dans BDStyler"
@@ -5850,6 +6258,10 @@ msgstr "FontStyle: el tamaño debe ser ≥ 1 px"
 #: bdstyler/models/elements.py
 msgid "ShapeElement : épaisseur et rayon doivent être ≥ 0"
 msgstr "ShapeElement: el grosor y el radio deben ser ≥ 0"
+
+#: bdstyler/models/elements.py
+msgid "ShapeElement : la rotation doit être 0, 90, 180 ou 270°"
+msgstr "ShapeElement: la rotación debe ser de 0, 90, 180 o 270°"
 
 #: bdstyler/models/geometry.py
 #, python-brace-format

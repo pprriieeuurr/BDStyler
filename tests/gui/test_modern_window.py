@@ -1,5 +1,6 @@
 """The modern interface: every command within reach from the ribbon, the header and the File view,
-the panes around the editor, the status bar, the search of commands, the colors, the layout kept.
+the panes around the editor, the status bar, the search of commands, the animation of the tabs,
+the colors and the main color chosen, the layout kept.
 """
 
 from __future__ import annotations
@@ -7,10 +8,11 @@ from __future__ import annotations
 import re
 import sys
 from collections.abc import Callable, Iterator
+from functools import partial
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import QAbstractAnimation, QDeadlineTimer, QSettings, Qt
 from PySide6.QtGui import QAction, QIcon, QPalette
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox, QToolButton
@@ -19,7 +21,7 @@ from bdstyler import i18n
 from bdstyler.burn.engine import MmcBackend
 from bdstyler.burn.simulator import SimulatedDrive
 from bdstyler.core.project_io import save_project
-from bdstyler.core.settings import SettingsStore
+from bdstyler.core.settings import ACCENT_COLORS, SettingsStore, read_settings
 from bdstyler.core.templates import templates
 from bdstyler.gui import main_window as main_window_module
 from bdstyler.gui.burn_dialog import BurnDialog
@@ -28,11 +30,13 @@ from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.modern import window as window_module
 from bdstyler.gui.modern.backstage import HOME, INFO, NEW, OPEN
 from bdstyler.gui.modern.format_pane import PROPERTIES, TITLE
+from bdstyler.gui.modern.motion import animations_wanted
 from bdstyler.gui.modern.ribbon import RibbonButton, RibbonPage
 from bdstyler.gui.modern.status import slider_position
-from bdstyler.gui.modern.theme import DARK, LIGHT
+from bdstyler.gui.modern.theme import DARK, LIGHT, Theme, accented, contrast
 from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.gui.operations import ElementKind
+from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.models import Project
 
 LANGUAGES = ("fr", "en", "de", "es", "it")
@@ -73,6 +77,7 @@ def commands(window: MainWindow) -> dict[str, QAction]:
     found.update({f"align_{mode}": a for mode, a in window.align_actions.items()})
     found.update({f"distribute_{axis}": a for axis, a in window.distribute_actions.items()})
     found.update({f"state_{state.value}": a for state, a in window.state_actions.items()})
+    found.update({f"shape_{shape.value}": a for shape, a in window.shape_actions.items()})
     return found
 
 
@@ -212,6 +217,42 @@ class TestFileView:
         old = window.document
         QTest.keyClick(gallery, Qt.Key.Key_Return)
         assert not window._backstage_open() and window.document is not old
+        assert window.document.project.menus[0].background.color == "#0B0B10FF"  # the usual colors
+
+    def test_the_variants_of_a_template_are_chosen_there(self, window: ModernWindow) -> None:
+        window.new_project()
+        backstage = window._backstage
+        assert backstage.variants.isHidden()  # the empty project, chosen at first, has none
+        backstage.gallery.setCurrentRow(backstage.gallery.values().index("travel"))
+        assert backstage.variants.variant_keys() == ["sand", "ocean", "forest"]
+        backstage.variants.select_variant("forest")
+        backstage.create_button.click()
+        assert not window._backstage_open()
+        assert window.document.project.menus[0].background.color == "#132A1BFF"
+
+    @pytest.mark.parametrize("from_gallery", [False, True])
+    def test_enter_creates_in_the_chosen_colors(
+        self, window: ModernWindow, from_gallery: bool
+    ) -> None:
+        window.new_project()
+        backstage = window._backstage
+        backstage.gallery.setCurrentRow(backstage.gallery.values().index("show"))
+        backstage.variants.select_variant("blue-stage")
+        QTest.keyClick(backstage.gallery if from_gallery else backstage.variants, Qt.Key.Key_Return)
+        assert not window._backstage_open()
+        assert window.document.project.menus[0].background.color == "#050A18FF"
+
+    def test_the_templates_scroll_above_the_chosen_one(self, window: ModernWindow) -> None:
+        window.resize(1280, 704)  # a screen of 1280 × 752, less its taskbar
+        window.new_project()
+        backstage = window._backstage
+        backstage.gallery.setCurrentRow(backstage.gallery.values().index("series"))
+        QApplication.processEvents()
+        page = backstage.stack.currentWidget()
+        assert page.verticalScrollBar().maximum() == 0  # the page itself does not scroll
+        assert backstage.gallery.verticalScrollBar().maximum() > 0
+        for widget in (backstage.details, backstage.variants, backstage.create_button):
+            assert widget.isVisible() and not widget.visibleRegion().isEmpty()
 
     def test_recent_projects_are_opened_from_there(
         self,
@@ -382,6 +423,145 @@ class TestStatusAndHeader:
         window.act_search.trigger()
         assert not window._backstage_open()
         assert window.focusWidget() is window._header.search
+
+
+def settle_animation(animation: QAbstractAnimation) -> None:
+    """Waits for ``animation`` to end, however busy the machine is."""
+    deadline = QDeadlineTimer(10_000)
+    while animation.state() != QAbstractAnimation.State.Stopped and not deadline.hasExpired():
+        QTest.qWait(20)
+    assert animation.state() == QAbstractAnimation.State.Stopped
+
+
+class TestTabAnimation:
+    def test_the_line_and_the_commands_slide_to_the_tab_chosen(self, window: ModernWindow) -> None:
+        ribbon = window._ribbon
+        ribbon.animate = lambda: True  # whatever the system asks of animations
+        before = ribbon.tabs.line()
+        ribbon.set_current("insert")
+        ribbon.tabs.slide.pause()
+        ribbon.transition.animation.pause()
+        ribbon.tabs.slide.setCurrentTime(60)
+        assert ribbon.transition.isVisible()
+        assert ribbon.tabs.line_under(1) != before
+        on_the_way = ribbon.tabs.line()
+        assert before.left() < on_the_way.left() < ribbon.tabs.line_under(1).left()
+        ribbon.tabs.slide.resume()
+        ribbon.transition.animation.resume()
+        settle_animation(ribbon.tabs.slide)
+        settle_animation(ribbon.transition.animation)
+        assert not ribbon.transition.isVisible()
+        assert ribbon.tabs.line() == ribbon.tabs.line_under(1)
+
+    def test_the_commands_below_take_the_clicks(self, window: ModernWindow) -> None:
+        ribbon = window._ribbon
+        ribbon.animate = lambda: True
+        ribbon.set_current("insert")
+        assert ribbon.transition.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        ribbon.set_current("home")  # again before the end: one movement, from where it was
+        assert ribbon.transition.isVisible() and ribbon.current_key() == "home"
+        settle_animation(ribbon.tabs.slide)
+        assert ribbon.tabs.line() == ribbon.tabs.line_under(0)
+
+    def test_nothing_moves_where_the_system_asks_for_it(self, window: ModernWindow) -> None:
+        ribbon = window._ribbon
+        ribbon.animate = lambda: False
+        ribbon.set_current("insert")
+        assert not ribbon.transition.isVisible()
+        assert ribbon.tabs.slide.state() == QAbstractAnimation.State.Stopped
+        assert ribbon.tabs.line() == ribbon.tabs.line_under(1)
+
+    def test_a_folded_ribbon_only_moves_the_line(self, window: ModernWindow) -> None:
+        ribbon = window._ribbon
+        ribbon.animate = lambda: True
+        ribbon.set_collapsed(True)
+        ribbon.set_current("view")
+        assert not ribbon.transition.isVisible()
+
+    def test_the_system_says_whether_to_animate(self) -> None:
+        assert animations_wanted() in (True, False)
+
+
+class TestMainColor:
+    @pytest.mark.parametrize(
+        "accent", [*ACCENT_COLORS, "#000000", "#ffffff", "#ffd400", "#00ff7f", "#7f7f7f"]
+    )
+    @pytest.mark.parametrize("theme", [LIGHT, DARK], ids=["light", "dark"])
+    def test_what_the_color_carries_stays_readable(self, theme: Theme, accent: str) -> None:
+        colored = accented(theme, accent)
+        assert contrast(colored.accent, colored.surface) >= 4.5  # marks, links, focus
+        assert contrast(colored.accent_text, colored.accent) >= 4.5  # primary buttons
+        assert contrast(colored.header_text, colored.header) >= 6.9
+        assert contrast(colored.text, colored.selected) >= 4.5
+        assert contrast(colored.text, colored.hover) >= 4.5
+
+    def test_the_default_color_keeps_the_theme_drawn_for_it(self) -> None:
+        assert accented(LIGHT, "blue") is LIGHT and accented(DARK, "blue") is DARK
+
+    def test_choosing_a_color_repaints_the_window_and_keeps_it(
+        self, window: ModernWindow, store: SettingsStore, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(window_module, "current_theme", lambda: LIGHT)
+        window._apply_theme()
+        assert window.accent_actions["blue"].isChecked()
+        window.accent_actions["green"].trigger()
+        theme = accented(LIGHT, "green")
+        assert window.palette().color(QPalette.ColorRole.Highlight).name() == theme.accent
+        assert theme.header in window.styleSheet()
+        assert read_settings(store.path).accent == "green"
+        checked = [key for key, a in window.accent_actions.items() if a.isChecked()]
+        assert checked == ["green"]
+
+    def test_a_color_of_ones_own(self, window: ModernWindow, store: SettingsStore) -> None:
+        asked: list[str] = []
+
+        def pick(initial: str) -> str | None:
+            asked.append(initial)
+            return "#8040c0" if len(asked) == 1 else None
+
+        window.pick_color = pick
+        window.act_choose_accent.trigger()
+        assert asked == ["blue"] and read_settings(store.path).accent == "#8040c0"
+        assert not any(action.isChecked() for action in window.accent_actions.values())
+        window.act_choose_accent.trigger()  # given up: the color stays
+        assert asked == ["blue", "#8040c0"] and store.settings.accent == "#8040c0"
+
+    def test_the_colors_are_offered_in_the_view_tab(self, window: ModernWindow) -> None:
+        reach = within_reach(window)
+        assert window.act_accent in reach and window.act_choose_accent in reach
+        assert all(action in reach for action in window.accent_actions.values())
+        group = next(
+            group
+            for group in window._ribbon.page("view").groups
+            if window.act_accent in group.actions_list
+        )
+        assert window.act_switch_interface in group.actions_list
+
+    def test_a_chosen_color_is_there_at_the_next_start(
+        self,
+        qapp: QApplication,
+        sample_project: Project,
+        store: SettingsStore,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(window_module, "current_theme", lambda: LIGHT)
+        store.set_accent("purple")
+        window = make_window(sample_project, store)
+        assert accented(LIGHT, "purple").header in window.styleSheet()
+        assert window.accent_actions["purple"].isChecked()
+
+    def test_the_preferences_change_it_at_once(
+        self, window: ModernWindow, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(window_module, "current_theme", lambda: LIGHT)
+        dialog_class = partial(PreferencesDialog, inspect=lambda folder: [])  # no ffmpeg run
+        monkeypatch.setattr(main_window_module, "PreferencesDialog", dialog_class)
+        dialog = window.edit_preferences()
+        assert isinstance(dialog, PreferencesDialog)
+        dialog.accent_picker.swatches["red"].click()
+        dialog.accept()
+        assert accented(LIGHT, "red").header in window.styleSheet()
+        assert window.accent_actions["red"].isChecked()
 
 
 class TestDialogs:

@@ -1,5 +1,5 @@
 """Templates of a new project: varied, valid, wired to their video slots, and burnable once
-their videos are chosen.
+their videos are chosen — in every variant, the same project in other colors.
 """
 
 from __future__ import annotations
@@ -11,12 +11,14 @@ import pytest
 
 from bdstyler.bdmv.plan import compile_project
 from bdstyler.core.media_import import Analysis
+from bdstyler.core.project_io import project_from_dict, project_to_dict
 from bdstyler.core.slots import chapters_needed, empty_slots, video_fields
 from bdstyler.core.templates import BLANK, build_template, get_template, templates
 from bdstyler.models import (
     FPS_23_976,
     ActionKind,
     AudioStreamInfo,
+    Button,
     MediaInfo,
     Project,
     ShapeElement,
@@ -27,6 +29,7 @@ from bdstyler.models import (
 
 KEYS = [template.key for template in templates()]
 FILLED = [key for key in KEYS if key != BLANK]
+VARIANTS = [(template.key, look.key) for template in templates() for look in template.variants]
 
 
 def video(path: Path, duration_ms: int = 1_800_000) -> MediaInfo:
@@ -69,8 +72,43 @@ def title_targets(project: Project) -> set[str]:
     }
 
 
+def content(project: Project) -> list[object]:
+    """The menus without their colors: what stands where, what it says and where it leads."""
+    return [
+        (
+            menu.name,
+            [
+                (
+                    type(element).__name__,
+                    element.rect,
+                    element.text if isinstance(element, TextElement) else None,
+                    element.label if isinstance(element, Button) else None,
+                    len(element.actions) if isinstance(element, Button) else 0,
+                )
+                for element in menu.elements
+            ],
+        )
+        for menu in project.menus
+    ]
+
+
+def colors(project: Project) -> str:
+    """Every color of the menus."""
+    found: list[str] = []
+    for menu in project.menus:
+        found.append(menu.background.color)
+        for element in menu.elements:
+            if isinstance(element, TextElement):
+                found.append(element.color)
+            elif isinstance(element, ShapeElement):
+                found += [element.fill, element.stroke_color]
+            elif isinstance(element, Button):
+                found.append(repr(element.style))
+    return " ".join(found)
+
+
 class TestCatalog:
-    def test_the_empty_project_comes_first_then_six_varied_templates(self) -> None:
+    def test_the_empty_project_comes_first_then_the_templates(self) -> None:
         assert KEYS == [
             BLANK,
             "movie",
@@ -79,10 +117,30 @@ class TestCatalog:
             "memories",
             "direct-play",
             "concert",
+            "wedding",
+            "birthday",
+            "travel",
+            "sport",
+            "show",
         ]
         names = [template.name for template in templates()]
         assert len(set(names)) == len(names)
         assert all(template.description for template in templates())
+
+    def test_each_template_has_three_variants_the_empty_project_none(self) -> None:
+        for template in templates():
+            keys = [look.key for look in template.variants]
+            if template.key == BLANK:
+                assert keys == []
+            else:
+                names = [look.name for look in template.variants]
+                assert len(set(keys)) == len(set(names)) == len(keys) == 3
+        assert [look.key for look in get_template("movie").variants] == ["red", "gold", "midnight"]
+        assert [look.name for look in get_template("wedding").variants] == [
+            "Ivoire",
+            "Rose poudré",
+            "Sauge",
+        ]
 
     def test_the_looks_differ(self) -> None:
         backgrounds = {build_template(key).menus[0].background.color for key in FILLED}
@@ -92,6 +150,10 @@ class TestCatalog:
         assert get_template("series").name == "Série"
         with pytest.raises(KeyError):
             build_template("nope")
+        with pytest.raises(KeyError):
+            build_template("series", "nope")
+        with pytest.raises(KeyError):
+            build_template(BLANK, "red")
 
     def test_each_build_is_a_new_project(self) -> None:
         first, second = build_template("series"), build_template("series")
@@ -106,36 +168,49 @@ class TestCatalog:
 
 
 @pytest.mark.parametrize("key", FILLED)
+def test_the_variants_keep_the_content_and_change_the_colors(key: str) -> None:
+    template = get_template(key)
+    usual, *others = (template.build(look.key) for look in template.variants)
+    assert content(template.build()) == content(usual) and colors(template.build()) == colors(usual)
+    assert all(content(other) == content(usual) for other in others)
+    assert len({colors(project) for project in (usual, *others)}) == 1 + len(others)
+
+
+@pytest.mark.parametrize(("key", "variant"), VARIANTS)
 class TestEachTemplate:
-    def test_valid_as_it_is_only_the_videos_are_missing(self, key: str) -> None:
-        project = build_template(key)
+    def test_valid_as_it_is_only_the_videos_are_missing(self, key: str, variant: str) -> None:
+        project = build_template(key, variant)
         codes = {issue.code for issue in validate_project(project)}
         assert codes == {"title.no_source"}  # no other error or warning: bounds, navigation…
 
-    def test_every_title_is_a_slot_that_the_disc_reaches(self, key: str) -> None:
-        project = build_template(key)
+    def test_every_title_is_a_slot_that_the_disc_reaches(self, key: str, variant: str) -> None:
+        project = build_template(key, variant)
         assert project.titles and empty_slots(project) == project.titles
         assert title_targets(project) == {title.id for title in project.titles}
 
     def test_every_menu_has_a_default_button_and_texts_named_after_their_content(
-        self, key: str
+        self, key: str, variant: str
     ) -> None:
-        for menu in build_template(key).menus:
+        for menu in build_template(key, variant).menus:
             assert menu.default_button() is menu.buttons()[0]
             texts = [element for element in menu.elements if isinstance(element, TextElement)]
             assert all(text.name == text.text for text in texts)
             decor = [element for element in menu.elements if isinstance(element, ShapeElement)]
             assert all(shape.locked for shape in decor)  # does not move with the buttons
 
-    def test_burnable_once_the_videos_are_chosen(self, key: str) -> None:
-        project = fill(build_template(key))
+    def test_saved_and_read_back(self, key: str, variant: str) -> None:
+        project = build_template(key, variant)
+        assert project_from_dict(project_to_dict(project)) == project
+
+    def test_burnable_once_the_videos_are_chosen(self, key: str, variant: str) -> None:
+        project = fill(build_template(key, variant))
         assert validate_project(project) == []
         plan = compile_project(project)
         assert len(plan.titles) == len(project.titles)
         assert len(plan.menus) == len(project.menus)
 
-    def test_chapter_buttons_get_their_chapters(self, key: str) -> None:
-        project = fill(build_template(key))
+    def test_chapter_buttons_get_their_chapters(self, key: str, variant: str) -> None:
+        project = fill(build_template(key, variant))
         for title in project.titles:
             assert len(title.chapters) >= chapters_needed(project, title.id)
 
@@ -146,13 +221,13 @@ def test_direct_play_starts_the_movie() -> None:
     assert project.first_play.title_id == project.titles[0].id
 
 
-def test_the_episodes_follow_one_another_then_the_menu() -> None:
-    project = build_template("series")
-    episodes = project.titles
-    for episode, following in itertools.pairwise(episodes):
-        assert episode.end_action.kind is ActionKind.JUMP_TITLE
-        assert episode.end_action.title_id == following.id
-    assert episodes[-1].end_action.kind is ActionKind.JUMP_MENU
+@pytest.mark.parametrize("key", ["series", "wedding", "travel"])
+def test_the_titles_follow_one_another_then_the_menu(key: str) -> None:
+    titles = build_template(key).titles
+    for title, following in itertools.pairwise(titles):
+        assert title.end_action.kind is ActionKind.JUMP_TITLE
+        assert title.end_action.title_id == following.id
+    assert titles[-1].end_action.kind is ActionKind.JUMP_MENU
 
 
 def test_after_a_bonus_comes_the_menu_of_the_bonuses() -> None:

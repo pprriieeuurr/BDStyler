@@ -10,7 +10,16 @@ import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import QClipboard, QKeyEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMessageBox, QTableWidget, QTableWidgetItem
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QMessageBox,
+    QSpinBox,
+    QTableWidget,
+    QTableWidgetItem,
+    QToolBar,
+    QToolButton,
+)
 
 from bdstyler.core.locations import map_paths
 from bdstyler.core.playback import Screen
@@ -34,6 +43,8 @@ from bdstyler.models import (
     ElementKind,
     Menu,
     Project,
+    ShapeElement,
+    ShapeKind,
     TextElement,
     Title,
 )
@@ -709,6 +720,70 @@ class TestPropertiesPanel:
         assert editor is not None and editor.toPlainText() == "Mon disque Blu-ray"
         editor.setPlainText("Autre titre")
         assert text.text == "Autre titre"
+
+
+class TestShapes:
+    def test_the_menu_of_the_shapes_adds_each_one(self, window: MainWindow) -> None:
+        menu = window.document.project.menus[0]
+        offered = window.act_add_shape.menu()
+        assert offered is not None and offered.actions() == list(window.shape_actions.values())
+        assert list(window.shape_actions) == list(ShapeKind)
+        for shape, action in window.shape_actions.items():
+            action.trigger()
+            added = menu.elements[-1]
+            assert isinstance(added, ShapeElement) and added.shape is shape
+            assert added.corner_radius > 0 or shape not in (
+                ShapeKind.RECTANGLE,
+                ShapeKind.SPEECH_BUBBLE,
+            )
+        window.add_element(ElementKind.SHAPE)  # the shortcut of old: a rectangle
+        added = menu.elements[-1]
+        assert isinstance(added, ShapeElement) and added.shape is ShapeKind.RECTANGLE
+
+    def test_the_toolbar_button_opens_the_list(self, window: MainWindow) -> None:
+        bar = window.findChild(QToolBar, "toolbar-éléments")
+        button = bar.widgetForAction(window.act_add_shape)
+        assert isinstance(button, QToolButton)
+        assert button.popupMode() == QToolButton.ToolButtonPopupMode.InstantPopup
+
+    def test_no_shape_is_added_in_the_simulation(self, window: MainWindow) -> None:
+        window.act_simulation.setChecked(True)
+        assert not window.act_add_shape.isEnabled()
+        assert not any(action.isEnabled() for action in window.shape_actions.values())
+        window.act_simulation.setChecked(False)
+        assert all(action.isEnabled() for action in window.shape_actions.values())
+
+    def test_the_rotation_and_the_corners_follow_the_shape(self, window: MainWindow) -> None:
+        window.shape_actions[ShapeKind.RECTANGLE].trigger()
+        shape = window.document.project.menus[0].elements[-1]
+        assert isinstance(shape, ShapeElement)
+        panel = window._props
+
+        def combo(first: str) -> QComboBox:
+            combos = panel.findChildren(QComboBox)
+            return next(c for c in combos if c.count() and c.itemText(0) == first)
+
+        def radius() -> QSpinBox:
+            return next(s for s in panel.findChildren(QSpinBox) if s.maximum() == 500)
+
+        def choose(box: QComboBox, text: str) -> None:
+            index = box.findText(text)
+            box.setCurrentIndex(index)
+            box.activated.emit(index)
+
+        assert not combo("Aucune").isEnabled() and radius().isEnabled()
+        choose(combo("Rectangle"), "Étoile")
+        assert shape.shape is ShapeKind.STAR
+        assert combo("Aucune").isEnabled() and not radius().isEnabled()
+        choose(combo("Aucune"), "180°")
+        assert shape.rotation == 180
+        choose(combo("Rectangle"), "Bulle de dialogue")
+        assert shape.shape is ShapeKind.SPEECH_BUBBLE
+        assert combo("Aucune").isEnabled() and radius().isEnabled()
+        for _ in range(3):
+            window.document.undo_stack.undo()
+        assert shape.shape is ShapeKind.RECTANGLE and shape.rotation == 0
+        assert not combo("Aucune").isEnabled() and radius().isEnabled()
 
 
 class TestActionsEditor:

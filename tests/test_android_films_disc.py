@@ -72,6 +72,11 @@ def test_the_templates_that_take_videos(films_disc: ModuleType) -> None:
         "memories": 8,
         "direct-play": 1,
         "concert": 1,
+        "wedding": 4,
+        "birthday": 4,
+        "travel": 4,
+        "sport": 2,
+        "show": 2,
     }  # the empty project takes none
 
 

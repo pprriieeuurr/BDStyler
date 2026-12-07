@@ -8,7 +8,9 @@ videos; a format pane holds the properties; the status bar gets view buttons and
 :class:`~bdstyler.gui.main_window.MainWindow`: it changes what surrounds the editor, never what
 the editor does. The parts:
 
-* ``theme`` — colors and style sheet, light and dark;
+* ``theme`` — colors and style sheet, light and dark, around the main color chosen;
+* ``accent`` — the choice of that color;
+* ``motion`` — whether the system wants animations;
 * ``icons`` — the icons, drawn from SVG paths (no image file);
 * ``ribbon`` — tabs, groups and buttons, which collapse when the window narrows;
 * ``header`` — the strip above the ribbon: quick access, document name, command search;

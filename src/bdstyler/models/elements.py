@@ -77,12 +77,15 @@ class ShapeElement(ElementBase):
     fill: str = "#3B82F6CC"
     stroke_color: str = TRANSPARENT
     stroke_width: int = 0
-    corner_radius: int = 0  # rectangles only
+    corner_radius: int = 0  # rectangles and speech bubbles only
+    rotation: int = 0  # degrees clockwise: 0, 90, 180 or 270
 
     def __post_init__(self) -> None:
         self.fill = normalize_color(self.fill)
         self.stroke_color = normalize_color(self.stroke_color)
         if self.stroke_width < 0 or self.corner_radius < 0:
             raise ValueError(tr("ShapeElement : épaisseur et rayon doivent être ≥ 0"))
+        if self.rotation not in (0, 90, 180, 270):
+            raise ValueError(tr("ShapeElement : la rotation doit être 0, 90, 180 ou 270°"))
         check_range("ShapeElement.stroke_width", self.stroke_width, 0, STROKE_LIMIT)
         check_range("ShapeElement.corner_radius", self.corner_radius, 0, COORDINATE_LIMIT)

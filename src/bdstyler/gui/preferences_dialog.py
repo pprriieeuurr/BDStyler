@@ -1,14 +1,14 @@
 """The "Preferences" dialog: folder of ffmpeg and ffprobe, and what BDStyler finds there; the
-interface (modern or legacy) and its language.
+interface (modern or legacy), the main color of the modern one, and the language.
 
 The folder is checked by running the tools (version, libx264 encoder): when the dialog opens,
 after "Browse…", when leaving the field and on "Check". Accepting applies it at once to the
 whole of BDStyler (analysis, compilation) and saves it in the user's preferences.
 
 The interface chosen is saved too; the window that opened the dialog switches to it at once
-(:meth:`~bdstyler.gui.main_window.MainWindow.edit_preferences`). The interface language is
-saved for the next startup: texts are translated when the windows are created
-(:mod:`bdstyler.i18n`).
+(:meth:`~bdstyler.gui.main_window.MainWindow.edit_preferences`), and the modern one takes the
+main color at once. The interface language is saved for the next startup: texts are translated
+when the windows are created (:mod:`bdstyler.i18n`).
 """
 
 from __future__ import annotations
@@ -50,6 +50,8 @@ from bdstyler.i18n import (
     tr,
     tr_noop,
 )
+
+from .modern.accent import AccentPicker
 
 __all__ = ["PreferencesDialog", "describe_tool"]
 
@@ -144,6 +146,13 @@ class PreferencesDialog(QDialog):
         interface_layout = QVBoxLayout(interface_group)
         self.interface_buttons = QButtonGroup(self)
         self.interface_radios: dict[str, QRadioButton] = {}
+        #: The main color of the modern interface.
+        self.accent_picker = AccentPicker(store.settings.chosen_accent())
+        accent_row = QWidget()
+        accent_layout = QHBoxLayout(accent_row)
+        accent_layout.setContentsMargins(24, 0, 0, 4)
+        accent_layout.addWidget(QLabel(tr("Couleur principale :")))
+        accent_layout.addWidget(self.accent_picker, 1)
         for key, name, description in _INTERFACES:
             radio = QRadioButton(tr(name))
             note = QLabel(tr(description))
@@ -154,7 +163,12 @@ class PreferencesDialog(QDialog):
             self.interface_radios[key] = radio
             interface_layout.addWidget(radio)
             interface_layout.addWidget(note)
+            if key == MODERN_INTERFACE:
+                interface_layout.addWidget(accent_row)
+        # The color is that of the modern interface only.
+        self.interface_radios[MODERN_INTERFACE].toggled.connect(accent_row.setEnabled)
         self.interface_radios[store.settings.chosen_interface()].setChecked(True)
+        accent_row.setEnabled(self.interface_radios[MODERN_INTERFACE].isChecked())
 
         self.language_combo = QComboBox()
         self.language_combo.addItem(tr("Automatique (langue du système)"), None)
@@ -238,6 +252,8 @@ class PreferencesDialog(QDialog):
             error = self._store.set_language(self.chosen_language()) or error
         if self.chosen_interface() != self._store.settings.chosen_interface():
             error = self._store.set_interface(self.chosen_interface()) or error
+        if self.accent_picker.value() != self._store.settings.chosen_accent():
+            error = self._store.set_accent(self.accent_picker.value()) or error
         if error is not None:  # applied for the session, even if the file could not be written
             self.report_error(tr("Préférences"), error)
         super().accept()

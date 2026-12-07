@@ -109,6 +109,25 @@ def test_shapes_borders_and_colors(tmp_path: Path, fonts: Path) -> None:
         assert difference(pair, 1) < 0.02, number
 
 
+@pytest.mark.parametrize("rotation", [0, 90, 180, 270])
+def test_every_shape(tmp_path: Path, fonts: Path, rotation: int) -> None:
+    """The polygonal shapes, with a translucent color and a stroke, turned every way."""
+    shapes = [
+        ShapeElement(
+            shape=kind,
+            rect=Rect(40 + 370 * (number % 5), 40 + 340 * (number // 5), 330, 260),
+            fill="#FF8800CC",
+            stroke_color="#FFFFFF80",
+            stroke_width=18,
+            corner_radius=30,
+            rotation=rotation,
+        )
+        for number, kind in enumerate(ShapeKind)
+    ]
+    background, *_states = draw(project_with(*shapes), tmp_path, fonts)
+    assert difference(background, 1) < 0.02
+
+
 @pytest.mark.skipif(
     sys.platform == "darwin",
     reason="Qt lays text out through Core Text on macOS: other line heights than on Windows "

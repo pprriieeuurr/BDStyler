@@ -9,6 +9,7 @@ in the editor is therefore exactly what will be burned.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -16,7 +17,9 @@ from PySide6.QtGui import (
     QBrush,
     QColor,
     QFont,
+    QIcon,
     QPainter,
+    QPainterPath,
     QPen,
     QPixmap,
     QPolygonF,
@@ -36,6 +39,7 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
 )
+from bdstyler.models.shapes import Point, drawing, outline
 
 from .qt_utils import load_pixmap, to_qcolor
 
@@ -87,6 +91,14 @@ def paint_text(painter: QPainter, element: TextElement) -> None:
 def paint_shape(painter: QPainter, element: ShapeElement) -> None:
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    if element.shape in (ShapeKind.RECTANGLE, ShapeKind.ELLIPSE):
+        _paint_box_shape(painter, element)
+    else:
+        _paint_polygon_shape(painter, element)
+    painter.restore()
+
+
+def _paint_box_shape(painter: QPainter, element: ShapeElement) -> None:
     half = element.stroke_width / 2
     area = QRectF(0, 0, element.rect.width, element.rect.height).adjusted(half, half, -half, -half)
     painter.setBrush(QBrush(to_qcolor(element.fill)))
@@ -100,7 +112,65 @@ def paint_shape(painter: QPainter, element: ShapeElement) -> None:
         painter.drawRoundedRect(area, element.corner_radius, element.corner_radius)
     else:
         painter.drawRect(area)
-    painter.restore()
+
+
+def _paint_polygon_shape(painter: QPainter, element: ShapeElement) -> None:
+    color, ring = drawing(
+        element.shape,
+        element.rect.width,
+        element.rect.height,
+        element.corner_radius,
+        element.rotation,
+        element.stroke_width,
+    )
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(to_qcolor(element.fill))
+    painter.drawPath(shape_path([color]))
+    if ring:
+        painter.setBrush(to_qcolor(element.stroke_color))
+        painter.drawPath(shape_path(ring))
+
+
+#: The height of the icon of the shapes that are wider than tall, for 16 wide.
+_ICON_HEIGHTS = {
+    ShapeKind.RECTANGLE: 12,
+    ShapeKind.ELLIPSE: 12,
+    ShapeKind.HEXAGON: 14,
+    ShapeKind.HEART: 14,
+    ShapeKind.ARROW: 12,
+    ShapeKind.PARALLELOGRAM: 11,
+    ShapeKind.BANNER: 9,
+    ShapeKind.SPEECH_BUBBLE: 14,
+}
+
+
+def shape_icon(shape: ShapeKind, color: str) -> QIcon:
+    """A small picture of ``shape``, filled with ``color``, for the menus."""
+    width, height = 16, _ICON_HEIGHTS.get(shape, 16)
+    radius = {ShapeKind.RECTANGLE: 2, ShapeKind.SPEECH_BUBBLE: 3}.get(shape, 0)
+    path = shape_path([outline(shape, width, height, radius=radius)])
+    icon = QIcon()
+    for scale in (1, 2):
+        pixmap = QPixmap(20 * scale, 20 * scale)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.scale(scale, scale)
+        painter.translate((20 - width) / 2, (20 - height) / 2)
+        painter.fillPath(path, to_qcolor(color))
+        painter.end()
+        icon.addPixmap(pixmap)
+    return icon
+
+
+def shape_path(outlines: Sequence[Sequence[Point]]) -> QPainterPath:
+    """The outlines of :mod:`bdstyler.models.shapes` as a Qt path, filled like theirs."""
+    path = QPainterPath()
+    path.setFillRule(Qt.FillRule.WindingFill)
+    for points in outlines:
+        path.addPolygon(QPolygonF([QPointF(x, y) for x, y in points]))
+        path.closeSubpath()
+    return path
 
 
 def draw_pixmap_fitted(painter: QPainter, pixmap: QPixmap, target: QRectF, fit: FitMode) -> None:

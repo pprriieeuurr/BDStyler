@@ -1,10 +1,14 @@
-"""Templates and video slots in the interface: start dialog, filling, choosing, removing."""
+"""Templates and video slots in the interface: start dialog and the variants it offers, filling,
+choosing, removing.
+"""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox, QTreeWidgetItem
 
 from bdstyler.core import media_import
@@ -14,7 +18,12 @@ from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.menu_raster import render_menu_preview
-from bdstyler.gui.template_dialog import PREVIEW_SIZE, StartChoice, TemplateDialog
+from bdstyler.gui.template_dialog import (
+    PREVIEW_SIZE,
+    VARIANT_SIZE,
+    StartChoice,
+    TemplateDialog,
+)
 from bdstyler.models import (
     FPS_23_976,
     ActionKind,
@@ -84,7 +93,7 @@ class TestStartDialog:
         dialog.select_template("movie-bonuses")
         assert dialog.details_title.text() == "Film et bonus"
         text = dialog.details.text()
-        assert "dans un cadre doré" in text
+        assert "dans un cadre élégant" in text
         assert "4 emplacements vidéo : Film ; Bonus 1 ; Bonus 2 ; Bonus 3" in text
         assert "3 menus : Menu principal ; Chapitres ; Bonus" in text
         dialog.select_template("memories")
@@ -97,12 +106,85 @@ class TestStartDialog:
         dialog.select_template("series")
         dialog.create_button.click()
         assert dialog.result() == TemplateDialog.DialogCode.Accepted
-        assert dialog.choice() == StartChoice(template="series")
+        assert dialog.choice() == StartChoice(template="series", variant="teal")
 
     def test_a_double_click_chooses_too(self, qapp: QApplication) -> None:
         dialog = TemplateDialog()
         dialog.gallery.itemDoubleClicked.emit(dialog.gallery.item(2))
-        assert dialog.choice() == StartChoice(template=dialog.template_keys()[2])
+        assert dialog.choice() == StartChoice(template=dialog.template_keys()[2], variant="navy")
+
+    def test_the_empty_project_has_no_variant(self, qapp: QApplication) -> None:
+        dialog = TemplateDialog()
+        assert dialog.variants.isHidden() and dialog.variants.count() == 0
+        dialog.create_button.click()
+        assert dialog.choice() == StartChoice(template=BLANK)
+
+    def test_the_variants_of_a_template_are_previewed_beside_it(self, qapp: QApplication) -> None:
+        dialog = TemplateDialog()
+        dialog.select_template("movie")
+        picker = dialog.variants
+        assert not picker.isHidden() and picker.variant_keys() == ["red", "gold", "midnight"]
+        assert [picker.item(row).text() for row in range(3)] == ["Rouge", "Or", "Bleu nuit"]
+        assert picker.current_variant() == "red"
+        for row, variant in enumerate(picker.variant_keys()):
+            icon = picker.item(row).icon()
+            assert icon.availableSizes()[0] == VARIANT_SIZE
+            picture = icon.pixmap(VARIANT_SIZE).toImage()
+            background = build_template("movie", variant).menus[0].background.color
+            shown = picture.pixelColor(10, VARIANT_SIZE.height() // 2).name()
+            assert shown == background[:7].lower()
+            # the chosen one keeps its colors: no tint over it
+            chosen = icon.pixmap(VARIANT_SIZE, icon.Mode.Selected).toImage()
+            assert chosen == picture
+
+    def test_the_chosen_variant_goes_with_the_choice(self, qapp: QApplication) -> None:
+        dialog = TemplateDialog()
+        dialog.select_template("wedding")
+        dialog.variants.select_variant("sage")
+        dialog.create_button.click()
+        assert dialog.choice() == StartChoice(template="wedding", variant="sage")
+
+    @pytest.mark.parametrize("by_key", [False, True])
+    def test_a_variant_double_clicked_or_entered_creates(
+        self, qapp: QApplication, by_key: bool
+    ) -> None:
+        dialog = TemplateDialog()
+        dialog.select_template("concert")
+        picker = dialog.variants
+        if by_key:
+            picker.select_variant("embers")
+            QTest.keyClick(picker, Qt.Key.Key_Return)
+        else:
+            picker.itemDoubleClicked.emit(picker.item(2))
+        assert dialog.result() == TemplateDialog.DialogCode.Accepted
+        assert dialog.choice() == StartChoice(template="concert", variant="embers")
+
+    def test_another_template_starts_with_its_usual_colors(self, qapp: QApplication) -> None:
+        dialog = TemplateDialog()
+        dialog.select_template("movie")
+        dialog.variants.select_variant("gold")
+        dialog.select_template("series")
+        assert dialog.variants.current_variant() == "teal"
+        with pytest.raises(KeyError):
+            dialog.variants.select_variant("gold")
+
+    def test_a_click_beside_the_variants_keeps_the_chosen_one(self, qapp: QApplication) -> None:
+        dialog = TemplateDialog()
+        dialog.show()
+        dialog.select_template("movie")
+        picker = dialog.variants
+        picker.select_variant("gold")
+        QApplication.processEvents()
+        beside = QPoint(picker.viewport().width() - 1, picker.viewport().height() - 1)
+        assert not picker.indexAt(beside).isValid()
+        QTest.mouseClick(picker.viewport(), Qt.MouseButton.LeftButton, pos=beside)
+        chosen = picker.item(1)
+        assert picker.current_variant() == "gold" and picker.selectedItems() == [chosen]
+        control = Qt.KeyboardModifier.ControlModifier
+        middle = picker.visualItemRect(chosen).center()
+        QTest.mouseClick(picker.viewport(), Qt.MouseButton.LeftButton, control, middle)
+        assert picker.selectedItems() == [chosen]
+        dialog.close()
 
     def test_at_startup_the_recent_projects_and_opening_come_along(
         self, qapp: QApplication, tmp_path: Path
@@ -151,6 +233,12 @@ class TestNewProject:
             .startswith("Modèle « Série » : 6 emplacements vidéo à remplir.")
         )
         assert window.act_remove_slots.isEnabled()
+
+    def test_the_chosen_variant_colors_the_new_project(self, qapp: QApplication) -> None:
+        window = window_on(qapp, BLANK)
+        window.choose_start = lambda startup: StartChoice(template="series", variant="amber")
+        window.new_project()
+        assert window.document.project.menus[0].background.color == "#1C1917FF"
 
     def test_cancelling_keeps_the_project(self, qapp: QApplication) -> None:
         window = window_on(qapp, "memories")

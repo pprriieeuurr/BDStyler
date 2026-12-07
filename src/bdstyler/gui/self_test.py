@@ -214,22 +214,33 @@ def check_modern_interface() -> Check:
 
 
 def check_templates() -> Check:
-    """The start dialog: every template is built, drawn and valid (no error)."""
+    """The start dialog: every template is built and drawn, in each of its variants, and none of
+    these projects has an error.
+    """
     try:
         dialog = TemplateDialog(startup=True)
         shown = dialog.gallery.count()
+        drawn = 0
+        for key in dialog.template_keys():
+            dialog.select_template(key)
+            drawn += dialog.variants.count()
         dialog.deleteLater()
-        invalid = [
-            template.key
-            for template in templates()
-            if any(issue.severity is Severity.ERROR for issue in validate_project(template.build()))
-        ]
+        invalid = []
+        offered = 0
+        for template in templates():
+            offered += len(template.variants)
+            keys: list[str | None] = [variant.key for variant in template.variants]
+            for variant in keys or [None]:
+                issues = validate_project(template.build(variant))
+                if any(issue.severity is Severity.ERROR for issue in issues):
+                    invalid.append(f"{template.key}/{variant or '-'}")
     except Exception as exc:  # the self-test reports the failure instead of stopping
         return Check("templates", False, f"{type(exc).__name__}: {exc}")
-    detail = f"{shown} templates in the start dialog"
+    detail = f"{shown} templates in the start dialog, {drawn} variants"
     if invalid:
         detail += ", invalid: " + ", ".join(invalid)
-    return Check("templates", shown == len(templates()) and not invalid, detail)
+    complete = shown == len(templates()) and drawn == offered
+    return Check("templates", complete and not invalid, detail)
 
 
 def check_disc_libraries() -> tuple[Check, dict[str, str | None]]:

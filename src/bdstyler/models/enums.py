@@ -67,8 +67,23 @@ class FitMode(StrEnum):
 
 
 class ShapeKind(StrEnum):
+    """The shapes of a menu (their outlines: :mod:`bdstyler.models.shapes`)."""
+
     RECTANGLE = "rectangle"  # with an optional corner radius
     ELLIPSE = "ellipse"
+    TRIANGLE = "triangle"  # point up
+    DIAMOND = "diamond"
+    PENTAGON = "pentagon"
+    HEXAGON = "hexagon"  # flat at the top and at the bottom
+    OCTAGON = "octagon"
+    STAR = "star"  # five points
+    HEART = "heart"
+    ARROW = "arrow"  # pointing right
+    CHEVRON = "chevron"  # pointing right
+    PARALLELOGRAM = "parallelogram"
+    CROSS = "cross"
+    BANNER = "banner"  # a ribbon with its ends cut in a V
+    SPEECH_BUBBLE = "speech_bubble"  # with an optional corner radius
 
 
 class TextAlign(StrEnum):

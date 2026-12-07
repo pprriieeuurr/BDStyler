@@ -155,12 +155,14 @@ class ProjectFiles(WindowActions):
         elif choice.browse:
             self.open_project()
         elif choice.template is not None and self._confirm_discard_changes():
-            self.new_from_template(choice.template)
+            self.new_from_template(choice.template, choice.variant)
 
-    def new_from_template(self, key: str) -> None:
-        """Replaces the project, without asking, by a new one made from the template ``key``."""
+    def new_from_template(self, key: str, variant: str | None = None) -> None:
+        """Replaces the project, without asking, by a new one made from the template ``key``,
+        in the colors of ``variant`` (the usual ones by default).
+        """
         template = get_template(key)
-        self.set_document(ProjectDocument(template.build()))
+        self.set_document(ProjectDocument(template.build(variant)))
         free = len(empty_slots(self.document.project))
         if free:
             self.statusBar().showMessage(

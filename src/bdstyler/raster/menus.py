@@ -29,10 +29,12 @@ from bdstyler.models import (
     ImageElement,
     Menu,
     Project,
+    ShapeElement,
     ShapeKind,
     TextAlign,
     TextElement,
 )
+from bdstyler.models.shapes import drawing
 from bdstyler.tasks import BackendUnavailableError
 
 from . import RasterError
@@ -118,8 +120,7 @@ def _background(menu: Menu, fonts: Path) -> _Painter:
             if not painter.image(area, element.path, element.fit):
                 painter.missing(area, element.path)
         else:
-            radius = math.inf if element.shape is ShapeKind.ELLIPSE else element.corner_radius
-            painter.box(area, element.fill, radius, element.stroke_color, element.stroke_width)
+            painter.shape(area, element)
     return painter
 
 
@@ -187,6 +188,28 @@ class _Painter(Canvas):
         if thickness:
             ring = [_outline(edge, radius, half), _outline(edge, radius, -half)[::-1]]
             self.fill(ring, RGBA.from_hex(border))
+
+    def shape(self, area: _Area, element: ShapeElement) -> None:
+        """The shape of an element, filling the area."""
+        if element.shape in (ShapeKind.RECTANGLE, ShapeKind.ELLIPSE):
+            radius = math.inf if element.shape is ShapeKind.ELLIPSE else element.corner_radius
+            self.box(area, element.fill, radius, element.stroke_color, element.stroke_width)
+            return
+        color, ring = drawing(
+            element.shape,
+            element.rect.width,
+            element.rect.height,
+            element.corner_radius,
+            element.rotation,
+            element.stroke_width,
+        )
+
+        def placed(outline: tuple[tuple[float, float], ...]) -> Polygon:
+            return [(area.left + x, area.top + y) for x, y in outline]
+
+        self.fill([placed(color)], RGBA.from_hex(element.fill))
+        if ring:
+            self.fill([placed(outline) for outline in ring], RGBA.from_hex(element.stroke_color))
 
     def text(
         self, area: _Area, text: str, font: FontStyle, color: str, across: float, down: float

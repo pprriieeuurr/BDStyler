@@ -9,11 +9,19 @@ through the ``_build_*`` methods and the hooks of the legacy window.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QSettings, Qt, QTimer
-from PySide6.QtGui import QAction, QColor, QDropEvent, QGuiApplication, QKeySequence, QPalette
+from PySide6.QtGui import (
+    QAction,
+    QActionGroup,
+    QColor,
+    QDropEvent,
+    QGuiApplication,
+    QKeySequence,
+    QPalette,
+)
 from PySide6.QtWidgets import (
     QFrame,
     QLabel,
@@ -26,7 +34,7 @@ from PySide6.QtWidgets import (
 )
 
 from bdstyler.core.alignment import AlignMode, Axis
-from bdstyler.core.settings import MODERN_INTERFACE
+from bdstyler.core.settings import ACCENT_COLORS, MODERN_INTERFACE
 from bdstyler.core.slots import is_slot
 from bdstyler.i18n import tr
 from bdstyler.models import ButtonState, Title
@@ -36,7 +44,9 @@ from ..document import ProjectDocument
 from ..main_window import MainWindow, about_text
 from ..menu_editor.scene import MenuScene
 from ..menu_editor.view import MenuView
+from ..painting import shape_icon
 from ..template_dialog import StartChoice
+from .accent import ACCENT_NAMES, ask_accent, swatch_icon
 from .backstage import HOME, NEW, Backstage
 from .format_pane import PROPERTIES, TITLE, FormatPane
 from .header import Header, saved_state
@@ -44,7 +54,7 @@ from .icons import icon, primary_icon, themed_icon
 from .navigation import NavigationPane
 from .ribbon import Ribbon, RibbonButton, RibbonGroup, RibbonPage, plain_text, tooltip
 from .status import ZoomControls
-from .theme import current_theme, palette, stylesheet
+from .theme import Theme, accented, current_theme, palette, stylesheet
 
 __all__ = ["ModernWindow"]
 
@@ -72,6 +82,7 @@ _ICONS = {
     "act_back": "back",
     "act_preferences": "preferences",
     "act_switch_interface": "switch_interface",
+    "act_choose_accent": "palette",
     "act_new_menu": "menu_new",
     "act_rename_menu": "menu_rename",
     "act_delete_menu": "menu_delete",
@@ -149,7 +160,9 @@ class ModernWindow(MainWindow):
         """The editor (the menus, without their tabs: the pane on the left shows them) and,
         over it when asked for, the File view.
         """
-        self._theme = current_theme()
+        #: A color of one's own: the one chosen, or ``None`` (extension point of the tests).
+        self.pick_color: Callable[[str], str | None] = lambda initial: ask_accent(self, initial)
+        self._theme = self._chosen_theme()
         self._backstage: Backstage | None = None
         self._tabs.tabBar().hide()
         self._canvas = QStackedWidget()
@@ -242,6 +255,7 @@ class ModernWindow(MainWindow):
         self.act_title_report = a(tr("&Rapport d'analyse…"), self._report_selected_title)
         self.act_title_rename = a(tr("Re&nommer le titre…"), self._rename_selected_title)
         self.act_title_delete = a(tr("&Supprimer le titre"), self._delete_selected_title)
+        self._build_accent_actions()
         self._apply_icons()
         # Without a menu bar, an action's shortcut works once the window holds the action
         # (cut, copy and paste only act in the editor, which already holds them).
@@ -250,11 +264,36 @@ class ModernWindow(MainWindow):
             [action for action in self._command_actions() if action not in clipboard_actions]
         )
 
+    def _build_accent_actions(self) -> None:
+        """The main color of this interface: the colors offered, and one of one's own."""
+        colors = QMenu(self)
+        group = QActionGroup(self)
+        #: The main colors offered, by name.
+        self.accent_actions: dict[str, QAction] = {}
+        for key, color in ACCENT_COLORS.items():
+            action = QAction(swatch_icon(color), tr(ACCENT_NAMES[key]), self)
+            action.setCheckable(True)
+            action.triggered.connect(lambda _checked=False, k=key: self.set_accent(k))
+            group.addAction(action)
+            colors.addAction(action)
+            self.accent_actions[key] = action
+        colors.addSeparator()
+        self.act_choose_accent = self._make_action(
+            tr("Autre c&ouleur principale…"),
+            self.choose_accent,
+            tip=tr("Choisir une couleur à soi pour l'interface"),
+        )
+        colors.addAction(self.act_choose_accent)
+        self.act_accent = QAction(tr("&Couleur principale"), self)
+        self.act_accent.setStatusTip(tr("La couleur de l'interface, bleue à l'origine"))
+        self.act_accent.setMenu(colors)
+
     def _command_actions(self) -> list[QAction]:
         """Every command of the window, for the shortcuts and the search."""
         named: list[QAction] = [getattr(self, name) for name in (*_ICONS, *_PLAIN_COMMANDS)]
         return [
             *named,
+            *self.shape_actions.values(),
             *self.align_actions.values(),
             *self.distribute_actions.values(),
             *self.state_actions.values(),
@@ -454,9 +493,9 @@ class ModernWindow(MainWindow):
                 (self.act_collapse_ribbon, _short(self.act_collapse_ribbon)),
             ]
         )
-        self._large(
-            self._group(page, tr("Interface"), "switch_interface"), [self.act_switch_interface]
-        )
+        group = self._group(page, tr("Interface"), "switch_interface")
+        group.add_large(self.act_accent, tr("Couleur principale"))
+        self._large(group, [self.act_switch_interface])
 
     def _fill_help_tab(self, page: RibbonPage) -> None:
         group = self._group(page, tr("Aide"), "help")
@@ -497,16 +536,28 @@ class ModernWindow(MainWindow):
         theme = self._theme
         for name, icon_name in _ICONS.items():
             getattr(self, name).setIcon(themed_icon(icon_name, theme))
+        for shape, action in self.shape_actions.items():
+            action.setIcon(shape_icon(shape, theme.icon_accent))
         for mode, action in self.align_actions.items():
             action.setIcon(themed_icon(_ALIGN_ICONS[mode], theme))
         for axis, action in self.distribute_actions.items():
             action.setIcon(themed_icon(_DISTRIBUTE_ICONS[axis], theme))
         for state, action in self.state_actions.items():
             action.setIcon(themed_icon(_STATE_ICONS[state], theme))
+        self.act_accent.setIcon(themed_icon("palette", theme))
+
+    def _chosen_theme(self) -> Theme:
+        """The colors of the color scheme of the system, with the main color chosen."""
+        return accented(current_theme(), self.settings_store.settings.chosen_accent())
 
     def _apply_theme(self) -> None:
-        """The colors of the color scheme of the system: palette, style sheet and icons."""
-        theme = self._theme = current_theme()
+        """The colors of the color scheme of the system and the main color: palette, style
+        sheet and icons.
+        """
+        theme = self._theme = self._chosen_theme()
+        accent = self.settings_store.settings.chosen_accent()
+        for key, action in self.accent_actions.items():
+            action.setChecked(key == accent)
         # Without the sheet first: removing it puts back the palette it found when it was set,
         # which would replace the one of the new color scheme.
         self.setStyleSheet("")
@@ -521,6 +572,7 @@ class ModernWindow(MainWindow):
             group.folded_button.setIcon(themed_icon(name, theme))
         for primary, name in self._primary_buttons:
             primary.set_ribbon_icon(primary_icon(name, theme))
+        self._ribbon.set_colors(theme.accent, theme.surface)
         self._show_collapse_icon(self._ribbon.collapsed)
         self._navigation.set_theme(theme)
         self._format_pane.set_theme(theme)
@@ -528,6 +580,23 @@ class ModernWindow(MainWindow):
             self._backstage.set_theme(theme)
         for view in self._views.values():
             self._style_view(view)
+
+    def set_accent(self, accent: str) -> None:
+        """Takes ``accent`` as the main color of this interface, and keeps it: a name of
+        :data:`~bdstyler.core.settings.ACCENT_COLORS` or "#rrggbb".
+        """
+        self._settings_saved(self.settings_store.set_accent(accent))
+        self._apply_theme()
+
+    def choose_accent(self) -> None:
+        """A color of one's own, from the dialog of the system."""
+        chosen = self.pick_color(self.settings_store.settings.chosen_accent())
+        if chosen is not None:
+            self.set_accent(chosen)
+
+    def _follow_preferences(self) -> None:
+        super()._follow_preferences()
+        self._apply_theme()  # the main color may have changed
 
     def _on_color_scheme_changed(self, *_args: object) -> None:
         QTimer.singleShot(0, self, self._apply_theme)  # once the palette has changed
@@ -583,8 +652,8 @@ class ModernWindow(MainWindow):
         """At startup without a project to open: the Home page of the File view."""
         self.open_backstage(HOME)
 
-    def _create_from_backstage(self, key: str) -> None:
-        self._start(StartChoice(template=key))
+    def _create_from_backstage(self, key: str, variant: str) -> None:
+        self._start(StartChoice(template=key, variant=variant or None))
 
     def _open_from_backstage(self, path: str) -> None:
         self._start(StartChoice(path=Path(path)))
@@ -676,6 +745,7 @@ class ModernWindow(MainWindow):
         """What changes the project or the canvas, which the File view hides."""
         return [
             *self._insert_actions(),
+            *self.shape_actions.values(),
             self.act_bg_color,
             self.act_bg_image,
             self.act_auto_nav,

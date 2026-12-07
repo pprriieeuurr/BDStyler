@@ -1,4 +1,5 @@
-"""BDStyler preferences: ffmpeg folder, language, interface, recent projects (JSON file, no Qt).
+"""BDStyler preferences: ffmpeg folder, language, interface and its main color, recent projects
+(JSON file, no Qt).
 
 The ``settings.json`` file lives in the user's configuration folder (:func:`config_dir`);
 the ``BDSTYLER_CONFIG_DIR`` variable replaces it (portable installation, trials). A missing,
@@ -14,6 +15,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import sys
 import tempfile
 from collections.abc import Mapping, MutableMapping
@@ -25,6 +27,8 @@ from bdstyler.encoders.tools import TOOLS, ToolInfo, inspect_tool, locate_tools_
 from bdstyler.i18n import tr
 
 __all__ = [
+    "ACCENT_COLORS",
+    "DEFAULT_ACCENT",
     "DEFAULT_INTERFACE",
     "INTERFACES",
     "LEGACY_INTERFACE",
@@ -52,6 +56,20 @@ MODERN_INTERFACE = "modern"
 LEGACY_INTERFACE = "legacy"
 INTERFACES = (MODERN_INTERFACE, LEGACY_INTERFACE)
 DEFAULT_INTERFACE = MODERN_INTERFACE
+#: The main colors of the modern interface offered by name, each with its color; one of one's own
+#: is written as "#rrggbb".
+ACCENT_COLORS = {
+    "blue": "#2563eb",
+    "teal": "#0f766e",
+    "green": "#217346",
+    "purple": "#7c3aed",
+    "pink": "#be185d",
+    "red": "#c42b1c",
+    "orange": "#c2410c",
+    "graphite": "#475569",
+}
+DEFAULT_ACCENT = "blue"
+_HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
 @dataclass(slots=True)
@@ -67,10 +85,23 @@ class Settings:
     recent_projects: list[Path] = field(default_factory=list)
     #: Interface, one of :data:`INTERFACES`; ``None``: :data:`DEFAULT_INTERFACE`.
     interface: str | None = None
+    #: Main color of the modern interface, a name of :data:`ACCENT_COLORS` or "#rrggbb";
+    #: ``None``: :data:`DEFAULT_ACCENT`.
+    accent: str | None = None
 
     def chosen_interface(self) -> str:
         """The interface to show: the one chosen, or the default one."""
         return self.interface or DEFAULT_INTERFACE
+
+    def chosen_accent(self) -> str:
+        """The main color of the modern interface: the one chosen, or the default one."""
+        return self.accent or DEFAULT_ACCENT
+
+
+def _is_accent(value: object) -> bool:
+    return isinstance(value, str) and (
+        value in ACCENT_COLORS or _HEX_COLOR.fullmatch(value) is not None
+    )
 
 
 def config_dir(environ: Mapping[str, str] | None = None, platform: str = sys.platform) -> Path:
@@ -107,10 +138,12 @@ def read_settings(path: Path) -> Settings:
     language = data.get("language")
     recent = data.get("recent_projects")
     interface = data.get("interface")
+    accent = data.get("accent")
     settings = Settings(
         tools_dir=Path(tools) if isinstance(tools, str) and tools else None,
         language=(language.strip() or None) if isinstance(language, str) else None,
         interface=interface if interface in INTERFACES else None,
+        accent=accent if _is_accent(accent) else None,
     )
     if isinstance(recent, list):
         for item in recent:
@@ -128,6 +161,7 @@ def write_settings(settings: Settings, path: Path) -> None:
         "language": settings.language,
         "recent_projects": [str(project) for project in settings.recent_projects],
         "interface": settings.interface,
+        "accent": settings.accent,
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(prefix=f"{path.name}.", suffix=".tmp", dir=path.parent)
@@ -208,6 +242,15 @@ class SettingsStore:
         if interface is not None and interface not in INTERFACES:
             raise ValueError(f"unknown interface: {interface!r}")
         self.settings.interface = interface
+        return self._save()
+
+    def set_accent(self, accent: str | None) -> str | None:
+        """Main color of the modern interface (:data:`ACCENT_COLORS` or "#rrggbb"); ``None``:
+        the default one.
+        """
+        if accent is not None and not _is_accent(accent):
+            raise ValueError(f"unknown accent color: {accent!r}")
+        self.settings.accent = accent
         return self._save()
 
     def remember(self, project: Path) -> str | None:

@@ -47,6 +47,7 @@ from bdstyler.models import (
     Navigation,
     Rect,
     ShapeElement,
+    ShapeKind,
     TextElement,
     Title,
     new_id,
@@ -66,6 +67,45 @@ from .document import ProjectDocument
 
 ReorderMode = Literal["front", "back", "forward", "backward"]
 
+#: Name of each shape, for the menus and the properties (translated when displayed).
+SHAPE_LABELS: Mapping[ShapeKind, str] = {
+    ShapeKind.RECTANGLE: tr_noop("Rectangle"),
+    ShapeKind.ELLIPSE: tr_noop("Ellipse"),
+    ShapeKind.TRIANGLE: tr_noop("Triangle"),
+    ShapeKind.DIAMOND: tr_noop("Losange"),
+    ShapeKind.PENTAGON: tr_noop("Pentagone"),
+    ShapeKind.HEXAGON: tr_noop("Hexagone"),
+    ShapeKind.OCTAGON: tr_noop("Octogone"),
+    ShapeKind.STAR: tr_noop("Étoile"),
+    ShapeKind.HEART: tr_noop("Cœur"),
+    ShapeKind.ARROW: tr_noop("Flèche"),
+    ShapeKind.CHEVRON: tr_noop("Chevron"),
+    ShapeKind.PARALLELOGRAM: tr_noop("Parallélogramme"),
+    ShapeKind.CROSS: tr_noop("Croix"),
+    ShapeKind.BANNER: tr_noop("Banderole"),
+    ShapeKind.SPEECH_BUBBLE: tr_noop("Bulle de dialogue"),
+}
+#: The size of a new shape of each kind.
+_SHAPE_SIZES: Mapping[ShapeKind, tuple[int, int]] = {
+    ShapeKind.RECTANGLE: (360, 220),
+    ShapeKind.ELLIPSE: (360, 220),
+    ShapeKind.TRIANGLE: (300, 260),
+    ShapeKind.DIAMOND: (280, 280),
+    ShapeKind.PENTAGON: (280, 266),
+    ShapeKind.HEXAGON: (320, 280),
+    ShapeKind.OCTAGON: (280, 280),
+    ShapeKind.STAR: (300, 286),
+    ShapeKind.HEART: (300, 270),
+    ShapeKind.ARROW: (360, 200),
+    ShapeKind.CHEVRON: (240, 240),
+    ShapeKind.PARALLELOGRAM: (360, 200),
+    ShapeKind.CROSS: (260, 260),
+    ShapeKind.BANNER: (560, 130),
+    ShapeKind.SPEECH_BUBBLE: (420, 280),
+}
+#: The radius of the corners of a new shape, for those that have one.
+_SHAPE_RADII = {ShapeKind.RECTANGLE: 16, ShapeKind.SPEECH_BUBBLE: 40}
+
 
 # --------------------------------------------------------------------------- #
 # Elements
@@ -83,6 +123,7 @@ def new_element(
     *,
     image_path: Path | None = None,
     image_size: tuple[int, int] | None = None,
+    shape: ShapeKind = ShapeKind.RECTANGLE,
 ) -> MenuElement:
     """Makes a default element, centered on ``center`` (menu coordinates)."""
     bounds = menu.bounds
@@ -101,7 +142,11 @@ def new_element(
             size = (max(1, round(width * scale)), max(1, round(height * scale)))
         element = ImageElement(path=image_path, rect=_placed(size, center, bounds))
     elif kind is ElementKind.SHAPE:
-        element = ShapeElement(corner_radius=16, rect=_placed((360, 220), center, bounds))
+        element = ShapeElement(
+            shape=shape,
+            corner_radius=_SHAPE_RADII.get(shape, 0),
+            rect=_placed(_SHAPE_SIZES[shape], center, bounds),
+        )
     else:
         number = len(menu.buttons()) + 1
         element = Button(

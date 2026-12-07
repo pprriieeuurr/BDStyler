@@ -58,6 +58,7 @@ from bdstyler.models import (
     BackgroundKind,
     ButtonState,
     ElementKind,
+    ShapeKind,
 )
 from bdstyler.tasks import OperationCancelled
 
@@ -545,6 +546,7 @@ class MainWindow(ProjectFiles):
             self.act_add_text,
             self.act_add_image,
             self.act_add_shape,
+            *self.shape_actions.values(),
             self.act_add_button,
             self.act_bg_color,
             self.act_bg_image,
@@ -578,12 +580,14 @@ class MainWindow(ProjectFiles):
         """Opens the "Preferences" dialog (modal for this window)."""
         dialog = PreferencesDialog(self.settings_store, self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        dialog.accepted.connect(self._follow_interface_preference)
+        dialog.accepted.connect(self._follow_preferences)
         dialog.open()
         return dialog
 
-    def _follow_interface_preference(self) -> None:
-        """The interface chosen in the Preferences, if it is not this one, is asked for."""
+    def _follow_preferences(self) -> None:
+        """After the Preferences: the interface chosen there, if it is not this one, is asked
+        for.
+        """
         self.request_interface(self.settings_store.settings.chosen_interface())
 
     def request_interface(self, interface: str) -> None:
@@ -842,9 +846,16 @@ class MainWindow(ProjectFiles):
         self.document.undo_stack.redo()
 
     def add_element(
-        self, kind: ElementKind, image_path: Path | None = None, *, at: QPointF | None = None
+        self,
+        kind: ElementKind,
+        image_path: Path | None = None,
+        *,
+        at: QPointF | None = None,
+        shape: ShapeKind = ShapeKind.RECTANGLE,
     ) -> str | None:
-        """Adds an element at the center of the visible area (or at ``at``) and selects it."""
+        """Adds an element at the center of the visible area (or at ``at``) and selects it;
+        ``shape``: that of a shape.
+        """
         scene, view = self.current_scene(), self.current_view()
         menu = scene.menu() if scene is not None else None
         if scene is None or view is None or menu is None:
@@ -856,7 +867,12 @@ class MainWindow(ProjectFiles):
             if size.isValid():
                 image_size = (size.width(), size.height())
         element = ops.new_element(
-            kind, menu, (center.x(), center.y()), image_path=image_path, image_size=image_size
+            kind,
+            menu,
+            (center.x(), center.y()),
+            image_path=image_path,
+            image_size=image_size,
+            shape=shape,
         )
         element_id = ops.add_element(self.document, menu.id, element)
         scene.select_ids([element_id])

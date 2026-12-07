@@ -22,9 +22,10 @@ from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QToolBar, QToolB
 from bdstyler.core.alignment import AlignMode, Axis
 from bdstyler.core.settings import LEGACY_INTERFACE, MODERN_INTERFACE
 from bdstyler.i18n import tr
-from bdstyler.models import ButtonState, ElementKind
+from bdstyler.models import ButtonState, ElementKind, ShapeElement, ShapeKind
 
 from . import operations as ops
+from .painting import shape_icon
 
 if TYPE_CHECKING:
     from .main_window import MainWindow
@@ -160,6 +161,20 @@ class WindowActions(QMainWindow):
         )
         self.act_add_image = a(tr("&Image…"), window.add_image)
         self.act_add_shape = a(tr("&Forme"), partial(window.add_element, ElementKind.SHAPE))
+        #: The shapes one by one: the menu of "Shape".
+        self.shape_actions: dict[ShapeKind, QAction] = {}
+        shapes = QMenu(self)
+        shape_color = ShapeElement().fill  # that of a new shape: it reads in both color schemes
+        for shape, label in ops.SHAPE_LABELS.items():
+            action = a(
+                tr(label),
+                partial(window.add_element, ElementKind.SHAPE, shape=shape),
+                tip=tr("Ajouter une forme au menu"),
+            )
+            action.setIcon(shape_icon(shape, shape_color))
+            self.shape_actions[shape] = action
+            shapes.addAction(action)
+        self.act_add_shape.setMenu(shapes)
         self.act_add_button = a(
             tr("&Bouton"), partial(window.add_element, ElementKind.BUTTON), shortcut="B"
         )
@@ -403,9 +418,10 @@ class WindowActions(QMainWindow):
                 align,
             ],
         )
-        button = items.widgetForAction(align)
-        if isinstance(button, QToolButton):  # one click opens the list of alignments
-            button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        for action in (align, self.act_add_shape):  # one click opens their list
+            button = items.widgetForAction(action)
+            if isinstance(button, QToolButton):
+                button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         bar(
             "affichage",
             tr("Affichage"),

@@ -1,5 +1,5 @@
 """The "Preferences" dialog: state of the tools, nonexistent folder, bin subfolder, application,
-interface (modern or legacy), interface language.
+interface (modern or legacy) and its main color, interface language.
 """
 
 from __future__ import annotations
@@ -150,6 +150,49 @@ def test_cancelling_keeps_the_interface(
     dialog.interface_radios[LEGACY_INTERFACE].setChecked(True)
     dialog.reject()
     assert store.settings.chosen_interface() == MODERN_INTERFACE
+
+
+def test_the_main_color_of_the_modern_interface(
+    qapp: QApplication, inspector: FakeInspector, tmp_path: Path
+) -> None:
+    path = tmp_path / "settings.json"
+    store = SettingsStore(path, environ={"PATH": ""})
+    dialog = PreferencesDialog(store, inspect=inspector)
+    picker = dialog.accent_picker
+    assert picker.value() == "blue" and picker.swatches["blue"].isChecked()
+    assert picker.own_swatch.isHidden()
+    picker.swatches["green"].click()
+    assert picker.value() == "green" and not picker.swatches["blue"].isChecked()
+    dialog.accept()
+    assert read_settings(path).accent == "green"
+
+    again = PreferencesDialog(store, inspect=inspector)
+    answers = [None, "#8040c0"]
+    again.accent_picker.pick_color = lambda initial: answers.pop(0)
+    again.accent_picker.other_button.click()  # given up
+    assert again.accent_picker.value() == "green"
+    again.accent_picker.other_button.click()
+    assert again.accent_picker.value() == "#8040c0"
+    assert not again.accent_picker.own_swatch.isHidden()
+    assert again.accent_picker.own_swatch.isChecked()
+    again.accept()
+    assert read_settings(path).accent == "#8040c0"
+    assert PreferencesDialog(store, inspect=inspector).accent_picker.value() == "#8040c0"
+
+
+def test_the_color_is_for_the_modern_interface_only(
+    qapp: QApplication, inspector: FakeInspector
+) -> None:
+    dialog = PreferencesDialog(SettingsStore(environ={"PATH": ""}), inspect=inspector)
+    assert dialog.accent_picker.isEnabled()
+    dialog.interface_radios[LEGACY_INTERFACE].setChecked(True)
+    assert not dialog.accent_picker.isEnabled()
+    dialog.interface_radios[MODERN_INTERFACE].setChecked(True)
+    assert dialog.accent_picker.isEnabled()
+
+    store = SettingsStore(environ={"PATH": ""})
+    store.set_interface(LEGACY_INTERFACE)
+    assert not PreferencesDialog(store, inspect=inspector).accent_picker.isEnabled()
 
 
 def test_the_language_is_saved_for_the_next_start(

@@ -1,5 +1,5 @@
 """Preferences: location, tolerant reading, recent projects, ffmpeg folder, language,
-interface.
+interface and its main color.
 """
 
 from __future__ import annotations
@@ -12,6 +12,8 @@ from pathlib import Path
 import pytest
 
 from bdstyler.core.settings import (
+    ACCENT_COLORS,
+    DEFAULT_ACCENT,
     LEGACY_INTERFACE,
     MODERN_INTERFACE,
     RECENT_LIMIT,
@@ -155,6 +157,40 @@ class TestInterface:
         with pytest.raises(ValueError):
             store.set_interface("ribbon")
         assert store.settings.interface is None and list(tmp_path.iterdir()) == []
+
+
+class TestAccent:
+    def test_blue_without_a_choice(self, tmp_path: Path) -> None:
+        settings = read_settings(tmp_path / "absent.json")
+        assert settings.accent is None
+        assert settings.chosen_accent() == DEFAULT_ACCENT == "blue"
+
+    @pytest.mark.parametrize("stored", [*ACCENT_COLORS, "#8040c0", "#ABCDEF"])
+    def test_a_choice_is_read_back(self, tmp_path: Path, stored: str) -> None:
+        path = tmp_path / "settings.json"
+        write_settings(Settings(accent=stored), path)
+        assert read_settings(path).chosen_accent() == stored
+
+    @pytest.mark.parametrize("stored", ["mauve", "#12345", "#1234567", "red;", 3, ["red"], None])
+    def test_an_unknown_color_is_ignored(self, tmp_path: Path, stored: object) -> None:
+        path = tmp_path / "settings.json"
+        data = {"format": "bdstyler-settings", "accent": stored}
+        path.write_text(json.dumps(data), encoding="utf-8")
+        assert read_settings(path) == Settings()
+
+    def test_the_store_writes_the_choice(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        store = SettingsStore(path, environ={"PATH": ""})
+        assert store.set_accent("green") is None
+        assert read_settings(path).accent == "green"
+        assert store.set_accent(None) is None
+        assert read_settings(path).accent is None
+
+    def test_the_store_refuses_an_unknown_color(self, tmp_path: Path) -> None:
+        store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
+        with pytest.raises(ValueError):
+            store.set_accent("mauve")
+        assert store.settings.accent is None and list(tmp_path.iterdir()) == []
 
 
 class TestStore:

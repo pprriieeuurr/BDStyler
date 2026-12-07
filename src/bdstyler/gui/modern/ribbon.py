@@ -8,6 +8,9 @@ into a single button that opens a list of their commands.
 Double-clicking a tab, the chevron on the right or the window's Ctrl+F1 folds the ribbon away;
 clicking a tab brings it back. Alt and the letter marked "&" in the title of a tab shows it; the
 letters are not underlined.
+
+Changing tabs moves, as in office suites: the line under the current tab slides to the new one,
+whose commands come in from its side — unless the system turned animations off (:mod:`.motion`).
 """
 
 from __future__ import annotations
@@ -17,8 +20,34 @@ import re
 from collections.abc import Callable, Sequence
 from functools import partial
 
-from PySide6.QtCore import QEvent, QSize, Qt, Signal
-from PySide6.QtGui import QAction, QActionEvent, QIcon, QKeySequence, QResizeEvent, QShortcut
+from PySide6.QtCore import (
+    QAbstractAnimation,
+    QEasingCurve,
+    QEvent,
+    QObject,
+    QPoint,
+    QPointF,
+    QRect,
+    QRectF,
+    QSize,
+    Qt,
+    QVariantAnimation,
+    Signal,
+)
+from PySide6.QtGui import (
+    QAction,
+    QActionEvent,
+    QColor,
+    QIcon,
+    QKeySequence,
+    QPainter,
+    QPaintEvent,
+    QPalette,
+    QPixmap,
+    QRegion,
+    QResizeEvent,
+    QShortcut,
+)
 from PySide6.QtWidgets import (
     QCheckBox,
     QFrame,
@@ -34,7 +63,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .motion import animations_wanted
+
 __all__ = [
+    "SLIDE_MS",
     "ActionCheckBox",
     "Ribbon",
     "RibbonButton",
@@ -50,6 +82,14 @@ SMALL_ICON = 16
 #: Longest label of a large button kept on one line.
 _ONE_LINE = 11
 _ARROW = "▾"
+#: How long a change of tab moves, in milliseconds.
+SLIDE_MS = 220
+#: How far from its place the commands of a new tab come, in pixels.
+_TRAVEL = 36
+#: Height of the line under the current tab.
+_LINE = 3
+#: Left and right of the commands, left unpainted by the transition: the corners are round there.
+_EDGE = 8
 
 
 def plain_text(text: str) -> str:
@@ -315,6 +355,124 @@ class RibbonPage(QWidget):
                 group.set_folded(index in folded)
 
 
+def _slide(parent: QObject) -> QVariantAnimation:
+    """From 0 to 1 in :data:`SLIDE_MS`, fast at first then slower."""
+    animation = QVariantAnimation(parent)
+    animation.setStartValue(0.0)
+    animation.setEndValue(1.0)
+    animation.setDuration(SLIDE_MS)
+    animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+    return animation
+
+
+def _done(animation: QVariantAnimation) -> float:
+    value = animation.currentValue()
+    return float(value) if isinstance(value, float) else 0.0
+
+
+class _RibbonTabs(QTabBar):
+    """The tabs of the ribbon, with the line under the current one, which slides to the tab
+    chosen.
+    """
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.line_color = self.palette().color(QPalette.ColorRole.Highlight)
+        self.slide = _slide(self)
+        self.slide.valueChanged.connect(self._repaint)
+        self._start = QRectF()
+        self._drawn = QRectF()
+
+    def line_under(self, index: int) -> QRectF:
+        """Where the line goes under the tab ``index`` (nowhere without such a tab)."""
+        if not 0 <= index < self.count():
+            return QRectF()
+        tab = QRectF(self.tabRect(index))
+        return QRectF(tab.left() + 1, tab.bottom() - _LINE, tab.width() - 2, _LINE)
+
+    def line(self) -> QRectF:
+        """The line as it is now: under the current tab, or on its way there."""
+        end = self.line_under(self.currentIndex())
+        if self.slide.state() == QAbstractAnimation.State.Stopped or end.isEmpty():
+            return end
+        done = _done(self.slide)
+        left = self._start.left() + (end.left() - self._start.left()) * done
+        width = self._start.width() + (end.width() - self._start.width()) * done
+        return QRectF(left, end.top(), width, end.height())
+
+    def slide_from(self, index: int) -> None:
+        """The line leaves the tab ``index``, or where it was on its way, for the current one."""
+        sliding = self.slide.state() != QAbstractAnimation.State.Stopped
+        on_its_way = sliding and not self._drawn.isEmpty()
+        self._start = QRectF(self._drawn) if on_its_way else self.line_under(index)
+        self.slide.stop()
+        self.slide.start()
+
+    def _repaint(self, _value: object) -> None:
+        self.update()
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        self._drawn = self.line()
+        if self._drawn.isEmpty():
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(self.line_color)
+        painter.drawRoundedRect(self._drawn, _LINE / 2, _LINE / 2)
+        painter.end()
+
+
+class _PageTransition(QWidget):
+    """Over the commands of the tab just chosen, their picture coming in from the side of that
+    tab; the real commands, already there below, take the clicks.
+    """
+
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.color = self.palette().color(QPalette.ColorRole.Window)
+        self.animation = _slide(self)
+        self.animation.valueChanged.connect(self._repaint)
+        self.animation.finished.connect(self.hide)
+        self._picture = QPixmap()
+        self._travel = 0.0
+        self.hide()
+
+    def play(self, page: QWidget, area: QRect, direction: int) -> None:
+        """Brings ``page`` into ``area`` (in the coordinates of the parent), from the right
+        (``direction`` 1) or from the left (-1).
+        """
+        ratio = page.devicePixelRatioF()
+        picture = QPixmap(page.size() * ratio)
+        picture.setDevicePixelRatio(ratio)
+        picture.fill(Qt.GlobalColor.transparent)
+        page.render(picture, QPoint(), QRegion(), QWidget.RenderFlag.DrawChildren)
+        self._picture = picture
+        self._travel = float(_TRAVEL * direction)
+        self.setGeometry(area)
+        self.animation.stop()
+        self.show()
+        self.raise_()
+        self.animation.start()
+
+    def stop(self) -> None:
+        self.animation.stop()
+        self.hide()
+
+    def _repaint(self, _value: object) -> None:
+        self.update()
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        done = _done(self.animation)
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), self.color)
+        painter.setOpacity(done)
+        painter.drawPixmap(QPointF(self._travel * (1.0 - done) - _EDGE, 0.0), self._picture)
+        painter.end()
+
+
 class Ribbon(QWidget):
     """The "File" button, the tabs and the groups of the current tab."""
 
@@ -326,6 +484,9 @@ class Ribbon(QWidget):
         self._keys: list[str] = []
         self._pages: dict[str, RibbonPage] = {}
         self._collapsed_at_press = False
+        self._shown = -1  # the tab whose commands show
+        #: Whether a change of tab moves the line and the commands; asked at each change.
+        self.animate: Callable[[], bool] = animations_wanted
 
         #: Titles with their access letter marked "&": of the "File" button ("") and tabs.
         self.titles: dict[str, str] = {}
@@ -338,7 +499,7 @@ class Ribbon(QWidget):
         self.file_button.clicked.connect(self.fileRequested)
         self._add_access_key("", file_text, self.fileRequested.emit)
 
-        self.tabs = QTabBar()
+        self.tabs = _RibbonTabs()
         self.tabs.setObjectName("ribbonTabs")
         self.tabs.setDrawBase(False)
         self.tabs.setExpanding(False)
@@ -367,6 +528,8 @@ class Ribbon(QWidget):
         body_layout.setContentsMargins(0, 0, 0, 0)
         self.stack = QStackedWidget()
         body_layout.addWidget(self.stack)
+        #: What moves over the commands during a change of tab.
+        self.transition = _PageTransition(self.body)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -415,9 +578,30 @@ class Ribbon(QWidget):
     def set_current(self, key: str) -> None:
         self.tabs.setCurrentIndex(self._keys.index(key))
 
+    def set_colors(self, line: str, background: str) -> None:
+        """The color of the line under the current tab, and that behind the commands."""
+        self.tabs.line_color = QColor(line)
+        self.tabs.update()
+        self.transition.color = QColor(background)
+
     def _on_current_changed(self, index: int) -> None:
-        if 0 <= index < len(self._keys):
-            self.stack.setCurrentWidget(self._pages[self._keys[index]])
+        if not 0 <= index < len(self._keys):
+            return
+        previous, self._shown = self._shown, index
+        page = self._pages[self._keys[index]]
+        self.stack.setCurrentWidget(page)
+        self.transition.stop()
+        if previous in (-1, index) or not self.isVisible() or not self.animate():
+            return
+        self.tabs.slide_from(previous)
+        if not self.collapsed:
+            page.setGeometry(self.stack.contentsRect())  # where the stack puts it
+            area = self.stack.geometry().adjusted(_EDGE, 0, -_EDGE, 0)
+            self.transition.play(page, area, 1 if index > previous else -1)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        self.transition.stop()  # its picture has the size of before
+        super().resizeEvent(event)
 
     # ------------------------------------------------------------- collapse
     @property

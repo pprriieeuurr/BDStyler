@@ -64,6 +64,7 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
 )
+from bdstyler.models.shapes import ROUNDED
 from bdstyler.tasks import ToolError
 
 from . import operations as ops
@@ -1022,16 +1023,27 @@ class PropertiesPanel(QScrollArea):
 
     def _build_shape(self) -> None:
         form = self._group(tr("Forme"))
-        self._add_combo(
+        kind = self._add_combo(
             form,
             tr("Type"),
             "shape",
-            [(ShapeKind.RECTANGLE, tr("Rectangle")), (ShapeKind.ELLIPSE, tr("Ellipse"))],
+            [(shape, tr(label)) for shape, label in ops.SHAPE_LABELS.items()],
         )
+        turns = [(0, tr("Aucune")), (90, "90°"), (180, "180°"), (270, "270°")]
+        rotation = self._add_combo(form, tr("Rotation"), "rotation", turns)
         self._add_color(form, tr("Remplissage"), "fill")
         self._add_color(form, tr("Contour"), "stroke_color")
         self._add_spin(form, tr("Épaisseur"), "stroke_width", 0, 100)
-        self._add_spin(form, tr("Rayon des coins"), "corner_radius", 0, 500)
+        radius = self._add_spin(form, tr("Rayon des coins"), "corner_radius", 0, 500)
+
+        def follow_kind() -> None:  # a rectangle and an ellipse turned would look the same
+            shape = self._read("shape")
+            rotation.setEnabled(shape not in (ShapeKind.RECTANGLE, ShapeKind.ELLIPSE))
+            radius.setEnabled(shape in ROUNDED)
+
+        kind.activated.connect(lambda _index: follow_kind())
+        self._refreshers.append(follow_kind)
+        follow_kind()
 
     def _build_button(self, button: Button, menu: Menu) -> None:
         assert self._doc is not None

@@ -17,7 +17,6 @@ from PySide6.QtGui import (
     QAction,
     QColor,
     QFont,
-    QIcon,
     QKeyEvent,
     QKeySequence,
     QPainter,
@@ -45,11 +44,11 @@ from PySide6.QtWidgets import (
 )
 
 from bdstyler.core.slots import empty_slots
-from bdstyler.core.templates import templates
+from bdstyler.core.templates import Template, templates
 from bdstyler.i18n import tr, trn
 
 from ..document import ProjectDocument
-from ..template_dialog import PREVIEW_SIZE, describe_contents, template_preview
+from ..template_dialog import PREVIEW_SIZE, TemplateDetails, preview_icon
 from .header import saved_state
 from .icons import icon, themed_icon
 from .ribbon import plain_text
@@ -76,7 +75,7 @@ def _value(item: QListWidgetItem | None) -> str:
 class _ChoiceList(QListWidget):
     """A list whose items are chosen by a click (``single_click``) or a double click, and by
     Enter. ``chosen`` carries the value of the item. The list is as high as its items: the page
-    scrolls, not the list.
+    scrolls, not the list (but see :class:`_Gallery`).
     """
 
     chosen = Signal(str)
@@ -111,24 +110,35 @@ class _ChoiceList(QListWidget):
 
 
 class _Gallery(_ChoiceList):
-    """Templates in a grid: previews of their main menu, their name below."""
+    """Templates in a grid: previews of their main menu, their name below. A gallery that
+    ``scrolls`` takes the room that its page leaves, so that what is below it stays in view.
+    """
 
-    def __init__(self, *, single_click: bool, parent: QWidget | None = None) -> None:
+    def __init__(
+        self, *, single_click: bool, scrolls: bool = False, parent: QWidget | None = None
+    ) -> None:
         super().__init__(single_click=single_click, parent=parent)
         self.setObjectName("templateGallery")
+        self._scrolls = scrolls
         self.setViewMode(QListView.ViewMode.IconMode)
         self.setMovement(QListView.Movement.Static)
         self.setResizeMode(QListView.ResizeMode.Adjust)
         self.setWordWrap(True)
         self.setIconSize(PREVIEW_SIZE)
         self.setGridSize(QSize(PREVIEW_SIZE.width() + 20, PREVIEW_SIZE.height() + 44))
+        if scrolls:
+            self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+            self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+            self.setMinimumHeight(self.gridSize().height() + 8)  # a row at least
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         self.fit()
 
     def fit(self) -> None:
-        """As high as the rows that its width needs."""
+        """As high as the rows that its width needs, unless it scrolls."""
+        if self._scrolls:
+            return
         grid = self.gridSize()
         columns = max(1, self.viewport().width() // grid.width())
         rows = max(1, -(-self.count() // columns))
@@ -242,7 +252,7 @@ class Backstage(QWidget):
     """
 
     backRequested = Signal()
-    templateChosen = Signal(str)  # key of the template
+    templateChosen = Signal(str, str)  # key of the template, of its variant ("": the usual one)
     recentChosen = Signal(str)  # path of a recent project
     browseRequested = Signal()  # another project is to be opened
     folderRequested = Signal(str)  # the folder of the project is to be shown
@@ -268,7 +278,7 @@ class Backstage(QWidget):
         self._theme = theme
         self._folder: Path | None = None
         self._filled = False  # the previews of the templates are drawn when first needed
-        self._details: dict[str, tuple[str, list[str]]] = {}
+        self._templates: dict[str, Template] = {}
         #: Buttons that run an action of the window, with that action.
         self.command_buttons: list[tuple[QPushButton, QAction]] = []
 
@@ -391,7 +401,7 @@ class Backstage(QWidget):
         layout = self._page(HOME, tr("Accueil"))
         layout.addWidget(_section(tr("Nouveau")))
         self.home_gallery = _Gallery(single_click=True)
-        self.home_gallery.chosen.connect(self.templateChosen)
+        self.home_gallery.chosen.connect(self._create_usual)
         layout.addWidget(self.home_gallery)
         self.more_button = QPushButton(tr("Tous les modèles"))
         self.more_button.clicked.connect(partial(self.show_page, NEW))
@@ -418,21 +428,29 @@ class Backstage(QWidget):
                 )
             )
         )
-        self.gallery = _Gallery(single_click=False)
-        self.gallery.chosen.connect(self.templateChosen)
+        # the templates scroll: the chosen one, its colors and the button stay below them
+        self.gallery = _Gallery(single_click=False, scrolls=True)
+        self.gallery.chosen.connect(self._create)
         self.gallery.currentItemChanged.connect(self._show_details)
-        layout.addWidget(self.gallery)
-        self.details_title = _section("")
-        layout.addWidget(self.details_title)
-        self.details = _muted("")
-        self.details.setTextFormat(Qt.TextFormat.PlainText)
-        layout.addWidget(self.details)
+        layout.addWidget(self.gallery, 1)
+        line = QFrame()
+        line.setObjectName("backstageLine")
+        line.setFixedHeight(1)
+        layout.addWidget(line)
+        self.details_panel = TemplateDetails()
+        self.details_panel.variantChosen.connect(self._create)
+        self.details_title = self.details_panel.title
+        self.details_title.setObjectName("backstageSection")
+        self.details_panel.variants_label.setObjectName("backstageSection")
+        self.details = self.details_panel.text
+        self.details.setObjectName("backstageMuted")
+        self.variants = self.details_panel.variants
         self.create_button = QPushButton(tr("Créer le projet"))
         self.create_button.setProperty("primary", True)
         self.create_button.setEnabled(False)
         self.create_button.clicked.connect(self._create)
-        layout.addLayout(_row(self.create_button))
-        layout.addStretch(1)
+        self.details_panel.column.addLayout(_row(self.create_button))
+        layout.addWidget(self.details_panel)
 
     def _build_open(self, clear_recent: QAction) -> None:
         layout = self._page(OPEN, tr("Ouvrir"))
@@ -512,10 +530,8 @@ class Backstage(QWidget):
         self._filled = True
         ratio = self.devicePixelRatioF()
         for number, template in enumerate(templates()):
-            project = template.build()
-            picture = template_preview(template, project, ratio)
-            image = QIcon(picture)
-            image.addPixmap(picture, QIcon.Mode.Selected)  # no tint over the preview
+            self._templates[template.key] = template
+            image = preview_icon(template, template.build(), ratio)
             galleries = [self.gallery]
             if number < _HOME_TEMPLATES:
                 galleries.append(self.home_gallery)
@@ -524,22 +540,23 @@ class Backstage(QWidget):
                 item.setData(_VALUE, template.key)
                 item.setToolTip(template.description)
                 gallery.addItem(item)
-            self._details[template.key] = (template.description, describe_contents(project))
         self.home_gallery.fit()
-        self.gallery.fit()
         self.gallery.setCurrentRow(0)
 
     def _show_details(self, current: QListWidgetItem | None, _previous: object = None) -> None:
-        key = _value(current)
-        description, contents = self._details.get(key, ("", []))
-        self.details_title.setText(current.text() if current is not None and key else "")
-        self.details.setText("\n".join([description, *contents]))
-        self.create_button.setEnabled(bool(key))
+        template = self._templates.get(_value(current))
+        self.details_panel.show_template(template)
+        self.create_button.setEnabled(template is not None)
 
-    def _create(self) -> None:
+    def _create(self, *_args: object) -> None:
+        """The template of the New page, in the colors chosen there."""
         key = self.gallery.current_value()
         if key:
-            self.templateChosen.emit(key)
+            self.templateChosen.emit(key, self.variants.current_variant() or "")
+
+    def _create_usual(self, key: str) -> None:
+        """A template of the Home page starts at once, in its usual colors."""
+        self.templateChosen.emit(key, "")
 
     def set_recent(self, paths: Sequence[Path]) -> None:
         """The recent projects that exist, on the Home and Open pages."""
