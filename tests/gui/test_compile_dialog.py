@@ -495,7 +495,9 @@ class TestBurn:
         assert burned == []  # not asked: nothing opens by itself
         assert dialog.burn_button.isVisible() and dialog.burn_button.isEnabled()
         assert dialog.burn_button.text() == "Graver le disque…"
-        assert dialog.burn_button.toolTip() == "Graver l'image ISO du disque sur un BD-R"
+        assert (
+            dialog.burn_button.toolTip() == "Graver l'image ISO du disque sur un BD-R ou un BD-RE"
+        )
         dialog.burn_button.click()
         assert burned == [tmp_path / "BDSTYLER.iso"] and dialog.burn_dialog is None
         assert dialog.step_label.text().startswith(HANDED_OVER)

@@ -4,6 +4,7 @@
     bdstyler-cli compile PROJECT --out FOLDER [--iso IMAGE] [--draft]
     bdstyler-cli inspect DISC [--project PROJECT]
     bdstyler-cli burn IMAGE [--drive DRIVE] [--speed SPEED] [--no-verify] [--no-eject]
+                            [--overwrite]
     bdstyler-cli burn --list-drives
     bdstyler-cli burn IMAGE --system-tool
 
@@ -21,12 +22,14 @@
   if ``--project`` names one, against what the project asks; the UDF structures of an ISO
   image; for both, what libbluray makes of them if ffprobe embeds it. The progress goes to the
   error output, as for ``compile``; Ctrl+C stops the reading.
-* ``burn`` burns an ISO image on a blank BD-R as "Burn the disc" does (:mod:`bdstyler.burn`):
-  the image is written, the disc is closed, read again and compared with the image, then
-  ejected. The drive is the one that holds a blank BD-R, or the one that ``--drive`` names
-  (``--list-drives`` names them all, with their disc). The progress goes to the error output.
-  Ctrl+C asks the burn to stop — a disc whose writing has begun is lost, and it is closed so
-  that the drive is left in order; a second Ctrl+C interrupts at once. ``--system-tool`` hands
+* ``burn`` burns an ISO image on a blank BD-R or on a BD-RE as "Burn the disc" does
+  (:mod:`bdstyler.burn`): the image is written, a BD-R is closed — a new BD-RE is formatted
+  first —, the disc is read again and compared with the image, then ejected. A BD-RE that holds
+  data is erased only with ``--overwrite``. The drive is the one that holds a disc to burn, or
+  the one that ``--drive`` names (``--list-drives`` names them all, with their disc). The
+  progress goes to the error output. Ctrl+C asks the burn to stop — a BD-R whose writing has
+  begun is lost, and it is closed so that the drive is left in order; a BD-RE can be burned
+  again —; a second Ctrl+C interrupts at once. ``--system-tool`` hands
   the image to the burning tool of the system instead (:mod:`bdstyler.burn.system_tool`) and
   returns at once: the burn is started and followed in the window of that tool.
 
@@ -250,13 +253,15 @@ def _parser() -> argparse.ArgumentParser:
     burn = commands.add_parser(
         "burn",
         add_help=False,
-        help=tr("grave une image ISO sur un BD-R"),
+        help=tr("grave une image ISO sur un BD-R ou un BD-RE"),
         description=tr(
-            "Grave une image ISO sur un BD-R vierge, comme « Graver le disque » : l'image est "
-            "écrite, le disque est fermé, relu en entier et comparé à l'image, puis éjecté. "
-            "Sans --drive, le graveur est celui qui contient un BD-R vierge ; sans --speed, la "
-            "vitesse est prudente (4× au plus). Ctrl+C arrête la gravure : un disque dont "
-            "l'écriture a commencé est perdu. --system-tool ouvre à la place l'outil de "
+            "Grave une image ISO sur un BD-R vierge ou un BD-RE, comme « Graver le disque » : "
+            "l'image est écrite, le disque est relu en entier et comparé à l'image, puis éjecté. "
+            "Un BD-R est fermé ; un BD-RE neuf est d'abord formaté, et un BD-RE qui contient des "
+            "données n'est effacé qu'avec --overwrite. Sans --drive, le graveur est celui qui "
+            "contient un disque à graver ; sans --speed, la vitesse est prudente (4× au plus). "
+            "Ctrl+C arrête la gravure : un BD-R dont l'écriture a commencé est perdu, un BD-RE "
+            "peut être gravé à nouveau. --system-tool ouvre à la place l'outil de "
             "gravure du système sur l'image et rend la main aussitôt. Code de sortie : 0 si le "
             "disque est gravé, 1 si la gravure échoue ou est impossible, 2 si l'image ou le "
             "graveur est introuvable, 130 si elle est interrompue."
@@ -286,6 +291,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     options.add_argument(
         "--no-eject", action="store_true", help=tr("n'éjecte pas le disque à la fin")
+    )
+    options.add_argument(
+        "--overwrite",
+        action="store_true",
+        help=tr("efface un BD-RE qui contient des données, et le grave"),
     )
     options.add_argument(
         "--list-drives",
@@ -534,8 +544,23 @@ def _burn(args: argparse.Namespace) -> int:
             name=image.name, size=format_size(image.stat().st_size, 2)
         )
     )
+    if disc is not None and disc.erases and not args.overwrite:
+        print(
+            tr("Erreur : {error}").format(
+                error=tr(
+                    "Le disque du graveur contient des données : ajoutez --overwrite pour les "
+                    "effacer et graver."
+                )
+            )
+        )
+        return PROBLEMS
     sys.stdout.flush()  # seen before the progress, even through a pipe
-    options = BurnOptions(speed=speed, verify=not args.no_verify, eject=not args.no_eject)
+    options = BurnOptions(
+        speed=speed,
+        verify=not args.no_verify,
+        eject=not args.no_eject,
+        overwrite=args.overwrite,
+    )
     stop = threading.Event()
     context = TaskContext(progress=_BurnProgress(sys.stderr), cancel=stop.is_set)
     try:
@@ -605,7 +630,8 @@ def _speed(text: str | None) -> int | None:
 
 def _drive_to_burn(backend: Backend, wanted: str | None) -> tuple[Drive, Disc | None]:
     """The drive to burn with, and its disc when it could be looked at: the one that
-    ``--drive`` names, otherwise the first one that holds a disc to burn, otherwise the first.
+    ``--drive`` names, otherwise the first one that holds a disc to burn — one that erases
+    nothing before one that does —, otherwise the first.
     """
     drives = backend.drives()
     if not drives:
@@ -622,9 +648,10 @@ def _drive_to_burn(backend: Backend, wanted: str | None) -> tuple[Drive, Disc | 
             )
         )
     discs = [(drive, _disc(backend, drive)) for drive in drives]
-    for drive, disc in discs:
-        if disc is not None and disc.ready:
-            return drive, disc
+    for erases in (False, True):
+        for drive, disc in discs:
+            if disc is not None and disc.ready and disc.erases is erases:
+                return drive, disc
     return discs[0]
 
 

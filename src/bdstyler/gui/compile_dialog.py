@@ -329,7 +329,8 @@ class CompileDialog(QDialog):
         self.burn_check.setToolTip(
             tr(
                 "Une fois le disque compilé, graver son image ISO : la gravure commence "
-                "d'elle-même si un BD-R vierge est dans le graveur"
+                "d'elle-même si un disque à graver est dans le graveur, après confirmation si "
+                "elle doit l'effacer"
             )
         )
         form.addRow("", self.burn_check)
@@ -732,7 +733,9 @@ class CompileDialog(QDialog):
         obstacle = self._burn_obstacle(report)
         self.burn_button.setVisible(succeeded)
         self.burn_button.setEnabled(not obstacle)
-        self.burn_button.setToolTip(obstacle or tr("Graver l'image ISO du disque sur un BD-R"))
+        self.burn_button.setToolTip(
+            obstacle or tr("Graver l'image ISO du disque sur un BD-R ou un BD-RE")
+        )
         self._update_times()
         self.setWindowTitle(tr("Compiler le disque — {name}").format(name=self._project.name))
         self._refresh()

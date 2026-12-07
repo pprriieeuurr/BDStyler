@@ -1,4 +1,4 @@
-"""The burn of a BD-R, command by command.
+"""The burn of a BD-R or of a BD-RE, command by command.
 
 A blank BD-R is written from its first sector to the last one of the image, in one go, then
 closed for good: this is the "sequential recording" of the Blu-ray recordable discs, the only
@@ -18,6 +18,18 @@ one that every player reads. In the order of :func:`burn`:
 
 No formatting, no spare area, no mode page: a BD-R needs none of them, and libburn and growisofs
 do the same. There is no "simulated burn" either: a BD-R drive has no such mode.
+
+A BD-RE is written over, as often as wanted, from its first sector:
+
+* one that was never formatted is formatted first (FORMAT UNIT): with spare areas that take the
+  place of defective blocks, of the size that the drive proposes, and a quick certification —
+  what dvd+rw-format does by default; the drive's own full format if it refuses that one;
+* one that holds something is burned only once the user agreed (:attr:`.BurnOptions.overwrite`);
+  what it holds is named from its volume descriptors (:mod:`.volume`);
+* the sectors are written in whole error-correction blocks, the last one completed with zeros,
+  and the disc is not closed: the buffer of the drive is flushed, and the disc is read again.
+
+A burn that fails or stops leaves a BD-RE that can be burned again.
 
 What the trials on a real drive taught (an HL-DT-ST BU40N, BD-R of 25 GB, December 2026) is
 kept here:
@@ -56,8 +68,8 @@ import logging
 import math
 import time
 from collections import deque
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import NoReturn
 
@@ -76,10 +88,18 @@ from .job import (
     format_speed,
 )
 from .mmc import (
+    FORMAT_FULL,
+    FORMAT_NO_SPARE_AREAS,
+    FORMAT_SPARE_AREAS,
+    FORMATTED,
+    NO_MEDIUM,
     PROFILE_BD_R,
+    PROFILE_BD_RE,
     PROFILE_BD_ROM,
     CloseFunction,
+    Configuration,
     DiscStatus,
+    FormatCapacity,
     Mmc,
     SessionState,
     WriteSpeed,
@@ -94,8 +114,9 @@ from .scsi import (
     Transport,
     TransportError,
 )
+from .volume import contents
 
-__all__ = ["MmcBackend", "Target", "burn", "examine"]
+__all__ = ["DiscFormat", "MmcBackend", "Target", "burn", "examine"]
 
 _LOG = logging.getLogger(__name__)
 
@@ -116,6 +137,22 @@ _RELOAD_PATIENCE = 600.0
 _PAUSE = 2.0
 #: Bytes per second below which a speed is not shown: the drive is starting, or adjusting.
 _SLOWEST_SHOWN = 2_000_000
+#: Share of the progress bar of the formatting of a BD-RE that never was.
+_FORMAT_SHARE = 0.15
+#: Seconds given to a drive to format a disc: a full certification of a large one is long.
+_FORMAT_PATIENCE = 4 * 3600.0
+
+
+@dataclass(frozen=True, slots=True)
+class DiscFormat:
+    """A format that FORMAT UNIT asks for: one of those that the drive offers for its disc."""
+
+    kind: int
+    #: Sectors of the disc once formatted so.
+    blocks: int
+    #: The certification of a format with spare areas.
+    subtype: int = 0
+    parameter: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,11 +167,15 @@ class Target:
     free: int
     #: Speeds of the drive for this disc, fastest first.
     speeds: tuple[WriteSpeed, ...] = ()
+    #: A BD-RE: written over, never closed.
+    rewritable: bool = False
+    #: The formats to ask of a BD-RE that never was formatted, the best one first.
+    formats: tuple[DiscFormat, ...] = ()
 
 
 def examine(drive: Mmc, *, appendable: bool = False) -> tuple[Disc, Target | None]:
     """What the drive holds, and where a burn would write; the target is ``None`` unless the
-    disc can be burned.
+    disc can be burned. A BD-RE that holds something has one too: the burn asks first.
 
     ``appendable``: a BD-R that already holds closed sessions is taken too (trials only).
     Raises :class:`~.scsi.ScsiError` or :class:`~.scsi.TransportError` when the drive answers
@@ -156,6 +197,8 @@ def examine(drive: Mmc, *, appendable: bool = False) -> tuple[Disc, Target | Non
         # a pressed disc — or a BD-R once it is closed: the drive of the trials calls so the
         # disc that it has just burned
         return Disc(DiscState.NOT_BLANK), None
+    if configuration.current_profile == PROFILE_BD_RE:
+        return _examine_rewritable(drive, configuration)
     if configuration.current_profile != PROFILE_BD_R:
         state = DiscState.UNSUPPORTED if configuration.current_profile else DiscState.NO_DISC
         return Disc(state, kind=kind), None
@@ -185,6 +228,59 @@ def examine(drive: Mmc, *, appendable: bool = False) -> tuple[Disc, Target | Non
     return disc, Target(track=track.number, start=start, free=track.free_blocks, speeds=speeds)
 
 
+def _examine_rewritable(drive: Mmc, configuration: Configuration) -> tuple[Disc, Target | None]:
+    """A BD-RE: written over as often as wanted, formatted first when it never was."""
+    kind = profile_name(PROFILE_BD_RE)
+    capacities = drive.format_capacities()
+    if not capacities or capacities[0].kind == NO_MEDIUM:
+        return Disc(DiscState.NOT_READY, detail="no format capacities"), None
+    media_id = drive.media_id()
+    state, label = DiscState.BLANK, ""
+    formats: tuple[DiscFormat, ...] = ()
+    if capacities[0].kind == FORMATTED:
+        blocks = capacities[0].blocks
+        held = contents(drive, blocks)
+        if not held.empty:
+            state, label = DiscState.OVERWRITABLE, held.name
+    else:
+        formats = _formats(capacities, configuration.certification)
+        if not formats:
+            disc = Disc(DiscState.UNSUPPORTED, kind=kind, media_id=media_id, rewritable=True)
+            return disc, None
+        blocks = formats[0].blocks
+    speeds = tuple(drive.write_speeds())
+    disc = Disc(
+        state,
+        kind=kind,
+        capacity=blocks * SECTOR,
+        media_id=media_id,
+        speeds=tuple(speed.kbps for speed in speeds),
+        rewritable=True,
+        unformatted=bool(formats),
+        label=label,
+    )
+    target = Target(track=0, start=0, free=blocks, speeds=speeds, rewritable=True, formats=formats)
+    return disc, target
+
+
+def _formats(capacities: Sequence[FormatCapacity], certification: int) -> tuple[DiscFormat, ...]:
+    """What to ask of a BD-RE that never was formatted, the best first: spare areas of the size
+    that the drive proposes (its first line of that kind), then its own full format; no spare
+    areas when it offers nothing else. The others take the size of a sector as parameter."""
+    offered = {line.kind: line for line in reversed(capacities[1:])}  # the first of each kind
+    found = []
+    spare = offered.get(FORMAT_SPARE_AREAS)
+    if spare is not None:
+        found.append(DiscFormat(spare.kind, spare.blocks, certification, spare.parameter))
+    full = offered.get(FORMAT_FULL)
+    if full is not None:
+        found.append(DiscFormat(full.kind, full.blocks, parameter=SECTOR))
+    bare = offered.get(FORMAT_NO_SPARE_AREAS)
+    if not found and bare is not None:
+        found.append(DiscFormat(bare.kind, bare.blocks, parameter=SECTOR))
+    return tuple(found)
+
+
 def burn(
     transport: Transport,
     image: Path,
@@ -197,11 +293,11 @@ def burn(
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
 ) -> BurnReport:
-    """Burns ``image`` on the blank BD-R of the drive behind ``transport``.
+    """Burns ``image`` on the blank BD-R, or on the BD-RE, of the drive behind ``transport``.
 
     ``context`` receives the progress and says when the user wants to stop; ``finalize`` and
-    ``appendable`` are for trials (see the module). The transport is claimed for the time of
-    the burn and released at the end; it is not closed.
+    ``appendable`` are for trials on a BD-R (see the module). The transport is claimed for the
+    time of the burn and released at the end; it is not closed.
 
     Raises :class:`~.job.BurnError` (its ``written`` says whether the disc is lost), or
     :class:`~.job.BurnCancelled` after a stop.
@@ -238,17 +334,32 @@ class _Burn:
         self.size = 0
         self.sectors = 0
         self.written = False  # a sector was sent to the drive: the disc is not blank any more
+        self.rewritable = False  # a BD-RE: what fails can be burned again
+        self.formatted = False  # the drive was asked to format the disc
         self.closing = False  # the closing of the session was started
         self.closed = True  # the drive recorded the closing
         self.speed: WriteSpeed | None = None  # the speed asked last
         self._last_report = -math.inf
         self.fraction = 0.0  # the progress told last
-        if options.verify:
-            self.write_share, self.close_share = _WRITE_SHARE, _CLOSE_SHARE
-        else:
-            self.write_share, self.close_share = _WRITE_SHARE_ALONE, _CLOSE_SHARE_ALONE
+        self._share_progress(formatting=False)
 
     # ------------------------------------------------------------------ progress, stop
+    def _share_progress(self, *, formatting: bool) -> None:
+        """Where each step lies on the progress bar: the formatting, the writing, the closing,
+        and the check, which has the rest."""
+        self.write_start = _FORMAT_SHARE if formatting else 0.0
+        if self.options.verify:
+            write, close = _WRITE_SHARE, _CLOSE_SHARE
+        else:
+            write, close = _WRITE_SHARE_ALONE, _CLOSE_SHARE_ALONE
+        rest = 1.0 - self.write_start
+        self.write_share, self.close_share = write * rest, close * rest
+
+    @property
+    def _written_at(self) -> float:
+        """The place of the end of the writing on the progress bar."""
+        return self.write_start + self.write_share
+
     def report(self, message: str, fraction: float, *, force: bool = True) -> None:
         """Tells the progress; a stop request is never raised from here."""
         now = self.clock()
@@ -286,41 +397,56 @@ class _Burn:
             return self._burn(started)
         except ScsiError as exc:
             raise BurnError(
-                _with_fate(
-                    tr("Le graveur a refusé une commande : {detail}.").format(detail=exc),
-                    self.written,
+                self._with_fate(
+                    tr("Le graveur a refusé une commande : {detail}.").format(detail=exc)
                 ),
                 written=self.written,
             ) from exc
         except TransportError as exc:
             raise BurnError(
-                _with_fate(
-                    tr("Le graveur ne répond plus : {detail}.").format(detail=exc), self.written
-                ),
+                self._with_fate(tr("Le graveur ne répond plus : {detail}.").format(detail=exc)),
                 written=self.written,
             ) from exc
         finally:
             self.transport.release()
 
+    def _with_fate(self, message: str) -> str:
+        """The failure, and what it leaves of the disc."""
+        if self.rewritable and (self.written or self.formatted):
+            return tr("{message} Le disque peut être gravé à nouveau.").format(message=message)
+        if self.written:
+            return tr("{message} Le disque est inutilisable.").format(message=message)
+        return tr("{message} Le disque n'a pas été touché.").format(message=message)
+
     def _burn(self, started: float) -> BurnReport:
         disc, target = self._target()
+        self.rewritable = target.rewritable
+        self._share_progress(formatting=bool(target.formats))
         _LOG.info(
-            "burning %s (%d sectors) on %s, disc %s, from sector %d",
+            "burning %s (%d sectors) on %s, %s %s, from sector %d",
             self.image.name,
             self.sectors,
             self.drive.name,
+            disc.kind or "disc",
             disc.media_id or "?",
             target.start,
         )
-        self._set_speed(target)
+        if not target.formats:  # a disc to format has its speeds once formatted
+            self._set_speed(target)
         if self.stop_requested():
-            raise BurnCancelled(written=False)
+            raise BurnCancelled(written=False, rewritable=self.rewritable)
         self._lock_tray(True)
         try:
+            if target.formats:
+                target = self._format(target)
+                self._set_speed(target)
             write_started = self.clock()
             self._write(target)
             write_seconds = self.clock() - write_started
-            self._close(target)
+            if target.rewritable:
+                self._flush()
+            else:
+                self._close(target)
             verified: bool | None = None
             if self.options.verify:
                 self._verify(target)
@@ -328,12 +454,12 @@ class _Burn:
         except (BurnError, BurnCancelled, ScsiError, TransportError):
             raise
         except BaseException:
-            # a fault of BDStyler itself, a Ctrl+C: the drive is well, and what was written is
-            # closed rather than left half-open
+            # a fault of BDStyler itself, a Ctrl+C: the drive is well, and what was written goes
+            # to the disc rather than staying half-done
             if self.written and not self.closing:
-                _LOG.exception("burn interrupted: closing the session")
+                _LOG.exception("burn interrupted: leaving the disc in order")
                 with contextlib.suppress(ScsiError, TransportError):
-                    self._end_session(target, CloseFunction.SESSION, told=False)
+                    self._leave(target)
             raise
         finally:
             self._lock_tray(False)
@@ -375,7 +501,61 @@ class _Burn:
             if disc.detail:
                 _LOG.info("%s", disc.detail)
             raise BurnError(obstacle or disc.describe())
+        if disc.erases and not self.options.overwrite:
+            raise BurnError(
+                tr(
+                    "Le {kind} du graveur contient des données : il faut confirmer qu'elles "
+                    "peuvent être effacées."
+                ).format(kind=disc.kind)
+            )
         return disc, target
+
+    # ------------------------------------------------------------------ formatting
+    def _format(self, target: Target) -> Target:
+        """Formats a BD-RE that never was; returns where the burn writes once it is."""
+        message = tr("Formatage du disque vierge, une seule fois…")
+        self.report(message, 0.0)
+        for number, wanted in enumerate(target.formats, 1):
+            try:
+                self.mmc.format_unit(
+                    wanted.blocks, wanted.kind, subtype=wanted.subtype, parameter=wanted.parameter
+                )
+                break
+            except ScsiError as exc:
+                if exc.sense.key != ILLEGAL_REQUEST or number == len(target.formats):
+                    raise
+                _LOG.warning("format %02Xh refused (%s): another one is tried", wanted.kind, exc)
+        self.formatted = True
+        # a drive takes a moment to start the format that it accepted: asked at once, it could
+        # still say that it is ready
+        self.sleep(1.0)
+
+        def formatting(progress: float | None) -> None:
+            fraction = self.fraction if progress is None else _FORMAT_SHARE * progress
+            if self.stop_requested():  # a format cannot be left half-done
+                said = tr("Arrêt demandé : le formatage doit d'abord se terminer…")
+            else:
+                said = message
+            self.report(said, fraction, force=False)
+
+        self.mmc.wait_until_ready(_FORMAT_PATIENCE, progress=formatting)
+        if self.stop_requested():
+            raise BurnCancelled(written=False, rewritable=True, formatted=True)
+        capacities = self.mmc.format_capacities()
+        if not capacities or capacities[0].kind != FORMATTED:
+            raise BurnError(self._with_fate(tr("Le graveur n'a pas formaté le disque.")))
+        blocks = capacities[0].blocks
+        _LOG.info("the disc is formatted: %d sectors", blocks)
+        if self.sectors > blocks:
+            raise BurnError(
+                self._with_fate(
+                    tr("L'image ({size}) ne tient pas sur le disque ({capacity}).").format(
+                        size=format_size(self.size, 2), capacity=format_size(blocks * SECTOR, 2)
+                    )
+                )
+            )
+        speeds = tuple(self.mmc.write_speeds()) or target.speeds
+        return replace(target, free=blocks, speeds=speeds, formats=())
 
     def _set_speed(self, target: Target) -> None:
         """Asks the drive for the speed of the options, or for the careful one."""
@@ -428,18 +608,21 @@ class _Burn:
         rate = _Rate(self.clock)
         slowed = False
         # the drive adjusts its laser before the first sector: half a minute without news
-        self.report(tr("Le graveur se prépare à écrire…"), 0.0)
+        self.report(tr("Le graveur se prépare à écrire…"), self.write_start)
         with self.image.open("rb") as source:
             while position < end:
                 if self.stop_requested():
                     self._abandon(target)
                 count = min(chunk, end - position)
-                data = _sectors(source.read(count * SECTOR), count, position, self.written)
+                data = self._sectors(source.read(count * SECTOR), count, position)
+                if target.rewritable and count < chunk:
+                    data += bytes((chunk - count) * SECTOR)  # a BD-RE takes whole blocks
                 lba = target.start + position
                 try:
                     self._send(lba, data)
                 except (ScsiError, TransportError) as exc:
-                    untouched = position == 0 and self._untouched(target)
+                    # nothing is lost with a BD-RE, nor with a BD-R that the drive says is blank
+                    untouched = position == 0 and (target.rewritable or self._untouched(target))
                     if untouched and not slowed and self._slow_down(target):
                         slowed = True
                         _LOG.warning("first write refused (%s): tried again, slower", exc)
@@ -452,7 +635,7 @@ class _Burn:
                 position += count
                 self.report(
                     self._writing_message(position, rate.after(position * SECTOR)),
-                    self.write_share * position / end,
+                    self.write_start + self.write_share * position / end,
                     force=position == end,
                 )
 
@@ -508,20 +691,49 @@ class _Burn:
             )
         else:
             message = tr("Le graveur ne répond plus : {detail}.").format(detail=error)
-        return BurnError(_with_fate(message, self.written), written=self.written)
+        return BurnError(self._with_fate(message), written=self.written)
 
     def _abandon(self, target: Target) -> NoReturn:
-        """Stops a burn at the user's request: what was written is closed, never completed."""
+        """Stops a burn at the user's request: what was written is never completed."""
         if self.written:
-            self.report(tr("Arrêt de la gravure : fermeture du disque…"), self.fraction)
-            _LOG.info("burn stopped by the user: closing the session")
+            if target.rewritable:
+                message = tr("Arrêt de la gravure…")
+            else:
+                message = tr("Arrêt de la gravure : fermeture du disque…")
+            self.report(message, self.fraction)
+            _LOG.info("burn stopped by the user")
             with contextlib.suppress(ScsiError, TransportError):
-                self._end_session(target, CloseFunction.SESSION, told=False)
-        raise BurnCancelled(written=self.written)
+                self._leave(target)
+        raise BurnCancelled(
+            written=self.written, rewritable=target.rewritable, formatted=self.formatted
+        )
+
+    def _leave(self, target: Target) -> None:
+        """What was written goes to the disc as it can: a BD-R is closed, never completed; a
+        BD-RE is only flushed."""
+        if not target.rewritable:
+            self._end_session(target, CloseFunction.SESSION, told=False)
+            return
+        self.closing = True
+        self.mmc.synchronize_cache()
+        self.mmc.wait_until_ready()
 
     # ------------------------------------------------------------------ closing
+    def _flush(self) -> None:
+        """A BD-RE is not closed: what the drive still holds goes to the disc."""
+        message = tr("Fin de l'écriture…")
+        self.report(message, self._written_at)
+        self.closing = True
+
+        def flushing(progress: float | None) -> None:
+            if progress is not None:
+                self.report(message, self._written_at + self.close_share * progress)
+
+        self.mmc.synchronize_cache()
+        self.mmc.wait_until_ready(progress=flushing)
+
     def _close(self, target: Target) -> None:
-        self.report(tr("Fermeture du disque…"), self.write_share)
+        self.report(tr("Fermeture du disque…"), self._written_at)
         function = CloseFunction.FINALIZE if self.finalize else CloseFunction.SESSION
         try:
             self.closed = self._end_session(target, function)
@@ -540,7 +752,7 @@ class _Burn:
         ``told``: the progress of the closing is reported. ``False`` is returned when the drive
         took the commands and did not record the closing.
         """
-        share = self.write_share
+        share = self._written_at
         self.closing = True
 
         def flushing(progress: float | None) -> None:
@@ -614,16 +826,16 @@ class _Burn:
     # ------------------------------------------------------------------ checking
     def _verify(self, target: Target) -> None:
         chunk = self._chunk()
-        base = self.write_share + self.close_share
+        base = self._written_at + self.close_share
         position, end = 0, self.sectors
         remedies = [self._respin, self._reload]
         self.report(tr("Vérification du disque…"), base)
         with self.image.open("rb") as source:
             while position < end:
                 if self.stop_requested():
-                    raise BurnCancelled(written=True, complete=True)
+                    raise BurnCancelled(written=True, complete=True, rewritable=self.rewritable)
                 count = min(chunk, end - position)
-                expected = _sectors(source.read(count * SECTOR), count, position, True)
+                expected = self._sectors(source.read(count * SECTOR), count, position)
                 lba = target.start + position
                 try:
                     read = self.mmc.read(lba, count)
@@ -692,7 +904,7 @@ class _Burn:
         is asked to. ``False``: the disc did not come back in time.
         """
         _LOG.info("the disc is loaded again for its check")
-        base = self.write_share + self.close_share
+        base = self._written_at + self.close_share
         self._lock_tray(False)
         try:
             self.mmc.eject()
@@ -704,7 +916,7 @@ class _Burn:
         waited_since = self.clock()
         while self.clock() - waited_since < _RELOAD_PATIENCE:
             if self.stop_requested():
-                raise BurnCancelled(written=True, complete=True)
+                raise BurnCancelled(written=True, complete=True, rewritable=self.rewritable)
             self.report(tr("Refermez le tiroir du graveur : le disque va être vérifié."), base)
             try:
                 self.mmc.test_unit_ready()
@@ -722,6 +934,23 @@ class _Burn:
             _LOG.warning("%s", exc)
             return False
         return True
+
+    # ------------------------------------------------------------------ the image
+    def _sectors(self, data: bytes, count: int, position: int) -> bytes:
+        """``count`` whole sectors of the image: the last one is completed with zeros."""
+        size = count * SECTOR
+        if len(data) == size:
+            return data
+        if len(data) <= size - SECTOR:  # more than the end of a sector is missing
+            raise BurnError(
+                self._with_fate(
+                    tr(
+                        "L'image a changé pendant la gravure : elle s'arrête au secteur {sector}."
+                    ).format(sector=position + len(data) // SECTOR)
+                ),
+                written=self.written,
+            )
+        return data + bytes(size - len(data))
 
 
 class _Rate:
@@ -745,37 +974,12 @@ class _Rate:
         return (done - samples[0][1]) / elapsed if elapsed >= 1.0 else 0.0
 
 
-def _sectors(data: bytes, count: int, position: int, written: bool) -> bytes:
-    """``count`` whole sectors of the image: the last one is completed with zeros."""
-    size = count * SECTOR
-    if len(data) == size:
-        return data
-    if len(data) <= size - SECTOR:  # more than the end of a sector is missing
-        raise BurnError(
-            _with_fate(
-                tr(
-                    "L'image a changé pendant la gravure : elle s'arrête au secteur {sector}."
-                ).format(sector=position + len(data) // SECTOR),
-                written,
-            ),
-            written=written,
-        )
-    return data + bytes(size - len(data))
-
-
 def _first_difference(left: bytes, right: bytes) -> int:
     """Offset of the first byte that differs."""
     for offset in range(0, min(len(left), len(right)), SECTOR):
         if left[offset : offset + SECTOR] != right[offset : offset + SECTOR]:
             return offset
     return min(len(left), len(right))
-
-
-def _with_fate(message: str, written: bool) -> str:
-    """The failure, and what it leaves of the disc."""
-    if written:
-        return tr("{message} Le disque est inutilisable.").format(message=message)
-    return tr("{message} Le disque n'a pas été touché.").format(message=message)
 
 
 def _unavailable(drive: Drive, error: TransportError) -> BurnError:

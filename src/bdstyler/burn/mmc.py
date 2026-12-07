@@ -3,12 +3,14 @@
 MMC (Multi-Media Commands) is the SCSI command set of CD, DVD and Blu-ray drives. :class:`Mmc`
 sends the commands that a burn needs through a :class:`~.scsi.Transport` and reads the answers
 into plain values: who the drive is, which disc it holds (its *profile*: ``0041h`` is a BD-R
-recorded sequentially), whether that disc is blank, where the next sector goes (the *next
-writable address* of its open track), how fast it can be written; then the write itself, the
-flush of the drive's buffer, the closing of the track and of the disc, and the read-back.
+recorded sequentially, ``0043h`` a BD-RE), whether that disc is blank or formatted, where the
+next sector goes (the *next writable address* of its open track), how fast it can be written;
+then the formatting of a rewritable disc, the write itself, the flush of the drive's buffer, the
+closing of the track and of the disc, and the read-back.
 
-The byte layouts follow the MMC-5 draft (mmc5r04) and were compared with what libburn and
-growisofs send. Nothing here decides anything: the order of a burn is in :mod:`.engine`.
+The byte layouts follow the MMC-5 draft (mmc5r04) and were compared with what libburn,
+growisofs and dvd+rw-format send. Nothing here decides anything: the order of a burn is in
+:mod:`.engine`.
 
 A drive that is busy says so ("becoming ready", "long write in progress"…) and wants to be
 asked again: :meth:`Mmc.run` does, for as long as the caller is ready to wait. A drive also
@@ -40,9 +42,17 @@ from .scsi import (
 
 __all__ = [
     "BD_1X_KBPS",
+    "CERTIFY_FULL",
+    "CERTIFY_QUICK",
+    "FORMATTED",
+    "FORMAT_FULL",
+    "FORMAT_NO_SPARE_AREAS",
+    "FORMAT_SPARE_AREAS",
+    "NO_MEDIUM",
     "PROFILE_BD_R",
     "PROFILE_BD_RE",
     "PROFILE_BD_ROM",
+    "UNFORMATTED",
     "CloseFunction",
     "Configuration",
     "DiscInformation",
@@ -63,6 +73,15 @@ _LOG = logging.getLogger(__name__)
 PROFILE_BD_ROM, PROFILE_BD_R, PROFILE_BD_R_RANDOM, PROFILE_BD_RE = 0x40, 0x41, 0x42, 0x43
 #: Feature "BD Write": the drive can write BD-R or BD-RE discs.
 FEATURE_PROFILE_LIST, FEATURE_BD_WRITE = 0x0000, 0x0041
+#: Feature "Formattable": what the drive can check of a disc while it formats it.
+FEATURE_FORMATTABLE = 0x0023
+#: Formats of a BD-RE, as READ FORMAT CAPACITIES lists them and FORMAT UNIT asks for them: the
+#: drive's own full format, with spare areas that take the place of defective blocks, without.
+FORMAT_FULL, FORMAT_SPARE_AREAS, FORMAT_NO_SPARE_AREAS = 0x00, 0x30, 0x31
+#: Certification of a format with spare areas: the whole disc is checked, or a small part only.
+CERTIFY_FULL, CERTIFY_QUICK = 0b10, 0b11
+#: What the first line of READ FORMAT CAPACITIES says of the disc as it is.
+UNFORMATTED, FORMATTED, NO_MEDIUM = 1, 2, 3
 #: The nominal speed of a Blu-ray disc, "1×": 36 Mbit/s, in the unit of the drives (1000 bytes
 #: per second).
 BD_1X_KBPS = 4495.625
@@ -178,6 +197,15 @@ class Configuration:
         """The drive is a Blu-ray burner."""
         return FEATURE_BD_WRITE in self.features
 
+    @property
+    def certification(self) -> int:
+        """What FORMAT UNIT is asked to check: a quick certification when the drive offers one
+        (or says nothing of it), a full one when it offers that one only, nothing otherwise."""
+        feature = self.features.get(FEATURE_FORMATTABLE)
+        if feature is None or not feature.data or feature.data[0] & 0x02:
+            return CERTIFY_QUICK
+        return CERTIFY_FULL if feature.data[0] & 0x01 else 0
+
 
 @dataclass(frozen=True, slots=True)
 class DiscInformation:
@@ -234,9 +262,10 @@ class FormatCapacity:
     """A line of READ FORMAT CAPACITIES: sectors, and what they are the capacity of."""
 
     blocks: int
-    #: For the first line: 1 unformatted or blank, 2 formatted, 3 no disc; for the others, the
-    #: format type that would give this capacity.
+    #: For the first line: :data:`UNFORMATTED` or blank, :data:`FORMATTED`, :data:`NO_MEDIUM`;
+    #: for the others, the format type that would give this capacity.
     kind: int
+    #: For the others, what the format type takes with it (a BD-RE with spare areas: their size).
     parameter: int
 
 
@@ -512,6 +541,18 @@ class Mmc:
         cdb = bytes([0xB6, 0, 0, 0, 0, 0, 0, 0, 0x00, 0, len(descriptor), 0])
         self.run(cdb, data_out=bytes(descriptor), patience=5.0)
 
+    # ------------------------------------------------------------------ formatting
+    def format_unit(self, blocks: int, kind: int, *, subtype: int = 0, parameter: int = 0) -> None:
+        """FORMAT UNIT: formats a rewritable disc to ``blocks`` sectors in the format ``kind``,
+        one that :meth:`format_capacities` offers with its ``parameter``. What the disc holds is
+        lost. The command returns at once (Immed); :meth:`wait_until_ready` follows the work."""
+        descriptor = blocks.to_bytes(4, "big") + bytes([(kind << 2) | subtype])
+        descriptor += parameter.to_bytes(3, "big")
+        # the list header: "format options valid" and "immediately", then one descriptor
+        data = bytes([0, 0x82, 0, len(descriptor)]) + descriptor
+        cdb = bytes([0x04, 0x11, 0, 0, 0, 0])  # a parameter list follows, format code 1
+        self._logged(cdb, data_out=data, timeout=LONG_TIMEOUT, patience=LONG_TIMEOUT)
+
     # ------------------------------------------------------------------ writing
     def write(self, lba: int, data: Buffer, *, patience: float = LONG_TIMEOUT) -> None:
         """WRITE(10): whole sectors, at ``lba``. A drive whose buffer is full says "long write
@@ -555,14 +596,24 @@ class Mmc:
         """START STOP UNIT: opens the tray."""
         self._logged(bytes([0x1B, 0, 0, 0, 0x02, 0]), timeout=LONG_TIMEOUT, patience=10.0)
 
-    def _logged(self, cdb: bytes, *, timeout: float = DEFAULT_TIMEOUT, patience: float) -> None:
-        """A command without data that changes something: the journal keeps it."""
+    def _logged(
+        self,
+        cdb: bytes,
+        *,
+        data_out: Buffer | None = None,
+        timeout: float = DEFAULT_TIMEOUT,
+        patience: float,
+    ) -> None:
+        """A command that changes something: the journal keeps it, with the data it sends."""
+        sent = cdb.hex(" ")
+        if data_out is not None:
+            sent += " / " + bytes(data_out).hex(" ")
         try:
-            self.run(cdb, timeout=timeout, patience=patience)
+            self.run(cdb, data_out=data_out, timeout=timeout, patience=patience)
         except ScsiError as exc:
-            _LOG.info("%s — %s", cdb.hex(" "), exc)
+            _LOG.info("%s — %s", sent, exc)
             raise
-        _LOG.info("%s — %s: done", cdb.hex(" "), command_name(cdb))
+        _LOG.info("%s — %s: done", sent, command_name(cdb))
 
 
 def _text(raw: bytes) -> str:

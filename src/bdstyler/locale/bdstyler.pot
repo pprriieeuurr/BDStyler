@@ -861,6 +861,45 @@ msgid "Le graveur ne répond plus : {detail}."
 msgstr ""
 
 #: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "{message} Le disque peut être gravé à nouveau."
+msgstr ""
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "{message} Le disque est inutilisable."
+msgstr ""
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "{message} Le disque n'a pas été touché."
+msgstr ""
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
+"Le {kind} du graveur contient des données : il faut confirmer qu'elles "
+"peuvent être effacées."
+msgstr ""
+
+#: bdstyler/burn/engine.py
+msgid "Formatage du disque vierge, une seule fois…"
+msgstr ""
+
+#: bdstyler/burn/engine.py
+msgid "Arrêt demandé : le formatage doit d'abord se terminer…"
+msgstr ""
+
+#: bdstyler/burn/engine.py
+msgid "Le graveur n'a pas formaté le disque."
+msgstr ""
+
+#: bdstyler/burn/engine.py bdstyler/burn/job.py
+#, python-brace-format
+msgid "L'image ({size}) ne tient pas sur le disque ({capacity})."
+msgstr ""
+
+#: bdstyler/burn/engine.py
 msgid "Le graveur se prépare à écrire…"
 msgstr ""
 
@@ -885,7 +924,15 @@ msgid "La gravure a échoué au secteur {sector} : {detail}."
 msgstr ""
 
 #: bdstyler/burn/engine.py
+msgid "Arrêt de la gravure…"
+msgstr ""
+
+#: bdstyler/burn/engine.py
 msgid "Arrêt de la gravure : fermeture du disque…"
+msgstr ""
+
+#: bdstyler/burn/engine.py
+msgid "Fin de l'écriture…"
 msgstr ""
 
 #: bdstyler/burn/engine.py
@@ -941,16 +988,6 @@ msgstr ""
 
 #: bdstyler/burn/engine.py
 #, python-brace-format
-msgid "{message} Le disque est inutilisable."
-msgstr ""
-
-#: bdstyler/burn/engine.py
-#, python-brace-format
-msgid "{message} Le disque n'a pas été touché."
-msgstr ""
-
-#: bdstyler/burn/engine.py
-#, python-brace-format
 msgid ""
 "Le graveur « {drive} » est utilisé par un autre programme, ou des fichiers "
 "de son disque sont ouverts : fermez-les, puis recommencez."
@@ -978,7 +1015,22 @@ msgstr ""
 
 #: bdstyler/burn/job.py
 #, python-brace-format
+msgid "{kind} vierge, {capacity}, formaté avant la gravure"
+msgstr ""
+
+#: bdstyler/burn/job.py
+#, python-brace-format
 msgid "{kind} vierge, {capacity}"
+msgstr ""
+
+#: bdstyler/burn/job.py
+#, python-brace-format
+msgid "{kind} contenant « {label} », {capacity} : la gravure l'effacera"
+msgstr ""
+
+#: bdstyler/burn/job.py
+#, python-brace-format
+msgid "{kind} contenant des données, {capacity} : la gravure les effacera"
 msgstr ""
 
 #: bdstyler/burn/job.py
@@ -990,21 +1042,29 @@ msgid "Le graveur n'est pas prêt : il examine peut-être son disque."
 msgstr ""
 
 #: bdstyler/burn/job.py
-msgid "Le disque du graveur est déjà gravé : il faut un BD-R vierge."
+msgid ""
+"Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
 msgstr ""
 
 #: bdstyler/burn/job.py
 #, python-brace-format
-msgid "Le {kind} du graveur a déjà été gravé : il faut un BD-R vierge."
+msgid ""
+"Le {kind} du graveur a déjà été gravé : il faut un BD-R vierge ou un BD-RE."
 msgstr ""
 
 #: bdstyler/burn/job.py
 #, python-brace-format
-msgid "Le disque du graveur est un {kind} : il faut un BD-R vierge."
+msgid "Le graveur ne sait pas formater ce {kind}."
 msgstr ""
 
 #: bdstyler/burn/job.py
-msgid "Le disque du graveur n'est pas un BD-R vierge."
+#, python-brace-format
+msgid ""
+"Le disque du graveur est un {kind} : il faut un BD-R vierge ou un BD-RE."
+msgstr ""
+
+#: bdstyler/burn/job.py
+msgid "Le disque du graveur n'est ni un BD-R vierge ni un BD-RE."
 msgstr ""
 
 #: bdstyler/burn/job.py
@@ -1013,11 +1073,6 @@ msgstr ""
 
 #: bdstyler/burn/job.py
 msgid "Le système vérifiera le disque au moment de graver."
-msgstr ""
-
-#: bdstyler/burn/job.py
-#, python-brace-format
-msgid "L'image ({size}) ne tient pas sur le disque ({capacity})."
 msgstr ""
 
 #: bdstyler/burn/job.py
@@ -1045,7 +1100,17 @@ msgid "Vérification interrompue : le disque est gravé, mais n'a pas été relu
 msgstr ""
 
 #: bdstyler/burn/job.py
+msgid ""
+"Gravure interrompue : le disque est incomplet ; il peut être gravé à nouveau."
+msgstr ""
+
+#: bdstyler/burn/job.py
 msgid "Gravure interrompue : le disque est incomplet et ne peut plus servir."
+msgstr ""
+
+#: bdstyler/burn/job.py
+msgid ""
+"Gravure annulée avant d'écrire : le disque est formaté, rien n'y est gravé."
 msgstr ""
 
 #: bdstyler/burn/job.py
@@ -1251,20 +1316,22 @@ msgid "compare le dossier du disque à ce que demande ce projet"
 msgstr ""
 
 #: bdstyler/cli.py
-msgid "grave une image ISO sur un BD-R"
+msgid "grave une image ISO sur un BD-R ou un BD-RE"
 msgstr ""
 
 #: bdstyler/cli.py
 msgid ""
-"Grave une image ISO sur un BD-R vierge, comme « Graver le disque » : l'image "
-"est écrite, le disque est fermé, relu en entier et comparé à l'image, puis "
-"éjecté. Sans --drive, le graveur est celui qui contient un BD-R vierge ; "
-"sans --speed, la vitesse est prudente (4× au plus). Ctrl+C arrête la gravure "
-": un disque dont l'écriture a commencé est perdu. --system-tool ouvre à la "
-"place l'outil de gravure du système sur l'image et rend la main aussitôt. "
-"Code de sortie : 0 si le disque est gravé, 1 si la gravure échoue ou est "
-"impossible, 2 si l'image ou le graveur est introuvable, 130 si elle est "
-"interrompue."
+"Grave une image ISO sur un BD-R vierge ou un BD-RE, comme « Graver le disque "
+"» : l'image est écrite, le disque est relu en entier et comparé à l'image, "
+"puis éjecté. Un BD-R est fermé ; un BD-RE neuf est d'abord formaté, et un "
+"BD-RE qui contient des données n'est effacé qu'avec --overwrite. Sans "
+"--drive, le graveur est celui qui contient un disque à graver ; sans "
+"--speed, la vitesse est prudente (4× au plus). Ctrl+C arrête la gravure : un "
+"BD-R dont l'écriture a commencé est perdu, un BD-RE peut être gravé à "
+"nouveau. --system-tool ouvre à la place l'outil de gravure du système sur "
+"l'image et rend la main aussitôt. Code de sortie : 0 si le disque est gravé, "
+"1 si la gravure échoue ou est impossible, 2 si l'image ou le graveur est "
+"introuvable, 130 si elle est interrompue."
 msgstr ""
 
 #: bdstyler/cli.py
@@ -1294,6 +1361,10 @@ msgstr ""
 
 #: bdstyler/cli.py
 msgid "n'éjecte pas le disque à la fin"
+msgstr ""
+
+#: bdstyler/cli.py
+msgid "efface un BD-RE qui contient des données, et le grave"
 msgstr ""
 
 #: bdstyler/cli.py
@@ -1382,6 +1453,12 @@ msgstr ""
 #: bdstyler/cli.py bdstyler/gui/burn_dialog.py
 #, python-brace-format
 msgid "Image : {name} ({size})"
+msgstr ""
+
+#: bdstyler/cli.py
+msgid ""
+"Le disque du graveur contient des données : ajoutez --overwrite pour les "
+"effacer et graver."
 msgstr ""
 
 #: bdstyler/cli.py
@@ -3022,7 +3099,9 @@ msgid "&Graver une image ISO…"
 msgstr ""
 
 #: bdstyler/gui/actions.py
-msgid "Graver une image ISO sur un BD-R, celle d'un disque compilé par exemple"
+msgid ""
+"Graver une image ISO sur un BD-R ou un BD-RE, celle d'un disque compilé par "
+"exemple"
 msgstr ""
 
 #: bdstyler/gui/actions.py
@@ -3400,9 +3479,8 @@ msgstr ""
 
 #: bdstyler/gui/burn_dialog.py
 msgid ""
-"Automatique : la vitesse la plus rapide jusqu'à 4×, la plus sûre pour un "
-"disque qui ne s'écrit qu'une fois ; les autres sont celles que le graveur "
-"annonce pour ce disque"
+"Automatique : la vitesse la plus rapide jusqu'à 4×, la plus sûre ; les "
+"autres sont celles que le graveur annonce pour ce disque"
 msgstr ""
 
 #: bdstyler/gui/burn_dialog.py
@@ -3424,9 +3502,9 @@ msgstr ""
 
 #: bdstyler/gui/burn_dialog.py
 msgid ""
-"BDStyler grave les BD-R vierges. Un disque dont l'écriture a commencé ne se "
-"reprend pas : pendant la gravure, ne débranchez pas le graveur et laissez "
-"l'ordinateur allumé."
+"BDStyler grave les BD-R vierges et les BD-RE. Un BD-R dont l'écriture a "
+"commencé ne se reprend pas, un BD-RE peut être gravé à nouveau. Pendant la "
+"gravure, ne débranchez pas le graveur et laissez l'ordinateur allumé."
 msgstr ""
 
 #: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
@@ -3439,8 +3517,8 @@ msgstr ""
 
 #: bdstyler/gui/burn_dialog.py
 msgid ""
-"Confier plutôt l'image à l'outil de gravure du système : pour un disque "
-"réinscriptible, un DVD, ou un graveur que BDStyler ne voit pas"
+"Confier plutôt l'image à l'outil de gravure du système : pour un autre "
+"disque, ou un graveur que BDStyler ne voit pas"
 msgstr ""
 
 #: bdstyler/gui/burn_dialog.py bdstyler/gui/modern/window.py
@@ -3528,6 +3606,12 @@ msgstr ""
 #: bdstyler/gui/burn_dialog.py
 msgid ""
 "Erreur interne pendant la gravure (détails dans le journal). Si l'écriture "
+"avait commencé, le disque est à graver à nouveau."
+msgstr ""
+
+#: bdstyler/gui/burn_dialog.py
+msgid ""
+"Erreur interne pendant la gravure (détails dans le journal). Si l'écriture "
 "avait commencé, le disque est perdu."
 msgstr ""
 
@@ -3541,12 +3625,34 @@ msgstr ""
 msgid "Écoulé : {duration}"
 msgstr ""
 
+#: bdstyler/gui/burn_dialog.py
+msgid "Arrêter la gravure ? Le disque devra être gravé à nouveau."
+msgstr ""
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Arrêter la gravure ? Un disque dont l'écriture a commencé sera perdu."
+msgstr ""
+
 #: bdstyler/gui/burn_dialog.py bdstyler/gui/main_window.py
 msgid "Gravure en cours"
 msgstr ""
 
 #: bdstyler/gui/burn_dialog.py
-msgid "Arrêter la gravure ? Un disque dont l'écriture a commencé sera perdu."
+#, python-brace-format
+msgid ""
+"Le {kind} du graveur contient « {label} ». La gravure l'effacera "
+"définitivement. Continuer ?"
+msgstr ""
+
+#: bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid ""
+"Le {kind} du graveur contient des données. La gravure les effacera "
+"définitivement. Continuer ?"
+msgstr ""
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Effacer le disque ?"
 msgstr ""
 
 #: bdstyler/gui/chapter_editor.py
@@ -3744,7 +3850,8 @@ msgstr ""
 #: bdstyler/gui/compile_dialog.py
 msgid ""
 "Une fois le disque compilé, graver son image ISO : la gravure commence "
-"d'elle-même si un BD-R vierge est dans le graveur"
+"d'elle-même si un disque à graver est dans le graveur, après confirmation si "
+"elle doit l'effacer"
 msgstr ""
 
 #: bdstyler/gui/compile_dialog.py
@@ -3837,7 +3944,7 @@ msgid "Annulé."
 msgstr ""
 
 #: bdstyler/gui/compile_dialog.py
-msgid "Graver l'image ISO du disque sur un BD-R"
+msgid "Graver l'image ISO du disque sur un BD-R ou un BD-RE"
 msgstr ""
 
 #: bdstyler/gui/compile_dialog.py

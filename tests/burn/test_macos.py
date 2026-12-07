@@ -208,6 +208,9 @@ class TestTheCommand:
         assert command[command.index("-speed") + 1] == "2"
         assert "-device" not in command  # hdiutil chooses the burner
         assert command[-1] == str(image)
+        assert "-erase" not in command  # nothing is erased unasked
+        asked = burn_command("hdiutil", image, Drive("", ""), BurnOptions(overwrite=True))
+        assert "-erase" in asked and asked[-1] == str(image)
 
     @pytest.mark.parametrize(
         ("kbps", "argument"),

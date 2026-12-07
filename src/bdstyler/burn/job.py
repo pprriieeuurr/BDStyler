@@ -98,15 +98,17 @@ class Drive:
 class DiscState(enum.Enum):
     """What a burn can do with what is in the drive."""
 
-    #: A blank BD-R: it can be burned.
+    #: A blank BD-R, or a BD-RE that holds nothing: it can be burned.
     BLANK = "blank"
+    #: A BD-RE that holds something: a burn erases it, once the user agrees.
+    OVERWRITABLE = "overwritable"
     #: The drive is empty, or its tray is open.
     NO_DISC = "no-disc"
     #: The drive is still looking at its disc.
     NOT_READY = "not-ready"
     #: A BD-R that was written already.
     NOT_BLANK = "not-blank"
-    #: Not a BD-R: a CD, a DVD, a pressed or a rewritable Blu-ray disc.
+    #: Neither a BD-R nor a BD-RE: a CD, a DVD, a pressed Blu-ray disc.
     UNSUPPORTED = "unsupported"
     #: The drive burns no Blu-ray disc.
     NOT_A_BURNER = "not-a-burner"
@@ -129,44 +131,71 @@ class Disc:
     speeds: tuple[int, ...] = ()
     #: What the drive answered when it is not ready, for the journal.
     detail: str = ""
+    #: A BD-RE: it can be written again.
+    rewritable: bool = False
+    #: A BD-RE that was never formatted: the burn formats it first.
+    unformatted: bool = False
+    #: The name of what a BD-RE holds; empty when it holds nothing or gives no name.
+    label: str = ""
 
     @property
     def ready(self) -> bool:
-        """A burn may start: a blank BD-R, or a disc that the system checks itself."""
-        return self.state in (DiscState.BLANK, DiscState.UNKNOWN)
+        """A burn may start: a blank BD-R, a BD-RE — after the user agreed if it holds
+        something (:attr:`erases`) —, or a disc that the system checks itself."""
+        return self.state in (DiscState.BLANK, DiscState.OVERWRITABLE, DiscState.UNKNOWN)
+
+    @property
+    def erases(self) -> bool:
+        """A burn erases what the disc holds: the user must agree first."""
+        return self.state is DiscState.OVERWRITABLE
 
     def describe(self) -> str:
         """The disc in one sentence, for the user."""
         if self.state is DiscState.BLANK:
-            text = tr("{kind} vierge, {capacity}").format(
-                kind=self.kind or "BD-R", capacity=format_size(self.capacity)
-            )
+            if self.unformatted:
+                text = tr("{kind} vierge, {capacity}, formaté avant la gravure")
+            else:
+                text = tr("{kind} vierge, {capacity}")
+            text = text.format(kind=self.kind or "BD-R", capacity=format_size(self.capacity))
             return f"{text} ({self.media_id})" if self.media_id else text
+        if self.state is DiscState.OVERWRITABLE:
+            if self.label:
+                return tr(
+                    "{kind} contenant « {label} », {capacity} : la gravure l'effacera"
+                ).format(kind=self.kind, label=self.label, capacity=format_size(self.capacity))
+            return tr("{kind} contenant des données, {capacity} : la gravure les effacera").format(
+                kind=self.kind, capacity=format_size(self.capacity)
+            )
         if self.state is DiscState.NO_DISC:
             return tr("Aucun disque dans le graveur.")
         if self.state is DiscState.NOT_READY:
             return tr("Le graveur n'est pas prêt : il examine peut-être son disque.")
         if self.state is DiscState.NOT_BLANK:
             if not self.kind:  # a closed disc, whatever it was
-                return tr("Le disque du graveur est déjà gravé : il faut un BD-R vierge.")
-            return tr("Le {kind} du graveur a déjà été gravé : il faut un BD-R vierge.").format(
-                kind=self.kind
-            )
-        if self.state is DiscState.UNSUPPORTED:
-            if self.kind:
-                return tr("Le disque du graveur est un {kind} : il faut un BD-R vierge.").format(
-                    kind=self.kind
+                return tr(
+                    "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
                 )
-            return tr("Le disque du graveur n'est pas un BD-R vierge.")
+            return tr(
+                "Le {kind} du graveur a déjà été gravé : il faut un BD-R vierge ou un BD-RE."
+            ).format(kind=self.kind)
+        if self.state is DiscState.UNSUPPORTED:
+            if self.rewritable:
+                return tr("Le graveur ne sait pas formater ce {kind}.").format(kind=self.kind)
+            if self.kind:
+                return tr(
+                    "Le disque du graveur est un {kind} : il faut un BD-R vierge ou un BD-RE."
+                ).format(kind=self.kind)
+            return tr("Le disque du graveur n'est ni un BD-R vierge ni un BD-RE.")
         if self.state is DiscState.NOT_A_BURNER:
             return tr("Ce lecteur ne grave pas les disques Blu-ray.")
         return tr("Le système vérifiera le disque au moment de graver.")
 
     def obstacle(self, image_size: int) -> str | None:
-        """Why an image of ``image_size`` bytes cannot be burned on this disc; ``None``: it can."""
+        """Why an image of ``image_size`` bytes cannot be burned on this disc; ``None``: it can,
+        once the user agreed to what it erases (:attr:`erases`)."""
         if not self.ready:
             return self.describe()
-        if self.state is DiscState.BLANK and image_size > self.capacity:
+        if self.state is not DiscState.UNKNOWN and image_size > self.capacity:
             return tr("L'image ({size}) ne tient pas sur le disque ({capacity}).").format(
                 size=format_size(image_size, 2), capacity=format_size(self.capacity, 2)
             )
@@ -184,6 +213,8 @@ class BurnOptions:
     verify: bool = True
     #: Open the tray once everything is done.
     eject: bool = True
+    #: A BD-RE that holds something may be erased: the user agreed (:attr:`Disc.erases`).
+    overwrite: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,8 +264,8 @@ class BurnReport:
 class BurnError(ToolError):
     """The burn failed; the message is addressed to the user.
 
-    ``written``: the disc received data, a write-once disc is therefore lost; ``False``: it is
-    as it was.
+    ``written``: the disc received data — a write-once disc is therefore lost, a rewritable one
+    must be burned again; ``False``: nothing of the image reached it.
     """
 
     def __init__(self, message: str, *, written: bool = False) -> None:
@@ -246,20 +277,36 @@ class BurnCancelled(OperationCancelled):
     """The burn was stopped at the user's request.
 
     ``written``: the disc received data before the stop (a write-once disc is lost);
-    ``complete``: everything was written and the disc was closed, only its check was stopped.
+    ``complete``: everything was written and the disc was closed, only its check was stopped;
+    ``rewritable``: the disc can be burned again; ``formatted``: it was formatted for this burn.
     """
 
-    def __init__(self, *, written: bool, complete: bool = False) -> None:
+    def __init__(
+        self,
+        *,
+        written: bool,
+        complete: bool = False,
+        rewritable: bool = False,
+        formatted: bool = False,
+    ) -> None:
         super().__init__()
         self.written = written
         self.complete = complete
+        self.rewritable = rewritable
+        self.formatted = formatted
 
     def describe(self) -> str:
         """What the stop leaves, for the user."""
         if self.complete:
             return tr("Vérification interrompue : le disque est gravé, mais n'a pas été relu.")
         if self.written:
+            if self.rewritable:
+                return tr(
+                    "Gravure interrompue : le disque est incomplet ; il peut être gravé à nouveau."
+                )
             return tr("Gravure interrompue : le disque est incomplet et ne peut plus servir.")
+        if self.formatted:
+            return tr("Gravure annulée avant d'écrire : le disque est formaté, rien n'y est gravé.")
         return tr("Gravure annulée avant d'écrire : le disque n'a pas été touché.")
 
 

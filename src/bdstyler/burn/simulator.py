@@ -6,8 +6,10 @@ that fails is not lost —, and what it answers follows, byte for byte, what a r
 answered (an HL-DT-ST BU40N holding a blank BD-R; ``tests/burn/data``).
 
 It keeps the rules that a real BD-R enforces: a sector is written once, at the next writable
-address and nowhere else; a closed session takes nothing more; a finalized disc neither. What
-makes a burn fail can be asked of it: a drive whose buffer is full for a while
+address and nowhere else; a closed session takes nothing more; a finalized disc neither. A BD-RE
+(``profile=0x43``) is formatted, then written over anywhere, in whole error-correction blocks; it
+is never closed, and it offers the formats that the real drive offered for a new one. What makes
+a burn fail can be asked of it: a drive whose buffer is full for a while
 (``busy_writes``), an operation that takes time to end (``settle_polls``), a sector that cannot
 be written (``fail_write_at``) or read (``fail_read_at``), one that reads back differently
 (``corrupt_sector``), a drive held by another program (``in_use``) — and what the real drive of
@@ -29,7 +31,7 @@ import time
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
-from .mmc import PROFILE_BD_R, PROFILE_BD_ROM, WriteSpeed
+from .mmc import PROFILE_BD_R, PROFILE_BD_RE, PROFILE_BD_ROM, WriteSpeed
 from .scsi import (
     DEFAULT_TIMEOUT,
     ILLEGAL_REQUEST,
@@ -50,6 +52,16 @@ __all__ = ["BD25_SECTORS", "RecordedDrive", "SimulatedClock", "SimulatedDrive"]
 BD25_SECTORS = 12_219_392
 #: Sectors of an error-correction block: a closed track ends on one.
 _CLUSTER = 32
+#: What the drive of the trials offered for a new single-layer BD-RE: format type, sectors of the
+#: disc once formatted so, and the parameter of the line (spare areas in blocks, or the size of a
+#: sector).
+_BD_RE_FORMATS = (
+    (0x00, 11_826_176, 12_288),
+    (0x30, 11_826_176, 12_288),
+    (0x30, 11_564_032, 20_480),
+    (0x30, 12_088_320, 4_096),
+    (0x31, BD25_SECTORS, SECTOR),
+)
 
 _DEFAULT_SPEEDS = (
     WriteSpeed(kbps=26976, read_kbps=26976, end_lba=BD25_SECTORS - 1, rotation=1),
@@ -188,6 +200,22 @@ class SimulatedDrive:
     #: Seconds that a megabyte takes to be written or read (0: no waiting).
     seconds_per_megabyte: float = 0.0
 
+    # a BD-RE
+    #: It was formatted; ``False``: a new one.
+    formatted: bool = True
+    #: Its sectors once formatted.
+    formatted_blocks: int = 11_826_176
+    #: The drive checks a disc quickly while it formats it (feature "Formattable").
+    quick_certification: bool = True
+    #: Format types that the drive refuses.
+    refused_formats: tuple[int, ...] = ()
+    #: "Format in progress" answers while the disc is formatted.
+    format_polls: int = 3
+    #: The sectors that were never written cannot be read.
+    blank_reads_fail: bool = False
+    #: Every format asked: (type, sub-type, sectors, parameter).
+    formats_asked: list[tuple[int, int, int, int]] = field(default_factory=list)
+
     # what happened
     data: bytearray = field(default_factory=bytearray)
     tracks: list[_Track] = field(default_factory=lambda: [_Track(start=0)])
@@ -207,6 +235,7 @@ class SimulatedDrive:
     #: Times the tray was opened.
     ejections: int = 0
     _settling: int = 0
+    _formatting: int = 0
     _stale: bool = False
     _open_polls: int = 0
 
@@ -268,6 +297,10 @@ class SimulatedDrive:
         if self._settling > 0:
             self._settling -= 1
             raise ScsiError(cdb, Sense(NOT_READY, 0x04, 0x08, progress=0.5))
+        if self._formatting > 0:
+            done = 1.0 - self._formatting / (self.format_polls + 1)
+            self._formatting -= 1
+            raise ScsiError(cdb, Sense(NOT_READY, 0x04, 0x04, progress=done))
 
     @property
     def open_track(self) -> _Track:
@@ -331,6 +364,11 @@ class SimulatedDrive:
         )
         features = _feature(0x0000, 0x03, profiles)
         features += _feature(0x0001, 0x0B, bytes([0, 0, 0, 0x07, 0x01, 0, 0, 0]))
+        certifications = 0x09 | (0x02 if self.quick_certification else 0)
+        formattable = certifications if profile == PROFILE_BD_RE else 0x08
+        features += _feature(
+            0x0023, 0x09 if profile in (0x41, 0x42, 0x43) else 0x08, bytes([formattable]) + bytes(7)
+        )
         features += _feature(
             0x0040, 0x09 if profile in (0x40, 0x41, 0x42, 0x43) else 0x08, bytes(28)
         )
@@ -342,6 +380,12 @@ class SimulatedDrive:
 
     # ------------------------------------------------------------------ the disc
     def _disc_information(self, cdb: bytes, data: bytes) -> bytes:
+        if self.profile == PROFILE_BD_RE:
+            answer = bytearray(34)
+            answer[0:2] = (32).to_bytes(2, "big")
+            answer[2] = 0x10 | (2 | (3 << 2) if self.formatted else 0)  # erasable
+            answer[3] = answer[4] = answer[5] = answer[6] = 1
+            return bytes(answer)
         if self.finalized:
             status, session = 2, 3
         elif self.closed_sessions or self.next_writable:
@@ -399,16 +443,47 @@ class SimulatedDrive:
         return bytes(answer)
 
     def _read_capacity(self, cdb: bytes, data: bytes) -> bytes:
-        last = max(0, self.recorded - 1)
+        if self.profile == PROFILE_BD_RE:
+            if not self.formatted:
+                raise self._refuse(cdb, ILLEGAL_REQUEST, 0x30, 0x10)
+            last = self.formatted_blocks - 1
+        else:
+            last = max(0, self.recorded - 1)
         return last.to_bytes(4, "big") + SECTOR.to_bytes(4, "big")
 
     def _format_capacities(self, cdb: bytes, data: bytes) -> bytes:
+        if self.profile == PROFILE_BD_RE:
+            if self.formatted:
+                lines = _capacity_line(self.formatted_blocks, 0x02, SECTOR)
+            else:
+                lines = _capacity_line(self.capacity, 0x01, 20_480)
+            lines += b"".join(
+                _capacity_line(blocks, kind << 2, parameter)
+                for kind, blocks, parameter in _BD_RE_FORMATS
+            )
+            return bytes([0, 0, 0, len(lines)]) + lines
         blank = not self.closed_sessions and not self.next_writable
         blocks = self.capacity if blank else self.recorded
         current = (
             blocks.to_bytes(4, "big") + bytes([0x01 if blank else 0x02]) + bytes([0x03, 0x10, 0])
         )
         return bytes([0, 0, 0, len(current)]) + current
+
+    def _format_unit(self, cdb: bytes, data: bytes) -> bytes:
+        if self.profile != PROFILE_BD_RE:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x30, 0x06)
+        if cdb[1] != 0x11 or len(data) != 12 or data[0:4] != bytes([0, 0x82, 0, 8]):
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x26)
+        blocks = int.from_bytes(data[4:8], "big")
+        kind, subtype = data[8] >> 2, data[8] & 0x03
+        self.formats_asked.append((kind, subtype, blocks, int.from_bytes(data[9:12], "big")))
+        offered = any((kind, blocks) == (line[0], line[1]) for line in _BD_RE_FORMATS)
+        if kind in self.refused_formats or not offered:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x26)
+        self.formatted, self.formatted_blocks = True, blocks
+        self.data.clear()  # what the disc held is lost
+        self._formatting = self.format_polls
+        return b""
 
     def _disc_structure(self, cdb: bytes, data: bytes) -> bytes:
         if cdb[1] & 0x0F != 0x01 or cdb[7] != 0x00:
@@ -417,7 +492,7 @@ class SimulatedDrive:
         maker, kind, revision = self.media_id
         unit[0:2] = b"DI"
         unit[2], unit[3] = 0x01, 0x28
-        unit[8:11] = b"BDR"
+        unit[8:11] = b"BDW" if self.profile == PROFILE_BD_RE else b"BDR"
         unit[100:106] = maker.encode("ascii")[:6].ljust(6, b"\0")
         unit[106:109] = kind.encode("ascii")[:3].ljust(3, b"\0")
         unit[111] = revision & 0xFF
@@ -450,6 +525,8 @@ class SimulatedDrive:
     # ------------------------------------------------------------------ writing
     def _write(self, cdb: bytes, data: bytes) -> bytes:
         lba, blocks = int.from_bytes(cdb[2:6], "big"), int.from_bytes(cdb[7:9], "big")
+        if self.profile == PROFILE_BD_RE:
+            return self._overwrite(cdb, lba, blocks, data)
         if self.profile != PROFILE_BD_R or self.finalized or self.open_track.closed:
             raise self._refuse(cdb, ILLEGAL_REQUEST, 0x30, 0x05)
         if len(data) != blocks * SECTOR:
@@ -472,12 +549,38 @@ class SimulatedDrive:
         self.open_track.written += blocks
         return b""
 
+    def _overwrite(self, cdb: bytes, lba: int, blocks: int, data: bytes) -> bytes:
+        """A write on a BD-RE: anywhere, in whole error-correction blocks."""
+        if not self.formatted:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x30, 0x10)
+        if len(data) != blocks * SECTOR:
+            raise TransportError("the data do not match the sectors of the command", code=87)
+        if self.busy_writes > 0:
+            self.busy_writes -= 1
+            raise self._refuse(cdb, NOT_READY, 0x04, 0x08)
+        if self.stalls_above is not None and self.current_speed > self.stalls_above:
+            raise TransportError("the simulated drive did not answer in time", code=121)
+        whole = self.max_transfer >= _CLUSTER * SECTOR  # an adapter that carries a whole block
+        if whole and (lba % _CLUSTER or blocks % _CLUSTER):
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x21, 0x02)
+        if lba + blocks > self.formatted_blocks:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x21)
+        failing = self.fail_write_at
+        if failing is not None and lba <= failing < lba + blocks:
+            raise self._refuse(cdb, MEDIUM_ERROR, 0x0C)
+        self._wait(len(data))
+        self.data.extend(bytes(max(0, lba * SECTOR - len(self.data))))
+        self.data[lba * SECTOR : (lba + blocks) * SECTOR] = data
+        return b""
+
     def _synchronize(self, cdb: bytes, data: bytes) -> bytes:
         self._settling = self.settle_polls
         return b""
 
     def _close(self, cdb: bytes, data: bytes) -> bytes:
         function, number = cdb[2] & 0x07, int.from_bytes(cdb[4:6], "big")
+        if self.profile == PROFILE_BD_RE:  # nothing to close on it
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x2C)
         if self.finalized:
             raise self._refuse(cdb, ILLEGAL_REQUEST, 0x2C)
         if function == 0b001:
@@ -517,7 +620,14 @@ class SimulatedDrive:
         lba, blocks = int.from_bytes(cdb[2:6], "big"), int.from_bytes(cdb[7:9], "big")
         if self._stale:  # what the real drive answered to everything about its closed disc
             raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
-        if lba + blocks > self.readable:
+        if self.profile == PROFILE_BD_RE:
+            if not self.formatted:
+                raise self._refuse(cdb, ILLEGAL_REQUEST, 0x30, 0x10)
+            if lba + blocks > self.formatted_blocks or (
+                self.blank_reads_fail and (lba + blocks) * SECTOR > len(self.data)
+            ):
+                raise self._refuse(cdb, ILLEGAL_REQUEST, 0x21)
+        elif lba + blocks > self.readable:
             raise self._refuse(cdb, ILLEGAL_REQUEST, 0x21)
         failing = self.fail_read_at
         if failing is not None and lba <= failing < lba + blocks:
@@ -555,8 +665,14 @@ def _feature(code: int, flags: int, data: bytes) -> bytes:
     return code.to_bytes(2, "big") + bytes([flags, len(data)]) + data
 
 
+def _capacity_line(blocks: int, kind: int, parameter: int) -> bytes:
+    """A line of READ FORMAT CAPACITIES, ``kind`` being its fifth byte."""
+    return blocks.to_bytes(4, "big") + bytes([kind]) + parameter.to_bytes(3, "big")
+
+
 _HANDLERS = {
     0x00: SimulatedDrive._test_unit_ready,
+    0x04: SimulatedDrive._format_unit,
     0x12: SimulatedDrive._inquiry,
     0x1B: SimulatedDrive._start_stop,
     0x1E: SimulatedDrive._removal,

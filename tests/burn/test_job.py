@@ -94,17 +94,20 @@ class TestTheDisc:
             ),
             (
                 Disc(DiscState.NOT_BLANK, "BD-R"),
-                "Le BD-R du graveur a déjà été gravé : il faut un BD-R vierge.",
+                "Le BD-R du graveur a déjà été gravé : il faut un BD-R vierge ou un BD-RE.",
             ),
             (
                 Disc(DiscState.NOT_BLANK),
-                "Le disque du graveur est déjà gravé : il faut un BD-R vierge.",
+                "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE.",
             ),
             (
                 Disc(DiscState.UNSUPPORTED, "DVD-RW"),
-                "Le disque du graveur est un DVD-RW : il faut un BD-R vierge.",
+                "Le disque du graveur est un DVD-RW : il faut un BD-R vierge ou un BD-RE.",
             ),
-            (Disc(DiscState.UNSUPPORTED), "Le disque du graveur n'est pas un BD-R vierge."),
+            (
+                Disc(DiscState.UNSUPPORTED),
+                "Le disque du graveur n'est ni un BD-R vierge ni un BD-RE.",
+            ),
             (
                 Disc(DiscState.NOT_A_BURNER, "BD-ROM"),
                 "Ce lecteur ne grave pas les disques Blu-ray.",

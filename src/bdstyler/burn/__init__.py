@@ -3,8 +3,10 @@
 * :mod:`.job`: what a burn is asked and what it answers — the drive, its disc, the options, the
   report, the errors — and :class:`~.job.Backend`, what burns on one system;
 * :mod:`.scsi`, :mod:`.mmc`: the SCSI commands of the optical drives, and what they answer;
-* :mod:`.engine`: the burn of a BD-R with those commands, the same on every system that lets
-  BDStyler command a drive — Windows (:mod:`.windows`) and Linux (:mod:`.linux`);
+* :mod:`.engine`: the burn of a BD-R or of a BD-RE with those commands, the same on every
+  system that lets BDStyler command a drive — Windows (:mod:`.windows`) and Linux
+  (:mod:`.linux`);
+* :mod:`.volume`: what a BD-RE holds, asked before it is written over;
 * :mod:`.macos`: on macOS, the burn by ``hdiutil``, started and followed;
 * :mod:`.simulator`: a drive in memory, for the tests and the demonstrations;
 * :mod:`.system_tool`: the other way, the burning program of the system opened on the image.

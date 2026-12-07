@@ -103,7 +103,9 @@ class TestTheAnswersOfARealDrive:
         disc, target = engine.examine(unit("bu40n-session1"))
         assert disc.state is DiscState.NOT_BLANK and not disc.ready
         assert target is None
-        assert disc.describe() == "Le BD-R du graveur a déjà été gravé : il faut un BD-R vierge."
+        assert disc.describe() == (
+            "Le BD-R du graveur a déjà été gravé : il faut un BD-R vierge ou un BD-RE."
+        )
 
     def test_a_disc_that_bdstyler_closed_is_a_bd_rom_for_the_drive(self, unit: Unit) -> None:
         drive = unit("bu40n-closed")
@@ -122,7 +124,9 @@ class TestTheAnswersOfARealDrive:
         disc, target = engine.examine(unit("bu40n-closed"))
         assert disc.state is DiscState.NOT_BLANK and not disc.ready
         assert target is None
-        assert disc.describe() == "Le disque du graveur est déjà gravé : il faut un BD-R vierge."
+        assert disc.describe() == (
+            "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
+        )
 
 
 class TestSense:

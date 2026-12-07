@@ -13,14 +13,17 @@ responsive, as in the "Compile disc" dialog:
   so that the dialog can close, or go, without waiting for a drive that does not answer.
   Nothing looks at the drive while it burns.
 
+A BD-RE that holds data is erased only once the user agreed, in a box that names what it holds:
+a burn asked before the compilation asks there too.
+
 The dialog does not close during a burn: Esc or the close button first ask whether to stop it,
-for a disc whose writing has begun is lost. Once a burn has ended — well or not — another disc
+for a BD-R whose writing has begun is lost. Once a burn has ended — well or not — another disc
 can be burned from the same dialog.
 
 "Tool of the system…" is the other way (:mod:`.burn`): the image is handed to the burning
 program of the system, for what BDStyler does not burn itself.
 
-The message box and the system tool are replaceable attributes, so that the tests can drive
+The message boxes and the system tool are replaceable attributes, so that the tests can drive
 the dialog; they give it a burning backend of their own (a simulated drive).
 """
 
@@ -31,7 +34,7 @@ import threading
 import time
 import traceback
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QEvent, Qt, QThread, QTimer, Signal, Slot
@@ -234,6 +237,8 @@ class BurnDialog(QDialog):
         self._looked = False  # a first look came back
         self._worker: BurnWorker | None = None
         self._burning = False
+        self._asking = False  # whether the disc may be erased is being asked
+        self._rewritable = False  # the disc being burned is a BD-RE
         self._started = 0.0
         self._step = ""
         self._logged = ""  # the last line of the log
@@ -243,6 +248,8 @@ class BurnDialog(QDialog):
 
         # Extension points: replaced by the tests to avoid modal boxes and system programs.
         self.confirm_cancel: Callable[[], bool] = self._confirm_cancel_box
+        #: Asks whether what the disc holds may be erased.
+        self.confirm_overwrite: Callable[[Disc], bool] = self._confirm_overwrite_box
         #: Hands the image to the burning tool of the system (its attributes are replaceable).
         self.system_burner = Burner(self)
 
@@ -295,9 +302,8 @@ class BurnDialog(QDialog):
         self.speed_combo = QComboBox()
         self.speed_combo.setToolTip(
             tr(
-                "Automatique : la vitesse la plus rapide jusqu'à 4×, la plus sûre pour un disque "
-                "qui ne s'écrit qu'une fois ; les autres sont celles que le graveur annonce "
-                "pour ce disque"
+                "Automatique : la vitesse la plus rapide jusqu'à 4×, la plus sûre ; les autres "
+                "sont celles que le graveur annonce pour ce disque"
             )
         )
         form.addRow(tr("Vitesse :"), self.speed_combo)
@@ -315,9 +321,9 @@ class BurnDialog(QDialog):
 
         self.note_label = QLabel(
             tr(
-                "BDStyler grave les BD-R vierges. Un disque dont l'écriture a commencé ne se "
-                "reprend pas : pendant la gravure, ne débranchez pas le graveur et laissez "
-                "l'ordinateur allumé."
+                "BDStyler grave les BD-R vierges et les BD-RE. Un BD-R dont l'écriture a commencé "
+                "ne se reprend pas, un BD-RE peut être gravé à nouveau. Pendant la gravure, ne "
+                "débranchez pas le graveur et laissez l'ordinateur allumé."
             )
         )
         self.note_label.setWordWrap(True)
@@ -351,8 +357,8 @@ class BurnDialog(QDialog):
         self.system_button = QPushButton(tr("Outil du système…"))
         self.system_button.setToolTip(
             tr(
-                "Confier plutôt l'image à l'outil de gravure du système : pour un disque "
-                "réinscriptible, un DVD, ou un graveur que BDStyler ne voit pas"
+                "Confier plutôt l'image à l'outil de gravure du système : pour un autre disque, "
+                "ou un graveur que BDStyler ne voit pas"
             )
         )
         buttons.addWidget(self.system_button)
@@ -560,11 +566,13 @@ class BurnDialog(QDialog):
             return
         obstacle = disc.obstacle(self._size)
         self.disc_label.setText(obstacle or disc.describe())
-        if not obstacle:
-            self.disc_label.setStyleSheet(f"color: {tone('success')};")
-        elif self._burns and disc.state in (DiscState.NOT_BLANK, DiscState.NO_DISC):
+        burned = (DiscState.NOT_BLANK, DiscState.NO_DISC, DiscState.OVERWRITABLE)
+        if self._burns and disc.state in burned and (disc.erases or obstacle):
             # the disc that has just been burned, or its empty place: nothing went wrong
             self.disc_label.setStyleSheet("")
+        elif not obstacle:
+            kind = "warning" if disc.erases else "success"
+            self.disc_label.setStyleSheet(f"color: {tone(kind)};")
         else:
             self.disc_label.setStyleSheet(f"color: {tone('error')};")
         self._fill_speeds(disc.speeds)
@@ -604,12 +612,25 @@ class BurnDialog(QDialog):
 
     # ------------------------------------------------------------------ the burn
     def start(self) -> bool:
-        """Starts the burn in a worker thread; ``False``: it cannot start now."""
+        """Starts the burn in a worker thread; ``False``: it cannot start now, or the user did
+        not agree to erase the disc."""
         drive = self.drive()
-        if self._burning or drive is None or self.obstacle():
+        if self._burning or self._asking or drive is None or self.obstacle():
             return False
         self.stop_looking(_LOOK_PATIENCE)  # nothing else talks to the drive while it burns
+        disc = self._disc
         options = self.options()
+        if disc is not None and disc.erases:
+            self._asking = True
+            try:
+                agreed = self.confirm_overwrite(disc)
+            finally:
+                self._asking = False
+            if not agreed:
+                self._look_timer.start()
+                return False
+            options = replace(options, overwrite=True)
+        self._rewritable = disc is not None and disc.rewritable
         self._burning = True
         self._started = time.monotonic()
         self._step = ""
@@ -709,6 +730,11 @@ class BurnDialog(QDialog):
             tone("error"),
             tr(
                 "Erreur interne pendant la gravure (détails dans le journal). Si l'écriture "
+                "avait commencé, le disque est à graver à nouveau."
+            )
+            if self._rewritable
+            else tr(
+                "Erreur interne pendant la gravure (détails dans le journal). Si l'écriture "
                 "avait commencé, le disque est perdu."
             ),
             tr("Échec."),
@@ -786,10 +812,34 @@ class BurnDialog(QDialog):
 
     # ------------------------------------------------------------------ closing
     def _confirm_cancel_box(self) -> bool:
+        if self._rewritable:
+            question = tr("Arrêter la gravure ? Le disque devra être gravé à nouveau.")
+        else:
+            question = tr("Arrêter la gravure ? Un disque dont l'écriture a commencé sera perdu.")
         answer = QMessageBox.question(
             self,
             tr("Gravure en cours"),
-            tr("Arrêter la gravure ? Un disque dont l'écriture a commencé sera perdu."),
+            question,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    def _confirm_overwrite_box(self, disc: Disc) -> bool:
+        if disc.label:
+            question = tr(
+                "Le {kind} du graveur contient « {label} ». La gravure l'effacera "
+                "définitivement. Continuer ?"
+            ).format(kind=disc.kind, label=disc.label)
+        else:
+            question = tr(
+                "Le {kind} du graveur contient des données. La gravure les effacera "
+                "définitivement. Continuer ?"
+            ).format(kind=disc.kind)
+        answer = QMessageBox.warning(
+            self,
+            tr("Effacer le disque ?"),
+            question,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )

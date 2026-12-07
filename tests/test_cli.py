@@ -561,6 +561,31 @@ class TestBurn:
         )
         assert drive.image == b""
 
+    def test_a_new_bd_re_is_formatted_and_burned(
+        self, image: Path, drive: SimulatedDrive, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        drive.profile, drive.formatted = 0x43, False
+        assert run("burn", image) == cli.SUCCESS
+        assert drive.image[: len(self.on_disc(image))] == self.on_disc(image) and drive.ejected
+        said = capsys.readouterr()
+        assert said.out.splitlines()[1] == (
+            "Disque : BD-RE vierge, 24,2 Go, formaté avant la gravure (BDSTYL-SIM-000)"
+        )
+        assert "Formatage du disque vierge" in said.err
+
+    def test_a_bd_re_that_holds_data_is_erased_only_with_overwrite(
+        self, image: Path, drive: SimulatedDrive, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        drive.profile, drive.data = 0x43, bytearray(b"\x5a" * 2048 * 300)
+        assert run("burn", image) == cli.PROBLEMS
+        assert capsys.readouterr().out.splitlines()[-1] == (
+            "Erreur : Le disque du graveur contient des données : ajoutez --overwrite pour les "
+            "effacer et graver."
+        )
+        assert not any(command[0] in (0x04, 0x2A) for command in drive.commands)
+        assert run("burn", image, "--overwrite") == cli.SUCCESS
+        assert drive.image[: len(self.on_disc(image))] == self.on_disc(image)
+
     def test_the_drives_are_named_with_their_disc(
         self, drive: SimulatedDrive, capsys: pytest.CaptureFixture[str]
     ) -> None:

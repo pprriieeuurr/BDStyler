@@ -1,6 +1,7 @@
 """The burning tool of the system, from the interface: what is asked and said before it opens.
 
-BDStyler burns a BD-R itself, in its own dialog (:mod:`.burn_dialog`). The other way stays:
+BDStyler burns a BD-R or a BD-RE itself, in its own dialog (:mod:`.burn_dialog`). The other way
+stays:
 :mod:`bdstyler.burn.system_tool` hands the image to the burning program of the system, which
 has its own window — for what BDStyler does not burn, and where it burns nothing itself.
 :class:`Burner` is what a window of BDStyler uses for it: it says when no such program exists

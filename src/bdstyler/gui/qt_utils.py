@@ -40,7 +40,11 @@ AUDIO_FILTER = tr_noop(
 #: Language of Qt's own texts: nothing to translate.
 QT_SOURCE_LANGUAGE = "en"
 #: Colors of a status (light theme, dark theme): readable on both backgrounds.
-TONES = {"error": ("#b3261e", "#f28b82"), "success": ("#1e7b34", "#81c995")}
+TONES = {
+    "error": ("#b3261e", "#f28b82"),
+    "success": ("#1e7b34", "#81c995"),
+    "warning": ("#8a5300", "#fdd663"),
+}
 
 
 def qt_translator(
@@ -60,7 +64,8 @@ def qt_translator(
 
 
 def tone(kind: str) -> str:
-    """Color for "error" or "success" suited to the current theme (light or dark background)."""
+    """Color for "error", "success" or "warning" suited to the current theme (light or dark
+    background)."""
     dark = QGuiApplication.palette().window().color().lightness() < 128
     return TONES[kind][int(dark)]
 

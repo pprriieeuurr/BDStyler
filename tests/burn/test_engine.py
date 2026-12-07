@@ -207,18 +207,14 @@ class TestWhatCannotBeBurned:
             (SimulatedDrive(loaded=False), "Aucun disque dans le graveur."),
             (
                 SimulatedDrive(profile=0x1B),
-                "Le disque du graveur est un DVD+R : il faut un BD-R vierge.",
-            ),
-            (
-                SimulatedDrive(profile=0x43),
-                "Le disque du graveur est un BD-RE : il faut un BD-R vierge.",
+                "Le disque du graveur est un DVD+R : il faut un BD-R vierge ou un BD-RE.",
             ),
             (
                 SimulatedDrive(burner=False, profile=0x40),
                 "Ce lecteur ne grave pas les disques Blu-ray.",
             ),
         ],
-        ids=["no disc", "a DVD", "a rewritable disc", "not a burner"],
+        ids=["no disc", "a DVD", "not a burner"],
     )
     def test_the_reason_is_said_and_the_drive_left_alone(
         self, image: Path, drive: SimulatedDrive, reason: str
@@ -240,14 +236,18 @@ class TestWhatCannotBeBurned:
         drive = SimulatedDrive()
         assert Burn(drive, image).report is not None
         again = Burn(drive, image)
-        assert again.failure() == "Le disque du graveur est déjà gravé : il faut un BD-R vierge."
+        assert again.failure() == (
+            "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
+        )
         assert again.error is not None and not again.error.written
 
     def test_a_disc_that_was_burned_already_and_is_still_called_a_bd_r(self, image: Path) -> None:
         drive = SimulatedDrive(rom_once_closed=False)
         assert Burn(drive, image).report is not None
         again = Burn(drive, image)
-        assert again.failure() == "Le BD-R du graveur a déjà été gravé : il faut un BD-R vierge."
+        assert again.failure() == (
+            "Le BD-R du graveur a déjà été gravé : il faut un BD-R vierge ou un BD-RE."
+        )
         assert again.error is not None and not again.error.written
 
     def test_a_drive_that_another_program_holds(self, image: Path) -> None:
@@ -470,10 +470,182 @@ class TestSessionsOneAfterTheOther:
         assert drive.closed_sessions == 2
         assert drive.image[-len(padded(image)) :] == padded(image)
         refused = Burn(drive, image)  # an ordinary burn does not take such a disc
-        assert refused.failure().endswith("il faut un BD-R vierge.")
+        assert refused.failure().endswith("il faut un BD-R vierge ou un BD-RE.")
         last = Burn(drive, image, appendable=True)
         assert last.report is not None and drive.finalized
         assert Burn(drive, image, appendable=True).error is not None  # nothing after that
+
+
+def sent(drive: SimulatedDrive, operation: int) -> list[bytes]:
+    """The commands of this operation code that the drive received."""
+    return [command for command in drive.commands if command[0] == operation]
+
+
+FORMAT, WRITE, SYNCHRONIZE, CLOSE = 0x04, 0x2A, 0x35, 0x5B
+OVERWRITE = BurnOptions(eject=False, overwrite=True)
+HELD = bytearray(b"\x5a" * 2048 * 300)  # what a disc that was used holds
+
+
+class TestARewritableDisc:
+    """A BD-RE: formatted when it is new, written over from its first sector, never closed."""
+
+    def test_what_the_drive_says_of_it(self) -> None:
+        for drive, state, text in [
+            (
+                SimulatedDrive(profile=0x43, formatted=False),
+                DiscState.BLANK,
+                "BD-RE vierge, 24,2 Go, formaté avant la gravure (BDSTYL-SIM-000)",
+            ),
+            (
+                SimulatedDrive(profile=0x43),
+                DiscState.BLANK,
+                "BD-RE vierge, 24,2 Go (BDSTYL-SIM-000)",
+            ),
+            (
+                SimulatedDrive(profile=0x43, data=bytearray(HELD)),
+                DiscState.OVERWRITABLE,
+                "BD-RE contenant des données, 24,2 Go : la gravure les effacera",
+            ),
+        ]:
+            disc, target = engine.examine(Mmc(drive))
+            assert disc.state is state and disc.rewritable and disc.describe() == text
+            assert target is not None and target.rewritable
+            assert disc.speeds == (26976, 17984, 8992)
+            assert not sent(drive, FORMAT) and not sent(drive, WRITE)
+
+    def test_a_new_one_is_formatted_with_spare_areas_then_burned(self, image: Path) -> None:
+        drive = SimulatedDrive(profile=0x43, formatted=False)
+        burn = Burn(drive, image)
+        report = burn.report
+        assert report is not None and report.verified is True and report.closed
+        assert report.summary() == "Disque gravé et vérifié : il est identique à l'image."
+        # the spare areas that the drive proposes first, certified quickly
+        assert drive.formats_asked == [(0x30, 0b11, 11_826_176, 12_288)]
+        assert drive.image[: len(padded(image))] == padded(image)
+        assert not sent(drive, CLOSE) and sent(drive, SYNCHRONIZE)
+        formatting = [f for m, f in burn.messages if m.startswith("Formatage du disque")]
+        assert len(formatting) > 1 and max(formatting) <= 0.15
+        assert burn.fractions == sorted(burn.fractions) and burn.fractions[-1] == 1.0
+        assert drive.speed == 17984 and left_in_order(drive)
+
+    def test_the_sectors_are_written_in_whole_blocks(self, image: Path) -> None:
+        drive = SimulatedDrive(profile=0x43)
+        assert Burn(drive, image).report is not None
+        writes = sent(drive, WRITE)
+        assert writes and all(int.from_bytes(command[7:9], "big") == 32 for command in writes)
+        assert len(drive.image) % (32 * 2048) == 0
+        assert drive.image[: len(padded(image))] == padded(image)
+        assert not any(drive.image[len(padded(image)) :])  # completed with zeros
+        assert drive.formats_asked == []  # formatted already
+
+    def test_an_adapter_that_carries_less_than_a_block(self, image: Path) -> None:
+        drive = SimulatedDrive(profile=0x43, max_transfer=32 * 1024)
+        assert Burn(drive, image).report is not None
+        assert drive.image[: len(padded(image))] == padded(image)
+
+    def test_one_that_holds_data_is_burned_only_once_agreed(self, image: Path) -> None:
+        drive = SimulatedDrive(profile=0x43, data=bytearray(HELD))
+        refused = Burn(drive, image)
+        assert refused.failure() == (
+            "Le BD-RE du graveur contient des données : il faut confirmer qu'elles peuvent être "
+            "effacées."
+        )
+        assert refused.error is not None and not refused.error.written
+        assert not sent(drive, WRITE) and not sent(drive, FORMAT) and left_in_order(drive)
+        agreed = Burn(drive, image, OVERWRITE)
+        assert agreed.report is not None and agreed.report.verified is True
+        assert drive.image[: len(padded(image))] == padded(image)
+        assert drive.formats_asked == []  # written over, not formatted
+
+    def test_it_is_burned_again_and_again(self, image: Path) -> None:
+        drive = SimulatedDrive(profile=0x43, formatted=False)
+        assert Burn(drive, image).report is not None
+        assert Burn(drive, image).error is not None  # it holds the first burn now
+        assert Burn(drive, image, OVERWRITE).report is not None
+        assert len(drive.formats_asked) == 1
+
+    def test_a_disc_that_cannot_be_read_is_not_taken_for_empty(self, image: Path) -> None:
+        burn = Burn(SimulatedDrive(profile=0x43, blank_reads_fail=True), image)
+        assert burn.failure().startswith("Le BD-RE du graveur contient des données")
+
+    def test_a_format_that_the_drive_refuses_gives_way_to_its_own(self, image: Path) -> None:
+        drive = SimulatedDrive(profile=0x43, formatted=False, refused_formats=(0x30,))
+        assert Burn(drive, image).report is not None
+        assert drive.formats_asked == [
+            (0x30, 0b11, 11_826_176, 12_288),
+            (0x00, 0, 11_826_176, 2048),
+        ]
+
+    def test_a_drive_without_quick_certification(self, image: Path) -> None:
+        drive = SimulatedDrive(profile=0x43, formatted=False, quick_certification=False)
+        assert Burn(drive, image).report is not None
+        assert drive.formats_asked[0][:2] == (0x30, 0b10)  # a full one, which it offers
+
+    def test_a_drive_that_refuses_every_format(self, image: Path) -> None:
+        drive = SimulatedDrive(profile=0x43, formatted=False, refused_formats=(0x30, 0x00))
+        burn = Burn(drive, image)
+        assert burn.failure().startswith("Le graveur a refusé une commande : FORMAT UNIT")
+        assert burn.failure().endswith("Le disque n'a pas été touché.")
+        assert not sent(drive, WRITE) and left_in_order(drive)
+
+    def test_an_image_larger_than_the_disc(self, image: Path) -> None:
+        drive = SimulatedDrive(profile=0x43, formatted_blocks=1000)
+        assert Burn(drive, image).failure() == ("L'image (3 Mo) ne tient pas sur le disque (2 Mo).")
+        assert not sent(drive, WRITE)
+
+    def test_a_write_error_leaves_a_disc_to_burn_again(self, image: Path) -> None:
+        burn = Burn(SimulatedDrive(profile=0x43, fail_write_at=1000), image)
+        assert burn.failure() == (
+            "La gravure a échoué au secteur 992 : WRITE(10): [3 0C 00] Write error. Le disque "
+            "peut être gravé à nouveau."
+        )
+        assert burn.error is not None and burn.error.written
+
+    def test_a_sector_that_reads_back_altered(self, image: Path) -> None:
+        burn = Burn(SimulatedDrive(profile=0x43, corrupt_sector=700), image)
+        assert burn.failure() == (
+            "Le disque gravé diffère de l'image au secteur 700 : il ne faut pas s'y fier."
+        )
+
+    def test_a_stop_during_the_format_waits_for_its_end(self, image: Path) -> None:
+        drive = SimulatedDrive(profile=0x43, formatted=False, format_polls=5)
+        burn = Burn(drive, image, cancel=after(1))  # asked once the format has begun
+        assert burn.stop is not None and burn.stop.formatted and not burn.stop.written
+        assert burn.stop.describe() == (
+            "Gravure annulée avant d'écrire : le disque est formaté, rien n'y est gravé."
+        )
+        assert drive.formatted and not sent(drive, WRITE) and left_in_order(drive)
+        assert "Arrêt demandé : le formatage doit d'abord se terminer…" in burn.said
+
+    def test_a_stop_before_anything_leaves_it_as_it_was(self, image: Path) -> None:
+        drive = SimulatedDrive(profile=0x43, formatted=False)
+        burn = Burn(drive, image, cancel=lambda: True)
+        assert burn.stop is not None and not burn.stop.written and not burn.stop.formatted
+        assert not sent(drive, FORMAT) and left_in_order(drive)
+
+    def test_a_stop_while_writing_leaves_a_disc_to_burn_again(self, image: Path) -> None:
+        drive = SimulatedDrive(profile=0x43)
+        burn = Burn(drive, image, cancel=after(3))
+        assert burn.stop is not None and burn.stop.written and burn.stop.rewritable
+        assert burn.stop.describe() == (
+            "Gravure interrompue : le disque est incomplet ; il peut être gravé à nouveau."
+        )
+        assert sent(drive, SYNCHRONIZE) and not sent(drive, CLOSE) and left_in_order(drive)
+
+    def test_a_fault_of_the_program_flushes_what_was_written(self, image: Path) -> None:
+        drive = SimulatedDrive(profile=0x43)
+        calls = 0
+
+        def crash() -> bool:
+            nonlocal calls
+            calls += 1
+            if calls > 3:
+                raise KeyboardInterrupt
+            return False
+
+        with pytest.raises(KeyboardInterrupt):
+            Burn(drive, image, cancel=crash)
+        assert sent(drive, SYNCHRONIZE) and not sent(drive, CLOSE) and left_in_order(drive)
 
 
 class TestTheBackend:

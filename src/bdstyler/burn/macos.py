@@ -13,6 +13,8 @@ own window, with the drive, the speed, the check and the ejection that were chos
 The image is burned as it is (no partition map added, no hybrid file system made of it) and the
 disc is closed for good. The disc is not examined beforehand: hdiutil asks for one and checks
 it itself, which is why :meth:`HdiutilBackend.disc` knows nothing (:attr:`.DiscState.UNKNOWN`).
+A rewritable disc that holds data is erased (``-erase``) only when the user asked for it
+(:attr:`.BurnOptions.overwrite`: ``--overwrite`` on the command line).
 
 A stop is a Ctrl+C sent to hdiutil, as in a terminal; one that does not obey is ended.
 
@@ -151,6 +153,8 @@ def burn_command(program: str, image: Path, drive: Drive, options: BurnOptions) 
         "-verifyburn" if options.verify else "-noverifyburn",
         "-eject" if options.eject else "-noeject",
     ]
+    if options.overwrite:
+        command.append("-erase")
     if drive.address:
         command += ["-device", drive.address]
     return [*command, str(image)]

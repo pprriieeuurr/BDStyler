@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 import shiboken6
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from bdstyler.burn import BurnOptions, BurnReport, Disc, DiscState, Drive
 from bdstyler.burn.engine import MmcBackend
@@ -22,6 +23,7 @@ from bdstyler.burn.simulator import SimulatedDrive
 from bdstyler.burn.system_tool import BurnTool
 from bdstyler.gui import burn_dialog
 from bdstyler.gui.burn_dialog import BurnDialog, Look, Sight, look_at
+from bdstyler.gui.qt_utils import tone
 from bdstyler.tasks import TaskContext
 
 BURN_TOOL = BurnTool("Graveur d'essai", Path("graveur"), ("{image}",))
@@ -61,8 +63,9 @@ class Machine:
 class Broken:
     """A burning backend with a defect: what is asked of it raises something unexpected."""
 
-    def __init__(self, *, looks: bool = True) -> None:
+    def __init__(self, *, looks: bool = True, rewritable: bool = False) -> None:
         self.looks = looks
+        self.rewritable = rewritable
 
     def drives(self) -> list[Drive]:
         return [Machine.drive(0)]
@@ -70,7 +73,15 @@ class Broken:
     def disc(self, drive: Drive) -> Disc:
         if not self.looks:
             raise RuntimeError("défaut simulé du regard")
-        return Disc(DiscState.BLANK, "BD-R", 25_025_314_816, "SIM", (17984, 8992))
+        kind = "BD-RE" if self.rewritable else "BD-R"
+        return Disc(
+            DiscState.BLANK,
+            kind,
+            25_025_314_816,
+            "SIM",
+            (17984, 8992),
+            rewritable=self.rewritable,
+        )
 
     def burn(
         self, image: Path, drive: Drive, options: BurnOptions, context: TaskContext | None = None
@@ -81,6 +92,16 @@ class Broken:
 def blank(**settings: object) -> SimulatedDrive:
     """A burner that holds a blank BD-R and makes nobody wait."""
     return SimulatedDrive(settle_polls=0, **settings)  # type: ignore[arg-type]
+
+
+def rewritable(**settings: object) -> SimulatedDrive:
+    """A burner that holds a BD-RE, empty unless ``data`` says otherwise."""
+    return blank(profile=0x43, format_polls=0, **settings)
+
+
+def used(**settings: object) -> SimulatedDrive:
+    """A burner that holds a BD-RE with something on it."""
+    return rewritable(data=bytearray(b"\x5a" * 2048 * 300), **settings)
 
 
 def on_disc(image: Path) -> bytes:
@@ -119,6 +140,7 @@ def make_dialog(qapp: QApplication, image: Path) -> Iterator[Callable[..., BurnD
         backend: object = None,
         auto_start: bool = False,
         path: Path | None = None,
+        confirm_overwrite: Callable[[Disc], bool] | None = None,
     ) -> BurnDialog:
         if isinstance(machine, SimulatedDrive):
             machine = Machine(machine)
@@ -126,6 +148,9 @@ def make_dialog(qapp: QApplication, image: Path) -> Iterator[Callable[..., BurnD
             backend = (machine or Machine(blank())).backend()
         dialog = BurnDialog(path or image, backend=backend, auto_start=auto_start)  # type: ignore[arg-type]
         dialog.confirm_cancel = lambda: pytest.fail("confirmation inattendue")
+        dialog.confirm_overwrite = confirm_overwrite or (
+            lambda disc: pytest.fail("effacement demandé sans raison")
+        )
         dialog.system_burner.find = lambda: pytest.fail("outil du système inattendu")
         created.append(dialog)
         dialog.show()
@@ -281,8 +306,8 @@ class TestTheDrive:
         ("drive", "said"),
         [
             (
-                SimulatedDrive(profile=0x43),
-                "Le disque du graveur est un BD-RE : il faut un BD-R vierge.",
+                SimulatedDrive(profile=0x1A),
+                "Le disque du graveur est un DVD+RW : il faut un BD-R vierge ou un BD-RE.",
             ),
             (SimulatedDrive(burner=False), "Ce lecteur ne grave pas les disques Blu-ray."),
             (
@@ -306,7 +331,7 @@ class TestTheDrive:
         Machine(drive).backend().burn(image, Machine.drive(0), BurnOptions(eject=False))
         dialog = make_dialog(drive)
         assert dialog.disc_label.text() == (
-            "Le disque du graveur est déjà gravé : il faut un BD-R vierge."
+            "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
         )
         assert not dialog.burn_button.isEnabled()
 
@@ -648,6 +673,145 @@ class TestTheBurn:
 
 
 # --------------------------------------------------------------------------- #
+USED = "BD-RE contenant des données, 24,2 Go : la gravure les effacera"
+
+
+class TestARewritableDisc:
+    """A BD-RE: burned as it is when it holds nothing, erased once the user agreed."""
+
+    def test_one_that_holds_nothing_is_burned_without_a_question(
+        self, make_dialog: Callable[..., BurnDialog], image: Path
+    ) -> None:
+        drive = rewritable(formatted=False)
+        dialog = make_dialog(drive)
+        assert dialog.disc_label.text() == (
+            "BD-RE vierge, 24,2 Go, formaté avant la gravure (BDSTYL-SIM-000)"
+        )
+        assert dialog.burn_button.isEnabled()
+        dialog.burn_button.click()  # the fixture fails the test if a question is asked
+        assert dialog.wait()
+        assert dialog.result_label.text().startswith("✓  Disque gravé et vérifié")
+        assert drive.image[: len(on_disc(image))] == on_disc(image)
+        assert len(drive.formats_asked) == 1
+
+    def test_one_that_holds_data_is_erased_only_once_agreed(
+        self, make_dialog: Callable[..., BurnDialog], image: Path
+    ) -> None:
+        drive = used()
+        asked: list[Disc] = []
+        answers = [False, True]
+
+        def confirm(disc: Disc) -> bool:
+            asked.append(disc)
+            return answers[len(asked) - 1]
+
+        dialog = make_dialog(drive, confirm_overwrite=confirm)
+        assert dialog.disc_label.text() == USED
+        assert dialog.disc_label.styleSheet() == f"color: {tone('warning')};"
+        assert dialog.burn_button.isEnabled()
+        assert not dialog.start()  # "no"
+        assert [disc.state for disc in asked] == [DiscState.OVERWRITABLE]
+        assert not dialog.is_running() and not dialog.progress_box.isVisible()
+        assert bytes(drive.image[:2048]) == b"\x5a" * 2048  # untouched
+        dialog.look()  # the looks go on
+        assert dialog.wait() and dialog.disc_label.text() == USED
+        dialog.burn_button.click()  # "yes"
+        assert dialog.wait()
+        assert len(asked) == 2
+        assert dialog.result_label.text().startswith("✓  Disque gravé et vérifié")
+        assert drive.image[: len(on_disc(image))] == on_disc(image)
+
+    def test_after_a_burn_the_disc_just_burned_is_not_a_warning(
+        self, make_dialog: Callable[..., BurnDialog]
+    ) -> None:
+        asked: list[Disc] = []
+
+        def confirm(disc: Disc) -> bool:
+            asked.append(disc)
+            return False
+
+        drive = rewritable()
+        dialog = make_dialog(drive, confirm_overwrite=confirm)
+        dialog.eject_check.setChecked(False)
+        assert dialog.start() and dialog.wait()
+        dialog.look()
+        assert dialog.wait()
+        assert dialog.disc_label.text() == USED  # the image of the test is no file system
+        assert dialog.disc_label.styleSheet() == ""
+        assert dialog.burn_button.text() == "Graver un autre disque"
+        assert asked == []
+        assert not dialog.start() and len(asked) == 1  # burning it again asks first
+
+    def test_the_question_names_what_would_be_erased(
+        self, make_dialog: Callable[..., BurnDialog], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        dialog = make_dialog()
+        asked: list[tuple[str, str]] = []
+        answers = [QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes]
+
+        def warning(
+            parent: QWidget,
+            title: str,
+            text: str,
+            buttons: QMessageBox.StandardButton,
+            default: QMessageBox.StandardButton,
+        ) -> QMessageBox.StandardButton:
+            assert parent is dialog and default == QMessageBox.StandardButton.No
+            asked.append((title, text))
+            return answers[len(asked) - 1]
+
+        monkeypatch.setattr(burn_dialog.QMessageBox, "warning", warning)
+        disc = Disc(DiscState.OVERWRITABLE, "BD-RE", 10**10, rewritable=True, label="VACANCES")
+        assert not dialog._confirm_overwrite_box(disc)
+        assert dialog._confirm_overwrite_box(replace(disc, label=""))
+        assert asked == [
+            (
+                "Effacer le disque ?",
+                "Le BD-RE du graveur contient « VACANCES ». La gravure l'effacera "
+                "définitivement. Continuer ?",
+            ),
+            (
+                "Effacer le disque ?",
+                "Le BD-RE du graveur contient des données. La gravure les effacera "
+                "définitivement. Continuer ?",
+            ),
+        ]
+
+    def test_a_stop_while_writing_leaves_a_disc_to_burn_again(
+        self, make_dialog: Callable[..., BurnDialog], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        drive = rewritable(seconds_per_megabyte=2.0)
+        dialog = make_dialog(drive)
+        questions: list[str] = []
+
+        def question(*args: object) -> QMessageBox.StandardButton:
+            questions.append(str(args[2]))
+            return QMessageBox.StandardButton.Yes
+
+        monkeypatch.setattr(burn_dialog.QMessageBox, "question", question)
+        dialog.confirm_cancel = dialog._confirm_cancel_box
+        dialog.burn_button.click()
+        process_until(lambda: dialog.step_label.text().startswith("Gravure :"))
+        dialog.reject()
+        assert dialog.wait()
+        assert questions == ["Arrêter la gravure ? Le disque devra être gravé à nouveau."]
+        assert dialog.result_label.text() == (
+            "■  Gravure interrompue : le disque est incomplet ; il peut être gravé à nouveau."
+        )
+
+    def test_a_defect_in_its_burn_does_not_call_it_lost(
+        self, make_dialog: Callable[..., BurnDialog]
+    ) -> None:
+        dialog = make_dialog(backend=Broken(rewritable=True))
+        dialog.burn_button.click()
+        assert dialog.wait()
+        assert dialog.result_label.text() == (
+            "✗  Erreur interne pendant la gravure (détails dans le journal). Si l'écriture "
+            "avait commencé, le disque est à graver à nouveau."
+        )
+
+
+# --------------------------------------------------------------------------- #
 class TestAskedBeforeTheCompilation:
     def test_a_blank_disc_is_burned_at_once(
         self, make_dialog: Callable[..., BurnDialog], image: Path
@@ -668,6 +832,24 @@ class TestAskedBeforeTheCompilation:
         dialog.look()
         assert dialog.wait()
         assert dialog.burn_button.isEnabled() and drive.image == b""
+
+    def test_a_disc_that_would_be_erased_is_asked_for_first(
+        self, make_dialog: Callable[..., BurnDialog], image: Path
+    ) -> None:
+        asked: list[Disc] = []
+
+        def confirm(disc: Disc) -> bool:
+            asked.append(disc)
+            return False
+
+        drive = used()
+        dialog = make_dialog(drive, auto_start=True, confirm_overwrite=confirm)
+        assert len(asked) == 1 and dialog.report is None and not dialog.is_running()
+        assert dialog.burn_button.isEnabled()  # the user can still say yes
+        dialog.confirm_overwrite = lambda disc: True
+        dialog.burn_button.click()
+        assert dialog.wait()
+        assert drive.image[: len(on_disc(image))] == on_disc(image)
 
     def test_a_drive_that_examines_its_disc_is_waited_for(
         self, make_dialog: Callable[..., BurnDialog], image: Path
@@ -696,7 +878,7 @@ class TestTheToolOfTheSystem:
     def test_the_image_can_be_handed_to_it_instead(
         self, make_dialog: Callable[..., BurnDialog], image: Path
     ) -> None:
-        drive = SimulatedDrive(profile=0x43)  # a rewritable disc: not for BDStyler
+        drive = SimulatedDrive(profile=0x1A)  # a DVD+RW: not for BDStyler
         dialog = make_dialog(drive)
         handed: list[Path] = []
         dialog.system_burner.find = lambda: BURN_TOOL

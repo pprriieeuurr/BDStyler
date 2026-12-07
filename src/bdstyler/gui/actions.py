@@ -105,7 +105,10 @@ class WindowActions(QMainWindow):
         self.act_burn = a(
             tr("&Graver une image ISO…"),
             window.burn_image,
-            tip=tr("Graver une image ISO sur un BD-R, celle d'un disque compilé par exemple"),
+            tip=tr(
+                "Graver une image ISO sur un BD-R ou un BD-RE, celle d'un disque compilé par "
+                "exemple"
+            ),
         )
         self.act_quit = a(tr("&Quitter"), self.close, shortcut=SK.Quit)
         self.act_clear_recent = a(tr("&Vider la liste"), window.clear_recent_projects)
