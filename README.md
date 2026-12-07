@@ -4,7 +4,7 @@
 
 **Make Blu-ray discs with real interactive menus**, the way DVDStyler does for DVDs: import your videos,
 draw the menus with the mouse, set chapters, audio tracks and subtitles, then compile a `BDMV/` folder and
-an ISO image, and burn it on a BD-R.
+an ISO image, and burn it on a BD-R or a BD-RE.
 
 ![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
@@ -88,24 +88,27 @@ an ISO image, and burn it on a BD-R.
   checked with one another or compared with the open project, the UDF structures of an image —, then
   opened by libbluray if ffprobe embeds it. The report says what the disc holds, what was verified and
   what is wrong; it does not prove that a player plays the disc.
-* **Burn the disc**: BDStyler burns the ISO image of a compiled disc on a blank **BD-R** itself. The
-  **Burn the disc…** button of a successful compilation — or **File → Burn an ISO image** for any image —
-  opens a dialog that names the burners of the machine, says what the chosen one holds (a blank BD-R and
-  its size, or why that disc cannot be burned) and offers the speeds of the drive for it; **Automatic**
-  goes up to 4× and no faster, the careful choice for a disc that is written once. The image is written,
-  the disc is closed, then **read again in full and compared with the image, byte for byte**, and
-  ejected. The dialog shows the progress, the speed and a log; **Stop the burn** stops it, and a disc
-  whose writing has begun is then lost. With “Burn the disc at the end of the compilation” ticked before,
-  the burn starts by itself as soon as the disc is compiled, if a blank BD-R is in the drive. A draft is
-  not offered for burning. On Windows and Linux, BDStyler commands the drive itself (SCSI commands:
-  nothing else to install); on macOS it starts `hdiutil` and follows it. **What has been tried**: on
-  Windows, with one burner (an HL-DT-ST BU40N on USB) and one kind of disc (CMC Magnetics BD-R, 25 GB),
-  four discs of 313 MB were burned and verified, three of them then read back file by file through the
-  system and opened by libbluray; a disc filled to its capacity has not been burned yet. **On Linux and
-  on macOS, no disc has been burned yet.** Only a blank BD-R is burned — no BD-RE, DVD or CD. For those,
-  or if the burn fails on your drive, **System tool…** hands the image to the burning tool of the system
-  instead (the Windows Disc Image Burner; Brasero, K3b or Xfburn on Linux; `hdiutil` in a Terminal window
-  on macOS), which burns in its own window.
+* **Burn the disc**: BDStyler burns the ISO image of a compiled disc itself, on a blank **BD-R** or on a
+  rewritable **BD-RE**. The **Burn the disc…** button of a successful compilation — or **File → Burn an ISO
+  image** for any image — opens a dialog that names the burners of the machine, says what the chosen one
+  holds (a disc to burn and its size, what a BD-RE already holds, or why that disc cannot be burned) and
+  offers the speeds of the drive for it; **Automatic** goes up to 4× and no faster, the careful choice. A
+  new BD-RE is formatted first, once, with spare areas for defective blocks; one that holds something is
+  erased only once you agreed. The image is written, a BD-R is closed, then the disc is **read again in
+  full and compared with the image, byte for byte**, and ejected. The dialog shows the progress, the speed
+  and a log; **Stop the burn** stops it: a BD-R whose writing has begun is then lost, a BD-RE can be burned
+  again. With “Burn the disc at the end of the compilation” ticked before, the burn starts by itself as
+  soon as the disc is compiled, if a disc to burn is in the drive (after your agreement if it would be
+  erased). A draft is not offered for burning. On Windows and Linux, BDStyler commands the drive itself
+  (SCSI commands: nothing else to install); on macOS it starts `hdiutil` and follows it, which erases a
+  BD-RE only with `bdstyler-cli burn --overwrite`. **What has been tried**: on Windows, with one burner (an
+  HL-DT-ST BU40N on USB) and one kind of disc (CMC Magnetics BD-R, 25 GB), four discs of 313 MB were burned
+  and verified, three of them then read back file by file through the system and opened by libbluray; a
+  disc filled to its capacity has not been burned yet. **On Linux and on macOS, no disc has been burned
+  yet.** Only BD-R and BD-RE are burned — no DVD or CD. For those, or if the burn fails on your drive,
+  **System tool…** hands the image to the burning tool of the system instead (the Windows Disc Image
+  Burner; Brasero, K3b or Xfburn on Linux; `hdiutil` in a Terminal window on macOS), which burns in its own
+  window.
 * **[Command line](#command-line)** (`bdstyler-cli`): check a project, compile it, read a finished disc
   back or burn its image, without the window — for scripts.
 * **`.bdstyler` projects** (JSON) that move along with their videos; recent projects. A project opens
@@ -262,11 +265,12 @@ The steps below follow the modern interface. The legacy one holds the same comma
 
    ![The diagnosis of that disc: what it holds, the checks of the independent judges, and what libbluray makes of it](docs/images/diagnosis.png)
 
-5. **Burn the disc…**, in the same dialog: put a blank BD-R in the burner — the dialog sees it by
-   itself —, keep the automatic speed and the verification, and click **Burn**. The disc is written,
-   closed, read again and compared with the image, then ejected; the first megabyte can take half a
-   minute, while the drive adjusts its laser. **System tool…** opens the burning tool of your system on
-   the image instead, and any other burning software does as well.
+5. **Burn the disc…**, in the same dialog: put a blank BD-R or a BD-RE in the burner — the dialog sees it
+   by itself —, keep the automatic speed and the verification, and click **Burn** (before it erases a
+   BD-RE that holds something, BDStyler asks). The disc is written, a BD-R is closed, then it is read
+   again and compared with the image, and ejected; the first megabyte can take half a minute, while the
+   drive adjusts its laser. **System tool…** opens the burning tool of your system on the image instead,
+   and any other burning software does as well.
 
    ![The Burn the disc dialog while it writes: the burner and its blank BD-R, the speed, the verification and the ejection, the progress and the log](docs/images/burn-dialog.png)
 
@@ -303,7 +307,7 @@ bdstyler-cli validate movie.bdstyler                  # can it be compiled? what
 bdstyler-cli compile movie.bdstyler --out DISC --iso movie.iso
 bdstyler-cli inspect DISC --project movie.bdstyler > report.json
 bdstyler-cli burn --list-drives                       # the burners of the machine, and their disc
-bdstyler-cli burn movie.iso                           # burn the image on the blank BD-R, and verify it
+bdstyler-cli burn movie.iso                           # burn the image on the BD-R or BD-RE, verify it
 ```
 
 * `validate PROJECT [--iso] [--json]` runs the checks of the dialog: errors, warnings, how the movies will be
@@ -319,14 +323,16 @@ bdstyler-cli burn movie.iso                           # burn the image on the bl
   UDF structures checked (`udf`); for both, `libbluray` says what libbluray makes of them, if ffprobe
   embeds it. `problems` lists everything found wrong. The progress goes to the error output; **Ctrl+C**
   stops the reading.
-* `burn IMAGE [--drive DRIVE] [--speed SPEED] [--no-verify] [--no-eject]` burns an ISO image on a blank
-  BD-R, as **Burn the disc** does: the image is written, the disc is closed, read again and compared with
-  the image, then ejected; the progress goes to the error output. The burner is the one that holds a blank
-  BD-R, or the one that `--drive` names (`D:`, `/dev/sr0`) as `burn --list-drives` lists them; the speed
-  goes up to 4× and no faster unless `--speed` asks (`2`, `6`…, `max`). **Ctrl+C** stops the burn: a disc
-  whose writing has begun is lost. `burn IMAGE --system-tool` opens the burning tool of the system on the
-  image instead, and returns at once: the burn is started and followed in the window of that tool (on
-  macOS, `hdiutil` in a Terminal window, which burns as soon as a disc is in the drive).
+* `burn IMAGE [--drive DRIVE] [--speed SPEED] [--overwrite] [--no-verify] [--no-eject]` burns an ISO image
+  on a blank BD-R or on a BD-RE, as **Burn the disc** does: the image is written (a new BD-RE is formatted
+  first), a BD-R is closed, the disc is read again and compared with the image, then ejected; the progress
+  goes to the error output. A BD-RE that holds something is erased only with `--overwrite`. The burner is
+  the one that holds a disc to burn (one that erases nothing, if there is one), or the one that `--drive`
+  names (`D:`, `/dev/sr0`) as `burn --list-drives` lists them; the speed goes up to 4× and no faster unless
+  `--speed` asks (`2`, `6`…, `max`). **Ctrl+C** stops the burn: a BD-R whose writing has begun is lost, a
+  BD-RE can be burned again. `burn IMAGE --system-tool` opens the burning tool of the system on the image
+  instead, and returns at once: the burn is started and followed in the window of that tool (on macOS,
+  `hdiutil` in a Terminal window, which burns as soon as a disc is in the drive).
 
 Exit codes: 0 success; 1 the project cannot be compiled, its compilation failed, the disc has problems,
 the burn failed or cannot be done, or no burning tool could be opened; 2 invalid command line, unreadable

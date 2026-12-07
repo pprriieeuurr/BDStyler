@@ -78,12 +78,12 @@ has been played by a player yet.
 
 ## 2. Burning
 
-* From BDStyler, on a blank **BD-R**: **File → Burn an ISO image…** (or
-  `bdstyler-cli burn out\qualification\BDSTYLER_ESSAI.iso`). BDStyler burns the disc itself: keep the
+* From BDStyler, on a blank **BD-R** or on a **BD-RE** (rewritable: it can be reused for the next trials):
+  **File → Burn an ISO image…** (or `bdstyler-cli burn out\qualification\BDSTYLER_ESSAI.iso`, with
+  `--overwrite` for a BD-RE that already holds something). BDStyler burns the disc itself: keep the
   automatic speed (4× at most) and the verification, which reads the whole disc again and compares it with
   the image. Tried on Windows with one burner (below); on Linux and on macOS, no disc has been burned yet.
-* With another tool, for a **BD-RE** (rewritable: it can be reused for the next trials, and BDStyler does
-  not burn it itself) or a burner on which the burn of BDStyler fails: on Windows, right-click
+* With another tool, if the burn of BDStyler fails on your drive: on Windows, right-click
   `BDSTYLER_ESSAI.iso` → "Burn disc image", ticking "Verify disc after burning" — the tool that "System
   tool…" opens from the burn dialog of BDStyler (Brasero, K3b or Xfburn on Linux, `hdiutil` in a Terminal
   on macOS). ImgBurn works too ("Write image file to disc", with verification). Slow speed (2× or 4×):

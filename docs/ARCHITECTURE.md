@@ -133,8 +133,9 @@
   (`--json` for scripts); `compile` writes the disc folder, and the ISO image with `--iso`, through the same
   pipeline, its progress on the error output, Ctrl+C stopping it and removing what it wrote; `inspect`
   makes the diagnosis of "Diagnose a disc" and writes it as JSON (a folder compared with what a project
-  asks, with `--project`); `burn` burns an ISO image on a blank BD-R as the "Burn the disc" dialog does
-  (`--drive`, `--speed`, `--no-verify`, `--no-eject`; `--list-drives` names the burners and their disc),
+  asks, with `--project`); `burn` burns an ISO image on a blank BD-R or on a BD-RE as the "Burn the disc"
+  dialog does (`--drive`, `--speed`, `--overwrite`, `--no-verify`, `--no-eject`; `--list-drives` names the
+  burners and their disc),
   its progress on the error output, Ctrl+C stopping it — or, with `--system-tool`, hands the image to the
   burning tool of the system and returns at once. Exit codes 0 (success), 1 (cannot be compiled, failed,
   problems found, burn failed or impossible, no burning tool opened), 2 (invalid command line, unreadable
@@ -176,27 +177,33 @@
   the image fails (an image without room enough is not even started), and no file that does not come from
   BDStyler is ever deleted. The real size of the disc is then compared with the disc chosen and a BD-50.
 * **Burning** (`burn/`, `gui/burn_dialog.py`, `gui/burn.py`): BDStyler burns the ISO image on a blank
-  **BD-R** itself. The "Burn the disc…" button of a successful compilation that made its ISO image, the
-  "Burn the disc at the end of the compilation" box ticked before it (the burn then starts by itself if a
-  blank BD-R is in the drive), File → "Burn an ISO image…" and `bdstyler-cli burn` all reach the same burn
-  (`burn.backend()`). On Windows and Linux, an engine written for BDStyler commands the drive with the
-  SCSI commands of the optical drives (MMC; `burn/engine.py`), carried by the pass-through of each system
-  (`burn/windows.py`: `IOCTL_SCSI_PASS_THROUGH_DIRECT`; `burn/linux.py`: `SG_IO`); on macOS, which keeps
-  its drives for its own engine, `hdiutil burn -puppetstrings` is started and followed (`burn/macos.py`).
-  The drive is taken away from the other programs, its disc examined (a BD-R, blank, large enough), the
-  speed asked — by itself, the fastest one up to 4× —, the image written from the first sector, the track
-  closed and the disc finalized, then **the whole disc read again and compared with the image**, and
-  ejected. The dialog lists the burners and looks at the disc of the chosen one every two seconds, in a
-  thread of its own (a disc that is put in is seen by itself); the burn runs in a worker thread, with
-  its progress, its speed and a log. A burn stopped while it writes closes the disc properly and says
-  that the disc is lost; quitting BDStyler is refused while a disc burns.
+  **BD-R** or on a **BD-RE** itself. The "Burn the disc…" button of a successful compilation that made its
+  ISO image, the "Burn the disc at the end of the compilation" box ticked before it (the burn then starts by
+  itself if a disc to burn is in the drive), File → "Burn an ISO image…" and `bdstyler-cli burn` all reach
+  the same burn (`burn.backend()`). On Windows and Linux, an engine written for BDStyler commands the drive
+  with the SCSI commands of the optical drives (MMC; `burn/engine.py`), carried by the pass-through of each
+  system (`burn/windows.py`: `IOCTL_SCSI_PASS_THROUGH_DIRECT`; `burn/linux.py`: `SG_IO`); on macOS, which
+  keeps its drives for its own engine, `hdiutil burn -puppetstrings` is started and followed
+  (`burn/macos.py`).
+  The drive is taken away from the other programs, its disc examined (a BD-R blank and large enough, or a
+  BD-RE large enough), the speed asked — by itself, the fastest one up to 4× —, the image written from the
+  first sector, then **the whole disc read again and compared with the image**, and ejected. A BD-R has its
+  track closed and the disc finalized. A BD-RE is not closed: its buffer is flushed; one that never was
+  formatted is formatted first (FORMAT UNIT: spare areas of the size that the drive proposes, quick
+  certification), and one that holds something is written over only once the user agreed
+  (`BurnOptions.overwrite`) — `burn/volume.py` says whether it holds anything and under which name, from
+  its volume descriptors. The dialog lists the burners and looks at the disc of the chosen one every two
+  seconds, in a thread of its own (a disc that is put in is seen by itself); the burn runs in a worker
+  thread, with its progress, its speed and a log. A burn stopped while it writes closes a BD-R properly and
+  says that it is lost, or says that a BD-RE can be burned again; quitting BDStyler is refused while a disc
+  burns.
   **Tried for real on Windows only**, with one drive (HL-DT-ST BU40N, USB) and one kind of disc (CMC
   Magnetics BD-R, 25 GB): one disc given up to the trials of the engine, then four discs burned and
   verified with the finished one, through the command line and through the dialog
   ([QUALIFICATION §2](QUALIFICATION.md)) — images of 313 MB: **a disc filled to its capacity has never
   been burned**, nor a BD-R of two layers. **The Linux and macOS paths have never met a drive**: their
-  structures and their commands are checked by the tests on every system, no more. BD-RE, DVD and CD are
-  not burned.
+  structures and their commands are checked by the tests on every system, no more. DVD and CD are not
+  burned.
   The other way stays (`burn/system_tool.py`, `gui/burn.py`; "System tool…" in the dialog, `bdstyler-cli
   burn --system-tool`, and the only way on a system where `burn.backend()` gives nothing): the image is
   handed to **the burning tool of the system**, started without being followed — the Windows Disc Image
@@ -379,15 +386,16 @@ BDStyler/
 │  │  ├─ tools.py                    ✅ where ffmpeg and ffprobe are: folder at the head of PATH, version, libx264
 │  │  └─ tsmuxer.py                  🔜 .meta file + execution (titles without menus)
 │  │
-│  ├─ burn/                          burning a disc image on a BD-R — NO Qt import
+│  ├─ burn/                          burning a disc image on a BD-R or a BD-RE — NO Qt import
 │  │  ├─ job.py                      ✅ Drive, Disc, BurnOptions, BurnReport, the errors; Backend: what burns on a system
 │  │  ├─ scsi.py                     ✅ a SCSI command and its answer: Transport, sense data, errors
 │  │  ├─ mmc.py                      ✅ the commands of the optical drives (MMC) and their answers, decoded
-│  │  ├─ engine.py                   ✅ the burn of a BD-R: examine, write, close, finalize, read back; MmcBackend
+│  │  ├─ engine.py                   ✅ the burn: examine, format a new BD-RE, write, close or flush, read back; MmcBackend
+│  │  ├─ volume.py                   ✅ what a BD-RE holds, and under which name (UDF or ISO 9660 descriptors)
 │  │  ├─ windows.py                  ✅ Windows: the drives, the SCSI pass-through, the drive taken from the system
 │  │  ├─ linux.py                    ✅ Linux: /dev/sr*, SG_IO, O_EXCL — never tried on a drive
 │  │  ├─ macos.py                    ✅ macOS: hdiutil burn started and followed — never tried on a drive
-│  │  ├─ simulator.py                ✅ a burner in memory that keeps the rules of a BD-R; recorded answers replayed
+│  │  ├─ simulator.py                ✅ a burner in memory that keeps the rules of a BD-R or BD-RE; recorded answers replayed
 │  │  └─ system_tool.py              ✅ the other way: the tool of the system, its command, its environment, its start
 │  │
 │  ├─ bdmv/                          disc format behind the BdmvWriter interface — NO Qt import
@@ -726,7 +734,9 @@ the others (SPIKE_BDMVKIT §7).
   cancellation, Esc, program failure, refusal to quit). For burning: the engine on **a drive in memory
   that keeps the rules of a BD-R** — a disc written, closed, finalized and read back; a drive whose buffer
   is full, a sector that cannot be written or read, one that reads back differently, a closing answered
-  "done" and not recorded, a write never answered, a disc to load again, a stop at each stage — and on
+  "done" and not recorded, a write never answered, a disc to load again, a stop at each stage —, **and
+  those of a BD-RE** — a new one formatted (a format refused, a drive without quick certification, a stop
+  during it), one that holds data written over only once agreed, the name of what it holds —, and on
   **the recorded answers of the real drive** (blank disc, disc that BDStyler closed: `tests/burn/data/`);
   each command and each answer of the drives, byte by byte; the structures of Windows and Linux, their
   sizes and offsets checked on every system, and their calls on a stand-in for the system; the request not
