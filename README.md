@@ -9,7 +9,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 0.15.0, pre-alpha.** The whole pipeline works and its output has been read back by independent
+> **Version 0.16.0, pre-alpha.** The whole pipeline works and its output has been read back by independent
 > software (libbluray, VLC), but only one set-top player has tried it, an LG BD350. On the first discs,
 > menus, playback, sound, chapters and most subtitles worked there, and three defects it revealed are being
 > fixed; on discs made by versions 0.4.0 to 0.10.0, it drew **none of the buttons** of the menus — fixed in
@@ -71,7 +71,8 @@ an ISO image, and burn it on a BD-R or a BD-RE.
   language of the audio tracks.
 * **Subtitles**: the video's own tracks (text or PGS) and SRT files. Text is rendered to images and written
   in the Blu-ray format (PGS), italics, bold and top placement included, in the size (small, normal,
-  large) and the color (white or yellow) chosen for the disc.
+  large) and the color (white or yellow) chosen for the disc. Subtitles chosen with a menu button stay
+  on from one title to the next (the disc remembers the number of the track, not its language).
 * **Compilation from the interface** (`Ctrl+Shift+B`): preflight checks, encoding (ffmpeg / x264), `BDMV/`
   folder (`bdmvkit`), UDF 2.50 ISO image read back and verified (`udfkit`). Progress bar, estimated time
   left, log and immediate cancellation. The disc to burn on (BD-25 or BD-50) and the encoding of the movies

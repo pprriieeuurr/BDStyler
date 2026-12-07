@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **pre-alpha (0.15.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **pre-alpha (0.16.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -239,8 +239,8 @@
   clip), never played by a player. A known trap, announced by the plan: a button chooses the audio
   track of the movies by writing a register of the player, which a player checks against the clip it
   plays — a menu with music has one sound track, so the choice of another track may be lost there
-  (a silent menu has none and leaves the register alone); `bdmvkit` does not keep the choice in a
-  register of its own.
+  (a silent menu has none and leaves the register alone); `bdmvkit` does not keep the audio choice in
+  a register of its own (BDStyler does for the subtitles only, see below).
 
 * **"Title" panel** (tab next to "Properties", or the right pane of the modern interface; opened by
   selecting a title): name, file and
@@ -259,10 +259,12 @@
   letters (small, normal, large: 4, 5 and 6 % of the picture's height, their outline in proportion) and
   their color (white or yellow) are chosen for the whole disc in the "Compile" dialog and kept in the
   project (`DiscSettings.subtitle_size`, `subtitle_color`; `core.pipeline.subtitle_style`); a PGS track
-  copied from a video keeps its own look. The plan warns about
-  what is not burned (DVD/DVB images, PGS for another frame size) and about navigation traps: a subtitle
-  choice made in a menu without starting a title does not hold; a "Choose audio track" without subtitles
-  turns them off in libbluray.
+  copied from a video keeps its own look. A subtitle choice made with a menu button is **kept by the
+  disc**: each title started afterwards shows it, if it has a track of that number, and its own "at start"
+  track otherwise (`bdmv/subtitle_memory.py`; never tried on a player). The plan warns about what is not
+  burned (DVD/DVB images, PGS for another frame size) and about navigation traps: a track chosen that a
+  title lacks, or that is another one there (the disc keeps a number, not a language); a "Choose audio
+  track" without subtitles turns them off in libbluray.
 
 **Not yet**: copying a video other than H.264 1080p at 23.976, copying DTS tracks, image subtitles
 (DVD/DVB), ASS colors and fonts, the font and the place of the subtitles, "forced" subtitles, video backgrounds,
@@ -405,6 +407,7 @@ BDStyler/
 │  │  ├─ backend.py                  ✅ BdmvWriter (Protocol), WriteOptions, WriteResult
 │  │  ├─ capacity.py                 ✅ BD-25 / BD-50 capacities, room of a folder in a UDF image
 │  │  ├─ bdmvkit_writer.py           ✅ BdmvkitWriter: adapter for the optional library
+│  │  ├─ subtitle_memory.py          ✅ the subtitle choice of the menus kept in a register: bdmvkit completed
 │  │  ├─ ats.py                      ✅ ATS rewritten from the PCRs (streamed, idempotent)
 │  │  ├─ pgs.py                      ✅ PGS subtitle stream (.sup) from images: palette, RLE, compositions, DTS
 │  │  ├─ menu_palette.py             ✅ palette shared by the buttons of a menu: 254 colors, flat areas exact
@@ -616,8 +619,9 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **Menus and subtitles painted in `Format_RGBA8888_Premultiplied`** (`gui/qt_utils.RASTER_FORMAT`), not in Qt's usual `Format_ARGB32_Premultiplied` | Under Windows, Qt antialiases the text drawn on `Format_ARGB32_Premultiplied` and `Format_RGB32` with ClearType, by subpixel, for a computer screen, whatever the font asks (`NoSubpixelAntialias` changes nothing there). The menus burned blue and orange edges around their letters (2,805 colored pixels for one white text on gray), and the subtitles, whose stream keeps only the red channel, letters drawn by the red subpixel alone (a quarter of the visible pixels of a two-line subtitle took another blend, up to a third of the way from the outline to the text). This format holds the same premultiplied pixels, bytes in another order, and Qt antialiases text on it in gray: places and sizes unchanged, shapes, fills and images the same byte for byte; on the "offscreen" platform, where Qt never used ClearType, the edges of the letters at most one level apart (rounding of another blending routine). A subtitle takes ≈ 0.4 ms more. Qt uses ClearType only on its "windows" platform, and the tests run in "offscreen": a test draws a menu and a subtitle in a separate process, on that platform, and reads back the files a disc gets; it is skipped where Qt draws no ClearType at all (turned off). The editor, which draws on the screen, keeps ClearType: it is made for it. |
 | **Overlapping subtitles merged into screens** (`subtitles.screens`) | A PGS stream shows only one composition at a time: during an overlap, both texts are drawn together (the most recent on top, like libass); screens shorter than 0.2 s are dropped, so nothing flickers. |
 | **Subtitle tracks designated by their rank** | An SRT file has no stream in the source: the operations (check, order, language, at start) target a rank; the rule "what the track becomes" (`plan.subtitle_source_for`) is the same for the panel and for the plan (a test checks it). |
-| **Navigation traps reported, not hidden** | With `bdmvkit`, a title starts with *its* "at start" track unless the button that starts it chose the tracks, and a "Choose audio track" without subtitles turns them off in libbluray: the plan says so button by button (`action.subtitle_choice_reset`, `action.audio_clears_subtitles`) rather than promising what the disc will not do. |
-| **A simulator in `core/`, on the plan** (`core/playback.py`) | The simulation plays the `DiscPlan` that the writer receives, following the commands that `bdmvkit` writes (`bdmvkit.nav`): a button sets its tracks then makes its jump; a movie starts with its own subtitles unless the button that started it chose the tracks; the audio track stays from one movie to the next; at its end, its end action, or the stop; "Top Menu" goes to the main menu (to the first movie on a disc without a menu). Without Qt, it is tested on its own; the scene only draws what it says, and the main window gives it the keys. It shows what the disc **asks**, not what a given player makes of it: on the player of the qualification, the tracks chosen by a button just before a jump were not those shown (case D1 of `docs/QUALIFICATION.md`). A title of a template still without its video plays as a movie of one chapter (`compile_project(..., slots=True)`, for the simulation only); a disc that cannot be made for another reason is simulated as before, its menus only, and the status bar says why. The player is made again after any change of the project. |
+| **The subtitle choice of the menus kept in a register** (`bdmv/subtitle_memory.py`) | `bdmvkit` starts every title with its own "at start" subtitles, which erased the choice made in a menu: on a disc of episodes with a "Subtitles" menu, no episode showed any. A button that chooses now also writes its choice into a general register (`GPR[100]`, zero when the disc is loaded), and the object of each title applies it, after its own setting and only if it has that track. The library has no option for it and its pinned version is left as it is: two methods of its `Navigation` are replaced while a disc is written (under a lock, restored after), and a test on the real `bdmvkit` tells if they change. A disc whose buttons choose no subtitle is written as before. The audio track is not kept this way. |
+| **Navigation traps reported, not hidden** | The disc keeps the *number* of a subtitle track, not its language, and a "Choose audio track" without subtitles turns them off in libbluray: the plan says so button by button (`action.subtitle_track_missing`, `action.subtitle_track_differs`, `action.audio_clears_subtitles`) rather than promising what the disc will not do. |
+| **A simulator in `core/`, on the plan** (`core/playback.py`) | The simulation plays the `DiscPlan` that the writer receives, following the commands that `bdmvkit` writes (`bdmvkit.nav`): a button sets its tracks then makes its jump; a movie starts with its own subtitles, then with those chosen in the menus if it has that track; the audio track stays from one movie to the next; at its end, its end action, or the stop; "Top Menu" goes to the main menu (to the first movie on a disc without a menu). Without Qt, it is tested on its own; the scene only draws what it says, and the main window gives it the keys. It shows what the disc **asks**, not what a given player makes of it: on the player of the qualification, the tracks chosen by a button just before a jump were not those shown (case D1 of `docs/QUALIFICATION.md`). A title of a template still without its video plays as a movie of one chapter (`compile_project(..., slots=True)`, for the simulation only); a disc that cannot be made for another reason is simulated as before, its menus only, and the status bar says why. The player is made again after any change of the project. |
 | **Empty output required; hidden work folder *inside* the output** | We never write into a folder that already contains something. Encoded clips are created on the same volume as the disc (instant move into `BDMV/STREAM`, no duplicate of tens of GiB) and the work folder is deleted at the end, unless the caller provided it. |
 | **An element with "Visible" unchecked is neither drawn nor burned** | A hidden button is left out of the plan (no image, not selectable) and the neighbors that targeted it become "does not move"; a warning reports it. |
 | **Explicit "draft" mode** (`WriteOptions.draft`) | Fast encoding produces H.264 Baseline, which is not compliant: reserved for trials, never the default, and the result carries a warning. It ignores the encoding chosen in the project (always CRF 24): the checks then take the size bound of a constant quality, and neither the fitted rate nor its warning. |
@@ -705,7 +709,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **3108 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **3141 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -715,7 +719,8 @@ the others (SPIKE_BDMVKIT §7).
   window driven end to end,
   and for the disc: plan (numbering, shifted chapters, hidden buttons, warnings, JSON), ATS (synthetic
   streams, wrap-around modulo 2³⁰, cancellation then resumption), *simulated* `bdmvkit` adapter (what it asks
-  of the library, errors, cancellation, cleanup), ISO image with the real `udfkit` (its manifest
+  of the library, errors, cancellation, cleanup), the subtitle choice of the menus kept by the disc (the
+  commands of the real `bdmvkit` completed; the judge that runs them), ISO image with the real `udfkit` (its manifest
   identical to `udfkit`'s byte for byte, progress and cancellation while it is read back, a damaged file or
   structure named), rasterization (with Qt, and without it for Android: the same pictures), the
   inventory of the licenses of the APK (zips made like those of Chaquopy, gaps), consistency of the extras (`pyproject.toml` ↔ `requirements-disc.txt`); for analysis: translation of
@@ -985,7 +990,8 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
 6. ✅ **Subtitles** (2026-12-02): `subtitles.py` (SRT), `gui/subtitle_raster.py` (Qt rendering outside the
    interface thread), `bdmv/pgs.py` (PGS encoder, judged by `bdmvkit.pgs` and by ffmpeg's decoder),
    extraction of the video's text tracks (`encoders/ffmpeg.py`), PGS tracks copied, track at start, "Title"
-   panel; the plan reports subtitle choices that do not hold and the audio-only `SET_STREAM`. **Left**:
+   panel; the plan reports the audio-only `SET_STREAM` and, until release 0.16.0 kept the choice, the
+   subtitle choices that did not hold. **Left**:
    DVD/DVB image subtitles, ASS styles, adjustable style, "forced" flag.
 7. 🟡 **Hardware qualification** — *discs 1 and 2 tried on one player* (2026-12-03), *three more on
    2026-12-06*:
@@ -1012,7 +1018,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0 and 0.15.0,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0 and 0.16.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -1054,7 +1060,9 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    0.14.0): a palette of the menus and the variants of their template, and templates of one's own, saved,
    shared as `.bdtemplate` files and imported, ✅ **rewritable discs** (2026-12-07, release 0.15.0): a
    BD-RE burned too, formatted first when it is new, written over only once the user agreed, with the name
-   of what it holds (`burn/volume.py`).
+   of what it holds (`burn/volume.py`), ✅ **subtitle choice kept** (2026-12-07, release 0.16.0): the
+   subtitles chosen with a menu button stay from one title to the next, and the plan names the titles
+   where that track number is missing or is another one — never tried on a player.
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI; the Android application has been tried on one phone only, and its speed has not

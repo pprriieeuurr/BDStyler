@@ -6,6 +6,30 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 what a project file holds (older projects are migrated when they are opened), and no compatibility with
 set-top players is promised (see the warning of the [README](README.md)).
 
+## 0.16.0 — 2026-12-07
+
+The disc keeps the subtitles chosen in a menu: each title started afterwards shows them. **Not tried on a
+set-top player yet.** Compile your project again to make such a disc.
+
+### Fixed
+
+* **Subtitles chosen with a menu button were lost as soon as a title started**: each title set its own "at
+  start" subtitles, none by default, so a "Subtitles" menu had no effect on a disc of episodes. The disc now
+  remembers the choice (including "no subtitles"), and every title started afterwards applies it, if it has a
+  track of that number; otherwise it keeps its own setting. What is remembered is the **number** of the
+  track, not its language. The audio track is not remembered this way. A disc whose buttons choose no
+  subtitle is made as before.
+
+### Changed
+
+* The playback simulation keeps the choice too.
+* The warning that a subtitle choice would not hold is gone. Two warnings take its place: a button chooses a
+  track that some titles do not have, or one whose language or name differs from one title to another.
+* **Diagnose a disc** and `bdstyler-cli inspect` check that the movies keep the choice of each button: a disc
+  made by an earlier release, compared with its project, is now reported as not keeping it.
+
+The new texts in English, German, Spanish and Italian have not been reviewed by a native speaker.
+
 ## 0.15.0 — 2026-12-07
 
 BDStyler burns rewritable Blu-ray discs (BD-RE) too. The disc is made as before.
