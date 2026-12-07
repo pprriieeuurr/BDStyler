@@ -16,8 +16,9 @@ Steps:
    tracks (it is the one that is Blu-ray compliant, the others have to be converted);
 2. **sample project** ``WORK/Summer Holiday.bdstyler``, made from the "Series" template: its
    videos are added the way the window adds them (ffprobe analysis);
-3. **screenshots** of the project reopened: ``main-window.png``, ``title-panel.png``,
-   ``start-dialog.png`` and ``simulation.png``;
+3. **screenshots** of the project reopened in the modern interface: ``main-window.png``,
+   ``title-panel.png``, ``start-page.png`` (the templates, in the File view) and
+   ``simulation.png``; then ``legacy-window.png``, the same project in the legacy interface;
 4. a **real compilation** (encoding, ``BDMV/`` folder, ISO image) in the dialog of the
    application, photographed when it ends (``compile-dialog.png``); then the burn of that image
    in the dialog of the application, photographed while it writes (``burn-dialog.png``) — on a
@@ -61,7 +62,8 @@ from bdstyler.gui.app import create_application, install_language
 from bdstyler.gui.compile_dialog import CompileDialog, Phase
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.template_dialog import TemplateDialog
+from bdstyler.gui.modern.format_pane import PROPERTIES
+from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.models import Button, Project, TextElement
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -106,7 +108,7 @@ FONT_FILES = (
 # Size of the main window, in interface pixels (1.5 times more in the image). Its height makes the
 # Properties panel, which scrolls, end between two rows instead of in the middle of one.
 WINDOW = (1440, 940)
-SIMULATION_HEIGHT = 720
+SIMULATION_HEIGHT = 780
 # The report of the diagnosis ends on its first lines of "Details of the checks" (see fit_report).
 DETAILS_HEADING = "Details of the checks"
 DETAILS_LINES = 3
@@ -119,8 +121,8 @@ BURNER_DISC = ("CMCMAG", "BA5", 0)
 BURNER_SPEED = 4
 BURN_SHOWN = 0.3
 IMAGES = (
-    "main-window", "title-panel", "start-dialog", "simulation", "compile-dialog", "burn-dialog",
-    "diagnosis",
+    "main-window", "title-panel", "start-page", "simulation", "legacy-window", "compile-dialog",
+    "burn-dialog", "diagnosis",
 )  # fmt: skip
 
 
@@ -248,7 +250,7 @@ def sample_project() -> Project:
 def prepare_project(app: QApplication, work: Path, media: list[Path]) -> Path:
     """Adds the videos to the sample project the way the window does, and saves it."""
     path = work / f"{NAME}{FILE_EXTENSION}"
-    window = MainWindow(
+    window = ModernWindow(
         ProjectDocument(sample_project()), restore_state=False, settings=SettingsStore()
     )
     window.resize(*WINDOW)
@@ -329,8 +331,8 @@ def load_fonts(folder: Path) -> int:
     return count
 
 
-def open_window(project: Path) -> MainWindow:
-    window = MainWindow(restore_state=False, settings=SettingsStore())
+def open_window(project: Path, kind: type[MainWindow] = ModernWindow) -> MainWindow:
+    window = kind(restore_state=False, settings=SettingsStore())
     window.resize(*WINDOW)
     window.show()
     if not window.open_project_path(project):
@@ -349,7 +351,7 @@ def select_button(window: MainWindow, label: str) -> Button:
     return button
 
 
-def shoot_window(shooter: Shooter, window: MainWindow, wanted: set[str]) -> None:
+def shoot_window(shooter: Shooter, window: ModernWindow, wanted: set[str]) -> None:
     if "main-window" in wanted:
         select_button(window, "Play all")
         window.statusBar().clearMessage()
@@ -361,38 +363,47 @@ def shoot_window(shooter: Shooter, window: MainWindow, wanted: set[str]) -> None
         content = window._title_panel.widget()
         content.resize(content.width(), content.sizeHint().height())
         shooter.shoot(content, "title-panel")
-        window._props_dock.raise_()
+        window._format_pane.show_page(PROPERTIES)
     if "simulation" in wanted:
         scene = window.current_scene()
         if scene is None:
             raise ScreenshotError("no menu is open")
         scene.select_ids([])
-        window.set_simulation(True)
+        window.act_simulation.setChecked(True)
         settle(shooter.app)
         scene.keyPressEvent(key(Qt.Key.Key_Return))  # "Play all": the first day, from its start
         scene.keyPressEvent(key(Qt.Key.Key_PageDown))  # its second chapter
-        docks = (window._tree_dock, window._props_dock, window._title_dock)
-        for dock in docks:
-            dock.hide()  # the disc takes the whole window
+        panes = (window.act_navigation_pane, window.act_format_pane)
+        for pane in panes:
+            pane.setChecked(False)  # the disc takes the whole window
         window.resize(WINDOW[0], SIMULATION_HEIGHT)  # a lower one: the disc is wider than high
         shooter.shoot(window, "simulation")
         window.resize(*WINDOW)
-        for dock in docks[:2]:
-            dock.show()
-        window.set_simulation(False)
+        for pane in panes:
+            pane.setChecked(True)
+        window.act_simulation.setChecked(False)
 
 
-def shoot_start_dialog(shooter: Shooter, window: MainWindow, project: Path) -> None:
-    others = [
-        project.with_name(f"{name}{FILE_EXTENSION}") for name in ("Family Reunion", "Road Trip")
-    ]
-    dialog = TemplateDialog(startup=True, recent=[project, *others], parent=window)
-    dialog.resize(1060, 660)  # its size on a screen of normal size (the offscreen one is small)
-    dialog.select_template("series")
-    dialog.show()
-    shooter.shoot(dialog, "start-dialog")
-    dialog.close()
-    dialog.deleteLater()
+def shoot_start_page(shooter: Shooter, window: ModernWindow) -> None:
+    """The templates in the File view, as "New" shows them, the "Series" one chosen."""
+    window.new_project()
+    backstage = window._backstage
+    assert backstage is not None
+    backstage.gallery.setCurrentRow(backstage.gallery.values().index("series"))
+    window.resize(WINDOW[0], SIMULATION_HEIGHT)
+    shooter.shoot(window, "start-page")
+    window.resize(*WINDOW)
+    window.close_backstage()
+
+
+def shoot_legacy_window(shooter: Shooter, project: Path) -> None:
+    window = open_window(project, MainWindow)
+    select_button(window, "Play all")
+    window.statusBar().clearMessage()
+    shooter.shoot(window, "legacy-window")
+    window.close()
+    window.deleteLater()
+    settle(shooter.app)
 
 
 def fit_report(view: QTextBrowser, heading: str, lines: int) -> None:
@@ -533,11 +544,15 @@ def main(argv: list[str] | None = None) -> int:
         print("Sample project...")
         project = prepare_project(app, work, media)
         shooter = Shooter(app, args.out, args.scale)
+        if "legacy-window" in wanted:
+            print("Screenshot of the legacy interface...")
+            shoot_legacy_window(shooter, project)
         window = open_window(project)
+        assert isinstance(window, ModernWindow)
         print("Screenshots...")
         shoot_window(shooter, window, wanted)
-        if "start-dialog" in wanted:
-            shoot_start_dialog(shooter, window, project)
+        if "start-page" in wanted:
+            shoot_start_page(shooter, window)
         if wanted & {"compile-dialog", "burn-dialog", "diagnosis"}:
             print("Compilation (encoding, disc folder, ISO image)...")
             compile_and_diagnose(shooter, window, wanted)
