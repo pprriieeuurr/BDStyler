@@ -14,7 +14,8 @@ import importlib
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any, ClassVar
@@ -111,12 +112,14 @@ class FakeDisc:
     instances: ClassVar[list[FakeDisc]] = []
     fail_on_write: ClassVar[bool] = False
     template: ClassVar[Path]
+    remembering: ClassVar[bool] = False  # inside the completion of bdmvkit's navigation
 
     def __init__(self, first_play: str | None = None, title_key: str | None = None) -> None:
         self.first_play, self.title_key = first_play, title_key
         self.titles: list[dict[str, Any]] = []
         self.menus: list[dict[str, Any]] = []
         self.write_call: dict[str, Any] | None = None
+        self.written_remembering = False
         FakeDisc.instances.append(self)
 
     def add_title(self, clip: str, **kwargs: Any) -> int:
@@ -128,6 +131,7 @@ class FakeDisc:
 
     def write(self, out_dir: str, **kwargs: Any) -> dict[str, int]:
         self.write_call = {"out_dir": out_dir, **kwargs}
+        self.written_remembering = FakeDisc.remembering
         if FakeDisc.fail_on_write:
             raise FakeBdmvError("un flux est introuvable")
         stream = Path(out_dir) / "BDMV" / "STREAM"
@@ -231,9 +235,20 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     formats.VIDEO_PID, formats.AUDIO_PID, formats.PMT_PID = 0x1011, 0x1100, 0x0100  # type: ignore[attr-defined]
     formats.MAX_VIDEO_BPS = 40_000_000  # type: ignore[attr-defined]
     formats.PG_PID = 0x1200  # type: ignore[attr-defined]
+
+    @contextmanager
+    def remembered_subtitles() -> Iterator[None]:
+        """The real one completes bdmvkit's navigation (test_subtitle_memory.py)."""
+        FakeDisc.remembering = True
+        try:
+            yield
+        finally:
+            FakeDisc.remembering = False
+
     monkeypatch.setitem(sys.modules, "bdmvkit", kit)
     monkeypatch.setitem(sys.modules, "bdmvkit.encode", encode)
     monkeypatch.setitem(sys.modules, "bdmvkit.formats", formats)
+    monkeypatch.setattr(bdmvkit_writer, "remembered_subtitles", remembered_subtitles)
     monkeypatch.setattr(shutil, "which", lambda name, *args, **kwargs: f"/fake/{name}")
     monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", run_ffmpeg)
     monkeypatch.setattr(BdmvkitWriter, "_probe", probe)
@@ -458,6 +473,8 @@ class TestWrite:
         assert disc.write_call["move"] is True and disc.write_call["play_all"] is False
         assert disc.write_call["fast"] is False
         assert Path(disc.write_call["out_dir"]) == prepared.out
+        assert disc.written_remembering  # the menus' subtitle choice, kept by the disc
+        assert not FakeDisc.remembering  # and bdmvkit left as it was
 
     def test_ats_of_every_clip_are_fixed_and_the_result_lists_them(
         self, fake_kit: SimpleNamespace, prepared: Prepared

@@ -6,11 +6,14 @@ follows the end of each one, the audio and subtitle tracks chosen, the "Top Menu
 remote. It knows nothing of Qt: the menu scene shows its state (``gui/menu_editor/scene.py``)
 and the main window gives it the keys. Its words are made here, as those of the diagnosis are.
 
-It follows the commands that ``bdmvkit`` writes (``bdmvkit.nav``):
+It follows the commands that ``bdmvkit`` writes (``bdmvkit.nav``), as BDStyler completes them
+(:mod:`bdstyler.bdmv.subtitle_memory`):
 
 * a button sets its audio and subtitle tracks, then makes its one jump, or stays in its menu;
-* a movie starts with its own subtitles (its track "at start", or none), unless the button that
-  started it chose its tracks; the audio track stays the last one chosen;
+* the subtitles that a button chose are kept: every movie started afterwards shows that track, if
+  it has it ("none": shows no subtitles);
+* otherwise a movie starts with its own subtitles (its track "at start", or none), unless the
+  button that started it chose its tracks; the audio track stays the last one chosen;
 * at its end, a movie goes where its end action says, or the playback stops;
 * "Top Menu" shows the main menu from anywhere (on a disc without a menu: the first movie).
 
@@ -72,6 +75,9 @@ class Playback:
     audio: int = 1
     #: Subtitle track shown, from 1; ``None``: none.
     subtitle: int | None = None
+    #: Subtitles that a button chose, which the disc keeps: a track from 1, or 0 for none;
+    #: ``None`` until a button chooses.
+    choice: int | None = None
     #: What the last key did, in words; then what the plan warns of about it.
     message: str = ""
     notes: tuple[str, ...] = ()
@@ -127,6 +133,7 @@ class Player:
             state,
             audio=state.audio if button.audio is None else button.audio,
             subtitle=state.subtitle if button.subtitle is None else (button.subtitle or None),
+            choice=state.choice if button.subtitle is None else button.subtitle,
         )
         if button.jump is None:  # the tracks alone: the menu stays
             message = tr("« {label} » : {tracks}").format(
@@ -184,8 +191,9 @@ class Player:
         return self._set(replace(state, message=_where(state)))
 
     def _go(self, destination: Destination, state: Playback, *, keep_tracks: bool) -> Playback:
-        """Where ``destination`` leads from ``state``; a movie starts with its own subtitles
-        unless the button that started it chose its tracks (``keep_tracks``).
+        """Where ``destination`` leads from ``state``; a movie starts with the subtitles that a
+        button chose, if it has them, else with its own unless the button that started it chose
+        its tracks (``keep_tracks``).
         """
         if destination.kind is DestinationKind.MENU:
             menu = self.plan.menus[destination.number - 1]
@@ -206,12 +214,16 @@ class Player:
                     count,
                 ).format(title=title.name, count=count),
             )
+        subtitle = state.subtitle if keep_tracks else title.default_subtitle
+        choice = state.choice
+        if choice is not None and title.subtitles and choice <= len(title.subtitles):
+            subtitle = choice or None
         return replace(
             state,
             screen=Screen.MOVIE,
             title=title,
             chapter=min(wanted, count),
-            subtitle=state.subtitle if keep_tracks else title.default_subtitle,
+            subtitle=subtitle,
             notes=notes,
             entered=True,
         )

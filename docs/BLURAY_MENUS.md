@@ -394,6 +394,24 @@ Rule for `BdmvWriter`: a "Choose audio track" action must **also** carry the des
 the current subtitles"; the plan therefore warns (`action.audio_clears_subtitles`) as soon as a button
 chooses the audio without specifying the subtitles, on a disc that has some.
 
+**The subtitle choice kept (release 0.16.0).** `bdmvkit` starts every title with the title's own "at
+start" subtitles: a choice made in a menu is lost as soon as a title starts. BDStyler completes its
+commands (`bdmv/subtitle_memory.py`, which replaces two methods of `bdmvkit.nav.Navigation` while a disc
+is written; the library is left as it is):
+
+* a button that chooses subtitles also runs `MOVE GPR[100], n` right after its `SET_STREAM` (`n` = the
+  track, `0x1000` = subtitles off; no byte of it is `0xFF`: with `0xFFFF`, ffmpeg, which does not know IG,
+  took the menu's IG stream for MPEG audio);
+* the object of each title with subtitles, after its own "at start" setting and before `PLAY_PL`
+  (`PLAY_PL_PM` for a chapter), runs one pair per choice that a button of the disc makes and that the title
+  can show: `IF GPR[100] == n` then `SET_STREAM` (track `n` shown, or off).
+
+General registers are zero when the disc is loaded (`bdmvkit` uses `GPR[1]` to `GPR[7]`, and from `GPR[8]`
+up for shuffled playlists, which BDStyler does not write): until a button chooses, the disc behaves as
+before, and a disc without such a button is written as before. The audio track is not kept (the player
+keeps its own register). Checked by the judge `diagnostics/semantics.py`, which runs the commands; not yet
+tried on a player.
+
 ### 10.4 IG stream (`igs.py`)
 
 Segments: `ICS` = `0x18`, `PDS` = `0x14`, `ODS` = `0x15`, `END` = `0x80`. In a `.sup` file each segment is
@@ -452,7 +470,8 @@ PNGs, maximum error of **8/255** per channel (`ig_reconstruct.py`).
    multiplexer schedules the ATS packet by packet according to the buffer model, whereas interpolating
    between two PCRs (~80 ms) assumes a uniform bit rate.
 3. **HDMV virtual machine never executed** — 🟠 navigation (jumps, `PLAY_PL_PM`, back to the menu at the end
-   of a title, "Menu" button of the remote control) is only checked statically.
+   of a title, "Menu" button of the remote control, the subtitle choice kept in a register) is only checked
+   statically or by BDStyler's own interpreter of the commands.
 4. **Audio-only `SET_STREAM` = subtitles turned off** in libbluray (§10.3) — 🟡 to be handled in
    `BdmvWriter`.
 5. **x264 profile** — 🟡 the `fast=True` mode of `bdmvkit.encode` produces **Constrained Baseline** (not BD

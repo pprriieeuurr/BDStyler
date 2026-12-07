@@ -236,16 +236,17 @@ activated: orange.
 In case of a black screen (D2 to D2c): note what the player shows (title, chapter, time), whether the
 picture eventually comes, and whether Top Menu brings the menu back.
 
-### E. Behaviors to observe
+### E. Subtitles kept by the disc
 
-These three trials are not promises: they measure what *your* player does with commands for which libbluray
-gives a known interpretation (BLURAY_MENUS §10.3) and which BDStyler's plan reports. Just note what you see.
+The disc keeps the subtitles chosen by a button, and every title started afterwards shows them if it has
+that track (BLURAY_MENUS §10.3; discs made from release 0.16.0 on — the earlier ones, those of §5 included,
+start each title with its own subtitles). libbluray does as the table says; note what *your* player does.
 
 | No. | Do | With libbluray | What the player does |
 | --- | --- | --- | --- |
-| E1 | "Langues (essais)" → "Sous-titres FR, puis menu", then "Lire le film" | **No** subtitles: the movie starts with its own (none) | |
-| E2 | "Langues (essais)" → "Sous-titres coupés, puis menu", then "Bonus" | English subtitles shown anyway (the bonus's "at start" track) | |
-| E3 | "Film en VO sous-titrée" (English subtitles), Top Menu, "Langues (essais)" → "Film, audio 2 seul" | Audio 2, and subtitles **turned off** by the audio-only choice | |
+| E1 | "Langues (essais)" → "Sous-titres FR, puis menu", then "Lire le film" | **French** subtitles from 0:05: the choice made in the menu holds | |
+| E2 | "Langues (essais)" → "Sous-titres coupés, puis menu", then "Bonus" | **No** subtitles, despite the bonus's "at start" track | |
+| E3 | "Film en VO sous-titrée" (English subtitles), Top Menu, "Langues (essais)" → "Film, audio 2 seul" | Audio 2, and **English** subtitles still: kept, although an audio-only choice hides the subtitles | |
 
 ### F. To finish
 
@@ -300,13 +301,15 @@ hear and see, even where it is not what the table expects.
   of their PES packets (cause of C9 on disc 1, §5).
 * **C1** (stutters, freezes): ATS fix (`bdmv/ats.py`).
 * **B1 to B4, C13, C14, D1 to D5**: navigation commands (HDMV objects written by `bdmvkit`).
+* **E1 to E3**: the register that keeps the subtitle choice, and the commands that each title adds to apply
+  it (`bdmv/subtitle_memory.py`, completing those of `bdmvkit`).
 * **A1**: file system (`udfkit`) or burning — burn again with verification before concluding.
 * **G1 to G3** (`--copy` disc): the copied stream, as `bdmv/h264.py` reads it and `bdmv/video_copy.py`
   judges it, or its chapters moved onto IDR pictures — until they pass, the copy stays experimental.
 * **H1 to H5** (`--music` disc): the menu clip that `bdmvkit` encodes with its sound, and the object that
   plays it again — until they pass, the music stays experimental. **H6, H7**: the audio track that a button
   chooses is written in the player's register only; a 440 Hz there calls for a copy of that choice kept by the
-  disc and set again when the movie starts, which `bdmvkit` does not do yet.
+  disc and set again when the movie starts, as the disc does for the subtitles but not yet for the audio.
 
 ## 5. Results
 
@@ -418,6 +421,12 @@ it to the test without changing anything in `bdmvkit`: the **bonus** now has two
 on track **2** (English), which the title's object chooses before playback (trial D3). English in D3: the
 approach is right for D1. French: the player refuses at that point too, and another approach will be needed
 (a pop-up menu during the movie, for example).
+
+**Since release 0.16.0** (2026-12-07), for the subtitles: a button also writes its choice into a register,
+and the title's object sets it again just before playback (`bdmv/subtitle_memory.py`, which completes
+`bdmvkit` 0.8.0 without changing it) — the first option above, whether or not the player refused the request
+made in the menu. D3 still tells whether this player accepts a track set at that point. The discs listed
+here were made before.
 
 ### Disc 3 — built on 2026-12-03 at 13:51, image `bc2050c9…689e`
 

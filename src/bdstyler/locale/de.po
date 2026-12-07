@@ -767,22 +767,37 @@ msgstr ""
 
 #: bdstyler/bdmv/plan.py
 msgid ""
-"ce choix de sous-titres ne tient que jusqu'au lancement d'un titre, qui "
-"démarre avec ses propres sous-titres (sa piste « au lancement », ou aucune) "
-"; pour qu'il tienne, ce bouton doit lancer le titre lui-même."
-msgstr ""
-"diese Untertitelwahl gilt nur bis zum Start eines Titels, und ein Titel "
-"startet mit seinen eigenen Untertiteln (seiner Spur „beim Start“ oder "
-"keiner); damit die Wahl bestehen bleibt, muss diese Schaltfläche den Titel "
-"selbst starten."
-
-#: bdstyler/bdmv/plan.py
-msgid ""
 "choisir l'audio sans préciser les sous-titres les coupe sur certains "
 "lecteurs (libbluray) ; ajoutez-lui « Choisir les sous-titres »."
 msgstr ""
 "Audio zu wählen, ohne die Untertitel anzugeben, schaltet diese bei manchen "
 "Playern ab (libbluray); fügen Sie „Untertitel wählen“ hinzu."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"la piste de sous-titres n° {number} n'existe pas dans {names}, qui garde "
+"alors ses sous-titres « au lancement »."
+msgid_plural ""
+"la piste de sous-titres n° {number} n'existe pas dans {names}, qui gardent "
+"alors leurs sous-titres « au lancement »."
+msgstr[0] ""
+"die Untertitelspur {number} gibt es in {names} nicht; dieser Titel behält "
+"dann seine Untertitel „beim Start“."
+msgstr[1] ""
+"die Untertitelspur {number} gibt es in {names} nicht; diese Titel behalten "
+"dann ihre Untertitel „beim Start“."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"le disque retient le numéro de la piste, pas sa langue, et la n° {number} "
+"n'est pas la même partout : « {track} » dans « {movie} », « {other} » dans « "
+"{other_movie} »."
+msgstr ""
+"die Disc merkt sich die Nummer der Spur, nicht ihre Sprache, und die Spur "
+"{number} ist nicht überall dieselbe: „{track}“ in „{movie}“, „{other}“ in "
+"„{other_movie}“."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -6504,11 +6519,13 @@ msgstr "Ausgewählte SRT-Datei entfernen"
 msgid ""
 "Piste affichée dès le lancement du titre ; sans elle, le titre démarre sans "
 "sous-titres (le spectateur les active avec sa télécommande ou un bouton de "
-"menu)."
+"menu). Le choix fait par un bouton de menu passe avant, si le titre a la "
+"piste choisie."
 msgstr ""
 "Spur, die ab dem Start des Titels angezeigt wird; ohne sie startet der Titel "
 "ohne Untertitel (der Zuschauer schaltet sie mit der Fernbedienung oder einer "
-"Menüschaltfläche ein)."
+"Menüschaltfläche ein). Die mit einer Menüschaltfläche getroffene Wahl hat "
+"Vorrang, wenn der Titel die gewählte Spur hat."
 
 #: bdstyler/gui/title_panel.py
 msgid "Au lancement"
@@ -6519,12 +6536,14 @@ msgid ""
 "Les pistes texte (fichiers SRT, sous-titres texte de la vidéo) sont "
 "dessinées en images à la compilation ; les pistes PGS sont reprises telles "
 "quelles. Seules les pistes cochées sont gravées, dans cet ordre : « Choisir "
-"les sous-titres n » vise ces numéros."
+"les sous-titres n » vise ces numéros, et le disque retient le numéro d'un "
+"titre à l'autre."
 msgstr ""
 "Textspuren (SRT-Dateien, Textuntertitel des Videos) werden beim Kompilieren "
 "als Bilder gezeichnet; PGS-Spuren werden unverändert übernommen. Nur "
 "aktivierte Spuren werden gebrannt, in dieser Reihenfolge: „Untertitel n "
-"wählen“ bezieht sich auf diese Nummern."
+"wählen“ bezieht sich auf diese Nummern, und die Disc merkt sich die Nummer "
+"von einem Titel zum nächsten."
 
 #: bdstyler/gui/title_panel.py
 msgid "aucun pour l'instant"

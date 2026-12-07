@@ -52,6 +52,32 @@ def set_stream(*, audio: int | None = None, subtitle: int | None = None) -> Comm
     return (0x51C00001, dst, 0)
 
 
+def move(register: int, value: int) -> Command:
+    return (0x50400001, register, value)
+
+
+def if_equal(register: int, value: int) -> Command:
+    return (0x48400200, register, value)
+
+
+#: The registers a disc of BDStyler uses: whether the button chose the tracks, and the subtitles
+#: kept (``OFF`` for none). The judge does not know them.
+CHOSE, KEPT, OFF = 5, 100, 0xFFFF
+
+
+def start(default: Command, *kept: tuple[int, Command]) -> list[Command]:
+    """The commands a movie starts with: its own subtitles, unless the button chose the tracks,
+    then those kept, one per choice that a button of the disc makes.
+    """
+    commands = [if_equal(CHOSE, 0), default, move(CHOSE, 0)]
+    for value, setting in kept:
+        commands += [if_equal(KEPT, value), setting]
+    return commands
+
+
+START = start(set_stream(subtitle=0), (1, set_stream(subtitle=1)))
+
+
 EXPECTED = ExpectedDisc(
     titles=(
         ExpectedTitle(
@@ -141,7 +167,12 @@ PALETTE = (
 
 def coherent_disc() -> dict[str, Any]:
     menu_buttons = [
-        button(0, 200, {"down": 1}, [set_stream(subtitle=1), jump_title(1)]),
+        button(
+            0,
+            200,
+            {"down": 1},
+            [set_stream(subtitle=1), move(KEPT, 1), move(CHOSE, 1), jump_title(1)],
+        ),
         button(1, 320, {"up": 0}, [set_stream(audio=1), jump_object(4)]),
     ]
     return {
@@ -157,11 +188,11 @@ def coherent_disc() -> dict[str, Any]:
         "mobj": {
             "length_field_consistent": True,
             "objects": [
-                {"commands": [set_stream(subtitle=0), play_pl(1), jump_title(2)]},
+                {"commands": [*START, play_pl(1), jump_title(2)]},
                 {"commands": [play_pl(2)]},
                 {"commands": [jump_title(2)]},
                 {"commands": [jump_title(2)]},
-                {"commands": [set_stream(subtitle=0), play_pl_mark(1, 1), jump_title(2)]},
+                {"commands": [*START, play_pl_mark(1, 1), jump_title(2)]},
             ],
         },
         "playlists": {
@@ -212,13 +243,14 @@ def test_a_coherent_disc_passes_every_check() -> None:
         texts
     )
     assert "title 1: starts with the subtitles off" in texts
+    assert "menu Main / 'Play': subtitle track 1 kept by the movies" in texts
 
 
 @pytest.mark.parametrize(
     ("spoil", "failure"),
     [
         (
-            lambda disc: menu_button(disc, 0)["commands"].__setitem__(1, jump_title(2)),
+            lambda disc: menu_button(disc, 0)["commands"].__setitem__(3, jump_title(2)),
             "menu Main / 'Play': -> title 2 (expected 1)",
         ),
         (
@@ -230,7 +262,7 @@ def test_a_coherent_disc_passes_every_check() -> None:
             "menu Main / 'Scene 2': position (100, 330)",
         ),
         (
-            lambda disc: disc["mobj"]["objects"][4]["commands"].__setitem__(1, play_pl_mark(1, 0)),
+            lambda disc: disc["mobj"]["objects"][4]["commands"].__setitem__(5, play_pl_mark(1, 0)),
             "menu Main / 'Scene 2': chapter 2 of title 1 -> PLAY_PL_PM (1, 1) (expected (1, 2))",
         ),
         (
@@ -268,8 +300,16 @@ def test_a_coherent_disc_passes_every_check() -> None:
             "title 1: end: -> title None (expected 2)",
         ),
         (
-            lambda disc: disc["mobj"]["objects"][0]["commands"].pop(0),
+            lambda disc: disc["mobj"]["objects"][0]["commands"].pop(1),  # its own subtitles
             "title 1: starts with the subtitles off",
+        ),
+        (
+            lambda disc: menu_button(disc, 0)["commands"].__setitem__(1, move(101, 1)),
+            "menu Main / 'Play': subtitle track 1 kept by the movies (wrong in title 1)",
+        ),
+        (
+            lambda disc: disc["mobj"]["objects"][0]["commands"].__delitem__(slice(3, 5)),
+            "menu Main / 'Play': subtitle track 1 kept by the movies (wrong in title 1)",
         ),
         (
             lambda disc: disc["mobj"]["objects"][2]["commands"].__setitem__(0, jump_title(1)),
@@ -301,8 +341,9 @@ def test_each_fault_is_named(spoil: Any, failure: str) -> None:
 
 def test_subtitles_turned_off_and_a_title_that_starts_with_its_own() -> None:
     disc = coherent_disc()
-    menu_button(disc, 0)["commands"][0] = set_stream()  # Set Stream without subtitle: off
-    disc["mobj"]["objects"][0]["commands"][0] = set_stream(subtitle=1)
+    menu_button(disc, 0)["commands"][:2] = [set_stream(), move(KEPT, OFF)]  # no subtitle: off
+    own = start(set_stream(subtitle=1), (OFF, set_stream()))
+    disc["mobj"]["objects"][0]["commands"][:-2] = own
     expected = ExpectedDisc(
         titles=(
             ExpectedTitle(
@@ -321,7 +362,64 @@ def test_subtitles_turned_off_and_a_title_that_starts_with_its_own() -> None:
         first_play="menu:m1",
         top_menu="menu:m1",
     )  # fmt: skip
-    assert judged(disc, expected) == []
+    checks = check_disc(expected, disc)
+    assert failures(checks) == []
+    assert "menu Main / 'Play': subtitles off kept by the movies" in [c.text for c in checks]
+
+
+class TestMemory:
+    """The subtitles a button chooses are shown by the movies started afterwards."""
+
+    def expected(self, *, tracks: int, jump: str | None) -> ExpectedDisc:
+        """The disc of ``EXPECTED``, a movie of ``tracks`` subtitle tracks, whose first button
+        chooses the second one.
+        """
+        play, scene = EXPECTED.menus[0].buttons
+        play = dataclasses.replace(play, jump=jump, subtitle=2)
+        return dataclasses.replace(
+            EXPECTED,
+            titles=(dataclasses.replace(EXPECTED.titles[0], subtitles=tracks),),
+            menus=(dataclasses.replace(EXPECTED.menus[0], buttons=(play, scene)),),
+        )
+
+    def disc(self, *, tracks: int, commands: list[Command]) -> dict[str, Any]:
+        disc = coherent_disc()
+        menu_button(disc, 0)["commands"][:] = commands
+        kept = [(2, set_stream(subtitle=2))] if tracks >= 2 else []
+        for number in (0, 4):
+            found = disc["mobj"]["objects"][number]["commands"]
+            found[:-2] = start(set_stream(subtitle=0), *kept)
+        disc["playlists"]["00001"] = playlist("00001", ["video", "audio"] + ["pg"] * tracks, 2)
+        return disc
+
+    @pytest.mark.parametrize(
+        ("jump", "after"),
+        [
+            (None, []),
+            ("menu:m1", [jump_title(2)]),
+            ("chapter:1:2", [move(CHOSE, 1), jump_object(4)]),
+        ],
+        ids=["the menu stays", "to a menu", "to a chapter"],
+    )
+    def test_wherever_the_button_leads(self, jump: str | None, after: list[Command]) -> None:
+        commands = [set_stream(subtitle=2), move(KEPT, 2), *after]
+        disc = self.disc(tracks=2, commands=commands)
+        expected = self.expected(tracks=2, jump=jump)
+        assert judged(disc, expected) == []
+        commands[1] = move(101, 2)  # not where the movies read it
+        menu_button(disc, 0)["commands"][:] = commands
+        assert judged(disc, expected) == [
+            "menu Main / 'Play': subtitle track 2 kept by the movies (wrong in title 1)"
+        ]
+
+    def test_a_movie_without_the_track_keeps_its_own(self) -> None:
+        disc = self.disc(tracks=1, commands=[set_stream(subtitle=2), move(KEPT, 2)])
+        assert judged(disc, self.expected(tracks=1, jump=None)) == []
+        found = disc["mobj"]["objects"][0]["commands"]
+        found[3:3] = [if_equal(KEPT, 2), set_stream(subtitle=2)]  # a track it does not have
+        assert judged(disc, self.expected(tracks=1, jump=None)) == [
+            "menu Main / 'Play': subtitle track 2 kept by the movies (wrong in title 1)"
+        ]
 
 
 def test_a_destination_that_is_not_there_fails_without_a_crash() -> None:
@@ -397,7 +495,7 @@ class TestFiles:
 
     def test_what_the_disc_does_is_not_their_business(self) -> None:
         disc = coherent_disc()
-        menu_button(disc, 0)["commands"][1] = jump_title(2)  # a wrong destination
+        menu_button(disc, 0)["commands"][3] = jump_title(2)  # a wrong destination
         assert failures(check_files(disc)) == []
         assert judged(disc) == ["menu Main / 'Play': -> title 2 (expected 1)"]
 

@@ -211,7 +211,8 @@ class TitlePanel(QScrollArea):
         self.default_subtitle_combo.setToolTip(
             tr(
                 "Piste affichée dès le lancement du titre ; sans elle, le titre démarre sans "
-                "sous-titres (le spectateur les active avec sa télécommande ou un bouton de menu)."
+                "sous-titres (le spectateur les active avec sa télécommande ou un bouton de menu). "
+                "Le choix fait par un bouton de menu passe avant, si le titre a la piste choisie."
             )
         )
         self.default_subtitle_combo.activated.connect(self._on_default_subtitle_activated)
@@ -225,7 +226,8 @@ class TitlePanel(QScrollArea):
                     "Les pistes texte (fichiers SRT, sous-titres texte de la vidéo) sont dessinées "
                     "en images à la compilation ; les pistes PGS sont reprises telles quelles. "
                     "Seules les pistes cochées sont gravées, dans cet ordre : « Choisir les "
-                    "sous-titres n » vise ces numéros."
+                    "sous-titres n » vise ces numéros, et le disque retient le numéro d'un titre à "
+                    "l'autre."
                 )
             )
         )

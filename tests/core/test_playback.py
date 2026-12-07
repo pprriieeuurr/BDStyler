@@ -246,16 +246,48 @@ class TestTracks:
         assert tracks_line(state) == "Audio : piste 2 (eng) · Sous-titres : piste 2 (eng)"
         assert state.notes == ()
 
-    def test_a_choice_made_in_a_menu_does_not_hold_once_a_movie_starts(
-        self, project: Project
-    ) -> None:
+    def test_a_choice_made_in_a_menu_holds_once_a_movie_starts(self, project: Project) -> None:
         player = player_in(project)
         state = player.activate("sans")
         assert state.screen is Screen.MENU and state.subtitle is None
         assert state.message == "« Sans sous-titres » : Audio : piste 1 · Sous-titres : aucun"
-        assert len(state.notes) == 1 and "ne tient que jusqu'au lancement" in state.notes[0]
-        state = player.activate("film")
-        assert state.subtitle == 1  # the movie's own track at start
+        assert state.notes == ()
+        assert player.activate("film").subtitle is None  # not the movie's own track at start
+        player.top_menu()
+        assert player.activate("milieu").subtitle is None  # from a chapter too
+
+    def test_the_choice_follows_from_one_movie_to_the_next(
+        self, project: Project, tmp_path: Path
+    ) -> None:
+        film, bonus = project.titles
+        bonus.subtitle_tracks = [
+            SubtitleTrack(path=tmp_path / "fra.srt", language="fra", default=True),
+            SubtitleTrack(path=tmp_path / "eng.srt", language="eng"),
+        ]
+        film.end_action = Action(kind=ActionKind.JUMP_TITLE, title_id=bonus.id)
+        player = player_in(project)
+        assert player.activate("vo").subtitle == 2  # chooses the tracks and plays
+        assert player.end_of_title().subtitle == 2  # the bonus, not its own track at start
+        player.top_menu()
+        assert player.activate("film").subtitle == 2  # kept for another button
+
+    def test_a_movie_without_the_track_chosen_keeps_its_own(
+        self, project: Project, tmp_path: Path
+    ) -> None:
+        film, bonus = project.titles
+        bonus.subtitle_tracks = [SubtitleTrack(path=tmp_path / "fra.srt", default=True)]
+        film.end_action = Action(kind=ActionKind.JUMP_TITLE, title_id=bonus.id)
+        player = player_in(project)
+        player.activate("vo")  # track 2, which the bonus does not have
+        assert player.end_of_title().subtitle == 1
+        player.top_menu()
+        assert player.activate("film").subtitle == 2  # the choice is still there
+
+    def test_without_a_choice_a_movie_keeps_its_own(self, project: Project) -> None:
+        player = player_in(project)
+        player.activate("anglais")  # the audio alone chooses no subtitle
+        assert player.state.choice is None
+        assert player.activate("film").subtitle == 1
 
     def test_the_audio_track_stays_from_one_movie_to_the_next(self, project: Project) -> None:
         player = player_in(project)

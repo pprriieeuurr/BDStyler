@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from bdstyler.models import TERMINOLOGIC_LANGUAGES
+
 __all__ = ["UNDETERMINED", "guess_language", "language_code"]
 
 UNDETERMINED = "und"
@@ -25,12 +27,6 @@ _TWO_LETTERS = {
     "pt": "por", "ro": "rum", "ru": "rus", "sk": "slo", "sl": "slv", "sr": "srp",
     "sv": "swe", "th": "tha", "tr": "tur", "uk": "ukr", "vi": "vie", "zh": "chi",
 }  # fmt: skip
-#: ISO 639-2/T (terminological) → 639-2/B, for the languages where they differ.
-_TERMINOLOGIC = {
-    "fra": "fre", "deu": "ger", "nld": "dut", "zho": "chi", "ces": "cze", "ell": "gre",
-    "ron": "rum", "slk": "slo", "eus": "baq", "fas": "per", "isl": "ice", "msa": "may",
-    "hye": "arm", "kat": "geo", "mkd": "mac", "sqi": "alb", "cym": "wel", "bod": "tib",
-}  # fmt: skip
 #: Common names found in file names.
 _NAMES = {
     "french": "fre", "francais": "fre", "français": "fre", "vf": "fre", "vff": "fre",
@@ -41,7 +37,7 @@ _NAMES = {
     "korean": "kor", "arabic": "ara", "polish": "pol", "swedish": "swe", "danish": "dan",
     "norwegian": "nor", "finnish": "fin", "greek": "gre", "turkish": "tur", "hebrew": "heb",
 }  # fmt: skip
-_KNOWN = {*_TWO_LETTERS.values(), *_TERMINOLOGIC.values(), UNDETERMINED, "mul", "zxx"}
+_KNOWN = {*_TWO_LETTERS.values(), *TERMINOLOGIC_LANGUAGES.values(), UNDETERMINED, "mul", "zxx"}
 _SEPARATORS = re.compile(r"[\s._\-\[\]()]+")
 
 
@@ -53,7 +49,7 @@ def language_code(text: str) -> str | None:
     if len(token) == 2:
         return _TWO_LETTERS.get(token)
     if len(token) == 3:
-        token = _TERMINOLOGIC.get(token, token)
+        token = TERMINOLOGIC_LANGUAGES.get(token, token)
         return token if token in _KNOWN else None
     return None
 

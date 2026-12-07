@@ -228,11 +228,7 @@ class TestDisc:
         self, plan: DiscPlan
     ) -> None:
         codes = sorted(issue.code for issue in plan.warnings if issue.code.startswith("action."))
-        assert codes == [
-            "action.audio_clears_subtitles",  # "Film, audio 2 seul" (test E3)
-            "action.subtitle_choice_reset",  # "Sous-titres FR, puis menu" (E1)
-            "action.subtitle_choice_reset",  # "Sous-titres coupés, puis menu" (E2)
-        ]
+        assert codes == ["action.audio_clears_subtitles"]  # "Film, audio 2 seul" (test E3)
 
 
 class TestMusic:
@@ -280,8 +276,6 @@ class TestMusic:
         assert codes == [
             "action.audio_clears_subtitles",  # "Film, audio 2 seul" (test E3)
             "action.audio_clears_subtitles",  # "Audio 2, puis menu" (H7)
-            "action.subtitle_choice_reset",
-            "action.subtitle_choice_reset",
         ]
 
 

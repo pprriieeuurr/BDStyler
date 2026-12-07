@@ -253,16 +253,115 @@ class TestButtons:
         play = plan.menus[0].buttons[0]
         assert (play.audio, play.subtitle) == (1, 1)
 
-    def test_a_choice_made_without_starting_a_title_does_not_last(
+    def test_a_choice_made_without_starting_a_title_lasts(
         self, sample_project: Project, srt: Path
     ) -> None:
-        self.with_subtitles(sample_project, srt)
+        """The disc keeps it (subtitle_memory): nothing to warn of, subtitles off included."""
+        for title in sample_project.titles:
+            title.subtitle_tracks = [SubtitleTrack(path=srt)]
         self.add(
             sample_project, "btn-scenes", Action(kind=ActionKind.SET_SUBTITLE, stream_number=1)
         )
-        assert "action.subtitle_choice_reset" in button_codes(
-            compile_project(sample_project), "btn-scenes"
-        )
+        assert not button_codes(compile_project(sample_project), "btn-scenes")
+        self.add(sample_project, "btn-scenes", Action(kind=ActionKind.SET_SUBTITLE))
+        assert not button_codes(compile_project(sample_project), "btn-scenes")
+
+    def choose(self, project: Project, number: int, button_id: str = "btn-scenes") -> list[str]:
+        """The warnings of a button that chooses subtitle track ``number``."""
+        self.add(project, button_id, Action(kind=ActionKind.SET_SUBTITLE, stream_number=number))
+        plan = compile_project(project)
+        return [f"{w.code} {w.message}" for w in plan.warnings if w.element_id == button_id]
+
+    def test_a_movie_with_fewer_tracks_keeps_its_own_setting(
+        self, sample_project: Project, srt: Path
+    ) -> None:
+        film, bonus = sample_project.titles
+        film.subtitle_tracks = [SubtitleTrack(path=srt), SubtitleTrack(path=srt)]
+        bonus.subtitle_tracks = [SubtitleTrack(path=srt)]
+        (warning,) = self.choose(sample_project, 2)
+        assert warning.startswith("action.subtitle_track_missing ")
+        assert "n° 2 n'existe pas dans « Bonus », qui garde alors" in warning
+
+    def test_several_movies_with_fewer_tracks(self, sample_project: Project, srt: Path) -> None:
+        film, bonus = sample_project.titles
+        film.subtitle_tracks = [SubtitleTrack(path=srt), SubtitleTrack(path=srt)]
+        bonus.subtitle_tracks = [SubtitleTrack(path=srt)]
+        for number in range(1, 5):
+            sample_project.add_title(
+                Title(
+                    name=f"Suite {number}",
+                    source_path=film.source_path,
+                    subtitle_tracks=[SubtitleTrack(path=srt)],
+                )
+            )
+        (warning,) = self.choose(sample_project, 2)
+        assert "dans « Bonus » ; « Suite 1 » ; « Suite 2 » (+ 2 autres), qui gardent" in warning
+
+    def test_a_movie_without_subtitles_is_not_counted(
+        self, sample_project: Project, srt: Path
+    ) -> None:
+        self.with_subtitles(sample_project, srt, count=2)  # the bonus has none
+        assert self.choose(sample_project, 2) == []
+
+    def test_the_movie_the_button_plays_is_reported_once(
+        self, sample_project: Project, srt: Path
+    ) -> None:
+        film, bonus = sample_project.titles
+        film.subtitle_tracks = [SubtitleTrack(path=srt)]
+        bonus.subtitle_tracks = [SubtitleTrack(path=srt), SubtitleTrack(path=srt)]
+        (warning,) = self.choose(sample_project, 2, "btn-play")  # "Lire" plays the movie
+        assert warning.startswith("action.subtitle_out_of_range ")
+
+    @pytest.mark.parametrize(
+        ("first", "second", "shown"),
+        [
+            (("fre", "French"), ("fre", "French (Canada)"), "French|French (Canada)"),
+            (("fre", ""), ("eng", ""), "fre|eng"),
+            (("fre", "Dialogues"), ("eng", "dialogues"), "fre|eng"),
+            (("fre", "French"), ("fre", "french "), None),
+            (("fre", "French"), ("fre", ""), None),
+            (("und", ""), ("eng", "English"), None),
+            (("fra", ""), ("fre", ""), None),  # two codes of one language
+        ],
+    )
+    def test_a_number_that_is_not_the_same_track_everywhere(
+        self,
+        sample_project: Project,
+        first: tuple[str, str],
+        second: tuple[str, str],
+        shown: str | None,
+    ) -> None:
+        for title, (language, name) in zip(sample_project.titles, (first, second), strict=True):
+            analyzed(title, SubtitleStreamInfo(index=3, codec="subrip", title=name))
+            title.subtitle_tracks = [SubtitleTrack(stream_index=3, language=language)]
+        warnings = self.choose(sample_project, 1)
+        if shown is None:
+            assert warnings == []
+            return
+        (warning,) = warnings
+        assert warning.startswith("action.subtitle_track_differs ")
+        track, other = shown.split("|")
+        film, bonus = sample_project.titles
+        assert f"« {track} » dans « {film.name} », « {other} » dans « {bonus.name} »" in warning
+
+    def test_the_names_of_files_are_not_compared(
+        self, sample_project: Project, srt: Path, tmp_path: Path
+    ) -> None:
+        other = tmp_path / "bonus.fr.srt"
+        other.write_text(srt.read_text(encoding="utf-8"), encoding="utf-8")
+        film, bonus = sample_project.titles
+        film.subtitle_tracks = [SubtitleTrack(path=srt, language="fre", label=srt.name)]
+        bonus.subtitle_tracks = [SubtitleTrack(path=other, language="fre", label=other.name)]
+        assert self.choose(sample_project, 1) == []
+
+    def test_only_the_burned_tracks_are_numbered(self, sample_project: Project, srt: Path) -> None:
+        film, bonus = sample_project.titles
+        film.subtitle_tracks = [
+            SubtitleTrack(path=srt, language="ger", label="German", enabled=False),
+            SubtitleTrack(path=srt, language="fre", label="French"),
+        ]
+        bonus.subtitle_tracks = [SubtitleTrack(path=srt, language="fre", label="French")]
+        assert self.choose(sample_project, 1) == []
 
     def test_a_track_beyond_the_title_s_own(self, sample_project: Project, srt: Path) -> None:
         self.with_subtitles(sample_project, srt, count=2)

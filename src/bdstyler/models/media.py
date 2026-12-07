@@ -16,6 +16,14 @@ from bdstyler.i18n import tr
 
 from .enums import ScanType
 
+#: ISO 639-2 codes in their "terminological" form → "bibliographic", the one of the discs: two
+#: codes for one language (:mod:`bdstyler.core.languages` brings what it reads to the second).
+TERMINOLOGIC_LANGUAGES = {
+    "fra": "fre", "deu": "ger", "nld": "dut", "zho": "chi", "ces": "cze", "ell": "gre",
+    "ron": "rum", "slk": "slo", "eus": "baq", "fas": "per", "isl": "ice", "msa": "may",
+    "hye": "arm", "kat": "geo", "mkd": "mac", "sqi": "alb", "cym": "wel", "bod": "tib",
+}  # fmt: skip
+
 
 @dataclass(frozen=True, slots=True)
 class FrameRate:

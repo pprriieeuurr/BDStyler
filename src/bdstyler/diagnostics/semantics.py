@@ -7,8 +7,10 @@ own; they could as well be written by hand.
 Each check is named (:class:`Check`): the list tells what was verified, not only what failed.
 The layout expected is the one BDStyler promises: the movies are the first titles of the index,
 the menus come after them, each menu is a PlayList held on its picture with an IG stream. The
-commands are replayed statically, conditions aside: what a command does is read from its
-immediate operands, as libbluray would execute it.
+jumps are replayed statically, conditions aside: what a command does is read from its immediate
+operands, as libbluray would execute it. The subtitles a movie starts with are found by running
+the commands (:class:`_Machine`), registers and conditions included: before any choice, and
+after each button that chooses some, which the disc keeps.
 
 Without expectations (a disc whose project is unknown), :func:`check_files` makes the checks that
 need nothing but the disc: do its files agree with one another?
@@ -16,11 +18,12 @@ need nothing but the disc: do its files agree with one another?
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+import operator
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from bdstyler.diagnostics.bdparse import Command, immediate_operands, stream_setting
+from bdstyler.diagnostics.bdparse import Command, Instruction, immediate_operands, stream_setting
 
 DIRECTIONS = ("up", "down", "left", "right")
 IG_PID = "0x1400"
@@ -37,7 +40,8 @@ class ExpectedButton:
 
     ``jump``: ``"title:N"``, ``"chapter:N:C"`` (movie ``N``, chapter ``C`` from 1),
     ``"menu:ID"``, or ``None`` when the button stays in its menu. ``audio`` and ``subtitle`` are
-    the streams set before the jump (``subtitle`` 0: subtitles off), ``None`` when unchanged.
+    the streams set before the jump (``subtitle`` 0: subtitles off), ``None`` when unchanged;
+    the disc keeps the subtitles for the movies started afterwards.
     ``neighbors``: the button reached by each arrow key; a missing direction keeps the selection
     on the button itself.
     """
@@ -115,6 +119,76 @@ def check_files(disc: Mapping[str, Any]) -> list[Check]:
 def check_disc(expected: ExpectedDisc, disc: Mapping[str, Any]) -> list[Check]:
     """All the checks of ``disc`` (a result of :func:`.bdparse.read_disc`) against ``expected``."""
     return _Judge(expected, disc).run()
+
+
+_COMPARISONS: dict[int, Callable[[int, int], bool]] = {
+    2: operator.eq,
+    3: operator.ne,
+    4: operator.ge,
+    5: operator.gt,
+    6: operator.le,
+    7: operator.lt,
+}
+_STEPS = 1000  # more than any object of a disc: a loop without end stops here
+
+
+@dataclass
+class _Machine:
+    """The part of a player that decides which subtitles show: the general registers (zero when
+    the disc is loaded) and the subtitle settings, under the commands of the disc.
+    """
+
+    objects: Sequence[Mapping[str, Any]]
+    registers: dict[int, int] = field(default_factory=dict)
+    subtitle: int | None = None  # number set by the last command that gave one
+    shown: bool | None = None  # None until a command sets it
+
+    def copy(self) -> _Machine:
+        return _Machine(self.objects, dict(self.registers), self.subtitle, self.shown)
+
+    def run(self, commands: Sequence[Command]) -> tuple[str, int, int] | None:
+        """Runs ``commands`` (and the objects they jump to) until they play a PlayList or jump
+        to a title: the name of that command and its operands; ``None`` if they end without.
+        """
+        position = 0
+        for _ in range(_STEPS):
+            if not 0 <= position < len(commands):
+                return None
+            word, dst, src = commands[position]
+            instruction = Instruction.decode(word)
+            first = dst if instruction.immediate_dst else self.registers.get(dst, 0)
+            second = src if instruction.immediate_src else self.registers.get(src, 0)
+            if instruction.group == 1:  # a comparison: false, it skips the next command
+                compare = _COMPARISONS.get(instruction.compare_option)
+                if compare is None:
+                    return None
+                position += 1 if compare(first, second) else 2
+                continue
+            name = instruction.name
+            if name in ("PLAY_PL", "PLAY_PL_PM", "JUMP_TITLE"):
+                return name, first, second
+            if name == "JUMP_OBJECT":
+                if not 0 <= first < len(self.objects):
+                    return None
+                commands, position = self.objects[first]["commands"], 0
+                continue
+            if name == "GOTO":
+                position = first
+                continue
+            if name == "MOVE":
+                self.registers[dst] = second
+            setting = stream_setting(commands[position])
+            if setting is not None:
+                self.subtitle = setting.subtitle if setting.subtitle is not None else self.subtitle
+                self.shown = setting.subtitle_shown
+            position += 1
+        return None
+
+    def shows(self, track: int | None) -> bool:
+        """Whether the subtitles shown are the track ``track`` (``None``: none)."""
+        if track is None:
+            return self.shown is False
+        return self.shown is True and self.subtitle == track
 
 
 class _Files:
@@ -327,7 +401,7 @@ class _Judge(_Files):
             commands = self.title_commands(number)
             self.check_destination(f"title {number}: end", title.end, commands)
             if title.subtitles:
-                self.check_start(number, title, commands)
+                self.check_start(number, title)
             playlist = self.playlist(number)
             if playlist is None:
                 continue
@@ -348,25 +422,53 @@ class _Judge(_Files):
                 f"(expected {title.subtitles})",
             )
 
-    def check_start(self, number: int, title: ExpectedTitle, commands: list[Command]) -> None:
-        """The subtitles a movie starts with: set by its object before it plays its PlayList."""
-        setting = None
-        for command in commands:
-            if immediate_operands(command)[0] == "PLAY_PL":
-                break
-            setting = stream_setting(command) or setting
+    def check_start(self, number: int, title: ExpectedTitle) -> None:
+        """The subtitles a movie starts with before any choice: its object, run up to its
+        PlayList.
+        """
+        machine = _Machine(self.objects)
+        machine.run(self.title_commands(number))
         if title.default_subtitle is None:
-            self.check(
-                setting is not None and not setting.subtitle_shown,
-                f"title {number}: starts with the subtitles off",
-            )
+            self.check(machine.shows(None), f"title {number}: starts with the subtitles off")
         else:
             self.check(
-                setting is not None
-                and setting.subtitle_shown
-                and setting.subtitle == title.default_subtitle,
+                machine.shows(title.default_subtitle),
                 f"title {number}: starts with subtitle track {title.default_subtitle} shown",
             )
+
+    def check_memory(self, tag: str, chosen: int, commands: list[Command]) -> None:
+        """The subtitles a button chooses (0: off) are kept: the movie it starts shows them, and
+        so does every movie started afterwards that has them; the others show their own.
+        """
+        movies = {n: title for n, title in enumerate(self.expected.titles, 1) if title.subtitles}
+        if not movies:
+            return
+        machine = _Machine(self.objects)
+        outcome = machine.run(commands)
+        launched: int | None = None
+        if outcome is not None and outcome[0] == "JUMP_TITLE":
+            if 1 <= outcome[1] <= len(self.expected.titles):  # a movie, not a menu
+                launched = outcome[1]
+                machine.run(self.title_commands(launched))
+        elif outcome is not None and outcome[0] == "PLAY_PL_PM":  # a chapter's object
+            launched = next(
+                (n for n, played in self.playlist_of_title.items() if played == outcome[1]), None
+            )
+        wrong: list[int] = []
+        has_it = (
+            launched is not None and launched in movies and chosen <= movies[launched].subtitles
+        )
+        if launched is not None and has_it and not machine.shows(chosen or None):
+            wrong.append(launched)
+        for number, title in movies.items():
+            later = machine.copy()
+            later.run(self.title_commands(number))
+            expected = (chosen or None) if chosen <= title.subtitles else title.default_subtitle
+            if not later.shows(expected) and number not in wrong:
+                wrong.append(number)
+        kept = f"subtitle track {chosen}" if chosen else "subtitles off"
+        failed = f" (wrong in title {', '.join(map(str, sorted(wrong)))})" if wrong else ""
+        self.check(not wrong, f"{tag}: {kept} kept by the movies{failed}")
 
     def playlist(self, title: int) -> dict[str, Any] | None:
         number = self.playlist_of_title.get(title)
@@ -476,6 +578,8 @@ class _Judge(_Files):
         self.check(found["neighbors"] == neighbors, f"{tag}: neighbors {found['neighbors']}")
         self.check_streams(tag, wanted, found["commands"])
         self.check_destination(tag, wanted.jump, found["commands"])
+        if wanted.subtitle is not None:
+            self.check_memory(tag, wanted.subtitle, found["commands"])
 
     def check_streams(self, tag: str, wanted: ExpectedButton, commands: list[Command]) -> None:
         """The audio and subtitle settings that a button's commands leave."""

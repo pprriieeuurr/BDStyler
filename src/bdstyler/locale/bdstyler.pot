@@ -700,15 +700,27 @@ msgstr ""
 
 #: bdstyler/bdmv/plan.py
 msgid ""
-"ce choix de sous-titres ne tient que jusqu'au lancement d'un titre, qui "
-"démarre avec ses propres sous-titres (sa piste « au lancement », ou aucune) "
-"; pour qu'il tienne, ce bouton doit lancer le titre lui-même."
+"choisir l'audio sans préciser les sous-titres les coupe sur certains "
+"lecteurs (libbluray) ; ajoutez-lui « Choisir les sous-titres »."
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
+#, python-brace-format
 msgid ""
-"choisir l'audio sans préciser les sous-titres les coupe sur certains "
-"lecteurs (libbluray) ; ajoutez-lui « Choisir les sous-titres »."
+"la piste de sous-titres n° {number} n'existe pas dans {names}, qui garde "
+"alors ses sous-titres « au lancement »."
+msgid_plural ""
+"la piste de sous-titres n° {number} n'existe pas dans {names}, qui gardent "
+"alors leurs sous-titres « au lancement »."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"le disque retient le numéro de la piste, pas sa langue, et la n° {number} "
+"n'est pas la même partout : « {track} » dans « {movie} », « {other} » dans « "
+"{other_movie} »."
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
@@ -6092,7 +6104,8 @@ msgstr ""
 msgid ""
 "Piste affichée dès le lancement du titre ; sans elle, le titre démarre sans "
 "sous-titres (le spectateur les active avec sa télécommande ou un bouton de "
-"menu)."
+"menu). Le choix fait par un bouton de menu passe avant, si le titre a la "
+"piste choisie."
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
@@ -6104,7 +6117,8 @@ msgid ""
 "Les pistes texte (fichiers SRT, sous-titres texte de la vidéo) sont "
 "dessinées en images à la compilation ; les pistes PGS sont reprises telles "
 "quelles. Seules les pistes cochées sont gravées, dans cet ordre : « Choisir "
-"les sous-titres n » vise ces numéros."
+"les sous-titres n » vise ces numéros, et le disque retient le numéro d'un "
+"titre à l'autre."
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
