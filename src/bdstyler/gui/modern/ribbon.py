@@ -180,12 +180,12 @@ class RibbonGroup(QWidget):
         self.folded_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.folded_button.setVisible(False)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(4, 3, 4, 2)
-        layout.setSpacing(1)
-        layout.addWidget(self._content, 1)
-        layout.addWidget(self.folded_button, 0, Qt.AlignmentFlag.AlignHCenter)
-        layout.addWidget(self._caption)
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(4, 3, 4, 2)
+        self._layout.setSpacing(1)
+        self._layout.addWidget(self._content, 1)
+        self._layout.addWidget(self.folded_button, 0, Qt.AlignmentFlag.AlignHCenter)
+        self._layout.addWidget(self._caption)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
 
     def _remember(self, action: QAction) -> None:
@@ -249,12 +249,12 @@ class RibbonGroup(QWidget):
         self.updateGeometry()
 
     def expanded_width(self) -> int:
-        margins = self.layout().contentsMargins()
+        margins = self._layout.contentsMargins()
         inner = max(self._content.sizeHint().width(), self._caption.sizeHint().width())
         return inner + margins.left() + margins.right()
 
     def folded_width(self) -> int:
-        margins = self.layout().contentsMargins()
+        margins = self._layout.contentsMargins()
         return self.folded_button.sizeHint().width() + margins.left() + margins.right()
 
 
