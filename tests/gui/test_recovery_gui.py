@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QLocale, QObject
+from PySide6.QtCore import QDeadlineTimer, QLocale, QObject
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMessageBox
 
@@ -207,8 +207,13 @@ class TestKeeper:
         keeper = keepers()
         keeper.bind(doc)
         change(doc)
-        QTest.qWait(200)
-        assert left(folder) == names(keeper.session, copy=True)
+        written = names(keeper.session, copy=True)
+        # Not a fixed delay: the timer waits its turn behind all that the tests before left
+        # Qt to do, which takes longer on a slow machine.
+        deadline = QDeadlineTimer(10_000)
+        while left(folder) != written and not deadline.hasExpired():
+            QTest.qWait(20)
+        assert left(folder) == written
 
     def test_without_a_folder_nothing_is_ever_written(
         self, keepers: Callable[..., RecoveryKeeper], doc: ProjectDocument, folder: Path
