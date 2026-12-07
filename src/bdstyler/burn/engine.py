@@ -22,8 +22,10 @@ do the same. There is no "simulated burn" either: a BD-R drive has no such mode.
 A BD-RE is written over, as often as wanted, from its first sector:
 
 * one that was never formatted is formatted first (FORMAT UNIT): with spare areas that take the
-  place of defective blocks, of the size that the drive proposes, and a quick certification —
-  what dvd+rw-format does by default; the drive's own full format if it refuses that one;
+  place of defective blocks, of the size that the drive proposes, and a quick certification, what
+  dvd+rw-format asks by default. A drive that offers a full certification only, as that of the
+  trials does, is asked for none (a full one checks the whole disc for about an hour), then for
+  the full one if it refuses. The drive's own full format comes last;
 * one that holds something is burned only once the user agreed (:attr:`.BurnOptions.overwrite`);
   what it holds is named from its volume descriptors (:mod:`.volume`);
 * the sectors are written in whole error-correction blocks, the last one completed with zeros,
@@ -243,7 +245,7 @@ def _examine_rewritable(drive: Mmc, configuration: Configuration) -> tuple[Disc,
         if not held.empty:
             state, label = DiscState.OVERWRITABLE, held.name
     else:
-        formats = _formats(capacities, configuration.certification)
+        formats = _formats(capacities, configuration.certifications)
         if not formats:
             disc = Disc(DiscState.UNSUPPORTED, kind=kind, media_id=media_id, rewritable=True)
             return disc, None
@@ -263,15 +265,21 @@ def _examine_rewritable(drive: Mmc, configuration: Configuration) -> tuple[Disc,
     return disc, target
 
 
-def _formats(capacities: Sequence[FormatCapacity], certification: int) -> tuple[DiscFormat, ...]:
+def _formats(
+    capacities: Sequence[FormatCapacity], certifications: Sequence[int]
+) -> tuple[DiscFormat, ...]:
     """What to ask of a BD-RE that never was formatted, the best first: spare areas of the size
-    that the drive proposes (its first line of that kind), then its own full format; no spare
-    areas when it offers nothing else. The others take the size of a sector as parameter."""
+    that the drive proposes (its first line of that kind), with each of ``certifications`` in
+    turn, then its own full format; no spare areas when it offers nothing else. The others take
+    the size of a sector as parameter."""
     offered = {line.kind: line for line in reversed(capacities[1:])}  # the first of each kind
-    found = []
+    found: list[DiscFormat] = []
     spare = offered.get(FORMAT_SPARE_AREAS)
     if spare is not None:
-        found.append(DiscFormat(spare.kind, spare.blocks, certification, spare.parameter))
+        found += [
+            DiscFormat(spare.kind, spare.blocks, certification, spare.parameter)
+            for certification in certifications
+        ]
     full = offered.get(FORMAT_FULL)
     if full is not None:
         found.append(DiscFormat(full.kind, full.blocks, parameter=SECTOR))
@@ -516,15 +524,17 @@ class _Burn:
         message = tr("Formatage du disque vierge, une seule fois…")
         self.report(message, 0.0)
         for number, wanted in enumerate(target.formats, 1):
+            asked = f"format {wanted.kind:02X}h, certification {wanted.subtype}"
             try:
                 self.mmc.format_unit(
                     wanted.blocks, wanted.kind, subtype=wanted.subtype, parameter=wanted.parameter
                 )
+                _LOG.info("formatting: %s, %d sectors", asked, wanted.blocks)
                 break
             except ScsiError as exc:
                 if exc.sense.key != ILLEGAL_REQUEST or number == len(target.formats):
                     raise
-                _LOG.warning("format %02Xh refused (%s): another one is tried", wanted.kind, exc)
+                _LOG.warning("%s refused (%s): another one is tried", asked, exc)
         self.formatted = True
         # a drive takes a moment to start the format that it accepted: asked at once, it could
         # still say that it is ready

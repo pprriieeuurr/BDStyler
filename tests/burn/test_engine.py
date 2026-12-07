@@ -577,9 +577,17 @@ class TestARewritableDisc:
         ]
 
     def test_a_drive_without_quick_certification(self, image: Path) -> None:
+        # no certification rather than a full one, which checks the whole disc for an hour
         drive = SimulatedDrive(profile=0x43, formatted=False, quick_certification=False)
         assert Burn(drive, image).report is not None
-        assert drive.formats_asked[0][:2] == (0x30, 0b10)  # a full one, which it offers
+        assert drive.formats_asked == [(0x30, 0b00, 11_826_176, 12_288)]
+
+    def test_a_drive_that_insists_on_a_certification(self, image: Path) -> None:
+        drive = SimulatedDrive(
+            profile=0x43, formatted=False, quick_certification=False, refused_certifications=(0,)
+        )
+        assert Burn(drive, image).report is not None
+        assert [asked[:2] for asked in drive.formats_asked] == [(0x30, 0b00), (0x30, 0b10)]
 
     def test_a_drive_that_refuses_every_format(self, image: Path) -> None:
         drive = SimulatedDrive(profile=0x43, formatted=False, refused_formats=(0x30, 0x00))

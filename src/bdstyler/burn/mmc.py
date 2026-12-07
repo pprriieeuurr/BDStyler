@@ -43,6 +43,7 @@ from .scsi import (
 __all__ = [
     "BD_1X_KBPS",
     "CERTIFY_FULL",
+    "CERTIFY_NONE",
     "CERTIFY_QUICK",
     "FORMATTED",
     "FORMAT_FULL",
@@ -78,8 +79,8 @@ FEATURE_FORMATTABLE = 0x0023
 #: Formats of a BD-RE, as READ FORMAT CAPACITIES lists them and FORMAT UNIT asks for them: the
 #: drive's own full format, with spare areas that take the place of defective blocks, without.
 FORMAT_FULL, FORMAT_SPARE_AREAS, FORMAT_NO_SPARE_AREAS = 0x00, 0x30, 0x31
-#: Certification of a format with spare areas: the whole disc is checked, or a small part only.
-CERTIFY_FULL, CERTIFY_QUICK = 0b10, 0b11
+#: Certification of a format with spare areas: none, a check of the whole disc, or of a part.
+CERTIFY_NONE, CERTIFY_FULL, CERTIFY_QUICK = 0b00, 0b10, 0b11
 #: What the first line of READ FORMAT CAPACITIES says of the disc as it is.
 UNFORMATTED, FORMATTED, NO_MEDIUM = 1, 2, 3
 #: The nominal speed of a Blu-ray disc, "1×": 36 Mbit/s, in the unit of the drives (1000 bytes
@@ -198,13 +199,20 @@ class Configuration:
         return FEATURE_BD_WRITE in self.features
 
     @property
-    def certification(self) -> int:
-        """What FORMAT UNIT is asked to check: a quick certification when the drive offers one
-        (or says nothing of it), a full one when it offers that one only, nothing otherwise."""
+    def certifications(self) -> tuple[int, ...]:
+        """What FORMAT UNIT may ask to check while it formats a BD-RE, the best first.
+
+        A quick certification when the drive offers one, or says nothing of it. A drive that
+        offers a full one only is asked for none first: a full one checks the whole disc, which
+        takes about an hour, and defective blocks are replaced by spare ones as they are written
+        anyway. The full one comes next, for a drive that insists.
+        """
         feature = self.features.get(FEATURE_FORMATTABLE)
         if feature is None or not feature.data or feature.data[0] & 0x02:
-            return CERTIFY_QUICK
-        return CERTIFY_FULL if feature.data[0] & 0x01 else 0
+            return (CERTIFY_QUICK,)
+        if feature.data[0] & 0x01:
+            return (CERTIFY_NONE, CERTIFY_FULL)
+        return (CERTIFY_NONE,)
 
 
 @dataclass(frozen=True, slots=True)

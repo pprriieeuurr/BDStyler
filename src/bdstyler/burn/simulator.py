@@ -209,6 +209,8 @@ class SimulatedDrive:
     quick_certification: bool = True
     #: Format types that the drive refuses.
     refused_formats: tuple[int, ...] = ()
+    #: Certifications (format sub-types) that the drive refuses for its spare areas.
+    refused_certifications: tuple[int, ...] = ()
     #: "Format in progress" answers while the disc is formatted.
     format_polls: int = 3
     #: The sectors that were never written cannot be read.
@@ -478,7 +480,8 @@ class SimulatedDrive:
         kind, subtype = data[8] >> 2, data[8] & 0x03
         self.formats_asked.append((kind, subtype, blocks, int.from_bytes(data[9:12], "big")))
         offered = any((kind, blocks) == (line[0], line[1]) for line in _BD_RE_FORMATS)
-        if kind in self.refused_formats or not offered:
+        uncertified = kind == 0x30 and subtype in self.refused_certifications
+        if kind in self.refused_formats or uncertified or not offered:
             raise self._refuse(cdb, ILLEGAL_REQUEST, 0x26)
         self.formatted, self.formatted_blocks = True, blocks
         self.data.clear()  # what the disc held is lost

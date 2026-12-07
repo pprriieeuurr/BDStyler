@@ -70,6 +70,28 @@ class TestTheAnswersOfARealDrive:
         assert (first.blocks, first.kind) == (BD25_SECTORS, 1)  # unformatted: all of it
         assert len(others) == 4
 
+    def test_a_rewritable_disc_that_holds_something(self, unit: Unit) -> None:
+        disc, target = engine.examine(unit("bu40n-bd-re"))
+        assert disc.state is DiscState.OVERWRITABLE and disc.rewritable and not disc.unformatted
+        assert (disc.kind, disc.media_id, disc.label) == (
+            "BD-RE",
+            "CMCMAG-CN2-000",
+            "BDSTYLER_ESSAI",
+        )
+        assert disc.speeds == (8992,)  # 2× only for this disc
+        assert target is not None and target.rewritable and not target.formats
+        assert target.free == 12_219_392  # all of it: formatted without spare areas
+        first, *others = unit("bu40n-bd-re").format_capacities()
+        assert (first.blocks, first.kind) == (12_219_392, mmc.FORMATTED)
+        assert [line.kind for line in others] == [0x00, 0x30, 0x30, 0x30, 0x31]
+
+    def test_the_drive_certifies_a_whole_disc_or_nothing(self, unit: Unit) -> None:
+        # so that a new BD-RE is formatted without certification first
+        assert unit("bu40n-bd-re").configuration().certifications == (
+            mmc.CERTIFY_NONE,
+            mmc.CERTIFY_FULL,
+        )
+
     def test_a_track_that_does_not_exist(self, unit: Unit) -> None:
         with pytest.raises(ScsiError) as refusal:
             unit("bu40n-blank").track_information(2)
@@ -127,6 +149,25 @@ class TestTheAnswersOfARealDrive:
         assert disc.describe() == (
             "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
         )
+
+
+@pytest.mark.parametrize(
+    ("formattable", "certifications"),
+    [
+        (None, (mmc.CERTIFY_QUICK,)),  # a drive that says nothing
+        (0x0B, (mmc.CERTIFY_QUICK,)),  # quick and full
+        (0x09, (mmc.CERTIFY_NONE, mmc.CERTIFY_FULL)),  # full only
+        (0x08, (mmc.CERTIFY_NONE,)),  # neither
+    ],
+)
+def test_what_the_format_of_a_bd_re_may_certify(
+    formattable: int | None, certifications: tuple[int, ...]
+) -> None:
+    features = {}
+    if formattable is not None:
+        data = bytes([formattable]) + bytes(7)
+        features[0x0023] = mmc.Feature(0x0023, 2, False, True, data)
+    assert mmc.Configuration(mmc.PROFILE_BD_RE, features).certifications == certifications
 
 
 class TestSense:
