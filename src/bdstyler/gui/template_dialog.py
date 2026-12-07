@@ -157,7 +157,7 @@ def key_after_refill(before: Sequence[str], current: str | None, after: Sequence
     new = [key for key in after if key not in before]
     if before and new:
         return new[0]
-    return current if current in after else after[0]
+    return current if current is not None and current in after else after[0]
 
 
 def template_tooltip(template: Offered) -> str:
