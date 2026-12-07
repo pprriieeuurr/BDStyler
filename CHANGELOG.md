@@ -6,6 +6,38 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 what a project file holds (older projects are migrated when they are opened), and no compatibility with
 set-top players is promised (see the warning of the [README](README.md)).
 
+## 0.14.0 — 2026-12-07
+
+The colors of a project can be changed once it is made, and you can make templates of your own, to use
+again and to share. The disc is made as before.
+
+### Added
+
+* **A color palette** (Design tab of the modern interface, **Menu** menu of the legacy one): the colors that
+  the menus show, each one with what it paints. Change one and it changes everywhere it is used, each
+  element keeping its transparency. A project made from a template also offers its three variants, previewed:
+  choose one and the menus take its colors, those that you painted by hand in other colors keeping theirs.
+  Projects made by 0.13.0 or earlier get them too, as long as their menus still have the colors of a
+  variant. One step to undo.
+* **Your own templates**: **Save as template** (File view, or **File** menu) keeps the menus of the project,
+  with their images and music, and its titles as empty video slots, whose names you can change. Your
+  templates are offered with the others, in **File → New** and at startup, where they can be renamed,
+  deleted, or **exported** to a `.bdtemplate` file to share. A template holds no video, subtitle or chapter.
+* **Importing a template** received from someone else: **Import a template…** beside the templates, or drop
+  the file on the window. The installers now associate `.bdtemplate` files with BDStyler, as they do
+  projects, so that a double click imports one. A template is read as a file from a stranger: nothing in it
+  is run, its pictures and music must be what their names say, and its size is limited.
+
+### Changed
+
+* In the start dialog of the legacy interface, the selected template keeps its colors: the selection no
+  longer tints its preview.
+
+A project saved by 0.14.0 still opens in 0.13.0, which ignores what records the variants of its template.
+The templates of BDStyler and the shapes are those of 0.13.0; the Android application has neither the
+palette nor your templates. The new texts in English, German, Spanish and Italian have not been reviewed by a
+native speaker.
+
 ## 0.13.0 — 2026-12-07
 
 More shapes, more templates, each one in three colorings; in the modern interface, a ribbon that moves and
