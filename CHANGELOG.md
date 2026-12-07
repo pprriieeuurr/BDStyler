@@ -19,6 +19,9 @@ set-top player yet.** Compile your project again to make such a disc.
   track of that number; otherwise it keeps its own setting. What is remembered is the **number** of the
   track, not its language. The audio track is not remembered this way. A disc whose buttons choose no
   subtitle is made as before.
+* **The buttons at the bottom of the window moved away from the mouse** (modern interface): hovering one
+  showed its tip on the left of the status bar, and the view and zoom controls stretched into part of the
+  room it freed. They keep their width, close together on the right, and their place.
 
 ### Changed
 

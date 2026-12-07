@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QSignalBlocker, QSize, Qt, Signal
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QHBoxLayout, QSlider, QToolButton, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QSizePolicy, QSlider, QToolButton, QWidget
 
 from bdstyler.i18n import tr
 
@@ -55,6 +55,10 @@ class ZoomControls(QWidget):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
+        # As wide as its contents, never stretched (its slider would let it be): a status tip
+        # hides the label on the left of the status bar, whose room would go in part to these
+        # controls, and move the button under the mouse away from it.
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(2)

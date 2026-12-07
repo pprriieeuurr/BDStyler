@@ -12,8 +12,8 @@ from functools import partial
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QAbstractAnimation, QDeadlineTimer, QSettings, Qt
-from PySide6.QtGui import QAction, QIcon, QPalette
+from PySide6.QtCore import QAbstractAnimation, QDeadlineTimer, QPoint, QSettings, Qt
+from PySide6.QtGui import QAction, QIcon, QPalette, QStatusTipEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox, QToolButton
 
@@ -388,6 +388,27 @@ class TestStatusAndHeader:
         view = window.current_view()
         assert view is not None and view.zoom == pytest.approx(0.5, rel=0.02)
         assert "50" in window._zoom_label.text()
+
+    def test_a_status_tip_moves_nothing(self, window: ModernWindow) -> None:
+        """The tip of a button under the mouse takes the place of "Menu 1 sur 2", on the left:
+        what is on the right, the buttons included, stays where it was to be clicked.
+        """
+        status = window.statusBar()
+        controls = window._zoom_controls
+        watched = [*controls.findChildren(QToolButton), controls.slider, window._zoom_label]
+        watched += [window._cursor_label, window._selection_label]
+
+        def places() -> list[tuple[int, int]]:
+            QApplication.processEvents()
+            return [(each.mapTo(status, QPoint(0, 0)).x(), each.width()) for each in watched]
+
+        before = places()
+        tip = window.act_edit_view.statusTip()
+        QApplication.sendEvent(controls.edit_button, QStatusTipEvent(tip))  # as hovering does
+        assert tip and status.currentMessage() == tip
+        assert places() == before
+        status.clearMessage()
+        assert places() == before
 
     def test_the_two_modes(self, window: ModernWindow) -> None:
         assert window.act_edit_view.isChecked()
