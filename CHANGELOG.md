@@ -6,6 +6,40 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 what a project file holds (older projects are migrated when they are opened), and no compatibility with
 set-top players is promised (see the warning of the [README](README.md)).
 
+## 0.13.0 — 2026-12-07
+
+More shapes, more templates, each one in three colorings; in the modern interface, a ribbon that moves and
+a main color of your choice. The disc is made as before.
+
+### Added
+
+* **Thirteen new shapes**, besides the rectangle and the ellipse: triangle, diamond, pentagon, hexagon,
+  octagon, star, heart, arrow, chevron, parallelogram, cross, banner and speech bubble. **Shape** now opens
+  their list (Insert tab of the modern interface; menu and toolbar of the legacy one). A shape turns by
+  quarter turns (**Rotation**, in its properties), and the corners of a speech bubble are rounded like
+  those of a rectangle.
+* **Five new templates**: wedding, birthday, travel (the stops of a trip along a route), sport (a match,
+  its highlights and the interviews) and show (acts and backstage, between two curtains).
+* **Three variants of each template**: the same menus in other colors, previewed beside the chosen template
+  (start dialog of the legacy interface, **File → New** in the modern one).
+* **A main color for the modern interface**: the blue of 0.12.0, seven others or one of your own, with
+  **View → Main color** or in the Preferences. Whatever the color, it is darkened or lightened where text
+  must stay readable on it.
+* **The ribbon of the modern interface moves** from one tab to the next: the line under the current tab
+  slides to the new one, whose commands come in from its side. Not where Windows turns animations off
+  (accessibility settings, “Animation effects”).
+
+### Changed
+
+* In **File → New** (modern interface), the templates scroll above the chosen one, which stays in view with
+  its colors and **Create the project**.
+* The descriptions of four templates no longer name their colors, which now depend on the variant.
+* The Android application offers the five new templates too, in their first coloring.
+
+A project that holds one of the new shapes, as those made from the five new templates do, cannot be opened
+by an earlier version of BDStyler, which says so; other projects still open there. The new texts in English,
+German, Spanish and Italian have not been reviewed by a native speaker.
+
 ## 0.12.0 — 2026-12-07
 
 A modern interface, laid out like an office suite. The earlier one stays, as the **legacy** interface, and
