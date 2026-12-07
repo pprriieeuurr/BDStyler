@@ -115,6 +115,30 @@ One more BD-R was given up to the trials of the engine before these discs (sessi
 other, the speeds, the stops): it holds nothing to play. What these trials taught is kept in the engine
 (`burn/engine.py`), above all that this drive closes a disc badly at its top speed (6×): hence the 4×.
 
+**BD-RE** (2026-12-07; the same burner; CMC Magnetics BD-RE of 25 GB, media ID `CMCMAG-CN2-000`, written at
+2× only). Disc A (§5) was burned with **ImgBurn**, before BDStyler burned BD-RE: ImgBurn formatted it without
+spare areas and wrote zeros over all of it (56 min), then wrote the image and verified it. BDStyler then read
+it back in full, identical to the image; through Windows, its 29 files are identical to the manifest of the
+image, and libbluray and `bdstyler-cli inspect` find nothing wrong. What the drive answers about this disc is
+recorded in the tests (`tests/burn/data/bu40n-bd-re.json`): among others, that it certifies a BD-RE in full
+or not at all.
+
+A second BD-RE, new, was burned by **BDStyler** itself that day, with what became release 0.15.0
+(`bdstyler-cli burn`, automatic speed):
+
+| Burn | Time | What happened |
+| --- | --- | --- |
+| Image A, on the new disc | 2 min 28 s | formatted first with spare areas (24.2 GB left) and **no certification**, in 39 s; written, read back in full and identical to the image |
+| Image B (5.5 GB), over it, with `--overwrite` | 28 min 28 s | written from the first sector (22 min), read back in full and identical to the image |
+
+Between the two, `bdstyler-cli burn` without `--overwrite` refused to erase the disc, naming it
+("BDSTYLER_ESSAI"). A BD-RE with spare areas is written at about half the speed asked: 0.9× for 2×, the drive
+checking each block as it writes it. The sectors of a freshly formatted BD-RE that were never written read as
+zeros. The burn dialog, tried off screen on the burned disc B, shows it in amber as holding
+"BDSTYLER_VITRINE" and asks before erasing it; answered no, it writes nothing. Through Windows, the 279 files
+of disc B, among them the movie of 4.9 GB, are identical to the manifest of the image; libbluray opens the
+disc and `bdstyler-cli inspect` finds nothing wrong.
+
 ## 3. Running the checklist
 
 Open `out\qualification\fiche-de-test.md` (it contains the checklist below and the identity of the burned
@@ -546,3 +570,27 @@ in C9, the times at which each number appears and disappears; in D1, the sound h
 **and** the language of the subtitles; in D3, the language shown; and the firmware of the player. If they
 are not, the palette was not the cause, or not the only one: note what the menu shows, and whether moving
 the selection (↓, →) makes anything appear.
+
+### Discs A and B — built on 2026-12-07, for BD-RE
+
+Two more discs for the same player, made with BDStyler 0.13.0, each one burned on a BD-RE (§2). Neither has
+been tried on the player yet.
+
+| Disc | Folder | Built | Image | What it holds | To check |
+| --- | --- | --- | --- | --- | --- |
+| A | `out\disque-A-copie-musique\` | 2026-12-07 at 16:27, 34 checks passed | `2e8d5b64…3a3f` | the qualification disc with both experimental options, `--copy` and `--music` | the checklist, with G and H |
+| B | `out\disque-B-vitrine\` | 2026-12-07 at 16:32 | `7e271431…1893` | a showcase: an introduction of 8 s, then a home menu of 12 buttons that leads to the menus of the 11 templates, each one in its own coloring, and to a movie of 15 min 30 s at 42.5 Mb/s on average, in one file of 4.9 GB (38 titles, 17 menus, 98 buttons) | below |
+
+Disc B is made by a script of its own, kept with it in its folder (not in the repository). Its image passed
+`bdstyler-cli inspect` with no problem, the judges of `bdstyler.diagnostics` (palettes of the buttons up to
+entry 254, UDF structures, increasing ATS, bounded PES packets) and libbluray. On the player:
+
+* **V1**: the introduction plays, then the home menu shows its 12 buttons;
+* **V2 to V5**: the long movie plays without a stutter or a freeze; the white flash and the beep, every 10 s,
+  stay together to the end; each subtitle appears at the time that it announces; the second audio track is
+  the 880 Hz one;
+* **V6**: chapter 6 of the long movie starts at 12:55 and plays to the end, at 15:30, more than 4 GB into the
+  file;
+* **V7**: the menu of each template is drawn, its selection well seen (above all "Lecture directe", on white);
+* **V8 to V12**: the episodes of the series play one after the other; a bonus comes back to its menu; the
+  chapters chosen in the menus of "Concert" and "Sport" start there; the steps of "Voyage" play in a row.

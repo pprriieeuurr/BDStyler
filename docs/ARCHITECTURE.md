@@ -189,21 +189,22 @@
   BD-RE large enough), the speed asked — by itself, the fastest one up to 4× —, the image written from the
   first sector, then **the whole disc read again and compared with the image**, and ejected. A BD-R has its
   track closed and the disc finalized. A BD-RE is not closed: its buffer is flushed; one that never was
-  formatted is formatted first (FORMAT UNIT: spare areas of the size that the drive proposes, quick
-  certification), and one that holds something is written over only once the user agreed
+  formatted is formatted first (FORMAT UNIT: spare areas of the size that the drive proposes; a quick
+  certification when the drive offers one, none when it offers a full one only, which would check the whole
+  disc for about an hour), and one that holds something is written over only once the user agreed
   (`BurnOptions.overwrite`) — `burn/volume.py` says whether it holds anything and under which name, from
   its volume descriptors. The dialog lists the burners and looks at the disc of the chosen one every two
   seconds, in a thread of its own (a disc that is put in is seen by itself); the burn runs in a worker
   thread, with its progress, its speed and a log. A burn stopped while it writes closes a BD-R properly and
   says that it is lost, or says that a BD-RE can be burned again; quitting BDStyler is refused while a disc
   burns.
-  **Tried for real on Windows only**, with one drive (HL-DT-ST BU40N, USB) and one kind of disc (CMC
-  Magnetics BD-R, 25 GB): one disc given up to the trials of the engine, then four discs burned and
-  verified with the finished one, through the command line and through the dialog
-  ([QUALIFICATION §2](QUALIFICATION.md)) — images of 313 MB: **a disc filled to its capacity has never
-  been burned**, nor a BD-R of two layers. **The Linux and macOS paths have never met a drive**: their
-  structures and their commands are checked by the tests on every system, no more. DVD and CD are not
-  burned.
+  **Tried for real on Windows only**, with one drive (HL-DT-ST BU40N, USB) and CMC Magnetics discs of
+  25 GB: one BD-R given up to the trials of the engine, then four BD-R burned and verified with the finished
+  one, through the command line and through the dialog, with images of 313 MB; and a BD-RE formatted, burned
+  through the command line, then written over with an image of 5.5 GB
+  ([QUALIFICATION §2](QUALIFICATION.md)). **A disc filled to its capacity has never been burned**, nor a disc
+  of two layers. **The Linux and macOS paths have never met a drive**: their structures and their commands
+  are checked by the tests on every system, no more. DVD and CD are not burned.
   The other way stays (`burn/system_tool.py`, `gui/burn.py`; "System tool…" in the dialog, `bdstyler-cli
   burn --system-tool`, and the only way on a system where `burn.backend()` gives nothing): the image is
   handed to **the burning tool of the system**, started without being followed — the Windows Disc Image
@@ -735,9 +736,10 @@ the others (SPIKE_BDMVKIT §7).
   that keeps the rules of a BD-R** — a disc written, closed, finalized and read back; a drive whose buffer
   is full, a sector that cannot be written or read, one that reads back differently, a closing answered
   "done" and not recorded, a write never answered, a disc to load again, a stop at each stage —, **and
-  those of a BD-RE** — a new one formatted (a format refused, a drive without quick certification, a stop
-  during it), one that holds data written over only once agreed, the name of what it holds —, and on
-  **the recorded answers of the real drive** (blank disc, disc that BDStyler closed: `tests/burn/data/`);
+  those of a BD-RE** — a new one formatted (a format refused, a drive without quick certification, with or
+  without its insisting on one, a stop during it), one that holds data written over only once agreed, the
+  name of what it holds —, and on **the recorded answers of the real drive** (a blank BD-R and one that
+  BDStyler closed, a new BD-RE and a burned one: `tests/burn/data/`);
   each command and each answer of the drives, byte by byte; the structures of Windows and Linux, their
   sizes and offsets checked on every system, and their calls on a stand-in for the system; the request not
   to sleep of Linux with a real pipe and real programs (it ends with the burn, and with a BDStyler that is
@@ -1054,9 +1056,9 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI; the Android application has been tried on one phone only, and its speed has not
-   been measured; the burn has been tried with one drive, on Windows, and with short images: never on
-   Linux nor on macOS, never on a full disc. The English translations (interface and documentation) have
-   only been reviewed by their author: a review by a native English speaker is still to be done. The
+   been measured; the burn has been tried with one drive, on Windows, and with images of 5.5 GB at most:
+   never on Linux nor on macOS, never on a full disc. The English translations (interface and documentation)
+   have only been reviewed by their author: a review by a native English speaker is still to be done. The
    German, Spanish and Italian catalogs were drafted with an AI assistant: a review by native speakers is
    still to be done too.
 9. 🔜 **A first stable version**. What software can prove without a player and without a person is

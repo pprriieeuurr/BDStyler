@@ -102,10 +102,11 @@ an ISO image, and burn it on a BD-R or a BD-RE.
   erased). A draft is not offered for burning. On Windows and Linux, BDStyler commands the drive itself
   (SCSI commands: nothing else to install); on macOS it starts `hdiutil` and follows it, which erases a
   BD-RE only with `bdstyler-cli burn --overwrite`. **What has been tried**: on Windows, with one burner (an
-  HL-DT-ST BU40N on USB) and one kind of disc (CMC Magnetics BD-R, 25 GB), four discs of 313 MB were burned
-  and verified, three of them then read back file by file through the system and opened by libbluray; a
-  disc filled to its capacity has not been burned yet. **On Linux and on macOS, no disc has been burned
-  yet.** Only BD-R and BD-RE are burned — no DVD or CD. For those, or if the burn fails on your drive,
+  HL-DT-ST BU40N on USB) and CMC Magnetics discs of 25 GB, four BD-R were burned and verified with images of
+  313 MB, three of them then read back file by file through the system and opened by libbluray; and a new
+  BD-RE was formatted, burned and verified, then written over with an image of 5.5 GB, read back the same
+  way. A disc filled to its capacity has not been burned yet. **On Linux and on macOS, no disc has been burned yet.** Only BD-R and
+  BD-RE are burned — no DVD or CD. For those, or if the burn fails on your drive,
   **System tool…** hands the image to the burning tool of the system instead (the Windows Disc Image
   Burner; Brasero, K3b or Xfburn on Linux; `hdiutil` in a Terminal window on macOS), which burns in its own
   window.

@@ -13,12 +13,13 @@ BDStyler burns rewritable Blu-ray discs (BD-RE) too. The disc is made as before.
 ### Added
 
 * **BD-RE**: **Burn the disc** and `bdstyler-cli burn` write a BD-RE as well as a blank BD-R. A new one is
-  formatted first, once, with spare areas for defective blocks, of the size that the drive proposes, and
-  quickly certified. One that already holds something is written over from its start, only once you agreed:
-  the dialog names what it holds, and the command line asks for `--overwrite`. A BD-RE is not closed; it is
-  read again and compared with the image like a BD-R, and a burn that fails or stops leaves it ready to be
-  burned again. On macOS, `hdiutil` erases one only with `bdstyler-cli burn --overwrite` (never tried on a
-  Mac).
+  formatted first, once, with spare areas for defective blocks, of the size that the drive proposes: it is
+  certified quickly when the drive can do so, and not certified at all by a drive that offers a full
+  certification only, which would check the whole disc for about an hour (the full one if it refuses). One
+  that already holds something is written over from its start, only once you agreed: the dialog names what it
+  holds, and the command line asks for `--overwrite`. A BD-RE is not closed; it is read again and compared
+  with the image like a BD-R, and a burn that fails or stops leaves it ready to be burned again. On macOS,
+  `hdiutil` erases one only with `bdstyler-cli burn --overwrite` (never tried on a Mac).
 
 ### Changed
 
