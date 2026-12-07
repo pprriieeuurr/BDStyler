@@ -92,6 +92,21 @@ class TestTheAnswersOfARealDrive:
             mmc.CERTIFY_FULL,
         )
 
+    def test_a_rewritable_disc_that_was_never_formatted(self, unit: Unit) -> None:
+        disc, target = engine.examine(unit("bu40n-bd-re-new"))
+        assert disc.state is DiscState.BLANK and disc.rewritable and disc.unformatted
+        assert disc.describe() == "BD-RE vierge, 24,2 Go, formaté avant la gravure (CMCMAG-CN2-000)"
+        assert target is not None
+        # spare areas without certification, then with a full one, then the drive's own format
+        assert [(wanted.kind, wanted.subtype) for wanted in target.formats] == [
+            (mmc.FORMAT_SPARE_AREAS, mmc.CERTIFY_NONE),
+            (mmc.FORMAT_SPARE_AREAS, mmc.CERTIFY_FULL),
+            (mmc.FORMAT_FULL, mmc.CERTIFY_NONE),
+        ]
+        with pytest.raises(ScsiError) as refusal:
+            unit("bu40n-bd-re-new").read_capacity()
+        assert refusal.value.sense.is_(scsi.ILLEGAL_REQUEST, 0x30, 0x10)  # not formatted
+
     def test_a_track_that_does_not_exist(self, unit: Unit) -> None:
         with pytest.raises(ScsiError) as refusal:
             unit("bu40n-blank").track_information(2)
