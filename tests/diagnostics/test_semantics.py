@@ -78,6 +78,17 @@ def start(default: Command, *kept: tuple[int, Command]) -> list[Command]:
 START = start(set_stream(subtitle=0), (1, set_stream(subtitle=1)))
 
 
+def branched(own: Command, chosen: Command, *, track: int = 2) -> list[Command]:
+    """An object whose ``chosen`` command plays the copy that lists the kept track ``track``
+    first, and ``own`` its PlayList, then goes on at its end.
+    """
+    return [
+        if_equal(KEPT, track), goto(6),
+        set_stream(subtitle=0), move(CHOSE, 0), own, goto(8),
+        set_stream(subtitle=1), chosen,
+    ]  # fmt: skip
+
+
 EXPECTED = ExpectedDisc(
     titles=(
         ExpectedTitle(
@@ -149,7 +160,12 @@ def playlist(clip_name: str, kinds: list[str], marks: int, still_mode: int = 0) 
                 "clip": clip_name,
                 "still_mode": still_mode,
                 "stn_length_consistent": True,
-                "streams": [{"kind": kind} for kind in kinds],
+                "streams": [
+                    {"kind": kind, "pid": 0x1200 + kinds[:k].count("pg")}
+                    if kind == "pg"
+                    else {"kind": kind}
+                    for k, kind in enumerate(kinds)
+                ],
             }
         ],
         "marks": [{"time": 0}] * marks,
@@ -292,10 +308,6 @@ def test_a_coherent_disc_passes_every_check() -> None:
             "title 1: 1 chapter marks (expected 2)",
         ),
         (
-            lambda disc: disc["playlists"]["00001"]["items"][0]["streams"].pop(),
-            "title 1: 0 subtitle track(s) in the MPLS (expected 1)",
-        ),
-        (
             lambda disc: disc["mobj"]["objects"][0]["commands"].pop(),
             "title 1: end: -> title None (expected 2)",
         ),
@@ -383,13 +395,24 @@ class TestMemory:
         )
 
     def disc(self, *, tracks: int, commands: list[Command]) -> dict[str, Any]:
+        """With two tracks, the second one kept plays a copy of the PlayList that lists it first,
+        as track 1; with one, the number alone does.
+        """
         disc = coherent_disc()
         menu_button(disc, 0)["commands"][:] = commands
-        kept = [(2, set_stream(subtitle=2))] if tracks >= 2 else []
-        for number in (0, 4):
+        kinds = ["video", "audio"] + ["pg"] * tracks
+        disc["playlists"]["00001"] = playlist("00001", kinds, 2)
+        if tracks >= 2:
+            copy = playlist("00001", kinds, 2)
+            streams = copy["items"][0]["streams"]
+            streams[2], streams[3] = streams[3], streams[2]
+            disc["playlists"]["00003"] = copy
+        for number, play in ((0, play_pl), (4, lambda pl: play_pl_mark(pl, 1))):
             found = disc["mobj"]["objects"][number]["commands"]
-            found[:-2] = start(set_stream(subtitle=0), *kept)
-        disc["playlists"]["00001"] = playlist("00001", ["video", "audio"] + ["pg"] * tracks, 2)
+            if tracks >= 2:
+                found[:-1] = branched(play(1), play(3))
+            else:
+                found[:-2] = start(set_stream(subtitle=0))
         return disc
 
     @pytest.mark.parametrize(
@@ -419,6 +442,59 @@ class TestMemory:
         found[3:3] = [if_equal(KEPT, 2), set_stream(subtitle=2)]  # a track it does not have
         assert judged(disc, self.expected(tracks=1, jump=None)) == [
             "menu Main / 'Play': subtitle track 2 kept by the movies (wrong in title 1)"
+        ]
+
+
+def test_a_playlist_that_lists_no_subtitle_track() -> None:
+    disc = coherent_disc()
+    disc["playlists"]["00001"]["items"][0]["streams"].pop()
+    assert judged(disc) == [
+        "title 1: 0 subtitle track(s) in the MPLS (expected 1)",
+        "menu Main / 'Play': subtitle track 1 kept by the movies (wrong in title 1)",
+    ]
+
+
+class TestListedFirst:
+    """What a set-top player shows: the first track listed, whatever the number asked for."""
+
+    def test_a_number_alone_is_not_enough(self) -> None:
+        """As BDStyler 0.16.0 wrote it: libbluray shows track 2, such a player track 1."""
+        memory = TestMemory()
+        disc = memory.disc(tracks=2, commands=[set_stream(subtitle=2), move(KEPT, 2)])
+        del disc["playlists"]["00003"]
+        for number, play in ((0, play_pl(1)), (4, play_pl_mark(1, 1))):
+            found = disc["mobj"]["objects"][number]["commands"]
+            found[:-1] = [*start(set_stream(subtitle=0), (2, set_stream(subtitle=2))), play]
+        assert judged(disc, memory.expected(tracks=2, jump=None)) == [
+            "menu Main / 'Play': subtitle track 2 listed first by what plays (wrong in title 1)"
+        ]
+
+    def test_a_title_that_starts_with_its_second_track(self) -> None:
+        memory = TestMemory()
+        expected = memory.expected(tracks=2, jump=None)
+        expected = dataclasses.replace(
+            expected,
+            titles=(dataclasses.replace(expected.titles[0], default_subtitle=2),),
+        )
+        disc = memory.disc(tracks=2, commands=[set_stream(subtitle=2), move(KEPT, 2)])
+        for number in (0, 4):  # its own track too is the copy's first
+            found = disc["mobj"]["objects"][number]["commands"]
+            found[2], found[4] = set_stream(subtitle=1), found[7]
+        assert judged(disc, expected) == []
+        for number, play in ((0, play_pl(1)), (4, play_pl_mark(1, 1))):  # the number alone
+            found = disc["mobj"]["objects"][number]["commands"]
+            found[2], found[4] = set_stream(subtitle=2), play
+        assert judged(disc, expected) == ["title 1: starts with subtitle track 2 listed first"]
+
+    def test_a_copy_that_is_not_the_playlist_but_for_the_order(self) -> None:
+        memory = TestMemory()
+        expected = memory.expected(tracks=2, jump=None)
+        disc = memory.disc(tracks=2, commands=[set_stream(subtitle=2), move(KEPT, 2)])
+        texts = [check.text for check in check_disc(expected, disc)]
+        assert "title 1: PlayList 00003 as 00001 but for the order of the subtitles" in texts
+        disc["playlists"]["00003"]["marks"].pop()
+        assert judged(disc, expected) == [
+            "title 1: PlayList 00003 as 00001 but for the order of the subtitles"
         ]
 
 

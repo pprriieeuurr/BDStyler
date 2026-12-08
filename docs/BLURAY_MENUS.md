@@ -407,10 +407,29 @@ is written; the library is left as it is):
   can show: `IF GPR[100] == n` then `SET_STREAM` (track `n` shown, or off).
 
 General registers are zero when the disc is loaded (`bdmvkit` uses `GPR[1]` to `GPR[7]`, and from `GPR[8]`
-up for shuffled playlists, which BDStyler does not write): until a button chooses, the disc behaves as
-before, and a disc without such a button is written as before. The audio track is not kept (the player
-keeps its own register). Checked by the judge `diagnostics/semantics.py`, which runs the commands; not yet
-tried on a player.
+up for shuffled playlists, which BDStyler does not write): until a button chooses, each title starts with
+its own subtitles. The audio track is not kept (the player keeps its own register).
+
+**Not a number alone (release 0.16.1).** The LG BD350 of [QUALIFICATION §5](QUALIFICATION.md#5-results)
+turned the subtitles on or off as `SET_STREAM` asked, but not to its track number, set in the menu or by the
+title's object just before `PLAY_PL`: it showed the first PG stream of the STN table. So for a track other
+than the first one, chosen or shown "at start", the title plays a **copy of its PlayList** whose STN table
+lists that track first, and asks for track 1:
+
+* the copies are numbered after the PlayLists of `bdmvkit`, written in `PLAYLIST/` and in
+  `BACKUP/PLAYLIST/`; each one is the PlayList with the PG records of its STN tables in another order (same
+  size, clip, times, marks and audio), one per order that a title of the disc needs;
+* the object of such a title first branches on what is kept (`IF GPR[100] == n` then `GOTO`; likewise for
+  "off", and for a link that chose the streams), each branch setting the track (1, or off), playing its
+  PlayList and going to the end of the object; without a branch taken, the title's own subtitles;
+* the player's subtitle key still goes through all the tracks, the chosen one first;
+* libbluray lists such a copy as a title of its own (it compares the stream tables), which VLC's list of
+  titles shows too; the menus are not concerned;
+* a title that only ever shows its first track keeps the commands above, and its PlayList alone: a disc
+  that chooses nothing but first tracks is written as before.
+
+Checked by the judge `diagnostics/semantics.py`, which runs the commands and judges the track by its number
+and by the first track listed; the copies not yet tried on a player.
 
 ### 10.4 IG stream (`igs.py`)
 

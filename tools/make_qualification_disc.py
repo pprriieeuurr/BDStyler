@@ -574,18 +574,27 @@ def _seconds(text: str) -> int:
     return hours * 3600 + minutes * 60 + seconds
 
 
-def check_libbluray(target: Path, spec: q.QualificationSpec) -> list[Check]:
-    """libbluray (via ``ffprobe bluray:``): titles listed with their duration, movie tracks."""
+def check_libbluray(target: Path, spec: q.QualificationSpec, disc: Path) -> list[Check]:
+    """libbluray (via ``ffprobe bluray:``): titles listed with their duration, movie tracks.
+
+    libbluray lists as a title of its own a copy of a PlayList that lists its subtitle tracks in
+    another order (``bdmv/subtitle_memory.py``): the titles are told apart by their clip, which
+    the PlayLists of the disc folder ``disc`` name.
+    """
     ffprobe = tool("ffprobe")
     listing = subprocess.run(
         [ffprobe, "-v", "info", f"bluray:{target}"],
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300,
     )  # fmt: skip
     playlists = re.findall(r"playlist (\d{5})\.mpls \((\d+:\d{2}:\d{2})\)", listing.stderr)
-    durations = sorted(_seconds(duration) for _, duration in playlists)
-    wanted = sorted((spec.bonus_seconds, spec.film_seconds))
-    listed = len(durations) == 2 and all(
-        abs(got - want) <= 2 for got, want in zip(durations, wanted, strict=True)
+    clips = {
+        path.stem: bdparse.parse_mpls(path.read_bytes())["items"][0]["clip"]
+        for path in (disc / "BDMV" / "PLAYLIST").glob("*.mpls")
+    }
+    wanted = {"00001": spec.film_seconds, "00002": spec.bonus_seconds}
+    listed = {clips.get(name, name) for name, _ in playlists} == set(wanted) and all(
+        abs(_seconds(duration) - wanted.get(clips.get(name, name), 0)) <= 2
+        for name, duration in playlists
     )
     checks = [
         Check(
@@ -875,9 +884,9 @@ def main(argv: list[str] | None = None) -> int:
         checks += check_languages(disc)
         checks += check_judges(job.plan, disc, report.iso.path if report.iso is not None else None)
         if spec is q.FULL:
-            checks += check_libbluray(disc, spec)
+            checks += check_libbluray(disc, spec, disc)
             if iso is not None:
-                checks += check_libbluray(iso, spec)
+                checks += check_libbluray(iso, spec, disc)
         if report.iso is not None:
             checks.append(
                 Check(

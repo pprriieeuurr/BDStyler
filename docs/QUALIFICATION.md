@@ -240,7 +240,9 @@ picture eventually comes, and whether Top Menu brings the menu back.
 
 The disc keeps the subtitles chosen by a button, and every title started afterwards shows them if it has
 that track (BLURAY_MENUS §10.3; discs made from release 0.16.0 on — the earlier ones, those of §5 included,
-start each title with its own subtitles). libbluray does as the table says; note what *your* player does.
+start each title with its own subtitles). Release 0.16.0 kept the track by its number alone, which the
+player of §5 did not follow; since 0.16.1, a track other than the first one is also listed first — D1 and D3
+choose such a track. libbluray does as the table says; note what *your* player does.
 
 | No. | Do | With libbluray | What the player does |
 | --- | --- | --- | --- |
@@ -421,6 +423,9 @@ it to the test without changing anything in `bdmvkit`: the **bonus** now has two
 on track **2** (English), which the title's object chooses before playback (trial D3). English in D3: the
 approach is right for D1. French: the player refuses at that point too, and another approach will be needed
 (a pop-up menu during the movie, for example).
+
+**Answered on 2026-12-08**: no — the player did not follow a number set by the title's object either (see
+"A disc made with 0.16.0" below), and 0.16.1 lists the chosen track first instead.
 
 **Since release 0.16.0** (2026-12-07), for the subtitles: a button also writes its choice into a register,
 and the title's object sets it again just before playback (`bdmv/subtitle_memory.py`, which completes
@@ -603,3 +608,41 @@ entry 254, UDF structures, increasing ATS, bounded PES packets) and libbluray. O
 * **V7**: the menu of each template is drawn, its selection well seen (above all "Lecture directe", on white);
 * **V8 to V12**: the episodes of the series play one after the other; a bonus comes back to its menu; the
   chapters chosen in the menus of "Concert" and "Sport" start there; the steps of "Voyage" play in a row.
+
+### A disc made with 0.16.0 — the choice of the subtitles is not followed
+
+Reported on 2026-12-08 on the LG BD350, with a disc of ten episodes made with BDStyler 0.16.0 by its owner:
+two PG tracks per episode (1 English, 2 French) and a menu "None", "English", "French". **"None" turns the
+subtitles off; "English" and "French" both show English.** The same on the test discs. VLC, with
+libbluray, shows the track chosen.
+
+The disc holds what was meant, read back: each button runs `SET_STREAM` (track 1 or 2 shown, or off) and
+keeps the choice in `GPR[100]`; each title's object sets it again just before `PLAY_PL`; the PlayLists list
+PG PIDs `0x1200` (`eng`) and `0x1201` (`fre`), whose streams, decoded, hold English and French.
+
+* **Deduction**: this player applies the "shown" flag of `SET_STREAM` but not its track number, whether set
+  in the menu (D1) or by the title's object just before playback (what 0.16.0 added, the question of D3),
+  and shows the **first track that the PlayList lists**. Not a language preference of the player: on the
+  discs of 2026-12-02 and 03 the first track was French, and French showed; here it is English.
+* **Fix (release 0.16.1)**: the title plays a copy of its PlayList that lists the chosen track first, and
+  asks for track 1 ([BLURAY_MENUS §10.3](BLURAY_MENUS.md#103-hdmv-navigation-command-12-bytes--insn-4-bytes--dst-4-bytes--src-4-bytes)).
+* **Judge**: `diagnostics/semantics.py` now judges the track by its number **and** by the first track
+  listed; a disc made by 0.16.0 that chooses a second track fails the latter.
+* **A hypothesis until the player says so**: the trial disc below.
+
+#### Trial disc ESSAI_ST — built on 2026-12-08
+
+Made by a script of its own (not in the repository): three movies of 45 s, each with two subtitle tracks
+that announce themselves, 1 "ENGLISH subtitles (track 1)", 2 "Sous-titres FRANÇAIS (piste 2)", and a menu:
+
+| Button | The title's object | libbluray | This player, as deduced |
+| --- | --- | --- | --- |
+| "Essai A (français)" | as 0.16.0 writes it: the number alone | French | **English**: the control |
+| "Essai B (français)" | the fix: a copy listing French first, track 1 | French | French |
+| "Essai C (français)" | a copy listing French **only**, track 1 (fallback) | French | French |
+| "Essai B en anglais" | B, English chosen | English | English |
+| "B sans sous-titres" | B, subtitles off | none | none |
+
+If B shows French, the fix holds. Also worth noting, as the copies keep every track: during B, switch to
+English with the player's subtitle key, go back to the menu and choose "Essai B (français)" again — which
+language then?

@@ -237,7 +237,7 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     formats.PG_PID = 0x1200  # type: ignore[attr-defined]
 
     @contextmanager
-    def remembered_subtitles() -> Iterator[None]:
+    def remembered_subtitles(disc_dir: Path) -> Iterator[None]:
         """The real one completes bdmvkit's navigation (test_subtitle_memory.py)."""
         FakeDisc.remembering = True
         try:

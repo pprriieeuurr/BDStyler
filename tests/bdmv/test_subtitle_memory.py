@@ -1,9 +1,15 @@
 """The subtitle choice of the menus kept by the disc (:mod:`bdstyler.bdmv.subtitle_memory`),
-on the navigation of the real ``bdmvkit``: no file is read nor written.
+on the navigation of the real ``bdmvkit``: no video is read nor written, only PlayLists.
+
+What the movie objects do is found by running their commands (:func:`run`), and what the player
+shows by reading the PlayList they play (:func:`shown`).
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -13,34 +19,56 @@ from bdstyler.bdmv.subtitle_memory import (
     SUBTITLES_OFF,
     remembered_subtitles,
 )
+from bdstyler.diagnostics import bdparse
 
 hdmv = pytest.importorskip("bdmvkit.hdmv")
 kit_nav = pytest.importorskip("bdmvkit.nav")
 kit_program = pytest.importorskip("bdmvkit.program")
+kit_playlist = pytest.importorskip("bdmvkit.playlist")
+
+PG_PID = 0x1200
 
 
 def button(name: str, action: str, **kwargs: Any) -> Any:
     return kit_program.Button(name, action, **kwargs)
 
 
-def program(buttons: list[Any], *, tracks: tuple[int, ...] = (4, 2, 0)) -> Any:
-    """Titles with that many subtitle tracks each (the first one shows its second track at
-    start), then a menu with ``buttons``.
+def program(
+    buttons: list[Any],
+    *,
+    tracks: tuple[int, ...] = (4, 2, 0),
+    own: Mapping[int, int] | None = None,
+    stop: bool = False,
+) -> Any:
+    """Titles with that many subtitle tracks each, then a menu with ``buttons``. ``own``: the
+    track each title shows at start (title number -> track); title 1 shows its second one.
+    ``stop``: the titles lead nowhere.
     """
+    own = {1: 2} if own is None else own
     titles = [
         kit_program.Title(
             str(number),
             "clip.m2ts",
             chapters=[0.0, 5.0],
-            subtitles=[
-                kit_program.Subtitle("fra", number == 1 and k == 2) for k in range(1, n + 1)
-            ],
-            end=f"title:{number + 1}" if number < len(tracks) else "menu:main",
+            subtitles=[kit_program.Subtitle("fra", own.get(number) == k) for k in range(1, n + 1)],
+            end="stop" if stop else f"title:{number + 1}" if number < len(tracks) else "menu:main",
         )
         for number, n in enumerate(tracks, 1)
     ]
     menu = kit_program.Menu("main", "menu.m2ts", buttons)
     return kit_program.Program(titles, [], [menu], first_play="menu:main")
+
+
+def folder_of(source: Any, root: Path) -> Path:
+    """A disc folder holding the PlayLists that ``bdmvkit`` would write for the titles."""
+    for folder in ("BDMV/PLAYLIST", "BDMV/BACKUP/PLAYLIST"):
+        (root / folder).mkdir(parents=True, exist_ok=True)
+        for number, title in enumerate(source.titles, 1):
+            pg = ["fra"] * len(title.subtitles)
+            item = (f"{number:05d}", 0, 450_000, 6, 4, [(0x81, 2, "eng")], pg, False, 0)
+            data = kit_playlist.mpls([item], [(0, 0), (0, 225_000)])
+            (root / folder / f"{number:05d}.mpls").write_bytes(data)
+    return root
 
 
 def written(source: Any) -> tuple[list[list[bytes]], list[list[bytes]]]:
@@ -51,14 +79,102 @@ def written(source: Any) -> tuple[list[list[bytes]], list[list[bytes]]]:
     return [navigation.button(b) for b in source.buttons()], navigation.objects()
 
 
+@dataclass
+class Disc:
+    """The disc of a program written with the subtitle memory."""
+
+    root: Path
+    buttons: list[list[bytes]]
+    objects: list[list[bytes]]
+    chapters: dict[tuple[str, int], int]
+
+
+def completed(source: Any, tmp_path: Path) -> Disc:
+    root = folder_of(source, tmp_path / "disc")
+    with remembered_subtitles(root):
+        buttons, objects = written(source)
+        chapters = kit_nav.Navigation(source).chapter_objects
+    return Disc(root, buttons, objects, chapters)
+
+
+def words(command: bytes) -> bdparse.Command:
+    return (
+        int.from_bytes(command[0:4], "big"),
+        int.from_bytes(command[4:8], "big"),
+        int.from_bytes(command[8:12], "big"),
+    )
+
+
+@dataclass
+class Played:
+    """What running a movie object comes to: the PlayList it plays and the settings it made."""
+
+    playlist: int
+    mark: int | None  # None: from the start
+    number: int | None  # subtitle track number set, None if none was
+    shown: bool | None  # subtitle display set, None if it was not
+    registers: dict[int, int]
+
+
+def run(commands: list[bytes], **registers: int) -> Played:
+    """Runs ``commands`` up to their ``PLAY_PL``: registers named ``r<number>``."""
+    values = {int(name[1:]): value for name, value in registers.items()}
+    number: int | None = None
+    shown: bool | None = None
+    position = 0
+    for _ in range(100):
+        command = words(commands[position])
+        insn = bdparse.Instruction.decode(command[0])
+        if insn.group == 1:  # equality is the only comparison here
+            assert insn.compare_option == 2
+            position += 1 if values.get(command[1], 0) == command[2] else 2
+        elif insn.name == "GOTO":
+            assert command[1] < len(commands), "a jump out of the object"
+            position = command[1]
+        elif insn.name in ("PLAY_PL", "PLAY_PL_PM"):
+            mark = command[2] if insn.name == "PLAY_PL_PM" else None
+            return Played(command[1], mark, number, shown, values)
+        else:
+            if insn.name == "MOVE":
+                values[command[1]] = command[2]
+            setting = bdparse.stream_setting(command)
+            if setting is not None:
+                number = setting.subtitle if setting.subtitle is not None else number
+                shown = setting.subtitle_shown
+            position += 1
+    raise AssertionError("no PlayList played")
+
+
+def order_of(disc: Disc, playlist: int) -> list[int]:
+    """The subtitle tracks that a PlayList lists, as their numbers on the disc."""
+    data = (disc.root / "BDMV" / "PLAYLIST" / f"{playlist:05d}.mpls").read_bytes()
+    streams = bdparse.parse_mpls(data)["items"][0]["streams"]
+    return [stream["pid"] - PG_PID + 1 for stream in streams if stream["kind"] == "pg"]
+
+
+def shown(disc: Disc, played: Played) -> int | None:
+    """The track that shows, ``None`` for none: by the number set, as libbluray takes it, and by
+    the first track listed, as a player that ignores the number does. Both must agree.
+    """
+    if not played.shown:
+        return None
+    listed = order_of(disc, played.playlist)
+    assert played.number is not None
+    assert listed[played.number - 1] == listed[0]
+    return listed[0]
+
+
+def starting(disc: Disc, index: int, **registers: int) -> int | None:
+    return shown(disc, run(disc.objects[index], **registers))
+
+
 def remembered(chosen: int) -> bytes:
     return hdmv.move(SUBTITLE_REGISTER, chosen or SUBTITLES_OFF)
 
 
-def applied(number: int) -> list[bytes]:
-    """What a title runs for one of the choices: only if the register holds it."""
-    condition = hdmv.if_equal(SUBTITLE_REGISTER, number or SUBTITLES_OFF)
-    return [condition, hdmv.set_subtitles(number)]
+def kept(number: int) -> int:
+    """What the register holds for the choice of track ``number`` (0: off)."""
+    return number or SUBTITLES_OFF
 
 
 SETUP = [
@@ -70,11 +186,12 @@ SETUP = [
 
 
 class TestButtons:
-    def test_a_choice_is_written_into_the_register_before_the_button_leaves(self) -> None:
+    def test_a_choice_is_written_into_the_register_before_the_button_leaves(
+        self, tmp_path: Path
+    ) -> None:
         source = program(SETUP)
         before, _ = written(source)
-        with remembered_subtitles():
-            after, _ = written(source)
+        after = completed(source, tmp_path).buttons
 
         # the SET_STREAM first, as before, then the register, then the rest
         assert after[0] == [before[0][0], remembered(4), *before[0][1:]]
@@ -82,65 +199,207 @@ class TestButtons:
         assert after[2] == [*before[2], remembered(0)]
         assert after[3] == before[3]  # a button without a choice is untouched
 
-    def test_a_button_that_chooses_and_plays(self) -> None:
+    def test_a_button_that_chooses_and_plays(self, tmp_path: Path) -> None:
         source = program([button("vost", "title:1", audio=2, subtitle=1)])
-        with remembered_subtitles():
-            (commands,), _ = written(source)
+        (commands,) = completed(source, tmp_path).buttons
         assert commands[:2] == [hdmv.set_streams(2, 1), remembered(1)]
         assert commands[-1] == hdmv.jump_title(1)
 
-    def test_an_audio_button_with_a_choice_and_one_without(self) -> None:
+    def test_an_audio_button_with_a_choice_and_one_without(self, tmp_path: Path) -> None:
         source = program(
             [button("both", "audio:2", subtitle=0), button("audio", "title:1", audio=2)]
         )
         before, _ = written(source)
-        with remembered_subtitles():
-            after, _ = written(source)
+        after = completed(source, tmp_path).buttons
         assert after[0] == [before[0][0], remembered(0)]
         assert after[1] == before[1]
 
 
 class TestTitles:
-    def test_each_title_shows_the_choice_if_it_has_that_track(self) -> None:
+    """Title 1 has four tracks and starts with the second one, title 2 two tracks and none,
+    title 3 none at all; the buttons choose the fourth track, the second one and "off".
+    """
+
+    @pytest.mark.parametrize(
+        ("register", "first", "second"),
+        [
+            (0, 2, None),  # nothing chosen: each title's own
+            (kept(4), 4, None),  # title 2 has no fourth track: its own
+            (kept(2), 2, 2),
+            (kept(0), None, None),
+        ],
+        ids=["nothing chosen", "track 4", "track 2", "off"],
+    )
+    def test_each_title_shows_the_choice_if_it_has_that_track(
+        self, tmp_path: Path, register: int, first: int | None, second: int | None
+    ) -> None:
+        disc = completed(program(SETUP), tmp_path)
+        assert starting(disc, 0, r100=register) == first
+        assert starting(disc, 1, r100=register) == second
+
+    def test_the_chosen_track_is_the_first_one_listed_by_what_plays(self, tmp_path: Path) -> None:
+        """Not a number alone: a set-top player showed the first track listed whatever the number
+        asked for (docs/QUALIFICATION.md §5).
+        """
+        disc = completed(program(SETUP), tmp_path)
+        played = run(disc.objects[0], r100=kept(4))
+        assert played.number == 1
+        assert order_of(disc, played.playlist) == [4, 1, 2, 3]
+        assert order_of(disc, run(disc.objects[0], r100=kept(2)).playlist) == [2, 1, 3, 4]
+        assert order_of(disc, run(disc.objects[0], r100=kept(0)).playlist) == [1, 2, 3, 4]
+
+    def test_a_title_without_subtitles_and_the_menu_are_as_before(self, tmp_path: Path) -> None:
         source = program(SETUP)
         _, before = written(source)
-        with remembered_subtitles():
-            _, after = written(source)
+        after = completed(source, tmp_path).objects
+        assert after[2:] == before[2:]  # no subtitles at all, then the menu and the others
 
-        def started(index: int) -> list[bytes]:
-            """The commands added to object ``index``, before it plays."""
-            own = before[index]
-            assert after[index][-len(own) + 1 :] == own[1:]  # the rest as before
-            return after[index][1 : len(after[index]) - len(own) + 1]
-
-        # the choices of the disc, in order: off, track 2, track 4
-        assert started(0) == applied(0) + applied(2) + applied(4)  # four tracks
-        assert started(1) == applied(0) + applied(2)  # two tracks: no track 4 here
-        assert after[0][0] == before[0][0] == hdmv.set_subtitles(2)  # its own, set first
-        assert after[2] == before[2]  # no subtitles at all
-        assert after[3] == before[3]  # the menu
-
-    def test_a_chapter_starts_with_the_choice_too(self) -> None:
-        source = program([*SETUP, button("chapter", "chapter:1:2")])
-        with remembered_subtitles():
-            navigation = kit_nav.Navigation(source)
-            chapter = navigation.objects()[navigation.chapter_objects[("1", 2)]]
-        play = next(i for i, command in enumerate(chapter) if command[0] == 0x42)  # PLAY_PL_PM
-        assert chapter[play - 6 : play] == applied(0) + applied(2) + applied(4)
-
-    def test_after_a_link_that_chose_the_streams(self) -> None:
-        """``bdmvkit`` then leaves the title's own subtitles aside; the register comes after."""
-        source = program([button("vost", "title:1", subtitle=1)], tracks=(2,))
+    def test_the_title_ends_as_before(self, tmp_path: Path) -> None:
+        source = program(SETUP)
         _, before = written(source)
-        with remembered_subtitles():
-            _, after = written(source)
-        own = [
-            hdmv.if_equal(kit_nav.STREAMS_REG, 0),
-            hdmv.set_subtitles(2),
-            hdmv.move(kit_nav.STREAMS_REG, 0),
+        after = completed(source, tmp_path).objects
+        for index in (0, 1):
+            ends = before[index][before[index].index(hdmv.play_pl(index + 1)) + 1 :]
+            assert after[index][-len(ends) :] == ends
+
+    def test_every_block_plays_and_leads_to_the_end(self, tmp_path: Path) -> None:
+        """Whatever the registers hold, one PlayList is played, then the end of the object."""
+        disc = completed(program(SETUP), tmp_path)
+        commands = disc.objects[0]
+        for register in (0, 2, 4, 7, SUBTITLES_OFF):
+            played = run(commands, r100=register)
+            index = next(i for i, c in enumerate(commands) if c == hdmv.play_pl(played.playlist))
+            following = words(commands[index + 1])
+            if bdparse.Instruction.decode(following[0]).name == "GOTO":
+                assert commands[following[1] :] == [hdmv.jump_title(2)]  # the end of title 1
+            else:
+                assert commands[index + 1 :] == [hdmv.jump_title(2)]
+
+    def test_a_title_that_leads_nowhere_still_ends_after_its_playlist(self, tmp_path: Path) -> None:
+        disc = completed(program(SETUP, stop=True), tmp_path)
+        for register in (0, 2, 4, SUBTITLES_OFF):
+            run(disc.objects[0], r100=register)  # no jump leaves the object
+        assert disc.objects[0][-1] == hdmv.move(SUBTITLE_REGISTER + 1, 0)
+
+    def test_a_chapter_starts_with_the_choice_too(self, tmp_path: Path) -> None:
+        disc = completed(program([*SETUP, button("chapter", "chapter:1:2")]), tmp_path)
+        index = disc.chapters[("1", 2)]
+        for register, track in ((0, 2), (kept(4), 4), (kept(0), None)):
+            played = run(disc.objects[index], r100=register)
+            assert (shown(disc, played), played.mark) == (track, 1)
+
+    def test_after_a_link_that_chose_the_streams(self, tmp_path: Path) -> None:
+        """``bdmvkit`` then leaves the title's own subtitles aside; a choice kept comes first."""
+        source = program([button("vost", "title:1", subtitle=2)], tracks=(2,), own={1: 0})
+        source.menus[0].buttons.append(button("audio", "title:1", audio=2))
+        disc = completed(source, tmp_path)
+        streams = kit_nav.STREAMS_REG
+
+        # nothing chosen, the link set streams: no setting here, the PlayList as it is
+        played = run(disc.objects[0], **{f"r{streams}": 1})
+        assert (played.playlist, played.shown) == (1, None)
+        assert played.registers[streams] == 0
+        # a choice kept from before comes back, even through such a link
+        assert starting(disc, 0, r100=kept(2), **{f"r{streams}": 1}) == 2
+        # without a link, the title's own: none
+        assert starting(disc, 0) is None
+
+    def test_a_title_that_starts_with_its_second_track_needs_no_button(
+        self, tmp_path: Path
+    ) -> None:
+        disc = completed(program([button("play", "title:1")], tracks=(2,)), tmp_path)
+        played = run(disc.objects[0])
+        assert (shown(disc, played), played.playlist) == (2, 3)  # after title 1 and the menu
+
+
+class TestAsBefore:
+    """A disc that only shows the first track of its titles is written as it was."""
+
+    def test_a_disc_whose_buttons_choose_no_subtitle(self, tmp_path: Path) -> None:
+        buttons = [button("play", "title:1"), button("audio", "audio:2")]
+        source = program(buttons, own={1: 1})
+        before = written(source)
+        disc = completed(source, tmp_path)
+        assert (disc.buttons, disc.objects) == before
+        assert len(list((disc.root / "BDMV" / "PLAYLIST").glob("*.mpls"))) == 3
+
+    def test_choices_of_the_first_track_and_none(self, tmp_path: Path) -> None:
+        """The number is enough: the choices follow the title's own setting, as in 0.16.0."""
+        source = program(
+            [button("first", "subtitle:1"), button("none", "subtitle:off")], own={1: 1}
+        )
+        _, before = written(source)
+        disc = completed(source, tmp_path)
+        assert disc.objects[0] == [
+            before[0][0],
+            hdmv.if_equal(SUBTITLE_REGISTER, SUBTITLES_OFF),
+            hdmv.set_subtitles(0),
+            hdmv.if_equal(SUBTITLE_REGISTER, 1),
+            hdmv.set_subtitles(1),
+            *before[0][1:],
         ]
-        assert before[0][:3] == own
-        assert after[0] == own + applied(1) + before[0][3:]
+        assert len(list((disc.root / "BDMV" / "PLAYLIST").glob("*.mpls"))) == 3
+
+    def test_bdmvkit_is_restored_even_after_an_error(self, tmp_path: Path) -> None:
+        link, objects = kit_nav.Navigation.link, kit_nav.Navigation.objects
+        with remembered_subtitles(tmp_path):
+            assert kit_nav.Navigation.link is not link
+        assert (kit_nav.Navigation.link, kit_nav.Navigation.objects) == (link, objects)
+        with pytest.raises(RuntimeError), remembered_subtitles(tmp_path):
+            written(program(SETUP))  # its copies would go into a folder without PlayLists
+            raise RuntimeError("write failed")
+        assert (kit_nav.Navigation.link, kit_nav.Navigation.objects) == (link, objects)
+        assert list(tmp_path.iterdir()) == []
+
+    def test_the_registers_are_not_ones_that_bdmvkit_uses(self) -> None:
+        registers = {name: getattr(kit_nav, name) for name in dir(kit_nav) if name.endswith("_REG")}
+        assert registers  # the names have not changed
+        assert max(registers.values()) < SUBTITLE_REGISTER < SUBTITLE_REGISTER + 1 < 4096
+
+    def test_disc_writes_its_navigation_with_the_completed_class(self) -> None:
+        """``bdmvkit.disc`` imports the class by name: the same class, completed in place."""
+        disc = pytest.importorskip("bdmvkit.disc")
+        assert disc.Navigation is kit_nav.Navigation
+
+
+class TestCopies:
+    def test_each_order_once_numbered_after_the_playlists_of_bdmvkit(self, tmp_path: Path) -> None:
+        disc = completed(program([*SETUP, button("chapter", "chapter:1:2")]), tmp_path)
+        names = sorted(p.name for p in (disc.root / "BDMV" / "PLAYLIST").glob("*.mpls"))
+        # titles 1 to 3 (the third PlayList is title 3's here), the menu is 4: copies from 5
+        assert names == [f"{n:05d}.mpls" for n in (1, 2, 3, 5, 6, 7)]
+        assert order_of(disc, 5) != order_of(disc, 6)
+
+    def test_a_copy_is_the_playlist_with_its_subtitle_tracks_in_another_order(
+        self, tmp_path: Path
+    ) -> None:
+        disc = completed(program(SETUP), tmp_path)
+        playlists = disc.root / "BDMV" / "PLAYLIST"
+        original = (playlists / "00001.mpls").read_bytes()
+        copy = run(disc.objects[0], r100=kept(4)).playlist
+        data = (playlists / f"{copy:05d}.mpls").read_bytes()
+        assert len(data) == len(original) and data != original
+        before, after = bdparse.parse_mpls(original), bdparse.parse_mpls(data)
+        assert after["marks"] == before["marks"]
+        (old,), (new,) = before["items"], after["items"]
+        assert {k: v for k, v in new.items() if k != "streams"} == {
+            k: v for k, v in old.items() if k != "streams"
+        }
+        assert new["streams"][:2] == old["streams"][:2]  # video and audio
+        assert sorted(new["streams"], key=lambda s: s["pid"]) == old["streams"]
+        backup = disc.root / "BDMV" / "BACKUP" / "PLAYLIST" / f"{copy:05d}.mpls"
+        assert backup.read_bytes() == data
+        assert (playlists / "00001.mpls").read_bytes() == original  # untouched
+
+    def test_an_order_that_is_not_one_of_the_tracks_is_refused(self, tmp_path: Path) -> None:
+        source = program(SETUP)
+        root = folder_of(source, tmp_path / "disc")
+        with pytest.raises(ValueError, match="subtitle tracks"), remembered_subtitles(root):
+            written(source)
+            for folder in ("BDMV/PLAYLIST", "BDMV/BACKUP/PLAYLIST"):
+                (root / folder / "00001.mpls").write_bytes(
+                    (root / folder / "00003.mpls").read_bytes()  # no subtitles
+                )
 
 
 def test_off_is_no_track_number_and_has_no_byte_of_ones() -> None:
@@ -150,30 +409,3 @@ def test_off_is_no_track_number_and_has_no_byte_of_ones() -> None:
     """
     assert SUBTITLES_OFF > 255
     assert 0xFF not in SUBTITLES_OFF.to_bytes(4, "big")
-
-
-class TestAsBefore:
-    def test_a_disc_whose_buttons_choose_no_subtitle(self) -> None:
-        source = program([button("play", "title:1"), button("audio", "audio:2")])
-        before = written(source)
-        with remembered_subtitles():
-            assert written(source) == before
-
-    def test_bdmvkit_is_restored_even_after_an_error(self) -> None:
-        link, start = kit_nav.Navigation.link, kit_nav.Navigation._start
-        with remembered_subtitles():
-            assert kit_nav.Navigation.link is not link
-        assert (kit_nav.Navigation.link, kit_nav.Navigation._start) == (link, start)
-        with pytest.raises(RuntimeError), remembered_subtitles():
-            raise RuntimeError("write failed")
-        assert (kit_nav.Navigation.link, kit_nav.Navigation._start) == (link, start)
-
-    def test_the_register_is_not_one_that_bdmvkit_uses(self) -> None:
-        registers = {name: getattr(kit_nav, name) for name in dir(kit_nav) if name.endswith("_REG")}
-        assert registers  # the names have not changed
-        assert max(registers.values()) < SUBTITLE_REGISTER < 4096
-
-    def test_disc_writes_its_navigation_with_the_completed_class(self) -> None:
-        """``bdmvkit.disc`` imports the class by name: the same class, completed in place."""
-        disc = pytest.importorskip("bdmvkit.disc")
-        assert disc.Navigation is kit_nav.Navigation

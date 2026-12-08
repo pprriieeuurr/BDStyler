@@ -10,7 +10,10 @@ the menus come after them, each menu is a PlayList held on its picture with an I
 jumps are replayed statically, conditions aside: what a command does is read from its immediate
 operands, as libbluray would execute it. The subtitles a movie starts with are found by running
 the commands (:class:`_Machine`), registers and conditions included: before any choice, and
-after each button that chooses some, which the disc keeps.
+after each button that chooses some, which the disc keeps. The track they show is judged twice:
+by the number asked for, as libbluray takes it, and by the first track listed by the PlayList that
+plays, which a set-top player shows whatever the number (docs/QUALIFICATION.md §5). The track
+number ``N`` of a title is its ``N``-th one as BDStyler multiplexes them, from :data:`PG_PID` on.
 
 Without expectations (a disc whose project is unknown), :func:`check_files` makes the checks that
 need nothing but the disc: do its files agree with one another?
@@ -27,6 +30,7 @@ from bdstyler.diagnostics.bdparse import Command, Instruction, immediate_operand
 
 DIRECTIONS = ("up", "down", "left", "right")
 IG_PID = "0x1400"
+PG_PID = 0x1200  # of the first subtitle track of a movie: the next ones follow
 NO_OBJECT = 0xFFFF
 #: The palette entry that the format keeps transparent: a palette does not define it. libbluray
 #: takes it as it is written; a set-top player drew no button of the menus whose palette did
@@ -184,11 +188,10 @@ class _Machine:
             position += 1
         return None
 
-    def shows(self, track: int | None) -> bool:
-        """Whether the subtitles shown are the track ``track`` (``None``: none)."""
-        if track is None:
-            return self.shown is False
-        return self.shown is True and self.subtitle == track
+
+def _played(outcome: tuple[str, int, int] | None) -> int | None:
+    """PlayList that commands played, from what :meth:`_Machine.run` returned."""
+    return outcome[1] if outcome and outcome[0] in ("PLAY_PL", "PLAY_PL_PM") else None
 
 
 class _Files:
@@ -402,6 +405,7 @@ class _Judge(_Files):
             self.check_destination(f"title {number}: end", title.end, commands)
             if title.subtitles:
                 self.check_start(number, title)
+            self.check_copies(number)
             playlist = self.playlist(number)
             if playlist is None:
                 continue
@@ -427,13 +431,84 @@ class _Judge(_Files):
         PlayList.
         """
         machine = _Machine(self.objects)
-        machine.run(self.title_commands(number))
-        if title.default_subtitle is None:
-            self.check(machine.shows(None), f"title {number}: starts with the subtitles off")
+        playlist = _played(machine.run(self.title_commands(number)))
+        track = title.default_subtitle
+        shown, first = self.shows(machine, playlist, track)
+        if track is None:
+            self.check(shown, f"title {number}: starts with the subtitles off")
         else:
+            self.check(shown, f"title {number}: starts with subtitle track {track} shown")
+            self.check(first, f"title {number}: starts with subtitle track {track} listed first")
+
+    def shows(
+        self, machine: _Machine, playlist: int | None, track: int | None
+    ) -> tuple[bool, bool]:
+        """Whether the subtitles shown are those of track ``track`` (``None``: none) once
+        ``machine`` has run its commands and ``playlist`` plays: first by the number asked for,
+        then by the first track listed (true too when the number already failed).
+        """
+        if track is None:
+            return machine.shown is False, True
+        listed = self.listed_subtitles(playlist)
+        wanted, number = PG_PID + track - 1, machine.subtitle
+        shown = (
+            machine.shown is True
+            and number is not None
+            and 1 <= number <= len(listed)
+            and listed[number - 1] == wanted
+        )
+        return shown, not shown or listed[0] == wanted
+
+    def listed_subtitles(self, playlist: int | None) -> list[int | None]:
+        """PIDs of the subtitle tracks that a PlayList lists, in the order that numbers them."""
+        found = self.playlist_file(playlist)
+        if not found or not found["items"]:
+            return []
+        return [s.get("pid") for s in found["items"][0]["streams"] if s["kind"] == "pg"]
+
+    def playlist_file(self, number: int | None) -> dict[str, Any] | None:
+        found: dict[str, Any] | None = (
+            self.disc["playlists"].get(f"{number:05d}") if number is not None else None
+        )
+        return found
+
+    def clip_of(self, playlist: int | None) -> str | None:
+        found = self.playlist_file(playlist)
+        return found["items"][0]["clip"] if found and found["items"] else None
+
+    def check_copies(self, number: int) -> None:
+        """The PlayLists that play a movie, from its start or a chapter, are one PlayList but for
+        the order of its subtitle tracks.
+        """
+        main = self.playlist_of_title.get(number)
+        clip = self.clip_of(main)
+        if main is None or clip is None:
+            return
+        played = {
+            dst
+            for movie_object in self.objects
+            for name, dst, _ in map(immediate_operands, movie_object["commands"])
+            if name in ("PLAY_PL", "PLAY_PL_PM") and self.clip_of(dst) == clip
+        }
+
+        def content(playlist: int) -> tuple[list[tuple[Any, ...]], list[Any]]:
+            found = self.playlist_file(playlist) or {"items": [], "marks": []}
+            items = [
+                (
+                    {key: value for key, value in item.items() if key != "streams"},
+                    sorted(item["streams"], key=repr),
+                )
+                for item in found["items"]
+            ]
+            return items, found["marks"]
+
+        others = sorted(other for other in played - {main} if other is not None)
+        if others:
+            names = ", ".join(f"{other:05d}" for other in others)
             self.check(
-                machine.shows(title.default_subtitle),
-                f"title {number}: starts with subtitle track {title.default_subtitle} shown",
+                all(content(other) == content(main) for other in others),
+                f"title {number}: PlayList {names} as {main:05d} but for the order of the "
+                "subtitles",
             )
 
     def check_memory(self, tag: str, chosen: int, commands: list[Command]) -> None:
@@ -446,29 +521,42 @@ class _Judge(_Files):
         machine = _Machine(self.objects)
         outcome = machine.run(commands)
         launched: int | None = None
+        played: int | None = None
         if outcome is not None and outcome[0] == "JUMP_TITLE":
             if 1 <= outcome[1] <= len(self.expected.titles):  # a movie, not a menu
                 launched = outcome[1]
-                machine.run(self.title_commands(launched))
+                played = _played(machine.run(self.title_commands(launched)))
         elif outcome is not None and outcome[0] == "PLAY_PL_PM":  # a chapter's object
+            played = outcome[1]
+            clip = self.clip_of(played)
             launched = next(
-                (n for n, played in self.playlist_of_title.items() if played == outcome[1]), None
+                (n for n in movies if self.clip_of(self.playlist_of_title.get(n)) == clip), None
             )
-        wrong: list[int] = []
-        has_it = (
-            launched is not None and launched in movies and chosen <= movies[launched].subtitles
-        )
-        if launched is not None and has_it and not machine.shows(chosen or None):
-            wrong.append(launched)
+        wrong: set[int] = set()  # not shown, by the number asked for
+        unlisted: set[int] = set()  # not the first track listed
+
+        def judge(movie: int, state: _Machine, playlist: int | None, track: int | None) -> None:
+            shown, first = self.shows(state, playlist, track)
+            if not shown:
+                wrong.add(movie)
+            if not first:
+                unlisted.add(movie)
+
+        if launched is not None and launched in movies and chosen <= movies[launched].subtitles:
+            judge(launched, machine, played, chosen or None)
         for number, title in movies.items():
             later = machine.copy()
-            later.run(self.title_commands(number))
+            playlist = _played(later.run(self.title_commands(number)))
             expected = (chosen or None) if chosen <= title.subtitles else title.default_subtitle
-            if not later.shows(expected) and number not in wrong:
-                wrong.append(number)
+            judge(number, later, playlist, expected)
         kept = f"subtitle track {chosen}" if chosen else "subtitles off"
-        failed = f" (wrong in title {', '.join(map(str, sorted(wrong)))})" if wrong else ""
-        self.check(not wrong, f"{tag}: {kept} kept by the movies{failed}")
+
+        def where(found: set[int]) -> str:
+            return f" (wrong in title {', '.join(map(str, sorted(found)))})" if found else ""
+
+        self.check(not wrong, f"{tag}: {kept} kept by the movies{where(wrong)}")
+        if chosen:
+            self.check(not unlisted, f"{tag}: {kept} listed first by what plays{where(unlisted)}")
 
     def playlist(self, title: int) -> dict[str, Any] | None:
         number = self.playlist_of_title.get(title)
