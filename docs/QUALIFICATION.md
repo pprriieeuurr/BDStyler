@@ -74,7 +74,8 @@ AC-3 track as long as the music, its notes in order, its silence) and make sure 
 sound, and the sheet adds checklist H (§3). The compilation warns, as it does for any project with a music,
 that the function is experimental. The disc sets the audio track chosen again when each movie starts (since
 0.17.1): H6 and H7 check that playing the music of a menu does not lose it. Make it a disc of its own too
-(`--out out\qualification-musique`): no menu with music has been played by a player yet.
+(`--out out\qualification-musique`): one player has played the music of a menu (§5), and no result of
+checklist H has been reported yet.
 
 ## 2. Burning
 
@@ -277,8 +278,8 @@ C3 and C5 again, on the copy.
 
 On these discs the main menu plays a music again and again (experimental): three rising notes of 5 s each,
 then 5 s of silence. The "Chapitres" and "Langues (essais)" menus are silent; the latter has a fifth button,
-"Audio 2, puis menu" (audio 2, then the menu). No player has played a menu with music yet: note what you
-hear and see, even where it is not what the table expects.
+"Audio 2, puis menu" (audio 2, then the menu). One player has played the music of a menu, and no result of
+this checklist has been reported yet: note what you hear and see, even where it is not what the table expects.
 
 | No. | Do | Expected result | What it tests | OK / KO | Notes |
 | --- | --- | --- | --- | --- | --- |

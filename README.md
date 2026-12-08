@@ -9,7 +9,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 1.0.0rc1, a release candidate of the first stable version.** It becomes 1.0.0 once its trials
+> **Version 1.0.0rc2, a release candidate of the first stable version.** It becomes 1.0.0 once its trials
 > are done: please report what goes wrong. The whole pipeline works and its output has been read back by
 > independent software (libbluray, VLC), but only one set-top player has tried it, an LG BD350. On the first
 > discs, menus, playback, sound, chapters and most subtitles worked there; of the three defects it revealed,

@@ -7,6 +7,18 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.0.0rc2 — 2026-12-08
+
+The release candidate to try: it replaces 1.0.0rc1, tagged the same day and never published.
+
+### Fixed
+
+* **Android: a symbol such as "▶" in a button or a text showed as a box**, in the editor and on the disc:
+  the phone draws with Liberation Sans, which lacks it. The triangles, stop, record, check, cross and arrow
+  signs that a menu is likely to use are now drawn as the nearest sign the font has ("▶" as "►").
+* `SHA256SUMS.txt` named the Debian packages of a release candidate with a "~" that GitHub turns into
+  "." when they are attached: they are renamed before the sums are made.
+
 ## 1.0.0rc1 — 2026-12-08
 
 The first release candidate of 1.0.0: what its trials find is fixed before 1.0.0 is published.

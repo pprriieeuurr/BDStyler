@@ -424,7 +424,13 @@ jobs:
 
       - name: SHA-256 sums
         working-directory: packages
-        run: sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+        # GitHub turns the "~" of a release candidate's Debian version into "." in the name of a
+        # file attached to a release: renamed first, so that the sums name the files downloaded.
+        run: |
+          for file in *"~"*; do
+            if [ -e "$file" ]; then mv -- "$file" "${file//"~"/.}"; fi
+          done
+          sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
 
       - name: Attach the packages to the release of the tag
         env:
