@@ -71,10 +71,10 @@ of 5 s each (262, 330 and 392 Hz), then 5 s of silence — 20 s in all, so that 
 again is heard. The two other menus stay silent, and "Langues (essais)" gets one more button, "Audio 2, puis
 menu" (audio 2, then the menu). Four more software checks listen to the clip of the main menu (one stereo
 AC-3 track as long as the music, its notes in order, its silence) and make sure that the other menus have no
-sound, and the sheet adds checklist H (§3). The compilation warns twice, as it does for any project with a
-music: the function is experimental, and a player may forget the audio track that a button chooses — which
-is what H6 and H7 try. Make it a disc of its own too (`--out out\qualification-musique`): no menu with music
-has been played by a player yet.
+sound, and the sheet adds checklist H (§3). The compilation warns, as it does for any project with a music,
+that the function is experimental. The disc sets the audio track chosen again when each movie starts (since
+0.17.1): H6 and H7 check that playing the music of a menu does not lose it. Make it a disc of its own too
+(`--out out\qualification-musique`): no menu with music has been played by a player yet.
 
 ## 2. Burning
 
@@ -287,8 +287,8 @@ hear and see, even where it is not what the table expects.
 | H3 | While a note plays: ↑, ↓, → | The selection moves at once; the note goes on without a break | buttons (IG) over a clip that plays sound | | |
 | H4 | "Chapitres", wait 10 s, then "Retour au menu" | The "Chapitres" menu is **silent**; back in the main menu, the music starts from its first note | a silent menu after a menu with music, and back | | |
 | H5 | "Lire le film", then Top Menu after 10 s | The movie with its continuous 440 Hz and nothing of the music; back in the menu, the music from its first note | the music stays in its menu | | |
-| H6 | "Film en VO sous-titrée" | As D1 on a disc without music: 880 Hz with beeps, English subtitles from 0:05. **440 Hz** would mean that the player forgot the track chosen by the button: note the sound heard | an audio track chosen by a button of a menu that has a sound track of its own | | |
-| H7 | Top Menu, "Langues (essais)" → "Audio 2, puis menu"; let the music play 10 s, then "Lire le film" | Not a promise, a behavior to observe: 880 Hz with beeps if the player kept the track chosen in the silent menu, 440 Hz if playing the music made it forget | an audio track chosen in a silent menu, then a menu with music before the movie | | |
+| H6 | "Film en VO sous-titrée" | As D1 on a disc without music: 880 Hz with beeps, English subtitles from 0:05. **440 Hz** would mean that the track chosen by the button was lost: note the sound heard | an audio track chosen by a button of a menu that has a sound track of its own | | |
+| H7 | Top Menu, "Langues (essais)" → "Audio 2, puis menu"; let the music play 10 s, then "Lire le film" | 880 Hz with beeps: the disc sets the track chosen in the silent menu again when the movie starts, after the music. **440 Hz** would mean that it was lost: note the sound heard | an audio track chosen in a silent menu, then a menu with music before the movie | | |
 <!-- /musique -->
 
 ## 4. After the trials
@@ -304,15 +304,15 @@ hear and see, even where it is not what the table expects.
   of their PES packets (cause of C9 on disc 1, §5).
 * **C1** (stutters, freezes): ATS fix (`bdmv/ats.py`).
 * **B1 to B4, C13, C14, D1 to D5**: navigation commands (HDMV objects written by `bdmvkit`).
-* **E1 to E3**: the register that keeps the subtitle choice, and the commands that each title adds to apply
-  it (`bdmv/subtitle_memory.py`, completing those of `bdmvkit`).
+* **E1 to E3**: the registers that keep the tracks chosen, and the commands that each title adds to apply
+  them (`bdmv/stream_memory.py`, completing those of `bdmvkit`).
 * **A1**: file system (`udfkit`) or burning — burn again with verification before concluding.
 * **G1 to G3** (`--copy` disc): the copied stream, as `bdmv/h264.py` reads it and `bdmv/video_copy.py`
   judges it, or its chapters moved onto IDR pictures — until they pass, the copy stays experimental.
 * **H1 to H5** (`--music` disc): the menu clip that `bdmvkit` encodes with its sound, and the object that
-  plays it again — until they pass, the music stays experimental. **H6, H7**: the audio track that a button
-  chooses is written in the player's register only; a 440 Hz there calls for a copy of that choice kept by the
-  disc and set again when the movie starts, as the disc does for the subtitles but not yet for the audio.
+  plays it again — until they pass, the music stays experimental. **H6, H7**: since release 0.17.1 the audio
+  track chosen is kept by the disc and set again when the movie starts, as the subtitles are; a 440 Hz there
+  would point at the copies of PlayLists that list it first (`bdmv/stream_memory.py`).
 
 ## 5. Results
 
@@ -429,7 +429,7 @@ approach is right for D1. French: the player refuses at that point too, and anot
 "A disc made with 0.16.0" below), and 0.16.1 lists the chosen track first instead.
 
 **Since release 0.16.0** (2026-12-07), for the subtitles: a button also writes its choice into a register,
-and the title's object sets it again just before playback (`bdmv/subtitle_memory.py`, which completes
+and the title's object sets it again just before playback (now `bdmv/stream_memory.py`, which completes
 `bdmvkit` 0.8.0 without changing it) — the first option above, whether or not the player refused the request
 made in the menu. D3 still tells whether this player accepts a track set at that point. The discs listed
 here were made before.
@@ -657,3 +657,32 @@ show French, "B en anglais" English, "B sans sous-titres" nothing, and the butto
 
 Not reported yet, and worth asking, as the copies keep every track: during B, switch to English with the
 player's subtitle key, go back to the menu and choose "Essai B (français)" again — which language then?
+
+#### Trial disc ESSAI_AU — built on 2026-12-08: the audio track chosen is not followed either
+
+Made by a script of its own (not in the repository): six movies of 45 s, each with two spoken audio tracks,
+French and English, and a menu of six buttons that all choose audio track **2**, then play their movie.
+
+| Button | The title's object | libbluray | This player: seen |
+| --- | --- | --- | --- |
+| 1 "Français" | as 0.17.0 writes it: the number alone | French | **English**: track 1 |
+| 2 "Anglais" | as 0.17.0 writes it | English | **French**: track 1 |
+| 3 "Anglais" | track 2 set again just before `PLAY_PL` | English | **French**: track 1 |
+| 4 "Français" | a copy listing track 2 first, audio track 1 | French | French |
+| 5 "Anglais" | the same | English | English |
+| 6 "Anglais" | a copy listing track 2 **only**, audio track 1 | English | English |
+
+Burned on 2026-12-08 on the BD-RE of disc A (`bdstyler-cli burn --overwrite`, with the owner's agreement;
+26 MB): written and read back identical to the image, in 32 s.
+
+**Result, the same day, on the LG BD350**, reported as "the left column is reversed": buttons 1 to 3 play
+the other language than their name, 4 to 6 the right one.
+
+* **Deduction**: this player ignores the audio track number of `SET_STREAM` too, set in the menu or just
+  before playback, and plays the first audio stream that the PlayList lists — the same behavior as for the
+  subtitles.
+* **Fix (release 0.17.1)**: as for the subtitles (variant 4), the title plays a copy of its PlayList that
+  lists the chosen audio track first ([BLURAY_MENUS §10.3](BLURAY_MENUS.md#103-hdmv-navigation-command-12-bytes--insn-4-bytes--dst-4-bytes--src-4-bytes)).
+* **Judge**: `diagnostics/semantics.py` judges the audio track by its number **and** by the first track
+  listed.
+* Not tried on the player yet.

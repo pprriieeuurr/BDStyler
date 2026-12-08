@@ -721,19 +721,37 @@ msgstr ""
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
-msgid ""
-"Le bouton « {label} » choisit la piste audio {number} et un menu a de la "
-"musique : une platine peut oublier ce choix en jouant la musique, et lancer "
-"le film avec sa première piste."
-msgstr ""
-"The button “{label}” chooses audio track {number} and a menu has music: a "
-"player may forget this choice while it plays the music, and start the movie "
-"with its first track."
+msgid "Bouton « {label} » : {message}"
+msgstr "Button “{label}”: {message}"
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
-msgid "Bouton « {label} » : {message}"
-msgstr "Button “{label}”: {message}"
+msgid ""
+"piste audio n° {audio} demandée, mais le titre qu'il lance n'en a que "
+"{available}."
+msgstr ""
+"audio track no. {audio} requested, but the title it plays only has "
+"{available}."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"piste audio n° {audio} demandée, mais aucun titre n'en a autant ({available} "
+"au plus)."
+msgstr ""
+"audio track no. {audio} requested, but no title has that many ({available} "
+"at most)."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"le disque retient le numéro de la piste, pas sa langue, et la piste audio n° "
+"{number} n'est pas la même partout : « {track} » dans « {movie} », « {other} "
+"» dans « {other_movie} »."
+msgstr ""
+"the disc remembers the number of the track, not its language, and audio "
+"track {number} is not the same everywhere: “{track}” in “{movie}”, “{other}” "
+"in “{other_movie}”."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -754,12 +772,38 @@ msgstr ""
 "at most)."
 
 #: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"le disque retient le numéro de la piste, pas sa langue, et la n° {number} "
+"n'est pas la même partout : « {track} » dans « {movie} », « {other} » dans « "
+"{other_movie} »."
+msgstr ""
+"the disc remembers the number of the track, not its language, and number "
+"{number} is not the same everywhere: “{track}” in “{movie}”, “{other}” in "
+"“{other_movie}”."
+
+#: bdstyler/bdmv/plan.py
 msgid ""
 "choisir l'audio sans préciser les sous-titres les coupe sur certains "
 "lecteurs (libbluray) ; ajoutez-lui « Choisir les sous-titres »."
 msgstr ""
 "choosing the audio without specifying the subtitles turns them off on some "
 "players (libbluray); add “Choose subtitles” to it."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"la piste audio n° {number} n'existe pas dans {names}, qui joue alors sa "
+"première piste."
+msgid_plural ""
+"la piste audio n° {number} n'existe pas dans {names}, qui jouent alors leur "
+"première piste."
+msgstr[0] ""
+"audio track {number} does not exist in {names}, which then plays its first "
+"track."
+msgstr[1] ""
+"audio track {number} does not exist in {names}, which then play their first "
+"track."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -775,17 +819,6 @@ msgstr[0] ""
 msgstr[1] ""
 "subtitle track {number} does not exist in {names}, which then keep their “at "
 "start” subtitles."
-
-#: bdstyler/bdmv/plan.py
-#, python-brace-format
-msgid ""
-"le disque retient le numéro de la piste, pas sa langue, et la n° {number} "
-"n'est pas la même partout : « {track} » dans « {movie} », « {other} » dans « "
-"{other_movie} »."
-msgstr ""
-"the disc remembers the number of the track, not its language, and number "
-"{number} is not the same everywhere: “{track}” in “{movie}”, “{other}” in "
-"“{other_movie}”."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format

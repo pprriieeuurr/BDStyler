@@ -84,7 +84,6 @@ def test_the_quick_disc_with_music_in_its_main_menu(tmp_path: Path) -> None:
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-2000:]
     assert "RESULT: all passed" in done.stdout
     assert "Musique des menus : fonction expérimentale" in done.stdout  # the plan's warnings
-    assert "Le bouton « Film en VO sous-titrée » choisit la piste audio 2" in done.stdout
     assert (out / "medias" / "musique.flac").is_file()
     sheet = (out / "fiche-de-test.md").read_text(encoding="utf-8")
     # the clips of the three menus follow those of the two titles: the main menu's is the third

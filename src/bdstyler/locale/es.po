@@ -729,19 +729,37 @@ msgstr ""
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
-msgid ""
-"Le bouton « {label} » choisit la piste audio {number} et un menu a de la "
-"musique : une platine peut oublier ce choix en jouant la musique, et lancer "
-"le film avec sa première piste."
-msgstr ""
-"El botón «{label}» elige la pista de audio {number} y un menú tiene música: "
-"un reproductor puede olvidar esta elección al reproducir la música, e "
-"iniciar la película con su primera pista."
+msgid "Bouton « {label} » : {message}"
+msgstr "Botón «{label}»: {message}"
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
-msgid "Bouton « {label} » : {message}"
-msgstr "Botón «{label}»: {message}"
+msgid ""
+"piste audio n° {audio} demandée, mais le titre qu'il lance n'en a que "
+"{available}."
+msgstr ""
+"pista de audio n.º {audio} solicitada, pero el título que inicia solo tiene "
+"{available}."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"piste audio n° {audio} demandée, mais aucun titre n'en a autant ({available} "
+"au plus)."
+msgstr ""
+"pista de audio n.º {audio} solicitada, pero ningún título tiene tantas "
+"({available} como máximo)."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"le disque retient le numéro de la piste, pas sa langue, et la piste audio n° "
+"{number} n'est pas la même partout : « {track} » dans « {movie} », « {other} "
+"» dans « {other_movie} »."
+msgstr ""
+"el disco recuerda el número de la pista, no su idioma, y la pista de audio "
+"{number} no es la misma en todas partes: «{track}» en «{movie}», «{other}» "
+"en «{other_movie}»."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -762,12 +780,38 @@ msgstr ""
 "({available} como máximo)."
 
 #: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"le disque retient le numéro de la piste, pas sa langue, et la n° {number} "
+"n'est pas la même partout : « {track} » dans « {movie} », « {other} » dans « "
+"{other_movie} »."
+msgstr ""
+"el disco recuerda el número de la pista, no su idioma, y la pista {number} "
+"no es la misma en todas partes: «{track}» en «{movie}», «{other}» en "
+"«{other_movie}»."
+
+#: bdstyler/bdmv/plan.py
 msgid ""
 "choisir l'audio sans préciser les sous-titres les coupe sur certains "
 "lecteurs (libbluray) ; ajoutez-lui « Choisir les sous-titres »."
 msgstr ""
 "elegir el audio sin indicar los subtítulos los desactiva en algunos "
 "reproductores (libbluray); añádele «Elegir los subtítulos»."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"la piste audio n° {number} n'existe pas dans {names}, qui joue alors sa "
+"première piste."
+msgid_plural ""
+"la piste audio n° {number} n'existe pas dans {names}, qui jouent alors leur "
+"première piste."
+msgstr[0] ""
+"la pista de audio {number} no existe en {names}, que reproduce entonces su "
+"primera pista."
+msgstr[1] ""
+"la pista de audio {number} no existe en {names}, que reproducen entonces su "
+"primera pista."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -783,17 +827,6 @@ msgstr[0] ""
 msgstr[1] ""
 "la pista de subtítulos {number} no existe en {names}, que conservan entonces "
 "sus subtítulos «al inicio»."
-
-#: bdstyler/bdmv/plan.py
-#, python-brace-format
-msgid ""
-"le disque retient le numéro de la piste, pas sa langue, et la n° {number} "
-"n'est pas la même partout : « {track} » dans « {movie} », « {other} » dans « "
-"{other_movie} »."
-msgstr ""
-"el disco recuerda el número de la pista, no su idioma, y la pista {number} "
-"no es la misma en todas partes: «{track}» en «{movie}», «{other}» en "
-"«{other_movie}»."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format

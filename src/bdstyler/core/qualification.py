@@ -246,8 +246,8 @@ def build_project(
     encoded the way a Blu-ray wants it, as ``tools/make_qualification_disc.py --copy`` does.
     ``music``: played by the main menu, again and again (experimental; ``--music`` of the tool);
     the two other menus stay silent, and the "Langues (essais)" menu gets one more button, which
-    chooses the second audio track then goes back to the main menu: does the player still know
-    that choice once it has played the music (test H7)?
+    chooses the second audio track then goes back to the main menu: does the movie still get
+    that track once the music has played (test H7)?
     """
     project = Project.new("Disque d'essai BDStyler")
     project.disc.volume_label = VOLUME_LABEL

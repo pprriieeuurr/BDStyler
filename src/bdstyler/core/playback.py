@@ -7,13 +7,15 @@ remote. It knows nothing of Qt: the menu scene shows its state (``gui/menu_edito
 and the main window gives it the keys. Its words are made here, as those of the diagnosis are.
 
 It follows the commands that ``bdmvkit`` writes (``bdmvkit.nav``), as BDStyler completes them
-(:mod:`bdstyler.bdmv.subtitle_memory`):
+(:mod:`bdstyler.bdmv.stream_memory`):
 
 * a button sets its audio and subtitle tracks, then makes its one jump, or stays in its menu;
-* the subtitles that a button chose are kept: every movie started afterwards shows that track, if
-  it has it ("none": shows no subtitles);
+* the audio track stays the last one chosen: every movie started afterwards plays it, if it has
+  it;
+* the subtitles that a button chose are kept the same way: every movie started afterwards shows
+  that track, if it has it ("none": shows no subtitles);
 * otherwise a movie starts with its own subtitles (its track "at start", or none), unless the
-  button that started it chose its tracks; the audio track stays the last one chosen;
+  button that started it chose its tracks;
 * at its end, a movie goes where its end action says, or the playback stops;
 * "Top Menu" shows the main menu from anywhere (on a disc without a menu: the first movie).
 
@@ -71,7 +73,7 @@ class Playback:
     #: The movie playing (``MOVIE``), and its chapter, from 1.
     title: TitlePlan | None = None
     chapter: int = 1
-    #: Audio track, from 1: the player keeps it from one movie to the next.
+    #: Audio track, from 1: kept from one movie to the next.
     audio: int = 1
     #: Subtitle track shown, from 1; ``None``: none.
     subtitle: int | None = None

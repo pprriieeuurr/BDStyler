@@ -396,8 +396,8 @@ chooses the audio without specifying the subtitles, on a disc that has some.
 
 **The subtitle choice kept (release 0.16.0).** `bdmvkit` starts every title with the title's own "at
 start" subtitles: a choice made in a menu is lost as soon as a title starts. BDStyler completes its
-commands (`bdmv/subtitle_memory.py`, which replaces two methods of `bdmvkit.nav.Navigation` while a disc
-is written; the library is left as it is):
+commands (`bdmv/stream_memory.py`, named `subtitle_memory.py` until 0.17.0, which replaces two methods of
+`bdmvkit.nav.Navigation` while a disc is written; the library is left as it is):
 
 * a button that chooses subtitles also runs `MOVE GPR[100], n` right after its `SET_STREAM` (`n` = the
   track, `0x1000` = subtitles off; no byte of it is `0xFF`: with `0xFFFF`, ffmpeg, which does not know IG,
@@ -408,7 +408,7 @@ is written; the library is left as it is):
 
 General registers are zero when the disc is loaded (`bdmvkit` uses `GPR[1]` to `GPR[7]`, and from `GPR[8]`
 up for shuffled playlists, which BDStyler does not write): until a button chooses, each title starts with
-its own subtitles. The audio track is not kept (the player keeps its own register).
+its own subtitles. The audio track was left to the player's own register until 0.17.1 (below).
 
 **Not a number alone (release 0.16.1).** The LG BD350 of [QUALIFICATION §5](QUALIFICATION.md#5-results)
 turned the subtitles on or off as `SET_STREAM` asked, but not to its track number, set in the menu or by the
@@ -431,6 +431,22 @@ lists that track first, and asks for track 1:
 Checked by the judge `diagnostics/semantics.py`, which runs the commands and judges the track by its number
 and by the first track listed. On 2026-12-08, that player showed the track chosen from a menu with such a
 copy ([QUALIFICATION §5](QUALIFICATION.md#5-results), trial disc ESSAI_ST).
+
+**The audio track too (release 0.17.1).** The same player played the first audio stream of the STN table
+whatever number a `SET_STREAM` had asked for, in the menu or just before `PLAY_PL`
+([QUALIFICATION §5](QUALIFICATION.md#5-results), trial disc ESSAI_AU). On a disc where a button chooses an
+audio track after the first one that a title has, BDStyler keeps that choice the same way:
+
+* a button that chooses audio track `n` also runs `MOVE GPR[102], n` (`GPR[101]` receives the `MOVE` that
+  changes nothing, reached by the jumps of an object that has no command after its playback);
+* the object of each title with that track branches on `GPR[102]` before anything else: `SET_STREAM` audio
+  track 1, then the commands of its subtitles, playing a copy of its PlayList whose STN table lists audio
+  track `n` first (and the subtitle track chosen first). The audio track is asked for before the subtitles:
+  a `SET_STREAM` that only sets the audio turns the subtitle display off (above);
+* if a button chooses the first audio track too, the object asks for it again before the branches (the
+  player's audio key may have changed it);
+* a title without the track chosen plays its PlayList as it is, with its first track; a disc whose buttons
+  choose no audio track after the first is written as before, and so are the titles with one audio track.
 
 ### 10.4 IG stream (`igs.py`)
 

@@ -271,7 +271,6 @@ class TestMusic:
         assert not [issue for issue in plan.warnings if issue.code.startswith("menu.music")]
         notes = {issue.code: issue.message for issue in music_plan.warnings}
         assert "menu.music_experimental" in notes
-        assert "« Film en VO sous-titrée »" in notes["menu.music_audio_choice"]  # tests H6, H7
         codes = sorted(i.code for i in music_plan.warnings if i.code.startswith("action."))
         assert codes == [
             "action.audio_clears_subtitles",  # "Film, audio 2 seul" (test E3)

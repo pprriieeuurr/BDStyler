@@ -577,9 +577,9 @@ def _seconds(text: str) -> int:
 def check_libbluray(target: Path, spec: q.QualificationSpec, disc: Path) -> list[Check]:
     """libbluray (via ``ffprobe bluray:``): titles listed with their duration, movie tracks.
 
-    libbluray lists as a title of its own a copy of a PlayList that lists its subtitle tracks in
-    another order (``bdmv/subtitle_memory.py``): the titles are told apart by their clip, which
-    the PlayLists of the disc folder ``disc`` name.
+    libbluray lists as a title of its own a copy of a PlayList that lists its sound or subtitle
+    tracks in another order (``bdmv/stream_memory.py``): the titles are told apart by their clip,
+    which the PlayLists of the disc folder ``disc`` name.
     """
     ffprobe = tool("ffprobe")
     listing = subprocess.run(

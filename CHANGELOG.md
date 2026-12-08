@@ -6,6 +6,30 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 what a project file holds (older projects are migrated when they are opened), and no compatibility with
 set-top players is promised (see the warning of the [README](README.md)).
 
+## 0.17.1 — 2026-12-08
+
+The audio track chosen in a menu is now followed by the set-top player that ignored its number (an LG
+BD350). Compile your project again to make such a disc.
+
+### Fixed
+
+* **A second audio track chosen in a menu did not play on that player**: whatever a button chose, it played
+  the first track listed by the PlayList, as it did for the subtitles before 0.16.1. On a disc where a button
+  chooses another track than the first one, the disc now keeps the choice, and every title that has that
+  track plays a copy of its PlayList that lists it first, with the subtitles chosen listed first too. A title
+  that lacks the track plays its first one. A disc whose buttons choose no second audio track is written as
+  before.
+
+### Added
+
+* Warnings when a button chooses an audio track that the title it starts does not have, that other titles
+  with several tracks lack, or that is another track there (the disc keeps a number, not a language).
+
+### Changed
+
+* The warning that a player might forget the audio track chosen while a menu plays its music is gone: the
+  disc sets it again when each title starts.
+
 ## 0.17.0 — 2026-12-08
 
 The Android application edits `.bdstyler` projects. **Its new screens have not been used on a phone yet**:

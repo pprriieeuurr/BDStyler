@@ -256,7 +256,7 @@ class TestButtons:
     def test_a_choice_made_without_starting_a_title_lasts(
         self, sample_project: Project, srt: Path
     ) -> None:
-        """The disc keeps it (subtitle_memory): nothing to warn of, subtitles off included."""
+        """The disc keeps it (stream_memory): nothing to warn of, subtitles off included."""
         for title in sample_project.titles:
             title.subtitle_tracks = [SubtitleTrack(path=srt)]
         self.add(

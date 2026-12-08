@@ -64,12 +64,12 @@ an ISO image, and burn it on a BD-R or a BD-RE.
   colors: BDStyler itself chooses the 254 colors that it gives a Blu-ray menu, its flat areas exact.
 * **Music in the menus**: a sound file (MP3, AAC, FLAC, WAV…) chosen in the properties of a menu is
   played while the menu is shown, again and again from its start. An **experimental** option: the disc
-  is read back and checked by software, but no player has played a menu with music yet, and a player
-  may forget the audio track that a button chose once such a menu plays its music (the compilation
-  warns about it).
+  is read back and checked by software, but no player has played a menu with music yet.
 * **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,
   ↻ to convert), chapters (typed in, automatic every N minutes, or taken from the file), choice, order and
-  language of the audio tracks.
+  language of the audio tracks. An audio track chosen with a menu button plays in every title started
+  afterwards that has it (the disc remembers the number of the track, not its language), also on a set-top
+  player that plays the first track listed whatever number is asked for.
 * **Subtitles**: the video's own tracks (text or PGS) and SRT files. Text is rendered to images and written
   in the Blu-ray format (PGS), italics, bold and top placement included, in the size (small, normal,
   large) and the color (white or yellow) chosen for the disc. Subtitles chosen with a menu button stay

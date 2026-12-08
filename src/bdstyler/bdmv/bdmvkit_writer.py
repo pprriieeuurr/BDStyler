@@ -46,10 +46,10 @@ encoding).
 Subtitles: each track of the plan arrives either as an already produced PGS stream (``.sup``
 in the images folder, rendered from a text by ``core.pipeline``), or as a PGS stream of the
 source, copied; both are multiplexed as is (``-c:s copy``) with the PID the playlists give
-them. The subtitles chosen in a menu are kept by the disc, which ``bdmvkit`` alone does not do:
-its navigation is completed while step 3 runs, and copies of PlayLists that list a chosen track
-first are added to the disc, for the players that show the first track listed whatever number is
-asked for (:mod:`bdstyler.bdmv.subtitle_memory`).
+them. The sound track and the subtitles chosen in a menu are kept by the disc, which
+``bdmvkit`` alone does not do: its navigation is completed while step 3 runs, and copies of
+PlayLists that list a chosen track first are added to the disc, for the players that play or show
+the first track listed whatever number is asked for (:mod:`bdstyler.bdmv.stream_memory`).
 
 Music of a menu (``MenuPlan.music``, **experimental**): ``bdmvkit`` makes the clip of the menu as
 long as the sound file (its first audio track, encoded in AC-3 stereo), its picture held all
@@ -90,7 +90,7 @@ from bdstyler.bdmv.plan import (
     SubtitlePlan,
     TitlePlan,
 )
-from bdstyler.bdmv.subtitle_memory import remembered_subtitles
+from bdstyler.bdmv.stream_memory import remembered_streams
 from bdstyler.bdmv.video_copy import VideoCopyError, align_chapters, copy_problems, scan_video
 from bdstyler.encoders.ffmpeg import FfmpegError, run_ffmpeg
 from bdstyler.encoders.ffprobe import ProbeError, probe_media
@@ -642,7 +642,7 @@ class BdmvkitWriter:
             context.report(writing, _ENCODE_SHARE)
             try:
                 # bdmvkit's navigation, completed; the PlayLists it adds come after it
-                with remembered_subtitles(out_dir):
+                with remembered_streams(out_dir):
                     disc.write(str(out_dir), move=True, play_all=False, fast=options.draft)
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc

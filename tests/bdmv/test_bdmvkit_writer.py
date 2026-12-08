@@ -237,8 +237,8 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     formats.PG_PID = 0x1200  # type: ignore[attr-defined]
 
     @contextmanager
-    def remembered_subtitles(disc_dir: Path) -> Iterator[None]:
-        """The real one completes bdmvkit's navigation (test_subtitle_memory.py)."""
+    def remembered_streams(disc_dir: Path) -> Iterator[None]:
+        """The real one completes bdmvkit's navigation (test_stream_memory.py)."""
         FakeDisc.remembering = True
         try:
             yield
@@ -248,7 +248,7 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     monkeypatch.setitem(sys.modules, "bdmvkit", kit)
     monkeypatch.setitem(sys.modules, "bdmvkit.encode", encode)
     monkeypatch.setitem(sys.modules, "bdmvkit.formats", formats)
-    monkeypatch.setattr(bdmvkit_writer, "remembered_subtitles", remembered_subtitles)
+    monkeypatch.setattr(bdmvkit_writer, "remembered_streams", remembered_streams)
     monkeypatch.setattr(shutil, "which", lambda name, *args, **kwargs: f"/fake/{name}")
     monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", run_ffmpeg)
     monkeypatch.setattr(BdmvkitWriter, "_probe", probe)

@@ -151,6 +151,10 @@ def clip_info(keyframes: list[tuple[int, int]], packets: int) -> dict[str, Any]:
     return {"ep_map": [{"fine": fine}], "clip_info": {"source_packets": packets}}
 
 
+#: PID of the first sound and subtitle tracks of a movie, as BDStyler multiplexes them.
+PIDS = {"audio": 0x1100, "pg": 0x1200}
+
+
 def playlist(clip_name: str, kinds: list[str], marks: int, still_mode: int = 0) -> dict[str, Any]:
     return {
         "playlist_length_consistent": True,
@@ -161,8 +165,8 @@ def playlist(clip_name: str, kinds: list[str], marks: int, still_mode: int = 0) 
                 "still_mode": still_mode,
                 "stn_length_consistent": True,
                 "streams": [
-                    {"kind": kind, "pid": 0x1200 + kinds[:k].count("pg")}
-                    if kind == "pg"
+                    {"kind": kind, "pid": PIDS[kind] + kinds[:k].count(kind)}
+                    if kind in PIDS
                     else {"kind": kind}
                     for k, kind in enumerate(kinds)
                 ],
@@ -491,11 +495,86 @@ class TestListedFirst:
         expected = memory.expected(tracks=2, jump=None)
         disc = memory.disc(tracks=2, commands=[set_stream(subtitle=2), move(KEPT, 2)])
         texts = [check.text for check in check_disc(expected, disc)]
-        assert "title 1: PlayList 00003 as 00001 but for the order of the subtitles" in texts
+        assert "title 1: PlayList 00003 as 00001 but for the order of the tracks" in texts
         disc["playlists"]["00003"]["marks"].pop()
         assert judged(disc, expected) == [
-            "title 1: PlayList 00003 as 00001 but for the order of the subtitles"
+            "title 1: PlayList 00003 as 00001 but for the order of the tracks"
         ]
+
+
+class TestSoundKept:
+    """The sound track a button chooses is played by the movies started afterwards: by the number
+    asked for, and by the first track listed by what plays.
+    """
+
+    SOUND = 102  # the register a disc of BDStyler keeps it in: the judge does not know it
+
+    def expected(self) -> ExpectedDisc:
+        """The disc of ``EXPECTED``, a movie of two sound tracks, whose first button chooses the
+        second one.
+        """
+        play, scene = EXPECTED.menus[0].buttons
+        play = dataclasses.replace(play, audio=2, subtitle=None)
+        scene = dataclasses.replace(scene, audio=None)
+        return dataclasses.replace(
+            EXPECTED,
+            titles=(dataclasses.replace(EXPECTED.titles[0], audio=2, subtitles=0),),
+            menus=(dataclasses.replace(EXPECTED.menus[0], buttons=(play, scene)),),
+        )
+
+    def disc(self) -> dict[str, Any]:
+        """The track kept plays a copy of the PlayList that lists it first, as track 1."""
+        disc = coherent_disc()
+        kept = move(self.SOUND, 2)
+        menu_button(disc, 0)["commands"][:] = [set_stream(audio=2), kept, jump_title(1)]
+        menu_button(disc, 1)["commands"][:] = [jump_object(4)]
+        kinds = ["video", "audio", "audio"]
+        disc["playlists"]["00001"] = playlist("00001", kinds, 2)
+        copy = playlist("00001", kinds, 2)
+        streams = copy["items"][0]["streams"]
+        streams[1], streams[2] = streams[2], streams[1]
+        disc["playlists"]["00003"] = copy
+        for number, play in ((0, play_pl), (4, lambda pl: play_pl_mark(pl, 1))):
+            disc["mobj"]["objects"][number]["commands"][:-1] = [
+                if_equal(self.SOUND, 2), goto(4), play(1), goto(6),
+                set_stream(audio=1), play(3),
+            ]  # fmt: skip
+        return disc
+
+    def test_a_disc_that_keeps_it_passes(self) -> None:
+        checks = check_disc(self.expected(), self.disc())
+        assert failures(checks) == []
+        texts = [check.text for check in checks]
+        assert "title 1: starts with its first sound track" in texts
+        assert "title 1: PlayList 00003 as 00001 but for the order of the tracks" in texts
+        assert "menu Main / 'Play': sound track 2 kept by the movies" in texts
+        assert "menu Main / 'Play': sound track 2 listed first by what plays" in texts
+
+    def test_a_number_alone_is_not_enough(self) -> None:
+        """As BDStyler 0.17.0 wrote it: libbluray plays track 2, such a player track 1."""
+        disc = self.disc()
+        del disc["playlists"]["00003"]
+        for number, play in ((0, play_pl(1)), (4, play_pl_mark(1, 1))):
+            disc["mobj"]["objects"][number]["commands"][:-1] = [play]
+        assert judged(disc, self.expected()) == [
+            "menu Main / 'Play': sound track 2 listed first by what plays (wrong in title 1)"
+        ]
+
+    def test_a_movie_that_asks_for_its_first_track_again(self) -> None:
+        disc = self.disc()
+        for number in (0, 4):
+            commands = disc["mobj"]["objects"][number]["commands"]
+            commands[4:6] = [set_stream(audio=1), commands[2]]
+        assert judged(disc, self.expected()) == [
+            "menu Main / 'Play': sound track 2 kept by the movies (wrong in title 1)"
+        ]
+
+    def test_a_movie_that_starts_with_its_second_track(self) -> None:
+        disc = self.disc()
+        for number in (0, 4):
+            commands = disc["mobj"]["objects"][number]["commands"]
+            commands[:-1] = [set_stream(audio=1), commands[5]]
+        assert judged(disc, self.expected()) == ["title 1: starts with its first sound track"]
 
 
 def test_a_destination_that_is_not_there_fails_without_a_crash() -> None:

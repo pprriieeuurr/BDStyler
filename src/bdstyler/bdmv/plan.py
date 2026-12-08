@@ -382,12 +382,14 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
     )
 
     title_plans: list[TitlePlan] = []
+    voiced: dict[int, tuple[str, tuple[_Burned, ...]]] = {}
     subtitled: dict[int, tuple[str, tuple[_Burned, ...]]] = {}
     for title in project.titles:
         source = title.source_path
         if source is None:  # a slot, planned for the simulation (``slots``): never read
             source = Path(f"{title.id}.mkv")
         audio, audio_notes = _audio_plans(title)
+        voiced[films[title.id]] = (title.name, _sound_tracks(title, audio))
         subtitles, default_subtitle, subtitle_notes, kept = _subtitle_plans(title, films[title.id])
         subtitled[films[title.id]] = (title.name, kept)
         end, end_notes = _follow_up(
@@ -418,7 +420,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
 
     menu_plans: list[MenuPlan] = []
     for menu in ordered:
-        plan, notes = _menu_plan(menu, menu_numbers[menu.id], numbering, subtitled)
+        plan, notes = _menu_plan(menu, menu_numbers[menu.id], numbering, voiced, subtitled)
         menu_plans.append(plan)
         warnings += notes
     warnings += _music_notes(menu_plans)
@@ -776,15 +778,30 @@ def subtitle_source_for(track: SubtitleTrack, media: MediaInfo | None) -> Subtit
 
 @dataclass(frozen=True, slots=True)
 class _Burned:
-    """A subtitle track of the disc, as the warnings of the buttons compare them."""
+    """A sound or subtitle track of the disc, as the warnings of the buttons compare them."""
 
     language: str  # as the project gives it, in its "bibliographic" form
     name: str  # the one the source gives it ("French (Canada)"); "" for a file or none given
 
 
-#: For the warnings of the buttons: per movie of the disc (its number), its name and its
-#: subtitle tracks, in their order on the disc.
-_Subtitled = Mapping[int, tuple[str, Sequence[_Burned]]]
+#: For the warnings of the buttons: per movie of the disc (its number), its name and its sound
+#: or subtitle tracks, in their order on the disc.
+_PerMovie = Mapping[int, tuple[str, Sequence[_Burned]]]
+
+
+def _sound_tracks(title: Title, plans: Sequence[AudioPlan]) -> tuple[_Burned, ...]:
+    """What each sound track of the disc says of itself: its language, and the name the source
+    gives it.
+    """
+    media = title.media.audio if title.media is not None else []
+    names = {stream.index: stream.title.strip() for stream in media}
+    return tuple(
+        _Burned(
+            TERMINOLOGIC_LANGUAGES.get(plan.language, plan.language),
+            names.get(plan.stream_index, "") if plan.stream_index is not None else "",
+        )
+        for plan in plans
+    )
 
 
 def _subtitle_plans(
@@ -896,7 +913,7 @@ def _subtitle_plans(
 
 
 def _menu_plan(
-    menu: Menu, number: int, numbering: _Numbering, subtitled: _Subtitled
+    menu: Menu, number: int, numbering: _Numbering, voiced: _PerMovie, subtitled: _PerMovie
 ) -> tuple[MenuPlan, list[Issue]]:
     notes: list[Issue] = []
     slug = f"m{number}"
@@ -937,7 +954,7 @@ def _menu_plan(
     for ordinal, button in enumerate(shown, 1):
         jump, audio, subtitle, extra = _resolve_button(button, numbering, menu)
         notes += extra
-        notes += _stream_notes(button, menu, jump, audio, subtitle, subtitled)
+        notes += _stream_notes(button, menu, jump, audio, subtitle, voiced, subtitled)
         stem = f"menus/{slug}/button{ordinal:02d}"
         buttons.append(
             ButtonPlan(
@@ -982,17 +999,11 @@ def _menu_plan(
 
 
 def _music_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
-    """What the music of the menus puts at risk; nothing on a disc of silent menus.
-
-    A menu with music is a clip with one sound track. A button chooses the sound track of the
-    movies by writing its number in the register of the player, and a player checks that register
-    against the clip it plays: track 2 does not exist in the menu, so the player may go back to
-    track 1 — while a silent menu, which has no sound track at all, leaves the register alone.
-    """
+    """What the music of the menus puts at risk; nothing on a disc of silent menus."""
     with_music = [menu for menu in menus if menu.music is not None]
     if not with_music:
         return []
-    notes = [
+    return [
         Issue(
             Severity.WARNING,
             "menu.music_experimental",
@@ -1003,28 +1014,6 @@ def _music_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
             with_music[0].source_id,
         )
     ]
-    choosing = [
-        (menu, button)
-        for menu in menus
-        for button in menu.buttons
-        if button.audio is not None and button.audio > 1
-    ]
-    if choosing:
-        menu, button = choosing[0]
-        notes.append(
-            Issue(
-                Severity.WARNING,
-                "menu.music_audio_choice",
-                tr(
-                    "Le bouton « {label} » choisit la piste audio {number} et un menu a de la "
-                    "musique : une platine peut oublier ce choix en jouant la musique, et lancer "
-                    "le film avec sa première piste."
-                ).format(label=button.label, number=button.audio),
-                menu.source_id,
-                button.id,
-            )
-        )
-    return notes
 
 
 def _stream_notes(
@@ -1033,21 +1022,21 @@ def _stream_notes(
     jump: Destination | None,
     audio: int | None,
     subtitle: int | None,
-    subtitled: _Subtitled,
+    voiced: _PerMovie,
+    subtitled: _PerMovie,
 ) -> list[Issue]:
     """Pitfalls of a button's audio/subtitle settings, as the disc will execute them.
 
-    * the disc keeps the subtitles chosen, and every movie started afterwards shows them by their
-      number (:mod:`bdstyler.bdmv.subtitle_memory`): a movie with fewer tracks keeps its own
-      "at start" setting, and one number may stand for different tracks from one movie to the
-      next;
+    * the disc keeps the tracks chosen, and every movie started afterwards plays or shows them by
+      their number (:mod:`bdstyler.bdmv.stream_memory`): a movie with fewer tracks plays its
+      first sound track, or keeps its own subtitles "at start", and one number may stand for
+      different tracks from one movie to the next;
     * in libbluray, a ``SET_STREAM`` that only sets the audio also turns off the subtitle
       display (docs/BLURAY_MENUS.md §10.3);
     * a track number beyond those of the targeted title designates nothing.
     """
     most = max((len(tracks) for _, tracks in subtitled.values()), default=0)
-    if not most:
-        return []
+    most_sounds = max((len(tracks) for _, tracks in voiced.values()), default=0)
     notes: list[Issue] = []
 
     def note(code: str, message: str) -> None:
@@ -1063,7 +1052,42 @@ def _stream_notes(
 
     plays = jump is not None and jump.kind in (DestinationKind.TITLE, DestinationKind.CHAPTER)
     launched = jump.number if plays and jump is not None else None
-    if subtitle:
+    if audio is not None:
+        available = most_sounds if launched is None else len(voiced[launched][1])
+        if audio > available:
+            if plays:
+                text = tr(
+                    "piste audio n° {audio} demandée, mais le titre qu'il lance n'en a que "
+                    "{available}."
+                )
+            else:
+                text = tr(
+                    "piste audio n° {audio} demandée, mais aucun titre n'en a autant "
+                    "({available} au plus)."
+                )
+            note("action.audio_out_of_range", text.format(audio=audio, available=available))
+        if audio <= most_sounds:  # some movie has it: the disc will play it there
+            # (a movie of one sound track has nothing to choose: it is left out)
+            choosing = {number: movie for number, movie in voiced.items() if len(movie[1]) > 1}
+            lacking = [
+                name
+                for number, (name, tracks) in choosing.items()
+                if number != launched and len(tracks) < audio
+            ]
+            if lacking:
+                note("action.audio_track_missing", _missing_sound(audio, lacking))
+            different = _different_tracks(
+                choosing,
+                audio,
+                tr(
+                    "le disque retient le numéro de la piste, pas sa langue, et la piste audio "
+                    "n° {number} n'est pas la même partout : « {track} » dans « {movie} », "
+                    "« {other} » dans « {other_movie} »."
+                ),
+            )
+            if different is not None:
+                note("action.audio_track_differs", different)
+    if subtitle and most:
         available = most if launched is None else len(subtitled[launched][1])
         if subtitle > available:
             if plays:
@@ -1088,10 +1112,18 @@ def _stream_notes(
             ]
             if lacking:
                 note("action.subtitle_track_missing", _missing_track(subtitle, lacking))
-            different = _different_tracks(subtitled, subtitle)
+            different = _different_tracks(
+                subtitled,
+                subtitle,
+                tr(
+                    "le disque retient le numéro de la piste, pas sa langue, et la n° {number} "
+                    "n'est pas la même partout : « {track} » dans « {movie} », « {other} » dans "
+                    "« {other_movie} »."
+                ),
+            )
             if different is not None:
                 note("action.subtitle_track_differs", different)
-    if audio is not None and subtitle is None:
+    if audio is not None and subtitle is None and most:
         note(
             "action.audio_clears_subtitles",
             tr(
@@ -1102,12 +1134,28 @@ def _stream_notes(
     return notes
 
 
-def _missing_track(number: int, lacking: Sequence[str]) -> str:
-    """The movies that have subtitles, but not as many as the track chosen."""
+def _some_names(lacking: Sequence[str]) -> str:
+    """The first names of a list, and how many more there are."""
     others = len(lacking) - 3
     names = join_list(f"« {name} »" for name in lacking[:3])
     if others > 0:
         names += trn(" (+ {count} autre)", " (+ {count} autres)", others).format(count=others)
+    return names
+
+
+def _missing_sound(number: int, lacking: Sequence[str]) -> str:
+    """The movies that have several sound tracks, but not as many as the track chosen."""
+    text = trn(
+        "la piste audio n° {number} n'existe pas dans {names}, qui joue alors sa première piste.",
+        "la piste audio n° {number} n'existe pas dans {names}, qui jouent alors leur première "
+        "piste.",
+        len(lacking),
+    )
+    return text.format(number=number, names=_some_names(lacking))
+
+
+def _missing_track(number: int, lacking: Sequence[str]) -> str:
+    """The movies that have subtitles, but not as many as the track chosen."""
     text = trn(
         "la piste de sous-titres n° {number} n'existe pas dans {names}, qui garde alors ses "
         "sous-titres « au lancement ».",
@@ -1115,16 +1163,16 @@ def _missing_track(number: int, lacking: Sequence[str]) -> str:
         "sous-titres « au lancement ».",
         len(lacking),
     )
-    return text.format(number=number, names=names)
+    return text.format(number=number, names=_some_names(lacking))
 
 
-def _different_tracks(subtitled: _Subtitled, number: int) -> str | None:
-    """Two movies whose subtitle track ``number`` is not the same, by its name or its language,
-    in words; ``None`` when none differ. What a track does not say (no name, language unknown) is
-    not held against it.
+def _different_tracks(movies: _PerMovie, number: int, text: str) -> str | None:
+    """Two movies whose track ``number`` is not the same, by its name or its language, in the
+    words of ``text``; ``None`` when none differ. What a track does not say (no name, language
+    unknown) is not held against it.
     """
     having = [
-        (movie, tracks[number - 1]) for movie, tracks in subtitled.values() if len(tracks) >= number
+        (movie, tracks[number - 1]) for movie, tracks in movies.values() if len(tracks) >= number
     ]
     for index, (movie, track) in enumerate(having):
         for other_movie, other in having[index + 1 :]:
@@ -1136,11 +1184,7 @@ def _different_tracks(subtitled: _Subtitled, number: int) -> str | None:
                 shown = languages
             else:
                 continue
-            return tr(
-                "le disque retient le numéro de la piste, pas sa langue, et la n° {number} n'est "
-                "pas la même partout : « {track} » dans « {movie} », « {other} » dans "
-                "« {other_movie} »."
-            ).format(
+            return text.format(
                 number=number,
                 track=shown[0],
                 movie=movie,

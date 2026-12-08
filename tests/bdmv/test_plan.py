@@ -379,6 +379,78 @@ class TestAudio:
         assert error_codes(error) == {"title.audio_stream_missing"}
 
 
+class TestSoundTrackChoices:
+    """The warnings of the buttons that choose a sound track, which the disc keeps by number."""
+
+    @staticmethod
+    def sounds(title: Title, *tracks: tuple[str, str]) -> None:
+        """Gives the title an analysis with a sound track of each (language, name)."""
+        streams = [
+            AudioStreamInfo(index=k, language=language, title=name)
+            for k, (language, name) in enumerate(tracks, 1)
+        ]
+        title.media = MediaInfo(path=Path("films/demo.mkv"), duration_ms=3_600_000, audio=streams)
+        title.audio_tracks = [
+            TrackSelection(stream_index=stream.index, language=stream.language)
+            for stream in streams
+        ]
+
+    def warned(self, project: Project, number: int, button_id: str = "btn-scenes") -> list[str]:
+        """The warnings of a button that chooses sound track ``number``."""
+        found = (menu.get_button(button_id) for menu in project.menus)
+        button = next(button for button in found if button is not None)
+        button.actions = [Action(kind=ActionKind.SET_AUDIO, stream_number=number), *button.actions]
+        plan = compile_project(project)
+        return [f"{w.code} {w.message}" for w in plan.warnings if w.element_id == button_id]
+
+    def test_the_same_tracks_everywhere_say_nothing(self, sample_project: Project) -> None:
+        for title in sample_project.titles:
+            self.sounds(title, ("eng", "English"), ("fre", "French"))
+        assert self.warned(sample_project, 2) == []
+
+    def test_a_movie_with_fewer_tracks_plays_its_first(self, sample_project: Project) -> None:
+        film, bonus = sample_project.titles
+        self.sounds(film, ("eng", ""), ("fre", ""), ("ger", ""))
+        self.sounds(bonus, ("eng", ""), ("fre", ""))
+        (warning,) = self.warned(sample_project, 3)
+        assert warning.startswith("action.audio_track_missing ")
+        assert "n° 3 n'existe pas dans « Bonus », qui joue alors sa première piste" in warning
+
+    def test_a_movie_of_one_track_has_nothing_to_choose(self, sample_project: Project) -> None:
+        film, bonus = sample_project.titles
+        self.sounds(film, ("eng", ""), ("fre", ""))
+        self.sounds(bonus, ("ger", ""))  # whatever the number, it plays its only track
+        assert self.warned(sample_project, 2) == []
+
+    def test_a_number_that_is_not_the_same_track_everywhere(self, sample_project: Project) -> None:
+        film, bonus = sample_project.titles
+        self.sounds(film, ("eng", ""), ("fre", "French"))
+        self.sounds(bonus, ("eng", ""), ("fre", "French (Canada)"))
+        (warning,) = self.warned(sample_project, 2)
+        assert warning.startswith("action.audio_track_differs ")
+        assert "la piste audio n° 2 n'est pas la même partout" in warning
+        assert "« French » dans « Film », « French (Canada) » dans « Bonus »" in warning
+
+    @pytest.mark.parametrize(
+        ("button", "words"),
+        [
+            ("btn-extras", "le titre qu'il lance n'en a que 1"),
+            ("btn-scenes", "aucun titre n'en a autant (2 au plus)"),
+        ],
+        ids=["to the movie", "to a menu"],
+    )
+    def test_a_track_that_is_not_there(
+        self, sample_project: Project, button: str, words: str
+    ) -> None:
+        film, bonus = sample_project.titles
+        self.sounds(film, ("eng", ""), ("fre", ""))
+        self.sounds(bonus, ("eng", ""))
+        number = 2 if button == "btn-extras" else 3
+        (warning,) = self.warned(sample_project, number, button)
+        assert warning.startswith("action.audio_out_of_range ")
+        assert f"piste audio n° {number} demandée, mais {words}" in warning
+
+
 class TestVolumeLabel:
     @pytest.mark.parametrize(
         ("text", "expected"),
@@ -486,7 +558,6 @@ class TestMenuMusic:
         assert (chapters.music, chapters.music_s) == (None, None)
         (note,) = [w for w in plan.warnings if w.code == "menu.music_experimental"]
         assert "expérimentale" in note.message and note.menu_id == sample_project.menus[0].id
-        assert "menu.music_audio_choice" not in codes(plan)
 
     def test_a_length_never_measured_stays_unknown(
         self, sample_project: Project, music: Path
@@ -505,28 +576,6 @@ class TestMenuMusic:
         assert "absente.mp3" in str(error.value)
         # the simulation of the disc reads no file: it plays the menu all the same
         assert compile_project(sample_project, slots=True).menus[0].music is not None
-
-    def test_a_button_choosing_another_sound_track_is_warned_about(
-        self, sample_project: Project, music: Path
-    ) -> None:
-        """A menu with music has one sound track: a player checks the track a button chose
-        against it, and may go back to the first one.
-        """
-        film = sample_project.titles[0]
-        play = sample_project.menus[0].get_button("btn-play")
-        assert play is not None
-        play.actions = [
-            Action(kind=ActionKind.SET_AUDIO, stream_number=2),
-            Action(kind=ActionKind.JUMP_TITLE, title_id=film.id),
-        ]
-        assert "menu.music_audio_choice" not in codes(compile_project(sample_project))  # silent
-        sample_project.menus[1].music = MenuMusic(path=music, duration_ms=1000)
-        plan = compile_project(sample_project)
-        (note,) = [w for w in plan.warnings if w.code == "menu.music_audio_choice"]
-        assert "« Lire le film »" in note.message and "piste audio 2" in note.message
-        assert note.element_id == "btn-play"
-        play.actions[0] = Action(kind=ActionKind.SET_AUDIO, stream_number=1)  # the first track
-        assert "menu.music_audio_choice" not in codes(compile_project(sample_project))
 
     def test_the_plan_with_music_survives_json(self, sample_project: Project, music: Path) -> None:
         sample_project.menus[0].music = MenuMusic(path=music, duration_ms=95_500)
