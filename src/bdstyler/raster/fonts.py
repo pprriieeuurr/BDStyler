@@ -26,6 +26,20 @@ __all__ = ["Face", "read_face"]
 #: is the control point of a quadratic curve).
 _Point = tuple[float, float, bool]
 
+#: Symbols that a menu is likely to use and that Liberation Sans lacks, each drawn as the nearest
+#: one it has: the "▶" of a play button must not become the box of the missing characters.
+_LOOKALIKES = {
+    **dict.fromkeys("▶▷▸▹⏵➤", "►"),
+    **dict.fromkeys("◀◁◂◃⏴", "◄"),
+    **dict.fromkeys("▴⏶", "▲"),
+    **dict.fromkeys("▾⏷", "▼"),
+    "⏹": "■",
+    "⏺": "●",
+    **dict.fromkeys("✓✔", "√"),
+    **dict.fromkeys("✕✖✗✘", "×"),
+    **dict.fromkeys("➔➜", "→"),
+}
+
 
 @cache
 def read_face(fonts: Path, bold: bool = False, italic: bool = False) -> Face:
@@ -83,6 +97,8 @@ class Face:
             if unicodedata.category(char) == "Cf":
                 continue  # invisible: soft hyphen, direction mark…
             glyph = self._glyphs.get(char, 0)
+            if not glyph and char in _LOOKALIKES:
+                glyph = self._glyphs[_LOOKALIKES[char]]
             if not glyph and char.isspace():
                 glyph = self._glyphs[" "]
             if (not glyph and char.isalpha()) or unicodedata.bidirectional(char) in ("R", "AL"):
