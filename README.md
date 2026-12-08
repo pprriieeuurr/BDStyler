@@ -157,14 +157,20 @@ Python and Qt included:
   archive and start `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your
   desktop.
 * **Android** 8 or newer, arm64 (`BDStyler-<version>-android-arm64.apk`, in the releases since 0.7.0):
-  a disc of the videos of the phone. Choose up to 8 videos and a template, change the name of the disc and
-  the texts of its menus: the phone compiles the ISO image into `Download/BDStyler`, checks the disc with
-  the judges of “Diagnose a disc”, and you burn it on a computer. The compilation takes about as long as
-  the videos, often
-  longer, and goes on with the screen off. The menus are those of the templates, in their first coloring,
-  with your texts: they cannot be designed on the phone. A sample disc (a film of 4 seconds that it makes,
-  with subtitles and a menu) checks that the core of BDStyler runs on the device, with the ffmpeg that it
-  carries. Its “Licenses” screen shows the license of every component it embeds.
+  a disc of the videos of the phone, and an **editor of `.bdstyler` projects**. For a quick disc, choose up
+  to 8 videos and a template, change the name of the disc and the texts of its menus: the phone compiles
+  the ISO image into `Download/BDStyler`, checks the disc with the judges of “Diagnose a disc”, and you
+  burn it on a computer. The compilation takes about as long as the videos, often longer, and goes on with
+  the screen off. The **editor** opens a project made on a computer, makes one from a template, or takes
+  over the quick disc above, then changes its menus (texts, images, shapes and buttons, moved and resized
+  with a finger; their colors, actions and navigation), its titles (videos, chapters, audio tracks,
+  subtitles) and the settings and colors of the disc, with undo and redo, and compiles it. A project saved
+  back keeps the paths that the computer reads; a file missing on the phone is searched for by its name, or
+  chosen by hand (a file that Android gives no path to is copied into `Download/BDStyler/Media`). Not there: selecting several elements, copy and paste between menus, the simulation, your
+  own templates, burning. **The editor has not been used on a phone yet** (its screens are only compiled
+  and checked by lint): keep a copy of a project before saving over it. A sample disc (a film of 4 seconds
+  that it makes, with subtitles and a menu) checks that the core of BDStyler runs on the device, with the
+  ffmpeg that it carries. Its “Licenses” screen shows the license of every component it embeds.
 
 **Where BDStyler keeps its own files**: its preferences (`settings.json`), its journal (`logs/`), the
 copies of unsaved changes (`recovery/`), your templates (`templates/`) and the images and music of the
@@ -187,7 +193,8 @@ installation. Uninstalling BDStyler leaves that folder in place.
 Each package is built, installed and started (self-test) by the continuous integration on its system; the
 Debian packages are also installed on a clean Debian. Beyond that, the Linux and macOS versions have not
 been used by anyone yet. The APK is only built there: the same ffmpeg, linked statically, compiles the
-sample disc of the application in an emulator. The application itself has been tried on one phone.
+sample disc of the application in an emulator. The application itself has been tried on one phone, before
+it had an editor.
 
 ## Installation from source
 

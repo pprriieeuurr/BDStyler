@@ -156,6 +156,16 @@
   attaches them to the release. Nothing is signed with a publisher certificate. On the test machine
   (Windows Arm64, 105 MB, ≈ 1 min), Smart App Control let two builds run, then refused the next ones
   (reported as "built, but not checked").
+* **Android application** (`android/`; the core through Chaquopy, `raster/` instead of Qt): a disc of the
+  videos of the phone (a template and its texts), and an **editor of `.bdstyler` projects**
+  (`bdstyler_android/editor.py`): it opens a project of the desktop application or makes one from a
+  template, and changes its menus (elements, buttons, actions, navigation), titles (videos, chapters,
+  audio tracks, subtitles), disc settings and colors, with undo and redo; the menus are shown with the
+  drawing of the disc (`preview.py`). A file saved back keeps the paths it had, those of a computer
+  included, and a file found elsewhere on the phone is only remembered by the application; unsaved changes
+  are kept in its storage. The disc is compiled on the phone. One element at a time: no selection of
+  several, no copy and paste between menus, no change of the menu resolution, no simulation, no templates
+  of the user, no burn. Its screens have never been run on a device.
 * **From project to disc**: `bdmv.compile_project` translates a project into a `DiscPlan` (movie, menu and
   chapter numbers, button targets, warnings); `gui.menu_raster` rasterizes the background and the three
   states of each button to PNG; `BdmvkitWriter` encodes the movies (ffmpeg + x264, **our own call**: real
@@ -313,9 +323,12 @@ BDStyler/
 │  └─ images/                        screenshots of the README (made by tools/make_screenshots.py)
 ├─ android/                          Android application (Gradle): Kotlin and Compose, and the Python core
 │                                    embedded by Chaquopy, without gui/: a disc of the videos of the phone
-│                                    (a template and its texts, compiled by a foreground service) and a
-│                                    sample disc; the fonts that raster/ draws with: Liberation Sans;
-│                                    a screen of the licenses of what it embeds;
+│                                    (a template and its texts, compiled by a foreground service), an
+│                                    editor of projects and a sample disc; the fonts that raster/ draws
+│                                    with: Liberation Sans; a screen of the licenses of what it embeds;
+│                                    app/src/main/python/bdstyler_android: bridge.py (what Kotlin calls),
+│                                    films_disc.py (the disc of videos), editor.py (the project and each
+│                                    change of it), preview.py (the elements of a menu, drawn by raster/);
 │                                    ffmpeg/build.sh: its ffmpeg, from pinned sources
 ├─ packaging/                        what the packages need: licenses/ (LGPL-3.0 for Qt; Apache-2.0,
 │                                    Chaquopy, libffi, bzip2, Zstandard for the APK),
@@ -504,6 +517,9 @@ BDStyler/
    ├─ test_android_bridge.py           the Python side of the Android application: imports, ffmpeg, language
    ├─ test_android_films_disc.py       its disc of videos: slots of the template, chapter buttons, frame rate, texts, image name
    ├─ test_android_licences.py         the licenses of the APK: inventory, gaps, texts not shipped by a package
+   ├─ test_android_editor.py           its editor: each change, the file written back, recovery, undo
+   ├─ test_android_preview.py          the elements of a menu drawn one by one for its screen
+   ├─ test_android_editor_kotlin.py    its screens against the core: operations, answers, strings
    ├─ bdmv/                            plan, ATS (synthetic streams), simulated bdmvkit adapter, extras
    ├─ diagnostics/                     the judges on discs described by hand, udfkit images, their imports
    ├─ encoders/                        ISO image with the real udfkit (pure Python, fast)
@@ -583,6 +599,8 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **The same pictures without Qt, in pure Python** (`raster/`), for Android | Chaquopy has neither PySide6 nor Pillow for Python 3.15, and the `Canvas` of Android only runs on a device, where no test could compare it with Qt. This code runs everywhere, and `tests/raster/` holds it to the pictures of Qt: same places (to a pixel or two), same colors, same palette shared by the buttons. Its price: a single family of fonts, Liberation Sans (as wide as Arial, in the Android application only), which replaces any other, and the Latin, Greek and Cyrillic alphabets only: text in another one is refused rather than drawn wrong. On the development PC, the menus of a template take 0.3 to 1.4 s (Qt: 0.2 to 0.8 s) and a subtitle 11 ms (Qt: 4 ms). It antialiases in gray, one coverage per pixel, like Qt on `RASTER_FORMAT` (below): never ClearType's colored edges. |
 | **ffmpeg in the APK, as programs named like libraries** (`android/ffmpeg/build.sh`) | An application that targets Android 10 or later may only run programs from the folder where Android unpacks its native libraries: ffmpeg and ffprobe go there as `libffmpeg.so` and `libffprobe.so`, unpacked at installation, and the Python side links them as `ffmpeg` and `ffprobe` in a folder at the head of the PATH, again at each start since that folder moves at each update: the core and `bdmvkit` find them with `shutil.which`, unchanged. Each program holds the libraries of ffmpeg and x264, and needs only those that every Android offers (libc, libm, libdl, libz): a static program would carry the libc of the newest Android, whose system calls the seccomp filter of an older one may refuse. These programs need Android: the CI links the same objects statically and runs those through qemu, up to the sample disc of the application, checked by the judges. |
 | **The videos of the phone read by their path, the image written into `Download/BDStyler`** (`android/…/Videos.kt`) | ffmpeg is a program of its own: it opens paths, not the `content://` addresses of the picker of Android, and copying each video first would take as much room again. The application lists the videos itself (MediaStore) and gives ffmpeg their paths, which Android lets its programs read through its file system of shared storage (Android 11 and later; before, with the permission to read storage): all the videos, or on Android 14 those the user chose, who can choose others at each new request. The image goes by path into `Download/BDStyler`, which every file manager shows and from which a computer copies it; its name carries the date and time, so it never meets a file left by an earlier installation, which the application could neither see nor replace. The disc itself is made in the storage of the application, emptied each time. |
+| **The editor of Android: the changes in Python, the screens only show** (`editor.py`, `Editor.kt`) | The model, its validation and the file are those of the desktop: the screens show the state that Python answers (JSON) and send one operation at a time, named and checked in Python, which undo takes back by returning to a copy of the project made before it. No Qt, so no `QUndoCommand`: `tests/gui/test_android_parity.py` holds the operations on elements to those of the desktop. A menu is drawn element by element by `raster/` (`preview.py`), so what the screen shows is what is burned. No test can run the screens: `tests/test_android_editor_kotlin.py` reads the Kotlin code and checks every operation, argument, field and answer that it names against the Python side. |
+| **A saved project keeps the paths it had** | A project made on a computer names files that the phone does not have at those paths: writing back the phone's paths would break it for the computer. The editor remembers, for each file found elsewhere, the path that the file had, and writes that one back; a file chosen anew is written as the desktop writes it, relative inside the folder of the project. Where the system gives the file chosen no path that ffmpeg can open, the application copies it into `Download/BDStyler/Media`, under the same name. |
 | **The compilation in a foreground service** (`CompileService.kt`) | It lasts as long as the videos, often more, and Android stops an application in the background: the service shows its progress in a notification that can stop it, and a partial wake lock keeps the processor going with the screen off. Its type is `specialUse`: the types that would fit (`dataSync`, `mediaProcessing`) are stopped after 6 hours by Android 15, less than some compilations on a phone. The disc is prepared as on the desktop (`core.slots`, `core.pipeline.assess`), from a template whose empty slots are removed, at the Blu-ray frame rate closest to that of most of their duration; the judges then check it as “Diagnose a disc” does. |
 | **The licenses of the APK inventoried at each build** (`tools/android_licences.py`) | What an APK embeds is decided by Chaquopy and Gradle, not listed anywhere by hand: the script reads it where they put it, the metadata of the Python packages in the zips of Chaquopy and the Android libraries in the graph of the variant, so that a new dependency appears in the inventory by itself. An Android library is under the Apache License 2.0 only if its group is known to be (AndroidX, Kotlin, kotlinx, and three named ones): any other is a gap, which the CI refuses. The texts that no package ships are kept in `packaging/licenses/`: that of Chaquopy (its tag 17.2.0), and those that python.org ships in its Windows build for libffi, bzip2 and Zstandard, the same libraries as in the Python of Chaquopy. |
 | **Combos with Python values** (`ValueCombo`) | `QComboBox.itemData` converts a `StrEnum` to `str` through `QVariant`: the enumerated type would be silently lost. |
@@ -632,7 +650,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **At least one audio track checked** | With no track checked, the plan would silently take the file's first one: unchecking the last one is refused instead, with a message. |
 | **Templates drawn with the editor's own elements**, in code (`core/templates.py`) | No image file to ship or license, every part stays editable (texts, shapes, buttons, colors), the texts follow the interface language like those of an empty project, and a test builds, validates and compiles each template. Thumbnails are left out: they are not burned yet. Fonts are common ones (Arial, Georgia, Verdana, Trebuchet MS, Impact); Qt substitutes a missing one, and the editor shows exactly what will be burned. |
 | **A slot is a title without a video** (`source_path` is `None`), not a new kind of object | Buttons, end of playback and startup already designate titles by identifier: filling a slot is setting fields of a title (one undo step), the file format does not change, and an old project simply has no slot. Removing the empty slots is planned on the model alone (`plan_slot_removal`), then applied through the usual undoable commands. |
-| **Chapters made for the chapter buttons only when the video has none** | A template's chapter menu must work with a home video (no chapters); but the real chapters of a movie or of a concert are worth more than an even split: they are kept, and the validation points at the buttons left over (as at a video too short for a chapter a second). The Android application, which has no editor, removes those buttons (`films_disc.remove_missing_chapters`). |
+| **Chapters made for the chapter buttons only when the video has none** | A template's chapter menu must work with a home video (no chapters); but the real chapters of a movie or of a concert are worth more than an even split: they are kept, and the validation points at the buttons left over (as at a video too short for a chapter a second). The disc of videos of the Android application removes those buttons (`films_disc.remove_missing_chapters`). |
 | **Tables re-read after their signal, never during it** (`QTimer.singleShot(0, …)`) | Rebuilding a `QTableWidget` inside its own `itemChanged` destroys the item still being edited: re-reading the model is deferred by one turn of the event loop. |
 | **Recovery copies beside the project, never over it** (`core/recovery.py`) | An autosave that writes the project file decides in the user's place and destroys the last state they chose to keep. The copy goes to the configuration folder, named after its session, its paths written in full (it is not next to the files of the project); opening it gives back a project marked as modified, and saving stays a decision. |
 | **A lock per session tells the dead from the living** (`QLockFile`, `gui/recovery.py`) | A copy on disk belongs either to a BDStyler that still runs (two windows are allowed) or to one that died. Qt's lock knows whether the process that took it is alive, on each system: a copy whose lock can be taken is orphaned. No age rule (`setStaleLockTime(0)`): a session lasts for hours. The lock is held by the interface, the files are read and written by `core/`, without Qt. |
@@ -868,6 +886,11 @@ the others (SPIKE_BDMVKIT §7).
   and the changelog name alike; and the entry point itself: `main()` with and without a project, then **in a
   separate process, with an option of Qt before the project**. No test may open a modal dialog (the
   suite would wait for ever): the windows of these tests fail on any question they did not replace.
+* **The editor of the Android application**: every change that it makes on the core, the file written back
+  and its paths, the recovery copy, undo and redo; the same result as the desktop editor for the same
+  command on an element (`tests/gui/test_android_parity.py`); and, since no test can run its screens, the
+  operations, arguments, fields and answers that its Kotlin code names, and its strings in five languages,
+  checked against the core (`tests/test_android_editor_kotlin.py`).
 * **Integration tests** (`tests/integration/`, `integration` marker): the full pipeline with the real
   ffmpeg, `bdmvkit` and `udfkit` (≈ 25 s; skipped if one is missing, except where
   `BDSTYLER_REQUIRE_INTEGRATION` is set, as in the CI: a missing tool then fails), including compilation through
