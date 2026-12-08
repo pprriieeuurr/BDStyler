@@ -1,0 +1,1471 @@
+"""A project edited on the device: what the editor of the application shows of it, and every
+change that it makes.
+
+The desktop editor (``bdstyler.gui``) changes the model through the undo commands of Qt; here the
+same changes are made on the model alone, one method each (``op_…``), and undone by going back to
+a copy made before. The file stays the one that the desktop application reads: each path read from
+it is written back as it was (a video found elsewhere on the device keeps, in the file, its path
+for the computer), and a new one is written as the desktop writes it, relative inside the folder
+of the project.
+
+While a project has unsaved changes, a recovery copy of it is kept in the storage of the
+application, from which they come back if Android stops the application.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import copy
+import json
+import os
+import uuid
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from dataclasses import replace
+from datetime import datetime
+from pathlib import Path, PurePath, PureWindowsPath
+from typing import Any
+
+from bdstyler.core import media_import
+from bdstyler.core.alignment import aligned
+from bdstyler.core.chapters import (
+    auto_chapters,
+    edit_chapter,
+    format_timecode,
+    insert_chapter,
+    next_chapter_time,
+    parse_timecode,
+    remove_chapters,
+)
+from bdstyler.core.locations import from_stored, map_paths, project_paths, relink, to_stored
+from bdstyler.core.navigation import auto_navigation
+from bdstyler.core.palette import (
+    apply_changes,
+    palette_of,
+    replace_colors,
+    replaced_coloring,
+    use_variant,
+)
+from bdstyler.core.pipeline import assess, default_iso_backend, default_writer
+from bdstyler.core.project_io import (
+    ProjectFormatError,
+    load_project,
+    project_from_dict,
+    project_to_dict,
+    save_project,
+)
+from bdstyler.core.slots import empty_slots, natural_order, video_fields
+from bdstyler.core.templates import build_template, get_template, infer_coloring, templates
+from bdstyler.core.tracks import (
+    moved,
+    moved_at,
+    numbering,
+    relabeled_at,
+    subtitle_file_track,
+    toggled_at,
+    with_default_at,
+    with_enabled,
+    with_language,
+    without_at,
+)
+from bdstyler.files import remove_tree
+from bdstyler.i18n import tr
+from bdstyler.models import (
+    Action,
+    ActionKind,
+    BackgroundKind,
+    Button,
+    ButtonState,
+    Coloring,
+    Direction,
+    DiscType,
+    ElementKind,
+    EncodingMode,
+    FitMode,
+    FontStyle,
+    FrameRate,
+    ImageElement,
+    Menu,
+    MenuElement,
+    MenuResolution,
+    Navigation,
+    Project,
+    Rect,
+    ShapeElement,
+    ShapeKind,
+    SubtitleColor,
+    SubtitleSize,
+    TextAlign,
+    TextElement,
+    Title,
+    VideoQuality,
+    new_id,
+    normalize_color,
+    to_jsonable,
+    validate_project,
+)
+from bdstyler_android import films_disc
+
+#: Steps that can be undone.
+UNDO_LIMIT = 100
+#: Shift of a copy that would be exactly over an element already there, as on the desktop.
+STEP = 24
+#: What a recovery copy says it is.
+RECOVERY_FORMAT = "bdstyler-android-recovery"
+#: The files found elsewhere that the application remembers, so as to find them again.
+LINKS_LIMIT = 500
+#: The size of a new shape of each kind, and the radius of the corners of those that have some:
+#: those of the desktop editor (``gui.operations``).
+_SHAPE_SIZES: Mapping[ShapeKind, tuple[int, int]] = {
+    ShapeKind.RECTANGLE: (360, 220),
+    ShapeKind.ELLIPSE: (360, 220),
+    ShapeKind.TRIANGLE: (300, 260),
+    ShapeKind.DIAMOND: (280, 280),
+    ShapeKind.PENTAGON: (280, 266),
+    ShapeKind.HEXAGON: (320, 280),
+    ShapeKind.OCTAGON: (280, 280),
+    ShapeKind.STAR: (300, 286),
+    ShapeKind.HEART: (300, 270),
+    ShapeKind.ARROW: (360, 200),
+    ShapeKind.CHEVRON: (240, 240),
+    ShapeKind.PARALLELOGRAM: (360, 200),
+    ShapeKind.CROSS: (260, 260),
+    ShapeKind.BANNER: (560, 130),
+    ShapeKind.SPEECH_BUBBLE: (420, 280),
+}
+_SHAPE_RADII = {ShapeKind.RECTANGLE: 16, ShapeKind.SPEECH_BUBBLE: 40}
+#: The track languages offered: ISO 639-2/B code, and the two letters that name them.
+LANGUAGES = (
+    ("und", ""), ("fre", "fr"), ("eng", "en"), ("ger", "de"), ("spa", "es"), ("ita", "it"),
+    ("por", "pt"), ("dut", "nl"), ("swe", "sv"), ("nor", "no"), ("dan", "da"), ("fin", "fi"),
+    ("pol", "pl"), ("cze", "cs"), ("hun", "hu"), ("rum", "ro"), ("gre", "el"), ("rus", "ru"),
+    ("ukr", "uk"), ("tur", "tr"), ("ara", "ar"), ("heb", "he"), ("hin", "hi"), ("chi", "zh"),
+    ("jpn", "ja"), ("kor", "ko"), ("vie", "vi"), ("tha", "th"),
+)  # fmt: skip
+#: The fields that can be set on each kind of element, as dotted paths.
+_COMMON = {"name", "visible", "locked"}
+_FONT = {"font.size", "font.bold", "font.italic"}
+_ELEMENT_FIELDS: Mapping[type[MenuElement], set[str]] = {
+    TextElement: _COMMON | _FONT | {"text", "color", "align"},
+    ImageElement: _COMMON | {"path", "fit"},
+    ShapeElement: _COMMON
+    | {"shape", "fill", "stroke_color", "stroke_width", "corner_radius", "rotation"},
+    Button: _COMMON
+    | _FONT
+    | {"label", "style.corner_radius", "thumbnail_title_id", "thumbnail_time"}
+    | {
+        f"style.{state.value}.{field}"
+        for state in ButtonState
+        for field in ("fill", "border_color", "border_width", "text_color")
+    },
+}
+_MENU_FIELDS = {
+    "name", "resolution", "default_button_id", "background.kind", "background.color",
+    "background.fit", "background.image_path", "background.video_path",
+}  # fmt: skip
+_DISC_FIELDS: Mapping[str, Callable[[str], Any]] = {
+    "volume_label": str,
+    "frame_rate": FrameRate.parse,
+    "disc_type": DiscType,
+    "video_quality": VideoQuality,
+    "subtitle_size": SubtitleSize,
+    "subtitle_color": SubtitleColor,
+}
+
+
+class EditError(ValueError):
+    """A change that cannot be made (message for the user)."""
+
+
+class Editor:
+    """A project being edited. ``file_name``: that of the file it comes from (``None``: a project
+    never saved); ``uri``: where the application writes it back; ``folder``: the folder of that
+    file, if the application knows it; ``stored``: how the file writes each of its paths.
+    """
+
+    def __init__(
+        self,
+        project: Project,
+        *,
+        file_name: str | None = None,
+        uri: str = "",
+        folder: Path | None = None,
+        saved_in: str | None = None,
+        stored: Mapping[Path, Path] | None = None,
+        recovery: Path | None = None,
+        links: Path | None = None,
+        session: str | None = None,
+        changed: bool = False,
+    ) -> None:
+        self.project = project
+        self.file_name = file_name
+        self.uri = uri
+        self.folder = folder
+        self.session = session or uuid.uuid4().hex
+        self._saved_in = saved_in
+        self._stored = dict(stored or {})
+        self._recovery = recovery
+        self._links = links
+        self._undo: list[tuple[int, Project]] = []
+        self._redo: list[tuple[int, Project]] = []
+        self._revision = 0
+        self._counter = 0
+        self._saved_revision = -1 if changed else 0
+        self._merge: str | None = None
+        # A project made from a template by an earlier version records no colors: they are
+        # found again once, as the desktop does when the palette is opened.
+        self._template_colors = None if project.coloring is not None else infer_coloring(project)
+        if changed:
+            self._autosave()
+
+    # -- making ----------------------------------------------------------------
+    @classmethod
+    def new(cls, template: str, variant: str | None = None, **places: Any) -> Editor:
+        """A new project made from a template of the core (``KeyError`` if there is no such
+        template or variant).
+        """
+        return cls(build_template(template, variant), **places)
+
+    @classmethod
+    def open(
+        cls,
+        source: Path,
+        *,
+        file_name: str,
+        uri: str,
+        folder: Path | None,
+        links: Path | None = None,
+        **places: Any,
+    ) -> Editor:
+        """The project of the file ``source`` (a copy of the file chosen), which lies in
+        ``folder`` if known. Its relative paths start from there; a file missing is looked for as
+        the desktop does after a move, then where the application found it before.
+        ``ProjectFormatError`` if it is no project.
+        """
+        try:
+            data = json.loads(source.read_bytes().decode("utf-8-sig"))
+        except (ValueError, RecursionError) as exc:
+            message = tr("Fichier JSON invalide : {error}").format(error=exc)
+            raise ProjectFormatError(message) from exc
+        project = project_from_dict(data)
+        saved_in = data.get("saved_in")
+        saved_in = saved_in if isinstance(saved_in, str) and saved_in else None
+        known = _read_links(links)
+        found: dict[Path, Path] = {}
+
+        def resolve(path: Path) -> Path:
+            if path not in found:
+                there = from_stored(path, folder, saved_in) if folder is not None else path
+                if not there.exists():
+                    before = known.get(path.as_posix())
+                    if before is not None and Path(before).exists():
+                        there = Path(before)
+                found[path] = there
+            return found[path]
+
+        project = map_paths(project, resolve)
+        stored = {there: original for original, there in found.items()}
+        return cls(
+            project, file_name=file_name, uri=uri, folder=folder, saved_in=saved_in,
+            stored=stored, links=links, **places,
+        )  # fmt: skip
+
+    @classmethod
+    def prepared(cls, work_dir: Path, name: str, texts: Mapping[str, str], **places: Any) -> Editor:
+        """The disc of videos prepared in ``work_dir`` (``films_disc.plan_disc``), with its name
+        and the texts of its menus: a project not saved yet.
+        """
+        project = load_project(work_dir / films_disc.PROJECT_FILE)
+        project.name = name
+        project.disc.volume_label = name
+        films_disc.set_texts(project, texts)
+        return cls(project, changed=True, **places)
+
+    @classmethod
+    def restore(cls, recovery: Path, session: str, *, links: Path | None = None) -> Editor:
+        """The unsaved changes of ``session``, from the recovery folder (:func:`recoverable`)."""
+        data = _read_recovery(recovery / f"{session}.json")
+        if data is None:
+            raise ProjectFormatError(tr("Ce fichier n'est pas un projet BDStyler."))
+        folder = data.get("folder")
+        return cls(
+            project_from_dict(data.get("document")),
+            file_name=data.get("file_name"),
+            uri=data.get("uri") or "",
+            folder=Path(folder) if folder else None,
+            saved_in=data.get("saved_in"),
+            stored={Path(path): Path(original) for path, original in data.get("stored", [])},
+            recovery=recovery,
+            links=links,
+            session=session,
+            changed=True,
+        )
+
+    # -- changing --------------------------------------------------------------
+    def apply(self, operation: str, arguments: Mapping[str, Any], merge: str = "") -> Any:
+        """Makes the change ``op_<operation>(**arguments)`` and answers what it answers. A change
+        with the same ``merge`` key as the one before is undone with it (a text being typed).
+        """
+        method = getattr(self, f"op_{operation}", None)
+        if method is None:
+            raise EditError(f"unknown operation: {operation}")
+        before = (self._revision, copy.deepcopy(self.project))
+        shape = self._shape()
+        try:
+            result = method(**arguments)
+        except BaseException:
+            self.project = before[1]
+            raise
+        if self._shape() == shape:
+            return result
+        if not merge or merge != self._merge:
+            self._undo.append(before)
+            del self._undo[:-UNDO_LIMIT]
+        self._merge = merge or None
+        self._redo.clear()
+        self._counter += 1
+        self._revision = self._counter
+        self._autosave()
+        return result
+
+    def undo(self) -> None:
+        if self._undo:
+            self._redo.append((self._revision, copy.deepcopy(self.project)))
+            self._revision, self.project = self._undo.pop()
+            self._merge = None
+            self._autosave()
+
+    def redo(self) -> None:
+        if self._redo:
+            self._undo.append((self._revision, copy.deepcopy(self.project)))
+            self._revision, self.project = self._redo.pop()
+            self._merge = None
+            self._autosave()
+
+    @property
+    def dirty(self) -> bool:
+        """True if the project differs from the file it was last read from or written to."""
+        return self._revision != self._saved_revision
+
+    def _shape(self) -> str:
+        return json.dumps(to_jsonable(self.project), sort_keys=True)
+
+    # -- saving ----------------------------------------------------------------
+    def export(self, target: Path, folder: Path | None) -> None:
+        """Writes into ``target`` the file of the project as it will be saved in ``folder``
+        (``None``: a place whose folder is unknown); the application copies it there, then calls
+        :meth:`saved`.
+        """
+        written, saved_in = self._written(folder)
+        data = project_to_dict(map_paths(self.project, written))
+        payload = data.pop("project")
+        if saved_in is not None:
+            data["saved_in"] = saved_in
+        data["project"] = payload
+        _write_atomically(target, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+
+    def saved(self, file_name: str, folder: Path | None, uri: str) -> None:
+        """The file written by :meth:`export` is now at ``uri``, in ``folder``."""
+        written, saved_in = self._written(folder)
+        now = {path: written(path) for path in project_paths(self.project)}
+        if folder != self.folder:
+            self._stored = self._kept_elsewhere()
+        self._stored.update(now)
+        self._saved_in = saved_in
+        self.folder = folder
+        self.file_name = file_name
+        self.uri = uri
+        self._saved_revision = self._revision
+        self._merge = None
+        self._autosave()
+
+    def _written(self, folder: Path | None) -> tuple[Callable[[Path], Path], str | None]:
+        """How a file saved in ``folder`` writes each path, and the folder that it remembers."""
+        stays = folder == self.folder
+        stored = self._stored if stays else self._kept_elsewhere()
+
+        def written(path: Path) -> Path:
+            if path in stored:
+                return stored[path]
+            return to_stored(path, folder) if folder is not None else path
+
+        if stays:
+            return written, self._saved_in
+        return written, folder.as_posix() if folder is not None else None
+
+    def _kept_elsewhere(self) -> dict[Path, Path]:
+        """The written paths that stay valid in another folder: all but the relative ones of
+        files found from the former folder.
+        """
+        return {
+            path: original
+            for path, original in self._stored.items()
+            if _is_absolute(original) or not _is_absolute(path)
+        }
+
+    def _autosave(self) -> None:
+        if self._recovery is None:
+            return
+        file = self._recovery / f"{self.session}.json"
+        if not self.dirty:
+            with contextlib.suppress(OSError):
+                file.unlink()
+            return
+        data = {
+            "format": RECOVERY_FORMAT,
+            "saved_at": datetime.now().isoformat(timespec="seconds"),
+            "file_name": self.file_name,
+            "uri": self.uri,
+            "folder": self.folder.as_posix() if self.folder is not None else None,
+            "saved_in": self._saved_in,
+            "stored": [
+                [path.as_posix(), original.as_posix()] for path, original in self._stored.items()
+            ],
+            "document": project_to_dict(self.project),
+        }
+        with contextlib.suppress(OSError):  # the editing goes on without the copy
+            _write_atomically(file, json.dumps(data, ensure_ascii=False))
+
+    def close(self) -> None:
+        """Gives up the unsaved changes: their recovery copy goes."""
+        if self._recovery is not None:
+            discard(self._recovery, self.session)
+
+    # -- compiling -------------------------------------------------------------
+    def check(self, work_dir: Path) -> dict[str, Any]:
+        """Whether the disc can be compiled here: the ``errors`` that prevent it, the
+        ``warnings``, the most room it may take (``size_bound``, bytes) and the ``room``
+        of the device (:func:`.films_disc.room`).
+        """
+        assessment = assess(
+            self.project, writer=default_writer(), iso_backend=default_iso_backend()
+        )
+        work_dir.mkdir(parents=True, exist_ok=True)
+        return {
+            "errors": [*assessment.errors, *assessment.iso_errors],
+            "warnings": list(assessment.warnings),
+            "size_bound": assessment.size_bound,
+            "room": films_disc.room(work_dir, assessment.size_bound),
+        }
+
+    def write_copy(self, work_dir: Path) -> str:
+        """Writes the project, with the paths of the device, where the compilation reads it
+        (``work_dir``, emptied first); answers its name.
+        """
+        remove_tree(work_dir)
+        work_dir.mkdir(parents=True)
+        save_project(self.project, work_dir / films_disc.PROJECT_FILE)
+        return self.project.name
+
+    # -- files -----------------------------------------------------------------
+    def _uses(self) -> Iterator[tuple[Path, str, str]]:
+        """Each file that the disc needs: its path, its kind and the name of what needs it."""
+        for title in self.project.titles:
+            if title.source_path is not None:
+                yield title.source_path, "video", title.name
+            for track in title.subtitle_tracks:
+                if track.path is not None and track.enabled:
+                    yield track.path, "subtitle", title.name
+        for menu in self.project.menus:
+            background = menu.background
+            if background.kind is BackgroundKind.IMAGE and background.image_path is not None:
+                yield background.image_path, "image", menu.name
+            if background.kind is BackgroundKind.VIDEO and background.video_path is not None:
+                yield background.video_path, "video", menu.name
+            if menu.music is not None:
+                yield menu.music.path, "audio", menu.name
+            for element in menu.elements:
+                if isinstance(element, ImageElement) and element.path is not None:
+                    yield element.path, "image", menu.name
+
+    def _missing(self) -> dict[Path, dict[str, Any]]:
+        """The files that the disc needs and that are not there, by path."""
+        found: dict[Path, dict[str, Any]] = {}
+        for path, kind, user in self._uses():
+            if path in found:
+                if user not in found[path]["used_by"]:
+                    found[path]["used_by"].append(user)
+            elif not path.exists():
+                original = self._stored.get(path, path)
+                found[path] = {
+                    "path": path.as_posix(),
+                    "name": _name(original),
+                    "written": original.as_posix(),
+                    "kind": kind,
+                    "used_by": [user],
+                }
+        return found
+
+    def op_relink(self, old: str, new: str) -> None:
+        """The file ``old`` is at ``new``: everything that used it now uses that one. A file of
+        the same name is taken for the same file found elsewhere: the project file keeps the path
+        it had, which the computer reads, and the application remembers where it is here.
+        """
+        old_path, new_path = Path(old), Path(new)
+        original = self._stored.get(old_path, old_path)
+        if _name(new_path).casefold() == _name(original).casefold():
+            self._stored.setdefault(new_path, original)
+            self._remember(original, new_path)
+        self.project = relink(self.project, {old_path: new_path})
+
+    def op_find_files(self, candidates: Sequence[str]) -> int:
+        """Gives each missing file the candidate of the same name whose folders resemble its own
+        the most; answers how many were found.
+        """
+        by_name: dict[str, list[Path]] = {}
+        for candidate in map(Path, candidates):
+            by_name.setdefault(candidate.name.casefold(), []).append(candidate)
+        found = 0
+        for path, entry in self._missing().items():
+            original = Path(entry["written"])
+            same = by_name.get(entry["name"].casefold())
+            if same:
+                best = max(same, key=lambda candidate: _common_tail(original, candidate))
+                self.op_relink(path.as_posix(), best.as_posix())
+                found += 1
+        return found
+
+    def _remember(self, original: Path, there: Path) -> None:
+        if self._links is None:
+            return
+        links = _read_links(self._links)
+        links.pop(original.as_posix(), None)
+        links[original.as_posix()] = there.as_posix()
+        kept = dict(list(links.items())[-LINKS_LIMIT:])
+        with contextlib.suppress(OSError):
+            _write_atomically(self._links, json.dumps(kept, ensure_ascii=False))
+
+    # -- project and disc -------------------------------------------------------
+    def op_set_name(self, name: str) -> None:
+        self.project.name = name
+
+    def op_set_disc(self, field: str, value: str) -> None:
+        if field not in _DISC_FIELDS:
+            raise EditError(f"unknown setting: {field}")
+        setattr(self.project.disc, field, _DISC_FIELDS[field](value))
+
+    def op_set_first_play(self, action: Mapping[str, Any]) -> None:
+        self.project.first_play = _read_action(action)
+
+    def op_set_top_menu(self, menu_id: str) -> None:
+        self.project.top_menu_id = self._menu(menu_id).id
+
+    def _coloring(self) -> Coloring | None:
+        return self.project.coloring or self._template_colors
+
+    def op_replace_color(self, old: str, new: str) -> None:
+        """Replaces a color everywhere in the menus, each field keeping its opacity."""
+        replacements = {normalize_color(old)[:7]: normalize_color(new)[:7]}
+        coloring = self._coloring()
+        apply_changes(self.project, replace_colors(self.project, replacements))
+        if coloring is not None:
+            self.project.coloring = replaced_coloring(coloring, replacements)
+
+    def op_use_variant(self, variant: str) -> None:
+        """The colors of another variant of the template of the project."""
+        coloring = self._coloring()
+        if coloring is None:
+            raise EditError(f"no variant: {variant}")
+        changes, coloring = use_variant(self.project, coloring, variant)
+        apply_changes(self.project, changes)
+        self.project.coloring = coloring
+
+    # -- menus -------------------------------------------------------------------
+    def _menu(self, menu_id: str) -> Menu:
+        menu = self.project.get_menu(menu_id)
+        if menu is None:
+            raise KeyError(menu_id)
+        return menu
+
+    def op_add_menu(self) -> dict[str, str]:
+        number = len(self.project.menus) + 1
+        menu = Menu(
+            name=tr("Menu {number}").format(number=number),
+            resolution=self.project.disc.menu_resolution,
+        )
+        self.project.add_menu(menu)
+        return {"menu_id": menu.id}
+
+    def op_duplicate_menu(self, menu_id: str) -> dict[str, str]:
+        source = self._menu(menu_id)
+        menu = copy.deepcopy(source)
+        menu.id = new_id()
+        menu.name = f"{source.name} (2)"
+        menu.elements = _copies(source.elements, (0, 0), source.bounds)
+        copied = {}
+        for element, clone in zip(source.elements, menu.elements, strict=True):
+            clone.rect = element.rect
+            copied[element.id] = clone.id
+        menu.default_button_id = copied.get(source.default_button_id or "")
+        self.project.add_menu(menu, self.project.menus.index(source) + 1)
+        return {"menu_id": menu.id}
+
+    def op_delete_menu(self, menu_id: str) -> None:
+        self.project.remove_menu(menu_id)
+        if self.project.top_menu_id == menu_id:
+            menus = self.project.menus
+            self.project.top_menu_id = menus[0].id if menus else None
+
+    def op_set_menu(self, menu_id: str, field: str, value: Any) -> None:
+        menu = self._menu(menu_id)
+        if field not in _MENU_FIELDS:
+            raise EditError(f"unknown menu field: {field}")
+        if field == "name":
+            menu.name = str(value)
+        elif field == "resolution":
+            menu.resolution = MenuResolution(value)
+        elif field == "default_button_id":
+            if value and menu.get_button(value) is None:
+                raise KeyError(value)
+            menu.default_button_id = value or None
+        else:
+            name = field.partition(".")[2]
+            menu.background = replace(menu.background, **{name: _converted(name, value)})
+
+    def op_set_music(self, menu_id: str, path: str = "") -> None:
+        """The music of a menu, from a sound file (``""``: none)."""
+        menu = self._menu(menu_id)
+        menu.music = media_import.menu_music(Path(path)) if path else None
+
+    def op_auto_navigation(self, menu_id: str) -> None:
+        menu = self._menu(menu_id)
+        for button_id, navigation in auto_navigation(menu.buttons()).items():
+            button = menu.get_button(button_id)
+            assert button is not None
+            button.navigation = navigation
+
+    # -- elements ------------------------------------------------------------------
+    def _element(self, menu_id: str, element_id: str) -> tuple[Menu, MenuElement]:
+        menu = self._menu(menu_id)
+        element = menu.get_element(element_id)
+        if element is None:
+            raise KeyError(element_id)
+        return menu, element
+
+    def _button(self, menu_id: str, element_id: str) -> Button:
+        button = self._menu(menu_id).get_button(element_id)
+        if button is None:
+            raise KeyError(element_id)
+        return button
+
+    def op_add_element(
+        self,
+        menu_id: str,
+        kind: str,
+        shape: str = ShapeKind.RECTANGLE.value,
+        path: str = "",
+        width: int = 0,
+        height: int = 0,
+    ) -> dict[str, str]:
+        """A new element in the foreground, in the middle of the menu; ``width`` and ``height``:
+        those of the picture ``path``, if known.
+        """
+        menu = self._menu(menu_id)
+        size = (width, height) if width > 0 and height > 0 else None
+        element = new_element(
+            ElementKind(kind),
+            menu,
+            shape=ShapeKind(shape),
+            path=Path(path) if path else None,
+            image_size=size,
+        )
+        element.rect = _free_place(element.rect, menu)
+        menu.elements.append(element)
+        return {"element_id": element.id}
+
+    def op_delete_element(self, menu_id: str, element_id: str) -> None:
+        menu, _ = self._element(menu_id, element_id)
+        menu.elements = [element for element in menu.elements if element.id != element_id]
+        for button in menu.buttons():
+            button.navigation.clear_target(element_id)
+        if menu.default_button_id == element_id:
+            menu.default_button_id = None
+
+    def op_duplicate_element(self, menu_id: str, element_id: str) -> dict[str, str]:
+        menu, element = self._element(menu_id, element_id)
+        [clone] = _copies([element], (STEP, STEP), menu.bounds)
+        menu.elements.append(clone)
+        return {"element_id": clone.id}
+
+    def op_reorder_element(self, menu_id: str, element_id: str, mode: str) -> None:
+        menu, _ = self._element(menu_id, element_id)
+        if mode not in _order_names():
+            raise EditError(f"unknown order: {mode}")
+        by_id = {element.id: element for element in menu.elements}
+        menu.elements = [by_id[each] for each in _reordered(list(by_id), element_id, mode)]
+
+    def op_set_rect(
+        self, menu_id: str, element_id: str, x: int, y: int, width: int, height: int
+    ) -> None:
+        """Moves or resizes an element, kept inside the menu; a locked one stays."""
+        menu, element = self._element(menu_id, element_id)
+        if element.locked:
+            return
+        bounds = menu.bounds
+        rect = Rect(
+            int(x),
+            int(y),
+            max(1, min(int(width), bounds.width)),
+            max(1, min(int(height), bounds.height)),
+        )
+        element.rect = rect.clamped_into(bounds)
+
+    def op_align_element(self, menu_id: str, element_id: str, mode: str) -> None:
+        """Aligns an element on the menu, as the desktop does with one element selected."""
+        menu, element = self._element(menu_id, element_id)
+        if mode not in _alignment_names():
+            raise EditError(f"unknown alignment: {mode}")
+        if element.locked:
+            return
+        target = aligned({element.id: element.rect}, mode, menu.bounds)[element.id]  # type: ignore[arg-type]
+        element.rect = target.clamped_into(menu.bounds)
+
+    def op_set_element(self, menu_id: str, element_id: str, field: str, value: Any) -> None:
+        menu, element = self._element(menu_id, element_id)
+        if field not in _ELEMENT_FIELDS[type(element)]:
+            raise EditError(f"unknown field: {field}")
+        if field == "thumbnail_time":
+            field, value = "thumbnail_time_ms", parse_timecode(value)
+        parts = field.split(".")
+        updated = _with_field(element, parts, _converted(parts[-1], value))
+        menu.elements[menu.index_of(element_id)] = updated
+
+    def op_set_actions(
+        self, menu_id: str, element_id: str, actions: Sequence[Mapping[str, Any]]
+    ) -> None:
+        self._button(menu_id, element_id).actions = [_read_action(action) for action in actions]
+
+    def op_set_navigation(
+        self, menu_id: str, element_id: str, direction: str, target: str = ""
+    ) -> None:
+        button = self._button(menu_id, element_id)
+        if target and self._menu(menu_id).get_button(target) is None:
+            raise KeyError(target)
+        way = Direction(direction).value
+        button.navigation = replace(button.navigation, **{way: target or None})
+
+    def op_copy_style(self, menu_id: str, element_id: str, everywhere: bool = False) -> None:
+        """Gives the other buttons of the menu, or of the project, the look of this one."""
+        source = self._button(menu_id, element_id)
+        menus = self.project.menus if everywhere else [self._menu(menu_id)]
+        for menu in menus:
+            for button in menu.buttons():
+                if button.id != source.id:
+                    button.style = copy.deepcopy(source.style)
+                    button.font = copy.deepcopy(source.font)
+
+    # -- titles ----------------------------------------------------------------------
+    def _title(self, title_id: str) -> Title:
+        title = self.project.get_title(title_id)
+        if title is None:
+            raise KeyError(title_id)
+        return title
+
+    def _assign(self, title: Title, analysis: media_import.Analysis) -> None:
+        for name, value in video_fields(self.project, title, analysis).items():
+            setattr(title, name, value)
+
+    def op_add_videos(self, paths: Sequence[str]) -> dict[str, Any]:
+        """The videos fill the free slots first, then become new titles, as on the desktop;
+        answers the titles added and what went wrong with the analyses.
+        """
+        videos = natural_order(list(map(Path, paths)))
+        analyses = [media_import.analyze(video) for video in videos]
+        free = empty_slots(self.project)
+        added = []
+        for number, analysis in enumerate(analyses):
+            if number < len(free):
+                self._assign(free[number], analysis)
+            else:
+                title = media_import.new_title(analysis.path, analysis)
+                self.project.add_title(title)
+                added.append(title.id)
+        return {"added": added, "errors": [each.error for each in analyses if each.error]}
+
+    def op_assign_video(self, title_id: str, path: str) -> dict[str, Any]:
+        analysis = media_import.analyze(Path(path))
+        self._assign(self._title(title_id), analysis)
+        return {"errors": [analysis.error] if analysis.error else []}
+
+    def op_set_title(self, title_id: str, field: str, value: str) -> None:
+        title = self._title(title_id)
+        if field == "name":
+            title.name = value
+        elif field == "encoding":
+            title.encoding = EncodingMode(value)
+        else:
+            raise EditError(f"unknown title field: {field}")
+
+    def op_set_end_action(self, title_id: str, action: Mapping[str, Any]) -> None:
+        self._title(title_id).end_action = _read_action(action)
+
+    def op_move_title(self, title_id: str, delta: int) -> None:
+        titles = self.project.titles
+        position = titles.index(self._title(title_id))
+        target = max(0, min(len(titles) - 1, position + int(delta)))
+        titles.insert(target, titles.pop(position))
+
+    def op_delete_title(self, title_id: str) -> None:
+        self.project.remove_title(title_id)
+
+    def op_remove_empty_slots(self) -> None:
+        films_disc.remove_empty_slots(self.project)
+
+    def op_add_chapter(self, title_id: str, time: str = "") -> None:
+        title = self._title(title_id)
+        duration = _duration(title)
+        when = parse_timecode(time) if time else next_chapter_time(title.chapters, duration)
+        title.chapters, _ = insert_chapter(title.chapters, when, "", duration_ms=duration)
+
+    def op_edit_chapter(
+        self, title_id: str, index: int, time: str = "", name: str | None = None
+    ) -> None:
+        title = self._title(title_id)
+        when = parse_timecode(time) if time else None
+        title.chapters, _ = edit_chapter(
+            title.chapters, int(index), time_ms=when, name=name, duration_ms=_duration(title)
+        )
+
+    def op_delete_chapter(self, title_id: str, index: int) -> None:
+        title = self._title(title_id)
+        title.chapters = remove_chapters(title.chapters, [int(index)])
+
+    def op_auto_chapters(self, title_id: str, minutes: float) -> None:
+        title = self._title(title_id)
+        duration = _duration(title)
+        if duration is None:
+            raise EditError(
+                tr("Durée inconnue : analysez la vidéo avant le chapitrage automatique.")
+            )
+        title.chapters = auto_chapters(duration, float(minutes))
+
+    def op_import_chapters(self, title_id: str) -> None:
+        title = self._title(title_id)
+        if title.media is None or not title.media.chapters:
+            raise EditError(tr("Le fichier vidéo ne contient aucun chapitre."))
+        title.chapters = media_import.chapters_for(title.media)
+
+    def op_set_audio(
+        self,
+        title_id: str,
+        stream_index: int,
+        enabled: bool | None = None,
+        language: str | None = None,
+    ) -> None:
+        title = self._title(title_id)
+        if enabled is not None:
+            title.audio_tracks = with_enabled(title.audio_tracks, int(stream_index), enabled)
+        if language is not None:
+            title.audio_tracks = with_language(title.audio_tracks, int(stream_index), language)
+
+    def op_move_audio(self, title_id: str, stream_index: int, delta: int) -> None:
+        title = self._title(title_id)
+        title.audio_tracks = moved(title.audio_tracks, int(stream_index), int(delta))
+
+    def op_add_subtitle_file(self, title_id: str, path: str) -> None:
+        title = self._title(title_id)
+        if all(track.path != Path(path) for track in title.subtitle_tracks):
+            title.subtitle_tracks = [*title.subtitle_tracks, subtitle_file_track(Path(path))]
+
+    def op_remove_subtitle(self, title_id: str, position: int) -> None:
+        title = self._title(title_id)
+        title.subtitle_tracks = without_at(title.subtitle_tracks, int(position))
+
+    def op_set_subtitle(
+        self,
+        title_id: str,
+        position: int,
+        enabled: bool | None = None,
+        language: str | None = None,
+    ) -> None:
+        title = self._title(title_id)
+        if enabled is not None:
+            title.subtitle_tracks = toggled_at(title.subtitle_tracks, int(position), enabled)
+        if language is not None:
+            title.subtitle_tracks = relabeled_at(title.subtitle_tracks, int(position), language)
+
+    def op_move_subtitle(self, title_id: str, position: int, delta: int) -> None:
+        title = self._title(title_id)
+        title.subtitle_tracks = moved_at(title.subtitle_tracks, int(position), int(delta))
+
+    def op_default_subtitle(self, title_id: str, position: int | None = None) -> None:
+        title = self._title(title_id)
+        title.subtitle_tracks = with_default_at(title.subtitle_tracks, position)
+
+    # -- what the screens show ---------------------------------------------------------
+    def state(self) -> dict[str, Any]:
+        """Everything that the editor shows."""
+        project = self.project
+        main = project.main_menu()
+        missing = self._missing()
+        lost = set(missing)
+        return {
+            "name": project.name,
+            "file_name": self.file_name,
+            "uri": self.uri,
+            "dirty": self.dirty,
+            "can_undo": bool(self._undo),
+            "can_redo": bool(self._redo),
+            "disc": {
+                "volume_label": project.disc.volume_label,
+                "frame_rate": _rate_key(project.disc.frame_rate),
+                "disc_type": project.disc.disc_type.value,
+                "video_quality": project.disc.video_quality.value,
+                "subtitle_size": project.disc.subtitle_size.value,
+                "subtitle_color": project.disc.subtitle_color.value,
+            },
+            "first_play": _action_state(project.first_play),
+            "top_menu_id": main.id if main is not None else None,
+            "menus": [_menu_state(menu, lost) for menu in project.menus],
+            "titles": [_title_state(title, project, lost) for title in project.titles],
+            "empty_slots": len(empty_slots(project)),
+            "missing": list(missing.values()),
+            "issues": [
+                {
+                    "severity": issue.severity.value,
+                    "code": issue.code,
+                    "message": issue.message,
+                    "menu_id": issue.menu_id,
+                    "element_id": issue.element_id,
+                    "title_id": issue.title_id,
+                }
+                for issue in validate_project(project)
+            ],
+            "palette": [{"color": used.rgb, "count": used.count} for used in palette_of(project)],
+            "variants": _variants(self._coloring()),
+        }
+
+
+# --------------------------------------------------------------------------- #
+# Recovery copies
+# --------------------------------------------------------------------------- #
+def recoverable(folder: Path) -> list[dict[str, Any]]:
+    """The unsaved changes kept in ``folder``, the latest first: ``session``, ``name`` and
+    ``saved_at``.
+    """
+    found = []
+    for file in folder.glob("*.json"):
+        data = _read_recovery(file)
+        if data is None:
+            continue
+        document = data.get("document") or {}
+        name = data.get("file_name") or (document.get("project") or {}).get("name") or ""
+        found.append(
+            {"session": file.stem, "name": name, "saved_at": str(data.get("saved_at") or "")}
+        )
+    return sorted(found, key=lambda each: each["saved_at"], reverse=True)
+
+
+def discard(folder: Path, session: str) -> None:
+    with contextlib.suppress(OSError):
+        (folder / f"{session}.json").unlink()
+
+
+def _read_recovery(file: Path) -> dict[str, Any] | None:
+    try:
+        data = json.loads(file.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return None
+    if not isinstance(data, dict) or data.get("format") != RECOVERY_FORMAT:
+        return None
+    return data
+
+
+# --------------------------------------------------------------------------- #
+# The choices of the editor
+# --------------------------------------------------------------------------- #
+def choices() -> dict[str, Any]:
+    """What the lists of the editor offer, with their names in the language of the interface."""
+    return {
+        "templates": [
+            {
+                "key": template.key,
+                "name": template.name,
+                "description": template.description,
+                "variants": [{"key": v.key, "name": v.name} for v in template.variants],
+            }
+            for template in templates()
+        ],
+        "shapes": [{"key": shape.value, "name": name} for shape, name in _shape_names().items()],
+        "orders": [{"key": key, "name": name} for key, name in _order_names().items()],
+        "alignments": [{"key": key, "name": name} for key, name in _alignment_names().items()],
+        "frame_rates": [
+            {"key": _rate_key(rate), "name": rate.label} for rate in films_disc.DISC_RATES
+        ],
+        "disc_types": [
+            {"key": DiscType.BD25.value, "name": tr("BD-25 (25 Go, une couche)")},
+            {"key": DiscType.BD50.value, "name": tr("BD-50 (50 Go, deux couches)")},
+        ],
+        "video_qualities": [
+            {"key": VideoQuality.STANDARD.value, "name": tr("Qualité standard (CRF 19)")},
+            {"key": VideoQuality.HIGH.value, "name": tr("Haute qualité (CRF 17)")},
+            {"key": VideoQuality.FIT.value, "name": tr("Ajustée au disque")},
+        ],
+        "subtitle_sizes": [
+            {"key": SubtitleSize.SMALL.value, "name": tr("Petits")},
+            {"key": SubtitleSize.NORMAL.value, "name": tr("Normaux")},
+            {"key": SubtitleSize.LARGE.value, "name": tr("Grands")},
+        ],
+        "subtitle_colors": [
+            {"key": SubtitleColor.WHITE.value, "name": tr("Blancs")},
+            {"key": SubtitleColor.YELLOW.value, "name": tr("Jaunes")},
+        ],
+        "languages": [{"code": code, "two": two} for code, two in LANGUAGES],
+        **{key: _named(names) for key, names in _property_names().items()},
+    }
+
+
+def _named(names: Mapping[Any, str]) -> list[dict[str, str]]:
+    return [{"key": key.value, "name": name} for key, name in names.items()]
+
+
+def _property_names() -> dict[str, Mapping[Any, str]]:
+    """The values of the properties, with the words of the desktop editor."""
+    return {
+        "encodings": {
+            EncodingMode.AUTO: tr("Automatique (convertir si nécessaire)"),
+            EncodingMode.TRANSCODE: tr("Toujours ré-encoder"),
+            EncodingMode.REMUX: tr("Copier sans ré-encoder (expérimental)"),
+        },
+        "action_kinds": {
+            ActionKind.NONE: tr("Aucune action"),
+            ActionKind.JUMP_TITLE: tr("Lire un titre"),
+            ActionKind.JUMP_MENU: tr("Aller à un menu"),
+            ActionKind.PLAY_CHAPTER: tr("Lire à partir d'un chapitre"),
+            ActionKind.SET_AUDIO: tr("Choisir la piste audio"),
+            ActionKind.SET_SUBTITLE: tr("Choisir les sous-titres"),
+        },
+        "background_kinds": {
+            BackgroundKind.COLOR: tr("Couleur unie"),
+            BackgroundKind.IMAGE: tr("Image fixe"),
+            BackgroundKind.VIDEO: tr("Vidéo en boucle"),
+        },
+        "fits": {
+            FitMode.COVER: tr("Remplir (rogner)"),
+            FitMode.CONTAIN: tr("Contenir"),
+            FitMode.STRETCH: tr("Étirer"),
+        },
+        "aligns": {
+            TextAlign.LEFT: tr("Gauche"),
+            TextAlign.CENTER: tr("Centré"),
+            TextAlign.RIGHT: tr("Droite"),
+        },
+        "button_states": {
+            ButtonState.NORMAL: tr("Normal"),
+            ButtonState.SELECTED: tr("Sélectionné"),
+            ButtonState.ACTIVATED: tr("Activé"),
+        },
+        "directions": {
+            Direction.UP: tr("Haut"),
+            Direction.DOWN: tr("Bas"),
+            Direction.LEFT: tr("Gauche"),
+            Direction.RIGHT: tr("Droite"),
+        },
+    }
+
+
+def _order_names() -> dict[str, str]:
+    return {
+        "front": tr("Premier plan"),
+        "forward": tr("Avancer"),
+        "backward": tr("Reculer"),
+        "back": tr("Arrière-plan"),
+    }
+
+
+def _alignment_names() -> dict[str, str]:
+    return {
+        "left": tr("Aligner à gauche"),
+        "hcenter": tr("Centrer horizontalement"),
+        "right": tr("Aligner à droite"),
+        "top": tr("Aligner en haut"),
+        "vcenter": tr("Centrer verticalement"),
+        "bottom": tr("Aligner en bas"),
+    }
+
+
+def _shape_names() -> dict[ShapeKind, str]:
+    return {
+        ShapeKind.RECTANGLE: tr("Rectangle"),
+        ShapeKind.ELLIPSE: tr("Ellipse"),
+        ShapeKind.TRIANGLE: tr("Triangle"),
+        ShapeKind.DIAMOND: tr("Losange"),
+        ShapeKind.PENTAGON: tr("Pentagone"),
+        ShapeKind.HEXAGON: tr("Hexagone"),
+        ShapeKind.OCTAGON: tr("Octogone"),
+        ShapeKind.STAR: tr("Étoile"),
+        ShapeKind.HEART: tr("Cœur"),
+        ShapeKind.ARROW: tr("Flèche"),
+        ShapeKind.CHEVRON: tr("Chevron"),
+        ShapeKind.PARALLELOGRAM: tr("Parallélogramme"),
+        ShapeKind.CROSS: tr("Croix"),
+        ShapeKind.BANNER: tr("Banderole"),
+        ShapeKind.SPEECH_BUBBLE: tr("Bulle de dialogue"),
+    }
+
+
+# --------------------------------------------------------------------------- #
+# Elements
+# --------------------------------------------------------------------------- #
+def new_element(
+    kind: ElementKind,
+    menu: Menu,
+    *,
+    shape: ShapeKind = ShapeKind.RECTANGLE,
+    path: Path | None = None,
+    image_size: tuple[int, int] | None = None,
+) -> MenuElement:
+    """A default element in the middle of the menu, as the desktop editor makes it
+    (``gui.operations.new_element``).
+    """
+    bounds = menu.bounds
+    if kind is ElementKind.TEXT:
+        return TextElement(
+            text=tr("Texte"), font=FontStyle(size=56, bold=True), rect=_centered((640, 100), bounds)
+        )
+    if kind is ElementKind.IMAGE:
+        size = (480, 270)
+        if image_size is not None:
+            width, height = image_size
+            scale = min(1.0, bounds.width / 2 / width, bounds.height / 2 / height)
+            size = (max(1, round(width * scale)), max(1, round(height * scale)))
+        return ImageElement(path=path, rect=_centered(size, bounds))
+    if kind is ElementKind.SHAPE:
+        return ShapeElement(
+            shape=shape,
+            corner_radius=_SHAPE_RADII.get(shape, 0),
+            rect=_centered(_SHAPE_SIZES[shape], bounds),
+        )
+    return Button(
+        label=tr("Bouton {number}").format(number=len(menu.buttons()) + 1),
+        rect=_centered((400, 90), bounds),
+    )
+
+
+def _centered(size: tuple[int, int], bounds: Rect) -> Rect:
+    width, height = size
+    x, y = bounds.center
+    return Rect(round(x - width / 2), round(y - height / 2), width, height).clamped_into(bounds)
+
+
+def _free_place(rect: Rect, menu: Menu) -> Rect:
+    """``rect``, shifted step by step while another element is exactly there."""
+    taken = {element.rect for element in menu.elements}
+    while rect in taken:
+        further = rect.moved(STEP, STEP).clamped_into(menu.bounds)
+        if further == rect:
+            break
+        rect = further
+    return rect
+
+
+def _copies(
+    sources: Sequence[MenuElement], offset: tuple[int, int], bounds: Rect
+) -> list[MenuElement]:
+    """Copies of ``sources`` with new identifiers, moved by ``offset``; the navigation between
+    them is kept, that to other buttons is cleared (``gui.operations``).
+    """
+    ids = {source.id: new_id() for source in sources}
+    copies: list[MenuElement] = []
+    for source in sources:
+        clone = copy.deepcopy(source)
+        clone.id = ids[source.id]
+        clone.rect = source.rect.moved(*offset).clamped_into(bounds)
+        if isinstance(clone, Button):
+            old = clone.navigation
+            clone.navigation = Navigation(
+                up=ids.get(old.up or ""),
+                down=ids.get(old.down or ""),
+                left=ids.get(old.left or ""),
+                right=ids.get(old.right or ""),
+            )
+        copies.append(clone)
+    return copies
+
+
+def _reordered(order: list[str], chosen: str, mode: str) -> list[str]:
+    """The stacking order with ``chosen`` moved (``gui.operations``): the last is in front."""
+    result = list(order)
+    position = result.index(chosen)
+    result.pop(position)
+    target = {
+        "front": len(result),
+        "back": 0,
+        "forward": min(len(result), position + 1),
+        "backward": max(0, position - 1),
+    }[mode]
+    result.insert(target, chosen)
+    return result
+
+
+def _with_field(obj: Any, parts: Sequence[str], value: Any) -> Any:
+    """``obj`` with the field at ``parts`` set, made anew so that its checks run."""
+    head, tail = parts[0], parts[1:]
+    if tail:
+        value = _with_field(getattr(obj, head), tail, value)
+    return replace(obj, **{head: value})
+
+
+def _converted(name: str, value: Any) -> Any:
+    """A value from JSON, as the field ``name`` holds it."""
+    if name == "align":
+        return TextAlign(value)
+    if name == "fit":
+        return FitMode(value)
+    if name == "shape":
+        return ShapeKind(value)
+    if name == "kind":
+        return BackgroundKind(value)
+    if name in ("path", "image_path", "video_path"):
+        return Path(value) if value else None
+    if name in ("bold", "italic", "visible", "locked"):
+        return bool(value)
+    numbers = (
+        "size", "border_width", "stroke_width", "corner_radius", "rotation", "thumbnail_time_ms",
+    )  # fmt: skip
+    if name in numbers:
+        return int(value)
+    if name == "thumbnail_title_id":
+        return str(value) if value else None
+    return str(value)
+
+
+def _read_action(data: Mapping[str, Any]) -> Action:
+    stream = data.get("stream_number")
+    return Action(
+        kind=ActionKind(data["kind"]),
+        title_id=data.get("title_id") or None,
+        menu_id=data.get("menu_id") or None,
+        chapter_number=int(data.get("chapter_number") or 1),
+        stream_number=int(stream) if stream else None,
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Paths
+# --------------------------------------------------------------------------- #
+def _is_absolute(path: PurePath) -> bool:
+    """Absolute for the phone or for Windows (a path read from a project made there)."""
+    return path.as_posix().startswith("/") or PureWindowsPath(path.as_posix()).is_absolute()
+
+
+def _name(path: PurePath) -> str:
+    """The name of the file, whatever the system the path was written on."""
+    return PureWindowsPath(path.as_posix()).name
+
+
+def _common_tail(a: PurePath, b: PurePath) -> int:
+    """Number of parent folders of the same name, going up from the file."""
+    left = PureWindowsPath(a.as_posix()).parts[:-1]
+    right = PureWindowsPath(b.as_posix()).parts[:-1]
+    count = 0
+    for first, second in zip(reversed(left), reversed(right), strict=False):
+        if first.casefold() != second.casefold():
+            break
+        count += 1
+    return count
+
+
+def _read_links(file: Path | None) -> dict[str, str]:
+    if file is None:
+        return {}
+    try:
+        data = json.loads(file.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {key: value for key, value in data.items() if isinstance(value, str)}
+
+
+def _write_atomically(file: Path, text: str) -> None:
+    file.parent.mkdir(parents=True, exist_ok=True)
+    temporary = file.with_name(f"{file.name}.tmp")
+    temporary.write_text(text, encoding="utf-8", newline="\n")
+    os.replace(temporary, file)
+
+
+# --------------------------------------------------------------------------- #
+# States
+# --------------------------------------------------------------------------- #
+def _rate_key(rate: FrameRate) -> str:
+    return f"{rate.numerator}/{rate.denominator}"
+
+
+def _duration(title: Title) -> int | None:
+    return title.media.duration_ms if title.media is not None and title.media.duration_ms else None
+
+
+def _action_state(action: Action) -> dict[str, Any]:
+    return {
+        "kind": action.kind.value,
+        "title_id": action.title_id,
+        "menu_id": action.menu_id,
+        "chapter_number": action.chapter_number,
+        "stream_number": action.stream_number,
+    }
+
+
+def _font_state(font: FontStyle) -> dict[str, Any]:
+    return {"size": font.size, "bold": font.bold, "italic": font.italic}
+
+
+def _text(path: Path | None) -> str | None:
+    return path.as_posix() if path is not None else None
+
+
+def _summary(element: MenuElement) -> str:
+    """What names an element in the list of those of its menu."""
+    if element.name:
+        return element.name
+    if isinstance(element, TextElement):
+        return element.text.strip().split("\n")[0]
+    if isinstance(element, Button):
+        return element.label
+    if isinstance(element, ImageElement):
+        return element.path.name if element.path is not None else ""
+    return _shape_names()[element.shape]
+
+
+def _element_state(element: MenuElement, lost: set[Path]) -> dict[str, Any]:
+    rect = element.rect
+    state: dict[str, Any] = {
+        "id": element.id,
+        "kind": element.KIND.value,
+        "name": element.name,
+        "summary": _summary(element),
+        "x": rect.x,
+        "y": rect.y,
+        "width": rect.width,
+        "height": rect.height,
+        "visible": element.visible,
+        "locked": element.locked,
+    }
+    if isinstance(element, TextElement):
+        state.update(
+            text=element.text,
+            font=_font_state(element.font),
+            color=element.color,
+            align=element.align.value,
+        )
+    elif isinstance(element, ImageElement):
+        state.update(
+            path=_text(element.path),
+            fit=element.fit.value,
+            missing=element.path is None or element.path in lost,
+        )
+    elif isinstance(element, ShapeElement):
+        state.update(
+            shape=element.shape.value,
+            fill=element.fill,
+            stroke_color=element.stroke_color,
+            stroke_width=element.stroke_width,
+            corner_radius=element.corner_radius,
+            rotation=element.rotation,
+        )
+    else:
+        style = element.style
+        looks = {
+            each.value: {
+                "fill": style.for_state(each).fill,
+                "border_color": style.for_state(each).border_color,
+                "border_width": style.for_state(each).border_width,
+                "text_color": style.for_state(each).text_color,
+            }
+            for each in ButtonState
+        }
+        state.update(
+            label=element.label,
+            font=_font_state(element.font),
+            style={"corner_radius": style.corner_radius, **looks},
+            navigation={way.value: element.navigation.get(way) for way in Direction},
+            actions=[_action_state(action) for action in element.actions],
+            thumbnail_title_id=element.thumbnail_title_id,
+            thumbnail_time=format_timecode(element.thumbnail_time_ms),
+        )
+    return state
+
+
+def _menu_state(menu: Menu, lost: set[Path]) -> dict[str, Any]:
+    width, height = menu.size
+    background = menu.background
+    default = menu.default_button()
+    return {
+        "id": menu.id,
+        "name": menu.name,
+        "width": width,
+        "height": height,
+        "burnable": menu.resolution.burnable,
+        "background": {
+            "kind": background.kind.value,
+            "color": background.color,
+            "image": _text(background.image_path),
+            "video": _text(background.video_path),
+            "fit": background.fit.value,
+        },
+        "music": _text(menu.music.path) if menu.music is not None else None,
+        "default_button_id": menu.default_button_id,
+        "shown_default_id": default.id if default is not None else None,
+        "elements": [_element_state(element, lost) for element in menu.elements],
+    }
+
+
+def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, Any]:
+    symbol, status = media_import.title_status(title)
+    return {
+        "id": title.id,
+        "name": title.name,
+        "path": _text(title.source_path),
+        "file": title.source_path.name if title.source_path is not None else "",
+        "missing": title.source_path is not None and title.source_path in lost,
+        "symbol": symbol,
+        "status": status,
+        "details": media_import.describe_title(title, project.disc.frame_rate),
+        "duration_ms": _duration(title) or 0,
+        "encoding": title.encoding.value,
+        "end_action": _action_state(title.end_action),
+        "chapters": [
+            {"time": format_timecode(chapter.time_ms), "name": chapter.name}
+            for chapter in title.sorted_chapters()
+        ],
+        "source_chapters": len(title.media.chapters) if title.media is not None else 0,
+        "audio": [
+            {
+                "stream_index": track.stream_index,
+                "enabled": track.enabled,
+                "language": track.language,
+                "label": track.label,
+                "number": number,
+            }
+            for track, number in zip(title.audio_tracks, numbering(title.audio_tracks), strict=True)
+        ],
+        "subtitles": [
+            {
+                "enabled": track.enabled,
+                "language": track.language,
+                "label": track.label,
+                "default": track.default,
+                "file": track.is_file,
+                "number": number,
+            }
+            for track, number in zip(
+                title.subtitle_tracks, numbering(title.subtitle_tracks), strict=True
+            )
+        ],
+    }
+
+
+def _variants(coloring: Coloring | None) -> list[dict[str, Any]]:
+    """The color variants of the template of the project, if it follows one."""
+    if coloring is None:
+        return []
+    names: dict[str, str] = {}
+    with contextlib.suppress(KeyError):  # a template of the user's, unknown here
+        names = {each.key: each.name for each in get_template(coloring.template).variants}
+    return [
+        {
+            "key": key,
+            "name": names.get(key, key),
+            "current": all(slot.current == slot.colors[index] for slot in coloring.slots),
+        }
+        for index, key in enumerate(coloring.variants)
+    ]

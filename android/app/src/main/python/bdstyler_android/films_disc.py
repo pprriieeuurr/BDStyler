@@ -11,8 +11,9 @@ the empty slots are removed (``gui/operations.py``), done here on the model alon
 2. :func:`compile_disc` gives the project its name and the texts the user wrote, compiles the
    disc and its ISO image, and checks them (:mod:`.compiling`). Only the image is kept.
 
-The menus keep the layout of the template: no editor on the phone, but every text and every label
-of a button can be changed.
+The menus keep the layout of the template, and every text and every label of a button can be
+changed; the editor of the application (:mod:`.editor`) changes everything else, then
+:func:`compile_project` compiles what it saved.
 """
 
 from __future__ import annotations
@@ -190,7 +191,7 @@ def remove_missing_chapters(project: Project) -> None:
     without any (``core.slots.video_fields``), unless the video is too short for them (a second
     each at least); the chapters of a video that has some are kept, even fewer than the buttons.
     The desktop application then points at the buttons left over, for the user to remove them:
-    there is no editor on the phone, and the disc would be refused.
+    a disc of videos is compiled without an editor, and would be refused.
     """
     chapters = {
         title.id: max(1, len(title.chapters))  # a title without chapters has its start
@@ -278,14 +279,41 @@ def compile_disc(
     Answers what :func:`.compiling.compile_and_check` answers, and the ``iso_path`` of the image
     (``None`` if there is none). The disc folder is removed in every case: the image holds it.
     """
-    tell = report or _silent
-    result = new_result()
     project = load_project(folder / PROJECT_FILE)
     project.name = name
     project.disc.volume_label = name  # made of A–Z, 0–9 and "_" by the plan
     set_texts(project, texts)
+    return _compile(project, folder, output_dir, report, draft=draft, cancel=cancel)
+
+
+def compile_project(
+    folder: Path,
+    output_dir: Path,
+    report: Report | None = None,
+    *,
+    draft: bool = False,
+    cancel: CancelCheck | None = None,
+) -> dict[str, Any]:
+    """Compiles the project that the editor wrote in ``folder`` (``Editor.write_copy``), as
+    :func:`compile_disc` does a disc of videos.
+    """
+    project = load_project(folder / PROJECT_FILE)
+    return _compile(project, folder, output_dir, report, draft=draft, cancel=cancel)
+
+
+def _compile(
+    project: Project,
+    folder: Path,
+    output_dir: Path,
+    report: Report | None,
+    *,
+    draft: bool,
+    cancel: CancelCheck | None,
+) -> dict[str, Any]:
+    tell = report or _silent
+    result = new_result()
     output_dir.mkdir(parents=True, exist_ok=True)
-    iso = output_dir / iso_name(name)
+    iso = output_dir / iso_name(project.name)
     disc_dir = folder / DISC_FOLDER
     remove_tree(disc_dir)
     try:

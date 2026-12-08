@@ -41,7 +41,7 @@ from . import RasterError
 from .canvas import Box, Canvas, Polygon, png
 from .fonts import read_face
 
-__all__ = ["render_menu_assets"]
+__all__ = ["draw_button", "draw_element", "render_menu_assets"]
 
 #: Where Qt cuts a line: after spaces, after a hyphen (or one of a few signs) inside a word, around
 #: a dash.
@@ -113,15 +113,36 @@ def _background(menu: Menu, fonts: Path) -> _Painter:
         if isinstance(element, Button) or not element.visible:
             continue
         area = _Area(element.rect.x, element.rect.y, element.rect.right, element.rect.bottom)
-        if isinstance(element, TextElement):
-            align = _ALIGNMENTS[element.align]
-            painter.text(area, element.text, element.font, element.color, align, 0)
-        elif isinstance(element, ImageElement):
-            if not painter.image(area, element.path, element.fit):
-                painter.missing(area, element.path)
-        else:
-            painter.shape(area, element)
+        _element(painter, element, area)
     return painter
+
+
+def _element(
+    painter: _Painter, element: TextElement | ImageElement | ShapeElement, area: _Area
+) -> None:
+    """A text, a picture or a shape in ``area``."""
+    if isinstance(element, TextElement):
+        align = _ALIGNMENTS[element.align]
+        painter.text(area, element.text, element.font, element.color, align, 0)
+    elif isinstance(element, ImageElement):
+        if not painter.image(area, element.path, element.fit):
+            painter.missing(area, element.path)
+    else:
+        painter.shape(area, element)
+
+
+def draw_element(element: TextElement | ShapeElement, fonts: Path) -> Canvas:
+    """A text or a shape alone, at its size, on a transparent picture: what it adds to the
+    background of its menu, for the editor of the Android application, which places it itself.
+    """
+    painter = _Painter(element.rect.width, element.rect.height, fonts)
+    _element(painter, element, _Area(0, 0, painter.width, painter.height))
+    return painter
+
+
+def draw_button(button: Button, state: ButtonState, fonts: Path) -> Canvas:
+    """A button in ``state``, at its size, as the disc shows it."""
+    return _button(button, state, fonts)
 
 
 def _button(button: Button, state: ButtonState, fonts: Path) -> _Painter:

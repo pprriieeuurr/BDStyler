@@ -1,4 +1,8 @@
-"""What the Kotlin code of the Android application calls: each function answers in JSON."""
+"""What the Kotlin code of the Android application calls: each function answers in JSON, but
+:func:`editor_picture`, which answers pixels.
+
+The editor keeps one project open (:class:`.editor.Editor`), changed by one call at a time.
+"""
 
 from __future__ import annotations
 
@@ -6,12 +10,15 @@ import importlib
 import json
 import pkgutil
 import platform
+import threading
+from collections.abc import Callable
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 import bdstyler
 from bdstyler import i18n
 from bdstyler.encoders.tools import TOOLS, inspect_tool
+from bdstyler.models import ButtonState
 from bdstyler_android import tools
 
 #: Packages that the application needs, all their modules included.
@@ -22,6 +29,14 @@ PACKAGES = (
     "bdstyler.raster",
     "bdstyler_android",
 )
+
+
+#: The storage of the application (``set_up``), where the editor keeps its recovery copies.
+_files_dir: Path | None = None
+#: The project open in the editor, and the pictures of its menus.
+_editor: Any = None
+_pictures: Any = None
+_lock = threading.RLock()
 
 
 class ProgressListener(Protocol):
@@ -46,6 +61,8 @@ def set_up(native_library_dir: str, files_dir: str, languages: str) -> str:
 
     Answers ``{"language": ...}``, the language chosen.
     """
+    global _files_dir
+    _files_dir = Path(files_dir)
     tools.link_tools(Path(native_library_dir), Path(files_dir) / "bin")
     tags = [tag for tag in languages.split(",") if tag]
     return json.dumps({"language": i18n.install(i18n.choose_language(None, tags))})
@@ -118,6 +135,242 @@ def compile_disc(
         cancel=None if stop is None else lambda: bool(stop.stopRequested()),
     )
     return json.dumps(result)
+
+
+def compile_project(
+    work_dir: str,
+    output_dir: str,
+    draft: bool,
+    listener: ProgressListener | None = None,
+    stop: StopSignal | None = None,
+) -> str:
+    """The project that the editor wrote in ``work_dir`` (:func:`editor_write_copy`), compiled
+    into an ISO image in ``output_dir`` (:func:`.films_disc.compile_project`).
+    """
+    from bdstyler_android import films_disc
+
+    result = films_disc.compile_project(
+        Path(work_dir),
+        Path(output_dir),
+        None if listener is None else listener.report,
+        draft=bool(draft),
+        cancel=None if stop is None else lambda: bool(stop.stopRequested()),
+    )
+    return json.dumps(result)
+
+
+# --------------------------------------------------------------------------- #
+# The editor (:mod:`.editor`)
+# --------------------------------------------------------------------------- #
+def editor_choices() -> str:
+    """The lists of the editor: templates, shapes, disc settings, languages."""
+    from bdstyler_android import editor
+
+    return json.dumps(editor.choices())
+
+
+def editor_new(template: str, variant: str) -> str:
+    """A new project from a template ("": its usual colors). Answers ``state`` or ``error``."""
+    from bdstyler_android import editor
+
+    return _open(lambda: editor.Editor.new(template, variant or None, **_places()))
+
+
+def editor_open(source: str, file_name: str, folder: str, uri: str) -> str:
+    """The project of the file ``source``, a copy of the file at ``uri`` (named ``file_name``,
+    in ``folder``, "" if unknown). Answers ``state`` or ``error``.
+    """
+    from bdstyler_android import editor
+
+    return _open(
+        lambda: editor.Editor.open(
+            Path(source),
+            file_name=file_name,
+            uri=uri,
+            folder=Path(folder) if folder else None,
+            **_places(),
+        )
+    )
+
+
+def editor_open_prepared(work_dir: str, name: str, texts: str) -> str:
+    """The disc of videos prepared in ``work_dir``, with its name and texts, as a project."""
+    from bdstyler_android import editor
+
+    return _open(
+        lambda: editor.Editor.prepared(Path(work_dir), name, json.loads(texts), **_places())
+    )
+
+
+def editor_recoverable() -> str:
+    """The unsaved changes kept from before: ``session``, ``name``, ``saved_at``."""
+    from bdstyler_android import editor
+
+    return json.dumps(editor.recoverable(_state_dir() / "recovery"))
+
+
+def editor_restore(session: str) -> str:
+    """The unsaved changes of ``session``, back in the editor. Answers ``state`` or ``error``."""
+    from bdstyler_android import editor
+
+    places = _places()
+    return _open(lambda: editor.Editor.restore(places["recovery"], session, links=places["links"]))
+
+
+def editor_discard(session: str) -> str:
+    from bdstyler_android import editor
+
+    editor.discard(_state_dir() / "recovery", session)
+    return json.dumps({})
+
+
+def editor_close() -> str:
+    """The editor is closed, its unsaved changes given up."""
+    global _editor
+    with _lock:
+        if _editor is not None:
+            _editor.close()
+        _editor = None
+    return json.dumps({})
+
+
+def editor_state() -> str:
+    """The state of the open project (``{"state": null}`` without one)."""
+    with _lock:
+        return json.dumps({"state": None if _editor is None else _editor.state()})
+
+
+def editor_edit(operation: str, arguments: str, merge: str) -> str:
+    """Makes a change (``Editor.apply``; ``arguments``: a JSON object). Answers the ``state``,
+    the ``result`` of the change and the ``error`` that refused it (null if none).
+    """
+    with _lock:
+        session = _open_editor()
+        result, error = None, None
+        try:
+            result = session.apply(operation, json.loads(arguments), merge)
+        except Exception as exc:  # the project is as before: the message is shown
+            error = _message(exc)
+        return json.dumps({"state": session.state(), "result": result, "error": error})
+
+
+def editor_undo() -> str:
+    with _lock:
+        session = _open_editor()
+        session.undo()
+        return json.dumps({"state": session.state()})
+
+
+def editor_redo() -> str:
+    with _lock:
+        session = _open_editor()
+        session.redo()
+        return json.dumps({"state": session.state()})
+
+
+def editor_export(target: str, folder: str) -> str:
+    """Writes into ``target`` the file to save in ``folder`` ("": unknown); ``error`` if it
+    cannot.
+    """
+    with _lock:
+        try:
+            _open_editor().export(Path(target), Path(folder) if folder else None)
+        except (OSError, ValueError) as exc:
+            return json.dumps({"error": _message(exc)})
+        return json.dumps({"error": None})
+
+
+def editor_saved(file_name: str, folder: str, uri: str) -> str:
+    """The exported file is saved at ``uri``."""
+    with _lock:
+        session = _open_editor()
+        session.saved(file_name, Path(folder) if folder else None, uri)
+        return json.dumps({"state": session.state()})
+
+
+def editor_pictures(menu_id: str, button_state: str) -> str:
+    """The pictures of the elements of a menu, its buttons in ``button_state``
+    (:meth:`.preview.Pictures.of_menu`); their pixels come from :func:`editor_picture`.
+    """
+    global _pictures
+    from bdstyler_android import preview
+
+    with _lock:
+        if _pictures is None:
+            _pictures = preview.Pictures()
+        menu = _open_editor().project.get_menu(menu_id)
+        if menu is None:
+            return json.dumps({})
+        return json.dumps(_pictures.of_menu(menu, ButtonState(button_state)))
+
+
+def editor_picture(key: str) -> bytes:
+    """The pixels of a picture of :func:`editor_pictures`: premultiplied RGBA, ``b""`` if it
+    is forgotten.
+    """
+    with _lock:
+        if _pictures is None:
+            return b""
+        try:
+            return _pictures.pixels(key)
+        except KeyError:
+            return b""
+
+
+def editor_check(work_dir: str) -> str:
+    """Whether the open project can be compiled here (``Editor.check``)."""
+    with _lock:
+        try:
+            return json.dumps(_open_editor().check(Path(work_dir)))
+        except Exception as exc:
+            return json.dumps({"errors": [_message(exc)], "warnings": [], "size_bound": None})
+
+
+def editor_write_copy(work_dir: str) -> str:
+    """Writes the open project into ``work_dir`` for :func:`compile_project`; answers its
+    ``name``, or the ``error``.
+    """
+    with _lock:
+        try:
+            name = _open_editor().write_copy(Path(work_dir))
+        except (OSError, ValueError) as exc:
+            return json.dumps({"error": _message(exc)})
+        return json.dumps({"name": name, "error": None})
+
+
+def _state_dir() -> Path:
+    if _files_dir is None:
+        raise RuntimeError("set_up was not called")
+    return _files_dir / "editor"
+
+
+def _places() -> dict[str, Path]:
+    folder = _state_dir()
+    return {"recovery": folder / "recovery", "links": folder / "links.json"}
+
+
+def _open(make: Callable[[], Any]) -> str:
+    """Opens the project that ``make`` makes, in place of the open one."""
+    global _editor
+    with _lock:
+        try:
+            session = make()
+        except Exception as exc:  # a file that is no project, or cannot be read
+            return json.dumps({"state": None, "error": _message(exc)})
+        _editor = session
+        return json.dumps({"state": session.state(), "error": None})
+
+
+def _open_editor() -> Any:
+    if _editor is None:
+        raise RuntimeError("no project is open")
+    return _editor
+
+
+def _message(exc: BaseException) -> str:
+    """What an error says to the user."""
+    text = str(exc)
+    return text if text and not isinstance(exc, KeyError) else f"{type(exc).__name__}: {text}"
 
 
 def _import_error(package: str) -> str | None:

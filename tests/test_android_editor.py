@@ -1,0 +1,1027 @@
+"""The editor of the Android application (``android/``: ``bdstyler_android.editor``): the
+project file of the desktop application, read, changed and written back without Qt.
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+from collections.abc import Iterator
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import pytest
+
+from bdstyler.core import media_import
+from bdstyler.core.project_io import (
+    ProjectFormatError,
+    load_project,
+    project_to_dict,
+    save_project,
+)
+from bdstyler.core.templates import build_template, templates
+from bdstyler.encoders.ffprobe import ProbeError
+from bdstyler.i18n import parse_po
+from bdstyler.models import (
+    ActionKind,
+    AudioStreamInfo,
+    BackgroundKind,
+    ButtonState,
+    Direction,
+    EncodingMode,
+    FitMode,
+    ImageElement,
+    MediaInfo,
+    Project,
+    Rect,
+    ShapeElement,
+    ShapeKind,
+    SourceChapter,
+    SubtitleStreamInfo,
+    TextAlign,
+    TextElement,
+    VideoStreamInfo,
+    normalize_color,
+)
+
+ANDROID_PYTHON = Path(__file__).resolve().parents[1] / "android" / "app" / "src" / "main" / "python"
+
+
+@pytest.fixture
+def editor(monkeypatch: pytest.MonkeyPatch) -> Iterator[ModuleType]:
+    monkeypatch.syspath_prepend(str(ANDROID_PYTHON))
+    from bdstyler_android import editor
+
+    yield editor
+
+
+def probe(path: Path) -> MediaInfo:
+    """What ffprobe says of the videos of these tests."""
+    return MediaInfo(
+        path=path,
+        container="matroska,webm",
+        duration_ms=600_000,
+        video=VideoStreamInfo(index=0, codec="h264", width=1920, height=1080),
+        audio=[
+            AudioStreamInfo(index=1, codec="ac3", channels=6, language="fre"),
+            AudioStreamInfo(index=2, codec="ac3", channels=2, language="eng"),
+        ],
+        subtitles=[SubtitleStreamInfo(index=3, codec="subrip", language="fre")],
+        chapters=[SourceChapter(time_ms=0, title="Début"), SourceChapter(time_ms=300_000)],
+    )
+
+
+@pytest.fixture
+def ffprobe(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(media_import, "probe_media", probe)
+
+
+def touch(path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"x")
+    return path
+
+
+def read(file: Path) -> dict[str, Any]:
+    return json.loads(file.read_text(encoding="utf-8"))
+
+
+def disc(folder: Path, project: Project) -> Path:
+    """``project`` saved by the desktop application in ``folder``, with the files it cites."""
+    for title in project.titles:
+        if title.source_path is not None and not title.source_path.is_absolute():
+            touch(folder / title.source_path)
+    for menu in project.menus:
+        for element in menu.elements:
+            if isinstance(element, ImageElement) and element.path is not None:
+                touch(folder / element.path)
+    file = folder / "disc.bdstyler"
+    save_project(project, file)
+    return file
+
+
+def opened(editor: ModuleType, file: Path, folder: Path | None, **places: Any) -> Any:
+    return editor.Editor.open(
+        file, file_name=file.name, uri="content://disc", folder=folder, **places
+    )
+
+
+# --------------------------------------------------------------------------- #
+# The file
+# --------------------------------------------------------------------------- #
+def test_a_file_saved_back_where_it_was_is_the_same_file(
+    editor: ModuleType, tmp_path: Path, sample_project: Project
+) -> None:
+    file = disc(tmp_path / "disc", sample_project)
+    session = opened(editor, file, file.parent)
+
+    state = session.state()
+    assert state["dirty"] is False and state["can_undo"] is False
+    assert state["missing"] == []
+    assert state["titles"][0]["path"] == (file.parent / "films/demo.mkv").as_posix()
+
+    copy = tmp_path / "out.bdstyler"
+    session.export(copy, file.parent)
+    assert copy.read_bytes() == file.read_bytes()
+
+
+def test_a_project_of_a_computer_keeps_its_paths_on_the_phone(
+    editor: ModuleType, tmp_path: Path
+) -> None:
+    project = build_template("movie")
+    project.titles[0].source_path = Path("C:/Users/someone/Videos/Summer/film.mkv")
+    project.menus[0].background.kind = BackgroundKind.IMAGE
+    project.menus[0].background.image_path = Path("pictures/back.png")
+    data = json.loads(json.dumps(project_to_dict(project)))
+    data["saved_in"] = "C:/Users/someone/Discs"
+    phone = tmp_path / "phone" / "Download"
+    phone.mkdir(parents=True)
+    file = phone / "summer.bdstyler"
+    file.write_text(json.dumps(data), encoding="utf-8")
+    links = tmp_path / "links.json"
+
+    session = opened(editor, file, phone, links=links)
+    missing = {entry["name"]: entry for entry in session.state()["missing"]}
+    assert set(missing) == {"film.mkv", "back.png"}
+    assert missing["film.mkv"]["written"] == "C:/Users/someone/Videos/Summer/film.mkv"
+    assert missing["film.mkv"]["kind"] == "video"
+    assert missing["back.png"]["kind"] == "image"
+
+    elsewhere = touch(tmp_path / "phone" / "DCIM" / "Winter" / "film.mkv")
+    found = touch(tmp_path / "phone" / "Movies" / "Summer" / "FILM.mkv")
+    candidates = [elsewhere.as_posix(), found.as_posix()]
+    assert session.apply("find_files", {"candidates": candidates}) == 1
+    state = session.state()
+    assert state["titles"][0]["path"] == found.as_posix()  # the folder of the same name
+    assert [entry["name"] for entry in state["missing"]] == ["back.png"]
+
+    out = tmp_path / "out.bdstyler"
+    session.export(out, phone)
+    written = read(out)
+    assert written["saved_in"] == "C:/Users/someone/Discs"
+    title = written["project"]["titles"][0]
+    assert title["source_path"] == "C:/Users/someone/Videos/Summer/film.mkv"
+    background = written["project"]["menus"][0]["background"]
+    assert background["image_path"] == "pictures/back.png"
+
+    # Opened again, the video is found where it was last time.
+    again = opened(editor, file, phone, links=links)
+    assert again.state()["titles"][0]["path"] == found.as_posix()
+
+
+def test_a_file_chosen_under_another_name_takes_the_place_of_the_old_one(
+    editor: ModuleType, tmp_path: Path, sample_project: Project
+) -> None:
+    file = disc(tmp_path / "disc", sample_project)
+    (file.parent / "films/demo.mkv").unlink()
+    session = opened(editor, file, file.parent)
+    [entry] = session.state()["missing"]
+    other = touch(file.parent / "films" / "other.mkv")
+
+    session.apply("relink", {"old": entry["path"], "new": other.as_posix()})
+    assert session.state()["missing"] == []
+    out = tmp_path / "out.bdstyler"
+    session.export(out, file.parent)
+    assert read(out)["project"]["titles"][0]["source_path"] == "films/other.mkv"
+
+
+def test_saved_elsewhere_the_paths_are_those_of_the_new_folder(
+    editor: ModuleType, tmp_path: Path, sample_project: Project
+) -> None:
+    absolute = Path("D:/Videos/bonus.mp4")
+    sample_project.titles[1].source_path = absolute
+    file = disc(tmp_path / "disc", sample_project)
+    session = opened(editor, file, file.parent)
+    session.apply("set_name", {"name": "Copy"})
+
+    there = tmp_path / "backup"
+    there.mkdir()
+    out = there / "copy.bdstyler"
+    session.export(out, there)
+    session.saved("copy.bdstyler", there, "content://copy")
+    written = read(out)
+    assert written["saved_in"] == there.as_posix()
+    film = (file.parent / "films/demo.mkv").as_posix()
+    assert written["project"]["titles"][0]["source_path"] == film
+    assert written["project"]["titles"][1]["source_path"] == absolute.as_posix()
+    assert session.dirty is False
+    # What the desktop reads there is the project of the editor.
+    assert load_project(out).titles[0].source_path == file.parent / "films/demo.mkv"
+    again = tmp_path / "again.bdstyler"
+    session.export(again, there)
+    assert again.read_bytes() == out.read_bytes()
+
+
+def test_without_the_folder_of_the_file_the_paths_stay_as_written(
+    editor: ModuleType, tmp_path: Path, sample_project: Project
+) -> None:
+    file = disc(tmp_path / "disc", sample_project)
+    session = opened(editor, file, None)
+    assert {entry["name"] for entry in session.state()["missing"]} == {
+        "demo.mkv",
+        "bonus.mp4",
+        "logo.png",
+    }
+    out = tmp_path / "out.bdstyler"
+    session.export(out, None)
+    assert read(out)["project"] == read(file)["project"]
+
+
+@pytest.mark.parametrize(
+    "content", [b"not JSON", b'{"format": "something else"}', b"[" * 100_000, b"\xff\xfe"]
+)
+def test_what_is_not_a_project_is_refused(
+    editor: ModuleType, tmp_path: Path, content: bytes
+) -> None:
+    file = tmp_path / "broken.bdstyler"
+    file.write_bytes(content)
+    with pytest.raises(ProjectFormatError):
+        opened(editor, file, tmp_path)
+
+
+# --------------------------------------------------------------------------- #
+# Undo, recovery
+# --------------------------------------------------------------------------- #
+def first(menu: dict[str, Any], kind: str) -> dict[str, Any]:
+    return next(element for element in menu["elements"] if element["kind"] == kind)
+
+
+def test_a_text_typed_is_undone_in_one_step(editor: ModuleType) -> None:
+    session = editor.Editor.new("movie")
+    menu = session.state()["menus"][0]
+    text = first(menu, "text")
+    where = {"menu_id": menu["id"], "element_id": text["id"], "field": "text"}
+    for typed in ("N", "No", "Noël"):
+        session.apply("set_element", {**where, "value": typed}, merge="text")
+    assert session.dirty and session.state()["can_undo"]
+
+    session.undo()
+    assert first(session.state()["menus"][0], "text")["text"] == text["text"]
+    assert session.dirty is False  # as it was
+    assert session.state()["can_undo"] is False and session.state()["can_redo"]
+    session.redo()
+    assert first(session.state()["menus"][0], "text")["text"] == "Noël"
+    assert session.dirty
+
+
+def test_a_change_refused_or_that_changes_nothing_adds_no_step(editor: ModuleType) -> None:
+    session = editor.Editor.new("movie")
+    menu = session.state()["menus"][0]
+    text = first(menu, "text")
+    where = {"menu_id": menu["id"], "element_id": text["id"]}
+    session.apply("set_name", {"name": session.project.name})
+    with pytest.raises(ValueError):
+        session.apply("set_element", {**where, "field": "font.size", "value": 100_000})
+    with pytest.raises(editor.EditError):
+        session.apply("set_element", {**where, "field": "id", "value": "mine"})
+    with pytest.raises(editor.EditError):
+        session.apply("no_such_operation", {})
+    with pytest.raises(KeyError):
+        session.apply("delete_element", {"menu_id": menu["id"], "element_id": "nowhere"})
+    assert session.state()["menus"][0] == menu
+    assert session.dirty is False and session.state()["can_undo"] is False
+
+
+def test_only_the_last_steps_can_be_undone(editor: ModuleType, monkeypatch: Any) -> None:
+    monkeypatch.setattr(editor, "UNDO_LIMIT", 3)
+    session = editor.Editor.new("blank")
+    for number in range(5):
+        session.apply("set_name", {"name": f"Disc {number}"})
+    for _ in range(5):
+        session.undo()
+    assert session.project.name == "Disc 1"
+
+
+def test_unsaved_changes_come_back_after_a_stop(
+    editor: ModuleType, tmp_path: Path, sample_project: Project
+) -> None:
+    file = disc(tmp_path / "disc", sample_project)
+    recovery = tmp_path / "recovery"
+    session = opened(editor, file, file.parent, recovery=recovery)
+    assert editor.recoverable(recovery) == []
+    session.apply("set_name", {"name": "Unsaved"})
+    [kept] = editor.recoverable(recovery)
+    assert kept["session"] == session.session and kept["name"] == "disc.bdstyler"
+
+    back = editor.Editor.restore(recovery, session.session)
+    assert back.dirty and back.project.name == "Unsaved"
+    assert (back.uri, back.folder) == ("content://disc", file.parent)
+    expected, restored = tmp_path / "expected.bdstyler", tmp_path / "restored.bdstyler"
+    session.export(expected, file.parent)
+    back.export(restored, file.parent)
+    assert restored.read_bytes() == expected.read_bytes()
+
+    back.saved("disc.bdstyler", file.parent, "content://disc")
+    assert editor.recoverable(recovery) == []
+    back.apply("set_name", {"name": "Again"})
+    back.undo()  # as saved: nothing to recover
+    assert editor.recoverable(recovery) == []
+    back.redo()
+    back.close()
+    assert editor.recoverable(recovery) == []
+
+
+def test_damaged_recovery_copies_are_left_aside(editor: ModuleType, tmp_path: Path) -> None:
+    (tmp_path / "a.json").write_text("{", encoding="utf-8")
+    (tmp_path / "b.json").write_text('{"format": "other"}', encoding="utf-8")
+    assert editor.recoverable(tmp_path) == []
+    with pytest.raises(ProjectFormatError):
+        editor.Editor.restore(tmp_path, "a")
+
+
+# --------------------------------------------------------------------------- #
+# Menus and elements
+# --------------------------------------------------------------------------- #
+def added(session: Any, menu_id: str, **arguments: Any) -> str:
+    return session.apply("add_element", {"menu_id": menu_id, **arguments})["element_id"]
+
+
+def element_of(session: Any, menu_id: str, element_id: str) -> dict[str, Any]:
+    menu = next(menu for menu in session.state()["menus"] if menu["id"] == menu_id)
+    return next(element for element in menu["elements"] if element["id"] == element_id)
+
+
+def test_new_elements_come_to_the_middle_and_in_front(editor: ModuleType) -> None:
+    session = editor.Editor.new("blank")
+    menu_id = session.state()["menus"][0]["id"]
+    text = added(session, menu_id, kind="text")
+    button = added(session, menu_id, kind="button")
+    image = added(session, menu_id, kind="image", path="a.png", width=4000, height=1000)
+    shapes = [added(session, menu_id, kind="shape", shape=shape.value) for shape in ShapeKind]
+    elements = session.state()["menus"][0]["elements"]
+    assert [element["id"] for element in elements] == [text, button, image, *shapes]
+    assert element_of(session, menu_id, button)["label"] == "Bouton 1"
+    picture = element_of(session, menu_id, image)
+    assert (picture["width"], picture["height"]) == (960, 240)  # half the menu at most
+    for element in elements:
+        assert abs(element["x"] + element["width"] / 2 - 960) <= 24 * len(elements)
+        assert element["x"] >= 0 and element["x"] + element["width"] <= 1920
+
+
+def test_two_elements_added_alike_do_not_hide_each_other(editor: ModuleType) -> None:
+    session = editor.Editor.new("blank")
+    menu_id = session.state()["menus"][0]["id"]
+    one = element_of(session, menu_id, added(session, menu_id, kind="text"))
+    two = element_of(session, menu_id, added(session, menu_id, kind="text"))
+    assert (two["x"], two["y"]) == (one["x"] + 24, one["y"] + 24)
+
+
+def test_deleting_and_duplicating_a_button(editor: ModuleType, sample_project: Project) -> None:
+    session = editor.Editor(sample_project)
+    menu_id = sample_project.menus[0].id
+    session.apply("delete_element", {"menu_id": menu_id, "element_id": "btn-play"})
+    menu = session.state()["menus"][0]
+    assert menu["default_button_id"] is None
+    scenes = element_of(session, menu_id, "btn-scenes")
+    assert scenes["navigation"]["up"] is None and scenes["navigation"]["down"] == "btn-extras"
+
+    copy = session.apply("duplicate_element", {"menu_id": menu_id, "element_id": "btn-scenes"})
+    clone = element_of(session, menu_id, copy["element_id"])
+    assert (clone["x"], clone["y"]) == (scenes["x"] + 24, scenes["y"] + 24)
+    assert clone["label"] == scenes["label"] and clone["actions"] == scenes["actions"]
+    assert clone["navigation"] == dict.fromkeys(("up", "down", "left", "right"))
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected"),
+    [("front", "acdb"), ("back", "bacd"), ("forward", "acbd"), ("backward", "bacd")],
+)
+def test_the_stacking_order(editor: ModuleType, mode: str, expected: str) -> None:
+    project = Project.new("Order")
+    project.menus[0].elements = [TextElement(id=name, text=name) for name in "abcd"]
+    session = editor.Editor(project)
+    menu_id = project.menus[0].id
+    session.apply("reorder_element", {"menu_id": menu_id, "element_id": "b", "mode": mode})
+    assert "".join(element.id for element in session.project.menus[0].elements) == expected
+
+
+def test_moving_resizing_and_aligning(editor: ModuleType) -> None:
+    project = Project.new("Place")
+    shape = ShapeElement(id="s", rect=Rect(10, 20, 200, 100))
+    locked = ShapeElement(id="l", rect=Rect(10, 20, 200, 100), locked=True)
+    project.menus[0].elements = [shape, locked]
+    session = editor.Editor(project)
+    menu_id = project.menus[0].id
+
+    def rect(element_id: str) -> tuple[int, ...]:
+        element = element_of(session, menu_id, element_id)
+        return element["x"], element["y"], element["width"], element["height"]
+
+    move = {"menu_id": menu_id, "x": 1900, "y": -50, "width": 5000, "height": 0}
+    session.apply("set_rect", {**move, "element_id": "s"})
+    assert rect("s") == (0, 0, 1920, 1)
+    session.apply("set_rect", {**move, "element_id": "l"})
+    session.apply("align_element", {"menu_id": menu_id, "element_id": "l", "mode": "right"})
+    assert rect("l") == (10, 20, 200, 100)  # locked: it stays
+    session.apply("set_rect", {**move, "element_id": "s", "x": 0, "width": 300, "height": 200})
+    session.apply("align_element", {"menu_id": menu_id, "element_id": "s", "mode": "right"})
+    session.apply("align_element", {"menu_id": menu_id, "element_id": "s", "mode": "vcenter"})
+    assert rect("s") == (1620, 440, 300, 200)
+
+
+def test_every_field_of_every_kind_of_element(editor: ModuleType, tmp_path: Path) -> None:
+    session = editor.Editor.new("blank")
+    menu_id = session.state()["menus"][0]["id"]
+    text, image, shape, button = (
+        added(session, menu_id, kind=kind) for kind in ("text", "image", "shape", "button")
+    )
+
+    def change(element_id: str, field: str, value: Any) -> dict[str, Any]:
+        where = {"menu_id": menu_id, "element_id": element_id, "field": field, "value": value}
+        session.apply("set_element", where)
+        return element_of(session, menu_id, element_id)
+
+    assert change(text, "name", "Title")["summary"] == "Title"
+    assert change(text, "visible", False)["visible"] is False
+    assert change(text, "locked", True)["locked"] is True
+    assert change(text, "text", "A\nB")["text"] == "A\nB"
+    assert change(text, "font.size", 72)["font"]["size"] == 72
+    assert change(text, "font.bold", False)["font"]["bold"] is False
+    assert change(text, "font.italic", True)["font"]["italic"] is True
+    assert change(text, "color", "#ff0000")["color"] == "#FF0000FF"
+    assert change(text, "align", "right")["align"] == "right"
+    picture = touch(tmp_path / "p.png").as_posix()
+    assert change(image, "path", picture)["path"] == picture
+    assert change(image, "fit", "contain")["fit"] == "contain"
+    assert change(image, "path", "")["missing"] is True
+    assert change(shape, "shape", "star")["shape"] == "star"
+    assert change(shape, "fill", "#11223344")["fill"] == "#11223344"
+    assert change(shape, "stroke_color", "#000000")["stroke_color"] == "#000000FF"
+    assert change(shape, "stroke_width", 4)["stroke_width"] == 4
+    assert change(shape, "corner_radius", 12)["corner_radius"] == 12
+    assert change(shape, "rotation", 90)["rotation"] == 90
+    assert change(button, "label", "Play")["label"] == "Play"
+    assert change(button, "font.size", 30)["font"]["size"] == 30
+    assert change(button, "style.corner_radius", 7)["style"]["corner_radius"] == 7
+    for state in ButtonState:
+        for field, value in (
+            ("fill", "#102030"),
+            ("border_color", "#405060"),
+            ("border_width", 3),
+            ("text_color", "#708090"),
+        ):
+            changed = change(button, f"style.{state.value}.{field}", value)
+            expected = value if isinstance(value, int) else normalize_color(value)
+            assert changed["style"][state.value][field] == expected
+    assert change(button, "thumbnail_time", "00:01:02.500")["thumbnail_time"] == "00:01:02.500"
+    assert change(button, "thumbnail_title_id", "x")["thumbnail_title_id"] == "x"
+    assert change(button, "thumbnail_title_id", "")["thumbnail_title_id"] is None
+
+
+def test_the_actions_and_the_navigation_of_a_button(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(sample_project)
+    menu_id = sample_project.menus[0].id
+    where = {"menu_id": menu_id, "element_id": "btn-play"}
+    actions = [{"kind": "set_subtitle"}, {"kind": "jump_menu"}]
+    session.apply("set_actions", {**where, "actions": actions})
+    play = element_of(session, menu_id, "btn-play")
+    assert [action["kind"] for action in play["actions"]] == ["set_subtitle", "jump_menu"]
+    assert play["actions"][0]["stream_number"] is None
+    session.apply("set_navigation", {**where, "direction": "right", "target": "btn-extras"})
+    assert element_of(session, menu_id, "btn-play")["navigation"]["right"] == "btn-extras"
+    session.apply("set_navigation", {**where, "direction": "right"})
+    assert element_of(session, menu_id, "btn-play")["navigation"]["right"] is None
+    with pytest.raises(KeyError):
+        session.apply("set_navigation", {**where, "direction": "up", "target": "nowhere"})
+    session.apply("auto_navigation", {"menu_id": menu_id})
+    scenes = element_of(session, menu_id, "btn-scenes")
+    assert (scenes["navigation"]["up"], scenes["navigation"]["down"]) == (
+        "btn-play",
+        "btn-extras",
+    )
+
+
+def test_the_look_of_a_button_given_to_the_others(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(sample_project)
+    menu_id, other = (menu.id for menu in sample_project.menus)
+    where = {"menu_id": menu_id, "element_id": "btn-play"}
+    session.apply("set_element", {**where, "field": "style.normal.fill", "value": "#123456"})
+    session.apply("copy_style", where)
+    assert element_of(session, menu_id, "btn-extras")["style"]["normal"]["fill"] == "#123456FF"
+    assert element_of(session, other, "btn-ch1")["style"]["normal"]["fill"] != "#123456FF"
+    session.apply("copy_style", {**where, "everywhere": True})
+    assert element_of(session, other, "btn-ch1")["style"]["normal"]["fill"] == "#123456FF"
+
+
+def test_the_menus(editor: ModuleType, sample_project: Project) -> None:
+    session = editor.Editor(sample_project)
+    main, chapters = (menu.id for menu in sample_project.menus)
+    added_menu = session.apply("add_menu", {})["menu_id"]
+    assert session.state()["menus"][-1]["name"] == "Menu 3"
+
+    copy = session.apply("duplicate_menu", {"menu_id": main})["menu_id"]
+    menus = session.state()["menus"]
+    assert [menu["id"] for menu in menus] == [main, copy, chapters, added_menu]
+    source, clone = menus[0], menus[1]
+    assert clone["name"] == f"{source['name']} (2)"
+    assert [e["x"] for e in clone["elements"]] == [e["x"] for e in source["elements"]]
+    assert not {e["id"] for e in clone["elements"]} & {e["id"] for e in source["elements"]}
+    play = next(e for e in clone["elements"] if e.get("label") == "Lire le film")
+    assert clone["default_button_id"] == play["id"]
+    assert play["navigation"]["down"] in {e["id"] for e in clone["elements"]}
+
+    session.apply("set_menu", {"menu_id": copy, "field": "name", "value": "Second"})
+    session.apply("set_top_menu", {"menu_id": copy})
+    assert session.state()["top_menu_id"] == copy
+    session.apply("delete_menu", {"menu_id": copy})
+    assert session.state()["top_menu_id"] == main
+    with pytest.raises(KeyError):
+        session.apply("set_menu", {"menu_id": copy, "field": "name", "value": "Gone"})
+
+
+def test_the_background_and_the_music_of_a_menu(
+    editor: ModuleType, tmp_path: Path, ffprobe: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = editor.Editor.new("blank")
+    menu_id = session.state()["menus"][0]["id"]
+
+    def change(field: str, value: Any) -> dict[str, Any]:
+        session.apply("set_menu", {"menu_id": menu_id, "field": field, "value": value})
+        return session.state()["menus"][0]
+
+    image = touch(tmp_path / "back.png").as_posix()
+    assert change("background.color", "#336699")["background"]["color"] == "#336699FF"
+    assert change("background.kind", "image")["background"]["kind"] == "image"
+    assert change("background.image_path", image)["background"]["image"] == image
+    assert change("background.fit", "contain")["background"]["fit"] == "contain"
+    video = touch(tmp_path / "loop.mp4").as_posix()
+    assert change("background.video_path", video)["background"]["video"] == video
+    with pytest.raises(editor.EditError):
+        change("elements", [])
+
+    song = touch(tmp_path / "song.mp3")
+    session.apply("set_music", {"menu_id": menu_id, "path": song.as_posix()})
+    assert session.state()["menus"][0]["music"] == song.as_posix()
+
+    def silent(path: Path) -> MediaInfo:
+        return MediaInfo(path=path)
+
+    monkeypatch.setattr(media_import, "probe_media", silent)
+    with pytest.raises(ProbeError):
+        session.apply("set_music", {"menu_id": menu_id, "path": video})
+    assert session.state()["menus"][0]["music"] == song.as_posix()
+    session.apply("set_music", {"menu_id": menu_id})
+    assert session.state()["menus"][0]["music"] is None
+
+
+# --------------------------------------------------------------------------- #
+# Titles
+# --------------------------------------------------------------------------- #
+def test_videos_fill_the_slots_then_become_titles(
+    editor: ModuleType, tmp_path: Path, ffprobe: None
+) -> None:
+    session = editor.Editor.new("movie-bonuses")
+    slots = [title["id"] for title in session.state()["titles"]]
+    assert session.state()["empty_slots"] == len(slots) == 4
+    videos = [touch(tmp_path / f"Part {n}.mkv").as_posix() for n in (10, 2, 1, 3, 4)]
+
+    result = session.apply("add_videos", {"paths": videos})
+    assert result["errors"] == [] and len(result["added"]) == 1
+    titles = session.state()["titles"]
+    assert [title["file"] for title in titles] == [
+        "Part 1.mkv",
+        "Part 2.mkv",
+        "Part 3.mkv",
+        "Part 4.mkv",
+        "Part 10.mkv",
+    ]
+    assert session.state()["empty_slots"] == 0
+    assert titles[0]["id"] == slots[0] and titles[-1]["id"] == result["added"][0]
+    assert titles[0]["duration_ms"] == 600_000 and titles[0]["status"]
+    assert titles[0]["details"] and titles[0]["source_chapters"] == 2
+    assert [track["number"] for track in titles[0]["audio"]] == [1, 2]
+    session.undo()
+    assert session.state()["empty_slots"] == 4
+
+
+def test_a_video_that_cannot_be_read_is_added_and_said(
+    editor: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(path: Path) -> MediaInfo:
+        raise ProbeError("abîmé")
+
+    monkeypatch.setattr(media_import, "probe_media", broken)
+    session = editor.Editor.new("blank")
+    video = touch(tmp_path / "film.mkv").as_posix()
+    assert session.apply("add_videos", {"paths": [video]})["errors"] == ["abîmé"]
+    [title] = session.state()["titles"]
+    assert (title["name"], title["symbol"], title["duration_ms"]) == ("film", "?", 0)
+
+
+def test_the_titles(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None:
+    session = editor.Editor.new("blank")
+    videos = [touch(tmp_path / name).as_posix() for name in ("a.mkv", "b.mkv")]
+    a, b = session.apply("add_videos", {"paths": videos})["added"]
+
+    def title(title_id: str) -> dict[str, Any]:
+        return next(each for each in session.state()["titles"] if each["id"] == title_id)
+
+    session.apply("set_title", {"title_id": a, "field": "name", "value": "Le film"})
+    session.apply("set_title", {"title_id": a, "field": "encoding", "value": "transcode"})
+    assert (title(a)["name"], title(a)["encoding"]) == ("Le film", "transcode")
+    with pytest.raises(editor.EditError):
+        session.apply("set_title", {"title_id": a, "field": "source_path", "value": "x"})
+    action = {"kind": "jump_title", "title_id": b}
+    session.apply("set_end_action", {"title_id": a, "action": action})
+    assert title(a)["end_action"]["title_id"] == b
+    session.apply("move_title", {"title_id": b, "delta": -5})
+    assert [each["id"] for each in session.state()["titles"]] == [b, a]
+    other = touch(tmp_path / "c.mkv").as_posix()
+    assert session.apply("assign_video", {"title_id": a, "path": other}) == {"errors": []}
+    assert (title(a)["name"], title(a)["file"]) == ("Le film", "c.mkv")
+    session.apply("delete_title", {"title_id": b})
+    assert [each["id"] for each in session.state()["titles"]] == [a]
+
+
+def test_the_empty_slots_are_removed(editor: ModuleType) -> None:
+    session = editor.Editor.new("series")
+    session.apply("remove_empty_slots", {})
+    assert session.state()["titles"] == [] and session.state()["empty_slots"] == 0
+
+
+def test_the_chapters(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None:
+    session = editor.Editor.new("blank")
+    video = touch(tmp_path / "a.mkv").as_posix()
+    [film] = session.apply("add_videos", {"paths": [video]})["added"]
+
+    def chapters() -> list[tuple[str, str]]:
+        [title] = session.state()["titles"]
+        return [(chapter["time"], chapter["name"]) for chapter in title["chapters"]]
+
+    assert [time for time, _ in chapters()] == ["00:00:00.000", "00:05:00.000"]
+    session.apply("add_chapter", {"title_id": film, "time": "00:02:00"})
+    session.apply("add_chapter", {"title_id": film})  # after the last one
+    assert [time for time, _ in chapters()] == [
+        "00:00:00.000",
+        "00:02:00.000",
+        "00:05:00.000",
+        "00:06:00.000",
+    ]
+    session.apply("edit_chapter", {"title_id": film, "index": 1, "name": "  Ensuite  "})
+    session.apply("edit_chapter", {"title_id": film, "index": 1, "time": "00:07:00"})
+    assert chapters()[-1] == ("00:07:00.000", "Ensuite")
+    for refused in ("00:07:00", "00:10:00", "never"):
+        with pytest.raises(ValueError):
+            session.apply("add_chapter", {"title_id": film, "time": refused})
+    session.apply("delete_chapter", {"title_id": film, "index": 0})
+    assert chapters()[0][0] == "00:05:00.000"
+    session.apply("auto_chapters", {"title_id": film, "minutes": 4})
+    assert [time for time, _ in chapters()] == ["00:00:00.000", "00:04:00.000", "00:08:00.000"]
+    session.apply("import_chapters", {"title_id": film})
+    assert len(chapters()) == 2
+
+
+def test_no_chapters_without_the_analysis(editor: ModuleType) -> None:
+    session = editor.Editor.new("movie")
+    slot = session.state()["titles"][0]["id"]
+    with pytest.raises(editor.EditError):
+        session.apply("auto_chapters", {"title_id": slot, "minutes": 5})
+    with pytest.raises(editor.EditError):
+        session.apply("import_chapters", {"title_id": slot})
+
+
+def test_the_audio_tracks(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None:
+    session = editor.Editor.new("blank")
+    video = touch(tmp_path / "a.mkv").as_posix()
+    [film] = session.apply("add_videos", {"paths": [video]})["added"]
+
+    def audio() -> list[tuple[int, bool, str, int | None]]:
+        [title] = session.state()["titles"]
+        return [
+            (track["stream_index"], track["enabled"], track["language"], track["number"])
+            for track in title["audio"]
+        ]
+
+    session.apply("set_audio", {"title_id": film, "stream_index": 2, "language": "spa"})
+    session.apply("move_audio", {"title_id": film, "stream_index": 2, "delta": -1})
+    assert audio() == [(2, True, "spa", 1), (1, True, "fre", 2)]
+    session.apply("set_audio", {"title_id": film, "stream_index": 2, "enabled": False})
+    assert audio() == [(2, False, "spa", None), (1, True, "fre", 1)]
+    with pytest.raises(ValueError):  # the last checked track
+        session.apply("set_audio", {"title_id": film, "stream_index": 1, "enabled": False})
+
+
+def test_the_subtitles(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None:
+    session = editor.Editor.new("blank")
+    video = touch(tmp_path / "a.mkv").as_posix()
+    [film] = session.apply("add_videos", {"paths": [video]})["added"]
+    srt = touch(tmp_path / "a.en.srt").as_posix()
+
+    def subtitles() -> list[tuple[bool, str, bool, bool]]:
+        [title] = session.state()["titles"]
+        return [
+            (track["enabled"], track["language"], track["default"], track["file"])
+            for track in title["subtitles"]
+        ]
+
+    session.apply("add_subtitle_file", {"title_id": film, "path": srt})
+    session.apply("add_subtitle_file", {"title_id": film, "path": srt})  # once is enough
+    assert subtitles() == [(True, "fre", False, False), (True, "eng", False, True)]
+    session.apply("default_subtitle", {"title_id": film, "position": 1})
+    assert subtitles()[1] == (True, "eng", True, True)
+    session.apply("set_subtitle", {"title_id": film, "position": 1, "enabled": False})
+    assert subtitles()[1] == (False, "eng", False, True)  # no longer at startup
+    with pytest.raises(ValueError):
+        session.apply("default_subtitle", {"title_id": film, "position": 1})
+    session.apply("set_subtitle", {"title_id": film, "position": 0, "enabled": True})
+    session.apply("set_subtitle", {"title_id": film, "position": 0, "language": "ger"})
+    session.apply("move_subtitle", {"title_id": film, "position": 1, "delta": -1})
+    assert subtitles() == [(False, "eng", False, True), (True, "ger", False, False)]
+    with pytest.raises(ValueError):  # a track of the video is unchecked, not removed
+        session.apply("remove_subtitle", {"title_id": film, "position": 1})
+    session.apply("remove_subtitle", {"title_id": film, "position": 0})
+    session.apply("default_subtitle", {"title_id": film})
+    assert subtitles() == [(True, "ger", False, False)]
+
+
+# --------------------------------------------------------------------------- #
+# Disc and colors
+# --------------------------------------------------------------------------- #
+def test_the_disc_settings(editor: ModuleType) -> None:
+    session = editor.Editor.new("movie")
+    choices = editor.choices()
+    offered = {
+        "frame_rate": choices["frame_rates"],
+        "disc_type": choices["disc_types"],
+        "video_quality": choices["video_qualities"],
+        "subtitle_size": choices["subtitle_sizes"],
+        "subtitle_color": choices["subtitle_colors"],
+    }
+    for field, values in offered.items():
+        for value in values:
+            session.apply("set_disc", {"field": field, "value": value["key"]})
+            assert session.state()["disc"][field] == value["key"]
+            assert value["name"]
+    session.apply("set_disc", {"field": "volume_label", "value": "SUMMER"})
+    assert session.state()["disc"]["volume_label"] == "SUMMER"
+    with pytest.raises(editor.EditError):
+        session.apply("set_disc", {"field": "menu_resolution", "value": "1080p"})
+    with pytest.raises(ValueError):
+        session.apply("set_disc", {"field": "disc_type", "value": "dvd"})
+    title = session.state()["titles"][0]["id"]
+    session.apply("set_first_play", {"action": {"kind": "jump_title", "title_id": title}})
+    assert session.state()["first_play"]["kind"] == "jump_title"
+
+
+def test_the_choices_name_every_template_shape_and_language(editor: ModuleType) -> None:
+    choices = editor.choices()
+    assert [each["key"] for each in choices["templates"]] == [t.key for t in templates()]
+    assert {each["key"] for each in choices["shapes"]} == {shape.value for shape in ShapeKind}
+    codes = [each["code"] for each in choices["languages"]]
+    assert len(codes) == len(set(codes)) and {"und", "fre", "eng"} <= set(codes)
+    session = editor.Editor.new("blank")
+    for template in choices["templates"]:
+        for variant in [None, *(v["key"] for v in template["variants"])]:
+            assert editor.Editor.new(template["key"], variant).state()["menus"]
+    with pytest.raises(KeyError):
+        editor.Editor.new("movie", "no-such-variant")
+    assert session.state()["variants"] == []
+
+
+def fills(session: Any) -> set[str]:
+    return {
+        element["style"]["normal"]["fill"]
+        for menu in session.state()["menus"]
+        for element in menu["elements"]
+        if element["kind"] == "button"
+    }
+
+
+def current(session: Any) -> list[str]:
+    return [v["key"] for v in session.state()["variants"] if v["current"]]
+
+
+@pytest.mark.parametrize("recorded", [True, False])
+def test_the_colors_of_a_template(editor: ModuleType, recorded: bool) -> None:
+    project = build_template("wedding", "blush")
+    if not recorded:  # as a project made by BDStyler before 0.14
+        project.coloring = None
+    session = editor.Editor(project)
+    assert [v["key"] for v in session.state()["variants"]] == ["ivory", "blush", "sage"]
+    assert current(session) == ["blush"]
+    blush = fills(session)
+    session.apply("use_variant", {"variant": "sage"})
+    assert current(session) == ["sage"] and fills(session) != blush
+    assert session.project.coloring is not None
+    session.undo()
+    assert current(session) == ["blush"] and fills(session) == blush
+
+
+def test_a_color_replaced_everywhere(editor: ModuleType) -> None:
+    session = editor.Editor.new("movie")
+    palette = session.state()["palette"]
+    assert palette and all(entry["count"] > 0 for entry in palette)
+    old = palette[0]["color"]
+    session.apply("replace_color", {"old": old, "new": "#00FF00"})
+    colors = {entry["color"] for entry in session.state()["palette"]}
+    assert "#00FF00" in colors and old not in colors
+
+
+def test_no_variant_without_a_template(editor: ModuleType, sample_project: Project) -> None:
+    session = editor.Editor(sample_project)
+    assert session.state()["variants"] == []
+    with pytest.raises(editor.EditError):
+        session.apply("use_variant", {"variant": "red"})
+
+
+def test_the_choices_of_the_properties_are_those_of_the_model(editor: ModuleType) -> None:
+    choices = editor.choices()
+    expected = {
+        "encodings": EncodingMode,
+        "action_kinds": ActionKind,
+        "background_kinds": BackgroundKind,
+        "fits": FitMode,
+        "aligns": TextAlign,
+        "button_states": ButtonState,
+        "directions": Direction,
+    }
+    for key, values in expected.items():
+        assert [each["key"] for each in choices[key]] and {
+            each["key"] for each in choices[key]
+        } == {value.value for value in values}
+        assert all(each["name"] for each in choices[key])
+    project = Project.new("Order")
+    project.menus[0].elements = [TextElement(id="a"), TextElement(id="b")]
+    session = editor.Editor(project)
+    menu_id = project.menus[0].id
+    for order in choices["orders"]:
+        where = {"menu_id": menu_id, "element_id": "a"}
+        session.apply("reorder_element", {**where, "mode": order["key"]})
+    for alignment in choices["alignments"]:
+        where = {"menu_id": menu_id, "element_id": "a"}
+        session.apply("align_element", {**where, "mode": alignment["key"]})
+
+
+# --------------------------------------------------------------------------- #
+# Compiling
+# --------------------------------------------------------------------------- #
+def test_a_disc_of_videos_opens_in_the_editor(
+    editor: ModuleType, tmp_path: Path, ffprobe: None
+) -> None:
+    from bdstyler_android import films_disc
+
+    work = tmp_path / "disc"
+    video = touch(tmp_path / "DCIM" / "clip.mp4")
+    planned = films_disc.plan_disc([video], "movie", work)
+    text = planned["texts"][0]
+    recovery = tmp_path / "recovery"
+
+    session = editor.Editor.prepared(work, "SUMMER", {text["id"]: "Été"}, recovery=recovery)
+    state = session.state()
+    assert (state["name"], state["disc"]["volume_label"]) == ("SUMMER", "SUMMER")
+    assert state["dirty"] and state["file_name"] is None
+    assert any(
+        element.get("text") == "Été" or element.get("label") == "Été"
+        for menu in state["menus"]
+        for element in menu["elements"]
+    )
+    assert state["titles"][0]["path"] == video.as_posix()
+    assert [each["session"] for each in editor.recoverable(recovery)] == [session.session]
+
+
+def test_what_the_compilation_reads(
+    editor: ModuleType, tmp_path: Path, sample_project: Project
+) -> None:
+    file = disc(tmp_path / "disc", sample_project)
+    session = opened(editor, file, file.parent)
+    work = tmp_path / "work"
+    touch(work / "left over")
+
+    checked = session.check(work)
+    assert set(checked) == {"errors", "warnings", "size_bound", "room"}
+    (file.parent / "films/bonus.mp4").unlink()
+    assert any("bonus.mp4" in error for error in session.check(work)["errors"])
+
+    assert session.write_copy(work) == sample_project.name
+    assert [child.name for child in work.iterdir()] == ["project.bdstyler"]
+    copy = load_project(work / "project.bdstyler")
+    assert copy.titles[0].source_path == file.parent / "films/demo.mkv"
+    assert session.state()["dirty"] is False  # the copy is not a save
+
+
+# --------------------------------------------------------------------------- #
+# The bridge: what Kotlin calls
+# --------------------------------------------------------------------------- #
+@pytest.fixture
+def bridge(editor: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    from bdstyler_android import bridge
+
+    monkeypatch.setattr(bridge, "_files_dir", tmp_path / "files")
+    monkeypatch.setattr(bridge, "_editor", None)
+    monkeypatch.setattr(bridge, "_pictures", None)
+    return bridge
+
+
+def answer(text: str) -> dict[str, Any]:
+    result = json.loads(text)
+    assert isinstance(result, dict)
+    return result
+
+
+def test_the_bridge_of_the_editor(bridge: ModuleType, tmp_path: Path) -> None:
+    assert answer(bridge.editor_state()) == {"state": None}
+    assert json.loads(bridge.editor_choices())["templates"]
+    made = answer(bridge.editor_new("movie", ""))
+    assert made["error"] is None and made["state"]["menus"]
+    menu = made["state"]["menus"][0]
+
+    rename = json.dumps({"name": "Summer"})
+    changed = answer(bridge.editor_edit("set_name", rename, ""))
+    assert (changed["state"]["name"], changed["error"]) == ("Summer", None)
+    refused = answer(bridge.editor_edit("delete_menu", json.dumps({"menu_id": "no"}), ""))
+    assert refused["error"] and refused["state"]["name"] == "Summer"
+    added = answer(
+        bridge.editor_edit("add_element", json.dumps({"menu_id": menu["id"], "kind": "text"}), "")
+    )
+    assert added["result"]["element_id"]
+    assert answer(bridge.editor_undo())["state"]["can_redo"]
+    assert answer(bridge.editor_redo())["state"]["can_undo"]
+
+    pictures = answer(bridge.editor_pictures(menu["id"], "normal"))
+    picture = next(iter(pictures.values()))
+    assert len(bridge.editor_picture(picture["key"])) == 4 * picture["width"] * picture["height"]
+    assert bridge.editor_picture("unknown") == b""
+    assert answer(bridge.editor_pictures("no such menu", "normal")) == {}
+
+    [kept] = json.loads(bridge.editor_recoverable())
+    assert kept["name"] == "Summer"
+    out = tmp_path / "saved" / "summer.bdstyler"
+    assert answer(bridge.editor_export(str(out), str(out.parent))) == {"error": None}
+    saved = answer(bridge.editor_saved(out.name, str(out.parent), "content://summer"))
+    assert saved["state"]["dirty"] is False and saved["state"]["file_name"] == out.name
+    assert json.loads(bridge.editor_recoverable()) == []
+
+    work = tmp_path / "work"
+    assert answer(bridge.editor_check(str(work)))["errors"]  # the slots are empty
+    assert answer(bridge.editor_write_copy(str(work))) == {"name": "Summer", "error": None}
+
+    opened_again = answer(bridge.editor_open(str(out), out.name, str(out.parent), "content://x"))
+    assert opened_again["error"] is None and opened_again["state"]["name"] == "Summer"
+    broken = tmp_path / "broken.bdstyler"
+    broken.write_text("{}", encoding="utf-8")
+    failed = answer(bridge.editor_open(str(broken), broken.name, "", "content://y"))
+    assert failed["error"] and failed["state"] is None
+    assert answer(bridge.editor_state())["state"]["name"] == "Summer"  # still the one before
+
+    answer(bridge.editor_edit("set_name", json.dumps({"name": "Lost"}), ""))
+    [kept] = json.loads(bridge.editor_recoverable())
+    restored = answer(bridge.editor_restore(kept["session"]))
+    assert restored["state"]["name"] == "Lost" and restored["state"]["dirty"]
+    assert answer(bridge.editor_close()) == {}
+    assert json.loads(bridge.editor_recoverable()) == []
+    assert answer(bridge.editor_state()) == {"state": None}
+
+
+def test_unsaved_changes_can_be_given_up_from_the_list(bridge: ModuleType, tmp_path: Path) -> None:
+    bridge.editor_new("blank", "")
+    bridge.editor_edit("set_name", json.dumps({"name": "x"}), "")
+    [kept] = json.loads(bridge.editor_recoverable())
+    bridge.editor_discard(kept["session"])
+    assert json.loads(bridge.editor_recoverable()) == []
+
+
+def test_the_bridge_compiles_the_copy(
+    bridge: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from bdstyler_android import films_disc
+
+    asked: dict[str, Any] = {}
+
+    def compile_project(folder: Path, output_dir: Path, report: Any, **options: Any) -> Any:
+        asked.update(folder=folder, output_dir=output_dir, report=report, **options)
+        return {"ok": True}
+
+    monkeypatch.setattr(films_disc, "compile_project", compile_project)
+    result = bridge.compile_project(str(tmp_path / "w"), str(tmp_path / "o"), True, None, None)
+    assert json.loads(result) == {"ok": True}
+    assert (asked["folder"], asked["output_dir"]) == (tmp_path / "w", tmp_path / "o")
+    assert (asked["draft"], asked["cancel"], asked["report"]) == (True, None, None)
+
+
+def test_every_text_of_the_android_python_is_translated() -> None:
+    """The texts of ``bdstyler_android`` are those of the core and of the desktop: each has its
+    translations (``tools/i18n.py`` reads only ``src/bdstyler``).
+    """
+    catalogs = ANDROID_PYTHON.parents[4] / "src" / "bdstyler" / "locale"
+    known = {
+        message.msgid
+        for message in parse_po((catalogs / "bdstyler.pot").read_text(encoding="utf-8"))
+    }
+    used = {}
+    for file in sorted((ANDROID_PYTHON / "bdstyler_android").rglob("*.py")):
+        for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id in ("tr", "trn", "tr_noop")
+            ):
+                first = node.args[0]
+                assert isinstance(first, ast.Constant) and isinstance(first.value, str), file
+                used[first.value] = file.name
+    assert used
+    assert {text: file for text, file in used.items() if text not in known} == {}

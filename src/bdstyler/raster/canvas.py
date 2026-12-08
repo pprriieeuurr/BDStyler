@@ -104,6 +104,15 @@ class Canvas:
                     values = bytes(_SUMS[value + _UNDER[a][below]] for value, a, below in layers)
                 plane[part] = values
 
+    def premultiplied(self) -> bytes:
+        """The pixels, four bytes each, the colors multiplied by the opacity: as an Android
+        bitmap holds them.
+        """
+        pixels = bytearray(4 * self.width * self.height)
+        for channel, plane in enumerate(self._planes):
+            pixels[channel::4] = plane
+        return bytes(pixels)
+
     def rgb(self) -> bytes:
         """The pixels, three bytes each, over black."""
         pixels = bytearray(3 * self.width * self.height)
