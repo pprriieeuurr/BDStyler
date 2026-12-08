@@ -9,12 +9,13 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 0.16.0, pre-alpha.** The whole pipeline works and its output has been read back by independent
+> **Version 0.16.1, pre-alpha.** The whole pipeline works and its output has been read back by independent
 > software (libbluray, VLC), but only one set-top player has tried it, an LG BD350. On the first discs,
 > menus, playback, sound, chapters and most subtitles worked there, and three defects it revealed are being
-> fixed; on discs made by versions 0.4.0 to 0.10.0, it drew **none of the buttons** of the menus — fixed in
-> 0.11.0, a fix that this player has not tried yet ([QUALIFICATION §5](docs/QUALIFICATION.md)). **No
-> compatibility is promised** with other players: do not burn anything counting on it.
+> fixed — the subtitle track chosen in a menu shows there since 0.16.1. On discs made by versions 0.4.0 to
+> 0.10.0, it drew **none of the buttons** of the menus; fixed in 0.11.0, it draws those of the discs made
+> since ([QUALIFICATION §5](docs/QUALIFICATION.md)). **No compatibility is promised** with other players: do
+> not burn anything counting on it.
 
 ## Contents
 

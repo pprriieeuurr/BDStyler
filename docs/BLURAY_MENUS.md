@@ -429,7 +429,8 @@ lists that track first, and asks for track 1:
   that chooses nothing but first tracks is written as before.
 
 Checked by the judge `diagnostics/semantics.py`, which runs the commands and judges the track by its number
-and by the first track listed; the copies not yet tried on a player.
+and by the first track listed. On 2026-12-08, that player showed the track chosen from a menu with such a
+copy ([QUALIFICATION §5](QUALIFICATION.md#5-results), trial disc ESSAI_ST).
 
 ### 10.4 IG stream (`igs.py`)
 

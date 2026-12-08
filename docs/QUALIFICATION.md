@@ -557,7 +557,10 @@ palettes of the menus apart: on every disc, each of their values is in range (Y 
   be compiled again.
 * **This is a hypothesis until a player says so**: of what sets the palettes that this player drew apart
   from those it did not, entry 255 is the part that it has not shown it accepts elsewhere, and a rule of
-  the format that only the latter broke; but the fixed disc has not been played yet.
+  the format that only the latter broke; but the fixed disc had not been played yet.
+* **Borne out on 2026-12-08**: the player draws the buttons of the discs made with the fix that it was given
+  that day, the owner's disc made with 0.16.0, whose menu they used, and the trial disc ESSAI_ST (both
+  below).
 * **The subtitles** are not concerned: the palette of `bdmv/pgs.py` has 241 entries, 0 to 240. A PGS track
   **copied** from a video goes through as it is.
 
@@ -630,14 +633,14 @@ PG PIDs `0x1200` (`eng`) and `0x1201` (`fre`), whose streams, decoded, hold Engl
   asks for track 1 ([BLURAY_MENUS §10.3](BLURAY_MENUS.md#103-hdmv-navigation-command-12-bytes--insn-4-bytes--dst-4-bytes--src-4-bytes)).
 * **Judge**: `diagnostics/semantics.py` now judges the track by its number **and** by the first track
   listed; a disc made by 0.16.0 that chooses a second track fails the latter.
-* **A hypothesis until the player says so**: the trial disc below.
+* **Seen to hold on the player** the same day, with the trial disc below.
 
 #### Trial disc ESSAI_ST — built on 2026-12-08
 
 Made by a script of its own (not in the repository): three movies of 45 s, each with two subtitle tracks
 that announce themselves, 1 "ENGLISH subtitles (track 1)", 2 "Sous-titres FRANÇAIS (piste 2)", and a menu:
 
-| Button | The title's object | libbluray | This player, as deduced |
+| Button | The title's object | libbluray | This player: expected, and seen |
 | --- | --- | --- | --- |
 | "Essai A (français)" | as 0.16.0 writes it: the number alone | French | **English**: the control |
 | "Essai B (français)" | the fix: a copy listing French first, track 1 | French | French |
@@ -645,10 +648,12 @@ that announce themselves, 1 "ENGLISH subtitles (track 1)", 2 "Sous-titres FRANÇ
 | "Essai B en anglais" | B, English chosen | English | English |
 | "B sans sous-titres" | B, subtitles off | none | none |
 
-If B shows French, the fix holds. Also worth noting, as the copies keep every track: during B, switch to
-English with the player's subtitle key, go back to the menu and choose "Essai B (français)" again — which
-language then?
-
 Burned on 2026-12-08 on the BD-RE of disc A (`bdstyler-cli burn --overwrite`, with the owner's agreement;
-image `2344b351…94d0`, 10.7 MB): written and read back identical to the image, in 30 s. Not yet tried on
-the player.
+image `2344b351…94d0`, 10.7 MB): written and read back identical to the image, in 30 s.
+
+**Result, the same day, on the LG BD350: all as in the last column** — the control A shows English, B and C
+show French, "B en anglais" English, "B sans sous-titres" nothing, and the buttons of the menu are drawn.
+**The fix holds.** Release 0.16.1 keeps variant B, which leaves every language to the subtitle key.
+
+Not reported yet, and worth asking, as the copies keep every track: during B, switch to English with the
+player's subtitle key, go back to the menu and choose "Essai B (français)" again — which language then?

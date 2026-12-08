@@ -6,6 +6,31 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 what a project file holds (older projects are migrated when they are opened), and no compatibility with
 set-top players is promised (see the warning of the [README](README.md)).
 
+## 0.16.1 — 2026-12-08
+
+The subtitle track chosen in a menu now shows on the set-top player that ignored its number (an LG BD350,
+tried with a short disc made for it). Compile your project again to make such a disc.
+
+### Fixed
+
+* **A second subtitle track chosen in a menu did not show on that player**: "off" held, but every choice
+  showed the first track. The player applied the "shown" flag of the command, not its track number, and
+  showed the first track listed by the PlayList. A title that shows another track than its first one,
+  chosen in a menu or "at start", now plays a copy of its PlayList that lists that track first, and asks
+  for track 1. The player's subtitle key still goes through all the tracks. Software that lists the
+  PlayLists of the disc (VLC's list of titles) shows such a copy as a title of its own; the menus are not
+  concerned.
+
+### Changed
+
+* Checked against its project ("Diagnose a disc…", `bdstyler-cli inspect --project`), a disc has its
+  subtitle tracks judged by their number and by their order in the PlayList.
+
+### Known limit
+
+* The audio track chosen with a button is still set by its number alone: that player may ignore it too
+  (not checked).
+
 ## 0.16.0 — 2026-12-07
 
 The disc keeps the subtitles chosen in a menu: each title started afterwards shows them. **Not tried on a
