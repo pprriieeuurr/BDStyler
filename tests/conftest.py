@@ -109,6 +109,7 @@ def no_real_drive(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
         (windows, "_cfgmgr32"),
         (linux, "_open"),
         (linux, "_ioctl"),
+        (linux, "_run"),
         (macos, "_run"),
         (macos, "_start"),
     ):

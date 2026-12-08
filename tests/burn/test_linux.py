@@ -226,6 +226,58 @@ class TestTheClaim:
         Mmc(transport).test_unit_ready()  # the drive can still be looked at
         transport.close()
 
+    def test_a_disc_that_the_desktop_mounted_is_unmounted(
+        self, kernel: Kernel, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        ran: list[list[str]] = []
+
+        def udisksctl(command: list[str]) -> int:
+            ran.append(command)
+            kernel.mounted = False
+            return 0
+
+        monkeypatch.setattr(
+            linux.shutil,
+            "which",
+            lambda name: "/usr/bin/udisksctl" if name == "udisksctl" else None,
+        )
+        monkeypatch.setattr(linux, "_run", udisksctl)
+        kernel.mounted = True
+        transport = LinuxTransport("/dev/sr0")
+        transport.claim()
+        assert ran == [["/usr/bin/udisksctl", "unmount", "--no-user-interaction", "-b", "/dev/sr0"]]
+        assert list(kernel.descriptors.values()) == [True]
+        transport.close()
+
+    @pytest.mark.parametrize("answer", [1, OSError("no such program"), "timeout"])
+    def test_a_disc_that_stays_mounted(
+        self, kernel: Kernel, monkeypatch: pytest.MonkeyPatch, answer: object
+    ) -> None:
+        def udisksctl(command: list[str]) -> int:
+            if answer == "timeout":
+                raise subprocess.TimeoutExpired(command, 30.0)
+            if isinstance(answer, OSError):
+                raise answer
+            return int(str(answer))  # its files are open: the disc stays
+
+        monkeypatch.setattr(linux.shutil, "which", lambda name: f"/usr/bin/{name}")
+        monkeypatch.setattr(linux, "_run", udisksctl)
+        kernel.mounted = True
+        transport = LinuxTransport("/dev/sr0")
+        with pytest.raises(TransportError) as refusal:
+            transport.claim()
+        assert refusal.value.in_use
+        Mmc(transport).test_unit_ready()
+        transport.close()
+
+    def test_a_drive_that_is_free_is_not_unmounted(
+        self, kernel: Kernel, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(linux, "_run", lambda command: pytest.fail("nothing to unmount"))
+        transport = LinuxTransport("/dev/sr0")
+        transport.claim()
+        transport.close()
+
     def test_a_device_that_the_user_may_not_write_to(self, kernel: Kernel) -> None:
         kernel.denied = True
         with pytest.raises(TransportError) as refusal:

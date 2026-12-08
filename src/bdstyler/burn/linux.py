@@ -7,7 +7,9 @@ through ``ioctl(SG_IO)`` with an ``sg_io_hdr`` — what libburn and growisofs do
 
 For a burn, the device is opened again with ``O_EXCL`` (:meth:`LinuxTransport.claim`): the
 kernel refuses it while a file system of the disc is mounted or while another program holds the
-drive that way, and refuses them in turn for as long as BDStyler holds it. For the same time
+drive that way, and refuses them in turn for as long as BDStyler holds it. A desktop mounts a
+disc that holds something as soon as it is put in (a BD-RE to burn again): BDStyler then
+unmounts it (``udisksctl``), which fails while files of the disc are open. For the same time
 the session is asked not to go to sleep (``systemd-inhibit``, when it is there), a request that
 ends with the burn, and with BDStyler if it dies first.
 
@@ -24,6 +26,7 @@ from __future__ import annotations
 import contextlib
 import ctypes
 import errno
+import logging
 import math
 import os
 import shutil
@@ -49,6 +52,8 @@ from .system_tool import system_environment
 
 __all__ = ["LinuxTransport", "drives", "open_drive"]
 
+_LOG = logging.getLogger(__name__)
+
 SG_IO = 0x2285
 SG_DXFER_NONE, SG_DXFER_TO_DEV, SG_DXFER_FROM_DEV = -1, -2, -3
 #: ``driver_status``: the sense data of the drive are there.
@@ -59,6 +64,8 @@ SENSE_SIZE = 64
 _SAFE_TRANSFER = 64 * 1024
 #: Seconds given to the program that keeps the session awake to end, then to obey.
 _AWAKE_PATIENCE = 5.0
+#: Seconds given to the unmounting of a disc.
+_UNMOUNT_PATIENCE = 30.0
 _SYS_BLOCK = Path("/sys/block")
 #: ``host_status`` values that a burn can meet, for the journal.
 _HOST_ERRORS = {
@@ -135,6 +142,37 @@ def _open(path: str, *, exclusive: bool) -> int:
 
 def _close(descriptor: int) -> None:
     os.close(descriptor)
+
+
+def _run(command: list[str]) -> int:
+    """Runs a program of the system to its end; its exit code."""
+    done = subprocess.run(
+        command,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        timeout=_UNMOUNT_PATIENCE,
+        env=system_environment(),  # a program of the system: not the libraries of BDStyler
+        check=False,
+    )
+    return done.returncode
+
+
+def _unmount(path: str) -> bool:
+    """Unmounts the file system of the disc in ``path``; ``False``: it stays, or was not there.
+
+    ``udisksctl`` unmounts without a password what the desktop mounted for who sits at the
+    machine; ``--no-user-interaction``: never a question that nobody would see.
+    """
+    program = shutil.which("udisksctl")
+    if program is None:
+        return False
+    try:
+        code = _run([program, "unmount", "--no-user-interaction", "-b", path])
+    except (OSError, subprocess.SubprocessError) as exc:
+        _LOG.info("the disc of %s could not be unmounted: %s", path, exc)
+        return False
+    _LOG.info("udisksctl unmount of %s: exit code %d", path, code)
+    return code == 0
 
 
 def _text(path: Path) -> str:
@@ -229,7 +267,12 @@ class LinuxTransport:
     def claim(self) -> None:
         if self._exclusive:
             return
-        held = _open(self.path, exclusive=True)
+        try:
+            held = _open(self.path, exclusive=True)
+        except TransportError as refused:
+            if not refused.in_use or not _unmount(self.path):
+                raise
+            held = _open(self.path, exclusive=True)
         if self._descriptor is not None:
             _close(self._descriptor)
         self._descriptor, self._exclusive = held, True
