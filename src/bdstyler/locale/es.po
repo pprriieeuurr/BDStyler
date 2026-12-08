@@ -721,11 +721,11 @@ msgstr "Botón «{label}» oculto: no se graba ni se puede seleccionar."
 
 #: bdstyler/bdmv/plan.py
 msgid ""
-"Musique des menus : fonction expérimentale, relue par des logiciels mais "
-"qu'aucune platine n'a encore jouée."
+"Musique des menus : fonction expérimentale, relue par des logiciels et "
+"encore peu essayée sur platine."
 msgstr ""
-"Música de los menús: función experimental, releída por programas pero que "
-"ningún reproductor ha reproducido todavía."
+"Música de los menús: función experimental, releída por programas y poco "
+"probada todavía en un reproductor."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -4724,16 +4724,15 @@ msgstr "No se lleva ningún registro para esta ventana."
 #, python-brace-format
 msgid ""
 "<b>BDStyler {version}</b><br>Authoring Blu-ray libre inspiré de "
-"DVDStyler.<br><br>Version de développement (pré-alpha) : menus interactifs, "
-"chapitres, pistes audio et sous-titres, compilation du dossier BDMV et de "
-"l'image ISO. Disques lus par une seule platine à ce jour : aucune "
-"compatibilité n'est promise."
+"DVDStyler.<br><br>Menus interactifs, chapitres, pistes audio et sous-titres, "
+"compilation du dossier BDMV et de l'image ISO, gravure du disque. Disques "
+"lus par une seule platine à ce jour : aucune compatibilité n'est promise."
 msgstr ""
 "<b>BDStyler {version}</b><br>Autoría de Blu-ray libre inspirada en "
-"DVDStyler.<br><br>Versión de desarrollo (prealfa): menús interactivos, "
-"capítulos, pistas de audio y subtítulos, compilación de la carpeta BDMV y de "
-"la imagen ISO. Hasta ahora, los discos solo se han probado en un único "
-"reproductor: no se promete ninguna compatibilidad."
+"DVDStyler.<br><br>Menús interactivos, capítulos, pistas de audio y "
+"subtítulos, compilación de la carpeta BDMV y de la imagen ISO, grabación del "
+"disco. Hasta ahora, los discos solo se han probado en un único reproductor: "
+"no se promete ninguna compatibilidad."
 
 #: bdstyler/gui/main_window.py
 msgid ""

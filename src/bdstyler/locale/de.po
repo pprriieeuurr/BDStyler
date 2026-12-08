@@ -725,11 +725,11 @@ msgstr ""
 
 #: bdstyler/bdmv/plan.py
 msgid ""
-"Musique des menus : fonction expérimentale, relue par des logiciels mais "
-"qu'aucune platine n'a encore jouée."
+"Musique des menus : fonction expérimentale, relue par des logiciels et "
+"encore peu essayée sur platine."
 msgstr ""
-"Menümusik: experimentelle Funktion, von Software zurückgelesen, aber noch "
-"von keinem Player abgespielt."
+"Menümusik: experimentelle Funktion, von Software zurückgelesen und auf einem "
+"Player bisher wenig erprobt."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -4761,16 +4761,15 @@ msgstr "Für dieses Fenster wird kein Protokoll geführt."
 #, python-brace-format
 msgid ""
 "<b>BDStyler {version}</b><br>Authoring Blu-ray libre inspiré de "
-"DVDStyler.<br><br>Version de développement (pré-alpha) : menus interactifs, "
-"chapitres, pistes audio et sous-titres, compilation du dossier BDMV et de "
-"l'image ISO. Disques lus par une seule platine à ce jour : aucune "
-"compatibilité n'est promise."
+"DVDStyler.<br><br>Menus interactifs, chapitres, pistes audio et sous-titres, "
+"compilation du dossier BDMV et de l'image ISO, gravure du disque. Disques "
+"lus par une seule platine à ce jour : aucune compatibilité n'est promise."
 msgstr ""
 "<b>BDStyler {version}</b><br>Freies Blu-ray-Authoring, inspiriert von "
-"DVDStyler.<br><br>Entwicklungsversion (Pre-Alpha): interaktive Menüs, "
-"Kapitel, Tonspuren und Untertitel, Kompilierung des BDMV-Ordners und des "
-"ISO-Abbilds. Bisher wurden die Discs nur auf einem einzigen Player "
-"abgespielt: Es wird keine Kompatibilität zugesagt."
+"DVDStyler.<br><br>Interaktive Menüs, Kapitel, Tonspuren und Untertitel, "
+"Kompilierung des BDMV-Ordners und des ISO-Abbilds, Brennen der Disc. Bisher "
+"wurden die Discs nur auf einem einzigen Player abgespielt: Es wird keine "
+"Kompatibilität zugesagt."
 
 #: bdstyler/gui/main_window.py
 msgid ""

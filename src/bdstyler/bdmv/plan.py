@@ -1008,8 +1008,8 @@ def _music_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
             Severity.WARNING,
             "menu.music_experimental",
             tr(
-                "Musique des menus : fonction expérimentale, relue par des logiciels mais "
-                "qu'aucune platine n'a encore jouée."
+                "Musique des menus : fonction expérimentale, relue par des logiciels et "
+                "encore peu essayée sur platine."
             ),
             with_music[0].source_id,
         )

@@ -713,11 +713,11 @@ msgstr "Button “{label}” hidden: it is neither burned nor selectable."
 
 #: bdstyler/bdmv/plan.py
 msgid ""
-"Musique des menus : fonction expérimentale, relue par des logiciels mais "
-"qu'aucune platine n'a encore jouée."
+"Musique des menus : fonction expérimentale, relue par des logiciels et "
+"encore peu essayée sur platine."
 msgstr ""
-"Menu music: an experimental feature, read back by software but not yet "
-"played by any player."
+"Menu music: an experimental feature, read back by software and little tried "
+"on a player so far."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -4674,16 +4674,14 @@ msgstr "No log is kept for this window."
 #, python-brace-format
 msgid ""
 "<b>BDStyler {version}</b><br>Authoring Blu-ray libre inspiré de "
-"DVDStyler.<br><br>Version de développement (pré-alpha) : menus interactifs, "
-"chapitres, pistes audio et sous-titres, compilation du dossier BDMV et de "
-"l'image ISO. Disques lus par une seule platine à ce jour : aucune "
-"compatibilité n'est promise."
+"DVDStyler.<br><br>Menus interactifs, chapitres, pistes audio et sous-titres, "
+"compilation du dossier BDMV et de l'image ISO, gravure du disque. Disques "
+"lus par une seule platine à ce jour : aucune compatibilité n'est promise."
 msgstr ""
 "<b>BDStyler {version}</b><br>Open-source Blu-ray authoring inspired by "
-"DVDStyler.<br><br>Development version (pre-alpha): interactive menus, "
-"chapters, audio tracks and subtitles, compilation of the BDMV folder and the "
-"ISO image. Discs played back on only one player so far: no compatibility is "
-"promised."
+"DVDStyler.<br><br>Interactive menus, chapters, audio tracks and subtitles, "
+"compilation of the BDMV folder and the ISO image, burning of the disc. Discs "
+"played back on only one player so far: no compatibility is promised."
 
 #: bdstyler/gui/main_window.py
 msgid ""

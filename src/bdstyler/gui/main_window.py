@@ -1581,10 +1581,10 @@ def about_text() -> str:
     """Text of Help → About: version, what BDStyler does, and its license (rich text)."""
     description = tr(
         "<b>BDStyler {version}</b><br>Authoring Blu-ray libre inspiré de "
-        "DVDStyler.<br><br>Version de développement (pré-alpha) : menus "
-        "interactifs, chapitres, pistes audio et sous-titres, compilation du "
-        "dossier BDMV et de l'image ISO. Disques lus par une seule platine à ce "
-        "jour : aucune compatibilité n'est promise."
+        "DVDStyler.<br><br>Menus interactifs, chapitres, pistes audio et "
+        "sous-titres, compilation du dossier BDMV et de l'image ISO, gravure du "
+        "disque. Disques lus par une seule platine à ce jour : aucune "
+        "compatibilité n'est promise."
     ).format(version=__version__)
     licence = tr(
         "Logiciel libre : vous pouvez le redistribuer et le modifier selon les termes de la "

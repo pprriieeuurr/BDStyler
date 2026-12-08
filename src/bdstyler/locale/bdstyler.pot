@@ -667,8 +667,8 @@ msgstr ""
 
 #: bdstyler/bdmv/plan.py
 msgid ""
-"Musique des menus : fonction expérimentale, relue par des logiciels mais "
-"qu'aucune platine n'a encore jouée."
+"Musique des menus : fonction expérimentale, relue par des logiciels et "
+"encore peu essayée sur platine."
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
@@ -4418,10 +4418,9 @@ msgstr ""
 #, python-brace-format
 msgid ""
 "<b>BDStyler {version}</b><br>Authoring Blu-ray libre inspiré de "
-"DVDStyler.<br><br>Version de développement (pré-alpha) : menus interactifs, "
-"chapitres, pistes audio et sous-titres, compilation du dossier BDMV et de "
-"l'image ISO. Disques lus par une seule platine à ce jour : aucune "
-"compatibilité n'est promise."
+"DVDStyler.<br><br>Menus interactifs, chapitres, pistes audio et sous-titres, "
+"compilation du dossier BDMV et de l'image ISO, gravure du disque. Disques "
+"lus par une seule platine à ce jour : aucune compatibilité n'est promise."
 msgstr ""
 
 #: bdstyler/gui/main_window.py
