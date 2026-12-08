@@ -121,7 +121,8 @@ spare areas and wrote zeros over all of it (56 min), then wrote the image and ve
 it back in full, identical to the image; through Windows, its 29 files are identical to the manifest of the
 image, and libbluray and `bdstyler-cli inspect` find nothing wrong. What the drive answers about this disc is
 recorded in the tests (`tests/burn/data/bu40n-bd-re.json`): among others, that it certifies a BD-RE in full
-or not at all.
+or not at all. On 2026-12-08, BDStyler wrote another image over this disc (`--overwrite`, the trial disc
+ESSAI_ST of §5): written and read back identical to the image, in 30 s.
 
 A second BD-RE, new, was burned by **BDStyler** itself that day, with what became release 0.15.0
 (`bdstyler-cli burn`, automatic speed):
@@ -587,8 +588,9 @@ the selection (↓, →) makes anything appear.
 
 ### Discs A and B — built on 2026-12-07, for BD-RE
 
-Two more discs for the same player, made with BDStyler 0.13.0, each one burned on a BD-RE (§2). Neither has
-been tried on the player yet.
+Two more discs for the same player, made with BDStyler 0.13.0, each one burned on a BD-RE (§2). No result of
+their checklists has been reported yet. On 2026-12-08 the BD-RE of disc A was erased for the trial disc
+ESSAI_ST (below); the image of disc A is kept, to be burned again.
 
 | Disc | Folder | Built | Image | What it holds | To check |
 | --- | --- | --- | --- | --- | --- |
@@ -646,3 +648,7 @@ that announce themselves, 1 "ENGLISH subtitles (track 1)", 2 "Sous-titres FRANÇ
 If B shows French, the fix holds. Also worth noting, as the copies keep every track: during B, switch to
 English with the player's subtitle key, go back to the menu and choose "Essai B (français)" again — which
 language then?
+
+Burned on 2026-12-08 on the BD-RE of disc A (`bdstyler-cli burn --overwrite`, with the owner's agreement;
+image `2344b351…94d0`, 10.7 MB): written and read back identical to the image, in 30 s. Not yet tried on
+the player.
