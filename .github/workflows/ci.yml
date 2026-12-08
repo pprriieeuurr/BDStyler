@@ -174,7 +174,7 @@ jobs:
           - { target: macos-x64, os: macos-15-intel }
           # Linux: the application needs a C library at least as recent as the build machine's
           # (Qt for Python's wheels ask for 2.34 on x64, 2.39 on arm64).
-          - { target: linux-x64, os: ubuntu-22.04, clean: "debian:12" }
+          - { target: linux-x64, os: ubuntu-22.04, clean: "debian:12 ubuntu:26.04" }
           - { target: linux-arm64, os: ubuntu-24.04-arm, clean: "debian:13" }
     steps:
       - uses: actions/checkout@v7
@@ -261,15 +261,19 @@ jobs:
       - name: Install the Debian package on a clean ${{ matrix.clean }}
         if: matrix.clean
         env:
-          IMAGE: ${{ matrix.clean }}
+          IMAGES: ${{ matrix.clean }}
         run: |
-          docker run --rm -v "$PWD:/w" -w /w -e XVFB_SCREEN "$IMAGE" bash -eo pipefail -c '
-            apt-get update -qq
-            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ./packages/bdstyler_*.deb xvfb xauth > /dev/null
-            xvfb-run -a -s "$XVFB_SCREEN" bdstyler --self-test /w/self-test-clean.json || true
-            bdstyler-cli --version
-          '
-          python tools/build_app.py --judge self-test-clean.json
+          for image in $IMAGES; do
+            echo "== $image"
+            rm -f self-test-clean.json
+            docker run --rm -v "$PWD:/w" -w /w -e XVFB_SCREEN "$image" bash -eo pipefail -c '
+              apt-get update -qq
+              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ./packages/bdstyler_*.deb xvfb xauth > /dev/null
+              xvfb-run -a -s "$XVFB_SCREEN" bdstyler --self-test /w/self-test-clean.json || true
+              bdstyler-cli --version
+            '
+            python tools/build_app.py --judge self-test-clean.json
+          done
 
       - name: Keep the logs of a failed build
         if: failure()

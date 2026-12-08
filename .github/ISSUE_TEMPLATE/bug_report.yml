@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for taking the time to report this: BDStyler is pre-alpha, and reports are what makes it better.
+        Thank you for taking the time to report this: reports are what makes BDStyler better.
 
         BDStyler sends nothing by itself: what you write here is what you choose to show. The details of an error and the journal name the files and folders you worked on: remove what you do not want to publish.
   - type: textarea

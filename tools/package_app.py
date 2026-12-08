@@ -277,7 +277,7 @@ def debian_control(*, version: str, arch: str, installed_kib: int, glibc: str | 
         "Description: Blu-ray authoring with interactive menus",
         " BDStyler makes Blu-ray discs, as a BDMV folder or an ISO image, with",
         " interactive HDMV menus and chapters, the way DVDStyler does for DVDs.",
-        " Pre-alpha: no compatibility is promised with set-top players.",
+        " No compatibility is promised with set-top players.",
         " .",
         " This package installs the standalone application in /opt/bdstyler, Python",
         " and Qt included. Encoding needs ffmpeg built with libx264. The bdstyler-cli",

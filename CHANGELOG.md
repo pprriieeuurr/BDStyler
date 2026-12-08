@@ -2,9 +2,26 @@
 
 What each release of BDStyler changed, the newest first. The notes of a release, with its downloads, are on
 its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versions follow
-`major.minor.patch`; while the major number is 0, BDStyler is **pre-alpha**: a minor release may change
-what a project file holds (older projects are migrated when they are opened), and no compatibility with
-set-top players is promised (see the warning of the [README](README.md)).
+`major.minor.patch`, a version ending in `rc` being a release candidate. Before 1.0.0, BDStyler was
+**pre-alpha**: a minor release could change what a project file holds (older projects are migrated when
+they are opened). No compatibility with set-top players is promised (see the warning of the
+[README](README.md)).
+
+## 1.0.0rc1 — 2026-12-08
+
+The first release candidate of 1.0.0: what its trials find is fixed before 1.0.0 is published.
+
+### Fixed
+
+* **Burning from Linux a disc that holds something** was refused as "used by another program": a desktop
+  mounts such a disc as soon as it is put in. BDStyler now unmounts it before the burn; files of the disc
+  open elsewhere still stop it. Found by reading the code; no disc has been burned from Linux yet.
+
+### Changed
+
+* The warning about menu music no longer says that no player has played it, and Help → About no longer says
+  pre-alpha.
+* The CI also installs the Debian package on a clean Ubuntu 26.04.
 
 ## 0.17.1 — 2026-12-08
 

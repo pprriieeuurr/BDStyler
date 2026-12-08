@@ -3,7 +3,7 @@
 ## Supported versions
 
 Only the [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) receives fixes.
-BDStyler is pre-alpha: there are no maintained older branches.
+There are no maintained older branches.
 
 ## Reporting a security problem
 

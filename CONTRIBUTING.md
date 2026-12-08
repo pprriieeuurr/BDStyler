@@ -1,6 +1,6 @@
 # Contributing to BDStyler
 
-BDStyler is pre-alpha, and what it lacks most is not code: it is **discs played by real players**, and
+What BDStyler lacks most is not code: it is **discs played by real players**, and
 people who use it on systems its author does not have. Every kind of help below is welcome.
 
 ## Reporting a problem

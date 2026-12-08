@@ -9,13 +9,14 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 0.17.1, pre-alpha.** The whole pipeline works and its output has been read back by independent
-> software (libbluray, VLC), but only one set-top player has tried it, an LG BD350. On the first discs,
-> menus, playback, sound, chapters and most subtitles worked there, and three defects it revealed are being
-> fixed — the subtitle and audio tracks chosen in a menu are followed there since 0.16.1 and 0.17.1. On
-> discs made by versions 0.4.0 to 0.10.0, it drew **none of the buttons** of the menus; fixed in 0.11.0, it
-> draws those of the discs made since ([QUALIFICATION §5](docs/QUALIFICATION.md)). **No compatibility is
-> promised** with other players: do not burn anything counting on it.
+> **Version 1.0.0rc1, a release candidate of the first stable version.** It becomes 1.0.0 once its trials
+> are done: please report what goes wrong. The whole pipeline works and its output has been read back by
+> independent software (libbluray, VLC), but only one set-top player has tried it, an LG BD350. On the first
+> discs, menus, playback, sound, chapters and most subtitles worked there; of the three defects it revealed,
+> the choice of the tracks in a menu is fixed (0.16.1, 0.17.1). On discs made by versions 0.4.0 to 0.10.0,
+> it drew **none of the buttons** of the menus; fixed in 0.11.0, it draws those of the discs made since
+> ([QUALIFICATION §5](docs/QUALIFICATION.md)). **No compatibility is promised** with other players: do not
+> burn anything counting on it.
 
 ## Contents
 
@@ -64,7 +65,8 @@ an ISO image, and burn it on a BD-R or a BD-RE.
   colors: BDStyler itself chooses the 254 colors that it gives a Blu-ray menu, its flat areas exact.
 * **Music in the menus**: a sound file (MP3, AAC, FLAC, WAV…) chosen in the properties of a menu is
   played while the menu is shown, again and again from its start. An **experimental** option: the disc
-  is read back and checked by software, but no player has played a menu with music yet.
+  is read back and checked by software; the one player tried played such a music, but the rest of its
+  checks there are still to be done.
 * **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,
   ↻ to convert), chapters (typed in, automatic every N minutes, or taken from the file), choice, order and
   language of the audio tracks. An audio track chosen with a menu button plays in every title started
@@ -103,8 +105,9 @@ an ISO image, and burn it on a BD-R or a BD-RE.
   again. With “Burn the disc at the end of the compilation” ticked before, the burn starts by itself as
   soon as the disc is compiled, if a disc to burn is in the drive (after your agreement if it would be
   erased). A draft is not offered for burning. On Windows and Linux, BDStyler commands the drive itself
-  (SCSI commands: nothing else to install); on macOS it starts `hdiutil` and follows it, which erases a
-  BD-RE only with `bdstyler-cli burn --overwrite`. **What has been tried**: on Windows, with one burner (an
+  (SCSI commands: nothing else to install; on Linux, a disc that the desktop mounted is unmounted first);
+  on macOS it starts `hdiutil` and follows it, which erases a BD-RE only with
+  `bdstyler-cli burn --overwrite`. **What has been tried**: on Windows, with one burner (an
   HL-DT-ST BU40N on USB) and CMC Magnetics discs of 25 GB, four BD-R were burned and verified with images of
   313 MB, three of them then read back file by file through the system and opened by libbluray; and a new
   BD-RE was formatted, burned and verified, then written over with an image of 5.5 GB, read back the same

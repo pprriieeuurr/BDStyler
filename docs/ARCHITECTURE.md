@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **pre-alpha (0.17.1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **release candidate (1.0.0rc1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -195,7 +195,8 @@
   system (`burn/windows.py`: `IOCTL_SCSI_PASS_THROUGH_DIRECT`; `burn/linux.py`: `SG_IO`); on macOS, which
   keeps its drives for its own engine, `hdiutil burn -puppetstrings` is started and followed
   (`burn/macos.py`).
-  The drive is taken away from the other programs, its disc examined (a BD-R blank and large enough, or a
+  The drive is taken away from the other programs (on Linux, a disc that the desktop mounted is unmounted
+  first, with `udisksctl`), its disc examined (a BD-R blank and large enough, or a
   BD-RE large enough), the speed asked — by itself, the fastest one up to 4× —, the image written from the
   first sector, then **the whole disc read again and compared with the image**, and ejected. A BD-R has its
   track closed and the disc finalized. A BD-RE is not closed: its buffer is flushed; one that never was
@@ -413,7 +414,7 @@ BDStyler/
 │  │  ├─ engine.py                   ✅ the burn: examine, format a new BD-RE, write, close or flush, read back; MmcBackend
 │  │  ├─ volume.py                   ✅ what a BD-RE holds, and under which name (UDF or ISO 9660 descriptors)
 │  │  ├─ windows.py                  ✅ Windows: the drives, the SCSI pass-through, the drive taken from the system
-│  │  ├─ linux.py                    ✅ Linux: /dev/sr*, SG_IO, O_EXCL — never tried on a drive
+│  │  ├─ linux.py                    ✅ Linux: /dev/sr*, SG_IO, O_EXCL, unmounting — never tried on a drive
 │  │  ├─ macos.py                    ✅ macOS: hdiutil burn started and followed — never tried on a drive
 │  │  ├─ simulator.py                ✅ a burner in memory that keeps the rules of a BD-R or BD-RE; recorded answers replayed
 │  │  └─ system_tool.py              ✅ the other way: the tool of the system, its command, its environment, its start
@@ -732,7 +733,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **3359 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **3364 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -1047,7 +1048,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0 and 0.17.1,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1 and 1.0.0rc1,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
