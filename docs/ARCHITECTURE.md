@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **pre-alpha (0.16.1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **pre-alpha (0.17.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -730,7 +730,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **3158 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **3323 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -1045,7 +1045,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0 and 0.16.1,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1 and 0.17.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -1091,12 +1091,15 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    subtitles chosen with a menu button stay from one title to the next, and the plan names the titles
    where that track number is missing or is another one, ✅ **chosen subtitle track listed first**
    (2026-12-08, release 0.16.1): on the player, "off" held but a second track did not show; the title now
-   plays a copy of its PlayList that lists the chosen track first, and the player shows it.
+   plays a copy of its PlayList that lists the chosen track first, and the player shows it, ✅ **editor of
+   projects on Android** (2026-12-08, release 0.17.0): a `.bdstyler` project opened, changed (menus,
+   titles, disc and colors), saved and compiled on the phone (`bdstyler_android/editor.py` and its
+   Compose screens) — never run on a device.
    **Left**: signing the applications (a certificate for Windows, an Apple Developer ID and notarization
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
-   self-test, in the CI; the Android application has been tried on one phone only, and its speed has not
-   been measured; the burn has been tried with one drive, on Windows, and with images of 5.5 GB at most:
-   never on Linux nor on macOS, never on a full disc. The English translations (interface and documentation)
+   self-test, in the CI; the Android application has been tried on one phone only, its editor never, and
+   its speed has not been measured; the burn has been tried with one drive, on Windows, and with images of
+   5.5 GB at most: never on Linux nor on macOS, never on a full disc. The English translations (interface and documentation)
    have only been reviewed by their author: a review by a native English speaker is still to be done. The
    German, Spanish and Italian catalogs were drafted with an AI assistant: a review by native speakers is
    still to be done too.

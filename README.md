@@ -9,7 +9,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 0.16.1, pre-alpha.** The whole pipeline works and its output has been read back by independent
+> **Version 0.17.0, pre-alpha.** The whole pipeline works and its output has been read back by independent
 > software (libbluray, VLC), but only one set-top player has tried it, an LG BD350. On the first discs,
 > menus, playback, sound, chapters and most subtitles worked there, and three defects it revealed are being
 > fixed — the subtitle track chosen in a menu shows there since 0.16.1. On discs made by versions 0.4.0 to
@@ -157,7 +157,7 @@ Python and Qt included:
   archive and start `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your
   desktop.
 * **Android** 8 or newer, arm64 (`BDStyler-<version>-android-arm64.apk`, in the releases since 0.7.0):
-  a disc of the videos of the phone, and an **editor of `.bdstyler` projects**. For a quick disc, choose up
+  a disc of the videos of the phone, and, from 0.17.0 on, an **editor of `.bdstyler` projects**. For a quick disc, choose up
   to 8 videos and a template, change the name of the disc and the texts of its menus: the phone compiles
   the ISO image into `Download/BDStyler`, checks the disc with the judges of “Diagnose a disc”, and you
   burn it on a computer. The compilation takes about as long as the videos, often longer, and goes on with

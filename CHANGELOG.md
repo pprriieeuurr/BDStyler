@@ -6,6 +6,25 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 what a project file holds (older projects are migrated when they are opened), and no compatibility with
 set-top players is promised (see the warning of the [README](README.md)).
 
+## 0.17.0 — 2026-12-08
+
+The Android application edits `.bdstyler` projects. **Its new screens have not been used on a phone yet**:
+keep a copy of a project before saving over it. The desktop applications are unchanged.
+
+### Added
+
+* **An editor of projects on Android**: open a project made on a computer, make one from a template, or
+  take over the disc of the videos of the phone; change its menus (texts, images, shapes and buttons,
+  moved and resized with a finger, their looks, actions and navigation, backgrounds and music), its titles
+  (videos, chapters, audio tracks, subtitles), the settings and colors of the disc, with undo and redo;
+  save it, and compile it on the phone. A project saved back keeps the paths that the computer reads; a
+  file missing on the phone is searched for by its name, or chosen by hand. Changes not saved are offered
+  again if Android stops the application.
+* The application asks for access to pictures and music too, for those of the menus.
+
+Selecting several elements, copy and paste between menus, the resolution of a menu, the simulation, your
+own templates and burning stay on the computer.
+
 ## 0.16.1 — 2026-12-08
 
 The subtitle track chosen in a menu now shows on the set-top player that ignored its number (an LG BD350,
