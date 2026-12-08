@@ -128,7 +128,13 @@ fun EditorScreen(model: EditorModel, project: ProjectState, busy: Boolean) {
         Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
         return
     }
-    BackHandler { model.requestClose() }
+    val focus = LocalFocusManager.current
+    // A field that applies its value on leaving it does so before the project is closed.
+    val close = {
+        focus.clearFocus()
+        model.requestClose()
+    }
+    BackHandler { close() }
     val editor = EditorContext(
         model,
         project,
@@ -227,7 +233,10 @@ private fun EditorHeader(model: EditorModel, project: ProjectState) {
         Modifier.fillMaxWidth().padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SymbolButton("←", stringResource(R.string.editor_close)) { model.requestClose() }
+        SymbolButton("←", stringResource(R.string.editor_close)) {
+            focus.clearFocus()
+            model.requestClose()
+        }
         Text(
             (if (project.dirty) "● " else "") +
                 project.name.ifBlank { stringResource(R.string.editor_unnamed) },
@@ -258,7 +267,10 @@ private fun EditorHeader(model: EditorModel, project: ProjectState) {
                 focus.clearFocus()
                 model.saveAsNew()
             }
-            MenuEntry(stringResource(R.string.editor_close), close) { model.requestClose() }
+            MenuEntry(stringResource(R.string.editor_close), close) {
+                focus.clearFocus()
+                model.requestClose()
+            }
         }
     }
 }
