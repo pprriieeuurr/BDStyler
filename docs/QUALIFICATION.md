@@ -426,7 +426,8 @@ approach is right for D1. French: the player refuses at that point too, and anot
 (a pop-up menu during the movie, for example).
 
 **Answered on 2026-12-08**: no — the player did not follow a number set by the title's object either (see
-"A disc made with 0.16.0" below), and 0.16.1 lists the chosen track first instead.
+"A disc made with 0.16.0" below), and 0.16.1 lists the chosen track first instead
+(the audio track too since 0.17.1: trial disc ESSAI_VOIX).
 
 **Since release 0.16.0** (2026-12-07), for the subtitles: a button also writes its choice into a register,
 and the title's object sets it again just before playback (now `bdmv/stream_memory.py`, which completes
@@ -685,4 +686,27 @@ the other language than their name, 4 to 6 the right one.
   lists the chosen audio track first ([BLURAY_MENUS §10.3](BLURAY_MENUS.md#103-hdmv-navigation-command-12-bytes--insn-4-bytes--dst-4-bytes--src-4-bytes)).
 * **Judge**: `diagnostics/semantics.py` judges the audio track by its number **and** by the first track
   listed.
-* Not tried on the player yet.
+* **Seen to hold on the player** the same day, with the trial disc below.
+
+#### Trial disc ESSAI_VOIX — built on 2026-12-08: the audio fix confirmed
+
+Made by a script of its own (not in the repository) and compiled by the code of release 0.17.1: two movies of
+45 s, each with two spoken audio tracks (1 English, 2 French) and two subtitle tracks that announce
+themselves (1 English, 2 French); movie 1 goes on to movie 2, which goes back to the menu. The menu has three
+columns: voice (French, English, and "Film 2 en français", which chooses French and plays movie 2), subtitles
+(French, English, none) and playback (movie 1, movie 2, movie 1 from chapter 2).
+
+| Step | Chosen in the menu | This player: expected, and seen |
+| --- | --- | --- |
+| 1 | French voice, movie 1 | French voice, no subtitles |
+| 2 | nothing: movie 1 ends | movie 2 in French, no subtitles |
+| 3 | English voice, French subtitles, movie 1 | English voice, French subtitles |
+| 4 | French voice, English subtitles, movie 1 from chapter 2 | from 0:20, French voice, English subtitles |
+| 5 | no subtitles, movie 2 | French voice, no subtitles |
+| 6 | English voice, then "Film 2 en français" | French voice, no subtitles |
+
+Burned on 2026-12-08 on the BD-RE of disc A (`bdstyler-cli burn --overwrite`, with the owner's agreement;
+image `6e83042f…a0d0`, 9.9 MB): written and read back identical to the image, in 32 s.
+
+**Result, the same day, on the LG BD350: all six steps as in the last column.** **The fix holds**: the audio
+track chosen is heard, from one title to the next and at a chapter, together with the subtitles chosen.

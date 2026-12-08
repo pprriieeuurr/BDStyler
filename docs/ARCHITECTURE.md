@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **pre-alpha (0.17.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **pre-alpha (0.17.1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -273,9 +273,9 @@
   by the disc**: each title started afterwards plays or shows them, if it has a track of that number (else
   its first audio track, and its own "at start" subtitles); a track other than the first one is also listed
   first, by a copy of the title's PlayList, for the set-top player that played and showed the first track
-  listed whatever number was asked for (`bdmv/stream_memory.py`; the audio copies not tried on a player
-  yet). The plan warns about what is not burned (DVD/DVB images, PGS for another frame size) and about
-  navigation traps: a track chosen that a title lacks, or that is another one there (the disc keeps a
+  listed whatever number was asked for (`bdmv/stream_memory.py`; seen to work on that player,
+  2026-12-08). The plan warns about what is not burned (DVD/DVB images, PGS for another frame size) and
+  about navigation traps: a track chosen that a title lacks, or that is another one there (the disc keeps a
   number, not a language); a "Choose audio track" without subtitles turns them off in libbluray.
 
 **Not yet**: copying a video other than H.264 1080p at 23.976, copying DTS tracks, image subtitles
@@ -293,9 +293,11 @@ CI. **On a player**: a single one so far, an LG BD350. It played qualification d
 (2026-12-03): menus, playback, sound, chapters and most subtitles work there, three defects are being
 investigated ([QUALIFICATION.md](QUALIFICATION.md) §5). It then read the three discs that BDStyler
 burned (2026-12-06) and drew none of their buttons: the palette of the menus, as releases 0.4.0 to
-0.10.0 chose it, defined an entry that the format keeps transparent — fixed in 0.11.0, a fix that
-awaits the player. The music of a menu was heard there; the rest of its checklist and the video copy
-have not been tried: the qualification tool makes a disc for each (`--copy`, `--music`).
+0.10.0 chose it, defined an entry that the format keeps transparent — fixed in 0.11.0: it draws the
+buttons of the discs made since. On 2026-12-08, it followed the subtitle and audio tracks chosen in
+menus, on discs that list the chosen track first (0.16.1, 0.17.1). The music of a menu was heard there;
+the rest of its checklist and the video copy have not been tried: the qualification tool makes a disc for
+each (`--copy`, `--music`).
 
 ## 2. Source tree
 
@@ -640,9 +642,9 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **Overlapping subtitles merged into screens** (`subtitles.screens`) | A PGS stream shows only one composition at a time: during an overlap, both texts are drawn together (the most recent on top, like libass); screens shorter than 0.2 s are dropped, so nothing flickers. |
 | **Subtitle tracks designated by their rank** | An SRT file has no stream in the source: the operations (check, order, language, at start) target a rank; the rule "what the track becomes" (`plan.subtitle_source_for`) is the same for the panel and for the plan (a test checks it). |
 | **The subtitle choice of the menus kept in a register** (`bdmv/stream_memory.py`) | `bdmvkit` starts every title with its own "at start" subtitles, which erased the choice made in a menu: on a disc of episodes with a "Subtitles" menu, no episode showed any. A button that chooses now also writes its choice into a general register (`GPR[100]`, zero when the disc is loaded), and the object of each title applies it, after its own setting and only if it has that track. The library has no option for it and its pinned version is left as it is: two methods of its `Navigation` are replaced while a disc is written (under a lock, restored after), and a test on the real `bdmvkit` tells if they change. A disc that only ever shows first tracks is written as before. The audio track is kept the same way since 0.17.1. |
-| **A copy of the PlayList lists the chosen track first** (`bdmv/stream_memory.py`, 0.16.1; the audio track since 0.17.1) | The one set-top player tried (an LG BD350) turned subtitles on and off as `SET_STREAM` asked but showed the first track listed whatever its number, set in the menu or just before playback (QUALIFICATION §5). Rather than rely on the number, a title that shows another track plays a copy of its PlayList whose stream table lists that track first, and asks for track 1: the number and the place agree. The copies cost a few hundred bytes each and keep the player's subtitle key useful; listing only the chosen track would be surer still, and would take the other languages away from that key. The judge checks both the number and the place. Seen to work on that player (2026-12-08). The same player ignored the audio track number too (2026-12-08): since 0.17.1 a disc where a button chooses a second audio track keeps it in `GPR[102]`, and each title branches on it first, then does its subtitles, in a copy that lists both chosen tracks first (one copy per pair of orders); asking for the audio track before the subtitles matters, as asking for it alone hides them in libbluray. |
+| **A copy of the PlayList lists the chosen track first** (`bdmv/stream_memory.py`, 0.16.1; the audio track since 0.17.1) | The one set-top player tried (an LG BD350) turned subtitles on and off as `SET_STREAM` asked but showed the first track listed whatever its number, set in the menu or just before playback (QUALIFICATION §5). Rather than rely on the number, a title that shows another track plays a copy of its PlayList whose stream table lists that track first, and asks for track 1: the number and the place agree. The copies cost a few hundred bytes each and keep the player's subtitle key useful; listing only the chosen track would be surer still, and would take the other languages away from that key. The judge checks both the number and the place. Seen to work on that player (2026-12-08). The same player ignored the audio track number too (2026-12-08): since 0.17.1 a disc where a button chooses a second audio track keeps it in `GPR[102]`, and each title branches on it first, then does its subtitles, in a copy that lists both chosen tracks first (one copy per pair of orders); asking for the audio track before the subtitles matters, as asking for it alone hides them in libbluray. The audio choice was seen to work there too, the same day. |
 | **Navigation traps reported, not hidden** | The disc keeps the *number* of a subtitle track, not its language, and a "Choose audio track" without subtitles turns them off in libbluray: the plan says so button by button (`action.subtitle_track_missing`, `action.subtitle_track_differs`, `action.audio_clears_subtitles`) rather than promising what the disc will not do. |
-| **A simulator in `core/`, on the plan** (`core/playback.py`) | The simulation plays the `DiscPlan` that the writer receives, following the commands that `bdmvkit` writes (`bdmvkit.nav`): a button sets its tracks then makes its jump; a movie starts with its own subtitles, then with those chosen in the menus if it has that track; the audio track stays from one movie to the next; at its end, its end action, or the stop; "Top Menu" goes to the main menu (to the first movie on a disc without a menu). Without Qt, it is tested on its own; the scene only draws what it says, and the main window gives it the keys. It shows what the disc **asks**, not what a given player makes of it: on the player of the qualification, the tracks chosen by a button just before a jump were not those shown (case D1 of `docs/QUALIFICATION.md`). A title of a template still without its video plays as a movie of one chapter (`compile_project(..., slots=True)`, for the simulation only); a disc that cannot be made for another reason is simulated as before, its menus only, and the status bar says why. The player is made again after any change of the project. |
+| **A simulator in `core/`, on the plan** (`core/playback.py`) | The simulation plays the `DiscPlan` that the writer receives, following the commands that `bdmvkit` writes (`bdmvkit.nav`): a button sets its tracks then makes its jump; a movie starts with its own subtitles, then with those chosen in the menus if it has that track; the audio track stays from one movie to the next; at its end, its end action, or the stop; "Top Menu" goes to the main menu (to the first movie on a disc without a menu). Without Qt, it is tested on its own; the scene only draws what it says, and the main window gives it the keys. It shows what the disc **asks**, not what a given player makes of it: on the player of the qualification, the tracks chosen by a button just before a jump were not those shown (case D1 of `docs/QUALIFICATION.md`), until the disc listed them first (0.16.1, 0.17.1). A title of a template still without its video plays as a movie of one chapter (`compile_project(..., slots=True)`, for the simulation only); a disc that cannot be made for another reason is simulated as before, its menus only, and the status bar says why. The player is made again after any change of the project. |
 | **Empty output required; hidden work folder *inside* the output** | We never write into a folder that already contains something. Encoded clips are created on the same volume as the disc (instant move into `BDMV/STREAM`, no duplicate of tens of GiB) and the work folder is deleted at the end, unless the caller provided it. |
 | **An element with "Visible" unchecked is neither drawn nor burned** | A hidden button is left out of the plan (no image, not selectable) and the neighbors that targeted it become "does not move"; a warning reports it. |
 | **Explicit "draft" mode** (`WriteOptions.draft`) | Fast encoding produces H.264 Baseline, which is not compliant: reserved for trials, never the default, and the result carries a warning. It ignores the encoding chosen in the project (always CRF 24): the checks then take the size bound of a constant quality, and neither the fitted rate nor its warning. |
@@ -730,7 +732,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **3323 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **3359 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -1045,7 +1047,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1 and 0.17.0,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0 and 0.17.1,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then

@@ -9,7 +9,8 @@ set-top players is promised (see the warning of the [README](README.md)).
 ## 0.17.1 — 2026-12-08
 
 The audio track chosen in a menu is now followed by the set-top player that ignored its number (an LG
-BD350). Compile your project again to make such a disc.
+BD350), and the subtitles chosen along with it: tried on that player. Compile your project again to make
+such a disc.
 
 ### Fixed
 

@@ -448,6 +448,9 @@ audio track after the first one that a title has, BDStyler keeps that choice the
 * a title without the track chosen plays its PlayList as it is, with its first track; a disc whose buttons
   choose no audio track after the first is written as before, and so are the titles with one audio track.
 
+Seen to work on that player (2026-12-08, [QUALIFICATION §5](QUALIFICATION.md#5-results), trial disc
+ESSAI_VOIX): the audio and subtitle tracks chosen held from one title to the next, and at a chapter.
+
 ### 10.4 IG stream (`igs.py`)
 
 Segments: `ICS` = `0x18`, `PDS` = `0x14`, `ODS` = `0x15`, `END` = `0x80`. In a `.sup` file each segment is
