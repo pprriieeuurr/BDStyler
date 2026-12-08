@@ -1,0 +1,594 @@
+package fr.pprriieeuurr.bdstyler
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
+import android.util.Log
+import android.util.LruCache
+import androidx.annotation.StringRes
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import java.io.File
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+private const val TAG = "BDStyler"
+
+/** A project file is far smaller: a larger one is no project (a video chosen by mistake). */
+private const val PROJECT_LIMIT = 20L * 1024 * 1024
+
+/** What a dialog says: a failure, or what a long change found. `offerSaveAs`: the file could not
+ * be written, so the dialog offers to write it elsewhere. */
+data class Notice(@param:StringRes val title: Int, val text: String, val offerSaveAs: Boolean = false)
+
+/** What the user is choosing a file for. */
+sealed interface Purpose {
+    data object AddVideos : Purpose
+
+    data class TitleVideo(val titleId: String) : Purpose
+
+    data class BackgroundVideo(val menuId: String) : Purpose
+
+    data class AddImage(val menuId: String) : Purpose
+
+    data class ElementImage(val menuId: String, val elementId: String) : Purpose
+
+    data class BackgroundImage(val menuId: String) : Purpose
+
+    data class Music(val menuId: String) : Purpose
+
+    data class Subtitle(val titleId: String) : Purpose
+
+    /** The missing file `path`, of `kind` (video, image, audio, subtitle). */
+    data class Relink(val path: String, val kind: String) : Purpose
+}
+
+/** The videos of the phone offered for `purpose`; `videos` null while they are read. */
+data class VideoChoice(
+    val purpose: Purpose,
+    val videos: List<Video>? = null,
+    val selected: List<Long> = emptyList(),
+    val error: Throwable? = null,
+)
+
+/** The picture of an element of the menu shown, drawn by the core, or what keeps it from being. */
+data class ElementPicture(val image: ImageBitmap?, val error: String? = null)
+
+/**
+ * The editor of a project: the project that the Python core holds (`bridge.editor_*`), what is
+ * selected on the screen, and the files that go in and out of it.
+ *
+ * The core changes the project one call at a time, so every call goes through one thread, in the
+ * order of the gestures: a text typed arrives as it was typed.
+ */
+class EditorModel(application: Application) : AndroidViewModel(application) {
+    private val context: Application get() = getApplication()
+    private val python = Executors.newSingleThreadExecutor { Thread(it, "editor") }.asCoroutineDispatcher()
+    private val files = EditorFiles(application)
+
+    private val _project = MutableStateFlow<ProjectState?>(null)
+    private val _generation = MutableStateFlow(0)
+    private val _busy = MutableStateFlow(0)
+    private val _notice = MutableStateFlow<Notice?>(null)
+    private val _choices = MutableStateFlow<Choices?>(null)
+    private val _recoverable = MutableStateFlow<List<RecoveryEntry>>(emptyList())
+    private val _check = MutableStateFlow<CheckState?>(null)
+    private val _menuId = MutableStateFlow<String?>(null)
+    private val _elementId = MutableStateFlow<String?>(null)
+    private val _buttonState = MutableStateFlow("normal")
+    private val _pictures = MutableStateFlow<Map<String, ElementPicture>>(emptyMap())
+    private val _videos = MutableStateFlow<VideoChoice?>(null)
+    private val _closing = MutableStateFlow(false)
+    private val _saveAsWanted = MutableStateFlow(false)
+
+    /** The open project, null without one. */
+    val project: StateFlow<ProjectState?> = _project
+
+    /** Changes when the fields must show the project again: opened, undone, a change refused. */
+    val generation: StateFlow<Int> = _generation
+
+    /** Long tasks going on: analyses of videos, reading and writing files. */
+    val busy: StateFlow<Int> = _busy
+    val notice: StateFlow<Notice?> = _notice
+    val choices: StateFlow<Choices?> = _choices
+    val recoverable: StateFlow<List<RecoveryEntry>> = _recoverable
+    val check: StateFlow<CheckState?> = _check
+    val menuId: StateFlow<String?> = _menuId
+    val elementId: StateFlow<String?> = _elementId
+
+    /** The state of the buttons shown: normal, selected or activated. */
+    val buttonState: StateFlow<String> = _buttonState
+
+    /** The pictures of the elements of the menu shown, by identifier. */
+    val pictures: StateFlow<Map<String, ElementPicture>> = _pictures
+    val videos: StateFlow<VideoChoice?> = _videos
+
+    /** The user closes a project with unsaved changes: a dialog asks what to do. */
+    val closing: StateFlow<Boolean> = _closing
+
+    /** A project never saved is to be saved: the screen asks where. */
+    val saveAsWanted: StateFlow<Boolean> = _saveAsWanted
+
+    /** What the file being chosen is for: set by the screen, kept while it turns. */
+    var purpose: Purpose? = null
+
+    private var afterSave: () -> Unit = {}
+    private val drawn = object : LruCache<String, ImageBitmap>(64 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+    }
+    private val loaded = object : LruCache<String, ImageBitmap>(48 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+    }
+    private val pictureRequests = AtomicInteger()
+
+    override fun onCleared() {
+        python.close()
+    }
+
+    /** Runs `block` on the thread of the core; what it throws is shown in a dialog. */
+    private fun task(
+        @StringRes failure: Int = R.string.editor_error,
+        slow: Boolean = false,
+        offerSaveAs: Boolean = false,
+        block: () -> Unit,
+    ) {
+        if (slow) _busy.update { it + 1 }
+        viewModelScope.launch(python) {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "The editor could not go on", e)
+                _notice.value = Notice(failure, e.message ?: e.toString(), offerSaveAs)
+            } finally {
+                if (slow) _busy.update { it - 1 }
+            }
+        }
+    }
+
+    private fun call(name: String, vararg arguments: Any?): JSONObject =
+        JSONObject(Core.call(context, name, *arguments))
+
+    /** The lists of the editor, a project left open and the unsaved changes kept from before. */
+    fun load() = task {
+        if (_choices.value == null) _choices.value = parseChoices(call("editor_choices"))
+        if (_project.value == null) call("editor_state").optJSONObject("state")?.let(::opened)
+        readRecoverable()
+    }
+
+    private fun readRecoverable() {
+        _recoverable.value = JSONArray(Core.call(context, "editor_recoverable")).objects().map {
+            RecoveryEntry(it.getString("session"), it.getString("name"), it.getString("saved_at"))
+        }
+    }
+
+    fun newProject(template: String) = task(R.string.editor_not_opened, slow = true) {
+        answer(call("editor_new", template, ""))
+    }
+
+    fun open(uri: Uri) = task(R.string.editor_not_opened, slow = true) {
+        files.keepAccess(uri)
+        val (name, size) = files.describe(uri)
+        if (size != null && size > PROJECT_LIMIT) throw IOException(context.getString(R.string.editor_not_project, name))
+        val copy = File(context.cacheDir, "open.bdstyler")
+        files.read(uri, copy, PROJECT_LIMIT)
+        val folder = files.pathOf(uri)?.parentFile?.path ?: ""
+        answer(call("editor_open", copy.path, name, folder, uri.toString()))
+    }
+
+    /** The disc of videos prepared, as a project. */
+    fun openPrepared(workDir: File, name: String, texts: Map<String, String>) =
+        task(R.string.editor_not_opened, slow = true) {
+            answer(call("editor_open_prepared", workDir.path, name, JSONObject(texts).toString()))
+        }
+
+    fun restore(session: String) = task(R.string.editor_not_opened, slow = true) {
+        answer(call("editor_restore", session))
+    }
+
+    fun discardRecovery(session: String) = task {
+        Core.call(context, "editor_discard", session)
+        readRecoverable()
+    }
+
+    private fun answer(response: JSONObject) {
+        response.stringOrNull("error")?.let { _notice.value = Notice(R.string.editor_not_opened, it) }
+        response.optJSONObject("state")?.let(::opened)
+    }
+
+    private fun opened(state: JSONObject) {
+        _menuId.value = null
+        _elementId.value = null
+        _videos.value = null
+        _closing.value = false
+        _pictures.value = emptyMap()
+        _generation.update { it + 1 }
+        show(state)
+    }
+
+    /** Shows the project, keeping the menu and the element selected if they are still there. */
+    private fun show(state: JSONObject) {
+        val project = parseProject(state)
+        val menu = project.menus.firstOrNull { it.id == _menuId.value }
+            ?: project.menus.firstOrNull { it.id == project.topMenuId }
+            ?: project.menus.firstOrNull()
+        _menuId.value = menu?.id
+        if (menu?.elements?.any { it.id == _elementId.value } != true) _elementId.value = null
+        _check.value = null // of the project as it was
+        _project.value = project
+        refreshPictures()
+    }
+
+    /**
+     * Makes the change `operation` of the core (`Editor.op_…`), with its arguments by name. A
+     * change with the same `merge` key as the one before is undone with it. `then` gets what the
+     * operation answers, unless it refused the change.
+     */
+    fun edit(
+        operation: String,
+        vararg arguments: Pair<String, Any?>,
+        merge: String = "",
+        slow: Boolean = false,
+        then: ((Any?) -> Unit)? = null,
+    ) {
+        val json = JSONObject()
+        for ((name, value) in arguments) json.put(name, jsonValue(value))
+        task(R.string.editor_refused, slow = slow) {
+            val response = call("editor_edit", operation, json.toString(), merge)
+            show(response.getJSONObject("state"))
+            val error = response.stringOrNull("error")
+            if (error != null) {
+                _generation.update { it + 1 } // the fields show the values kept
+                _notice.value = Notice(R.string.editor_refused, error)
+            } else {
+                then?.invoke(response.opt("result"))
+            }
+        }
+    }
+
+    fun undo() = task {
+        show(call("editor_undo").getJSONObject("state"))
+        _generation.update { it + 1 }
+    }
+
+    fun redo() = task {
+        show(call("editor_redo").getJSONObject("state"))
+        _generation.update { it + 1 }
+    }
+
+    fun selectMenu(id: String) {
+        _menuId.value = id
+        _elementId.value = null
+        refreshPictures()
+    }
+
+    fun select(id: String?) {
+        _elementId.value = id
+    }
+
+    fun previewButtons(state: String) {
+        _buttonState.value = state
+        refreshPictures()
+    }
+
+    fun dismissNotice() {
+        _notice.value = null
+    }
+
+    /** Adds an element of `kind` to the menu, then selects it. */
+    fun addElement(menuId: String, kind: String, shape: String = "rectangle") =
+        edit("add_element", "menu_id" to menuId, "kind" to kind, "shape" to shape, then = ::selectResult)
+
+    private fun selectResult(result: Any?) {
+        (result as? JSONObject)?.stringOrNull("element_id")?.let { _elementId.value = it }
+    }
+
+    fun duplicateElement(menuId: String, elementId: String) = edit(
+        "duplicate_element",
+        "menu_id" to menuId,
+        "element_id" to elementId,
+        then = ::selectResult,
+    )
+
+    fun addMenu(menuId: String? = null) {
+        val then: (Any?) -> Unit = { result ->
+            (result as? JSONObject)?.stringOrNull("menu_id")?.let(::selectMenu)
+        }
+        if (menuId == null) {
+            edit("add_menu", then = then)
+        } else {
+            edit("duplicate_menu", "menu_id" to menuId, then = then)
+        }
+    }
+
+    // -- saving and closing ------------------------------------------------------------
+
+    /** Writes the project to its file, or asks where if it has none yet. */
+    fun save(then: () -> Unit = {}) {
+        val uri = _project.value?.uri.orEmpty()
+        if (uri.isEmpty()) {
+            afterSave = then
+            _saveAsWanted.value = true
+        } else {
+            write(Uri.parse(uri), then)
+        }
+    }
+
+    /** Writes the project to another file, asked to the user. */
+    fun saveAsNew() {
+        afterSave = {}
+        _saveAsWanted.value = true
+    }
+
+    fun saveAsAsked() {
+        _saveAsWanted.value = false
+    }
+
+    /** The place chosen to save the project; null: the user gave up. */
+    fun savedTo(uri: Uri?) {
+        val then = afterSave
+        afterSave = {}
+        if (uri == null) return
+        files.keepAccess(uri)
+        write(uri, then)
+    }
+
+    private fun write(uri: Uri, then: () -> Unit) =
+        task(R.string.editor_not_saved, slow = true, offerSaveAs = true) {
+            val target = File(context.cacheDir, "save.bdstyler")
+            val folder = files.pathOf(uri)?.parentFile?.path ?: ""
+            call("editor_export", target.path, folder).stringOrNull("error")?.let { throw IOException(it) }
+            files.write(target, uri)
+            val (name, _) = files.describe(uri)
+            show(call("editor_saved", name, folder, uri.toString()).getJSONObject("state"))
+            then()
+        }
+
+    fun requestClose() = task {
+        val state = call("editor_state").optJSONObject("state")
+        if (state?.getBoolean("dirty") == true) _closing.value = true else forget()
+    }
+
+    fun keepOpen() {
+        _closing.value = false
+    }
+
+    fun saveAndClose() {
+        _closing.value = false
+        save { close() }
+    }
+
+    /** Closes the project, giving up its unsaved changes. */
+    fun close() = task { forget() }
+
+    private fun forget() {
+        Core.call(context, "editor_close")
+        _closing.value = false
+        _videos.value = null
+        _project.value = null
+        _elementId.value = null
+        _menuId.value = null
+        _check.value = null
+        _pictures.value = emptyMap()
+        readRecoverable()
+    }
+
+    // -- pictures ----------------------------------------------------------------------
+
+    /** Draws the elements of the menu shown; only the latest request asked for is served. */
+    private fun refreshPictures() {
+        val request = pictureRequests.incrementAndGet()
+        task {
+            if (request != pictureRequests.get()) return@task
+            val menu = _menuId.value ?: return@task
+            val answer = call("editor_pictures", menu, _buttonState.value)
+            val found = HashMap<String, ElementPicture>()
+            for (id in answer.keys()) {
+                val picture = answer.getJSONObject(id)
+                if (picture.has("error")) {
+                    found[id] = ElementPicture(null, picture.getString("error"))
+                    continue
+                }
+                val key = picture.getString("key")
+                val image = drawn.get(key)
+                    ?: bitmap(key, picture.getInt("width"), picture.getInt("height"))
+                        ?.also { drawn.put(key, it) }
+                found[id] = ElementPicture(image)
+            }
+            _pictures.value = found
+        }
+    }
+
+    private fun bitmap(key: String, width: Int, height: Int): ImageBitmap? {
+        val pixels = Core.bridge(context).callAttr("editor_picture", key).toJava(ByteArray::class.java)
+        if (pixels.size != width * height * 4) return null // forgotten meanwhile
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(pixels))
+        return bitmap.asImageBitmap()
+    }
+
+    /** The picture of a file of the user's, or the first frame of a video; null if unreadable. */
+    suspend fun fileImage(path: String, video: Boolean): ImageBitmap? = withContext(Dispatchers.IO) {
+        val key = "$path|${File(path).lastModified()}"
+        loaded.get(key)
+            ?: runCatching { if (video) files.videoFrame(path) else files.picture(path) }
+                .getOrNull()
+                ?.asImageBitmap()
+                ?.also { loaded.put(key, it) }
+    }
+
+    // -- files ----------------------------------------------------------------------------
+
+    /** The videos of the phone, to choose those of `purpose`. */
+    fun chooseVideos(purpose: Purpose) {
+        _videos.value = VideoChoice(purpose)
+        viewModelScope.launch(Dispatchers.IO) {
+            val read = runCatching { queryVideos(context) }
+                .onFailure { Log.e(TAG, "The videos could not be read", it) }
+            _videos.update { current ->
+                if (current?.purpose != purpose) {
+                    current
+                } else {
+                    read.fold({ current.copy(videos = it) }, { current.copy(error = it) })
+                }
+            }
+        }
+    }
+
+    /** Several videos can be added at once; the other purposes take one, chosen at a touch. */
+    fun toggleVideo(video: Video) {
+        val choice = _videos.value ?: return
+        if (choice.purpose == Purpose.AddVideos) {
+            val selected = if (video.id in choice.selected) choice.selected - video.id else choice.selected + video.id
+            _videos.value = choice.copy(selected = selected)
+        } else {
+            _videos.value = choice.copy(selected = listOf(video.id))
+            closeVideos(keep = true)
+        }
+    }
+
+    fun closeVideos(keep: Boolean) {
+        val choice = _videos.value ?: return
+        _videos.value = null
+        if (!keep) return
+        val byId = choice.videos.orEmpty().associateBy { it.id }
+        val paths = choice.selected.mapNotNull { byId[it]?.path }
+        if (paths.isEmpty()) return
+        when (val purpose = choice.purpose) {
+            Purpose.AddVideos -> edit("add_videos", "paths" to paths, slow = true, then = ::reportAnalyses)
+            is Purpose.TitleVideo -> edit(
+                "assign_video",
+                "title_id" to purpose.titleId,
+                "path" to paths.first(),
+                slow = true,
+                then = ::reportAnalyses,
+            )
+            is Purpose.BackgroundVideo -> edit(
+                "set_menu",
+                "menu_id" to purpose.menuId,
+                "field" to "background.video_path",
+                "value" to paths.first(),
+            )
+            is Purpose.Relink -> edit("relink", "old" to purpose.path, "new" to paths.first())
+            else -> {}
+        }
+    }
+
+    fun videosRefused() {
+        _notice.value = Notice(R.string.editor_error, context.getString(R.string.videos_refused))
+    }
+
+    private fun reportAnalyses(result: Any?) {
+        val errors = (result as? JSONObject)?.optJSONArray("errors")?.strings().orEmpty()
+        if (errors.isNotEmpty()) _notice.value = Notice(R.string.editor_analysis, errors.joinToString("\n"))
+    }
+
+    /** The file chosen with a picker of Android, for [purpose]. */
+    fun picked(uri: Uri?) {
+        val purpose = purpose ?: return
+        this.purpose = null
+        if (uri == null) return
+        task(slow = true) {
+            val path = files.localFile(uri).path
+            when (purpose) {
+                is Purpose.AddImage -> {
+                    val (width, height) = files.pictureSize(path)
+                    edit(
+                        "add_element",
+                        "menu_id" to purpose.menuId,
+                        "kind" to "image",
+                        "path" to path,
+                        "width" to width,
+                        "height" to height,
+                        then = ::selectResult,
+                    )
+                }
+                is Purpose.ElementImage -> edit(
+                    "set_element",
+                    "menu_id" to purpose.menuId,
+                    "element_id" to purpose.elementId,
+                    "field" to "path",
+                    "value" to path,
+                )
+                is Purpose.BackgroundImage -> edit(
+                    "set_menu",
+                    "menu_id" to purpose.menuId,
+                    "field" to "background.image_path",
+                    "value" to path,
+                )
+                is Purpose.Music -> edit("set_music", "menu_id" to purpose.menuId, "path" to path, slow = true)
+                is Purpose.Subtitle -> edit("add_subtitle_file", "title_id" to purpose.titleId, "path" to path)
+                is Purpose.Relink -> edit("relink", "old" to purpose.path, "new" to path)
+                else -> {}
+            }
+        }
+    }
+
+    /** Looks for the missing files among the videos, pictures and sounds of the phone. */
+    fun findFiles() = task(slow = true) {
+        val candidates = queryMediaPaths(context)
+        edit("find_files", "candidates" to candidates, slow = true) { result ->
+            val found = result as? Int ?: 0
+            _notice.value = Notice(
+                R.string.editor_missing_title,
+                context.resources.getQuantityString(R.plurals.editor_found, found, found),
+            )
+        }
+    }
+
+    // -- compiling -----------------------------------------------------------------------
+
+    fun checkProject() = task(slow = true) {
+        _check.value = parseCheck(call("editor_check", editWorkFolder(context).path))
+    }
+
+    /** Compiles the project ([CompileService]), into Download/BDStyler, if nothing prevents it. */
+    fun compile(draft: Boolean) = task(slow = true) {
+        if (Compilation.state.value is Compilation.Running) return@task
+        val folder = editWorkFolder(context)
+        val checked = parseCheck(call("editor_check", folder.path))
+        _check.value = checked
+        if (checked.errors.isNotEmpty()) return@task
+        val response = call("editor_write_copy", folder.path)
+        response.stringOrNull("error")?.let {
+            _notice.value = Notice(R.string.editor_error, it)
+            return@task
+        }
+        CompileService.start(
+            context,
+            JSONObject()
+                .put("project", true)
+                .put("work_dir", folder.path)
+                .put("name", response.getString("name").ifBlank { "BDStyler" })
+                .put("output_dir", discImagesFolder().path)
+                .put("draft", draft),
+        )
+    }
+
+    fun stopCompilation() = CompileService.stop(context)
+}
+
+/** A value as JSON takes it: `null` stays, maps and lists become objects and arrays. */
+private fun jsonValue(value: Any?): Any = when (value) {
+    null -> JSONObject.NULL
+    is Map<*, *> -> JSONObject().also { json ->
+        for ((name, each) in value) json.put(name as String, jsonValue(each))
+    }
+    is List<*> -> JSONArray().also { array -> for (each in value) array.put(jsonValue(each)) }
+    else -> value
+}

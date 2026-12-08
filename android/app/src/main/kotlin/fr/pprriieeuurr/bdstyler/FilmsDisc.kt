@@ -236,9 +236,15 @@ class DiscModel(application: Application) : AndroidViewModel(application) {
 }
 
 /** The section of the screen for a disc of the videos of the phone. `ready`: ffmpeg and ffprobe
- * work; `busy`: the sample disc is being compiled. */
+ * work; `busy`: the sample disc is being compiled; `openEditor`: the disc prepared goes to the
+ * editor, with its name and texts. */
 @Composable
-fun DiscSection(model: DiscModel, ready: Boolean, busy: Boolean) {
+fun DiscSection(
+    model: DiscModel,
+    ready: Boolean,
+    busy: Boolean,
+    openEditor: (String, Map<String, String>) -> Unit,
+) {
     val context = LocalContext.current
     val templates by model.templates.collectAsState()
     val chosen by model.chosen.collectAsState()
@@ -300,7 +306,7 @@ fun DiscSection(model: DiscModel, ready: Boolean, busy: Boolean) {
                     StackTrace(current.error)
                 }
             }
-            is Plan.Ready -> PreparedDisc(model, current.plan, locked)
+            is Plan.Ready -> PreparedDisc(model, current.plan, locked, openEditor)
         }
     }
     // Also without videos chosen: the screen may come back during a compilation.
@@ -341,7 +347,12 @@ private fun Templates(
 }
 
 @Composable
-private fun PreparedDisc(model: DiscModel, plan: JSONObject, locked: Boolean) {
+private fun PreparedDisc(
+    model: DiscModel,
+    plan: JSONObject,
+    locked: Boolean,
+    openEditor: (String, Map<String, String>) -> Unit,
+) {
     val context = LocalContext.current
     val name by model.name.collectAsState()
     val texts by model.texts.collectAsState()
@@ -419,11 +430,18 @@ private fun PreparedDisc(model: DiscModel, plan: JSONObject, locked: Boolean) {
     ) {
         Text(stringResource(R.string.disc_compile))
     }
+    // The menus, titles and settings, to change before compiling.
+    OutlinedButton(
+        onClick = { openEditor(name.trim().ifEmpty { plan.getString("name") }, texts) },
+        enabled = !locked,
+    ) {
+        Text(stringResource(R.string.disc_edit))
+    }
 }
 
 /** The compilation of a disc, from [CompileService]: going on, or its outcome. */
 @Composable
-private fun CompilationView(compilation: Compilation, stop: () -> Unit) {
+internal fun CompilationView(compilation: Compilation, stop: () -> Unit) {
     when (compilation) {
         Compilation.Idle -> {}
         is Compilation.Running -> {
@@ -533,7 +551,7 @@ fun VideoPicker(model: DiscModel) {
             } else {
                 LazyColumn(Modifier.fillMaxSize()) {
                     items(current.videos, key = { it.id }) { video ->
-                        VideoRow(video, video.id in current.selected) { model.toggle(video) }
+                        VideoRow(video, video.id in current.selected, several = true) { model.toggle(video) }
                     }
                 }
             }
@@ -541,8 +559,9 @@ fun VideoPicker(model: DiscModel) {
     }
 }
 
+/** A video of the phone: `several` can be chosen (a box), or one at a touch. */
 @Composable
-private fun VideoRow(video: Video, checked: Boolean, toggle: () -> Unit) {
+internal fun VideoRow(video: Video, checked: Boolean, several: Boolean, toggle: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -551,7 +570,7 @@ private fun VideoRow(video: Video, checked: Boolean, toggle: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Checkbox(checked = checked, onCheckedChange = { toggle() })
+        if (several) Checkbox(checked = checked, onCheckedChange = { toggle() })
         Thumbnail(video)
         Column(Modifier.weight(1f)) {
             Text(video.name, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -1,0 +1,360 @@
+package fr.pprriieeuurr.bdstyler
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/** Moves and sizes snap to this many pixels of the menu. */
+private const val SNAP = 10
+
+/** The menus of the project: the one shown, its elements, and the properties of what is
+ * selected. */
+@Composable
+fun MenusTab(editor: EditorContext) {
+    val model = editor.model
+    val menuId by model.menuId.collectAsState()
+    val elementId by model.elementId.collectAsState()
+    val menu = editor.project.menus.firstOrNull { it.id == menuId }
+    if (menu == null) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.editor_no_menu))
+            Button(onClick = { model.addMenu() }) { Text(stringResource(R.string.menu_add)) }
+        }
+        return
+    }
+    val element = menu.elements.firstOrNull { it.id == elementId }
+    val properties: @Composable () -> Unit = {
+        if (element == null) MenuProperties(editor, menu) else ElementProperties(editor, menu, element)
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth >= 840.dp) {
+            Row(Modifier.fillMaxSize()) {
+                Column(Modifier.weight(3f).verticalScroll(rememberScrollState()).padding(8.dp)) {
+                    MenuWorkspace(editor, menu, element)
+                }
+                Column(
+                    Modifier.weight(2f).verticalScroll(rememberScrollState()).padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    properties()
+                }
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MenuWorkspace(editor, menu, element)
+                properties()
+            }
+        }
+    }
+}
+
+/** The choice of the menu, what to add to it or do with the element selected, and its picture. */
+@Composable
+private fun MenuWorkspace(editor: EditorContext, menu: MenuState, element: ElementState?) {
+    val model = editor.model
+    val project = editor.project
+    val buttonState by model.buttonState.collectAsState()
+    val pictures by model.pictures.collectAsState()
+    val mainMenu = project.topMenuId
+
+    Row(verticalAlignment = Alignment.Bottom) {
+        ChoiceField(
+            "",
+            project.menus.map { Choice(it.id, (if (it.id == mainMenu) "★ " else "") + it.name) },
+            menu.id,
+            model::selectMenu,
+            modifier = Modifier.weight(1f),
+        )
+        SymbolButton("＋", stringResource(R.string.menu_add)) { model.addMenu() }
+        MenuButton("⋮") { close ->
+            MenuEntry(stringResource(R.string.menu_duplicate), close) { model.addMenu(menu.id) }
+            MenuEntry(stringResource(R.string.menu_delete), close, enabled = project.menus.size > 1) {
+                model.edit("delete_menu", "menu_id" to menu.id)
+            }
+            MenuEntry(stringResource(R.string.menu_set_main), close, enabled = menu.id != mainMenu) {
+                model.edit("set_top_menu", "menu_id" to menu.id)
+            }
+            MenuEntry(stringResource(R.string.menu_auto_navigation), close) {
+                model.edit("auto_navigation", "menu_id" to menu.id)
+            }
+        }
+    }
+    ButtonRow {
+        Text("＋", style = MaterialTheme.typography.titleMedium)
+        TextButton(onClick = { model.addElement(menu.id, "text") }) {
+            Text(stringResource(R.string.element_text))
+        }
+        TextButton(onClick = { model.addElement(menu.id, "button") }) {
+            Text(stringResource(R.string.element_button))
+        }
+        TextButton(onClick = { editor.choose(Purpose.AddImage(menu.id)) }) {
+            Text(stringResource(R.string.element_image))
+        }
+        MenuButton(stringResource(R.string.element_shape)) { close ->
+            for (shape in editor.choices.list("shapes")) {
+                MenuEntry(shape.name, close) { model.addElement(menu.id, "shape", shape.key) }
+            }
+        }
+    }
+    ButtonRow {
+        ChoiceField(
+            "",
+            editor.choices.list("button_states"),
+            buttonState,
+            model::previewButtons,
+            modifier = Modifier.padding(end = 8.dp),
+        )
+        if (element != null) {
+            TextButton(onClick = { model.duplicateElement(menu.id, element.id) }) {
+                Text(stringResource(R.string.element_duplicate))
+            }
+            TextButton(onClick = { model.edit("delete_element", "menu_id" to menu.id, "element_id" to element.id) }) {
+                Text(stringResource(R.string.editor_delete))
+            }
+            MenuButton(stringResource(R.string.element_order)) { close ->
+                for (order in editor.choices.list("orders")) {
+                    MenuEntry(order.name, close) {
+                        model.edit("reorder_element", "menu_id" to menu.id, "element_id" to element.id, "mode" to order.key)
+                    }
+                }
+            }
+            MenuButton(stringResource(R.string.element_align), enabled = !element.locked) { close ->
+                for (alignment in editor.choices.list("alignments")) {
+                    MenuEntry(alignment.name, close) {
+                        model.edit("align_element", "menu_id" to menu.id, "element_id" to element.id, "mode" to alignment.key)
+                    }
+                }
+            }
+        }
+    }
+    MenuCanvas(model, menu, element, pictures)
+    for (picture in pictures.values.mapNotNull { it.error }.distinct()) ErrorText(picture)
+    Text(stringResource(R.string.editor_canvas_hint), style = MaterialTheme.typography.bodySmall)
+}
+
+/** A drag of the element selected, shown before the project has it. */
+private data class Drag(val from: MenuState, val rect: IntRect)
+
+/**
+ * The menu as the disc shows it, its elements drawn by the core. A touch selects an element; the
+ * element selected moves when dragged, and its corner resizes it.
+ */
+@Composable
+private fun MenuCanvas(
+    model: EditorModel,
+    menu: MenuState,
+    selected: ElementState?,
+    pictures: Map<String, ElementPicture>,
+) {
+    val background = menu.background
+    val backgroundPath = when (background.kind) {
+        "image" -> background.image
+        "video" -> background.video
+        else -> null
+    }
+    val backgroundImage by produceState<ImageBitmap?>(null, backgroundPath, background.kind) {
+        value = backgroundPath?.let { model.fileImage(it, video = background.kind == "video") }
+    }
+    val fileImages = HashMap<String, ImageBitmap?>()
+    for (element in menu.elements) {
+        val path = (element.content as? ElementContent.Picture)?.path ?: continue
+        key(element.id) {
+            val image by produceState<ImageBitmap?>(null, path) { value = model.fileImage(path, video = false) }
+            fileImages[element.id] = image
+        }
+    }
+    var pending by remember { mutableStateOf<Drag?>(null) }
+    val dragged = pending?.takeIf { it.from === menu }
+    val latest by rememberUpdatedState(menu to selected)
+    val outline = MaterialTheme.colorScheme.primary
+    // Buttons are drawn over everything else, as on the disc.
+    val ordered = menu.elements.sortedBy { it.content is ElementContent.Push }
+
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(menu.width.toFloat() / menu.height)
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    val (current, _) = latest
+                    val point = offset / (size.width.toFloat() / current.width)
+                    model.select(
+                        current.elements.sortedBy { it.content is ElementContent.Push }
+                            .lastOrNull { it.visible && it.bounds().contains(point) }
+                            ?.id,
+                    )
+                }
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val (current, element) = latest
+                    if (element == null || element.locked) return@awaitEachGesture
+                    val scale = size.width.toFloat() / current.width
+                    val rect = element.bounds()
+                    val start = down.position / scale
+                    val resizing = (start - rect.bottomRight).getDistance() <= 28.dp.toPx() / scale
+                    if (!resizing && !rect.contains(start)) return@awaitEachGesture // the page scrolls
+                    val first = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+                        ?: return@awaitEachGesture
+                    var moved = movedRect(current, element, first.position / scale - start, resizing)
+                    pending = Drag(current, moved)
+                    drag(first.id) { change ->
+                        moved = movedRect(current, element, change.position / scale - start, resizing)
+                        pending = Drag(current, moved)
+                        change.consume()
+                    }
+                    model.edit(
+                        "set_rect",
+                        "menu_id" to current.id,
+                        "element_id" to element.id,
+                        "x" to moved.left,
+                        "y" to moved.top,
+                        "width" to moved.width,
+                        "height" to moved.height,
+                    )
+                }
+            },
+    ) {
+        val scale = size.width / menu.width
+        val screen = Rect(Offset.Zero, size)
+        drawRect(Color.Black)
+        if (background.kind == "color") drawRect(projectColor(background.color))
+        backgroundImage?.let { drawFitted(it, screen, background.fit) }
+
+        fun place(element: ElementState): Rect {
+            val rect = if (dragged != null && element.id == selected?.id) dragged.rect.toRect() else element.bounds()
+            return Rect(rect.topLeft * scale, rect.size * scale)
+        }
+        for (element in ordered) {
+            if (!element.visible) continue
+            val target = place(element)
+            if (element.content is ElementContent.Picture) {
+                val image = fileImages[element.id]
+                if (image != null) drawFitted(image, target, element.content.fit) else drawHatched(target)
+            } else {
+                val picture = pictures[element.id]
+                val image = picture?.image
+                if (image != null) {
+                    drawImage(image, dstOffset = target.topLeft.rounded(), dstSize = target.size.rounded())
+                } else if (picture?.error != null) {
+                    drawHatched(target)
+                }
+            }
+        }
+        if (selected != null) {
+            val target = place(selected)
+            val effect = if (selected.visible) null else PathEffect.dashPathEffect(floatArrayOf(12f, 12f))
+            drawRect(outline, target.topLeft, target.size, style = Stroke(2.dp.toPx(), pathEffect = effect))
+            if (!selected.locked) {
+                drawCircle(outline, 9.dp.toPx(), target.bottomRight)
+                drawCircle(Color.White, 4.dp.toPx(), target.bottomRight)
+            }
+        }
+    }
+}
+
+private fun ElementState.bounds(): Rect =
+    Rect(x.toFloat(), y.toFloat(), (x + width).toFloat(), (y + height).toFloat())
+
+private fun IntRect.toRect(): Rect = Rect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
+
+private fun Offset.rounded() = IntOffset(x.roundToInt(), y.roundToInt())
+
+private fun Size.rounded() = IntSize(width.roundToInt(), height.roundToInt())
+
+private fun snapped(value: Float): Int = (value / SNAP).roundToInt() * SNAP
+
+/** Where the element goes, dragged by `delta` (pixels of the menu): moved, or resized. */
+private fun movedRect(menu: MenuState, element: ElementState, delta: Offset, resizing: Boolean): IntRect {
+    if (resizing) {
+        val width = snapped(element.width + delta.x).coerceIn(1, max(1, menu.width - element.x))
+        val height = snapped(element.height + delta.y).coerceIn(1, max(1, menu.height - element.y))
+        return IntRect(element.x, element.y, element.x + width, element.y + height)
+    }
+    val x = snapped(element.x + delta.x).coerceIn(0, max(0, menu.width - element.width))
+    val y = snapped(element.y + delta.y).coerceIn(0, max(0, menu.height - element.height))
+    return IntRect(x, y, x + element.width, y + element.height)
+}
+
+/** A picture placed as a background or an image element fits it: "cover", "contain", "stretch". */
+private fun DrawScope.drawFitted(image: ImageBitmap, target: Rect, fit: String) {
+    if (target.width < 1f || target.height < 1f) return // nothing to show, and no division by zero
+    var from = IntRect(0, 0, image.width, image.height)
+    var to = target
+    if (fit == "cover") {
+        val scale = max(target.width / image.width, target.height / image.height)
+        val width = (target.width / scale).roundToInt().coerceIn(1, image.width)
+        val height = (target.height / scale).roundToInt().coerceIn(1, image.height)
+        val left = (image.width - width) / 2
+        val top = (image.height - height) / 2
+        from = IntRect(left, top, left + width, top + height)
+    } else if (fit == "contain") {
+        val scale = min(target.width / image.width, target.height / image.height)
+        val size = Size(image.width * scale, image.height * scale)
+        to = Rect(target.center - Offset(size.width / 2, size.height / 2), size)
+    }
+    drawImage(
+        image,
+        srcOffset = IntOffset(from.left, from.top),
+        srcSize = IntSize(from.width, from.height),
+        dstOffset = to.topLeft.rounded(),
+        dstSize = to.size.rounded(),
+    )
+}
+
+/** A box crossed out: a picture missing or that cannot be drawn. */
+private fun DrawScope.drawHatched(target: Rect) {
+    drawRect(Color(0x66808080), target.topLeft, target.size)
+    drawLine(Color.Gray, target.topLeft, target.bottomRight)
+    drawLine(Color.Gray, target.topRight, target.bottomLeft)
+    drawRect(Color.Gray, target.topLeft, target.size, style = Stroke(1.dp.toPx()))
+}

@@ -43,7 +43,8 @@ sealed interface Compilation {
         val stopping: Boolean = false,
     ) : Compilation
 
-    /** What `bridge.compile_disc()` answers, or the error that stopped it. */
+    /** What `bridge.compile_disc()` or `bridge.compile_project()` answers, or the error that
+     * stopped it. */
     data class Done(val name: String, val result: Result<JSONObject>, val elapsedMs: Long) :
         Compilation
 
@@ -58,8 +59,9 @@ sealed interface Compilation {
 }
 
 /**
- * Compiles a disc prepared by `bridge.plan_disc()`, in the foreground: the encoding lasts as long
- * as the videos, often more, and Android would stop an application in the background. A partial
+ * Compiles a disc prepared by `bridge.plan_disc()` or a project of the editor, in the foreground:
+ * the encoding lasts as long as the videos, often more, and Android would stop an application in
+ * the background. A partial
  * wake lock keeps the processor going while the screen is off; the notification shows the
  * progress and can stop the compilation.
  *
@@ -139,8 +141,19 @@ class CompileService : Service() {
             Compilation.set(running)
             showProgress(running)
         }
+        val signal = StopSignal { stop.get() }
         val result = runCatching {
-            JSONObject(
+            val answer = if (job.optBoolean("project")) {
+                Core.call(
+                    this,
+                    "compile_project",
+                    job.getString("work_dir"),
+                    job.getString("output_dir"),
+                    job.getBoolean("draft"),
+                    listener,
+                    signal,
+                )
+            } else {
                 Core.call(
                     this,
                     "compile_disc",
@@ -150,9 +163,10 @@ class CompileService : Service() {
                     job.getString("output_dir"),
                     job.getBoolean("draft"),
                     listener,
-                    StopSignal { stop.get() },
-                ),
-            )
+                    signal,
+                )
+            }
+            JSONObject(answer)
         }.onFailure { Log.e(TAG, "The compilation of the disc stopped", it) }
         val done = Compilation.Done(name, result, SystemClock.elapsedRealtime() - start)
         main.post { finish(done) }
@@ -258,7 +272,9 @@ class CompileService : Service() {
         private const val WAKE_LOCK_MS = 24 * 3_600_000L
 
         /** Starts compiling `job`: `work_dir`, `name`, `texts` (identifier → text), `output_dir`
-         * and `draft`, as `bridge.compile_disc()` takes them. */
+         * and `draft`, as `bridge.compile_disc()` takes them; or, with `project` true,
+         * `work_dir`, `name`, `output_dir` and `draft` of a project of the editor
+         * (`bridge.compile_project()`). */
         fun start(context: Context, job: JSONObject) {
             context.startForegroundService(
                 Intent(context, CompileService::class.java).putExtra(EXTRA_JOB, job.toString()),

@@ -1,0 +1,413 @@
+package fr.pprriieeuurr.bdstyler
+
+import org.json.JSONObject
+
+/** The project open in the editor, as `Editor.state()` of `bdstyler_android.editor` gives it
+ * (tests/test_android_editor_kotlin.py checks that the names read here are those it writes). */
+data class ProjectState(
+    val name: String,
+    val fileName: String?,
+    val uri: String,
+    val dirty: Boolean,
+    val canUndo: Boolean,
+    val canRedo: Boolean,
+    val disc: DiscState,
+    val firstPlay: ActionState,
+    val topMenuId: String?,
+    val menus: List<MenuState>,
+    val titles: List<TitleState>,
+    val emptySlots: Int,
+    val missing: List<MissingFile>,
+    val issues: List<IssueState>,
+    val palette: List<PaletteColor>,
+    val variants: List<VariantState>,
+) {
+    fun title(id: String?): TitleState? = titles.firstOrNull { it.id == id }
+}
+
+data class DiscState(
+    val volumeLabel: String,
+    val frameRate: String,
+    val discType: String,
+    val videoQuality: String,
+    val subtitleSize: String,
+    val subtitleColor: String,
+)
+
+/** An action of a button, of the end of a title or of the start of the disc. */
+data class ActionState(
+    val kind: String = "none",
+    val titleId: String? = null,
+    val menuId: String? = null,
+    val chapterNumber: Int = 1,
+    val streamNumber: Int? = null,
+) {
+    /** As `Editor.op_set_actions` takes it. */
+    fun toMap(): Map<String, Any?> = mapOf(
+        "kind" to kind,
+        "title_id" to titleId,
+        "menu_id" to menuId,
+        "chapter_number" to chapterNumber,
+        "stream_number" to streamNumber,
+    )
+}
+
+data class MenuState(
+    val id: String,
+    val name: String,
+    val width: Int,
+    val height: Int,
+    val background: BackgroundState,
+    val music: String?,
+    val defaultButtonId: String?,
+    val shownDefaultId: String?,
+    val elements: List<ElementState>,
+)
+
+data class BackgroundState(
+    val kind: String,
+    val color: String,
+    val image: String?,
+    val video: String?,
+    val fit: String,
+)
+
+data class ElementState(
+    val id: String,
+    val kind: String,
+    val name: String,
+    val summary: String,
+    val x: Int,
+    val y: Int,
+    val width: Int,
+    val height: Int,
+    val visible: Boolean,
+    val locked: Boolean,
+    val content: ElementContent,
+)
+
+/** What an element holds, according to its kind. */
+sealed interface ElementContent {
+    data class Words(val text: String, val font: FontState, val color: String, val align: String) :
+        ElementContent
+
+    data class Picture(val path: String?, val fit: String, val missing: Boolean) : ElementContent
+
+    data class Shape(
+        val shape: String,
+        val fill: String,
+        val strokeColor: String,
+        val strokeWidth: Int,
+        val cornerRadius: Int,
+        val rotation: Int,
+    ) : ElementContent
+
+    data class Push(
+        val label: String,
+        val font: FontState,
+        val cornerRadius: Int,
+        val looks: Map<String, LookState>,
+        val navigation: Map<String, String?>,
+        val actions: List<ActionState>,
+        val thumbnailTitleId: String?,
+        val thumbnailTime: String,
+    ) : ElementContent
+}
+
+data class FontState(val size: Int, val bold: Boolean, val italic: Boolean)
+
+/** The look of a button in one of its states. */
+data class LookState(val fill: String, val borderColor: String, val borderWidth: Int, val textColor: String)
+
+data class TitleState(
+    val id: String,
+    val name: String,
+    val file: String,
+    val missing: Boolean,
+    val symbol: String,
+    val status: String,
+    val details: List<String>,
+    val durationMs: Long,
+    val encoding: String,
+    val endAction: ActionState,
+    val chapters: List<ChapterState>,
+    val sourceChapters: Int,
+    val audio: List<AudioState>,
+    val subtitles: List<SubtitleState>,
+)
+
+data class ChapterState(val time: String, val name: String)
+
+data class AudioState(
+    val streamIndex: Int,
+    val enabled: Boolean,
+    val language: String,
+    val label: String,
+    val number: Int?,
+)
+
+data class SubtitleState(
+    val enabled: Boolean,
+    val language: String,
+    val label: String,
+    val default: Boolean,
+    val file: Boolean,
+    val number: Int?,
+)
+
+data class MissingFile(
+    val path: String,
+    val name: String,
+    val written: String,
+    val kind: String,
+    val usedBy: List<String>,
+)
+
+data class IssueState(
+    val severity: String,
+    val message: String,
+    val menuId: String?,
+    val elementId: String?,
+    val titleId: String?,
+)
+
+data class PaletteColor(val color: String, val count: Int)
+
+data class VariantState(val key: String, val name: String, val current: Boolean)
+
+/** A value that a list of the editor offers, with its name in the language of the phone. */
+data class Choice(val key: String, val name: String)
+
+data class TemplateChoice(val key: String, val name: String, val description: String)
+
+/** A language of tracks: its ISO 639-2 code and the two letters that Android names. */
+data class Language(val code: String, val two: String)
+
+/** What the lists of the editor offer (`bridge.editor_choices`). */
+data class Choices(
+    val templates: List<TemplateChoice>,
+    val languages: List<Language>,
+    private val lists: Map<String, List<Choice>>,
+) {
+    fun list(name: String): List<Choice> = lists[name].orEmpty()
+}
+
+/** What stands in the way of compiling the project (`bridge.editor_check`). */
+data class CheckState(
+    val errors: List<String>,
+    val warnings: List<String>,
+    val sizeBound: Long?,
+    val free: Long?,
+    val needed: Long?,
+)
+
+/** Unsaved changes kept from before (`bridge.editor_recoverable`). */
+data class RecoveryEntry(val session: String, val name: String, val savedAt: String)
+
+fun JSONObject.stringOrNull(name: String): String? = if (isNull(name)) null else getString(name)
+
+private fun JSONObject.intOrNull(name: String): Int? = if (isNull(name)) null else getInt(name)
+
+private fun <T> JSONObject.list(name: String, parse: (JSONObject) -> T): List<T> =
+    getJSONArray(name).objects().map(parse)
+
+fun parseProject(state: JSONObject): ProjectState {
+    val disc = state.getJSONObject("disc")
+    return ProjectState(
+        name = state.getString("name"),
+        fileName = state.stringOrNull("file_name"),
+        uri = state.getString("uri"),
+        dirty = state.getBoolean("dirty"),
+        canUndo = state.getBoolean("can_undo"),
+        canRedo = state.getBoolean("can_redo"),
+        disc = DiscState(
+            volumeLabel = disc.getString("volume_label"),
+            frameRate = disc.getString("frame_rate"),
+            discType = disc.getString("disc_type"),
+            videoQuality = disc.getString("video_quality"),
+            subtitleSize = disc.getString("subtitle_size"),
+            subtitleColor = disc.getString("subtitle_color"),
+        ),
+        firstPlay = parseAction(state.getJSONObject("first_play")),
+        topMenuId = state.stringOrNull("top_menu_id"),
+        menus = state.list("menus", ::parseMenu),
+        titles = state.list("titles", ::parseTitle),
+        emptySlots = state.getInt("empty_slots"),
+        missing = state.list("missing") {
+            MissingFile(
+                path = it.getString("path"),
+                name = it.getString("name"),
+                written = it.getString("written"),
+                kind = it.getString("kind"),
+                usedBy = it.getJSONArray("used_by").strings(),
+            )
+        },
+        issues = state.list("issues") {
+            IssueState(
+                severity = it.getString("severity"),
+                message = it.getString("message"),
+                menuId = it.stringOrNull("menu_id"),
+                elementId = it.stringOrNull("element_id"),
+                titleId = it.stringOrNull("title_id"),
+            )
+        },
+        palette = state.list("palette") { PaletteColor(it.getString("color"), it.getInt("count")) },
+        variants = state.list("variants") {
+            VariantState(it.getString("key"), it.getString("name"), it.getBoolean("current"))
+        },
+    )
+}
+
+private fun parseAction(action: JSONObject) = ActionState(
+    kind = action.getString("kind"),
+    titleId = action.stringOrNull("title_id"),
+    menuId = action.stringOrNull("menu_id"),
+    chapterNumber = action.getInt("chapter_number"),
+    streamNumber = action.intOrNull("stream_number"),
+)
+
+private fun parseMenu(menu: JSONObject): MenuState {
+    val background = menu.getJSONObject("background")
+    return MenuState(
+        id = menu.getString("id"),
+        name = menu.getString("name"),
+        width = menu.getInt("width"),
+        height = menu.getInt("height"),
+        background = BackgroundState(
+            kind = background.getString("kind"),
+            color = background.getString("color"),
+            image = background.stringOrNull("image"),
+            video = background.stringOrNull("video"),
+            fit = background.getString("fit"),
+        ),
+        music = menu.stringOrNull("music"),
+        defaultButtonId = menu.stringOrNull("default_button_id"),
+        shownDefaultId = menu.stringOrNull("shown_default_id"),
+        elements = menu.list("elements", ::parseElement),
+    )
+}
+
+private fun parseFont(element: JSONObject): FontState {
+    val font = element.getJSONObject("font")
+    return FontState(font.getInt("size"), font.getBoolean("bold"), font.getBoolean("italic"))
+}
+
+private fun parseElement(element: JSONObject): ElementState {
+    val kind = element.getString("kind")
+    val content = when (kind) {
+        "text" -> ElementContent.Words(
+            element.getString("text"),
+            parseFont(element),
+            element.getString("color"),
+            element.getString("align"),
+        )
+        "image" -> ElementContent.Picture(
+            element.stringOrNull("path"),
+            element.getString("fit"),
+            element.getBoolean("missing"),
+        )
+        "shape" -> ElementContent.Shape(
+            element.getString("shape"),
+            element.getString("fill"),
+            element.getString("stroke_color"),
+            element.getInt("stroke_width"),
+            element.getInt("corner_radius"),
+            element.getInt("rotation"),
+        )
+        else -> {
+            val style = element.getJSONObject("style")
+            val navigation = element.getJSONObject("navigation")
+            ElementContent.Push(
+                label = element.getString("label"),
+                font = parseFont(element),
+                cornerRadius = style.getInt("corner_radius"),
+                looks = listOf("normal", "selected", "activated").associateWith { state ->
+                    val look = style.getJSONObject(state)
+                    LookState(
+                        look.getString("fill"),
+                        look.getString("border_color"),
+                        look.getInt("border_width"),
+                        look.getString("text_color"),
+                    )
+                },
+                navigation = listOf("up", "down", "left", "right")
+                    .associateWith { navigation.stringOrNull(it) },
+                actions = element.list("actions", ::parseAction),
+                thumbnailTitleId = element.stringOrNull("thumbnail_title_id"),
+                thumbnailTime = element.getString("thumbnail_time"),
+            )
+        }
+    }
+    return ElementState(
+        id = element.getString("id"),
+        kind = kind,
+        name = element.getString("name"),
+        summary = element.getString("summary"),
+        x = element.getInt("x"),
+        y = element.getInt("y"),
+        width = element.getInt("width"),
+        height = element.getInt("height"),
+        visible = element.getBoolean("visible"),
+        locked = element.getBoolean("locked"),
+        content = content,
+    )
+}
+
+private fun parseTitle(title: JSONObject) = TitleState(
+    id = title.getString("id"),
+    name = title.getString("name"),
+    file = title.getString("file"),
+    missing = title.getBoolean("missing"),
+    symbol = title.getString("symbol"),
+    status = title.getString("status"),
+    details = title.getJSONArray("details").strings(),
+    durationMs = title.getLong("duration_ms"),
+    encoding = title.getString("encoding"),
+    endAction = parseAction(title.getJSONObject("end_action")),
+    chapters = title.list("chapters") { ChapterState(it.getString("time"), it.getString("name")) },
+    sourceChapters = title.getInt("source_chapters"),
+    audio = title.list("audio") {
+        AudioState(
+            it.getInt("stream_index"),
+            it.getBoolean("enabled"),
+            it.getString("language"),
+            it.getString("label"),
+            it.intOrNull("number"),
+        )
+    },
+    subtitles = title.list("subtitles") {
+        SubtitleState(
+            it.getBoolean("enabled"),
+            it.getString("language"),
+            it.getString("label"),
+            it.getBoolean("default"),
+            it.getBoolean("file"),
+            it.intOrNull("number"),
+        )
+    },
+)
+
+fun parseChoices(choices: JSONObject): Choices {
+    fun values(name: String) =
+        choices.list(name) { Choice(it.getString("key"), it.getString("name")) }
+    return Choices(
+        templates = choices.list("templates") {
+            TemplateChoice(it.getString("key"), it.getString("name"), it.getString("description"))
+        },
+        languages = choices.list("languages") { Language(it.getString("code"), it.getString("two")) },
+        lists = choices.keys().asSequence()
+            .filter { it != "templates" && it != "languages" }
+            .associateWith { values(it) },
+    )
+}
+
+fun parseCheck(check: JSONObject): CheckState {
+    val room = check.optJSONObject("room")
+    return CheckState(
+        errors = check.getJSONArray("errors").strings(),
+        warnings = check.getJSONArray("warnings").strings(),
+        sizeBound = if (check.isNull("size_bound")) null else check.getLong("size_bound"),
+        free = room?.getLong("free"),
+        needed = room?.getLong("needed"),
+    )
+}

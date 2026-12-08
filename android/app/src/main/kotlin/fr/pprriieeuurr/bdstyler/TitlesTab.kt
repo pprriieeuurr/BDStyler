@@ -1,0 +1,370 @@
+package fr.pprriieeuurr.bdstyler
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import java.util.Locale
+
+/** The name of a track language: that of Android for the ISO codes it knows. */
+@Composable
+private fun languageName(editor: EditorContext, code: String): String {
+    if (code == "und") return stringResource(R.string.language_undetermined)
+    val two = editor.choices.languages.firstOrNull { it.code == code }?.two ?: return code
+    val locale = LocalConfiguration.current.locales[0]
+    val name = Locale.forLanguageTag(two).getDisplayLanguage(locale)
+    return name.replaceFirstChar { it.titlecase(locale) }.ifBlank { code }
+}
+
+@Composable
+private fun LanguageField(editor: EditorContext, code: String, choose: (String) -> Unit) {
+    val languages = editor.choices.languages.map { Choice(it.code, languageName(editor, it.code)) }
+    val known = languages.any { it.key == code }
+    ChoiceField(
+        stringResource(R.string.track_language),
+        if (known) languages else languages + Choice(code, code),
+        code,
+        choose,
+        modifier = Modifier,
+    )
+}
+
+/** The titles of the disc: their videos, chapters, tracks and what follows each. */
+@Composable
+fun TitlesTab(editor: EditorContext) {
+    val project = editor.project
+    var open by rememberSaveable { mutableStateOf("") }
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            Column {
+                ButtonRow {
+                    Button(onClick = { editor.choose(Purpose.AddVideos) }) {
+                        Text(stringResource(R.string.titles_add_videos))
+                    }
+                    if (project.emptySlots > 0) {
+                        TextButton(onClick = { editor.model.edit("remove_empty_slots") }) {
+                            Text(
+                                pluralStringResource(
+                                    R.plurals.titles_remove_slots,
+                                    project.emptySlots,
+                                    project.emptySlots,
+                                ),
+                            )
+                        }
+                    }
+                }
+                if (project.titles.isEmpty()) Text(stringResource(R.string.titles_none))
+            }
+        }
+        items(project.titles) { title -> // no key: a file made by hand may repeat an identifier
+            TitleCard(editor, title, title.id == open) { open = if (open == title.id) "" else title.id }
+        }
+    }
+}
+
+@Composable
+private fun TitleCard(editor: EditorContext, title: TitleState, open: Boolean, toggle: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().clickable(onClick = toggle), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("${title.symbol} ${title.name}", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        buildString {
+                            append(title.file.ifEmpty { title.status })
+                            if (title.durationMs > 0) append(" — ").append(duration(title.durationMs))
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (title.missing) ErrorText(stringResource(R.string.property_missing_file))
+                }
+                Text(if (open) "▴" else "▾")
+            }
+            if (open) TitleDetails(editor, title)
+        }
+    }
+}
+
+@Composable
+private fun TitleDetails(editor: EditorContext, title: TitleState) {
+    val model = editor.model
+    val project = editor.project
+    val sync = editor.generation to title.id
+    fun set(field: String, value: String, merge: String = "") =
+        model.edit("set_title", "title_id" to title.id, "field" to field, "value" to value, merge = merge)
+
+    CommittedTextField(stringResource(R.string.property_name), title.name, sync, {
+        set("name", it, merge = "title-name-${title.id}")
+    })
+    Text(title.status, style = MaterialTheme.typography.bodySmall)
+    for (line in title.details) Text(line, style = MaterialTheme.typography.bodySmall)
+    OutlinedButton(onClick = { editor.choose(Purpose.TitleVideo(title.id)) }) {
+        Text(stringResource(R.string.title_choose_video))
+    }
+    ChoiceField(
+        stringResource(R.string.title_encoding),
+        editor.choices.list("encodings"),
+        title.encoding,
+        { set("encoding", it) },
+    )
+    EndAction(editor, title)
+    Chapters(editor, title)
+    Audio(editor, title)
+    Subtitles(editor, title)
+    ButtonRow {
+        TextButton(onClick = { model.edit("move_title", "title_id" to title.id, "delta" to -1) }) {
+            Text("↑ " + stringResource(R.string.editor_move_up))
+        }
+        TextButton(onClick = { model.edit("move_title", "title_id" to title.id, "delta" to 1) }) {
+            Text("↓ " + stringResource(R.string.editor_move_down))
+        }
+        TextButton(
+            onClick = { model.edit("delete_title", "title_id" to title.id) },
+            enabled = project.titles.isNotEmpty(),
+        ) {
+            Text(stringResource(R.string.title_delete), color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+/** What follows the title: a menu, another title, or nothing (as the desktop offers it). */
+@Composable
+private fun EndAction(editor: EditorContext, title: TitleState) {
+    val project = editor.project
+    val options = mutableListOf(Choice("menu:", stringResource(R.string.end_main_menu)))
+    for (menu in project.menus) options += Choice("menu:${menu.id}", stringResource(R.string.end_menu, menu.name))
+    for (other in project.titles) {
+        if (other.id != title.id) options += Choice("title:${other.id}", stringResource(R.string.end_title, other.name))
+    }
+    options += Choice("none", stringResource(R.string.end_stop))
+    val current = title.endAction
+    val selected = when (current.kind) {
+        "jump_menu" -> "menu:${current.menuId.orEmpty()}"
+        "jump_title" -> "title:${current.titleId.orEmpty()}"
+        "none" -> "none"
+        else -> current.kind
+    }
+    // An action that this list does not make (from another editor) is shown by its kind.
+    if (options.none { it.key == selected }) {
+        val name = editor.choices.list("action_kinds").firstOrNull { it.key == current.kind }?.name
+        options += Choice(selected, name ?: current.kind)
+    }
+    ChoiceField(stringResource(R.string.title_end), options, selected, { key ->
+        val action = when {
+            key.startsWith("menu:") -> ActionState("jump_menu", menuId = key.removePrefix("menu:").ifEmpty { null })
+            key.startsWith("title:") -> ActionState("jump_title", titleId = key.removePrefix("title:"))
+            else -> ActionState("none")
+        }
+        editor.model.edit("set_end_action", "title_id" to title.id, "action" to action.toMap())
+    })
+}
+
+@Composable
+private fun Chapters(editor: EditorContext, title: TitleState) {
+    val model = editor.model
+    var edited by remember { mutableStateOf<Int?>(null) }
+    var minutes by rememberSaveable { mutableIntStateOf(5) }
+    SectionTitle(stringResource(R.string.title_chapters, title.chapters.size))
+    title.chapters.forEachIndexed { index, chapter ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "${index + 1}.  ${chapter.time}  ${chapter.name}",
+                modifier = Modifier.weight(1f).clickable { edited = index },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            SymbolButton("✎", stringResource(R.string.chapter_edit)) { edited = index }
+            SymbolButton("✕", stringResource(R.string.editor_delete)) {
+                model.edit("delete_chapter", "title_id" to title.id, "index" to index)
+            }
+        }
+    }
+    ButtonRow {
+        TextButton(onClick = { model.edit("add_chapter", "title_id" to title.id) }) {
+            Text(stringResource(R.string.chapter_add))
+        }
+        if (title.sourceChapters > 0) {
+            TextButton(onClick = { model.edit("import_chapters", "title_id" to title.id) }) {
+                Text(stringResource(R.string.chapter_import, title.sourceChapters))
+            }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f)) {
+            NumberField(stringResource(R.string.chapter_minutes), minutes, 1..120, title.id, { minutes = it })
+        }
+        TextButton(onClick = {
+            model.edit("auto_chapters", "title_id" to title.id, "minutes" to minutes)
+        }) {
+            Text(stringResource(R.string.chapter_auto))
+        }
+    }
+    val index = edited
+    if (index != null) {
+        val chapter = title.chapters.getOrNull(index)
+        if (chapter == null) {
+            edited = null
+        } else {
+            ChapterDialog(chapter, dismiss = { edited = null }) { time, name ->
+                edited = null
+                model.edit(
+                    "edit_chapter",
+                    "title_id" to title.id,
+                    "index" to index,
+                    "time" to time,
+                    "name" to name,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChapterDialog(chapter: ChapterState, dismiss: () -> Unit, apply: (String, String) -> Unit) {
+    var time by remember { mutableStateOf(chapter.time) }
+    var name by remember { mutableStateOf(chapter.name) }
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(stringResource(R.string.chapter_edit)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = time,
+                    onValueChange = { time = it },
+                    label = { Text(stringResource(R.string.chapter_time)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.property_name)) },
+                    singleLine = true,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { apply(time.trim(), name) }) { Text(stringResource(R.string.editor_ok)) } },
+        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.videos_cancel)) } },
+    )
+}
+
+@Composable
+private fun Audio(editor: EditorContext, title: TitleState) {
+    val model = editor.model
+    SectionTitle(stringResource(R.string.title_audio))
+    if (title.audio.isEmpty()) Text(stringResource(R.string.title_no_audio), style = MaterialTheme.typography.bodySmall)
+    title.audio.forEachIndexed { position, track ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = track.enabled, onCheckedChange = {
+                model.edit("set_audio", "title_id" to title.id, "stream_index" to track.streamIndex, "enabled" to it)
+            })
+            Column(Modifier.weight(1f)) {
+                Text(
+                    listOfNotNull(
+                        track.number?.let { stringResource(R.string.track_number, it) },
+                        track.label.ifEmpty { null },
+                    ).joinToString(" — ").ifEmpty { "—" },
+                )
+                LanguageField(editor, track.language) {
+                    model.edit("set_audio", "title_id" to title.id, "stream_index" to track.streamIndex, "language" to it)
+                }
+            }
+            SymbolButton("↑", stringResource(R.string.editor_move_up), enabled = position > 0) {
+                model.edit("move_audio", "title_id" to title.id, "stream_index" to track.streamIndex, "delta" to -1)
+            }
+            SymbolButton("↓", stringResource(R.string.editor_move_down), enabled = position < title.audio.size - 1) {
+                model.edit("move_audio", "title_id" to title.id, "stream_index" to track.streamIndex, "delta" to 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Subtitles(editor: EditorContext, title: TitleState) {
+    val model = editor.model
+    SectionTitle(stringResource(R.string.title_subtitles))
+    title.subtitles.forEachIndexed { position, track ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = track.enabled, onCheckedChange = {
+                model.edit("set_subtitle", "title_id" to title.id, "position" to position, "enabled" to it)
+            })
+            Column(Modifier.weight(1f)) {
+                Text(
+                    listOfNotNull(
+                        track.number?.let { stringResource(R.string.track_number, it) },
+                        track.label.ifEmpty { null },
+                    ).joinToString(" — ").ifEmpty { "—" },
+                )
+                LanguageField(editor, track.language) {
+                    model.edit("set_subtitle", "title_id" to title.id, "position" to position, "language" to it)
+                }
+            }
+            SymbolButton("↑", stringResource(R.string.editor_move_up), enabled = position > 0) {
+                model.edit("move_subtitle", "title_id" to title.id, "position" to position, "delta" to -1)
+            }
+            SymbolButton("↓", stringResource(R.string.editor_move_down), enabled = position < title.subtitles.size - 1) {
+                model.edit("move_subtitle", "title_id" to title.id, "position" to position, "delta" to 1)
+            }
+            if (track.file) {
+                SymbolButton("✕", stringResource(R.string.editor_remove)) {
+                    model.edit("remove_subtitle", "title_id" to title.id, "position" to position)
+                }
+            }
+        }
+    }
+    val enabled = title.subtitles.withIndex().filter { it.value.enabled }
+    if (enabled.isNotEmpty()) {
+        val none = stringResource(R.string.subtitles_off)
+        val choices = listOf(Choice("", none)) + enabled.map { (position, track) ->
+            Choice(
+                position.toString(),
+                listOfNotNull(
+                    track.number?.let { stringResource(R.string.track_number, it) },
+                    languageName(editor, track.language),
+                ).joinToString(" — "),
+            )
+        }
+        val selected = title.subtitles.indexOfFirst { it.default && it.enabled }
+        ChoiceField(
+            stringResource(R.string.subtitles_at_start),
+            choices,
+            if (selected < 0) "" else selected.toString(),
+            { model.edit("default_subtitle", "title_id" to title.id, "position" to it.toIntOrNull()) },
+        )
+    }
+    TextButton(onClick = { editor.choose(Purpose.Subtitle(title.id)) }) {
+        Text(stringResource(R.string.subtitles_add_file))
+    }
+}

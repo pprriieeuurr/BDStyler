@@ -36,6 +36,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
@@ -50,11 +51,13 @@ import org.json.JSONObject
 
 private const val TAG = "BDStyler"
 
-/** A disc of the videos of the phone, a sample disc that the phone compiles and checks, what the
- * Python core says of itself, and the licenses of what the application embeds. */
+/** The editor of projects, a disc of the videos of the phone, a sample disc that the phone compiles
+ * and checks, what the Python core says of itself, and the licenses of what the application
+ * embeds. */
 class MainActivity : ComponentActivity() {
     private val model: MainModel by viewModels()
     private val disc: DiscModel by viewModels()
+    private val editor: EditorModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,13 +68,17 @@ class MainActivity : ComponentActivity() {
                     val environment by model.environment.collectAsState()
                     val sample by model.sample.collectAsState()
                     val library by disc.library.collectAsState()
+                    val project by editor.project.collectAsState()
                     val scroll = rememberScrollState() // kept while the videos are chosen
                     var licences by rememberSaveable { mutableStateOf(false) }
+                    val open = project
                     when {
                         licences -> LicencesScreen(close = { licences = false })
+                        open != null -> EditorScreen(editor, open, busy = sample is SampleDisc.Running)
                         library is Library.Closed -> MainScreen(
                             environment,
                             disc,
+                            editor,
                             sample,
                             model::compileSampleDisc,
                             scroll,
@@ -146,6 +153,7 @@ sealed interface SampleDisc {
 private fun MainScreen(
     environment: Result<JSONObject>?,
     disc: DiscModel,
+    editor: EditorModel,
     sample: SampleDisc,
     compileSample: () -> Unit,
     scroll: ScrollState,
@@ -172,8 +180,13 @@ private fun MainScreen(
             else -> {
                 val info = environment.getOrThrow()
                 val ready = toolsUsable(info)
+                val context = LocalContext.current
+                ProjectsSection(editor)
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 // One disc at a time: the core compiles one, and so does the phone.
-                DiscSection(disc, ready, busy = sample is SampleDisc.Running)
+                DiscSection(disc, ready, busy = sample is SampleDisc.Running) { name, texts ->
+                    editor.openPrepared(discWorkFolder(context), name, texts)
+                }
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 SelectionContainer {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

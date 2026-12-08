@@ -1,6 +1,8 @@
 package fr.pprriieeuurr.bdstyler
 
 import android.Manifest.permission.READ_EXTERNAL_STORAGE
+import android.Manifest.permission.READ_MEDIA_AUDIO
+import android.Manifest.permission.READ_MEDIA_IMAGES
 import android.Manifest.permission.READ_MEDIA_VIDEO
 import android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
 import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
@@ -11,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Log
 import java.io.File
 
 /**
@@ -34,6 +37,27 @@ fun videoPermissions(): Array<String> = when {
     Build.VERSION.SDK_INT >= 33 -> arrayOf(READ_MEDIA_VIDEO)
     Build.VERSION.SDK_INT >= 30 -> arrayOf(READ_EXTERNAL_STORAGE)
     else -> arrayOf(READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE)
+}
+
+/** What to ask to find the files of a project: its videos, pictures and sounds. */
+fun mediaPermissions(): Array<String> = when {
+    Build.VERSION.SDK_INT >= 34 -> videoPermissions() + arrayOf(READ_MEDIA_IMAGES, READ_MEDIA_AUDIO)
+    Build.VERSION.SDK_INT >= 33 -> arrayOf(READ_MEDIA_VIDEO, READ_MEDIA_IMAGES, READ_MEDIA_AUDIO)
+    else -> videoPermissions()
+}
+
+/** Whether to ask for [mediaPermissions] before reading the files of a project: not when Android
+ * already lets the application see them, or those the user chose (Android 14 and later), which
+ * asking again would show anew. */
+fun needsMediaPermissions(context: Context): Boolean {
+    fun granted(permission: String) = context.checkSelfPermission(permission) == PERMISSION_GRANTED
+    return when {
+        Build.VERSION.SDK_INT >= 34 -> !granted(READ_MEDIA_AUDIO) ||
+            !(granted(READ_MEDIA_VISUAL_USER_SELECTED) || granted(READ_MEDIA_VIDEO) && granted(READ_MEDIA_IMAGES))
+        Build.VERSION.SDK_INT >= 33 ->
+            !(granted(READ_MEDIA_VIDEO) && granted(READ_MEDIA_IMAGES) && granted(READ_MEDIA_AUDIO))
+        else -> !canReadVideos(context)
+    }
 }
 
 /** Can the application read videos: all of them, or those the user chose (Android 14 and later)? */
@@ -104,3 +128,22 @@ fun discImagesFolder(): File =
  * as large as the shared one, emptied each time. */
 fun discWorkFolder(context: Context): File =
     File(context.getExternalFilesDir(null) ?: context.filesDir, "disc")
+
+/** The paths of the files that the application sees: the media it may read, and its own files.
+ * Slow: not on the main thread. */
+@Suppress("DEPRECATION") // DATA: the path, as queryVideos
+fun queryMediaPaths(context: Context): List<String> {
+    val paths = mutableListOf<String>()
+    runCatching {
+        val collection = MediaStore.Files.getContentUri("external")
+        val columns = arrayOf(MediaStore.MediaColumns.DATA)
+        context.contentResolver.query(collection, columns, null, null, null)?.use { cursor ->
+            while (cursor.moveToNext()) cursor.getString(0)?.let(paths::add)
+        }
+    }.onFailure { Log.w("BDStyler", "The files could not be listed", it) }
+    return paths
+}
+
+/** Where a project of the editor is compiled: emptied each time, as [discWorkFolder]. */
+fun editWorkFolder(context: Context): File =
+    File(context.getExternalFilesDir(null) ?: context.filesDir, "edit")
