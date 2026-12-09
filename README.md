@@ -19,6 +19,12 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > tried from its sources, on Windows), and the project editor of the Android application has not run on a
 > phone yet. Please report what goes wrong.
 
+**New to BDStyler?** The [user guide](docs/user-guide/README.md) takes you from installing it to watching
+your disc, step by step, in [English](docs/user-guide/en/README.md), [français](docs/user-guide/fr/README.md),
+[Deutsch](docs/user-guide/de/README.md), [español](docs/user-guide/es/README.md) and
+[italiano](docs/user-guide/it/README.md). The [advanced guide](docs/advanced-guide/README.md) and the
+[reference](docs/reference/README.md) go further.
+
 ## Contents
 
 * [Features](#features)
@@ -461,6 +467,10 @@ assistant and still await a review by native speakers: corrections are welcome.
 
 | Document | Contents |
 | --- | --- |
+| [docs/README.md](docs/README.md) | The home of the documentation |
+| [docs/user-guide/](docs/user-guide/README.md) | The user guide, for everyone, in English, French, German, Spanish and Italian |
+| [docs/advanced-guide/](docs/advanced-guide/README.md) | The advanced guide: what goes on the disc and why, files, command line, checks, burning, limits |
+| [docs/reference/](docs/reference/README.md) | Every command and shortcut, every check message, every field of the project file |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Source tree, module roles, design decisions, tests, roadmap |
 | [docs/BLURAY_MENUS.md](docs/BLURAY_MENUS.md) | How to produce interactive Blu-ray menus: what is verified, tools, recommendation |
 | [docs/SPIKE_BDMVKIT.md](docs/SPIKE_BDMVKIT.md) | Trial of `bdmvkit` + `udfkit`: disc produced and read back, measurements, hardware risks |

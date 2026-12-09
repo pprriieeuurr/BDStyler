@@ -22,8 +22,9 @@ ROOT = Path(__file__).resolve().parents[1]
 FORMS = ROOT / ".github" / "ISSUE_TEMPLATE"
 #: The kinds of fields of an issue form of GitHub.
 FIELD_KINDS = {"markdown", "textarea", "input", "dropdown", "checkboxes"}
-#: The documents written for a reader of the repository (the spikes keep their own notes).
-DOCUMENTS = sorted([*ROOT.glob("*.md"), *(ROOT / "docs").glob("*.md")])
+#: The documents written for a reader of the repository, the guides and the reference included (the
+#: spikes keep their own notes).
+DOCUMENTS = sorted([*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md")])
 
 LINK = re.compile(r"\[[^\]\n]*\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6} +(.+?) *$", re.MULTILINE)
@@ -106,7 +107,7 @@ def anchors(path: Path) -> set[str]:
     return {slug(heading) for heading in HEADING.findall(text)}
 
 
-@pytest.mark.parametrize("document", DOCUMENTS, ids=lambda path: path.name)
+@pytest.mark.parametrize("document", DOCUMENTS, ids=lambda path: path.relative_to(ROOT).as_posix())
 def test_the_links_of_a_document_lead_somewhere(document: Path) -> None:
     text = FENCE.sub("", document.read_text(encoding="utf-8"))
     broken = []
