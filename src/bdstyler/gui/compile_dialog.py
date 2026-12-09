@@ -65,6 +65,14 @@ from bdstyler import burn as burning
 from bdstyler.burn import Backend, BurnReport
 from bdstyler.burn.system_tool import handed_over
 from bdstyler.core import pipeline
+from bdstyler.core.disc_choices import (
+    DISC_TYPE,
+    SUBTITLE_COLOR,
+    SUBTITLE_SIZE,
+    VIDEO_QUALITY,
+    DiscSetting,
+    DiscValue,
+)
 from bdstyler.core.pipeline import (
     BdmvWriter,
     CompileJob,
@@ -77,6 +85,7 @@ from bdstyler.core.pipeline import (
     RenderAssets,
     RenderSubtitles,
     assess,
+    capacity_caution,
     check_outputs,
     check_space,
     disc_label,
@@ -110,52 +119,25 @@ _STEPS = 1000
 _DRAFT_NOTE = tr_noop(  # translated when displayed
     "Mode brouillon : vidéo encodée en profil Baseline, NON conforme Blu-ray — à ne pas graver."
 )
-#: Discs to burn on, and their names in the list (translated when displayed).
-_DISCS = (
-    (DiscType.BD25, tr_noop("BD-25 (25 Go, une couche)")),
-    (DiscType.BD50, tr_noop("BD-50 (50 Go, deux couches)")),
-)
-#: Encodings of the movies: their names in the list, then what they do (translated when
-#: displayed). No hardware encoder: their Blu-ray compliance is not assured.
-_QUALITIES = (
-    (
-        VideoQuality.STANDARD,
-        tr_noop("Qualité standard (CRF 19)"),
-        tr_noop(
-            "Qualité constante, avec les réglages Blu-ray de x264 : la taille dépend des images"
-        ),
-    ),
-    (
-        VideoQuality.HIGH,
-        tr_noop("Haute qualité (CRF 17)"),
-        tr_noop("Qualité constante plus fine : une image plus fidèle, des fichiers plus gros"),
-    ),
-    (
-        VideoQuality.FIT,
-        tr_noop("Ajustée au disque"),
-        tr_noop(
-            "Le débit moyen qui remplit le disque choisi : la taille est connue d'avance, la "
-            "qualité dépend de la durée"
-        ),
-    ),
-)
-
-_SUBTITLE_SIZES = (
-    (SubtitleSize.SMALL, tr_noop("Petits")),
-    (SubtitleSize.NORMAL, tr_noop("Normaux")),
-    (SubtitleSize.LARGE, tr_noop("Grands")),
-)
-_SUBTITLE_COLORS = (
-    (SubtitleColor.WHITE, tr_noop("Blancs")),
-    (SubtitleColor.YELLOW, tr_noop("Jaunes")),
-)
-
 #: A choice of the dialog kept in the project's disc settings.
-DiscChoice = DiscType | VideoQuality | SubtitleSize | SubtitleColor
+DiscChoice = DiscValue
 #: Changes a field of the project's disc settings (``"disc_type"``, ``"video_quality"``,
 #: ``"subtitle_size"``, ``"subtitle_color"``): the main window makes it a command that can be
 #: undone.
 SetDiscField = Callable[[str, DiscChoice], None]
+
+
+def _combo(setting: DiscSetting, current: DiscValue) -> QComboBox:
+    """The list of the options of ``setting``, with ``current`` chosen: each item has the name
+    of its option, its key as data and, if the option says what it does, that as its tooltip.
+    """
+    combo = QComboBox()
+    for option in setting.options:
+        combo.addItem(option.name, option.key)
+        if option.hint:
+            combo.setItemData(combo.count() - 1, option.tooltip, Qt.ItemDataRole.ToolTipRole)
+    combo.setCurrentIndex(combo.findData(setting.option(current).key))
+    return combo
 
 
 def default_output_base(project_path: Path | None) -> Path:
@@ -343,10 +325,7 @@ class CompileDialog(QDialog):
         encoding = QGroupBox(tr("Encodage"))
         form = QFormLayout(encoding)
         disc = self._project.disc
-        self.disc_combo = QComboBox()
-        for disc_type, name in _DISCS:
-            self.disc_combo.addItem(tr(name), disc_type.value)
-        self.disc_combo.setCurrentIndex(self.disc_combo.findData(disc.disc_type.value))
+        self.disc_combo = _combo(DISC_TYPE, disc.disc_type)
         self.disc_combo.setToolTip(
             tr(
                 "Le disque à graver : la taille du disque compilé lui est comparée, et la vidéo "
@@ -354,26 +333,11 @@ class CompileDialog(QDialog):
             )
         )
         form.addRow(tr("Disque :"), self.disc_combo)
-        self.quality_combo = QComboBox()
-        for quality, name, effect in _QUALITIES:
-            self.quality_combo.addItem(tr(name), quality.value)
-            last = self.quality_combo.count() - 1
-            self.quality_combo.setItemData(last, tr(effect), Qt.ItemDataRole.ToolTipRole)
-        self.quality_combo.setCurrentIndex(self.quality_combo.findData(disc.video_quality.value))
+        self.quality_combo = _combo(VIDEO_QUALITY, disc.video_quality)
         self._show_quality()
         form.addRow(tr("Vidéo :"), self.quality_combo)
-        self.subtitle_size_combo = QComboBox()
-        for size, name in _SUBTITLE_SIZES:
-            self.subtitle_size_combo.addItem(tr(name), size.value)
-        self.subtitle_size_combo.setCurrentIndex(
-            self.subtitle_size_combo.findData(disc.subtitle_size.value)
-        )
-        self.subtitle_color_combo = QComboBox()
-        for color, name in _SUBTITLE_COLORS:
-            self.subtitle_color_combo.addItem(tr(name), color.value)
-        self.subtitle_color_combo.setCurrentIndex(
-            self.subtitle_color_combo.findData(disc.subtitle_color.value)
-        )
+        self.subtitle_size_combo = _combo(SUBTITLE_SIZE, disc.subtitle_size)
+        self.subtitle_color_combo = _combo(SUBTITLE_COLOR, disc.subtitle_color)
         for combo in (self.subtitle_size_combo, self.subtitle_color_combo):
             combo.setToolTip(
                 tr(
@@ -553,7 +517,10 @@ class CompileDialog(QDialog):
             self._add_check("•", video_outlook(plan, assessment.video_rates), None)
         if plan is not None and bound is not None:
             fits, text = size_outlook(bound, plan)
-            self._add_check("✓" if fits else "⚠", text, None)
+            caution = capacity_caution(bound, plan)  # a disc nearly full is not a sure thing
+            self._add_check("✓" if fits and not caution else "⚠", text, None)
+            if caution:
+                self._add_check("⚠", caution, None)
         if assessment.ready(iso=self.iso_check.isChecked()):
             assert plan is not None
             films, menus = len(plan.titles), len(plan.menus)

@@ -36,6 +36,13 @@ from bdstyler.core.chapters import (
     parse_timecode,
     remove_chapters,
 )
+from bdstyler.core.disc_choices import (
+    DISC_TYPE,
+    SUBTITLE_COLOR,
+    SUBTITLE_SIZE,
+    VIDEO_QUALITY,
+    DiscSetting,
+)
 from bdstyler.core.locations import from_stored, map_paths, project_paths, relink, to_stored
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.palette import (
@@ -991,27 +998,18 @@ def choices() -> dict[str, Any]:
         "frame_rates": [
             {"key": _rate_key(rate), "name": rate.label} for rate in films_disc.DISC_RATES
         ],
-        "disc_types": [
-            {"key": DiscType.BD25.value, "name": tr("BD-25 (25 Go, une couche)")},
-            {"key": DiscType.BD50.value, "name": tr("BD-50 (50 Go, deux couches)")},
-        ],
-        "video_qualities": [
-            {"key": VideoQuality.STANDARD.value, "name": tr("Qualité standard (CRF 19)")},
-            {"key": VideoQuality.HIGH.value, "name": tr("Haute qualité (CRF 17)")},
-            {"key": VideoQuality.FIT.value, "name": tr("Ajustée au disque")},
-        ],
-        "subtitle_sizes": [
-            {"key": SubtitleSize.SMALL.value, "name": tr("Petits")},
-            {"key": SubtitleSize.NORMAL.value, "name": tr("Normaux")},
-            {"key": SubtitleSize.LARGE.value, "name": tr("Grands")},
-        ],
-        "subtitle_colors": [
-            {"key": SubtitleColor.WHITE.value, "name": tr("Blancs")},
-            {"key": SubtitleColor.YELLOW.value, "name": tr("Jaunes")},
-        ],
+        "disc_types": _options(DISC_TYPE),
+        "video_qualities": _options(VIDEO_QUALITY),
+        "subtitle_sizes": _options(SUBTITLE_SIZE),
+        "subtitle_colors": _options(SUBTITLE_COLOR),
         "languages": [{"code": code, "two": two} for code, two in LANGUAGES],
         **{key: _named(names) for key, names in _property_names().items()},
     }
+
+
+def _options(setting: DiscSetting) -> list[dict[str, str]]:
+    """The values of a setting of the disc, from the table of the desktop editor."""
+    return [{"key": option.key, "name": option.name} for option in setting.options]
 
 
 def _named(names: Mapping[Any, str]) -> list[dict[str, str]]:

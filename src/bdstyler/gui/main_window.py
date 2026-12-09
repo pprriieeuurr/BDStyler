@@ -37,6 +37,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QTabWidget,
+    QVBoxLayout,
     QWidget,
 )
 from shiboken6 import isValid
@@ -48,6 +49,7 @@ from bdstyler.burn import Backend, BurnReport
 from bdstyler.burn.system_tool import handed_over
 from bdstyler.core import media_import, pipeline
 from bdstyler.core.alignment import AlignMode, Axis
+from bdstyler.core.disc_choices import DiscValue, setting
 from bdstyler.core.playback import Playback, Player, RemoteKey, Screen
 from bdstyler.core.recovery import Recovery
 from bdstyler.core.settings import LEGACY_INTERFACE, SettingsStore
@@ -72,7 +74,7 @@ from .background import run_task
 from .burn import Burner
 from .burn_dialog import BurnDialog
 from .commands import SetFieldCommand
-from .compile_dialog import CompileDialog, DiscChoice, default_output_base
+from .compile_dialog import CompileDialog, default_output_base
 from .descriptions import describe_actions
 from .diagnosis_dialog import DiagnosisDialog
 from .document import ProjectDocument
@@ -86,6 +88,7 @@ from .project_tree import ProjectTree
 from .properties_panel import PropertiesPanel
 from .qt_utils import IMAGE_FILTER, VIDEO_EXTENSIONS, VIDEO_FILTER, from_qcolor, to_qcolor
 from .recovery import RecoveryChoice, RecoveryKeeper
+from .size_gauge import SizeGauge, StatusRoom
 from .template_dialog import StartChoice
 from .template_files import TemplateFiles
 from .template_form import TemplateForm
@@ -94,6 +97,9 @@ from .title_panel import TitlePanel
 ZOOM_STEP = 1.25
 #: Left free around a new window for its frame and its title bar.
 _FRAME_ROOM = QSize(32, 64)
+#: Pause (ms) after the last change of the project before the size gauges are computed again:
+#: a drag changes an element at the rate of the mouse.
+_GAUGE_DELAY_MS = 200
 
 
 @dataclass
@@ -166,6 +172,14 @@ class MainWindow(TemplateFiles):
         self._player_problem = ""
         self._player_made_at: int | None = None
         self._disc_changes = 0
+        # The size gauges (the panes and the status bar make theirs and register it): one pause
+        # after the last change, one computation of the usage of the disc feeds them all.
+        self._size_gauges: list[SizeGauge] = []
+        self._disc_usage: pipeline.DiscUsage | None = None
+        self._size_timer = QTimer(self)
+        self._size_timer.setSingleShot(True)
+        self._size_timer.setInterval(_GAUGE_DELAY_MS)
+        self._size_timer.timeout.connect(self.update_size_gauge)
 
         # Extension points: replaced by the tests to avoid modal dialogs.
         self.report_error: Callable[[str, str], None] = self._show_error_box
@@ -240,8 +254,17 @@ class MainWindow(TemplateFiles):
         tree = ProjectTree()
         self._connect_tree(tree)
         self._tree = tree
+        # Above the list of the titles: how full the disc may get.
+        holder = QWidget()
+        layout = QVBoxLayout(holder)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(2)
+        gauge = SizeGauge(expanding=True)
+        self._register_size_gauge(gauge)
+        layout.addWidget(gauge)
+        layout.addWidget(tree, 1)
         self._tree_dock = self._dock(
-            tr("Projet"), "dock-project", tree, Qt.DockWidgetArea.LeftDockWidgetArea
+            tr("Projet"), "dock-project", holder, Qt.DockWidgetArea.LeftDockWidgetArea
         )
 
         self._build_panels()
@@ -287,6 +310,11 @@ class MainWindow(TemplateFiles):
 
     def _build_statusbar(self) -> None:
         status = self.statusBar()
+        self._status_gauge = SizeGauge()
+        self._register_size_gauge(self._status_gauge)
+        status.addPermanentWidget(self._status_gauge)
+        # Not where it would squeeze the rest of the bar (a narrow window, long translations).
+        self._status_room = StatusRoom(status, self._status_gauge)
         self._selection_label = QLabel("")
         self._cursor_label = QLabel("")
         self._zoom_label = QLabel("")
@@ -312,6 +340,7 @@ class MainWindow(TemplateFiles):
         self._disc_changes += 1  # another disc: the simulation plays this one
         self.recovery.bind(doc)  # the previous project was saved or given up: its copy goes
         self._bind(doc)
+        self.update_size_gauge()
         self._update_title_actions()
         self._tree.set_document(doc)
         self._title_panel.set_context(doc, None)
@@ -354,6 +383,9 @@ class MainWindow(TemplateFiles):
             doc.elementChanged,
         ):
             signal.connect(self._on_disc_changed)
+            # The elements too: one that leaves its menu or aims at nothing makes the project
+            # impossible to compile, and the gauge then has no size to show.
+            signal.connect(self._schedule_size_gauge)
         doc.menuAdded.connect(self.open_menu)
         doc.menuRemoved.connect(self._discard_tab)
         doc.menuChanged.connect(self._on_menu_changed)
@@ -643,6 +675,7 @@ class MainWindow(TemplateFiles):
         """Ends the work of this window on its project, which another window takes over: no
         simulation, no menu open. The window is then only good to be retired.
         """
+        self._size_timer.stop()
         if self.act_simulation.isChecked():
             self.act_simulation.setChecked(False)
         for menu_id in list(self._views):
@@ -678,6 +711,7 @@ class MainWindow(TemplateFiles):
         unsaved changes, which the other window has, and deletes itself.
         """
         self.recovery.close()  # the other window keeps its own copy from now on
+        self._size_timer.stop()
         self.hide()
         self.deleteLater()
 
@@ -772,24 +806,75 @@ class MainWindow(TemplateFiles):
         dialog.compiled.connect(self._on_compiled)
         dialog.diagnosis_requested.connect(self._diagnose_compiled)
         self.compile_dialog = dialog
+        dialog.finished.connect(self._refresh_gauge_lock)
         dialog.open()
+        self._refresh_gauge_lock()
         return dialog
 
-    def _set_disc_field(self, name: str, value: DiscChoice) -> None:
-        """A choice of the "Compile" dialog: into the project, undoable like any change."""
-        texts = {
-            "disc_type": tr("Type de disque"),
-            "video_quality": tr("Qualité de la vidéo"),
-            "subtitle_size": tr("Taille des sous-titres"),
-            "subtitle_color": tr("Couleur des sous-titres"),
-        }
+    def _set_disc_field(self, name: str, value: DiscValue) -> None:
+        """A choice of the disc or of the encoding: into the project, undoable like any change."""
         self.document.undo_stack.push(
-            SetFieldCommand.for_project(self.document, f"disc.{name}", value, texts[name])
+            SetFieldCommand.for_project(self.document, f"disc.{name}", value, setting(name).heading)
         )
 
     def _compiling(self) -> bool:
         dialog = self.compile_dialog
         return dialog is not None and isValid(dialog) and dialog.is_running()
+
+    # ================================================================== size gauges
+    def _register_size_gauge(self, gauge: SizeGauge) -> None:
+        """The window feeds ``gauge`` and answers its choices of the disc and of the video."""
+        self._size_gauges.append(gauge)
+        gauge.choiceRequested.connect(self._on_gauge_choice)
+
+    def _schedule_size_gauge(self, *_args: object) -> None:
+        """The project changed: the gauges are computed again once the changes stop."""
+        if self._alive():
+            self._size_timer.start()
+
+    def update_size_gauge(self) -> None:
+        """Shows in every gauge how full the disc may get, for the project as it is now."""
+        if not self._alive() or self._doc is None:
+            return
+        self._size_timer.stop()
+        usage = pipeline.disc_usage(self._doc.project, writer=self.disc_writer())
+        self._disc_usage = usage
+        for gauge in self._size_gauges:
+            if isValid(gauge):
+                gauge.set_usage(usage)
+
+    def _compile_dialog_open(self) -> bool:
+        """The Compile dialog is shown, to choose or to compile (it cannot be closed while
+        compiling): the project is not changed behind its back.
+        """
+        dialog = self.compile_dialog
+        return dialog is not None and isValid(dialog) and dialog.isVisible()
+
+    def _gauge_lock_reason(self) -> str:
+        """Why the gauges cannot choose now; empty when they can."""
+        if self._compile_dialog_open():
+            return tr(
+                "Le disque et la vidéo ne se changent pas pendant que la fenêtre de "
+                "compilation est ouverte."
+            )
+        return ""
+
+    def _refresh_gauge_lock(self, *_args: object) -> None:
+        reason = self._gauge_lock_reason()
+        for gauge in self._size_gauges:
+            if isValid(gauge):
+                gauge.set_locked(reason)
+
+    def _on_gauge_choice(self, field: str, value: DiscValue) -> None:
+        """The disc or the quality chosen in a gauge: one undoable step, shown at once."""
+        if (
+            not self._alive()
+            or self._gauge_lock_reason()
+            or getattr(self.document.project.disc, field) == value
+        ):
+            return
+        self._set_disc_field(field, value)
+        self.update_size_gauge()
 
     def _on_compiled(self, report: pipeline.CompileReport) -> None:
         if self._alive():

@@ -177,3 +177,21 @@ room the disc will take:
   its average rate; or copied as is, without re-encoding (experimental).
 * **Size:** the most that the disc can take, "enough to fit" on the disc chosen, or "perhaps more than" it
   holds — then the real size is checked at the end, and the "Fitted to the disc" video would fit for sure.
+  Past 90 % of the room of the disc chosen, the line is marked ⚠ instead of ✓ and followed by a line that
+  says: *No disc filled close to its capacity has been burned yet: keep some margin.*
+
+## The size gauge
+
+The **size gauge** of the main window ([The window](../user-guide/en/04-the-window.md#the-size-gauge)) is
+shown as a text, "≤ 18.4 GB / BD-25", and a bar; its tooltip repeats these lines — **Size**, **Video**, what
+"Fitted to the disc" would give when the size may be too much, the quality floor, the caution above — for
+the project as it is, without waiting for the **Compile disc** dialog. It computes the same numbers. When
+it has none, it reads **Size unknown** and its tooltip says why:
+
+| Message | What to do |
+|---|---|
+| The size is unknown: the project cannot be compiled yet. *reason* | The reason is the first problem that stops the plan, one of the [errors](#errors) above: a title without a video, a menu without a button… Fix it. |
+| The size is unknown: the length of a title or of a menu music is not known yet. Analyze the videos. | **Analyze again** the titles marked ? or ○; choose the music of a menu again if its length could not be read. |
+| Nothing is left for the “Fitted to the disc” video: everything else (sound, subtitles, menus, copied videos) already fills a *disc*. | Choose a BD-50, or take tracks, subtitles or menu music out. The bar is red. |
+| Video fitted to the *disc*: *rate* on average. (after a size that may be too much) | What **Fitted to the disc** would give: the average rate of the video, if you choose it. |
+| No disc filled close to its capacity has been burned yet: keep some margin. | The size is above 90 % of the room of the disc: the bar is amber. |

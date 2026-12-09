@@ -144,7 +144,9 @@ chosen last (PSR 10). This correction, made in 1.0.0, has not been played on tha
 * When the **Compile disc** dialog opens, BDStyler bounds the size of the disc: every movie at the peak
   rate of the video. It says whether the disc chosen holds that for sure, and warns when the output
   folders may lack room (a disc folder and its image add up on the same drive). Once the folder is
-  written, its real size is compared with the disc chosen, and with a BD-50.
+  written, its real size is compared with the disc chosen, and with a BD-50. The size gauge of the main
+  window shows the same bound as you edit
+  ([What the size gauge counts](02-video-and-audio.md#what-the-size-gauge-counts)).
 * Once written, the image is read back block by block and its SHA-256 computed. A burn then compares the
   disc with the image itself ([The burning engine](09-burning-engine.md)).
 

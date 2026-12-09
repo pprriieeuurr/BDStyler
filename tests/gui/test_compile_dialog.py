@@ -10,25 +10,29 @@ from __future__ import annotations
 import dataclasses
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 import shiboken6
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QDialog
 
+from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
 from bdstyler.burn.engine import MmcBackend
 from bdstyler.burn.simulator import SimulatedDrive
 from bdstyler.burn.system_tool import BurnTool
 from bdstyler.core import diagnosis, pipeline
+from bdstyler.core.disc_choices import DISC_SETTINGS, DiscSetting
 from bdstyler.core.pipeline import CompileJob, CompileReport, Outcome
 from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog, CompileWorker, Phase
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
+from bdstyler.i18n import tr
 from bdstyler.models import DiscType, Project, SubtitleColor, SubtitleSize, VideoQuality
 from bdstyler.tasks import CancelCheck, ProgressCallback, TaskContext
 
@@ -178,6 +182,23 @@ def process_until(condition: Callable[[], bool], timeout: float = 10.0) -> None:
         time.sleep(0.005)
 
 
+#: The combo of the dialog for each setting of the table.
+COMBOS = {
+    "disc_type": "disc_combo",
+    "video_quality": "quality_combo",
+    "subtitle_size": "subtitle_size_combo",
+    "subtitle_color": "subtitle_color_combo",
+}
+
+
+@pytest.fixture
+def language() -> Iterator[None]:
+    """The test chooses the language of the texts; the one of the others comes back."""
+    before = i18n.current_language()
+    yield
+    i18n.install(before)
+
+
 # --------------------------------------------------------------------------- #
 class TestSetup:
     def test_outputs_are_suggested_and_the_project_is_ready(
@@ -283,6 +304,22 @@ class TestSetup:
         ) in checks(dialog)
         assert dialog.compile_button.isEnabled()  # a warning, not a refusal
 
+    @pytest.mark.parametrize(
+        ("bound", "nearly_full"),
+        [(4 * 10**9, False), (22 * 10**9, False), (23 * 10**9, True), (25 * 10**9, True)],
+    )
+    def test_a_disc_nearly_full_is_not_called_a_sure_thing(
+        self, make_dialog: Callable[..., CompileDialog], bound: int, nearly_full: bool
+    ) -> None:
+        """Past 90 % of the room the size is a warning, with the caution of the gauge: a disc
+        filled to its capacity has never been burned.
+        """
+        lines = checks(make_dialog(writer=SlowWriter(bound=bound)))
+        size = next(line for line in lines if "Taille :" in line)
+        caution = "Aucun disque rempli presque à sa capacité n'a encore été gravé"
+        assert size.startswith("⚠" if nearly_full else "✓") and "de quoi tenir sur un BD-25" in size
+        assert any(line.startswith(f"⚠  {caution}") for line in lines) == nearly_full
+
     def test_draft_mode_is_flagged(self, make_dialog: Callable[..., CompileDialog]) -> None:
         dialog = make_dialog()
         video = "•  Vidéo : qualité standard, constante (CRF 19) ; la taille dépend des images."
@@ -348,6 +385,33 @@ class TestSetup:
             "✓  Taille : 20,00 Go au plus, de quoi tenir sur un BD-50.",
         ]
         assert dialog.compile_button.isEnabled()
+
+    @pytest.mark.parametrize("name", ["fr", "en", "de"])
+    @pytest.mark.parametrize("each", DISC_SETTINGS, ids=lambda each: each.field)
+    def test_the_combos_come_from_the_core_table(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        sample_project: Project,
+        language: None,
+        each: DiscSetting,
+        name: str,
+    ) -> None:
+        assert set(COMBOS) == {setting.field for setting in DISC_SETTINGS}  # none left out
+        i18n.install(name)
+        for chosen in each.options:  # the combo starts on what the project holds
+            setattr(sample_project.disc, each.field, chosen.value)
+            combo = getattr(make_dialog(), COMBOS[each.field])
+            assert [combo.itemText(i) for i in range(combo.count())] == [
+                tr(option.label) for option in each.options
+            ]
+            assert [combo.itemData(i) for i in range(combo.count())] == [
+                option.key for option in each.options
+            ]
+            assert [
+                combo.itemData(i, Qt.ItemDataRole.ToolTipRole) for i in range(combo.count())
+            ] == [tr(option.hint) if option.hint else None for option in each.options]
+            assert combo.currentData() == chosen.key
+            assert combo.currentText() == tr(chosen.label)
 
     def test_browse_buttons_fill_the_paths(
         self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
@@ -799,6 +863,43 @@ class TestMainWindow:
             "•  Vidéo : qualité standard, constante (CRF 19) ; la taille dépend des images."
         ) in checks(reopened)
         reopened.reject()
+
+    @pytest.mark.parametrize("each", DISC_SETTINGS, ids=lambda each: each.field)
+    def test_every_setting_has_its_undo_text(self, window: MainWindow, each: DiscSetting) -> None:
+        disc, stack = window.document.project.disc, window.document.undo_stack
+        before = getattr(disc, each.field)
+        other = next(option.value for option in each.options if option.value != before)
+        window._set_disc_field(each.field, other)
+        assert stack.count() == 1 and stack.undoText() == each.title  # the French source
+        assert getattr(disc, each.field) == other and window.document.is_modified
+        window.act_undo.trigger()
+        assert getattr(disc, each.field) == before and not window.document.is_modified
+        window.act_redo.trigger()
+        assert getattr(disc, each.field) == other
+
+    def test_the_undo_text_is_in_the_language_of_the_interface(
+        self, window: MainWindow, language: None
+    ) -> None:
+        i18n.install("en")
+        stack = window.document.undo_stack
+        for each in DISC_SETTINGS:
+            before = getattr(window.document.project.disc, each.field)
+            window._set_disc_field(
+                each.field, next(o.value for o in each.options if o.value != before)
+            )
+        assert [stack.text(i) for i in range(stack.count())] == [
+            "Disc type",
+            "Video quality",
+            "Subtitle size",
+            "Subtitle color",
+        ]
+
+    def test_a_field_that_is_not_a_choice_is_refused_and_pushes_nothing(
+        self, window: MainWindow
+    ) -> None:
+        with pytest.raises(KeyError):
+            window._set_disc_field("volume_label", VideoQuality.FIT)
+        assert window.document.undo_stack.count() == 0 and not window.document.is_modified
 
     def test_quitting_is_refused_while_compiling(self, window: MainWindow) -> None:
         dialog = window.compile_disc()

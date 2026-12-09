@@ -42,6 +42,8 @@
 * **Safe areas**: the parts of the picture that every television shows; their edges may be cut off.
 * **Selected**: the look of the button that the arrows have highlighted.
 * **Simulation**: the mode of the editor that behaves like a player, the keyboard being the remote.
+* **Size gauge**: the text and bar, in the status bar and above the titles, that tell how full the disc
+  may get. See [The size gauge](04-the-window.md#the-size-gauge).
 * **Slot**: a title of a template that waits for its video.
 * **SRT**: the most common subtitle file format, a text file with times.
 * **Subtitle track**: one set of subtitles of a title.
@@ -71,8 +73,23 @@ your player before burning many, and report what you see.
 ### How much video fits on a disc?
 
 It depends on the videos. With **Standard quality**, BDStyler estimates the size before compiling and
-measures it at the end. With **Fitted to the disc**, the quality adapts so that everything fits, and the
-checks warn you when the picture would suffer.
+measures it at the end; the **size gauge** shows the estimate as you work. With **Fitted to the disc**,
+the quality adapts so that everything fits, and the checks warn you when the picture would suffer.
+
+### Why is the size gauge hatched, amber, or "Size unknown"?
+
+* **Hatched** (and "≤"): the size is the most the disc may take, since BDStyler cannot know before the
+  conversion how much room a video at constant quality takes. It counts every movie at the highest rate
+  that Blu-ray allows, so the real disc is usually much smaller. With **Fitted to the disc**, the bar is
+  solid: the videos are converted at the rate computed to fill the disc.
+* **Amber**: the size is above 90 % of the disc chosen, or more than the disc chosen holds but less than a
+  BD-50 would. No disc filled close to its capacity has been burned yet, so keep some margin. A video
+  fitted to a disc that it fills takes about 97 % of it, so it reads amber: that is expected.
+* **Red**: even a BD-50 may not hold it.
+* **Size unknown**: a video has not been analyzed, a menu's music has no known length, or the project
+  cannot be compiled yet. Hover the gauge: its tooltip says which.
+
+[The size gauge](04-the-window.md#the-size-gauge) says more.
 
 ### Can I put several films on one disc?
 

@@ -7,7 +7,9 @@ The real chain is exercised by ``tests/integration/test_disc_pipeline.py``.
 
 from __future__ import annotations
 
+import copy
 import dataclasses
+import re
 import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -15,26 +17,31 @@ from typing import Any
 
 import pytest
 
-from bdstyler import files
-from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult, compile_project
+from bdstyler import files, i18n
+from bdstyler.bdmv import DiscPlan, PlanError, WriteOptions, WriteResult, compile_project
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.capacity import BD25_BYTES, BD50_BYTES, Content, image_size, measure
 from bdstyler.core import pipeline
 from bdstyler.core.pipeline import (
     CompileJob,
     CompileSettings,
+    DiscUsage,
     Outcome,
     PipelineError,
+    UsageLevel,
     assess,
+    capacity_caution,
     check_outputs,
     check_space,
     default_iso_backend,
     default_writer,
+    disc_usage,
     execute,
     format_duration,
     prepare,
     size_outlook,
     suggest_outputs,
+    usage_lines,
     video_outlook,
 )
 from bdstyler.encoders.iso import IsoConformance, IsoResult, UdfkitBackend
@@ -43,9 +50,11 @@ from bdstyler.models import (
     FPS_23_976,
     Background,
     BackgroundKind,
+    Button,
     DiscType,
     EncodingMode,
     MediaInfo,
+    MenuMusic,
     MenuResolution,
     Project,
     Title,
@@ -82,6 +91,28 @@ def copied(title: Title) -> None:
             pixel_format="yuv420p",
         ),
     )
+
+
+def analyze(project: Project, *seconds: float | None) -> None:
+    """Gives each title the analysis of a compliant video of that many seconds (``None``: none)."""
+    for title, length in zip(project.titles, seconds, strict=True):
+        title.media = (
+            None
+            if length is None
+            else MediaInfo(
+                path=title.source_path or Path("film.mkv"),
+                duration_ms=round(length * 1000),
+                video=VideoStreamInfo(
+                    codec="h264",
+                    profile="High",
+                    level="4.1",
+                    width=1920,
+                    height=1080,
+                    frame_rate=FPS_23_976,
+                    pixel_format="yuv420p",
+                ),
+            )
+        )
 
 
 # --------------------------------------------------------------------------- #
@@ -164,6 +195,40 @@ class FittingWriter(FakeWriter):
 
     def video_rates(self, plan: DiscPlan) -> tuple[int, ...] | None:
         return self.rates if plan.video_quality is VideoQuality.FIT else None
+
+
+@dataclasses.dataclass
+class RatedWriter(FakeWriter):
+    """A bound of its own whatever the quality; ``rates`` for the video fitted to the disc."""
+
+    rates: tuple[int, ...] | None = (18_000_000, 18_000_000)
+
+    def video_rates(self, plan: DiscPlan) -> tuple[int, ...] | None:
+        return self.rates if plan.video_quality is VideoQuality.FIT else None
+
+
+@dataclasses.dataclass
+class SpyWriter(RatedWriter):
+    """Records which questions of the writer protocol are asked; anything else fails."""
+
+    asked: list[str] = dataclasses.field(default_factory=list)
+
+    def size_bound(self, plan: DiscPlan) -> int | None:
+        self.asked.append("size_bound")
+        return super().size_bound(plan)
+
+    def video_rates(self, plan: DiscPlan) -> tuple[int, ...] | None:
+        self.asked.append("video_rates")
+        return super().video_rates(plan)
+
+    def missing_requirements(self) -> list[str]:
+        raise AssertionError("looked for the tools")
+
+    def unsupported(self, plan: DiscPlan) -> list[str]:
+        raise AssertionError("asked what the writer refuses")
+
+    def write(self, *args: Any, **kwargs: Any) -> WriteResult:
+        raise AssertionError("wrote a disc")
 
 
 @dataclasses.dataclass
@@ -928,6 +993,434 @@ class TestVideo:
         draft = prepared(sample_project, dataclasses.replace(settings, draft=True), writer)
         assert not any("conseillés" in warning for warning in draft.warnings)
         draft.discard()
+
+
+#: Lengths (s) of the two movies of the sample project, and what each says about the disc.
+_SHORT = (1800.0, 1800.0)  # an hour at the peak rate: well inside a BD-25
+_LONG = (10_800.0, 7_200.0)  # five hours: more than even a BD-50 holds at the peak rate
+_ENORMOUS = (43_200.0, 43_200.0)  # a day: fitted to a disc, the picture falls below the floor
+_CLAIMS = ("OK", "sûr", "safe", "garanti", "compatible")
+#: What only French writes (the accents of the source, a space before a double punctuation mark,
+#: the words that English shares with no one), and what German, Spanish and Italian never write.
+_FRENCH = re.compile(
+    r"[àâçéèêëîïôûùüÿœæ«»]| [:;?!%](?=\s|$)"
+    r"|\b(?:aucune?|introuvable|fichiers?|dossiers?|boutons?|titres?|pistes?|chapitres?"
+    r"|avec|dans|une|des|les|sur|projet|disque|langue)\b",
+    re.IGNORECASE,
+)
+_FRENCH_ONLY = re.compile(r"[çâêîôûëïÿœæ]| [:;?!](?=\s|$)", re.IGNORECASE)
+
+
+def claims_safety(lines: tuple[str, ...]) -> bool:
+    return any(claim.lower() in line.lower() for line in lines for claim in _CLAIMS)
+
+
+class TestDiscUsage:
+    """What the size gauge shows: the numbers of ``assess``, without ``assess``."""
+
+    @pytest.mark.parametrize("disc", list(DiscType))
+    @pytest.mark.parametrize("quality", list(VideoQuality))
+    @pytest.mark.parametrize(
+        "lengths", [_SHORT, _LONG, _ENORMOUS, (1800.0, None)], ids=["short", "long", "day", "blind"]
+    )
+    def test_the_numbers_are_those_of_assess(
+        self,
+        sample_project: Project,
+        disc: DiscType,
+        quality: VideoQuality,
+        lengths: tuple[float | None, float | None],
+    ) -> None:
+        sample_project.disc.disc_type, sample_project.disc.video_quality = disc, quality
+        analyze(sample_project, *lengths)
+        writer = BdmvkitWriter()
+        usage = disc_usage(sample_project, writer=writer)
+        assessment = assess(sample_project, writer=writer)
+        assert (usage.disc_type, usage.video_quality) == (disc, quality)
+        assert usage.size_bound == assessment.size_bound
+        assert usage.video_rates == assessment.video_rates
+        assert usage.below_floor == bool(assessment.video_warnings)
+        room = BD25_BYTES if disc is DiscType.BD25 else BD50_BYTES
+        assert usage.room == room
+        if assessment.size_bound is None:
+            assert (usage.fraction, usage.fits) == (None, None)
+        else:
+            assert usage.fraction == assessment.size_bound / room
+            assert usage.fits == (assessment.size_bound <= room)
+        assert usage.fitted == (assessment.video_rates is not None)
+
+    @pytest.mark.parametrize("disc", list(DiscType))
+    @pytest.mark.parametrize("quality", list(VideoQuality))
+    @pytest.mark.parametrize(
+        "lengths", [_SHORT, _LONG, (1800.0, None)], ids=["short", "long", "blind"]
+    )
+    def test_the_sentences_are_those_of_the_compile_dialog(
+        self,
+        sample_project: Project,
+        disc: DiscType,
+        quality: VideoQuality,
+        lengths: tuple[float | None, float | None],
+    ) -> None:
+        sample_project.disc.disc_type, sample_project.disc.video_quality = disc, quality
+        analyze(sample_project, *lengths)
+        writer = BdmvkitWriter()
+        lines = usage_lines(disc_usage(sample_project, writer=writer))
+        assessment = assess(sample_project, writer=writer)
+        assert assessment.plan is not None
+        assert video_outlook(assessment.plan, assessment.video_rates) in lines
+        if assessment.size_bound is not None:
+            assert size_outlook(assessment.size_bound, assessment.plan)[1] == lines[0]
+        assert not claims_safety(lines)
+
+    def test_a_copied_video_counts_at_the_peak_unless_the_video_is_fitted(
+        self, sample_project: Project
+    ) -> None:
+        """What the guide says of the gauge: at constant quality a copy counts at the peak rate
+        like any movie; fitted to the disc, at the rate of its analysis (the peak when unknown).
+        """
+        analyze(sample_project, 3600.0, 1800.0)
+        film = sample_project.titles[0]
+        copied(film)
+        assert film.media is not None and film.media.video is not None
+        video = film.media.video
+        writer = BdmvkitWriter()
+
+        def usage_of(quality: VideoQuality, rate: int | None) -> DiscUsage:
+            video.bit_rate = rate
+            sample_project.disc.video_quality = quality
+            usage = disc_usage(sample_project, writer=writer)
+            assessment = assess(sample_project, writer=writer)
+            assert (usage.size_bound, usage.video_rates) == (
+                assessment.size_bound,
+                assessment.video_rates,
+            )
+            return usage
+
+        constant = [usage_of(VideoQuality.STANDARD, rate) for rate in (None, 10_000_000)]
+        assert len({usage.size_bound for usage in constant}) == 1  # its own rate changes nothing
+        assert all(usage.video_rates is None for usage in constant)
+        for rate, counted in [
+            (10_000_000, 10_000_000),
+            (20_000_000, 20_000_000),
+            (None, 40_000_000),
+        ]:
+            rates = usage_of(VideoQuality.FIT, rate).video_rates
+            assert rates is not None and rates[0] == counted, rate
+        fitted = usage_of(VideoQuality.FIT, 10_000_000)
+        assert fitted.size_bound is not None and constant[0].size_bound is not None
+        assert fitted.size_bound < constant[0].size_bound
+
+    def test_a_length_not_known_yet_is_unknown(self, sample_project: Project) -> None:
+        usage = disc_usage(sample_project, writer=BdmvkitWriter())  # titles never analyzed
+        assert usage.level is UsageLevel.UNKNOWN
+        assert (usage.size_bound, usage.fraction, usage.fits) == (None, None, None)
+        assert usage.problem == "" and usage.plan is not None
+        lines = usage_lines(usage)
+        assert "Analysez les vidéos" in lines[0] and lines[0].startswith("La taille est inconnue")
+        assert lines[1:] == (video_outlook(usage.plan, None),)
+
+    def test_the_length_of_a_menu_music_is_needed_too(
+        self, sample_project: Project, sample_media: Path
+    ) -> None:
+        analyze(sample_project, *_SHORT)
+        (sample_media / "musique.mp3").write_bytes(b"factice")
+        music = MenuMusic(path=Path("musique.mp3"))
+        sample_project.menus[0].music = music
+        assert disc_usage(sample_project, writer=BdmvkitWriter()).level is UsageLevel.UNKNOWN
+        music.duration_ms = 90_000
+        known = disc_usage(sample_project, writer=BdmvkitWriter())
+        assert known.size_bound is not None and known.level is UsageLevel.FITS
+
+    @pytest.mark.parametrize("quality", list(VideoQuality))
+    def test_a_project_that_cannot_be_compiled_says_why(
+        self, sample_project: Project, quality: VideoQuality
+    ) -> None:
+        sample_project.disc.disc_type, sample_project.disc.video_quality = DiscType.BD50, quality
+        sample_project.titles.clear()
+        with pytest.raises(PlanError) as caught:
+            compile_project(sample_project)
+        usage = disc_usage(sample_project, writer=BdmvkitWriter())
+        assert usage.level is UsageLevel.INCOMPLETE and usage.plan is None
+        assert (usage.disc_type, usage.video_quality) == (DiscType.BD50, quality)
+        assert usage.problem == caught.value.issues[0].message
+        assert (usage.size_bound, usage.fraction, usage.fits, usage.video_rates) == (None,) * 4
+        assert (usage.below_floor, usage.fitted, usage.no_room) == (False,) * 3
+        assert usage.fit_rates is None
+        assert usage_lines(usage) == (
+            f"La taille est inconnue : le projet ne peut pas encore être compilé. {usage.problem}",
+        )
+
+    def test_every_blocking_problem_is_incomplete_not_an_error(
+        self, sample_project: Project
+    ) -> None:
+        sample_project.titles[1].source_path = None  # a title without its video
+        usage = disc_usage(sample_project, writer=BdmvkitWriter())
+        assert usage.level is UsageLevel.INCOMPLETE
+        assert "Bonus" in usage.problem and "pas encore de vidéo" in usage.problem
+        sample_project.titles[1].source_path = Path("films/bonus.mp4")
+        for menu in sample_project.menus:  # a menu without a visible button
+            menu.elements = [e for e in menu.elements if not isinstance(e, Button)]
+        usage = disc_usage(sample_project, writer=BdmvkitWriter())
+        assert usage.level is UsageLevel.INCOMPLETE and usage.problem
+        assert usage.problem == assess(sample_project, writer=FakeWriter()).errors[0]
+
+    @pytest.mark.parametrize(
+        ("disc", "bound", "level"),
+        [
+            (DiscType.BD25, 1, UsageLevel.FITS),
+            (DiscType.BD25, int(BD25_BYTES * 0.90), UsageLevel.FITS),
+            (DiscType.BD25, int(BD25_BYTES * 0.90) + 1, UsageLevel.TIGHT),
+            (DiscType.BD25, BD25_BYTES, UsageLevel.TIGHT),
+            (DiscType.BD25, BD25_BYTES + 1, UsageLevel.MAY_EXCEED),
+            (DiscType.BD25, BD50_BYTES, UsageLevel.MAY_EXCEED),
+            (DiscType.BD25, BD50_BYTES + 1, UsageLevel.EXCEEDS),
+            (DiscType.BD50, BD25_BYTES + 1, UsageLevel.FITS),
+            (DiscType.BD50, int(BD50_BYTES * 0.90), UsageLevel.FITS),
+            (DiscType.BD50, int(BD50_BYTES * 0.90) + 1, UsageLevel.TIGHT),
+            (DiscType.BD50, BD50_BYTES, UsageLevel.TIGHT),
+            (DiscType.BD50, BD50_BYTES + 1, UsageLevel.EXCEEDS),
+        ],
+    )
+    def test_the_level_at_the_boundaries(
+        self, sample_project: Project, disc: DiscType, bound: int, level: UsageLevel
+    ) -> None:
+        sample_project.disc.disc_type = disc
+        usage = disc_usage(sample_project, writer=FakeWriter(bound=bound))
+        assert usage.level is level
+        assert usage.size_bound == bound and usage.fits == (bound <= usage.room)
+        assert usage.room == (BD25_BYTES if disc is DiscType.BD25 else BD50_BYTES)
+        assert usage.fraction == bound / usage.room  # not capped
+
+    def test_the_fraction_is_not_capped(self, sample_project: Project) -> None:
+        usage = disc_usage(sample_project, writer=FakeWriter(bound=2 * BD25_BYTES))
+        assert usage.fraction == 2.0 and usage.fits is False
+
+    def test_a_constant_quality_says_what_the_fitted_video_would_give(
+        self, sample_project: Project
+    ) -> None:
+        writer = FittingWriter()  # 60 GB at constant quality, 20 GB and 18 Mbit/s fitted
+        standard = disc_usage(sample_project, writer=writer)
+        assert (standard.video_rates, standard.fitted) == (None, False)
+        assert standard.fit_rates == (18_000_000, 18_000_000)
+        assert standard.level is UsageLevel.EXCEEDS
+        assert "Vidéo ajustée au BD-25 : 18,0 Mbit/s en moyenne." in usage_lines(standard)
+        sample_project.disc.disc_type = DiscType.BD50
+        assert "Vidéo ajustée au BD-50 : 18,0 Mbit/s en moyenne." in usage_lines(
+            disc_usage(sample_project, writer=writer)
+        )
+        sample_project.disc.video_quality = VideoQuality.FIT
+        fitted = disc_usage(sample_project, writer=writer)
+        assert (fitted.video_rates, fitted.fitted) == ((18_000_000,) * 2, True)
+        assert fitted.fit_rates is None  # it is the video that is fitted: nothing to preview
+        assert fitted.size_bound == 20 * GB and fitted.level is UsageLevel.FITS
+        lines = usage_lines(fitted)
+        assert lines[1] == "Vidéo ajustée au BD-50 : 18,0 Mbit/s en moyenne."
+        assert len(lines) == 2
+
+    def test_the_fitted_video_is_not_offered_when_the_disc_holds_the_size(
+        self, sample_project: Project
+    ) -> None:
+        usage = disc_usage(sample_project, writer=RatedWriter(bound=10 * GB))
+        assert usage.fit_rates == (18_000_000, 18_000_000)  # known, but not worth a word
+        assert len(usage_lines(usage)) == 2
+        assert not any("ajustée" in line for line in usage_lines(usage))
+
+    def test_nothing_is_fitted_when_every_video_is_copied(self, sample_project: Project) -> None:
+        for title in sample_project.titles:
+            copied(title)
+        usage = disc_usage(sample_project, writer=RatedWriter(bound=60 * GB))
+        assert usage.fit_rates is None
+        lines = usage_lines(usage)
+        assert lines.count("Vidéo : copiée telle quelle, sans ré-encodage (expérimental).") == 1
+        copied_once = sample_project.titles[1]
+        copied_once.encoding = EncodingMode.TRANSCODE  # one movie is encoded again
+        assert disc_usage(sample_project, writer=RatedWriter(bound=60 * GB)).fit_rates is not None
+
+    def test_the_video_fitted_below_the_floor_is_said(self, sample_project: Project) -> None:
+        sample_project.disc.video_quality = VideoQuality.FIT
+        low = (4_160_000, 5_000_000)
+        usage = disc_usage(sample_project, writer=RatedWriter(bound=20 * GB, rates=low))
+        assessment = assess(sample_project, writer=RatedWriter(bound=20 * GB, rates=low))
+        assert usage.below_floor and len(assessment.video_warnings) == 1
+        assert assessment.video_warnings[0] in usage_lines(usage)
+        for rates in ((6_000_000, 6_000_000), (6_000_000, 40_000_000)):  # at the floor: fine
+            at_the_floor = disc_usage(
+                sample_project, writer=RatedWriter(bound=20 * GB, rates=rates)
+            )
+            assert not at_the_floor.below_floor
+            assert not any("conseillés" in line for line in usage_lines(at_the_floor))
+
+    def test_a_copied_video_is_not_below_the_floor(self, sample_project: Project) -> None:
+        copied(sample_project.titles[0])
+        sample_project.disc.video_quality = VideoQuality.FIT
+        writer = RatedWriter(bound=20 * GB, rates=(4_000_000, 7_000_000))
+        usage = disc_usage(sample_project, writer=writer)
+        assert not usage.below_floor
+        assert assess(sample_project, writer=writer).video_warnings == ()
+
+    def test_the_floor_is_said_for_the_video_a_constant_quality_would_fit(
+        self, sample_project: Project
+    ) -> None:
+        low = (4_160_000, 5_000_000)
+        usage = disc_usage(sample_project, writer=RatedWriter(bound=60 * GB, rates=low))
+        assert not usage.below_floor  # the quality chosen is constant: its rates are not fitted
+        plan = usage.plan
+        assert plan is not None
+        fit_plan = dataclasses.replace(plan, video_quality=VideoQuality.FIT)
+        [floor] = pipeline._floor_notes(fit_plan, low)
+        lines = usage_lines(usage)
+        assert floor in lines
+        assert not any(line.startswith("Vidéo ajustée au BD-25 : de ") for line in lines)
+
+    def test_nothing_left_for_the_picture(self, sample_project: Project) -> None:
+        sample_project.disc.video_quality = VideoQuality.FIT
+        for bound in (60 * GB, 5 * GB):  # whatever the bound at the peak rate says
+            usage = disc_usage(sample_project, writer=RatedWriter(bound=bound, rates=None))
+            assert usage.no_room and not usage.fitted and usage.level is UsageLevel.EXCEEDS
+            lines = usage_lines(usage)
+            assert lines[1] == (
+                "Il ne reste rien pour la vidéo « Ajustée au disque » : tout le reste (son, "
+                "sous-titres, menus, vidéos copiées) remplit déjà un BD-25."
+            )
+            assert not any("calculé à l'écriture" in line for line in lines)
+        sample_project.disc.video_quality = VideoQuality.STANDARD  # constant: rates are never known
+        assert not disc_usage(sample_project, writer=RatedWriter(bound=60 * GB)).no_room
+        analyze(sample_project, 3600.0, 3600.0)  # with the real writer, nothing to fit but sound
+        sample_project.disc.video_quality = VideoQuality.FIT
+        assert not disc_usage(sample_project, writer=BdmvkitWriter()).no_room
+        analyze(sample_project, 1_000_000.0, 1_000_000.0)
+        enormous = disc_usage(sample_project, writer=BdmvkitWriter())
+        assert enormous.no_room and enormous.level is UsageLevel.EXCEEDS
+
+    @pytest.mark.parametrize(
+        ("share", "level"),
+        [(0.5, UsageLevel.FITS), (0.90, UsageLevel.FITS), (0.95, UsageLevel.TIGHT)],
+    )
+    def test_a_disc_nearly_full_is_never_called_safe(
+        self, sample_project: Project, share: float, level: UsageLevel
+    ) -> None:
+        usage = disc_usage(sample_project, writer=FakeWriter(bound=int(BD25_BYTES * share)))
+        lines = usage_lines(usage)
+        caution = "Aucun disque rempli presque à sa capacité n'a encore été gravé"
+        assert usage.level is level
+        assert any(line.startswith(caution) for line in lines) == (level is UsageLevel.TIGHT)
+        assert not claims_safety(lines)
+
+    @pytest.mark.parametrize(
+        ("disc", "bound", "cautioned"),
+        [
+            (DiscType.BD25, 1, False),
+            (DiscType.BD25, int(BD25_BYTES * 0.90), False),
+            (DiscType.BD25, int(BD25_BYTES * 0.90) + 1, True),
+            (DiscType.BD25, BD25_BYTES, True),
+            (DiscType.BD25, BD25_BYTES + 1, False),  # it may not even fit: another sentence says so
+            (DiscType.BD50, BD25_BYTES, False),  # the room of a BD-50 is the one that counts
+            (DiscType.BD50, int(BD50_BYTES * 0.90) + 1, True),
+            (DiscType.BD50, BD50_BYTES, True),
+            (DiscType.BD50, BD50_BYTES + 1, False),
+        ],
+    )
+    def test_the_caution_is_for_a_size_nearly_the_room_of_the_disc(
+        self, sample_project: Project, disc: DiscType, bound: int, cautioned: bool
+    ) -> None:
+        sample_project.disc.disc_type = disc
+        plan = compile_project(sample_project)
+        caution = capacity_caution(bound, plan)
+        assert bool(caution) is cautioned
+        usage = disc_usage(sample_project, writer=FakeWriter(bound=bound))
+        # What the gauge says is what the Compile dialog says: one sentence for both.
+        assert (caution in usage_lines(usage)) is cautioned
+        assert (usage.level is UsageLevel.TIGHT) is cautioned
+
+    @pytest.mark.parametrize("bound", [BD25_BYTES + 1, BD50_BYTES + 1, 80 * GB])
+    def test_a_disc_that_may_overflow_says_so_not_the_caution(
+        self, sample_project: Project, bound: int
+    ) -> None:
+        lines = usage_lines(disc_usage(sample_project, writer=FakeWriter(bound=bound)))
+        assert "peut-être plus qu'un BD-25 n'en contient" in lines[0]
+        assert not any("n'a encore été gravé" in line for line in lines)
+
+    def test_a_fitted_video_of_a_long_film_is_nearly_full_by_design(
+        self, sample_project: Project
+    ) -> None:
+        analyze(sample_project, *_LONG)
+        sample_project.disc.video_quality = VideoQuality.FIT
+        usage = disc_usage(sample_project, writer=BdmvkitWriter())
+        assert usage.fitted and 0.96 < (usage.fraction or 0) < 0.98
+        assert usage.level is UsageLevel.TIGHT
+        assert usage_lines(usage)[-1].startswith("Aucun disque rempli presque")
+
+    def test_the_real_writer_reads_an_hour_as_room_to_spare(self, sample_project: Project) -> None:
+        analyze(sample_project, *_SHORT)
+        usage = disc_usage(sample_project, writer=BdmvkitWriter())
+        assert usage.level is UsageLevel.FITS and usage.fits is True
+        analyze(sample_project, *_LONG)
+        assert disc_usage(sample_project, writer=BdmvkitWriter()).level is UsageLevel.EXCEEDS
+        sample_project.disc.disc_type = DiscType.BD50
+        assert disc_usage(sample_project, writer=BdmvkitWriter()).level is UsageLevel.EXCEEDS
+
+    def test_only_the_arithmetic_of_the_writer_is_used(
+        self, sample_project: Project, sample_media: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def forbidden(*args: object, **kwargs: object) -> None:
+            raise AssertionError("assess does more than the gauge may")
+
+        for name in ("assess", "_missing_videos", "_missing_pictures"):
+            monkeypatch.setattr(pipeline, name, forbidden)
+        monkeypatch.setattr(pipeline.shutil, "which", forbidden)
+        (sample_media / "films" / "bonus.mp4").unlink()  # a missing video: assess would refuse
+        sample_project.disc.video_quality = VideoQuality.FIT
+        writer = SpyWriter(bound=10 * GB)
+        usage = disc_usage(sample_project, writer=writer)
+        assert usage.size_bound == 10 * GB and usage.video_rates == (18_000_000, 18_000_000)
+        assert writer.asked == ["size_bound", "video_rates"]
+        sample_project.disc.video_quality = VideoQuality.STANDARD
+        writer.asked.clear()
+        disc_usage(sample_project, writer=writer)
+        assert writer.asked == ["size_bound", "video_rates", "video_rates"]  # + what fitting gives
+
+    @pytest.mark.parametrize("language", ["en", "de", "es", "it"])
+    def test_every_sentence_is_translated(self, sample_project: Project, language: str) -> None:
+        before = i18n.current_language()
+        try:
+            french = self.every_case(sample_project)
+            assert i18n.install(language) == language
+            translated = self.every_case(sample_project)
+        finally:
+            i18n.install(before)
+        leftover = _FRENCH if language == "en" else _FRENCH_ONLY
+        assert len(french) == len(translated) == 5
+        for source, shown in zip(french, translated, strict=True):
+            assert shown != source and not leftover.search(shown), (language, shown)
+            assert re.findall(r"\{[^}]*\}", shown) == []  # every field was filled
+
+    @staticmethod
+    def every_case(project: Project) -> list[str]:
+        """The new sentences, each in the language now installed, from a copy of ``project``."""
+        project = copy.deepcopy(project)
+        cases = []
+        unknown = disc_usage(project, writer=BdmvkitWriter())  # never analyzed
+        cases.append(usage_lines(unknown)[0])
+        tight = disc_usage(project, writer=FakeWriter(bound=int(BD25_BYTES * 0.95)))
+        cases.append(usage_lines(tight)[-1])
+        project.disc.video_quality = VideoQuality.FIT
+        cases.append(
+            usage_lines(disc_usage(project, writer=RatedWriter(bound=60 * GB, rates=None)))[1]
+        )
+        project.disc.video_quality = VideoQuality.STANDARD
+        cases.append(usage_lines(disc_usage(project, writer=FittingWriter()))[2])  # preview
+        project.titles.clear()
+        cases.append(usage_lines(disc_usage(project, writer=BdmvkitWriter()))[0])
+        return cases
+
+    def test_a_usage_is_a_value(self, sample_project: Project) -> None:
+        usage = disc_usage(sample_project, writer=FakeWriter(bound=10 * GB))
+        with pytest.raises(dataclasses.FrozenInstanceError):
+            usage.size_bound = 0  # type: ignore[misc]
+        assert usage.plan is not None and "plan" not in repr(usage)
+        assert usage == dataclasses.replace(usage, plan=None)  # the plan only words the numbers
+        assert usage != dataclasses.replace(usage, size_bound=11 * GB)
+        assert usage == disc_usage(sample_project, writer=FakeWriter(bound=10 * GB))
+        assert isinstance(usage, DiscUsage)
 
 
 class TestDiscSize:

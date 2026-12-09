@@ -35,7 +35,9 @@ player's. **Diagnose a disc…** runs it on any disc, when your ffprobe was buil
 
 One burner, an **LG BU40N** on USB, on **Windows**, with 25 GB BD-R and BD-RE discs of media code
 `CMCMAG-BA5`. Linux and macOS burning, the system's burning tools, and the 50 GB discs were never tried
-([The burning engine](09-burning-engine.md)).
+([The burning engine](09-burning-engine.md)), and no disc filled close to its capacity has been burned
+yet: the size gauge turns amber above 90 % of the disc for that reason
+([The window](../user-guide/en/04-the-window.md#the-size-gauge)).
 
 ### Systems
 

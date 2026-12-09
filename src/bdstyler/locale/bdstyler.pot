@@ -1851,6 +1851,79 @@ msgstr ""
 msgid "sous-titres {codec}"
 msgstr ""
 
+#: bdstyler/core/disc_choices.py bdstyler/gui/modern/backstage.py
+msgid "Type de disque"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "BD-25 (25 Go, une couche)"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "BD-50 (50 Go, deux couches)"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Qualité de la vidéo"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Qualité standard (CRF 19)"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Qualité constante, avec les réglages Blu-ray de x264 : la taille dépend des "
+"images"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Haute qualité (CRF 17)"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Qualité constante plus fine : une image plus fidèle, des fichiers plus gros"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Ajustée au disque"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Le débit moyen qui remplit le disque choisi : la taille est connue d'avance, "
+"la qualité dépend de la durée"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Taille des sous-titres"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Petits"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Normaux"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Grands"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Couleur des sous-titres"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Blancs"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Jaunes"
+msgstr ""
+
 #: bdstyler/core/locations.py
 #, python-brace-format
 msgid "{count} fichier examiné dans « {folder} »…"
@@ -2168,6 +2241,31 @@ msgstr ""
 #: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid "Vidéo ajustée au {disc} : de {low} à {high} en moyenne selon le film."
+msgstr ""
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"La taille est inconnue : le projet ne peut pas encore être compilé. {problem}"
+msgstr ""
+
+#: bdstyler/core/pipeline.py
+msgid ""
+"La taille est inconnue : la durée d'un titre ou d'une musique de menu n'est "
+"pas encore connue. Analysez les vidéos."
+msgstr ""
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"Il ne reste rien pour la vidéo « Ajustée au disque » : tout le reste (son, "
+"sous-titres, menus, vidéos copiées) remplit déjà un {disc}."
+msgstr ""
+
+#: bdstyler/core/pipeline.py
+msgid ""
+"Aucun disque rempli presque à sa capacité n'a encore été gravé : gardez de "
+"la marge."
 msgstr ""
 
 #: bdstyler/core/pipeline.py
@@ -3817,63 +3915,6 @@ msgid ""
 msgstr ""
 
 #: bdstyler/gui/compile_dialog.py
-msgid "BD-25 (25 Go, une couche)"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
-msgid "BD-50 (50 Go, deux couches)"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
-msgid "Qualité standard (CRF 19)"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
-msgid ""
-"Qualité constante, avec les réglages Blu-ray de x264 : la taille dépend des "
-"images"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
-msgid "Haute qualité (CRF 17)"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
-msgid ""
-"Qualité constante plus fine : une image plus fidèle, des fichiers plus gros"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
-msgid "Ajustée au disque"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
-msgid ""
-"Le débit moyen qui remplit le disque choisi : la taille est connue d'avance, "
-"la qualité dépend de la durée"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
-msgid "Petits"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
-msgid "Normaux"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
-msgid "Grands"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
-msgid "Blancs"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
-msgid "Jaunes"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
 #, python-brace-format
 msgid "Compiler le disque — {name}"
 msgstr ""
@@ -4236,20 +4277,10 @@ msgstr ""
 msgid "Arrêtez la gravure ou attendez sa fin avant de quitter BDStyler."
 msgstr ""
 
-#: bdstyler/gui/main_window.py bdstyler/gui/modern/backstage.py
-msgid "Type de disque"
-msgstr ""
-
 #: bdstyler/gui/main_window.py
-msgid "Qualité de la vidéo"
-msgstr ""
-
-#: bdstyler/gui/main_window.py
-msgid "Taille des sous-titres"
-msgstr ""
-
-#: bdstyler/gui/main_window.py
-msgid "Couleur des sous-titres"
+msgid ""
+"Le disque et la vidéo ne se changent pas pendant que la fenêtre de "
+"compilation est ouverte."
 msgstr ""
 
 #: bdstyler/gui/main_window.py
@@ -5866,6 +5897,23 @@ msgstr ""
 msgid ""
 "Supprimer la copie de « {name} » ? Les modifications qu'elle contient seront "
 "perdues."
+msgstr ""
+
+#: bdstyler/gui/size_gauge.py
+msgid "Taille du disque"
+msgstr ""
+
+#: bdstyler/gui/size_gauge.py
+msgid "Taille inconnue"
+msgstr ""
+
+#: bdstyler/gui/size_gauge.py
+#, python-brace-format
+msgid "≤ {size} / {disc}"
+msgstr ""
+
+#: bdstyler/gui/size_gauge.py
+msgid "Cliquez pour choisir le disque et la qualité de la vidéo."
 msgstr ""
 
 #: bdstyler/gui/subtitle_raster.py

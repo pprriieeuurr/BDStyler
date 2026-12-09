@@ -24,11 +24,11 @@
   (save, undo, redo, the name of the project and whether it is saved, a search of commands, Alt+Q), a
   **ribbon** (tabs Home, Insert, Design, Titles, Disc, View and Help, whose groups fold into a button
   when the window narrows; Ctrl+F1 folds the ribbon away), a **left pane** with the menus as numbered
-  thumbnails then the titles with their state, duration and chapters, the editor without tabs, a
-  **right pane** that holds the "Properties" or the "Title" panel, view buttons and a zoom slider in the
-  status bar, and a **File view** (Home: templates and recent projects; New; Open; Information; Help;
-  with Save, Compile, Burn, Diagnose, Preferences and Quit). Its colors follow the light or dark scheme
-  of the system; its icons are drawn by BDStyler (SVG paths in the code). Its **main color** is the
+  thumbnails then, under the size gauge, the titles with their state, duration and chapters, the editor
+  without tabs, a **right pane** that holds the "Properties" or the "Title" panel, the size gauge, view
+  buttons and a zoom slider in the status bar, and a **File view** (Home: templates and recent projects;
+  New; Open; Information; Help; with Save, Compile, Burn, Diagnose, Preferences and Quit). Its colors
+  follow the light or dark scheme of the system; its icons are drawn by BDStyler (SVG paths in the code). Its **main color** is the
   user's (View tab or Preferences; `Settings.accent`: one of eight, or any "#rrggbb"), and the ribbon
   **animates** a change of tab, unless Windows turns animations off. macOS also keeps the menu bar
   at the top of the screen. Both windows share their actions, editor, panels and dialogs. The interface
@@ -178,14 +178,45 @@
   or BD-50) and the **encoding of the movies** — standard quality (CRF 19), high quality (CRF 17) or fitted
   to the disc — chosen there and kept in the project (schema 3 of the project file; undoable), checks
   before starting (burnable project, tools present, degradations announced, how the movies will be
-  encoded, the most room the disc may take against the free space and the disc chosen, a fitted rate below
-  6 Mbit/s), draft mode flagged "NOT compliant". Compilation
-  runs in a **worker thread** (`QThread`): progress bar to a tenth of a percent — each movie weighs in
+  encoded, the most room the disc may take against the free space and the disc chosen — marked ⚠ instead
+  of ✓ past 90 % of its room —, a fitted rate below 6 Mbit/s), draft mode flagged "NOT compliant".
+  Compilation runs in a **worker thread** (`QThread`): progress bar to a tenth of a percent — each movie weighs in
   according to its duration —, current step, elapsed time and estimated time left, log. **Cancel** stops
   ffmpeg on the spot; Esc or the close button ask for confirmation; quitting BDStyler is refused while a
   compilation is running. Nothing is left of a failed or cancelled write, a complete folder is kept if only
   the image fails (an image without room enough is not even started), and no file that does not come from
   BDStyler is ever deleted. The real size of the disc is then compared with the disc chosen and a BD-50.
+* **Size gauge** (`gui/size_gauge.py`, `core.pipeline.disc_usage` and `usage_lines`; in the status bar and
+  above the titles of both interfaces): how full the disc chosen may get, as the project is edited and
+  without opening the "Compile" dialog — a text ("≤ 18.4 GB / BD-25") and a bar, with a menu to choose the
+  disc and the quality of the video (the table of those choices, `core/disc_choices.py`, is the one that
+  the "Compile" dialog and the editor of Android read too). The numbers are those of the checks of that
+  dialog (`BdmvkitWriter.size_bound` and `video_rates`, through a helper that `assess` shares with
+  `disc_usage`: a test compares them with the real writer) and an **upper bound**, never a prediction: at
+  constant quality every movie counts at the peak of 40 Mbit/s, so about 76 minutes of a title with a
+  stereo soundtrack already "may exceed" a BD-25 (measured: 25.07 GB). Hence the "≤" and a bar
+  **hatched** until the video is fitted to the disc, whose average then fills it; the tooltip says it in
+  words — the sentences of the dialog, then what "fitted to the disc" would give. The bar is green up to
+  90 % of the room of the disc, **amber** above (the tooltip then says that no disc filled close to its
+  capacity has been burned yet: a video fitted to a disc that it fills lands near 97 % of it, so it reads
+  amber) and when only a BD-50 would hold it, red when even a BD-50 may not. The 90 % is where the display
+  changes, not a safety margin, and nothing in the gauge says that a size is safe. With no size — a
+  length not known yet, a project that cannot be compiled yet — it reads "Size unknown" and the tooltip
+  says why. A choice from the menu is one undo step (`MainWindow._set_disc_field`, like the combos of the
+  dialog), shown at once; the gauge is disabled while that dialog is shown, since the dialog assesses the
+  project again only when its own combos change. It counts the bound of a disc as it is written, never
+  that of a draft. The gauge of the status bar has a width of its own that no text changes, so that what
+  is beside it never moves under a status tip; a narrow window or long words (German, Italian) leave no
+  room for it beside the other widgets, which the layout would squeeze, buttons included. `StatusRoom`
+  (`gui/size_gauge.py`) therefore takes it out of the bar while the bar's own minimum, measured without a
+  status message (a tip hides the widgets on its left; during a message the last measure is used, so a
+  window narrowed meanwhile squeezes nothing), is wider than the window, and gives the bar's minimum
+  width to the window: the gauge of the titles pane keeps saying the same. The gauge is also the leftmost
+  of the widgets that stay on the right while the bar shows a message, so it takes room from that message
+  (the simulation's keys, which last as long as the simulation, did not fit beside it at 1280 px): it
+  leaves for as long as such a message lasts when the bar would show the message whole without it and
+  the gauge cuts it. A message too long for the bar either way leaves the gauge where it is (hiding it
+  would not show the message whole), and no other widget of the bar moves.
 * **Burning** (`burn/`, `gui/burn_dialog.py`, `gui/burn.py`): BDStyler burns the ISO image on a blank
   **BD-R** or on a **BD-RE** itself. The "Burn the disc…" button of a successful compilation that made its
   ISO image, the "Burn the disc at the end of the compilation" box ticked before it (the burn then starts by
@@ -214,7 +245,10 @@
   one, through the command line and through the dialog, with images of 313 MB; and a BD-RE formatted, burned
   through the command line, then written over with an image of 5.5 GB
   ([QUALIFICATION §2](QUALIFICATION.md)). **A disc filled to its capacity has never been burned**, nor a disc
-  of two layers. **The Linux and macOS paths have never met a drive**: their structures and their commands
+  of two layers. (The size gauge and the size line of the "Compile" dialog say it past 90 % of the room of the disc,
+  in `capacity_caution` of `core/pipeline.py`: that sentence must be revised the day such a disc has been
+  burned.)
+  **The Linux and macOS paths have never met a drive**: their structures and their commands
   are checked by the tests on every system, no more. DVD and CD are not burned.
   The other way stays (`burn/system_tool.py`, `gui/burn.py`; "System tool…" in the dialog, `bdstyler-cli
   burn --system-tool`, and the only way on a system where `burn.backend()` gives nothing): the image is
@@ -397,7 +431,11 @@ BDStyler/
 │  │  ├─ palette.py                  ✅ colors of the menus: what paints them, replacing one, a variant
 │  │  ├─ user_templates.py           ✅ templates of the user: .bdtemplate files, written, checked, kept
 │  │  ├─ qualification.py            ✅ qualification disc project (content that describes itself)
-│  │  ├─ pipeline.py                 ✅ compilation: check, prepare (Qt), execute (worker thread), clean up
+│  │  ├─ pipeline.py                 ✅ compilation: check, prepare (Qt), execute (worker thread), clean up;
+│  │  │                                 `disc_usage`: the sizes of the checks from the plan alone, for the gauge
+│  │  ├─ disc_choices.py             ✅ the choices of the disc and of its encoding (disc, quality, look of the
+│  │  │                                 subtitles) with their texts: one table, read by the "Compile" dialog,
+│  │  │                                 the size gauge, the undo texts and the editor of Android
 │  │  ├─ diagnosis.py                ✅ diagnosis of a finished disc: judges, libbluray (ffprobe), report in words
 │  │  ├─ playback.py                 ✅ the disc played without picture: menus, chapters, ends, tracks, Top Menu
 │  │  ├─ settings.py                 ✅ preferences (JSON): ffmpeg folder, language, interface, main color,
@@ -467,7 +505,8 @@ BDStyler/
 │     ├─ preferences_dialog.py       ✅ "Preferences": ffmpeg folder, status of the tools found, interface,
 │     │                                 language
 │     ├─ main_window.py              ✅ the legacy window, base of the modern one: docks, right-click menu,
-│     │                                 status bar, videos and projects dropped on it, Help menu; the hooks
+│     │                                 status bar, videos and projects dropped on it, Help menu; the size
+│     │                                 gauges (one pause after the last change, one computation); the hooks
 │     │                                 that the modern window redefines
 │     ├─ switching.py                ✅ changing the interface without restarting: the new window takes over
 │     ├─ modern/                     ✅ the modern interface (`ModernWindow`, derived from the window above)
@@ -480,7 +519,8 @@ BDStyler/
 │     │  ├─ ribbon.py                ✅ tabs, groups that fold when the window narrows, access keys, the
 │     │  │                              animation of a change of tab
 │     │  ├─ header.py                ✅ quick access, name of the project, search of commands
-│     │  ├─ navigation.py            ✅ left pane: thumbnails of the menus, titles; requests like the tree's
+│     │  ├─ navigation.py            ✅ left pane: thumbnails of the menus, size gauge, titles; requests like
+│     │  │                              the tree's
 │     │  ├─ format_pane.py           ✅ right pane: the "Properties" or the "Title" panel
 │     │  ├─ status.py                ✅ view buttons and zoom slider of the status bar
 │     │  └─ backstage.py             ✅ File view: Home, New, Open, Information, Help
@@ -515,6 +555,9 @@ BDStyler/
 │     ├─ chapter_editor.py           ✅ chapter editor (input, adding, deleting, automatic)
 │     ├─ media_browser.py            🔜 media browser / timeline (preview, thumbnails)
 │     ├─ compile_dialog.py           ✅ "Compile disc": outputs, checks, QThread, progress, cancellation, burn
+│     ├─ size_gauge.py               ✅ the size gauge: text, hatched bar, tooltip, menu of the disc and of the
+│     │                                 quality of the video (built from `core/disc_choices.py`), lock; `StatusRoom`:
+│     │                                 out of the status bar when it has no room for it or for its message
 │     ├─ burn_dialog.py              ✅ "Burn the disc": burners, disc, speed, QThread, progress, stop, another disc
 │     ├─ burn.py                     ✅ the tool of the system from a window: none, one that asks nothing, one that fails
 │     └─ diagnosis_dialog.py         ✅ "Diagnose a disc": folder or image, compared with the project, report
@@ -642,6 +685,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **The image's SHA-256 manifest and its read-back computed by BDStyler** (`encoders/iso.py`), not by `udfkit` | `udfkit.manifest.write_manifest` and `verify` each read the whole image without progress or cancellation: on a BD-50, minutes with the bar frozen at 60 % then 80 %, and Cancel without effect. BDStyler reads the image itself, block after block (progress, cancellation, then the image and its manifest removed), and writes the same two files **byte for byte** (a test compares them with `write_manifest`'s): `udfkit verify` still reads them. `udfkit` itself is unchanged. |
 | **Preparation in the interface thread, execution in a `QThread`** | The painters (`QPixmap`) require the menus to be rasterized in the interface thread; `prepare` does it (a few tenths of a second) and returns a `CompileJob` of immutable data: the project can change afterwards without effect. `CompileWorker` is a `QThread` whose `run` calls `execute` — nothing is moved from one thread to another — and its signals reach the interface thread through a queue. |
 | **The compile dialog does not close while working** | Esc or the close button ask whether to interrupt: hours of encoding are not lost to a keystroke. The main window refuses to quit while a compilation is running. |
+| **The size gauge reads the plan only, once per pause, on the interface thread** (`core.pipeline.disc_usage`, `MainWindow.update_size_gauge`, `gui/size_gauge.py`) | It is asked after every edit, so it cannot be `assess`, which also looks for the tools (`shutil.which`), for every video (`Path.is_file`) and, for the dialog, for the menu pictures. `disc_usage` calls `compile_project`, `writer.size_bound` and `writer.video_rates` and nothing else, the last two through `_sizes`, the helper `assess` uses: the numbers cannot differ, and a test compares them with the real writer for both discs, the three encodings and several lengths. Measured on the development machine: `compile_project` takes 0.2 to 0.6 ms for a template, 10 ms for 99 titles and 30 menus of 12 buttons (360 buttons), 93 ms for 6,000 buttons, and the arithmetic of the writer less than 0.4 ms. One single-shot timer of 200 ms, restarted by the ten signals of the document that `_bind` already listens to, makes a drag (an element changes at the rate of the mouse) cost one computation, which feeds every gauge of the window; a worker thread was left out, and with it a widget destroyed while a worker runs. Element signals are kept though the size never depends on an element: an element that leaves its menu or aims at nothing makes the project impossible to compile (`validate_project`), and without those signals a gauge that reads "size unknown" for that reason would keep reading it after the element is put right. **A limit**: `compile_project` also stats (`Path.is_file`) every enabled external subtitle file and every menu music, on the interface thread, at each pause after any edit, drags included: a network share that does not answer could freeze the window each time. Left as it is, since the dialog does the same and a gauge without those checks could disagree with it. The number is an upper bound (constant quality counts every movie at 40 Mbit/s), shown as such: "≤", a hatched bar, what the fitted video would give in the tooltip; amber past 90 % of the room, with the sentence that such a disc has never been burned. The choice goes through the same undoable command as the dialog's, and is refused while the dialog is shown: the dialog assesses the project again only when its own combos change, so a change made behind its back would leave its checks out of date. |
 | **Video analysis and the search for lost files in a `QThread`, behind a modal dialog** (`gui/background.py`) | ffprobe can take up to a minute on a file that does not answer, and the search walks up to 200,000 files: in the interface thread, under a wait cursor, the window froze and nothing could stop them. `run_task` runs the task in a worker thread and returns its result, so the calling code stays sequential; the dialog, modal from the start, shows what the task reports through the same `TaskContext` as the compilation, and Cancel (Escape, the close button) asks it to stop. The dialog stays until the task has stopped, and a stop the task did not notice still cancels: a stopped analysis changes nothing in the project. ffprobe itself is not interrupted: the stop takes effect between two files. |
 | **Our own PGS encoder** (`bdmv/pgs.py`) rather than `bdmvkit.pgs` | `bdmvkit`'s API stays confined to the writer, and the future native writer will need one. It is judged by **two independent decoders**: `bdmvkit.pgs.decode` (unit tests) and ffmpeg's, which shows our subtitles at the right moment on the burned clip (integration tests); libbluray lists the track. Notable choices: an empty composition at 0 s opens the stream (ffmpeg brings each input back to 0: without it, everything would be shifted), at least 0.2 s between two compositions, cropped object of at least 8 × 8, segments of at most 0xFFEF bytes (every PES stays bounded: a longer segment made a player lose its subtitles, QUALIFICATION §5), PTS/DTS timestamps following the decoder model like tsMuxeR — decoding starts early enough to clear the plane (64.8 ms) and transfer the window before display; without DTS, a player showed only a flash of the subtitles with a large object and of those after them (QUALIFICATION §5). |
 | **Subtitles drawn by Qt in the worker thread** | `QImage` + `QPainter` + `QFont` are allowed outside the interface thread (a test compares a rendering made in a thread byte for byte): 1,500 subtitles are rendered during compilation, with progress and cancellation, without freezing the interface. The outline comes from black text **offset in sixteen directions** (≈ 3 ms per screen, against ≈ 26 ms for a real outline stroke). A platform without fonts ("offscreen") is explicitly refused: never silently empty subtitles. |
@@ -713,12 +757,21 @@ bound = assessment.bound(draft=settings.draft)  # most room the disc may take, s
 check_space(settings, bound)  # room enough? (warnings)
 video_outlook(assessment.plan, assessment.video_rates)  # how the movies will be encoded
 size_outlook(bound, assessment.plan)  # does the disc chosen hold it?
+usage = disc_usage(project, writer=writer)  # the gauge: the bound of assess, no file checks
+usage_lines(usage)  # its words: size, encoding, what fitting would give, floor, caution
 job = prepare(  # interface thread: plan + images (Qt)
     project, settings, render_assets=render_menu_assets, writer=writer, iso_backend=iso
 )
 report = execute(job, progress=..., cancel=...)  # worker thread: disc, ATS, ISO
 report.outcome, report.message, report.disc_dir, report.iso  # SUCCEEDED / CANCELLED / FAILED
 ```
+
+`disc_usage` is the light form of `assess` for the size gauge of the main window, asked after every
+edit: the plan, then the writer's own arithmetic, with no tool, video or picture looked at, and no error
+for a project that cannot be compiled yet (`DiscUsage.problem` says why). Its level (`UsageLevel`: unknown,
+incomplete, fits, tight, may exceed, exceeds) follows from the bound and the room of the disc; `tight`,
+above 90 % of the room, is the one that carries the caution (`capacity_caution`, which the size line of the
+dialog uses too) that no disc filled close to its capacity has been burned.
 
 Overall progress: 90 % for the folder (80 % of it for encoding the movies, in proportion to their durations,
 then writing by `bdmvkit` and fixing the ATS), 10 % for the ISO image. The package's pipeline was validated
@@ -768,7 +821,17 @@ the others (SPIKE_BDMVKIT §7).
   and the video fitted to the disc: their commands **compared with `encode_clip`'s**, the fitted rates
   **with `bdmvkit.plan`'s**, the floor warning, a draft that ignores them) and the "Compile" dialog with a
   real `QThread` (settings, disc and encoding chosen then undone from the main window, checks,
-  cancellation, Esc, program failure, refusal to quit). For burning: the engine on **a drive in memory
+  cancellation, Esc, program failure, refusal to quit). For the size gauge: `disc_usage` against
+  `assess` for the same project — the real writer, both discs, the three encodings, titles of several
+  lengths, one not analyzed —, its sentences against those of the dialog, every level at its boundaries,
+  the caution and no claim of safety, and only the plan and the arithmetic of the writer called; the
+  widget alone (text, bar hatched or solid in light and dark colors, tooltip, menu and its check marks,
+  one request per choice, width that no text changes in each language, lock), then in both windows (one
+  computation after ten signals, a choice that is one undo step, undo and redo followed, locked while the
+  dialog is shown or compiles, an interface switch, a status tip that moves nothing beside the gauge, the
+  keys of the simulation whole at 1280 and 1366 px in every language, a window narrowed or widened while a
+  message is shown, the room that a bar keeps for a message checked against what it paints); the choice tables of `core/disc_choices.py` against the dialog, the undo texts and the
+  Android editor. For burning: the engine on **a drive in memory
   that keeps the rules of a BD-R** — a disc written, closed, finalized and read back; a drive whose buffer
   is full, a sector that cannot be written or read, one that reads back differently, a closing answered
   "done" and not recorded, a write never answered, a disc to load again, a stop at each stage —, **and

@@ -7,10 +7,11 @@ From top to bottom and from left to right, the window holds:
 1. the **header**, in the main color: save, undo and redo, the name of the project and whether it is
    saved, and the **command search** box;
 2. the **ribbon**: tabs of commands, grouped by task;
-3. the **menus and titles pane**, on the left;
+3. the **menus and titles pane**, on the left, with the **size gauge** above the titles;
 4. the **editor**, in the middle: the menu you are working on, as the television will show it;
 5. the **Properties** or **Title** pane, on the right;
-6. the **status bar**, at the bottom: messages, the editing and simulation buttons, and the zoom.
+6. the **status bar**, at the bottom: messages, the **size gauge**, the editing and simulation buttons,
+   and the zoom.
 
 ## The header
 
@@ -109,6 +110,9 @@ menu has a ★ before its name. Below them, the **titles**: each one with its sy
 chapters. Click a title to see the **Title** pane on the right; double-click a slot (a title without a
 video) to choose its video.
 
+Above the titles, the **size gauge** says how full the disc may get
+([below](#the-size-gauge)).
+
 ## The editor
 
 The menu is shown at the size of a Blu-ray menu, 1920 × 1080 pixels, reduced or enlarged to fit the
@@ -124,15 +128,58 @@ commands that apply to what is under the mouse. [Menus](06-menus.md) explains ev
 
 ## The status bar
 
-On the left, messages: what a command just did, what the simulation is doing. On the right: the **Edit** and **Simulation** buttons, then the zoom: **−**, a slider, **+** and the button that
+On the left, messages: what a command just did, what the simulation is doing. On the right: the **size
+gauge**, the **Edit** and **Simulation** buttons, then the zoom: **−**, a slider, **+** and the button that
 fits the menu to the window.
+
+## The size gauge
+
+The size gauge tells you, as you work, how full the disc may get, without opening the **Compile disc**
+dialog. You find it twice, always showing the same thing: in the status bar, and above the list of titles
+(in the classic interface, above the project tree). It reads, for example, **≤ 18.4 GB / BD-25**: the
+disc may take *up to* 18.4 GB, on a BD-25. It follows what you do a moment after your last change: adding
+or deleting a title, analyzing a video, choosing a music for a menu, changing the disc or the video.
+
+* **The size is an upper bound, never a promise.** Before the videos are converted, BDStyler cannot know
+  how much room they will take. At **Standard quality** and **High quality** it counts every movie at the
+  highest rate that Blu-ray allows (40 Mbit/s); the real disc is usually much smaller. The price of that
+  caution: about 75 minutes of video already read as more than a BD-25 *may* hold. That is why the text
+  says **≤** and the bar is **hatched**. With **Fitted to the disc**, the videos are converted at the
+  average rate that is computed to fill the disc: the size shown is that of the disc so computed, and the
+  bar is solid.
+* **The color** says how much of the disc that is. **Green**: up to 90 % of its room. **Amber**: above
+  90 % — no disc filled close to its capacity has been burned yet (see
+  [Compatibility and limits](../../advanced-guide/10-compatibility-and-limits.md#burning)), so keep some
+  margin —, or more than the disc chosen holds but less than a BD-50 would. **Red**: even a BD-50 may not
+  hold it. A video fitted to a disc that it fills takes about 97 % of it, so it reads amber.
+* **Size unknown**, with an empty bar: BDStyler has no number yet. Hover the gauge to see why: a title
+  has not been analyzed (**Analyze again**), the length of a menu's music is not known, or the project
+  cannot be compiled yet (a title without a video, a menu without a button…): the tooltip gives the first
+  problem.
+* **The tooltip** says all this in words: the size, how the videos will be converted, what **Fitted to
+  the disc** would give when the size may be too much (its average rate), a warning when that rate is
+  too low for high definition, and the caution about a nearly full disc. The first lines are those of the
+  **Checks** of the **Compile disc** dialog ([Making the disc](09-making-the-disc.md#the-checks)).
+
+**Click the gauge** to choose the **Disc type** (**BD-25** or **BD-50**) and the **Video quality**
+(**Standard quality**, **High quality** or **Fitted to the disc**) without opening the dialog: the number
+changes at once. Each choice is one step that **Undo** takes back. The gauge is greyed out, with the
+reason in its tooltip, while the **Compile disc** dialog is open: close the dialog to change the disc.
+
+In a narrow window, or in a language with long words, the status bar has no room for the gauge beside the
+view buttons and the zoom: it leaves the bar rather than squeeze them, and comes back when you widen the
+window. The one above the titles says the same meanwhile. It also steps aside while the status bar shows a
+message that it would cut, such as the keys of the simulation, and is back when the message goes.
+
+The gauge counts a disc as it will really be written, not a **Draft mode** one.
 
 ## The classic interface
 
 ![The classic interface on the same project: a menu bar, toolbars, the project tree on the left, the menu in a tab and the properties on the right](../../images/legacy-window.png)
 
 BDStyler also offers the window of its earlier versions: a menu bar, toolbars, and side panels (the
-project tree, the properties, the title). Choose it with **View › Classic interface (legacy)**, or in
+project tree, the properties, the title). The [size gauge](#the-size-gauge) is above the project tree and
+in the status bar. Choose it with **View › Classic interface (legacy)**, or in
 **File › Preferences**; come back with **View › Modern interface**. The change happens at once: the
 project stays open with its unsaved changes and its undo history.
 

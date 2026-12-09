@@ -39,6 +39,12 @@ These settings are saved with the project.
   rules. Useful to check a project quickly on a computer; **never burn a draft**: BDStyler does not offer
   it for burning.
 
+You do not have to open this dialog to see what the **Disc** and **Video** settings do to the size, or to
+change them: the **size gauge** of the main window shows, as you edit, the most room the disc may take, and
+its menu chooses the disc and the video quality, in the same project settings. It counts every video at
+its highest rate, so it is an upper bound, never a promise, and it turns amber past 90 % of the disc
+([The size gauge](04-the-window.md#the-size-gauge)). It is greyed out while this dialog is open.
+
 ## The checks
 
 Before you click **Compile**, the **Checks** list says what BDStyler found, line by line:
@@ -46,8 +52,9 @@ Before you click **Compile**, the **Checks** list says what BDStyler found, line
 * **✗**, in red: an **error**. The disc cannot be made until you fix it. The line says what and where.
 * **⚠**: a **warning**. The disc can be made, but something will not be as you might expect: a video
   whose frame rate is converted, a soundtrack that loses quality, a hidden button, a menu with music
-  (experimental)…
-* **✓**: good news, such as the size of the disc fitting on the disc chosen.
+  (experimental), a size above 90 % of the disc chosen (no disc filled close to its capacity has been
+  burned yet)…
+* **✓**: good news, such as the size fitting on the disc chosen with room to spare.
 
 The list also says how the videos will be converted, and how much room the disc may take compared with
 the free space on your disk.

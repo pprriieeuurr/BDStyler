@@ -9,6 +9,9 @@ must run in a worker thread:
    the video fitted to the disc? :func:`suggest_outputs` and :func:`check_outputs` propose and
    check the output paths, :func:`check_space` their free space, :func:`video_outlook` says how
    the movies will be encoded and :func:`size_outlook` whether the disc chosen holds them;
+   :func:`disc_usage` is the light form of it for the size gauge of the main window: the same
+   sizes, taken from the plan alone (no tool, no file is looked at), with the words of
+   :func:`usage_lines`;
 2. :func:`prepare` (interface thread, fast): checks everything again, translates the project
    into a plan and has the menu images produced by the ``render_assets`` callback
    (``gui.menu_raster``) in a temporary folder. The resulting :class:`CompileJob` only
@@ -77,6 +80,7 @@ __all__ = [
     "CompileJob",
     "CompileReport",
     "CompileSettings",
+    "DiscUsage",
     "IsoBackend",
     "IsoResult",
     "Outcome",
@@ -84,18 +88,22 @@ __all__ = [
     "ReadablePicture",
     "RenderAssets",
     "RenderSubtitles",
+    "UsageLevel",
     "assess",
+    "capacity_caution",
     "check_outputs",
     "check_space",
     "default_iso_backend",
     "default_writer",
     "disc_label",
+    "disc_usage",
     "execute",
     "format_duration",
     "prepare",
     "size_outlook",
     "subtitle_style",
     "suggest_outputs",
+    "usage_lines",
     "video_outlook",
 ]
 
@@ -125,6 +133,9 @@ _MAX_SUGGESTIONS = 999
 _DISC_ROOM = {DiscType.BD25: BD25_BYTES, DiscType.BD50: BD50_BYTES}
 #: Below it, a high definition picture visibly suffers: the quality floor of ``bdmvkit.plan``.
 _FLOOR_BPS = 6_000_000
+#: Share of the room of the disc past which the gauge turns to caution. It is where the display
+#: changes, not a safety margin: a disc filled to its capacity has never been burned.
+_TIGHT = 0.90
 
 
 def default_writer() -> BdmvWriter:
@@ -219,8 +230,7 @@ def assess(
     warnings = tuple(issue.message for issue in plan.warnings) + _missing_pictures(
         project, readable
     )
-    rates = writer.video_rates(plan)
-    bound = writer.size_bound(plan)
+    bound, rates = _sizes(plan, writer)
     draft_bound = (
         writer.size_bound(replace(plan, video_quality=VideoQuality.STANDARD))
         if plan.video_quality is VideoQuality.FIT
@@ -245,12 +255,25 @@ def _encoded_rates(plan: DiscPlan, rates: tuple[int, ...] | None) -> list[int]:
     return [rate for title, rate in zip(plan.titles, rates, strict=True) if not title.copy_video]
 
 
+def _sizes(plan: DiscPlan, writer: BdmvWriter) -> tuple[int | None, tuple[int, ...] | None]:
+    """Most room the disc may take and the video rate of each movie (``Assessment.size_bound``
+    and ``video_rates``), as the writer counts them: plain arithmetic on the plan. The only door
+    to these two numbers, for :func:`assess` and for :func:`disc_usage`, so that they agree.
+    """
+    return writer.size_bound(plan), writer.video_rates(plan)
+
+
+def _below_floor(plan: DiscPlan, rates: tuple[int, ...] | None) -> bool:
+    """Whether the video fitted to the disc falls below the quality floor (a copy is not fitted)."""
+    encoded = _encoded_rates(plan, rates)
+    return bool(encoded) and min(encoded) < _FLOOR_BPS
+
+
 def _floor_notes(plan: DiscPlan, rates: tuple[int, ...] | None) -> tuple[str, ...]:
     """A warning when the video fitted to the disc falls below the quality floor."""
-    encoded = _encoded_rates(plan, rates)
-    if not encoded or min(encoded) >= _FLOOR_BPS:
+    if not _below_floor(plan, rates):
         return ()
-    rate, floor = format_rate(min(encoded)), format_rate(_FLOOR_BPS)
+    rate, floor = format_rate(min(_encoded_rates(plan, rates))), format_rate(_FLOOR_BPS)
     if plan.disc_type is DiscType.BD25:
         return (
             tr(
@@ -265,6 +288,126 @@ def _floor_notes(plan: DiscPlan, rates: tuple[int, ...] | None) -> tuple[str, ..
             "haute définition. L'image sera dégradée : répartissez les titres sur plusieurs "
             "disques."
         ).format(rate=rate, floor=floor),
+    )
+
+
+class UsageLevel(StrEnum):
+    """How a :class:`DiscUsage` reads, from the least to the most worrying."""
+
+    UNKNOWN = "unknown"  # the length of a title or of a menu music is not known yet
+    INCOMPLETE = "incomplete"  # the project cannot be compiled yet: no plan, no size
+    FITS = "fits"  # the disc chosen holds it, with room to spare
+    TIGHT = "tight"  # the disc chosen holds it, but nearly full (past ``_TIGHT`` of its room)
+    MAY_EXCEED = "may_exceed"  # may be more than the disc chosen holds; a BD-50 would hold it
+    EXCEEDS = "exceeds"  # may be more than even a BD-50 holds
+
+
+@dataclass(frozen=True, slots=True)
+class DiscUsage:
+    """How full the disc may get, from the plan alone: what the size gauge shows.
+
+    The sizes are those of :func:`assess` for the same project, not an estimate of its own, and
+    those of a disc written as the project asks (a draft has its own bound). ``size_bound`` is the
+    *most* the disc may take: at constant quality every movie counts at the peak rate, so it says
+    "up to", never "about".
+    """
+
+    disc_type: DiscType
+    video_quality: VideoQuality
+    #: ``Assessment.size_bound``; ``None``: unknown (no plan, or a length not known yet).
+    size_bound: int | None = None
+    #: ``Assessment.video_rates``; ``None``: constant quality, or a length not known yet.
+    video_rates: tuple[int, ...] | None = None
+    #: Whether the video fitted to the disc falls below the quality floor (a warning of
+    #: ``Assessment.video_warnings``).
+    below_floor: bool = False
+    #: What "fitted to the disc" would give, when the quality chosen is a constant one and the size
+    #: is known; ``None`` too when nothing would be left for the picture.
+    fit_rates: tuple[int, ...] | None = None
+    #: First reason why the project cannot be compiled yet; empty when it can.
+    problem: str = ""
+    #: The plan the numbers come from, to word them; ``None`` exactly when ``problem`` is set.
+    plan: DiscPlan | None = field(default=None, compare=False, repr=False)
+
+    @property
+    def room(self) -> int:
+        """What the disc chosen holds (bytes, file system included)."""
+        return _DISC_ROOM[self.disc_type]
+
+    @property
+    def fraction(self) -> float | None:
+        """``size_bound`` as a share of the room, not capped (``2.0``: twice the disc)."""
+        return None if self.size_bound is None else self.size_bound / self.room
+
+    @property
+    def fits(self) -> bool | None:
+        """Whether the disc chosen holds ``size_bound`` (as :func:`size_outlook` says)."""
+        return None if self.size_bound is None else self.size_bound <= self.room
+
+    @property
+    def fitted(self) -> bool:
+        """Whether the video is fitted to the disc, its rates known."""
+        return self.video_rates is not None
+
+    @property
+    def no_room(self) -> bool:
+        """The video is to be fitted to the disc but nothing is left for the picture."""
+        return (
+            self.video_quality is VideoQuality.FIT
+            and self.size_bound is not None
+            and self.video_rates is None
+        )
+
+    @property
+    def level(self) -> UsageLevel:
+        bound = self.size_bound
+        if self.plan is None:
+            return UsageLevel.INCOMPLETE
+        if bound is None:
+            return UsageLevel.UNKNOWN
+        if self.no_room:
+            return UsageLevel.EXCEEDS
+        if bound <= self.room:
+            return UsageLevel.TIGHT if _nearly_full(bound, self.disc_type) else UsageLevel.FITS
+        if self.disc_type is DiscType.BD25 and bound <= BD50_BYTES:
+            return UsageLevel.MAY_EXCEED
+        return UsageLevel.EXCEEDS
+
+
+def _nearly_full(size_bound: int, disc: DiscType) -> bool:
+    """Whether ``disc`` holds ``size_bound`` but past ``_TIGHT`` of its room."""
+    room = _DISC_ROOM[disc]
+    return size_bound <= room and size_bound / room > _TIGHT
+
+
+def _encodes_video(plan: DiscPlan) -> bool:
+    """Whether the video of some movie is encoded (a copied video is not, whatever the quality)."""
+    return any(not title.copy_video for title in plan.titles)
+
+
+def disc_usage(project: Project, *, writer: BdmvWriter) -> DiscUsage:
+    """How full the disc chosen may get, as :func:`assess` counts it, but light enough to be
+    asked after every edit: only the plan and the arithmetic of the writer (``size_bound``,
+    ``video_rates``) are used; the tools, the videos and the pictures are never looked at, and
+    nothing is raised for a project that cannot be compiled (``DiscUsage.problem`` says why).
+    """
+    try:
+        plan = compile_project(project)
+    except PlanError as exc:
+        disc = project.disc
+        return DiscUsage(disc.disc_type, disc.video_quality, problem=exc.issues[0].message)
+    bound, rates = _sizes(plan, writer)
+    fit_rates = None
+    if plan.video_quality is not VideoQuality.FIT and bound is not None and _encodes_video(plan):
+        fit_rates = writer.video_rates(replace(plan, video_quality=VideoQuality.FIT))
+    return DiscUsage(
+        plan.disc_type,
+        plan.video_quality,
+        size_bound=bound,
+        video_rates=rates,
+        below_floor=_below_floor(plan, rates),
+        fit_rates=fit_rates,
+        plan=plan,
     )
 
 
@@ -457,6 +600,63 @@ def video_outlook(plan: DiscPlan, rates: tuple[int, ...] | None) -> str:
         )
     return tr("Vidéo ajustée au {disc} : de {low} à {high} en moyenne selon le film.").format(
         disc=disc, low=format_rate(low), high=format_rate(high)
+    )
+
+
+def usage_lines(usage: DiscUsage) -> tuple[str, ...]:
+    """What to say about a :class:`DiscUsage`, one sentence a line: the size, how the movies will
+    be encoded, what fitting them to the disc would give when the size may be too much, the
+    quality floor, and, when the disc is nearly full, that such a disc has never been burned.
+    The sentences are those of the Compile dialog (:func:`size_outlook`, :func:`video_outlook`).
+    """
+    plan = usage.plan
+    if plan is None:
+        return (
+            tr(
+                "La taille est inconnue : le projet ne peut pas encore être compilé. {problem}"
+            ).format(problem=usage.problem),
+        )
+    bound = usage.size_bound
+    if bound is None:
+        return (
+            tr(
+                "La taille est inconnue : la durée d'un titre ou d'une musique de menu n'est pas "
+                "encore connue. Analysez les vidéos."
+            ),
+            video_outlook(plan, None),
+        )
+    lines = [size_outlook(bound, plan)[1]]
+    if usage.no_room:
+        lines.append(
+            tr(
+                "Il ne reste rien pour la vidéo « Ajustée au disque » : tout le reste (son, "
+                "sous-titres, menus, vidéos copiées) remplit déjà un {disc}."
+            ).format(disc=plan.disc_type.label)
+        )
+    else:
+        lines.append(video_outlook(plan, usage.video_rates))
+    if usage.fits is False and usage.fit_rates is not None:
+        fit_plan = replace(plan, video_quality=VideoQuality.FIT)
+        lines.extend(
+            _floor_notes(fit_plan, usage.fit_rates) or (video_outlook(fit_plan, usage.fit_rates),)
+        )
+    if usage.below_floor:
+        lines.extend(_floor_notes(plan, usage.video_rates))
+    if usage.level is UsageLevel.TIGHT:
+        lines.append(capacity_caution(bound, plan))
+    return tuple(lines)
+
+
+def capacity_caution(size_bound: int, plan: DiscPlan) -> str:
+    """The caution for a size that fills the disc chosen nearly to its capacity (past ``_TIGHT`` of
+    its room), ``""`` for any other: the Compile dialog and the size gauge give the same.
+    """
+    if not _nearly_full(size_bound, plan.disc_type):
+        return ""
+    # This sentence is the qualification history (docs/ARCHITECTURE.md: a disc filled to its
+    # capacity has never been burned): revise it the day such a disc has been.
+    return tr(
+        "Aucun disque rempli presque à sa capacité n'a encore été gravé : gardez de la marge."
     )
 
 

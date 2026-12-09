@@ -13,7 +13,9 @@ from typing import Any
 
 import pytest
 
+from bdstyler import i18n
 from bdstyler.core import media_import
+from bdstyler.core.disc_choices import DISC_TYPE, SUBTITLE_COLOR, SUBTITLE_SIZE, VIDEO_QUALITY
 from bdstyler.core.project_io import (
     ProjectFormatError,
     load_project,
@@ -22,7 +24,7 @@ from bdstyler.core.project_io import (
 )
 from bdstyler.core.templates import build_template, templates
 from bdstyler.encoders.ffprobe import ProbeError
-from bdstyler.i18n import parse_po
+from bdstyler.i18n import parse_po, tr
 from bdstyler.models import (
     ActionKind,
     AudioStreamInfo,
@@ -766,6 +768,37 @@ def test_the_disc_settings(editor: ModuleType) -> None:
     title = session.state()["titles"][0]["id"]
     session.apply("set_first_play", {"action": {"kind": "jump_title", "title_id": title}})
     assert session.state()["first_play"]["kind"] == "jump_title"
+
+
+@pytest.mark.parametrize("language", ["fr", "en", "de"])
+def test_the_choices_come_from_the_core_table(editor: ModuleType, language: str) -> None:
+    before = i18n.current_language()
+    try:
+        i18n.install(language)
+        choices = editor.choices()
+        for name, each in {
+            "disc_types": DISC_TYPE,
+            "video_qualities": VIDEO_QUALITY,
+            "subtitle_sizes": SUBTITLE_SIZE,
+            "subtitle_colors": SUBTITLE_COLOR,
+        }.items():
+            assert [(c["key"], c["name"]) for c in choices[name]] == [
+                (option.key, tr(option.label)) for option in each.options
+            ]
+            assert all(set(c) == {"key", "name"} for c in choices[name])
+        if language == "fr":  # what Android has always offered
+            assert [(c["key"], c["name"]) for c in choices["video_qualities"]] == [
+                ("standard", "Qualité standard (CRF 19)"),
+                ("high", "Haute qualité (CRF 17)"),
+                ("fit", "Ajustée au disque"),
+            ]
+        if language == "en":
+            assert [c["name"] for c in choices["disc_types"]] == [
+                "BD-25 (25 GB, one layer)",
+                "BD-50 (50 GB, two layers)",
+            ]
+    finally:
+        i18n.install(before)
 
 
 def test_the_choices_name_every_template_shape_and_language(editor: ModuleType) -> None:

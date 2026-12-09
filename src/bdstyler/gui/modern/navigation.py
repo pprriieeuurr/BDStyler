@@ -1,4 +1,5 @@
-"""The pane on the left: the menus as numbered thumbnails, as slides are shown, then the titles.
+"""The pane on the left: the menus as numbered thumbnails, as slides are shown, then the titles,
+under the gauge of the size of the disc.
 
 A click shows a menu in the editor or a title in the format pane; a right click offers the same
 entries as the project tree of the legacy interface, and the pane emits the same requests. Del
@@ -46,6 +47,7 @@ from bdstyler.models import Menu, Title
 from ..document import ProjectDocument
 from ..menu_raster import render_menu_preview
 from ..project_tree import fill_context_menu
+from ..size_gauge import SizeGauge
 from .icons import themed_icon
 from .theme import Theme
 
@@ -308,6 +310,9 @@ class NavigationPane(QFrame):
         self.slots_label.setObjectName("paneEmpty")
         self.slots_label.setWordWrap(True)
         titles.insertWidget(1, self.slots_label)
+        #: How full the disc may get; the window feeds it and answers its choices.
+        self.size_gauge = SizeGauge(expanding=True)
+        titles.insertWidget(1, self.size_gauge)
         self.empty_titles = QLabel(tr("Glissez des vidéos dans la fenêtre pour les ajouter."))
         self.empty_titles.setObjectName("paneEmpty")
         self.empty_titles.setWordWrap(True)

@@ -38,7 +38,13 @@ from bdstyler.gui.modern.theme import DARK, LIGHT, Theme, accented, contrast
 from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.gui.operations import ElementKind
 from bdstyler.gui.preferences_dialog import PreferencesDialog
-from bdstyler.models import Project
+from bdstyler.models import (
+    FPS_23_976,
+    DiscType,
+    MediaInfo,
+    Project,
+    VideoStreamInfo,
+)
 
 LANGUAGES = ("fr", "en", "de", "es", "it")
 
@@ -52,6 +58,27 @@ def make_window(project: Project, store: SettingsStore | None = None) -> ModernW
     window.show()
     QApplication.processEvents()
     return window
+
+
+def analysed(project: Project) -> Project:
+    """``project`` with its two titles analysed (1 h 30 and 20 min): the size gauge has a size
+    to show.
+    """
+    for title, seconds in zip(project.titles, (5400, 1200), strict=True):
+        title.media = MediaInfo(
+            path=title.source_path or Path("film.mkv"),
+            duration_ms=seconds * 1000,
+            video=VideoStreamInfo(
+                codec="h264",
+                profile="High",
+                level="4.1",
+                width=1920,
+                height=1080,
+                frame_rate=FPS_23_976,
+                pixel_format="yuv420p",
+            ),
+        )
+    return project
 
 
 @pytest.fixture
@@ -410,6 +437,40 @@ class TestStatusAndHeader:
         assert places() == before
         status.clearMessage()
         assert places() == before
+
+    @pytest.mark.parametrize("language", LANGUAGES)
+    def test_a_status_tip_moves_not_the_gauge(
+        self, qapp: QApplication, sample_project: Project, french: None, language: str
+    ) -> None:
+        """The size gauge is the first of the permanent widgets, left of the zoom controls:
+        neither a status tip nor a text of its own, in any language, moves it or what is on its
+        right.
+        """
+        assert i18n.install(language) == language
+        shown = make_window(analysed(sample_project))
+        status, controls, gauge = shown.statusBar(), shown._zoom_controls, shown._status_gauge
+        watched = [gauge, *controls.findChildren(QToolButton), controls.slider, shown._zoom_label]
+        watched += [shown._cursor_label, shown._selection_label]
+
+        def places() -> list[tuple[int, int]]:
+            QApplication.processEvents()
+            return [(each.mapTo(status, QPoint(0, 0)).x(), each.width()) for each in watched]
+
+        before = places()
+        sizes = gauge.text()
+        assert sizes.startswith("≤")
+        tip = shown.act_edit_view.statusTip()
+        QApplication.sendEvent(controls.edit_button, QStatusTipEvent(tip))  # as hovering does
+        assert tip and status.currentMessage() == tip
+        assert places() == before
+        status.clearMessage()
+        assert places() == before
+        shown._set_disc_field("disc_type", DiscType.BD50)  # another disc: another text
+        shown.update_size_gauge()
+        assert gauge.text() != sizes and places() == before
+        shown.document.project.titles[0].media = None  # no size to tell: another text again
+        shown.update_size_gauge()
+        assert gauge.text() == i18n.tr("Taille inconnue") and places() == before
 
     def test_the_two_modes(self, window: ModernWindow) -> None:
         assert window.act_edit_view.isChecked()

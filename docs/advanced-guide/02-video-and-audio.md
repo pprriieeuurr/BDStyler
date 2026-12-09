@@ -110,6 +110,38 @@ which no player is required to read. The menus are encoded quickly too, and a co
 copied. A draft is for checking a project on a computer (in VLC, for instance): BDStyler never offers to
 burn one, and its report says so.
 
+### What the size gauge counts
+
+The **size gauge** of the main window ([The window](../user-guide/en/04-the-window.md#the-size-gauge))
+shows the most that the disc may take, as the **Size** line of the **Compile disc** dialog counts it
+([Checks](../reference/checks.md#the-size-gauge)). It is the same arithmetic, `BdmvkitWriter.size_bound` and
+`video_rates`, asked by `core.pipeline.disc_usage` from the plan alone: no ffmpeg, no video file and no
+picture is looked at, so it can follow every edit.
+
+* **At constant quality** (standard, high), the size of a movie is not known before it is encoded, so every
+  movie counts at the peak rate of the stream, **40 Mbit/s**, with its sound tracks at the rate of their
+  codec and 256 kbit/s for each subtitle track, then the 1.08 of the transport stream, the files of each
+  movie, and the menus: a number that the encoding stays below, never one it reaches. The disc of a quiet
+  film is far smaller. The gauge says "≤", hatches its bar, and, when the number exceeds the disc, adds to
+  its tooltip the average rate that **Fitted to the disc** would give. One title of 76 minutes with a
+  stereo AC-3 track and a menu already counts for 25.07 GB, more than a BD-25 holds (25.025 GB): any long
+  film reads as "perhaps more than a BD-25", though it often fits.
+* **Fitted to the disc**: the video of each movie is at the average rate computed for the lengths of the
+  analysis ([above](#fitted-to-the-disc)), and the number is the disc so filled, about 97 % of its room (the
+  3 % reserve is kept aside), less when the 40 Mbit/s peak caps the rate (a short film). The bar is solid.
+  While a length is not known, the gauge reads "Size unknown"; when nothing is left for the picture after
+  the sound, the subtitles and the menus, the bar is red and the tooltip says so.
+* **A copied video** counts at the peak rate at constant quality (its examination holds it below). With
+  **Fitted to the disc** it counts at the rate measured when it was analysed (the peak while that rate is
+  not known), and the encoded movies share what it leaves.
+* **Past 90 % of the room** of the disc chosen, the bar is amber and the tooltip says that no disc filled
+  close to its capacity has been burned yet. The 90 % is where the display changes, not a safety margin:
+  the number is an upper bound, and nothing in the gauge says that a disc is safe to burn.
+* **Not a draft**: the gauge counts the disc as it is written at the quality chosen. With **Fitted to the
+  disc**, ticking **Draft mode** makes the dialog count a draft instead (constant quality: the encoding
+  chosen is ignored), so its size line then differs from the gauge's; the gauge is greyed out while that
+  dialog is open.
+
 ## The frame rate of the disc
 
 A disc has **one** frame rate, for all its movies and menus. `bdmvkit` 0.8.0 writes three:

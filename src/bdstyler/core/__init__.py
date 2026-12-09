@@ -10,6 +10,8 @@ Available modules:
 * :mod:`bdstyler.core.media_import` — ffprobe analysis of a video → title (tracks, chapters,
   compliance), analysis reports.
 * :mod:`bdstyler.core.pipeline`     — compilation: check, prepare, run, clean up.
+* :mod:`bdstyler.core.disc_choices` — the choices of the disc and of its encoding (disc, quality of
+  the video, look of the subtitles), with their texts.
 
 The Blu-ray compliance of media lives with the disc format: :mod:`bdstyler.bdmv.compliance`.
 """

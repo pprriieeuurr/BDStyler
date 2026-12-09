@@ -1,6 +1,7 @@
 """The window of the modern interface, as in office suites: a header (quick access, name of the
 project, search of commands), the ribbon, the menus and titles on the left, the editor, the
-format pane on the right, a status bar with the zoom — and the File view.
+format pane on the right, a status bar with the size of the disc and the zoom — and the File
+view.
 
 :class:`ModernWindow` derives from the legacy :class:`~bdstyler.gui.main_window.MainWindow`: the
 same actions, the same editor, the same panels and dialogs. Only what surrounds them differs,
@@ -203,6 +204,7 @@ class ModernWindow(MainWindow):
         navigation.menuActivated.connect(self._show_properties)
         self._navigation = navigation
         self._tree = navigation
+        self._register_size_gauge(navigation.size_gauge)
         self._build_panels()
         # The texts of the panels that name parts of the legacy interface.
         self._props.describe_several = _several_in_the_ribbon
