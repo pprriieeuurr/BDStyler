@@ -8,7 +8,9 @@ version 0.10.0, took its place, with two more for the experimental options (§5)
 on 2026-12-06 by BDStyler itself (§2) and tried the same day: the player reads them — the picture of the
 menu, the movie, the music of a menu — but **draws none of their buttons**, which answer the remote all
 the same. The cause was found in the palette of the menus, as releases 0.4.0 to 0.10.0 chose it, and
-fixed in 0.11.0; disc 5, made with that fix, awaits the player (§5).
+fixed in 0.11.0: the player draws the buttons of the discs made since. On 2026-12-08, the two discs of
+release candidate 1.0.0rc1 passed the whole checklist there but H2 — the music of a menu, starting again,
+blacked the screen and lost the selection —, fixed in 1.0.0 and not played since (§5).
 The discs are read back by software — libbluray, ffmpeg, Windows, parsers written for the occasion — but the
 remaining risks are **hardware** ones ([SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md) §7): packet timestamps (ATS),
 menu (IG) and subtitle (PG) packets without DTS, execution of the navigation commands (HDMV), recognition of
@@ -64,30 +66,31 @@ the bonus the way a Blu-ray wants it (bdmvkit's settings, a key picture on its s
 its copy ("Copier sans ré-encoder (expérimental)"); the writing examines the copied clip picture by picture
 (`bdmv/video_copy.py`) and moves its chapters onto its IDR pictures. Three more software checks make sure
 the video was copied rather than re-encoded and judge its clip, and the sheet adds checklist G (§3). Make it
-a disc of its own (`--out out\qualification-copie`): no copied video has been played by a player yet.
+a disc of its own (`--out out\qualification-copie`): one player has played such a copy (§5).
 
 `--music` makes a disc whose **main menu plays a music** again and again (experimental): three rising notes
 of 5 s each (262, 330 and 392 Hz), then 5 s of silence — 20 s in all, so that the moment the music starts
-again is heard. The two other menus stay silent, and "Langues (essais)" gets one more button, "Audio 2, puis
-menu" (audio 2, then the menu). Four more software checks listen to the clip of the main menu (one stereo
-AC-3 track as long as the music, its notes in order, its silence) and make sure that the other menus have no
-sound, and the sheet adds checklist H (§3). The compilation warns, as it does for any project with a music,
+again is heard; the clip of the menu holds it 15 times in a row (5 minutes), as BDStyler repeats any music
+shorter than that. The two other menus stay silent, and "Langues (essais)" gets one more button, "Audio 2, puis
+menu" (audio 2, then the menu). Five more software checks listen to the clip of the main menu (one stereo
+AC-3 track, the music 15 times in a row, its notes in order, its silence, its first note again at 20 s) and
+make sure that the other menus have no sound, and the sheet adds checklist H (§3). The compilation warns, as it does for any project with a music,
 that the function is experimental. The disc sets the audio track chosen again when each movie starts (since
 0.17.1): H6 and H7 check that playing the music of a menu does not lose it. Make it a disc of its own too
-(`--out out\qualification-musique`): one player has played the music of a menu (§5), and no result of
-checklist H has been reported yet.
+(`--out out\qualification-musique`): one player has played the music of a menu, checklist H included,
+on a disc whose clip held the music once (§5).
 
 ## 2. Burning
 
 * From BDStyler, on a blank **BD-R** or on a **BD-RE** (rewritable: it can be reused for the next trials):
   **File → Burn an ISO image…** (or `bdstyler-cli burn out\qualification\BDSTYLER_ESSAI.iso`, with
   `--overwrite` for a BD-RE that already holds something). BDStyler burns the disc itself: keep the
-  automatic speed (4× at most) and the verification, which reads the whole disc again and compares it with
+  automatic speed (2× at most) and the verification, which reads the whole disc again and compares it with
   the image. Tried on Windows with one burner (below); on Linux and on macOS, no disc has been burned yet.
 * With another tool, if the burn of BDStyler fails on your drive: on Windows, right-click
   `BDSTYLER_ESSAI.iso` → "Burn disc image", ticking "Verify disc after burning" — the tool that "System
   tool…" opens from the burn dialog of BDStyler (Brasero, K3b or Xfburn on Linux, `hdiutil` in a Terminal
-  on macOS). ImgBurn works too ("Write image file to disc", with verification). Slow speed (2× or 4×):
+  on macOS). ImgBurn works too ("Write image file to disc", with verification). Slow speed (2×):
   fewer burning errors, which would skew the diagnosis.
 * Note on the sheet how the disc was burned.
 * Optional, before burning: VLC plays the `BDSTYLER_ESSAI\` folder with its menus. This is **not** a
@@ -114,7 +117,8 @@ music of a menu (§5): what keeps their buttons from being drawn is in the image
 
 One more BD-R was given up to the trials of the engine before these discs (sessions closed one after the
 other, the speeds, the stops): it holds nothing to play. What these trials taught is kept in the engine
-(`burn/engine.py`), above all that this drive closes a disc badly at its top speed (6×): hence the 4×.
+(`burn/engine.py`), above all that this drive closes a disc badly at its top speed (6×): hence the 4×
+of releases 0.11.0 to 1.0.0rc2, and the 2× since 1.0.0 (below).
 
 **BD-RE** (2026-12-07; the same burner; CMC Magnetics BD-RE of 25 GB, media ID `CMCMAG-CN2-000`, written at
 2× only). Disc A (§5) was burned with **ImgBurn**, before BDStyler burned BD-RE: ImgBurn formatted it without
@@ -140,6 +144,24 @@ zeros. The burn dialog, tried off screen on the burned disc B, shows it in amber
 "BDSTYLER_VITRINE" and asks before erasing it; answered no, it writes nothing. Through Windows, the 279 files
 of disc B, among them the movie of 4.9 GB, are identical to the manifest of the image; libbluray opens the
 disc and `bdstyler-cli inspect` finds nothing wrong.
+
+**Three BD-R lost** (2026-12-08; the same burner; CMC Magnetics BD-R of 25 GB, `CMCMAG-BA5-000`, the make
+of the four discs of 2026-12-06; the burn dialog, automatic speed: 4× then). Each time, the drive refused
+the first sector ("WRITE(10): [3 0C 00] Write error") while saying the disc still blank, and the engine,
+as it was designed then, wrote it again at once at 2×. Two images of their owner, of 19.9 and 11.3 GB:
+
+| Image | Written | Closing | Then |
+| --- | --- | --- | --- |
+| 19.9 GB | in 37 min | stopped after 23 min | the drive no longer answered, then left the system for a while: the disc is lost |
+| 11.3 GB | in 21 min | 39 min | read back: different from the image at sector 16 |
+| 11.3 GB, again | in 21 min | 1 min | read back: sector 0 unreadable ("L-EC uncorrectable error"), then no answer at all; loaded again, still nothing after 10 min ("Timeout on logical unit"), and the message called the disc burned but not checked |
+
+The same images, burned at 2× on the BD-RE of the trials, were written and read back identical to them (in
+99 and 57 min). What a refused first write leaves on a BD-R is not known — the drive says it blank —,
+but none of the three served. Since 1.0.0 (`burn/engine.py`, `burn/job.py`): by itself the speed goes up
+to 2×; a BD-R whose first write is refused is not written again, and the message tells to take a new one;
+at the verification, a sector that the drive reads and cannot correct (a medium error) is no longer taken
+for a disc that the drive has not seen yet: no loading of 10 min, and the message names the error.
 
 ## 3. Running the checklist
 
@@ -277,14 +299,15 @@ C3 and C5 again, on the copy.
 ### H. Music of the main menu (discs made with `--music` only)
 
 On these discs the main menu plays a music again and again (experimental): three rising notes of 5 s each,
-then 5 s of silence. The "Chapitres" and "Langues (essais)" menus are silent; the latter has a fifth button,
-"Audio 2, puis menu" (audio 2, then the menu). One player has played the music of a menu, and no result of
-this checklist has been reported yet: note what you hear and see, even where it is not what the table expects.
+then 5 s of silence, 15 times in a row in a clip of 5 minutes, which then starts again. The "Chapitres" and
+"Langues (essais)" menus are silent; the latter has a fifth button, "Audio 2, puis menu" (audio 2, then the
+menu). On a disc of 1.0.0rc1, whose clip held the music once, the LG BD350 passed this checklist but H2 (§5):
+note what you hear and see, even where it is not what the table expects.
 
 | No. | Do | Expected result | What it tests | OK / KO | Notes |
 | --- | --- | --- | --- | --- | --- |
 | H1 | Insert the disc and wait in the main menu for a minute, without touching anything | The music is heard as soon as the menu shows: three rising notes, a silence, and again. The buttons stay on screen all along | a menu clip with a sound track (AC-3 2.0), played again by the menu's object | | |
-| H2 | ↓ to "Chapitres", then listen to the music starting again (every 20 s) | The first note comes back after the 5 s of silence. **Note what happens at that moment**: nothing to see; a black flash; the buttons going away for an instant; the selection going back to "Lire le film" | the playlist played again from its start (nothing promises that it is seamless) | | |
+| H2 | ↓ to "Chapitres", then wait in the menu for 6 minutes without touching anything | The first note comes back every 20 s, after the 5 s of silence, with nothing to see. At about 5:00 the clip starts again: a black of a few seconds may show (the disc of 1.0.0rc1 showed one every 20 s), but **"Chapitres" stays selected**. Note what you see at 5:00, and where the selection is | the music repeated within the clip; the clip played again from its start, the button chosen kept by the player (the page names no default button) | | |
 | H3 | While a note plays: ↑, ↓, → | The selection moves at once; the note goes on without a break | buttons (IG) over a clip that plays sound | | |
 | H4 | "Chapitres", wait 10 s, then "Retour au menu" | The "Chapitres" menu is **silent**; back in the main menu, the music starts from its first note | a silent menu after a menu with music, and back | | |
 | H5 | "Lire le film", then Top Menu after 10 s | The movie with its continuous 440 Hz and nothing of the music; back in the menu, the music from its first note | the music stays in its menu | | |
@@ -311,7 +334,10 @@ this checklist has been reported yet: note what you hear and see, even where it 
 * **G1 to G3** (`--copy` disc): the copied stream, as `bdmv/h264.py` reads it and `bdmv/video_copy.py`
   judges it, or its chapters moved onto IDR pictures — until they pass, the copy stays experimental.
 * **H1 to H5** (`--music` disc): the menu clip that `bdmvkit` encodes with its sound, and the object that
-  plays it again — until they pass, the music stays experimental. **H6, H7**: since release 0.17.1 the audio
+  plays it again. **H2**: a black when the clip starts again is the player's own (the clip lasts 5 minutes
+  so that it comes rarely); a selection that moves points at the page of the menu, which must name no
+  default button, and at its object (`bdmv/kept_selection.py`) — until H2 passes, the music stays
+  experimental. **H6, H7**: since release 0.17.1 the audio
   track chosen is kept by the disc and set again when the movie starts, as the subtitles are; a 440 Hz there
   would point at the copies of PlayLists that list it first (`bdmv/stream_memory.py`).
 
@@ -659,6 +685,7 @@ show French, "B en anglais" English, "B sans sous-titres" nothing, and the butto
 
 Not reported yet, and worth asking, as the copies keep every track: during B, switch to English with the
 player's subtitle key, go back to the menu and choose "Essai B (français)" again — which language then?
+Answered with the qualification disc of 1.0.0rc1 (below): the choice of the menu wins.
 
 #### Trial disc ESSAI_AU — built on 2026-12-08: the audio track chosen is not followed either
 
@@ -711,3 +738,35 @@ image `6e83042f…a0d0`, 9.9 MB): written and read back identical to the image, 
 
 **Result, the same day, on the LG BD350: all six steps as in the last column.** **The fix holds**: the audio
 track chosen is heard, from one title to the next and at a chapter, together with the subtitles chosen.
+
+### Discs of release candidate 1.0.0rc1 — built on 2026-12-08
+
+Two discs of `tools/make_qualification_disc.py`, made with 1.0.0rc1, which writes them as 1.0.0rc2 does: one
+with `--music` (stamp "14:23" on the main menu), one with `--copy` ("14:26"). Each passed its software
+checks. BDStyler burned them on 2026-12-08 over the two BD-RE of the trials, once disc B had been played
+(above): written and read back identical to their images, in about two minutes each.
+
+**Results, the same day, on the LG BD350**:
+
+* **Disc with music**: A1 to A3, B1 to B3, C1 to C14, D1 to D5, E1 to E3 and F1 pass. The three defects of
+  discs 1 and 2 no longer show: each subtitle appears at its time and stays 4 s, in italics, at the top,
+  on two lines, overlapping, with its accents (C8, C9); "Film en VO sous-titrée" plays audio 2 with the
+  English subtitles (D1); each button of "Chapitres" starts its chapter, after an ejection too (D2). Asked
+  since ESSAI_ST: the audio and the subtitles changed with the remote during "Film en VO sous-titrée", then
+  that button chosen again in the menu — **the choice of the menu wins**. Of checklist H, H1 and H3 to H7
+  pass: the music is heard in its menu only, its buttons are drawn, and the tracks chosen hold.
+* **H2 fails**: "at the end of each cycle of the music, the main menu turns black for a few seconds and the
+  selection is lost".
+* **Disc with the copied bonus**: G1 to G3 pass — smooth to its end (3:05), chapter 2 at once at 2:50, fast
+  forward and rewind resuming with the sound.
+
+* **Deduction**: the clip of the menu held the music once, 20 s. At its end the object of the menu plays the
+  PlayList again: a new playback, for which this player blanks the screen and reads the composition of the
+  menu again, whose page named a default button, "Lire le film". A page that names one starts on it
+  (libbluray does the same, `_find_selected_button_id`); a page that names none (`0xFFFF`) starts on the
+  button of PSR 10, the one chosen last.
+* **Fix (release 1.0.0)**: the page of a menu with music names no default button, and the object of the menu
+  selects that button once, before it first plays the clip (`bdmv/kept_selection.py`); a music shorter than
+  5 minutes is repeated end to end in the clip, which then starts again — with its black — once every 5
+  minutes at most. The judges check both (`diagnostics/semantics.py`), and H2 is rewritten for them.
+* **Not played by a player yet.**

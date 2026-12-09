@@ -284,7 +284,7 @@ class TestWhatGoesWrong:
 
     def test_a_bd_r_whose_first_write_fails_is_not_written_again(self, image: Path) -> None:
         """The drive of the trials refused the first sector of three BD-R at 4×, saying them
-        still blank; each, written again at once at 2×, did not read back (1.0.0rc2)."""
+        still blank; written again at once at 2×, none of them could be used (1.0.0rc2)."""
         drive = SimulatedDrive(fail_write_at=0)
         burn = Burn(drive, image, BurnOptions(speed=17984, eject=False))
         assert burn.failure() == (
