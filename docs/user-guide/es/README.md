@@ -1,0 +1,56 @@
+# Guía del usuario de BDStyler
+
+Esta guía es para todo el mundo y no da nada por sabido: tienes vídeos (una película, una boda, unas
+vacaciones, un concierto…) y te gustaría un **disco Blu-ray** que lea un reproductor de salón, con un menú
+diseñado por ti. No hace falta saber cómo funciona un Blu-ray por dentro: la guía explica cada palabra la
+primera vez que aparece, y el [glosario](13-glossary-and-faq.md#glosario) las reúne todas.
+
+La guía sigue **BDStyler 1.0** y su **interfaz moderna**, la que se abre al iniciarlo. Si has elegido la
+interfaz clásica en las Preferencias, los mismos comandos están en sus menús:
+[la ventana](04-the-window.md#la-interfaz-clásica) indica dónde.
+
+Esta traducción sigue la [versión inglesa](../en/README.md), que es la de referencia. Las capturas de
+pantalla muestran la interfaz en inglés; los nombres de los botones y menús se dan aquí tal como BDStyler
+los muestra en español.
+
+> [!IMPORTANT]
+> BDStyler 1.0 es joven. Sus discos los comprueban programas independientes, pero **hasta ahora solo un
+> reproductor de salón los ha leído** (un LG BD350). Antes de grabar un disco importante, lee
+> [lo que se ha probado](../../advanced-guide/10-compatibility-and-limits.md) (en inglés) y, si puedes,
+> prueba primero con un [disco regrabable](10-burning.md#qué-disco-comprar).
+
+## Contenido
+
+1. [Qué hace BDStyler](01-what-bdstyler-does.md): un disco con menús, lo que necesitas, las palabras que
+   conviene conocer.
+2. [Instalar BDStyler](02-installing.md): Windows, macOS, Linux y ffmpeg, que BDStyler necesita.
+3. [Tu primer disco, paso a paso](03-first-disc.md): de tus vídeos a un disco grabado, de una sola vez.
+4. [La ventana](04-the-window.md): cada pestaña, panel y botón de la interfaz.
+5. [Vídeos y títulos](05-videos-and-titles.md): añadir vídeos, capítulos, pistas de audio, subtítulos.
+6. [Los menús](06-menus.md): fondos, textos, imágenes, formas, música, colores, composición.
+7. [Los botones](07-buttons.md): lo que hace un botón, su aspecto y cómo pasa el mando a distancia de uno
+   a otro.
+8. [Probar el disco en la pantalla](08-trying-the-disc.md): la simulación del mando a distancia.
+9. [Crear el disco](09-making-the-disc.md): compilar y comprobar lo que se ha creado.
+10. [Grabar](10-burning.md): qué discos comprar, la grabadora y cómo grabar sin riesgos.
+11. [Cuando algo va mal](11-troubleshooting.md): los problemas habituales y sus soluciones.
+12. [BDStyler en Android](12-android.md): un disco con los vídeos del teléfono y el editor de proyectos.
+13. [Glosario y preguntas](13-glossary-and-faq.md).
+
+## Otros documentos
+
+* La [guía avanzada](../../advanced-guide/README.md) (en inglés) es para quien quiera saber exactamente
+  qué va en el disco, manejar BDStyler desde la línea de comandos o ajustar lo que la interfaz no muestra.
+* La [referencia](../../reference/README.md) (en inglés) enumera cada comando, atajo de teclado y mensaje
+  de las comprobaciones.
+* La [portada de la documentación](../../README.md) enumera todo lo demás, incluidos los documentos para
+  desarrolladores.
+
+## Convenciones
+
+* Las palabras en **negrita** son lo que ves en la pantalla: un botón, una pestaña, un menú, un campo.
+* **Inicio › Compilar** quiere decir: la pestaña **Inicio** de la cinta y luego su botón **Compilar**.
+  **Archivo › Preferencias** quiere decir: haz clic en **Archivo** (la primera pestaña, a la izquierda de
+  la cinta) y luego en **Preferencias**.
+* Los atajos de teclado se escriben para Windows y Linux (**Ctrl+S**). En un Mac, usa **Cmd** (⌘) donde
+  pone **Ctrl**.
