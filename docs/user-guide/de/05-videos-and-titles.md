@@ -79,7 +79,8 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
   * **Ohne Neukodierung kopieren (experimentell)**: Ein Video, das schon im Blu-ray-Format vorliegt
     (H.264, 1920 × 1080, 23,976 Bilder pro Sekunde), wird unverändert kopiert, ohne jeden Verlust und
     viel schneller. BDStyler prüft es Bild für Bild; passt es nicht, wird es trotzdem umgewandelt, mit
-    einer Warnung. Noch kein kopiertes Video wurde von einem Player abgespielt.
+    einer Warnung. Bisher hat erst ein einziger Player ein kopiertes Video abgespielt: Probieren Sie
+    eine solche Disc auf Ihrem aus.
 
 ### Kapitel
 

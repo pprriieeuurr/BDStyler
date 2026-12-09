@@ -164,7 +164,8 @@ la cartella del registro** mostra il registro.
 
 La scheda **Aiuto** riunisce:
 
-* **Documentazione** (**F1**): questa documentazione.
+* **Documentazione** (**F1**): la pagina di BDStyler su GitHub, la cui sezione **Documentation** porta
+  a questa guida.
 * **Ultima versione**: la pagina della versione più recente. Confrontala con **Informazioni su
   BDStyler**: il tuo problema potrebbe essere già risolto.
 * **Segnala un problema**: la pagina in cui si segnalano i problemi, con un modulo da compilare. Serve un

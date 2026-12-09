@@ -78,7 +78,8 @@ changement s'annule avec **Ctrl+Z**.
   * **Copier sans ré-encoder (expérimental)** : une vidéo déjà au format Blu-ray (H.264, 1920 × 1080,
     23,976 images par seconde) est copiée telle quelle, sans aucune perte et bien plus vite. BDStyler la
     vérifie image par image ; si elle ne convient pas, elle est convertie malgré tout, avec un
-    avertissement. Aucune vidéo copiée n'a encore été lue par un lecteur de salon.
+    avertissement. Pour l'instant, une vidéo copiée n'a été lue que par un seul lecteur de salon :
+    essayez un tel disque sur le vôtre.
 
 ### Chapitres
 

@@ -166,7 +166,8 @@ problemas; **Abrir la carpeta del registro** muestra el registro.
 
 La pestaña **Ayuda** reúne:
 
-* **Documentación** (**F1**): esta documentación.
+* **Documentación** (**F1**): la página de BDStyler en GitHub, cuya sección **Documentation** lleva a
+  esta guía.
 * **Última versión**: la página de la versión más reciente. Compárala con **Acerca de BDStyler**: puede
   que tu problema ya esté resuelto.
 * **Informar de un problema**: la página donde se informa de los problemas, con un formulario que

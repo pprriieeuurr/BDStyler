@@ -168,7 +168,8 @@ der Probleme gemeldet werden; **Protokollordner öffnen** zeigt das Protokoll.
 
 Die Registerkarte **Hilfe** fasst zusammen:
 
-* **Dokumentation** (**F1**): diese Dokumentation.
+* **Dokumentation** (**F1**): die Seite von BDStyler auf GitHub, deren Abschnitt **Documentation** zu
+  diesem Handbuch führt.
 * **Neueste Version**: die Seite der neuesten Version. Vergleichen Sie sie mit **Über BDStyler**: Ihr
   Problem ist vielleicht schon behoben.
 * **Problem melden**: die Seite, auf der Probleme gemeldet werden, mit einem auszufüllenden Formular. Sie

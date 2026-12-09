@@ -78,8 +78,8 @@ deshace con **Ctrl+Z**.
   * **Recodificar siempre**: hoy es igual que **Automático**: la imagen siempre se convierte.
   * **Copiar sin recodificar (experimental)**: un vídeo que ya está en formato Blu-ray (H.264,
     1920 × 1080, 23,976 imágenes por segundo) se copia tal cual, sin ninguna pérdida y mucho más rápido.
-    BDStyler lo comprueba imagen por imagen; si no sirve, se convierte igualmente, con un aviso. Ningún
-    vídeo copiado se ha reproducido todavía en un reproductor de salón.
+    BDStyler lo comprueba imagen por imagen; si no sirve, se convierte igualmente, con un aviso. Por
+    ahora, solo un reproductor de salón ha reproducido un vídeo copiado: prueba un disco así en el tuyo.
 
 ### Capítulos
 

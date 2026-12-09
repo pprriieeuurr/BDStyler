@@ -160,7 +160,8 @@ the journal.
 
 The **Help** tab gathers:
 
-* **Documentation** (**F1**): this documentation.
+* **Documentation** (**F1**): the page of BDStyler on GitHub, whose **Documentation** section leads to this
+  guide.
 * **Latest version**: the page of the newest release. Compare it with **About BDStyler**: your problem may
   already be fixed.
 * **Report a problem**: the page where problems are reported, with a form to fill in. It needs a free

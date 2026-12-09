@@ -169,7 +169,8 @@ journal.
 
 L'onglet **Aide** rassemble :
 
-* **Documentation** (**F1**) : cette documentation.
+* **Documentation** (**F1**) : la page de BDStyler sur GitHub, dont la section **Documentation** mène à ce
+  guide.
 * **Dernière version** : la page de la version la plus récente. Comparez-la avec **À propos de
   BDStyler** : votre problème est peut-être déjà corrigé.
 * **Signaler un problème** : la page où l'on signale les problèmes, avec un formulaire à remplir. Il faut

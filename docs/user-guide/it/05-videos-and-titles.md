@@ -77,7 +77,8 @@ modifica si annulla con **Ctrl+Z**.
   * **Copia senza ricodificare (sperimentale)**: un video che è già nel formato Blu-ray (H.264,
     1920 × 1080, 23,976 fotogrammi al secondo) viene copiato così com'è, senza alcuna perdita e molto più
     in fretta. BDStyler lo verifica fotogramma per fotogramma; se non va bene, viene convertito comunque,
-    con un avviso. Nessun video copiato è ancora stato riprodotto su un lettore da salotto.
+    con un avviso. Finora un video copiato è stato riprodotto da un solo lettore da salotto: prova
+    un disco così sul tuo.
 
 ### Capitoli
 

@@ -74,8 +74,8 @@ with **Ctrl+Z**.
   * **Always re-encode**: today the same as **Automatic**: the picture is always converted.
   * **Copy without re-encoding (experimental)**: a video already in the Blu-ray format (H.264, 1920 ×
     1080, 23.976 frames per second) is copied as it is, without any loss and much faster. BDStyler checks
-    it picture by picture; if it does not fit, it is converted after all, with a warning. No copied video
-    has been played by a set-top player yet.
+    it picture by picture; if it does not fit, it is converted after all, with a warning. So far, a copied
+    video has been played by one set-top player only: try such a disc on yours.
 
 ### Chapters
 
