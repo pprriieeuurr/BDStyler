@@ -227,7 +227,7 @@ class TestTheDrive:
         assert dialog.disc_label.text() == BLANK
         disc = dialog.disc()
         assert disc is not None and disc.ready
-        assert items(dialog.speed_combo) == ["Automatique (4×)", "6×", "4×", "2×"]
+        assert items(dialog.speed_combo) == ["Automatique (2×)", "6×", "4×", "2×"]
         assert dialog.speed_combo.currentIndex() == 0
         assert dialog.verify_check.isChecked() and dialog.eject_check.isChecked()
         assert dialog.options() == BurnOptions(speed=None, verify=True, eject=True)
@@ -285,7 +285,7 @@ class TestTheDrive:
         drive.loaded = True
         process_until(dialog.burn_button.isEnabled)  # without a click
         assert dialog.disc_label.text() == BLANK
-        assert items(dialog.speed_combo) == ["Automatique (4×)", "6×", "4×", "2×"]
+        assert items(dialog.speed_combo) == ["Automatique (2×)", "6×", "4×", "2×"]
 
     def test_nothing_is_looked_at_once_the_dialog_is_closed(
         self, make_dialog: Callable[..., BurnDialog], monkeypatch: pytest.MonkeyPatch
@@ -419,15 +419,15 @@ class TestTheOptions:
             dialog.log_view.toPlainText()
         )
 
-    def test_by_itself_the_speed_does_not_exceed_4x(
+    def test_by_itself_the_speed_does_not_exceed_2x(
         self, make_dialog: Callable[..., BurnDialog]
     ) -> None:
         drive = blank()
         dialog = make_dialog(drive)
         dialog.burn_button.click()
         assert dialog.wait()
-        assert drive.speeds_asked[0] == 17984
-        assert "Vitesse : Automatique (4×) — vérification : oui — éjection : oui" in (
+        assert drive.speeds_asked[0] == 8992
+        assert "Vitesse : Automatique (2×) — vérification : oui — éjection : oui" in (
             dialog.log_view.toPlainText()
         )
 

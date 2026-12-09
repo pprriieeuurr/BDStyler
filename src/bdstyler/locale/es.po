@@ -1046,6 +1046,22 @@ msgstr "{progress} — quedan unos {minutes} min"
 
 #: bdstyler/burn/engine.py
 #, python-brace-format
+msgid "Le graveur a refusé d'écrire le premier secteur : {detail}."
+msgstr "La grabadora se negó a escribir el primer sector: {detail}."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
+"{failure} Rien d'autre n'a été écrit, et le graveur dit le disque encore "
+"vierge, mais un BD-R gravé à nouveau après un tel échec ne s'est pas relu "
+"lors des essais : prenez plutôt un disque neuf."
+msgstr ""
+"{failure} No se escribió nada más y la grabadora dice que el disco sigue "
+"virgen, pero en las pruebas un BD-R grabado de nuevo tras un fallo así no se "
+"pudo volver a leer: mejor use un disco nuevo."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
 msgid "La gravure a échoué au secteur {sector} : {detail}."
 msgstr "La grabación ha fallado en el sector {sector}: {detail}."
 
@@ -1502,7 +1518,7 @@ msgid ""
 "puis éjecté. Un BD-R est fermé ; un BD-RE neuf est d'abord formaté, et un "
 "BD-RE qui contient des données n'est effacé qu'avec --overwrite. Sans "
 "--drive, le graveur est celui qui contient un disque à graver ; sans "
-"--speed, la vitesse est prudente (4× au plus). Ctrl+C arrête la gravure : un "
+"--speed, la vitesse est prudente (2× au plus). Ctrl+C arrête la gravure : un "
 "BD-R dont l'écriture a commencé est perdu, un BD-RE peut être gravé à "
 "nouveau. --system-tool ouvre à la place l'outil de gravure du système sur "
 "l'image et rend la main aussitôt. Code de sortie : 0 si le disque est gravé, "
@@ -1514,7 +1530,7 @@ msgstr ""
 "luego se expulsa. Un BD-R se cierra; un BD-RE nuevo se formatea primero, y "
 "un BD-RE con datos solo se borra con --overwrite. Sin --drive, la grabadora "
 "es la que contiene un disco para grabar; sin --speed, la velocidad es "
-"prudente (4× como máximo). Ctrl+C detiene la grabación: un BD-R cuya "
+"prudente (2× como máximo). Ctrl+C detiene la grabación: un BD-R cuya "
 "escritura ha empezado se pierde, un BD-RE se puede volver a grabar. "
 "--system-tool abre en su lugar la herramienta de grabación del sistema con "
 "la imagen y vuelve de inmediato. Código de salida: 0 si el disco se ha "
@@ -1540,9 +1556,9 @@ msgstr "VELOCIDAD"
 
 #: bdstyler/cli.py
 msgid ""
-"vitesse d'écriture : un multiple (2, 4, 6…) ou « max » ; sinon 4× au plus"
+"vitesse d'écriture : un multiple (2, 4, 6…) ou « max » ; sinon 2× au plus"
 msgstr ""
-"velocidad de escritura: un múltiplo (2, 4, 6…) o «max»; si no, 4× como máximo"
+"velocidad de escritura: un múltiplo (2, 4, 6…) o «max»; si no, 2× como máximo"
 
 #: bdstyler/cli.py
 msgid "ne relit pas le disque après la gravure"
@@ -3773,10 +3789,10 @@ msgstr "Opciones"
 
 #: bdstyler/gui/burn_dialog.py
 msgid ""
-"Automatique : la vitesse la plus rapide jusqu'à 4×, la plus sûre ; les "
+"Automatique : la vitesse la plus rapide jusqu'à 2×, la plus sûre ; les "
 "autres sont celles que le graveur annonce pour ce disque"
 msgstr ""
-"Automática: la velocidad más rápida hasta 4×, la más segura; las demás son "
+"Automática: la velocidad más rápida hasta 2×, la más segura; las demás son "
 "las que la grabadora anuncia para este disco"
 
 #: bdstyler/gui/burn_dialog.py

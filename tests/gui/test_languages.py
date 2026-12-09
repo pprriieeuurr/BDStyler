@@ -849,14 +849,14 @@ def test_the_burn_dialog_is_in_english(
         "Burner",
         "Refresh",
         "Blank BD-R, 25.0 GB (BDSTYL-SIM-000)",
-        "Automatic (4×)",
+        "Automatic (2×)",
         "Verify the disc after the burn",
         "System tool…",
         "Burn another disc",
         "Done.",
     } <= set(seen)
     assert f"Burn started: {image} on S: — BDSTYLER SIMULATED BD-R" in seen
-    assert "Speed: Automatic (4×) — verification: yes — ejection: yes" in seen
+    assert "Speed: Automatic (2×) — verification: yes — ejection: yes" in seen
     assert any(
         text.startswith("✓  Disc burned and verified: it is identical to the image.\nDuration: ")
         and text.endswith("\nThe disc was ejected.")

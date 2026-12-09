@@ -259,7 +259,7 @@ def _parser() -> argparse.ArgumentParser:
             "l'image est écrite, le disque est relu en entier et comparé à l'image, puis éjecté. "
             "Un BD-R est fermé ; un BD-RE neuf est d'abord formaté, et un BD-RE qui contient des "
             "données n'est effacé qu'avec --overwrite. Sans --drive, le graveur est celui qui "
-            "contient un disque à graver ; sans --speed, la vitesse est prudente (4× au plus). "
+            "contient un disque à graver ; sans --speed, la vitesse est prudente (2× au plus). "
             "Ctrl+C arrête la gravure : un BD-R dont l'écriture a commencé est perdu, un BD-RE "
             "peut être gravé à nouveau. --system-tool ouvre à la place l'outil de "
             "gravure du système sur l'image et rend la main aussitôt. Code de sortie : 0 si le "
@@ -284,7 +284,7 @@ def _parser() -> argparse.ArgumentParser:
     options.add_argument(
         "--speed",
         metavar=tr("VITESSE"),
-        help=tr("vitesse d'écriture : un multiple (2, 4, 6…) ou « max » ; sinon 4× au plus"),
+        help=tr("vitesse d'écriture : un multiple (2, 4, 6…) ou « max » ; sinon 2× au plus"),
     )
     options.add_argument(
         "--no-verify", action="store_true", help=tr("ne relit pas le disque après la gravure")

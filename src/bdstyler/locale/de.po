@@ -259,7 +259,8 @@ msgstr ""
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid "Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error})."
-msgstr "Menü „{menu}“: Die Musik {file} konnte nicht wiederholt werden ({error})."
+msgstr ""
+"Menü „{menu}“: Die Musik {file} konnte nicht wiederholt werden ({error})."
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
@@ -1049,6 +1050,22 @@ msgstr "{progress} — noch etwa {minutes} min"
 
 #: bdstyler/burn/engine.py
 #, python-brace-format
+msgid "Le graveur a refusé d'écrire le premier secteur : {detail}."
+msgstr "Der Brenner hat das Schreiben des ersten Sektors verweigert: {detail}."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
+"{failure} Rien d'autre n'a été écrit, et le graveur dit le disque encore "
+"vierge, mais un BD-R gravé à nouveau après un tel échec ne s'est pas relu "
+"lors des essais : prenez plutôt un disque neuf."
+msgstr ""
+"{failure} Sonst wurde nichts geschrieben, und der Brenner meldet die Disc "
+"noch als leer, aber eine nach einem solchen Fehler erneut gebrannte BD-R "
+"ließ sich in den Tests nicht zurücklesen: Nehmen Sie lieber eine neue Disc."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
 msgid "La gravure a échoué au secteur {sector} : {detail}."
 msgstr "Der Brennvorgang ist bei Sektor {sector} fehlgeschlagen: {detail}."
 
@@ -1517,7 +1534,7 @@ msgid ""
 "puis éjecté. Un BD-R est fermé ; un BD-RE neuf est d'abord formaté, et un "
 "BD-RE qui contient des données n'est effacé qu'avec --overwrite. Sans "
 "--drive, le graveur est celui qui contient un disque à graver ; sans "
-"--speed, la vitesse est prudente (4× au plus). Ctrl+C arrête la gravure : un "
+"--speed, la vitesse est prudente (2× au plus). Ctrl+C arrête la gravure : un "
 "BD-R dont l'écriture a commencé est perdu, un BD-RE peut être gravé à "
 "nouveau. --system-tool ouvre à la place l'outil de gravure du système sur "
 "l'image et rend la main aussitôt. Code de sortie : 0 si le disque est gravé, "
@@ -1530,7 +1547,7 @@ msgstr ""
 "abgeschlossen; eine neue BD-RE wird zuerst formatiert, und eine BD-RE mit "
 "Daten wird nur mit --overwrite gelöscht. Ohne --drive ist der Brenner "
 "derjenige, der eine zu brennende Disc enthält; ohne --speed ist die "
-"Geschwindigkeit vorsichtig (höchstens 4×). Strg+C hält den Brennvorgang an: "
+"Geschwindigkeit vorsichtig (höchstens 2×). Strg+C hält den Brennvorgang an: "
 "Eine BD-R, deren Beschreiben begonnen hat, ist verloren, eine BD-RE kann "
 "erneut gebrannt werden. --system-tool öffnet stattdessen das Brennprogramm "
 "des Systems mit dem Abbild und kehrt sofort zurück. Rückgabewert: 0, wenn "
@@ -1556,10 +1573,10 @@ msgstr "GESCHWINDIGKEIT"
 
 #: bdstyler/cli.py
 msgid ""
-"vitesse d'écriture : un multiple (2, 4, 6…) ou « max » ; sinon 4× au plus"
+"vitesse d'écriture : un multiple (2, 4, 6…) ou « max » ; sinon 2× au plus"
 msgstr ""
 "Schreibgeschwindigkeit: ein Vielfaches (2, 4, 6…) oder „max“; sonst "
-"höchstens 4×"
+"höchstens 2×"
 
 #: bdstyler/cli.py
 msgid "ne relit pas le disque après la gravure"
@@ -3799,10 +3816,10 @@ msgstr "Optionen"
 
 #: bdstyler/gui/burn_dialog.py
 msgid ""
-"Automatique : la vitesse la plus rapide jusqu'à 4×, la plus sûre ; les "
+"Automatique : la vitesse la plus rapide jusqu'à 2×, la plus sûre ; les "
 "autres sont celles que le graveur annonce pour ce disque"
 msgstr ""
-"Automatisch: die höchste Geschwindigkeit bis 4×, die sicherste; die anderen "
+"Automatisch: die höchste Geschwindigkeit bis 2×, die sicherste; die anderen "
 "sind die, die der Brenner für diese Disc meldet"
 
 #: bdstyler/gui/burn_dialog.py

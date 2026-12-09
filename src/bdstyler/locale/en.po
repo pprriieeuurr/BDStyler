@@ -1036,6 +1036,22 @@ msgstr "{progress} — about {minutes} min left"
 
 #: bdstyler/burn/engine.py
 #, python-brace-format
+msgid "Le graveur a refusé d'écrire le premier secteur : {detail}."
+msgstr "The burner refused to write the first sector: {detail}."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
+"{failure} Rien d'autre n'a été écrit, et le graveur dit le disque encore "
+"vierge, mais un BD-R gravé à nouveau après un tel échec ne s'est pas relu "
+"lors des essais : prenez plutôt un disque neuf."
+msgstr ""
+"{failure} Nothing else was written, and the burner says the disc is still "
+"blank, but a BD-R burned again after such a failure did not read back in the "
+"trials: take a new disc instead."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
 msgid "La gravure a échoué au secteur {sector} : {detail}."
 msgstr "The burn failed at sector {sector}: {detail}."
 
@@ -1484,7 +1500,7 @@ msgid ""
 "puis éjecté. Un BD-R est fermé ; un BD-RE neuf est d'abord formaté, et un "
 "BD-RE qui contient des données n'est effacé qu'avec --overwrite. Sans "
 "--drive, le graveur est celui qui contient un disque à graver ; sans "
-"--speed, la vitesse est prudente (4× au plus). Ctrl+C arrête la gravure : un "
+"--speed, la vitesse est prudente (2× au plus). Ctrl+C arrête la gravure : un "
 "BD-R dont l'écriture a commencé est perdu, un BD-RE peut être gravé à "
 "nouveau. --system-tool ouvre à la place l'outil de gravure du système sur "
 "l'image et rend la main aussitôt. Code de sortie : 0 si le disque est gravé, "
@@ -1496,7 +1512,7 @@ msgstr ""
 "then ejected. A BD-R is closed; a new BD-RE is formatted first, and a BD-RE "
 "that holds data is erased only with --overwrite. Without --drive, the burner "
 "is the one that holds a disc to burn; without --speed, the speed is careful "
-"(4× at most). Ctrl+C stops the burn: a BD-R whose writing has begun is lost, "
+"(2× at most). Ctrl+C stops the burn: a BD-R whose writing has begun is lost, "
 "a BD-RE can be burned again. --system-tool opens the burning tool of the "
 "system on the image instead and returns at once. Exit code: 0 if the disc is "
 "burned, 1 if the burn fails or is impossible, 2 if the image or the burner "
@@ -1520,8 +1536,8 @@ msgstr "SPEED"
 
 #: bdstyler/cli.py
 msgid ""
-"vitesse d'écriture : un multiple (2, 4, 6…) ou « max » ; sinon 4× au plus"
-msgstr "writing speed: a multiple (2, 4, 6…) or “max”; otherwise 4× at most"
+"vitesse d'écriture : un multiple (2, 4, 6…) ou « max » ; sinon 2× au plus"
+msgstr "writing speed: a multiple (2, 4, 6…) or “max”; otherwise 2× at most"
 
 #: bdstyler/cli.py
 msgid "ne relit pas le disque après la gravure"
@@ -3728,10 +3744,10 @@ msgstr "Options"
 
 #: bdstyler/gui/burn_dialog.py
 msgid ""
-"Automatique : la vitesse la plus rapide jusqu'à 4×, la plus sûre ; les "
+"Automatique : la vitesse la plus rapide jusqu'à 2×, la plus sûre ; les "
 "autres sont celles que le graveur annonce pour ce disque"
 msgstr ""
-"Automatic: the fastest speed up to 4×, the safest; the others are those that "
+"Automatic: the fastest speed up to 2×, the safest; the others are those that "
 "the burner announces for this disc"
 
 #: bdstyler/gui/burn_dialog.py

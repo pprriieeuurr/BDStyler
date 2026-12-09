@@ -193,7 +193,7 @@ class TestTheCommand:
             "-nosynthesize",
             "-forceclose",
             "-speed",
-            "4",
+            "2",  # the careful speed
             "-verifyburn",
             "-eject",
             "-device",
@@ -215,7 +215,7 @@ class TestTheCommand:
     @pytest.mark.parametrize(
         ("kbps", "argument"),
         [
-            (None, "4"),
+            (None, "2"),
             (8992, "2"),
             (17984, "4"),
             (26976, "6"),

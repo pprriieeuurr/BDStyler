@@ -499,7 +499,7 @@ class TestBurn:
     ) -> None:
         assert run("burn", image) == cli.SUCCESS
         assert drive.image == self.on_disc(image) and drive.finalized and drive.ejected
-        assert drive.speed == 17984  # by itself: 4×, when the drive offers 6×
+        assert drive.speed == 8992  # by itself: 2×, when the drive offers 6× and 4×
         said = capsys.readouterr()
         lines = said.out.splitlines()
         assert lines[:3] == [

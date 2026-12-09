@@ -30,10 +30,11 @@ DRIVE = Drive("\\\\?\\usbstor#cdrom", "HL-DT-ST BD-RE BU40N", "D:")
 
 
 class TestTheSpeed:
-    def test_by_itself_a_burn_does_not_exceed_4x(self) -> None:
-        assert automatic_speed(BU40N) == 17984
-        assert automatic_speed((53952, 35968, 26976, 17984, 8992)) == 17984
+    def test_by_itself_a_burn_does_not_exceed_2x(self) -> None:
+        assert automatic_speed(BU40N) == 8992
+        assert automatic_speed((53952, 35968, 26976, 17984, 8992)) == 8992
         assert automatic_speed((8992,)) == 8992
+        assert automatic_speed((17984, 9261)) == 9261  # a 2× rounded up by its drive
 
     def test_a_drive_that_only_goes_faster_is_asked_its_slowest_speed(self) -> None:
         assert automatic_speed((53952, 35968)) == 35968

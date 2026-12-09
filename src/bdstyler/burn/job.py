@@ -39,9 +39,9 @@ __all__ = [
 BD_1X_BYTES = 4_495_625
 
 
-#: Thousands of bytes per second that a burn does not exceed by itself: 4×, and what drives
+#: Thousands of bytes per second that a burn does not exceed by itself: 2×, and what drives
 #: round it to.
-PRUDENT_KBPS = 18_500
+PRUDENT_KBPS = 9_300
 #: A speed that no drive reaches: asked for, it means the fastest one of the drive.
 FASTEST_KBPS = 1_000_000
 
@@ -53,14 +53,16 @@ def speed_of(factor: float) -> int:
 
 
 def automatic_speed(speeds: Sequence[int]) -> int | None:
-    """The speed of a burn when none is asked: the fastest one that the drive offers up to 4×,
+    """The speed of a burn when none is asked: the fastest one that the drive offers up to 2×,
     the slowest one when all are faster; ``None`` when the drive offers none.
 
     The top speed of a drive is the one it can reach, not the one it does well. The drive of
     the trials (an HL-DT-ST BU40N) wrote a BD-R at its 6×, then took minutes to close it, did
-    not record the closing, and stopped answering when asked to write on at that speed; at 4×
-    it did all of it at once. A disc that is written once deserves the careful speed: the fast
-    ones are for who asks for them.
+    not record the closing, and stopped answering when asked to write on at that speed. Asked
+    for 4×, it burned four BD-R well, then refused the first sector of three others of the same
+    make, none of which could be used once burned after the refusal (docs/QUALIFICATION.md §2);
+    at 2× it burned every BD-RE of the trials. A disc that is written once deserves the careful
+    speed: the fast ones are for who asks for them.
     """
     if not speeds:
         return None

@@ -302,7 +302,7 @@ class BurnDialog(QDialog):
         self.speed_combo = QComboBox()
         self.speed_combo.setToolTip(
             tr(
-                "Automatique : la vitesse la plus rapide jusqu'à 4×, la plus sûre ; les autres "
+                "Automatique : la vitesse la plus rapide jusqu'à 2×, la plus sûre ; les autres "
                 "sont celles que le graveur annonce pour ce disque"
             )
         )

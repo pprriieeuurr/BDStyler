@@ -177,9 +177,9 @@ class TestTheSpeed:
     def test_by_itself_the_burn_is_careful(self, image: Path) -> None:
         drive = SimulatedDrive()
         Burn(drive, image)
-        assert drive.speed == 17984  # 4×, when the drive offers 6×
+        assert drive.speeds_asked == [8992]  # 2×, when the drive offers 6× and 4×
 
-    @pytest.mark.parametrize(("asked", "used"), [(26976, 17984), (17984, 17984), (8992, 8992)])
+    @pytest.mark.parametrize(("asked", "used"), [(26976, 8992), (17984, 8992), (8992, 8992)])
     def test_the_speed_that_is_asked_is_the_one_that_writes(
         self, image: Path, asked: int, used: int
     ) -> None:
@@ -191,7 +191,7 @@ class TestTheSpeed:
     def test_a_speed_between_two_is_the_one_below(self, image: Path) -> None:
         drive = SimulatedDrive()
         Burn(drive, image, BurnOptions(speed=20000, eject=False))
-        assert drive.speed == 17984
+        assert drive.speeds_asked[0] == 17984
 
     def test_a_drive_that_refuses_the_speed_keeps_its_own(self, image: Path) -> None:
         drive = SimulatedDrive(refuse_speed=True)
@@ -282,17 +282,21 @@ class TestWhatGoesWrong:
         assert burn.error is not None and burn.error.written
         assert left_in_order(drive)
 
-    def test_a_first_write_that_fails_is_tried_again_slower(self, image: Path) -> None:
+    def test_a_bd_r_whose_first_write_fails_is_not_written_again(self, image: Path) -> None:
+        """The drive of the trials refused the first sector of three BD-R at 4×, saying them
+        still blank; each, written again at once at 2×, did not read back (1.0.0rc2)."""
         drive = SimulatedDrive(fail_write_at=0)
-        burn = Burn(drive, image)
+        burn = Burn(drive, image, BurnOptions(speed=17984, eject=False))
         assert burn.failure() == (
-            "La gravure a échoué au secteur 0 : WRITE(10): [3 0C 00] Write error. Le disque n'a "
-            "pas été touché."
+            "Le graveur a refusé d'écrire le premier secteur : WRITE(10): [3 0C 00] Write error. "
+            "Rien d'autre n'a été écrit, et le graveur dit le disque encore vierge, mais un BD-R "
+            "gravé à nouveau après un tel échec ne s'est pas relu lors des essais : prenez "
+            "plutôt un disque neuf."
         )
         assert burn.error is not None and not burn.error.written
-        assert drive.speed == 8992  # the second try was made at the slowest speed
-        # the disc is as it was: it can still be burned
+        assert len(sent(drive, WRITE)) == 1 and drive.speeds_asked == [17984]  # no second try
         assert engine.examine(Mmc(drive, sleep=lambda seconds: None))[0].state is DiscState.BLANK
+        assert left_in_order(drive)
 
     def test_a_sector_that_does_not_read_back(self, image: Path) -> None:
         drive = SimulatedDrive(fail_read_at=1500)
@@ -302,6 +306,19 @@ class TestWhatGoesWrong:
             "read error. Il ne faut pas s'y fier."
         )
         assert burn.error is not None and burn.error.written and left_in_order(drive)
+
+    def test_a_first_sector_that_does_not_read_back_is_not_loaded_again(self, image: Path) -> None:
+        """A medium error: the drive reads the disc and cannot correct it. The disc is started
+        again once, then the burn fails at once, without the ten minutes of a loading that
+        mends nothing (1.0.0rc2 said "loaded again" of such a disc)."""
+        drive = SimulatedDrive(fail_read_at=0)
+        burn = Burn(drive, image)
+        assert burn.failure() == (
+            "Le disque gravé ne se relit pas au secteur 0 : READ(10): [3 11 00] Unrecovered "
+            "read error. Il ne faut pas s'y fier."
+        )
+        assert burn.error is not None and burn.error.written
+        assert drive.ejections == 0 and burn.clock.now < 120 and left_in_order(drive)
 
     def test_a_sector_that_reads_back_altered(self, image: Path) -> None:
         drive = SimulatedDrive(corrupt_sector=1234)
@@ -350,7 +367,7 @@ class TestWhatTheDriveOfTheTrialsDid:
         drive = SimulatedDrive(forgets_closing_above=20000)
         burn = Burn(drive, image, BurnOptions(speed=26976, eject=False))
         assert burn.report is not None and burn.report.closed
-        assert drive.finalized and drive.speed == 17984
+        assert drive.finalized and drive.speed == 8992
 
     def test_a_closing_that_no_speed_records_is_told(self, image: Path) -> None:
         drive = SimulatedDrive(forgets_closing_above=0)
@@ -364,20 +381,25 @@ class TestWhatTheDriveOfTheTrialsDid:
         assert drive.speed == 8992  # asked again at the slowest speed, in vain
         assert not drive.finalized
 
-    def test_a_first_write_never_answered_is_tried_again_slower(self, image: Path) -> None:
+    def test_a_first_write_never_answered_on_a_bd_r_is_not_tried_again(self, image: Path) -> None:
         drive = SimulatedDrive(stalls_above=20000)
         burn = Burn(drive, image, BurnOptions(speed=26976, eject=False))
-        assert burn.report is not None and burn.report.verified is True
-        assert drive.speed == 8992 and drive.image == padded(image)
-
-    def test_a_drive_that_never_answers_a_write(self, image: Path) -> None:
-        drive = SimulatedDrive(stalls_above=0)
-        burn = Burn(drive, image)
         assert burn.failure() == (
-            "Le graveur ne répond plus : the simulated drive did not answer in time. Le disque "
-            "n'a pas été touché."
+            "Le graveur ne répond plus : the simulated drive did not answer in time. Rien d'autre "
+            "n'a été écrit, et le graveur dit le disque encore vierge, mais un BD-R gravé à "
+            "nouveau après un tel échec ne s'est pas relu lors des essais : prenez plutôt un "
+            "disque neuf."
         )
         assert burn.error is not None and not burn.error.written
+        assert drive.speeds_asked == [26976] and drive.image == b""
+
+    def test_a_first_write_never_answered_on_a_bd_re_is_tried_again_slower(
+        self, image: Path
+    ) -> None:
+        drive = SimulatedDrive(profile=0x43, stalls_above=20000)
+        burn = Burn(drive, image, BurnOptions(speed=26976, eject=False))
+        assert burn.report is not None and burn.report.verified is True
+        assert drive.speed == 8992 and drive.image[: len(padded(image))] == padded(image)
 
     def test_a_closed_disc_that_a_tray_with_a_motor_loads_again(self, image: Path) -> None:
         drive = SimulatedDrive(stale_until_reload=True)
@@ -526,7 +548,7 @@ class TestARewritableDisc:
         formatting = [f for m, f in burn.messages if m.startswith("Formatage du disque")]
         assert len(formatting) > 1 and max(formatting) <= 0.15
         assert burn.fractions == sorted(burn.fractions) and burn.fractions[-1] == 1.0
-        assert drive.speed == 17984 and left_in_order(drive)
+        assert drive.speed == 8992 and left_in_order(drive)
 
     def test_the_sectors_are_written_in_whole_blocks(self, image: Path) -> None:
         drive = SimulatedDrive(profile=0x43)

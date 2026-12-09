@@ -42,14 +42,21 @@ kept here:
   and had recorded nothing, and it did not answer at all when asked to go on writing: hence the
   careful speed of :func:`~.job.automatic_speed`, the question after the closing, and the
   closing asked again at the slowest speed when the answer is no;
-* a first write that fails while the disc is still blank is tried again at the slowest speed:
-  nothing is lost by it;
+* asked for 4×, it refused the first sector of three BD-R ("write error") while saying them
+  still blank. Written again at once at 2×, one of them took 40 minutes to close and differed
+  from the image at sector 16, another did not read at sector 0, and the closing of the third
+  was stopped after 23 minutes, the drive no longer answering. A BD-R whose first write fails is
+  therefore not written again: the user is told to take a new one
+  (:meth:`_Burn._refused_start`). A BD-RE, written over at will, is tried again at the slowest
+  speed;
 * at the careful speed, the discs burned with the finished engine (313 MB each) took less
   than two minutes: half a minute before the first sector, a quarter of a minute to finalize,
   and the drive read the closed disc at once, with no tray to open and close — a disc that it
   calls a BD-ROM from then on (:func:`examine`). The system mounted each of them as soon as
   the drive was released. Only the disc of the trials, closed after several sessions, had to
-  be loaded again before the drive would read it: the verification still knows how to ask.
+  be loaded again before the drive would read it: the verification still knows how to ask,
+  but not for a sector that the drive reads and cannot correct (a medium error), which no
+  loading mends.
 
 A burn that is stopped while it writes leaves a disc that cannot be completed: the session is
 closed properly, so that the drive does not find a half-open disc next time, and the disc is
@@ -109,6 +116,7 @@ from .mmc import (
 )
 from .scsi import (
     ILLEGAL_REQUEST,
+    MEDIUM_ERROR,
     NOT_READY,
     SECTOR,
     UNIT_ATTENTION,
@@ -631,15 +639,17 @@ class _Burn:
                 try:
                     self._send(lba, data)
                 except (ScsiError, TransportError) as exc:
-                    # nothing is lost with a BD-RE, nor with a BD-R that the drive says is blank
-                    untouched = position == 0 and (target.rewritable or self._untouched(target))
-                    if untouched and not slowed and self._slow_down(target):
-                        slowed = True
-                        _LOG.warning("first write refused (%s): tried again, slower", exc)
-                        source.seek(0)
-                        continue
-                    if not untouched:
-                        self.written = True
+                    if position == 0 and target.rewritable:
+                        # nothing is lost with a BD-RE, written over at will: once more, slower
+                        if not slowed and self._slow_down(target):
+                            slowed = True
+                            _LOG.warning("first write refused (%s): tried again, slower", exc)
+                            source.seek(0)
+                            continue
+                        raise self._write_failure(lba, exc) from exc
+                    if position == 0 and self._untouched(target):
+                        raise self._refused_start(exc) from exc
+                    self.written = True
                     raise self._write_failure(lba, exc) from exc
                 self.written = True
                 position += count
@@ -691,6 +701,27 @@ class _Burn:
         except (ScsiError, TransportError):
             return False
         return track.blank and track.next_writable == target.start
+
+    def _refused_start(self, error: ScsiError | TransportError) -> BurnError:
+        """The first write of a BD-R failed, and the drive says the disc still blank. It is not
+        written again: each BD-R that the drive of the trials wrote again at once at a slower
+        speed after such a refusal did not read back from its first sectors (see the module).
+        """
+        _LOG.error("first write refused: %s", error)
+        if isinstance(error, ScsiError):
+            failure = tr("Le graveur a refusé d'écrire le premier secteur : {detail}.").format(
+                detail=error
+            )
+        else:
+            failure = tr("Le graveur ne répond plus : {detail}.").format(detail=error)
+        return BurnError(
+            tr(
+                "{failure} Rien d'autre n'a été écrit, et le graveur dit le disque encore vierge, "
+                "mais un BD-R gravé à nouveau après un tel échec ne s'est pas relu lors des "
+                "essais : prenez plutôt un disque neuf."
+            ).format(failure=failure),
+            written=False,
+        )
 
     def _write_failure(self, lba: int, error: ScsiError | TransportError) -> BurnError:
         """A write that failed, for the user; :attr:`written` says what is left of the disc."""
@@ -839,6 +870,7 @@ class _Burn:
         base = self._written_at + self.close_share
         position, end = 0, self.sectors
         remedies = [self._respin, self._reload]
+        unreadable: ScsiError | None = None  # a medium error: the disc does not read there
         self.report(tr("Vérification du disque…"), base)
         with self.image.open("rb") as source:
             while position < end:
@@ -850,6 +882,12 @@ class _Burn:
                 try:
                     read = self.mmc.read(lba, count)
                 except ScsiError as exc:
+                    if exc.sense.key == MEDIUM_ERROR and unreadable is None:
+                        # the drive reads the disc and cannot correct it: loading it again
+                        # mends nothing (a respin may still help a drive not yet settled)
+                        unreadable = exc
+                        with contextlib.suppress(ValueError):
+                            remedies.remove(self._reload)
                     if position == 0 and remedies:
                         # a drive that does not see yet the disc that it has just closed
                         _LOG.info("first read refused: %s", exc)
@@ -858,12 +896,13 @@ class _Burn:
                             raise self._unread(exc) from exc
                         source.seek(0)
                         continue
+                    failure = unreadable if position == 0 and unreadable is not None else exc
                     _LOG.error("reading sector %d: %s", lba, exc)
                     raise BurnError(
                         tr(
                             "Le disque gravé ne se relit pas au secteur {sector} : {detail}. "
                             "Il ne faut pas s'y fier."
-                        ).format(sector=lba, detail=exc),
+                        ).format(sector=lba, detail=failure),
                         written=True,
                     ) from exc
                 if read != expected:
