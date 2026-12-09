@@ -36,7 +36,7 @@ the phone checks the disc with the same checks as **Diagnose a disc** on a compu
 in the `Download/BDStyler` folder of the phone.
 
 To burn it: copy the image to a computer (with a USB cable, a memory card or a cloud folder), then, in
-BDStyler on the computer, **File › Burn an ISO image…** (see [Burning](10-burning.md)).
+BDStyler on the computer, **File › Burn an ISO image** (see [Burning](10-burning.md)).
 
 ## Editing a project
 

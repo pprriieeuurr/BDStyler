@@ -10,7 +10,7 @@
   soundtrack…
 * **Activated**: the look of a button at the moment **OK** is pressed.
 * **Analysis**: what BDStyler learns about a video when it is added: length, picture, sound, subtitles,
-  chapters. Shown by ✓, ↻, ✗ or ?.
+  chapters. Shown by ✓, ↻, ✗, ? or ○.
 * **Audio track**: one soundtrack of a title (a language, a commentary).
 * **BD-25**, **BD-50**: blank Blu-ray discs of 25 GB (one layer) and 50 GB (two layers).
 * **BD-R**: a Blu-ray disc written once. **BD-RE**: one that can be erased and written again.

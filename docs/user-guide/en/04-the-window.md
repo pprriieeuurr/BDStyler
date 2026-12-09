@@ -104,7 +104,7 @@ videos**): everything that adds something to the project.
 ## The menus and titles pane
 
 On the left, the **menus** come first, as numbered pictures: click one to open it in the editor. The main
-menu has a ★ before its name. Below them, the **titles**: each one with its symbol (✓, ↻, ✗ or ?, explained in
+menu has a ★ before its name. Below them, the **titles**: each one with its symbol (✓, ↻, ✗, ? or ○, explained in
 [Videos and titles](05-videos-and-titles.md#the-analysis-of-a-video)), its length and its number of
 chapters. Click a title to see the **Title** pane on the right; double-click a slot (a title without a
 video) to choose its video.

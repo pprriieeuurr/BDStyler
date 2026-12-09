@@ -93,7 +93,7 @@ wrote it, then opens it with **libbluray**, the library that many players and VL
 includes it). Do it before burning: a minute now can save a disc.
 
 * After a compilation: **Diagnose the disc**, which compares the disc with the project.
-* For any disc folder or ISO image: **Disc › Diagnose** (or **File › Diagnose a disc…**). Choose the
+* For any disc folder or ISO image: **Disc › Diagnose** (or **File › Diagnose a disc**). Choose the
   disc with **Folder…** or **ISO image…**; tick **Compare with the open project** to check it against
   the project you have open. Then click **Diagnose**.
 

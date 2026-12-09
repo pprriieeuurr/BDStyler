@@ -34,13 +34,15 @@ of the list.
 ## The analysis of a video
 
 When a video is added, BDStyler reads it with ffprobe: its length, picture, soundtracks, subtitles and
-chapters. The title then shows one of four symbols, in the left pane:
+chapters. The title then shows one of these symbols, in the left pane:
 
+* **○ video to choose**: a slot of a template, still without a video.
 * **✓ compliant**: the picture and the sound already follow the Blu-ray rules.
-* **↻ to convert**: the video will be converted when the disc is made. This is normal for almost every
-  video: phones, cameras and the internet use other formats than Blu-ray.
-* **✗ unusable**: the file cannot be read, or holds no picture.
-* **? not analyzed**: the analysis did not run, usually because ffmpeg was not found.
+* **↻ needs conversion**: the video will be converted when the disc is made. This is normal for almost
+  every video: phones, cameras and the internet use other formats than Blu-ray.
+* **✗ no video track**: the file holds no picture, a sound file for example.
+* **? not analyzed**: ffprobe could not read the file, or ffmpeg was not found. The title is added all
+  the same, and the status bar says what went wrong.
 
 Hover over the title to read the detail, or use **Titles › Analysis report** for the full report of
 each track. **Titles › Analyze again** reads the file once more, after you replaced it or fixed

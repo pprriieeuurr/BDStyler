@@ -34,13 +34,20 @@ Press **Ctrl+F1**: it was collapsed.
 
 ## Videos and projects
 
-### A video is marked ✗
+### A video is not analyzed
 
-BDStyler could not read it. Check that the file opens in a video player such as VLC. If it does, re-save
-it with a video converter (MP4 with H.264 video is the safest), then choose the converted file. Hover
-over the title, or use **Titles › Analysis report**, to read what ffprobe said.
+The title is marked **?**: ffprobe could not read the file, or ffmpeg was not found (see
+[above](#ffmpeg-cannot-be-found-or-has-no-libx264)). The status bar said why when the video was added.
+Check that the file opens in a video player such as VLC. If it does, re-save it with a video converter
+(MP4 with H.264 video is the safest), then choose the converted file with **Titles › Choose the video**.
+If it does not, the file is damaged.
 
-### A video is marked ↻
+### A video has no video track
+
+The title is marked **✗**: the file holds sound only, or no picture that BDStyler can use. Choose
+another file with **Titles › Choose the video**.
+
+### A video is marked ↻ (needs conversion)
 
 That is normal: it will be converted to the Blu-ray format when the disc is made. Nothing to do.
 
