@@ -1,0 +1,196 @@
+# 11. Quand quelque chose ne va pas
+
+Cherchez votre problème ci-dessous. S'il n'y est pas, ou si la solution n'aide pas, voyez
+[Obtenir de l'aide](#obtenir-de-laide) à la fin.
+
+## Installer et lancer
+
+### Windows refuse de lancer BDStyler
+
+* « Windows a protégé votre ordinateur » : cliquez sur **Informations complémentaires**, puis sur
+  **Exécuter quand même** (voir [Installer BDStyler](02-installing.md#windows)).
+* Le Contrôle intelligent des applications refuse les programmes non signés sans exception : BDStyler ne
+  peut alors fonctionner que depuis son code source.
+
+### macOS dit « Apple n'a pas pu vérifier… »
+
+Ouvrez **Réglages Système › Confidentialité et sécurité** et cliquez sur **Ouvrir quand même** à côté du
+message qui concerne BDStyler, une fois.
+
+### ffmpeg est introuvable, ou n'a pas libx264
+
+Les vidéos sont marquées **?** et la boîte **Compiler le disque** dit que ffmpeg est introuvable.
+Installez ffmpeg, puis indiquez son dossier dans **Fichier › Préférences** et cliquez sur **Vérifier** :
+les deux lignes doivent commencer par ✓ et dire **avec libx264**. Voir
+[Installer ffmpeg](02-installing.md#installer-ffmpeg). Ensuite, sélectionnez chaque titre et utilisez
+**Titres › Analyser à nouveau**.
+
+### L'interface n'est pas dans la bonne langue
+
+**Fichier › Préférences › Langue de l'interface**, puis relancez BDStyler.
+
+### Le ruban a disparu
+
+Appuyez sur **Ctrl+F1** : il était réduit.
+
+## Vidéos et projets
+
+### Une vidéo n'est pas analysée
+
+Le titre est marqué **?** : ffprobe n'a pas pu lire le fichier, ou ffmpeg est introuvable (voir
+[plus haut](#ffmpeg-est-introuvable-ou-na-pas-libx264)). La barre d'état a dit pourquoi quand la vidéo a
+été ajoutée. Vérifiez que le fichier s'ouvre dans un lecteur vidéo comme VLC. Si oui, réenregistrez-le
+avec un convertisseur vidéo (du MP4 avec une vidéo H.264 est le plus sûr), puis choisissez le fichier
+converti avec **Titres › Choisir la vidéo**. Si non, le fichier est abîmé.
+
+### Une vidéo n'a pas de piste vidéo
+
+Le titre est marqué **✗** : le fichier ne contient que du son, ou aucune image que BDStyler puisse
+utiliser. Choisissez un autre fichier avec **Titres › Choisir la vidéo**.
+
+### Une vidéo est marquée ↻ (à convertir)
+
+C'est normal : elle sera convertie au format Blu-ray à la fabrication du disque. Rien à faire.
+
+### Des fichiers manquent à l'ouverture d'un projet
+
+Un projet retient où sont ses vidéos, ses images, ses sous-titres et ses musiques. Si vous les avez
+déplacés ou renommés, ou ouvert le projet sur un autre ordinateur, BDStyler liste les **Fichiers
+introuvables** et propose **Chercher dans un dossier…** : choisissez le dossier où ils sont maintenant,
+et BDStyler les retrouve par leur nom. Gardez vos fichiers dans le dossier du projet (ou dans des
+dossiers à l'intérieur) pour tout déplacer ensemble.
+
+### Les mouvements sont saccadés sur le disque
+
+Une vidéo filmée à 25, 30, 50 ou 60 images par seconde est convertie aux 23,976 images par seconde du
+disque, ce qui répète ou saute des images. Les vérifications de la boîte **Compiler le disque** le disent
+pour chaque titre. Voir [Vidéos et titres](05-videos-and-titles.md#bon-à-savoir).
+
+## Fabriquer le disque
+
+### Le bouton Compiler reste grisé
+
+Une ligne marquée ✗ dans les **Vérifications** bloque le disque : lisez-la et corrigez ce qu'elle dit.
+Les plus fréquentes sont listées dans [Fabriquer le disque](09-making-the-disc.md#les-vérifications).
+
+### Le disque est trop grand
+
+Les vérifications, ou la fin de la compilation, disent que le disque prend plus que ce que contient le
+disque choisi.
+
+* Choisissez **BD-50** dans **Disque**, si vous avez des disques de 50 Go.
+* Ou choisissez **Vidéo : Ajustée au disque** : la qualité s'adapte pour remplir le disque, sans plus.
+* Ou retirez un titre, ou répartissez les titres sur deux disques (deux projets).
+
+### Il n'y a pas assez de place libre
+
+Le dossier du disque et l'image ISO prennent chacun la taille du disque, plus de la place pendant que
+BDStyler travaille. Libérez de la place sur votre disque dur, ou choisissez un **Dossier du disque** et
+une **Image ISO** sur un autre disque.
+
+### La compilation a échoué
+
+Le journal de la boîte dit ce qui a échoué. Les causes habituelles : le disque dur est plein, un fichier
+vidéo a été déplacé ou se trouve sur un disque qui a été débranché, ou ffmpeg s'est arrêté sur un fichier
+abîmé. Corrigez la cause et compilez de nouveau. Sinon, gardez le journal et
+[demandez de l'aide](#obtenir-de-laide).
+
+## Graver
+
+### Le graveur est introuvable
+
+* Vérifiez qu'il est branché et allumé (certains graveurs USB ont besoin de leur alimentation), puis
+  cliquez sur **Actualiser**.
+* Fermez les autres programmes qui pourraient s'en servir (un lecteur, un autre logiciel de gravure).
+* Sous Windows, vérifiez que le graveur apparaît dans l'Explorateur de fichiers.
+
+### « Il faut un BD-R vierge ou un BD-RE »
+
+Le disque du graveur est déjà gravé, ou c'est un DVD ou un CD. Mettez un BD-R vierge, ou un BD-RE (que
+BDStyler efface après vous l'avoir demandé).
+
+### La gravure a échoué
+
+* Essayez un autre disque, idéalement d'une autre marque. Notez le message du journal.
+* Gardez la vitesse **Automatique** (2× au plus).
+* Branchez le graveur directement sur l'ordinateur, avec son alimentation.
+* Un BD-R dont l'écriture avait commencé est perdu ; un BD-RE peut être regravé.
+* Essayez **Outil du système…**, ou un autre logiciel de gravure, avec la même image ISO : s'il échoue
+  aussi, la cause est le disque ou le graveur.
+
+## Lire le disque
+
+### Le lecteur ne lit pas du tout le disque
+
+* Vérifiez le disque : **Disque › Diagnostiquer**, en choisissant le lecteur du graveur avec
+  **Dossier…**.
+* Essayez le disque dans un autre lecteur, ou dans un ordinateur.
+* Certains lecteurs ne lisent pas les BD-R « LTH », ou les BD-RE : essayez un BD-R ordinaire.
+* Nettoyez le disque, et vérifiez que le lecteur est à jour (son fabricant propose des mises à jour).
+
+### Le menu apparaît sans boutons
+
+Les disques faits par BDStyler avant la version 0.11.0 ne dessinaient pas de boutons sur certains
+lecteurs : compilez de nouveau le projet avec BDStyler 1.0. Si un disque de la 1.0 fait cela, merci de
+le signaler.
+
+### Ce n'est pas la bonne langue ou les bons sous-titres
+
+Un bouton de menu choisit une piste par son **numéro** : vérifiez, dans le volet **Titre** de chaque
+titre, que les pistes sont partout dans le même ordre. Voir
+[Les boutons](07-buttons.md#la-langue-choisie-est-retenue).
+
+### L'écran devient noir quand la musique d'un menu repart
+
+La musique des menus est expérimentale (voir [Les menus](06-menus.md#la-musique)). Retirez la musique du
+menu si votre lecteur fait cela, et signalez-le.
+
+## Quand BDStyler s'arrête
+
+### BDStyler s'est fermé brusquement, ou l'ordinateur s'est arrêté
+
+Relancez BDStyler. Si un projet avait des modifications non enregistrées, BDStyler propose la copie qu'il
+avait mise de côté (**Récupération de projets**) :
+
+* **Récupérer** rouvre le projet tel qu'il était, marqué comme modifié, sans toucher à son fichier :
+  enregistrez-le pour le garder.
+* **Supprimer la copie** y renonce.
+* **Plus tard** redemande au lancement suivant.
+
+### « Erreur inattendue »
+
+Une boîte vous dit que quelque chose s'est mal passé à l'intérieur de BDStyler. Vous pouvez en général
+continuer à travailler ; enregistrez votre projet sous un nouveau nom par prudence. **Copier les
+détails** met les détails techniques dans le presse-papiers, pour un signalement ; **Signaler le
+problème…** ouvre la page où l'on signale les problèmes ; **Ouvrir le dossier du journal** montre le
+journal.
+
+## Obtenir de l'aide
+
+L'onglet **Aide** rassemble :
+
+* **Documentation** (**F1**) : cette documentation.
+* **Dernière version** : la page de la version la plus récente. Comparez-la avec **À propos de
+  BDStyler** : votre problème est peut-être déjà corrigé.
+* **Signaler un problème** : la page où l'on signale les problèmes, avec un formulaire à remplir. Il faut
+  un compte GitHub (gratuit).
+* **Dossier du journal** : le dossier du journal, `bdstyler.log` (ce qu'a fait BDStyler : les projets
+  ouverts et enregistrés, les étapes de chaque compilation, chaque erreur inattendue) et `crash.log` (ce
+  qui a pu être dit quand BDStyler s'est arrêté pour de bon).
+
+Un signalement utile dit :
+
+1. ce que vous avez fait, ce que vous attendiez, et ce qui s'est passé à la place ;
+2. la version de BDStyler (**À propos de BDStyler**) et votre système ;
+3. pour un disque qu'un lecteur refuse : la marque et le modèle du lecteur, et ce que dit
+   **Disque › Diagnostiquer** du disque ;
+4. le journal, s'il aide.
+
+Les signalements s'écrivent en anglais, mais un signalement en français vaut mieux que pas de
+signalement.
+
+> [!NOTE]
+> Le journal reste sur votre ordinateur : BDStyler n'envoie jamais rien. Il contient les noms de vos
+> fichiers et de vos dossiers : relisez-le avant de le joindre à un signalement.
+
+Suite : [BDStyler sur Android](12-android.md).

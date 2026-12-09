@@ -1,0 +1,79 @@
+# 12. BDStyler sur Android
+
+BDStyler fonctionne aussi sur les téléphones et tablettes Android (Android 8 ou plus récent, processeur
+Arm 64 bits, ce qu'a presque tout téléphone récent). Il fabrique le disque sur le téléphone ; vous gravez
+ensuite son image ISO sur un ordinateur, car les téléphones n'ont pas de graveur Blu-ray.
+
+> [!WARNING]
+> Le disque rapide a été essayé sur un téléphone. L'**éditeur de projets** n'a encore jamais servi sur un
+> téléphone : gardez une copie d'un projet avant de l'enregistrer par-dessus sur le téléphone, et
+> signalez ce qui ne va pas, s'il vous plaît.
+
+## Installer
+
+1. Sur le téléphone, ouvrez la [dernière version](https://github.com/pprriieeuurr/BDStyler/releases/latest)
+   et téléchargez `BDStyler-<version>-android-arm64.apk`.
+2. Ouvrez le fichier téléchargé. Android demande, une fois, d'autoriser votre navigateur (ou votre
+   gestionnaire de fichiers) à installer des applications inconnues : autorisez-le, puis installez.
+
+BDStyler ne vient pas de Google Play, mais il est signé avec la clé du projet : chaque nouvelle version
+s'installe par-dessus la précédente et garde vos données.
+
+## Un disque de vos vidéos, vite
+
+La partie **Disque de vidéos** de l'application fait un disque en quelques touchers :
+
+1. **Choisir des vidéos** : jusqu'à huit vidéos du téléphone, puis **OK**.
+2. **Modèle** : l'allure du menu, comme sur un ordinateur.
+3. **Préparer le disque** : le téléphone analyse les vidéos, puis montre la cadence du disque et sa
+   taille maximale. S'il manque de place, il le dit.
+4. Changez le **Nom du disque** et les **Textes des menus** (chaque bouton et chaque texte).
+5. **Compiler le disque**. Le **Mode brouillon** fait un disque rapide, non conforme, seulement pour
+   essayer ; laissez-le désactivé pour un disque à graver.
+
+La compilation continue écran éteint et pendant que vous utilisez d'autres applications ; une
+notification montre son avancement. Elle dure à peu près autant que les vidéos, souvent plus : gardez le
+téléphone branché. À la fin, le téléphone vérifie le disque avec les mêmes vérifications que
+**Diagnostiquer un disque** sur un ordinateur, et l'image ISO se trouve dans le dossier
+`Download/BDStyler` du téléphone (« Téléchargements » dans certaines applications).
+
+Pour la graver : copiez l'image sur un ordinateur (avec un câble USB, une carte mémoire ou un dossier en
+ligne), puis, dans BDStyler sur l'ordinateur, **Fichier › Graver une image ISO** (voir
+[Graver](10-burning.md)).
+
+## Modifier un projet
+
+La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou en crée de nouveaux :
+
+* **Ouvrir un projet…** ouvre un projet copié sur le téléphone ; **Nouveau projet…** en crée un à partir
+  d'un modèle ; **Reprendre** ramène des modifications qui n'avaient pas été enregistrées.
+* Trois onglets : **Menus**, **Titres** et **Disque**.
+  * **Menus** : touchez un élément pour le sélectionner, faites-le glisser pour le déplacer, faites
+    glisser son coin pour le redimensionner. Ajoutez des textes, des images, des formes et des boutons ;
+    réglez leurs couleurs, les actions des boutons et leur navigation ; le fond et la musique du menu ;
+    ajoutez, dupliquez ou supprimez des menus, et choisissez le menu principal.
+  * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre, réglez ses chapitres (aussi des
+    chapitres automatiques, ou ceux du fichier), ses pistes audio et ses sous-titres, et ce qui se passe à
+    sa fin.
+  * **Disque** : le nom du projet, le **Nom du volume** (le nom du disque), le type de disque, la qualité
+    vidéo, la cadence, la taille et la couleur des sous-titres, **Au démarrage du disque**, les couleurs
+    du projet, et **Vérifier**, qui liste les problèmes.
+* **Annuler** et **Rétablir**, **Enregistrer** et **Enregistrer sous…**.
+
+Un projet enregistré sur le téléphone garde les chemins qu'utilise l'ordinateur. Si une vidéo ou une
+image du projet n'est pas sur le téléphone, l'application liste les **Fichiers introuvables** : copiez-les
+sur le téléphone, puis **Les retrouver sur ce téléphone** ; ils sont retrouvés par leur nom.
+
+Ce que le téléphone ne fait pas : sélectionner plusieurs éléments à la fois, copier et coller d'un menu à
+l'autre, la simulation, vos propres modèles, et la gravure.
+
+## Le disque d'essai
+
+**Compiler un disque d’essai** fabrique un film de 4 secondes avec des sous-titres et un menu, le compile
+et le vérifie : un moyen rapide de vérifier que BDStyler fonctionne sur votre téléphone.
+
+## Licences
+
+L'écran **Licences** montre la licence de chaque composant que contient l'application, ffmpeg compris.
+
+Suite : [Glossaire et questions](13-glossary-and-faq.md).

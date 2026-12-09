@@ -1,0 +1,60 @@
+# 8. Essayer le disque à l'écran
+
+Avant de passer une heure à convertir des vidéos et d'y laisser un disque vierge, essayez le disque dans
+BDStyler. La **simulation** fait marcher les menus comme le fera un lecteur : le bouton qu'il met d'abord
+en surbrillance, où mène chaque flèche, ce que fait chaque bouton, ce qui suit la fin de chaque titre, et
+ce que fait la touche **Top Menu**.
+
+## Lancer et arrêter
+
+Appuyez sur **F5**, ou cliquez sur **Simulation** dans l'onglet **Affichage** ou dans la barre d'état.
+L'éditeur cesse d'éditer : le menu affiché devient un écran de téléviseur, son bouton par défaut en
+surbrillance. Appuyez sur **Début** pour partir du menu principal, comme le fait le disque. Appuyez de
+nouveau sur **F5**, ou cliquez sur **Édition**, pour revenir à l'édition.
+
+## Les touches
+
+| Touche | Touche de la télécommande | Effet |
+|---|---|---|
+| ↑ ↓ ← → | flèches | déplace la surbrillance d'un bouton à l'autre, comme le dit la navigation |
+| **Entrée**, **Espace** | OK | valide le bouton en surbrillance : son allure **Activé** clignote, puis ses actions ont lieu |
+| **Début** (↖) | Top Menu | revient au menu principal, de n'importe où |
+| **Pg Suiv** | Suivant | chapitre suivant du titre en lecture |
+| **Pg Préc** | Précédent | chapitre précédent du titre en lecture |
+| **Fin** | | saute à la fin du titre en lecture, pour voir ce qui le suit |
+
+![La simulation : le premier titre lancé depuis le menu et arrêté à son deuxième chapitre, avec ses chapitres, les pistes choisies et les touches de la télécommande](../../images/simulation.png)
+
+## Ce que vous voyez
+
+* **Dans un menu** : le menu tel qu'il sera gravé, avec le bouton en surbrillance dans son allure
+  **Sélectionné**.
+* **Pendant la lecture d'un titre** : son nom, le chapitre en cours, et les pistes audio et de sous-titres
+  qu'utiliserait le lecteur, au-dessus d'une barre de ses chapitres. La vidéo elle-même n'est pas
+  montrée, et le temps ne s'écoule pas : servez-vous de **Pg Suiv**, **Pg Préc** et **Fin** pour avancer
+  dans le titre.
+* **La barre d'état** dit ce qu'a fait chaque touche, par exemple où mène la fin d'un titre.
+
+La simulation suit le disque tel que BDStyler l'écrira : la langue choisie par un bouton est gardée pour
+les titres suivants, la fin d'un titre mène là où le dit son réglage **À la fin**, et la touche **Top
+Menu** fonctionne partout.
+
+Si le projet ne peut pas encore devenir un disque (un emplacement sans vidéo, par exemple), la simulation
+fait quand même marcher les menus, et la barre d'état dit ce qui bloque le reste.
+
+## Ce qu'il faut vérifier
+
+Un bon essai, avant chaque disque :
+
+1. Chaque bouton de chaque menu s'atteint avec les flèches, dans un ordre qui paraît naturel.
+2. Le bouton en surbrillance à l'ouverture de chaque menu est celui que vous attendez.
+3. Chaque bouton fait ce que dit son libellé : le bon titre, le bon chapitre, la bonne langue.
+4. La fin de chaque titre mène quelque part de sensé (en général, retour à un menu).
+5. **Début** (Top Menu) ramène le menu principal depuis un titre et depuis chaque menu.
+6. Les textes sont lisibles et restent dans les zones de sécurité (**Affichage › Zones de sécurité**).
+
+La simulation ne joue ni les vidéos, ni la musique des menus, ni les sous-titres, et elle ne peut pas dire
+comment se comportera tel ou tel lecteur. Regarder le disque gravé sur votre lecteur reste l'essai
+final.
+
+Suite : [Fabriquer le disque](09-making-the-disc.md).
