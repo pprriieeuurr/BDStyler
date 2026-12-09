@@ -1014,7 +1014,9 @@ class MainWindow(TemplateFiles):
         )
         menu.addSeparator()
         menu.addAction(self.act_select_all)
-        menu.addMenu(self._align_menu)
+        # its action, not the menu: PySide takes a menu added by addMenu() for a child of this
+        # one, and deleting this one then voids the Python object of that action everywhere
+        menu.addAction(self._align_menu.menuAction())
         menu.addSeparator()
         menu.addActions([self.act_front, self.act_forward, self.act_backward, self.act_back])
         return menu

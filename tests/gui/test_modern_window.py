@@ -12,6 +12,7 @@ from functools import partial
 from pathlib import Path
 
 import pytest
+import shiboken6
 from PySide6.QtCore import QAbstractAnimation, QDeadlineTimer, QPoint, QSettings, Qt
 from PySide6.QtGui import QAction, QIcon, QPalette, QStatusTipEvent
 from PySide6.QtTest import QTest
@@ -444,6 +445,32 @@ class TestStatusAndHeader:
         window.act_search.trigger()
         assert not window._backstage_open()
         assert window.focusWidget() is window._header.search
+
+
+class TestTheRightClickMenu:
+    def test_once_closed_it_leaves_the_ribbon_whole(
+        self, window: ModernWindow, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The menu of a right click held the Align menu; deleting it after use made PySide void
+        the Python object of that menu's action, which the "Aligner" button of the ribbon kept:
+        from then on, every change of the selection raised an error (seen in 1.0.0rc2).
+        """
+        errors: list[BaseException] = []
+        monkeypatch.setattr(sys, "excepthook", lambda kind, error, trace: errors.append(error))
+        view, scene = window.current_view(), window.current_scene()
+        assert view is not None and scene is not None
+        held = window._align_menu.menuAction()
+        aligner = next(
+            button for button in window.findChildren(RibbonButton) if button.defaultAction() is held
+        )
+        menu = window.context_menu(view, QPoint(0, 0))
+        assert menu is not None and held in menu.actions()
+        shiboken6.delete(menu)  # as its deleteLater() does once closed
+        assert shiboken6.isValid(held)
+        scene.select_ids(["btn-play"])  # each enables or disables Align
+        scene.select_ids([])
+        assert errors == []
+        assert aligner.toolTip().startswith("<b>Aligner</b>")
 
 
 def settle_animation(animation: QAbstractAnimation) -> None:

@@ -129,7 +129,6 @@ class RibbonButton(QToolButton):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self._action = action
         self._label = label.replace("&", "&&")
         self._icon = icon
         self.setProperty("ribbon", "large" if large else "small")
@@ -157,7 +156,11 @@ class RibbonButton(QToolButton):
         self.setText(self._label)
         if self._icon is not None:
             self.setIcon(self._icon)
-        self.setToolTip(tooltip(self._action))
+        # the action as Qt holds it: a Python object kept since may have been voided by PySide
+        # while the action lives on (see MainWindow.context_menu)
+        action = self.defaultAction()
+        if action is not None:
+            self.setToolTip(tooltip(action))
 
     def set_ribbon_icon(self, icon: QIcon) -> None:
         """An icon of the button's own, other than the action's (primary button, theme)."""

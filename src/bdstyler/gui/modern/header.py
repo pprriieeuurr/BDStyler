@@ -48,7 +48,6 @@ class QuickButton(QToolButton):
 
     def __init__(self, action: QAction, icon: QIcon, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self._action = action
         self._icon = icon
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
@@ -67,7 +66,9 @@ class QuickButton(QToolButton):
 
     def _restore_look(self) -> None:
         self.setIcon(self._icon)
-        self.setToolTip(tooltip(self._action))
+        action = self.defaultAction()  # as Qt holds it (see RibbonButton._restore_look)
+        if action is not None:
+            self.setToolTip(tooltip(action))
 
 
 class CommandSearch(QLineEdit):
