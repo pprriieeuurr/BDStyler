@@ -1,0 +1,58 @@
+# Guida dell'utente di BDStyler
+
+Questa guida è per tutti e non dà nulla per scontato: hai dei video (un film, un matrimonio, una vacanza,
+un concerto…) e vorresti un **disco Blu-ray** che un lettore da salotto legga, con un menu disegnato da
+te. Non serve sapere come funziona un Blu-ray all'interno: la guida spiega ogni parola la prima volta che
+compare, e il [glossario](13-glossary-and-faq.md#glossario) le raccoglie tutte.
+
+La guida segue **BDStyler 1.0** e la sua **interfaccia moderna**, quella che si apre all'avvio. Se nelle
+Preferenze hai scelto l'interfaccia classica, gli stessi comandi sono nei suoi menu:
+[la finestra](04-the-window.md#linterfaccia-classica) indica dove.
+
+Questa traduzione segue la [versione inglese](../en/README.md), che fa fede. Le schermate mostrano
+l'interfaccia in inglese; i nomi dei pulsanti e dei menu sono riportati qui come BDStyler li mostra in
+italiano.
+
+> [!IMPORTANT]
+> BDStyler 1.0 è giovane. I suoi dischi vengono verificati da programmi indipendenti, ma **finora un solo
+> lettore da salotto li ha letti** (un LG BD350). Prima di masterizzare un disco importante, leggi
+> [che cosa è stato provato](../../advanced-guide/10-compatibility-and-limits.md) (in inglese) e, se puoi,
+> prova prima un [disco riscrivibile](10-burning.md#quale-disco-comprare).
+
+## Indice
+
+1. [Che cosa fa BDStyler](01-what-bdstyler-does.md): un disco con i menu, che cosa ti serve, le parole
+   da conoscere.
+2. [Installare BDStyler](02-installing.md): Windows, macOS, Linux e ffmpeg, di cui BDStyler ha bisogno.
+3. [Il tuo primo disco, passo dopo passo](03-first-disc.md): dai tuoi video a un disco masterizzato, in
+   una volta sola.
+4. [La finestra](04-the-window.md): ogni scheda, riquadro e pulsante dell'interfaccia.
+5. [Video e titoli](05-videos-and-titles.md): aggiungere video, capitoli, tracce audio, sottotitoli.
+6. [I menu](06-menus.md): sfondi, testi, immagini, forme, musica, colori, impaginazione.
+7. [I pulsanti](07-buttons.md): che cosa fa un pulsante, il suo aspetto e come il telecomando passa
+   dall'uno all'altro.
+8. [Provare il disco sullo schermo](08-trying-the-disc.md): la simulazione del telecomando.
+9. [Creare il disco](09-making-the-disc.md): compilare e verificare ciò che è stato creato.
+10. [Masterizzare](10-burning.md): quali dischi comprare, il masterizzatore e come masterizzare senza
+    rischi.
+11. [Quando qualcosa non va](11-troubleshooting.md): i problemi comuni e le loro soluzioni.
+12. [BDStyler su Android](12-android.md): un disco con i video del telefono e l'editor di progetti.
+13. [Glossario e domande](13-glossary-and-faq.md).
+
+## Altri documenti
+
+* La [guida avanzata](../../advanced-guide/README.md) (in inglese) è per chi vuole sapere esattamente
+  che cosa va sul disco, usare BDStyler dalla riga di comando o regolare ciò che l'interfaccia non mostra.
+* Il [riferimento](../../reference/README.md) (in inglese) elenca ogni comando, scorciatoia da tastiera e
+  messaggio delle verifiche.
+* La [pagina iniziale della documentazione](../../README.md) elenca tutto il resto, compresi i documenti
+  per gli sviluppatori.
+
+## Convenzioni
+
+* Le parole in **grassetto** sono ciò che vedi sullo schermo: un pulsante, una scheda, un menu, un campo.
+* **Home › Compila** significa: la scheda **Home** della barra multifunzione, poi il suo pulsante
+  **Compila**. **File › Preferenze** significa: fai clic su **File** (la prima scheda, a sinistra della
+  barra multifunzione), poi su **Preferenze**.
+* Le scorciatoie da tastiera sono scritte per Windows e Linux (**Ctrl+S**). Su un Mac, usa **Cmd** (⌘)
+  dove c'è scritto **Ctrl**.

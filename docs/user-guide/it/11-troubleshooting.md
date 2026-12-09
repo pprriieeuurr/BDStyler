@@ -1,0 +1,190 @@
+# 11. Quando qualcosa non va
+
+Cerca il tuo problema qui sotto. Se non c'è, o se la soluzione non aiuta, vedi
+[Ottenere aiuto](#ottenere-aiuto) alla fine.
+
+## Installare e avviare
+
+### Windows non lascia avviare BDStyler
+
+* «Windows ha protetto il PC»: fai clic su **Ulteriori informazioni** e poi su **Esegui comunque** (vedi
+  [Installare BDStyler](02-installing.md#windows)).
+* Il Controllo intelligente delle app rifiuta i programmi non firmati senza eccezioni: allora BDStyler può
+  funzionare solo dal suo codice sorgente.
+
+### macOS dice «Apple non è riuscita a verificare…»
+
+Apri **Impostazioni di Sistema › Privacy e sicurezza** e fai clic su **Apri comunque** accanto al
+messaggio che riguarda BDStyler, una volta.
+
+### ffmpeg non viene trovato, o non ha libx264
+
+I video sono segnati con **?** e la finestra **Compila il disco** dice che ffmpeg non viene trovato.
+Installa ffmpeg, poi indica la sua cartella in **File › Preferenze** e fai clic su **Verifica**: le due
+righe devono iniziare con ✓ e dire **con libx264**. Vedi [Installare ffmpeg](02-installing.md#installare-ffmpeg).
+Poi seleziona ogni titolo e usa **Titoli › Analizza di nuovo**.
+
+### L'interfaccia è in un'altra lingua
+
+**File › Preferenze › Lingua dell'interfaccia** e riavvia BDStyler.
+
+### La barra multifunzione è sparita
+
+Premi **Ctrl+F1**: era compressa.
+
+## Video e progetti
+
+### Un video non è stato analizzato
+
+Il titolo è segnato con **?**: ffprobe non è riuscito a leggere il file, oppure ffmpeg non viene trovato
+(vedi [sopra](#ffmpeg-non-viene-trovato-o-non-ha-libx264)). La barra di stato ha detto perché quando il
+video è stato aggiunto. Verifica che il file si apra in un lettore video come VLC. Se si apre, salvalo di
+nuovo con un convertitore video (MP4 con video H.264 è la scelta più sicura) e poi scegli il file
+convertito con **Titoli › Scegli il video**. Se non si apre, il file è danneggiato.
+
+### Un video non ha una traccia video
+
+Il titolo è segnato con **✗**: il file contiene solo audio, o nessuna immagine che BDStyler possa usare.
+Scegli un altro file con **Titoli › Scegli il video**.
+
+### Un video è segnato con ↻ (da convertire)
+
+È normale: verrà convertito nel formato Blu-ray durante la creazione del disco. Non c'è niente da fare.
+
+### Mancano dei file all'apertura di un progetto
+
+Un progetto ricorda dove sono i suoi video, le immagini, i sottotitoli e la musica. Se li hai spostati o
+rinominati, o hai aperto il progetto su un altro computer, BDStyler li elenca in **File mancanti** e offre
+**Cerca in una cartella…**: scegli la cartella in cui si trovano ora, e BDStyler li ritrova per nome.
+Tieni i tuoi file nella cartella del progetto (o in cartelle al suo interno) per spostare tutto insieme.
+
+### I movimenti sono a scatti sul disco
+
+Un video registrato a 25, 30, 50 o 60 fotogrammi al secondo viene convertito ai 23,976 fotogrammi al
+secondo del disco, il che ripete o salta dei fotogrammi. Le verifiche della finestra **Compila il disco**
+lo segnalano per ogni titolo. Vedi [Video e titoli](05-videos-and-titles.md#buono-a-sapersi).
+
+## Creare il disco
+
+### Il pulsante Compila resta grigio
+
+Una riga segnata con ✗ nelle **Verifiche** blocca il disco: leggila e correggi ciò che dice. Le più
+frequenti sono elencate in [Creare il disco](09-making-the-disc.md#le-verifiche).
+
+### Il disco è troppo grande
+
+Le verifiche, o la fine della compilazione, dicono che il disco occupa più di quanto stia nel disco
+scelto.
+
+* Scegli **BD-50** in **Disco**, se hai dischi da 50 GB.
+* Oppure scegli **Video: Adattato al disco**: la qualità si adatta per riempire il disco, senza superarlo.
+* Oppure togli un titolo, o dividi i titoli su due dischi (due progetti).
+
+### Non c'è abbastanza spazio libero
+
+La cartella del disco e l'immagine ISO occupano ciascuna la dimensione del disco, più lo spazio di cui
+BDStyler ha bisogno mentre lavora. Libera spazio sul tuo disco fisso, oppure scegli una **Cartella del
+disco** e un'**Immagine ISO** su un altro disco.
+
+### La compilazione non è riuscita
+
+Il registro della finestra dice che cosa non ha funzionato. Le cause comuni: il disco fisso è pieno, un
+file video è stato spostato o si trova su un disco che è stato scollegato, oppure ffmpeg si è fermato su
+un file danneggiato. Correggi la causa e compila di nuovo. Altrimenti, conserva il registro e
+[chiedi aiuto](#ottenere-aiuto).
+
+## Masterizzare
+
+### Il masterizzatore non viene trovato
+
+* Verifica che sia collegato e acceso (alcuni masterizzatori USB hanno bisogno del loro alimentatore) e
+  fai clic su **Aggiorna**.
+* Chiudi gli altri programmi che potrebbero usarlo (un lettore, un altro programma di masterizzazione).
+* Su Windows, verifica che il masterizzatore compaia in Esplora file.
+
+### «Serve un BD-R vergine o un BD-RE»
+
+Il disco nel masterizzatore è già masterizzato, oppure è un DVD o un CD. Inserisci un BD-R vergine, oppure
+un BD-RE (che BDStyler cancella dopo avertelo chiesto).
+
+### La masterizzazione non è riuscita
+
+* Prova un altro disco, meglio di un'altra marca. Annota il messaggio del registro.
+* Lascia la velocità su **Automatica** (2× al massimo).
+* Collega il masterizzatore direttamente al computer, con il suo alimentatore.
+* Un BD-R la cui scrittura era iniziata è perso; un BD-RE si può rimasterizzare.
+* Prova **Strumento del sistema…**, o un altro programma di masterizzazione, con la stessa immagine ISO:
+  se non riesce nemmeno così, la causa è il disco o il masterizzatore.
+
+## Riprodurre il disco
+
+### Il lettore non legge affatto il disco
+
+* Verifica il disco: **Disco › Diagnostica**, scegliendo l'unità del masterizzatore con **Cartella…**.
+* Prova il disco su un altro lettore, o su un computer.
+* Alcuni lettori non leggono i BD-R «LTH», o i BD-RE: prova un BD-R normale.
+* Pulisci il disco e verifica che il lettore sia aggiornato (il suo produttore offre aggiornamenti).
+
+### Il menu compare senza pulsanti
+
+I dischi creati da BDStyler prima della versione 0.11.0 non disegnavano i pulsanti su alcuni lettori:
+compila di nuovo il progetto con BDStyler 1.0. Se un disco della 1.0 fa questo, per favore segnalalo.
+
+### La lingua o i sottotitoli sono sbagliati
+
+Un pulsante di menu sceglie una traccia in base al suo **numero**: verifica, nel riquadro **Titolo** di
+ogni titolo, che le tracce siano nello stesso ordine in tutti. Vedi
+[I pulsanti](07-buttons.md#la-lingua-scelta-viene-ricordata).
+
+### Lo schermo diventa nero quando la musica di un menu ricomincia
+
+La musica dei menu è sperimentale (vedi [I menu](06-menus.md#la-musica)). Togli la musica dal menu se il
+tuo lettore fa questo, e segnalalo.
+
+## Quando BDStyler si ferma
+
+### BDStyler si è chiuso all'improvviso, o il computer si è spento
+
+Riavvia BDStyler. Se un progetto aveva modifiche non salvate, BDStyler offre la copia che aveva salvato a
+parte (**Recupero di progetti**):
+
+* **Recupera** riapre il progetto com'era, segnato come modificato, senza toccare il suo file: salvalo
+  per conservarlo.
+* **Elimina la copia** vi rinuncia.
+* **Più tardi** lo chiede di nuovo al prossimo avvio.
+
+### «Errore imprevisto»
+
+Una finestra ti dice che qualcosa è andato storto dentro BDStyler. Di solito puoi continuare a lavorare;
+salva il tuo progetto con un altro nome per sicurezza. **Copia i dettagli** mette i dettagli tecnici negli
+appunti, per un rapporto; **Segnala il problema…** apre la pagina in cui si segnalano i problemi; **Apri
+la cartella del registro** mostra il registro.
+
+## Ottenere aiuto
+
+La scheda **Aiuto** riunisce:
+
+* **Documentazione** (**F1**): questa documentazione.
+* **Ultima versione**: la pagina della versione più recente. Confrontala con **Informazioni su
+  BDStyler**: il tuo problema potrebbe essere già risolto.
+* **Segnala un problema**: la pagina in cui si segnalano i problemi, con un modulo da compilare. Serve un
+  account GitHub gratuito.
+* **Cartella del registro**: la cartella del registro, `bdstyler.log` (ciò che BDStyler ha fatto: i
+  progetti aperti e salvati, i passaggi di ogni compilazione, ogni errore imprevisto) e `crash.log` (ciò
+  che si è potuto dire quando BDStyler si è fermato del tutto).
+
+Un rapporto utile dice:
+
+1. che cosa hai fatto, che cosa ti aspettavi e che cosa è successo invece;
+2. la versione di BDStyler (**Informazioni su BDStyler**) e il tuo sistema;
+3. per un disco che un lettore rifiuta: la marca e il modello del lettore, e ciò che **Disco ›
+   Diagnostica** dice del disco;
+4. il registro, se aiuta.
+
+I rapporti si scrivono in inglese, ma un rapporto in italiano è meglio di nessun rapporto.
+
+> [!NOTE]
+> Il registro resta sul tuo computer: BDStyler non invia mai niente. Contiene i nomi dei tuoi file e delle
+> tue cartelle: leggilo prima di allegarlo a un rapporto.
+
+Avanti: [BDStyler su Android](12-android.md).

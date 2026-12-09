@@ -1,0 +1,155 @@
+# 2. Installare BDStyler
+
+L'installazione ha due parti: **BDStyler** stesso e poi **ffmpeg**, il programma video libero che
+BDStyler usa e che non è incluso.
+
+## Scaricare BDStyler
+
+Apri l'[ultima versione](https://github.com/pprriieeuurr/BDStyler/releases/latest) e, sotto **Assets**,
+scarica il file adatto al tuo computer:
+
+| Il tuo computer | Programma di installazione (consigliato) | Portatile (niente da installare) |
+|---|---|---|
+| Windows 10 (1809 o successivo) o 11, la maggior parte dei PC (x64) | `BDStyler-<version>-windows-x64-setup.exe` | `BDStyler-<version>-windows-x64-portable.zip` |
+| Windows 11 su Arm (PC Snapdragon…) | `BDStyler-<version>-windows-arm64-setup.exe` | `BDStyler-<version>-windows-arm64-portable.zip` |
+| Mac con chip Apple (M1 e successivi), macOS 14 o successivo | `BDStyler-<version>-macos-arm64.dmg` | |
+| Mac con processore Intel, macOS 14 o successivo | `BDStyler-<version>-macos-x64.dmg` | |
+| Linux x64: Ubuntu 22.04, Debian 12 o successivi | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
+| Linux Arm64: Ubuntu 24.04, Debian 13 o successivi | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
+| Android 8 o successivo (arm64) | `BDStyler-<version>-android-arm64.apk` | vedi [BDStyler su Android](12-android.md) |
+
+`<version>` è il numero della versione, come `1.0.0`. Non sai quale Windows hai? Apri **Impostazioni ›
+Sistema › Informazioni**: «Tipo sistema» indica «processore basato su x64» o «processore basato su ARM».
+
+> [!TIP]
+> `SHA256SUMS.txt`, nello stesso elenco, riporta un'impronta di ogni file. Verificarla è facoltativo;
+> dimostra che il file scaricato è proprio quello pubblicato. Su Windows, in PowerShell:
+> `Get-FileHash .\BDStyler-1.0.0-windows-x64-setup.exe` mostra l'impronta da confrontare.
+
+## Windows
+
+**Con il programma di installazione**: fai doppio clic sul file `…-setup.exe`. Chiede se installare
+BDStyler solo per te (senza diritti di amministratore) o per tutti gli utenti del computer, e se i
+progetti `.bdstyler` e i modelli `.bdtemplate` devono aprirsi con BDStyler. BDStyler compare poi nel menu
+Start.
+
+**Versione portatile**: estrai il file `…-portable.zip` dove vuoi (una cartella dei tuoi documenti, una
+chiavetta USB), poi avvia `BDStyler.exe` nella cartella estratta.
+
+**«Windows ha protetto il PC»**: BDStyler non è firmato con un certificato di editore, che costa ogni
+anno. Windows SmartScreen ti avvisa quindi la prima volta: fai clic su **Ulteriori informazioni**, poi su
+**Esegui comunque**.
+
+**Controllo intelligente delle app**: su un computer in cui è attivo (Windows 11, **Sicurezza di Windows ›
+Controllo app e browser**), Windows rifiuta i programmi non firmati e non offre eccezioni. BDStyler si può
+allora [installare solo dal codice sorgente](../../../README.md#installation-from-source) (in inglese), il
+che richiede Python.
+
+## macOS
+
+Apri il file `.dmg` e trascina **BDStyler** in **Applicazioni**. Alla prima apertura macOS rifiuta
+(«Apple non è riuscita a verificare…»): apri **Impostazioni di Sistema › Privacy e sicurezza**, scorri
+fino al messaggio che riguarda BDStyler e fai clic su **Apri comunque**. Va fatto una sola volta.
+
+## Linux
+
+**Debian, Ubuntu e derivate**: in un terminale, nella cartella del file scaricato:
+
+```bash
+sudo apt install ./bdstyler_1.0.0_amd64.deb
+```
+
+Questo aggiunge BDStyler al menu delle applicazioni, i comandi `bdstyler` e `bdstyler-cli`, e ffmpeg (che
+il pacchetto raccomanda). Il tuo gestore di file apre poi i file `.bdstyler` e `.bdtemplate` con
+BDStyler.
+
+**Altre distribuzioni**: estrai l'archivio `.tar.gz` e avvia `BDStyler/BDStyler`. Usa le librerie
+grafiche del tuo desktop (OpenGL, EGL, X11 o Wayland).
+
+## Installare ffmpeg
+
+BDStyler ha bisogno di **ffmpeg** e di **ffprobe** (vengono insieme), compilati con il codificatore
+**libx264**. Le versioni comuni lo hanno.
+
+### Su Windows
+
+Il modo più semplice, se il tuo Windows ha **winget** (Windows 11 e i Windows 10 recenti lo hanno): apri
+**PowerShell** o il **Terminale** e digita:
+
+```powershell
+winget install Gyan.FFmpeg
+```
+
+Altrimenti scarica una versione già pronta dalla [pagina di download di
+ffmpeg](https://ffmpeg.org/download.html) (sezione «Windows EXE Files»), per esempio un file zip «release
+essentials» o «full», ed estrailo in una cartella che resterà al suo posto, come `C:\ffmpeg`. Su Windows
+su Arm funziona anche una versione x64: Windows la esegue tramite emulazione.
+
+### Su macOS
+
+Con [Homebrew](https://brew.sh): `brew install ffmpeg`. I programmi avviati dal Dock non vedono le
+cartelle del Terminale: indica quindi a BDStyler dove si trova ffmpeg (sezione seguente):
+`/opt/homebrew/bin` su un Mac con chip Apple, `/usr/local/bin` su un Mac Intel. Nella finestra di scelta
+della cartella, **Cmd+Maiusc+G** permette di digitare il percorso.
+
+### Su Linux
+
+Il pacchetto Debian di BDStyler lo installa. Altrimenti: `sudo apt install ffmpeg`, o il pacchetto della
+tua distribuzione.
+
+### Indicare a BDStyler dove si trova ffmpeg
+
+Se ffmpeg è «nel PATH» (l'elenco delle cartelle in cui il sistema cerca i programmi, di cui si occupano
+winget, apt e il pacchetto Debian), BDStyler lo trova da solo. Altrimenti, o per esserne sicuro:
+
+1. Avvia BDStyler e apri **File › Preferenze**.
+2. In **Cartella di ffmpeg e ffprobe**, fai clic su **Sfoglia…** e scegli la cartella che contiene
+   `ffmpeg` (`ffmpeg.exe` su Windows). Basta la cartella di un archivio estratto: BDStyler guarda da solo
+   nella sua cartella `bin`.
+3. Fai clic su **Verifica**. Dovresti leggere due righe che iniziano con ✓, come
+   **✓ ffmpeg, con libx264 — C:\ffmpeg\bin\ffmpeg.exe**. Una riga che inizia con ✗ dice che cosa non va.
+4. Fai clic su **OK**.
+
+Lasciare il campo vuoto significa: usare il ffmpeg del PATH.
+
+> [!NOTE]
+> La **diagnostica** di un disco ([Creare il disco](09-making-the-disc.md#verificare-il-disco)) può anche
+> aprire il disco con **libbluray**, la libreria che usano molti lettori e VLC, se il ffprobe che hai
+> installato la include (molte versioni complete la includono). Altrimenti la diagnostica lo segnala e fa
+> tutto il resto.
+
+## Il primo avvio
+
+Al primo avvio, BDStyler mostra la sua vista **File**: una pagina **Home** con i modelli e, più avanti, i
+tuoi progetti recenti. [Il tuo primo disco](03-first-disc.md) parte da lì.
+
+Le **Preferenze** (**File › Preferenze**) contengono anche:
+
+* **Interfaccia**: l'interfaccia moderna (una barra multifunzione, come nelle suite per ufficio;
+  predefinita) o l'interfaccia classica (una barra dei menu e barre degli strumenti). Il cambio avviene
+  subito, senza chiudere il progetto.
+* **Colore principale**: il colore dell'interfaccia moderna; ne vengono proposti otto, e **Altro colore
+  principale…** in **Visualizza › Colore principale** ne accetta qualsiasi altro.
+* **Lingua dell'interfaccia**: **Automatica (lingua del sistema)**, inglese, francese, tedesco, spagnolo o
+  italiano. La nuova lingua si applica al successivo avvio di BDStyler.
+
+## Aggiornare e disinstallare
+
+**Aggiornare**: **Aiuto › Ultima versione** apre la pagina della versione più recente; confronta il suo
+numero con quello di **Aiuto › Informazioni su BDStyler**. BDStyler non controlla mai da solo, perché non
+va mai in rete. Installa la nuova versione sopra la vecchia: le tue preferenze, i tuoi modelli e i tuoi
+progetti restano.
+
+**Disinstallare**: come qualsiasi programma del tuo sistema (su Windows: **Impostazioni › App**).
+BDStyler conserva le sue preferenze, il suo registro e i tuoi modelli in una cartella sua, che la
+disinstallazione lascia al suo posto:
+
+| Sistema | Cartella |
+|---|---|
+| Windows | `%APPDATA%\BDStyler` (digitalo nella barra degli indirizzi di Esplora file) |
+| macOS | `~/Library/Application Support/BDStyler` |
+| Linux | `~/.config/bdstyler` |
+
+Eliminala anche se non vuoi lasciare tracce. I tuoi progetti e i tuoi dischi sono dove li hai salvati.
+
+Avanti: [Il tuo primo disco, passo dopo passo](03-first-disc.md).
