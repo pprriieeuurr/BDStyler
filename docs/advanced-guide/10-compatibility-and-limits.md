@@ -1,0 +1,112 @@
+# 10. Compatibility and limits
+
+## What was tried, on what
+
+BDStyler is young, and it was tried on little hardware. What follows is all of it; the details are in
+[QUALIFICATION.md](../QUALIFICATION.md) §5.
+
+### On a set-top player
+
+One player: an **LG BD350**. The qualification discs of release candidate 1.0.0rc1 were played on it on
+2026-12-08; BDStyler 1.0.0 writes them in the same way, but for the menus with music (last line):
+
+| What | Result |
+|---|---|
+| Startup, main menu, navigation with the arrows, the activated state of the buttons | works |
+| Movie: picture, H.264 High 4.1, arrival time stamps, chapters, fast forward and rewind | works |
+| Sound: an AC-3 track copied, an AAC 5.1 track converted to AC-3 5.1, the audio key | works |
+| Subtitles: an SRT file, a text track of the video, a PGS track copied; on time, in italics, at the top, on two lines, overlapping, with accents | works |
+| Sound and subtitles chosen in a menu, and remembered for the next titles | works (since 0.16.1 for the subtitles, 0.17.1 for the sound) |
+| End of a title back to a menu; Top Menu; chapters from a menu, after an ejection too | works |
+| A video copied without re-encoding (experimental) | works: smooth to its end, chapter and fast forward |
+| Music in a menu (experimental) | heard in its menu only, buttons drawn, tracks kept; **but** a moment of black and a lost selection each time the music starts again |
+
+The last line is answered by 1.0.0 (a clip of five minutes at least, and the selection kept), which no
+player has played yet. Other players were not tried: if you try yours, tell the project how it went
+([CONTRIBUTING.md](../../CONTRIBUTING.md)).
+
+### In software
+
+libbluray (and so VLC) opened every disc of the trials, and the trials compared its behavior with the
+player's. **Diagnose a disc…** runs it on any disc, when your ffprobe was built with it
+([Checks and diagnosis](08-checks-and-diagnosis.md)).
+
+### Burning
+
+One burner, an **LG BU40N** on USB, on **Windows**, with 25 GB BD-R and BD-RE discs of media code
+`CMCMAG-BA5`. Linux and macOS burning, the system's burning tools, and the 50 GB discs were never tried
+([The burning engine](09-burning-engine.md)).
+
+### Systems
+
+BDStyler runs on Windows, macOS and Linux: its tests run on all three for every change, and the continuous
+integration installs and starts each package there. On a real machine, BDStyler has been used from its
+sources, on Windows. On Android, the quick disc was tried on one phone; the project editor has not been
+used on a phone yet ([Android in depth](11-android.md)).
+
+## What BDStyler 1.0 does not do
+
+**The disc**
+
+* High definition in 1080 lines only: no 720p disc, no DVD-quality disc, no Ultra HD (4K), no 3D.
+* One frame rate for the whole disc: 23.976, 25 or 29.97 frames per second; a video at another rate is
+  converted by repeating or dropping pictures.
+* One disc per project, BD-25 or BD-50: no splitting over several discs.
+* HDMV navigation only: no BD-J, no pop-up menu over a movie, no random or shuffled playback.
+* No region code and no copy protection, which a disc you burn does not need.
+
+**The picture**
+
+* **HDR is not converted.** A video in HDR (HDR10, HLG, Dolby Vision: what recent phones film by default)
+  is encoded as a standard (SDR) video without converting its colors: they come out pale or dull. Film in
+  SDR, or convert the video first, for instance with an ffmpeg built with zimg (the "full" builds of
+  gyan.dev are):
+
+  ```text
+  ffmpeg -i hdr.mov -vf "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p" -c:v libx264 -crf 16 -c:a copy sdr.mkv
+  ```
+
+* Interlaced videos are encoded without deinterlacing
+  ([Video and audio](02-video-and-audio.md#interlaced-videos)).
+* The copy without re-encoding takes only H.264 at 1920 × 1080, progressive, 23.976 frames per second.
+
+**The sound**
+
+* Every track on the disc is AC-3 (Dolby Digital), 5.1 at most: no LPCM, DTS, Dolby TrueHD or DTS-HD on the
+  disc. A lossless track is turned into AC-3.
+
+**The subtitles**
+
+* No DVD (VobSub) or television (DVB) picture subtitles, no PGS made for another picture size, no file in
+  another format than SRT; 32 tracks per title at most.
+* The look is one for the whole disc: three sizes, white or yellow, a black outline.
+
+**The menus**
+
+* 1920 × 1080 only; one page per menu; no time-out.
+* No video background yet: the background color is used.
+* No real thumbnail on a button yet: a play sign holds its place.
+* No sound on the buttons, no animated buttons.
+* Music is experimental.
+
+**The interface**
+
+* On a computer, the name of the disc, its frame rate and what it does when it is put in have no field yet
+  ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)).
+* On Android: no simulation, no burning, no templates of your own, no selection of several items, no
+  copy and paste between menus.
+
+## Known problems of 1.0.0
+
+* **Videos with non-square pixels come out distorted**: copies of DVDs (720 × 576 or 720 × 480), HDV and
+  some AVCHD camcorders (1440 × 1080). Give BDStyler a copy with square pixels
+  ([Video and audio](02-video-and-audio.md#the-picture-of-a-movie)).
+* **Android offers a frame rate of 24 that cannot be compiled**: in the **Disc** tab, and in the quick disc
+  of videos filmed at exactly 24 frames per second. Choose 23.976.
+* **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection waits to be played on a
+  player.
+
+The [CHANGELOG](../../CHANGELOG.md) lists what each release changed, and the
+[issues](https://github.com/pprriieeuurr/BDStyler/issues) of the project what is known since.
+
+Next: [Android in depth](11-android.md).

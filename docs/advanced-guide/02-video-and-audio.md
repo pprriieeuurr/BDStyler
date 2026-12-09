@@ -1,0 +1,234 @@
+# 2. Video and audio
+
+## The picture of a movie
+
+Every movie of a BDStyler disc is, on the disc:
+
+* **H.264** (AVC), High profile, level 4.1;
+* **1920 × 1080**, 16:9, square pixels, 4:2:0 in 8 bits, BT.709 colors;
+* at the **frame rate of the disc** ([below](#the-frame-rate-of-the-disc)), with a key picture at least
+  every second and one at the start of each chapter;
+* at most **40 Mbit/s**, with a 30 Mbit buffer.
+
+The picture is fitted into the frame without being cut: a smaller video is enlarged, a larger one (4K)
+reduced, and a picture of another shape gets black bars. This is the ffmpeg filter that `bdmvkit` gives,
+here for a disc at 23.976 frames per second:
+
+```text
+scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24000/1001
+```
+
+> [!WARNING]
+> This filter takes the pixels of the video as square. A video whose pixels are not square — the
+> *anamorphic* videos: a copy of a DVD at 720 × 576 or 720 × 480, HDV and some AVCHD camcorders at
+> 1440 × 1080 — comes out of BDStyler 1.0.0 distorted: a 16:9 DVD at 720 × 576 fills 1350 × 1080 instead of
+> 1920 × 1080. Until this is corrected, give BDStyler a copy with square pixels:
+>
+> ```text
+> ffmpeg -i dvd.mkv -vf "scale=trunc(iw*sar/2)*2:ih,setsar=1" -c:v libx264 -crf 16 -c:a copy square.mkv
+> ```
+
+## The encodings
+
+The **Video** setting of the **Compile disc** dialog (`video_quality` in the project file) chooses how
+the movies are encoded. It applies to the whole disc.
+
+| Setting | Value in the file | Encoding |
+|---|---|---|
+| **Standard quality (CRF 19)** | `standard` | constant quality, CRF 19: the encoding of `bdmvkit` |
+| **High quality (CRF 17)** | `high` | constant quality, CRF 17; nothing else changes |
+| **Fitted to the disc** | `fit` | the average rate that fills the disc chosen ([below](#fitted-to-the-disc)) |
+
+At constant quality, the size of a movie depends on its pictures: a quiet interview takes far less room
+than a football match of the same length. The lower the CRF, the more faithful the picture and the larger
+the file; 19 is already very good.
+
+Each movie is encoded by ffmpeg with x264, with these options (here for a disc at 23.976 and the standard
+quality):
+
+```text
+-c:v libx264 -preset medium -crf 19 -profile:v high -level 4.1
+-maxrate 40000000 -bufsize 30000000
+-x264-params bluray-compat=1:slices=4:aud=1:nal-hrd=vbr:keyint=24:min-keyint=1:force-cfr=1
+-r 24000/1001 -pix_fmt yuv420p -aspect 16:9
+-color_primaries bt709 -color_trc bt709 -colorspace bt709
+-forced-idr 1 -force_key_frames <the start of each chapter>
+```
+
+* `bluray-compat=1` is the Blu-ray mode of x264, which keeps the structure of the pictures within what
+  the format allows; `slices=4` cuts each picture into four slices, as level 4.1 needs at 1920 × 1080;
+  `aud=1` puts an access unit delimiter before each picture; `nal-hrd=vbr` makes the stream announce its
+  buffer model (40 Mbit/s at most, 30 Mbit of buffer).
+* `keyint` is the frame rate rounded (24, 25 or 30): a key picture at least every second, where a player
+  can start. `force-cfr=1` keeps the frame rate constant.
+* At 25 and 29.97 frames per second, x264 also gets `fake-interlaced=1:pic-struct=1`
+  ([below](#the-frame-rate-of-the-disc)).
+* `-forced-idr 1` with `-force_key_frames` starts each chapter on an IDR picture, where a player can jump.
+
+BDStyler builds the same command as `bdmvkit` 0.8.0 (a test compares them) and runs it itself, for a real
+progress bar and an immediate stop. The streams are chosen by their index in the file, which leaves out
+the cover pictures that some files carry.
+
+### Fitted to the disc
+
+**Fitted to the disc** encodes each movie at an average rate (`-b:v`) instead of a constant quality, so
+that the disc is full, no more. The rate is computed as `bdmvkit.plan.plan_disc` computes it:
+
+```text
+room    = the disc (25,025,000,000 or 50,050,000,000 bytes) less 3 %
+          less 16 MB for the files of the disc,
+          32 MB for each menu (and, for a menu with music, its picture at 8 Mbit/s and its sound
+          at 192 kbit/s for as long as its clip lasts),
+          about 6 MB for each movie (its files, and the slack of the video buffer)
+beside  = for each movie: its sound tracks, and 256 kbit/s for each subtitle track
+share   = (room × 8 ÷ 1.08 − Σ beside × length − Σ copied video × length)
+          ÷ the total length of the movies to encode
+rate    = for each movie to encode: the share, at most 40 Mbit/s,
+          and at most 48 Mbit/s ÷ 1.08 less what goes beside it
+```
+
+1.08 is the share of the transport stream (packet headers, tables); 48 Mbit/s is the most that a Blu-ray
+transport stream carries. A sound track counts for its rate on the disc: 192 kbit/s for AC-3 stereo,
+448 kbit/s for AC-3 5.1, 640 kbit/s (the maximum) for a copied AC-3 track. The 3 % kept aside covers what
+the encoder misses of its average: the encoding is made in one pass, and the real sizes differ a little
+from the computed ones.
+
+* When the **Compile disc** dialog opens, the rate is computed from the lengths that the analysis
+  gave; it is computed again as the disc is written, from the lengths ffprobe measures then.
+* Movies whose video is copied ([below](#copy-without-re-encoding-experimental)) are made first and take
+  their real room; the others share what is left.
+* Below **6 Mbit/s** on average, a high-definition picture visibly suffers: the checks warn, and suggest a
+  BD-50 or several discs.
+* When the sound, the subtitles and the menus already fill the disc, there is nothing to share: the checks
+  stop the compilation.
+
+### Draft mode
+
+**Draft mode: fast encoding, NOT compliant (for tests)** encodes with `-preset ultrafast -crf 24`. The
+fastest settings of x264 leave out what a Blu-ray needs: the video comes out in the Baseline profile,
+which no player is required to read. The menus are encoded quickly too, and a copied video is still
+copied. A draft is for checking a project on a computer (in VLC, for instance): BDStyler never offers to
+burn one, and its report says so.
+
+## The frame rate of the disc
+
+A disc has **one** frame rate, for all its movies and menus. `bdmvkit` 0.8.0 writes three:
+
+| Frame rate | Format on the disc | For |
+|---|---|---|
+| **23.976** (24000/1001) | 1080p | films, and cameras set to "24p" |
+| **25** | 1080i | Europe: television, camcorders, phones set to 25 or 50 frames per second |
+| **29.97** (30000/1001) | 1080i | phones at 30 or 60 frames per second, cameras of America and Japan |
+
+A Blu-ray allows 25 and 29.97 frames per second at 1080 lines only in an interlaced format. BDStyler
+encodes whole pictures all the same and marks them for that format (x264 `fake-interlaced`, a usual
+technique): the pictures are not cut into fields.
+
+A video at another frame rate is converted by repeating or dropping pictures (the `fps` filter), without
+any change of speed or pitch, and the checks warn: on a disc at 23.976, a 25 fps video loses about one
+picture in 25, and a 30 fps video one in five, which shows as small jerks in slow pans. Choose the frame rate of
+most of your videos.
+
+A new project on a computer is at **23.976**, and the desktop interface of BDStyler 1.0 has no setting for
+it yet. To change it:
+
+* **on Android**, the **Disc** tab of the editor has one, and the quick disc chooses it from the videos
+  (the frame rate closest to each video, a 50 or 60 fps video counting as 25 or 30, the one of the
+  greater length). That tab also lists **24**, which BDStyler 1.0.0 cannot compile: choose 23.976
+  instead;
+* **in the project file**: close the project, open the `.bdstyler` file in a text editor, and change
+  `frame_rate` in `disc` ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)):
+
+  ```json
+  "frame_rate": {"numerator": 25, "denominator": 1}
+  ```
+
+  The values that compile are `24000/1001`, `25/1` and `30000/1001`; any other is refused when the disc
+  is compiled.
+
+## Interlaced videos
+
+A video made of fields — a camcorder in 1080i, a television recording, a DVD — is encoded without
+deinterlacing: each picture keeps its two fields, and moving edges show a "comb". The checks warn. For a
+clean picture, deinterlace the video first, for instance with ffmpeg:
+
+```text
+ffmpeg -i camcorder.mts -vf bwdif=mode=send_frame -c:v libx264 -crf 16 -c:a copy progressive.mkv
+```
+
+`send_frame` makes one picture of each pair of fields: a 50i video becomes 25 pictures per second, which
+suits a disc at 25.
+
+## Copy without re-encoding (experimental)
+
+**Copy without re-encoding (experimental)**, in the **Video** setting of a title (`"encoding": "remux"` in
+the file), puts the video on the disc as it is: no loss at all, and much faster. Only the sound and the
+subtitles are made again. Since x264 no longer makes the stream follow the rules, BDStyler checks them
+itself, twice.
+
+**Before**, from the analysis: the video must already be compliant and be H.264 at 1920 × 1080,
+progressive, at 23.976 frames per second (the only copy allowed in 1.0), 16:9, at the frame rate of the
+disc. If not, the checks say why, and the video is encoded.
+
+**After**, once its clip is made, BDStyler reads the video stream picture by picture. It must have:
+
+* the Main or High profile, level 4.1 at most, 4:2:0 in 8 bits;
+* square pixels and whole pictures (no fields);
+* at most 4 reference pictures, at most 3 B pictures in a row;
+* a NAL HRD that announces at most 40 Mbit/s and a 30 Mbit buffer;
+* at least 4 slices in each picture;
+* an IDR picture first, then a key I picture at least every second, an access unit delimiter before each
+  picture, one SPS for the whole stream, and no other layer or view (SVC, MVC 3D).
+
+The chapters cannot become key pictures where the project places them, as an encoding makes them: each one
+moves onto the nearest IDR picture that a player can start from. Two chapters on the same picture would
+shift the numbers of the following ones, and the menus would jump to the wrong scene: the copy is then
+refused.
+
+A copy that fails the examination is deleted, and the video is encoded after all, with a warning. Copied
+videos are made first; with **Fitted to the disc**, the other movies share what they leave.
+
+One set-top player has played a copied video so far: the bonus of the qualification disc, on the LG
+BD350 (December 2026), smooth to its end, its second chapter found at once, fast forward and rewind
+resuming with the sound. Check such a disc on yours before you burn several. **Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`) in 1.0: the video is
+always encoded.
+
+## Sound
+
+### What becomes of each track
+
+| Track of the video | On the disc |
+|---|---|
+| AC-3 (Dolby Digital) at 48 kHz, 5.1 channels at most, 640 kbit/s at most | **copied** as it is |
+| any other track with 6 channels or more (5.1, 7.1) | **encoded** as AC-3 5.1, 448 kbit/s, 48 kHz |
+| any other track (mono, stereo, unknown) | **encoded** as AC-3 stereo, 192 kbit/s, 48 kHz |
+
+Only AC-3 is copied. The others are encoded for these reasons:
+
+* DTS is allowed on a Blu-ray, but BDStyler 1.0 copies AC-3 only;
+* E-AC-3 and DTS Express are allowed only as secondary tracks, which BDStyler does not make;
+* TrueHD without its AC-3 core, as most files carry it, cannot go on a disc as it is;
+* PCM would have to be repacked as Blu-ray LPCM;
+* FLAC, ALAC, AAC, Opus, MP3 and the rest are not Blu-ray formats.
+
+A **lossless** track (TrueHD, MLP, FLAC, ALAC, PCM, DTS-HD Master Audio) is turned into AC-3, with a loss
+of quality, and the checks say so for each one.
+
+An encoded sound track shorter than the video is completed with silence: the video alone decides where
+the movie ends.
+
+### Choosing and ordering the tracks
+
+* The ticked tracks go on the disc, in the order of the table; the first one is the track a player plays
+  by default. With no track ticked, the first track of the file goes on the disc.
+* A video without sound gets a silent track: every title of a Blu-ray has one.
+* A video that was not analyzed has its sound encoded as AC-3 stereo, and the checks say so: analyze it
+  again once ffprobe can read it.
+* The language is a three-letter code, ISO 639-2 in its bibliographic form (`fre`, `ger`, `eng`): the one
+  that discs and players use. A player shows it in its audio menu, and may choose a track by its
+  language.
+* A button that chooses a track asks for its **number**, the row of the **On disc** column. Give the
+  tracks the same order in every title, since the disc remembers the number
+  ([How a disc is built](01-how-a-disc-is-built.md#commands)).
+
+Next: [Subtitles](03-subtitles.md).

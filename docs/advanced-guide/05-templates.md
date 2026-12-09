@@ -1,0 +1,125 @@
+# 5. Templates
+
+A template is a ready-made project: its menus are laid out, its buttons lead to titles that wait for their
+video — the **slots** —, and its navigation and what happens at the end of each title are set. You bring
+the videos.
+
+## BDStyler's templates
+
+They are offered on the **Home** and **New** pages of the **File** view (in the classic interface, when
+BDStyler starts and by **File › New project…**). Their texts are in the language of the interface. Each
+one has three **color schemes**; the first one is its usual look.
+
+| Template | Menus (buttons) | Titles | Color schemes |
+|---|---|---|---|
+| **Empty project** (`blank`) | Main menu (none) | — | — |
+| **Movie** (`movie`) | Main menu (2), Chapters (7) | Movie: 6 chapters | Red, Gold, Midnight blue |
+| **Movie and extras** (`movie-bonuses`) | Main menu (3), Chapters (5), Extras (4) | Movie: 4 chapters; Extra 1 to 3, which go back to the extras | Navy, Burgundy, Emerald |
+| **Series** (`series`) | Main menu (7) | Episode 1 to 6, each one going on to the next; **Play all** | Teal, Amber, Purple |
+| **Memories** (`memories`) | Main menu (8) | Video 1 to 8 | Coral, Ocean, Summer night |
+| **Direct play** (`direct-play`) | Main menu (7) | Movie: 6 chapters; it starts as soon as the disc is put in | Black, White, Slate |
+| **Concert** (`concert`) | Main menu (2), Songs (11) | Concert: 10 songs | Neon, Electric, Embers |
+| **Wedding** (`wedding`) | Main menu (5) | The ceremony, The reception, The dinner, The party, each one going on to the next | Ivory, Blush, Sage |
+| **Birthday** (`birthday`) | Main menu (4) | The party, The cake, The presents, The messages | Confetti, Blue, Party night |
+| **Travel** (`travel`) | Main menu (5) | Stop 1 to 4, each one going on to the next | Sand, Ocean, Forest |
+| **Sport** (`sport`) | Main menu (3), Highlights (7) | Match: 6 highlights; Interviews | Stadium, Red, Blue |
+| **Show** (`show`) | Main menu (6) | Show: 4 acts; Backstage | Red curtain, Stage blue, Black and gold |
+
+Everything in them is drawn with the elements of the editor — texts, shapes and buttons on a solid
+background —: no picture to carry along, and everything stays editable.
+
+## Slots
+
+A slot is a title without its video, shown **○ video to choose** in the list of titles.
+
+* Videos added to the project fill the free slots first, in the order of the project, then become new
+  titles. **Choose the video…** on a slot gives it one in particular.
+* When a slot gets its video, its name, its end of playback and the buttons that lead to it stay; its
+  tracks and chapters come from the video.
+* A template whose menu has chapter buttons needs that many chapters: a video without chapters gets that
+  many, spread evenly over its length. The chapters of a video are never replaced.
+* A slot left empty stops the compilation. **Titles › Remove the empty slots** removes them, with the
+  buttons that lead to them, in one step that **Ctrl+Z** undoes: the titles that went on to a removed one
+  go on to what followed it, the disc starts on the main menu if it started a removed title, and the
+  navigation of the menus that lost buttons is computed again.
+* The simulation plays a slot as a movie of a single chapter.
+
+## Colors
+
+A project made from a template remembers where each color of the template is used (`coloring` in the
+project file: the template, its color schemes, and for each color the items and the fields it paints).
+**Design › Color palette** uses it:
+
+* changing a color changes it everywhere it is used, each item keeping its opacity;
+* **Color schemes** repaints every menu in another scheme of the template; an item that you painted
+  yourself in another color keeps it.
+
+## Your own templates
+
+**Save as template…** (in the **File** view, or **File › Save as template…**) keeps the menus of the
+project as a template of your own, with a name and a description. It is offered on the **Home** and
+**New** pages next to BDStyler's templates, as **Your template**, with **Export…**, **Rename…** and
+**Delete…**. **Import a template…** adds one that someone gave you.
+
+What a template keeps:
+
+* the menus, with their pictures and their music (a looping video background becomes a solid color);
+* the titles, each one as an empty slot with its name and what it plays when it ends; the buttons still
+  lead to them;
+* what the disc starts with, and how the colors follow the color schemes of a template;
+* of the disc settings, only the resolution of new menus and the look of the subtitles (size and color).
+
+What it does not keep: the videos, the subtitles, the chapters, and the other settings of the disc.
+
+### The `.bdtemplate` file
+
+A `.bdtemplate` file is a ZIP archive:
+
+```text
+template.json
+assets/image1.png
+assets/image2.jpg
+assets/music1.mp3
+```
+
+`template.json` holds:
+
+```text
+{
+  "format": "bdstyler-template",
+  "format_version": 1,
+  "app_version": "1.0.0",
+  "name": "My wedding",
+  "description": "Our wedding menus, in ivory.",
+  "schema_version": 3,
+  "project": { … the project, as in a project file … }
+}
+```
+
+The project inside refers to its pictures and musics as `assets/imageN.ext` and `assets/musicN.ext`. A
+template of a later `format_version` is refused, with a message.
+
+### Where they are kept
+
+* The templates of the user are in the `templates` folder of the configuration folder
+  ([Files and settings](06-files-and-settings.md#the-configuration-folder)), one `.bdtemplate` file each.
+* A project made from one of them refers to copies of its pictures and musics, kept in the
+  `template-files` folder under names given by their content. Renaming or deleting the template leaves
+  those projects whole.
+
+### A template from someone else
+
+A template received from someone else is treated as untrusted:
+
+* nothing in it is run;
+* its files are written only where BDStyler chooses, under names that BDStyler checks (`assets/image1.png`
+  and the like, never a path of its own);
+* each picture must really be a PNG, JPEG, GIF, WebP, BMP or TIFF, and each music a sound file of a known
+  kind, whatever its name says: a "music" that was in fact a playlist could make ffmpeg read other files;
+* the sizes are limited: 200 entries, 4 MiB for `template.json`, 256 MiB for one file and 512 MiB in all;
+  a name of 100 characters and a description of 1,000 at most;
+* only the ways of compressing that BDStyler itself writes are read.
+
+A template that breaks one of these rules is refused, and the message says why.
+
+Next: [Files and settings](06-files-and-settings.md).

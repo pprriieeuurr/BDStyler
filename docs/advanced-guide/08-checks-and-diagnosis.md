@@ -1,0 +1,111 @@
+# 8. Checks and diagnosis
+
+BDStyler checks a disc three times: before it is made, while it is made, and once it is finished. None of
+these checks proves that a given player reads the disc: only that player does. They catch, before a disc
+is burned, what can be known without one.
+
+## Before: the checks of the Compile disc dialog
+
+The **Checks** list of the **Compile disc** dialog — and `bdstyler-cli validate` — gathers:
+
+* the **validation of the project**: titles without a video, chapters beyond the end of a video or at the
+  same time, buttons outside their menu, arrows and actions that lead nowhere, missing files, menus without
+  a button…
+* the **plan of the disc**: what each video, sound track and subtitle track will become, and what will be
+  lost on the way (a frame rate converted, an interlaced video, a lossless track turned into AC-3, a copy
+  refused);
+* the **limits of the disc writer**: the frame rate of the disc, the size of the menus, the room left for
+  the video **Fitted to the disc**;
+* the **tools**: ffmpeg and ffprobe found, and an ffmpeg with x264 (`libx264`);
+* the **outputs**: an empty or missing disc folder, an ISO image that can be written, the free space of
+  their drives, and the size of the disc against the disc chosen.
+
+An **error** (✗) blocks the compilation; a **warning** (⚠) does not, but says what will not be as you may
+expect. Each message names the title, the menu or the button concerned. The
+[reference](../reference/checks.md) lists every check with its message and what to do.
+
+The list of titles marks some problems as you work: a video not analyzed (**?**), a file without a video
+track (**✗**), a slot still waiting for its video (**○**). And the
+[simulation](../user-guide/en/08-trying-the-disc.md) plays the disc as its commands will: the best way to
+check the navigation and the tracks before compiling.
+
+## While the disc is made
+
+* The videos are analyzed again just before they are encoded: a file changed since it was added is seen as
+  it is now, and every chapter must start before the end of the picture as measured then.
+* A copied video is examined picture by picture, and encoded after all if it breaks a rule
+  ([Video and audio](02-video-and-audio.md#copy-without-re-encoding-experimental)).
+* The subtitle streams are written by BDStyler, segment by segment, within the limits that the trials
+  taught ([Subtitles](03-subtitles.md#the-pgs-stream)).
+* Once the folder is written, its real size is compared with the disc chosen.
+* The ISO image is read back block by block, and its SHA-256 computed.
+
+## After: Diagnose a disc
+
+**Disc › Diagnose** (or **File › Diagnose a disc…**, **Diagnose the disc** at the end of a compilation, and
+`bdstyler-cli inspect`) reads a finished disc back.
+
+### The judges
+
+The disc is written by `bdmvkit` and its image by `udfkit`. It is read back by **judges written
+separately**, from the public descriptions of the formats and the reading order of libbluray, without
+reusing the code of either library or of BDStyler's writer: a mistake shared by a writer and its own
+reader would go unnoticed.
+
+* **The files of a disc folder** — index, movie objects and their HDMV commands, PlayLists, clip
+  information, transport streams, the IG streams of the menus — are read back and checked.
+* **With a project** (**Compare with the open project**, `--project`), the disc is compared with what the
+  project asks: the titles and their order, the chapters, the menus and their buttons, their positions,
+  their three pictures, their neighbors, their destinations, the track settings, First Play and Top Menu.
+  What the project expects is derived from the plan by code of its own, not by the writer: a mistake of the
+  writer in reading the plan is not repeated by the judge.
+* **Without a project**, the files are checked against one another: lengths, references, entry points.
+* **An ISO image** has its UDF structures checked: the volume recognition sequence, the anchors at sectors
+  256 and at the end, the volume descriptors, the partition maps (with the metadata partition), the
+  integrity descriptor, and the checksum, CRC and location of each descriptor. The file system itself is
+  not walked.
+
+The diagnosis lists every check it made, not only those that failed. For the
+[sample project](07-command-line.md#inspect-check-a-finished-disc), 130 checks, among them:
+
+```text
+index: 3 titles = 1 movies + 2 menus
+First Playback: -> title 2 (expected 2)
+title 1: 6 chapter marks (expected 6)
+menu Main menu: picture held forever (still_mode=2)
+menu Main menu / 'Play': selected object 1 of (400, 96), decodable
+menu Chapters / 'Chapter 2': chapter 2 of title 1 -> PLAY_PL_PM (1, 2) (expected (1, 2))
+clip 00001: EP table (31 entries) == real keyframes (31)
+clip 00001: arrival times never go back
+clip 00002: palette 0 of the buttons defines entries up to 254 (expected: 254 at most, 255 stays transparent)
+BACKUP/index.bdmv identical to index.bdmv
+```
+
+### The tracks a movie starts with
+
+The judges run the commands of the disc as a player would, registers and conditions included: before any
+choice, then after each button that chooses a track, which the disc remembers. They find which sound and
+subtitle tracks each movie starts with, and judge each one **twice**: by the number that the commands ask
+for, as libbluray takes it, and by the first track that the PlayList lists, which a set-top player such as
+the LG BD350 plays or shows whatever the number
+([How a disc is built](01-how-a-disc-is-built.md#commands)).
+
+### libbluray
+
+Then libbluray, the library that VLC, Kodi and many players use, opens the disc through `ffprobe
+bluray:`, if your ffprobe was built with it (the "full" builds of gyan.dev for Windows are). It lists
+only the titles of at least three minutes, and reads the longest: a short test disc shows no title there,
+which is not a problem.
+
+### What no check can prove
+
+* that a given set-top player reads the disc: players differ, and some refuse what the format allows;
+* that a burned disc reads well in every drive: the burn compares the disc with the image in the burner
+  that wrote it;
+* that the picture and the sound are good: the judges read structures, not pictures.
+
+For that, the [qualification disc](../QUALIFICATION.md) exercises every feature of BDStyler on a set-top
+player with a checklist, and [Compatibility and limits](10-compatibility-and-limits.md) says what was
+tried, on what.
+
+Next: [The burning engine](09-burning-engine.md).

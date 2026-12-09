@@ -1,0 +1,160 @@
+# 1. How a disc is built
+
+## From the project to the disc
+
+The **Compile disc** dialog and `bdstyler-cli compile` go through the same steps:
+
+1. **Checks.** The project is validated, then translated into a *plan*: the disc described in numbers —
+   titles, chapters, tracks, menus, buttons and their destinations —, without Qt and without any disc
+   library. What cannot go on the disc stops here, with a message
+   ([Checks and diagnosis](08-checks-and-diagnosis.md)).
+2. **Menu pictures.** Each menu is drawn at 1920 × 1080 by the painters of the editor itself, so what
+   the editor shows is what is burned: one background picture (the background, and every visible element
+   that is not a button, flattened in stacking order) and three pictures for each button (normal,
+   selected, activated). The pictures of the buttons of a menu share one palette of 254 colors
+   ([Menus in depth](04-menus-in-depth.md)).
+3. **Subtitles.** Each subtitle track made of text — an SRT file, or a text track of the video — is drawn
+   screen by screen and written as a PGS stream (`.sup`); a PGS track of the video is copied as it is
+   ([Subtitles](03-subtitles.md)).
+4. **Clips.** Each movie is encoded by ffmpeg and x264 into a Blu-ray transport stream (`.m2ts`), with
+   its sound and its subtitles, or its video is copied as it is ([Video and audio](02-video-and-audio.md)).
+   This is the long part, with real progress for each movie.
+5. **Disc folder.** `bdmvkit` writes the navigation (the index, the movie objects and their commands,
+   the PlayLists, the clip information files) and the clips of the menus, whose Interactive Graphics (IG)
+   streams carry the buttons. BDStyler completes some of its commands while it writes
+   ([below](#commands)).
+6. **Arrival time stamps.** Each 192-byte packet of a clip starts with a 30-bit *arrival time stamp*
+   (ATS) on the 27 MHz clock, which a set-top player uses to pace its buffers (a software player ignores
+   it). ffmpeg writes values that follow the position of the packet in the file, not time: BDStyler sets
+   each one from the clock references (PCR) of the clip, interpolated between two of them.
+7. **ISO image**, if asked. `udfkit` writes the image in UDF 2.50 with a metadata partition, the file
+   system that a BD-ROM requires; BDStyler then reads the whole image back and computes its SHA-256.
+
+Steps 1 and 2 run in the thread of the interface and are quick. The rest runs in a worker thread, from a
+copy of the project, while the **Compile disc** dialog shows the progress; closing the dialog offers to
+stop the compilation. **Cancel compilation** stops at once, except during step 5, a single call of
+`bdmvkit`, which stops at its end. With music in a menu, step 5 also encodes the clip of that menu,
+without progress: about a quarter of the length of the clip.
+
+A compilation that fails or is canceled removes everything it wrote, read-only folders included; what
+cannot be removed all the same (a file still open) is named in its message. It never deletes a file that
+it did not write. An ISO image that fails after a complete disc folder leaves the folder in place: hours
+of encoding are never lost for an image, and an image that would not find room enough is not even
+started.
+
+## What the disc holds
+
+```text
+DISC/
+├── BDMV/
+│   ├── index.bdmv            the titles, First Play and Top Menu
+│   ├── MovieObject.bdmv      the commands of every title and menu
+│   ├── PLAYLIST/00001.mpls…  one for each movie (and its copies, below) and each menu
+│   ├── CLIPINF/00001.clpi…   one for each clip: its streams and its entry points
+│   ├── STREAM/00001.m2ts…    the clips: movies and menus
+│   ├── AUXDATA/  BDJO/  JAR/  META/      empty
+│   └── BACKUP/               copies of index.bdmv, MovieObject.bdmv, PLAYLIST/ and CLIPINF/
+└── CERTIFICATE/
+    └── BACKUP/               empty
+```
+
+Every disc that BDStyler makes is an **HDMV** disc: its menus are IG streams and its navigation is made
+of HDMV commands. There is no Java (BD-J) on it: every Blu-ray player runs HDMV, and nothing needs to be
+signed.
+
+### Titles
+
+* The **movies** are titles 1 to *n*, in the order of the project. Each one is a clip and a PlayList,
+  whose *marks* are its chapters. A chapter at 0:00 always exists on the disc: if the project does not
+  start with one, it is added, and the chapter numbers that the buttons ask for are shifted to match.
+* The **menus** are titles too, numbered after the movies, the main menu first. A menu is a PlayList of
+  a clip that holds its background picture on screen, with an IG stream for its buttons. A menu without
+  music is a clip of one second whose last picture stays on screen; a menu with music is a clip as long as
+  its music, repeated to last at least five minutes ([Menus in depth](04-menus-in-depth.md#music)).
+* **First Play**, what the disc does when it is put in, shows the main menu — or, for a project made
+  from the **Direct play** template, plays its first movie. **Top Menu**, the key of the remote, shows
+  the main menu; on a disc without a menu, it plays the first movie.
+
+The menus are *always-on* menus, each in a title of its own. BDStyler 1.0 makes no *pop-up* menu, the
+kind that some discs show over a movie: the **Pop-up Menu** key of a remote has nothing to show on its
+discs.
+
+### Streams
+
+Each clip carries its streams under fixed identifiers (PID): the video at `0x1011`, the sound tracks from
+`0x1100` (track 1) on, the subtitle tracks from `0x1200` on, the buttons of a menu at `0x1400`. Track *n*
+of a title is the *n*-th row of the **On disc** column of its **Title** pane.
+
+### Commands
+
+What the buttons and the titles do is written in `MovieObject.bdmv` as HDMV commands:
+
+* a button sets the sound and subtitle tracks that it chooses, then makes **one jump** — it plays a
+  title, from its start or from a chapter, or shows a menu — or stays in its menu. Only the first jump of
+  its list is kept, and the checks say so when there are more;
+* at the end of a movie, its object goes where **At the end** says: a menu, another title, or nowhere
+  (the playback stops).
+
+`bdmvkit` writes these commands. BDStyler completes them while the disc is written, for two things that
+`bdmvkit` 0.8.0 does not do.
+
+**The tracks chosen in a menu are remembered.** `bdmvkit` alone starts every movie with its own **At
+start** subtitles, or none: a track chosen in a menu would be lost as soon as a movie starts, unless the
+button that starts it chose it. BDStyler adds:
+
+* a button that chooses subtitles also writes its choice into a general-purpose register of the player,
+  GPRM 100;
+* every movie, as it starts (from a button, an end action or a chapter), shows what that register holds
+  instead of its own **At start** subtitles: none after **Choose subtitles › Off**, the track of that
+  number if the movie has it, otherwise its own setting;
+* the sound track is kept the same way, in GPRM 102, on a disc where a button chooses a track after the
+  first one of a movie: every movie that has that track plays it.
+
+The registers hold 0 when the disc is put in: until a button chooses, a movie starts with its own **At
+start** subtitles and the sound track that the player picks by itself (usually the first).
+
+Two details come from the trials on a set-top player, an LG BD350:
+
+* that player turned the subtitles on or off as asked, but always showed the **first** track that the
+  PlayList lists, whatever number the commands asked for, and it played the first sound track listed the
+  same way. So, for a track after the first one — chosen in a menu or shown at start —, the movie plays a
+  **copy of its PlayList that lists that track first**, and the commands ask for track 1: the number and
+  the place agree. A copy is the same PlayList (same clip, same chapters) with its tracks in another
+  order; the audio and subtitle keys of the remote still go through all of them, the chosen ones first;
+* libbluray hides the subtitles when a command asks for a sound track alone: a movie therefore asks for
+  its sound track before it sets its subtitles.
+
+**The button chosen in a menu with music stays chosen.** When its music ends, a menu plays its PlayList
+again, and a player that starts an IG stream again selects a button anew: the default button of the page,
+if the page names one. The LG BD350 went back to it each time the music started again, whatever button
+had been chosen. The page of such a menu therefore names no default button (`0xFFFF`), and the object of
+the menu selects the default button once, as the menu opens; afterwards, the player keeps the button
+chosen last (PSR 10). This correction, made in 1.0.0, has not been played on that player yet.
+
+## The ISO image
+
+* **UDF 2.50 with a metadata partition**, written by `udfkit`. Files larger than 4 GiB are supported (a
+  long movie at high quality makes one).
+* The **volume name** is the volume label of the project, made safe for UDF: letters A–Z, digits and
+  `_`, 32 characters at most. Accents are dropped (`É` becomes `E`), every run of other characters becomes
+  one `_`, and an empty result becomes `BDSTYLER`. The desktop interface has no field for it yet: see
+  [Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet).
+* **Capacity**: a BD-25 holds 12,219,392 sectors of 2,048 bytes (25.025 GB, or 23.3 GiB), a BD-50
+  24,438,784 sectors (50.05 GB).
+* When the **Compile disc** dialog opens, BDStyler bounds the size of the disc: every movie at the peak
+  rate of the video. It says whether the disc chosen holds that for sure, and warns when the output
+  folders may lack room (a disc folder and its image add up on the same drive). Once the folder is
+  written, its real size is compared with the disc chosen, and with a BD-50.
+* Once written, the image is read back block by block and its SHA-256 computed. A burn then compares the
+  disc with the image itself ([The burning engine](09-burning-engine.md)).
+
+## Going further
+
+* [BLURAY_MENUS.md](../BLURAY_MENUS.md) explains the choices: HDMV rather than BD-J, `bdmvkit` and
+  `udfkit`, what was verified and how.
+* [SPIKE_BDMVKIT.md](../SPIKE_BDMVKIT.md) is the trial of these libraries, with the discs made and read
+  back.
+* [Checks and diagnosis](08-checks-and-diagnosis.md) tells how a finished disc is read back by judges
+  written apart from its writer.
+
+Next: [Video and audio](02-video-and-audio.md).

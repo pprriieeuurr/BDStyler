@@ -1,0 +1,141 @@
+# 4. Menus in depth
+
+## What a menu becomes on the disc
+
+A menu is a title of the disc ([How a disc is built](01-how-a-disc-is-built.md#titles)): a clip that holds
+a picture on screen, and an **Interactive Graphics** (IG) stream with its buttons, on one page. The menu
+stays on screen until a button is pressed: it has no time-out.
+
+When the disc is written, each menu is drawn at 1920 × 1080 by the painters of the editor itself:
+
+* **one background picture**: the **Background** (**Solid color**, or a **Still image** with its
+  **Scaling**: **Fill (crop)**, **Fit inside** or **Stretch**), with every visible element that is not a
+  button — texts, images, shapes — flattened on it in stacking order. It becomes the video of the clip,
+  in full color;
+* **three pictures for each visible button**, of its exact size: **Normal**, **Selected** (the button
+  that the arrows of the remote have reached) and **Activated** (shown for a moment when **OK** is
+  pressed; how long depends on the player, and the simulation shows it for a quarter of a second). They
+  go into the IG stream.
+
+So only the buttons change on screen. A text, an image or a shape placed over a button belongs to the
+background: it stays the same whatever the state of the button. Put into the button itself (its **Text**,
+its fills, its borders) what must change when it is selected.
+
+Other things to know:
+
+* the menus are **1920 × 1080** only; a menu in 1280 × 720, which old projects may hold, must have its
+  **Resolution** set to 1920 × 1080, and the checks say so;
+* a **Looping video** background is not burned yet: the background color is used instead, and the checks
+  warn;
+* a button whose **Visible** box is unticked is not burned; the arrows that led to it do nothing;
+* the **Video thumbnail** of a button shows a play sign, in the editor and on the disc: taking the picture
+  from the video is planned for a later version. For a real picture, place a still of the video as an
+  **Image** element under the button;
+* the text is antialiased in gray, never with ClearType (whose colored edges are made for a computer
+  screen), on every system.
+
+## The palette of the buttons
+
+An IG stream gives a menu **one palette of 256 entries**, shared by the three pictures of all its buttons.
+Two entries are not for colors: `bdmvkit` keeps entry 0 for what is transparent, and entry 255 is
+transparent by definition of the format. So the buttons of a menu have **254 colors** at most, edges and
+transparency included.
+
+BDStyler 0.4.0 to 0.10.0 gave `bdmvkit` up to 255 colors: software players showed such menus as they were,
+but the LG BD350 drew none of the buttons, which still answered the remote. BDStyler 0.11.0 brought the
+palette down to 254 colors, and that player then showed the buttons
+([QUALIFICATION.md](../QUALIFICATION.md) §5).
+
+BDStyler chooses the palette itself, among the colors of the pictures: the most frequent color first,
+then, one at a time, the color worst served by those already chosen (its distance to the nearest one,
+weighted by the square root of its number of pixels). The flat areas — fills, borders, texts — keep their
+exact colors, a rare shade far from the others still gets its entry, and each remaining color, a shade of
+antialiasing, takes the nearest one. Left to itself, `bdmvkit` would drop the low bits of every channel
+until few enough colors remain: a faint fill would disappear, and colors would move by up to 31 levels
+out of 255 on the templates.
+
+In practice:
+
+* buttons in a few flat colors are reproduced exactly; many colors, gradients of opacity or a busy
+  picture inside the buttons of one menu share the 254 entries;
+* the background has no such limit: put photos and gradients there.
+
+## Navigation
+
+Each button records, for each arrow of the remote, the button it leads to (`navigation` in the project
+file), or none: that arrow then does nothing.
+
+**Design › Automatic navigation** computes them from the positions of the buttons, as DVDStyler does: for
+each arrow, among the buttons whose center lies on that side of the button's center, it takes the one that
+minimizes *the distance in that direction + 2 × the sideways offset*: a well-aligned button wins over a
+slightly closer one that is offset. On a tie, the first button of the list wins. A side without any button
+stays empty: no wrap-around from the last button to the first, which you can add by hand.
+
+When the menu opens, the **Default button** is selected (the first button if none is chosen, or if the
+chosen one is hidden). In a menu with music, the button chosen last stays selected when the music starts
+again ([How a disc is built](01-how-a-disc-is-built.md#commands)).
+
+The checks warn about a button that no arrow can reach from the default button, an arrow that leads back
+to its own button and a hidden button, and stop on an arrow that leads to a button that no longer exists.
+
+## Actions
+
+| Action | On the disc |
+|---|---|
+| **No action** | the button does nothing; the menu stays |
+| **Play a title** | plays the movie from its start |
+| **Play from a chapter** | plays the movie from that chapter (chapter 1 is its start); each chapter that a button asks for gets a movie object of its own |
+| **Go to a menu** | shows that menu; **(main menu)** is the menu that is the main one when the disc is compiled |
+| **Choose audio track** | sets the sound track of that number, and the disc remembers it |
+| **Choose subtitles** | shows the subtitle track of that number, or none (**Off**), and the disc remembers it |
+
+* The track choices are made first, then the **one jump** of the button. Only the first **Play** or **Go
+  to** of its list is kept; the checks say so if there are more.
+* A track number that a movie does not have is a warning: that movie keeps its own setting. The numbers
+  are those of the **On disc** column, title by title.
+* An action whose title or menu was deleted, a chapter beyond those of the title, or an audio choice
+  without a number stops the compilation, with the button named.
+* **At the end** of a title and **When the disc starts** (the First Play) are jumps too. A track setting
+  alone there goes nowhere: it is ignored, with a warning.
+
+The [simulation](../user-guide/en/08-trying-the-disc.md) runs these rules — the remembered tracks
+included — without a picture: what it shows is what the disc asks of a player. What a given player makes
+of it is not simulated.
+
+## Music
+
+> [!WARNING]
+> Menu music is **experimental**: heard on a set-top player, but not yet confirmed in every case. Check it
+> on your player before you burn several discs.
+
+* **The file**: any sound file that ffmpeg reads (the dialog offers MP3, M4A, AAC, FLAC, OGG, Opus, WAV,
+  WMA, AC-3 and MKA). Its first audio track is encoded as AC-3 stereo.
+* **The clip**: the background picture held for the whole length, with the music played several times in
+  a row, so that the clip lasts **at least five minutes** (a 32-second music is played ten times). The
+  length of each music is measured before anything is encoded.
+* **When the clip ends**, the menu plays it again from its start. A player shows a moment of black when it
+  starts a clip again: the longer the clip, the rarer that moment.
+* **The button chosen stays chosen** when the clip starts again (1.0.0;
+  [How a disc is built](01-how-a-disc-is-built.md#commands)).
+* **Encoding**: the clip of such a menu is encoded while the disc folder is written, without its own
+  progress: about a quarter of its length (75 seconds for 5 minutes on the development machine).
+* **Room**: a menu with music takes its picture (about 8 Mbit/s are counted) and its sound for the whole
+  length of its clip, which **Fitted to the disc** counts.
+
+What was seen on the LG BD350: the music played, with a moment of black and a selection that went back to
+the default button each time it started again (test H2 of [QUALIFICATION.md](../QUALIFICATION.md)). The
+clip of five minutes and the kept selection answer both; they wait to be played on that player.
+
+## Main menu, First Play and Top Menu
+
+* **Home › Main menu** (the main menu of the project, `top_menu_id`) makes a menu the first one on the disc,
+  the one that **Top Menu** shows, and the one that **(main menu)** means.
+* **When the disc starts** (`first_play`) shows the main menu, or plays the first movie for a project made
+  from the **Direct play** template. The desktop interface of BDStyler 1.0 does not show this setting; the
+  **Disc** tab on Android does, and so does the project file
+  ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)).
+* A disc without any menu must start on a movie: with the start left on the main menu, the checks stop on
+  "there is no menu to go to". On a computer, keep a menu, or set the start in the project file. On such
+  a disc, **Top Menu** plays the first movie.
+
+Next: [Templates](05-templates.md).

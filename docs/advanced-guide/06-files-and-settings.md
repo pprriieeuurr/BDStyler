@@ -1,0 +1,193 @@
+# 6. Files and settings
+
+## The project file
+
+A project is a `.bdstyler` file: JSON in UTF-8, readable and editable with any text editor. It holds the
+whole project — titles, chapters, tracks, menus and their elements, disc settings — but not the files that
+it uses (videos, pictures, subtitles, music): it refers to them by their paths.
+
+```text
+{
+  "format": "bdstyler-project",
+  "schema_version": 3,
+  "app_version": "1.0.0",
+  "saved_in": "C:/Movies/Summer Holiday",
+  "project": {
+    "name": "Summer Holiday",
+    "disc": { "volume_label": "BDSTYLER", "frame_rate": {"numerator": 24000, "denominator": 1001}, … },
+    "titles": [ … ],
+    "menus": [ … ],
+    "top_menu_id": "aec3d890358a44b0aefb6a416c87b41c",
+    "first_play": { "kind": "jump_menu", "menu_id": null, … },
+    "coloring": { … }
+  }
+}
+```
+
+* Every field is described in the [reference](../reference/project-file.md).
+* **Saving is atomic**: BDStyler writes a temporary file in the same folder, then puts it in place of the
+  old one. A crash while saving never destroys the previous version.
+* **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
+  of the wrong kind stops the opening, with its exact path in the message, such as
+  `menus[0].elements[2].rect.width: integer expected`.
+* **Versions**: `schema_version` 3 is the current one. An older project is brought up to date when it
+  opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and
+  the video quality (a BD-25 and the standard quality, what it was made with). A project from a later
+  version of BDStyler is refused, with a message that says so.
+* Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
+  are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
+
+### Paths, and moving a project
+
+When a project is saved, the files kept **in its folder, or below it**, are written relative to it
+(`videos/film.mkv`); the others keep their full path, and `saved_in` records the folder the project was
+saved in.
+
+When a project opens:
+
+* a relative path starts from the folder where the project is now;
+* a full path is kept if the file is there; otherwise it is looked for at the same place relative to the
+  project as when it was saved: a project moved with its videos is found again, even on another drive or
+  another system (`C:/…` becoming `/home/…`);
+* a file still not found is listed in **Missing files**, where **Search a folder…** finds the files by
+  their names in a folder you choose.
+
+So keep the videos, pictures, subtitles and music of a project in its folder, or in folders inside it:
+the whole folder can then be moved, copied to another computer or to a phone, and opened there.
+
+## The configuration folder
+
+BDStyler keeps its own files in one folder:
+
+| System | Folder |
+|---|---|
+| Windows | `%APPDATA%\BDStyler` |
+| macOS | `~/Library/Application Support/BDStyler` |
+| Linux | `~/.config/bdstyler`, or `$XDG_CONFIG_HOME/bdstyler` |
+
+The environment variable `BDSTYLER_CONFIG_DIR` replaces it: for a portable installation (BDStyler and its
+settings on a USB stick), or to try something without touching your own settings.
+
+```text
+settings.json        the preferences
+logs/                the journal
+recovery/            the recovery copies
+templates/           your templates, one .bdtemplate file each
+template-files/      the pictures and musics of the projects made from your templates
+```
+
+Uninstalling BDStyler leaves this folder in place; delete it by hand to remove everything.
+
+### Preferences: `settings.json`
+
+```json
+{
+  "format": "bdstyler-settings",
+  "version": 1,
+  "tools_dir": "C:/Tools/ffmpeg/bin",
+  "language": "en",
+  "recent_projects": ["C:/Movies/Summer Holiday/Summer Holiday.bdstyler"],
+  "interface": "modern",
+  "accent": "blue"
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `tools_dir` | the folder of ffmpeg and ffprobe; `null`: those found in the `PATH` |
+| `language` | `en`, `fr`, `de`, `es` or `it`; `null`: the language of the system. Taken into account at the next start |
+| `recent_projects` | the last ten projects opened or saved, the most recent first |
+| `interface` | `modern` (the ribbon) or `legacy` (the classic interface); `null`: `modern` |
+| `accent` | the main color of the modern interface: `blue`, `teal`, `green`, `purple`, `pink`, `red`, `orange`, `graphite`, or a color `#rrggbb`; `null`: `blue` |
+
+BDStyler writes this file itself: **Preferences** sets the ffmpeg folder, the interface, its main color
+and the language, and the recent projects follow your work. The file is written atomically at each
+change; a file that is missing, unreadable or partly wrong never stops BDStyler: what cannot be read takes
+its default value.
+
+The ffmpeg folder applies to the whole of BDStyler: it is put at the head of the `PATH` of the program, so
+that the analysis, the encoding, `bdmvkit` and the programs that BDStyler starts all use the same ffmpeg.
+
+### The journal
+
+`logs/bdstyler.log` records what BDStyler did: its version and the system, the projects opened and saved,
+the steps of each compilation as its dialog showed them, the burns, and the details of every unexpected
+error. It grows to one megabyte, then becomes `bdstyler.log.1`, and so on up to `.3`; the oldest one goes.
+`logs/crash.log` receives what Python could still say when BDStyler stopped for good (a crash in a
+library, for instance).
+
+The journal stays on the computer: **BDStyler never sends anything anywhere**. It contains the names of
+your files and folders: read it before you attach it to a report. **Help › Log folder** opens its folder.
+
+### Recovery copies
+
+While a project has unsaved changes, BDStyler writes a copy of it every minute, and before each
+compilation, into `recovery/` — never over the project file itself: saving stays your decision. The copy is
+removed when the project is saved, when its changes are given up, and when BDStyler closes normally.
+
+A copy still there at the next start comes from a session that ended badly (a crash, a power cut, a killed
+process): BDStyler offers it (**Project recovery**). A copy is a JSON file:
+
+```text
+{
+  "format": "bdstyler-recovery",
+  "saved_at": "2026-12-06T14:03:27",
+  "project_path": "C:/Movies/Summer Holiday/Summer Holiday.bdstyler",
+  "name": "Summer Holiday.bdstyler",
+  "document": { … the project file, its paths written in full … }
+}
+```
+
+`project_path` is `null` for a project never saved. Each running BDStyler holds a lock on its own copies:
+only the copies of a session that no longer runs are offered, never those of a BDStyler still open. A copy
+that cannot be read is left where it is, never deleted.
+
+## Settings the interface does not show yet
+
+Three settings of the disc have no field in the desktop interface of BDStyler 1.0. The **Disc** tab of the
+Android application shows them all; on a computer, change them in the project file.
+
+| Setting | Field | Default | Values |
+|---|---|---|---|
+| Name of the disc | `disc.volume_label` | `"BDSTYLER"` | any text; on the disc, letters A–Z, digits and `_`, 32 characters at most ([How a disc is built](01-how-a-disc-is-built.md#the-iso-image)) |
+| Frame rate | `disc.frame_rate` | 23.976 | 24000/1001, 25/1 or 30000/1001 ([Video and audio](02-video-and-audio.md#the-frame-rate-of-the-disc)) |
+| What the disc does when it is put in | `first_play` | the main menu | an action ([Menus in depth](04-menus-in-depth.md#main-menu-first-play-and-top-menu)) |
+
+To change them safely:
+
+1. Save the project and close it in BDStyler (or quit BDStyler).
+2. Make a copy of the `.bdstyler` file.
+3. Open the file in a plain-text editor (Notepad on Windows, for instance), change the value, and save it
+   in UTF-8.
+4. Open the project in BDStyler. If the file is no longer valid JSON, or a value has the wrong kind,
+   BDStyler says where; put the copy back if needed.
+
+A disc named after the wedding, at 25 frames per second:
+
+```json
+"disc": {
+  "volume_label": "OUR_WEDDING",
+  "frame_rate": {"numerator": 25, "denominator": 1},
+  …
+}
+```
+
+A disc that plays a title as soon as it is put in, instead of showing the main menu: give `first_play` the
+`id` of that title, taken from its entry in `titles`:
+
+```json
+"first_play": {
+  "kind": "jump_title",
+  "title_id": "491a82817921474d9c694e6fa82186dd",
+  "menu_id": null,
+  "chapter_number": 1,
+  "stream_number": null
+}
+```
+
+`"kind": "jump_menu"` with `"menu_id": null` puts back the main menu.
+
+The volume label can be checked without compiling: `bdstyler-cli validate` warns when it is changed for the
+disc ([The command line](07-command-line.md)).
+
+Next: [The command line](07-command-line.md).
