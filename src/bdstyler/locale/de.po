@@ -3331,6 +3331,16 @@ msgstr "Der Befehl ist leer."
 
 #: bdstyler/encoders/ffmpeg.py
 #, python-brace-format
+msgid "ffmpeg n'a produit aucune image à l'instant {seconds:.3f} s."
+msgstr "ffmpeg hat bei {seconds:.3f} s kein Bild erzeugt."
+
+#: bdstyler/encoders/ffmpeg.py
+#, python-brace-format
+msgid "ffmpeg a rendu une image de taille inattendue ({count} octets)."
+msgstr "ffmpeg hat ein Bild unerwarteter Größe geliefert ({count} Bytes)."
+
+#: bdstyler/encoders/ffmpeg.py
+#, python-brace-format
 msgid "ffmpeg s'est arrêté en erreur (code {returncode}) : {detail}"
 msgstr "ffmpeg wurde mit einem Fehler beendet (Code {returncode}): {detail}"
 
@@ -3437,6 +3447,12 @@ msgstr "„{path}“ kann nicht erneut gelesen werden: {error}"
 #, python-brace-format
 msgid "« {name} » s'est arrêté en erreur (code {returncode}) : {detail}"
 msgstr "„{name}“ wurde mit einem Fehler beendet (Code {returncode}): {detail}"
+
+#: bdstyler/encoders/runner.py
+#, python-brace-format
+msgid "« {name} » n'a pas terminé en {seconds:g} s : il a été arrêté."
+msgstr ""
+"„{name}“ ist nach {seconds:g} s nicht fertig geworden und wurde abgebrochen."
 
 #: bdstyler/encoders/tools.py
 msgid ""
@@ -4168,6 +4184,23 @@ msgid "Remplace les chapitres par ceux que contient la vidéo."
 msgstr "Ersetzt die Kapitel durch die im Video enthaltenen."
 
 #: bdstyler/gui/chapter_editor.py
+msgid "Ajouter ici"
+msgstr "Hier hinzufügen"
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Ajoute un chapitre à l'instant de l'image affichée."
+msgstr "Fügt ein Kapitel zum Zeitpunkt des angezeigten Bildes hinzu."
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Déplacer ici"
+msgstr "Hierhin verschieben"
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Déplace le chapitre sélectionné à l'instant de l'image affichée."
+msgstr ""
+"Verschiebt das ausgewählte Kapitel zum Zeitpunkt des angezeigten Bildes."
+
+#: bdstyler/gui/chapter_editor.py
 msgid "Toutes les"
 msgstr "Alle"
 
@@ -4200,6 +4233,20 @@ msgid "{count} chapitre repris du fichier."
 msgid_plural "{count} chapitres repris du fichier."
 msgstr[0] "{count} Kapitel aus der Datei übernommen."
 msgstr[1] "{count} Kapitel aus der Datei übernommen."
+
+#: bdstyler/gui/chapter_slider.py
+msgid "Position dans la vidéo"
+msgstr "Position im Video"
+
+#: bdstyler/gui/chapter_slider.py
+msgid ""
+"Flèches : une image. Maj + flèches : une seconde. Page précédente ou "
+"suivante : 10 secondes. Ctrl + Page précédente ou suivante : une minute. "
+"Début ou Fin : le début ou la dernière image."
+msgstr ""
+"Pfeiltasten: ein Bild. Umschalt + Pfeiltasten: eine Sekunde. Bild auf oder "
+"Bild ab: 10 Sekunden. Strg + Bild auf oder Bild ab: eine Minute. Pos1 oder "
+"Ende: der Anfang oder das letzte Bild."
 
 #: bdstyler/gui/commands.py bdstyler/gui/operations.py
 msgid "Ajouter un élément"
@@ -4565,6 +4612,112 @@ msgstr "Titel nicht gefunden: {title_id}"
 #: bdstyler/gui/document.py
 msgid "L'ordre demandé ne correspond pas aux éléments du menu"
 msgstr "Die angeforderte Reihenfolge passt nicht zu den Elementen des Menüs"
+
+#: bdstyler/gui/frame_loader.py
+msgid "La lecture de l'image a échoué de façon inattendue."
+msgstr "Das Bild konnte aus unerwartetem Grund nicht gelesen werden."
+
+#: bdstyler/gui/frame_picker.py
+msgid "Choisir l'image de la vignette"
+msgstr "Bild der Miniatur wählen"
+
+#: bdstyler/gui/frame_picker.py bdstyler/gui/properties_panel.py
+msgid "HH:MM:SS.mmm"
+msgstr "HH:MM:SS.mmm"
+
+#: bdstyler/gui/frame_picker.py bdstyler/gui/properties_panel.py
+msgid "Instant de la vignette"
+msgstr "Zeitpunkt der Miniatur"
+
+#: bdstyler/gui/frame_picker.py
+msgid "Choisir cette image"
+msgstr "Dieses Bild wählen"
+
+#: bdstyler/gui/frame_picker.py bdstyler/gui/frame_preview.py
+#: bdstyler/gui/properties_panel.py
+msgid "Instant"
+msgstr "Zeitpunkt"
+
+#: bdstyler/gui/frame_preview.py
+msgid "Ce titre attend encore sa vidéo."
+msgstr "Dieser Titel wartet noch auf sein Video."
+
+#: bdstyler/gui/frame_preview.py
+msgid "La vidéo n'est pas encore analysée."
+msgstr "Das Video wurde noch nicht analysiert."
+
+#: bdstyler/gui/frame_preview.py
+msgid "Ce fichier ne contient pas de vidéo."
+msgstr "Diese Datei enthält kein Video."
+
+#: bdstyler/gui/frame_preview.py
+msgid "Le fichier vidéo est introuvable."
+msgstr "Die Videodatei wurde nicht gefunden."
+
+#: bdstyler/gui/frame_preview.py
+msgid "Pas d'image à cet instant."
+msgstr "Kein Bild zu diesem Zeitpunkt."
+
+#: bdstyler/gui/frame_preview.py
+#, python-brace-format
+msgid "L'image n'a pas pu être lue : {detail}"
+msgstr "Das Bild konnte nicht gelesen werden: {detail}"
+
+#: bdstyler/gui/frame_preview.py
+msgid "Image de la vidéo"
+msgstr "Videobild"
+
+#: bdstyler/gui/frame_preview.py
+msgid "Reculer de dix secondes"
+msgstr "Zehn Sekunden zurück"
+
+#: bdstyler/gui/frame_preview.py
+msgid "Page suivante"
+msgstr "Bild ab"
+
+#: bdstyler/gui/frame_preview.py
+msgid "Reculer d'une seconde"
+msgstr "Eine Sekunde zurück"
+
+#: bdstyler/gui/frame_preview.py
+msgid "Maj + ←"
+msgstr "Umschalt + ←"
+
+#: bdstyler/gui/frame_preview.py
+msgid "Image précédente"
+msgstr "Vorheriges Bild"
+
+#: bdstyler/gui/frame_preview.py
+msgid "Image suivante"
+msgstr "Nächstes Bild"
+
+#: bdstyler/gui/frame_preview.py
+msgid "Avancer d'une seconde"
+msgstr "Eine Sekunde vor"
+
+#: bdstyler/gui/frame_preview.py
+msgid "Maj + →"
+msgstr "Umschalt + →"
+
+#: bdstyler/gui/frame_preview.py
+msgid "Avancer de dix secondes"
+msgstr "Zehn Sekunden vor"
+
+#: bdstyler/gui/frame_preview.py
+msgid "Page précédente"
+msgstr "Bild auf"
+
+#: bdstyler/gui/frame_preview.py
+msgid ""
+"Si ce titre est copié sans réencodage, le chapitre commencera à l'image clé "
+"la plus proche, qui peut différer de l'image affichée."
+msgstr ""
+"Wird dieser Titel ohne Neukodierung kopiert, beginnt das Kapitel beim "
+"nächsten Schlüsselbild, das vom angezeigten Bild abweichen kann."
+
+#: bdstyler/gui/frame_preview.py
+msgid "Lecture de l'image…"
+msgstr "Bild wird gelesen…"
 
 #: bdstyler/gui/icon.py
 msgid "Qt n'a pas pu encoder l'image en PNG."
@@ -6206,24 +6359,24 @@ msgid "(aucune — texte seul)"
 msgstr "(keine — nur Text)"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Vignette"
-msgstr "Miniatur"
-
-#: bdstyler/gui/properties_panel.py
 msgid "Titre source"
 msgstr "Quelltitel"
 
 #: bdstyler/gui/properties_panel.py
-msgid "HH:MM:SS.mmm"
-msgstr "HH:MM:SS.mmm"
+msgid "Choisir sur l'image…"
+msgstr "Auf dem Bild wählen…"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Instant de la vignette"
-msgstr "Zeitpunkt der Miniatur"
+msgid "Choisissez d'abord le titre source de la vignette."
+msgstr "Wählen Sie zuerst den Quelltitel der Miniatur aus."
 
 #: bdstyler/gui/properties_panel.py
-msgid "Instant"
-msgstr "Zeitpunkt"
+msgid "Ouvre l'image de la vidéo pour choisir l'instant de la vignette."
+msgstr "Öffnet das Bild des Videos, um den Zeitpunkt der Miniatur zu wählen."
+
+#: bdstyler/gui/properties_panel.py
+msgid "Vignette"
+msgstr "Miniatur"
 
 #: bdstyler/gui/properties_panel.py
 msgid "(aucun)"

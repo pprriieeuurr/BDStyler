@@ -1,0 +1,319 @@
+"""What the picture of a title at an instant asks of the model, without Qt.
+
+The chapter editor shows the picture of a title where a chapter would start, and the properties
+panel the one of a button's thumbnail. Everything that is not drawing or threading is here, so
+that the interface and the tests share it:
+
+* :func:`availability` and :func:`frame_source`: can the title show a picture, and from which
+  file, stream and rate;
+* the arithmetic of the pictures (:func:`frame_index`, :func:`frame_time_ms`, :func:`snap`,
+  :func:`step_frames`, :func:`step_seconds`, :func:`last_frame_ms`), in whole numbers: the chapters
+  of the model are whole milliseconds and 23.976 pictures a second is not a whole number of them;
+* :class:`FrameKey` and :class:`FrameCache`: pictures already extracted, kept within a budget of
+  bytes;
+* :func:`extract_for_preview`: the picture that a key stands for, extracted.
+
+Extracting a picture is :func:`bdstyler.encoders.ffmpeg.extract_frame`; its pictures are the
+:class:`~bdstyler.encoders.ffmpeg.Frame` that the cache holds. The interface asks for them here
+(``Frame`` and ``NoFrameError`` are re-exported), as it does not call the encoders itself.
+"""
+
+from __future__ import annotations
+
+import stat
+from collections import OrderedDict
+from dataclasses import dataclass
+from enum import StrEnum
+from fractions import Fraction
+from pathlib import Path
+from typing import Final
+
+from bdstyler.encoders.ffmpeg import Frame, NoFrameError, extract_frame
+from bdstyler.models import MediaInfo, ScanType, Title, VideoStreamInfo
+from bdstyler.tasks import CancelCheck
+
+__all__ = [
+    "DEFAULT_BUDGET",
+    "Frame",
+    "FrameCache",
+    "FrameKey",
+    "FrameSource",
+    "NoFrameError",
+    "Stamp",
+    "Unavailable",
+    "availability",
+    "extract_for_preview",
+    "frame_index",
+    "frame_key",
+    "frame_source",
+    "frame_time_ms",
+    "last_frame_index",
+    "last_frame_ms",
+    "snap",
+    "step_frames",
+    "step_seconds",
+]
+
+#: Bytes of pictures that a cache keeps: 54 pictures of 640x360 (921,600 bytes each).
+DEFAULT_BUDGET: Final = 48 * 1024 * 1024
+#: Rate of the pictures when the analysis gives none that can be used: only the size of a step.
+_UNKNOWN_RATE: Final = Fraction(25)
+#: Above this rate two pictures are less than 2 ms apart, so the milliseconds of a time no longer
+#: tell them apart (and :func:`bdstyler.encoders.ffmpeg.frame_command` would pick the wrong one).
+_MAX_RATE: Final = Fraction(500)
+
+#: The file as it was when it was read: modification time (ns) and size, the same pair at the
+#: next call if the file has not been replaced.
+Stamp = tuple[int, int]
+
+
+class Unavailable(StrEnum):
+    """Why a title cannot show a picture."""
+
+    #: The title still waits for its video (a template's slot).
+    SLOT = "slot"
+    #: The video has not been analysed (or the analysis failed), so its duration is unknown.
+    NOT_ANALYSED = "not_analysed"
+    #: The file has no video stream.
+    NO_VIDEO = "no_video"
+    #: The file is not there any more (moved, deleted, a drive that is not plugged in).
+    MISSING = "missing"
+
+
+@dataclass(frozen=True, slots=True)
+class FrameSource:
+    """Where the pictures of a title come from and the rate of their arithmetic."""
+
+    path: Path
+    #: Index of the video stream in the file (the one the encoder maps).
+    stream: int
+    duration_ms: int
+    #: Pictures a second: that of the analysis, :data:`_UNKNOWN_RATE` when it gives none.
+    fps: Fraction
+    #: The pictures are fields woven together: the preview deinterlaces them.
+    interlaced: bool
+    stamp: Stamp
+
+
+@dataclass(frozen=True, slots=True)
+class FrameKey:
+    """What a picture is: the file as it was, the stream, the instant, the width asked and
+    whether it was deinterlaced. Two requests with the same key give the same picture.
+    """
+
+    path: Path
+    stamp: Stamp
+    stream: int
+    time_ms: int
+    width: int
+    deinterlace: bool
+
+
+def _analysed(title: Title) -> tuple[Path, MediaInfo, VideoStreamInfo] | Unavailable:
+    """The path, the analysis and the video stream of the title, or what is missing."""
+    path, media = title.source_path, title.media
+    if path is None:  # a slot (core.slots.is_slot)
+        return Unavailable.SLOT
+    if media is None or media.duration_ms <= 0:
+        return Unavailable.NOT_ANALYSED
+    if media.video is None:
+        return Unavailable.NO_VIDEO
+    return path, media, media.video
+
+
+def _rate(video: VideoStreamInfo) -> Fraction:
+    """Pictures a second of the video: the analysed rate if it can be told in milliseconds."""
+    if video.frame_rate is not None:
+        rate = Fraction(video.frame_rate.numerator, video.frame_rate.denominator)
+        if rate <= _MAX_RATE:
+            return rate
+    return _UNKNOWN_RATE
+
+
+def availability(title: Title) -> Unavailable | None:
+    """Why the title cannot show a picture, ``None`` if it can.
+
+    Reads the model only: no file is touched, so it is cheap enough to ask after every edit.
+    :func:`frame_source` also looks at the file.
+    """
+    found = _analysed(title)
+    return found if isinstance(found, Unavailable) else None
+
+
+def frame_source(title: Title) -> FrameSource | Unavailable:
+    """The source of the pictures of the title, or why there is none.
+
+    Takes one ``stat`` of the file (the only access to it): :attr:`Unavailable.MISSING` if it is
+    not there or not a regular file. The duration is that of the video stream when the analysis
+    gives it, the file's otherwise.
+    """
+    found = _analysed(title)
+    if isinstance(found, Unavailable):
+        return found
+    path, media, video = found
+    try:
+        status = path.stat()
+    except (OSError, ValueError):  # ValueError: a NUL character in the path
+        return Unavailable.MISSING
+    if not stat.S_ISREG(status.st_mode):
+        return Unavailable.MISSING
+    duration = video.duration_ms
+    if duration is None or duration <= 0:
+        duration = media.duration_ms
+    return FrameSource(
+        path=path,
+        stream=video.index,
+        duration_ms=duration,
+        fps=_rate(video),
+        interlaced=video.scan_type is ScanType.INTERLACED,
+        stamp=(status.st_mtime_ns, status.st_size),
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Arithmetic of the pictures
+# --------------------------------------------------------------------------- #
+# Picture k shows at ``k * 1000 * den / num`` ms, rounded down to the millisecond: that is
+# also the instant that ``extract_frame`` is asked for, and it still gives picture k (the
+# instant is less than a millisecond before the picture, and the one before is more than 2 ms
+# earlier). Rounding down is what makes ``frame_index(frame_time_ms(k)) == k``.
+
+
+def frame_index(source: FrameSource, time_ms: int) -> int:
+    """Number of the first picture that shows at ``time_ms`` or after: the one that extraction
+    gives for that instant. Not limited to the video: negative before it, past the last picture
+    after it (see :func:`snap`).
+    """
+    return -((-time_ms * source.fps.numerator) // (1000 * source.fps.denominator))
+
+
+def frame_time_ms(source: FrameSource, index: int) -> int:
+    """Instant, in whole milliseconds, at which picture ``index`` shows."""
+    return index * 1000 * source.fps.denominator // source.fps.numerator
+
+
+def last_frame_index(source: FrameSource) -> int:
+    """Number of the last picture: the last one that ends by the end of the video.
+
+    The duration is a whole number of milliseconds taken from a time that was rounded, so one
+    millisecond of slack is allowed: a video of 2157 pictures at 24000/1001 (89964.875 ms) is
+    89964 or 89965 ms long and has 2157 pictures either way.
+    """
+    pictures = (source.duration_ms + 1) * source.fps.numerator // (1000 * source.fps.denominator)
+    return max(0, pictures - 1)
+
+
+def last_frame_ms(source: FrameSource) -> int:
+    """Instant of the last picture: the end of what a slider or a typed time can reach."""
+    return frame_time_ms(source, last_frame_index(source))
+
+
+def _clamped(source: FrameSource, index: int) -> int:
+    return min(max(index, 0), last_frame_index(source))
+
+
+def snap(source: FrameSource, time_ms: int) -> int:
+    """Instant of the picture shown at ``time_ms``, kept within the video."""
+    return frame_time_ms(source, _clamped(source, frame_index(source, time_ms)))
+
+
+def step_frames(source: FrameSource, time_ms: int, frames: int) -> int:
+    """Instant ``frames`` pictures after (before, if negative) the picture shown at ``time_ms``,
+    kept within the video: the start is snapped to its picture, the result is too.
+    """
+    return frame_time_ms(source, _clamped(source, frame_index(source, time_ms) + frames))
+
+
+def step_seconds(source: FrameSource, time_ms: int, seconds: int) -> int:
+    """Instant ``seconds`` after (before, if negative) the picture shown at ``time_ms``.
+
+    A step is the whole number of pictures that make about that many seconds (24 for one second
+    at 23.976 pictures a second, 1.001 s), not a number of milliseconds: that is how a step
+    forward followed by the same step back comes to the same picture, whatever the rate.
+    """
+    if seconds == 0:
+        return snap(source, time_ms)
+    pictures = max(1, int(abs(seconds) * source.fps + Fraction(1, 2)))
+    return step_frames(source, time_ms, pictures if seconds > 0 else -pictures)
+
+
+def frame_key(source: FrameSource, time_ms: int, width: int) -> FrameKey:
+    """The key of the picture of ``source`` at ``time_ms``, ``width`` pixels wide."""
+    return FrameKey(
+        path=source.path,
+        stamp=source.stamp,
+        stream=source.stream,
+        time_ms=time_ms,
+        width=width,
+        deinterlace=source.interlaced,
+    )
+
+
+def extract_for_preview(key: FrameKey, cancel: CancelCheck) -> Frame:
+    """The picture that ``key`` stands for: one ffmpeg run, which lasts as long as the file takes
+    to read and stops, killed, as soon as ``cancel`` says so (``OperationCancelled``).
+
+    Blocking, so the interface runs it in a thread. The errors are those of
+    :func:`~bdstyler.encoders.ffmpeg.extract_frame`: ``ToolError`` for ffmpeg missing or failing
+    or the time limit (``NoFrameError`` when it writes no picture).
+    """
+    return extract_frame(
+        key.path,
+        key.time_ms / 1000,
+        stream=key.stream,
+        width=key.width,
+        deinterlace=key.deinterlace,
+        cancel=cancel,
+    )
+
+
+class FrameCache:
+    """Pictures already extracted, within a budget of bytes: the one used least recently goes
+    first once they weigh more than that.
+
+    A picture that alone weighs more than the budget is not kept. A failure is not a picture:
+    the caller puts nothing for it, so the next request tries again. Not thread-safe: only the
+    interface thread touches it.
+    """
+
+    def __init__(self, budget_bytes: int = DEFAULT_BUDGET) -> None:
+        if budget_bytes < 0:
+            raise ValueError("a budget in bytes is not negative")
+        self._budget = budget_bytes
+        self._frames: OrderedDict[FrameKey, Frame] = OrderedDict()
+        self._nbytes = 0
+
+    def __len__(self) -> int:
+        return len(self._frames)
+
+    @property
+    def nbytes(self) -> int:
+        """Bytes of the pictures kept."""
+        return self._nbytes
+
+    def get(self, key: FrameKey) -> Frame | None:
+        """The picture, which becomes the most recently used, or ``None``."""
+        frame = self._frames.get(key)
+        if frame is not None:
+            self._frames.move_to_end(key)
+        return frame
+
+    def put(self, key: FrameKey, frame: Frame) -> None:
+        """Keeps the picture (as the most recently used) and drops the oldest ones that no
+        longer fit.
+        """
+        size = len(frame.rgba)
+        if size > self._budget:
+            return
+        previous = self._frames.pop(key, None)
+        if previous is not None:
+            self._nbytes -= len(previous.rgba)
+        self._frames[key] = frame
+        self._nbytes += size
+        while self._nbytes > self._budget:
+            _, oldest = self._frames.popitem(last=False)
+            self._nbytes -= len(oldest.rgba)
+
+    def clear(self) -> None:
+        self._frames.clear()
+        self._nbytes = 0

@@ -215,7 +215,9 @@ disc. If not, the checks say why, and the video is encoded.
 The chapters cannot become key pictures where the project places them, as an encoding makes them: each one
 moves onto the nearest IDR picture that a player can start from. Two chapters on the same picture would
 shift the numbers of the following ones, and the menus would jump to the wrong scene: the copy is then
-refused.
+refused. The picture that the chapter editor shows at a chapter is the one of the source video at that
+instant, so for a copy it can differ from the picture the chapter will start on; the editor says so under
+the picture.
 
 A copy that fails the examination is deleted, and the video is encoded after all, with a warning. Copied
 videos are made first; with **Fitted to the disc**, the other movies share what they leave.

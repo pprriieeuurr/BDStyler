@@ -297,10 +297,16 @@
   selecting a title): name, file and
   analysis; end of playback (main menu, a menu, another title, stop) and video processing; **chapter editor**
   (`HH:MM:SS.mmm` input in the table or with the keyboard, adding after the last one, deletion, **automatic
-  chapters** every N minutes, chapters taken from the file); **audio tracks** (check, order, language code)
+  chapters** every N minutes, chapters taken from the file) with, above its table, **the picture of the
+  title** at an instant (`gui/frame_preview.py`: a slider with a tick per chapter, steps of one picture, one
+  second, ten seconds or a minute, the instant in `HH:MM:SS.mmm`), **"Add here"** and **"Move here"** to put
+  a chapter at the instant shown, and, for a copied video, a note that its chapters will move onto key
+  pictures; where no picture can be shown (a slot, a video not analysed, a file gone) a message takes its
+  place and the typed input still works; **audio tracks** (check, order, language code)
   with, for each one, its number on the disc and what it becomes (copied or AC-3); **subtitles** (see
   below). Each change is an undo step; refusals (duplicate, instant outside the video, last track unchecked,
-  invalid language) are shown in the panel.
+  invalid language) are shown in the panel. In the properties of a button, **"Choose on the picture…"**
+  (`gui/frame_picker.py`) opens the same picture in a dialog to choose the instant of its video thumbnail.
 * **Subtitles**: the video's tracks (SRT/ASS/WebVTT/mov_text text, or PGS) and **SRT files** added to the
   title (language guessed from the name: `film.fr.srt` → `fre`), checked, ordered (= numbers on the disc,
   targeted by "Choose subtitles n") and, optionally, one track **shown when the title starts**. At compile
@@ -438,6 +444,9 @@ BDStyler/
 │  │  │                                 the size gauge, the undo texts and the editor of Android
 │  │  ├─ diagnosis.py                ✅ diagnosis of a finished disc: judges, libbluray (ffprobe), report in words
 │  │  ├─ playback.py                 ✅ the disc played without picture: menus, chapters, ends, tracks, Top Menu
+│  │  ├─ frames.py                   ✅ the picture of a title at an instant: who can show one, exact picture arithmetic
+│  │  │                                 (steps, last picture), the cache of pictures, `extract_for_preview` (the one door
+│  │  │                                 of the interface to ffmpeg for a picture)
 │  │  ├─ settings.py                 ✅ preferences (JSON): ffmpeg folder, language, interface, main color,
 │  │  │                                 recent projects
 │  │  ├─ logs.py                     ✅ journal of the application (logging): rotating file, crash file, what runs
@@ -445,9 +454,9 @@ BDStyler/
 │  │
 │  ├─ encoders/                      wrappers around the external tools (imported on demand)
 │  │  ├─ iso.py                      ✅ IsoBackend + UdfkitBackend: UDF 2.50 + metadata; manifest and read-back, cancellable
-│  │  ├─ runner.py                   ✅ cancellable process: line-by-line output, error tail, terminate/kill
+│  │  ├─ runner.py                   ✅ cancellable process: line-by-line output, error tail, terminate/kill; run_capture: whole stdout as bytes, timeout
 │  │  ├─ ffprobe.py                  ✅ analysis → MediaInfo (pure command, tolerant JSON reply, timeout)
-│  │  ├─ ffmpeg.py                   ✅ run followed through -progress (fraction, explained failure, cancellation)
+│  │  ├─ ffmpeg.py                   ✅ run followed through -progress (fraction, explained failure, cancellation); frame_command / extract_frame: one exact RGBA picture at an instant
 │  │  ├─ tools.py                    ✅ where ffmpeg and ffprobe are: folder at the head of PATH, version, libx264
 │  │  └─ tsmuxer.py                  🔜 .meta file + execution (titles without menus)
 │  │
@@ -529,6 +538,8 @@ BDStyler/
 │     ├─ project_files.py            ✅ new, open, recent, save, missing files, recovery at startup
 │     │                                 (`ProjectFiles`, base class)
 │     ├─ background.py               ✅ a task outside the interface thread, behind a dialog that can stop it
+│     ├─ frame_loader.py             ✅ the pictures of a title, one extraction at a time off the interface thread, the
+│     │                                 latest request wins, threads joined at quit (`FrameLoader`, `stop_all_jobs`)
 │     ├─ template_dialog.py          ✅ start dialog of the legacy interface: gallery of the templates, choice
 │     │                                 of a variant (both shared with the File view), recent projects
 │     ├─ template_files.py           ✅ templates in the window: new project, save as template, import,
@@ -552,8 +563,16 @@ BDStyler/
 │     │  └─ geometry.py              ✅ resize computation (pure)
 │     ├─ title_panel.py              ✅ "Title" panel: identity, end of playback, video, audio and subtitle tracks
 │     ├─ track_table.py              ✅ track table shared by its audio and subtitle lists
-│     ├─ chapter_editor.py           ✅ chapter editor (input, adding, deleting, automatic)
-│     ├─ media_browser.py            🔜 media browser / timeline (preview, thumbnails)
+│     ├─ chapter_editor.py           ✅ chapter editor (input, adding, deleting, automatic), the picture above its
+│     │                                 table, "Add here" / "Move here"
+│     ├─ frame_preview.py            ✅ the picture of a title at an instant, with slider, steps and the instant in
+│     │                                 `HH:MM:SS.mmm`; asks only when shown, one picture at a time, a message in its
+│     │                                 place when there is none (`FramePreview`)
+│     ├─ chapter_slider.py           ✅ the slider of the preview: milliseconds, a tick per chapter, keys by picture,
+│     │                                 second and minute (`ChapterSlider`)
+│     ├─ frame_picker.py             ✅ "Choose on the picture…": the dialog that picks the instant of a button's
+│     │                                 thumbnail on the picture of its title (`FramePickerDialog`)
+│     ├─ media_browser.py            🔜 media browser / timeline
 │     ├─ compile_dialog.py           ✅ "Compile disc": outputs, checks, QThread, progress, cancellation, burn
 │     ├─ size_gauge.py               ✅ the size gauge: text, hatched bar, tooltip, menu of the disc and of the
 │     │                                 quality of the video (built from `core/disc_choices.py`), lock; `StatusRoom`:
@@ -704,6 +723,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **Templates drawn with the editor's own elements**, in code (`core/templates.py`) | No image file to ship or license, every part stays editable (texts, shapes, buttons, colors), the texts follow the interface language like those of an empty project, and a test builds, validates and compiles each template. Thumbnails are left out: they are not burned yet. Fonts are common ones (Arial, Georgia, Verdana, Trebuchet MS, Impact); Qt substitutes a missing one, and the editor shows exactly what will be burned. |
 | **A slot is a title without a video** (`source_path` is `None`), not a new kind of object | Buttons, end of playback and startup already designate titles by identifier: filling a slot is setting fields of a title (one undo step), the file format does not change, and an old project simply has no slot. Removing the empty slots is planned on the model alone (`plan_slot_removal`), then applied through the usual undoable commands. |
 | **Chapters made for the chapter buttons only when the video has none** | A template's chapter menu must work with a home video (no chapters); but the real chapters of a movie or of a concert are worth more than an even split: they are kept, and the validation points at the buttons left over (as at a video too short for a chapter a second). The disc of videos of the Android application removes those buttons (`films_disc.remove_missing_chapters`). |
+| **One ffmpeg call per picture, picked by its timestamp, off the interface thread** (`encoders/ffmpeg.py` `frame_command`, `core/frames.py`, `gui/frame_loader.py`) | The picture of a title at an instant is what a chapter or a thumbnail is placed on, so it must be the right one, whatever the container: `-ss` alone is exact on mkv and mp4 but, measured on ffmpeg 6.1, lands 1 to 45 pictures off on MPEG-TS and writes nothing near the end. The command therefore seeks only to skip ahead (`-copyts -start_at_zero -ss T-5`, five seconds before the instant) and lets `select=gte(t\,T-0.0005)` take the first picture at or after it, on the real timestamps. That skip is exact only if it lands on a key frame, which a container without an index (MPEG-TS, M2TS, MPEG-PS) does not do: ffmpeg lands anywhere near it and the decoder gives nothing before the next key frame, so with key frames more than five seconds apart (libx264's default of 250 pictures is 10 s) about half of the instants would show the picture of the next key frame, up to five seconds late, and the last seconds of a file none. A second branch of the filter graph (`split`, `select=eq(n\,0)`, `showinfo`) therefore reports the time of the first picture that the decoder gave: if it is before the instant (or at it, within 2 ms) every picture up to the instant was seen and the choice is right on any container and at any picture rate, and if it is after it, or no picture came, `extract_frame` repeats the run with a margin four times larger (5, 20, 80 s, up to the whole file), all within the one 30 s limit; a lost report only costs those runs, never a wrong picture. On mkv and mp4 the first run is sure whenever the source has a picture in the five seconds before the instant; a key frame every 10 s on a transport stream costs a second run on half of the instants (measured on a 1080p file: 1.0 s instead of 0.3 s); the half millisecond absorbs the double that falls one ulp below the decimal text when the instant is exactly a picture (every 24th one of 24000/1001, in mp4) and is far under the distance between two pictures (41.7 ms at 23.976). Every instant the interface offers is first snapped to a picture in whole numbers (`core/frames.py`: 20000 ms becomes 20020 at 23.976, the last picture of a 60 s title is at 59934 ms), so the instant read is the one that was extracted and a good chapter start. One run per picture, no decoder kept open: a held key would queue seconds of work, so `FrameLoader` runs one extraction at a time in a `QThread` and keeps only the latest request (what it was extracting is killed), seeks are debounced (150 ms), nothing is asked while the preview is hidden, and the threads are joined when the application quits (`stop_all_jobs`). What is shown is the picture of the *source*: a title that is copied without re-encoding (REMUX) gets its chapters on the nearest IDR picture, which can differ from the one shown (the editor says so), and a frame-rate conversion can shift the key frame the encoder forces by one picture. |
 | **Tables re-read after their signal, never during it** (`QTimer.singleShot(0, …)`) | Rebuilding a `QTableWidget` inside its own `itemChanged` destroys the item still being edited: re-reading the model is deferred by one turn of the event loop. |
 | **Recovery copies beside the project, never over it** (`core/recovery.py`) | An autosave that writes the project file decides in the user's place and destroys the last state they chose to keep. The copy goes to the configuration folder, named after its session, its paths written in full (it is not next to the files of the project); opening it gives back a project marked as modified, and saving stays a decision. |
 | **A lock per session tells the dead from the living** (`QLockFile`, `gui/recovery.py`) | A copy on disk belongs either to a BDStyler that still runs (two windows are allowed) or to one that died. Qt's lock knows whether the process that took it is alive, on each system: a copy whose lock can be taken is orphaned. No age rule (`setStaleLockTime(0)`): a session lasts for hours. The lock is held by the interface, the files are read and written by `core/`, without Qt. |
@@ -958,6 +978,24 @@ the others (SPIKE_BDMVKIT §7).
   and the changelog name alike; and the entry point itself: `main()` with and without a project, then **in a
   separate process, with an option of Qt before the project**. No test may open a modal dialog (the
   suite would wait for ever): the windows of these tests fail on any question they did not replace.
+* **The picture of a title** (chapter editor and thumbnail dialog): the arithmetic on its own (the snapped
+  instants and the steps at 23.976, 25 and 29.97 pictures a second, the last picture, the cache within its
+  budget), the ffmpeg command (every option, the seek margin, the half millisecond, a failing or silent
+  ffmpeg, a stop that kills the process), then the widgets over **a fake extractor** that records what it
+  is asked, so that no window test starts a process: one request per burst of keys, the latest instant wins,
+  nothing asked while hidden, every state of the message that replaces the picture, the slider's keys. The
+  editor is driven by its table, its keyboard and its buttons: the preview follows the selected row but never
+  moves under a refresh, "Add here" and "Move here" are one undo step each, the ticks follow every change of
+  the chapters; the thumbnail dialog is checked for typing that is never rewritten under the cursor, Enter,
+  Cancel and the instants past the end, and in each window for one end-to-end choice with its undo. The
+  **exactness** is checked with **the real ffmpeg** on clips whose every picture is different
+  (`numbered_clip`, `reference_frames`): in mkv, mp4, MPEG-TS and m2ts, and in a transport stream that does
+  not start at zero, an instant gives the first picture at or after it, and at 24000/1001 pictures a second
+  every picture is found on its own time (where the instant is exactly that of a picture, the pitfall of
+  the comparison in floating point); in the editor, a chapter added at picture *k* is extracted back as
+  that picture. After each test, the fixtures of the interface also stop every extraction thread and fail
+  if one is left running (a thread outliving its test would take a later one down with it), and flush the
+  `DeferredDelete` events of the widgets told to `deleteLater`, which `processEvents` does not do.
 * **The editor of the Android application**: every change that it makes on the core, the file written back
   and its paths, the recovery copy, undo and redo; the same result as the desktop editor for the same
   command on an element (`tests/gui/test_android_parity.py`); and, since no test can run its screens, the
@@ -1080,7 +1118,10 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    (Video copy without re-encoding: done in step 8, experimental.)
 4. ✅ **"Title" panel** (2026-12-02): chapter editor (input, automatic, taken from the file), choice and order
    of the audio tracks, language, end of playback, video processing — `gui/title_panel.py`,
-   `gui/chapter_editor.py`, `core/tracks.py`, undoable operations in `gui/operations.py`.
+   `gui/chapter_editor.py`, `core/tracks.py`, undoable operations in `gui/operations.py`. Since release
+   1.0.0 (unreleased): the **picture of the title** above the chapter table, with "Add here" and "Move here",
+   and the instant of a button's thumbnail chosen on that picture (`core/frames.py`, `gui/frame_loader.py`,
+   `gui/frame_preview.py`, `gui/chapter_slider.py`, `gui/frame_picker.py`).
 5. ✅ **Compilation from the interface** (2026-12-02): `encoders/runner.py` (cancellable process),
    `encoders/ffmpeg.py` (`-progress`), movies encoded by our own call to ffmpeg (`bdmvkit`'s command checked
    by a test), `core/pipeline.py` (check, prepare, execute, clean up), `gui/compile_dialog.py` (`QThread`,

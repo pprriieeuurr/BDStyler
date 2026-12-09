@@ -11,6 +11,9 @@ Layout:
 * ``painting``       — painters of the elements, shared by the editor and the future rasterization.
 * ``menu_editor/``   — WYSIWYG editor: scene, view, graphics items, handles.
 * ``properties_panel`` / ``project_tree`` — side panels.
+* ``frame_loader``   — the pictures of a title, extracted one at a time off the interface thread.
+* ``frame_preview`` / ``chapter_slider`` — the picture of a title at an instant, and its slider.
+* ``frame_picker``   — the dialog that chooses a button's thumbnail instant on that picture.
 
 Dependency rule: the models (:mod:`bdstyler.models`) do not know Qt; only the modules of this
 package import PySide6.

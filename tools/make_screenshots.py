@@ -17,7 +17,8 @@ Steps:
 2. **sample project** ``WORK/Summer Holiday.bdstyler``, made from the "Series" template: its
    videos are added the way the window adds them (ffprobe analysis);
 3. **screenshots** of the project reopened in the modern interface: ``main-window.png``,
-   ``title-panel.png``, ``color-palette.png`` (its colors and the variants of its template),
+   ``title-panel.png`` (with the picture of the title, once ffmpeg has extracted it),
+   ``color-palette.png`` (its colors and the variants of its template),
    ``start-page.png`` (the templates, in the File view) and ``simulation.png``; then
    ``legacy-window.png``, the same project in the legacy interface;
 4. a **real compilation** (encoding, ``BDMV/`` folder, ISO image) in the dialog of the
@@ -63,6 +64,8 @@ from bdstyler.core.user_templates import TemplateStore
 from bdstyler.gui.app import create_application, install_language
 from bdstyler.gui.compile_dialog import CompileDialog, Phase
 from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.frame_loader import stop_all_jobs
+from bdstyler.gui.frame_preview import PreviewState
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.modern.format_pane import PROPERTIES
 from bdstyler.gui.modern.window import ModernWindow
@@ -363,6 +366,11 @@ def shoot_window(shooter: Shooter, window: ModernWindow, wanted: set[str]) -> No
     if "title-panel" in wanted:
         window.show_title(window.document.project.titles[0].id)
         window.statusBar().clearMessage()
+        # the picture of the title is extracted by ffmpeg in a thread: it is waited for
+        preview = window._title_panel.chapters.preview
+        wait_until(
+            shooter.app, lambda: preview.state is PreviewState.SHOWN, "the picture of the title", 60
+        )
         # the panel scrolls: its content is photographed whole, whatever the height of the window
         content = window._title_panel.widget()
         content.resize(content.width(), content.sizeHint().height())
@@ -573,6 +581,8 @@ def main(argv: list[str] | None = None) -> int:
     except ScreenshotError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
+    finally:
+        stop_all_jobs()  # no extraction (thread, ffmpeg) outlives the run
     print(f"{len(shooter.made)} image(s) in {args.out}")
     return 0
 

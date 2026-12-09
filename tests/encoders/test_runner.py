@@ -1,4 +1,5 @@
-"""Process launcher: output line by line, errors, cancellation — with real processes.
+"""Process launcher: output line by line or captured whole, errors, cancellation — with real
+processes.
 
 The programs started are small Python scripts (``sys.executable -c …``): they exist on every
 test machine and behave as asked (write, fail, linger).
@@ -6,15 +7,26 @@ test machine and behave as asked (write, fail, linger).
 
 from __future__ import annotations
 
+import os
+import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from bdstyler.encoders import runner
-from bdstyler.encoders.runner import ProcessError, ProcessResult, run_process
+from bdstyler.encoders.runner import (
+    CaptureResult,
+    ProcessError,
+    ProcessResult,
+    ProcessTimeout,
+    run_capture,
+    run_process,
+    timed_out,
+)
 from bdstyler.tasks import BackendUnavailableError, OperationCancelled
 
 #: The real class, kept before the ``spawned`` fixture replaces ``subprocess.Popen``.
@@ -179,3 +191,128 @@ class TestCancel:
                 grace_period=0.2,
             )
         assert killed == [True] and spawned[0].poll() is not None
+
+
+class TestCapture:
+    """``run_capture``: the standard output is bytes to keep, whole."""
+
+    def test_the_whole_output_comes_back_intact_with_the_end_of_the_error_output(self) -> None:
+        # 2.5 MB of every byte value (far more than a pipe holds), then 4 error lines, one of
+        # them blank, with Windows line endings, and an error code
+        code = (
+            "import sys\n"
+            "sys.stdout.buffer.write(bytes(range(256)) * 10_000)\n"
+            "sys.stderr.buffer.write(b'un\\r\\n\\r\\ndeux\\r\\ntrois\\nquatre\\n')\n"
+            "sys.exit(3)"
+        )
+        result = run_capture(python(code), timeout=30, tail_lines=2)
+        assert result == CaptureResult(3, bytes(range(256)) * 10_000, "trois\nquatre")
+
+    def test_no_error_output_gives_an_empty_tail(self) -> None:
+        result = run_capture(python("print('ok')"), timeout=30)
+        assert result == CaptureResult(
+            0, b"ok" + (b"\r\n" if sys.platform == "win32" else b"\n"), ""
+        )
+
+    def test_the_error_output_is_decoded_leniently(self) -> None:
+        code = "import sys; sys.stderr.buffer.write(b'caf\\xc3\\xa9 \\xff fin')"
+        assert run_capture(python(code), timeout=30).stderr_tail == "café � fin"
+
+    def test_what_arrives_while_waiting_is_kept(self) -> None:
+        # the output comes in two halves, a pause apart: the polls in between lose nothing
+        code = (
+            "import sys, time\n"
+            "sys.stdout.buffer.write(b'a' * 1_000_000); sys.stdout.buffer.flush()\n"
+            "time.sleep(0.3)\n"
+            "sys.stdout.buffer.write(b'b' * 1_000_000)"
+        )
+        result = run_capture(python(code), timeout=30, poll_interval=0.01)
+        assert result.stdout == b"a" * 1_000_000 + b"b" * 1_000_000
+
+    def test_the_program_reads_nothing_from_us(self) -> None:
+        result = run_capture(python("import sys; print(len(sys.stdin.read()), end='')"), timeout=30)
+        assert result.stdout == b"0"
+
+    def test_a_program_that_outlasts_its_time_is_killed(
+        self, spawned: list[subprocess.Popen[str]]
+    ) -> None:
+        started = time.monotonic()
+        with pytest.raises(ProcessTimeout, match=r"n'a pas terminé en 0\.3 s"):
+            run_capture(python("import time; time.sleep(30)"), timeout=0.3)
+        assert time.monotonic() - started < 10  # and not the program's 30 s
+        (process,) = spawned
+        assert process.poll() is not None  # the program is no longer running
+
+    def test_the_timeout_error_names_the_program_and_the_time(self) -> None:
+        error = timed_out(Path("dossier") / "ffmpeg.exe", 30)
+        assert isinstance(error, ProcessTimeout)
+        assert str(error) == "« ffmpeg.exe » n'a pas terminé en 30 s : il a été arrêté."
+        assert str(timed_out("ffmpeg", 2.5)) == (
+            "« ffmpeg » n'a pas terminé en 2.5 s : il a été arrêté."
+        )
+
+    def test_cancel_kills_the_program_at_once(self, spawned: list[subprocess.Popen[str]]) -> None:
+        deadline = time.monotonic() + 0.2
+        started = time.monotonic()
+        with pytest.raises(OperationCancelled):
+            run_capture(
+                python("import time; time.sleep(30)"),
+                timeout=60,
+                cancel=lambda: time.monotonic() > deadline,
+            )
+        assert time.monotonic() - started < 10
+        assert spawned[0].poll() is not None
+
+    def test_an_error_of_the_cancel_check_kills_the_program_too(
+        self, spawned: list[subprocess.Popen[str]]
+    ) -> None:
+        def broken() -> bool:
+            raise RuntimeError("la vérification a échoué")
+
+        with pytest.raises(RuntimeError, match="la vérification a échoué"):
+            run_capture(python("import time; time.sleep(30)"), timeout=60, cancel=broken)
+        assert spawned[0].poll() is not None
+
+    def test_a_grandchild_holding_the_pipes_does_not_stall_the_stop(
+        self,
+        spawned: list[subprocess.Popen[str]],
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        # a wrapper script: the program killed has started another one that keeps the pipes open
+        # for 30 s; waiting for it to close them would make the stop as long as that
+        monkeypatch.setattr(runner, "_REAP_TIMEOUT", 0.2)
+        marker = tmp_path / "grandchild.pid"
+        code = (
+            "import subprocess, sys, time\n"
+            "sleeper = 'import time; time.sleep(30)'\n"
+            "grandchild = subprocess.Popen([sys.executable, '-I', '-c', sleeper])\n"
+            "open(sys.argv[1], 'w').write(str(grandchild.pid))\n"
+            "time.sleep(60)"
+        )
+        started = time.monotonic()
+        try:
+            with pytest.raises(OperationCancelled):
+                run_capture(
+                    python(code, str(marker)),
+                    timeout=60,
+                    cancel=lambda: marker.is_file() and bool(marker.read_text()),
+                )
+            assert time.monotonic() - started < 20
+            assert spawned[0].poll() is not None
+        finally:
+            if marker.is_file() and marker.read_text():
+                os.kill(int(marker.read_text()), signal.SIGTERM)
+
+    def test_an_unknown_program_is_unavailable(self) -> None:
+        with pytest.raises(BackendUnavailableError, match="programme-qui-n-existe-pas"):
+            run_capture(["programme-qui-n-existe-pas-bdstyler"], timeout=30)
+
+    def test_an_empty_command_is_refused(self) -> None:
+        with pytest.raises(ValueError, match="vide"):
+            run_capture([], timeout=30)
+
+    def test_arguments_are_never_interpreted_by_a_shell(self) -> None:
+        tricky = 'a & echo injecté | "b" ; $HOME %PATH%'
+        code = "import sys; sys.stdout.buffer.write(sys.argv[1].encode('utf-8'))"
+        assert run_capture(python(code, tricky), timeout=30).stdout.decode("utf-8") == tricky

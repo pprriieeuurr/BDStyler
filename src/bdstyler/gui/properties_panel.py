@@ -44,6 +44,7 @@ from PySide6.QtWidgets import (
 
 from bdstyler.core import media_import
 from bdstyler.core.chapters import format_timecode, parse_timecode
+from bdstyler.core.frames import availability
 from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import (
     Action,
@@ -63,6 +64,7 @@ from bdstyler.models import (
     ShapeKind,
     TextAlign,
     TextElement,
+    Title,
 )
 from bdstyler.models.shapes import ROUNDED
 from bdstyler.tasks import ToolError
@@ -71,6 +73,8 @@ from . import operations as ops
 from .commands import SetFieldCommand
 from .descriptions import describe_action
 from .document import ProjectDocument, get_by_path
+from .frame_picker import FramePickerDialog
+from .frame_preview import unavailable_text
 from .qt_utils import (
     AUDIO_FILTER,
     IMAGE_FILTER,
@@ -1116,15 +1120,16 @@ class PropertiesPanel(QScrollArea):
             title_combo.select_value(current)
 
         fill_titles()
-        title_combo.activated.connect(
-            lambda i: self._push_element(
-                "thumbnail_title_id", title_combo.value_at(i), tr("Vignette"), mergeable=False
-            )
-        )
         self._refreshers.append(fill_titles)
         thumb.addRow(tr("Titre source"), title_combo)
         moment = QLineEdit(format_timecode(button.thumbnail_time_ms))
         moment.setPlaceholderText(tr("HH:MM:SS.mmm"))
+
+        def apply_moment(value: int) -> None:
+            self._push_element(
+                "thumbnail_time_ms", value, tr("Instant de la vignette"), mergeable=False
+            )
+            _quiet(moment, moment.setText, format_timecode(value))
 
         def commit_moment() -> None:
             try:
@@ -1132,10 +1137,7 @@ class PropertiesPanel(QScrollArea):
             except ValueError:
                 _quiet(moment, moment.setText, format_timecode(self._read("thumbnail_time_ms")))
                 return
-            self._push_element(
-                "thumbnail_time_ms", value, tr("Instant de la vignette"), mergeable=False
-            )
-            _quiet(moment, moment.setText, format_timecode(value))
+            apply_moment(value)
 
         moment.editingFinished.connect(commit_moment)
 
@@ -1144,7 +1146,51 @@ class PropertiesPanel(QScrollArea):
                 _quiet(moment, moment.setText, format_timecode(self._read("thumbnail_time_ms")))
 
         self._refreshers.append(refresh_moment)
+
+        choose = QPushButton(tr("Choisir sur l'image…"))
+
+        def thumbnail_title() -> Title | None:
+            return doc.project.get_title(self._read("thumbnail_title_id"))
+
+        def refresh_choose() -> None:
+            title = thumbnail_title()
+            reason: str | None = None
+            if title is None:
+                reason = tr("Choisissez d'abord le titre source de la vignette.")
+            elif (why := availability(title)) is not None:
+                reason = unavailable_text(why)
+            choose.setEnabled(reason is None)
+            choose.setToolTip(
+                reason or tr("Ouvre l'image de la vidéo pour choisir l'instant de la vignette.")
+            )
+
+        def choose_on_picture() -> None:
+            title = thumbnail_title()
+            if title is None:
+                return
+            current = self._read("thumbnail_time_ms")
+            dialog = FramePickerDialog(title, current, self.window())
+            try:
+                accepted = dialog.exec() == FramePickerDialog.DialogCode.Accepted
+                if accepted and dialog.time_ms != current:
+                    apply_moment(dialog.time_ms)
+            finally:
+                dialog.deleteLater()
+
+        def choose_title(index: int) -> None:
+            self._push_element(
+                "thumbnail_title_id", title_combo.value_at(index), tr("Vignette"), mergeable=False
+            )
+            refresh_choose()  # the panel does not refresh itself for its own change
+
+        title_combo.activated.connect(choose_title)
+        choose.clicked.connect(lambda _checked=False: choose_on_picture())
+        refresh_choose()
+        self._refreshers.append(refresh_choose)
         thumb.addRow(tr("Instant"), moment)
+        # on a line of its own: beside the field it would leave it narrower than its timecode
+        # at the narrowest width of the panel (the field is 43 px wide in English, 60 in French)
+        thumb.addRow(choose)
 
     def _add_navigation_combo(self, form: QFormLayout, direction: Direction) -> None:
         path = f"navigation.{direction.value}"

@@ -77,7 +77,8 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   and the tracks that they choose; that the button chosen stays chosen when the music starts again is
   fixed in 1.0.0 and has not been tried there yet.
 * **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,
-  ↻ to convert), chapters (typed in, automatic every N minutes, or taken from the file), choice, order and
+  ↻ to convert), chapters (typed in, automatic every N minutes, or taken from the file; placed on the
+  picture of the video, with a slider and steps of one picture), choice, order and
   language of the audio tracks. An audio track chosen with a menu button plays in every title started
   afterwards that has it (the disc remembers the number of the track, not its language), also on a set-top
   player that plays the first track listed whatever number is asked for.

@@ -7,8 +7,10 @@ the tool installed), imported on demand, and returning its errors as
 Written modules:
 
 * ``runner``  — cancellable execution of a process: standard output line by line, tail of the
-  error output, ``terminate`` then ``kill``; independent of Qt (Python callbacks).
-* ``ffmpeg``  — running ffmpeg followed through ``-progress`` (fraction done, explained failure).
+  error output, ``terminate`` then ``kill``; or the whole standard output as bytes within a time
+  limit (``run_capture``); independent of Qt (Python callbacks).
+* ``ffmpeg``  — running ffmpeg followed through ``-progress`` (fraction done, explained failure);
+  one picture of a video at an instant as RGBA bytes (``frame_command``, ``extract_frame``).
 * ``ffprobe`` — analysis of a media file → :class:`bdstyler.models.media.MediaInfo`.
 * ``tools``   — where ffmpeg and ffprobe are: preferences folder at the head of the PATH, version.
 * ``iso``     — making the ``.iso`` image: ``IsoBackend`` interface and ``UdfkitBackend``
@@ -16,6 +18,5 @@ Written modules:
 
 Burning that image is not here: :mod:`bdstyler.burn`.
 
-Planned modules: video thumbnails; ``tsmuxer`` (``.meta`` file, titles without a menu) if
-needed.
+Planned module: ``tsmuxer`` (``.meta`` file, titles without a menu) if needed.
 """

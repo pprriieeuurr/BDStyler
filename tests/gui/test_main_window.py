@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import TypeVar
+from typing import TYPE_CHECKING, TypeVar
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QMessageBox,
+    QPushButton,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
@@ -41,6 +42,7 @@ from bdstyler.models import (
     Button,
     ButtonState,
     ElementKind,
+    EncodingMode,
     Menu,
     Project,
     ShapeElement,
@@ -49,6 +51,9 @@ from bdstyler.models import (
     Title,
 )
 from bdstyler.tasks import OperationCancelled, TaskContext
+
+if TYPE_CHECKING:
+    from conftest import FakeFrames, PickerAnswers
 
 T = TypeVar("T")
 
@@ -720,6 +725,46 @@ class TestPropertiesPanel:
         assert editor is not None and editor.toPlainText() == "Mon disque Blu-ray"
         editor.setPlainText("Autre titre")
         assert text.text == "Autre titre"
+
+    def test_the_note_about_a_copied_video_follows_the_video_combo(
+        self,
+        window: MainWindow,
+        with_a_thumbnail: Callable[..., Title],
+        choose_encoding: Callable[..., None],
+    ) -> None:
+        film = with_a_thumbnail(window.document.project)
+        window.show_title(film.id)
+        note = window._title_panel.chapters.preview.note_label
+        assert note.isHidden()
+        choose_encoding(window._title_panel, EncodingMode.REMUX)
+        assert not note.isHidden()
+        choose_encoding(window._title_panel, EncodingMode.AUTO)
+        assert note.isHidden()
+
+    def test_a_thumbnail_instant_is_chosen_on_the_picture_of_its_title(
+        self,
+        window: MainWindow,
+        with_a_thumbnail: Callable[..., Title],
+        fake_frames: FakeFrames,
+        picker_answers: PickerAnswers,
+        choose_button: Callable[..., QPushButton],
+        pump: Callable[..., None],
+    ) -> None:
+        film = with_a_thumbnail(window.document.project)
+        window.show_title(
+            film.id
+        )  # the pane that shows the picture of the title, to place chapters
+        pump(lambda: fake_frames.calls)
+        assert [(key.path, key.time_ms) for key in fake_frames.calls] == [(film.source_path, 0)]
+        scene = window.current_scene()
+        assert scene is not None
+        scene.select_ids(["btn-play"])
+        picker_answers.move_to = 30_000
+        choose_button(window._props).click()
+        button = window.document.project.menus[0].get_button("btn-play")
+        assert button is not None and button.thumbnail_time_ms == 30_030
+        window.document.undo_stack.undo()
+        assert button.thumbnail_time_ms == 0
 
 
 class TestShapes:

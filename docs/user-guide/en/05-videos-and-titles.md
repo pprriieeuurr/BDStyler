@@ -92,6 +92,38 @@ The list of chapters, each with its start time and an optional name. Times are w
 Two chapters cannot start at the same time, nor after the end of the video: BDStyler refuses and says
 why. Start the first chapter at `00:00:00.000`, the beginning of the video, as players expect.
 
+#### Placing chapters on the picture
+
+Above the list, the pane shows **the picture of the video** at an instant, so that you can put a chapter
+where a scene starts instead of guessing its time.
+
+* Drag the slider under the picture, or click it and use the keys: **←** and **→** move by one picture,
+  **Shift + ←** and **Shift + →** by one second, **Page up** and **Page down** by ten seconds,
+  **Ctrl + Page up** and **Ctrl + Page down** by one minute, **Home** and **End** to the first and to the
+  last picture. The buttons **−10 s** and **+10 s** on either side of the slider do the same for ten
+  seconds, and **−1 s**, **‹**, **›** and **+1 s** under it for one second and one picture.
+* The time between the buttons is the instant of the picture shown, in the same form as the list. It is
+  always the time of a picture: at 23.976 pictures a second, no picture starts at `00:00:20.000`, so
+  moving there shows the picture of `00:00:20.020`. **Add**, with a time typed in the field, still adds
+  exactly the time you typed.
+* A mark on the slider shows each chapter; the selected chapter has a stronger one.
+* **Add here** adds a chapter at the instant shown, and **Move here** moves the selected chapter there.
+  Each is one step for **Ctrl+Z**. The usual refusals apply: a chapter cannot be added where another
+  one starts.
+* Selecting one chapter in the list shows its picture, and so does clicking the chapter that is selected
+  already, to come back to it after looking elsewhere. Typing a time in the field below the list or
+  changing a time in the list does too.
+
+The picture is the one of **your video file**. When the disc is made, the encoder starts a chapter on a
+key picture at the first picture at or after its time; a change of frame rate can move that picture by
+one. For a video **copied without re-encoding**, each chapter moves onto the nearest key picture of the
+video itself, which can be another picture than the one shown (two chapters that land on the same key
+picture make BDStyler encode the video instead of copying it); a note under the picture says so.
+
+Where no picture can be shown, a message takes its place and says why: the title is a template's slot
+still waiting for its video, the video has not been analyzed yet, the file cannot be found, or ffmpeg
+could not read a picture. The chapters can still be typed in as before.
+
 > [!NOTE]
 > A template whose menu has chapter buttons needs that many chapters. When you give it a video without
 > chapters, BDStyler spreads that many chapters evenly over the video. It never replaces the real

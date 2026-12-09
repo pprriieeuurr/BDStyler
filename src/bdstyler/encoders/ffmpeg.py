@@ -9,28 +9,42 @@ error output to explain a failure).
 
 *Building* the disc-specific commands stays with their users (e.g. the Blu-ray clip of
 ``bdmv/bdmvkit_writer.py``); this module only builds generic commands, such as
-:func:`extract_text_subtitles` (text subtitles of a video → SRT files, in one pass).
+:func:`extract_text_subtitles` (text subtitles of a video → SRT files, in one pass) and
+:func:`extract_frame` (one picture of a video at an instant, as raw RGBA bytes: the preview of
+the chapter editor, and the video thumbnails later; see :func:`frame_command` for the exact
+seek).
 """
 
 from __future__ import annotations
 
+import math
 import re
 import shutil
+import time
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
-from bdstyler.encoders.runner import run_process
+from bdstyler.encoders.runner import ProcessTimeout, run_capture, run_process, timed_out
 from bdstyler.encoders.tools import TOOL_HINT
 from bdstyler.i18n import tr
 from bdstyler.tasks import BackendUnavailableError, CancelCheck, ToolError
 
 __all__ = [
+    "FRAME_TIMEOUT_S",
     "PROGRESS_ARGUMENTS",
+    "SEEK_MARGIN_S",
     "FfmpegError",
+    "Frame",
+    "FrameFit",
+    "NoFrameError",
     "ProgressReader",
+    "extract_frame",
     "extract_text_subtitles",
     "extraction_command",
+    "frame_command",
     "run_ffmpeg",
 ]
 
@@ -39,11 +53,56 @@ __all__ = [
 PROGRESS_ARGUMENTS: Final = ("-progress", "pipe:1", "-nostats")
 #: Lines of the error output quoted in the message of a failure.
 _ERROR_LINES = 6
+#: Seconds decoded before the wanted instant of a frame (see :func:`frame_command`).
+SEEK_MARGIN_S: Final = 5.0
+#: Seconds after which the extraction of one frame is given up (a dead network share). It is the
+#: time of the whole extraction, the runs repeated from further back included.
+FRAME_TIMEOUT_S: Final = 30.0
+#: Seconds taken off the instant in the ``select`` test of a frame (see :func:`frame_command`).
+_SELECT_TOLERANCE_S: Final = 0.0005
+#: A picture this close after the instant (s) is *at* it: the instants of the interface are the
+#: times of pictures in whole milliseconds, and no source has pictures 2 ms apart.
+_AT_THE_INSTANT_S: Final = 0.002
+#: Factor of the margin when a seek missed and the picture is looked for again (see
+#: :func:`extract_frame`).
+_MARGIN_GROWTH: Final = 4.0
+#: Lines of the error output that are kept: ``showinfo`` writes its line early, a decoder that
+#: complains afterwards must not push it out.
+_REPORT_LINES = 200
+_TIME_BASE = re.compile(r"config in time_base: (\d+)/(\d+)")
+_FIRST_PICTURE = re.compile(r"\bn:\s*0 pts:\s*(-?\d+) pts_time:(\S+)")
 _OUT_TIME = re.compile(r"^(-)?(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$")
 
 
 class FfmpegError(ToolError):
     """ffmpeg ended with an error; the message quotes the tail of its error output."""
+
+
+class NoFrameError(FfmpegError):
+    """ffmpeg ended without error but wrote no picture (an instant past the end, for instance)."""
+
+
+class FrameFit(StrEnum):
+    """How a frame is brought to the size asked."""
+
+    #: The width is asked; the height follows the aspect of the picture (a preview).
+    WIDTH = "width"
+    #: Width and height are asked; the picture covers that rectangle and what overflows is
+    #: cropped, centered (a thumbnail).
+    COVER = "cover"
+
+
+@dataclass(frozen=True, slots=True)
+class Frame:
+    """A picture: ``width`` x ``height`` pixels of 4 bytes (R, G, B, A), row after row."""
+
+    width: int
+    height: int
+    rgba: bytes
+
+    def __post_init__(self) -> None:
+        if self.width < 1 or self.height < 1 or len(self.rgba) != self.width * self.height * 4:
+            raise ValueError("an RGBA picture has 4 bytes per pixel")
 
 
 class ProgressReader:
@@ -109,13 +168,7 @@ def run_ffmpeg(
         check=False,
     )
     if result.returncode != 0:
-        lines = result.stderr_tail.strip().splitlines()[-_ERROR_LINES:]
-        detail = " | ".join(line.strip() for line in lines if line.strip()) or tr("aucun message")
-        raise FfmpegError(
-            tr("ffmpeg s'est arrêté en erreur (code {returncode}) : {detail}").format(
-                returncode=result.returncode, detail=detail
-            )
-        )
+        raise _failure(result.returncode, result.stderr_tail)
 
 
 def extraction_command(ffmpeg: str, source: Path, outputs: Mapping[int, Path]) -> list[str]:
@@ -152,6 +205,208 @@ def extract_text_subtitles(
             on_fraction=on_fraction,
             cancel=cancel,
         )
+
+
+def frame_command(
+    ffmpeg: str,
+    source: Path,
+    time_s: float,
+    *,
+    stream: int | None = None,
+    width: int,
+    height: int | None = None,
+    fit: FrameFit = FrameFit.WIDTH,
+    deinterlace: bool = False,
+    seek_margin_s: float = SEEK_MARGIN_S,
+) -> list[str]:
+    """Command that writes to the standard output the picture of ``source`` at ``time_s``, as
+    raw RGBA, ``width`` pixels wide (the height follows the aspect; see :class:`FrameFit`).
+
+    The picture is *the first one whose time is at least* ``time_s``: where a forced key frame
+    lands at a chapter time, so a chapter starts on the picture shown. ``stream`` is the index
+    of the video stream in the file (``None``: the first one). ``deinterlace`` runs ``bwdif``
+    (one picture per frame) on interlaced sources.
+
+    The exact choice is made by a ``select`` filter on the real timestamps (``-copyts
+    -start_at_zero``), not by ``-ss``: measured on ffmpeg 6.1, ``-ss`` alone is exact on mkv and
+    mp4 but lands 1 to 45 pictures off on MPEG-TS, and writes nothing near its end. ``-ss`` only
+    skips ahead, to ``seek_margin_s`` before the instant (``0``: at the instant itself).
+
+    That skip is exact only if it lands on a key frame, which a container without an index
+    (MPEG-TS, M2TS, MPEG-PS) does not do: ffmpeg lands anywhere near it and the decoder outputs
+    nothing before the next key frame, so ``select`` takes the first picture *after* that key
+    frame, which is the right one only if a key frame lies in the ``seek_margin_s`` before the
+    instant. The command therefore also reports (``showinfo``, hence the ``info`` log level) the
+    time of the first picture that the decoder gave after the skip: when it is before the
+    instant, the pictures from there to the instant were all seen and the choice is the right
+    one; :func:`extract_frame` repeats the run from further back when it is not.
+
+    ``select`` compares the time of a picture, a double worked out from its timestamp and the
+    time base, with the instant. When the instant is exactly the time of a picture (24000/1001
+    pictures a second: every 24th one, in mp4) the double can fall one ulp below the decimal
+    text and the *next* picture is chosen. The test is therefore against ``time_s`` minus half
+    a millisecond: an instant within half a millisecond after a picture still gives that
+    picture, and the pictures are far more than 2 ms apart, so the one before is never chosen.
+    """
+    if width < 2:
+        raise ValueError("a picture is at least 2 pixels wide")
+    if not all(math.isfinite(seconds) and seconds >= 0 for seconds in (time_s, seek_margin_s)):
+        raise ValueError("an instant and a margin are finite and not negative")
+    if fit is FrameFit.COVER:
+        if height is None or height < 1:
+            raise ValueError("a cover fit needs the height")
+        size = f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height}"
+    elif height is not None:
+        raise ValueError("a width fit takes no height: it follows the aspect of the picture")
+    else:
+        size = f"scale={width}:-2"
+
+    filters = [f"select=gte(t\\,{_time_argument(time_s - _SELECT_TOLERANCE_S)})"]
+    if deinterlace:
+        filters.append("bwdif=mode=send_frame:parity=auto:deint=all")
+    # the width of the display aspect (a no-op on square pixels), then the size asked
+    filters += ["scale=trunc(iw*sar/2)*2:ih,setsar=1", size]
+    # one branch gives the picture, the other only reports the first picture that came
+    graph = (
+        f"[0:{'v:0' if stream is None else stream}]split=2[first][main];"
+        "[first]select=eq(n\\,0),showinfo,nullsink;"
+        f"[main]{','.join(filters)}[picture]"
+    )
+
+    command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "info", "-nostats"]
+    command += ["-copyts", "-start_at_zero"]
+    if time_s - seek_margin_s > 0:
+        command += ["-ss", _time_argument(time_s - seek_margin_s)]
+    command += ["-i", str(source), "-filter_complex", graph, "-map", "[picture]"]
+    return [*command, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", "-"]
+
+
+def extract_frame(
+    source: Path,
+    time_s: float,
+    *,
+    stream: int | None = None,
+    width: int,
+    height: int | None = None,
+    fit: FrameFit = FrameFit.WIDTH,
+    deinterlace: bool = False,
+    ffmpeg: str | None = None,
+    timeout: float = FRAME_TIMEOUT_S,
+    cancel: CancelCheck | None = None,
+    seek_margin_s: float = SEEK_MARGIN_S,
+) -> Frame:
+    """One picture of ``source`` at ``time_s`` (see :func:`frame_command`, which takes the same
+    arguments), read from ffmpeg's standard output.
+
+    The picture is the first one at or after ``time_s`` whatever the container. When the skip
+    ahead of the first run cannot be trusted (see :func:`frame_command`: a container without an
+    index and key frames further apart than the margin), the run is repeated with a margin four
+    times larger, up to the whole file, so a source with a key frame every 10 seconds costs a
+    second run on about half of the instants rather than a wrong picture. ``timeout`` is for all
+    the runs together; an instant past the last picture of a file of that kind costs those runs
+    before :class:`NoFrameError`.
+
+    Raises :class:`~bdstyler.tasks.BackendUnavailableError` if ffmpeg cannot be found,
+    :class:`FfmpegError` if it fails or writes something that is not a picture of the size
+    asked, :class:`NoFrameError` if there is no picture at that instant (past the end of the
+    video), :class:`~bdstyler.encoders.runner.ProcessTimeout` after ``timeout`` seconds and
+    :class:`~bdstyler.tasks.OperationCancelled` as soon as ``cancel`` says so (ffmpeg is then
+    killed).
+    """
+    executable = ffmpeg or shutil.which("ffmpeg")
+    if executable is None:
+        raise BackendUnavailableError(
+            tr("« ffmpeg » est introuvable : {hint}.").format(hint=tr(TOOL_HINT))
+        )
+    deadline = time.monotonic() + timeout
+    margin = seek_margin_s
+    while True:
+        command = frame_command(
+            executable,
+            source,
+            time_s,
+            stream=stream,
+            width=width,
+            height=height,
+            fit=fit,
+            deinterlace=deinterlace,
+            seek_margin_s=margin,
+        )
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise timed_out(executable, timeout)
+        try:
+            result = run_capture(
+                command, timeout=remaining, cancel=cancel, tail_lines=_REPORT_LINES
+            )
+        except ProcessTimeout:
+            raise timed_out(executable, timeout) from None
+        if result.returncode != 0:
+            raise _failure(result.returncode, result.stderr_tail)
+        if _seek_was_sure(time_s, margin, result.stderr_tail):
+            break
+        margin = max(margin * _MARGIN_GROWTH, SEEK_MARGIN_S)
+    if not result.stdout:
+        raise NoFrameError(
+            tr("ffmpeg n'a produit aucune image à l'instant {seconds:.3f} s.").format(
+                seconds=time_s
+            )
+        )
+    rows, extra = divmod(len(result.stdout), 4 * width)
+    if extra or (height is not None and rows != height):
+        raise FfmpegError(
+            tr("ffmpeg a rendu une image de taille inattendue ({count} octets).").format(
+                count=len(result.stdout)
+            )
+        )
+    return Frame(width, rows, result.stdout)
+
+
+def _seek_was_sure(time_s: float, margin_s: float, report: str) -> bool:
+    """Does the run that started ``margin_s`` before ``time_s`` give *the* picture of the
+    instant, or nothing because there is none?
+
+    Yes if it decoded from the start of the file, or if the first picture that the decoder gave
+    is before the instant (the choice then saw every picture up to it) or at it. No if that
+    picture comes later (the pictures between were skipped over, a key frame was missed) or if
+    the report holds none (no picture at all after the skip).
+    """
+    if time_s - margin_s <= 0:
+        return True
+    first = _first_picture_time(report)
+    if first is None:
+        return False
+    return first < time_s - _SELECT_TOLERANCE_S or first - time_s < _AT_THE_INSTANT_S
+
+
+def _first_picture_time(report: str) -> float | None:
+    """The time (s) of the first picture in the ``showinfo`` lines of ``report``, or ``None``."""
+    line = _FIRST_PICTURE.search(report)
+    if line is None:
+        return None
+    base = _TIME_BASE.search(report)
+    if base is not None and int(base[1]) > 0 and int(base[2]) > 0:
+        return int(line[1]) * int(base[1]) / int(base[2])
+    try:  # no time base reported: the time as ffmpeg prints it (6 digits)
+        return float(line[2])
+    except ValueError:
+        return None
+
+
+def _failure(returncode: int, stderr_tail: str) -> FfmpegError:
+    """The error that explains a failed run: its code and the end of its error output."""
+    lines = stderr_tail.strip().splitlines()[-_ERROR_LINES:]
+    detail = " | ".join(line.strip() for line in lines if line.strip()) or tr("aucun message")
+    return FfmpegError(
+        tr("ffmpeg s'est arrêté en erreur (code {returncode}) : {detail}").format(
+            returncode=returncode, detail=detail
+        )
+    )
+
+
+def _time_argument(seconds: float) -> str:
+    """A time for the command line: 6 decimals at most, no trailing zeros, ``0`` for nothing."""
+    return f"{max(0.0, seconds):.6f}".rstrip("0").rstrip(".") or "0"
 
 
 def _ignore(fraction: float) -> None:

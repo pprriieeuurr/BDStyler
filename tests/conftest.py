@@ -4,6 +4,10 @@
   (CI, SSH, session without a screen). The variable must be set *before* the first import of Qt.
 * ``sample_project`` provides a realistic project (2 titles, 2 menus, buttons, navigation,
   actions) shared by the tests of the models, of the serialization and of the interface.
+* ``analysed_title`` makes a title whose video file exists and has been analysed (the tests of
+  the picture of a title, which need no real video).
+* ``numbered_clip`` and ``reference_frames`` make real, tiny clips whose every picture is
+  different, and the pictures ffmpeg decodes from them: what frame extraction is checked against.
 """
 
 from __future__ import annotations
@@ -12,11 +16,14 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import shutil
 import stat
+import subprocess
 import sys
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from fractions import Fraction
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -27,11 +34,13 @@ if TYPE_CHECKING:
     from bdstyler.burn.simulator import SimulatedDrive
 
 from bdstyler.models import (
+    FPS_23_976,
     Action,
     ActionKind,
     Button,
     Chapter,
     ImageElement,
+    MediaInfo,
     Menu,
     Navigation,
     Project,
@@ -39,6 +48,7 @@ from bdstyler.models import (
     ShapeElement,
     TextElement,
     Title,
+    VideoStreamInfo,
 )
 
 
@@ -212,6 +222,37 @@ def sample_media(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture
+def analysed_title(tmp_path: Path) -> Callable[..., Title]:
+    """``analysed_title(duration_ms=60_000, /, *, write=True, **video)``: a title whose video was
+    analysed: 1920x1080 H.264 at 23.976 pictures a second, unless ``video`` gives other fields of
+    ``VideoStreamInfo`` (``duration_ms=`` is that of the stream, the first argument that of the
+    file). Its file is written (a few bytes) in ``tmp_path`` unless ``write`` is false.
+    """
+    made = 0
+
+    def make(duration_ms: int = 60_000, /, *, write: bool = True, **video: Any) -> Title:
+        nonlocal made
+        made += 1
+        path = tmp_path / f"video{made}.mkv"
+        if write:
+            path.write_bytes(b"video")
+        fields: dict[str, Any] = {
+            "codec": "h264",
+            "width": 1920,
+            "height": 1080,
+            "frame_rate": FPS_23_976,
+        }
+        media = MediaInfo(
+            path=path,
+            duration_ms=duration_ms,
+            video=VideoStreamInfo(**{**fields, **video}),
+        )
+        return Title(name="Film", source_path=path, media=media)
+
+    return make
+
+
+@pytest.fixture
 def sample_project() -> Project:
     """Consistent project: no validation error (see tests/models/test_validation.py)."""
     project = Project.new("Démo")
@@ -277,3 +318,108 @@ def sample_project() -> Project:
     chapter_2.navigation = Navigation(up=chapter_1.id)
     chapters_menu.elements.extend([chapter_1, chapter_2])
     return project
+
+
+# --------------------------------------------------------------------------- #
+# Real clips, to check the frames that ffmpeg extracts
+# --------------------------------------------------------------------------- #
+#: Containers of ``numbered_clip``: extension → muxer options (``m2ts`` is MPEG-TS with the
+#: 4 bytes of timecode that Blu-ray adds to each packet).
+_CLIP_MUXERS = {
+    "mkv": ["-f", "matroska"],
+    "mp4": ["-f", "mp4"],
+    "ts": ["-f", "mpegts"],
+    "m2ts": ["-f", "mpegts", "-mpegts_m2ts_mode", "1"],
+}
+#: Turns the top 6 rows of a picture into the binary number of the picture (16 cells of 4
+#: pixels, white = 1): two pictures of a clip never decode to the same bytes, however the
+#: encoder blurs them, so a picture taken for its neighbour is always seen.
+_NUMBER_THE_PICTURES = (
+    "geq=lum='if(lt(Y,6),255*mod(floor(N/pow(2,floor(X/4))),2),lum(X,Y))':cb='cb(X,Y)':cr='cr(X,Y)'"
+)
+#: Size of the pictures of the clips (and of the references: same width, no scaling).
+CLIP_SIZE = (64, 36)
+
+
+def _ffmpeg_or_skip() -> str:
+    executable = shutil.which("ffmpeg")
+    if executable is None:
+        pytest.skip("ffmpeg not in the PATH")
+    return executable
+
+
+@pytest.fixture(scope="session")
+def numbered_clip(tmp_path_factory: pytest.TempPathFactory) -> Callable[..., Path]:
+    """``numbered_clip(container, seconds=6, fps=25, gop=100, output_ts_offset=None)``: a tiny
+    clip (64x36, H.264 with B-frames, no sound) in ``mkv``, ``mp4``, ``ts`` or ``m2ts``.
+
+    ``fps`` is a number, a ``Fraction`` or ``"24000/1001"``; ``gop`` the distance between key
+    frames; ``output_ts_offset`` shifts the timestamps by that many seconds, as a broadcast
+    capture that does not start at 0. Each clip is made once per test session. Skips the test
+    when ffmpeg is missing.
+    """
+    folder = tmp_path_factory.mktemp("clips")
+    made: dict[tuple[object, ...], Path] = {}
+
+    def make(
+        container: str,
+        seconds: float = 6,
+        fps: int | str | Fraction = 25,
+        gop: int = 100,
+        output_ts_offset: float | None = None,
+    ) -> Path:
+        executable = _ffmpeg_or_skip()
+        rate = Fraction(fps)
+        key = (container, seconds, rate, gop, output_ts_offset)
+        if key not in made:
+            out = folder / f"clip{len(made)}.{container}"
+            source = f"testsrc2=size={CLIP_SIZE[0]}x{CLIP_SIZE[1]}:duration={seconds}"
+            source += f":rate={rate.numerator}/{rate.denominator},{_NUMBER_THE_PICTURES}"
+            command = [
+                executable, "-hide_banner", "-nostdin", "-v", "error", "-y",
+                "-f", "lavfi", "-i", source,
+                "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+                "-g", str(gop), "-sc_threshold", "0",
+            ]  # fmt: skip
+            if output_ts_offset is not None:
+                command += ["-output_ts_offset", str(output_ts_offset)]
+            subprocess.run([*command, *_CLIP_MUXERS[container], str(out)], check=True, timeout=120)
+            made[key] = out
+        return made[key]
+
+    return make
+
+
+@pytest.fixture(scope="session")
+def reference_frames() -> Callable[[Path, int], list[bytes]]:
+    """``reference_frames(clip, width)``: every picture of the clip, in order, as the RGBA bytes
+    of a whole decode with the chain of ``frame_command`` minus its ``select`` (same scaling).
+
+    The frames of a one-picture extraction are compared with these: the reference does not
+    depend on the seek that is being tested. Decoded once per clip and width.
+    """
+    decoded: dict[tuple[Path, int], list[bytes]] = {}
+
+    def decode(clip: Path, width: int) -> list[bytes]:
+        if (clip, width) not in decoded:
+            command = [
+                _ffmpeg_or_skip(), "-hide_banner", "-nostdin", "-v", "error",
+                "-i", str(clip), "-map", "0:v:0",
+                "-vf", f"scale=trunc(iw*sar/2)*2:ih,setsar=1,scale={width}:-2",
+                "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgba",
+            ]  # fmt: skip
+            # the size of one picture: that of the first one
+            size = len(
+                subprocess.run(
+                    [*command, "-frames:v", "1", "-"], check=True, capture_output=True, timeout=60
+                ).stdout
+            )
+            everything = subprocess.run(
+                [*command, "-"], check=True, capture_output=True, timeout=120
+            ).stdout
+            frames = [everything[start : start + size] for start in range(0, len(everything), size)]
+            assert all(len(frame) == size for frame in frames) and len(set(frames)) == len(frames)
+            decoded[(clip, width)] = frames
+        return decoded[(clip, width)]
+
+    return decode

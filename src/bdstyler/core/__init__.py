@@ -12,6 +12,8 @@ Available modules:
 * :mod:`bdstyler.core.pipeline`     — compilation: check, prepare, run, clean up.
 * :mod:`bdstyler.core.disc_choices` — the choices of the disc and of its encoding (disc, quality of
   the video, look of the subtitles), with their texts.
+* :mod:`bdstyler.core.frames`       — the picture of a title at an instant: which titles can show
+  one, the arithmetic of the pictures (steps, last picture), the cache of pictures.
 
 The Blu-ray compliance of media lives with the disc format: :mod:`bdstyler.bdmv.compliance`.
 """

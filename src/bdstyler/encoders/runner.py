@@ -15,15 +15,21 @@ two-hour encode, or to stop it midway. :func:`run_process`:
   is raised. An exception raised by ``on_line`` likewise stops the program before being
   propagated: no process is ever left behind in the background.
 
+:func:`run_capture` is the other way to run a program: the standard output is not text to
+follow but **bytes to keep** (a picture), read whole, within a time limit and, like the above,
+cancellable.
+
 No Qt import: the interface adapts these callbacks to its signals (``gui/compile_dialog.py``).
 """
 
 from __future__ import annotations
 
+import contextlib
 import queue
 import subprocess
 import sys
 import threading
+import time
 from collections import deque
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
@@ -32,19 +38,40 @@ from pathlib import Path
 from bdstyler.i18n import tr
 from bdstyler.tasks import BackendUnavailableError, CancelCheck, OperationCancelled, ToolError
 
-__all__ = ["LineCallback", "ProcessError", "ProcessResult", "run_process"]
+__all__ = [
+    "CaptureResult",
+    "LineCallback",
+    "ProcessError",
+    "ProcessResult",
+    "ProcessTimeout",
+    "run_capture",
+    "run_process",
+    "timed_out",
+]
 
 #: Receives each line of the standard output, without its line break.
 LineCallback = Callable[[str], None]
 
 #: On Windows, no black console for each program started from the interface.
 _CREATION_FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
+#: Seconds given to a program that was killed for its pipes to close: a grandchild that inherited
+#: them (a wrapper script) keeps them open, and nothing may wait for it.
+_REAP_TIMEOUT = 5.0
 
 
 @dataclass(frozen=True, slots=True)
 class ProcessResult:
     returncode: int
     #: Last lines of the error output (empty if the program reported nothing).
+    stderr_tail: str
+
+
+@dataclass(frozen=True, slots=True)
+class CaptureResult:
+    returncode: int
+    #: The whole standard output, as the program wrote it.
+    stdout: bytes
+    #: Last non-empty lines of the error output (empty if the program reported nothing).
     stderr_tail: str
 
 
@@ -55,6 +82,10 @@ class ProcessError(ToolError):
         super().__init__(message)
         self.returncode = returncode
         self.stderr_tail = stderr_tail
+
+
+class ProcessTimeout(ToolError):
+    """The program did not end within its time limit and was stopped."""
 
 
 def run_process(
@@ -140,9 +171,84 @@ def run_process(
     return result
 
 
+def timed_out(program: str | Path, seconds: float) -> ProcessTimeout:
+    """The error of a program that did not end within ``seconds`` and was stopped."""
+    return ProcessTimeout(
+        tr("« {name} » n'a pas terminé en {seconds:g} s : il a été arrêté.").format(
+            name=Path(program).name, seconds=seconds
+        )
+    )
+
+
+def run_capture(
+    command: Sequence[str | Path],
+    *,
+    timeout: float,
+    cancel: CancelCheck | None = None,
+    poll_interval: float = 0.05,
+    tail_lines: int = 6,
+) -> CaptureResult:
+    """Runs ``command`` and returns its whole standard output, as bytes.
+
+    The program starts as in :func:`run_process` (argument list, no standard input, no console
+    on Windows). Whatever its return code, the result is returned: the caller decides what a
+    failure is. ``timeout``: seconds the program may run; ``cancel`` is polled every
+    ``poll_interval`` seconds. When the time is up, a stop is asked, or anything else
+    interrupts the wait, the program is killed (it is a short job whose partial output is
+    worthless) and :class:`ProcessTimeout` or :class:`~bdstyler.tasks.OperationCancelled` is
+    raised: no process is ever left behind. The error output is read meanwhile, so that the
+    program never blocks on a full pipe; ``tail_lines`` of it are kept.
+    """
+    arguments = [str(argument) for argument in command]
+    if not arguments:
+        raise ValueError(tr("La commande est vide."))
+    name = Path(arguments[0]).name
+    try:
+        process = subprocess.Popen(
+            arguments,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            creationflags=_CREATION_FLAGS,
+        )
+    except OSError as exc:
+        raise BackendUnavailableError(
+            tr("Impossible de lancer « {name} » : {error}").format(name=name, error=exc)
+        ) from exc
+
+    deadline = time.monotonic() + timeout
+    try:
+        while True:
+            try:
+                # output already read is kept when the wait times out: nothing is lost
+                stdout, stderr = process.communicate(timeout=poll_interval)
+                break
+            except subprocess.TimeoutExpired:
+                if cancel is not None and cancel():
+                    raise OperationCancelled from None
+                if time.monotonic() >= deadline:
+                    raise timed_out(name, timeout) from None
+    except BaseException:
+        _kill(process)
+        raise
+
+    lines = [line.rstrip() for line in stderr.decode("utf-8", errors="replace").splitlines()]
+    tail = "\n".join([line for line in lines if line][-tail_lines:])
+    return CaptureResult(returncode=process.returncode, stdout=stdout, stderr_tail=tail)
+
+
 # --------------------------------------------------------------------------- #
 # Internals
 # --------------------------------------------------------------------------- #
+def _kill(process: subprocess.Popen[bytes]) -> None:
+    """Kills the program, reaps it, and collects what is left (its pipes close with it)."""
+    process.kill()
+    process.wait()
+    # a grandchild holding the pipes open: the program is dead, which is what matters
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        process.communicate(timeout=_REAP_TIMEOUT)
+
+
 def _follow(
     process: subprocess.Popen[str],
     lines: queue.Queue[str | None],

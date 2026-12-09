@@ -251,7 +251,13 @@ class TitlePanel(QScrollArea):
         return self._doc.project.get_title(self._title_id)
 
     def on_title_changed(self, title_id: str) -> None:
-        if title_id == self._title_id and not self._pushing:
+        if title_id != self._title_id:
+            return
+        if self._pushing:
+            # The panel's own change is shown by the control that made it, but the chapter
+            # editor's note about a copied video follows the encoding, which this may be.
+            self.chapters.refresh_copy_note()
+        else:
             self.refresh()
 
     def on_title_removed(self, title_id: str) -> None:

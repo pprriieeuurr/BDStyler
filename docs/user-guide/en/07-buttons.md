@@ -90,9 +90,16 @@ The checks of the **Compile disc** dialog warn you about a button that no arrow 
 ## Video thumbnails
 
 The **Video thumbnail** group can reserve the top of a button for a picture of a title (**Source title**,
-**Thumbnail time**). In BDStyler 1.0, that area shows a play sign, in the editor and on the disc: taking
+**Time**). In BDStyler 1.0, that area shows a play sign, in the editor and on the disc: taking
 the picture from the video is planned for a later version. For a real picture today, take a still of
 your video with a video player, save it as a PNG or JPEG file, and add it as an **Image** under the button.
+
+You can already choose the **time** on the picture instead of typing it: **Choose on the picture…**, under
+the time, opens the picture of the source title. Move through it as in the
+[chapters](05-videos-and-titles.md#placing-chapters-on-the-picture) (slider, keys, **‹** and **›**), or
+type a time, then click **Choose this picture**. The choice is one step for **Ctrl+Z**, and the time is
+that of a picture of the video. The button is dimmed, with the reason in its tooltip, until the button has
+a source title whose video has been analyzed.
 
 ## Hidden buttons
 

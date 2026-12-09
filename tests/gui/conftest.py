@@ -1,25 +1,44 @@
-"""Fixtures of the interface tests (the session ``QApplication``: ``tests/conftest.py``)."""
+"""Fixtures of the interface tests (the session ``QApplication``: ``tests/conftest.py``).
+
+* ``fake_frames`` (every test): ffmpeg's place in the pictures of a title is taken by a recording
+  fake, so that no window test starts a process, and a test can hold, fail or count extractions;
+* ``pump`` waits for what a worker thread will deliver to the interface thread;
+* ``make_preview``, ``pictured``, ``shows`` and ``times_heard`` build a ``FramePreview`` and read
+  it (its picture is the fake's, whose colour is the instant);
+* ``choose_encoding`` picks a mode in the "Video" combo of a title panel;
+* ``picker_answers``, ``choose_button`` and ``with_a_thumbnail`` stand for the dialog that chooses
+  a thumbnail's instant on the picture, which no test may run modally, and find its button.
+"""
 
 from __future__ import annotations
 
 import gc
-from collections.abc import Iterator
+import threading
+import time
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
 import shiboken6
-from PySide6.QtGui import QClipboard, QGuiApplication
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QCoreApplication, QEvent
+from PySide6.QtGui import QClipboard, QColor, QGuiApplication
+from PySide6.QtWidgets import QApplication, QDialog, QPushButton, QWidget
 
-from bdstyler.gui import links
+from bdstyler.core.frames import Frame, FrameCache, FrameKey
+from bdstyler.core.frames import extract_for_preview as real_extract_for_preview
+from bdstyler.gui import frame_loader, links
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.frame_picker import FramePickerDialog
+from bdstyler.gui.frame_preview import FramePreview, PreviewState
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.recovery import RecoveryDialog
 from bdstyler.gui.title_panel import TitlePanel
-from bdstyler.models import Project
+from bdstyler.i18n import tr
+from bdstyler.models import EncodingMode, Project, Title
+from bdstyler.tasks import CancelCheck, OperationCancelled
 
 #: Windows held by reference cycles of their own: only the cyclic garbage collector frees them
 #: (in the tests, ``MainWindow`` is never freed and ``TrackTable`` at once). Without a parent,
@@ -29,19 +48,25 @@ FREED_BY_THE_COLLECTOR = (
     BurnDialog,
     CompileDialog,
     DiagnosisDialog,
+    FramePickerDialog,
+    FramePreview,
     PreferencesDialog,
     RecoveryDialog,
     TitlePanel,
 )
 
 
-@pytest.fixture(autouse=True)
-def delete_parentless_windows() -> Iterator[None]:
-    """After each test, deletes on the main thread the windows above that it left without a
-    parent; a compilation or a burn still running is left alone (deleting its thread would
-    abort), and ``make_dialog`` deletes its dialogs itself once their work has ended.
+def delete_leftover_windows() -> None:
+    """Deletes on the main thread the windows above that a test left without a parent; a
+    compilation or a burn still running is left alone (deleting its thread would abort), and
+    ``make_dialog`` deletes its dialogs itself once their work has ended.
+
+    Also does what the event loop would have done: deletes the widgets that were told to
+    ``deleteLater`` (the inspector drops the labels of its form that way). ``processEvents``
+    does not, so they would wait, parentless and shown by the next test's events, and take the
+    activation from the window that test opens (``test_the_focus_is_painted`` failed so, after
+    the tests of the palette).
     """
-    yield
     if QApplication.instance() is None:
         return
     # The collector is kept off while the list is made: before Python 3.12, the Python objects
@@ -60,6 +85,22 @@ def delete_parentless_windows() -> Iterator[None]:
             and not (isinstance(widget, (BurnDialog, CompileDialog)) and widget.is_running())
         ):
             shiboken6.delete(widget)
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+@pytest.fixture(autouse=True)
+def delete_parentless_windows() -> Iterator[None]:
+    """After each test, ``delete_leftover_windows``."""
+    yield
+    delete_leftover_windows()
+
+
+@pytest.fixture
+def clean_up_now() -> Callable[[], None]:
+    """What the end of every test does (``delete_parentless_windows``), for a test to do at once
+    and look at the result.
+    """
+    return delete_leftover_windows
 
 
 @pytest.fixture(autouse=True)
@@ -98,3 +139,254 @@ def offscreen_clipboard(qapp: QApplication) -> Iterator[QClipboard]:
     board.clear()
     yield board
     board.clear()
+
+
+class FakeFrames:
+    """Stands for ffmpeg in ``bdstyler.gui.frame_loader``: no process, a 4x3 picture whose colour
+    is the instant (:meth:`frame` tells which), and a record of what was asked.
+
+    An extraction that has nothing to wait for (no gate, no ``delay``) ends at once, whatever the
+    cancellation; one that waits polls ``cancel()`` like ``run_capture`` does and ends in
+    ``OperationCancelled`` unless ``ignore_cancel`` (ffmpeg that was about to finish).
+    """
+
+    SIZE = (4, 3)
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        #: The extractions started, in order.
+        self.calls: list[FrameKey] = []
+        #: The extractions that saw their cancellation, in order.
+        self.cancelled: list[FrameKey] = []
+        #: The most extractions that ran at the same time.
+        self.max_running = 0
+        #: Seconds that every extraction lasts at least.
+        self.delay = 0.0
+        self.ignore_cancel = False
+        self._lock = threading.Lock()
+        self._running = 0
+        self._gates: dict[FrameKey | None, threading.Event] = {}
+        self._failure: BaseException | None = None
+        self._monkeypatch = monkeypatch
+
+    @property
+    def times(self) -> list[int]:
+        """The instants (ms) of the extractions started."""
+        return [key.time_ms for key in self.calls]
+
+    @staticmethod
+    def colour(time_ms: int) -> QColor:
+        """The colour of the picture of an instant: its 24 low bits."""
+        return QColor(time_ms & 255, time_ms >> 8 & 255, time_ms >> 16 & 255)
+
+    @classmethod
+    def frame(cls, time_ms: int) -> Frame:
+        """The picture made for an instant: every pixel has its colour, opaque."""
+        colour = cls.colour(time_ms)
+        pixel = bytes([colour.red(), colour.green(), colour.blue(), 255])
+        return Frame(cls.SIZE[0], cls.SIZE[1], pixel * (cls.SIZE[0] * cls.SIZE[1]))
+
+    def hold(self, key: FrameKey | None = None) -> None:
+        """The extractions of ``key`` (of every key: ``None``) wait until :meth:`release`."""
+        self._gates[key] = threading.Event()
+
+    def release(self, key: FrameKey | None = None) -> None:
+        """Lets go what :meth:`hold` kept back: the extractions of ``key``, or all of them."""
+        for held in [held for held in self._gates if key is None or held == key]:
+            self._gates.pop(held).set()
+
+    def fail_with(self, error: BaseException | None) -> None:
+        """From now on every extraction ends by raising ``error`` (``None``: succeeds again)."""
+        self._failure = error
+
+    def use_real(self) -> None:
+        """Back to the real extraction (ffmpeg) for the rest of the test."""
+        self._monkeypatch.setattr(frame_loader, "extract_for_preview", real_extract_for_preview)
+
+    def __call__(self, key: FrameKey, cancel: CancelCheck) -> Frame:  # worker thread
+        with self._lock:
+            self.calls.append(key)
+            self._running += 1
+            self.max_running = max(self.max_running, self._running)
+            gate = self._gates.get(key, self._gates.get(None))
+        try:
+            deadline = time.monotonic() + self.delay
+            while (gate is not None and not gate.is_set()) or time.monotonic() < deadline:
+                if cancel() and not self.ignore_cancel:
+                    with self._lock:
+                        self.cancelled.append(key)
+                    raise OperationCancelled
+                time.sleep(0.002)
+            if self._failure is not None:
+                raise self._failure
+            return self.frame(key.time_ms)
+        finally:
+            with self._lock:
+                self._running -= 1
+
+
+@pytest.fixture(autouse=True)
+def fake_frames(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeFrames]:
+    """No test of the interface runs ffmpeg for the picture of a title (``use_real()`` brings it
+    back), and none leaves an extraction thread behind or a picture in the shared cache.
+    """
+    fake = FakeFrames(monkeypatch)
+    monkeypatch.setattr(frame_loader, "extract_for_preview", fake)
+    frame_loader.shared_cache().clear()
+    yield fake
+    fake.release()
+    frame_loader.stop_all_jobs()
+    frame_loader.shared_cache().clear()
+    assert frame_loader.running_jobs() == 0
+
+
+@pytest.fixture
+def pump(qapp: QApplication) -> Callable[..., None]:
+    """``pump(condition, timeout=5.0)``: runs the events of the interface thread until the
+    condition holds (what a worker thread delivers arrives that way); fails after ``timeout``.
+    """
+
+    def run(condition: Callable[[], bool], timeout: float = 5.0) -> None:
+        deadline = time.monotonic() + timeout
+        while not condition():
+            if time.monotonic() > deadline:
+                pytest.fail(f"the condition did not hold within {timeout:g} s")
+            qapp.processEvents()
+            time.sleep(0.005)
+
+    return run
+
+
+@pytest.fixture
+def make_preview(qapp: QApplication) -> Iterator[Callable[..., FramePreview]]:
+    """``make_preview(title=None, *, shown=True, debounce_ms=0, cache=None)``: a preview of
+    ``title``, shown unless ``shown`` is false; hidden again at the end of the test.
+    """
+    made: list[FramePreview] = []
+
+    def build(
+        title: Title | None = None,
+        *,
+        shown: bool = True,
+        debounce_ms: int = 0,
+        cache: FrameCache | None = None,
+    ) -> FramePreview:
+        preview = FramePreview(debounce_ms=debounce_ms, cache=cache)
+        made.append(preview)
+        preview.set_source(title)
+        if shown:
+            preview.show()
+        return preview
+
+    yield build
+    for preview in made:
+        if shiboken6.isValid(preview):
+            preview.hide()
+
+
+@pytest.fixture
+def pictured(pump: Callable[..., None]) -> Callable[..., None]:
+    """``pictured(preview, at=None, timeout=5.0)``: waits until the preview shows a picture (the
+    one of ``at`` ms, if given); a picture that is on show while the next one is made is not.
+    """
+
+    def wait(preview: FramePreview, at: int | None = None, timeout: float = 5.0) -> None:
+        pump(
+            lambda: preview.state is PreviewState.SHOWN and (at is None or preview.time_ms == at),
+            timeout,
+        )
+
+    return wait
+
+
+@pytest.fixture
+def shows() -> Callable[[FramePreview, int], bool]:
+    """``shows(preview, time_ms)``: whether the picture on show is the fake's for ``time_ms``."""
+
+    def check(preview: FramePreview, time_ms: int) -> bool:
+        image = preview.current_image()
+        return image is not None and image.pixelColor(0, 0) == FakeFrames.colour(time_ms)
+
+    return check
+
+
+@pytest.fixture
+def times_heard() -> Callable[[FramePreview], list[int]]:
+    """``times_heard(preview)``: the list that grows by each ``timeChanged`` of the preview."""
+
+    def listen(preview: FramePreview) -> list[int]:
+        heard: list[int] = []
+        preview.timeChanged.connect(heard.append)
+        return heard
+
+    return listen
+
+
+class PickerAnswers:
+    """Stands for ``FramePickerDialog.exec``: records the dialogs that were to be run, moves each
+    to ``move_to`` (ms, if set) as a user would, and answers ``accept``.
+    """
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.opened: list[FramePickerDialog] = []
+        self.move_to: int | None = None
+        self.accept = True
+
+        def run(dialog: FramePickerDialog) -> int:  # a function: it is the dialog's method
+            self.opened.append(dialog)
+            if self.move_to is not None:
+                dialog.preview.seek(self.move_to, now=True)
+            return QDialog.DialogCode.Accepted if self.accept else QDialog.DialogCode.Rejected
+
+        monkeypatch.setattr(FramePickerDialog, "exec", run)
+
+
+@pytest.fixture
+def picker_answers(monkeypatch: pytest.MonkeyPatch) -> PickerAnswers:
+    return PickerAnswers(monkeypatch)
+
+
+@pytest.fixture
+def choose_button() -> Callable[[QWidget], QPushButton]:
+    """``choose_button(panel)``: the "Choose on the picture…" button of a properties panel."""
+
+    def find(panel: QWidget) -> QPushButton:
+        return next(
+            button
+            for button in panel.findChildren(QPushButton)
+            if button.text() == tr("Choisir sur l'image…")
+        )
+
+    return find
+
+
+@pytest.fixture
+def with_a_thumbnail(analysed_title: Callable[..., Title]) -> Callable[[Project], Title]:
+    """``with_a_thumbnail(project)``: the first title of ``project`` is analysed (a minute at
+    23.976 pictures a second) and its file is there; the button ``btn-play`` of the sample
+    project takes its thumbnail from it. Returns the title.
+    """
+
+    def prepare(project: Project) -> Title:
+        film, made = project.titles[0], analysed_title()
+        film.source_path, film.media = made.source_path, made.media
+        button = project.menus[0].get_button("btn-play")
+        assert button is not None
+        button.thumbnail_title_id = film.id
+        return film
+
+    return prepare
+
+
+@pytest.fixture
+def choose_encoding() -> Callable[[TitlePanel, EncodingMode], None]:
+    """``choose_encoding(panel, mode)``: picks ``mode`` in the "Video" combo of a title panel as
+    a click on its list does.
+    """
+
+    def choose(panel: TitlePanel, mode: EncodingMode) -> None:
+        combo = panel.encoding_combo
+        index = next(i for i in range(combo.count()) if combo.value_at(i) is mode)
+        combo.setCurrentIndex(index)
+        combo.activated.emit(index)
+
+    return choose
