@@ -1,0 +1,81 @@
+# 12. BDStyler unter Android
+
+BDStyler läuft auch auf Android-Telefonen und -Tablets (Android 8 oder neuer, 64-Bit-Arm-Prozessor, den
+fast jedes neuere Telefon hat). Es erstellt die Disc auf dem Telefon; das ISO-Abbild brennen Sie dann
+auf einem Computer, denn Telefone haben keinen Blu-ray-Brenner.
+
+> [!WARNING]
+> Die schnelle Disc wurde auf einem Telefon ausprobiert. Der **Projekteditor** wurde noch nie auf einem
+> Telefon benutzt: Bewahren Sie eine Kopie eines Projekts auf, bevor Sie es auf dem Telefon
+> überschreiben, und melden Sie bitte, was schiefgeht.
+
+## Installieren
+
+1. Öffnen Sie auf dem Telefon die [neueste Version](https://github.com/pprriieeuurr/BDStyler/releases/latest)
+   und laden Sie `BDStyler-<version>-android-arm64.apk` herunter.
+2. Öffnen Sie die heruntergeladene Datei. Android bittet einmal darum, Ihrem Browser (oder Ihrem
+   Dateimanager) das Installieren unbekannter Apps zu erlauben: Erlauben Sie es, dann installieren Sie.
+
+BDStyler kommt nicht aus Google Play, ist aber mit dem Schlüssel des Projekts signiert: Jede neue Version
+installiert sich über die vorige und behält Ihre Daten.
+
+## Schnell eine Disc aus Ihren Videos
+
+Der Teil **Disc aus Videos** der App erstellt eine Disc mit ein paar Fingertipps:
+
+1. **Videos auswählen**: bis zu acht Videos des Telefons, dann **OK**.
+2. **Vorlage**: das Aussehen des Menüs, wie auf einem Computer.
+3. **Disc vorbereiten**: Das Telefon analysiert die Videos und zeigt dann die Bildrate der Disc und ihre
+   höchstmögliche Größe. Fehlt dem Telefon Platz, sagt es das.
+4. Ändern Sie **Name der Disc** und **Texte der Menüs** (jede Schaltfläche und jeden Text).
+5. **Disc kompilieren**. Der **Entwurfsmodus** erstellt eine schnelle, nicht konforme Disc, nur zum
+   Ausprobieren; lassen Sie ihn für eine Disc zum Brennen ausgeschaltet.
+
+Die Kompilierung läuft bei ausgeschaltetem Bildschirm weiter und während Sie andere Apps verwenden; eine
+Benachrichtigung zeigt ihren Fortschritt. Sie dauert etwa so lange wie die Videos, oft länger: Lassen Sie
+das Telefon am Ladegerät. Am Ende prüft das Telefon die Disc mit denselben Prüfungen wie **Disc
+diagnostizieren** auf einem Computer, und das ISO-Abbild liegt im Ordner `Download/BDStyler` des Telefons.
+
+Zum Brennen: Kopieren Sie das Abbild auf einen Computer (mit einem USB-Kabel, einer Speicherkarte oder
+einem Cloud-Ordner) und wählen Sie dann in BDStyler auf dem Computer **Datei › ISO-Abbild brennen** (siehe
+[Brennen](10-burning.md)).
+
+## Ein Projekt bearbeiten
+
+Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer oder legt neue an:
+
+* **Projekt öffnen…** öffnet ein auf das Telefon kopiertes Projekt; **Neues Projekt…** legt eines aus
+  einer Vorlage an; **Fortsetzen** holt Änderungen zurück, die nicht gespeichert wurden.
+* Drei Registerkarten: **Menüs**, **Titel** und **Disc**.
+  * **Menüs**: Tippen Sie ein Element an, um es auszuwählen, ziehen Sie es, um es zu verschieben, ziehen
+    Sie seine Ecke, um die Größe zu ändern. Fügen Sie Texte, Bilder, Formen und Schaltflächen hinzu;
+    legen Sie ihre Farben, die Aktionen der Schaltflächen und ihre Navigation fest; den Hintergrund und
+    die Musik des Menüs; fügen Sie Menüs hinzu, duplizieren oder löschen Sie sie und wählen Sie das
+    Hauptmenü.
+  * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels, legen Sie seine Kapitel fest
+    (auch automatische Kapitel oder die der Datei), seine Tonspuren und Untertitel und was an seinem Ende
+    geschieht.
+  * **Disc**: der Name des Projekts, die **Datenträgerbezeichnung** (der Name der Disc), der Disc-Typ, die
+    Videoqualität, die Bildrate, Größe und Farbe der Untertitel, **Beim Start der Disc**, die Farben des
+    Projekts und **Prüfen**, das die Probleme auflistet.
+* **Rückgängig** und **Wiederholen**, **Speichern** und **Speichern unter…**.
+
+Ein auf dem Telefon gespeichertes Projekt behält die Pfade, die der Computer verwendet. Liegt ein Video
+oder ein Bild des Projekts nicht auf dem Telefon, listet die App es unter **Fehlende Dateien** auf: Kopieren
+Sie sie auf das Telefon, dann **Auf diesem Telefon suchen**; sie werden anhand ihrer Namen gefunden.
+
+Was das Telefon nicht kann: mehrere Elemente gleichzeitig auswählen, zwischen Menüs kopieren und
+einfügen, die Simulation, eigene Vorlagen und das Brennen.
+
+## Die Testdisc
+
+**Testdisc kompilieren** erstellt einen 4 Sekunden langen Film mit Untertiteln und einem Menü,
+kompiliert und prüft ihn: eine schnelle Möglichkeit, zu prüfen, ob BDStyler auf Ihrem Telefon
+funktioniert.
+
+## Lizenzen
+
+Der Bildschirm **Lizenzen** zeigt die Lizenz jedes Bestandteils, den die App enthält, ffmpeg
+eingeschlossen.
+
+Weiter: [Glossar und Fragen](13-glossary-and-faq.md).

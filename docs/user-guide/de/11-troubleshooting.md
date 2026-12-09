@@ -1,0 +1,194 @@
+# 11. Wenn etwas schiefgeht
+
+Suchen Sie Ihr Problem unten. Steht es nicht dort oder hilft die Lösung nicht, siehe
+[Hilfe bekommen](#hilfe-bekommen) am Ende.
+
+## Installieren und starten
+
+### Windows verweigert den Start von BDStyler
+
+* „Der Computer wurde durch Windows geschützt“: Klicken Sie auf **Weitere Informationen**, dann auf
+  **Trotzdem ausführen** (siehe [BDStyler installieren](02-installing.md#windows)).
+* Die Intelligente App-Steuerung lehnt unsignierte Programme ausnahmslos ab: BDStyler läuft dann nur aus
+  seinem Quellcode.
+
+### macOS meldet „Apple konnte nicht überprüfen …“
+
+Öffnen Sie **Systemeinstellungen › Datenschutz & Sicherheit** und klicken Sie neben der Meldung zu
+BDStyler auf **Dennoch öffnen**, einmal.
+
+### ffmpeg wird nicht gefunden oder hat kein libx264
+
+Die Videos sind mit **?** markiert, und das Fenster **Disc kompilieren** sagt, dass ffmpeg nicht gefunden
+wird. Installieren Sie ffmpeg, legen Sie dann seinen Ordner unter **Datei › Einstellungen** fest und
+klicken Sie auf **Prüfen**: Beide Zeilen müssen mit ✓ beginnen und **mit libx264** sagen. Siehe
+[ffmpeg installieren](02-installing.md#ffmpeg-installieren). Wählen Sie danach jeden Titel aus und
+verwenden Sie **Titel › Erneut analysieren**.
+
+### Die Oberfläche ist in der falschen Sprache
+
+**Datei › Einstellungen › Sprache der Oberfläche**, dann BDStyler neu starten.
+
+### Das Menüband ist verschwunden
+
+Drücken Sie **Strg+F1**: Es war reduziert.
+
+## Videos und Projekte
+
+### Ein Video ist nicht analysiert
+
+Der Titel ist mit **?** markiert: ffprobe konnte die Datei nicht lesen, oder ffmpeg wurde nicht gefunden
+(siehe [oben](#ffmpeg-wird-nicht-gefunden-oder-hat-kein-libx264)). Die Statusleiste hat beim Hinzufügen
+des Videos gesagt, warum. Prüfen Sie, ob sich die Datei in einem Videoplayer wie VLC öffnen lässt. Wenn
+ja, speichern Sie sie mit einem Videokonverter neu (MP4 mit H.264-Video ist am sichersten) und wählen Sie
+dann die umgewandelte Datei mit **Titel › Video auswählen**. Wenn nein, ist die Datei beschädigt.
+
+### Ein Video hat keine Videospur
+
+Der Titel ist mit **✗** markiert: Die Datei enthält nur Ton oder kein Bild, das BDStyler verwenden kann.
+Wählen Sie mit **Titel › Video auswählen** eine andere Datei.
+
+### Ein Video ist mit ↻ markiert (zu konvertieren)
+
+Das ist normal: Es wird beim Erstellen der Disc ins Blu-ray-Format umgewandelt. Nichts zu tun.
+
+### Beim Öffnen eines Projekts fehlen Dateien
+
+Ein Projekt merkt sich, wo seine Videos, Bilder, Untertitel und Musikstücke liegen. Haben Sie sie
+verschoben oder umbenannt oder das Projekt auf einem anderen Computer geöffnet, listet BDStyler sie unter
+**Fehlende Dateien** auf und bietet **In einem Ordner suchen…** an: Wählen Sie den Ordner, in dem sie
+jetzt liegen, und BDStyler findet sie anhand ihrer Namen. Bewahren Sie Ihre Dateien im Ordner des
+Projekts (oder in Ordnern darin) auf, um alles zusammen zu verschieben.
+
+### Die Bewegungen ruckeln auf der Disc
+
+Ein Video mit 25, 30, 50 oder 60 Bildern pro Sekunde wird in die 23,976 Bilder pro Sekunde der Disc
+umgewandelt, wobei Bilder wiederholt oder ausgelassen werden. Die Prüfungen im Fenster **Disc
+kompilieren** sagen das für jeden Titel. Siehe [Videos und Titel](05-videos-and-titles.md#gut-zu-wissen).
+
+## Die Disc erstellen
+
+### Die Schaltfläche Kompilieren bleibt grau
+
+Eine mit ✗ markierte Zeile in den **Prüfungen** blockiert die Disc: Lesen Sie sie und beheben Sie, was
+sie sagt. Die häufigsten sind in [Die Disc erstellen](09-making-the-disc.md#die-prüfungen) aufgeführt.
+
+### Die Disc ist zu groß
+
+Die Prüfungen oder das Ende der Kompilierung sagen, dass die Disc mehr braucht, als die gewählte Disc
+fasst.
+
+* Wählen Sie **BD-50** bei **Disc**, wenn Sie Discs mit 50 GB haben.
+* Oder wählen Sie **Video: An die Disc angepasst**: Die Qualität passt sich an, um die Disc zu füllen,
+  nicht mehr.
+* Oder entfernen Sie einen Titel, oder verteilen Sie die Titel auf zwei Discs (zwei Projekte).
+
+### Es ist nicht genug Platz frei
+
+Der Disc-Ordner und das ISO-Abbild sind jeweils so groß wie die Disc, dazu kommt Platz, während BDStyler
+arbeitet. Schaffen Sie Platz auf Ihrer Festplatte, oder wählen Sie einen **Disc-Ordner** und ein
+**ISO-Abbild** auf einer anderen Festplatte.
+
+### Die Kompilierung ist fehlgeschlagen
+
+Das Protokoll des Fensters sagt, was fehlgeschlagen ist. Die üblichen Ursachen: Die Festplatte ist voll,
+eine Videodatei wurde verschoben oder liegt auf einer Festplatte, die getrennt wurde, oder ffmpeg ist an
+einer beschädigten Datei gescheitert. Beheben Sie die Ursache und kompilieren Sie erneut. Andernfalls
+bewahren Sie das Protokoll auf und [bitten Sie um Hilfe](#hilfe-bekommen).
+
+## Brennen
+
+### Der Brenner wird nicht gefunden
+
+* Prüfen Sie, ob er angeschlossen und eingeschaltet ist (manche USB-Brenner brauchen ihr Netzteil), und
+  klicken Sie dann auf **Aktualisieren**.
+* Schließen Sie andere Programme, die ihn verwenden könnten (einen Player, ein anderes Brennprogramm).
+* Prüfen Sie unter Windows, ob der Brenner im Datei-Explorer erscheint.
+
+### „Es wird eine leere BD-R oder eine BD-RE benötigt“
+
+Die Disc im Brenner ist schon gebrannt, oder sie ist eine DVD oder eine CD. Legen Sie eine leere BD-R ein
+oder eine BD-RE (die BDStyler nach Rückfrage löscht).
+
+### Das Brennen ist fehlgeschlagen
+
+* Versuchen Sie eine andere Disc, am besten einer anderen Marke. Notieren Sie die Meldung im Protokoll.
+* Behalten Sie die Geschwindigkeit **Automatisch** (höchstens 2×).
+* Schließen Sie den Brenner direkt am Computer an, mit seinem Netzteil.
+* Eine BD-R, deren Schreiben begonnen hatte, ist verloren; eine BD-RE kann erneut gebrannt werden.
+* Versuchen Sie **Systemprogramm…** oder ein anderes Brennprogramm mit demselben ISO-Abbild: Schlägt es
+  ebenfalls fehl, liegt die Ursache bei der Disc oder beim Brenner.
+
+## Die Disc abspielen
+
+### Der Player liest die Disc gar nicht
+
+* Prüfen Sie die Disc: **Disc › Diagnostizieren**, wobei Sie das Laufwerk des Brenners mit **Ordner…**
+  wählen.
+* Probieren Sie die Disc in einem anderen Player oder in einem Computer aus.
+* Manche Player lesen keine BD-R vom Typ „LTH“ oder keine BD-RE: Versuchen Sie eine gewöhnliche BD-R.
+* Reinigen Sie die Disc und prüfen Sie, ob der Player aktuell ist (sein Hersteller bietet Updates an).
+
+### Das Menü erscheint ohne Schaltflächen
+
+Discs, die BDStyler vor Version 0.11.0 erstellt hat, zeigten auf manchen Playern keine Schaltflächen:
+Kompilieren Sie das Projekt mit BDStyler 1.0 neu. Tut eine Disc der Version 1.0 das, melden Sie es bitte.
+
+### Die falsche Sprache oder die falschen Untertitel laufen
+
+Eine Menüschaltfläche wählt eine Spur über ihre **Nummer**: Prüfen Sie im Bereich **Titel** jedes
+Titels, ob die Spuren überall in derselben Reihenfolge stehen. Siehe
+[Schaltflächen](07-buttons.md#die-gewählte-sprache-bleibt-erhalten).
+
+### Der Bildschirm wird schwarz, wenn die Musik eines Menüs neu beginnt
+
+Menümusik ist experimentell (siehe [Menüs](06-menus.md#musik)). Entfernen Sie die Musik aus dem Menü,
+wenn Ihr Player das tut, und melden Sie es.
+
+## Wenn BDStyler stoppt
+
+### BDStyler wurde unerwartet geschlossen, oder der Computer ist ausgefallen
+
+Starten Sie BDStyler erneut. Hatte ein Projekt ungespeicherte Änderungen, bietet BDStyler die Kopie an,
+die es beiseitegelegt hatte (**Wiederherstellung von Projekten**):
+
+* **Wiederherstellen** öffnet das Projekt wieder, wie es war, als geändert markiert, ohne seine Datei
+  anzurühren: Speichern Sie es, um es zu behalten.
+* **Kopie löschen** verwirft sie.
+* **Später** fragt beim nächsten Start erneut.
+
+### „Unerwarteter Fehler“
+
+Ein Fenster teilt Ihnen mit, dass in BDStyler etwas schiefgegangen ist. Meist können Sie weiterarbeiten;
+speichern Sie Ihr Projekt zur Sicherheit unter einem neuen Namen. **Details kopieren** legt die
+technischen Details in die Zwischenablage, für eine Meldung; **Das Problem melden…** öffnet die Seite, auf
+der Probleme gemeldet werden; **Protokollordner öffnen** zeigt das Protokoll.
+
+## Hilfe bekommen
+
+Die Registerkarte **Hilfe** fasst zusammen:
+
+* **Dokumentation** (**F1**): diese Dokumentation.
+* **Neueste Version**: die Seite der neuesten Version. Vergleichen Sie sie mit **Über BDStyler**: Ihr
+  Problem ist vielleicht schon behoben.
+* **Problem melden**: die Seite, auf der Probleme gemeldet werden, mit einem auszufüllenden Formular. Sie
+  brauchen ein kostenloses GitHub-Konto.
+* **Protokollordner**: der Ordner des Protokolls, `bdstyler.log` (was BDStyler getan hat: die geöffneten
+  und gespeicherten Projekte, die Schritte jeder Kompilierung, jeden unerwarteten Fehler) und `crash.log`
+  (was sich sagen ließ, als BDStyler endgültig stoppte).
+
+Eine nützliche Meldung sagt:
+
+1. was Sie getan haben, was Sie erwartet haben und was stattdessen geschehen ist;
+2. die Version von BDStyler (**Über BDStyler**) und Ihr System;
+3. bei einer Disc, die ein Player ablehnt: Marke und Modell des Players und was **Disc ›
+   Diagnostizieren** über die Disc sagt;
+4. das Protokoll, wenn es hilft.
+
+Meldungen werden auf Englisch geschrieben, aber eine Meldung auf Deutsch ist besser als keine.
+
+> [!NOTE]
+> Das Protokoll bleibt auf Ihrem Computer: BDStyler sendet nie etwas. Es enthält die Namen Ihrer Dateien
+> und Ordner: Lesen Sie es, bevor Sie es einer Meldung beifügen.
+
+Weiter: [BDStyler unter Android](12-android.md).

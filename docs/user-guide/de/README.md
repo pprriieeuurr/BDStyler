@@ -1,0 +1,63 @@
+# BDStyler-Benutzerhandbuch
+
+Dieses Handbuch richtet sich an alle und setzt nichts voraus: Sie haben Videos (einen Film, eine
+Hochzeit, einen Urlaub, ein Konzert …) und möchten eine **Blu-ray-Disc**, die ein Blu-ray-Player im
+Wohnzimmer abspielt, mit einem Menü, das Sie selbst gestaltet haben. Sie müssen nicht wissen, wie eine
+Blu-ray innen funktioniert: Das Handbuch erklärt jeden Begriff, wenn er zum ersten Mal vorkommt, und das
+[Glossar](13-glossary-and-faq.md#glossar) fasst alle zusammen.
+
+Das Handbuch beschreibt **BDStyler 1.0** und seine **moderne Oberfläche**, die beim Start erscheint.
+Wenn Sie in den Einstellungen die klassische Oberfläche gewählt haben, finden Sie dieselben Befehle in
+ihren Menüs: [Das Fenster](04-the-window.md#die-klassische-oberfläche) sagt, wo.
+
+Diese Übersetzung folgt der [englischen Fassung](../en/README.md), die maßgeblich ist. Die Bildschirmfotos
+zeigen die englische Oberfläche; die Namen der Schaltflächen und Menüs stehen hier so, wie BDStyler sie
+auf Deutsch anzeigt.
+
+> [!IMPORTANT]
+> BDStyler 1.0 ist jung. Seine Discs werden von unabhängiger Software geprüft, aber **bisher hat sie nur
+> ein einziger Player abgespielt** (ein LG BD350). Bevor Sie eine Disc brennen, auf die es ankommt, lesen
+> Sie, [was ausprobiert wurde](../../advanced-guide/10-compatibility-and-limits.md) (auf Englisch), und
+> probieren Sie wenn möglich zuerst eine [wiederbeschreibbare Disc](10-burning.md#welche-disc-kaufen)
+> aus.
+
+## Inhalt
+
+1. [Was BDStyler macht](01-what-bdstyler-does.md): eine Disc mit Menüs, was Sie brauchen, wichtige
+   Begriffe.
+2. [BDStyler installieren](02-installing.md): Windows, macOS, Linux und ffmpeg, das BDStyler braucht.
+3. [Ihre erste Disc, Schritt für Schritt](03-first-disc.md): von Ihren Videos zur gebrannten Disc, in
+   einem Durchgang.
+4. [Das Fenster](04-the-window.md): jede Registerkarte, jeder Bereich und jede Schaltfläche der
+   Oberfläche.
+5. [Videos und Titel](05-videos-and-titles.md): Videos hinzufügen, Kapitel, Tonspuren, Untertitel.
+6. [Menüs](06-menus.md): Hintergründe, Texte, Bilder, Formen, Musik, Farben, Layout.
+7. [Schaltflächen](07-buttons.md): was eine Schaltfläche tut, wie sie aussieht und wie die
+   Fernbedienung von einer zur nächsten springt.
+8. [Die Disc am Bildschirm ausprobieren](08-trying-the-disc.md): die Simulation der Fernbedienung.
+9. [Die Disc erstellen](09-making-the-disc.md): kompilieren und das Ergebnis prüfen.
+10. [Brennen](10-burning.md): welche Discs Sie kaufen, der Brenner und sicheres Brennen.
+11. [Wenn etwas schiefgeht](11-troubleshooting.md): häufige Probleme und ihre Lösungen.
+12. [BDStyler unter Android](12-android.md): eine Disc aus den Videos des Telefons und der
+    Projekteditor.
+13. [Glossar und Fragen](13-glossary-and-faq.md).
+
+## Weitere Dokumente
+
+* Das [Handbuch für Fortgeschrittene](../../advanced-guide/README.md) (auf Englisch) ist für alle, die
+  genau wissen wollen, was auf die Disc kommt, BDStyler über die Befehlszeile steuern oder einstellen
+  wollen, was die Oberfläche nicht zeigt.
+* Die [Referenz](../../reference/README.md) (auf Englisch) listet jeden Befehl, jede Tastenkombination
+  und jede Meldung der Prüfungen auf.
+* Die [Startseite der Dokumentation](../../README.md) listet alles Übrige auf, auch die Dokumente für
+  Entwickler.
+
+## Konventionen
+
+* **Fett** geschriebene Wörter sehen Sie so auf dem Bildschirm: eine Schaltfläche, eine Registerkarte,
+  ein Menü, ein Feld.
+* **Start › Kompilieren** bedeutet: die Registerkarte **Start** des Menübands, dann ihre Schaltfläche
+  **Kompilieren**. **Datei › Einstellungen** bedeutet: Klicken Sie auf **Datei** (die erste
+  Registerkarte, links im Menüband), dann auf **Einstellungen**.
+* Tastenkombinationen sind für Windows und Linux angegeben (**Strg+S**). Auf einem Mac verwenden Sie
+  **Cmd** (⌘), wo **Strg** steht.
