@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **release candidate (1.0.0rc2)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **first stable version (1.0.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -197,7 +197,7 @@
   (`burn/macos.py`).
   The drive is taken away from the other programs (on Linux, a disc that the desktop mounted is unmounted
   first, with `udisksctl`), its disc examined (a BD-R blank and large enough, or a
-  BD-RE large enough), the speed asked — by itself, the fastest one up to 4× —, the image written from the
+  BD-RE large enough), the speed asked — by itself, the fastest one up to 2× —, the image written from the
   first sector, then **the whole disc read again and compared with the image**, and ejected. A BD-R has its
   track closed and the disc finalized. A BD-RE is not closed: its buffer is flushed; one that never was
   formatted is formatted first (FORMAT UNIT: spare areas of the size that the drive proposes; a quick
@@ -240,18 +240,24 @@
   is re-encoded, with a warning. **Experimental**: no copied video has been played by a player yet.
 * **Music of a menu** (`Menu.music`: a sound file and its length, chosen in the "Music" group of the
   menu's properties, where `core.media_import.menu_music` analyzes it; one undo step): the plan carries
-  the file to the writer (`MenuPlan.music`, `music_s`), which measures it again before encoding anything
-  and gives it to `bdmvkit`: the clip of the menu lasts as long as the music (its first audio track,
-  encoded in AC-3 stereo), its picture held, and the object of the menu plays it again without end. The
-  sizes count it (8 Mbit/s allowed for the held picture, measured at 0.1 to 2 Mbit/s), "fit to disc"
-  leaves it its room, and the judges expect of such a menu a clip played to its end, one sound track
-  and an object that loops (`diagnostics/semantics.py`). A missing file stops the compilation before it
-  starts. **Experimental**: read back by the judges and by ffprobe (the tone of the file found in the
-  clip), never played by a player. A known trap, announced by the plan: a button chooses the audio
-  track of the movies by writing a register of the player, which a player checks against the clip it
-  plays — a menu with music has one sound track, so the choice of another track may be lost there
-  (a silent menu has none and leaves the register alone); `bdmvkit` does not keep the audio choice in
-  a register of its own (BDStyler does for the subtitles only, see below).
+  the file to the writer (`MenuPlan.music`, `music_s`), which measures it again before encoding anything.
+  A music shorter than 5 minutes is first repeated end to end by ffmpeg (`-stream_loop`, into a FLAC file
+  of the working folder) until it lasts that long at least (`MUSIC_AT_LEAST_S`, `music_plays`); `bdmvkit`
+  then encodes the clip of the menu (its first audio track in AC-3 stereo, its picture held), and the object
+  of the menu plays it again without end. Each new start of the clip blacked the screen of the player of the
+  trials for a few seconds (QUALIFICATION §5): a music of 20 s did so every 20 s, a repeated one does so
+  every 5 minutes at most. The selection survives the new start: the page of such a menu names no default
+  button (`0xFFFF`), so that a player starts on the button of PSR 10, the one chosen last, and the object
+  of the menu selects the default button once, before it first plays the clip (`bdmv/kept_selection.py`,
+  two methods of `bdmvkit.nav.Navigation` completed while a disc is written, as `stream_memory` does). The
+  sizes count the clip as long as it is (8 Mbit/s allowed for the held picture, measured at 0.1 to 2
+  Mbit/s), "fit to disc" leaves it its room, and the judges expect of such a menu a clip played to its end,
+  one sound track, an object that loops, no default button and the default one selected before the clip
+  plays (`diagnostics/semantics.py`). A missing file stops the compilation before it starts.
+  **Experimental**: the LG BD350 played it, its buttons and the tracks that they choose included, but
+  blacked the screen and lost the selection each time the music started again; the fix of 1.0.0 has not
+  been played yet. The audio track chosen by a button, which a player may check against the one sound
+  track of such a menu, is kept by the disc since 0.17.1 and set again when the movie starts.
 
 * **"Title" panel** (tab next to "Properties", or the right pane of the modern interface; opened by
   selecting a title): name, file and
@@ -296,9 +302,9 @@ investigated ([QUALIFICATION.md](QUALIFICATION.md) §5). It then read the three 
 burned (2026-12-06) and drew none of their buttons: the palette of the menus, as releases 0.4.0 to
 0.10.0 chose it, defined an entry that the format keeps transparent — fixed in 0.11.0: it draws the
 buttons of the discs made since. On 2026-12-08, it followed the subtitle and audio tracks chosen in
-menus, on discs that list the chosen track first (0.16.1, 0.17.1). The music of a menu was heard there;
-the rest of its checklist and the video copy have not been tried: the qualification tool makes a disc for
-each (`--copy`, `--music`).
+menus, on discs that list the chosen track first (0.16.1, 0.17.1), then the discs of release candidate
+1.0.0rc1: the whole checklist passed there — the video copy and the music of a menu included — but the
+music starting again (H2), fixed in 1.0.0 and not played since.
 
 ## 2. Source tree
 
@@ -629,7 +635,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **Movies encoded by our own call to ffmpeg**, with a command identical to that of `bdmvkit.encode.encode_clip` | `encode_clip` is a blocking `subprocess.run`: no progress, no way to stop before the end of an encode that lasts hours. `BdmvkitWriter` builds the same command from the functions of `bdmvkit.encode` (`video_args`, `audio_args`, `fit_filter`) and the PIDs of `bdmvkit.formats`, then runs it through `encoders/ffmpeg.py` (`-progress pipe:1`). A test runs the real `encode_clip` of the pinned version, with `subprocess.run` mocked, and compares the two commands: a `bdmvkit` update that changed its settings would make it fail. Only intended difference: streams designated by their absolute index (`0:2`), which leaves cover images out. |
 | **"Fitted to the disc" computed by the writer, as `bdmvkit.plan` does** (`bdmv/bdmvkit_writer.py`) | `bdmvkit.plan.plan_disc` gives every movie the same average rate, from the room of the disc less a 3 % reserve, the sound and the overhead of the stream, capped by the peak of the stream; but it knows nothing of the menus, of the other files or of the slack of the video buffer. The writer takes those off first, as fixed bytes, then applies the same formula; a test compares its rates with `plan_disc`'s, given the reserve that the fixed bytes amount to, on a BD-25 and a BD-50. The rates follow the lengths measured when writing: the checks show them when the analysis gave the lengths. Below 6 Mbit/s, the floor of `bdmvkit.plan` for 1080p, a warning says the picture will suffer. High quality is CRF 17 and nothing else (a test compares the command with `encode_clip`'s); a draft ignores the encoding chosen. No hardware encoder (NVENC, Quick Sync, AMF): its Blu-ray compliance (buffer model, level, slices) is not assured, and not every machine has one. |
 | **A copied video judged in its own stream, and re-encoded when in doubt** (`bdmv/video_copy.py`) | Copying keeps the picture bit for bit and saves hours of encoding, but nothing then makes the stream hold to the rules of the format, and ffprobe sees neither its buffer model (HRD) nor its slices. The copy is therefore asked title by title, never chosen by BDStyler; the analysis first keeps H.264 1080p at 23.976 with square pixels (`compliance.check_copy`), then the clip, once made with `-c:v copy`, is read in a single pass (`bdmv/h264.py`: SPS, VUI, slice headers) and judged against what x264 does in "bluray-compat" mode: level 4.1, an HRD of at most 40 Mbit/s with a 30 Mbit buffer, 4 slices per picture, an IDR picture first then a key picture at least every second… Chapters cannot become key pictures: each one moves onto the nearest IDR picture (two on the same one would shift the numbers that the menus use: refused). A refused copy is re-encoded with a warning, never burned. Copies are made first, so that "fitted to the disc" shares what their measured size leaves. Experimental until a player has played one (the `--copy` qualification disc). |
-| **A burning engine of BDStyler's own for BD-R** (`burn/`): the SCSI commands of the drives, sent through the pass-through of Windows and of Linux; `hdiutil` followed on macOS | Burning from BDStyler itself, on every system, is what DVDStyler offers for DVDs. The engines of the systems are three different things — IMAPI2 (COM) on Windows, libburn or growisofs (programs to install) on Linux, DiscRecording (Objective-C) on macOS — while the drives speak one language everywhere: the MMC commands. A BD-R written in one go needs a dozen of them (no formatting, no mode page, no spare area), so one engine in pure Python (`ctypes`, no dependency) serves Windows and Linux, and a drive in memory that keeps the rules of a BD-R (`burn/simulator.py`) lets every test burn. macOS keeps its drives for DiscRecording: there the burn is `hdiutil burn -puppetstrings`, started and followed. On Windows the drive is opened by its device interface path, not by its letter (a letter opens the volume, and `cdrom.sys` refuses its exclusive lock to such a handle); the volume is locked and dismounted, the drive taken with `IOCTL_CDROM_EXCLUSIVE_ACCESS`, the data laid in page-aligned memory (a USB adapter refuses a misaligned buffer), and no administrator right is needed. What the trials on a real drive taught is kept in the engine: by itself the speed is the fastest one up to 4× (at its 6×, the drive of the trials answered "done" to the closings and had recorded nothing); the drive is asked whether the disc is closed indeed, and the closing is asked again at the slowest speed when it is not; a first write that fails on a disc still blank is tried again at the slowest speed; a disc that the drive will not read after its closing is loaded again before the verification. The whole disc is read again and compared with the image unless the user declines: a write-once disc that a player refuses costs more than the minutes of the check. Only a blank BD-R is taken: BD-RE (formatting, overwriting), DVD and CD have other rules, and the tool of the system burns them. A burning engine can only be trusted after it has burned discs in many drives: this one has burned in one, the README says so, and "System tool…" stays one click away. In the tests, `burn.backend` gives nothing and every door to the drives of a system is shut, for every test: one that reaches a door fails, at once and at its end too, should the refusal have been swallowed on the way (`tests/conftest.py`, `no_real_drive`): a real disc could be in the drive. |
+| **A burning engine of BDStyler's own for BD-R** (`burn/`): the SCSI commands of the drives, sent through the pass-through of Windows and of Linux; `hdiutil` followed on macOS | Burning from BDStyler itself, on every system, is what DVDStyler offers for DVDs. The engines of the systems are three different things — IMAPI2 (COM) on Windows, libburn or growisofs (programs to install) on Linux, DiscRecording (Objective-C) on macOS — while the drives speak one language everywhere: the MMC commands. A BD-R written in one go needs a dozen of them (no formatting, no mode page, no spare area), so one engine in pure Python (`ctypes`, no dependency) serves Windows and Linux, and a drive in memory that keeps the rules of a BD-R (`burn/simulator.py`) lets every test burn. macOS keeps its drives for DiscRecording: there the burn is `hdiutil burn -puppetstrings`, started and followed. On Windows the drive is opened by its device interface path, not by its letter (a letter opens the volume, and `cdrom.sys` refuses its exclusive lock to such a handle); the volume is locked and dismounted, the drive taken with `IOCTL_CDROM_EXCLUSIVE_ACCESS`, the data laid in page-aligned memory (a USB adapter refuses a misaligned buffer), and no administrator right is needed. What the trials on a real drive taught is kept in the engine: by itself the speed is the fastest one up to 2× (at its 6×, the drive of the trials answered "done" to the closings and had recorded nothing; at 4×, it refused the first sector of three BD-R, which served nothing once written again); the drive is asked whether the disc is closed indeed, and the closing is asked again at the slowest speed when it is not; a BD-R whose first write fails is not written again (the user is told to take a new one), a BD-RE is, at the slowest speed; a disc that the drive will not read after its closing is loaded again before the verification, unless the drive reads it and cannot correct it (a medium error), which no loading mends. The whole disc is read again and compared with the image unless the user declines: a write-once disc that a player refuses costs more than the minutes of the check. Only a blank BD-R is taken: BD-RE (formatting, overwriting), DVD and CD have other rules, and the tool of the system burns them. A burning engine can only be trusted after it has burned discs in many drives: this one has burned in one, the README says so, and "System tool…" stays one click away. In the tests, `burn.backend` gives nothing and every door to the drives of a system is shut, for every test: one that reaches a door fails, at once and at its end too, should the refusal have been swallowed on the way (`tests/conftest.py`, `no_real_drive`): a real disc could be in the drive. |
 | **The tool of the system as the other way** (`burn/system_tool.py`) | Each system already has a tool that burns an image, with its drive choice, its progress and its verification; it burns what the engine does not (BD-RE, DVD) and on a drive where the engine fails: BDStyler opens it on the image and stops there. The command of each tool is built in a pure way (tested without the tool), and the start is detached: no pipe to BDStyler, its own session (POSIX) or process group (Windows), so the burn outlives BDStyler and a Ctrl+C in the terminal of `bdstyler-cli` — an interrupted burn loses the disc. `isoburn.exe` is never given `/Q`, which would start the burn without its window asking. `hdiutil` has no window: a script written for the occasion runs it in a Terminal (`open` on a `.command` file, each word quoted for the shell, removed by its own first line), and since it burns as soon as a disc is in, the caller must ask first (`BurnTool.starts_at_once`). A packaged BDStyler puts its own folders in `LD_LIBRARY_PATH`, `QT_PLUGIN_PATH`… (PyInstaller); K3b, a Qt program, would load BDStyler's Qt: the tool gets the environment without the entries inside the application (`system_environment`). In the tests, what starts a tool is replaced for every test and a test that got that far fails (`tests/conftest.py`, `no_burning_tool`): a disc could be in the drive. |
 | **Processes launched by `encoders/runner.py`** | List of arguments, no standard input, no console on Windows; output read line by line in one thread, errors drained by another (a full pipe never blocks the tool); `cancel` checked every 0.1 s; `terminate` then `kill`; an exception in the callback also stops the program. Measured: a one-hour 1080p encode stops in less than a second. |
 | **Cleanup limited to what the compilation created** (`core/pipeline.py`) | On failure or cancellation, we remove `BDMV/`, `CERTIFICATE/` and the work folder — only if the output was empty or absent at the start —, the folder if it was created, the image and its companions (`.sha256`, `.manifest.json`) that did not exist before. Never anything else. If only the ISO image fails, the complete folder stays: hours of encoding are not thrown away because a disk is full. |
@@ -1024,20 +1030,21 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    subtitle choices that did not hold. **Left**:
    DVD/DVB image subtitles, ASS styles, adjustable style, "forced" flag.
 7. 🟡 **Hardware qualification** — *discs 1 and 2 tried on one player* (2026-12-03), *three more on
-   2026-12-06*:
+   2026-12-06*, *the discs of the release candidate on 2026-12-08*:
    `tools/make_qualification_disc.py` builds a disc that describes itself (title, chapter and time burned
    into the picture, one tone per audio track, subtitles that announce their time), checks it by software
    and produces a test sheet; the checklist to run in front of the player is in
-   [QUALIFICATION.md](QUALIFICATION.md). Menus, playback, sound and chapters work on that player; of the
-   three defects found (QUALIFICATION §5), C9 (subtitles) is partly fixed and D1 and D2 are open. Disc 4
+   [QUALIFICATION.md](QUALIFICATION.md). Menus, playback, sound and chapters work on that player; the
+   three defects found on the first discs (QUALIFICATION §5: C9, D1, D2) no longer show on the discs of
+   the release candidate. Disc 4
    (disc 3 as 0.10.0 makes it), a disc made with `--copy` (its bonus copied without re-encoding,
    checklist G) and one made with `--music` (its main menu playing a music, checklist H) were burned by
    BDStyler itself on 2026-12-06 and read by the player, which drew **none of their buttons**: since
    release 0.4.0, the palette of a menu defined entry 255, which the format keeps transparent — fixed
-   in 0.11.0 (QUALIFICATION §2 and §5). **Left**: disc 5 on the player (disc 4 with that fix), then the
-   checklists that the missing buttons kept from being run (C8 to C12, D1 to D5, G, H), then
-   depending on their results: IG PES written by us (DTS), fixes for D1 and D2, HDMV menus executed by a
-   full player; results to be recorded in `docs/`.
+   in 0.11.0 (QUALIFICATION §2 and §5). The discs made since draw their buttons there, and on 2026-12-08
+   the discs of release candidate 1.0.0rc1 passed every checklist (C8 to C12, D1 to D5, E, F, G, H) but
+   H2, the music of a menu starting again, fixed in 1.0.0. **Left**: H2 on the player again, then other
+   players; results to be recorded in `docs/`.
 8. 🟡 **Finishing touches** — *in progress* (2026-12-03): ✅ movable projects (relative paths, files found
    again, missing videos refused before encoding), ✅ recent projects, ✅ preferences (ffmpeg folder),
    ✅ icon, ✅ Qt standard buttons in French, ✅ **standalone application** (PyInstaller 6.22.3, accepted
@@ -1048,7 +1055,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1 and 1.0.0rc2,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2 and 1.0.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -1067,9 +1074,10 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    chapter, then what follows their end, the tracks chosen and the Top Menu key, as the disc asks for
    them (`core/playback.py`), ✅ **video copy without re-encoding** (2026-12-04, release 0.6.0, **experimental**): a
    compliant H.264 video copied if its title asks for it, judged picture by picture once copied, its
-   chapters on its IDR pictures, a refused copy re-encoded — never played by a player yet, ✅ **music in
-   the menus** (2026-12-05, release 0.8.0, **experimental**): a sound file played again and again while
-   a menu is shown, its clip as long as the music — never played by a player yet, ✅ **look of the
+   chapters on its IDR pictures, a refused copy re-encoded — played by one player (2026-12-08), ✅ **music
+   in the menus** (2026-12-05, release 0.8.0, **experimental**): a sound file played again and again while
+   a menu is shown, in a clip of 5 minutes at least since 1.0.0 — played by one player, which lost the
+   selection each time the music started again (fixed in 1.0.0, not played since), ✅ **look of the
    subtitles** (2026-12-05, release 0.8.0): the size and the color of the subtitles drawn from a text,
    chosen for the disc, ✅ **Android
    application** (2026-12-05, release 0.7.0): a disc of the videos of the phone, compiled on the phone
@@ -1102,17 +1110,16 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    for macOS); the macOS and Linux applications and the Windows x64 one have only been through their
    self-test, in the CI; the Android application has been tried on one phone only, its editor never, and
    its speed has not been measured; the burn has been tried with one drive, on Windows, and with images of
-   5.5 GB at most: never on Linux nor on macOS, never on a full disc. The English translations (interface and documentation)
+   19.9 GB at most: never on Linux nor on macOS, never on a full disc. The English translations (interface and documentation)
    have only been reviewed by their author: a review by a native English speaker is still to be done. The
    German, Spanish and Italian catalogs were drafted with an AI assistant: a review by native speakers is
    still to be done too.
-9. 🔜 **A first stable version**. What software can prove without a player and without a person is
-   done, and kept by the tests; what separates 0.x from 1.0 is the rest: the defects that the first
-   player showed (C9, D1, D2, the buttons that it did not draw) closed or documented; the experimental
-   options (video copy, music of a
-   menu) played by a player, or kept under their label; discs played by more than one player; one real
-   burn through "Burn the disc…" on each system (done on Windows, with one drive; Linux and macOS are
-   still to do), a disc filled to its capacity, and burns on more than one drive; the macOS, Linux and
-   Windows x64 applications used by someone; the translations reviewed by native speakers; the
-   applications signed, or the warnings of the systems accepted and documented. Until then the README
-   keeps its warning.
+9. ✅ **A first stable version** (2026-12-09, release 1.0.0), after two release candidates tried on
+   2026-12-08: the defects that the first player showed (C9, D1, D2, the buttons that it did not draw,
+   the tracks chosen in a menu) no longer show there; the experimental options (video copy, music of a
+   menu) were played there, and keep their label; the burn went through "Burn the disc…" on Windows, BD-R
+   and BD-RE, and three BD-R lost at 4× brought its speed down to 2×. **Left**, and said by the README:
+   discs played by more than one player, the restart of a menu's music played again; burns on Linux and
+   on macOS, on a full disc, on more than one drive; the macOS, Linux and Windows x64 applications used by
+   someone, the Android editor run on a device; the translations reviewed by native speakers; the
+   applications signed, or the warnings of the systems accepted and documented.

@@ -9,14 +9,15 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 1.0.0rc2, a release candidate of the first stable version.** It becomes 1.0.0 once its trials
-> are done: please report what goes wrong. The whole pipeline works and its output has been read back by
-> independent software (libbluray, VLC), but only one set-top player has tried it, an LG BD350. On the first
-> discs, menus, playback, sound, chapters and most subtitles worked there; of the three defects it revealed,
-> the choice of the tracks in a menu is fixed (0.16.1, 0.17.1). On discs made by versions 0.4.0 to 0.10.0,
-> it drew **none of the buttons** of the menus; fixed in 0.11.0, it draws those of the discs made since
-> ([QUALIFICATION §5](docs/QUALIFICATION.md)). **No compatibility is promised** with other players: do not
-> burn anything counting on it.
+> **Version 1.0.0, the first stable version.** The whole pipeline works and its output is read back by
+> independent software (libbluray, VLC), but **only one set-top player has tried it**, an LG BD350. On the
+> discs of the release candidate it passed every test of the qualification checklist but one: a menu with
+> music blacked the screen and lost the button chosen each time its music started again — fixed in 1.0.0,
+> not played there since ([QUALIFICATION §5](docs/QUALIFICATION.md)). **No compatibility is promised** with
+> other players: do not burn anything counting on it. Burning has been tried on Windows only, with one
+> drive. The applications for Windows, macOS and Linux have only been started by the CI (BDStyler was
+> tried from its sources, on Windows), and the project editor of the Android application has not run on a
+> phone yet. Please report what goes wrong.
 
 ## Contents
 
@@ -64,9 +65,11 @@ an ISO image, and burn it on a BD-R or a BD-RE.
   end of each one and the Top Menu key, as the disc asks for them. On the disc, the buttons keep their
   colors: BDStyler itself chooses the 254 colors that it gives a Blu-ray menu, its flat areas exact.
 * **Music in the menus**: a sound file (MP3, AAC, FLAC, WAV…) chosen in the properties of a menu is
-  played while the menu is shown, again and again from its start. An **experimental** option: the disc
-  is read back and checked by software; the one player tried played such a music, but the rest of its
-  checks there are still to be done.
+  played while the menu is shown, again and again from its start; a short one is repeated on the disc
+  until it lasts five minutes, as a player may black the screen for a moment each time it starts the
+  music of a menu again. An **experimental** option: the one player tried plays such a menu, its buttons
+  and the tracks that they choose; that the button chosen stays chosen when the music starts again is
+  fixed in 1.0.0 and has not been tried there yet.
 * **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,
   ↻ to convert), chapters (typed in, automatic every N minutes, or taken from the file), choice, order and
   language of the audio tracks. An audio track chosen with a menu button plays in every title started
@@ -87,7 +90,8 @@ an ISO image, and burn it on a BD-R or a BD-RE.
   image is not started without room for it. A draft mode encodes quickly for trials (the disc is **not
   compliant**), whatever the encoding chosen. A compliant H.264 video (1080p at 23.976 for now) can instead
   be **copied without re-encoding**, title by title: an **experimental** option — the copy is examined
-  picture by picture and re-encoded if it is refused, but no player has played one yet.
+  picture by picture and re-encoded if it is refused; the one player tried played such a copy without
+  fault, its chapters and fast playback included.
 * **Diagnose a disc** (**File → Diagnose a disc**, or the button that a successful compilation shows): a
   disc folder or an ISO image is read back by the independent judges of BDStyler — the files of a folder
   checked with one another or compared with the open project, the UDF structures of an image —, then
@@ -97,7 +101,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
   rewritable **BD-RE**. The **Burn the disc…** button of a successful compilation — or **File → Burn an ISO
   image** for any image — opens a dialog that names the burners of the machine, says what the chosen one
   holds (a disc to burn and its size, what a BD-RE already holds, or why that disc cannot be burned) and
-  offers the speeds of the drive for it; **Automatic** goes up to 4× and no faster, the careful choice. A
+  offers the speeds of the drive for it; **Automatic** goes up to 2× and no faster, the careful choice. A
   new BD-RE is formatted first, once, with spare areas for defective blocks; one that holds something is
   erased only once you agreed. The image is written, a BD-R is closed, then the disc is **read again in
   full and compared with the image, byte for byte**, and ejected. The dialog shows the progress, the speed
@@ -109,9 +113,12 @@ an ISO image, and burn it on a BD-R or a BD-RE.
   on macOS it starts `hdiutil` and follows it, which erases a BD-RE only with
   `bdstyler-cli burn --overwrite`. **What has been tried**: on Windows, with one burner (an
   HL-DT-ST BU40N on USB) and CMC Magnetics discs of 25 GB, four BD-R were burned and verified with images of
-  313 MB, three of them then read back file by file through the system and opened by libbluray; and a new
-  BD-RE was formatted, burned and verified, then written over with an image of 5.5 GB, read back the same
-  way. A disc filled to its capacity has not been burned yet. **On Linux and on macOS, no disc has been burned yet.** Only BD-R and
+  313 MB, three of them then read back file by file through the system and opened by libbluray; and BD-RE
+  were formatted, burned and verified, written over again and again with images of up to 19.9 GB. Three
+  BD-R of the same make were lost at 4×: the drive refused their first sector, and the discs written again
+  at once did not serve. A BD-R whose first sector is refused is therefore not written again — take a new
+  one — and the automatic speed stopped at 2× ([QUALIFICATION §2](docs/QUALIFICATION.md)). A disc filled to its capacity has not
+  been burned yet. **On Linux and on macOS, no disc has been burned yet.** Only BD-R and
   BD-RE are burned — no DVD or CD. For those, or if the burn fails on your drive,
   **System tool…** hands the image to the burning tool of the system instead (the Windows Disc Image
   Burner; Brasero, K3b or Xfburn on Linux; `hdiutil` in a Terminal window on macOS), which burns in its own
@@ -342,8 +349,8 @@ bdstyler-cli burn movie.iso                           # burn the image on the BD
   first), a BD-R is closed, the disc is read again and compared with the image, then ejected; the progress
   goes to the error output. A BD-RE that holds something is erased only with `--overwrite`. The burner is
   the one that holds a disc to burn (one that erases nothing, if there is one), or the one that `--drive`
-  names (`D:`, `/dev/sr0`) as `burn --list-drives` lists them; the speed goes up to 4× and no faster unless
-  `--speed` asks (`2`, `6`…, `max`). **Ctrl+C** stops the burn: a BD-R whose writing has begun is lost, a
+  names (`D:`, `/dev/sr0`) as `burn --list-drives` lists them; the speed goes up to 2× and no faster unless
+  `--speed` asks (`4`, `6`…, `max`). **Ctrl+C** stops the burn: a BD-R whose writing has begun is lost, a
   BD-RE can be burned again. `burn IMAGE --system-tool` opens the burning tool of the system on the image
   instead, and returns at once: the burn is started and followed in the window of that tool (on macOS,
   `hdiutil` in a Terminal window, which burns as soon as a disc is in the drive).

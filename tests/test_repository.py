@@ -87,7 +87,8 @@ def test_a_release_is_named_the_same_everywhere() -> None:
     assert re.search(rf"^> \*\*Version {version}[,.]", readme, re.MULTILINE)
     architecture = (ROOT / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
     assert re.search(rf"^> Status: \*\*[\w -]+ \({version}\)\*\*", architecture, re.MULTILINE)
-    assert re.search(rf"releases [\d., ]+ and {version},", architecture)
+    earlier = r"(?:\d+\.\d+\.\d+(?:rc\d+)?, )*\d+\.\d+\.\d+(?:rc\d+)?"  # 0.1.0, …, 1.0.0rc2
+    assert re.search(rf"releases {earlier} and {version},", architecture)
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert re.search(rf"^## {version} — \d{{4}}-\d\d-\d\d$", changelog, re.MULTILINE)
     example = (ROOT / "src" / "bdstyler" / "core" / "project_io.py").read_text(encoding="utf-8")

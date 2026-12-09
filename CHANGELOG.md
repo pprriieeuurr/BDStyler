@@ -7,6 +7,36 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.0.0 — 2026-12-09
+
+The first stable version. Its release candidates were tried on the LG BD350, where every test of the
+qualification checklist passed but one, fixed below, and burned on Windows; BDStyler itself was used from
+its sources, on Windows. Not tried by hand yet: the applications for Windows, macOS and Linux, the project
+editor of the Android application, burning on Linux and on macOS, other players (see the README). Compile
+again a disc whose menu plays a music to get the fix below.
+
+### Fixed
+
+* **A menu with music blacked the screen for a few seconds each time its music started again, and put the
+  selection back on its default button** (seen on the LG BD350, every 20 s with the music of the
+  qualification disc). The button chosen now stays chosen when the music starts again, and a music shorter
+  than five minutes is repeated end to end on the disc, so that its clip starts again — and the player may
+  black the screen — once every five minutes at most. Not played by a player yet.
+* **Burning: three BD-R lost.** The drive of the trials refused at 4× the first sector of three CMC Magnetics
+  BD-R, a make that it had burned well before, while saying them still blank; written again at once at 2×,
+  none of them could be used. The automatic speed now goes up to 2×, and a BD-R whose first write is
+  refused is no longer written again: the message tells you to take a new one. After a burn, a disc whose
+  first sector cannot be read back is no longer loaded again for ten minutes, to be called "burned but not
+  verified": the burn fails at once, naming the error.
+* **Modern interface: after a right click on the menu being edited, each change of the selection raised an
+  "unexpected error".**
+
+### Changed
+
+* The judges of a finished disc (**Diagnose a disc**, `bdstyler-cli inspect`) check that a menu with music
+  names no default button and selects one before its music plays: compared with its project, a disc with a
+  menu music made by an earlier version fails them.
+
 ## 1.0.0rc2 — 2026-12-08
 
 The release candidate to try: it replaces 1.0.0rc1, tagged the same day and never published.
