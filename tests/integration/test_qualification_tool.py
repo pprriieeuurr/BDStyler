@@ -93,6 +93,8 @@ def test_the_quick_disc_with_music_in_its_main_menu(tmp_path: Path) -> None:
         f"| 00003.m2ts (main menu): its three notes in order, then a silence | ✓ | {heard} |"
         in sheet
     )
+    assert "| 00003.m2ts (main menu): its music 3 time(s) in a row (12 s) | ✓ |" in sheet
+    assert "| 00003.m2ts (main menu): its first note again at 4 s | ✓ | 262 Hz |" in sheet
     assert "| other menus: silent | ✓ | 2 clip(s) without sound |" in sheet
     assert "### H. " in sheet and "### G. " not in sheet
     assert "✗" not in sheet.split("## Player")[0]  # no software check failed

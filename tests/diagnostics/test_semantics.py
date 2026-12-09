@@ -56,6 +56,10 @@ def move(register: int, value: int) -> Command:
     return (0x50400001, register, value)
 
 
+def set_button(number: int) -> Command:
+    return (0x51C00003, 0x80000000 | number, 0)
+
+
 def if_equal(register: int, value: int) -> Command:
     return (0x48400200, register, value)
 
@@ -656,7 +660,9 @@ class TestFiles:
 
 
 class TestMenuMusic:
-    """A menu with music is not a held picture: its clip has a sound track and is played again."""
+    """A menu with music is not a held picture: its clip has a sound track and is played again,
+    and the button chosen stays chosen when it is.
+    """
 
     EXPECTED = dataclasses.replace(
         EXPECTED, menus=(dataclasses.replace(EXPECTED.menus[0], music=True),)
@@ -664,10 +670,15 @@ class TestMenuMusic:
 
     @staticmethod
     def disc() -> dict[str, Any]:
-        """The coherent disc, its menu as bdmvkit writes one with music."""
+        """The coherent disc, its menu as BDStyler writes one with music: its page names no
+        default button, its object selects that button, then plays its PlayList again and again.
+        """
         disc = coherent_disc()
         disc["playlists"]["00002"] = playlist("00002", ["video", "audio", "ig"], marks=1)
-        disc["mobj"]["objects"][1]["commands"] = [play_pl(2), play_pl_mark(2, 0), goto(1)]
+        disc["mobj"]["objects"][1]["commands"] = [
+            set_button(0), play_pl(2), play_pl_mark(2, 0), goto(2)
+        ]  # fmt: skip
+        disc["streams"]["00002"]["ig"]["ics"]["pages"][0]["default_selected"] = 0xFFFF
         return disc
 
     def test_a_menu_with_music_passes_every_check(self) -> None:
@@ -678,6 +689,12 @@ class TestMenuMusic:
         assert "menu Main: 1 audio track(s) in the MPLS (its music: 1)" in texts
         assert "menu Main: its object plays PlayList 2 again without end" in texts
         assert "menu Main: picture held forever (still_mode=2)" not in texts
+        assert (
+            "menu Main: default button 65535 (expected 65535: the player keeps the button chosen)"
+            in texts
+        )
+        assert "menu Main: its object selects button 0 before it plays (expected 0)" in texts
+        assert "menu Main: its object selects no button as it plays again (0)" in texts
 
     @pytest.mark.parametrize(
         ("spoil", "failure"),
@@ -695,11 +712,38 @@ class TestMenuMusic:
                 "menu Main: its object plays PlayList 2 again without end",
             ),
             (
-                lambda disc: disc["mobj"]["objects"][1]["commands"].__setitem__(2, goto(3)),
+                lambda disc: disc["mobj"]["objects"][1]["commands"].__setitem__(3, goto(4)),
                 "menu Main: its object plays PlayList 2 again without end",
             ),
+            (
+                lambda disc: disc["streams"]["00002"]["ig"]["ics"]["pages"][0].__setitem__(
+                    "default_selected", 0
+                ),
+                "menu Main: default button 0 (expected 65535: the player keeps the button chosen)",
+            ),
+            (
+                lambda disc: disc["mobj"]["objects"][1]["commands"].__setitem__(0, move(101, 0)),
+                "menu Main: its object selects button None before it plays (expected 0)",
+            ),
+            (
+                lambda disc: disc["mobj"]["objects"][1]["commands"].__setitem__(0, set_button(1)),
+                "menu Main: its object selects button 1 before it plays (expected 0)",
+            ),
+            (
+                lambda disc: disc["mobj"]["objects"][1]["commands"].__setitem__(3, goto(0)),
+                "menu Main: its object selects no button as it plays again (1)",
+            ),
         ],
-        ids=["held picture", "no sound track", "played twice only", "a jump forward"],
+        ids=[
+            "held picture",
+            "no sound track",
+            "played twice only",
+            "a jump forward",
+            "a default button",
+            "nothing selected",
+            "another button",
+            "selected at each play",
+        ],
     )
     def test_each_fault_of_the_music_is_named(self, spoil: Any, failure: str) -> None:
         disc = self.disc()
@@ -708,15 +752,20 @@ class TestMenuMusic:
 
     def test_a_single_play_with_a_jump_back_is_a_loop_too(self) -> None:
         disc = self.disc()
-        disc["mobj"]["objects"][1]["commands"] = [play_pl(2), goto(0)]
+        disc["mobj"]["objects"][1]["commands"] = [set_button(0), play_pl(2), goto(1)]
         assert judged(disc, self.EXPECTED) == []
 
     def test_a_silent_menu_was_expected(self) -> None:
-        assert judged(self.disc()) == ["menu Main: picture held forever (still_mode=2)"]
+        assert judged(self.disc()) == [
+            "menu Main: picture held forever (still_mode=2)",
+            "menu Main: default button 65535 (expected 0)",
+        ]
 
     def test_music_was_expected_of_a_silent_menu(self) -> None:
         assert judged(coherent_disc(), self.EXPECTED) == [
             "menu Main: played to the end of its music (still_mode=2)",
             "menu Main: 0 audio track(s) in the MPLS (its music: 1)",
             "menu Main: its object plays PlayList 2 again without end",
+            "menu Main: default button 0 (expected 65535: the player keeps the button chosen)",
+            "menu Main: its object selects button None before it plays (expected 0)",
         ]

@@ -258,6 +258,11 @@ msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid "Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error})."
+msgstr "Menú «{menu}»: no se pudo repetir la música {file} ({error})."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid "Copie de la vidéo du film {number}/{count} : {name}"
 msgstr "Copiando el vídeo del título {number}/{count}: {name}"
 

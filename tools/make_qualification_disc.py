@@ -26,9 +26,10 @@ do not burn. ``--copy``: the bonus is encoded the way a Blu-ray wants it (bdmvki
 a key picture on its chapter) and its video **copied** onto the disc without re-encoding
 (experimental); three more checks make sure it was copied, and judge its clip picture by
 picture. ``--music``: the main menu plays a music again and again (experimental): three rising
-notes then a silence, so that the moment it starts again is heard; four more checks listen to
-the clip of that menu and make sure that the other menus stay silent. Return code: 0 if all the
-checks pass.
+notes then a silence, so that the moment it starts again is heard, played as many times in a row
+as the clip of the menu takes (5 minutes; 3 times only with ``--quick``, a clip of 5 minutes being
+long to encode); five more checks listen to the clip of that menu and make sure that the other
+menus stay silent. Return code: 0 if all the checks pass.
 """
 
 from __future__ import annotations
@@ -57,6 +58,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "windows" if sys.platform == "win32" el
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 
 from bdstyler import __version__
+from bdstyler.bdmv import bdmvkit_writer
 from bdstyler.bdmv.ats import ats_regressions
 from bdstyler.bdmv.pes_check import pes_stamps, unbounded_pes
 from bdstyler.bdmv.pgs import Display, write_pgs
@@ -457,9 +459,10 @@ def heard(clip: Path, start: float, seconds: float) -> tuple[float, int]:
 
 
 def check_music(plan: DiscPlan, stream_dir: Path, spec: q.QualificationSpec) -> list[Check]:
-    """``--music``: the clip of the main menu holds its music — one stereo AC-3 track as long
-    as the sound file, its three notes in their order then its silence — and the clips of the
-    other menus have no sound. The clips of the menus follow those of the titles, in order.
+    """``--music``: the clip of the main menu holds its music — one stereo AC-3 track, the sound
+    file played as many times in a row as the writer plays it, its three notes in their order then
+    its silence, and its first note again after them — and the clips of the other menus have no
+    sound. The clips of the menus follow those of the titles, in order.
     """
     clips = [
         stream_dir / f"{number:05d}.m2ts"
@@ -478,12 +481,15 @@ def check_music(plan: DiscPlan, stream_dir: Path, spec: q.QualificationSpec) -> 
         or 0
     )  # fmt: skip
     note, margin = spec.music_note, spec.music_note / 4  # away from the change of note
-    tones, silence = [], (0.0, 0)
+    plays = bdmvkit_writer.music_plays(spec.music_seconds)
+    tones, silence, again = [], (0.0, 0), 0.0
     if sound:
         tones = [
             heard(main, k * note + margin, note - 2 * margin)[0] for k in range(len(q.MUSIC_NOTES))
         ]
         silence = heard(main, len(q.MUSIC_NOTES) * note + margin, note - 2 * margin)
+        if plays > 1:
+            again = heard(main, spec.music_seconds + margin, note - 2 * margin)[0]
     noisy = [
         clip.name for clip in others if any(s.get("codec_type") == "audio" for s in streams(clip))
     ]
@@ -494,8 +500,9 @@ def check_music(plan: DiscPlan, stream_dir: Path, spec: q.QualificationSpec) -> 
             ", ".join(f"{pid}: {channels}" for pid, channels in tracks) or "no sound",
         ),
         Check(
-            f"{main.name} (main menu): as long as its music ({spec.music_seconds} s)",
-            abs(length - spec.music_seconds) <= 0.2,
+            f"{main.name} (main menu): its music {plays} time(s) in a row"
+            f" ({plays * spec.music_seconds} s)",
+            abs(length - plays * spec.music_seconds) <= 0.2,
             f"{length:.2f} s",
         ),
         Check(
@@ -506,6 +513,11 @@ def check_music(plan: DiscPlan, stream_dir: Path, spec: q.QualificationSpec) -> 
             ", ".join(f"{tone:.0f} Hz" for tone in tones) + f", then a peak of {silence[1]}"
             if tones
             else "nothing to listen to",
+        ),
+        Check(
+            f"{main.name} (main menu): its first note again at {spec.music_seconds} s",
+            plays == 1 or abs(again - q.MUSIC_NOTES[0]) <= 5,
+            f"{again:.0f} Hz" if plays > 1 else "played once: nothing after it",
         ),
         Check(
             "other menus: silent",
@@ -757,7 +769,9 @@ def write_sheet(
         lines += [
             "> **Music in the main menu** (`--music`, experimental): three rising notes"
             f" ({', '.join(str(note) for note in q.MUSIC_NOTES)} Hz, {spec.music_note} s each)"
-            f" then {spec.music_note} s of silence, again and again — checklist H at the end.",
+            f" then {spec.music_note} s of silence,"
+            f" {bdmvkit_writer.music_plays(spec.music_seconds)} times in a row in the clip of the"
+            " menu, which then starts again — checklist H at the end.",
             "",
         ]
     lines += ["| Item | Value |", "| --- | --- |"]
@@ -814,6 +828,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     spec = q.QUICK if args.quick else q.FULL
+    if spec is q.QUICK:  # a clip of 5 minutes is long to encode: three plays of the music
+        bdmvkit_writer.MUSIC_AT_LEAST_S = 3 * spec.music_seconds
     out: Path = args.out.resolve()
     started, made = time.monotonic(), datetime.now()
     stamp = f"fabriqué le {made:%d/%m/%Y à %H:%M}"

@@ -34,6 +34,8 @@ IG_PID = "0x1400"
 AUDIO_PID = 0x1100  # of the first sound track of a movie: the next ones follow
 PG_PID = 0x1200  # of the first subtitle track of a movie: the next ones follow
 NO_OBJECT = 0xFFFF
+#: Default button of a page that names none: the player keeps the button of its register PSR 10.
+NO_BUTTON = 0xFFFF
 #: The palette entry that the format keeps transparent: a palette does not define it. libbluray
 #: takes it as it is written; a set-top player drew no button of the menus whose palette did
 #: (docs/QUALIFICATION.md §5).
@@ -677,10 +679,13 @@ class _Judge(_Files):
             if menu.default in wanted_ids and wanted_ids.index(menu.default) < len(disc_ids)
             else None
         )
-        self.check(
-            page["default_selected"] == default,
-            f"menu {name}: default button {page['default_selected']} (expected {default})",
-        )
+        if menu.music:
+            self.check_kept_selection(menu, number, page["default_selected"], default)
+        else:
+            self.check(
+                page["default_selected"] == default,
+                f"menu {name}: default button {page['default_selected']} (expected {default})",
+            )
         objects = stream["ig"]["objects"]
         for wanted, found in zip(menu.buttons, buttons, strict=False):
             self.check_button(name, wanted, found, objects, disc_ids, wanted_ids)
@@ -711,6 +716,50 @@ class _Judge(_Files):
                 if earlier and target <= max(earlier):
                     loops = True
         self.check(loops, f"menu {name}: its object plays PlayList {played} again without end")
+
+    def check_kept_selection(
+        self, menu: ExpectedMenu, number: int, page_default: int, default: int | None
+    ) -> None:
+        """A menu with music plays its PlayList again and again, and the button chosen must stay
+        chosen when it starts again (docs/QUALIFICATION.md §5, test H2): its page names no
+        default button, which leaves the player the one of its register, and the object of the
+        menu selects the default button once, before it plays, never after.
+        """
+        name = menu.name
+        self.check(
+            page_default == NO_BUTTON,
+            f"menu {name}: default button {page_default} "
+            f"(expected {NO_BUTTON}: the player keeps the button chosen)",
+        )
+        commands = self.title_commands(number)
+        plays = [
+            index
+            for index, command in enumerate(commands)
+            if immediate_operands(command)[0] in ("PLAY_PL", "PLAY_PL_PM")
+        ]
+        first = plays[0] if plays else len(commands)
+        chosen: int | None = None
+        for command in commands[:first]:
+            found, button, _ = immediate_operands(command)
+            if found == "SET_BUTTON_PAGE":
+                chosen = button & 0xFFFF if button is not None and button & 0x80000000 else None
+        self.check(
+            chosen == default,
+            f"menu {name}: its object selects button {chosen} before it plays (expected {default})",
+        )
+        # what runs again: from the first play, or from where a jump after it goes back
+        back = [
+            target
+            for found, target, _ in map(immediate_operands, commands[first:])
+            if found == "GOTO" and target is not None
+        ]
+        again = sum(
+            immediate_operands(command)[0] == "SET_BUTTON_PAGE"
+            for command in commands[min([first, *back]) :]
+        )
+        self.check(
+            again == 0, f"menu {name}: its object selects no button as it plays again ({again})"
+        )
 
     def check_button(
         self,

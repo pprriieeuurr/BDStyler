@@ -113,6 +113,7 @@ class FakeDisc:
     fail_on_write: ClassVar[bool] = False
     template: ClassVar[Path]
     remembering: ClassVar[bool] = False  # inside the completion of bdmvkit's navigation
+    keeping: ClassVar[bool] = False  # inside the other one (the selection of the menus)
 
     def __init__(self, first_play: str | None = None, title_key: str | None = None) -> None:
         self.first_play, self.title_key = first_play, title_key
@@ -120,6 +121,7 @@ class FakeDisc:
         self.menus: list[dict[str, Any]] = []
         self.write_call: dict[str, Any] | None = None
         self.written_remembering = False
+        self.written_keeping = False
         FakeDisc.instances.append(self)
 
     def add_title(self, clip: str, **kwargs: Any) -> int:
@@ -132,6 +134,7 @@ class FakeDisc:
     def write(self, out_dir: str, **kwargs: Any) -> dict[str, int]:
         self.write_call = {"out_dir": out_dir, **kwargs}
         self.written_remembering = FakeDisc.remembering
+        self.written_keeping = FakeDisc.keeping
         if FakeDisc.fail_on_write:
             raise FakeBdmvError("un flux est introuvable")
         stream = Path(out_dir) / "BDMV" / "STREAM"
@@ -201,7 +204,7 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
         out = Path(command[-1])
         state.encodes.append({"command": command, "out": out, "duration_s": duration_s})
         shutil.copy(FakeDisc.template, out)  # the clip exists from the start of the encoding
-        copy = option(command, "-c:v") == "copy"
+        copy = "-c:v" in command and option(command, "-c:v") == "copy"
         if copy:
             with out.open("ab") as clip:
                 clip.write(state.copied_video)
@@ -245,10 +248,20 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
         finally:
             FakeDisc.remembering = False
 
+    @contextmanager
+    def kept_selection() -> Iterator[None]:
+        """The real one completes bdmvkit's navigation (test_kept_selection.py)."""
+        FakeDisc.keeping = True
+        try:
+            yield
+        finally:
+            FakeDisc.keeping = False
+
     monkeypatch.setitem(sys.modules, "bdmvkit", kit)
     monkeypatch.setitem(sys.modules, "bdmvkit.encode", encode)
     monkeypatch.setitem(sys.modules, "bdmvkit.formats", formats)
     monkeypatch.setattr(bdmvkit_writer, "remembered_streams", remembered_streams)
+    monkeypatch.setattr(bdmvkit_writer, "kept_selection", kept_selection)
     monkeypatch.setattr(shutil, "which", lambda name, *args, **kwargs: f"/fake/{name}")
     monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", run_ffmpeg)
     monkeypatch.setattr(BdmvkitWriter, "_probe", probe)
@@ -474,7 +487,8 @@ class TestWrite:
         assert disc.write_call["fast"] is False
         assert Path(disc.write_call["out_dir"]) == prepared.out
         assert disc.written_remembering  # the menus' subtitle choice, kept by the disc
-        assert not FakeDisc.remembering  # and bdmvkit left as it was
+        assert disc.written_keeping  # and the button chosen in a menu with music
+        assert not FakeDisc.remembering and not FakeDisc.keeping  # bdmvkit left as it was
 
     def test_ats_of_every_clip_are_fixed_and_the_result_lists_them(
         self, fake_kit: SimpleNamespace, prepared: Prepared
@@ -1495,7 +1509,8 @@ class TestCopyEstimates:
 
 class TestMenuMusic:
     """A menu with music: the sound file goes to bdmvkit, which makes the clip of the menu as
-    long as it; its length is measured before anything is encoded, and counted in the sizes.
+    long as it, the music played as many times in a row as it takes to last five minutes; its
+    length is measured before anything is encoded, and counted in the sizes.
     """
 
     @staticmethod
@@ -1514,13 +1529,56 @@ class TestMenuMusic:
         fake_kit.media["theme.mp3"] = media(path, seconds=95.0, audio=(0,), video=None)
         return path
 
-    def test_the_music_goes_to_bdmvkit_with_its_menu(self, prepared: Prepared, music: Path) -> None:
+    def test_the_music_goes_to_bdmvkit_played_until_its_menu_lasts_five_minutes(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, music: Path, tmp_path: Path
+    ) -> None:
         plan = self.with_music(prepared.plan, music)
-        BdmvkitWriter().write(plan, prepared.assets, prepared.out)
+        work = tmp_path / "work"
+        BdmvkitWriter().write(
+            plan, prepared.assets, prepared.out, options=WriteOptions(work_dir=work)
+        )
         (disc,) = FakeDisc.instances
         main, chapters = disc.menus
-        assert main["music"] == str(music)
+        looped = work / "menu01-music.flac"
+        assert main["music"] == str(looped)
         assert "music" not in chapters  # a silent menu: added as it always was
+        (repeat,) = [job for job in fake_kit.encodes if job["out"] == looped]
+        assert repeat["command"][1:] == [
+            "-hide_banner", "-nostdin", "-v", "error", "-y",
+            "-stream_loop", "3", "-i", str(music),  # 4 times 95 s: 380 s
+            "-map", "0:a:0", "-c:a", "flac", str(looped),
+        ]  # fmt: skip
+        assert repeat["duration_s"] == pytest.approx(380.0)
+
+    def test_a_music_of_five_minutes_or_more_goes_as_it_is(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, music: Path
+    ) -> None:
+        fake_kit.media["theme.mp3"] = media(music, seconds=300.0, audio=(0,), video=None)
+        BdmvkitWriter().write(self.with_music(prepared.plan, music), prepared.assets, prepared.out)
+        main, _ = FakeDisc.instances[0].menus
+        assert main["music"] == str(music)
+        assert not [job for job in fake_kit.encodes if "-stream_loop" in job["command"]]
+
+    def test_a_music_that_cannot_be_repeated_stops_the_writing(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        music: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        encoding = bdmvkit_writer.run_ffmpeg  # the fake one, for the movies
+
+        def run_ffmpeg(command: list[str], **kwargs: Any) -> None:
+            if "-stream_loop" in command:
+                raise FfmpegError("Invalid data found when processing input")
+            encoding(command, **kwargs)
+
+        monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", run_ffmpeg)
+        plan = self.with_music(prepared.plan, music)
+        with pytest.raises(BackendError, match=r"theme\.mp3 n'a pas pu être répétée \(Invalid"):
+            BdmvkitWriter().write(plan, prepared.assets, prepared.out)
+        (disc,) = FakeDisc.instances
+        assert disc.menus == [] and disc.write_call is None
 
     def test_the_step_that_encodes_the_music_says_it_may_last(
         self, prepared: Prepared, music: Path
@@ -1564,15 +1622,15 @@ class TestMenuMusic:
             )
         assert fake_kit.encodes == []
 
-    def test_the_menu_counts_for_as_long_as_its_music_lasts(self, prepared: Prepared) -> None:
+    def test_the_menu_counts_for_as_long_as_its_clip_lasts(self, prepared: Prepared) -> None:
         silent = TestFitToDisc.fitted(prepared.plan, 3600.0, 600.0)
         silent = dataclasses.replace(silent, video_quality=VideoQuality.STANDARD)
         writer = BdmvkitWriter()
         without = writer.size_bound(silent)
         with_it = writer.size_bound(self.with_music(silent, Path("theme.mp3"), 180.0))
         assert without is not None and with_it is not None
-        # the picture held (8 Mbit/s allowed) and the AC-3 stereo sound, for three minutes
-        assert with_it - without == pytest.approx((8_000_000 + 192_000) * 180 / 8 * 1.08, abs=1)
+        # the picture held (8 Mbit/s allowed) and the AC-3 stereo sound, for three minutes twice
+        assert with_it - without == pytest.approx((8_000_000 + 192_000) * 360 / 8 * 1.08, abs=1)
 
     def test_nothing_is_counted_while_the_length_of_a_music_is_unknown(
         self, prepared: Prepared
@@ -1613,5 +1671,6 @@ class TestMenuMusic:
         )  # 5 s said, 95 s measured
         expected = BdmvkitWriter().video_rates(self.with_music(fitted, music, 95.0))
         assert expected is not None
-        used = tuple(int(option(job["command"], "-b:v")) for job in fake_kit.encodes)
+        movies = [job for job in fake_kit.encodes if "-stream_loop" not in job["command"]]
+        used = tuple(int(option(job["command"], "-b:v")) for job in movies)
         assert used == expected

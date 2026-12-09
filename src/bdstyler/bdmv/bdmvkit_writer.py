@@ -52,12 +52,16 @@ PlayLists that list a chosen track first are added to the disc, for the players 
 the first track listed whatever number is asked for (:mod:`bdstyler.bdmv.stream_memory`).
 
 Music of a menu (``MenuPlan.music``, **experimental**): ``bdmvkit`` makes the clip of the menu as
-long as the sound file (its first audio track, encoded in AC-3 stereo), its picture held all
-along, and the object of the menu plays it again from its start for as long as the menu is
-shown; a silent menu stays a clip of one second whose last picture is held. The length of each
-music is measured before anything is encoded (:meth:`BdmvkitWriter._measured_music`). The clip
-is encoded by ``bdmvkit`` in step 3, without progress: about a quarter of the length of the music
-on the development machine (45 s for 3 minutes), which the message of that step announces.
+long as the sound file it is given (its first audio track, encoded in AC-3 stereo), its picture
+held all along, and the object of the menu plays it again from its start for as long as the menu
+is shown; a silent menu stays a clip of one second whose last picture is held. A player starts a
+PlayList again with a moment of black: the clip plays the music several times in a row, so that
+it lasts at least :data:`MUSIC_AT_LEAST_S` (5 minutes), from a file of the working folder
+(:meth:`BdmvkitWriter._looped_music`). And the button chosen stays chosen when the clip starts
+again (:mod:`bdstyler.bdmv.kept_selection`). The length of each music is measured before
+anything is encoded (:meth:`BdmvkitWriter._measured_music`). The clip is encoded by ``bdmvkit``
+in step 3, without progress: about a quarter of its length on the development machine (75 s for
+5 minutes), which the message of that step announces.
 
 Writing the folder (step 3: encoding the menus, reading the clips) remains a blocking call of
 ``bdmvkit``: a cancellation requested during this step takes effect at its end.
@@ -80,6 +84,7 @@ from typing import Any
 from bdstyler.bdmv.ats import AtsError, rewrite_ats
 from bdstyler.bdmv.backend import WriteOptions, WriteResult
 from bdstyler.bdmv.compliance import MAX_AC3_BIT_RATE
+from bdstyler.bdmv.kept_selection import kept_selection
 from bdstyler.bdmv.plan import (
     AudioPlan,
     ButtonPlan,
@@ -107,7 +112,7 @@ from bdstyler.tasks import (
     UnsupportedPlanError,
 )
 
-__all__ = ["BdmvkitWriter"]
+__all__ = ["MUSIC_AT_LEAST_S", "BdmvkitWriter", "music_plays"]
 
 #: Frame rates accepted by ``Disc.add_title`` of bdmvkit 0.8.0 (1080 disc only).
 _SUPPORTED_RATES = frozenset({(24000, 1001), (25, 1), (30000, 1001)})
@@ -126,10 +131,14 @@ _MUX_OVERHEAD = 1.08
 #: those of the disc with its file system.
 _SUBTITLE_BPS = 256_000
 _MENU_BYTES = 32_000_000
-#: The picture of a menu with music, held as long as the music lasts and encoded at constant
+#: The picture of a menu with music, held as long as its clip lasts and encoded at constant
 #: quality, a key frame a second: measured from 0.1 Mbit/s (a plain color) to 2 Mbit/s (a
 #: detailed drawing) with bdmvkit 0.8.0. Only a picture of pure noise takes more (18 Mbit/s).
 _MENU_PICTURE_BPS = 8_000_000
+#: Shortest clip of a menu with music (s): its music played as many times in a row as it takes.
+#: The object of the menu plays the clip again once it has ended, and a player starts it again
+#: with a moment of black (docs/QUALIFICATION.md §5, test H2): the longer the clip, the rarer.
+MUSIC_AT_LEAST_S = 300.0
 _TITLE_FILES_BYTES = 2_000_000
 _DISC_FILES_BYTES = 16_000_000
 #: "Fit to disc", as ``bdmvkit.plan`` 0.8.0 computes it (checked by a test): the bytes of each disc
@@ -358,14 +367,24 @@ def _other_bps(title: TitlePlan) -> int:
     return sum(_audio_bps(audio) for audio in title.audio) + _SUBTITLE_BPS * len(title.subtitles)
 
 
+def music_plays(length_s: float) -> int:
+    """How many times in a row the clip of a menu plays a music of ``length_s`` seconds: enough
+    to last :data:`MUSIC_AT_LEAST_S`.
+    """
+    if length_s <= 0:
+        return 1
+    return max(1, math.ceil(MUSIC_AT_LEAST_S / length_s))
+
+
 def _menu_bytes(menu: MenuPlan) -> int:
     """Room allowed for the clip of a menu: with music, its picture and its sound (AC-3 stereo)
-    for as long as the music lasts — a length still unknown counts for nothing: see
-    :func:`_durations`.
+    for as long as the clip lasts, its music played as many times as it takes — a length still
+    unknown counts for nothing: see :func:`_durations`.
     """
     if menu.music is None or menu.music_s is None:
         return _MENU_BYTES
-    bits = (_MENU_PICTURE_BPS + _AC3_BPS[0]) * menu.music_s
+    seconds = menu.music_s * music_plays(menu.music_s)
+    bits = (_MENU_PICTURE_BPS + _AC3_BPS[0]) * seconds
     return _MENU_BYTES + math.ceil(bits / 8 * _MUX_OVERHEAD)
 
 
@@ -642,7 +661,7 @@ class BdmvkitWriter:
             context.report(writing, _ENCODE_SHARE)
             try:
                 # bdmvkit's navigation, completed; the PlayLists it adds come after it
-                with remembered_streams(out_dir):
+                with kept_selection(), remembered_streams(out_dir):
                     disc.write(str(out_dir), move=True, play_all=False, fast=options.draft)
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
@@ -884,8 +903,11 @@ class BdmvkitWriter:
                         subtitle=subtitle,
                     )
                 )
-            # with music, bdmvkit makes the clip as long as the music and plays it again
-            sound = {"music": str(menu.music)} if menu.music is not None else {}
+            # with music, bdmvkit makes the clip as long as the sound file and plays it again
+            sound: dict[str, str] = {}
+            if menu.music is not None:
+                looped = self._looped_music(ffmpeg, menu, menu.music, work_dir, context)
+                sound["music"] = str(looped)
             try:
                 disc.add_menu(
                     menu.slug,
@@ -898,6 +920,36 @@ class BdmvkitWriter:
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
         return disc, notes
+
+    def _looped_music(
+        self, ffmpeg: str, menu: MenuPlan, music: Path, work_dir: Path, context: TaskContext
+    ) -> Path:
+        """The sound file of the clip of ``menu``: its ``music`` played as many times in a row as
+        it takes to last :data:`MUSIC_AT_LEAST_S`, written into the working folder (its first
+        audio track, in FLAC: without loss); the music itself when once is enough.
+        """
+        length = menu.music_s  # measured by _measured_music
+        plays = 1 if length is None else music_plays(length)
+        if length is None or plays == 1:
+            return music
+        looped = work_dir / f"menu{menu.number:02d}-music.flac"
+        try:
+            run_ffmpeg(
+                [
+                    ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y",
+                    "-stream_loop", str(plays - 1), "-i", str(music),
+                    "-map", "0:a:0", "-c:a", "flac", str(looped),
+                ],
+                duration_s=length * plays,
+                cancel=context.cancel,
+            )  # fmt: skip
+        except FfmpegError as exc:
+            raise BackendError(
+                tr("Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error}).").format(
+                    menu=menu.name, file=music.name, error=exc
+                )
+            ) from exc
+        return looped
 
     def _copy_clip(
         self,
