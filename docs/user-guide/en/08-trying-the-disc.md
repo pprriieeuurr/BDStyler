@@ -1,0 +1,55 @@
+# 8. Trying your disc on the screen
+
+Before you spend an hour converting videos and a blank disc, try the disc in BDStyler. The **simulation**
+plays the menus as a player will: the buttons it highlights first, where each arrow leads, what each
+button does, what follows the end of each title, and what the **Top Menu** key does.
+
+## Starting and stopping
+
+Press **F5**, or click **Simulation** in the **View** tab or in the status bar. The editor stops editing:
+the menu shown becomes a television screen, its default button highlighted. Press **Home** to start from
+the main menu, as the disc does. Press **F5** again, or click **Edit**, to go back to editing.
+
+## The keys
+
+| Key | Remote control key | Does |
+|---|---|---|
+| ↑ ↓ ← → | arrows | move the highlight between buttons, as the navigation says |
+| **Enter**, **Space** | OK | activate the highlighted button: its **Activated** look flashes, then its actions happen |
+| **Home** | Top Menu | go back to the main menu, from anywhere |
+| **Page Down** | Next | next chapter of the title playing |
+| **Page Up** | Previous | previous chapter of the title playing |
+| **End** | | jump to the end of the title playing, to see what follows it |
+
+![The simulation: the first title started from the menu and stopped at its second chapter, with its chapters, the tracks chosen and the keys of the remote control](../../images/simulation.png)
+
+## What you see
+
+* **In a menu**: the menu as it will be burned, with the highlighted button in its **Selected** look.
+* **When a title plays**: its name, the chapter playing, and the audio and subtitle tracks that the player
+  would use, over a bar of its chapters. The video itself is not shown, and no time passes: use **Page
+  Down**, **Page Up** and **End** to move through the title.
+* **The status bar** says what each key did, for example where the end of a title leads.
+
+The simulation follows the disc as BDStyler will write it: the language chosen by a button is kept for
+the following titles, the end of a title leads where its **At the end** says, and the **Top Menu** key
+works everywhere.
+
+If the project cannot be made into a disc yet (a slot without a video, for example), the simulation
+still runs the menus, and the status bar says what blocks the rest.
+
+## What to check
+
+A good test, before every disc:
+
+1. Every button of every menu can be reached with the arrows, in an order that feels natural.
+2. The button highlighted when each menu opens is the one you expect.
+3. Each button does what its label says: the right title, the right chapter, the right language.
+4. The end of each title leads somewhere sensible (usually back to a menu).
+5. **Home** (Top Menu) brings back the main menu from a title and from every menu.
+6. The texts are readable and stay inside the safe areas (**View › Safe areas**).
+
+The simulation does not play the videos, the music of the menus or the subtitles, and it cannot tell how
+a given player will behave. Watching the burned disc on your player remains the final test.
+
+Next: [Making the disc](09-making-the-disc.md).

@@ -1,0 +1,115 @@
+# 9. Making the disc
+
+**Compiling** turns the project into a real disc, on your hard disk: the videos are converted to the
+Blu-ray format, the menus are drawn, the subtitles are drawn, and the files of the disc are written,
+then packed into an ISO image ready to burn. Nothing is burned yet.
+
+Open the **Compile disc** dialog with **Home › Compile**, **Disc › Compile** or **Ctrl+Shift+B**. Save
+your project first: BDStyler keeps a copy of your changes before compiling, but a saved project is safer.
+
+![The Compile disc dialog once the disc is written: the checks, the log, and the buttons that open the folder, diagnose or burn the disc](../../images/compile-dialog.png)
+
+## Output
+
+* **Disc folder**: the folder where the disc is written. It must be empty or not exist yet; BDStyler
+  suggests a free name next to the project. It will hold two folders, `BDMV` and `CERTIFICATE`: the disc,
+  exactly as it will be burned.
+* **Also create an ISO image (UDF 2.50, read back and verified)**: the disc packed into one `.iso` file,
+  the file that gets burned. Keep it ticked. Once made, BDStyler reads the image back to check it.
+* **ISO image**: where the image goes, suggested next to the project.
+* **Burn the disc at the end of the compilation**: tick it to burn without waiting, if a blank disc is
+  already in the burner (see [Burning](10-burning.md)).
+
+## Encoding
+
+These settings are saved with the project.
+
+* **Disc**: **BD-25 (25 GB, one layer)** or **BD-50 (50 GB, two layers)**: the blank disc you will burn.
+  BDStyler checks that the disc can hold everything.
+* **Video**: how the videos are converted.
+  * **Standard quality (CRF 19)**: a constant, very good quality, with the Blu-ray settings of x264. The
+    size depends on the videos. The right choice almost always.
+  * **High quality (CRF 17)**: a picture even more faithful, and larger files.
+  * **Fitted to the disc**: BDStyler computes the quality that fills the chosen disc, no more. Useful
+    when the videos are long: three hours of video on a BD-25, for example. The checks warn you if the
+    quality would become too low for high definition.
+* **Subtitles**: the size (**Small**, **Normal**, **Large**) and the color (**White**, **Yellow**) of
+  all the subtitles drawn from text. Subtitles copied from a Blu-ray video keep their own look.
+* **Draft mode: fast encoding, NOT compliant (for tests)**: converts much faster, but not to the Blu-ray
+  rules. Useful to check a project quickly on a computer; **never burn a draft**: BDStyler does not offer
+  it for burning.
+
+## The checks
+
+Before you click **Compile**, the **Checks** list says what BDStyler found, line by line:
+
+* **✗**, in red: an **error**. The disc cannot be made until you fix it. The line says what and where.
+* **⚠**: a **warning**. The disc can be made, but something will not be as you might expect: a video
+  whose frame rate is converted, a soundtrack that loses quality, a hidden button, a menu with music
+  (experimental)…
+* **✓**: good news, such as the size of the disc fitting on the disc chosen.
+
+The list also says how the videos will be converted, and how much room the disc may take compared with
+the free space on your disk.
+
+The errors you are most likely to meet, and what to do:
+
+| Error | What to do |
+|---|---|
+| A title has no video | fill the slot, or **Titles › Remove the empty slots** |
+| A menu has no button | add a button: a disc menu needs at least one |
+| An item goes beyond the frame of the menu | move it back inside the 1920 × 1080 frame |
+| A menu is 1280 × 720 | set its **Resolution** to 1920 × 1080 |
+| A file is missing (video, subtitles, music) | put it back, or choose it again |
+| ffmpeg cannot be found | see [Installing ffmpeg](02-installing.md#installing-ffmpeg) |
+
+The [reference of checks](../../reference/checks.md) lists every message.
+
+## Compiling
+
+Click **Compile**. The **Progress** part shows the percentage, the current step (converting each title,
+drawing the menus and subtitles, writing the disc, making the image, reading it back), the time spent and
+an estimate of the time left. The log below records each step.
+
+* Converting the videos is the long part: count roughly as long as the videos last, more on a modest
+  computer or in high quality.
+* You can keep working on other things. BDStyler refuses to quit while it compiles.
+* **Cancel compilation** stops at once and deletes what was written. Closing the dialog asks first.
+
+At the end the dialog says **Done.**, and compares the real size of the disc with the disc chosen: a disc
+too large for a BD-25 is reported, with the advice to burn it on a BD-50.
+
+* **Open folder** shows the disc folder.
+* **Diagnose the disc** checks it (below).
+* **Burn the disc…** burns the ISO image (see [Burning](10-burning.md)).
+
+If something fails, the dialog says **Failed.** and why, in the log; nothing half-written is kept. If only
+the ISO image failed, the disc folder is kept.
+
+## Checking the disc
+
+The **diagnosis** reads a finished disc back with checks of its own, which do not depend on the code that
+wrote it, then opens it with **libbluray**, the library that many players and VLC use (if your ffprobe
+includes it). Do it before burning: a minute now can save a disc.
+
+* After a compilation: **Diagnose the disc**, which compares the disc with the project.
+* For any disc folder or ISO image: **Disc › Diagnose** (or **File › Diagnose a disc…**). Choose the
+  disc with **Folder…** or **ISO image…**; tick **Compare with the open project** to check it against
+  the project you have open. Then click **Diagnose**.
+
+![The diagnosis of a disc: what it holds, the checks of the independent judges, and what libbluray makes of it](../../images/diagnosis.png)
+
+The report says what the disc holds (titles, menus, tracks), every check made and its result, what
+libbluray found, and what none of these checks can prove: only a player can show how a player behaves.
+Reading a full disc takes a few minutes; you can stop it.
+
+You can also diagnose a disc after burning it: choose the burner's drive (such as `D:\`) with
+**Folder…**.
+
+## Trying the disc without burning it
+
+* **VLC** opens a disc folder or an ISO image: a quick way to watch the videos, hear the sound and see
+  the subtitles. It is not a test of the menus: VLC does not handle every kind of Blu-ray menu.
+* On Windows, double-clicking an ISO image opens it like a disc in a drive, to look at its files.
+
+Next: [Burning](10-burning.md).

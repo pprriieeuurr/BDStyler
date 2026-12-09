@@ -1,0 +1,119 @@
+# 13. Glossary and questions
+
+## Glossary
+
+* **16:9**: the shape of a widescreen picture, 16 units wide for 9 high. Blu-ray menus and videos are
+  16:9 (1920 × 1080 pixels).
+* **AC-3** (Dolby Digital): the sound format that BDStyler gives the soundtracks that it converts, read by
+  every Blu-ray player, in stereo or 5.1.
+* **Action**: what a button does when the viewer activates it: play a title, show a menu, choose a
+  soundtrack…
+* **Activated**: the look of a button at the moment **OK** is pressed.
+* **Analysis**: what BDStyler learns about a video when it is added: length, picture, sound, subtitles,
+  chapters. Shown by ✓, ↻, ✗ or ?.
+* **Audio track**: one soundtrack of a title (a language, a commentary).
+* **BD-25**, **BD-50**: blank Blu-ray discs of 25 GB (one layer) and 50 GB (two layers).
+* **BD-R**: a Blu-ray disc written once. **BD-RE**: one that can be erased and written again.
+* **BDMV**: the folder that holds a Blu-ray disc: its videos, menus and playlists.
+* **Burn**: write an ISO image onto a blank disc. **Burner**: the drive that does it.
+* **Button**: an item of a menu that the viewer can highlight and activate.
+* **Chapter**: a point of a title where the viewer can jump.
+* **Color scheme**: one of the three sets of colors of a template.
+* **Compile**: make the disc on the hard disk: convert the videos, draw the menus and subtitles, write
+  the disc folder and the ISO image.
+* **CRF**: the setting of the video quality: 19 for **Standard quality**, 17 for **High quality**. Lower
+  is finer and larger.
+* **Default button**: the button highlighted when a menu appears.
+* **Diagnosis**: the check of a finished disc, by checks that do not depend on how it was written.
+* **Disc folder**: the folder where the compilation writes the disc (`BDMV` and `CERTIFICATE`).
+* **Draft mode**: a fast compilation that does not follow the Blu-ray rules, for trials only.
+* **ffmpeg**, **ffprobe**: the free programs that BDStyler uses to read and convert videos.
+* **Frame rate**: the number of pictures per second of a video. A BDStyler disc plays at 23.976.
+* **Full HD**: a picture of 1920 × 1080 pixels.
+* **H.264**: the video format of the discs that BDStyler makes, converted by x264.
+* **Interlaced**: an old way of filming, by half-pictures, used by old camcorders and television.
+* **ISO image**: a single file that holds a whole disc, ready to burn.
+* **libbluray**: a free library that reads Blu-ray discs, used by VLC and by BDStyler's diagnosis.
+* **Main menu**: the menu shown when the disc starts and when the viewer presses **Top Menu**.
+* **Menu**: a screen of the disc with buttons.
+* **Navigation**: which button each arrow of the remote leads to.
+* **PGS**: the picture format of Blu-ray subtitles. BDStyler draws text subtitles into PGS.
+* **Project**: your work in BDStyler, saved in a `.bdstyler` file.
+* **Safe areas**: the parts of the picture that every television shows; their edges may be cut off.
+* **Selected**: the look of the button that the arrows have highlighted.
+* **Simulation**: the mode of the editor that behaves like a player, the keyboard being the remote.
+* **Slot**: a title of a template that waits for its video.
+* **SRT**: the most common subtitle file format, a text file with times.
+* **Subtitle track**: one set of subtitles of a title.
+* **Template**: a ready-made project: menus already designed, buttons already linked to slots.
+* **Title**: one video of the disc.
+* **Top Menu**: the key of the remote control that brings the main menu back.
+* **UDF**: the file system of Blu-ray discs (version 2.50), the one inside the ISO image.
+* **Volume name**: the name of the disc, shown by a computer when the disc is inserted.
+
+## Questions
+
+### Can BDStyler make a DVD?
+
+No: Blu-ray discs only. A DVD player cannot read a Blu-ray disc.
+
+### Is BDStyler free?
+
+Yes. It is free software, under the GNU General Public License (version 3 or later): you can use it,
+share it and change it. It never shows advertising and never sends anything over the network.
+
+### Will my disc play on every Blu-ray player?
+
+That is the goal, but it cannot be promised yet: only one player (an LG BD350) has played BDStyler's
+discs so far. The discs follow the Blu-ray rules and are checked by independent software. Try a disc on
+your player before burning many, and report what you see.
+
+### How much video fits on a disc?
+
+It depends on the videos. With **Standard quality**, BDStyler estimates the size before compiling and
+measures it at the end. With **Fitted to the disc**, the quality adapts so that everything fits, and the
+checks warn you when the picture would suffer.
+
+### Can I put several films on one disc?
+
+Yes: each film is a title. Make a menu with a button for each one, or start from the **Movie and extras**
+template.
+
+### Can I make a disc that starts the film at once, without a menu?
+
+Yes: start from the **Direct play** template. The film starts as soon as the disc is inserted, and the
+**Top Menu** key shows its menu.
+
+### Can I choose the name of the disc?
+
+In BDStyler 1.0 on a computer, the disc is named `BDSTYLER` and the interface has no setting for it yet.
+The Android editor has one (**Volume label**), and the
+[advanced guide](../../advanced-guide/06-files-and-settings.md#settings-the-interface-does-not-show-yet)
+explains how to change it in the project file.
+
+### Can a menu show a video in the background?
+
+Not yet: a menu has a still background (a color or a picture), and can play music.
+
+### Can I watch the disc on a computer?
+
+VLC plays the videos of a disc folder, an ISO image or a burned disc, with their soundtracks and
+subtitles; it does not handle every kind of Blu-ray menu. Commercial Blu-ray player programs show the
+menus.
+
+### Can I move my project to another computer?
+
+Yes. Copy the folder of the project with its videos (keep the videos in the project's folder, or in
+folders inside it). On the other computer, open the project: if a file is not found, BDStyler offers to
+search a folder for it.
+
+### Does BDStyler need an internet connection?
+
+No. The **Help** commands open pages in your browser, and that is all.
+
+### My videos are in 4K or at 60 frames per second: can I use them?
+
+Yes: they are converted to full HD at 23.976 frames per second. The picture stays sharp; fast movements
+may look a little less smooth than in the original.
+
+Back to the [contents](README.md).
