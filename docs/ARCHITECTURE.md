@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **first stable version (1.0.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version (1.1.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -924,7 +924,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **3385 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **7069 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -1289,8 +1289,8 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    (Video copy without re-encoding: done in step 8, experimental.)
 4. ✅ **"Title" panel** (2026-12-02): chapter editor (input, automatic, taken from the file), choice and order
    of the audio tracks, language, end of playback, video processing — `gui/title_panel.py`,
-   `gui/chapter_editor.py`, `core/tracks.py`, undoable operations in `gui/operations.py`. Since release
-   1.0.0 (unreleased): the **picture of the title** above the chapter table, with "Add here" and "Move here",
+   `gui/chapter_editor.py`, `core/tracks.py`, undoable operations in `gui/operations.py`. In release
+   1.1.0: the **picture of the title** above the chapter table, with "Add here" and "Move here",
    and the instant of a button's thumbnail chosen on that picture (`core/frames.py`, `gui/frame_loader.py`,
    `gui/frame_preview.py`, `gui/chapter_slider.py`, `gui/frame_picker.py`); and the **detection of chapters**
    in the video (black frames, silences, scene changes: `core/chapter_detection.py`,
@@ -1333,7 +1333,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2 and 1.0.0,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0 and 1.1.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -1401,3 +1401,12 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    on macOS, on a full disc, on more than one drive; the macOS, Linux and Windows x64 applications used by
    someone, the Android editor run on a device; the translations reviewed by native speakers; the
    applications signed, or the warnings of the systems accepted and documented.
+10. ✅ **The editor and the tools around the disc** (2026-12-10, release 1.1.0): a gauge of the size of
+   the disc, the picture of a title and the detection of chapters in the chapter editor, copies, disc
+   folders and the verification of a disc in the burning, and, in the menu editor, a list of layers, rulers
+   with guides, smart snapping and groups (the project file is at schema 4 since). Nothing written on the
+   disc changes: a test shows that guides and groups reach neither the plan nor the pictures. **Left**:
+   burning copies, a folder and the verification of a disc ran on the simulated burner only; the detection
+   of chapters ran with ffmpeg 6.1 only (the log of 8.1 and later is read as its sources show); the drag
+   and drop of the layers list is tested with simulated events only; the Android editor neither edits
+   guides and groups (it keeps them) nor detects chapters.

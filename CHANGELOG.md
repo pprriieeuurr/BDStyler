@@ -7,6 +7,75 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.1.0 — 2026-12-10
+
+The tools around the disc: the menu editor gets a list of layers, rulers with guides, snapping and groups;
+the chapter editor shows the pictures of the video and finds chapters by itself; a gauge says how full the
+disc is; burning remembers the burner, makes copies, burns a disc folder and checks a disc. **Nothing
+written on the disc changes**: a project makes the same disc as with 1.0.0. **Not tried by hand yet**:
+burning copies, a disc folder and the verification of a disc ran on the **simulated burner of the tests
+only**, never on a real burner nor on a player; the detection of chapters ran with ffmpeg 6.1 only (the log
+of ffmpeg 8.1 and later is read as its sources show); the drag and drop of the list of layers was tested
+with simulated events only. The project file is at **schema 4** (see Changed).
+
+### Added
+
+* **A gauge of the disc**, in the status bar and above the list of titles, in both interfaces: how much of
+  the chosen disc the project may fill, given as an upper bound (with a hatched bar) until the video is
+  fitted to the disc, in amber above 90 %, and "Size unknown" with its reason in the tooltip when no
+  number exists. Click it to choose the disc (BD-25 or BD-50) and the video quality, one undo step each.
+  No disc filled close to its capacity, nor on two layers, has been burned yet.
+* **The picture of the title in the chapter editor**: the real picture at the instant chosen, with a slider
+  that shows the chapters, steps of one picture and of one second, a timecode, and **Add here** and
+  **Move here** buttons that add or move a chapter on the picture shown. The instant of the thumbnail of a
+  button is chosen the same way (**Choose on the picture…**). Without ffmpeg, or for a slot, a message
+  replaces the picture and a typed timecode still works.
+* **Detection of chapters**, in the chapter editor: by black pictures, by silences, by black and silence at
+  once (the usual shape of an advert break) or by scene changes, with a minimum gap (0.5 to 240 minutes) and
+  a sensitivity, then **Detect**: one pass of ffmpeg, with a progress window and a Cancel button, replaces
+  the chapters in a single undo step. A chapter starts where the black or the silence ends. The Android
+  editor and the command line do not offer it yet.
+* **Burning**
+  * The burner, the speed and the eject choice of the last burn are remembered (Preferences, never the
+    project); the verification is not: every dialog opens with it ticked. `bdstyler-cli` never reads them.
+  * **Verify a disc**: a button of the dialog and `bdstyler-cli burn IMAGE --verify-only` compare a disc
+    with its image from its first sector, without any write command (not possible on macOS).
+  * **Copies**: a *Copies* field and `burn --copies N` (1 to 99); a disc is never taken for the next blank
+    one without a change of disc seen by the drive.
+  * **Burn a disc folder** (**File → Burn a disc folder…**, a ribbon button, `bdstyler-cli burn FOLDER`; the
+    Compile dialog burns the folder when no ISO image was made): through a temporary image, removed
+    afterwards.
+* **Menu editor: a list of layers** (**Layers**: a dock in the classic interface, a section of the
+  navigation pane in the modern one, shown from the **View** menu or tab): the elements of the menu, front
+  first, with the eye and the lock of each, rename (F2 or double click), selection in step with the canvas,
+  and drag and drop to change the stacking order. A hidden element stays within reach: its eye shows it
+  again, with no need for Undo.
+* **Menu editor: rulers and guides** (Ctrl+R): drag a guide out of a ruler, move it, drop it back on a ruler
+  or off the menu to remove it; **Clear guides** removes them all in one step. Guides are saved in the
+  project and in the templates made from it, and never reach the disc.
+* **Menu editor: snapping and grid step**: a moved or resized element is drawn to the edges and centres of
+  the other elements, to the frame of the menu, to the guides and to the safe areas, then to the grid, with
+  the same reach on the screen at any zoom; the lines met show in pink while dragging. The **grid step**
+  (5, 10, 20 or 40 pixels) is chosen in the **View** menu or tab and remembered. Several elements move and
+  snap as one block.
+* **Menu editor: groups** (Ctrl+G, Ctrl+Shift+G): the selection of one element of a group takes the whole
+  group, a group moves as one block, copies get a group of their own, and the stacking order treats a group
+  as one block. A double click on an element of a group picks that element alone.
+
+### Changed
+
+* **The project file is now at schema 4**, which holds the guides of the menus and the groups of the
+  elements. Projects and templates of earlier versions open as before; a file saved by 1.1.0 is refused by
+  1.0.0 and the versions before it ("more recent") instead of being opened without its guides and groups
+  and saved again without them. The Android editor keeps them without editing them.
+* The Compile dialog shows a warning, with the same caution as the gauge, above 90 % of the disc, where it
+  showed a green tick up to 100 %.
+
+### Fixed
+
+* **Menu editor: moving an element with Ctrl pressed, when it was not selected, moved it on the screen but
+  did not keep the move**: the element went back to its place when the mouse was released.
+
 ## 1.0.0 — 2026-12-09
 
 The first stable version. Its release candidates were tried on the LG BD350, where every test of the

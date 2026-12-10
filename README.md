@@ -9,13 +9,14 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 1.0.0, the first stable version.** The whole pipeline works and its output is read back by
-> independent software (libbluray, VLC), but **only one set-top player has tried it**, an LG BD350. On the
-> discs of the release candidate it passed every test of the qualification checklist but one: a menu with
-> music blacked the screen and lost the button chosen each time its music started again — fixed in 1.0.0,
-> not played there since ([QUALIFICATION §5](docs/QUALIFICATION.md)). **No compatibility is promised** with
-> other players: do not burn anything counting on it. Burning has been tried on Windows only, with one
-> drive. The applications for Windows, macOS and Linux have only been started by the CI (BDStyler was
+> **Version 1.1.0.** The whole pipeline works and its output is read back by independent software
+> (libbluray, VLC), but **only one set-top player has tried it**, an LG BD350. On the discs of the release
+> candidate of 1.0.0 it passed every test of the qualification checklist but one: a menu with music blacked
+> the screen and lost the button chosen each time its music started again — fixed in 1.0.0, not played
+> there since ([QUALIFICATION §5](docs/QUALIFICATION.md)). **No compatibility is promised** with other
+> players: do not burn anything counting on it. Burning has been tried on Windows only, with one drive —
+> and what 1.1.0 adds to it (copies, a disc folder, checking a disc) on the simulated burner of the tests
+> only. The applications for Windows, macOS and Linux have only been started by the CI (BDStyler was
 > tried from its sources, on Windows), and the project editor of the Android application has not run on a
 > phone yet. Please report what goes wrong.
 

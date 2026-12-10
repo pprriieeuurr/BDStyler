@@ -8,7 +8,7 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 ### On a set-top player
 
 One player: an **LG BD350**. The qualification discs of release candidate 1.0.0rc1 were played on it on
-2026-12-08; BDStyler 1.0.0 writes them in the same way, but for the menus with music (last line):
+2026-12-08; BDStyler 1.1.0 writes them in the same way, but for the menus with music (last line):
 
 | What | Result |
 |---|---|
@@ -98,7 +98,7 @@ used on a phone yet ([Android in depth](11-android.md)).
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 
-## Known problems of 1.0.0
+## Known problems of 1.1.0
 
 * **Videos with non-square pixels come out distorted**: copies of DVDs (720 × 576 or 720 × 480), HDV and
   some AVCHD camcorders (1440 × 1080). Give BDStyler a copy with square pixels
