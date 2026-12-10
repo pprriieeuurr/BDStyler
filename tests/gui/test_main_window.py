@@ -53,7 +53,7 @@ from bdstyler.models import (
 from bdstyler.tasks import OperationCancelled, TaskContext
 
 if TYPE_CHECKING:
-    from conftest import FakeFrames, PickerAnswers
+    from conftest import FakeDetection, FakeFrames, PickerAnswers
 
 T = TypeVar("T")
 
@@ -740,6 +740,25 @@ class TestPropertiesPanel:
         assert not note.isHidden()
         choose_encoding(window._title_panel, EncodingMode.AUTO)
         assert note.isHidden()
+
+    def test_the_chapters_of_a_title_are_detected_from_its_panel_with_one_undo_step(
+        self,
+        window: MainWindow,
+        with_a_thumbnail: Callable[..., Title],
+        fake_detection: FakeDetection,
+    ) -> None:
+        film = with_a_thumbnail(window.document.project)
+        window.show_title(film.id)
+        editor = window._title_panel.chapters
+        before = [(chapter.time_ms, chapter.name) for chapter in film.sorted_chapters()]
+        assert editor.detect_button.isEnabled()
+        fake_detection.finds(0, 20_000, 40_000)
+        editor.detect_button.click()
+        assert [chapter.time_ms for chapter in film.sorted_chapters()] == [0, 20_000, 40_000]
+        assert editor.message_label.text() == "3 chapitres détectés."
+        assert fake_detection.parents == [window]  # the dialog of the task is the window's
+        window.document.undo_stack.undo()
+        assert [(chapter.time_ms, chapter.name) for chapter in film.sorted_chapters()] == before
 
     def test_a_thumbnail_instant_is_chosen_on_the_picture_of_its_title(
         self,

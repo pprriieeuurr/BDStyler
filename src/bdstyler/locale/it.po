@@ -1730,6 +1730,44 @@ msgstr "Lettura annullata."
 msgid "« {path} » ne donne pas de disque : {problems}"
 msgstr "«{path}» non produce alcun disco: {problems}"
 
+#: bdstyler/core/chapter_detection.py
+msgid "Images noires"
+msgstr "Fotogrammi neri"
+
+#: bdstyler/core/chapter_detection.py
+msgid "Silences"
+msgstr "Silenzi"
+
+#: bdstyler/core/chapter_detection.py
+msgid "Noir et silence"
+msgstr "Nero e silenzio"
+
+#: bdstyler/core/chapter_detection.py
+msgid "Changements de scène"
+msgstr "Cambi di scena"
+
+#: bdstyler/core/chapter_detection.py
+msgid "Basse"
+msgstr "Bassa"
+
+#: bdstyler/core/chapter_detection.py
+msgid "Normale"
+msgstr "Normale"
+
+#: bdstyler/core/chapter_detection.py
+msgid "Haute"
+msgstr "Alta"
+
+#: bdstyler/core/chapter_detection.py
+msgid ""
+"Ce fichier n'a pas de piste audio : la détection des silences est impossible."
+msgstr "Questo file non ha tracce audio: non è possibile rilevare i silenzi."
+
+#: bdstyler/core/chapter_detection.py bdstyler/gui/chapter_editor.py
+#, python-brace-format
+msgid "Recherche des chapitres dans « {name} »…"
+msgstr "Ricerca dei capitoli in «{name}»…"
+
 #: bdstyler/core/chapters.py
 #, python-brace-format
 msgid "Timecode invalide : {text!r} (attendu HH:MM:SS.mmm)"
@@ -2111,6 +2149,22 @@ msgstr "Bianchi"
 #: bdstyler/core/disc_choices.py
 msgid "Jaunes"
 msgstr "Gialli"
+
+#: bdstyler/core/frames.py
+msgid "Ce titre attend encore sa vidéo."
+msgstr "Questo titolo attende ancora il suo video."
+
+#: bdstyler/core/frames.py
+msgid "La vidéo n'est pas encore analysée."
+msgstr "Il video non è ancora stato analizzato."
+
+#: bdstyler/core/frames.py
+msgid "Ce fichier ne contient pas de vidéo."
+msgstr "Questo file non contiene video."
+
+#: bdstyler/core/frames.py
+msgid "Le fichier vidéo est introuvable."
+msgstr "Impossibile trovare il file video."
 
 #: bdstyler/core/locations.py
 #, python-brace-format
@@ -3313,6 +3367,20 @@ msgstr "Modello illeggibile: {error}"
 msgid "Aucun dossier de modèles."
 msgstr "Non c'è nessuna cartella per i modelli."
 
+#: bdstyler/encoders/detection.py
+#, python-brace-format
+msgid ""
+"Ce « ffmpeg » ne sait pas faire cette détection : le filtre « {name} » lui "
+"manque."
+msgstr ""
+"Questo «ffmpeg» non può eseguire questo rilevamento: manca il filtro "
+"«{name}»."
+
+#: bdstyler/encoders/detection.py
+#, python-brace-format
+msgid "La détection n'a pas pu utiliser son dossier temporaire : {error}"
+msgstr "Il rilevamento non ha potuto usare la sua cartella temporanea: {error}"
+
 #: bdstyler/encoders/ffmpeg.py bdstyler/encoders/runner.py
 msgid "La commande est vide."
 msgstr "Il comando è vuoto."
@@ -4166,6 +4234,30 @@ msgid "Remplace les chapitres par ceux que contient la vidéo."
 msgstr "Sostituisce i capitoli con quelli contenuti nel video."
 
 #: bdstyler/gui/chapter_editor.py
+msgid ""
+"Images noires ou silences : les coupures entre séquences, par exemple les "
+"pauses publicitaires d'un enregistrement. Noir et silence : les deux à la "
+"fois, le plus fiable. Changements de scène : le plus bruyant, à régler avec "
+"l'écart minimum."
+msgstr ""
+"Fotogrammi neri o silenzi: gli stacchi tra le sequenze, ad esempio le pause "
+"pubblicitarie di una registrazione. Nero e silenzio: entrambi insieme, il "
+"più affidabile. Cambi di scena: il più rumoroso, da regolare con la distanza "
+"minima."
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Distance minimale entre deux chapitres trouvés (le premier est à 0)."
+msgstr "Distanza minima tra due capitoli trovati (il primo è a 0)."
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Plus elle est haute, plus de coupures sont trouvées."
+msgstr "Più è alta, più stacchi vengono trovati."
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Détecter"
+msgstr "Rileva"
+
+#: bdstyler/gui/chapter_editor.py
 msgid "Ajouter ici"
 msgstr "Aggiungi qui"
 
@@ -4186,8 +4278,28 @@ msgid "Toutes les"
 msgstr "Ogni"
 
 #: bdstyler/gui/chapter_editor.py
+msgid "Méthode"
+msgstr "Metodo"
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Écart minimum"
+msgstr "Distanza minima"
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Sensibilité"
+msgstr "Sensibilità"
+
+#: bdstyler/gui/chapter_editor.py
 msgid "Durée inconnue : analysez d'abord la vidéo."
 msgstr "Durata sconosciuta: analizza prima il video."
+
+#: bdstyler/gui/chapter_editor.py
+msgid ""
+"Cherche dans la vidéo les images noires, les silences ou les changements de "
+"scène, et remplace les chapitres."
+msgstr ""
+"Cerca nel video i fotogrammi neri, i silenzi o i cambi di scena e "
+"sostituisce i capitoli."
 
 #: bdstyler/gui/chapter_editor.py
 #, python-brace-format
@@ -4214,6 +4326,23 @@ msgid "{count} chapitre repris du fichier."
 msgid_plural "{count} chapitres repris du fichier."
 msgstr[0] "{count} capitolo ripreso dal file."
 msgstr[1] "{count} capitoli ripresi dal file."
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Détection annulée : les chapitres n'ont pas changé."
+msgstr "Rilevamento annullato: i capitoli non sono cambiati."
+
+#: bdstyler/gui/chapter_editor.py
+#, python-brace-format
+msgid "{count} chapitre détecté"
+msgid_plural "{count} chapitres détectés"
+msgstr[0] "{count} capitolo rilevato"
+msgstr[1] "{count} capitoli rilevati"
+
+#: bdstyler/gui/chapter_editor.py bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "des boutons mènent au chapitre {needed}, la vidéo n'en a que {count}"
+msgstr ""
+"alcuni pulsanti portano al capitolo {needed}, il video ne ha solo {count}"
 
 #: bdstyler/gui/chapter_slider.py
 msgid "Position dans la vidéo"
@@ -4618,22 +4747,6 @@ msgid "Instant"
 msgstr "Istante"
 
 #: bdstyler/gui/frame_preview.py
-msgid "Ce titre attend encore sa vidéo."
-msgstr "Questo titolo attende ancora il suo video."
-
-#: bdstyler/gui/frame_preview.py
-msgid "La vidéo n'est pas encore analysée."
-msgstr "Il video non è ancora stato analizzato."
-
-#: bdstyler/gui/frame_preview.py
-msgid "Ce fichier ne contient pas de vidéo."
-msgstr "Questo file non contiene video."
-
-#: bdstyler/gui/frame_preview.py
-msgid "Le fichier vidéo est introuvable."
-msgstr "Impossibile trovare il file video."
-
-#: bdstyler/gui/frame_preview.py
 msgid "Pas d'image à cet instant."
 msgstr "Nessuna immagine in questo istante."
 
@@ -4841,12 +4954,6 @@ msgstr "Aggiungi video"
 #, python-brace-format
 msgid "« {name} » : {file} — {symbol} {status}"
 msgstr "«{name}»: {file} — {symbol} {status}"
-
-#: bdstyler/gui/main_window.py
-#, python-brace-format
-msgid "des boutons mènent au chapitre {needed}, la vidéo n'en a que {count}"
-msgstr ""
-"alcuni pulsanti portano al capitolo {needed}, il video ne ha solo {count}"
 
 #: bdstyler/gui/main_window.py
 #, python-brace-format
@@ -5627,6 +5734,22 @@ msgstr "Il file video non contiene alcun capitolo."
 #: bdstyler/gui/operations.py
 msgid "Reprendre les chapitres du fichier"
 msgstr "Usa i capitoli del file"
+
+#: bdstyler/gui/operations.py
+msgid "Durée inconnue : analysez la vidéo avant la détection des chapitres."
+msgstr "Durata sconosciuta: analizza il video prima di rilevare i capitoli."
+
+#: bdstyler/gui/operations.py
+msgid ""
+"Aucune coupure trouvée : les chapitres n'ont pas changé. Essayez une autre "
+"méthode, une sensibilité plus haute ou un écart plus court."
+msgstr ""
+"Nessuna interruzione trovata: i capitoli non sono cambiati. Prova un altro "
+"metodo, una sensibilità più alta o una distanza più breve."
+
+#: bdstyler/gui/operations.py
+msgid "Détection des chapitres"
+msgstr "Rilevamento dei capitoli"
 
 #: bdstyler/gui/operations.py
 msgid "Choisir les pistes audio"

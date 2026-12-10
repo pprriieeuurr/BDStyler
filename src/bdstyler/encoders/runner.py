@@ -9,7 +9,9 @@ two-hour encode, or to stop it midway. :func:`run_process`:
   the ``on_line`` callback *in the calling thread* (the one running the task): the callback
   therefore need not protect itself from concurrent access;
 * keeps the **tail** of its error output (the last lines: the useful message of a failure),
-  also drained by a dedicated thread so that the program never blocks on a full pipe;
+  also drained by a dedicated thread so that the program never blocks on a full pipe, and
+  offers each of those lines to an optional ``stderr_sink`` first (what some programs report
+  there is data, not a failure: the detectors of ffmpeg write their findings to its log);
 * polls ``cancel`` several times a second: on request, the program is stopped
   (``terminate``, then ``kill`` if it lingers) and :class:`~bdstyler.tasks.OperationCancelled`
   is raised. An exception raised by ``on_line`` likewise stops the program before being
@@ -44,6 +46,7 @@ __all__ = [
     "ProcessError",
     "ProcessResult",
     "ProcessTimeout",
+    "StderrSink",
     "run_capture",
     "run_process",
     "timed_out",
@@ -51,6 +54,9 @@ __all__ = [
 
 #: Receives each line of the standard output, without its line break.
 LineCallback = Callable[[str], None]
+#: Receives each line of the error output, without its line break, in the thread that reads
+#: it; says whether it kept the line for itself (then it is not part of the tail of a failure).
+StderrSink = Callable[[str], bool]
 
 #: On Windows, no black console for each program started from the interface.
 _CREATION_FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
@@ -97,6 +103,7 @@ def run_process(
     cwd: Path | None = None,
     poll_interval: float = 0.1,
     stderr_lines: int = 30,
+    stderr_sink: StderrSink | None = None,
     grace_period: float = 5.0,
 ) -> ProcessResult:
     """Runs ``command`` until it ends, is canceled or ``on_line`` raises an error.
@@ -104,6 +111,11 @@ def run_process(
     ``check``: raise :class:`ProcessError` if the return code is not zero (otherwise, the
     result gives it). ``poll_interval``: maximum delay (s) between two checks of ``cancel``.
     ``grace_period``: delay (s) given to the program to stop before ``kill``.
+
+    ``stderr_sink`` gets each line of the error output (a plain function call, from the thread
+    that drains the pipe: not the calling one, so it must not raise, and what it shares with the
+    caller is read once the program has ended). A line it returns ``True`` for is its own: it
+    is left out of the ``stderr_lines`` last ones that explain a failure.
     """
     arguments = [str(argument) for argument in command]
     if not arguments:
@@ -132,10 +144,14 @@ def run_process(
         _read_lines(process.stdout, lines.put)
         lines.put(None)
 
+    def keep_in_tail(line: str) -> None:
+        if stderr_sink is None or not stderr_sink(line):
+            tail.append(line)
+
     readers = [
         threading.Thread(target=pump_stdout, name=f"{name}-stdout", daemon=True),
         threading.Thread(
-            target=_read_lines, args=(process.stderr, tail.append), name=f"{name}-stderr",
+            target=_read_lines, args=(process.stderr, keep_in_tail), name=f"{name}-stderr",
             daemon=True,
         ),
     ]  # fmt: skip

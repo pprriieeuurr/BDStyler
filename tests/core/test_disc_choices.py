@@ -46,14 +46,6 @@ FRENCH_ONLY = re.compile(r"[çâêîôûëïÿœæ«»]| [:;?!%](?=\s|$)")
 LANGUAGES = ("en", "de", "es", "it")
 
 
-@pytest.fixture
-def language() -> Iterator[None]:
-    """The test chooses the language of the texts; the one of the others comes back."""
-    before = i18n.current_language()
-    yield
-    i18n.install(before)
-
-
 def texts(each: DiscSetting) -> Iterator[tuple[str, str]]:
     """Every text that a setting shows, with what it is."""
     yield f"{each.field} title", each.title

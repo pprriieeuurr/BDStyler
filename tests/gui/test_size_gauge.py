@@ -50,14 +50,6 @@ _FRENCH_ONLY = re.compile(r"[çâêîôûëïÿœæ]| [:;?!](?=\s|$)", re.IGNORE
 # Fixtures
 # --------------------------------------------------------------------------- #
 @pytest.fixture
-def language() -> Iterator[None]:
-    """The test chooses the language of the texts; the one of the others comes back."""
-    before = i18n.current_language()
-    yield
-    i18n.install(before)
-
-
-@pytest.fixture
 def plan(qapp: QApplication, sample_project: Project) -> DiscPlan:
     """A plan to give the usages: it is the plan that makes a usage more than "incomplete"."""
     return compile_project(sample_project)

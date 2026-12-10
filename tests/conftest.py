@@ -5,17 +5,27 @@
 * ``sample_project`` provides a realistic project (2 titles, 2 menus, buttons, navigation,
   actions) shared by the tests of the models, of the serialization and of the interface.
 * ``analysed_title`` makes a title whose video file exists and has been analysed (the tests of
-  the picture of a title, which need no real video).
+  the picture of a title and of the detection of chapters, which need no real video).
 * ``numbered_clip`` and ``reference_frames`` make real, tiny clips whose every picture is
   different, and the pictures ffmpeg decodes from them: what frame extraction is checked against.
+* ``breaks_clip`` makes a real, tiny clip with black pictures, silences and cuts at known
+  instants (``BreaksClip``): what the detection of chapters is checked against.
+* ``rebuilt_clip`` makes one with the same kind of breaks, in which the size of the picture or
+  the layout of the sound changes half way (``RebuiltClip``): ffmpeg rebuilds its filters there.
+* ``ffmpeg_8_1_log`` makes the real ffmpeg's detectors read as ffmpeg 8.1 and later writes them
+  (the name of the filter in the graph in front of each finding): what the log parser is checked
+  against, as the ffmpeg of the tests is older.
+* ``language``: a test that installs another language of the texts gets the previous one back.
 """
 
 from __future__ import annotations
 
+import copy
 import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import re
 import shutil
 import stat
 import subprocess
@@ -23,7 +33,7 @@ import sys
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from fractions import Fraction
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final, NamedTuple
 
 import pytest
 
@@ -33,10 +43,13 @@ if TYPE_CHECKING:
     from bdstyler.burn.engine import MmcBackend
     from bdstyler.burn.simulator import SimulatedDrive
 
+from bdstyler import i18n
+from bdstyler.encoders import detection
 from bdstyler.models import (
     FPS_23_976,
     Action,
     ActionKind,
+    AudioStreamInfo,
     Button,
     Chapter,
     ImageElement,
@@ -48,6 +61,7 @@ from bdstyler.models import (
     ShapeElement,
     TextElement,
     Title,
+    TrackSelection,
     VideoStreamInfo,
 )
 
@@ -207,6 +221,14 @@ def read_only() -> ReadOnly:
 
 
 @pytest.fixture
+def language() -> Iterator[None]:
+    """The test chooses the language of the texts; the one of the others comes back."""
+    before = i18n.current_language()
+    yield
+    i18n.install(before)
+
+
+@pytest.fixture
 def sample_media(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Files cited by ``sample_project`` (relative paths), in the current folder.
 
@@ -223,14 +245,23 @@ def sample_media(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.fixture
 def analysed_title(tmp_path: Path) -> Callable[..., Title]:
-    """``analysed_title(duration_ms=60_000, /, *, write=True, **video)``: a title whose video was
-    analysed: 1920x1080 H.264 at 23.976 pictures a second, unless ``video`` gives other fields of
-    ``VideoStreamInfo`` (``duration_ms=`` is that of the stream, the first argument that of the
-    file). Its file is written (a few bytes) in ``tmp_path`` unless ``write`` is false.
+    """``analysed_title(duration_ms=60_000, /, *, write=True, audio=(), **video)``: a title whose
+    video was analysed: 1920x1080 H.264 at 23.976 pictures a second, unless ``video`` gives other
+    fields of ``VideoStreamInfo`` (``duration_ms=`` is that of the stream, the first argument
+    that of the file). ``audio`` lists the indices of the audio streams of the file; the title
+    has a checked track for each, in that order. Its file is written (a few bytes) in
+    ``tmp_path`` unless ``write`` is false.
     """
     made = 0
 
-    def make(duration_ms: int = 60_000, /, *, write: bool = True, **video: Any) -> Title:
+    def make(
+        duration_ms: int = 60_000,
+        /,
+        *,
+        write: bool = True,
+        audio: Sequence[int] = (),
+        **video: Any,
+    ) -> Title:
         nonlocal made
         made += 1
         path = tmp_path / f"video{made}.mkv"
@@ -246,8 +277,10 @@ def analysed_title(tmp_path: Path) -> Callable[..., Title]:
             path=path,
             duration_ms=duration_ms,
             video=VideoStreamInfo(**{**fields, **video}),
+            audio=[AudioStreamInfo(index=index, codec="ac3") for index in audio],
         )
-        return Title(name="Film", source_path=path, media=media)
+        tracks = [TrackSelection(stream_index=index) for index in audio]
+        return Title(name="Film", source_path=path, media=media, audio_tracks=tracks)
 
     return make
 
@@ -348,6 +381,26 @@ def _ffmpeg_or_skip() -> str:
     return executable
 
 
+def _ffprobe_or_skip() -> str:
+    executable = shutil.which("ffprobe")
+    if executable is None:
+        pytest.skip("ffprobe not in the PATH")
+    return executable
+
+
+@pytest.fixture(scope="session")
+def real_ffmpeg() -> None:
+    """Skips the tests that use it when ffmpeg is not in the PATH (``usefixtures``)."""
+    _ffmpeg_or_skip()
+
+
+@pytest.fixture(scope="session")
+def real_tools() -> None:
+    """Skips the tests that use it when ffmpeg or ffprobe is not in the PATH (``usefixtures``)."""
+    _ffmpeg_or_skip()
+    _ffprobe_or_skip()
+
+
 @pytest.fixture(scope="session")
 def numbered_clip(tmp_path_factory: pytest.TempPathFactory) -> Callable[..., Path]:
     """``numbered_clip(container, seconds=6, fps=25, gop=100, output_ts_offset=None)``: a tiny
@@ -423,3 +476,311 @@ def reference_frames() -> Callable[[Path, int], list[bytes]]:
         return decoded[(clip, width)]
 
     return decode
+
+
+@pytest.fixture(scope="session")
+def analysed_clip() -> Callable[[BreaksClip | RebuiltClip | Path], Title]:
+    """``analysed_clip(clip)``: the title that the import of a real clip gives (``analyze`` then
+    ``new_title``: video, sound, chapters). Skips the test when ffprobe is missing.
+
+    ffprobe reads each file once, and each call gives a title of its own (the tests change
+    them: the duration of the picture, the tracks checked).
+    """
+    from bdstyler.core.media_import import Analysis, analyze, new_title
+
+    analyses: dict[Path, Analysis] = {}
+
+    def make(clip: BreaksClip | RebuiltClip | Path) -> Title:
+        path = clip if isinstance(clip, Path) else clip.path
+        _ffprobe_or_skip()
+        if path not in analyses:
+            analyses[path] = analyze(path)
+        title = new_title(path, copy.deepcopy(analyses[path]))
+        assert title.media is not None, f"ffprobe could not read {path}"
+        return title
+
+    return make
+
+
+#: The real class, kept before the ``spawned`` fixture replaces ``subprocess.Popen``.
+_REAL_POPEN = subprocess.Popen
+
+
+def _run_unwatched(command: list[str], *, timeout: float = 120) -> None:
+    """Runs a command that makes a test clip without ``spawned`` counting it: a clip is made once
+    per session, by whichever test asks first, so a count of processes must not depend on it."""
+    with _REAL_POPEN(command) as process:
+        try:
+            process.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            raise
+    if process.returncode:
+        raise subprocess.CalledProcessError(process.returncode, command)
+
+
+@pytest.fixture
+def spawned(monkeypatch: pytest.MonkeyPatch) -> list[subprocess.Popen[str]]:
+    """Keeps each process that is started with ``subprocess.Popen`` (the launchers of
+    ``bdstyler.encoders.runner``, hence ffmpeg and ffprobe), to check that none survives a
+    cancellation or a failure."""
+    processes: list[subprocess.Popen[str]] = []
+
+    def popen(*args: Any, **kwargs: Any) -> subprocess.Popen[str]:
+        process: subprocess.Popen[str] = _REAL_POPEN(*args, **kwargs)
+        processes.append(process)
+        return process
+
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    return processes
+
+
+#: How ffmpeg up to 8.0 starts the line of a detector: the name of the filter.
+_CLASS_NAMED = re.compile(r"^\[(blackdetect|silencedetect|scdet) @")
+#: Where ffmpeg 8.1 and later find the filter in the graph of the detection (the filters of a
+#: ``-filter_complex`` are named by their place in it; the number is not the same for each).
+_PLACE_IN_GRAPH: Final = {"blackdetect": 1, "silencedetect": 12, "scdet": 1}
+
+
+@pytest.fixture
+def ffmpeg_8_1_log(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Makes the findings of the detectors read as ffmpeg 8.1 and later writes them.
+
+    From 8.1 the three filters log through their filter context, which a ``-filter_complex``
+    names ``Parsed_<filter>_<place in the graph>``: ``[Parsed_blackdetect_1 @ 0x…] black_start:…``
+    where ffmpeg 8.0 and the 6.1 that the tests run on write ``[blackdetect @ 0x…] …`` (the words
+    after the bracket did not change: upstream ``vf_blackdetect.c``, ``af_silencedetect.c``,
+    ``vf_scdet.c``, n8.0 against n8.1 and n9.0). The installed ffmpeg is what runs; only the lines
+    that the detection reads are renamed, on their way to it (a newer ffmpeg already writes them
+    so, and nothing changes). Returns the lines that reached it, as it sees them.
+    """
+    delivered: list[str] = []
+    real = detection.run_ffmpeg
+
+    def run(command: Sequence[str | Path], **options: Any) -> Any:
+        sink = options.get("stderr_sink")
+        if sink is not None:
+
+            def renamed(line: str) -> bool:
+                line = _CLASS_NAMED.sub(
+                    lambda found: f"[Parsed_{found[1]}_{_PLACE_IN_GRAPH[found[1]]} @", line
+                )
+                delivered.append(line)
+                return bool(sink(line))
+
+            options["stderr_sink"] = renamed
+        return real(command, **options)
+
+    monkeypatch.setattr(detection, "run_ffmpeg", run)
+    return delivered
+
+
+class BreaksClip(NamedTuple):
+    """A clip made by ``breaks_clip`` and what is in it, in seconds from its start.
+
+    A detector sees these instants within a picture or two (0.04 s at 25 pictures a second):
+    the tests allow 0.1 s.
+    """
+
+    path: Path
+    duration_s: float = 22.0
+    #: Where the black pictures that last 1 s or more end (4-5 s and 12-13.5 s).
+    black_ends: tuple[float, ...] = (5.0, 13.5)
+    #: A black that lasts 0.3 s only (9-9.3 s): seen at a high sensitivity, not at the others.
+    short_black: tuple[float, float] = (9.0, 9.3)
+    #: A black from this instant to the end of the clip.
+    black_tail: float = 20.5
+    #: Where the silences end (4-6 s and 15-17 s).
+    silence_ends: tuple[float, ...] = (6.0, 17.0)
+    #: A silence from this instant to the end of the clip.
+    silence_tail: float = 20.0
+    #: Every cut of the picture: the edges of the blacks, and the picture inverted at 19 s.
+    scene_cuts: tuple[float, ...] = (4.0, 5.0, 9.0, 9.3, 12.0, 13.5, 19.0, 20.5)
+
+
+#: The pictures of ``breaks_clip`` are black in these windows (``T`` seconds) and inverted from
+#: 19 s; its sound is a sine that is silent in these (``t`` seconds).
+_BLACK_WINDOWS = "between(T,4,5)+between(T,9,9.3)+between(T,12,13.5)+gte(T,20.5)"
+_SILENT_WINDOWS = "between(t,4,6)+between(t,15,17)+gte(t,20)"
+
+
+#: The containers whose clock starts at the first packet of the picture when it is read alone
+#: (MPEG-TS); the others start it at the start of the container, whichever stream starts first.
+_CLOCK_OF_THE_PICTURE = {"ts", "m2ts"}
+
+
+def _breaks_clip_at(
+    path: Path, container: str, audio_delay: float, video_delay: float
+) -> BreaksClip:
+    """What is in a clip whose sound starts ``audio_delay`` s and whose picture starts
+    ``video_delay`` s after the other one: the instants of the sound and those of the picture are
+    given on the clock of the picture (where the preview of a title counts)."""
+    clip = BreaksClip(path)
+    start = video_delay if container in _CLOCK_OF_THE_PICTURE else min(audio_delay, video_delay)
+    sound, picture = audio_delay - start, video_delay - start
+
+    def later(times: tuple[float, ...], by: float) -> tuple[float, ...]:
+        return tuple(time + by for time in times)
+
+    return clip._replace(
+        black_ends=later(clip.black_ends, picture),
+        short_black=(clip.short_black[0] + picture, clip.short_black[1] + picture),
+        black_tail=clip.black_tail + picture,
+        silence_ends=later(clip.silence_ends, sound),
+        silence_tail=clip.silence_tail + sound,
+        scene_cuts=later(clip.scene_cuts, picture),
+    )
+
+
+@pytest.fixture(scope="session")
+def breaks_clip(tmp_path_factory: pytest.TempPathFactory) -> Callable[..., BreaksClip]:
+    """``breaks_clip(container="mkv", output_ts_offset=None, *, audio_delay=0, video_delay=0)``:
+    a clip of 22 s (64x36, 25 pictures a second, H.264 and AC-3 stereo) with black pictures,
+    silences and cuts at the instants that ``BreaksClip`` gives, in ``mkv``, ``mp4``, ``ts`` or
+    ``m2ts``.
+
+    ``output_ts_offset`` shifts the timestamps by that many seconds, as a broadcast capture that
+    does not start at 0. ``audio_delay`` and ``video_delay`` make the sound or the picture start
+    that many seconds after the other (one of them at most), as a capture whose streams do not
+    start together: the instants of the clip are then on the clock of the picture.
+
+    Each clip is made once per test session; a key frame every 2 s. Skips the test when ffmpeg
+    is missing.
+    """
+    folder = tmp_path_factory.mktemp("breaks")
+    made: dict[tuple[str, float | None, float, float], BreaksClip] = {}
+
+    def make(
+        container: str = "mkv",
+        output_ts_offset: float | None = None,
+        *,
+        audio_delay: float = 0.0,
+        video_delay: float = 0.0,
+    ) -> BreaksClip:
+        executable = _ffmpeg_or_skip()
+        assert audio_delay >= 0 and video_delay >= 0 and 0 in (audio_delay, video_delay)
+        key = (container, output_ts_offset, audio_delay, video_delay)
+        if key not in made:
+            out = folder / f"breaks{len(made)}.{container}"
+            black = _BLACK_WINDOWS
+            picture = (
+                f"testsrc2=size={CLIP_SIZE[0]}x{CLIP_SIZE[1]}:rate=25:duration=22,"
+                f"geq=lum='if({black},0,if(gte(T,19),255-lum(X,Y),lum(X,Y)))'"
+                f":cb='if({black},128,cb(X,Y))':cr='if({black},128,cr(X,Y))'"
+            )
+            sound = f"aevalsrc='sin(2*PI*440*t)*0.5*not({_SILENT_WINDOWS})':s=48000:d=22:c=stereo"
+            command = [
+                executable, "-hide_banner", "-nostdin", "-v", "error", "-y",
+                *(["-itsoffset", str(video_delay)] if video_delay else []),
+                "-f", "lavfi", "-i", picture,
+                *(["-itsoffset", str(audio_delay)] if audio_delay else []),
+                "-f", "lavfi", "-i", sound,
+                "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+                "-g", "50", "-sc_threshold", "0", "-c:a", "ac3", "-b:a", "96k",
+            ]  # fmt: skip
+            if not (audio_delay or video_delay):
+                # (the stream that starts late would be cut short: the end of the other one
+                # would then be the end of the clip, and the tail of the silence too short)
+                command.append("-shortest")
+            if output_ts_offset is not None:
+                command += ["-output_ts_offset", str(output_ts_offset)]
+            _run_unwatched([*command, *_CLIP_MUXERS[container], str(out)])
+            made[key] = _breaks_clip_at(out, container, audio_delay, video_delay)
+        return made[key]
+
+    return make
+
+
+class RebuiltClip(NamedTuple):
+    """A clip made by ``rebuilt_clip`` and what is in it, in seconds from its start.
+
+    ffmpeg rebuilds its filter graph at ``change_s``, where the picture changes size or the sound
+    changes layout. The black picture and the silence of 8 to 12 s go across the change (one each,
+    ``black_ends`` and ``silence_ends`` have their end once). A detector sees these instants within
+    a picture or two: the tests allow 0.1 s.
+    """
+
+    path: Path
+    duration_s: float = 20.0
+    change_s: float = 10.0
+    #: Where the pictures come back after a black picture (at 2-3 s, 8-12 s and 14-15 s).
+    black_ends: tuple[float, ...] = (3.0, 12.0, 15.0)
+    #: Where the sound comes back after a silence (at 2-4 s, 8-12 s and 16-18 s).
+    silence_ends: tuple[float, ...] = (4.0, 12.0, 18.0)
+    #: Where a black picture and a silence end together (the 2-3 s and 8-12 s ones).
+    both_ends: tuple[float, ...] = (3.0, 12.0)
+    #: The cuts of the picture (the edges of the blacks, but for the change itself, which no
+    #: detector can compare: there is no picture of the same size before it).
+    scene_cuts: tuple[float, ...] = (2.0, 3.0, 8.0, 12.0, 14.0, 15.0)
+
+
+#: Pictures black and sound silent (``T`` and ``t`` in seconds of the half), in the first half
+#: and in the second one: the ones at the end of the first (8-10 s) and at the start of the
+#: second (0-2 s) are one, which goes across the change.
+_REBUILT_HALVES = {
+    "first": ("between(T,2,3)+between(T,8,10)", "between(t,2,4)+between(t,8,10)"),
+    "second": ("between(T,0,2)+between(T,4,5)", "between(t,0,2)+between(t,6,8)"),
+}
+
+
+@pytest.fixture(scope="session")
+def rebuilt_clip(tmp_path_factory: pytest.TempPathFactory) -> Callable[[str], RebuiltClip]:
+    """``rebuilt_clip(change)``: a transport stream of 20 s (25 pictures a second, H.264 and AC-3)
+    with black pictures, silences and cuts at the instants that ``RebuiltClip`` gives, which
+    changes at 10 s: ``"size"`` (the picture goes from 64x36 to 96x54 inside ONE H.264 stream)
+    or ``"layout"`` (the sound goes from 5.1 to stereo inside ONE AC-3 stream), the other stream
+    staying as it is. What a broadcast does when a programme and its adverts differ. Each clip is
+    made once per test session. Skips the test when ffmpeg is missing.
+    """
+    folder = tmp_path_factory.mktemp("rebuilt")
+    made: dict[str, RebuiltClip] = {}
+
+    def run(*arguments: str) -> None:
+        executable = _ffmpeg_or_skip()
+        command = [executable, "-hide_banner", "-nostdin", "-v", "error", "-y", *arguments]
+        _run_unwatched(command)
+
+    def picture(half: str, size: str) -> Path:
+        out = folder / f"{half}-{size}.h264"
+        if not out.exists():
+            black = _REBUILT_HALVES[half][0]
+            source = (
+                f"testsrc2=size={size}:rate=25:duration=10,geq=lum='if({black},0,lum(X,Y))'"
+                f":cb='if({black},128,cb(X,Y))':cr='if({black},128,cr(X,Y))'"
+            )
+            run(
+                "-f", "lavfi", "-i", source, "-c:v", "libx264", "-preset", "ultrafast",
+                "-pix_fmt", "yuv420p", "-g", "50", "-sc_threshold", "0", "-f", "h264", str(out),
+            )  # fmt: skip
+        return out
+
+    def sound(half: str, layout: str) -> Path:
+        out = folder / f"{half}-{layout}.ac3"
+        if not out.exists():
+            silent = _REBUILT_HALVES[half][1]
+            source = f"aevalsrc='sin(2*PI*440*t)*0.5*not({silent})':s=48000:d=10:c={layout}"
+            run("-f", "lavfi", "-i", source, "-c:a", "ac3", "-b:a", "384k", "-f", "ac3", str(out))
+        return out
+
+    def make(change: str) -> RebuiltClip:
+        assert change in ("size", "layout")
+        if change not in made:
+            sizes = ("64x36", "96x54") if change == "size" else ("64x36", "64x36")
+            layouts = ("stereo", "stereo") if change == "size" else ("5.1", "stereo")
+            streams = {}
+            for kind, parts in (
+                ("h264", [picture("first", sizes[0]), picture("second", sizes[1])]),
+                ("ac3", [sound("first", layouts[0]), sound("second", layouts[1])]),
+            ):
+                joined = folder / f"{change}.{kind}"
+                joined.write_bytes(b"".join(part.read_bytes() for part in parts))
+                streams[kind] = joined
+            out = folder / f"{change}.ts"
+            run(
+                "-framerate", "25", "-i", str(streams["h264"]), "-i", str(streams["ac3"]),
+                "-map", "0:v", "-map", "1:a", "-c", "copy", "-f", "mpegts", str(out),
+            )  # fmt: skip
+            made[change] = RebuiltClip(out)
+        return made[change]
+
+    return make

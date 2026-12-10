@@ -1558,6 +1558,44 @@ msgstr ""
 msgid "« {path} » ne donne pas de disque : {problems}"
 msgstr ""
 
+#: bdstyler/core/chapter_detection.py
+msgid "Images noires"
+msgstr ""
+
+#: bdstyler/core/chapter_detection.py
+msgid "Silences"
+msgstr ""
+
+#: bdstyler/core/chapter_detection.py
+msgid "Noir et silence"
+msgstr ""
+
+#: bdstyler/core/chapter_detection.py
+msgid "Changements de scène"
+msgstr ""
+
+#: bdstyler/core/chapter_detection.py
+msgid "Basse"
+msgstr ""
+
+#: bdstyler/core/chapter_detection.py
+msgid "Normale"
+msgstr ""
+
+#: bdstyler/core/chapter_detection.py
+msgid "Haute"
+msgstr ""
+
+#: bdstyler/core/chapter_detection.py
+msgid ""
+"Ce fichier n'a pas de piste audio : la détection des silences est impossible."
+msgstr ""
+
+#: bdstyler/core/chapter_detection.py bdstyler/gui/chapter_editor.py
+#, python-brace-format
+msgid "Recherche des chapitres dans « {name} »…"
+msgstr ""
+
 #: bdstyler/core/chapters.py
 #, python-brace-format
 msgid "Timecode invalide : {text!r} (attendu HH:MM:SS.mmm)"
@@ -1922,6 +1960,22 @@ msgstr ""
 
 #: bdstyler/core/disc_choices.py
 msgid "Jaunes"
+msgstr ""
+
+#: bdstyler/core/frames.py
+msgid "Ce titre attend encore sa vidéo."
+msgstr ""
+
+#: bdstyler/core/frames.py
+msgid "La vidéo n'est pas encore analysée."
+msgstr ""
+
+#: bdstyler/core/frames.py
+msgid "Ce fichier ne contient pas de vidéo."
+msgstr ""
+
+#: bdstyler/core/frames.py
+msgid "Le fichier vidéo est introuvable."
 msgstr ""
 
 #: bdstyler/core/locations.py
@@ -3061,6 +3115,18 @@ msgstr ""
 msgid "Aucun dossier de modèles."
 msgstr ""
 
+#: bdstyler/encoders/detection.py
+#, python-brace-format
+msgid ""
+"Ce « ffmpeg » ne sait pas faire cette détection : le filtre « {name} » lui "
+"manque."
+msgstr ""
+
+#: bdstyler/encoders/detection.py
+#, python-brace-format
+msgid "La détection n'a pas pu utiliser son dossier temporaire : {error}"
+msgstr ""
+
 #: bdstyler/encoders/ffmpeg.py bdstyler/encoders/runner.py
 msgid "La commande est vide."
 msgstr ""
@@ -3867,6 +3933,26 @@ msgid "Remplace les chapitres par ceux que contient la vidéo."
 msgstr ""
 
 #: bdstyler/gui/chapter_editor.py
+msgid ""
+"Images noires ou silences : les coupures entre séquences, par exemple les "
+"pauses publicitaires d'un enregistrement. Noir et silence : les deux à la "
+"fois, le plus fiable. Changements de scène : le plus bruyant, à régler avec "
+"l'écart minimum."
+msgstr ""
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Distance minimale entre deux chapitres trouvés (le premier est à 0)."
+msgstr ""
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Plus elle est haute, plus de coupures sont trouvées."
+msgstr ""
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Détecter"
+msgstr ""
+
+#: bdstyler/gui/chapter_editor.py
 msgid "Ajouter ici"
 msgstr ""
 
@@ -3887,7 +3973,25 @@ msgid "Toutes les"
 msgstr ""
 
 #: bdstyler/gui/chapter_editor.py
+msgid "Méthode"
+msgstr ""
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Écart minimum"
+msgstr ""
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Sensibilité"
+msgstr ""
+
+#: bdstyler/gui/chapter_editor.py
 msgid "Durée inconnue : analysez d'abord la vidéo."
+msgstr ""
+
+#: bdstyler/gui/chapter_editor.py
+msgid ""
+"Cherche dans la vidéo les images noires, les silences ou les changements de "
+"scène, et remplace les chapitres."
 msgstr ""
 
 #: bdstyler/gui/chapter_editor.py
@@ -3913,6 +4017,22 @@ msgid "{count} chapitre repris du fichier."
 msgid_plural "{count} chapitres repris du fichier."
 msgstr[0] ""
 msgstr[1] ""
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Détection annulée : les chapitres n'ont pas changé."
+msgstr ""
+
+#: bdstyler/gui/chapter_editor.py
+#, python-brace-format
+msgid "{count} chapitre détecté"
+msgid_plural "{count} chapitres détectés"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/chapter_editor.py bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "des boutons mènent au chapitre {needed}, la vidéo n'en a que {count}"
+msgstr ""
 
 #: bdstyler/gui/chapter_slider.py
 msgid "Position dans la vidéo"
@@ -4293,22 +4413,6 @@ msgid "Instant"
 msgstr ""
 
 #: bdstyler/gui/frame_preview.py
-msgid "Ce titre attend encore sa vidéo."
-msgstr ""
-
-#: bdstyler/gui/frame_preview.py
-msgid "La vidéo n'est pas encore analysée."
-msgstr ""
-
-#: bdstyler/gui/frame_preview.py
-msgid "Ce fichier ne contient pas de vidéo."
-msgstr ""
-
-#: bdstyler/gui/frame_preview.py
-msgid "Le fichier vidéo est introuvable."
-msgstr ""
-
-#: bdstyler/gui/frame_preview.py
 msgid "Pas d'image à cet instant."
 msgstr ""
 
@@ -4503,11 +4607,6 @@ msgstr ""
 #: bdstyler/gui/main_window.py
 #, python-brace-format
 msgid "« {name} » : {file} — {symbol} {status}"
-msgstr ""
-
-#: bdstyler/gui/main_window.py
-#, python-brace-format
-msgid "des boutons mènent au chapitre {needed}, la vidéo n'en a que {count}"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
@@ -5266,6 +5365,20 @@ msgstr ""
 
 #: bdstyler/gui/operations.py
 msgid "Reprendre les chapitres du fichier"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Durée inconnue : analysez la vidéo avant la détection des chapitres."
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid ""
+"Aucune coupure trouvée : les chapitres n'ont pas changé. Essayez une autre "
+"méthode, une sensibilité plus haute ou un écart plus court."
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Détection des chapitres"
 msgstr ""
 
 #: bdstyler/gui/operations.py

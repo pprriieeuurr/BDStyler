@@ -10,6 +10,7 @@ from bdstyler.core.chapters import (
     insert_chapter,
     next_chapter_time,
     remove_chapters,
+    validate_chapters,
 )
 from bdstyler.core.tracks import TrackError, disc_numbers, moved, with_enabled, with_language
 from bdstyler.models import Chapter, TrackSelection
@@ -71,6 +72,56 @@ class TestChapters:
         assert next_chapter_time(chapters) == 660_000  # one minute after the last one
         # too close to the end: halfway
         assert next_chapter_time(chapters, duration_ms=630_000) == 615_000
+
+
+class TestValidateChapters:
+    def test_returns_a_sorted_copy(self, chapters: list[Chapter]) -> None:
+        result = validate_chapters(chapters, 3_600_000)
+        assert [(c.time_ms, c.name) for c in result] == [(0, "Début"), (600_000, "Milieu")]
+        assert times(chapters) == [600_000, 0]  # the list received has not moved
+        result[0].name = "Autre"
+        result.append(Chapter(time_ms=900_000))
+        assert [c.name for c in chapters] == ["Milieu", "Début"] and len(chapters) == 2
+
+    def test_nothing_is_changed_in_a_valid_list(self, chapters: list[Chapter]) -> None:
+        assert validate_chapters(sorted(chapters, key=lambda c: c.time_ms)) == sorted(
+            chapters, key=lambda c: c.time_ms
+        )
+
+    def test_an_unknown_duration_accepts_any_instant_from_zero(self) -> None:
+        far = [Chapter(time_ms=0), Chapter(time_ms=10**12)]
+        assert times(validate_chapters(far)) == [0, 10**12]
+        assert times(validate_chapters(far, None)) == [0, 10**12]
+
+    def test_an_empty_list_is_valid(self) -> None:
+        assert validate_chapters([], 3_600_000) == []
+
+    @pytest.mark.parametrize("time_ms", [3_600_000, 3_600_001, 10**9], ids=["end", "+1 ms", "far"])
+    def test_an_instant_at_or_after_the_end_is_refused(self, time_ms: int) -> None:
+        with pytest.raises(ChapterError, match=r"au-delà de la fin de la vidéo \(01:00:00\.000\)"):
+            validate_chapters([Chapter(time_ms=0), Chapter(time_ms=time_ms)], 3_600_000)
+
+    def test_the_last_millisecond_of_the_video_is_valid(self) -> None:
+        assert times(validate_chapters([Chapter(time_ms=3_599_999)], 3_600_000)) == [3_599_999]
+
+    def test_a_negative_instant_is_refused(self) -> None:
+        early = Chapter(time_ms=5)
+        early.time_ms = -1  # the model refuses it at construction, not when it is edited
+        with pytest.raises(ChapterError, match="avant le début"):
+            validate_chapters([Chapter(time_ms=0), early], 3_600_000)
+
+    def test_an_instant_used_twice_is_refused_wherever_it_is(self) -> None:
+        twice = [Chapter(time_ms=900_000), Chapter(time_ms=0), Chapter(time_ms=900_000)]
+        with pytest.raises(ChapterError, match=r"commence déjà à 00:15:00\.000"):
+            validate_chapters(twice, 3_600_000)
+        with pytest.raises(ChapterError, match=r"commence déjà à 00:00:00\.000"):
+            validate_chapters([Chapter(time_ms=0), Chapter(time_ms=0)])
+
+    def test_the_cost_stays_linear(self) -> None:
+        # a check of every instant against every other would take minutes here: the list of a
+        # detection holds 999 chapters at most, but a project file may hold far more
+        many = [Chapter(time_ms=index * 1000) for index in range(20_000)]
+        assert len(validate_chapters(many, 20_000 * 1000)) == 20_000
 
 
 @pytest.fixture

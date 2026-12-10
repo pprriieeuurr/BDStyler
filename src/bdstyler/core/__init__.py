@@ -14,6 +14,9 @@ Available modules:
   the video, look of the subtitles), with their texts.
 * :mod:`bdstyler.core.frames`       — the picture of a title at an instant: which titles can show
   one, the arithmetic of the pictures (steps, last picture), the cache of pictures.
+* :mod:`bdstyler.core.chapter_detection` — chapters found in the video itself (black pictures,
+  silences, scene changes): what to detect in a title, the job that runs ffmpeg and merges what
+  it finds.
 
 The Blu-ray compliance of media lives with the disc format: :mod:`bdstyler.bdmv.compliance`.
 """

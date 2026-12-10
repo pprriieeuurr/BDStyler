@@ -19,6 +19,7 @@ from bdstyler.core.chapters import (
     insert_chapter,
     next_chapter_time,
     remove_chapters,
+    validate_chapters,
 )
 from bdstyler.core.media_import import Analysis, chapters_for, new_title, refreshed_fields
 from bdstyler.core.navigation import auto_navigation
@@ -38,6 +39,7 @@ from bdstyler.core.tracks import (
 from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import (
     Button,
+    Chapter,
     Coloring,
     ElementKind,
     FontStyle,
@@ -645,6 +647,34 @@ def import_source_chapters(doc: ProjectDocument, title_id: str) -> int:
     chapters = chapters_for(title.media)
     _push_title(doc, title_id, "chapters", chapters, tr("Reprendre les chapitres du fichier"))
     return len(chapters)
+
+
+def detect_chapter_title(doc: ProjectDocument, title_id: str, chapters: Sequence[Chapter]) -> int:
+    """Replaces the chapters with those that a detection found; returns their number.
+
+    The search itself (an ffmpeg pass over the whole video) runs before, in a background task,
+    so that the document stays the only thing that changes the project. ``ChapterError`` (and
+    nothing pushed) if the duration is unknown, if an instant is out of the video or repeated,
+    or if nothing but the first chapter was found. A result equal to the current list pushes
+    nothing.
+    """
+    title = doc.require_title(title_id)
+    duration = _duration(title)
+    if duration is None:
+        raise ChapterError(
+            tr("Durée inconnue : analysez la vidéo avant la détection des chapitres.")
+        )
+    checked = validate_chapters(chapters, duration)
+    if len(checked) < 2:
+        raise ChapterError(
+            tr(
+                "Aucune coupure trouvée : les chapitres n'ont pas changé. Essayez une autre "
+                "méthode, une sensibilité plus haute ou un écart plus court."
+            )
+        )
+    if checked != title.sorted_chapters():
+        _push_title(doc, title_id, "chapters", checked, tr("Détection des chapitres"))
+    return len(checked)
 
 
 def set_audio_track_enabled(

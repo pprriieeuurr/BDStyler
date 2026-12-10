@@ -88,6 +88,9 @@ The list of chapters, each with its start time and an optional name. Times are w
 * **Delete** removes the selected chapter.
 * **Create chapters** replaces all the chapters with one every N minutes (choose N in **Every**).
 * **Use the file's chapters** puts back the chapters that the video file holds, if it has any.
+* **Detect** looks in the video itself for black pictures, silences or scene changes and replaces all the
+  chapters with the ones it finds
+  ([below](#detecting-chapters-from-the-picture-and-the-sound)).
 
 Two chapters cannot start at the same time, nor after the end of the video: BDStyler refuses and says
 why. Start the first chapter at `00:00:00.000`, the beginning of the video, as players expect.
@@ -128,6 +131,81 @@ could not read a picture. The chapters can still be typed in as before.
 > A template whose menu has chapter buttons needs that many chapters. When you give it a video without
 > chapters, BDStyler spreads that many chapters evenly over the video. It never replaces the real
 > chapters of a video.
+
+#### Detecting chapters from the picture and the sound
+
+**Detect** looks for the places where a sequence ends, in the video itself, instead of cutting it into
+equal parts: the black picture of a fade, the silence between two programmes, the cut from one scene to
+another. It suits a television recording, where the advertising breaks are a few black pictures and a
+moment of silence, and a film that is cut into sequences by fades. It is under **Use the file's
+chapters**, with three settings:
+
+* **Method**
+  * **Black frames**: a chapter where a black picture ends. The fades between sequences and, often, the
+    breaks of a recording.
+  * **Silences**: a chapter where a silence ends. It listens to the first soundtrack of the title that
+    goes on the disc (ticked in **Audio tracks**), the one a player plays by default.
+  * **Black and silence**: a chapter only where a black picture and a silence happen together, at the
+    moment the first of them stops. It finds the fewest places, and those where a break is the most
+    likely: a break in a recording is usually both black and silent. One that is only black, or only
+    silent, is missed.
+  * **Scene changes**: a chapter at each cut of the picture. A film has a great many of them, so this is
+    the noisiest method: the chapters are arbitrary cuts, not sequences, and the minimum gap does the
+    sorting.
+* **Minimum gap**: from 0.5 to 240 minutes, 2 minutes at first. Of several places closer together than
+  this, BDStyler keeps the first one. The last chapter is never shorter than the gap either: a 10-minute
+  video with a 2-minute gap gets no chapter after minute 8. A detection never makes more than 999
+  chapters: past that, BDStyler raises the gap.
+* **Sensitivity**: **Low**, **Normal** or **High**. The higher it is, the shorter a black picture or a
+  silence may be and still count, and the less dark or quiet it needs to be. **Normal** is the setting
+  that BDStyler was checked with.
+
+Click **Detect**. A window shows the progress while BDStyler reads the whole video, and **Cancel** stops
+it: nothing changes. It takes time. For two hours of 1080p video, expect about 6 to 7 minutes, an
+extrapolation from a measurement on two minutes of H.264 on four processor cores; a slower computer, a
+4K video or HEVC take longer. A search for silences only reads the sound, which is much quicker.
+
+When it finishes, the new list **replaces** the old one in one step. The first chapter is at
+`00:00:00.000`, and the chapters are named "Chapter 1", "Chapter 2"… A chapter goes where the black
+picture or the silence **ends**, since the sequence starts when it stops. The message under the table
+gives the count, for instance "3 chapters detected." (the first one included). **Ctrl+Z** brings the
+previous list back, with the names you had typed, which the new list does not keep. Then work on it as on
+any list: **Move here** puts a chapter on the right picture, **Delete** removes one, and the names can be
+changed.
+
+* If a button of a menu leads to a chapter that the new list does not have, the message adds "buttons lead
+  to chapter 12, the video only has 3". The checks then stop the compilation until the title has enough
+  chapters or the button leads elsewhere.
+* If nothing is found, the message says "No break found: the chapters are unchanged. Try another method, a
+  higher sensitivity or a shorter gap."
+* **Detect** needs a video that has been analyzed and is still where the project says. Otherwise the
+  button is grayed out and its tooltip says why (a slot still waiting for its video, a video not analyzed,
+  a file with no video); if the file has gone since, the message under the table says so when you click.
+* **Silences** and **Black and silence** need an audio track in the file.
+* A video that **changes in the middle**, in the size of its picture or in the layout of its sound (two
+  recordings joined, a film in 5.1 and its adverts in stereo), is read to the end: what is found before
+  and after the change is kept, and a black picture or a silence that goes across it counts once (so do
+  two that are less than a second apart). Two things are missed: a cut of the picture at the very instant the size changes, and a black picture or a
+  silence that the change cuts into two parts that are both shorter than the least duration of the
+  sensitivity ([advanced guide](../../advanced-guide/02-video-and-audio.md#when-the-picture-or-the-sound-changes-in-the-middle)).
+* It runs ffmpeg, so ffmpeg must be installed ([Installing ffmpeg](02-installing.md#installing-ffmpeg)).
+  A build of ffmpeg that lacks the filter of a method says which one in the message ("This “ffmpeg”
+  cannot do that detection: it lacks the filter “scdet”.").
+* A failure is shown in red under the table. When it quotes a long path of a file, the message wraps
+  inside the panel, and pointing at it shows the whole text.
+
+The settings were checked on test videos made for the purpose, not on a collection of real recordings. A
+black picture or a silence of a fraction of a second is missed at **Normal** and may need **High**; a
+recording with black bars around the picture, or with noise, may need another level. **Low** and **High**
+are starting points. The picture above the list shows each chapter, so look at them before going on. The
+[advanced guide](../../advanced-guide/02-video-and-audio.md#detecting-chapters-in-the-picture-and-the-sound)
+gives the values behind each level.
+
+For a video **copied without re-encoding**, each chapter moves onto the nearest key picture, as for
+chapters typed in. Detected chapters are at least 30 seconds apart (the smallest **Minimum gap**) and a
+video that can be copied has a key picture at least every second, so in practice they do not land on the
+same one. Chapters that you type, or add with **Add here**, can be closer than that: if two of them land
+on the same key picture, BDStyler encodes the video instead of copying it.
 
 ### Audio tracks
 

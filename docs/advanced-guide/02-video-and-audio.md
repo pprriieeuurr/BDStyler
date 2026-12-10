@@ -217,7 +217,8 @@ moves onto the nearest IDR picture that a player can start from. Two chapters on
 shift the numbers of the following ones, and the menus would jump to the wrong scene: the copy is then
 refused. The picture that the chapter editor shows at a chapter is the one of the source video at that
 instant, so for a copy it can differ from the picture the chapter will start on; the editor says so under
-the picture.
+the picture. Chapters found by [the detection](#detecting-chapters-in-the-picture-and-the-sound) are
+ordinary chapters and move in the same way.
 
 A copy that fails the examination is deleted, and the video is encoded after all, with a warning. Copied
 videos are made first; with **Fitted to the disc**, the other movies share what they leave.
@@ -226,6 +227,156 @@ One set-top player has played a copied video so far: the bonus of the qualificat
 BD350 (December 2026), smooth to its end, its second chapter found at once, fast forward and rewind
 resuming with the sound. Check such a disc on yours before you burn several. **Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`) in 1.0: the video is
 always encoded.
+
+## Detecting chapters in the picture and the sound
+
+**Detect**, in the chapter editor of the **Title** pane, finds chapters in the video itself: where a black
+picture or a silence ends, or where the scene changes. The user guide says how to use it
+([Detecting chapters from the picture and the sound](../user-guide/en/05-videos-and-titles.md#detecting-chapters-from-the-picture-and-the-sound)).
+This section says what it does.
+
+The result is a list of ordinary chapters. The project file holds no more than with chapters typed in, and
+the disc is made from them in the same way: for a video copied without re-encoding, each chapter moves onto
+the nearest IDR picture ([above](#copy-without-re-encoding-experimental)). The field of the minimum gap
+does not go below 30 seconds, and a copy that passes the examination has a key picture at least every
+second, so two detected chapters share an IDR picture only if two IDR pictures in a row are 30 seconds
+or more apart. A key picture need not be an IDR picture, so the examination does not make this
+impossible, only unlikely. Chapters typed in closer than that can still land on the same picture, and
+the copy is then refused.
+
+### How the video is read
+
+* **One pass of ffmpeg**, `-f null`, with one filter chain for each stream that the method reads: the
+  video for **Black frames** and **Scene changes**, the sound for **Silences**, both for **Black and
+  silence**. Only these streams are decoded, so a search for silences does not touch the picture. The
+  progress comes from `-progress`, like an encode, and **Cancel** stops ffmpeg.
+* **The filters** are `blackdetect`, `silencedetect` and `scdet`. Each one writes what it finds to the
+  log of ffmpeg, at the `info` level (`-v repeat+info`: `repeat` so that two equal lines are never folded
+  into "Last message repeated"), and BDStyler reads those lines as they come. It does not ask ffmpeg
+  for a report file: a file does not survive a change of picture size or of sound layout in the middle of
+  the video (see **When the picture or the sound changes in the middle** below). The lines of the
+  detectors are kept apart from the rest of what ffmpeg writes, which still explains a failure. What
+  ffmpeg puts in front of a line to name its author depends on its version: the name of the filter
+  (`[blackdetect @ 0x…]`) up to ffmpeg 8.0, and from 8.1 the name that the filter chain gave it
+  (`[Parsed_blackdetect_1 @ 0x…]`). BDStyler reads both, and the words after the bracket are the same.
+  This was checked on ffmpeg 6.1 with real files, and for 8.1 and later against the source code of
+  ffmpeg 8.0, 8.1 and 9.0 and with ffmpeg 6.1 made to write the new form, not with an ffmpeg of 8.1 or
+  later.
+* **The standard output** keeps the progress (`-progress pipe:1`), nothing else.
+* **A temporary folder**, `bdstyler-detect-…`, is made only for a search that listens (see **A second,
+  very short run**): it holds the two small files of that run, under bare names, and is the folder that
+  ffmpeg runs in, so that no path goes into the command but that of the source file, which is named by
+  its full path. It is removed when the search ends, whatever its outcome. A search for black pictures or
+  for scene changes makes none.
+* **The picture** is reduced to 320 pixels wide (`scale=320:-2:flags=area`) before `blackdetect` and
+  `scdet`, so that the thresholds mean the same for a video of any size. It is not for speed: on a 1080p
+  and on a 4K file it was no faster than without (up to a third slower), since the decoding takes most of
+  the time.
+* **The sound** that `silencedetect` listens to is the first track of the title that is ticked (the one a
+  disc plays first); if none is ticked, the first audio stream of the file.
+* **A second, very short run** follows a search that listens (**Silences**, **Black and silence**). The
+  pass writes, through a second output, the first packet of the video (copied, not decoded), and a run of
+  ffmpeg that reads the video alone writes the same packet. The difference of the two times is the time
+  that the picture starts at on the clock of the pass, and it is taken off every time that the pass found
+  (see **The times** below). The second run decodes nothing and lasts a fraction of a second; a search
+  for black pictures or for scene changes reads the picture alone and needs neither it nor the folder.
+
+### What each level asks for
+
+| Sensitivity | Black frames: level of black, shortest | Silences: level, shortest | Scene changes: score |
+|---|---|---|---|
+| Low | 0.06, 0.8 s | −45 dB, 2.0 s | 25 |
+| Normal | 0.10, 0.5 s | −35 dB, 1.5 s | 10 |
+| High | 0.15, 0.3 s | −30 dB, 1.0 s | 5 |
+
+The level of black is `pix_th` of `blackdetect`, the level of silence the `noise` of `silencedetect`, the
+score the `threshold` of `scdet`. **Normal** is the set that BDStyler was developed with; **Low** and
+**High** are starting points. All three were checked only on test videos made for the purpose (black
+windows, a tone with silent stretches), not on a collection of real recordings: a very short black
+picture or silence is missed at **Normal** and may need **High**, and a noisy or letterboxed recording
+may call for other values. The detection finds what the filters report; it cannot tell an advertising
+break from a fade.
+
+### From the log to the chapters
+
+* **The log is read for what the detectors say**: the start and the end of a black picture
+  (`black_start`, `black_end`), of a silence (`silence_start`, `silence_end`) and the instant of a cut
+  (`lavfi.scd.time`). The detectors apply their minimum duration before they write, so everything in the log
+  counts. A black picture or a silence that lasts to the end of the file is closed there by the detector
+  (at the last picture, at the end of the sound), so it ends where the file does and gives no chapter: a
+  chapter at the very end would be shorter than the minimum gap.
+* **A chapter goes where the black picture or the silence ends**, since the programme starts again when
+  it stops; at the cut for a scene change; at the end of each stretch that is both black and silent for
+  **Black and silence**.
+* **The times** are counted on the clock of the video alone, which is that of the picture that the chapter
+  editor shows: a transport stream whose time stamps start at 10 seconds gives the same chapters as one
+  that starts at 0. ffmpeg starts the clock of a transport stream at the first time stamp of the streams
+  that a command reads, and the sound and the picture of a television capture rarely start together (they
+  are a fraction of a second apart): a pass that read the sound would count from the sound, and the same
+  silence would be at another time than the same black picture. BDStyler therefore puts every time of a
+  pass that listens on the clock of the video (see **A second, very short run** above); what falls before
+  the first picture is cut off, a time that would be negative is 0. The times are then rounded down to the
+  millisecond, so that a chapter is never after its picture. ffmpeg prints six significant digits, so
+  beyond 1000 seconds a time is a multiple of 10 ms and beyond 10000 seconds of 100 ms, which is of no
+  consequence next to a gap of 30 seconds or more. A Matroska or MP4 file is counted, by every method and
+  by the picture of the editor, from the start of the file: if its picture starts after its sound, the
+  chapters are that much later than the first picture.
+* **The merge** takes the places in time order. One is kept if it is at least the minimum gap after the
+  last one kept (the first chapter, at 0, counts) and at least the gap before the end of the video, so
+  that the last chapter is never shorter than the gap; of a group of places closer together than the
+  gap, the first one is kept. The length that counts is that of the picture, which the sound can outlast.
+* **At most 999 chapters.** If more would be kept, the gap is raised, by the least that makes them fit,
+  rather than the end of the film being left without chapters. 999 is the number that authoring tools
+  commonly allow and above which `bdmvkit` warns; the limits of the BD-ROM format are not public. It also
+  keeps the encoder's command line within what Windows allows (32,767 characters): each chapter is a time
+  in it, and 999 of them take about 13,000.
+* **Nothing else changes** in the project: the list replaces that of the title, in one step for **Undo**.
+
+### When the picture or the sound changes in the middle
+
+Some files change in the middle: the picture goes from one size to another (two recordings joined), or
+the sound from one layout to another, such as a film in 5.1 and its adverts in stereo, or from one
+sample rate to another. ffmpeg then rebuilds its whole chain of filters at that point. A detector that
+had found something before the change is thrown away with the old chain, and the new one starts from
+nothing. The log of ffmpeg keeps what the old detector had found, which is why BDStyler reads the log and
+not a report file: with a file for each detector, the new chain would empty it and everything before the
+change would be lost, silently, with a plausible list.
+
+* **What is joined.** A black picture or a silence that spans the change is written in two parts, one
+  closed by the old detector at the change and one opened by the new one just after (for a black
+  picture, about a picture later, and 0.16 s was measured when it was the sound that changed; the two
+  parts of a silence touch). BDStyler puts two such parts together when one ends and the other begins
+  within one second, and counts one interval, so the chapter is at the end of the second part. The log
+  does not say which detector wrote a line, and the address that it prints cannot be trusted to (ffmpeg
+  may give the new detector the address of the old one), so the times alone decide. Two black pictures,
+  or two silences, less than a second apart in the file are therefore one as well, which ends where the
+  second does: a break that a flash of picture or a click of sound cuts is a single break.
+* **What is not seen.** A cut of the picture at the very picture where the size changes: the new chain has
+  no earlier picture to compare with. A black picture or a silence that the change cuts into two parts
+  that are each shorter than the minimum duration of the sensitivity: neither detector reports its part.
+  A black picture or a silence that is long enough in one of its two parts is found.
+* **One detection of a kind in a pass.** Up to ffmpeg 8.0 the lines of the log say which detector wrote
+  them, not which instance of it, and a later ffmpeg numbers its filters by their place in the chain,
+  which a rebuilt chain starts over. So two black detections (two thresholds) in one pass could not be
+  told apart. Each method makes one detection of each kind, and the command builder refuses two.
+* **Checked** on two generated clips, one with a video stream that goes from 64x36 to 96x54 and one
+  with an AC-3 stream that goes from 5.1 to stereo, each with black windows, silent stretches and cuts
+  before and after the change, and a black window and a silence across it: every method finds what was
+  put in the clip, those across the change included. Not checked on a collection of real recordings.
+
+### What it costs
+
+The whole file is decoded. On a 1080p, 25 pictures a second H.264 file at 13.5 Mbit/s, two minutes took
+about 7 seconds on four processor cores, so two hours should take 6 to 7 minutes: that is an extrapolation,
+not a measurement, and 4K or HEVC take much longer. Reading the sound alone is far quicker: two hours of
+sound took about 6 seconds, on a generated file.
+
+### When ffmpeg cannot do it
+
+A missing ffmpeg, an ffmpeg built without one of the filters (the message names it), a stream that the
+file does not have, or (for a search that listens) a temporary folder that cannot be used are shown
+under the chapter table as a message, and change nothing, like **Cancel**. The editor of the Android
+application does not offer the detection yet.
 
 ## Sound
 

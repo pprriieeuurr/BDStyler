@@ -10,16 +10,16 @@ from __future__ import annotations
 
 import dataclasses
 import shutil
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-import shiboken6
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QFontMetrics
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel, QStyle, QStyleOptionComboBox
 
 from bdstyler import i18n
 from bdstyler.core.frames import FrameSource, extract_frame, frame_source, frame_time_ms
@@ -29,7 +29,7 @@ from bdstyler.gui.chapter_slider import MAX_MS
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.frame_preview import PREVIEW_WIDTH, FramePreview, PreviewState
 from bdstyler.gui.title_panel import TitlePanel
-from bdstyler.i18n import SOURCE_LANGUAGE
+from bdstyler.i18n import SOURCE_LANGUAGE, tr
 from bdstyler.models import Chapter, EncodingMode, Project, SourceChapter, Title
 from bdstyler.tasks import ToolError
 
@@ -63,29 +63,6 @@ def doc(qapp: QApplication, film: Title) -> ProjectDocument:
     project = Project.new("Démo")
     project.add_title(film)
     return ProjectDocument(project)
-
-
-@pytest.fixture
-def make_panel(doc: ProjectDocument, film: Title, qapp: QApplication) -> Iterator[MakePanel]:
-    """``make_panel(title=None, *, shown=True)``: the "Title" panel on ``title`` (the film), as
-    the window wires it; hidden again at the end of the test.
-    """
-    made: list[TitlePanel] = []
-
-    def build(title: Title | None = None, *, shown: bool = True) -> TitlePanel:
-        panel = TitlePanel()
-        made.append(panel)
-        doc.titleChanged.connect(panel.on_title_changed)
-        panel.set_context(doc, (title or film).id)
-        if shown:
-            panel.show()
-            qapp.processEvents()
-        return panel
-
-    yield build
-    for panel in made:
-        if shiboken6.isValid(panel):
-            panel.hide()
 
 
 def chapter_times(title: Title) -> list[int]:
@@ -537,6 +514,51 @@ def test_the_picture_does_not_widen_the_panel(
         i18n.install(previous)
     if language != SOURCE_LANGUAGE:
         assert editor.here_button.text() != "Ajouter ici"
+
+
+@pytest.mark.parametrize("language", i18n.available_languages())
+def test_the_detection_form_is_not_cut_in_a_panel_of_310_pixels(
+    language: str, make_panel: MakePanel, qapp: QApplication
+) -> None:
+    """Every text of the form of the detection (the labels, the choices of both combos, the
+    longest value of the gap, the button) has the room it needs, where the user sees it.
+    """
+    previous = i18n.current_language()
+    try:
+        assert i18n.install(language) == language
+        panel = make_panel(shown=False)
+        panel.setFixedWidth(310)
+        panel.show()
+        qapp.processEvents()
+        editor = panel.chapters
+        for combo in (editor.method_combo, editor.sensitivity_combo):
+            option = QStyleOptionComboBox()
+            combo.initStyleOption(option)
+            field = combo.style().subControlRect(
+                QStyle.ComplexControl.CC_ComboBox,
+                option,
+                QStyle.SubControl.SC_ComboBoxEditField,
+                combo,
+            )
+            metrics = QFontMetrics(combo.font())
+            for index in range(combo.count()):
+                text = combo.itemText(index)
+                assert metrics.horizontalAdvance(text) <= field.width(), (language, text)
+        wanted = {tr("Méthode"), tr("Écart minimum"), tr("Sensibilité")}
+        labels = [label for label in editor.findChildren(QLabel) if label.text() in wanted]
+        assert len(labels) == 3
+        for label in labels:
+            assert label.width() >= label.sizeHint().width(), (language, label.text())
+        gap = editor.gap_input
+        longest = f"{gap.maximum():.1f}{gap.suffix()}"
+        assert QFontMetrics(gap.font()).horizontalAdvance(longest) <= gap.lineEdit().width()
+        button = editor.detect_button
+        assert button.width() >= QFontMetrics(button.font()).horizontalAdvance(button.text())
+        assert button.width() >= editor.width() - 2  # a row of its own, as wide as the editor
+    finally:
+        i18n.install(previous)
+    if language != SOURCE_LANGUAGE:
+        assert editor.detect_button.text() != "Détecter"
 
 
 # --------------------------------------------------------------------------- #

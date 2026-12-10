@@ -4,6 +4,11 @@ The editing functions (:func:`insert_chapter`, :func:`edit_chapter`, :func:`remo
 are pure: they return a *new* sorted list without touching the one received, and raise
 :class:`ChapterError` (message meant for the user) for a duplicate or an instant outside the
 video. The interface calls them, then pushes the result through an undoable command.
+
+Detection (the black frames, silences or scene changes that ffmpeg finds in the video) ends
+here too: :func:`chapters_from_marks` turns the instants found into a list (merged, capped),
+and :func:`validate_chapters` checks a list that comes from elsewhere before it replaces the
+title's.
 """
 
 from __future__ import annotations
@@ -11,6 +16,7 @@ from __future__ import annotations
 import copy
 import re
 from collections.abc import Iterable, Sequence
+from typing import Final
 
 from bdstyler.i18n import tr
 
@@ -22,6 +28,12 @@ _TIMECODE_RE = re.compile(r"^(?:(?P<h>\d+):)?(?P<m>\d{1,3}):(?P<s>\d{1,2})(?:[.,
 MIN_AUTO_INTERVAL_MS = 1000
 #: Gap proposed after the last chapter when one is added without specifying the instant.
 DEFAULT_CHAPTER_STEP_MS = 60_000
+#: The most chapters that a detection gives. It is the number that authoring tools commonly
+#: allow (bdmvkit's planner warns above 999 without refusing: the public Blu-ray papers do not
+#: give the limit), and a practical bound too: the encoder receives every chapter instant in one
+#: ``-force_key_frames`` argument of about 13 characters each, so 999 chapters weigh about 13 KB
+#: of a command line that Windows limits to 32,767 characters.
+MAX_CHAPTERS: Final = 999
 
 
 class ChapterError(ValueError):
@@ -162,3 +174,77 @@ def remove_chapters(chapters: Sequence[Chapter], indices: Iterable[int]) -> list
     """New list without the chapters at the given positions (chronological order)."""
     doomed = set(indices)
     return [c for i, c in enumerate(copy.deepcopy(_sorted(chapters))) if i not in doomed]
+
+
+def validate_chapters(chapters: Sequence[Chapter], duration_ms: int | None = None) -> list[Chapter]:
+    """Sorted copy of ``chapters``, checked as :func:`insert_chapter` checks one instant.
+
+    :class:`ChapterError` for the first instant that is negative, at or after the end of the
+    video (``duration_ms``, if known) or the same as the one before it. The list received is
+    left alone.
+    """
+    ordered = copy.deepcopy(_sorted(chapters))
+    for index, chapter in enumerate(ordered):
+        _check_time(chapter.time_ms, ordered[max(0, index - 1) : index], duration_ms)
+    return ordered
+
+
+def _spaced(candidates: Sequence[int], duration_ms: int, gap_ms: int) -> list[int]:
+    """The candidates kept, earliest first: each at least ``gap_ms`` after the one kept before
+    it (the first one counts from 0) and at least ``gap_ms`` before the end.
+    """
+    kept: list[int] = []
+    last = 0
+    for mark in candidates:
+        if mark - last >= gap_ms and duration_ms - mark >= gap_ms:
+            kept.append(mark)
+            last = mark
+    return kept
+
+
+def chapters_from_marks(
+    marks_ms: Iterable[int],
+    duration_ms: int,
+    *,
+    min_gap_ms: int,
+    max_count: int = MAX_CHAPTERS,
+    name_template: str | None = None,
+) -> list[Chapter]:
+    """Chapters from the instants that a detection found, merged and capped.
+
+    The first chapter is always at 0. A mark is dropped when it is at 0 or before, at the end
+    of the video or after (``duration_ms``), or the same as another; of marks closer together
+    than ``min_gap_ms`` the first one stays (the gap counts from the last chapter kept, the
+    first mark from 0); and the last chapter is never shorter than the gap, so a mark closer
+    to the end than that goes too. If more than ``max_count`` chapters would stay, the gap
+    is raised, as little as possible, until they fit: the end of the video is not cut off.
+
+    ``name_template``: name of each chapter, ``{number}`` included; "Chapitre {number}" by
+    default, in the language of the interface. ``marks_ms`` is read once and left alone;
+    ``ValueError`` for a duration, a gap or a count below 1 (a mistake of the caller).
+    """
+    if duration_ms < 1:
+        raise ValueError(f"the duration must be at least 1 ms, not {duration_ms}")
+    if min_gap_ms < 1:
+        raise ValueError(f"the minimum gap must be at least 1 ms, not {min_gap_ms}")
+    if max_count < 1:
+        raise ValueError(f"the count must be at least 1, not {max_count}")
+    candidates = sorted({mark for mark in marks_ms if 0 < mark < duration_ms})
+    kept = _spaced(candidates, duration_ms, min_gap_ms)
+    if 1 + len(kept) > max_count:
+        # The count of marks kept never grows with the gap (the earliest-first choice is the
+        # best one for points that stay a gap apart, and what a larger gap allows a smaller one
+        # allows too), and a gap as long as the video keeps none: bisect for the smallest.
+        too_small, enough = min_gap_ms, duration_ms
+        while enough - too_small > 1:
+            middle = (too_small + enough) // 2
+            if 1 + len(_spaced(candidates, duration_ms, middle)) <= max_count:
+                enough = middle
+            else:
+                too_small = middle
+        kept = _spaced(candidates, duration_ms, enough)
+    template = tr("Chapitre {number}") if name_template is None else name_template
+    return [
+        Chapter(time_ms=time_ms, name=template.format(number=number))
+        for number, time_ms in enumerate([0, *kept], start=1)
+    ]

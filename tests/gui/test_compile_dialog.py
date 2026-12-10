@@ -10,7 +10,7 @@ from __future__ import annotations
 import dataclasses
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -189,14 +189,6 @@ COMBOS = {
     "subtitle_size": "subtitle_size_combo",
     "subtitle_color": "subtitle_color_combo",
 }
-
-
-@pytest.fixture
-def language() -> Iterator[None]:
-    """The test chooses the language of the texts; the one of the others comes back."""
-    before = i18n.current_language()
-    yield
-    i18n.install(before)
 
 
 # --------------------------------------------------------------------------- #

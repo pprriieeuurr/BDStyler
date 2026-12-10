@@ -1,5 +1,6 @@
 """Chapter editor of a title: the picture of the video to place chapters on, ``HH:MM:SS.mmm``
-input, adding, removing, automatic chapters, taking over the file's chapters.
+input, adding, removing, automatic chapters, taking over the file's chapters, and detecting
+chapters in the video itself.
 
 The widget keeps no state of its own: it reads the title's chapters from the document and
 pushes each change through :mod:`bdstyler.gui.operations` (one undo step each). A refusal —
@@ -16,20 +17,31 @@ chosen, never what is merely refreshed: selecting one row (or clicking the one t
 or typing a timecode (in the input or in a cell of the table), moves it; an edit of another part of
 the title leaves it where the user put it. Without a picture (a slot, a file that is gone, ffmpeg
 missing) the buttons are off and the typed timecode works as before.
+
+"Detect" looks for the chapters in the video (black pictures, silences, scene changes:
+:mod:`bdstyler.core.chapter_detection`): the whole file is decoded, so it runs in a task with
+progress and Cancel, outside this thread, and only afterwards does the list change, in one undo
+step, like "Chapter every N minutes". Cancel, a missing ffmpeg and every other failure are told
+under the table and change nothing.
 """
 
 from __future__ import annotations
+
+import re
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QComboBox,
     QDoubleSpinBox,
+    QFormLayout,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
     QPushButton,
+    QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -37,16 +49,83 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
+from bdstyler.core.chapter_detection import (
+    DEFAULT_MIN_GAP_MINUTES,
+    MAX_GAP_MINUTES,
+    MIN_GAP_MINUTES,
+    Method,
+    Sensitivity,
+    detect_chapters,
+    request_for,
+)
 from bdstyler.core.chapters import format_timecode, parse_timecode
+from bdstyler.core.frames import availability, unavailable_text
+from bdstyler.core.slots import chapters_needed
 from bdstyler.i18n import format_decimal, tr, trn
 from bdstyler.models import EncodingMode, Title
+from bdstyler.tasks import OperationCancelled, ToolError
 
 from . import operations as ops
+from .background import run_task
 from .document import ProjectDocument
 from .frame_preview import FramePreview
+from .properties_panel import ValueCombo
 
 _ERROR_STYLE = "color: #d32f2f;"
 _TIME_COLUMN, _NAME_COLUMN = 0, 1
+#: A line of a message may break after this one (U+200B, which has no width and no look).
+_BREAK = "\u200b"
+#: What a line of a message may break at inside a word, and how long a stretch may be without one.
+_BREAK_AFTER = "\\/,;:=|[]()&?-_."
+_RUN_BREAKS, _LONGEST_RUN = 24, 16
+
+
+def _breakable(text: str) -> str:
+    """``text`` with places to break a line in the words that have none.
+
+    A label wraps at the spaces: a word longer than the label (a path of Windows or a network
+    one, the text of a filter graph, which ffmpeg quotes in a failure) stays whole and is cut off at
+    the edge. Only the words of ``_RUN_BREAKS`` characters or more are touched: after each
+    punctuation mark of ``_BREAK_AFTER``, and every ``_LONGEST_RUN`` characters where there is
+    none. Anything shorter is as it was written.
+    """
+    words = re.split(r"(\s+)", text)
+    return "".join(_with_breaks(word) if len(word) >= _RUN_BREAKS else word for word in words)
+
+
+def _with_breaks(word: str) -> str:
+    pieces: list[str] = []
+    run = 0
+    for character in word:
+        pieces.append(character)
+        run += 1
+        if character in _BREAK_AFTER or run >= _LONGEST_RUN:
+            pieces.append(_BREAK)
+            run = 0
+    return "".join(pieces).removesuffix(_BREAK)
+
+
+class _Message(QLabel):
+    """The message under the table: it takes the width that the panel gives it, never the one of
+    its text, and wraps what it holds.
+
+    A label that wraps asks for the width of its longest word (its minimum size), which is the
+    width of a path with no space in it: the panel would grow to hold it, past the window. The
+    policy ignores the size of the text sideways (``Ignored``) and keeps the height that follows
+    from the width (``setHeightForWidth``). The whole text is also the tooltip.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWordWrap(True)
+        policy = QSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+
+    def show_message(self, text: str) -> None:
+        self.setText(_breakable(text))
+        self.setToolTip(text)
+        self.setVisible(bool(text))
 
 
 class ChapterEditor(QWidget):
@@ -96,6 +175,40 @@ class ChapterEditor(QWidget):
         self.import_button.setToolTip(tr("Remplace les chapitres par ceux que contient la vidéo."))
         self.import_button.clicked.connect(self._import)
 
+        self.method_combo = ValueCombo()
+        self.method_combo.set_options([(method, method.label) for method in Method])
+        self.method_combo.setToolTip(
+            tr(
+                "Images noires ou silences : les coupures entre séquences, par exemple les "
+                "pauses publicitaires d'un enregistrement. Noir et silence : les deux à la "
+                "fois, le plus fiable. Changements de scène : le plus bruyant, à régler avec "
+                "l'écart minimum."
+            )
+        )
+        self.gap_input = QDoubleSpinBox()
+        self.gap_input.setRange(MIN_GAP_MINUTES, MAX_GAP_MINUTES)
+        self.gap_input.setDecimals(1)
+        self.gap_input.setSingleStep(0.5)
+        self.gap_input.setValue(DEFAULT_MIN_GAP_MINUTES)
+        self.gap_input.setSuffix(tr(" min"))
+        self.gap_input.setToolTip(
+            tr("Distance minimale entre deux chapitres trouvés (le premier est à 0).")
+        )
+        self.sensitivity_combo = ValueCombo()
+        self.sensitivity_combo.set_options([(level, level.label) for level in Sensitivity])
+        self.sensitivity_combo.select_value(Sensitivity.NORMAL)
+        self.sensitivity_combo.setToolTip(
+            tr("Plus elle est haute, plus de coupures sont trouvées.")
+        )
+        for combo in (self.method_combo, self.sensitivity_combo):
+            # as wide as the longest text, but no wider than 8 characters ask: the panel is narrow
+            combo.setSizeAdjustPolicy(
+                QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+            )
+            combo.setMinimumContentsLength(8)
+        self.detect_button = QPushButton(tr("Détecter"))
+        self.detect_button.clicked.connect(self._detect)
+
         self.preview = FramePreview()
         self.preview.sourceChanged.connect(self._update_buttons)
         self.here_button = QPushButton(tr("Ajouter ici"))
@@ -107,8 +220,7 @@ class ChapterEditor(QWidget):
         )
         self.move_button.clicked.connect(self._move_here)
 
-        self.message_label = QLabel()
-        self.message_label.setWordWrap(True)
+        self.message_label = _Message()
         self.info_label = QLabel()
         self.info_label.setWordWrap(True)
         self.info_label.setEnabled(False)  # grayed-out text: just information
@@ -124,6 +236,13 @@ class ChapterEditor(QWidget):
         auto_row.addWidget(QLabel(tr("Toutes les")))
         auto_row.addWidget(self.interval_input)
         auto_row.addWidget(self.auto_button, 1)
+        detect_form = QFormLayout()
+        detect_form.setContentsMargins(0, 0, 0, 0)
+        detect_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        detect_form.addRow(tr("Méthode"), self.method_combo)
+        detect_form.addRow(tr("Écart minimum"), self.gap_input)
+        detect_form.addRow(tr("Sensibilité"), self.sensitivity_combo)
+        detect_form.addRow(self.detect_button)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.preview)
@@ -132,6 +251,7 @@ class ChapterEditor(QWidget):
         layout.addLayout(add_row)
         layout.addLayout(auto_row)
         layout.addWidget(self.import_button)
+        layout.addLayout(detect_form)
         layout.addWidget(self.message_label)
         layout.addWidget(self.info_label)
         self.refresh()
@@ -171,7 +291,15 @@ class ChapterEditor(QWidget):
         finally:
             self._loading = False
         enabled = title is not None
-        for widget in (self.table, self.time_input, self.add_button, self.interval_input):
+        for widget in (
+            self.table,
+            self.time_input,
+            self.add_button,
+            self.interval_input,
+            self.method_combo,
+            self.gap_input,
+            self.sensitivity_combo,
+        ):
             widget.setEnabled(enabled)
         duration = title.duration_ms if title is not None else None
         self.auto_button.setEnabled(bool(duration))
@@ -182,6 +310,18 @@ class ChapterEditor(QWidget):
         )
         has_source_chapters = bool(title is not None and title.media and title.media.chapters)
         self.import_button.setEnabled(has_source_chapters)
+        # The video is looked at when the button is pressed: a file that has gone since the
+        # analysis is told then (one ``stat``), not at every refresh.
+        why_not = availability(title) if title is not None else None
+        self.detect_button.setEnabled(title is not None and why_not is None)
+        self.detect_button.setToolTip(
+            unavailable_text(why_not)
+            if why_not is not None
+            else tr(
+                "Cherche dans la vidéo les images noires, les silences ou les changements de "
+                "scène, et remplace les chapitres."
+            )
+        )
         self.info_label.setText(self._info(title, len(chapters)))
         self._sync_preview(title)
         self._update_buttons()
@@ -275,9 +415,8 @@ class ChapterEditor(QWidget):
 
     # ----------------------------------------------------------------- messages
     def _show(self, text: str, *, error: bool = False) -> None:
-        self.message_label.setText(text)
         self.message_label.setStyleSheet(_ERROR_STYLE if error else "")
-        self.message_label.setVisible(bool(text))
+        self.message_label.show_message(text)
 
     # ---------------------------------------------------------------- actions
     def _add(self) -> None:
@@ -368,6 +507,63 @@ class ChapterEditor(QWidget):
             ).format(count=count)
         )
         self.refresh()
+
+    def _detect(self) -> None:
+        """Looks for the chapters in the video and replaces the list with them.
+
+        The request is made here, from the model; ffmpeg runs in a task (progress, Cancel) that
+        touches neither the model nor a widget; the list changes afterwards, in one undo step.
+        Cancel and every failure say so under the table and change nothing.
+        """
+        title, doc, title_id = self._title(), self._doc, self._title_id
+        if title is None or doc is None or title_id is None:
+            return
+        method = self.method_combo.value_at(self.method_combo.currentIndex())
+        level = self.sensitivity_combo.value_at(self.sensitivity_combo.currentIndex())
+        gap_ms = round(self.gap_input.value() * 60_000)
+        error, changed = False, False
+        try:
+            request = request_for(title, method, level, gap_ms)
+            chapters = run_task(
+                self.window(),
+                tr("Recherche des chapitres dans « {name} »…").format(name=request.path.name),
+                lambda context: detect_chapters(request, context),
+            )
+            if not self._shows(doc, title_id):
+                return  # the editor went elsewhere (or away) while the dialog was open
+            count = ops.detect_chapter_title(doc, title_id, chapters)
+        except OperationCancelled:
+            message = tr("Détection annulée : les chapitres n'ont pas changé.")
+        except (ToolError, ValueError) as exc:
+            message, error = str(exc), True
+        else:
+            message, changed = self._detected(doc, title_id, count), True
+        if not self._shows(doc, title_id):
+            return
+        self._show(message, error=error)
+        if changed:
+            self.refresh()
+
+    def _shows(self, doc: ProjectDocument, title_id: str) -> bool:
+        """Whether the editor is alive and still on this title of this document."""
+        return isValid(self) and self._doc is doc and self._title_id == title_id
+
+    @staticmethod
+    def _detected(doc: ProjectDocument, title_id: str, count: int) -> str:
+        """What a detection that found ``count`` chapters says, with the warning that buttons
+        ask for chapters that are not there any more (the compilation would refuse them).
+        """
+        parts = [
+            trn("{count} chapitre détecté", "{count} chapitres détectés", count).format(count=count)
+        ]
+        needed = chapters_needed(doc.project, title_id)
+        if needed > count:
+            parts.append(
+                tr("des boutons mènent au chapitre {needed}, la vidéo n'en a que {count}").format(
+                    needed=needed, count=count
+                )
+            )
+        return " — ".join(parts) + "."
 
     def _on_item_changed(self, item: QTableWidgetItem) -> None:
         if self._loading or self._doc is None or self._title_id is None:

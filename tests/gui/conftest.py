@@ -5,7 +5,11 @@
 * ``pump`` waits for what a worker thread will deliver to the interface thread;
 * ``make_preview``, ``pictured``, ``shows`` and ``times_heard`` build a ``FramePreview`` and read
   it (its picture is the fake's, whose colour is the instant);
+* ``make_panel`` builds the "Title" panel on the ``film`` and ``doc`` of the test module, as the
+  window wires it;
 * ``choose_encoding`` picks a mode in the "Video" combo of a title panel;
+* ``fake_detection`` takes the place of the task and of ffmpeg in the detection of chapters of
+  the chapter editor: it finds what the test says, at once, and records what was asked;
 * ``picker_answers``, ``choose_button`` and ``with_a_thumbnail`` stand for the dialog that chooses
   a thumbnail's instant on the picture, which no test may run modally, and find its button.
 """
@@ -24,9 +28,10 @@ from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtGui import QClipboard, QColor, QGuiApplication
 from PySide6.QtWidgets import QApplication, QDialog, QPushButton, QWidget
 
+from bdstyler.core.chapter_detection import DetectionRequest
 from bdstyler.core.frames import Frame, FrameCache, FrameKey
 from bdstyler.core.frames import extract_for_preview as real_extract_for_preview
-from bdstyler.gui import frame_loader, links
+from bdstyler.gui import chapter_editor, frame_loader, links
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
@@ -37,8 +42,8 @@ from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.recovery import RecoveryDialog
 from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.i18n import tr
-from bdstyler.models import EncodingMode, Project, Title
-from bdstyler.tasks import CancelCheck, OperationCancelled
+from bdstyler.models import Chapter, EncodingMode, Project, Title
+from bdstyler.tasks import CancelCheck, OperationCancelled, TaskContext
 
 #: Windows held by reference cycles of their own: only the cyclic garbage collector frees them
 #: (in the tests, ``MainWindow`` is never freed and ``TrackTable`` at once). Without a parent,
@@ -390,3 +395,85 @@ def choose_encoding() -> Callable[[TitlePanel, EncodingMode], None]:
         combo.activated.emit(index)
 
     return choose
+
+
+@pytest.fixture
+def make_panel(
+    doc: ProjectDocument, film: Title, qapp: QApplication
+) -> Iterator[Callable[..., TitlePanel]]:
+    """``make_panel(title=None, *, shown=True)``: the "Title" panel on ``title`` (the ``film`` of
+    the test module, which also provides the ``doc`` that holds it), as the window wires it;
+    hidden again at the end of the test.
+    """
+    made: list[TitlePanel] = []
+
+    def build(title: Title | None = None, *, shown: bool = True) -> TitlePanel:
+        panel = TitlePanel()
+        made.append(panel)
+        doc.titleChanged.connect(panel.on_title_changed)
+        panel.set_context(doc, (title or film).id)
+        if shown:
+            panel.show()
+            qapp.processEvents()
+        return panel
+
+    yield build
+    for panel in made:
+        if shiboken6.isValid(panel):
+            panel.hide()
+
+
+class FakeDetection:
+    """Stands for the task and for ffmpeg in ``bdstyler.gui.chapter_editor``: the detection of
+    chapters runs at once, in the interface thread, and finds what :meth:`finds` says or fails
+    with what :meth:`fail_with` says. It records what the editor asked.
+    """
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        #: What ``detect_chapters`` was given, in order.
+        self.requests: list[DetectionRequest] = []
+        #: The text and the parent of each task that was run, in order.
+        self.texts: list[str] = []
+        self.parents: list[QWidget] = []
+        #: Called while the task runs, as the user could act with the dialog open.
+        self.meanwhile: Callable[[], None] | None = None
+        self._chapters: list[Chapter] = []
+        self._failure: BaseException | None = None
+        monkeypatch.setattr(chapter_editor, "run_task", self._run_task)
+        monkeypatch.setattr(chapter_editor, "detect_chapters", self._detect)
+
+    def finds(self, *times_ms: int) -> None:
+        """From now on the detection finds chapters at these instants (the first one at 0),
+        named as the real one names them.
+        """
+        self._chapters = [
+            Chapter(time_ms=time_ms, name=tr("Chapitre {number}").format(number=number))
+            for number, time_ms in enumerate(times_ms, start=1)
+        ]
+
+    def fail_with(self, error: BaseException) -> None:
+        """From now on the detection ends by raising ``error``."""
+        self._failure = error
+
+    def _run_task(
+        self, parent: QWidget, text: str, task: Callable[[TaskContext], object]
+    ) -> object:
+        self.parents.append(parent)
+        self.texts.append(text)
+        if self.meanwhile is not None:
+            self.meanwhile()
+        return task(TaskContext())
+
+    def _detect(self, request: DetectionRequest, context: TaskContext) -> list[Chapter]:
+        self.requests.append(request)
+        if self._failure is not None:
+            raise self._failure
+        return list(self._chapters)
+
+
+@pytest.fixture
+def fake_detection(monkeypatch: pytest.MonkeyPatch) -> FakeDetection:
+    """No test of the interface decodes a video to find chapters (a test that wants the real
+    detection does not ask for this fixture).
+    """
+    return FakeDetection(monkeypatch)

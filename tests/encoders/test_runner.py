@@ -11,9 +11,9 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -29,7 +29,8 @@ from bdstyler.encoders.runner import (
 )
 from bdstyler.tasks import BackendUnavailableError, OperationCancelled
 
-#: The real class, kept before the ``spawned`` fixture replaces ``subprocess.Popen``.
+#: The real class, kept before the ``spawned`` fixture (``conftest.py``) replaces
+#: ``subprocess.Popen``: its methods are what some tests replace.
 REAL_POPEN = subprocess.Popen
 
 
@@ -38,20 +39,6 @@ def python(code: str, *arguments: str) -> list[str]:
     ffmpeg: ``-X utf8``, because before Python 3.15 a pipe gets the Windows ANSI encoding.
     """
     return [sys.executable, "-I", "-X", "utf8", "-c", code, *arguments]
-
-
-@pytest.fixture
-def spawned(monkeypatch: pytest.MonkeyPatch) -> list[subprocess.Popen[str]]:
-    """Keeps each started process, to check that none survives a cancellation."""
-    processes: list[subprocess.Popen[str]] = []
-
-    def popen(*args: Any, **kwargs: Any) -> subprocess.Popen[str]:
-        process: subprocess.Popen[str] = REAL_POPEN(*args, **kwargs)
-        processes.append(process)
-        return process
-
-    monkeypatch.setattr(runner.subprocess, "Popen", popen)
-    return processes
 
 
 class TestOutput:
@@ -80,6 +67,63 @@ class TestOutput:
         lines: list[str] = []
         run_process(python(code), on_line=lines.append)
         assert lines == ["fin"]
+
+    def test_each_line_of_the_error_output_goes_to_the_sink(self) -> None:
+        # raw bytes: the three kinds of line end, the last line without one
+        code = "import sys; sys.stderr.buffer.write(b'un\\rdeux\\r\\ntrois\\nquatre')"
+        seen: list[str] = []
+
+        def sink(line: str) -> bool:
+            seen.append(line)
+            return False
+
+        result = run_process(python(code), stderr_sink=sink)
+        assert seen == ["un", "deux", "trois", "quatre"]
+        assert result.stderr_tail == "un\ndeux\ntrois\nquatre"  # a sink that refuses keeps all
+
+    def test_a_line_that_the_sink_keeps_is_not_in_the_tail_of_a_failure(self) -> None:
+        code = (
+            "import sys\n"
+            "for line in ('[detector] found 1', 'vrai souci', '[detector] found 2', 'fin'):\n"
+            "    print(line, file=sys.stderr)\n"
+            "sys.exit(3)"
+        )
+        kept: list[str] = []
+
+        def sink(line: str) -> bool:
+            if line.startswith("[detector]"):
+                kept.append(line)
+                return True
+            return False
+
+        with pytest.raises(ProcessError) as error:
+            run_process(python(code), stderr_sink=sink)
+        assert kept == ["[detector] found 1", "[detector] found 2"]
+        assert error.value.returncode == 3
+        assert error.value.stderr_tail == "vrai souci\nfin"
+
+    def test_the_sink_runs_in_the_thread_that_reads_the_pipe(self) -> None:
+        threads: list[str] = []
+
+        def sink(line: str) -> bool:
+            threads.append(threading.current_thread().name)
+            return True
+
+        run_process(python("import sys; print('x', file=sys.stderr)"), stderr_sink=sink)
+        assert len(threads) == 1
+        assert threads[0].endswith("-stderr") and threads[0] != threading.main_thread().name
+
+    def test_a_chatty_error_output_never_blocks_the_program_with_a_sink_either(self) -> None:
+        code = "import sys\nfor n in range(20000): print('x' * 100, file=sys.stderr)"
+        count: list[str] = []
+
+        def sink(line: str) -> bool:
+            count.append(line)
+            return True
+
+        result = run_process(python(code), stderr_sink=sink)
+        assert len(count) == 20000
+        assert result.stderr_tail == ""
 
     def test_the_program_reads_nothing_from_us(self) -> None:
         lines: list[str] = []

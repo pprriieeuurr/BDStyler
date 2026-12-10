@@ -14,7 +14,8 @@ guide says so and names the hardware; when nothing was tried, it says that too.
 1. [How a disc is built](01-how-a-disc-is-built.md): from the project to the `BDMV` folder and the ISO
    image; the files of the disc; menus, buttons and remembered tracks as HDMV commands.
 2. [Video and audio](02-video-and-audio.md): the encoding, the three qualities, the frame rate of the
-   disc, the copy without re-encoding, what becomes of each sound track.
+   disc, the copy without re-encoding, chapters found in the picture and the sound, what becomes of each
+   sound track.
 3. [Subtitles](03-subtitles.md): the sources, how text is drawn, the PGS stream, the tracks shown at
    start and those chosen in a menu.
 4. [Menus in depth](04-menus-in-depth.md): what a menu becomes on the disc, the palette of the buttons,

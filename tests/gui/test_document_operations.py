@@ -2,16 +2,24 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
+
+from bdstyler.core.chapters import ChapterError, chapters_from_marks
 from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument, get_by_path, set_by_path
 from bdstyler.models import (
     Button,
+    Chapter,
     ElementKind,
+    MediaInfo,
     Navigation,
     Project,
     Rect,
     TextElement,
+    Title,
 )
 
 
@@ -383,8 +391,6 @@ class TestMenusAndTitles:
         assert empty.project.top_menu_id is None and not empty.project.menus
 
     def test_add_and_delete_title(self, doc: ProjectDocument) -> None:
-        from pathlib import Path
-
         count = len(doc.project.titles)
         title_id = ops.add_title(doc, Path("C:/videos/mon film.mkv"))
         assert len(doc.project.titles) == count + 1
@@ -393,6 +399,120 @@ class TestMenusAndTitles:
         assert len(doc.project.titles) == count
         doc.undo_stack.undo()
         assert doc.project.get_title(title_id) is not None
+
+
+class TestDetectedChapters:
+    """``detect_chapter_title``: what a detection found replaces the chapters, in one step."""
+
+    HOUR = 3_600_000
+
+    @pytest.fixture
+    def film(self, doc: ProjectDocument) -> Title:
+        """The first title, analysed: one hour, chapters "Début" at 0 and "Milieu" at 10 min."""
+        film = doc.project.titles[0]
+        film.media = MediaInfo(path=Path("films/demo.mkv"), duration_ms=self.HOUR)
+        return film
+
+    def detected(self) -> list[Chapter]:
+        return chapters_from_marks([300_000, 1_800_000], self.HOUR, min_gap_ms=120_000)
+
+    def test_the_chapters_are_replaced_and_counted(self, doc: ProjectDocument, film: Title) -> None:
+        assert ops.detect_chapter_title(doc, film.id, self.detected()) == 3
+        assert [(c.time_ms, c.name) for c in film.chapters] == [
+            (0, "Chapitre 1"),
+            (300_000, "Chapitre 2"),
+            (1_800_000, "Chapitre 3"),
+        ]
+
+    def test_it_is_one_undo_step_that_brings_the_old_list_back(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        steps, changed = doc.undo_stack.count(), []
+        doc.titleChanged.connect(changed.append)
+        ops.detect_chapter_title(doc, film.id, self.detected())
+        assert doc.undo_stack.count() == steps + 1
+        assert doc.undo_stack.undoText() == "Détection des chapitres"
+        assert changed == [film.id] and doc.is_modified
+        doc.undo_stack.undo()
+        assert [(c.time_ms, c.name) for c in film.chapters] == [(0, "Début"), (600_000, "Milieu")]
+        assert not doc.is_modified
+        doc.undo_stack.redo()
+        assert [c.time_ms for c in film.chapters] == [0, 300_000, 1_800_000]
+
+    def test_the_document_holds_copies(self, doc: ProjectDocument, film: Title) -> None:
+        given = self.detected()
+        ops.detect_chapter_title(doc, film.id, given)
+        given[1].time_ms = 1
+        given.append(Chapter(time_ms=2_000_000))
+        assert [c.time_ms for c in film.chapters] == [0, 300_000, 1_800_000]
+        film.chapters[0].name = "Autre"
+        assert given[0].name == "Chapitre 1"
+
+    def test_a_list_in_any_order_is_stored_in_order(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        ops.detect_chapter_title(doc, film.id, list(reversed(self.detected())))
+        assert [c.time_ms for c in film.chapters] == [0, 300_000, 1_800_000]
+
+    def test_a_result_equal_to_the_list_pushes_nothing(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        ops.detect_chapter_title(doc, film.id, self.detected())
+        steps = doc.undo_stack.count()
+        assert ops.detect_chapter_title(doc, film.id, list(reversed(self.detected()))) == 3
+        assert doc.undo_stack.count() == steps
+        # the same instants under other names are another list
+        renamed = [Chapter(time_ms=c.time_ms, name="x") for c in self.detected()]
+        assert ops.detect_chapter_title(doc, film.id, renamed) == 3
+        assert doc.undo_stack.count() == steps + 1
+
+    def test_the_other_titles_are_left_alone(self, doc: ProjectDocument, film: Title) -> None:
+        other = doc.project.titles[1]
+        before = [(c.time_ms, c.name) for c in other.chapters]
+        ops.detect_chapter_title(doc, film.id, self.detected())
+        assert [(c.time_ms, c.name) for c in other.chapters] == before
+
+    def test_a_title_never_analysed_has_no_known_duration(self, doc: ProjectDocument) -> None:
+        bonus = doc.project.titles[1]
+        steps = doc.undo_stack.count()
+        with pytest.raises(ChapterError, match="Durée inconnue"):
+            ops.detect_chapter_title(doc, bonus.id, self.detected())
+        assert doc.undo_stack.count() == steps
+
+    @pytest.mark.parametrize(
+        ("chapters", "fragment"),
+        [
+            ([Chapter(time_ms=0)], "Aucune coupure trouvée"),
+            ([], "Aucune coupure trouvée"),
+            ([Chapter(time_ms=0), Chapter(time_ms=3_600_000)], "au-delà de la fin"),
+            ([Chapter(time_ms=0), Chapter(time_ms=4_000_000)], "au-delà de la fin"),
+            ([Chapter(time_ms=0), Chapter(time_ms=5_000), Chapter(time_ms=5_000)], "commence déjà"),
+        ],
+        ids=["only the first", "empty", "at the end", "after the end", "twice the same instant"],
+    )
+    def test_a_refusal_pushes_nothing(
+        self, doc: ProjectDocument, film: Title, chapters: list[Chapter], fragment: str
+    ) -> None:
+        steps = doc.undo_stack.count()
+        with pytest.raises(ChapterError, match=fragment):
+            ops.detect_chapter_title(doc, film.id, chapters)
+        assert doc.undo_stack.count() == steps and not doc.is_modified
+        assert [(c.time_ms, c.name) for c in film.chapters] == [(0, "Début"), (600_000, "Milieu")]
+
+    def test_a_negative_instant_is_refused(self, doc: ProjectDocument, film: Title) -> None:
+        early = Chapter(time_ms=5)
+        early.time_ms = -1
+        with pytest.raises(ChapterError, match="avant le début"):
+            ops.detect_chapter_title(doc, film.id, [Chapter(time_ms=0), early])
+        assert doc.undo_stack.count() == 0
+
+    def test_an_unknown_title_is_a_key_error_like_the_other_operations(
+        self, doc: ProjectDocument
+    ) -> None:
+        with pytest.raises(KeyError):
+            ops.detect_chapter_title(doc, "absent", self.detected())
+        with pytest.raises(KeyError):
+            ops.auto_chapter_title(doc, "absent", 5)
 
 
 def test_text_elements_use_given_font_defaults(doc: ProjectDocument) -> None:

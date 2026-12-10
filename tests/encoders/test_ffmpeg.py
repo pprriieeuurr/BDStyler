@@ -11,9 +11,16 @@ from typing import Any
 import pytest
 
 from bdstyler.encoders import ffmpeg
-from bdstyler.encoders.ffmpeg import PROGRESS_ARGUMENTS, FfmpegError, ProgressReader, run_ffmpeg
+from bdstyler.encoders.ffmpeg import (
+    PROGRESS_ARGUMENTS,
+    FfmpegError,
+    ProgressReader,
+    find_ffmpeg,
+    run_ffmpeg,
+)
 from bdstyler.encoders.runner import ProcessResult
-from bdstyler.tasks import OperationCancelled
+from bdstyler.encoders.tools import TOOL_HINT
+from bdstyler.tasks import BackendUnavailableError, OperationCancelled
 
 #: A progress block as ffmpeg writes it (real fields, ffmpeg 7–9).
 BLOCK = """frame=240
@@ -125,6 +132,26 @@ class TestRun:
         run_ffmpeg(["ffmpeg"], duration_s=1.0, cancel=cancel)
         assert calls[0]["cancel"] is cancel
 
+    def test_the_working_folder_is_passed_on_and_none_by_default(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        calls = self.fake_process(monkeypatch, [])
+        run_ffmpeg(["ffmpeg"], duration_s=1.0)
+        run_ffmpeg(["ffmpeg"], duration_s=1.0, cwd=tmp_path)
+        assert [call["cwd"] for call in calls] == [None, tmp_path]
+
+    def test_the_log_sink_is_passed_on_and_none_by_default(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        calls = self.fake_process(monkeypatch, [])
+
+        def sink(line: str) -> bool:
+            return line.startswith("[")
+
+        run_ffmpeg(["ffmpeg"], duration_s=1.0)
+        run_ffmpeg(["ffmpeg"], duration_s=1.0, stderr_sink=sink)
+        assert [call["stderr_sink"] for call in calls] == [None, sink]
+
     def test_a_failure_quotes_the_end_of_the_error_output(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -140,6 +167,33 @@ class TestRun:
         self.fake_process(monkeypatch, [], ProcessResult(-9, ""))
         with pytest.raises(FfmpegError, match=r"code -9\) : aucun message"):
             run_ffmpeg(["ffmpeg"], duration_s=1.0)
+
+
+class TestFindFfmpeg:
+    def test_the_executable_given_is_used_and_not_looked_up(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(ffmpeg.shutil, "which", lambda *a, **k: pytest.fail("looked up"))
+        assert find_ffmpeg("/opt/ffmpeg/bin/ffmpeg") == "/opt/ffmpeg/bin/ffmpeg"
+
+    def test_the_first_ffmpeg_of_the_path_is_the_default(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        searched: list[str] = []
+
+        def which(name: str, *args: Any, **kwargs: Any) -> str:
+            searched.append(name)
+            return "/usr/bin/ffmpeg"
+
+        monkeypatch.setattr(ffmpeg.shutil, "which", which)
+        assert find_ffmpeg() == "/usr/bin/ffmpeg"
+        assert searched == ["ffmpeg"]
+
+    def test_a_missing_ffmpeg_says_where_to_find_one(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(ffmpeg.shutil, "which", lambda *a, **k: None)
+        with pytest.raises(BackendUnavailableError, match="ffmpeg") as error:
+            find_ffmpeg()
+        assert TOOL_HINT in str(error.value)
 
 
 # --------------------------------------------------------------------------- #
@@ -194,3 +248,42 @@ def test_a_real_failure_explains_why(tmp_path: Path) -> None:
              str(tmp_path / "sortie.mkv")],
             duration_s=1.0,
         )  # fmt: skip
+
+
+@needs_ffmpeg
+def test_a_real_run_happens_in_the_working_folder_given(tmp_path: Path) -> None:
+    # the file of a filter is named without a path: it lands in the folder ffmpeg runs in
+    executable = shutil.which("ffmpeg")
+    assert executable is not None
+    run_ffmpeg(
+        [executable, "-nostdin", "-v", "error", "-f", "lavfi", "-i", "color=c=black:d=0.2",
+         "-vf", "metadata=mode=print:file=rapport.txt", "-f", "null", "-"],
+        duration_s=0.2,
+        cwd=tmp_path,
+    )  # fmt: skip
+    assert (tmp_path / "rapport.txt").is_file()
+
+
+@needs_ffmpeg
+def test_a_real_run_hands_the_findings_of_a_detector_to_the_sink(tmp_path: Path) -> None:
+    # what a detector finds is logged, not part of the failure that a run quotes. (The filter is
+    # named ``[blackdetect @ …]`` up to ffmpeg 8.0 and ``[Parsed_blackdetect_0 @ …]`` from 8.1:
+    # the line is told by what it says.)
+    executable = shutil.which("ffmpeg")
+    assert executable is not None
+    findings: list[str] = []
+
+    def sink(line: str) -> bool:
+        if line.startswith("[") and "black_start:" in line:
+            findings.append(line)
+            return True
+        return False
+
+    run_ffmpeg(
+        [executable, "-nostdin", "-v", "repeat+info", "-f", "lavfi", "-i", "color=c=black:d=1",
+         "-vf", "blackdetect=d=0.5", "-f", "null", "-"],
+        duration_s=1.0,
+        stderr_sink=sink,
+    )  # fmt: skip
+    assert len(findings) == 1
+    assert "black_start:0" in findings[0] and "black_duration:" in findings[0]

@@ -5,7 +5,7 @@ panel the one of a button's thumbnail. Everything that is not drawing or threadi
 that the interface and the tests share it:
 
 * :func:`availability` and :func:`frame_source`: can the title show a picture, and from which
-  file, stream and rate;
+  file, stream and rate; :func:`unavailable_text` says why not, in words;
 * the arithmetic of the pictures (:func:`frame_index`, :func:`frame_time_ms`, :func:`snap`,
   :func:`step_frames`, :func:`step_seconds`, :func:`last_frame_ms`), in whole numbers: the chapters
   of the model are whole milliseconds and 23.976 pictures a second is not a whole number of them;
@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Final
 
 from bdstyler.encoders.ffmpeg import Frame, NoFrameError, extract_frame
+from bdstyler.i18n import tr
 from bdstyler.models import MediaInfo, ScanType, Title, VideoStreamInfo
 from bdstyler.tasks import CancelCheck
 
@@ -52,6 +53,7 @@ __all__ = [
     "snap",
     "step_frames",
     "step_seconds",
+    "unavailable_text",
 ]
 
 #: Bytes of pictures that a cache keeps: 54 pictures of 640x360 (921,600 bytes each).
@@ -138,6 +140,21 @@ def availability(title: Title) -> Unavailable | None:
     """
     found = _analysed(title)
     return found if isinstance(found, Unavailable) else None
+
+
+def unavailable_text(reason: Unavailable) -> str:
+    """Why a title shows no picture, in words (for the picture area, a disabled button, and the
+    refusal of a detection that needs the same things from the title).
+    """
+    match reason:
+        case Unavailable.SLOT:
+            return tr("Ce titre attend encore sa vidéo.")
+        case Unavailable.NOT_ANALYSED:
+            return tr("La vidéo n'est pas encore analysée.")
+        case Unavailable.NO_VIDEO:
+            return tr("Ce fichier ne contient pas de vidéo.")
+        case Unavailable.MISSING:
+            return tr("Le fichier vidéo est introuvable.")
 
 
 def frame_source(title: Title) -> FrameSource | Unavailable:

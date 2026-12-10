@@ -63,6 +63,7 @@ from bdstyler.core.frames import (
     snap,
     step_frames,
     step_seconds,
+    unavailable_text,
 )
 from bdstyler.i18n import tr
 from bdstyler.models import MediaInfo, Title
@@ -143,19 +144,6 @@ def _display_aspect(title: Title) -> float:
     if video.width > 0 and video.height > 0:
         return _limited(video.width / video.height)
     return _DEFAULT_ASPECT
-
-
-def unavailable_text(reason: Unavailable) -> str:
-    """Why a title shows no picture, in words (for the picture area and for a disabled button)."""
-    match reason:
-        case Unavailable.SLOT:
-            return tr("Ce titre attend encore sa vidéo.")
-        case Unavailable.NOT_ANALYSED:
-            return tr("La vidéo n'est pas encore analysée.")
-        case Unavailable.NO_VIDEO:
-            return tr("Ce fichier ne contient pas de vidéo.")
-        case Unavailable.MISSING:
-            return tr("Le fichier vidéo est introuvable.")
 
 
 def _failure_text(error: BaseException) -> str:

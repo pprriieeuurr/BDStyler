@@ -253,14 +253,6 @@ def assert_locked_shows_the_project(window: MainWindow) -> None:
 
 
 @pytest.fixture
-def language() -> Iterator[None]:
-    """The test chooses the language; the one of the others comes back."""
-    before = i18n.current_language()
-    yield
-    i18n.install(before)
-
-
-@pytest.fixture
 def project(sample_project: Project) -> Project:
     """The sample project, its two titles analysed: 1 h 30 and 20 min."""
     analyze(sample_project, 5400, 1200)

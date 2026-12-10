@@ -12,7 +12,8 @@ error output to explain a failure).
 :func:`extract_text_subtitles` (text subtitles of a video → SRT files, in one pass) and
 :func:`extract_frame` (one picture of a video at an instant, as raw RGBA bytes: the preview of
 the chapter editor, and the video thumbnails later; see :func:`frame_command` for the exact
-seek).
+seek). The pass that finds black pictures, silences and cuts is in
+:mod:`bdstyler.encoders.detection`, which runs through :func:`run_ffmpeg`.
 """
 
 from __future__ import annotations
@@ -27,7 +28,13 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
-from bdstyler.encoders.runner import ProcessTimeout, run_capture, run_process, timed_out
+from bdstyler.encoders.runner import (
+    ProcessTimeout,
+    StderrSink,
+    run_capture,
+    run_process,
+    timed_out,
+)
 from bdstyler.encoders.tools import TOOL_HINT
 from bdstyler.i18n import tr
 from bdstyler.tasks import BackendUnavailableError, CancelCheck, ToolError
@@ -44,6 +51,7 @@ __all__ = [
     "extract_frame",
     "extract_text_subtitles",
     "extraction_command",
+    "find_ffmpeg",
     "frame_command",
     "run_ffmpeg",
 ]
@@ -149,6 +157,8 @@ def run_ffmpeg(
     duration_s: float,
     on_fraction: Callable[[float], None] | None = None,
     cancel: CancelCheck | None = None,
+    cwd: Path | None = None,
+    stderr_sink: StderrSink | None = None,
 ) -> None:
     """Runs ``command`` (``command[0]``: the ffmpeg executable) while following its progress.
 
@@ -156,6 +166,15 @@ def run_ffmpeg(
     :data:`PROGRESS_ARGUMENTS` is added right after the executable. Raises :class:`FfmpegError`
     if ffmpeg fails, :class:`~bdstyler.tasks.OperationCancelled` on cancellation (ffmpeg is
     then stopped); an exception raised by ``on_fraction`` stops ffmpeg in the same way.
+
+    ``cwd`` is the folder ffmpeg runs in: a file that it writes can then be named without a
+    path (nothing to escape, whatever the folder is called). A relative path in ``command`` (the
+    executable included, if it has a directory) is then relative to that folder.
+
+    ``stderr_sink`` reads the log of ffmpeg line by line (see
+    :func:`~bdstyler.encoders.runner.run_process`): what the filters report at ``-v info`` level
+    (the findings of ``blackdetect``) comes that way, and the lines it keeps do not crowd the
+    message of a failure.
     """
     arguments = [str(argument) for argument in command]
     if not arguments:
@@ -166,9 +185,26 @@ def run_ffmpeg(
         on_line=reader.feed,
         cancel=cancel,
         check=False,
+        cwd=cwd,
+        stderr_sink=stderr_sink,
     )
     if result.returncode != 0:
         raise _failure(result.returncode, result.stderr_tail)
+
+
+def find_ffmpeg(ffmpeg: str | None = None) -> str:
+    """The ffmpeg executable to run: ``ffmpeg`` if one is given (it is not looked up), else the
+    first one on the PATH (the folder of the preferences is at its head, see
+    :func:`~bdstyler.encoders.tools.use_tools_dir`).
+
+    Raises :class:`~bdstyler.tasks.BackendUnavailableError` if there is none.
+    """
+    executable = ffmpeg or shutil.which("ffmpeg")
+    if executable is None:
+        raise BackendUnavailableError(
+            tr("« ffmpeg » est introuvable : {hint}.").format(hint=tr(TOOL_HINT))
+        )
+    return executable
 
 
 def extraction_command(ffmpeg: str, source: Path, outputs: Mapping[int, Path]) -> list[str]:
@@ -193,11 +229,7 @@ def extract_text_subtitles(
     cancel: CancelCheck | None = None,
 ) -> None:
     """Extracts the text subtitle streams of ``source`` into SRT files (see the command)."""
-    executable = ffmpeg or shutil.which("ffmpeg")
-    if executable is None:
-        raise BackendUnavailableError(
-            tr("« ffmpeg » est introuvable : {hint}.").format(hint=tr(TOOL_HINT))
-        )
+    executable = find_ffmpeg(ffmpeg)
     if outputs:
         run_ffmpeg(
             extraction_command(executable, source, outputs),
@@ -313,11 +345,7 @@ def extract_frame(
     :class:`~bdstyler.tasks.OperationCancelled` as soon as ``cancel`` says so (ffmpeg is then
     killed).
     """
-    executable = ffmpeg or shutil.which("ffmpeg")
-    if executable is None:
-        raise BackendUnavailableError(
-            tr("« ffmpeg » est introuvable : {hint}.").format(hint=tr(TOOL_HINT))
-        )
+    executable = find_ffmpeg(ffmpeg)
     deadline = time.monotonic() + timeout
     margin = seek_margin_s
     while True:

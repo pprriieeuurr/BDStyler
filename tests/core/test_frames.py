@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from bdstyler import i18n
 from bdstyler.core import frames
 from bdstyler.core.frames import (
     DEFAULT_BUDGET,
@@ -35,6 +36,7 @@ from bdstyler.core.frames import (
     snap,
     step_frames,
     step_seconds,
+    unavailable_text,
 )
 from bdstyler.encoders.ffmpeg import Frame, NoFrameError, extract_frame
 from bdstyler.encoders.ffprobe import probe_media
@@ -194,6 +196,30 @@ def test_a_rate_that_milliseconds_cannot_tell_is_not_used(
     found = frame_source(analysed_title(frame_rate=FrameRate(rate)))
     assert isinstance(found, FrameSource)
     assert found.fps == (rate if kept else 25)
+
+
+# --------------------------------------------------------------------------- #
+# unavailable_text
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize(
+    ("reason", "text"),
+    [
+        (Unavailable.SLOT, "Ce titre attend encore sa vidéo."),
+        (Unavailable.NOT_ANALYSED, "La vidéo n'est pas encore analysée."),
+        (Unavailable.NO_VIDEO, "Ce fichier ne contient pas de vidéo."),
+        (Unavailable.MISSING, "Le fichier vidéo est introuvable."),
+    ],
+)
+def test_the_words_for_a_title_that_cannot_show_a_picture(
+    reason: Unavailable, text: str, language: None
+) -> None:
+    assert unavailable_text(reason) == text
+    i18n.install("en")
+    assert unavailable_text(reason) != text
+
+
+def test_every_reason_has_its_own_words() -> None:
+    assert len({unavailable_text(reason) for reason in Unavailable}) == len(Unavailable)
 
 
 # --------------------------------------------------------------------------- #

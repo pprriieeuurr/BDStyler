@@ -20,11 +20,13 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import i18n
+from bdstyler.core import frames
 from bdstyler.core.chapters import format_timecode
 from bdstyler.core.frames import (
     NoFrameError,
 )
 from bdstyler.encoders.ffprobe import probe_media
+from bdstyler.gui import frame_preview
 from bdstyler.gui.chapter_slider import MAX_MS
 from bdstyler.gui.frame_loader import running_jobs
 from bdstyler.gui.frame_preview import PREVIEW_WIDTH, FramePreview, PreviewState
@@ -46,6 +48,13 @@ TimesHeard = Callable[[FramePreview], list[int]]
 # --------------------------------------------------------------------------- #
 # What replaces the picture
 # --------------------------------------------------------------------------- #
+def test_the_words_are_those_of_the_model() -> None:
+    # they live with the rules of the model (a detection of chapters refuses a title that cannot
+    # show a picture with the same sentences); the interface exports them as before
+    assert frame_preview.unavailable_text is frames.unavailable_text
+    assert "unavailable_text" in frame_preview.__all__
+
+
 class TestDegraded:
     @staticmethod
     def titles(tmp_path: Path, analysed_title: AnalysedTitle) -> dict[str, Title]:
