@@ -1,5 +1,5 @@
 """Preferences: location, tolerant reading, recent projects, ffmpeg folder, language,
-interface and its main color, what the burn window remembers.
+interface and its main color, what the burn window remembers, the step of the grid.
 """
 
 from __future__ import annotations
@@ -14,6 +14,8 @@ import pytest
 from bdstyler.core.settings import (
     ACCENT_COLORS,
     DEFAULT_ACCENT,
+    DEFAULT_GRID_STEP,
+    GRID_STEPS,
     LEGACY_INTERFACE,
     MODERN_INTERFACE,
     RECENT_LIMIT,
@@ -342,6 +344,93 @@ class TestBurnChoices:
             8992,
             False,
         )
+
+
+class TestGridStep:
+    """The step of the grid of the menu editor: one of four, ten until another is chosen."""
+
+    @staticmethod
+    def stored(tmp_path: Path, **choices: object) -> Path:
+        path = tmp_path / "settings.json"
+        data = {"format": "bdstyler-settings", "version": 1, **choices}
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return path
+
+    def test_the_steps_on_offer(self) -> None:
+        assert GRID_STEPS == (5, 10, 20, 40) and DEFAULT_GRID_STEP == 10
+
+    def test_ten_pixels_to_begin_with(self, tmp_path: Path) -> None:
+        assert Settings().grid_step == 10
+        assert read_settings(tmp_path / "absent.json").grid_step == 10
+        assert read_settings(self.stored(tmp_path)) == Settings()  # a file from before it
+
+    @pytest.mark.parametrize("step", GRID_STEPS)
+    def test_a_step_is_written_and_read_back(self, tmp_path: Path, step: int) -> None:
+        path = tmp_path / "settings.json"
+        write_settings(Settings(grid_step=step), path)
+        assert json.loads(path.read_text(encoding="utf-8"))["grid_step"] == step
+        assert read_settings(path).grid_step == step
+
+    @pytest.mark.parametrize(
+        "stored", [7, 0, -10, 15, 80, 10**9, "20", "", True, False, None, 20.0, 5.5, [20], {}]
+    )
+    def test_a_step_that_is_not_one_is_ignored(self, tmp_path: Path, stored: object) -> None:
+        assert read_settings(self.stored(tmp_path, grid_step=stored)).grid_step == 10
+
+    def test_what_is_invalid_leaves_the_other_preferences_alone(self, tmp_path: Path) -> None:
+        path = self.stored(tmp_path, grid_step=7, language="de", accent="pink", burn_speed=17984)
+        assert read_settings(path) == Settings(language="de", accent="pink", burn_speed=17984)
+
+    def test_a_step_is_read_with_the_other_preferences(self, tmp_path: Path) -> None:
+        path = self.stored(tmp_path, grid_step=40, language="de", burn_eject=False)
+        assert read_settings(path) == Settings(language="de", burn_eject=False, grid_step=40)
+
+    def test_the_store_writes_the_step_and_a_new_store_finds_it(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        store = SettingsStore(path, environ={"PATH": ""})
+        assert store.set_grid_step(20) is None
+        assert store.settings.grid_step == 20
+        assert SettingsStore(path, environ={"PATH": ""}).settings.grid_step == 20
+
+    def test_the_store_leaves_the_other_preferences_alone(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        store = SettingsStore(path, environ={"PATH": ""})
+        store.set_language("de")
+        store.set_grid_step(5)
+        store.set_accent("pink")
+        assert read_settings(path) == Settings(language="de", accent="pink", grid_step=5)
+
+    @pytest.mark.parametrize("step", [7, 0, True, "20", None, 20.0])
+    def test_the_store_refuses_a_step_that_is_not_one(self, tmp_path: Path, step: object) -> None:
+        store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
+        with pytest.raises(ValueError):
+            store.set_grid_step(step)  # type: ignore[arg-type]
+        assert store.settings.grid_step == 10 and list(tmp_path.iterdir()) == []
+
+    def test_nothing_is_written_when_nothing_changes(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        store = SettingsStore(path, environ={"PATH": ""})
+        assert store.set_grid_step(10) is None  # the default one: nothing to say
+        assert not path.exists()
+        store.set_grid_step(40)
+        path.unlink()  # a second write would bring the file back
+        assert store.set_grid_step(40) is None
+        assert not path.exists()
+        store.set_grid_step(5)  # a change: written
+        assert read_settings(path).grid_step == 5
+
+    def test_without_a_file_nothing_is_written(self, tmp_path: Path) -> None:
+        store = SettingsStore(environ={"PATH": ""})
+        assert store.set_grid_step(20) is None
+        assert store.settings.grid_step == 20 and list(tmp_path.iterdir()) == []
+
+    def test_a_write_failure_is_reported_and_the_step_kept(self, tmp_path: Path) -> None:
+        blocked = tmp_path / "blocked"
+        blocked.write_text("a file where a folder should be", encoding="utf-8")
+        store = SettingsStore(blocked / "settings.json", environ={"PATH": ""})
+        error = store.set_grid_step(20)
+        assert error is not None and "settings.json" in error
+        assert store.settings.grid_step == 20
 
 
 class TestStore:

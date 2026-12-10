@@ -313,7 +313,7 @@ QToolButton#segment:hover {{ color: {text}; }}
 QToolButton#segment:checked {{
     color: {text}; font-weight: 600; border-bottom: 2px solid {accent};
 }}
-QListWidget#menuList, QListWidget#videoList {{
+QListWidget#menuList, QListWidget#videoList, QTreeWidget#layersPanel {{
     background: transparent; border: none; outline: none;
 }}
 QFrame#pane QScrollArea {{ background: {surface}; border: none; }}

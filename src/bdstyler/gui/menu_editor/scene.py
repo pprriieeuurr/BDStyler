@@ -15,9 +15,11 @@ from typing import Any
 
 from PySide6.QtCore import QLineF, QObject, QPointF, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QKeyEvent, QPainter, QPen, QPolygonF
-from PySide6.QtWidgets import QGraphicsScene, QGraphicsSceneMouseEvent
+from PySide6.QtWidgets import QGraphicsItem, QGraphicsScene, QGraphicsSceneMouseEvent
 
+from bdstyler.core.groups import expand_groups, selection_with_groups, with_followers
 from bdstyler.core.playback import Playback, RemoteKey, Screen, chapter_spans, screen_lines
+from bdstyler.core.snapping import SAFE_AREA_MARGINS, Box, Line
 from bdstyler.i18n import tr
 from bdstyler.models import BackgroundKind, ButtonState, Direction, Menu
 
@@ -25,7 +27,9 @@ from .. import operations as ops
 from ..document import ProjectDocument
 from ..painting import draw_pixmap_fitted, paint_missing
 from ..qt_utils import load_pixmap, to_qcolor, to_rect
+from .drag import SNAP_PX, DragSession, Snapper, menu_lines
 from .items import ButtonItem, ElementItem, create_item
+from .overlay import GuidePreview, paint_guides, paint_hit_lines
 
 _DIRECTION_COLORS = {
     Direction.UP: QColor("#34d399"),
@@ -73,6 +77,7 @@ class MenuScene(QGraphicsScene):
     buttonActivated = Signal(str)  # simulation: identifier of the activated button
     remotePressed = Signal(str)  # simulation: another key of the remote (a RemoteKey value)
     editRequested = Signal(str)  # double click on an element: identifier
+    simulationChanged = Signal(bool)  # the simulation starts or ends
 
     def __init__(self, doc: ProjectDocument, menu_id: str, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -82,12 +87,22 @@ class MenuScene(QGraphicsScene):
         self._rebuilding = False
         self._connections: list[tuple[Any, Callable[..., Any]]] = []
         self._press_positions: dict[str, QPointF] = {}
+        #: The selection as it was left (see ``_settled_selection``) and whether the mouse is
+        #: being released with Ctrl held, which toggles the item under it.
+        self._chosen: set[str] = set()
+        self._toggling = False
+        #: The drag of the selection that is going on, and the lines it lies on (pink).
+        self._drag: DragSession | None = None
+        self._hit_lines: tuple[Line, ...] = ()
+        #: The guide that the mouse is making or moving (drawn where it is for now).
+        self._guide_preview: GuidePreview | None = None
 
         # Display settings (driven by the main window)
         self.snap_enabled = True
         self.grid_size = 10
         self.show_grid = False
         self.show_safe_area = False
+        self.show_guides = False  # the guides attract while they are shown
         self.show_navigation = False
         self.show_badges = True
         self.preview_state = ButtonState.NORMAL
@@ -107,6 +122,7 @@ class MenuScene(QGraphicsScene):
             (doc.elementRemoved, self._on_element_removed),
             (doc.elementChanged, self._on_element_changed),
             (doc.menuChanged, self._on_menu_changed),
+            (doc.guidesChanged, self._on_guides_changed),
         ):
             signal.connect(slot)
             self._connections.append((signal, slot))
@@ -144,6 +160,32 @@ class MenuScene(QGraphicsScene):
     def set_snap(self, enabled: bool) -> None:
         self.snap_enabled = enabled
 
+    def set_grid_size(self, size: int) -> None:
+        """The step of the grid, in pixels of the menu: what elements snap to, and what is shown."""
+        self.grid_size = size
+        self.update()
+
+    @property
+    def hit_lines(self) -> tuple[Line, ...]:
+        """The lines that the dragged element lies on, drawn until the mouse is released."""
+        return self._hit_lines
+
+    def set_hit_lines(self, lines: Iterable[Line]) -> None:
+        lines = tuple(lines)
+        if lines != self._hit_lines:
+            self._hit_lines = lines
+            self.update()
+
+    def set_show_guides(self, show: bool) -> None:
+        """Whether the guides are drawn and attract the elements that are dragged."""
+        self.show_guides = show
+        self.update()
+
+    def set_guide_preview(self, preview: GuidePreview | None) -> None:
+        if preview != self._guide_preview:
+            self._guide_preview = preview
+            self.update()
+
     def set_show_grid(self, show: bool) -> None:
         self.show_grid = show
         self.update()
@@ -171,6 +213,7 @@ class MenuScene(QGraphicsScene):
             for item in list(self._items.values()):
                 self.removeItem(item)
             self._items.clear()
+            self._chosen.clear()
             menu = self.menu()
             if menu is None:
                 return
@@ -234,9 +277,16 @@ class MenuScene(QGraphicsScene):
         self._restack()
         self.update()
 
+    def _on_guides_changed(self, menu_id: str) -> None:
+        if menu_id == self._menu_id:
+            self.update()
+
     def _on_selection_changed(self) -> None:
         if self._rebuilding:
             return
+        self._chosen = self._settled_selection()
+        if self._drag is None:
+            self.set_hit_lines(())
         selected = self._selected_items()
         single = selected[0] if len(selected) == 1 and not self.simulation else None
         for item in self._items.values():
@@ -255,30 +305,84 @@ class MenuScene(QGraphicsScene):
         selected = {item.element_id for item in self._selected_items()}
         return [element.id for element in menu.elements if element.id in selected]
 
-    def select_ids(self, element_ids: Iterable[str]) -> None:
+    def select_ids(self, element_ids: Iterable[str], *, whole_groups: bool = True) -> None:
+        """Selects exactly these elements and, unless ``whole_groups`` is false, the groups they
+        belong to; the hidden ones cannot be selected. ``selectionChanged`` is emitted once, and
+        only if the selection changes.
+        """
+        menu = self.menu()
         wanted = set(element_ids)
-        self.clearSelection()
-        for element_id, item in self._items.items():
-            if element_id in wanted:
-                item.setSelected(True)
+        if whole_groups and menu is not None:
+            wanted = set(expand_groups(menu.elements, wanted))
+        before = {item.element_id for item in self._selected_items()}
+        self._chosen = self._select_quietly(wanted)
+        if self._chosen != before:
+            self.selectionChanged.emit()
 
     def select_all(self) -> None:
-        for item in self._items.values():
-            if item.isVisible():
-                item.setSelected(True)
+        self.select_ids(
+            [element_id for element_id, item in self._items.items() if item.isVisible()],
+            whole_groups=False,
+        )
+
+    def narrow_to(self, element_id: str) -> None:
+        """Selects this element alone, out of its group (a double click): its properties are
+        shown, not those of the group."""
+        self.select_ids([element_id], whole_groups=False)
+
+    def _select_quietly(self, element_ids: set[str]) -> set[str]:
+        """Selects exactly these elements without a signal; returns those that are selected."""
+        blocked = self.blockSignals(True)
+        try:
+            for element_id, item in self._items.items():
+                item.setSelected(element_id in element_ids)
+        finally:
+            self.blockSignals(blocked)
+        return {item.element_id for item in self._selected_items()}
+
+    def _settled_selection(self) -> set[str]:
+        """The selection after a change, completed to whole groups (``core.groups``) before the
+        other listeners of ``selectionChanged`` see it: they never meet half a group, nor hear of
+        it once per member.
+        """
+        menu = self.menu()
+        now = {item.element_id for item in self._selected_items()}
+        if menu is None or self.simulation:
+            return now
+        wanted = selection_with_groups(menu.elements, self._chosen, now, toggling=self._toggling)
+        return now if wanted == now else self._select_quietly(wanted)
 
     # ------------------------------------------------- services for the items
+    def snap_tolerance(self) -> float:
+        """How near a line attracts, in pixels of the menu: ``SNAP_PX`` of the screen, at the
+        zoom of the first view (100 % without one)."""
+        views = self.views()
+        zoom = views[0].transform().m11() if views else 1.0
+        return SNAP_PX / zoom if zoom > 0 else SNAP_PX
+
+    def snapper(self, exclude_ids: Iterable[str] = ()) -> Snapper:
+        """What a box snaps to as of now: the lines of the other elements (not ``exclude_ids``,
+        those that move), the frame and what is shown, then the grid; nothing if snapping is off.
+        """
+        menu = self.menu()
+        if menu is None or not self.snap_enabled:
+            return Snapper((), 0.0, None, self.sceneRect(), enabled=False)
+        lines = menu_lines(
+            menu, exclude_ids, safe_area=self.show_safe_area, guides=self.show_guides
+        )
+        return Snapper(tuple(lines), self.snap_tolerance(), self.snap_grid(), self.sceneRect())
+
     def constrain_position(self, item: ElementItem, pos: QPointF) -> QPointF:
-        """Snaps to the grid and keeps the element entirely within the frame."""
-        x, y = pos.x(), pos.y()
-        step = self.snap_grid()
-        if step:
-            x, y = round(x / step) * step, round(y / step) * step
-        frame = self.sceneRect()
+        """Where ``item`` goes when it is dragged to ``pos``: on a line of the menu, else on the
+        grid, and entirely within the frame. Under the mouse the selection moves as one box
+        (:class:`DragSession`), which says where each member goes.
+        """
+        if self._drag is not None and item.element_id in self._drag:
+            return self._drag.position(item.element_id)
         size = item.size()
-        x = min(max(x, frame.left()), max(frame.left(), frame.right() - size.width()))
-        y = min(max(y, frame.top()), max(frame.top(), frame.bottom() - size.height()))
-        return QPointF(x, y)
+        box = Box(pos.x(), pos.y(), size.width(), size.height())
+        placed = self.snapper({item.element_id}).place(box)
+        return QPointF(placed.x, placed.y)
 
     def commit_geometries(self, items: Iterable[ElementItem]) -> None:
         """Writes the current position/size of the items to the model (undoable command)."""
@@ -289,6 +393,9 @@ class MenuScene(QGraphicsScene):
             != (i.element.rect.width, i.element.rect.height)
             for i in items
         )
+        menu = self.menu()
+        if menu is not None:  # the hidden members of the groups that move follow
+            rects = with_followers(menu.elements, rects, menu.bounds)
         changed = ops.set_geometries(
             self._doc,
             self._menu_id,
@@ -332,22 +439,58 @@ class MenuScene(QGraphicsScene):
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         super().mousePressEvent(event)
         if event.button() == Qt.MouseButton.LeftButton and not self.simulation:
-            self._press_positions = {
-                item.element_id: QPointF(item.pos()) for item in self._selected_items()
-            }
+            # the selection and the element grabbed: a Ctrl press on one that is not selected
+            # yet selects it at the first move, and it is dragged with the others
+            held = self._selected_items()
+            grabbed = self._grabbed()
+            if grabbed is not None and grabbed not in held:
+                held.append(grabbed)
+            self._press_positions = {item.element_id: QPointF(item.pos()) for item in held}
+            self._drag = self._begin_drag(event.scenePos())
+
+    def _grabbed(self) -> ElementItem | None:
+        """The element that has the mouse (not one of its handles)."""
+        grabber = self.mouseGrabberItem()
+        return grabber if isinstance(grabber, ElementItem) else None
+
+    def _begin_drag(self, press: QPointF) -> DragSession | None:
+        """The drag that a press on an element starts: of that element and of the movable ones
+        of the selection, which Qt moves with it. A handle, or a locked element, starts none.
+        """
+        grabber = self._grabbed()
+        movable = QGraphicsItem.GraphicsItemFlag.ItemIsMovable
+        if grabber is None or not grabber.flags() & movable:
+            return None
+        movers = {
+            item.element_id: item for item in self._selected_items() if item.flags() & movable
+        }
+        movers[grabber.element_id] = grabber
+        starts = {element_id: item.scene_rect() for element_id, item in movers.items()}
+        return DragSession(starts, press, self.snapper(movers))
+
+    def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        if self._drag is not None and event.buttons() & Qt.MouseButton.LeftButton:
+            self._drag.moved(event.scenePos())  # before Qt moves the items, which ask where
+            self.set_hit_lines(self._drag.hit_lines)
+        super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        super().mouseReleaseEvent(event)
-        if event.button() != Qt.MouseButton.LeftButton or not self._press_positions:
+        left = event.button() == Qt.MouseButton.LeftButton
+        # Qt toggles an item at the release of a Ctrl+click: a group leaves the selection whole.
+        self._toggling = left and bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
+        try:
+            super().mouseReleaseEvent(event)
+        finally:
+            self._toggling = False
+        if left:
+            self._drag = None
+            self.set_hit_lines(())
+        if not left or not self._press_positions:
             return
         start, self._press_positions = self._press_positions, {}
-        moved = [
-            item
-            for item in self._selected_items()
-            if item.element_id in start and item.pos() != start[item.element_id]
-        ]
-        if moved:
-            self.commit_geometries(moved)
+        dragged = [item for item in self._items.values() if item.element_id in start]
+        if any(item.pos() != start[item.element_id] for item in dragged):
+            self.commit_geometries(dragged)  # all of them: the others tell who moves whole
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         key = event.key()
@@ -374,6 +517,7 @@ class MenuScene(QGraphicsScene):
         if enabled == self.simulation:
             return
         self.simulation = enabled
+        self.simulationChanged.emit(enabled)
         self._sim_activated = None
         self._playback = None
         self._sim_timer.stop()
@@ -525,8 +669,12 @@ class MenuScene(QGraphicsScene):
         painter.drawRect(self.sceneRect())
         if self.show_safe_area:
             self._paint_safe_areas(painter)
+        menu = self.menu()
+        if self.show_guides and not self.simulation and menu is not None:
+            paint_guides(painter, menu.guides, self.sceneRect(), self._guide_preview, QRectF(rect))
         if self.show_navigation and not self.simulation:
             self._paint_navigation(painter)
+        paint_hit_lines(painter, self._hit_lines, self.sceneRect())
         painter.restore()
         if self.simulation and self._playback is not None:
             self._paint_playback(painter, self._playback)
@@ -603,8 +751,9 @@ class MenuScene(QGraphicsScene):
     def _paint_safe_areas(self, painter: QPainter) -> None:
         canvas = self.sceneRect()
         # Usual broadcast safe areas (SMPTE): action 93 %, title 90 %. These are not constraints of
-        # the Blu-ray format, just an aid against the overscan of some screens.
-        for margin, color in ((0.035, "#22c55e"), (0.05, "#f59e0b")):
+        # the Blu-ray format, just an aid against the overscan of some screens. The margins are
+        # those that elements snap to (core/snapping.py).
+        for margin, color in zip(SAFE_AREA_MARGINS, ("#22c55e", "#f59e0b"), strict=True):
             inner = canvas.adjusted(
                 canvas.width() * margin,
                 canvas.height() * margin,

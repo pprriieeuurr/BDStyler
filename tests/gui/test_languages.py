@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import contextlib
 import functools
+import html
 import re
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
@@ -60,6 +61,7 @@ from bdstyler.core.settings import SettingsStore
 from bdstyler.core.templates import Template, get_template, infer_coloring, templates
 from bdstyler.core.user_templates import TemplateStore
 from bdstyler.encoders.tools import ToolInfo, inspect_tool
+from bdstyler.gui import layer_ops
 from bdstyler.gui import operations as ops
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog
@@ -484,6 +486,105 @@ def copy_paste_texts(project: Project) -> list[str]:
     return seen
 
 
+def grouping_texts(project: Project) -> tuple[list[str], list[str]]:
+    """The undo of a grouping, the message of an ungrouping and the ones of what cannot be done,
+    then the entries of the context menu and the tips of the two commands; and, apart, the
+    entries of the context menu.
+    """
+    window = MainWindow(ProjectDocument(project), restore_state=False)
+    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    scene, view = window.current_scene(), window.current_view()
+    assert scene is not None and view is not None
+    scene.select_ids(["band", "heading"])
+    assert window.group_selection() is not None
+    seen = [window.act_undo.text()]
+    assert window.ungroup_selection() == 2
+    seen.append(window.statusBar().currentMessage())
+    seen.append(window.act_undo.text())
+    assert window.ungroup_selection() == 0
+    seen.append(window.statusBar().currentMessage())
+    scene.select_ids(["band"])
+    assert window.group_selection() is None
+    seen.append(window.statusBar().currentMessage())
+    menu = window.context_menu(view, QPoint(0, 0))
+    assert menu is not None
+    entries = [action.text() for action in menu.actions()]
+    seen += [*entries, window.act_group.statusTip(), window.act_ungroup.statusTip()]
+    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
+    assert window.close()
+    return seen, entries
+
+
+def plain(text: str) -> list[str]:
+    """The lines of a rich text tip (``<qt>`` and ``<br>``), without the marks."""
+    return [html.unescape(line) for line in re.sub(r"<[^>]*>", "\n", text).split("\n") if line]
+
+
+def layers_texts(project: Project) -> list[str]:
+    """What the layers panel says in the main window: its title, the tip of each state of an
+    eye and of a lock (an element, a group half hidden and half locked), the name of a group
+    and the tip of a hidden element, the undo of each change that it makes, and what it says
+    in the place of the rows of an empty menu, then of no menu.
+    """
+    window = MainWindow(ProjectDocument(project), restore_state=False)
+    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    window.resize(1400, 850)
+    window.show()
+    QApplication.processEvents()
+    scene, doc = window.current_scene(), window.document
+    assert scene is not None
+    menu_id = scene.menu_id
+    scene.select_ids(["band", "heading"])
+    assert window.group_selection() is not None
+    seen: list[str] = []
+
+    def look() -> None:
+        window._layers.flush()
+        seen.extend(line for text in texts(window) for line in plain(text))
+        seen.append(window.act_undo.text())
+
+    look()
+    for ids, field, value in (
+        (["btn-play"], "visible", False),  # a hidden element: Show, and what it says of itself
+        (["band"], "visible", False),  # half the group: Hide all
+        (["btn-play"], "locked", True),
+        (["btn-play"], "locked", False),
+        (["band"], "locked", True),  # half the group: Lock all
+        (["band"], "visible", True),
+    ):
+        layer_ops.set_flag(doc, menu_id, ids, field, value)  # type: ignore[arg-type]
+        look()
+    layer_ops.rename_element(doc, menu_id, "btn-play", "Start")
+    look()
+    layer_ops.reorder_layers(doc, menu_id, ["btn-play", "band", "heading"])
+    look()
+    ops.delete_elements(doc, menu_id, [element.id for element in doc.project.menus[0].elements])
+    seen.append(window._layers.empty_text())
+    for tab in window.open_menu_ids():
+        window._discard_tab(tab)
+    seen.append(window._layers.empty_text())
+    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
+    assert window.close()
+    return seen
+
+
+def modern_layers_texts(project: Project) -> list[str]:
+    """What the modern window says of the layers: the pane, its heading and the ribbon toggle."""
+    window = ModernWindow(ProjectDocument(project), restore_state=False)
+    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    window.resize(1400, 850)
+    window.show()
+    QApplication.processEvents()
+    layer_ops.set_flag(
+        window.document, window.document.project.menus[0].id, ["btn-play"], "visible", False
+    )
+    window._layers.flush()
+    seen = [line for text in modern_texts(window) for line in plain(text)]
+    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
+    assert window.close()
+    return seen
+
+
 def start_dialog_texts() -> list[str]:
     """The start dialog, with the details of each template."""
     dialog = TemplateDialog(startup=True, recent=[Path("trip.bdstyler")])
@@ -791,6 +892,47 @@ def test_copy_paste_and_alignment_are_in_english(
     assert french_leftovers(seen) == []
 
 
+def test_grouping_is_in_english(qapp: QApplication, project: Project) -> None:
+    seen, _ = grouping_texts(project)
+    assert seen[:5] == [
+        "&Undo Group",
+        "2 items ungrouped",
+        "&Undo Ungroup",
+        "Nothing to ungroup",
+        "Nothing to group",
+    ]
+    assert {"Gr&oup", "Ungroup"} <= set(seen)
+    assert french_leftovers(seen) == []
+
+
+def test_the_layers_are_in_english(qapp: QApplication, project: Project) -> None:
+    seen = layers_texts(project)
+    assert {
+        "Layers",
+        "Hide",
+        "Show",
+        "Lock",
+        "Unlock",
+        "Hide all",
+        "Lock all",
+        "Group (2)",
+        "Hidden: it cannot be selected in the menu.",
+        "This menu has no elements.",
+        "No menu open.",
+    } <= set(seen)
+    assert {"&Undo Hide", "&Undo Show", "&Undo Lock", "&Undo Unlock", "&Undo Rename"} <= set(seen)
+    assert "&Undo Reorder layers" in seen
+    assert french_leftovers(seen) == []
+
+
+def test_the_layers_of_the_modern_window_are_in_english(
+    qapp: QApplication, project: Project
+) -> None:
+    seen = modern_layers_texts(project)
+    assert {"Layers", "&Layers pane", "Show"} <= set(seen)
+    assert french_leftovers(seen) == []
+
+
 def test_the_start_dialog_is_in_english(qapp: QApplication, english: None) -> None:
     seen = start_dialog_texts()
     assert "Welcome to BDStyler" in seen and "Create the project" in seen
@@ -932,6 +1074,44 @@ def test_copy_paste_and_alignment_are_translated(
 ) -> None:
     seen = copy_paste_texts(translated_project)
     assert {tr("Co&uper"), tr("&Copier"), tr("C&oller"), tr("Ali&gner")} <= set(seen)
+    assert untranslated(seen, language) == []
+
+
+def test_grouping_is_translated(
+    qapp: QApplication, language: str, translated_project: Project
+) -> None:
+    seen, entries = grouping_texts(translated_project)
+    assert {tr("Group&er"), tr("Dissoc&ier")} <= set(seen)
+    assert untranslated(seen, language) == []
+    assert repeated_keys(entries) == []  # an access key leads to one entry of the context menu
+
+
+def test_the_layers_are_translated(
+    qapp: QApplication, language: str, translated_project: Project
+) -> None:
+    seen = layers_texts(translated_project)
+    for source in (
+        "Calques",
+        "Masquer",
+        "Afficher",
+        "Verrouiller",
+        "Déverrouiller",
+        "Masquer tout",
+        "Verrouiller tout",
+        "Masqué : il ne peut pas être sélectionné dans le menu.",
+        "Aucun élément dans ce menu.",
+        "Aucun menu ouvert.",
+    ):
+        assert tr(source) in seen, source
+    assert tr("Groupe ({count})").format(count=2) in seen
+    assert untranslated(seen, language) == []
+
+
+def test_the_layers_of_the_modern_window_are_translated(
+    qapp: QApplication, language: str, translated_project: Project
+) -> None:
+    seen = modern_layers_texts(translated_project)
+    assert {tr("Calques"), tr("Volet des &calques"), tr("Afficher")} <= set(seen)
     assert untranslated(seen, language) == []
 
 

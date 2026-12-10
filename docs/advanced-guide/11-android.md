@@ -70,6 +70,14 @@ alone, one operation each, and undone by going back to a copy made before.
 What the editor does not do, compared with the computer: select several items at once, copy and paste
 between menus, the simulation, templates of your own, burning.
 
+**Groups and guides** made on the computer ([Grouping](../user-guide/en/06-menus.md#grouping),
+[Rulers and guides](../user-guide/en/06-menus.md#rulers-and-guides)) are kept as they are when the editor
+saves a project, though it shows neither, and it has no ruler to make a guide with. Two things follow on the phone:
+**Duplicate** on one item of a group gives a copy that is in no group, and a duplicated menu gets groups
+of its own and the same guides; **Bring to front** and the other stacking commands move the one item they are given, which
+can take it out of the run of its group in the stack. The computer puts the group back together the next
+time you use a stacking command on it.
+
 > [!WARNING]
 > The editor has not been used on a phone yet: keep a copy of a project before you save over it on the
 > phone.

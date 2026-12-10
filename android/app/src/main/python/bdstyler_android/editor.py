@@ -43,6 +43,7 @@ from bdstyler.core.disc_choices import (
     VIDEO_QUALITY,
     DiscSetting,
 )
+from bdstyler.core.groups import fresh_group_ids
 from bdstyler.core.locations import from_stored, map_paths, project_paths, relink, to_stored
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.palette import (
@@ -1160,7 +1161,8 @@ def _copies(
     sources: Sequence[MenuElement], offset: tuple[int, int], bounds: Rect
 ) -> list[MenuElement]:
     """Copies of ``sources`` with new identifiers, moved by ``offset``; the navigation between
-    them is kept, that to other buttons is cleared (``gui.operations``).
+    them is kept, that to other buttons is cleared, and the copies of the members of a group
+    form a group of their own (``gui.operations``).
     """
     ids = {source.id: new_id() for source in sources}
     copies: list[MenuElement] = []
@@ -1177,6 +1179,7 @@ def _copies(
                 right=ids.get(old.right or ""),
             )
         copies.append(clone)
+    fresh_group_ids(copies)
     return copies
 
 

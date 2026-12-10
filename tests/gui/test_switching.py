@@ -22,6 +22,7 @@ from bdstyler.core.settings import (
     ToolInfo,
     read_settings,
 )
+from bdstyler.gui import guide_ops
 from bdstyler.gui import main_window as main_window_module
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
@@ -29,7 +30,7 @@ from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.gui.operations import ElementKind
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.switching import InterfaceSwitcher
-from bdstyler.models import ButtonState, Project
+from bdstyler.models import ButtonState, Guide, GuideOrientation, Project
 
 _CLASSES: dict[str, type[MainWindow]] = {
     MODERN_INTERFACE: ModernWindow,
@@ -130,6 +131,36 @@ class TestTakingOver:
         assert shiboken6.isValid(doc)  # the project outlives the window it came from
         doc.undo_stack.undo()
         QApplication.processEvents()
+        assert unexpected == []
+
+    def test_the_grid_step_goes_with_the_project(
+        self, switcher: InterfaceSwitcher, unexpected: list[BaseException]
+    ) -> None:
+        switcher.window.grid_step_actions[20].trigger()
+        for interface in (LEGACY_INTERFACE, MODERN_INTERFACE):
+            window = switcher.switch(interface)
+            delete_retired_windows()
+            scene = window.current_scene()
+            assert scene is not None and scene.grid_size == 20
+            assert [s for s, a in window.grid_step_actions.items() if a.isChecked()] == [20]
+        assert unexpected == []
+
+    def test_the_rulers_and_the_guides_go_with_the_project(
+        self, switcher: InterfaceSwitcher, unexpected: list[BaseException]
+    ) -> None:
+        old = switcher.window
+        old.act_rulers.setChecked(True)
+        menu_id = old.document.project.menus[0].id
+        assert guide_ops.add_guide(old.document, menu_id, GuideOrientation.VERTICAL, 800)
+        for interface in (LEGACY_INTERFACE, MODERN_INTERFACE):
+            window = switcher.switch(interface)
+            delete_retired_windows()
+            view = window.current_view()
+            assert view is not None and view.rulers_visible and window.act_rulers.isChecked()
+            assert window.document.project.menus[0].guides == [
+                Guide(GuideOrientation.VERTICAL, 800)
+            ]
+            assert window.act_clear_guides.isEnabled()
         assert unexpected == []
 
     def test_back_and_forth(

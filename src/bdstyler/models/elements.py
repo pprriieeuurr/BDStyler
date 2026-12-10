@@ -46,6 +46,9 @@ class ElementBase:
     rect: Rect = field(default_factory=lambda: Rect(0, 0, 200, 100))
     visible: bool = True  # unchecked: neither shown in the editor nor burned on the disc
     locked: bool = False  # locked: neither movable nor resizable
+    #: Elements that share it are grouped (the editor selects and moves them together); ``None``:
+    #: not grouped. A group of a single element is none (see :mod:`bdstyler.core.groups`).
+    group_id: str | None = None
 
 
 @dataclass(kw_only=True)

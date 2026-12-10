@@ -4,7 +4,7 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 3,
+      "schema_version": 4,
       "app_version": "1.0.0",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
@@ -20,6 +20,10 @@ saving never destroys the previous version of the project.
 
 Schema 3 adds the disc type and the video quality (``disc.disc_type``, ``disc.video_quality``);
 a schema 2 project gets those it was made with: a BD-25 and the standard encoding.
+
+Schema 4 adds the guides of a menu (``menus[].guides``) and the group of an element
+(``elements[].group_id``); a schema 3 project has none. An earlier version of BDStyler refuses a
+schema 4 file, as it would drop both when it saved it again.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
@@ -60,11 +64,18 @@ def _disc_choices(payload: dict[str, Any]) -> dict[str, Any]:
     return {**payload, "disc": {**disc, "disc_type": "bd25", "video_quality": "standard"}}
 
 
+def _unchanged(payload: dict[str, Any]) -> dict[str, Any]:
+    """What a schema whose new fields all have a default needs: the project, as it is."""
+    return payload
+
+
 #: ``N -> function`` transforming the content of ``"project"`` from schema N to N+1.
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     # 1 → 2: paths relative to the project allowed; the full paths of schema 1 remain valid.
-    1: lambda payload: payload,
+    1: _unchanged,
     2: _disc_choices,
+    # 3 → 4: no guides, no group; the fields are read with their defaults.
+    3: _unchanged,
 }
 
 

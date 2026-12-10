@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QMimeData, QPointF, Qt, Signal
+from PySide6.QtCore import QEvent, QMimeData, QPointF, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QDragEnterEvent,
     QDragMoveEvent,
     QDropEvent,
+    QKeyEvent,
     QMouseEvent,
     QPainter,
     QPalette,
@@ -19,6 +20,8 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QGraphicsView, QWidget
 
 from ..qt_utils import IMAGE_EXTENSIONS
+from .guides import GuideEditor
+from .rulers import Rulers
 from .scene import MenuScene
 
 
@@ -37,6 +40,8 @@ class MenuView(QGraphicsView):
     * As long as the user has not zoomed by hand, the menu is fitted to the window again at
       each resize.
     * The images dropped on the view are reported through ``filesDropped``.
+    * The rulers (:meth:`set_rulers_visible`) are along the top and the left; guides are pulled out
+      of them, moved and taken off with the mouse (:mod:`.guides`).
     """
 
     zoomChanged = Signal(float)  # factor (1.0 = 100 %)
@@ -70,6 +75,13 @@ class MenuView(QGraphicsView):
         self._auto_fit = True
         self._panning = False
         self._pan_last = QPointF()
+        self._rulers_wanted = False
+        self._guides = GuideEditor(self)
+        self._rulers = Rulers(self, self._guides)
+        self.zoomChanged.connect(self._rulers.update)
+        self.cursorMoved.connect(self._rulers.set_cursor)
+        scene.sceneRectChanged.connect(self._rulers.update)
+        scene.simulationChanged.connect(self._apply_rulers)
 
     # ------------------------------------------------------------------- zoom
     @property
@@ -125,8 +137,47 @@ class MenuView(QGraphicsView):
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
+        self._rulers.place()
         if self._auto_fit:
             self.fit_in_view()
+
+    def viewportEvent(self, event: QEvent) -> bool:
+        handled = super().viewportEvent(event)
+        if event.type() == QEvent.Type.Resize:  # the scroll bars came or went: the viewport moved
+            self._rulers.place()
+        return handled
+
+    # ------------------------------------------------------------------ rulers
+    @property
+    def rulers_visible(self) -> bool:
+        return self._rulers.shown
+
+    def set_rulers_visible(self, visible: bool) -> None:
+        """Shows the rulers and, with them, the guides of the menu: drawn, taken with the mouse
+        and attracting the elements. They are not in simulation, which is a player's screen.
+        """
+        self._rulers_wanted = visible
+        self.menu_scene.set_show_guides(visible)
+        self._apply_rulers()
+
+    def _apply_rulers(self, *_args: object) -> None:
+        shown = self._rulers_wanted and not self.menu_scene.simulation
+        if shown == self._rulers.shown:
+            return
+        self._guides.cancel()
+        self._rulers.set_shown(shown)
+        if self._auto_fit:  # the margins changed the viewport without a resize of the view
+            self.fit_in_view()
+
+    def scene_point(self, viewport_pos: QPointF) -> QPointF:
+        """Where ``viewport_pos``, a place of the viewport, is in the menu (to the fraction)."""
+        inverse, _invertible = self.viewportTransform().inverted()
+        return inverse.map(viewport_pos)
+
+    def mark_cursor(self, viewport_pos: QPointF) -> None:
+        """Marks on the rulers where a mouse at ``viewport_pos`` is (it may be on a ruler)."""
+        scene_pos = self.scene_point(viewport_pos)
+        self._rulers.set_cursor(round(scene_pos.x()), round(scene_pos.y()))
 
     def wheelEvent(self, event: QWheelEvent) -> None:
         if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
@@ -143,6 +194,11 @@ class MenuView(QGraphicsView):
             self.setCursor(Qt.CursorShape.ClosedHandCursor)
             event.accept()
             return
+        if event.button() == Qt.MouseButton.LeftButton and self._guides.begin_move(
+            event.position()
+        ):
+            event.accept()  # a guide is taken: not the scene's press
+            return
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
@@ -157,7 +213,13 @@ class MenuView(QGraphicsView):
             return
         scene_pos = self.mapToScene(event.position().toPoint())
         self.cursorMoved.emit(round(scene_pos.x()), round(scene_pos.y()))
+        if self._guides.active:
+            self._guides.move(event.position())
+            event.accept()
+            return
         super().mouseMoveEvent(event)
+        if not event.buttons():
+            self._guides.hover(event.position())
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if self._panning and event.button() == Qt.MouseButton.MiddleButton:
@@ -165,7 +227,18 @@ class MenuView(QGraphicsView):
             self.unsetCursor()
             event.accept()
             return
+        if event.button() == Qt.MouseButton.LeftButton and self._guides.active:
+            self._guides.finish(event.position())
+            event.accept()
+            return
         super().mouseReleaseEvent(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if event.key() == Qt.Key.Key_Escape and self._guides.active:
+            self._guides.cancel()  # the guide in hand is let go of, nothing changes
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     # --------------------------------------------------------------- drop
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:

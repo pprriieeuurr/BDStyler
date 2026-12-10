@@ -9,7 +9,7 @@ from __future__ import annotations
 import copy
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from bdstyler.core.alignment import AlignMode, Axis, aligned, distributed, enclosing
 from bdstyler.core.chapters import (
@@ -21,6 +21,7 @@ from bdstyler.core.chapters import (
     remove_chapters,
     validate_chapters,
 )
+from bdstyler.core.groups import ReorderMode, fresh_group_ids, group_of, reordered, with_followers
 from bdstyler.core.media_import import Analysis, chapters_for, new_title, refreshed_fields
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.palette import Change
@@ -68,8 +69,6 @@ from .commands import (
     SetFieldCommand,
 )
 from .document import ProjectDocument
-
-ReorderMode = Literal["front", "back", "forward", "backward"]
 
 #: Name of each shape, for the menus and the properties (translated when displayed).
 SHAPE_LABELS: Mapping[ShapeKind, str] = {
@@ -183,7 +182,9 @@ def _copies(
     """Copies of ``sources`` with new identifiers, moved by ``offset`` and kept in ``bounds``.
 
     The navigation of the copied buttons is remapped between copies; the links to buttons that
-    are *not* copied are cleared so as not to create surprising cross links.
+    are *not* copied are cleared so as not to create surprising cross links. The copies of the
+    members of a group form a group of their own (:func:`fresh_group_ids`): a copy never joins
+    the group of its original.
     """
     id_map = {source.id: new_id() for source in sources}
     copies: list[MenuElement] = []
@@ -200,6 +201,7 @@ def _copies(
                 right=id_map.get(old.right or ""),
             )
         copies.append(clone)
+    fresh_group_ids(copies)
     return copies
 
 
@@ -273,23 +275,6 @@ def cut_elements(doc: ProjectDocument, menu_id: str, element_ids: Sequence[str])
         doc.undo_stack.push(RemoveElementsCommand(doc, menu_id, element_ids, text=tr("Couper")))
 
 
-def _reordered(order: list[str], selected: set[str], mode: ReorderMode) -> list[str]:
-    result = list(order)
-    if mode == "front":
-        return [i for i in result if i not in selected] + [i for i in result if i in selected]
-    if mode == "back":
-        return [i for i in result if i in selected] + [i for i in result if i not in selected]
-    if mode == "forward":  # one step toward the foreground
-        for index in range(len(result) - 2, -1, -1):
-            if result[index] in selected and result[index + 1] not in selected:
-                result[index], result[index + 1] = result[index + 1], result[index]
-    else:  # backward
-        for index in range(1, len(result)):
-            if result[index] in selected and result[index - 1] not in selected:
-                result[index], result[index - 1] = result[index - 1], result[index]
-    return result
-
-
 _REORDER_TEXT: Mapping[str, str] = {  # translated when displayed
     "front": tr_noop("Premier plan"),
     "back": tr_noop("Arrière-plan"),
@@ -301,10 +286,13 @@ _REORDER_TEXT: Mapping[str, str] = {  # translated when displayed
 def reorder_elements(
     doc: ProjectDocument, menu_id: str, element_ids: Sequence[str], mode: ReorderMode
 ) -> bool:
-    """Changes the stacking order; returns ``False`` if nothing changes."""
+    """Changes the stacking order; returns ``False`` if nothing changes.
+
+    A group moves as one (:func:`bdstyler.core.groups.reordered`).
+    """
     menu = doc.require_menu(menu_id)
     current = [element.id for element in menu.elements]
-    new_order = _reordered(current, set(element_ids), mode)
+    new_order = reordered(current, set(element_ids), mode, group_of(menu.elements))
     if new_order == current:
         return False
     doc.undo_stack.push(ReorderElementsCommand(doc, menu_id, new_order, tr(_REORDER_TEXT[mode])))
@@ -349,7 +337,8 @@ def nudge_elements(
     doc: ProjectDocument, menu_id: str, element_ids: Sequence[str], dx: int, dy: int
 ) -> int:
     """Moves elements to the pixel, without leaving the frame; consecutive arrows on the same
-    element merge into a single undo step.
+    element merge into a single undo step. The hidden members of the groups that move whole
+    move with them (:func:`bdstyler.core.groups.with_followers`).
     """
     menu = doc.require_menu(menu_id)
     rects: dict[str, Rect] = {}
@@ -357,6 +346,7 @@ def nudge_elements(
         element = menu.get_element(element_id)
         if element is not None and not element.locked:
             rects[element_id] = element.rect.moved(dx, dy).clamped_into(menu.bounds)
+    rects = with_followers(menu.elements, rects, menu.bounds)
     return set_geometries(doc, menu_id, rects, text=tr("Déplacer"), mergeable=True)
 
 

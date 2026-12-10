@@ -18,7 +18,7 @@ from typing import Any, Literal
 from PySide6.QtGui import QUndoCommand
 
 from bdstyler.i18n import tr
-from bdstyler.models import Menu, MenuElement, Navigation, Title
+from bdstyler.models import Guide, Menu, MenuElement, Navigation, Title
 
 from .document import ProjectDocument, get_by_path
 
@@ -262,6 +262,29 @@ class ReorderElementsCommand(QUndoCommand):
 
     def undo(self) -> None:
         self._doc.apply_set_order(self._menu_id, self._old)
+
+
+class SetGuidesCommand(QUndoCommand):
+    """Replaces the guides of a menu, as a whole: one gesture on the guides is one undo step.
+
+    Not mergeable: two gestures stay two steps. The guides are immutable, so the lists are
+    copied and nothing else is shared with the live model.
+    """
+
+    def __init__(
+        self, doc: ProjectDocument, menu_id: str, new_guides: Sequence[Guide], text: str
+    ) -> None:
+        super().__init__(text)
+        self._doc = doc
+        self._menu_id = menu_id
+        self._new = list(new_guides)
+        self._old = list(doc.require_menu(menu_id).guides)
+
+    def redo(self) -> None:
+        self._doc.apply_guides(self._menu_id, self._new)
+
+    def undo(self) -> None:
+        self._doc.apply_guides(self._menu_id, self._old)
 
 
 class AddMenuCommand(QUndoCommand):

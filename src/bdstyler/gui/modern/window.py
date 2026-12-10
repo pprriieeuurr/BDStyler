@@ -79,6 +79,8 @@ _ICONS = {
     "act_delete": "delete",
     "act_duplicate": "duplicate",
     "act_select_all": "select_all",
+    "act_group": "group",
+    "act_ungroup": "ungroup",
     "act_front": "front",
     "act_forward": "forward",
     "act_backward": "backward",
@@ -109,10 +111,13 @@ _ICONS = {
     "act_zoom_out": "zoom_out",
     "act_zoom_fit": "zoom_fit",
     "act_zoom_100": "zoom_100",
+    "act_grid_step": "grid_step",
+    "act_clear_guides": "clear_guides",
     "act_edit_view": "edit_view",
     "act_simulation": "simulation",
     "act_navigation_pane": "pane_menus",
     "act_format_pane": "pane_format",
+    "act_layers": "pane_layers",
     "act_collapse_ribbon": "chevron_up",
     "act_search": "search",
     "act_documentation": "documentation",
@@ -123,7 +128,7 @@ _ICONS = {
     "act_about_qt": "qt",
 }
 #: Commands without an icon: check boxes of the View tab.
-_PLAIN_COMMANDS = ("act_grid", "act_snap", "act_safe", "act_links", "act_badges")
+_PLAIN_COMMANDS = ("act_grid", "act_snap", "act_safe", "act_links", "act_badges", "act_rulers")
 _ALIGN_ICONS: dict[AlignMode, str] = {
     "left": "align_left",
     "hcenter": "align_hcenter",
@@ -205,6 +210,7 @@ class ModernWindow(MainWindow):
         navigation.menuActivated.connect(self._show_properties)
         self._navigation = navigation
         self._tree = navigation
+        self._layers = navigation.layers_panel
         self._register_size_gauge(navigation.size_gauge)
         self._build_panels()
         # The texts of the panels that name parts of the legacy interface.
@@ -254,6 +260,9 @@ class ModernWindow(MainWindow):
         self.act_format_pane = a(
             tr("Volet des &propriétés"), self._set_format_visible, checkable=True, checked=True
         )
+        self.act_layers = a(
+            tr("Volet des &calques"), self._set_layers_visible, checkable=True, checked=True
+        )
         # The title shown by the title panel.
         self.act_title_video = a(tr("&Choisir la vidéo…"), self._choose_selected_video)
         self.act_title_analyze = a(tr("&Analyser à nouveau"), self._analyze_selected_title)
@@ -295,13 +304,17 @@ class ModernWindow(MainWindow):
 
     def _command_actions(self) -> list[QAction]:
         """Every command of the window, for the shortcuts and the search."""
-        named: list[QAction] = [getattr(self, name) for name in (*_ICONS, *_PLAIN_COMMANDS)]
+        # The grid step comes last, so that a search for "grille" finds the check box first.
+        names = [name for name in (*_ICONS, *_PLAIN_COMMANDS) if name != "act_grid_step"]
+        named: list[QAction] = [getattr(self, name) for name in names]
         return [
             *named,
             *self.shape_actions.values(),
             *self.align_actions.values(),
             *self.distribute_actions.values(),
             *self.state_actions.values(),
+            self.act_grid_step,
+            *self.grid_step_actions.values(),
         ]
 
     def _searchable_commands(self) -> list[QAction]:
@@ -324,7 +337,7 @@ class ModernWindow(MainWindow):
         self._build_align_menu()
 
     def _panel_actions(self) -> list[QAction]:
-        return [self.act_navigation_pane, self.act_format_pane]
+        return [self.act_navigation_pane, self.act_layers, self.act_format_pane]
 
     def _build_toolbars(self) -> None:
         """Header, ribbon and File view, in place of the toolbars."""
@@ -430,8 +443,16 @@ class ModernWindow(MainWindow):
         self._large(self._group(page, tr("Insérer"), "button"), self._insert_actions())
         group = self._group(page, tr("Organiser"), "front")
         group.add_large(self._align_menu.menuAction(), tr("Aligner"))
-        group.add_column([(a, _short(a)) for a in (self.act_front, self.act_back)])
-        group.add_column([(a, _short(a)) for a in (self.act_forward, self.act_backward)])
+        # Grouping takes the third row of the two columns of the stacking order, so that the
+        # group is no wider than it was: the commands fit in the ribbon at its default width.
+        group.add_column(
+            [(a, _short(a)) for a in (self.act_front, self.act_back)]
+            + [(self.act_group, tr("Grouper"))]
+        )
+        group.add_column(
+            [(a, _short(a)) for a in (self.act_forward, self.act_backward)]
+            + [(self.act_ungroup, tr("Dissocier"))]
+        )
         group = self._group(page, tr("Édition"), "select_all")
         group.add_column([(a, _short(a)) for a in (self.act_select_all, self.act_delete)])
         self._large(self._group(page, tr("Vidéos"), "video_add"), [self.act_add_title])
@@ -487,7 +508,12 @@ class ModernWindow(MainWindow):
                 (self.act_safe, tr("Zones de sécurité")),
             ]
         )
-        group.add_checks([(a, _short(a)) for a in (self.act_links, self.act_badges)])
+        group.add_checks(
+            [(a, _short(a)) for a in (self.act_links, self.act_badges, self.act_rulers)]
+        )
+        group = self._group(page, tr("Repères et grille"), "grid_step")
+        group.add_large(self.act_clear_guides, _short(self.act_clear_guides))
+        group.add_large(self.act_grid_step, _short(self.act_grid_step))
         group = self._group(page, tr("État des boutons"), "state_selected")
         labels = (tr("Normal"), tr("Sélectionné"), tr("Activé"))
         group.add_column(list(zip(self.state_actions.values(), labels, strict=True)))
@@ -504,6 +530,7 @@ class ModernWindow(MainWindow):
         group.add_checks(
             [
                 (self.act_navigation_pane, tr("Menus et titres")),
+                (self.act_layers, tr("Calques")),
                 (self.act_format_pane, tr("Propriétés")),
                 (self.act_collapse_ribbon, _short(self.act_collapse_ribbon)),
             ]
@@ -771,6 +798,9 @@ class ModernWindow(MainWindow):
             self.act_paste,
             self.act_delete,
             self.act_duplicate,
+            self.act_group,
+            self.act_ungroup,
+            self.act_clear_guides,
             self.act_front,
             self.act_forward,
             self.act_backward,
@@ -790,6 +820,7 @@ class ModernWindow(MainWindow):
         if self._alive() and self._backstage_open():
             for action in self._editing_actions():
                 action.setEnabled(False)
+            self._layers.setEnabled(False)  # the File view hides the menu: nothing to arrange
 
     def _update_undo_actions(self, *args: object) -> None:
         super()._update_undo_actions(*args)
@@ -884,6 +915,9 @@ class ModernWindow(MainWindow):
     def _set_navigation_visible(self, visible: bool) -> None:
         self._navigation.setVisible(visible)
 
+    def _set_layers_visible(self, visible: bool) -> None:
+        self._navigation.layers_section.setVisible(visible)
+
     def _set_format_visible(self, visible: bool) -> None:
         self._format_pane.setVisible(visible)
 
@@ -921,6 +955,7 @@ class ModernWindow(MainWindow):
         return (
             ("modern/ribbon_collapsed", self.act_collapse_ribbon),
             ("modern/navigation_pane", self.act_navigation_pane),
+            ("modern/layers_pane", self.act_layers),
             ("modern/format_pane", self.act_format_pane),
         )
 

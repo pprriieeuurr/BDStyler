@@ -33,8 +33,9 @@ from typing import Any
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QCoreApplication, QEvent
+from PySide6.QtCore import QCoreApplication, QEvent, Qt
 from PySide6.QtGui import QClipboard, QColor, QGuiApplication
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QPushButton, QWidget
 
 from bdstyler.burn import BurnError, BurnOptions, BurnReport, Disc, DiscState, Drive, VerifyReport
@@ -114,6 +115,41 @@ def delete_parentless_windows() -> Iterator[None]:
     """After each test, ``delete_leftover_windows``."""
     yield
     delete_leftover_windows()
+
+
+def release_modifiers() -> None:
+    """Puts the keyboard state of the application back to "no modifier pressed".
+
+    A key or a click that ``QTest`` sends with Ctrl, Shift or Alt leaves that modifier as the
+    state of the application (``QGuiApplication.keyboardModifiers()``) until the next plain key
+    or click. The next test that runs in the same process then starts with it, and whatever asks
+    that state without an event of its own acts as if the key were held: ``selectRow`` of an
+    extended-selection table extends or toggles the selection instead of replacing it
+    (``test_move_here_moves_the_selected_chapter_and_selects_its_new_place`` failed so, when the
+    tests of Ctrl+G ran before it in the same worker).
+    """
+    if QApplication.instance() is None:
+        return
+    if QGuiApplication.keyboardModifiers() == Qt.KeyboardModifier.NoModifier:
+        return
+    probe = QWidget()  # any widget does: a release without modifier is what resets the state
+    QTest.keyRelease(probe, Qt.Key.Key_Shift)
+    shiboken6.delete(probe)
+
+
+@pytest.fixture(autouse=True)
+def no_modifier_left_pressed() -> Iterator[None]:
+    """After each test, ``release_modifiers``."""
+    yield
+    release_modifiers()
+
+
+@pytest.fixture
+def release_modifiers_now() -> Callable[[], None]:
+    """What the end of every test does (``no_modifier_left_pressed``), for a test to do at once
+    and look at the result.
+    """
+    return release_modifiers
 
 
 @pytest.fixture

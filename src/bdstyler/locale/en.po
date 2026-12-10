@@ -4162,6 +4162,39 @@ msgstr "Items"
 msgid "Affichage"
 msgstr "View"
 
+#: bdstyler/gui/arrange_actions.py
+msgid "Group&er"
+msgstr "Gr&oup"
+
+#: bdstyler/gui/arrange_actions.py
+msgid ""
+"Réunir les éléments sélectionnés : ils se sélectionnent et se déplacent "
+"ensemble"
+msgstr "Join the selected items: they are selected and moved together"
+
+#: bdstyler/gui/arrange_actions.py
+msgid "Dissoc&ier"
+msgstr "Ungroup"
+
+#: bdstyler/gui/arrange_actions.py
+msgid "Séparer les éléments du groupe sélectionné"
+msgstr "Split the selected group into separate items"
+
+#: bdstyler/gui/arrange_actions.py
+msgid "Rien à grouper"
+msgstr "Nothing to group"
+
+#: bdstyler/gui/arrange_actions.py
+msgid "Rien à dissocier"
+msgstr "Nothing to ungroup"
+
+#: bdstyler/gui/arrange_actions.py
+#, python-brace-format
+msgid "{count} élément dissocié"
+msgid_plural "{count} éléments dissociés"
+msgstr[0] "{count} item ungrouped"
+msgstr[1] "{count} items ungrouped"
+
 #: bdstyler/gui/background.py
 msgid "Annuler"
 msgstr "Cancel"
@@ -5189,6 +5222,63 @@ msgstr ""
 msgid "Lecture de l'image…"
 msgstr "Reading the picture…"
 
+#: bdstyler/gui/group_ops.py bdstyler/gui/modern/window.py
+msgid "Grouper"
+msgstr "Group"
+
+#: bdstyler/gui/group_ops.py bdstyler/gui/modern/window.py
+msgid "Dissocier"
+msgstr "Ungroup"
+
+#: bdstyler/gui/guide_actions.py
+msgid "Règl&es et repères"
+msgstr "R&ulers and guides"
+
+#: bdstyler/gui/guide_actions.py
+msgid ""
+"Afficher les règles ; tirer un repère hors d'une règle, le déplacer, le "
+"sortir du menu pour l'enlever"
+msgstr ""
+"Show the rulers; drag a guide out of a ruler, move it, or drag it out of the "
+"menu to remove it"
+
+#: bdstyler/gui/guide_actions.py
+msgid "Effa&cer les repères"
+msgstr "&Clear guides"
+
+#: bdstyler/gui/guide_actions.py
+msgid "Enlever tous les repères du menu affiché"
+msgstr "Remove all the guides of the menu shown"
+
+#: bdstyler/gui/guide_actions.py
+msgid "Écart des lignes de la grille et pas du magnétisme, en pixels du menu"
+msgstr "Spacing of the grid lines and step of the snapping, in menu pixels"
+
+#: bdstyler/gui/guide_actions.py
+#, python-brace-format
+msgid "{n} px"
+msgstr "{n} px"
+
+#: bdstyler/gui/guide_actions.py
+msgid "&Pas de la grille"
+msgstr "G&rid step"
+
+#: bdstyler/gui/guide_ops.py
+msgid "Ajouter un repère"
+msgstr "Add guide"
+
+#: bdstyler/gui/guide_ops.py
+msgid "Déplacer un repère"
+msgstr "Move guide"
+
+#: bdstyler/gui/guide_ops.py
+msgid "Supprimer un repère"
+msgstr "Delete guide"
+
+#: bdstyler/gui/guide_ops.py
+msgid "Effacer les repères"
+msgstr "Clear guides"
+
 #: bdstyler/gui/icon.py
 msgid "Qt n'a pas pu encoder l'image en PNG."
 msgstr "Qt could not encode the image as PNG."
@@ -5197,6 +5287,79 @@ msgstr "Qt could not encode the image as PNG."
 #, python-brace-format
 msgid "Tailles d'icône attendues entre 1 et 256 px : {sizes}."
 msgstr "Icon sizes must be between 1 and 256 px: {sizes}."
+
+#: bdstyler/gui/layer_ops.py bdstyler/gui/layers_panel.py
+#: bdstyler/gui/modern/window.py
+msgid "Afficher"
+msgstr "Show"
+
+#: bdstyler/gui/layer_ops.py bdstyler/gui/layers_panel.py
+msgid "Masquer"
+msgstr "Hide"
+
+#: bdstyler/gui/layer_ops.py bdstyler/gui/layers_panel.py
+msgid "Verrouiller"
+msgstr "Lock"
+
+#: bdstyler/gui/layer_ops.py bdstyler/gui/layers_panel.py
+msgid "Déverrouiller"
+msgstr "Unlock"
+
+#: bdstyler/gui/layer_ops.py bdstyler/gui/modern/window.py
+#: bdstyler/gui/template_form.py
+msgid "Renommer"
+msgstr "Rename"
+
+#: bdstyler/gui/layer_ops.py
+msgid "Réordonner les calques"
+msgstr "Reorder layers"
+
+#: bdstyler/gui/layer_rows.py bdstyler/gui/properties_panel.py
+msgid "Bouton"
+msgstr "Button"
+
+#: bdstyler/gui/layer_rows.py bdstyler/gui/operations.py
+#: bdstyler/gui/properties_panel.py
+msgid "Texte"
+msgstr "Text"
+
+#: bdstyler/gui/layer_rows.py bdstyler/gui/properties_panel.py
+msgid "Image"
+msgstr "Image"
+
+#: bdstyler/gui/layer_rows.py bdstyler/gui/properties_panel.py
+msgid "Forme"
+msgstr "Shape"
+
+#: bdstyler/gui/layer_rows.py
+#, python-brace-format
+msgid "Groupe ({count})"
+msgstr "Group ({count})"
+
+#: bdstyler/gui/layers_panel.py
+msgid "Masquer tout"
+msgstr "Hide all"
+
+#: bdstyler/gui/layers_panel.py
+msgid "Verrouiller tout"
+msgstr "Lock all"
+
+#: bdstyler/gui/layers_panel.py bdstyler/gui/main_window.py
+#: bdstyler/gui/modern/navigation.py bdstyler/gui/modern/window.py
+msgid "Calques"
+msgstr "Layers"
+
+#: bdstyler/gui/layers_panel.py
+msgid "Masqué : il ne peut pas être sélectionné dans le menu."
+msgstr "Hidden: it cannot be selected in the menu."
+
+#: bdstyler/gui/layers_panel.py bdstyler/gui/properties_panel.py
+msgid "Aucun menu ouvert."
+msgstr "No menu open."
+
+#: bdstyler/gui/layers_panel.py
+msgid "Aucun élément dans ce menu."
+msgstr "This menu has no elements."
 
 #: bdstyler/gui/main_window.py
 msgid "Projet"
@@ -5753,6 +5916,10 @@ msgid "Volet des &propriétés"
 msgstr "&Properties pane"
 
 #: bdstyler/gui/modern/window.py
+msgid "Volet des &calques"
+msgstr "&Layers pane"
+
+#: bdstyler/gui/modern/window.py
 msgid "&Choisir la vidéo…"
 msgstr "&Choose the video…"
 
@@ -5811,10 +5978,6 @@ msgstr "Vie&w"
 #: bdstyler/gui/modern/window.py
 msgid "Aid&e"
 msgstr "H&elp"
-
-#: bdstyler/gui/modern/window.py bdstyler/gui/template_form.py
-msgid "Renommer"
-msgstr "Rename"
 
 #: bdstyler/gui/modern/window.py
 msgid "Presse-papiers"
@@ -5889,12 +6052,12 @@ msgid "Modes"
 msgstr "Modes"
 
 #: bdstyler/gui/modern/window.py
-msgid "Afficher"
-msgstr "Show"
-
-#: bdstyler/gui/modern/window.py
 msgid "Zones de sécurité"
 msgstr "Safe areas"
+
+#: bdstyler/gui/modern/window.py
+msgid "Repères et grille"
+msgstr "Guides and grid"
 
 #: bdstyler/gui/modern/window.py
 msgid "État des boutons"
@@ -6021,10 +6184,6 @@ msgstr "Banner"
 #: bdstyler/gui/operations.py
 msgid "Bulle de dialogue"
 msgstr "Speech bubble"
-
-#: bdstyler/gui/operations.py bdstyler/gui/properties_panel.py
-msgid "Texte"
-msgstr "Text"
 
 #: bdstyler/gui/operations.py
 #, python-brace-format
@@ -6596,10 +6755,6 @@ msgstr ""
 "Use the Edit menu to manage them together."
 
 #: bdstyler/gui/properties_panel.py
-msgid "Aucun menu ouvert."
-msgstr "No menu open."
-
-#: bdstyler/gui/properties_panel.py
 msgid "Police"
 msgstr "Font"
 
@@ -6681,10 +6836,6 @@ msgid "Couleur"
 msgstr "Color"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Image"
-msgstr "Image"
-
-#: bdstyler/gui/properties_panel.py
 msgid "Remplir (rogner)"
 msgstr "Fill (crop)"
 
@@ -6747,14 +6898,6 @@ msgstr "Menu music"
 #: bdstyler/gui/properties_panel.py
 msgid "Retirer la musique du menu"
 msgstr "Remove the menu music"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Forme"
-msgstr "Shape"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Bouton"
-msgstr "Button"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Visible"

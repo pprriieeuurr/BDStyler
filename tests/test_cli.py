@@ -29,7 +29,7 @@ from bdstyler.core.diagnosis import Libbluray
 from bdstyler.core.project_io import save_project
 from bdstyler.core.settings import SettingsStore
 from bdstyler.encoders.iso import IsoConformance, IsoResult
-from bdstyler.models import DiscType, Project, VideoQuality
+from bdstyler.models import DiscType, Guide, GuideOrientation, Project, VideoQuality
 from bdstyler.tasks import (
     BackendError,
     CancelCheck,
@@ -224,6 +224,36 @@ class TestValidate:
         assert result["size"].startswith("Taille : ")
         assert result["video"].startswith("Vidéo : qualité standard")
         assert result["video_rates"] is None
+
+    def test_a_schema_3_project_and_a_schema_4_one_give_the_same_report(
+        self,
+        tools: object,
+        sample_project: Project,
+        sample_media: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """Version 1.0 wrote schema 3; guides and groups of schema 4 do not touch the disc."""
+        old, new = sample_media / "v1.bdstyler", sample_media / "v2.bdstyler"
+        save_project(sample_project, old)
+        data = json.loads(old.read_text(encoding="utf-8"))
+        data["schema_version"] = 3
+        for menu in data["project"]["menus"]:
+            del menu["guides"]
+            for element in menu["elements"]:
+                del element["group_id"]
+        old.write_text(json.dumps(data), encoding="utf-8")
+        main = sample_project.menus[0]
+        main.guides = [Guide(GuideOrientation.VERTICAL, 960)]
+        main.elements[3].group_id = main.elements[4].group_id = "g"
+        save_project(sample_project, new)
+        assert json.loads(new.read_text(encoding="utf-8"))["schema_version"] == 4
+        reports = []
+        for path in (old, new):
+            assert run("validate", path, "--json") == cli.SUCCESS
+            reports.append({**output(capsys), "project": None})
+            assert run("validate", path) == cli.SUCCESS
+            reports.append(capsys.readouterr().out)
+        assert reports[0] == reports[2] and reports[1] == reports[3]
 
     def test_without_a_size_bound_nothing_is_said_about_the_disc(
         self, tools: tuple[Writer, Iso], project_file: Path, capsys: pytest.CaptureFixture[str]

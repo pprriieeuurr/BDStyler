@@ -41,6 +41,8 @@ another menu, another project or another window of BDStyler.
 | **Select all** | Home › **Edit**; right-click | Edit › **Select all**; right-click | Ctrl+A |
 | **Align**: **Align left**, **Center horizontally**, **Align right**, **Align top**, **Center vertically**, **Align bottom**; a single item is aligned on the menu | Home › Arrange › **Align**; right-click | Edit › **Align**; the **Items** toolbar; right-click | |
 | **Distribute horizontally**, **Distribute vertically**: equal spaces between three items or more, the two outer ones staying put | in the **Align** list | in the **Align** list | |
+| **Group**: two items or more, or a group and items, become one group (see [Grouping](../user-guide/en/06-menus.md#grouping)) | Home › **Arrange**; right-click | Edit › **Group**; right-click | Ctrl+G |
+| **Ungroup**: dissolves the groups of the selection | Home › **Arrange**; right-click | Edit › **Ungroup**; right-click | Ctrl+Shift+G |
 | **Bring to front** | Home › **Arrange**; right-click | Edit; right-click | Ctrl+Shift+] |
 | **Bring forward** | Home › **Arrange**; right-click | Edit; right-click | Ctrl+] |
 | **Send backward** | Home › **Arrange**; right-click | Edit; right-click | Ctrl+[ |
@@ -48,10 +50,24 @@ another menu, another project or another window of BDStyler.
 | Move the selection by 1 pixel, by 10 pixels | | | the arrows; Shift+the arrows |
 | Clear the selection | | | Esc |
 
-With the mouse: a click selects an item, a frame drawn around items selects them, **Ctrl**+click adds an
-item to the selection or takes it out of it; a drag moves the selection, the handles resize it; a
+With the mouse: a click selects an item (the whole group, if it is in one), a frame drawn around items
+selects them, **Ctrl**+click adds an item to the selection or takes it out of it; a drag moves the selection, the handles resize it; a
 double-click on an item puts the cursor in its main field of the **Properties** pane (the text of a text or
-a button). **Ctrl**+the wheel zooms around the mouse; the middle button moves the view.
+a button) and, on an item of a group, picks it out of the group until the selection changes. **Ctrl**+the wheel zooms around the mouse; the middle button moves the view.
+
+## Layers
+
+The layers list ([Layers](../user-guide/en/06-menus.md#layers)) is under the menus and titles in the modern
+interface and in the **Layers** panel in the classic one; its commands are the same in both. Each is one
+step of **Undo**.
+
+| Command | How | Shortcut |
+|---|---|---|
+| Select an item on the menu | a click on its row; **Ctrl**+click adds or removes a row, **Shift**+click selects a range | |
+| **Hide** / **Show** an item (a hidden item cannot be selected on the menu) | the eye of its row; on a group row, every item of the group | |
+| **Lock** / **Unlock** an item | the lock of its row; on a group row, every item of the group | |
+| **Rename** an item | a double-click on its name, or select its row; type; **Enter** keeps, **Esc** gives up | F2 |
+| **Reorder layers**: change the place of an item in the stack | drag its row (or the selected rows) between two others; at the bottom, to the back | |
 
 ## Menus
 
@@ -95,14 +111,17 @@ The chapters, the tracks, the subtitles, the encoding and the end of a title are
 | **Zoom in**, **Zoom out** | View › **Zoom**; the slider of the status bar | View; the **View** toolbar | Ctrl++, Ctrl+-; Ctrl+the wheel |
 | **Fit to window**, **100%** | View › Zoom › **Fit**, **100%** | View; the **View** toolbar | Ctrl+0, Ctrl+1 |
 | **Grid** | View › **Show** | View › **Grid** | Ctrl+' |
-| **Snapping** to the grid | View › **Show** | View › **Snapping** | |
+| **Snapping** to the other items, the frame, the safe areas and the guides (when shown) and the grid | View › **Show** | View › **Snapping** | |
+| **Rulers and guides**: a ruler along the top and the left of the menu, and the guides dragged out of them (see [Rulers and guides](../user-guide/en/06-menus.md#rulers-and-guides)) | View › **Show** | View › **Rulers and guides** | Ctrl+R |
+| **Clear guides**: removes every guide of the menu shown | View › **Guides and grid** | View › **Clear guides** | |
+| **Grid step** (5, 10, 20 or 40 px): the gap of the grid lines and the step of the snapping, kept in the settings | View › **Guides and grid** | View › **Grid step** | |
 | **Safe areas (action 93%, title 90%)** | View › Show › **Safe areas** | View | |
 | **Navigation links** between the buttons | View › **Show** | View | |
 | **Button numbers** | View › **Show** | View | |
 | **Normal state**, **Selected state**, **Activated state**: how the buttons are drawn in the editor | View › Button state › **Normal**, **Selected**, **Activated** | View; the **View** toolbar | |
 | **Editing mode** | View › Modes › **Editing**; the status bar | | |
 | **Simulation mode (remote control)** | View › Modes › **Simulation**; the status bar | View; the **View** toolbar | F5, again to come back |
-| The **Menus and titles pane**, the **Properties pane** | View › **Panes** | View › **Project**, **Properties** | |
+| The **Menus and titles pane**, the **Layers pane**, the **Properties pane** | View › **Panes** | View › **Project**, **Layers**, **Properties** | |
 | **Collapse the ribbon** | View › **Panes**; the arrow at the right end of the tabs | | Ctrl+F1 |
 | **Main color** of the interface: **Blue**, **Teal**, **Green**, **Purple**, **Pink**, **Red**, **Orange**, **Graphite**, **Other main color…** | View › Interface › **Main color** | | |
 | **Classic interface (legacy)**, **Modern interface**: change interfaces without closing the project | View › **Interface** | View › **Modern interface** | |

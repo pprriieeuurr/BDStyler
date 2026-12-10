@@ -4,7 +4,8 @@ under the gauge of the size of the disc.
 A click shows a menu in the editor or a title in the format pane; a right click offers the same
 entries as the project tree of the legacy interface, and the pane emits the same requests. Del
 removes the chosen item and F2 renames it. The thumbnails are drawn again shortly after their
-menu changes.
+menu changes. Under the titles, the layers of the menu shown (:class:`LayersPanel`), which is
+the one part of the pane that changes the project itself, through the undo stack.
 """
 
 from __future__ import annotations
@@ -45,6 +46,8 @@ from bdstyler.i18n import tr, trn
 from bdstyler.models import Menu, Title
 
 from ..document import ProjectDocument
+from ..layer_delegate import LayerColors
+from ..layers_panel import LayersPanel
 from ..menu_raster import render_menu_preview
 from ..project_tree import fill_context_menu
 from ..size_gauge import SizeGauge
@@ -318,16 +321,35 @@ class NavigationPane(QFrame):
         self.empty_titles.setWordWrap(True)
         titles.addWidget(self.empty_titles)
 
+        #: The elements of the menu shown, front first; the window feeds it (``follow``).
+        self.layers_panel = LayersPanel()
+        self.layers_label = QLabel(tr("Calques"))
+        self.layers_label.setObjectName("paneTitle")
+        layers = QVBoxLayout()
+        layers.setContentsMargins(0, 0, 0, 0)
+        layers.setSpacing(2)
+        heading = QHBoxLayout()
+        heading.setContentsMargins(4, 0, 0, 0)
+        heading.addWidget(self.layers_label, 1)
+        layers.addLayout(heading)
+        layers.addWidget(self.layers_panel, 1)
+        self._color_layers()
+
         splitter = QSplitter(Qt.Orientation.Vertical)
         splitter.setObjectName("modernSplitter")
         splitter.setChildrenCollapsible(False)
-        for section in (menus, titles):
+        holders = []
+        for section in (menus, titles, layers):
             holder = QWidget()
             holder.setLayout(section)
             splitter.addWidget(holder)
+            holders.append(holder)
+        #: The section of the layers, which the window shows or hides.
+        self.layers_section = holders[2]
         splitter.setStretchFactor(0, 3)
         splitter.setStretchFactor(1, 2)
-        splitter.setSizes([420, 260])
+        splitter.setStretchFactor(2, 3)
+        splitter.setSizes([300, 190, 260])
         layout = QVBoxLayout(self)
         layout.setContentsMargins(6, 6, 6, 6)
         layout.addWidget(splitter)
@@ -368,8 +390,16 @@ class NavigationPane(QFrame):
         layout.addWidget(view, 1)
         return label, button, layout
 
+    def _color_layers(self) -> None:
+        """The rows of the layers as those of the lists above: the colors of the theme."""
+        theme = self._theme
+        self.layers_panel.set_colors(
+            LayerColors(QColor(theme.text), QColor(theme.selected), QColor(theme.text))
+        )
+
     def set_theme(self, theme: Theme) -> None:
         self._theme = theme
+        self._color_layers()
         self._menu_delegate.theme = theme
         self._title_delegate.theme = theme
         self.add_menu_button.setIcon(themed_icon("menu_new", theme))

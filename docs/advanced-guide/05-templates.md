@@ -63,7 +63,8 @@ project as a template of your own, with a name and a description. It is offered 
 
 What a template keeps:
 
-* the menus, with their pictures and their music (a looping video background becomes a solid color);
+* the menus, with their pictures and their music (a looping video background becomes a solid color), their
+  guides and the groups of their elements;
 * the titles, each one as an empty slot with its name and what it plays when it ends; the buttons still
   lead to them;
 * what the disc starts with, and how the colors follow the color schemes of a template;
@@ -91,7 +92,7 @@ assets/music1.mp3
   "app_version": "1.0.0",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
-  "schema_version": 3,
+  "schema_version": 4,
   "project": { … the project, as in a project file … }
 }
 ```

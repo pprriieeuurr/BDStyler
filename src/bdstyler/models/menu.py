@@ -13,6 +13,7 @@ from .color import normalize_color
 from .elements import ImageElement, ShapeElement, TextElement
 from .enums import BackgroundKind, FitMode, MenuResolution
 from .geometry import Rect
+from .guides import Guide
 
 #: Everything that can be placed on a menu. The JSON ``kind`` field discriminates the type.
 MenuElement = TextElement | ImageElement | ShapeElement | Button
@@ -55,6 +56,8 @@ class Menu:
     elements: list[MenuElement] = field(default_factory=list)
     #: Button selected when the menu is shown (``None`` → first button).
     default_button_id: str | None = None
+    #: Guides of the editor, in the order they were drawn: neither shown nor burned on the disc.
+    guides: list[Guide] = field(default_factory=list)
 
     @property
     def size(self) -> tuple[int, int]:

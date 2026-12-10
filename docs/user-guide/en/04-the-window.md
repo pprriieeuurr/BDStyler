@@ -7,7 +7,8 @@ From top to bottom and from left to right, the window holds:
 1. the **header**, in the main color: save, undo and redo, the name of the project and whether it is
    saved, and the **command search** box;
 2. the **ribbon**: tabs of commands, grouped by task;
-3. the **menus and titles pane**, on the left, with the **size gauge** above the titles;
+3. the **menus and titles pane**, on the left, with the **size gauge** above the titles, and under them
+   the **layers list**: the items of the open menu, the one in front at the top;
 4. the **editor**, in the middle: the menu you are working on, as the television will show it;
 5. the **Properties** or **Title** pane, on the right;
 6. the **status bar**, at the bottom: messages, the **size gauge**, the editing and simulation buttons,
@@ -52,7 +53,7 @@ The commands of every day:
 | **Clipboard** | **Paste**, **Cut**, **Copy**, **Duplicate** |
 | **Menus** | **New menu**, **Rename**, **Delete**, **Main menu** (makes the open menu the main menu) |
 | **Insert** | **Text**, **Image**, **Shape** (with the list of shapes), **Button** |
-| **Arrange** | **Align** (a list of alignments), **Bring to front**, **Send to back**, **Bring forward**, **Send backward** |
+| **Arrange** | **Align** (a list of alignments), **Bring to front**, **Send to back**, **Bring forward**, **Send backward**, **Group**, **Ungroup** |
 | **Edit** | **Select all**, **Delete** |
 | **Videos** | **Add videos** |
 | **Disc** | **Compile** |
@@ -91,10 +92,11 @@ videos**): everything that adds something to the project.
 | Group | Commands |
 |---|---|
 | **Modes** | **Edit**, **Simulation** (**F5**) |
-| **Show** | **Grid** (**Ctrl+'**), **Snapping**, **Safe areas**, **Navigation links**, **Button numbers** |
+| **Show** | **Grid** (**Ctrl+'**), **Snapping**, **Safe areas**, **Navigation links**, **Button numbers**, **Rulers and guides** (**Ctrl+R**) |
+| **Guides and grid** | **Clear guides**, **Grid step**: 5, 10, 20 or 40 pixels |
 | **Button state** | **Normal**, **Selected**, **Activated**: shows every button of the menu in that state |
 | **Zoom** | **Fit** (**Ctrl+0**), **Zoom in**, **Zoom out**, **100%** (**Ctrl+1**) |
-| **Panes** | **Menus and titles**, **Properties**, **Collapse the ribbon** (**Ctrl+F1**) |
+| **Panes** | **Menus and titles**, **Layers**, **Properties**, **Collapse the ribbon** (**Ctrl+F1**) |
 | **Interface** | **Main color**, **Classic interface (legacy)** |
 
 ### Help
@@ -112,6 +114,12 @@ video) to choose its video.
 
 Above the titles, the **size gauge** says how full the disc may get
 ([below](#the-size-gauge)).
+
+Under the titles, the **layers list** has one row for each item of the open menu, the one in front at
+the top, with an eye to hide it and a lock to protect it. Click a row to select the item in the editor,
+double-click its name to rename it, drag it to change its place in the stack. The
+[Layers section of Menus](06-menus.md#layers) tells everything about it. **View › Panes › Layers** shows
+or hides it; the dividers between the three parts of the pane can be dragged.
 
 ## The editor
 
@@ -178,7 +186,7 @@ The gauge counts a disc as it will really be written, not a **Draft mode** one.
 ![The classic interface on the same project: a menu bar, toolbars, the project tree on the left, the menu in a tab and the properties on the right](../../images/legacy-window.png)
 
 BDStyler also offers the window of its earlier versions: a menu bar, toolbars, and side panels (the
-project tree, the properties, the title). The [size gauge](#the-size-gauge) is above the project tree and
+project tree, the layers, the properties, the title). The [size gauge](#the-size-gauge) is above the project tree and
 in the status bar. Choose it with **View › Classic interface (legacy)**, or in
 **File › Preferences**; come back with **View › Modern interface**. The change happens at once: the
 project stays open with its unsaved changes and its undo history.
@@ -188,10 +196,10 @@ Every command exists in both interfaces. In the classic one:
 | Menu | Holds |
 |---|---|
 | **File** | **New project…**, **Open…**, **Recent projects**, **Save**, **Save as…**, **Save as template…**, **Compile disc…**, **Diagnose a disc…**, **Burn an ISO image…**, **Burn a disc folder…**, **Quit** |
-| **Edit** | **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Duplicate**, **Delete**, **Select all**, **Align**, the four stacking commands, **Preferences…** |
+| **Edit** | **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Duplicate**, **Delete**, **Select all**, **Align**, **Group**, **Ungroup**, the four stacking commands, **Preferences…** |
 | **Menu** | **New menu**, **Rename menu…**, **Delete menu**, **Set as main menu**, **Add** (text, image, shape, button), **Background** (color, image), **Color palette…**, **Automatic button navigation** |
 | **Titles** | **Add videos…**, **Remove the empty slots** |
-| **View** | the zoom, **Grid**, **Snapping**, **Safe areas**, **Navigation links**, **Button numbers**, the three button states, **Simulation mode (remote control)**, the panels, **Modern interface** |
+| **View** | the zoom, **Grid**, **Snapping**, **Safe areas**, **Navigation links**, **Button numbers**, **Rulers and guides**, **Clear guides**, **Grid step**, the three button states, **Simulation mode (remote control)**, the panels, **Modern interface** |
 | **Help** | **Online documentation**, **Latest version online**, **Report a problem…**, **Open the log folder**, **About BDStyler**, **About Qt** |
 
 The commands of a single title (choose its video, analyze it again, rename it, delete it) are in the

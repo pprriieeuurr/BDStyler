@@ -32,7 +32,8 @@ from bdstyler.models import (
 )
 
 from ..painting import paint_button, paint_image, paint_shape, paint_text
-from .geometry import HandleAnchor, resized_rect
+from .drag import Snapper
+from .geometry import HandleAnchor, edge_lines, resized_rect
 
 if TYPE_CHECKING:
     from .scene import MenuScene
@@ -52,6 +53,7 @@ class _ResizeHandle(QGraphicsRectItem):
         self._anchor = anchor
         self._start_rect: QRectF | None = None
         self._press_pos = QPointF()
+        self._snapper: Snapper | None = None  # what the edges snap to, as of the press
         # ItemIgnoresTransformations: the handle keeps 9 px on screen at any zoom level.
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
         self.setAcceptedMouseButtons(Qt.MouseButton.LeftButton)
@@ -70,30 +72,38 @@ class _ResizeHandle(QGraphicsRectItem):
         if event.button() != Qt.MouseButton.LeftButton:
             event.ignore()
             return
+        scene = self._owner.menu_scene()
         self._start_rect = self._owner.scene_rect()
         self._press_pos = event.scenePos()
+        self._snapper = scene.snapper({self._owner.element_id}) if scene is not None else None
         event.accept()
 
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         scene = self._owner.menu_scene()
-        if self._start_rect is None or scene is None:
+        snapper = self._snapper
+        if self._start_rect is None or scene is None or snapper is None:
             return
         rect = resized_rect(
             self._start_rect,
             self._anchor,
             event.scenePos() - self._press_pos,
             bounds=scene.sceneRect(),
-            grid=scene.snap_grid(),
+            grid=snapper.grid,
+            lines=snapper.lines,
+            tolerance=snapper.tolerance,
         )
         self._owner.apply_scene_rect(rect)
+        scene.set_hit_lines(edge_lines(rect, self._anchor, snapper.lines))
         event.accept()
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         if self._start_rect is None:
             return
         self._start_rect = None
+        self._snapper = None
         scene = self._owner.menu_scene()
         if scene is not None:
+            scene.set_hit_lines(())
             scene.commit_geometries([self._owner])
         event.accept()
 
@@ -247,6 +257,7 @@ class ElementItem(QGraphicsItem):
     def mouseDoubleClickEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         scene = self.menu_scene()
         if scene is not None and not scene.simulation:
+            scene.narrow_to(self.element_id)
             scene.request_edit(self.element_id)
             event.accept()
             return

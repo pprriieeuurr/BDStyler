@@ -32,6 +32,8 @@
 * **ffmpeg**, **ffprobe**: the free programs that BDStyler uses to read and convert videos.
 * **Frame rate**: the number of pictures per second of a video. A BDStyler disc plays at 23.976.
 * **Full HD**: a picture of 1920 × 1080 pixels.
+* **Guide**: a line across a menu that you drag out of a ruler, to line items up: they snap to it. It is
+  only a help of the editor and is not burned. See [Rulers and guides](06-menus.md#rulers-and-guides).
 * **H.264**: the video format of the discs that BDStyler makes, converted by x264.
 * **Interlaced**: an old way of filming, by half-pictures, used by old camcorders and television.
 * **ISO image**: a single file that holds a whole disc, ready to burn.

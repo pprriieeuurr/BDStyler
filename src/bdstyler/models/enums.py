@@ -92,6 +92,13 @@ class TextAlign(StrEnum):
     RIGHT = "right"
 
 
+class GuideOrientation(StrEnum):
+    """Direction of a guide of a menu, the line of the editor that elements snap to."""
+
+    VERTICAL = "vertical"  # a vertical line: its position is an x
+    HORIZONTAL = "horizontal"  # a horizontal line: its position is a y
+
+
 class ElementKind(StrEnum):
     """Discriminant of the menu elements in the JSON (``kind`` field)."""
 

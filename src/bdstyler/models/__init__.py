@@ -16,6 +16,7 @@ from .enums import (
     ElementKind,
     EncodingMode,
     FitMode,
+    GuideOrientation,
     MenuResolution,
     ScanType,
     ShapeKind,
@@ -25,6 +26,7 @@ from .enums import (
     VideoQuality,
 )
 from .geometry import Rect
+from .guides import Guide
 from .media import (
     FPS_23_976,
     FPS_24,
@@ -80,6 +82,8 @@ __all__ = [
     "FitMode",
     "FontStyle",
     "FrameRate",
+    "Guide",
+    "GuideOrientation",
     "ImageElement",
     "Issue",
     "MediaInfo",

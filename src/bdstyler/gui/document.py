@@ -15,7 +15,7 @@ The ``apply_*`` methods record nothing in the undo stack: use the commands or
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -25,7 +25,7 @@ from PySide6.QtGui import QUndoStack
 from shiboken6 import isValid
 
 from bdstyler.i18n import tr
-from bdstyler.models import Menu, MenuElement, Project, Title
+from bdstyler.models import Guide, Menu, MenuElement, Project, Title
 
 
 def get_by_path(obj: Any, path: str) -> Any:
@@ -58,6 +58,8 @@ class ProjectDocument(QObject):
     elementAdded = Signal(str, str)  # menu_id, element_id
     elementRemoved = Signal(str, str)
     elementChanged = Signal(str, str)
+    # Guides of a menu: a help for the editor, nothing of the disc, so no ``menuChanged``
+    guidesChanged = Signal(str)  # menu_id
     # File
     pathChanged = Signal()
     modifiedChanged = Signal(bool)
@@ -165,6 +167,13 @@ class ProjectDocument(QObject):
             raise ValueError(tr("L'ordre demandé ne correspond pas aux éléments du menu"))
         menu.elements[:] = [by_id[element_id] for element_id in order]
         self.menuChanged.emit(menu_id)
+
+    def apply_guides(self, menu_id: str, guides: Sequence[Guide]) -> None:
+        """Replaces the guides of the menu. Only ``guidesChanged`` is emitted: nothing that a guide
+        changes is on the disc, so the thumbnails, the size gauge and the simulation are left
+        alone."""
+        self.require_menu(menu_id).guides[:] = guides
+        self.guidesChanged.emit(menu_id)
 
     # -- mutations: elements ------------------------------------------------
     def apply_insert_element(

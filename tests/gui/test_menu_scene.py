@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QApplication
 
 from bdstyler.bdmv.plan import compile_project
 from bdstyler.core.playback import Playback, Player, Screen
+from bdstyler.core.snapping import safe_area_lines
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.menu_editor.geometry import HandleAnchor, resized_rect
@@ -17,7 +18,15 @@ from bdstyler.gui.menu_editor.items import ButtonItem
 from bdstyler.gui.menu_editor.scene import MenuScene
 from bdstyler.gui.menu_editor.view import MenuView
 from bdstyler.gui.painting import paint_button
-from bdstyler.models import Background, Button, ButtonState, ElementKind, MenuResolution, Rect
+from bdstyler.models import (
+    Background,
+    Button,
+    ButtonState,
+    ElementKind,
+    MenuResolution,
+    Project,
+    Rect,
+)
 
 
 @pytest.fixture
@@ -190,13 +199,15 @@ class TestRealMouse:
         assert item is not None
         before = item.element.rect
         start = view.mapFromScene(item.mapToScene(item.boundingRect().center()))
-        end = start + QPoint(40, 20)  # 40 screen px at 50 % = 80 menu px
+        # 40 and 50 screen px at 50 % = 80 and 100 menu px: no line of the menu is within 12 menu
+        # px (6 screen px) of the element there, so nothing snaps it but the grid
+        end = start + QPoint(40, 50)
         viewport = view.viewport()
         QTest.mousePress(viewport, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
         QTest.mouseMove(viewport, end)
         QTest.mouseRelease(viewport, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, end)
         qapp.processEvents()
-        assert item.element.rect == before.moved(80, 40)
+        assert item.element.rect == before.moved(80, 100)
         assert scene.selected_ids() == ["btn-scenes"]
         doc.undo_stack.undo()
         assert item.element.rect == before
@@ -425,6 +436,31 @@ class TestRendering:
         image = self.render(scene)
         assert not image.isNull()
         assert image.pixelColor(480, 270).alpha() == 255  # the background covers the whole frame
+
+    def test_the_safe_areas_are_drawn_where_elements_snap_to(self, qapp: QApplication) -> None:
+        document = ProjectDocument(Project.new())
+        scene = MenuScene(document, document.project.menus[0].id)
+        scene.set_show_safe_area(True)
+        image = QImage(1920, 1080, QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(0)
+        painter = QPainter(image)
+        scene.render(painter, QRectF(0, 0, 1920, 1080), scene.sceneRect())
+        painter.end()
+        background = image.pixelColor(900, 500)
+        lines = safe_area_lines(1920, 1080)
+        # a dashed line is not drawn on every pixel: look along a stretch of it
+        columns = {
+            x
+            for x in range(1, 1920)
+            if any(image.pixelColor(x, y) != background for y in range(100, 140))
+        }
+        rows = {
+            y
+            for y in range(1, 1080)
+            if any(image.pixelColor(x, y) != background for x in range(500, 540))
+        }
+        assert columns == {int(line.position) for line in lines if line.axis == "x"}
+        assert rows == {int(line.position) for line in lines if line.axis == "y"}
 
     def test_button_states_render_differently(self, qapp: QApplication) -> None:
         button = Button(rect=Rect(0, 0, 200, 80), label="OK")

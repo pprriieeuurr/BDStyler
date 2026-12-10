@@ -1,5 +1,6 @@
 """BDStyler preferences: ffmpeg folder, language, interface and its main color, recent projects,
-the burner, the speed and the ejection of the last burn (JSON file, no Qt).
+the burner, the speed and the ejection of the last burn, the step of the grid of the menu editor
+(JSON file, no Qt).
 
 The ``settings.json`` file lives in the user's configuration folder (:func:`config_dir`);
 the ``BDSTYLER_CONFIG_DIR`` variable replaces it (portable installation, trials). A missing,
@@ -21,7 +22,7 @@ import tempfile
 from collections.abc import Mapping, MutableMapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 from bdstyler.encoders.tools import TOOLS, ToolInfo, inspect_tool, locate_tools_dir, use_tools_dir
 from bdstyler.i18n import tr
@@ -29,7 +30,9 @@ from bdstyler.i18n import tr
 __all__ = [
     "ACCENT_COLORS",
     "DEFAULT_ACCENT",
+    "DEFAULT_GRID_STEP",
     "DEFAULT_INTERFACE",
+    "GRID_STEPS",
     "INTERFACES",
     "LEGACY_INTERFACE",
     "MODERN_INTERFACE",
@@ -69,6 +72,10 @@ ACCENT_COLORS = {
     "graphite": "#475569",
 }
 DEFAULT_ACCENT = "blue"
+#: The steps of the grid of the menu editor that can be chosen, in pixels of the menu, and the one
+#: that is used until another is chosen.
+GRID_STEPS = (5, 10, 20, 40)
+DEFAULT_GRID_STEP = 10
 _HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
@@ -98,6 +105,10 @@ class Settings:
     #: Open the tray at the end of a burn. Whether the burn is checked afterwards is NOT kept:
     #: a write-once disc is proven good by that check alone, so every burn starts with it asked.
     burn_eject: bool = True
+    #: Step of the grid of the menu editor, one of :data:`GRID_STEPS`: what dragged elements snap
+    #: to where no other element is near, and the lines of the grid shown. It is a preference of
+    #: the person, not of the project: it changes nothing on the disc.
+    grid_step: int = DEFAULT_GRID_STEP
 
     def chosen_interface(self) -> str:
         """The interface to show: the one chosen, or the default one."""
@@ -118,6 +129,12 @@ def _is_speed(value: object) -> bool:
     """A burning speed: a whole number of thousands of bytes per second above zero (``True`` is
     an ``int`` for Python, not a speed)."""
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _is_grid_step(value: object) -> TypeGuard[int]:
+    """A step of the grid: one of :data:`GRID_STEPS` as a whole number (neither ``True``, which
+    is 1 for Python, nor ``20.0``)."""
+    return isinstance(value, int) and not isinstance(value, bool) and value in GRID_STEPS
 
 
 def config_dir(environ: Mapping[str, str] | None = None, platform: str = sys.platform) -> Path:
@@ -158,6 +175,7 @@ def read_settings(path: Path) -> Settings:
     burn_drive = data.get("burn_drive")
     burn_speed = data.get("burn_speed")
     burn_eject = data.get("burn_eject")
+    grid_step = data.get("grid_step")
     settings = Settings(
         tools_dir=Path(tools) if isinstance(tools, str) and tools else None,
         language=(language.strip() or None) if isinstance(language, str) else None,
@@ -166,6 +184,7 @@ def read_settings(path: Path) -> Settings:
         burn_drive=(burn_drive.strip() or None) if isinstance(burn_drive, str) else None,
         burn_speed=burn_speed if _is_speed(burn_speed) else None,
         burn_eject=burn_eject if isinstance(burn_eject, bool) else True,
+        grid_step=grid_step if _is_grid_step(grid_step) else DEFAULT_GRID_STEP,
     )
     if isinstance(recent, list):
         for item in recent:
@@ -187,6 +206,7 @@ def write_settings(settings: Settings, path: Path) -> None:
         "burn_drive": settings.burn_drive,
         "burn_speed": settings.burn_speed,
         "burn_eject": settings.burn_eject,
+        "grid_step": settings.grid_step,
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(prefix=f"{path.name}.", suffix=".tmp", dir=path.parent)
@@ -290,6 +310,17 @@ class SettingsStore:
         if (drive, speed, eject) == (settings.burn_drive, settings.burn_speed, settings.burn_eject):
             return None
         settings.burn_drive, settings.burn_speed, settings.burn_eject = drive, speed, eject
+        return self._save()
+
+    def set_grid_step(self, step: int) -> str | None:
+        """Step of the grid of the menu editor, one of :data:`GRID_STEPS`; nothing is written
+        when it does not change.
+        """
+        if not _is_grid_step(step):
+            raise ValueError(f"unknown grid step: {step!r}")
+        if step == self.settings.grid_step:
+            return None
+        self.settings.grid_step = step
         return self._save()
 
     def remember(self, project: Path) -> str | None:

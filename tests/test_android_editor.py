@@ -24,6 +24,8 @@ from bdstyler.core.project_io import (
 )
 from bdstyler.core.templates import build_template, templates
 from bdstyler.encoders.ffprobe import ProbeError
+from bdstyler.gui import operations as ops
+from bdstyler.gui.document import ProjectDocument
 from bdstyler.i18n import parse_po, tr
 from bdstyler.models import (
     ActionKind,
@@ -33,6 +35,8 @@ from bdstyler.models import (
     Direction,
     EncodingMode,
     FitMode,
+    Guide,
+    GuideOrientation,
     ImageElement,
     MediaInfo,
     Project,
@@ -534,6 +538,140 @@ def test_the_menus(editor: ModuleType, sample_project: Project) -> None:
     assert session.state()["top_menu_id"] == main
     with pytest.raises(KeyError):
         session.apply("set_menu", {"menu_id": copy, "field": "name", "value": "Gone"})
+
+
+# --------------------------------------------------------------------------- #
+# Groups and guides: the editor keeps them (it shows neither), and copies make new groups
+# --------------------------------------------------------------------------- #
+GROUP = "group-of-buttons"
+BUTTONS = ("btn-play", "btn-scenes", "btn-extras")
+
+
+def grouped(project: Project) -> Project:
+    """``project`` with the three buttons of its main menu in one group, and two guides; the
+    decor is known by its name: ``bandeau``, ``titre``, ``logo``.
+    """
+    menu = project.menus[0]
+    for element in menu.elements:
+        if element.id in BUTTONS:
+            element.group_id = GROUP
+        elif element.name:
+            element.id = element.name
+    menu.guides = [Guide(GuideOrientation.VERTICAL, 960), Guide(GuideOrientation.HORIZONTAL, 540)]
+    return project
+
+
+def groups(menu: Any) -> dict[str, list[str]]:
+    """The identifiers of the elements of each group of ``menu``, in stacking order."""
+    found: dict[str, list[str]] = {}
+    for element in menu.elements:
+        if element.group_id is not None:
+            found.setdefault(element.group_id, []).append(element.id)
+    return found
+
+
+def test_a_project_with_groups_and_guides_is_saved_back_as_it_was(
+    editor: ModuleType, tmp_path: Path, sample_project: Project
+) -> None:
+    file = disc(tmp_path / "disc", grouped(sample_project))
+    session = opened(editor, file, file.parent)
+    copy = tmp_path / "out.bdstyler"
+    session.export(copy, file.parent)
+    assert copy.read_bytes() == file.read_bytes()
+    saved = read(copy)["project"]["menus"][0]
+    in_groups = {e["id"]: e["group_id"] for e in saved["elements"] if e.get("group_id")}
+    assert in_groups == dict.fromkeys(BUTTONS, GROUP)
+    assert saved["guides"] == [
+        {"orientation": "vertical", "position": 960},
+        {"orientation": "horizontal", "position": 540},
+    ]
+
+
+def test_editing_a_member_of_a_group_leaves_the_group_and_the_guides(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(grouped(sample_project))
+    menu_id = session.project.menus[0].id
+    session.apply(
+        "set_rect",
+        {
+            "menu_id": menu_id,
+            "element_id": "btn-scenes",
+            "x": 300,
+            "y": 500,
+            "width": 400,
+            "height": 80,
+        },
+    )
+    session.apply(
+        "set_element",
+        {"menu_id": menu_id, "element_id": "btn-scenes", "field": "label", "value": "Scènes"},
+    )
+    session.apply("delete_element", {"menu_id": menu_id, "element_id": "btn-extras"})
+    menu = session.project.menus[0]
+    assert groups(menu) == {GROUP: ["btn-play", "btn-scenes"]}
+    assert len(menu.guides) == 2
+    session.undo()
+    session.undo()
+    session.undo()
+    menu = session.project.menus[0]
+    assert groups(menu) == {GROUP: list(BUTTONS)}
+    assert len(menu.guides) == 2
+
+
+def test_duplicating_one_element_of_a_group_gives_an_ungrouped_copy(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(grouped(sample_project))
+    menu = session.project.menus[0]
+    copy = session.apply("duplicate_element", {"menu_id": menu.id, "element_id": "btn-scenes"})
+    clone = next(element for element in menu.elements if element.id == copy["element_id"])
+    assert clone.group_id is None
+    assert groups(menu) == {GROUP: list(BUTTONS)}
+
+
+def test_duplicating_a_menu_gives_the_copy_groups_of_its_own(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    project = grouped(sample_project)
+    for element in project.menus[0].elements:  # a second group, of two
+        if element.name in ("titre", "logo"):
+            element.group_id = "decor"
+    session = editor.Editor(project)
+    copy = session.apply("duplicate_menu", {"menu_id": project.menus[0].id})["menu_id"]
+    source, clone = session.project.menus[0], session.project.menus[1]
+    assert clone.id == copy
+    assert set(groups(source)) == {GROUP, "decor"}
+    assert len(groups(clone)) == 2 and not set(groups(clone)) & set(groups(source))
+    assert sorted(len(members) for members in groups(clone).values()) == [2, 3]
+    assert clone.guides == source.guides
+    assert clone.guides is not source.guides  # a list of its own
+    assert groups(source) == {GROUP: list(BUTTONS), "decor": ["titre", "logo"]}
+
+
+def test_the_stacking_order_moves_one_element_and_the_desktop_gathers_the_group_again(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    """The phone has no notion of group: "backward" moves the one element it is given, out of
+    its group's run if that is where it leads. The desktop application puts the group back
+    together at its next change of the stacking order.
+    """
+    project = grouped(sample_project)
+    session = editor.Editor(project)
+    menu_id = project.menus[0].id
+    session.apply("reorder_element", {"menu_id": menu_id, "element_id": "logo", "mode": "front"})
+    session.apply(
+        "reorder_element", {"menu_id": menu_id, "element_id": "btn-play", "mode": "front"}
+    )
+    order = [element.id for element in session.project.menus[0].elements]
+    assert order == ["bandeau", "titre", "btn-scenes", "btn-extras", "logo", "btn-play"]
+    assert groups(session.project.menus[0]) == {GROUP: ["btn-scenes", "btn-extras", "btn-play"]}
+
+    desktop = ProjectDocument(session.project)
+    assert ops.reorder_elements(desktop, menu_id, ["btn-play"], "forward") is False  # in front
+    assert ops.reorder_elements(desktop, menu_id, ["btn-scenes"], "backward")
+    run = [e.id for e in desktop.project.menus[0].elements]
+    assert run == ["bandeau", "titre", "btn-scenes", "btn-extras", "btn-play", "logo"]
 
 
 def test_the_background_and_the_music_of_a_menu(

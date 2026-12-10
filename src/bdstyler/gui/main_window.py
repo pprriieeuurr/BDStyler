@@ -50,9 +50,10 @@ from bdstyler.burn.system_tool import handed_over
 from bdstyler.core import media_import, pipeline
 from bdstyler.core.alignment import AlignMode, Axis
 from bdstyler.core.disc_choices import DiscValue, setting
+from bdstyler.core.groups import ReorderMode
 from bdstyler.core.playback import Playback, Player, RemoteKey, Screen
 from bdstyler.core.recovery import Recovery
-from bdstyler.core.settings import LEGACY_INTERFACE, SettingsStore
+from bdstyler.core.settings import DEFAULT_GRID_STEP, LEGACY_INTERFACE, SettingsStore
 from bdstyler.core.slots import chapters_needed, empty_slots, natural_order
 from bdstyler.core.templates import infer_coloring
 from bdstyler.core.user_templates import TemplateStore, UserTemplate, is_template_file
@@ -70,6 +71,7 @@ from bdstyler.tasks import OperationCancelled
 from . import clipboard, links
 from . import operations as ops
 from .actions import zoom_text
+from .arrange_actions import ArrangeActions
 from .background import run_task
 from .burn import Burner
 from .burn_dialog import BurnDialog
@@ -78,6 +80,8 @@ from .compile_dialog import CompileDialog, default_output_base
 from .descriptions import describe_actions
 from .diagnosis_dialog import DiagnosisDialog
 from .document import ProjectDocument
+from .guide_actions import GuideActions
+from .layers_panel import LayersPanel
 from .menu_editor.items import ElementItem
 from .menu_editor.scene import MenuScene
 from .menu_editor.view import MenuView
@@ -113,6 +117,10 @@ class ViewSettings:
     badges: bool = True
     preview: ButtonState = ButtonState.NORMAL
     simulation: bool = False
+    #: Step of the grid, in pixels of the menu (kept in the settings, unlike the rest).
+    grid_step: int = DEFAULT_GRID_STEP
+    #: The rulers, and with them the guides.
+    rulers: bool = False
 
 
 @dataclass(frozen=True)
@@ -133,7 +141,7 @@ class ProjectView(Protocol):
     def select_title(self, title_id: str) -> None: ...
 
 
-class MainWindow(TemplateFiles):
+class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
     #: Which interface this window is (:data:`bdstyler.core.settings.INTERFACES`).
     INTERFACE = LEGACY_INTERFACE
     #: The user asks for the other interface: the application replaces this window by one of
@@ -164,7 +172,7 @@ class MainWindow(TemplateFiles):
         self._doc: ProjectDocument | None = None
         self._scenes: dict[str, MenuScene] = {}
         self._views: dict[str, MenuView] = {}
-        self._view_settings = ViewSettings()
+        self._view_settings = ViewSettings(grid_step=self.settings_store.settings.grid_step)
         self._restore_state = restore_state
         # Simulation: the player of the disc (none if the disc cannot be made: the problem says
         # why), made again when the project has changed since (see _simulated_player).
@@ -268,6 +276,12 @@ class MainWindow(TemplateFiles):
         self._tree_dock = self._dock(
             tr("Projet"), "dock-project", holder, Qt.DockWidgetArea.LeftDockWidgetArea
         )
+        # Under the project, on the same side: the elements of the menu shown, front first.
+        self._layers = LayersPanel()
+        self._layers_dock = self._dock(
+            tr("Calques"), "dock-layers", self._layers, Qt.DockWidgetArea.LeftDockWidgetArea
+        )
+        self.splitDockWidget(self._tree_dock, self._layers_dock, Qt.Orientation.Vertical)
 
         self._build_panels()
         self._props_dock = self._dock(
@@ -345,6 +359,7 @@ class MainWindow(TemplateFiles):
         self.update_size_gauge()
         self._update_title_actions()
         self._tree.set_document(doc)
+        self._layers.set_document(doc)
         self._title_panel.set_context(doc, None)
         main = doc.project.main_menu()
         if main is not None:
@@ -364,6 +379,7 @@ class MainWindow(TemplateFiles):
             isValid(self._tabs)
             and isValid(self._props)
             and isValid(self._tree)
+            and isValid(self._layers)
             and isValid(self._title_panel)
         )
 
@@ -392,6 +408,8 @@ class MainWindow(TemplateFiles):
         doc.menuRemoved.connect(self._discard_tab)
         doc.menuChanged.connect(self._on_menu_changed)
         doc.elementChanged.connect(self._props.on_element_changed)
+        doc.elementChanged.connect(self._on_arrangement_changed)  # Group, Ungroup
+        doc.guidesChanged.connect(self._on_guides_changed)  # Clear the guides
         doc.menuChanged.connect(self._props.on_menu_changed)
         doc.titleChanged.connect(self._title_panel.on_title_changed)
         doc.titleRemoved.connect(self._title_panel.on_title_removed)
@@ -479,6 +497,7 @@ class MainWindow(TemplateFiles):
             scene = MenuScene(doc, menu_id, self)
             self._apply_view_settings(scene)
             view = MenuView(scene)
+            view.set_rulers_visible(self._view_settings.rulers)
             # Bound methods + self.sender() (see _alive): no partial/lambda.
             scene.selectionChanged.connect(self._on_scene_selection_changed)
             scene.editRequested.connect(self._on_edit_requested)
@@ -534,6 +553,7 @@ class MainWindow(TemplateFiles):
         if not self._alive():
             return
         scene = self.current_scene()
+        self._layers.follow(scene if self._doc is not None else None)
         if scene is None or self._doc is None:
             self._props.set_context(self._doc, None, [])
             self._selection_label.setText("")
@@ -598,6 +618,7 @@ class MainWindow(TemplateFiles):
         editing = scene is not None and not self._view_settings.simulation
         selected = scene.selected_ids() if scene is not None and editing else []
         has_selection = bool(selected)
+        self._layers.setEnabled(editing)  # a simulation plays the menu: nothing to arrange
         for action in (
             self.act_add_text,
             self.act_add_image,
@@ -625,6 +646,8 @@ class MainWindow(TemplateFiles):
             action.setEnabled(has_selection)
         for action in self.distribute_actions.values():
             action.setEnabled(len(selected) >= 3)
+        self._update_arrange_actions(editing, selected)
+        self._update_guide_actions(editing)
         self.act_paste.setEnabled(editing and clipboard.has_elements())
         # the colors of all the menus, whichever one is shown
         has_menus = self._doc is not None and bool(self._doc.project.menus)
@@ -695,9 +718,11 @@ class MainWindow(TemplateFiles):
             (self.act_safe, view.safe_area),
             (self.act_links, view.navigation),
             (self.act_badges, view.badges),
+            (self.act_rulers, view.rulers),
         ):
             action.setChecked(checked)
         self.state_actions[view.preview].setChecked(True)
+        self.grid_step_actions[view.grid_step].setChecked(True)
         self.set_document(doc)
         for menu_id in list(self._views):  # the main menu, which set_document opened
             self._discard_tab(menu_id)
@@ -1153,6 +1178,8 @@ class MainWindow(TemplateFiles):
         # one, and deleting this one then voids the Python object of that action everywhere
         menu.addAction(self._align_menu.menuAction())
         menu.addSeparator()
+        menu.addActions([self.act_group, self.act_ungroup])
+        menu.addSeparator()
         menu.addActions([self.act_front, self.act_forward, self.act_backward, self.act_back])
         return menu
 
@@ -1165,7 +1192,7 @@ class MainWindow(TemplateFiles):
             menu.exec(view.viewport().mapToGlobal(pos))
             menu.deleteLater()
 
-    def reorder(self, mode: ops.ReorderMode) -> None:
+    def reorder(self, mode: ReorderMode) -> None:
         scene = self.current_scene()
         if scene is not None:
             ops.reorder_elements(self.document, scene.menu_id, scene.selected_ids(), mode)
@@ -1476,11 +1503,14 @@ class MainWindow(TemplateFiles):
         s = self._view_settings
         scene.set_snap(s.snap)
         scene.set_show_grid(s.grid)
+        scene.set_grid_size(s.grid_step)
         scene.set_show_safe_area(s.safe_area)
         scene.set_show_navigation(s.navigation)
         scene.set_show_badges(s.badges)
         scene.set_preview_state(s.preview)
         scene.set_simulation(s.simulation)
+        if (view := self._views.get(scene.menu_id)) is not None:
+            view.set_rulers_visible(s.rulers)
 
     def _set_view_flag(self, name: str, enabled: bool) -> None:
         setattr(self._view_settings, name, enabled)

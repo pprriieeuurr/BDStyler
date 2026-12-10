@@ -1,7 +1,7 @@
 # The project file
 
-A `.bdstyler` file is JSON in UTF-8. This page describes each of its fields, as BDStyler 1.0 writes them
-(schema 3). How the file is saved, read, brought up to date and moved is in
+A `.bdstyler` file is JSON in UTF-8. This page describes each of its fields, as BDStyler writes them
+(schema 4). How the file is saved, read, brought up to date and moved is in
 [Files and settings](../advanced-guide/06-files-and-settings.md).
 
 Conventions:
@@ -22,7 +22,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `3`. An older file is brought up to date when it opens; a newer one is refused |
+| `schema_version` | integer | `4`. An older file is brought up to date when it opens; a newer one is refused |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -120,6 +120,21 @@ The analysis of the video by ffprobe, kept so that the project opens without ana
 | `music` | `{"path", "duration_ms"}` or `null` | `null` | a sound file played again and again while the menu is shown (experimental); `duration_ms`: its length, from its analysis |
 | `elements` | list of [elements](#elements) | `[]` | what the menu holds, from the back to the front: the last one is drawn over the others |
 | `default_button_id` | id or `null` | `null` | the button selected when the menu shows up; `null`: the first visible button |
+| `guides` | list of [guides](#guides) | `[]` | the guides of the editor, in the order they were drawn (schema 4) |
+
+### guides
+
+The lines that the editor shows over a menu when its rulers are on, and that the elements snap to when they
+are moved. They help to place things and nothing more: a guide is not burned on the disc and changes nothing
+in the pictures of the menu.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `orientation` | `"vertical"`, `"horizontal"` | a vertical guide is a vertical line, a horizontal one a horizontal line |
+| `position` | integer | the `x` of a vertical guide, the `y` of a horizontal one, in pixels from the top left corner of the menu; from -1,000,000 to 1,000,000 |
+
+A guide outside the menu (a guide at 5000 in a menu of 1920 × 1080, for instance) is kept as it is: the editor
+neither shows it nor snaps to it.
 
 ### background
 
@@ -142,6 +157,7 @@ Every element has a `kind` — `"text"`, `"image"`, `"shape"` or `"button"` — 
 | `rect` | `{"x", "y", "width", "height"}` | | its place and size; `x` and `y` are its top left corner, from the top left corner of the menu |
 | `visible` | true / false | `true` | `false`: neither shown in the editor nor burned |
 | `locked` | true / false | `false` | `true`: it cannot be moved or resized |
+| `group_id` | text or `null` | `null` | the elements of a menu that have the same value are **grouped**: the editor selects and moves them together (schema 4). A value that only one element has means nothing: that element is not grouped. A group is not burned on the disc |
 
 ### text
 
@@ -230,7 +246,7 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
 ```json
 {
   "format": "bdstyler-project",
-  "schema_version": 3,
+  "schema_version": 4,
   "app_version": "1.0.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
@@ -276,6 +292,7 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
             "rect": { "x": 760, "y": 650, "width": 400, "height": 96 },
             "visible": true,
             "locked": false,
+            "group_id": null,
             "label": "Play",
             "font": { "family": "Arial", "size": 44, "bold": true, "italic": false },
             "style": {
@@ -292,7 +309,11 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
             "thumbnail_time_ms": 0
           }
         ],
-        "default_button_id": "2516edbd87374a739a4a473aff561718"
+        "default_button_id": "2516edbd87374a739a4a473aff561718",
+        "guides": [
+          { "orientation": "vertical", "position": 960 },
+          { "orientation": "horizontal", "position": 540 }
+        ]
       }
     ],
     "top_menu_id": "d0d357d87baa4b01b08f35175ff08c84",

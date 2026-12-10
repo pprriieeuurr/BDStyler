@@ -61,6 +61,8 @@ ICONS: dict[str, str] = {
     "forward": f'<rect x="3" y="3" width="11" height="11"/><rect x="10" y="10" width="11" height="11" {_FILL}/>',
     "backward": f'<path d="M10 10V3h11v11h-7v-4z" {_FILL}/><rect x="3" y="10" width="11" height="11"/>',
     "back": f'<rect x="7" y="7" width="10" height="10"/><path d="M3 3h10v4H7v6H3z" {_FILL}/><path d="M17 11h4v10H11v-4h6z" {_FILL}/>',
+    "group": f'<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><rect x="7" y="7" width="4.5" height="4.5" {_ACCENT}/><rect x="12.5" y="12.5" width="4.5" height="4.5" {_ACCENT}/>',
+    "ungroup": f'<path d="M3 8V3h5M21 16v5h-5"/><rect x="3.5" y="12.5" width="7" height="7" {_ACCENT}/><rect x="13.5" y="4.5" width="7" height="7" {_ACCENT}/>',
     # -- menus ------------------------------------------------------------
     "menu": f'<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 10h10" {_BOLD}/><path d="M7.5 14.5h3M13.5 14.5h3"/>',
     "menu_new": f'<path d="M11.5 19H3.5V5h17v6.5"/><path d="M7 10h10"/><path d="M17.5 14v7M14 17.5h7" {_BOLD}/>',
@@ -89,6 +91,8 @@ ICONS: dict[str, str] = {
     "zoom_out": f'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M7.5 10.5h6" {_ACCENT}/>',
     "zoom_fit": f'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="8" height="8" {_ACCENT}/>',
     "zoom_100": f'<rect x="2.5" y="5" width="19" height="14" rx="1.5"/><path d="M6.5 10l1.5-1v6M15 10l1.5-1v6" {_ACCENT}/><path d="M11.5 10.5h.01M11.5 14h.01" stroke-width="2.2"/>',
+    "grid_step": f'<rect x="3.5" y="3.5" width="17" height="17"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/><rect x="9.2" y="9.2" width="5.6" height="5.6" {_FILL}/>',
+    "clear_guides": f'<path d="M8.5 3v18M3 8.5h18" stroke-dasharray="3 2.5"/><path d="M14.5 14.5l6 6M20.5 14.5l-6 6" {_BOLD}/>',
     "search": '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
     "state_normal": '<rect x="3" y="7.5" width="18" height="9" rx="3.5"/>',
     "state_selected": '<rect x="3" y="7.5" width="18" height="9" rx="3.5" stroke="{a}" stroke-width="2.6"/>',
@@ -98,6 +102,7 @@ ICONS: dict[str, str] = {
     "play": f'<path d="M7 4.5v15l12-7.5z" {_ACCENT}/>',
     "pane_menus": f'<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M9.5 4v16"/><path d="M5.5 8h1.5M5.5 11.5h1.5M5.5 15h1.5" {_ACCENT}/>',
     "pane_format": f'<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M14.5 4v16"/><path d="M17 8h1.5M17 11.5h1.5M17 15h1.5" {_ACCENT}/>',
+    "pane_layers": f'<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 12.5h18"/><path d="M6 8h4M6 16.5h4" {_ACCENT}/>',
     # -- disc -------------------------------------------------------------
     "disc": f'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5" {_ACCENT}/>',
     "compile": f'<path d="M18.9 8A8 8 0 1 0 11 19"/><circle cx="11" cy="11" r="2"/><path d="M13 17h8.5M18 13.5l3.5 3.5-3.5 3.5" {_BOLD}/>',

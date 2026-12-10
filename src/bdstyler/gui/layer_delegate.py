@@ -1,0 +1,185 @@
+"""How the layers panel draws a row and edits a name: the kind, the name, the eye, the lock.
+
+The rows are items of a tree; this module holds what a row carries (the columns and the roles of
+its cells) and the delegate that paints it. The colors are those of the interface when it has
+colors of its own (the modern one), those of the palette otherwise.
+"""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+from PySide6.QtCore import (
+    QModelIndex,
+    QObject,
+    QPersistentModelIndex,
+    QPointF,
+    QSize,
+    Qt,
+    Signal,
+)
+from PySide6.QtGui import QColor, QPainter, QPalette
+from PySide6.QtWidgets import (
+    QApplication,
+    QLineEdit,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QWidget,
+)
+
+from bdstyler.models import ElementKind
+
+from .layer_glyphs import paint_eye, paint_kind, paint_lock
+from .layer_rows import Toggle
+
+__all__ = [
+    "CELL",
+    "DIMMED",
+    "EYE",
+    "ID",
+    "IS_GROUP",
+    "KIND",
+    "KIND_ROOM",
+    "LOCK",
+    "NAME",
+    "OWNER",
+    "STATE",
+    "LayerColors",
+    "LayerDelegate",
+]
+
+#: The columns: name (with the kind), eye, lock.
+NAME, EYE, LOCK = 0, 1, 2
+#: Width of the columns of the eye and of the lock, and room taken by the kind before the name.
+CELL = 26
+KIND_ROOM = 24
+ROLE = Qt.ItemDataRole.UserRole
+#: What each cell carries: the identifier of the element or of the group, whether the row is a
+#: group, its kind, whether it is dimmed (hidden), and the group of a member; the state of an
+#: eye or of a lock.
+ID, IS_GROUP, KIND, DIMMED, OWNER, STATE = (ROLE + n for n in range(6))
+
+
+def kind_of(index: QModelIndex | QPersistentModelIndex) -> ElementKind | None:
+    kind = index.data(KIND)  # of the name cell, which is the one that shows it
+    return ElementKind(kind) if kind else None
+
+
+class LayerColors(NamedTuple):
+    """The colors of the rows, when the interface has colors of its own."""
+
+    text: QColor
+    selected: QColor  # the background of the rows chosen
+    selected_text: QColor
+
+
+class LayerDelegate(QStyledItemDelegate):
+    """Draws a row: the kind and the name, the eye, the lock; a name is edited in a line that
+    leaves the kind visible. The name typed is announced, not written: the panel decides what
+    becomes of it.
+    """
+
+    #: Identifier of the element, text typed.
+    renamed = Signal(str, str)
+
+    def __init__(self, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        #: The colors of the interface; ``None``: those of the palette of the view.
+        self.colors: LayerColors | None = None
+
+    def sizeHint(
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> QSize:
+        return QSize(0, max(24, option.fontMetrics.height() + 10))
+
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        shown = QStyleOptionViewItem(option)
+        self.initStyleOption(shown, index)
+        shown.text = ""
+        enabled = bool(shown.state & QStyle.StateFlag.State_Enabled)
+        selected = bool(shown.state & QStyle.StateFlag.State_Selected)
+        colors = self.colors
+        if colors is not None and selected:
+            # The colors of the interface rather than those that its style sheet leaves the
+            # palette of the view with; the style draws the rest (hover, focus).
+            shown.state &= ~QStyle.StateFlag.State_Selected
+            if enabled:
+                painter.fillRect(shown.rect, colors.selected)
+        style = shown.widget.style() if shown.widget is not None else QApplication.style()
+        style.drawControl(QStyle.ControlElement.CE_ItemViewItem, shown, painter, shown.widget)
+        color = self._text_color(shown, enabled, selected)
+        rect = shown.rect
+        centre = QPointF(rect.center())
+        if index.column() == EYE:
+            paint_eye(painter, Toggle(index.data(STATE)), centre, color)
+        elif index.column() == LOCK:
+            paint_lock(painter, Toggle(index.data(STATE)), centre, color)
+        else:
+            if index.data(DIMMED):
+                color.setAlphaF(color.alphaF() * 0.5)
+            kind_centre = QPointF(rect.left() + KIND_ROOM / 2, rect.center().y())
+            paint_kind(painter, kind_of(index), kind_centre, color)
+            painter.save()
+            painter.setFont(shown.font)
+            painter.setPen(color)
+            width = rect.width() - KIND_ROOM - 4
+            text = shown.fontMetrics.elidedText(
+                str(index.data(Qt.ItemDataRole.DisplayRole)), Qt.TextElideMode.ElideRight, width
+            )
+            painter.drawText(
+                rect.adjusted(KIND_ROOM, 0, -4, 0),
+                int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft),
+                text,
+            )
+            painter.restore()
+
+    def _text_color(self, shown: QStyleOptionViewItem, enabled: bool, selected: bool) -> QColor:
+        """The color of the text and of the glyphs of the row."""
+        colors = self.colors
+        if colors is not None:
+            color = QColor(colors.selected_text if selected else colors.text)
+            if not enabled:
+                color.setAlphaF(0.4)
+            return color
+        if not enabled:
+            group = QPalette.ColorGroup.Disabled
+        elif shown.state & QStyle.StateFlag.State_Active:
+            group = QPalette.ColorGroup.Active
+        else:
+            group = QPalette.ColorGroup.Inactive
+        role = QPalette.ColorRole.HighlightedText if selected else QPalette.ColorRole.Text
+        return QColor(shown.palette.color(group, role))
+
+    def createEditor(
+        self,
+        parent: QWidget,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> QWidget:
+        # Only the name is typed; the eye and the lock are clicked. Qt takes no editor for None.
+        if index.column() != NAME:
+            return None  # type: ignore[return-value]
+        return super().createEditor(parent, option, index)
+
+    def updateEditorGeometry(
+        self,
+        editor: QWidget,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        editor.setGeometry(option.rect.adjusted(KIND_ROOM - 2, 1, -1, -1))
+
+    def setModelData(
+        self,
+        editor: QWidget,
+        model: object,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        text = editor.text() if isinstance(editor, QLineEdit) else ""
+        self.renamed.emit(str(index.data(ID)), text)

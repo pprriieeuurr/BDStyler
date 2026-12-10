@@ -82,7 +82,7 @@ the right.
 * **Drag a handle** (the small squares around the selection) to resize it.
 * **Delete** removes the selection.
 * **Double-click** an item to jump to its main field in the **Properties** pane (the text of a text, the
-  label of a button).
+  label of a button). On an item of a [group](#grouping), it also picks that item out of its group.
 
 ### Exact positions
 
@@ -93,8 +93,11 @@ numbers for an exact layout. The menu measures 1920 × 1080 pixels.
 ### Visible and locked
 
 * **Visible**: untick it to hide an item. A hidden item is not shown in the editor and is not burned.
-  Useful to try a variant without deleting anything.
+  Useful to try a variant without deleting anything. A hidden item cannot be selected on the menu any
+  more: to show it again, click its eye in the [layers list](#layers).
 * **Locked**: a locked item cannot be moved or resized by mistake, for example a background picture.
+
+The eye and the lock of the [layers list](#layers) do the same, without selecting the item.
 
 ## Arranging
 
@@ -121,23 +124,165 @@ Items lie on top of one another, the last added on top. To change that:
 | **Send backward** (one step) | **Ctrl+[** |
 | **Send to back** | **Ctrl+Shift+[** |
 
+You can also drag a row of the [layers list](#layers) to the place you want it in the stack.
+
+### Grouping
+
+Select two items or more and press **Ctrl+G** (**Home › Arrange › Group**, **Edit › Group** in the classic
+interface, or right-click) to make them a **group**. The items of a group are handled as one:
+
+* a click on one of them, or a frame drawn across one of them, selects the whole group; **Ctrl**+click on
+  one of them adds the whole group to the selection, or takes it out of it;
+* a drag or the arrow keys move the group as a block;
+* the stacking commands (**Bring to front**…) move the whole group and keep its items next to each other:
+  a group never gets another item slipped in between;
+* **Duplicate** and **Paste** of a whole group make a new group of their own; the copy of one item of a
+  group joins no group.
+
+To work on one item of a group without leaving it, **double-click** it: the item is picked out of the
+selection, and moving, resizing or the properties apply to it alone, until you select something else
+(the group is then back as one). Grouping again items that already belong to groups joins them in one
+group.
+
+**Ctrl+Shift+G** (**Ungroup**) dissolves the groups of the selection: the items stay where they are,
+selected. Both commands are one step of **Undo**.
+
+A **hidden** item of a group follows the group when the group is moved as a whole, so that showing it
+again finds it in its place; it stays where it is when only one item is moved or resized. A **locked**
+item stays where it is when the group moves, the others move around it: to move a group that holds a
+locked item, grab another item of it (grabbing the locked one moves nothing).
+
+Groups are saved in the project file, and do nothing on the disc: they are not burned.
+
 ### Grid, snapping and safe areas
 
 In the **View** tab:
 
-* **Grid** (**Ctrl+'**) draws a grid over the menu, to line things up by eye.
-* **Snapping**: moved and resized items land on steps of ten pixels.
+* **Grid** (**Ctrl+'**) draws a grid over the menu, to line things up by eye. When you zoom out so far
+  that its lines would be closer than 6 pixels of the screen, they are not drawn, but the grid still
+  works.
+* **Grid step** (**View › Grid step** in the classic interface, **View › Guides and grid** in the modern
+  one) is the gap between two lines of the grid, and the step of the snapping: **5**, **10** (the
+  starting value), **20** or **40** pixels of the menu. It applies to every open menu and is remembered
+  for the next ones and the next sessions (it is a preference, not part of the project).
+* **Snapping**: while you move or resize an item, it is attracted by what is on the menu, and by the grid
+  where nothing is near (below).
 * **Safe areas**: two frames. Some televisions cut the edges of the picture: keep buttons inside the
   outer frame (93 % of the screen, the "action" area) and texts inside the inner one (90 %, the "title"
   area).
 
+**What attracts an item.** When the item you move comes within **6 pixels of the screen** of a line, it
+jumps onto it, and a **pink line** across the menu shows what it lies on, until you release the mouse.
+Six pixels of the screen, not of the menu: the feel is the same at every zoom (at 50 % that is 12 pixels
+of the menu, at 200 % it is 3). The lines are:
+
+* the **left edge, the centre and the right edge** of the other items, and their top edge, centre and
+  bottom edge (a left edge goes to a right edge as well as to another left edge);
+* the same lines of the **frame of the menu**: its edges and its two centre lines;
+* the **safe areas**, only while they are shown;
+* the **guides** of the menu, only while the [rulers](#rulers-and-guides) are shown.
+
+Each direction is on its own: an item can meet a line across and none along. Where several lines are
+within reach, the nearest wins. Where there is none, the item lands on the **grid**. A **locked** item
+attracts the others (it is on the screen and a good reference); a **hidden** one does not. The item you
+move, or the ones you move with it, never attract themselves. An item always stays inside the frame.
+
+When you **resize**, the edge you pull is attracted in the same way (by the lines across, or along,
+that it can reach) and shows its pink line; the other edges stay where they are.
+
+**Several items at once.** A selection, or a group, moves as **one box**: the box that holds all the
+items is what snaps (to a line, or to the grid) and what is kept inside the frame, and every item moves
+by the same distance. The items keep their layout among themselves, even if they are not on the grid.
+A **locked** item of the selection stays where it is and takes no part in the box.
+
+**Snapping** off turns everything off: no line, no grid, the item goes where the mouse is (it still
+cannot leave the frame). The arrow keys are not changed.
+
 None of these are burned: they only help you in the editor.
+
+### Rulers and guides
+
+**View › Rulers and guides** (**Ctrl+R**; in the modern interface a check box of the **Show** group of the
+**View** tab) shows a **ruler** along the top and one along the left of the menu. They are
+graduated in pixels of the menu, with a number every so often that depends on the zoom (every 100 pixels
+at 50 %, every 50 at 100 %…), and a mark on each follows the mouse. The lighter part of a ruler is the
+menu. The rulers apply to every open menu, also to the menus you open later; they are not remembered for
+the next session (they start hidden) and they go away during the **simulation**, which plays the menu,
+and come back with it.
+
+A **guide** is a line across the whole menu that you lay by hand to line things up: it is drawn in cyan
+over the menu, and it attracts the items you move (see [above](#grid-snapping-and-safe-areas)). There are
+two kinds, **horizontal** and **vertical**, as many as you like in each menu.
+
+* **Make a guide**: press the mouse on a ruler and drag out of it. A horizontal guide comes out of the top
+  ruler, a vertical one out of the left ruler. While you drag, the guide follows the mouse and its
+  position, in pixels of the menu, is written beside it. Release the mouse over the menu to make it.
+  **Esc** gives up. A guide released back over the ruler, or beyond the menu, is not made.
+* **Where it lands**: on the **grid** while snapping is on (at the step of the grid), on the pixel under the
+  mouse when snapping is off. Two guides of one direction are never at the same place.
+* **Move a guide**: press the mouse on it, within 3 pixels of the screen (the same at every zoom), and
+  drag; the pointer shows that you hold it. It follows the grid in the same way. A guide goes before the
+  items it crosses: pressing on it does not select or move them. The exception is the **resize handle** of
+  a selected item: it keeps the mouse, so that a guide along the edge of an item does not take its
+  handles away.
+* **Remove a guide**: drag it back onto a ruler, or out of the menu, and release.
+* **Clear guides** (**View › Clear guides**) removes every guide of the menu you are in. It is grayed while
+  that menu has no guide, during the simulation, and while the **File** view of the modern interface is
+  open.
+
+Every guide made, moved, removed or cleared is a step of **Undo** of its own. While the rulers are
+hidden, the guides are neither drawn nor handled and attract nothing; showing the rulers again gives them
+back. A guide that lies outside the frame of the menu (after the resolution was changed) is kept, but is
+not drawn and attracts nothing.
+
+Guides belong to their menu: they are saved in the project file, copied with a menu and brought back by
+**Undo**. They do nothing on the disc: they are not burned. The [Android
+editor](../../advanced-guide/11-android.md) keeps them in the project, without showing or editing them.
+
+## Layers
+
+The **layers list** shows the items of the open menu in one list, the one in front at the top: it reads
+like the stack of items on the menu, from the front to the back. In the modern interface it is under the
+menus and titles; show or hide it in **View › Panes › Layers**. In the classic interface it is the
+**Layers** panel under the project tree (**View › Layers**). It follows the menu of the tab you are in.
+
+Each row has the symbol of the kind of item (button, text, image or shape), its name, an **eye** and a
+**lock**. An item that has no name of its own is called by what it shows: the label of a button, the first
+line of a text, the file of an image, the shape of a shape.
+
+* **Select**: click a row to select the item on the menu; **Ctrl**+click adds a row to the selection or
+  takes it out, **Shift**+click selects the rows between two clicks. The selection of the menu is shown in
+  the list as well, so both agree, also after **Group**, **Ungroup** or **Undo**. The one row that can be
+  selected without the menu following is that of a hidden item (the menu cannot select it): it stays
+  highlighted until it is shown again, then the highlight goes, as nothing is selected on the menu.
+* **Eye**: click it to hide the item or show it again. A hidden item is dimmed in the list, and the list is
+  the way back to it, since a hidden item cannot be selected on the menu. Hovering the eye says what the
+  click will do.
+* **Lock**: click it to lock the item or unlock it, as with **Locked** in the properties.
+* **Rename**: double-click a name, or select the row and press **F2**; type the new name and press
+  **Enter** (**Esc** gives up). Leaving the name empty gives the item back the name it shows by itself.
+  The name is only for you: it is not burned.
+* **Reorder**: drag a row between two others; a line shows where it will land. Select several rows first
+  to move them together; they keep their order. Dropped at the very bottom, an item goes to the back.
+
+Every change made in the list is a step of **Undo** of its own, like the same change made on the menu.
+
+A [group](#grouping) is a row with its items under it (open or close it with the arrow). The eye and the
+lock of the group row apply to every item of the group; when the items differ, they show half a symbol,
+and a click then hides or locks all of them. A group row is selected on the menu as a whole and cannot be
+renamed. In the list, items move among themselves and the items of a group stay in it: dropping an item
+between the items of a group, or an item of a group outside it, is refused (the line does not show).
+**Group** and **Ungroup** are the ways to change who is in a group.
+
+The list is not available (it is grayed) during the simulation, and while the **File** view of the modern
+interface is open. Layers are only a help of the editor: what is burned is the menu as the list gives it.
 
 ## Copy, paste, duplicate
 
 * **Ctrl+C**, **Ctrl+X** and **Ctrl+V** copy, cut and paste items, within a menu, from one menu to
   another, and even between two projects open in two BDStyler windows.
-* **Ctrl+D** duplicates the selection, slightly shifted.
+* **Ctrl+D** duplicates the selection, slightly shifted. A duplicated or pasted [group](#grouping) is a
+  new group, separate from the original.
 * Everything can be undone with **Ctrl+Z**, as many times as you like, and redone with **Ctrl+Y**.
 
 ## Texts

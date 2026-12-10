@@ -73,6 +73,7 @@ def test_toolbars_keep_their_names(window: MainWindow) -> None:
 def test_view_actions_start_from_the_view_settings(window: MainWindow) -> None:
     assert window.act_snap.isChecked() and window.act_badges.isChecked()
     assert not window.act_grid.isChecked() and not window.act_safe.isChecked()
+    assert not window.act_rulers.isChecked()  # the rulers are there when asked for
     assert [a.isChecked() for a in window.state_actions.values()] == [True, False, False]
 
 

@@ -154,6 +154,7 @@ class WindowActions(QMainWindow):
         self.act_back = a(
             tr("Arrière-plan"), partial(window.reorder, "back"), shortcut="Ctrl+Shift+["
         )
+        window._build_arrange_actions()  # Group, Ungroup
         self.act_preferences = a(
             tr("&Préférences…"),
             window.edit_preferences,
@@ -258,6 +259,7 @@ class WindowActions(QMainWindow):
             checkable=True,
             checked=s.badges,
         )
+        window._build_guide_actions()  # the step of the grid
         self._state_group = QActionGroup(self)
         self._state_group.setExclusive(True)
         self.state_actions: dict[ButtonState, QAction] = {}
@@ -327,7 +329,11 @@ class WindowActions(QMainWindow):
     def _panel_actions(self) -> list[QAction]:
         """The entries of the View menu that show or hide the panels."""
         window = cast("MainWindow", self)
-        return [window._tree_dock.toggleViewAction(), window._props_dock.toggleViewAction()]
+        return [
+            window._tree_dock.toggleViewAction(),
+            window._layers_dock.toggleViewAction(),
+            window._props_dock.toggleViewAction(),
+        ]
 
     def _build_menus(self) -> None:
         window = cast("MainWindow", self)
@@ -363,6 +369,8 @@ class WindowActions(QMainWindow):
         self._build_align_menu()
         edit_menu.addMenu(self._align_menu)
         edit_menu.addSeparator()
+        edit_menu.addActions([window.act_group, window.act_ungroup])
+        edit_menu.addSeparator()
         edit_menu.addActions([self.act_front, self.act_forward, self.act_backward, self.act_back])
         edit_menu.addSeparator()
         edit_menu.addAction(self.act_preferences)
@@ -392,6 +400,7 @@ class WindowActions(QMainWindow):
         view_menu.addActions(
             [self.act_grid, self.act_snap, self.act_safe, self.act_links, self.act_badges]
         )
+        view_menu.addActions([window.act_rulers, window.act_clear_guides, window.act_grid_step])
         view_menu.addSeparator()
         view_menu.addActions(list(self.state_actions.values()))
         view_menu.addSeparator()

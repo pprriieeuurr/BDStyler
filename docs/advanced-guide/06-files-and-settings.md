@@ -9,7 +9,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 ```text
 {
   "format": "bdstyler-project",
-  "schema_version": 3,
+  "schema_version": 4,
   "app_version": "1.0.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
@@ -30,10 +30,13 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 3 is the current one. An older project is brought up to date when it
+* **Versions**: `schema_version` 4 is the current one. An older project is brought up to date when it
   opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and
-  the video quality (a BD-25 and the standard quality, what it was made with). A project from a later
-  version of BDStyler is refused, with a message that says so.
+  the video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the
+  guides of the menus and the groups of their elements (a project that had none has none). A project
+  from a later version of BDStyler is refused, with a message that says so: BDStyler 1.0, which writes
+  schema 3, refuses a schema 4 file the same way, rather than open it and drop its guides and groups when
+  it saves it again.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
 
@@ -91,7 +94,8 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
   "accent": "blue",
   "burn_drive": "D:",
   "burn_speed": null,
-  "burn_eject": true
+  "burn_eject": true,
+  "grid_step": 10
 }
 ```
 
@@ -105,13 +109,14 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
 | `burn_drive` | the burner of the last burn, by its location (`D:`, `/dev/sr0`) or, when it has none, by its name; `null`: none yet. The burn window preselects it when it is still there |
 | `burn_speed` | the speed asked for the last burn, in thousands of bytes per second (`17984` is 4×); `null`: automatic. Kept even when a disc does not offer it |
 | `burn_eject` | whether the tray opens at the end of a burn; `true` by default |
+| `grid_step` | the step of the grid of the menu editor, which is also the step its snapping falls back on: `5`, `10`, `20` or `40` pixels of the menu; `10` by default. Chosen in **View › Grid step** |
 
 BDStyler writes this file itself: **Preferences** sets the ffmpeg folder, the interface, its main color
 and the language, the recent projects follow your work, and the burn window saves its burner, its speed
 and its ejection when a burn starts. The file is written atomically at each change; a file that is
 missing, unreadable or partly wrong never stops BDStyler: what cannot be read takes its default value (a
 `burn_speed` that is not a whole number above zero is the automatic speed, a `burn_eject` that is not
-`true` or `false` is `true`).
+`true` or `false` is `true`, a `grid_step` that is none of 5, 10, 20 and 40 (a text, `20.5`, `true`) is 10).
 
 Three things about the burn fields:
 

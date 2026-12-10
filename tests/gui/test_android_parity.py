@@ -111,3 +111,89 @@ def test_the_same_command_gives_the_same_menu(
     got = session.project.get_menu(menu_id)
     assert got is not None
     assert without_ids(got) == without_ids(expected)
+
+
+# --------------------------------------------------------------------------- #
+# Groups: a copy makes a group of its own, on the phone as on the desktop
+# --------------------------------------------------------------------------- #
+GROUP = "group-of-buttons"
+BUTTONS = ["btn-play", "btn-scenes", "btn-extras"]
+
+
+def with_group_ranks(menu: Menu) -> Any:
+    """:func:`without_ids`, and each ``group_id`` replaced by the order in which the groups of
+    the menu appear.
+    """
+    elements, default = without_ids(menu)
+    ranks: dict[str, str] = {}
+    for element in elements:
+        group = element.get("group_id")
+        if group is not None:
+            element["group_id"] = ranks.setdefault(group, f"group {len(ranks)}")
+    return elements, default
+
+
+@pytest.fixture
+def grouped(sample_project: Project) -> Project:
+    """``sample_project`` with its buttons in a group (``doc`` is made on it)."""
+    for element in sample_project.menus[0].elements:
+        if element.id in BUTTONS:
+            element.group_id = GROUP
+    return sample_project
+
+
+def test_the_copies_of_a_whole_group_are_a_group_of_their_own(
+    editor: ModuleType, grouped: Project
+) -> None:
+    menu = grouped.menus[0]
+    sources = [element for element in menu.elements if element.id in BUTTONS]
+    desktop = ops._copies(sources, (24, 24), menu.bounds)
+    android = editor._copies(sources, (24, 24), menu.bounds)
+    assert len({copy_.group_id for copy_ in android}) == 1
+    assert android[0].group_id not in (None, GROUP)
+    assert with_group_ranks(Menu(elements=android)) == with_group_ranks(Menu(elements=desktop))
+    assert all(source.group_id == GROUP for source in sources)  # the sources are untouched
+
+
+@pytest.mark.parametrize("target", BUTTONS)
+@pytest.mark.parametrize("name", ["delete", "duplicate"])
+def test_the_same_command_gives_the_same_grouped_menu(
+    editor: ModuleType, doc: ProjectDocument, grouped: Project, target: str, name: str
+) -> None:
+    session = editor.Editor(copy.deepcopy(grouped))
+    menu_id = grouped.menus[0].id
+    where = {"menu_id": menu_id, "element_id": target}
+    if name == "delete":
+        ops.delete_elements(doc, menu_id, [target])
+        session.apply("delete_element", where)
+    else:
+        ops.duplicate_elements(doc, menu_id, [target])  # one member: a copy outside the group
+        session.apply("duplicate_element", where)
+    got = session.project.get_menu(menu_id)
+    assert got is not None
+    assert with_group_ranks(got) == with_group_ranks(doc.require_menu(menu_id))
+
+
+def test_the_groups_of_a_duplicated_menu_are_those_of_a_duplicated_selection(
+    editor: ModuleType, doc: ProjectDocument, grouped: Project
+) -> None:
+    """The phone duplicates a menu, the desktop a selection of all its elements: each copy has
+    its elements in the same groups, none of them the group of the original.
+    """
+    menu = grouped.menus[0]
+    for element in menu.elements:
+        if element.name in ("titre", "logo"):
+            element.group_id = "decor"
+    session = editor.Editor(copy.deepcopy(grouped))
+    session.apply("duplicate_menu", {"menu_id": menu.id})
+    phone = session.project.menus[1].elements
+    pasted = ops.duplicate_elements(doc, menu.id, [element.id for element in menu.elements])
+    desktop = [element for element in doc.require_menu(menu.id).elements if element.id in pasted]
+    for copied in (phone, desktop):
+        assert {element.group_id for element in copied}.isdisjoint({GROUP, "decor"})
+    shape = [
+        [element["group_id"] for element in with_group_ranks(Menu(elements=copied))[0]]
+        for copied in (phone, desktop)
+    ]
+    assert shape[0] == shape[1]
+    assert sorted(group for group in set(shape[0]) if group) == ["group 0", "group 1"]
