@@ -6,6 +6,8 @@ The rows are read back from a grab of the viewport: what the user sees, not what
 
 from __future__ import annotations
 
+import statistics
+
 import pytest
 from PySide6.QtCore import QModelIndex, QRect
 from PySide6.QtGui import QColor, QImage, QPalette
@@ -84,6 +86,22 @@ def closest(image: QImage, rect: QRect, color: QColor) -> int:
         distance(QColor(image.pixel(x, y)), color)
         for x in range(rect.left(), rect.right() + 1)
         for y in range(rect.top(), rect.bottom() + 1)
+    )
+
+
+def middle(image: QImage, rect: QRect) -> QColor:
+    """The color that most of ``rect`` has: the median of each channel of its pixels (an edge or
+    a shade that the style draws on a part of it does not change it).
+    """
+    pixels = [
+        QColor(image.pixel(x, y))
+        for x in range(rect.left(), rect.right() + 1)
+        for y in range(rect.top(), rect.bottom() + 1)
+    ]
+    return QColor(
+        int(statistics.median(color.red() for color in pixels)),
+        int(statistics.median(color.green() for color in pixels)),
+        int(statistics.median(color.blue() for color in pixels)),
     )
 
 
@@ -180,20 +198,20 @@ class TestColors:
         self, grouped_layers: LayersPanel
     ) -> None:
         # The strip with the arrow is drawn by the view, not by the delegate: the style shades it.
-        grouped_layers.set_colors(COLORS)
         grouped_layers.setCurrentItem(row(grouped_layers, GROUP))
-
-        image = grab(grouped_layers)
-
         # (three pixels wide: the arrow starts on the fourth, a little higher or lower with the
         # height that the font gives the row)
         strip = QRect(0, band(grouped_layers, GROUP, NAME).top() + 4, 3, 10)
+
+        grouped_layers.set_colors(None)
+        palette_strip = middle(grab(grouped_layers), strip)
+        grouped_layers.set_colors(COLORS)
+        image = grab(grouped_layers)
+
         assert closest(image, strip, COLORS.selected) <= 8
-        assert all(
-            distance(QColor(image.pixel(x, y)), COLORS.selected) <= 50
-            for x in range(strip.left(), strip.right() + 1)
-            for y in range(strip.top(), strip.bottom() + 1)
-        )
+        # most of it, not all: the style may draw an edge on a part of the strip
+        assert distance(middle(image, strip), COLORS.selected) <= 50
+        assert distance(palette_strip, COLORS.selected) > 50  # (what it would be without them)
 
 
 class TestDimmedAndDisabled:
