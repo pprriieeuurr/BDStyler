@@ -371,7 +371,9 @@ def extract_frame(
             deinterlace=deinterlace,
             seek_margin_s=margin,
         )
-        remaining = deadline - time.monotonic()
+        # never more than the whole: on a clock that has not moved, the rounding of the sum
+        # and of the difference can give back a hair more than ``timeout``
+        remaining = min(timeout, deadline - time.monotonic())
         if remaining <= 0:
             raise timed_out(executable, timeout)
         try:
