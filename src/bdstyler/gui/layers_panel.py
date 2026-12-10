@@ -27,6 +27,7 @@ from PySide6.QtGui import (
     QDragLeaveEvent,
     QDragMoveEvent,
     QDropEvent,
+    QKeyEvent,
     QMouseEvent,
     QPainter,
     QPaintEvent,
@@ -510,6 +511,18 @@ class LayersPanel(QTreeWidget):
             event.accept()
         else:
             super().mouseDoubleClickEvent(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        # F2 renames the current row, as the guide says, on every platform: for Qt the key that
+        # edits is F2 except on macOS, where it is Return, and F2 does nothing there.
+        if event.key() == Qt.Key.Key_F2:
+            self.flush()
+            item = self.currentItem()
+            if item is not None:
+                self.editItem(item, NAME)  # (a group has no name to edit: nothing opens)
+            event.accept()
+        else:
+            super().keyPressEvent(event)
 
     def _on_renamed(self, element_id: str, text: str) -> None:
         menu, doc = self._menu(), self._doc

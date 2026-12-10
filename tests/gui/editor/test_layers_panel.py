@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLineEdit, QWidget
+from PySide6.QtWidgets import QAbstractItemView, QApplication, QLineEdit, QWidget
 
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
@@ -568,6 +568,52 @@ class TestRename:
         editor = layers.findChild(QLineEdit)
         assert editor is not None
         assert editor.text() == "titre"
+
+    def test_f2_does_not_wait_for_the_platform_to_make_it_the_edit_key(
+        self, layers: LayersPanel
+    ) -> None:
+        # Qt makes F2 the key that edits everywhere but on macOS, where Return is: without the
+        # key among the triggers, as it is there, F2 (the key of the guide) must still edit.
+        layers.setEditTriggers(QAbstractItemView.EditTrigger.DoubleClicked)
+        click(layers, "titre")
+
+        QTest.keyClick(layers, Qt.Key.Key_F2)
+
+        editor = layers.findChild(QLineEdit)
+        assert editor is not None
+        assert editor.text() == "titre"
+
+    def test_f2_on_a_group_opens_nothing(self, grouped_layers: LayersPanel) -> None:
+        grouped_layers.setCurrentItem(row(grouped_layers, GROUP))
+
+        QTest.keyClick(grouped_layers, Qt.Key.Key_F2)
+
+        assert grouped_layers.findChild(QLineEdit) is None
+
+    def test_f2_without_a_current_row_opens_nothing(self, layers: LayersPanel) -> None:
+        layers.clearSelection()
+        layers.setCurrentItem(None)
+        assert layers.currentItem() is None
+
+        QTest.keyClick(layers, Qt.Key.Key_F2)
+
+        assert layers.findChild(QLineEdit) is None
+
+    def test_f2_while_editing_leaves_the_one_editor(self, layers: LayersPanel) -> None:
+        assert edit(layers, "logo", None) is not None
+
+        QTest.keyClick(layers, Qt.Key.Key_F2)  # reaches the panel when the editor lets it by
+
+        assert len(layers.findChildren(QLineEdit)) == 1
+
+    def test_the_other_keys_still_reach_the_view(self, layers: LayersPanel) -> None:
+        click(layers, "titre")
+        before = layers.currentItem()
+
+        QTest.keyClick(layers, Qt.Key.Key_Up)
+
+        assert layers.currentItem() is not before
+        assert layers.findChild(QLineEdit) is None
 
     def test_a_group_has_no_name_to_edit(self, grouped_layers: LayersPanel) -> None:
         grouped_layers.editItem(row(grouped_layers, GROUP), 0)
