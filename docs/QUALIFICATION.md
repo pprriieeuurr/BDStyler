@@ -1,7 +1,9 @@
 # Qualification on a set-top player
 
-One set-top player has played the test discs so far: an LG BD350, reported at first as "a fairly old
-Panasonic" (corrected on 2026-12-06). Discs 1 and 2 (trials reported on 2026-12-03): most tests pass,
+Two set-top players have played test discs so far: an LG BD350, then, on 2026-12-10, a Panasonic DP-UB150,
+which passed the whole checklist but C11 — it did not show the PGS subtitle track taken from the video, as
+BDStyler copied it up to 1.1.0; fixed in 1.1.1 and not played there since (§5). What follows is the story
+of the LG BD350, reported at first as "a fairly old Panasonic" (corrected on 2026-12-06). Discs 1 and 2 (trials reported on 2026-12-03): most tests pass,
 three fail — results, causes and fixes in §5. A third disc never reached that player (new BD-R discs were
 needed), though VLC and VideoByte play it without fault, like the previous ones; a fourth, made with
 version 0.10.0, took its place, with two more for the experimental options (§5). These three were burned
@@ -233,7 +235,7 @@ pattern, "TITRE 1 · FILM D'ESSAI" at the top left, "Temps hh:mm:ss" (time) at t
 | Audio 2 | eng | 880 Hz with beeps, in the **center** speaker (in stereo: both) | AAC 5.1 **converted** to AC-3 5.1 |
 | Subtitles 1 | fre | "FR n° k — prévu à m:ss" (due at m:ss) every 10 s from 0:05, 4 s each | SRT file, **rendered** to PGS images |
 | Subtitles 2 | eng | "EN #k — due at m:ss" | text track of the video, **extracted and rendered** |
-| Subtitles 3 | ger | "DE Nr. k — erwartet um m:ss" | PGS track of the video, **copied** |
+| Subtitles 3 | ger | "DE Nr. k — erwartet um m:ss" | PGS track of the video, **extracted and written again** (copied as it was up to 1.1.0) |
 
 Special cases among the French subtitles: no. 2 (0:15) in italics; no. 3 (0:25) **at the top** of the
 picture; no. 4 (0:35) a line too long, split into two centered lines; no. 5 (0:45), then "FR n° 5 bis —
@@ -286,7 +288,7 @@ activated: orange. On a disc made with `--interlaced` or `--fields`, "Langues (e
 | C8 | Subtitle key → track 1 "French"; ⏮ to the start of the chapter | Each "FR n° k — prévu à m:ss" appears when the burned-in time shows m:ss (± ½ s) and disappears 4 s later | **PG streams** rendered by BDStyler, timestamps | | |
 | C9 | Let it run from 0:15 to 1:20 | No. 2 in italics; no. 3 at the top; no. 4 on two centered lines; no. 5, then "5 bis" in bold above it; no. 6 "Été, à côté, œuvre" without a wrong character; nos. 7 and 8 plain. Each one stays 4 s. If anything differs, note for each number the burned-in time at which it appears and disappears | rendering, palette, positions, timestamps (DTS) | | |
 | C10 | Subtitles → track 2 "English" | "EN #k — due at m:ss" on time | text track extracted then rendered | | |
-| C11 | Subtitles → track 3 "German" | "DE Nr. k — erwartet um m:ss" on time | PGS track copied as is | | |
+| C11 | Subtitles → track 3 "German" | "DE Nr. k — erwartet um m:ss" on time | PGS track of the video, its pictures kept, written again with the timestamps of the decoder model | | |
 | C12 | Subtitles → off | Nothing is shown any more | | | |
 | C13 | Top Menu (or Menu) key | Back to the main menu | the disc's "Menu" key | | |
 | C14 | "Lire le film", ⏭ up to chapter 4, let it finish | At 4:00, back to the main menu | end of title → main menu | | |
@@ -347,7 +349,8 @@ C3 and C5 again, on the copy.
 On these discs the main menu plays a music again and again (experimental): three rising notes of 5 s each,
 then 5 s of silence, 15 times in a row in a clip of 5 minutes, which then starts again. The "Chapitres" and
 "Langues (essais)" menus are silent; the latter has a fifth button, "Audio 2, puis menu" (audio 2, then the
-menu). On a disc of 1.0.0rc1, whose clip held the music once, the LG BD350 passed this checklist but H2 (§5):
+menu). On a disc of 1.0.0rc1, whose clip held the music once, the LG BD350 passed this checklist but H2 (§5);
+on a disc of 1.0.0, a Panasonic DP-UB150 passed it whole:
 note what you hear and see, even where it is not what the table expects.
 
 | No. | Do | Expected result | What it tests | OK / KO | Notes |
@@ -484,7 +487,7 @@ delimit a packet by the start of the next one: ffmpeg shows this subtitle and th
 * **Known limit**: a PGS track **copied** from a video goes through as is. ffmpeg puts each packet of the
   source into a PES, and in Matroska a packet is a whole display set (the case of the German track, which
   plays without trouble in C11): a display set of more than 64 KiB would give the same unbounded packet.
-  Not fixed yet.
+  Fixed in 1.1.1, with the timestamps of such a track (below, "A disc of 1.0.0 on a second player").
 
 #### D1 — hypothesis, to be confirmed
 
@@ -543,7 +546,8 @@ decoding (128 Mb/s), the composition is shown at the planned time.
   arrival of its 72 KiB in one go. Hence the question asked in C9: at what times each number appears and
   disappears, and whether nos. 7 and 8 (one line) are affected too.
 * **Known limit**: the German track (**copied** PGS) keeps its original timestamps, without DTS; it only
-  has small objects and passes C11.
+  has small objects and passes C11 on this player. Another player did not show it: fixed in 1.1.1 (below,
+  "A disc of 1.0.0 on a second player").
 
 #### D1, continued — a trial to choose the fix
 
@@ -872,4 +876,52 @@ checks. BDStyler burned them on 2026-12-08 over the two BD-RE of the trials, onc
   selects that button once, before it first plays the clip (`bdmv/kept_selection.py`); a music shorter than
   5 minutes is repeated end to end in the clip, which then starts again — with its black — once every 5
   minutes at most. The judges check both (`diagnostics/semantics.py`), and H2 is rewritten for them.
-* **Not played by a player yet.**
+* **Played since by another player**, a Panasonic DP-UB150, where H2 passes (below); **not played again by
+  the LG BD350**, the player that showed the defect.
+
+### A disc of 1.0.0 on a second player, a Panasonic DP-UB150 — 2026-12-10
+
+Reported on 2026-12-10 ([issue 28](https://github.com/pprriieeuurr/BDStyler/issues/28)). Player: a
+Panasonic DP-UB150EF-K, firmware not noted. Disc: the qualification disc made with BDStyler 1.0.0, `--copy`
+and `--music`, burned by BDStyler on a BD-RE and read back identical to its image; `bdstyler-cli inspect`
+reports no problem on the image.
+
+**Results: every line of the checklist passes but C11.** The disc starts by itself; the menus, their
+navigation and their music work, H2 included (the fix of 1.0.0); the movies play smoothly, with their
+chapters, fast forward and rewind, and both audio tracks; the French and English subtitles are shown and the
+choices made in the menus applied; the video copied without re-encoding plays well; resume, frame by frame
+and the 24p output work too.
+
+**C11 fails: the German subtitles are not shown.** It is the only track that BDStyler did not write itself.
+Measured in `BDMV/STREAM/00001.m2ts` of the disc that was burned:
+
+| Track | PID | Origin | PES packets | PGS segments per PES | DTS | On this player |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1, French | 0x1200 | SRT file, rendered | 206 | 1 | yes, decoder model | works |
+| 2, English | 0x1201 | text track of the video, rendered | 195 | 1 | yes, decoder model | works |
+| 3, German | 0x1202 | PGS track of the video, **copied** | 49 | 3 or 5 (a whole display set) | **none** | **fails** |
+
+No packet of this clip is unbounded and ffmpeg's decoder shows the three tracks on time: the software checks
+saw nothing.
+
+* **Cause, as far as the disc tells**: Matroska keeps a whole display set in one packet, with a single
+  time. BDStyler copied the track straight from the video (`-c:s copy`), and ffmpeg puts each packet of its
+  source into one PES packet: several segments per PES, and no DTS. It is the known limit of discs 1 and 2
+  (above), which the LG BD350 forgives. This trial cannot tell which of the two differences the Panasonic
+  refuses.
+* **Fix (release 1.1.1)**: a PGS track of a video is no longer copied from it. The writing of the disc
+  extracts it into a `.sup` file — one read of the video for all its PGS tracks —, and
+  `bdmv/pgs.py` (`rewrite_pgs`) writes it again the way it writes the tracks BDStyler draws: every
+  composition, palette and object kept as they are and shown at the same instant, one segment per PES
+  packet, the PTS and DTS of the decoder model, an object too long for a bounded packet split below
+  0xFFEF bytes (the other known limit), and an empty composition at 0 s if the track starts later (ffmpeg
+  would otherwise bring its first subtitle back to 0). A track that BDStyler wrote comes back from this
+  byte for byte, and so does the same track once Matroska has held it
+  (`tests/bdmv/test_pgs.py`, `tests/integration/test_pgs_mux.py`, which also pins what the straight copy
+  gave).
+* **Judge**: the tool's check "timestamped per the decoder model" now reads the German track too, and asks
+  each of the three tracks for a PES packet per segment.
+* **Limit**: compositions that the source places closer to one another than the decoder model allows keep
+  their order and their display times; their decoding times then follow one another, one tick apart.
+* **Not played by a player yet**: C11 is to be run again on the Panasonic DP-UB150 with a disc of 1.1.1,
+  and on the LG BD350, which showed the track as it was.

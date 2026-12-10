@@ -75,8 +75,8 @@ share it and change it. It never shows advertising and never sends anything over
 
 ### Will my disc play on every Blu-ray player?
 
-That is the goal, but it cannot be promised yet: only one player (an LG BD350) has played BDStyler's
-discs so far. The discs follow the Blu-ray rules and are checked by independent software. Try a disc on
+That is the goal, but it cannot be promised yet: only two players (an LG BD350 and a Panasonic DP-UB150)
+have played BDStyler's discs so far. The discs follow the Blu-ray rules and are checked by independent software. Try a disc on
 your player before burning many, and report what you see.
 
 ### How much video fits on a disc?

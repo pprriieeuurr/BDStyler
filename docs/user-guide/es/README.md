@@ -14,8 +14,8 @@ pantalla muestran la interfaz en inglés; los nombres de los botones y menús se
 los muestra en español.
 
 > [!IMPORTANT]
-> BDStyler 1.0 es joven. Sus discos los comprueban programas independientes, pero **hasta ahora solo un
-> reproductor de salón los ha leído** (un LG BD350). Antes de grabar un disco importante, lee
+> BDStyler 1.0 es joven. Sus discos los comprueban programas independientes, pero **hasta ahora solo dos
+> reproductores de salón los han leído** (un LG BD350 y un Panasonic DP-UB150). Antes de grabar un disco importante, lee
 > [lo que se ha probado](../../advanced-guide/10-compatibility-and-limits.md) (en inglés) y, si puedes,
 > prueba primero con un [disco regrabable](10-burning.md#qué-disco-comprar).
 

@@ -9,7 +9,11 @@ from pathlib import Path
 import pytest
 
 from bdstyler.encoders import ffmpeg
-from bdstyler.encoders.ffmpeg import extract_text_subtitles, extraction_command
+from bdstyler.encoders.ffmpeg import (
+    extract_text_subtitles,
+    extraction_command,
+    pgs_extraction_command,
+)
 from bdstyler.subtitles import Span, read_srt
 from bdstyler.tasks import BackendUnavailableError
 
@@ -57,6 +61,16 @@ def test_the_command_maps_each_stream_to_its_own_file() -> None:
     assert command[8:] == [
         "-map", "0:3", "-c:s", "srt", "-f", "srt", "a.srt",
         "-map", "0:5", "-c:s", "srt", "-f", "srt", "b.srt",
+    ]  # fmt: skip
+
+
+def test_the_pgs_command_copies_each_stream_into_its_own_sup_file() -> None:
+    outputs = {3: Path("a.sup"), 5: Path("b.sup")}
+    command = pgs_extraction_command("ffmpeg", Path("film.mkv"), outputs)
+    assert command == [
+        "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", "film.mkv",
+        "-map", "0:3", "-c:s", "copy", "-f", "sup", "a.sup",
+        "-map", "0:5", "-c:s", "copy", "-f", "sup", "b.sup",
     ]  # fmt: skip
 
 

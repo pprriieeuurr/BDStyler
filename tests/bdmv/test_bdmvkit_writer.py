@@ -12,6 +12,7 @@ from __future__ import annotations
 import dataclasses
 import importlib
 import shutil
+import struct
 import subprocess
 import sys
 from collections.abc import Callable, Iterator, Sequence
@@ -175,6 +176,19 @@ def media(
     )
 
 
+def sup_segment(kind: int, pts: int, payload: bytes = b"") -> bytes:
+    return b"PG" + struct.pack(">IIBH", pts, pts, kind, len(payload)) + payload
+
+
+#: A PGS track as ffmpeg extracts it from a Matroska file: one empty composition at 2 s, its three
+#: segments at the same instant.
+PGS_OF_THE_SOURCE = (
+    sup_segment(0x16, 180_000, struct.pack(">HHBHBBBB", 1920, 1080, 0x10, 0, 0x80, 0, 0, 0))
+    + sup_segment(0x17, 180_000, b"\x00")
+    + sup_segment(0x80, 180_000)
+)
+
+
 def option(command: Sequence[str], name: str) -> str:
     """Value of the ``name`` option in a command line."""
     return command[list(command).index(name) + 1]
@@ -192,6 +206,9 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
         ffmpeg_error=None,
         copied_video=b"",  # packets of the video stream that a copy (-c:v copy) carries
         copy_error=None,
+        extractions=[],  # commands that extract the PGS tracks of a source
+        extracted=PGS_OF_THE_SOURCE,  # what ffmpeg finds in each of them
+        extraction_error=None,
     )
 
     def run_ffmpeg(
@@ -201,6 +218,14 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
         on_fraction: Callable[[float], None] | None = None,
         cancel: Callable[[], bool] | None = None,
     ) -> None:
+        if "sup" in command:  # extraction of the PGS tracks of a source: one file per track
+            state.extractions.append(command)
+            if state.extraction_error is not None:
+                raise FfmpegError(state.extraction_error)
+            for k, argument in enumerate(command):
+                if argument == "sup":
+                    Path(command[k + 1]).write_bytes(state.extracted)
+            return
         out = Path(command[-1])
         state.encodes.append({"command": command, "out": out, "duration_s": duration_s})
         shutil.copy(FakeDisc.template, out)  # the clip exists from the start of the encoding
@@ -835,13 +860,98 @@ class TestSubtitles:
         film = fake_kit.encodes[0]["command"]
         sup = (prepared.assets / "subtitles/t01_s01.sup").resolve()
         assert film[film.index("-i", 7) :][:2] == ["-i", str(sup)]  # 2nd input: the produced stream
+        work = fake_kit.encodes[0]["out"].parent
+        assert film[film.index("-i", 9) :][:2] == ["-i", str(work / "title01-pgs5.sup")]
         maps = [film[k + 1] for k, arg in enumerate(film) if arg == "-map"]
-        assert maps == ["[v]", "[a0]", "1:s:0", "0:5"]
+        assert maps == ["[v]", "[a0]", "1:s:0", "2:s:0"]  # never the stream of the video itself
         assert option(film, "-c:s") == "copy"
         streamids = [film[k + 1] for k, arg in enumerate(film) if arg == "-streamid"]
         assert streamids == ["0:4113", "1:4352", "2:4608", "3:4609"]  # PG: 0x1200, 0x1201
         bonus = fake_kit.encodes[1]["command"]
         assert "-c:s" not in bonus  # no subtitles: command unchanged
+
+    def test_a_pgs_track_of_the_source_is_extracted_then_written_again(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, tmp_path: Path
+    ) -> None:
+        """Copied straight from a Matroska file, it reached the disc a whole display set per PES
+        packet and without DTS: a Panasonic DP-UB150 showed nothing of it (C11).
+        """
+        fake_kit.media["film.mkv"] = media(Path("film.mkv"), pgs=(5,))
+        work = tmp_path / "travail"
+        seen: list[str] = []
+        BdmvkitWriter().write(
+            self.plan_with_subtitles(prepared),
+            prepared.assets,
+            prepared.out,
+            options=WriteOptions(work_dir=work),
+            progress=lambda message, fraction: seen.append(message),
+        )
+        film = prepared.plan.titles[0]
+        (extraction,) = fake_kit.extractions  # the bonus has no such track: nothing to extract
+        assert extraction[6:] == [
+            "-i", str(film.source),
+            "-map", "0:5", "-c:s", "copy", "-f", "sup", str(work / "title01-pgs5-source.sup"),
+        ]  # fmt: skip
+        assert not (work / "title01-pgs5-source.sup").exists()
+        written = (work / "title01-pgs5.sup").read_bytes()
+        found, offset = [], 0
+        while offset < len(written):
+            pts, dts, kind, size = struct.unpack_from(">IIBH", written, offset + 2)
+            found.append((kind, pts, dts))
+            offset += 13 + size
+        assert found == [
+            (0x16, 0, 0), (0x17, 1, 1), (0x80, 2, 2),  # the opening that the track lacked
+            (0x16, 180_000, 179_910), (0x17, 180_000, 179_911), (0x80, 179_912, 179_912),
+        ]  # fmt: skip
+        assert seen.index("Préparation des sous-titres PGS du film 1/2 : Film") < seen.index(
+            "Encodage du film 1/2 : Film"
+        )
+
+    def test_two_pgs_tracks_of_a_source_are_extracted_in_one_read(
+        self, fake_kit: SimpleNamespace, prepared: Prepared
+    ) -> None:
+        fake_kit.media["film.mkv"] = media(Path("film.mkv"), pgs=(5, 6))
+        film, bonus = self.plan_with_subtitles(prepared).titles
+        german = SubtitlePlan(source=SubtitleSource.PGS, language="ger", stream_index=6)
+        film = dataclasses.replace(film, subtitles=(film.subtitles[1], german, film.subtitles[0]))
+        plan = dataclasses.replace(prepared.plan, titles=(film, bonus))
+        BdmvkitWriter().write(plan, prepared.assets, prepared.out)
+        (extraction,) = fake_kit.extractions
+        assert [extraction[k + 1] for k, arg in enumerate(extraction) if arg == "-map"] == [
+            "0:5",
+            "0:6",
+        ]
+        command = fake_kit.encodes[0]["command"]
+        inputs = [Path(command[k + 1]).name for k, arg in enumerate(command) if arg == "-i"]
+        assert inputs == ["film.mkv", "title01-pgs5.sup", "title01-pgs6.sup", "t01_s01.sup"]
+        maps = [command[k + 1] for k, arg in enumerate(command) if arg == "-map"]
+        assert maps == ["[v]", "[a0]", "1:s:0", "2:s:0", "3:s:0"]
+
+    def test_pgs_tracks_that_ffmpeg_cannot_extract_stop_the_writing(
+        self, fake_kit: SimpleNamespace, prepared: Prepared
+    ) -> None:
+        fake_kit.media["film.mkv"] = media(Path("film.mkv"), pgs=(5,))
+        fake_kit.extraction_error = "ffmpeg s'est arrêté en erreur (code 1) : Invalid data"
+        with pytest.raises(
+            BackendError,
+            match=r"« Film » : les sous-titres PGS de film\.mkv n'ont pas pu être extraits "
+            r"\(.*Invalid data\)",
+        ):
+            BdmvkitWriter().write(self.plan_with_subtitles(prepared), prepared.assets, prepared.out)
+        assert fake_kit.encodes == [] and work_dirs(prepared.out) == []
+
+    def test_a_pgs_track_that_cannot_be_read_stops_the_writing(
+        self, fake_kit: SimpleNamespace, prepared: Prepared
+    ) -> None:
+        fake_kit.media["film.mkv"] = media(Path("film.mkv"), pgs=(5,))
+        fake_kit.extracted = b"RIFF" + bytes(20)
+        with pytest.raises(
+            BackendError,
+            match=r"« Film » : la piste de sous-titres PGS \(flux 5\) de film\.mkv est illisible "
+            r"\(Ce n'est pas un flux PGS\.\)",
+        ):
+            BdmvkitWriter().write(self.plan_with_subtitles(prepared), prepared.assets, prepared.out)
+        assert fake_kit.encodes == [] and work_dirs(prepared.out) == []
 
     def test_the_disc_declares_languages_and_the_default_track(
         self, fake_kit: SimpleNamespace, prepared: Prepared

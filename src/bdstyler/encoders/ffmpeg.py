@@ -54,6 +54,7 @@ __all__ = [
     "extraction_command",
     "find_ffmpeg",
     "frame_command",
+    "pgs_extraction_command",
     "run_ffmpeg",
 ]
 
@@ -228,6 +229,16 @@ def extraction_command(ffmpeg: str, source: Path, outputs: Mapping[int, Path]) -
     return command
 
 
+def pgs_extraction_command(ffmpeg: str, source: Path, outputs: Mapping[int, Path]) -> list[str]:
+    """Command that writes each PGS subtitle stream of ``outputs`` (index → file) as a ``.sup``
+    file, its segments as they are: a single read of the file for all the tracks.
+    """
+    command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(source)]
+    for index, out in outputs.items():
+        command += ["-map", f"0:{index}", "-c:s", "copy", "-f", "sup", str(out)]
+    return command
+
+
 def extract_text_subtitles(
     source: Path,
     outputs: Mapping[int, Path],
@@ -369,7 +380,9 @@ def extract_frame(
             deinterlace=deinterlace,
             seek_margin_s=margin,
         )
-        remaining = deadline - time.monotonic()
+        # never more than the whole: on a clock that has not moved, the rounding of the sum
+        # and of the difference can give back a hair more than ``timeout``
+        remaining = min(timeout, deadline - time.monotonic())
         if remaining <= 0:
             raise timed_out(executable, timeout)
         try:

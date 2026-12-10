@@ -2,7 +2,8 @@
 
 The PGS stream is the Blu-ray subtitle format: a sequence of "display sets", each made of
 timestamped segments (90 kHz) — composition (PCS), window (WDS), palette (PDS), run-length
-encoded image object (ODS), end (END). ffmpeg copies it as is into the clip (``-c:s copy``).
+encoded image object (ODS), end (END). ffmpeg copies it as is into the clip (``-c:s copy``), each
+segment of the ``.sup`` in its own PES packet, with the timestamps the ``.sup`` gives it.
 
 Our writer, independent of ``bdmvkit``'s (which the tests use as a judge, along with ffmpeg's
 decoder):
@@ -31,6 +32,13 @@ decoder):
 * **opening**: an empty composition at 0 s opens the stream — ffmpeg brings each input back to
   0: without it, all the subtitles would be shifted earlier by the time of the first one —;
   the PCS "frame rate" field is ``0x10``, the value common tools write whatever the frame rate.
+
+A PGS track that comes from a video is not drawn here, but it is written the same way:
+:func:`rewrite_pgs` reads its ``.sup`` (extracted by ffmpeg), keeps every composition, palette and
+object as they are, and gives each segment the timestamps of the decoder model, the objects split
+into bounded segments. Copied straight from a Matroska file, such a track reached the disc with a
+whole display set in each PES packet and no DTS: a set-top player showed nothing of it
+(docs/QUALIFICATION.md, C11 on a Panasonic DP-UB150).
 
 Pixel-by-pixel computations go through ``bytes.translate`` and big integers: C speed, without
 any dependency.
@@ -381,3 +389,143 @@ def write_pgs(
 
 def _pts(seconds: float) -> int:
     return round(seconds * 90_000)
+
+
+# --------------------------------------------------------------------------- #
+# Rewriting an existing stream
+# --------------------------------------------------------------------------- #
+_HEADER = struct.Struct(">2sIIBH")  # "PG", PTS, DTS, type, length of the payload
+_COMPOSITION_HEAD = 11  # bytes of a composition before its objects
+_OBJECT_HEAD = 4  # identifier, version and flags of an ODS, before its data
+_FIRST, _LAST = 0x80, 0x40  # flags of an ODS: first and last segment of its object
+
+
+def _read(data: bytes) -> list[list[tuple[int, int, bytes]]]:
+    """The display sets of a ``.sup``: (type, PTS, payload) of each segment, a set opened by its
+    composition. What comes before the first composition belongs to no set and is dropped.
+    """
+    sets: list[list[tuple[int, int, bytes]]] = []
+    position = 0
+    while position < len(data):
+        if position + _HEADER.size > len(data):
+            raise PgsError(tr("Flux PGS tronqué."))
+        magic, pts, _dts, kind, length = _HEADER.unpack_from(data, position)
+        position += _HEADER.size
+        payload = data[position : position + length]
+        if magic != b"PG":
+            raise PgsError(tr("Ce n'est pas un flux PGS."))
+        if len(payload) != length:
+            raise PgsError(tr("Flux PGS tronqué."))
+        position += length
+        if kind == _PCS:
+            if len(payload) < _COMPOSITION_HEAD:
+                raise PgsError(tr("Composition PGS illisible."))
+            sets.append([])
+        if sets:
+            sets[-1].append((kind, pts, payload))
+    return sets
+
+
+def _objects(segments: Sequence[tuple[int, int, bytes]]) -> list[tuple[bytes, bytes]]:
+    """(identifier and version, data) of each object of a display set, its segments joined."""
+    found: list[tuple[bytes, bytearray]] = []
+    for kind, _pts, payload in segments:
+        if kind != _ODS:
+            continue
+        if len(payload) < _OBJECT_HEAD:
+            raise PgsError(tr("Objet PGS illisible."))
+        if payload[3] & _FIRST:
+            found.append((payload[:3], bytearray()))
+        elif not found:
+            raise PgsError(tr("Objet PGS illisible."))
+        found[-1][1].extend(payload[_OBJECT_HEAD:])
+    if any(len(data) < 7 for _head, data in found):  # length, width and height
+        raise PgsError(tr("Objet PGS illisible."))
+    return [(head, bytes(data)) for head, data in found]
+
+
+def _retimed(segments: Sequence[tuple[int, int, bytes]]) -> list[_Segment]:
+    """A display set as it was read, with the timestamps of the decoder model: those of
+    :func:`_show` if it brings objects, of :func:`_clear` otherwise. A set that starts an epoch,
+    or from which a decoder may start (acquisition point), waits for the whole plane to be
+    cleared; another one for its windows only. Each object is split again into bounded segments.
+    """
+    _kind, pts, composition = segments[0]
+    width, height = struct.unpack_from(">HH", composition)
+    state = composition[7]
+    area = 0
+    for kind, _pts, payload in segments:
+        if kind == _WDS and payload:
+            if len(payload) < 1 + 9 * payload[0]:
+                raise PgsError(tr("Fenêtre PGS illisible."))
+            for number in range(payload[0]):
+                window_w, window_h = struct.unpack_from(">HH", payload, 6 + 9 * number)
+                area += window_w * window_h
+    transfer = _duration(area, _COMPOSITION_RATE)
+    objects = _objects(segments)
+    if objects:
+        pixels = sum(
+            int.from_bytes(data[3:5], "big") * int.from_bytes(data[5:7], "big")
+            for _head, data in objects
+        )
+        decode = _duration(pixels, _DECODING_RATE)
+        clearing = transfer if state == _NORMAL else _duration(width * height, _COMPOSITION_RATE)
+        start = pts - max(clearing, decode) - transfer
+        end = start + decode
+    else:
+        start = pts - transfer - _MARGIN
+        end = pts - _MARGIN
+    out: list[_Segment] = []
+    waiting = iter(objects)
+    for kind, _pts, payload in segments:
+        if kind == _PCS:
+            out.append((kind, pts, start, payload))
+        elif kind == _WDS:
+            out.append((kind, pts - transfer, start, payload))
+        elif kind == _PDS:
+            out.append((kind, start, start, payload))
+        elif kind == _ODS:
+            if not payload[3] & _FIRST:
+                continue  # written with the first segment of its object
+            head, data = next(waiting)
+            step = _MAX_SEGMENT - _OBJECT_HEAD
+            chunks = [data[offset : offset + step] for offset in range(0, len(data), step)]
+            for k, chunk in enumerate(chunks):
+                flags = (_FIRST if k == 0 else 0) | (_LAST if k == len(chunks) - 1 else 0)
+                out.append((kind, end, start, head + bytes([flags]) + chunk))
+        elif kind == _END:
+            out.append((kind, end, end, payload))
+        else:
+            out.append((kind, pts, start, payload))
+    if out[-1][0] != _END:  # a set cut short: closed all the same
+        out.append((_END, end, end, b""))
+    return out
+
+
+def rewrite_pgs(source: Path, out: Path) -> PgsStats:
+    """Writes into ``out`` the PGS stream of the ``.sup`` file ``source`` the way
+    :func:`write_pgs` writes its own: every composition, window, palette and object kept as it
+    is and shown at the same instant, each segment with the PTS and DTS of the decoder model,
+    each object in segments short enough for a bounded PES packet, and an empty composition at
+    0 s if the stream starts later (see the module). ``source`` and ``out`` may be the same file.
+
+    Sets too close for the model (a composition less than its decoding time after the previous
+    one) keep their order: their DTS follow one another, one tick apart. Raises
+    :class:`PgsError` if ``source`` is not a readable PGS stream.
+    """
+    sets = _read(source.read_bytes())
+    segments: list[_Segment] = []
+    if not sets:
+        segments += _opening((1920, 1080))
+    elif sets[0][0][1] > 0:
+        width, height = struct.unpack_from(">HH", sets[0][0][2])
+        segments += _opening((width, height))
+    displays = 0
+    for display_set in sets:
+        retimed = _retimed(display_set)
+        displays += any(kind == _ODS for kind, _pts, _dts, _payload in retimed)
+        segments += retimed
+    data = _stamp(segments)
+    out.write_bytes(data)
+    compositions = len(sets) + (1 if not sets or sets[0][0][1] > 0 else 0)
+    return PgsStats(displays=displays, compositions=compositions, size_bytes=len(data))

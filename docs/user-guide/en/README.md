@@ -10,8 +10,8 @@ chose the classic one in the Preferences, the same commands are in its menus:
 [the window](04-the-window.md#the-classic-interface) shows where.
 
 > [!IMPORTANT]
-> BDStyler 1.0 is young. Its discs are checked by independent software, but **only one set-top player
-> has played them so far** (an LG BD350). Before you burn a disc that matters, read
+> BDStyler 1.0 is young. Its discs are checked by independent software, but **only two set-top players
+> have played them so far** (an LG BD350 and a Panasonic DP-UB150). Before you burn a disc that matters, read
 > [what has been tried](../../advanced-guide/10-compatibility-and-limits.md), and try a
 > [rewritable disc](10-burning.md#which-disc-to-buy) first if you can.
 

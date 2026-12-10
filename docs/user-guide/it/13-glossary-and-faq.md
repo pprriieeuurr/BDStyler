@@ -81,8 +81,8 @@ condividerlo e modificarlo. Non mostra mai pubblicità e non invia mai niente in
 
 ### Il mio disco verrà riprodotto su tutti i lettori Blu-ray?
 
-È l'obiettivo, ma non si può ancora promettere: finora un solo lettore (un LG BD350) ha letto i dischi di
-BDStyler. I dischi seguono le regole del Blu-ray e vengono verificati da programmi indipendenti. Prova un
+È l'obiettivo, ma non si può ancora promettere: finora solo due lettori (un LG BD350 e un Panasonic
+DP-UB150) hanno letto i dischi di BDStyler. I dischi seguono le regole del Blu-ray e vengono verificati da programmi indipendenti. Prova un
 disco sul tuo lettore prima di masterizzarne molti, e racconta che cosa vedi.
 
 ### Quanto video sta su un disco?

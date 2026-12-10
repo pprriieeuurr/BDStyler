@@ -709,19 +709,24 @@ def check_pes(stream_dir: Path) -> list[Check]:
     ]
 
 
-#: PG tracks of the movie rendered by BDStyler (``bdmv/pgs.py``); the German one (0x1202) is copied.
-RENDERED_PG = {0x1200: "FR", 0x1201: "EN"}
+#: PG tracks of the movie: the French and English ones drawn by BDStyler, the German one (0x1202)
+#: a PGS track of the video, extracted then written again (``bdmv/pgs.py`` for the three).
+MOVIE_PG = {0x1200: "FR", 0x1201: "EN", 0x1202: "DE"}
 PLANE_CLEARING_MS = 64.8  # clearing a 1920 × 1080 plane at 256 Mb/s (PG decoder model)
 
 
 def check_pg_timing(film: Path) -> list[Check]:
-    """The PG tracks rendered by BDStyler carry, in the finished clip, the timestamps of the decoder
+    """The PG tracks of the movie carry, in the finished clip, the timestamps of the decoder
     model: each composition (PCS) is decoded before it is displayed (DTS), a screen at least the
     plane clearing time ahead, and the decoding times never go backwards. Disc no. 2 had no DTS;
-    its FR subtitles no. 4 and following only appeared as a flash (QUALIFICATION, C9).
+    its FR subtitles no. 4 and following only appeared as a flash (QUALIFICATION, C9). The
+    German track, a PGS track of the video, is held to it too: up to 1.1.0 it was copied as it
+    was, a whole display set per PES packet and without DTS, and a Panasonic DP-UB150 did not
+    show it (C11). Hence the last condition: a PES packet per segment, so as many packets that
+    open on an end segment as on a composition.
     """
     checks = []
-    for pid, label in RENDERED_PG.items():
+    for pid, label in MOVIE_PG.items():
         stamps = pes_stamps(film, pid)
         decoded = [s.dts if s.dts is not None else s.pts for s in stamps]
         ordered = None not in decoded and all(
@@ -732,13 +737,16 @@ def check_pg_timing(film: Path) -> list[Check]:
             (s.pts - s.dts) / 90 for s in compositions if s.pts is not None and s.dts is not None
         ]
         timed = bool(leads) and len(leads) == len(compositions) and min(leads) > 0
+        ends = sum(s.first == 0x80 for s in stamps)
+        split = ends == len(compositions) + 1
         checks.append(
             Check(
                 f"movie: {label} subtitles timestamped per the decoder model (DTS)",
-                ordered and timed and max(leads) >= PLANE_CLEARING_MS,
+                ordered and timed and split and max(leads) >= PLANE_CLEARING_MS,
                 f"{len(leads)}/{len(compositions)} compositions with DTS, decoded "
                 f"{min(leads, default=0):.1f} to {max(leads, default=0):.1f} ms before display"
-                + ("" if ordered else "; DTS going backwards"),
+                + ("" if ordered else "; DTS going backwards")
+                + ("" if split else f"; {ends} end segments in a packet of their own"),
             )
         )
     return checks

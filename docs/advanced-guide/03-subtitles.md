@@ -9,7 +9,17 @@ from three kinds of sources:
 |---|---|---|
 | an **SRT file**, added with **Add SRT…** | `path` | drawn by BDStyler, written as PGS |
 | a **text track** of the video: SubRip, ASS/SSA, WebVTT, `mov_text` (MP4), plain text | `stream_index` | extracted as SRT by ffmpeg, then drawn and written as PGS |
-| a **PGS track** of the video (from a Blu-ray copy) | `stream_index` | copied as it is, if the video is 1920 × 1080 |
+| a **PGS track** of the video (from a Blu-ray copy) | `stream_index` | its pictures kept as they are, if the video is 1920 × 1080; extracted by ffmpeg, then written again by BDStyler |
+
+A PGS track of the video keeps its pictures, their colors, their places and their times: BDStyler draws
+nothing. But it does not go onto the disc as the video holds it. A Matroska file keeps each subtitle — its
+composition, its palette, its picture — in one packet, with a single time; copied as such (what BDStyler did
+up to 1.1.0), the disc gets that whole packet at once, with no time at which to decode it, and a Panasonic
+DP-UB150 showed nothing of such a track, where an LG BD350 showed it
+([Compatibility and limits](10-compatibility-and-limits.md)). Since 1.1.1, BDStyler extracts the track
+before the clip is made (one more read of the video, for all its PGS tracks at once) and writes it the way
+it writes the tracks it draws: one segment per packet, each with the time at which a player must decode it
+and the time at which its effect shows, and a picture too large for one packet split in several.
 
 What cannot go on the disc yet is listed in the **Title** pane as **Not burned**: picture subtitles from
 DVDs (VobSub) and from television (DVB), PGS tracks made for another picture size, and subtitle files in

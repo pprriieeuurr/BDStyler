@@ -254,6 +254,28 @@ msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid "Préparation des sous-titres PGS du film {number}/{count} : {name}"
+msgstr "Preparing the PGS subtitles of title {number}/{count}: {name}"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {title} » : les sous-titres PGS de {file} n'ont pas pu être extraits "
+"({error})."
+msgstr ""
+"“{title}”: the PGS subtitles of {file} could not be extracted ({error})."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {title} » : la piste de sous-titres PGS (flux {stream}) de {file} est "
+"illisible ({error})."
+msgstr ""
+"“{title}”: the PGS subtitle track (stream {stream}) of {file} cannot be read "
+"({error})."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid "Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error})."
 msgstr "Menu “{menu}”: the music {file} could not be repeated ({error})."
 
@@ -562,6 +584,26 @@ msgstr "Subtitle screens too close together at {start:.3f} s."
 #, python-brace-format
 msgid "Écrans qui se chevauchent à {start:.3f} s."
 msgstr "Overlapping subtitle screens at {start:.3f} s."
+
+#: bdstyler/bdmv/pgs.py
+msgid "Flux PGS tronqué."
+msgstr "Truncated PGS stream."
+
+#: bdstyler/bdmv/pgs.py
+msgid "Ce n'est pas un flux PGS."
+msgstr "This is not a PGS stream."
+
+#: bdstyler/bdmv/pgs.py
+msgid "Composition PGS illisible."
+msgstr "Unreadable PGS composition."
+
+#: bdstyler/bdmv/pgs.py
+msgid "Objet PGS illisible."
+msgstr "Unreadable PGS object."
+
+#: bdstyler/bdmv/pgs.py
+msgid "Fenêtre PGS illisible."
+msgstr "Unreadable PGS window."
 
 #: bdstyler/bdmv/plan.py
 msgid "Destination : les numéros commencent à 1"
