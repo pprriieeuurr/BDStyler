@@ -194,7 +194,9 @@ def film_subtitles_en(spec: QualificationSpec = FULL) -> str:
 
 
 def film_subtitles_de(spec: QualificationSpec = FULL) -> str:
-    """German track of the movie: becomes a *PGS* track embedded in the video (copied)."""
+    """German track of the movie: becomes a *PGS* track embedded in the video, which the writing of
+    the disc extracts and writes again (copied as it was up to 1.1.0).
+    """
     return _srt(
         [
             (start, start + 4, f"DE Nr. {k} — erwartet um {clock(start)}")
