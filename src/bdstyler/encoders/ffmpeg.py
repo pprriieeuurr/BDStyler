@@ -40,6 +40,7 @@ from bdstyler.i18n import tr
 from bdstyler.tasks import BackendUnavailableError, CancelCheck, ToolError
 
 __all__ = [
+    "DEINTERLACE_FILTER",
     "FRAME_TIMEOUT_S",
     "PROGRESS_ARGUMENTS",
     "SEEK_MARGIN_S",
@@ -59,6 +60,14 @@ __all__ = [
 #: Global options added to each command: report on the standard output, without the usual
 #: status line (written to the error output, it would drown the real messages).
 PROGRESS_ARGUMENTS: Final = ("-progress", "pipe:1", "-nostats")
+#: The deinterlacer of the clips of a disc and of the preview pictures alike. ``bwdif``: better
+#: than ``yadif`` for a similar cost. ``send_frame``: one picture out for each picture in (with
+#: ``send_field`` there would be two, 50 or 59.94 a second, which a 1080 disc cannot carry).
+#: ``parity=auto``: the order of the fields that the decoded pictures say, else the top field
+#: first. ``deint=all``: every picture, the caller has decided already (the default,
+#: ``interlaced``, leaves alone the pictures that are not flagged as interlaced, which is
+#: what a file that is wrongly flagged gives).
+DEINTERLACE_FILTER: Final = "bwdif=mode=send_frame:parity=auto:deint=all"
 #: Lines of the error output quoted in the message of a failure.
 _ERROR_LINES = 6
 #: Seconds decoded before the wanted instant of a frame (see :func:`frame_command`).
@@ -295,7 +304,7 @@ def frame_command(
 
     filters = [f"select=gte(t\\,{_time_argument(time_s - _SELECT_TOLERANCE_S)})"]
     if deinterlace:
-        filters.append("bwdif=mode=send_frame:parity=auto:deint=all")
+        filters.append(DEINTERLACE_FILTER)
     # the width of the display aspect (a no-op on square pixels), then the size asked
     filters += ["scale=trunc(iw*sar/2)*2:ih,setsar=1", size]
     # one branch gives the picture, the other only reports the first picture that came

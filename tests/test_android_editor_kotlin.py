@@ -146,7 +146,11 @@ def test_each_field_set_is_a_field_that_the_editor_takes(editor: ModuleType) -> 
             assert each in fields | editor._MENU_FIELDS, each
     for field in re.findall(r'"(background\.\w+)"', text["Editor.kt"]):
         assert field in editor._MENU_FIELDS, field
-    assert set(re.findall(r'(?<![\w.])set\("(\w+)"', text["TitlesTab.kt"])) == {"name", "encoding"}
+    assert set(re.findall(r'(?<![\w.])set\("(\w+)"', text["TitlesTab.kt"])) == {
+        "name",
+        "encoding",
+        "deinterlace",
+    }
     disc = set(re.findall(r'"(\w+)" to disc\.', text["DiscTab.kt"]))
     disc |= set(re.findall(r'(?<![\w.])set\("(\w+)"', text["DiscTab.kt"]))
     assert disc == set(editor._DISC_FIELDS)

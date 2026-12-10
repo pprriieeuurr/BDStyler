@@ -2,66 +2,20 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 
-from bdstyler.bdmv.plan import AudioPlan, DiscPlan, compile_project, plan_from_json, plan_to_json
+from bdstyler.bdmv.plan import AudioPlan, compile_project, plan_from_json, plan_to_json
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
     AudioStreamInfo,
     EncodingMode,
     FrameRate,
-    MediaInfo,
     Project,
     ScanType,
-    Title,
-    TrackSelection,
-    VideoStreamInfo,
 )
 
-
-def analyze_film(
-    project: Project,
-    *,
-    codec: str = "h264",
-    frame_rate: FrameRate = FPS_23_976,
-    scan: ScanType = ScanType.PROGRESSIVE,
-    audio: list[AudioStreamInfo] | None = None,
-) -> Title:
-    """Gives the movie of the sample project an ffprobe analysis (compliant video by default)."""
-    film = project.titles[0]
-    film.media = MediaInfo(
-        path=Path("films/demo.mkv"),
-        duration_ms=3_600_000,
-        video=VideoStreamInfo(
-            index=0,
-            codec=codec,
-            profile="High",
-            level="4.1",
-            width=1920,
-            height=1080,
-            frame_rate=frame_rate,
-            scan_type=scan,
-            pixel_format="yuv420p",
-        ),
-        audio=audio
-        if audio is not None
-        else [
-            AudioStreamInfo(index=1, codec="ac3", channels=6, bit_rate=448_000, language="fre"),
-            AudioStreamInfo(index=2, codec="truehd", channels=8, language="eng"),
-        ],
-    )
-    film.audio_tracks = [
-        TrackSelection(stream_index=stream.index, language=stream.language)
-        for stream in film.media.audio
-    ]
-    return film
-
-
-def film_warnings(plan: DiscPlan, film: Title) -> set[str]:
-    return {w.code for w in plan.warnings if w.title_id == film.id}
+from .film_support import analyze_film, film_warnings
 
 
 class TestAudio:
@@ -196,7 +150,9 @@ class TestVideoWarnings:
         film = analyze_film(sample_project, frame_rate=FPS_25, scan=ScanType.INTERLACED)
         plan = compile_project(sample_project)
         found = film_warnings(plan, film)
-        assert {"title.frame_rate_converted", "title.interlaced_source"} <= found
+        # the interlaced source is deinterlaced (AUTO): no warning of a comb, a note of the filter
+        assert {"title.frame_rate_converted", "title.deinterlaced"} <= found
+        assert "title.interlaced_source" not in found
         message = next(w.message for w in plan.warnings if w.code == "title.frame_rate_converted")
         assert "25 i/s convertis en 23.976 i/s" in message
 
@@ -205,4 +161,5 @@ class TestVideoWarnings:
     ) -> None:
         film = analyze_film(sample_project)
         found = film_warnings(compile_project(sample_project), film)
-        assert not ({"title.frame_rate_converted", "title.interlaced_source"} & found)
+        silent = {"title.frame_rate_converted", "title.interlaced_source", "title.deinterlaced"}
+        assert not silent & found

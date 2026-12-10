@@ -172,6 +172,7 @@
     <string name="titles_none">Todavía no hay títulos: añada vídeos.</string>
     <string name="title_choose_video">Elegir el vídeo…</string>
     <string name="title_encoding">Codificación</string>
+    <string name="title_deinterlace">Desentrelazado</string>
     <string name="title_end">Al final</string>
     <string name="end_main_menu">Volver al menú principal</string>
     <string name="end_menu">Menú «%1$s»</string>

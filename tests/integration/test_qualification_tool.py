@@ -4,7 +4,9 @@ Short version (titles of 40 s and 20 s, compliant encoding): the whole tool runs
 project, compilation, ISO image, software checks except libbluray (titles < 180 s), test sheet.
 Run in a separate process, as the maintainer does, with the tests' "offscreen" Qt platform:
 the tool must then load a font itself. Then the same disc with its bonus copied without
-re-encoding (``--copy``), and with a music in its main menu (``--music``), without the image.
+re-encoding (``--copy``), with a music in its main menu (``--music``), with an interlaced
+title that is deinterlaced (``--interlaced``), and with a 1080i title that keeps its fields on
+a disc at 25 frames per second (``--fields``), without the image.
 """
 
 from __future__ import annotations
@@ -39,6 +41,7 @@ def test_the_quick_disc_is_built_checked_and_documented(tmp_path: Path) -> None:
     assert (out / "BDSTYLER_ESSAI.iso").is_file() and (out / "essai.bdstyler").is_file()
     sheet = (out / "fiche-de-test.md").read_text(encoding="utf-8")
     assert "| SHA-256 |" in sheet and "## Test checklist" in sheet
+    assert "### I. " not in sheet and "idet" not in sheet  # the interlaced title is an option
     assert "✗" not in sheet.split("## Player")[0]  # no software check failed
     # the clips of the three menus follow those of the two titles; their buttons hold more colors
     # than a palette, which ends at entry 254: the format keeps entry 255 transparent
@@ -98,3 +101,93 @@ def test_the_quick_disc_with_music_in_its_main_menu(tmp_path: Path) -> None:
     assert "| other menus: silent | ✓ | 2 clip(s) without sound |" in sheet
     assert "### H. " in sheet and "### G. " not in sheet
     assert "✗" not in sheet.split("## Player")[0]  # no software check failed
+
+
+def test_the_quick_disc_with_an_interlaced_title(tmp_path: Path) -> None:
+    out = tmp_path / "entrelace"
+    done = subprocess.run(
+        [sys.executable, str(TOOL), "--quick", "--interlaced", "--no-iso", "--out", str(out)],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1200,
+        check=False,
+    )  # fmt: skip
+    assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-2000:]
+    assert "RESULT: all passed" in done.stdout
+    assert "Encodage du film 3/3 : Source entrelacée" in done.stdout
+    assert "« Source entrelacée » : source entrelacée, désentrelacée à l'encodage" in done.stdout
+    sheet = (out / "fiche-de-test.md").read_text(encoding="utf-8")
+    # the source does comb (else the check on the clip would prove nothing), the clip does not
+    assert "| entrelace.mkv: pictures of two fields, the top one first (idet) | ✓ |" in sheet
+    assert "| 00003.m2ts: interlaced source deinterlaced, no comb (idet) | ✓ |" in sheet
+    assert "### I. " in sheet and "interlaced source: no combing on motion" in sheet
+    assert "### G. " not in sheet and "### H. " not in sheet
+    assert "✗" not in sheet.split("## Player")[0]  # no software check failed
+    clip = out / "BDSTYLER_ESSAI" / "BDMV" / "STREAM" / "00003.m2ts"
+    length = subprocess.run(
+        [shutil.which("ffprobe") or "ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=nokey=1:noprint_wrappers=1", str(clip)],
+        capture_output=True, text=True, timeout=120, check=True,
+    )  # fmt: skip
+    assert abs(float(length.stdout) - 20) <= 0.5  # the quick version: 20 s
+
+
+def probe(path: Path, entries: str) -> str:
+    done = subprocess.run(
+        [shutil.which("ffprobe") or "ffprobe", "-v", "error", "-select_streams", "v:0",
+         "-show_entries", entries, "-of", "default=nokey=1:noprint_wrappers=1", str(path)],
+        capture_output=True, text=True, timeout=120, check=True,
+    )  # fmt: skip
+    return done.stdout.split()[0]  # ffprobe lists a TS program's video stream twice
+
+
+def test_the_quick_disc_with_a_1080i_title(tmp_path: Path) -> None:
+    out = tmp_path / "champs"
+    done = subprocess.run(
+        [sys.executable, str(TOOL), "--quick", "--fields", "--no-iso", "--out", str(out)],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1200,
+        check=False,
+    )  # fmt: skip
+    assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-2000:]
+    assert "RESULT: all passed" in done.stdout
+    assert "Encodage du film 3/3 : Source entrelacée" in done.stdout
+    # the plan keeps the fields (and says it is experimental), it converts no rate
+    assert (
+        "« Source entrelacée » : 1080i natif, les trames de la source sont gardées" in done.stdout
+    )
+    assert "convertis en" not in done.stdout  # no "… i/s convertis en 25 i/s" warning
+    sheet = (out / "fiche-de-test.md").read_text(encoding="utf-8")
+    for name in (
+        "| entrelace.mkv: pictures of two fields, the top one first (idet) | ✓ |",
+        "| 00003.m2ts: 1080i, top field first (ffprobe field_order) | ✓ | tt |",
+        "| 00003.m2ts: fields kept, still of different times, the top one first (idet) | ✓ |",
+        "| 00003.m2ts: fields coded as MBAFF (SPS) | ✓ |",
+    ):
+        assert name in sheet, name
+    # the checklist of the 1080i title, not the one of the deinterlaced title
+    assert "### J. " in sheet and "1080i title plays, smooth motion, correct field order" in sheet
+    assert "### I. " not in sheet and "### G. " not in sheet and "### H. " not in sheet
+    assert "`--fields`, experimental, not tried on a player yet" in sheet
+    assert "✗" not in sheet.split("## Player")[0]  # no software check failed
+    stream = out / "BDSTYLER_ESSAI" / "BDMV" / "STREAM"
+    assert probe(stream / "00003.m2ts", "stream=field_order") == "tt"
+    # a disc at 25 frames per second: the three titles run at 25, the movie keeps its pictures
+    for number in (1, 2, 3):
+        assert probe(stream / f"{number:05d}.m2ts", "stream=r_frame_rate") == "25/1"
+    length = subprocess.run(
+        [shutil.which("ffprobe") or "ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=nokey=1:noprint_wrappers=1", str(stream / "00003.m2ts")],
+        capture_output=True, text=True, timeout=120, check=True,
+    )  # fmt: skip
+    assert abs(float(length.stdout) - 20) <= 0.5  # the quick version: 20 s
+
+
+@pytest.mark.parametrize("other", ["--copy", "--music", "--interlaced"])
+def test_fields_does_not_go_with_the_other_options(tmp_path: Path, other: str) -> None:
+    out = tmp_path / "refuse"
+    done = subprocess.run(
+        [sys.executable, str(TOOL), "--quick", "--fields", other, "--out", str(out)],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300,
+        check=False,
+    )  # fmt: skip
+    assert done.returncode == 2
+    assert f"--fields does not go with {other}" in done.stderr
+    assert not out.exists()  # nothing made before the refusal

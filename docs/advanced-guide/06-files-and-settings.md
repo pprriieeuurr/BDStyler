@@ -9,7 +9,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 ```text
 {
   "format": "bdstyler-project",
-  "schema_version": 4,
+  "schema_version": 5,
   "app_version": "1.1.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
@@ -30,13 +30,15 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 4 is the current one. An older project is brought up to date when it
+* **Versions**: `schema_version` 5 is the current one. An older project is brought up to date when it
   opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and
   the video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the
-  guides of the menus and the groups of their elements (a project that had none has none). A project
+  guides of the menus and the groups of their elements (a project that had none has none), schema 4 to 5
+  adds the deinterlacing of each title (`auto`, what a title without the choice does). A project
   from a later version of BDStyler is refused, with a message that says so: BDStyler 1.0, which writes
-  schema 3, refuses a schema 4 file the same way, rather than open it and drop its guides and groups when
-  it saves it again.
+  schema 3, refuses a schema 4 file the same way, and BDStyler 1.1, which writes schema 4, a schema 5 one,
+  rather than open it and drop its guides and groups, or the deinterlacing of its titles, when it saves
+  it again.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
 

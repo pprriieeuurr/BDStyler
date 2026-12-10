@@ -81,7 +81,10 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
 * **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,
   ↻ to convert), chapters (typed in, automatic every N minutes, taken from the file, or **detected** at
   the black pictures, the silences or the scene changes of the video, in one step that Undo takes back;
-  placed on the picture of the video, with a slider and steps of one picture), choice, order and
+  placed on the picture of the video, with a slider and steps of one picture), **deinterlacing** of an
+  interlaced video (automatic from the analysis, or chosen for each title; an experimental choice
+  keeps the fields and writes real 1080i on a disc at 25 or 29.97 frames per second, not tried on a player
+  yet), choice, order and
   language of the audio tracks. An audio track chosen with a menu button plays in every title started
   afterwards that has it (the disc remembers the number of the track, not its language), also on a set-top
   player that plays the first track listed whatever number is asked for.

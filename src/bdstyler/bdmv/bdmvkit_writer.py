@@ -21,9 +21,10 @@ Step 2 does not call ``bdmvkit.encode.encode_clip`` (a blocking ``subprocess.run
 progress): :func:`_clip_command` builds **the same command** — same filters, x264 settings and
 PIDs, from the functions of ``bdmvkit.encode``; a test checks this on the pinned version —
 and :func:`~bdstyler.encoders.ffmpeg.run_ffmpeg` runs it: real progress for each movie and
-immediate stop of ffmpeg on cancellation. Only intended difference: the streams are designated
+immediate stop of ffmpeg on cancellation. Only intended differences: the streams are designated
 by their absolute index (``0:2``, the one from the analysis) and not by their rank (``0:a:1``),
-which rules out cover images.
+which rules out cover images; and the filters that the plan asks for before the fit filter, the
+deinterlacer of an interlaced source (:mod:`bdstyler.bdmv.video_chain`).
 
 Encoding of the movies (``DiscPlan.video_quality``): the standard one is bdmvkit's, at constant
 quality (CRF 19); "high" lowers the CRF to 17 and changes nothing else (preset, x264 Blu-ray
@@ -96,6 +97,7 @@ from bdstyler.bdmv.plan import (
     TitlePlan,
 )
 from bdstyler.bdmv.stream_memory import remembered_streams
+from bdstyler.bdmv.video_chain import coding_args, pre_filters, video_graph
 from bdstyler.bdmv.video_copy import VideoCopyError, align_chapters, copy_problems, scan_video
 from bdstyler.encoders.ffmpeg import FfmpegError, run_ffmpeg
 from bdstyler.encoders.ffprobe import ProbeError, probe_media
@@ -261,18 +263,26 @@ def _clip_command(
 ) -> list[str]:
     """ffmpeg command for a movie's clip: the one of ``bdmvkit.encode.encode_clip`` (0.8.0).
 
-    The picture is fitted to the 1920×1080 frame; the encoded audio is padded with silence so
-    that the video alone decides the end (``-t``: its duration); a track without a source stream
-    becomes silence; chapter starts become key frames; each stream gets the PID that the
-    playlists cite. The video is encoded at the job's average rate if it has one (``bitrate`` of
-    ``encode_clip``), otherwise at constant quality: CRF 17 rather than 19 if ``high``.
+    The picture is fitted to the 1920×1080 frame, after the filters that the plan asks for
+    (:func:`~bdstyler.bdmv.video_chain.pre_filters`: the deinterlacer, which must come first);
+    the encoded audio is padded with silence so that the video alone decides the end (``-t``:
+    its duration); a track without a source stream becomes silence; chapter starts become key
+    frames; each stream gets the PID that the playlists cite. The video is encoded at the job's
+    average rate if it has one (``bitrate`` of ``encode_clip``), otherwise at constant quality:
+    CRF 17 rather than 19 if ``high``; its x264 settings code the fields of the source instead of
+    flagging whole pictures interlaced when the plan keeps them (EXPERIMENTAL,
+    :func:`~bdstyler.bdmv.video_chain.coding_args`).
 
     A video copied as it is (``job.copy``) is taken without a filter and copied (``-c:v copy``):
     no chapter becomes a key frame, the writing moves them onto the copy's IDR pictures.
     """
     title = job.title
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(title.source)]
-    graph = [] if job.copy else [f"[0:{job.video_stream}]{encode.fit_filter(fps)}[v]"]
+    graph = (
+        []
+        if job.copy
+        else [video_graph(job.video_stream, pre_filters(title, fps), encode.fit_filter(fps))]
+    )
     sound: list[str] = []
     codecs: list[str] = []
     silence: int | None = None  # number of the "silence" input, added only once
@@ -307,6 +317,7 @@ def _clip_command(
         video = encode.video_args(fps, formats.MAX_VIDEO_BPS, draft, keys, bitrate=rate)
         if high and not draft and rate is None:
             video = _with_crf(video, _HIGH_CRF)
+        video = coding_args(video, title)
     command += [*video, *codecs]
     if job.subtitles:
         command += ["-c:s", "copy"]

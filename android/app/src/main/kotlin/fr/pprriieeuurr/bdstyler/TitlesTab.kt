@@ -140,6 +140,12 @@ private fun TitleDetails(editor: EditorContext, title: TitleState) {
         title.encoding,
         { set("encoding", it) },
     )
+    ChoiceField(
+        stringResource(R.string.title_deinterlace),
+        editor.choices.list("deinterlaces"),
+        title.deinterlace,
+        { set("deinterlace", it) },
+    )
     EndAction(editor, title)
     Chapters(editor, title)
     Audio(editor, title)

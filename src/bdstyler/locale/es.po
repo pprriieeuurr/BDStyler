@@ -453,6 +453,55 @@ msgstr "ninguna pista de audio: se añadirá silencio"
 msgid "durée inconnue"
 msgstr "duración desconocida"
 
+#: bdstyler/bdmv/field_coding.py
+msgid "la trame du haut"
+msgstr "el campo superior"
+
+#: bdstyler/bdmv/field_coding.py
+msgid "la trame du bas"
+msgstr "el campo inferior"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "disque à {rate} i/s, il faut 25 ou 29.97 i/s"
+msgstr "disco a {rate} fps, hacen falta 25 o 29.97 fps"
+
+#: bdstyler/bdmv/field_coding.py bdstyler/bdmv/plan.py
+msgid "titre non analysé"
+msgstr "título sin analizar"
+
+#: bdstyler/bdmv/field_coding.py
+msgid "source non annoncée entrelacée"
+msgstr "fuente no marcada como entrelazada"
+
+#: bdstyler/bdmv/field_coding.py
+msgid "ordre des trames inconnu (analysez de nouveau le fichier)"
+msgstr "orden de los campos desconocido (analice de nuevo el archivo)"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "image de {width}×{height}, il faut 1920×1080"
+msgstr "imagen de {width}×{height}, hace falta 1920×1080"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "cadence de la source inconnue, le disque est à {disc} i/s"
+msgstr "velocidad de imagen de la fuente desconocida, el disco va a {disc} fps"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "source à {source} i/s, le disque est à {disc} i/s"
+msgstr "fuente a {source} fps, el disco va a {disc} fps"
+
+#: bdstyler/bdmv/field_coding.py
+msgid "format des couleurs inconnu"
+msgstr "formato de color desconocido"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "couleurs en {format}, il faut du 4:2:0"
+msgstr "colores en {format}, hace falta 4:2:0"
+
 #: bdstyler/bdmv/h264.py
 msgid "ce n'est pas un jeu de paramètres de séquence (SPS)"
 msgstr "no es un conjunto de parámetros de secuencia (SPS)"
@@ -614,6 +663,36 @@ msgstr ""
 "eliminados: el movimiento puede dar saltos)."
 
 #: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"1080i natif, les trames de la source sont gardées ({first} en premier) : "
+"expérimental, non essayé sur une platine."
+msgstr ""
+"1080i nativo, se conservan los campos de la fuente ({first} primero): "
+"experimental, aún no probado en un reproductor."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"1080i natif impossible ({reasons}) : la vidéo est traitée comme en mode "
+"automatique."
+msgstr ""
+"1080i nativo imposible ({reasons}): el vídeo se trata como en el modo "
+"automático."
+
+#: bdstyler/bdmv/plan.py
+msgid "source entrelacée, désentrelacée à l'encodage (bwdif)."
+msgstr "fuente entrelazada, desentrelazada al codificar (bwdif)."
+
+#: bdstyler/bdmv/plan.py
+msgid ""
+"désentrelacement forcé : la source n'est pas annoncée entrelacée (légère "
+"perte de netteté verticale)."
+msgstr ""
+"desentrelazado forzado: la fuente no está marcada como entrelazada (ligera "
+"pérdida de nitidez vertical)."
+
+#: bdstyler/bdmv/plan.py
 msgid ""
 "source entrelacée, encodée sans désentrelacement (effet de peigne possible)."
 msgstr ""
@@ -628,8 +707,12 @@ msgstr ""
 "experimental del título."
 
 #: bdstyler/bdmv/plan.py
-msgid "titre non analysé"
-msgstr "título sin analizar"
+msgid "désentrelacement demandé"
+msgstr "desentrelazado solicitado"
+
+#: bdstyler/bdmv/plan.py
+msgid "1080i natif demandé"
+msgstr "1080i nativo solicitado"
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -841,6 +924,15 @@ msgid ""
 msgstr ""
 "Botón «{label}»: solo se conserva el primer destino (un botón de disco solo "
 "hace un salto)."
+
+#: bdstyler/bdmv/video_chain.py
+#, python-brace-format
+msgid ""
+"« {title} » : les réglages x264 de la bibliothèque ne déclarent pas d'images "
+"entrelacées à cette cadence, le 1080i natif ne peut pas y être écrit."
+msgstr ""
+"«{title}»: los ajustes de x264 de la biblioteca no declaran imágenes "
+"entrelazadas a esta velocidad, no se puede escribir 1080i nativo con ellos."
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -2493,6 +2585,41 @@ msgid "copiée sans ré-encodage si son examen le permet (expérimental)"
 msgstr "copiado sin recodificar si su examen lo permite (experimental)"
 
 #: bdstyler/core/media_import.py
+#, python-brace-format
+msgid ""
+"1080i natif, les trames sont gardées ({first} en premier ; expérimental)"
+msgstr "1080i nativo, se conservan los campos ({first} primero; experimental)"
+
+#: bdstyler/core/media_import.py
+msgid "désentrelacée à l'encodage (bwdif)"
+msgstr "desentrelazado al codificar (bwdif)"
+
+#: bdstyler/core/media_import.py
+msgid ""
+"forcé, bien que la source ne soit pas annoncée entrelacée (légère perte de "
+"netteté verticale)"
+msgstr ""
+"forzado, aunque la fuente no esté marcada como entrelazada (ligera pérdida "
+"de nitidez vertical)"
+
+#: bdstyler/core/media_import.py
+msgid ""
+"aucun, la source entrelacée est encodée telle quelle (effet de peigne "
+"possible)"
+msgstr ""
+"ninguno, la fuente entrelazada se codifica tal cual (posible efecto peine)"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "1080i natif impossible ({reasons})"
+msgstr "1080i nativo imposible ({reasons})"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "Désentrelacement : {fate}"
+msgstr "Desentrelazado: {fate}"
+
+#: bdstyler/core/media_import.py
 msgid ""
 "Emplacement libre : choisissez sa vidéo (clic droit sur le titre). Les "
 "boutons qui mènent à ce titre la liront."
@@ -3633,6 +3760,72 @@ msgstr "Plantilla ilegible: {error}"
 #: bdstyler/core/user_templates.py
 msgid "Aucun dossier de modèles."
 msgstr "No hay ninguna carpeta de plantillas."
+
+#: bdstyler/core/video_choices.py
+msgid "Automatique (selon l'analyse)"
+msgstr "Automático (según el análisis)"
+
+#: bdstyler/core/video_choices.py
+msgid ""
+"Désentrelace les vidéos que l'analyse annonce entrelacées (caméscope, "
+"capture de télévision ou de DVD) et laisse les autres telles quelles. "
+"L'ordre des trames est lu dans le flux ; à défaut, la trame du haut passe "
+"pour la première. Une source télécinée (pull-down) n'est pas reconnue ; une "
+"vidéo progressive enregistrée dans un flux entrelacé (PsF) est désentrelacée "
+"pour rien : « Ne pas désentrelacer » la laisse intacte."
+msgstr ""
+"Desentrelaza los vídeos que el análisis indica como entrelazados "
+"(videocámara, captura de televisión o de DVD) y deja los demás tal cual. El "
+"orden de los campos se lee del flujo; si no lo indica, se supone que el "
+"campo superior va primero. Una fuente telecinada (pulldown) no se reconoce; "
+"un vídeo progresivo grabado en un flujo entrelazado (PsF) se desentrelaza "
+"sin necesidad: «No desentrelazar» lo deja intacto."
+
+#: bdstyler/core/video_choices.py
+msgid "Ne pas désentrelacer"
+msgstr "No desentrelazar"
+
+#: bdstyler/core/video_choices.py
+msgid ""
+"La vidéo est encodée telle qu'elle est : une source entrelacée garde son "
+"effet de peigne sur les mouvements."
+msgstr ""
+"El vídeo se codifica tal cual: una fuente entrelazada conserva su efecto "
+"peine en los movimientos."
+
+#: bdstyler/core/video_choices.py
+msgid "Toujours désentrelacer"
+msgstr "Desentrelazar siempre"
+
+#: bdstyler/core/video_choices.py
+msgid ""
+"Désentrelace aussi une vidéo annoncée progressive, pour un fichier mal "
+"étiqueté qui montre un effet de peigne. Sur une vraie vidéo progressive, "
+"l'image perd un peu de netteté verticale."
+msgstr ""
+"Desentrelaza también un vídeo indicado como progresivo, para un archivo mal "
+"etiquetado que muestra efecto peine. En un vídeo realmente progresivo, la "
+"imagen pierde un poco de nitidez vertical."
+
+#: bdstyler/core/video_choices.py
+msgid "Garder les trames (expérimental)"
+msgstr "Conservar los campos (experimental)"
+
+#: bdstyler/core/video_choices.py
+msgid ""
+"EXPÉRIMENTAL, non essayé sur une platine. Garde les trames d'une source "
+"entrelacée et écrit un vrai 1080i, au lieu de la désentrelacer. Il faut un "
+"disque à 25 ou 29.97 i/s (réglage du fichier du projet, voir le guide "
+"avancé), une source en 1920×1080, de même cadence que le disque, en 4:2:0 et "
+"dont l'ordre des trames est lu dans le flux. Sinon, le titre est traité "
+"comme en mode automatique et le plan dit pourquoi."
+msgstr ""
+"EXPERIMENTAL, aún no probado en un reproductor. Conserva los campos de una "
+"fuente entrelazada y escribe 1080i real, en vez de desentrelazarla. Hace "
+"falta un disco a 25 o 29.97 fps (ajuste del archivo del proyecto, véase la "
+"guía avanzada), una fuente de 1920×1080 a la misma velocidad que el disco, "
+"en 4:2:0, cuyo orden de campos se lee en el flujo. Si no, el título se trata "
+"como en el modo automático y el plan dice por qué."
 
 #: bdstyler/encoders/detection.py
 #, python-brace-format
@@ -7450,6 +7643,10 @@ msgstr "Reproducción"
 #: bdstyler/gui/title_panel.py
 msgid "À la fin"
 msgstr "Al final"
+
+#: bdstyler/gui/title_panel.py
+msgid "Désentrelacement"
+msgstr "Desentrelazado"
 
 #: bdstyler/gui/title_panel.py
 msgid "Pistes audio"

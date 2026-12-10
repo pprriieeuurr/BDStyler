@@ -7,7 +7,8 @@
   it (its picture is the fake's, whose colour is the instant);
 * ``make_panel`` builds the "Title" panel on the ``film`` and ``doc`` of the test module, as the
   window wires it;
-* ``choose_encoding`` picks a mode in the "Video" combo of a title panel;
+* ``choose_encoding`` picks a mode in the "Video" combo of a title panel, ``choose_deinterlace``
+  a choice in its "Deinterlacing" one;
 * ``fake_detection`` takes the place of the task and of ffmpeg in the detection of chapters of
   the chapter editor: it finds what the test says, at once, and records what was asked;
 * ``picker_answers``, ``choose_button`` and ``with_a_thumbnail`` stand for the dialog that chooses
@@ -59,7 +60,7 @@ from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.recovery import RecoveryDialog
 from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.i18n import tr
-from bdstyler.models import Chapter, EncodingMode, Project, Title
+from bdstyler.models import Chapter, Deinterlace, EncodingMode, Project, Title
 from bdstyler.tasks import CancelCheck, OperationCancelled, TaskContext
 
 #: Windows held by reference cycles of their own: only the cyclic garbage collector frees them
@@ -443,6 +444,21 @@ def choose_encoding() -> Callable[[TitlePanel, EncodingMode], None]:
     def choose(panel: TitlePanel, mode: EncodingMode) -> None:
         combo = panel.encoding_combo
         index = next(i for i in range(combo.count()) if combo.value_at(i) is mode)
+        combo.setCurrentIndex(index)
+        combo.activated.emit(index)
+
+    return choose
+
+
+@pytest.fixture
+def choose_deinterlace() -> Callable[[TitlePanel, Deinterlace], None]:
+    """``choose_deinterlace(panel, choice)``: picks ``choice`` in the "Deinterlacing" combo of a
+    title panel as a click on its list does.
+    """
+
+    def choose(panel: TitlePanel, choice: Deinterlace) -> None:
+        combo = panel.deinterlace_combo
+        index = next(i for i in range(combo.count()) if combo.value_at(i) is choice)
         combo.setCurrentIndex(index)
         combo.activated.emit(index)
 

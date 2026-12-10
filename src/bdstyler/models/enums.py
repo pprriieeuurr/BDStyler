@@ -116,6 +116,18 @@ class EncodingMode(StrEnum):
     TRANSCODE = "transcode"  # the video always encoded, even compliant (sound as AUTO)
 
 
+class Deinterlace(StrEnum):
+    """What an encoded title does against interlaced video (the picture made of two fields)."""
+
+    AUTO = "auto"  # deinterlaced when the analysis of the source says it is interlaced
+    OFF = "off"  # never: the fields are encoded as they come, a comb shows on the motion
+    ON = "on"  # always, whatever the analysis says: for a file that is wrongly flagged
+    #: EXPERIMENTAL, never chosen by ``AUTO``: keep the fields and write real 1080i (a disc at 25
+    #: or 29.97 pictures a second only, a source of the same rate that needs no scaling); a title
+    #: that cannot be written that way is treated as ``AUTO`` and the plan says why.
+    FIELDS = "fields"
+
+
 class DiscType(StrEnum):
     """Recordable disc the project is burned on: one layer or two."""
 
@@ -154,3 +166,10 @@ class SubtitleColor(StrEnum):
 class ScanType(StrEnum):
     PROGRESSIVE = "progressive"
     INTERLACED = "interlaced"
+
+
+class FieldOrder(StrEnum):
+    """Which field of an interlaced picture is shown first (the one that comes first in time)."""
+
+    TFF = "tff"  # the top field first
+    BFF = "bff"  # the bottom field first

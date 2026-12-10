@@ -12,8 +12,8 @@ The **Checks** list of the **Compile disc** dialog — and `bdstyler-cli validat
   same time, buttons outside their menu, arrows and actions that lead nowhere, missing files, menus without
   a button…
 * the **plan of the disc**: what each video, sound track and subtitle track will become, and what will be
-  lost on the way (a frame rate converted, an interlaced video, a lossless track turned into AC-3, a copy
-  refused);
+  lost on the way (a frame rate converted, an interlaced video deinterlaced, kept as fields (experimental) or left interlaced when you asked for it, a
+  lossless track turned into AC-3, a copy refused);
 * the **limits of the disc writer**: the frame rate of the disc, the size of the menus, the room left for
   the video **Fitted to the disc**;
 * the **tools**: ffmpeg and ffprobe found, and an ffmpeg with x264 (`libx264`);

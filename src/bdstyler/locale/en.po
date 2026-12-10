@@ -449,6 +449,55 @@ msgstr "no audio track: silence will be added"
 msgid "durée inconnue"
 msgstr "unknown duration"
 
+#: bdstyler/bdmv/field_coding.py
+msgid "la trame du haut"
+msgstr "the top field"
+
+#: bdstyler/bdmv/field_coding.py
+msgid "la trame du bas"
+msgstr "the bottom field"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "disque à {rate} i/s, il faut 25 ou 29.97 i/s"
+msgstr "disc at {rate} fps, 25 or 29.97 fps needed"
+
+#: bdstyler/bdmv/field_coding.py bdstyler/bdmv/plan.py
+msgid "titre non analysé"
+msgstr "title not analyzed"
+
+#: bdstyler/bdmv/field_coding.py
+msgid "source non annoncée entrelacée"
+msgstr "source not announced as interlaced"
+
+#: bdstyler/bdmv/field_coding.py
+msgid "ordre des trames inconnu (analysez de nouveau le fichier)"
+msgstr "order of the fields unknown (analyze the file again)"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "image de {width}×{height}, il faut 1920×1080"
+msgstr "picture of {width}×{height}, 1920×1080 needed"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "cadence de la source inconnue, le disque est à {disc} i/s"
+msgstr "source frame rate unknown, the disc is at {disc} fps"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "source à {source} i/s, le disque est à {disc} i/s"
+msgstr "source at {source} fps, the disc is at {disc} fps"
+
+#: bdstyler/bdmv/field_coding.py
+msgid "format des couleurs inconnu"
+msgstr "color format unknown"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "couleurs en {format}, il faut du 4:2:0"
+msgstr "colors in {format}, 4:2:0 needed"
+
 #: bdstyler/bdmv/h264.py
 msgid "ce n'est pas un jeu de paramètres de séquence (SPS)"
 msgstr "not a sequence parameter set (SPS)"
@@ -605,6 +654,36 @@ msgstr ""
 "dropped: motion may judder)."
 
 #: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"1080i natif, les trames de la source sont gardées ({first} en premier) : "
+"expérimental, non essayé sur une platine."
+msgstr ""
+"native 1080i, the fields of the source are kept ({first} first): "
+"experimental, not tried on a player yet."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"1080i natif impossible ({reasons}) : la vidéo est traitée comme en mode "
+"automatique."
+msgstr ""
+"native 1080i impossible ({reasons}): the video is treated as in the "
+"automatic mode."
+
+#: bdstyler/bdmv/plan.py
+msgid "source entrelacée, désentrelacée à l'encodage (bwdif)."
+msgstr "interlaced source, deinterlaced when encoding (bwdif)."
+
+#: bdstyler/bdmv/plan.py
+msgid ""
+"désentrelacement forcé : la source n'est pas annoncée entrelacée (légère "
+"perte de netteté verticale)."
+msgstr ""
+"deinterlacing forced: the source is not announced as interlaced (slight loss "
+"of vertical sharpness)."
+
+#: bdstyler/bdmv/plan.py
 msgid ""
 "source entrelacée, encodée sans désentrelacement (effet de peigne possible)."
 msgstr ""
@@ -619,8 +698,12 @@ msgstr ""
 "of the title."
 
 #: bdstyler/bdmv/plan.py
-msgid "titre non analysé"
-msgstr "title not analyzed"
+msgid "désentrelacement demandé"
+msgstr "deinterlacing requested"
+
+#: bdstyler/bdmv/plan.py
+msgid "1080i natif demandé"
+msgstr "native 1080i requested"
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -833,6 +916,15 @@ msgid ""
 msgstr ""
 "Button “{label}”: only the first destination is kept (a disc button makes a "
 "single jump)."
+
+#: bdstyler/bdmv/video_chain.py
+#, python-brace-format
+msgid ""
+"« {title} » : les réglages x264 de la bibliothèque ne déclarent pas d'images "
+"entrelacées à cette cadence, le 1080i natif ne peut pas y être écrit."
+msgstr ""
+"“{title}”: the x264 settings of the library do not declare interlaced "
+"pictures at this frame rate, native 1080i cannot be written with them."
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -2465,6 +2557,40 @@ msgid "copiée sans ré-encodage si son examen le permet (expérimental)"
 msgstr "copied without re-encoding if its check allows it (experimental)"
 
 #: bdstyler/core/media_import.py
+#, python-brace-format
+msgid ""
+"1080i natif, les trames sont gardées ({first} en premier ; expérimental)"
+msgstr "native 1080i, the fields are kept ({first} first; experimental)"
+
+#: bdstyler/core/media_import.py
+msgid "désentrelacée à l'encodage (bwdif)"
+msgstr "deinterlaced when encoding (bwdif)"
+
+#: bdstyler/core/media_import.py
+msgid ""
+"forcé, bien que la source ne soit pas annoncée entrelacée (légère perte de "
+"netteté verticale)"
+msgstr ""
+"forced, although the source is not announced as interlaced (slight loss of "
+"vertical sharpness)"
+
+#: bdstyler/core/media_import.py
+msgid ""
+"aucun, la source entrelacée est encodée telle quelle (effet de peigne "
+"possible)"
+msgstr "none, the interlaced source is encoded as it is (combing possible)"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "1080i natif impossible ({reasons})"
+msgstr "native 1080i impossible ({reasons})"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "Désentrelacement : {fate}"
+msgstr "Deinterlacing: {fate}"
+
+#: bdstyler/core/media_import.py
 msgid ""
 "Emplacement libre : choisissez sa vidéo (clic droit sur le titre). Les "
 "boutons qui mènent à ce titre la liront."
@@ -3596,6 +3722,72 @@ msgstr "Unreadable template: {error}"
 #: bdstyler/core/user_templates.py
 msgid "Aucun dossier de modèles."
 msgstr "There is no folder for templates."
+
+#: bdstyler/core/video_choices.py
+msgid "Automatique (selon l'analyse)"
+msgstr "Automatic (from the analysis)"
+
+#: bdstyler/core/video_choices.py
+msgid ""
+"Désentrelace les vidéos que l'analyse annonce entrelacées (caméscope, "
+"capture de télévision ou de DVD) et laisse les autres telles quelles. "
+"L'ordre des trames est lu dans le flux ; à défaut, la trame du haut passe "
+"pour la première. Une source télécinée (pull-down) n'est pas reconnue ; une "
+"vidéo progressive enregistrée dans un flux entrelacé (PsF) est désentrelacée "
+"pour rien : « Ne pas désentrelacer » la laisse intacte."
+msgstr ""
+"Deinterlaces the videos that the analysis reports as interlaced (camcorder, "
+"TV or DVD capture) and leaves the others as they are. The order of the "
+"fields is read from the stream; failing that, the top field is taken to come "
+"first. A telecined source (pull-down) is not recognised; a progressive video "
+"recorded in an interlaced stream (PsF) is deinterlaced for nothing: “Do not "
+"deinterlace” leaves it untouched."
+
+#: bdstyler/core/video_choices.py
+msgid "Ne pas désentrelacer"
+msgstr "Do not deinterlace"
+
+#: bdstyler/core/video_choices.py
+msgid ""
+"La vidéo est encodée telle qu'elle est : une source entrelacée garde son "
+"effet de peigne sur les mouvements."
+msgstr ""
+"The video is encoded as it is: an interlaced source keeps its combing on "
+"movement."
+
+#: bdstyler/core/video_choices.py
+msgid "Toujours désentrelacer"
+msgstr "Always deinterlace"
+
+#: bdstyler/core/video_choices.py
+msgid ""
+"Désentrelace aussi une vidéo annoncée progressive, pour un fichier mal "
+"étiqueté qui montre un effet de peigne. Sur une vraie vidéo progressive, "
+"l'image perd un peu de netteté verticale."
+msgstr ""
+"Also deinterlaces a video reported as progressive, for a wrongly labelled "
+"file that shows combing. On a truly progressive video, the picture loses a "
+"little vertical sharpness."
+
+#: bdstyler/core/video_choices.py
+msgid "Garder les trames (expérimental)"
+msgstr "Keep the fields (experimental)"
+
+#: bdstyler/core/video_choices.py
+msgid ""
+"EXPÉRIMENTAL, non essayé sur une platine. Garde les trames d'une source "
+"entrelacée et écrit un vrai 1080i, au lieu de la désentrelacer. Il faut un "
+"disque à 25 ou 29.97 i/s (réglage du fichier du projet, voir le guide "
+"avancé), une source en 1920×1080, de même cadence que le disque, en 4:2:0 et "
+"dont l'ordre des trames est lu dans le flux. Sinon, le titre est traité "
+"comme en mode automatique et le plan dit pourquoi."
+msgstr ""
+"EXPERIMENTAL, not tried on a player yet. Keeps the fields of an interlaced "
+"source and writes real 1080i, instead of deinterlacing it. It needs a disc "
+"at 25 or 29.97 fps (a setting of the project file, see the advanced guide), "
+"a 1920×1080 source at the same frame rate as the disc, in 4:2:0, whose order "
+"of fields is read from the stream. Otherwise the title is treated as in the "
+"automatic mode and the plan says why."
 
 #: bdstyler/encoders/detection.py
 #, python-brace-format
@@ -7370,6 +7562,10 @@ msgstr "Playback"
 #: bdstyler/gui/title_panel.py
 msgid "À la fin"
 msgstr "At the end"
+
+#: bdstyler/gui/title_panel.py
+msgid "Désentrelacement"
+msgstr "Deinterlacing"
 
 #: bdstyler/gui/title_panel.py
 msgid "Pistes audio"

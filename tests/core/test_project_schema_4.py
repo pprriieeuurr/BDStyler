@@ -1,4 +1,9 @@
-"""Schema 4 of the project file: menu guides and element groups, and what became of the others."""
+"""Schema 4 of the project file: menu guides and element groups, and what became of the others.
+
+The current schema (5, the deinterlacing of a title) has its own file, ``test_project_schema_5.py``;
+what follows holds for the file of every schema after the 4th too, so it reads the schema from
+``Project.SCHEMA_VERSION``.
+"""
 
 from __future__ import annotations
 
@@ -60,13 +65,13 @@ def written(data: Any, path: Path) -> Path:
 
 
 class TestVersion:
-    def test_the_schema_is_4(self) -> None:
-        assert Project.SCHEMA_VERSION == 4
+    def test_the_schema_has_not_gone_back_before_the_guides(self) -> None:
+        assert Project.SCHEMA_VERSION >= 4
 
-    def test_a_saved_file_says_so(self, sample_project: Project, tmp_path: Path) -> None:
+    def test_a_saved_file_says_its_schema(self, sample_project: Project, tmp_path: Path) -> None:
         path = tmp_path / "p.bdstyler"
         save_project(sample_project, path)
-        assert '"schema_version": 4' in path.read_text(encoding="utf-8")
+        assert f'"schema_version": {Project.SCHEMA_VERSION}' in path.read_text(encoding="utf-8")
 
     def test_every_schema_before_it_has_a_migration(self) -> None:
         """A bump without its migration would make every older file unreadable."""
@@ -86,13 +91,13 @@ class TestOlderFiles:
         assert all(element.group_id is None for menu in loaded.menus for element in menu.elements)
         assert project_from_dict(as_schema_3(sample_project)) == sample_project  # nothing else
 
-    def test_a_schema_3_file_is_saved_again_as_schema_4(
+    def test_a_schema_3_file_is_saved_again_in_the_current_schema_with_the_new_keys(
         self, sample_project: Project, tmp_path: Path
     ) -> None:
         path = written(as_schema_3(sample_project), tmp_path / "v1.bdstyler")
         save_project(load_project(path), path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == 4
+        assert data["schema_version"] == Project.SCHEMA_VERSION
         assert data["project"]["menus"][0]["guides"] == []
         assert data["project"]["menus"][0]["elements"][0]["group_id"] is None
 
@@ -125,17 +130,20 @@ class TestOlderFiles:
 
 
 class TestNewerFiles:
-    @pytest.mark.parametrize("schema", [5, 6, 99])
-    def test_a_later_schema_is_refused(self, decorated: Project, schema: int) -> None:
+    @pytest.mark.parametrize("ahead", [1, 2, 94])
+    def test_a_later_schema_is_refused(self, decorated: Project, ahead: int) -> None:
+        schema = Project.SCHEMA_VERSION + ahead
         data = project_to_dict(decorated)
         data["schema_version"] = schema
         with pytest.raises(ProjectFormatError, match="plus récente") as refused:
             project_from_dict(data)
-        assert f"schéma {schema}" in str(refused.value) and "jusqu'au schéma 4" in str(
-            refused.value
+        assert f"schéma {schema}" in str(refused.value) and (
+            f"jusqu'au schéma {Project.SCHEMA_VERSION}" in str(refused.value)
         )
 
-    def test_a_schema_4_file_is_read_back_equal(self, decorated: Project, tmp_path: Path) -> None:
+    def test_guides_and_groups_are_read_back_equal(
+        self, decorated: Project, tmp_path: Path
+    ) -> None:
         path = tmp_path / "p.bdstyler"
         save_project(decorated, path)
         loaded = load_project(path)
@@ -198,14 +206,14 @@ def movie() -> Project:
 
 
 class TestTemplates:
-    def test_a_saved_template_says_schema_4_and_keeps_guides_and_groups(
+    def test_a_saved_template_says_its_schema_and_keeps_guides_and_groups(
         self, movie: Project, tmp_path: Path
     ) -> None:
         path = tmp_path / "t.bdtemplate"
         write_template(path, movie, "Mon modèle")
         with zipfile.ZipFile(path) as archive:
             data = json.loads(archive.read("template.json"))
-        assert data["schema_version"] == 4
+        assert data["schema_version"] == Project.SCHEMA_VERSION
         assert data["project"]["menus"][0]["guides"][1] == {
             "orientation": "horizontal",
             "position": 90,
@@ -245,7 +253,7 @@ class TestTemplates:
         path = tmp_path / "t.bdtemplate"
         write_template(path, movie, "Futur")
         with pytest.raises(TemplateError, match="plus récente"):
-            read_template(rewritten(path, schema_version=5))
+            read_template(rewritten(path, schema_version=Project.SCHEMA_VERSION + 1))
 
     def test_the_template_of_a_project_is_a_copy_that_shares_nothing(self, movie: Project) -> None:
         kept = template_project(movie)

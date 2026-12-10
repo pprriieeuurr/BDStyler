@@ -225,14 +225,16 @@ class TestValidate:
         assert result["video"].startswith("Vidéo : qualité standard")
         assert result["video_rates"] is None
 
-    def test_a_schema_3_project_and_a_schema_4_one_give_the_same_report(
+    def test_a_schema_3_project_and_a_schema_5_one_give_the_same_report(
         self,
         tools: object,
         sample_project: Project,
         sample_media: Path,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        """Version 1.0 wrote schema 3; guides and groups of schema 4 do not touch the disc."""
+        """Version 1.0 wrote schema 3; guides and groups (schema 4) do not touch the disc, nor
+        does the deinterlacing (schema 5) of a title whose source is not known to be interlaced.
+        """
         old, new = sample_media / "v1.bdstyler", sample_media / "v2.bdstyler"
         save_project(sample_project, old)
         data = json.loads(old.read_text(encoding="utf-8"))
@@ -241,12 +243,14 @@ class TestValidate:
             del menu["guides"]
             for element in menu["elements"]:
                 del element["group_id"]
+        for title in data["project"]["titles"]:
+            del title["deinterlace"]
         old.write_text(json.dumps(data), encoding="utf-8")
         main = sample_project.menus[0]
         main.guides = [Guide(GuideOrientation.VERTICAL, 960)]
         main.elements[3].group_id = main.elements[4].group_id = "g"
         save_project(sample_project, new)
-        assert json.loads(new.read_text(encoding="utf-8"))["schema_version"] == 4
+        assert json.loads(new.read_text(encoding="utf-8"))["schema_version"] == 5
         reports = []
         for path in (old, new):
             assert run("validate", path, "--json") == cli.SUCCESS

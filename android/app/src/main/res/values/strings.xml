@@ -181,6 +181,7 @@
     <string name="titles_none">No title yet: add videos.</string>
     <string name="title_choose_video">Choose the video…</string>
     <string name="title_encoding">Encoding</string>
+    <string name="title_deinterlace">Deinterlacing</string>
     <string name="title_end">At the end</string>
     <string name="end_main_menu">Back to the main menu</string>
     <string name="end_menu">Menu “%1$s”</string>

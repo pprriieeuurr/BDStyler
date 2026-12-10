@@ -24,13 +24,22 @@ from PySide6.QtWidgets import QApplication, QLabel, QStyle, QStyleOptionComboBox
 from bdstyler import i18n
 from bdstyler.core.frames import FrameSource, extract_frame, frame_source, frame_time_ms
 from bdstyler.encoders.ffprobe import probe_media
+from bdstyler.gui import frame_loader
 from bdstyler.gui.chapter_editor import ChapterEditor
 from bdstyler.gui.chapter_slider import MAX_MS
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.frame_preview import PREVIEW_WIDTH, FramePreview, PreviewState
 from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.i18n import SOURCE_LANGUAGE, tr
-from bdstyler.models import Chapter, EncodingMode, Project, SourceChapter, Title
+from bdstyler.models import (
+    Chapter,
+    Deinterlace,
+    EncodingMode,
+    Project,
+    ScanType,
+    SourceChapter,
+    Title,
+)
 from bdstyler.tasks import ToolError
 
 if TYPE_CHECKING:
@@ -40,6 +49,7 @@ Pump = Callable[..., None]
 AnalysedTitle = Callable[..., Title]
 MakePanel = Callable[..., TitlePanel]
 ChooseEncoding = Callable[[TitlePanel, EncodingMode], None]
+ChooseDeinterlace = Callable[[TitlePanel, Deinterlace], None]
 Pictured = Callable[..., None]
 Shows = Callable[[FramePreview, int], bool]
 
@@ -184,7 +194,11 @@ class TestMoving:
         assert panel.chapters.preview.time_ms == 59_934  # a minute of 23.976: 1438 pictures
 
     def test_the_instant_is_not_moved_by_what_only_refreshes_the_panel(
-        self, make_panel: MakePanel, doc: ProjectDocument, film: Title
+        self,
+        make_panel: MakePanel,
+        doc: ProjectDocument,
+        film: Title,
+        choose_deinterlace: ChooseDeinterlace,
     ) -> None:
         panel = make_panel()
         preview = panel.chapters.preview
@@ -204,6 +218,7 @@ class TestMoving:
             panel.refresh,
             lambda: panel.on_title_changed(film.id),
             lambda: encoding.activated.emit(remux),
+            lambda: choose_deinterlace(panel, Deinterlace.ON),  # another picture, the same instant
             new_analysis,
         ):
             refresh()
@@ -433,6 +448,99 @@ class TestPlacing:
 
 
 # --------------------------------------------------------------------------- #
+# The picture is deinterlaced as the encoding of the title will deinterlace the video
+# --------------------------------------------------------------------------- #
+class TestDeinterlacing:
+    """The picture of an instant is cached with whether it was deinterlaced, so that going back to
+    a choice would show a picture made before and ask for none: the tests empty the cache before
+    each change to see what is asked for.
+    """
+
+    @staticmethod
+    def deinterlaced(fake_frames: FakeFrames) -> bool:
+        """Whether the last picture asked for is deinterlaced."""
+        return fake_frames.calls[-1].deinterlace
+
+    @staticmethod
+    def forget() -> None:
+        frame_loader.shared_cache().clear()
+
+    def test_the_picture_follows_the_choice_of_the_title_and_its_undo(
+        self,
+        make_panel: MakePanel,
+        doc: ProjectDocument,
+        film: Title,
+        fake_frames: FakeFrames,
+        pictured: Pictured,
+        choose_deinterlace: ChooseDeinterlace,
+    ) -> None:
+        panel = make_panel()
+        preview = panel.chapters.preview
+        pictured(preview)
+        assert not self.deinterlaced(fake_frames)  # progressive, automatic
+        preview.seek(5_005, now=True)
+        pictured(preview, 5_005)
+        for choice, expected in (
+            (Deinterlace.ON, True),  # a file that is flagged wrongly: what ON is for
+            (Deinterlace.OFF, False),
+            (Deinterlace.ON, True),
+        ):
+            self.forget()
+            choose_deinterlace(panel, choice)
+            pictured(preview, 5_005)  # a new picture of the same instant
+            assert self.deinterlaced(fake_frames) is expected, choice
+        self.forget()
+        doc.undo_stack.undo()  # the document tells the panel, which tells the picture
+        pictured(preview, 5_005)
+        assert film.deinterlace is Deinterlace.OFF and not self.deinterlaced(fake_frames)
+        self.forget()
+        doc.undo_stack.redo()
+        pictured(preview, 5_005)
+        assert film.deinterlace is Deinterlace.ON and self.deinterlaced(fake_frames)
+
+    def test_an_interlaced_video_is_shown_as_it_is_encoded(
+        self,
+        make_panel: MakePanel,
+        film: Title,
+        fake_frames: FakeFrames,
+        pictured: Pictured,
+        choose_deinterlace: ChooseDeinterlace,
+    ) -> None:
+        assert film.media is not None and film.media.video is not None
+        film.media.video.scan_type = ScanType.INTERLACED
+        panel = make_panel()
+        preview = panel.chapters.preview
+        pictured(preview)
+        assert self.deinterlaced(fake_frames)  # automatic: the analysis decides
+        self.forget()
+        choose_deinterlace(panel, Deinterlace.OFF)  # the comb stays in the encoding: and here
+        pictured(preview)
+        assert not self.deinterlaced(fake_frames)
+        self.forget()
+        choose_deinterlace(panel, Deinterlace.AUTO)
+        pictured(preview)
+        assert self.deinterlaced(fake_frames)
+
+    def test_a_choice_that_changes_no_picture_asks_for_none(
+        self,
+        make_panel: MakePanel,
+        film: Title,
+        fake_frames: FakeFrames,
+        pictured: Pictured,
+        choose_deinterlace: ChooseDeinterlace,
+    ) -> None:
+        assert film.media is not None and film.media.video is not None
+        film.media.video.scan_type = ScanType.INTERLACED
+        panel = make_panel()
+        pictured(panel.chapters.preview)
+        asked = len(fake_frames.calls)
+        self.forget()
+        choose_deinterlace(panel, Deinterlace.ON)  # automatic already deinterlaces this video
+        pictured(panel.chapters.preview)
+        assert len(fake_frames.calls) == asked and self.deinterlaced(fake_frames)
+
+
+# --------------------------------------------------------------------------- #
 # No picture: the typed timecode is all there is
 # --------------------------------------------------------------------------- #
 class TestWithoutPicture:
@@ -544,6 +652,8 @@ def test_the_detection_form_is_not_cut_in_a_panel_of_310_pixels(
             for index in range(combo.count()):
                 text = combo.itemText(index)
                 assert metrics.horizontalAdvance(text) <= field.width(), (language, text)
+            # whatever the font: the name is above the list, which has the whole width of the editor
+            assert combo.width() >= editor.width() - 2, language
         wanted = {tr("Méthode"), tr("Écart minimum"), tr("Sensibilité")}
         labels = [label for label in editor.findChildren(QLabel) if label.text() in wanted]
         assert len(labels) == 3

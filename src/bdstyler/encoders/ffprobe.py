@@ -29,6 +29,7 @@ from bdstyler.encoders.tools import TOOL_HINT
 from bdstyler.i18n import tr
 from bdstyler.models import (
     AudioStreamInfo,
+    FieldOrder,
     FrameRate,
     MediaInfo,
     ScanType,
@@ -40,8 +41,17 @@ from bdstyler.tasks import BackendUnavailableError, ToolError
 
 __all__ = ["ProbeError", "parse_probe", "probe_command", "probe_media"]
 
-#: ffprobe field orders that indicate an interlaced stream.
-_INTERLACED_ORDERS = frozenset({"tt", "bb", "tb", "bt"})
+#: ffprobe field orders that indicate an interlaced stream, with the field that comes first in
+#: time: the first letter (``tt``, ``tb``: the top one; ``bb``, ``bt``: the bottom one), as
+#: ``idet`` agrees on x264 and MPEG-2 streams (measured: an H.264 stream coded top field first
+#: without a flag in each picture is read as ``tb``, one that carries it as ``tt``; the
+#: second letter is not read).
+_FIELD_ORDERS = {
+    "tt": FieldOrder.TFF,
+    "tb": FieldOrder.TFF,
+    "bb": FieldOrder.BFF,
+    "bt": FieldOrder.BFF,
+}
 #: MPEG-2 levels as ffprobe numbers them.
 _MPEG2_LEVELS = {4: "High", 6: "High 1440", 8: "Main", 10: "Low"}
 #: ``DURATION`` tag of Matroska streams: ``HH:MM:SS.nnnnnnnnn``.
@@ -141,6 +151,7 @@ def parse_probe(data: str | Mapping[str, Any], path: Path) -> MediaInfo:
 # --------------------------------------------------------------------------- #
 def _video(stream: Mapping[str, Any]) -> VideoStreamInfo:
     codec = _text(stream.get("codec_name")) or ""
+    field_order = _FIELD_ORDERS.get(_text(stream.get("field_order")) or "")
     return VideoStreamInfo(
         index=_int(stream.get("index")) or 0,
         codec=codec,
@@ -149,11 +160,8 @@ def _video(stream: Mapping[str, Any]) -> VideoStreamInfo:
         width=_int(stream.get("width")) or 0,
         height=_int(stream.get("height")) or 0,
         frame_rate=_frame_rate(stream),
-        scan_type=(
-            ScanType.INTERLACED
-            if stream.get("field_order") in _INTERLACED_ORDERS
-            else ScanType.PROGRESSIVE
-        ),
+        scan_type=ScanType.INTERLACED if field_order is not None else ScanType.PROGRESSIVE,
+        field_order=field_order,
         bit_rate=_bit_rate(stream),
         pixel_format=_text(stream.get("pix_fmt")),
         display_aspect_ratio=_text(stream.get("display_aspect_ratio")),

@@ -5,7 +5,7 @@ has an expected result that can be seen or heard with no other tool than the rem
 
 * the picture carries, burned in, the name of the title, the number of the current chapter with
   its expected start, and the elapsed time;
-* each audio track has its own tone (440 Hz continuous, 880 Hz with beeps, 660 Hz);
+* each audio track has its own tone (440 Hz continuous, 880 Hz with beeps, 660 Hz, 550 Hz);
 * the music of the main menu, on the discs that have one, is three rising notes then a silence:
   the moment it starts again can be heard;
 * each subtitle announces the instant it must appear at ("FR n° 3 — prévu à 0:25"): comparing
@@ -29,10 +29,12 @@ from bdstyler.core import media_import
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.tracks import subtitle_file_track
 from bdstyler.models import (
+    FPS_25,
     Action,
     ActionKind,
     Button,
     Chapter,
+    Deinterlace,
     EncodingMode,
     FontStyle,
     MediaInfo,
@@ -64,6 +66,9 @@ __all__ = [
 VOLUME_LABEL = "BDSTYLER_ESSAI"
 FILM_NAME = "Film d'essai"
 BONUS_NAME = "Bonus"
+#: Name of the interlaced title (``--interlaced``) and of the button of the "Langues (essais)" menu
+#: that plays it.
+INTERLACED_NAME = "Source entrelacée"
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +83,8 @@ class QualificationSpec:
     cue_every: int = 10
     #: Length of each of the three notes of the menu's music, and of the silence after them (s).
     music_note: int = 5
+    #: Length of the interlaced title (``--interlaced``); 180 s at least for libbluray to list it.
+    interlaced_seconds: int = 185
 
     @property
     def music_seconds(self) -> int:
@@ -98,12 +105,14 @@ QUICK = QualificationSpec(
     bonus_seconds=20,
     bonus_chapters=(0, 15),
     music_note=1,
+    interlaced_seconds=20,
 )
 
 #: Tones of the audio tracks (Hz), announced in the checklist.
 FILM_FRENCH_TONE = 440
 FILM_ENGLISH_TONE = 880
 BONUS_TONE = 660
+INTERLACED_TONE = 550
 #: Notes of the music of the main menu (Hz), one after the other, then a silence.
 MUSIC_NOTES = (262, 330, 392)
 #: Button of the "Langues (essais)" menu that only a disc with music has (test H7).
@@ -118,6 +127,7 @@ class QualificationSources:
     bonus_srt: Path  # French subtitles of the bonus (track 1)
     bonus_srt_en: Path  # English subtitles of the bonus (track 2), shown at startup
     music: Path | None = None  # music of the main menu (``--music``): three notes, a silence
+    interlaced: Path | None = None  # source coded with fields (``--interlaced``) + AC-3 tone
 
 
 # --------------------------------------------------------------------------- #
@@ -237,8 +247,11 @@ def build_project(
     stamp: str = "",
     copy_bonus: bool = False,
     music: MenuMusic | None = None,
+    interlaced_info: MediaInfo | None = None,
+    native_fields: bool = False,
 ) -> Project:
-    """The disc's project: two titles, three menus (main, chapters, language tests).
+    """The disc's project: two titles (three with an interlaced source), three menus (main,
+    chapters, language tests).
 
     ``stamp``: marker written at the bottom right of the main menu (the date it was made, to
     tell two test discs apart in front of the player). ``copy_bonus``: the bonus's video copied
@@ -248,9 +261,19 @@ def build_project(
     the two other menus stay silent, and the "Langues (essais)" menu gets one more button, which
     chooses the second audio track then goes back to the main menu: does the movie still get
     that track once the music has played (test H7)?
+    ``sources.interlaced`` (``--interlaced``): a third title, an interlaced source that the plan
+    deinterlaces (``Deinterlace.AUTO``, the default), with its button in the "Langues (essais)"
+    menu and, at its end, a jump back to that menu (``interlaced_info``: its analysis).
+    ``native_fields`` (``--fields``, experimental): that title keeps the fields of its source and
+    is written as 1080i (``Deinterlace.FIELDS``) on a disc at 25 frames per second (``FPS_25``:
+    the sources made by the tool then run at that rate, the plan converts none).
     """
+    if native_fields and sources.interlaced is None:
+        raise ValueError("native_fields needs an interlaced source")
     project = Project.new("Disque d'essai BDStyler")
     project.disc.volume_label = VOLUME_LABEL
+    if native_fields:
+        project.disc.frame_rate = FPS_25
 
     film = _title(sources.film, film_info, FILM_NAME, spec.film_chapters)
     film.subtitle_tracks.insert(0, subtitle_file_track(sources.film_srt))  # FR = track 1
@@ -262,6 +285,12 @@ def build_project(
     bonus.subtitle_tracks = [subtitle_file_track(sources.bonus_srt), english]
     project.add_title(film)
     project.add_title(bonus)
+    interlaced = None
+    if sources.interlaced is not None:  # no chapter: the picture shows the time only
+        interlaced = _title(sources.interlaced, interlaced_info, INTERLACED_NAME, ())
+        if native_fields:
+            interlaced.deinterlace = Deinterlace.FIELDS
+        project.add_title(interlaced)
 
     main = project.menus[0]
     main.music = music
@@ -271,6 +300,8 @@ def build_project(
     project.add_menu(languages)
     film.end_action = Action(kind=ActionKind.JUMP_MENU)  # main menu
     bonus.end_action = Action(kind=ActionKind.JUMP_MENU, menu_id=chapters.id)
+    if interlaced is not None:
+        interlaced.end_action = Action(kind=ActionKind.JUMP_MENU, menu_id=languages.id)
 
     play = Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)
     play_bonus = Action(kind=ActionKind.JUMP_TITLE, title_id=bonus.id)
@@ -333,6 +364,10 @@ def build_project(
     if music is not None:  # a track chosen here, then the main menu and its music: does it hold?
         trials.append(
             (AUDIO_THEN_MENU, [Action(kind=ActionKind.SET_AUDIO, stream_number=2), to_main])
+        )
+    if interlaced is not None:  # the last button of the menu (a sixth with the music)
+        trials.append(
+            (INTERLACED_NAME, [Action(kind=ActionKind.JUMP_TITLE, title_id=interlaced.id)])
         )
     _fill_menu(
         languages,

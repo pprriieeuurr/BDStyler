@@ -14,7 +14,7 @@ from pathlib import Path
 
 from bdstyler.i18n import tr
 
-from .enums import ScanType
+from .enums import FieldOrder, ScanType
 
 #: ISO 639-2 codes in their "terminological" form → "bibliographic", the one of the discs: two
 #: codes for one language (:mod:`bdstyler.core.languages` brings what it reads to the second).
@@ -103,6 +103,9 @@ class VideoStreamInfo:
     height: int = 0
     frame_rate: FrameRate | None = None
     scan_type: ScanType = ScanType.PROGRESSIVE
+    #: Which field comes first, for an interlaced stream whose file says so (ffprobe's
+    #: ``field_order``); ``None``: progressive, not told, or analysed before it was kept.
+    field_order: FieldOrder | None = None
     bit_rate: int | None = None  # bits/s
     pixel_format: str | None = None
     display_aspect_ratio: str | None = None  # "16:9"

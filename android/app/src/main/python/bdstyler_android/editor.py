@@ -75,6 +75,7 @@ from bdstyler.core.tracks import (
     with_language,
     without_at,
 )
+from bdstyler.core.video_choices import DEINTERLACE_OPTIONS
 from bdstyler.files import remove_tree
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -84,6 +85,7 @@ from bdstyler.models import (
     Button,
     ButtonState,
     Coloring,
+    Deinterlace,
     Direction,
     DiscType,
     ElementKind,
@@ -800,6 +802,8 @@ class Editor:
             title.name = value
         elif field == "encoding":
             title.encoding = EncodingMode(value)
+        elif field == "deinterlace":
+            title.deinterlace = Deinterlace(value)
         else:
             raise EditError(f"unknown title field: {field}")
 
@@ -1025,6 +1029,7 @@ def _property_names() -> dict[str, Mapping[Any, str]]:
             EncodingMode.TRANSCODE: tr("Toujours ré-encoder"),
             EncodingMode.REMUX: tr("Copier sans ré-encoder (expérimental)"),
         },
+        "deinterlaces": {option.value: option.name for option in DEINTERLACE_OPTIONS},
         "action_kinds": {
             ActionKind.NONE: tr("Aucune action"),
             ActionKind.JUMP_TITLE: tr("Lire un titre"),
@@ -1423,6 +1428,7 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
         "details": media_import.describe_title(title, project.disc.frame_rate),
         "duration_ms": _duration(title) or 0,
         "encoding": title.encoding.value,
+        "deinterlace": title.deinterlace.value,
         "end_action": _action_state(title.end_action),
         "chapters": [
             {"time": format_timecode(chapter.time_ms), "name": chapter.name}

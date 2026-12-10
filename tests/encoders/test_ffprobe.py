@@ -12,7 +12,7 @@ import pytest
 
 from bdstyler.bdmv.compliance import Verdict, check_media
 from bdstyler.encoders.ffprobe import ProbeError, parse_probe, probe_command, probe_media
-from bdstyler.models import FPS_23_976, FPS_25, ScanType
+from bdstyler.models import FPS_23_976, FPS_25, FieldOrder, ScanType
 from bdstyler.tasks import BackendUnavailableError
 
 #: Typical ffprobe answer for an MKV made from a Blu-ray (abridged, real fields).
@@ -181,6 +181,37 @@ class TestParse:
         video = parse_probe(data, Path("x")).video
         assert video is not None
         assert video.scan_type is ScanType.INTERLACED and video.frame_rate == FPS_25
+
+    @pytest.mark.parametrize(
+        ("field_order", "scan", "first"),
+        [
+            # the field that comes first is the first letter, whichever way the fields are stored
+            # (measured on x264 and MPEG-2 sources: ``idet`` agrees, and a stream that x264 codes
+            # top field first without a flag in each picture is read as ``tb``)
+            ("tt", ScanType.INTERLACED, FieldOrder.TFF),
+            ("tb", ScanType.INTERLACED, FieldOrder.TFF),
+            ("bb", ScanType.INTERLACED, FieldOrder.BFF),
+            ("bt", ScanType.INTERLACED, FieldOrder.BFF),
+            ("progressive", ScanType.PROGRESSIVE, None),
+            ("unknown", ScanType.PROGRESSIVE, None),
+            ("TT", ScanType.PROGRESSIVE, None),
+            ("", ScanType.PROGRESSIVE, None),
+            (None, ScanType.PROGRESSIVE, None),
+            (["tt"], ScanType.PROGRESSIVE, None),  # not a text: no answer, no crash
+        ],
+    )
+    def test_the_order_of_the_fields_is_the_first_letter_of_ffprobes(
+        self, field_order: Any, scan: ScanType, first: FieldOrder | None
+    ) -> None:
+        stream = {"codec_type": "video", "codec_name": "h264", "field_order": field_order}
+        video = parse_probe({"streams": [stream]}, Path("x")).video
+        assert video is not None
+        assert (video.scan_type, video.field_order) == (scan, first)
+
+    def test_a_stream_that_says_nothing_of_its_fields_is_progressive(self) -> None:
+        video = parse_probe({"streams": [{"codec_type": "video"}]}, Path("x")).video
+        assert video is not None
+        assert video.scan_type is ScanType.PROGRESSIVE and video.field_order is None
 
     def test_missing_and_na_fields_do_not_break_the_analysis(self) -> None:
         data = {

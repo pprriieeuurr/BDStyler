@@ -66,6 +66,10 @@ alone, one operation each, and undone by going back to a copy made before.
 * **The Disc tab** shows three settings that the desktop interface does not show yet: the **Volume label**,
   the frame rate, and **When the disc starts**
   ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)).
+* **The Titles tab** has the same **Deinterlacing** choice as the computer (automatic, never, always, and the
+  experimental **Keep the fields**), in the same words. The deinterlacer is the `bwdif` filter of the ffmpeg of the application, which is built
+  with the GPL filters (`--enable-gpl`, no filter turned off): the CI checks that the build lists it,
+  through qemu. No phone has run it yet, so the choice is as untried there as the rest of the editor.
 
 What the editor does not do, compared with the computer: select several items at once, copy and paste
 between menus, the simulation, templates of your own, burning.

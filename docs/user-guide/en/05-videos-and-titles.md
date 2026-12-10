@@ -45,8 +45,9 @@ chapters. The title then shows one of these symbols, in the left pane:
   the same, and the status bar says what went wrong.
 
 Hover over the title to read the detail, or use **Titles › Analysis report** for the full report of
-each track. **Titles › Analyze again** reads the file once more, after you replaced it or fixed
-ffmpeg.
+each track. For a video made of half-pictures, the report also says whether it will be deinterlaced
+(**Deinterlacing: …**, right under the line of the video). **Titles › Analyze again** reads the file once
+more, after you replaced it or fixed ffmpeg.
 
 ## The Title pane
 
@@ -76,6 +77,31 @@ with **Ctrl+Z**.
     1080, 23.976 frames per second) is copied as it is, without any loss and much faster. BDStyler checks
     it picture by picture; if it does not fit, it is converted after all, with a warning. So far, a copied
     video has been played by one set-top player only: try such a disc on yours.
+* **Deinterlacing**: what is done with a video that is filmed in half-pictures (old camcorders, television
+  recordings, DVDs) when it is converted.
+  * **Automatic (from the analysis)**: the video is deinterlaced if the analysis says that it is
+    interlaced, and left as it is otherwise. Keep this. A film that was telecined (24 pictures a second
+    spread over 29.97) is not recognised. A video made of whole pictures that was recorded as if it were
+    interlaced (some camcorders and television files do this, "PsF") is deinterlaced too, for nothing:
+    choose **Do not deinterlace** for it.
+  * **Do not deinterlace**: the video is converted as it is; an interlaced one keeps thin horizontal
+    stripes on movement.
+  * **Always deinterlace**: for a file that the analysis calls progressive but whose pictures show those
+    stripes. On a truly progressive video, the picture loses a little vertical sharpness.
+  * **Keep the fields (experimental)**: instead of deinterlacing, the half-pictures are kept and written as
+    real 1080i. **Not tried on a player yet**, so use it for a trial disc, not for a disc you depend on.
+    It works only on a disc at **25 or 29.97 frames per second** (a new project is at 23.976, and there is
+    no setting for it on the computer yet: the
+    [advanced guide](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) shows how to
+    change it in the project file, or use Android), for a video that is already 1920 × 1080, in the usual
+    4:2:0 colors, at the same rate as the disc (1080i at 25 on a 25 disc, at 29.97 on a 29.97 disc).
+    Otherwise BDStyler does as in **Automatic** and the checks tell you why. The
+    [advanced guide](../../advanced-guide/02-video-and-audio.md#real-1080i-keeping-the-fields-experimental)
+    has the details.
+
+  The picture shown above the chapters is deinterlaced, or not, as the disc will have it. A video copied
+  without re-encoding is not deinterlaced: with **Always deinterlace** or **Keep the fields**, BDStyler
+  converts it instead of copying it, and says so.
 
 ### Chapters
 
@@ -253,8 +279,11 @@ subtitles made for another picture size. The table marks them **Not burned**.
   left out, which can make some movements slightly jerky. The checks of the **Compile disc** dialog say
   so for each title. The [advanced guide](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc)
   explains how to make a disc at 25 or 29.97 frames per second.
-* **Interlaced videos** (old camcorders, TV recordings) are converted without removing the interlacing:
-  thin horizontal stripes may show on movement. Deinterlace them first in a video editor.
+* **Interlaced videos** (old camcorders, TV recordings) are deinterlaced while they are converted, when
+  the analysis recognizes them; the **Deinterlacing** choice of the title ([above](#play)) can turn this
+  off or force it. A project made before BDStyler 1.2.0 that holds such a video comes out
+  differently now (without the combs): choose **Do not deinterlace** to get the old picture back. The
+  [advanced guide](../../advanced-guide/02-video-and-audio.md#interlaced-videos) gives the details.
 * **Quality**: the conversion keeps the quality of the video as well as possible; it cannot add any.
 
 Next: [Menus](06-menus.md).

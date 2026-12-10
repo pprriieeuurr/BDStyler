@@ -1,7 +1,7 @@
 # The project file
 
 A `.bdstyler` file is JSON in UTF-8. This page describes each of its fields, as BDStyler writes them
-(schema 4). How the file is saved, read, brought up to date and moved is in
+(schema 5). How the file is saved, read, brought up to date and moved is in
 [Files and settings](../advanced-guide/06-files-and-settings.md).
 
 Conventions:
@@ -22,7 +22,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `4`. An older file is brought up to date when it opens; a newer one is refused |
+| `schema_version` | integer | `5`. An older file is brought up to date when it opens; a newer one is refused |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -63,6 +63,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | `audio_tracks` | list of [audio tracks](#audio-track) | `[]` | the audio tracks of the video, in their order on the disc |
 | `subtitle_tracks` | list of [subtitle tracks](#subtitle-track) | `[]` | the subtitle tracks, in their order on the disc |
 | `encoding` | `"auto"`, `"remux"`, `"transcode"` | `"auto"` | `auto`: the video encoded, a compliant AC-3 sound copied, the rest encoded; `remux`: the video copied as is when it can go onto the disc (experimental); `transcode`: the video always encoded, even when compliant |
+| `deinterlace` | `"auto"`, `"off"`, `"on"`, `"fields"` | `"auto"` | what an encoded title does against interlaced video (schema 5): `auto`: the video is deinterlaced when the analysis says it is interlaced; `off`: never, the two fields of each picture are encoded as they come, and a comb shows on the motion; `on`: always, even when the video is flagged progressive, for a file whose flag is wrong; `fields` (experimental, not tried on a player yet): the fields are kept and written as 1080i, only on a disc at 25 or 29.97 frames per second for a 1920×1080 4:2:0 video of the disc's rate whose analysis says it is interlaced with a known `field_order`; otherwise the title is treated as `auto` and the plan says why. A title asked to be copied as is (`remux`) is encoded instead when its video is interlaced, or when `on` or `fields` is chosen: a copy goes through no filter |
 | `end_action` | [action](#action) | `{"kind": "jump_menu"}` | what happens at the end of the title: back to the main menu by default |
 
 ### chapter
@@ -104,7 +105,7 @@ The analysis of the video by ffprobe, kept so that the project opens without ana
 |---|---|
 | `path` | the file analyzed |
 | `container`, `duration_ms`, `size_bytes` | its format, its length, its size in bytes |
-| `video` | `index`, `codec`, `profile`, `level`, `width`, `height`, `frame_rate`, `scan_type` (`"progressive"` or `"interlaced"`), `bit_rate`, `pixel_format`, `display_aspect_ratio`, `duration_ms` |
+| `video` | `index`, `codec`, `profile`, `level`, `width`, `height`, `frame_rate`, `scan_type` (`"progressive"` or `"interlaced"`), `field_order` (`"tff"`, `"bff"` or `null`: which field comes first, for an interlaced video whose file says it; `null` when progressive, not told, or analyzed before 1.2.0), `bit_rate`, `pixel_format`, `display_aspect_ratio`, `duration_ms` |
 | `audio` | for each audio stream: `index`, `codec`, `channels`, `sample_rate`, `bit_rate`, `language`, `title`, `profile` |
 | `subtitles` | for each subtitle stream: `index`, `codec`, `language`, `title`, `forced` |
 | `chapters` | the chapters of the file: `time_ms`, `title` |
@@ -246,7 +247,7 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
 ```json
 {
   "format": "bdstyler-project",
-  "schema_version": 4,
+  "schema_version": 5,
   "app_version": "1.1.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
@@ -274,6 +275,7 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
         ],
         "subtitle_tracks": [],
         "encoding": "auto",
+        "deinterlace": "auto",
         "end_action": { "kind": "jump_menu", "title_id": null, "menu_id": null, "chapter_number": 1, "stream_number": null }
       }
     ],

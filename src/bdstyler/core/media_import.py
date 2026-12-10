@@ -28,21 +28,23 @@ from bdstyler.bdmv.compliance import (
     ComplianceReport,
     SubtitleFormat,
     Verdict,
-    check_copy,
     check_media,
     describe_audio,
     describe_subtitle,
     subtitle_format,
 )
-from bdstyler.bdmv.plan import audio_plan_for
+from bdstyler.bdmv.field_coding import field_coding_for, field_coding_problems, first_field_name
+from bdstyler.bdmv.plan import audio_plan_for, copy_refusals, deinterlace_for
 from bdstyler.encoders.ffprobe import ProbeError, probe_media
 from bdstyler.i18n import format_size, join_list, tr, trn
 from bdstyler.models import (
     Chapter,
+    Deinterlace,
     EncodingMode,
     FrameRate,
     MediaInfo,
     MenuMusic,
+    ScanType,
     SubtitleTrack,
     Title,
     TrackSelection,
@@ -245,17 +247,50 @@ def _duration(ms: int) -> str:
     return f"{seconds // 3600}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
 
 
-def _video_fate(title: Title, video: VideoStreamInfo, disc_rate: FrameRate | None) -> str:
+def _video_fate(title: Title, disc_rate: FrameRate | None) -> str:
     """What becomes of a compliant video, after its verdict: " — …", or nothing."""
     if title.encoding is EncodingMode.TRANSCODE:
         return ""
     if title.encoding is EncodingMode.AUTO:
         return " — " + tr("ré-encodée quand même (la copie est une option expérimentale)")
-    refused = check_copy(video, disc_rate)
+    refused = copy_refusals(title, disc_rate)
     if refused:
         reasons = join_list(refused)
         return " — " + tr("ré-encodée, copie impossible : {reasons}").format(reasons=reasons)
     return " — " + tr("copiée sans ré-encodage si son examen le permet (expérimental)")
+
+
+def _deinterlacing(title: Title, video: VideoStreamInfo, disc_rate: FrameRate | None) -> str | None:
+    """What the encoding does about the fields of the video, as the plan decides it (whatever the
+    verdict on the video and the way it is encoded); ``None``: nothing worth saying.
+    """
+    first = field_coding_for(title, disc_rate)
+    fate: str | None
+    if first is not None:
+        fate = tr("1080i natif, les trames sont gardées ({first} en premier ; expérimental)")
+        fate = fate.format(first=first_field_name(first))
+    else:
+        interlaced = video.scan_type is ScanType.INTERLACED
+        if deinterlace_for(title):
+            fate = (
+                tr("désentrelacée à l'encodage (bwdif)")
+                if interlaced
+                else tr(
+                    "forcé, bien que la source ne soit pas annoncée entrelacée (légère perte de "
+                    "netteté verticale)"
+                )
+            )
+        elif interlaced:
+            fate = tr(
+                "aucun, la source entrelacée est encodée telle quelle (effet de peigne possible)"
+            )
+        else:
+            fate = None
+        if title.deinterlace is Deinterlace.FIELDS:  # treated as in the automatic mode, then
+            reasons = join_list(field_coding_problems(title, disc_rate))
+            impossible = tr("1080i natif impossible ({reasons})").format(reasons=reasons)
+            fate = join_list([fate, impossible]) if fate else impossible
+    return tr("Désentrelacement : {fate}").format(fate=fate) if fate else None
 
 
 def describe_title(title: Title, disc_rate: FrameRate | None = None) -> list[str]:
@@ -286,12 +321,14 @@ def describe_title(title: Title, disc_rate: FrameRate | None = None) -> list[str
         if check.verdict is not Verdict.KEEP:
             verdict = tr("à convertir : {reasons}").format(reasons=join_list(check.reasons))
         else:
-            verdict = tr("conforme") + _video_fate(title, info.video, disc_rate)
+            verdict = tr("conforme") + _video_fate(title, disc_rate)
         lines.append(
             tr("Vidéo : {description} — {verdict}").format(
                 description=check.description, verdict=verdict
             )
         )
+        if deinterlacing := _deinterlacing(title, info.video, disc_rate):
+            lines.append(deinterlacing)
     selected = {t.stream_index for t in title.audio_tracks if t.enabled}
     for stream in info.audio:
         audio_check = report.audio_check(stream.index)

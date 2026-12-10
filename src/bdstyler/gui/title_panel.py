@@ -42,6 +42,7 @@ from bdstyler.bdmv.plan import SubtitleSource, audio_plan_for, subtitle_source_f
 from bdstyler.core.chapters import format_timecode
 from bdstyler.core.media_import import title_status
 from bdstyler.core.tracks import TrackError, disc_numbers
+from bdstyler.core.video_choices import DEINTERLACE_OPTIONS, deinterlace_option
 from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import (
     Action,
@@ -167,8 +168,19 @@ class TitlePanel(QScrollArea):
         self.encoding_combo = ValueCombo()
         self.encoding_combo.set_options([(mode, tr(text)) for mode, text in _ENCODINGS])
         self.encoding_combo.activated.connect(self._on_encoding_activated)
+        self.deinterlace_combo = ValueCombo()
+        self.deinterlace_combo.set_options(
+            [(option.value, option.name) for option in DEINTERLACE_OPTIONS]
+        )
+        for index, option in enumerate(DEINTERLACE_OPTIONS):  # as the lists of the Compile dialog
+            self.deinterlace_combo.setItemData(index, option.tooltip, Qt.ItemDataRole.ToolTipRole)
+        self.deinterlace_combo.activated.connect(self._on_deinterlace_activated)
         form.addRow(tr("À la fin"), self.end_combo)
         form.addRow(tr("Vidéo"), self.encoding_combo)
+        form.addRow(tr("Désentrelacement"), self.deinterlace_combo)
+        # The name of each row stands above its list: beside it, "Désentrelacement" would widen
+        # the group (measured: up to 73 px, by language and font) in a panel that has no room.
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         return box
 
     def _build_audio(self) -> QGroupBox:
@@ -255,8 +267,9 @@ class TitlePanel(QScrollArea):
             return
         if self._pushing:
             # The panel's own change is shown by the control that made it, but the chapter
-            # editor's note about a copied video follows the encoding, which this may be.
-            self.chapters.refresh_copy_note()
+            # editor's note about a copied video follows the encoding, and its picture the
+            # deinterlacing, which this may be.
+            self.chapters.refresh_video_handling()
         else:
             self.refresh()
 
@@ -303,6 +316,8 @@ class TitlePanel(QScrollArea):
             self.report_button.setEnabled(source is not None)
             self._fill_end_actions(title)
             self.encoding_combo.select_value(title.encoding)
+            self.deinterlace_combo.select_value(title.deinterlace)
+            self._show_deinterlace_hint()
             self.chapters_box.setTitle(tr("Chapitres ({count})").format(count=len(title.chapters)))
             self._fill_audio(title)
             self._fill_subtitles(title)
@@ -470,6 +485,20 @@ class TitlePanel(QScrollArea):
         title = self._title()
         if not self._loading and title is not None and mode is not title.encoding:
             self._push("encoding", mode, tr("Traitement de la vidéo"))
+
+    def _on_deinterlace_activated(self, index: int) -> None:
+        choice = self.deinterlace_combo.value_at(index)
+        title = self._title()
+        if not self._loading and title is not None and choice is not title.deinterlace:
+            self._push("deinterlace", choice, tr("Désentrelacement"))
+        self._show_deinterlace_hint()
+
+    def _show_deinterlace_hint(self) -> None:
+        """The closed list says what the choice made does, as the open list does for each."""
+        choice = self.deinterlace_combo.value_at(self.deinterlace_combo.currentIndex())
+        self.deinterlace_combo.setToolTip(
+            "" if choice is None else deinterlace_option(choice).tooltip
+        )
 
     def _request_video(self) -> None:
         if self._title_id is not None:

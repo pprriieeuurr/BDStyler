@@ -23,6 +23,7 @@ from bdstyler.core.project_io import (
     save_project,
 )
 from bdstyler.core.templates import build_template, templates
+from bdstyler.core.video_choices import DEINTERLACE_OPTIONS
 from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
@@ -32,6 +33,7 @@ from bdstyler.models import (
     AudioStreamInfo,
     BackgroundKind,
     ButtonState,
+    Deinterlace,
     Direction,
     EncodingMode,
     FitMode,
@@ -778,6 +780,62 @@ def test_the_titles(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None:
     assert [each["id"] for each in session.state()["titles"]] == [a]
 
 
+def test_the_deinterlacing_of_a_title(editor: ModuleType, sample_project: Project) -> None:
+    session = editor.Editor(sample_project)
+    film, bonus = (title.id for title in sample_project.titles[:2])
+
+    def shown(title_id: str) -> str:
+        return next(each for each in session.state()["titles"] if each["id"] == title_id)[
+            "deinterlace"
+        ]
+
+    assert [shown(film), shown(bonus)] == ["auto", "auto"]  # what a title has before a choice
+    session.apply("set_title", {"title_id": film, "field": "deinterlace", "value": "off"})
+    assert [shown(film), shown(bonus)] == ["off", "auto"]
+    assert session.project.titles[0].deinterlace is Deinterlace.OFF  # the model's own field
+    session.apply("set_title", {"title_id": bonus, "field": "deinterlace", "value": "on"})
+    assert [shown(film), shown(bonus)] == ["off", "on"]
+    session.undo()  # one step each, as on the desktop
+    assert [shown(film), shown(bonus)] == ["off", "auto"]
+    session.undo()
+    assert shown(film) == "auto"
+    session.redo()
+    assert shown(film) == "off"
+
+
+def test_a_wrong_deinterlacing_is_refused_as_a_wrong_encoding_is(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(sample_project)
+    film = sample_project.titles[0].id
+    session.apply("set_title", {"title_id": film, "field": "deinterlace", "value": "off"})
+    for field in ("deinterlace", "encoding"):
+        with pytest.raises(ValueError, match="yadif"):
+            session.apply("set_title", {"title_id": film, "field": field, "value": "yadif"})
+    assert session.project.titles[0].deinterlace is Deinterlace.OFF  # nothing was changed
+    assert session.state()["can_undo"]
+    session.undo()
+    assert session.project.titles[0].deinterlace is Deinterlace.AUTO  # one step: the choice
+
+
+def test_the_deinterlacing_is_saved_in_the_schema_of_this_release_and_comes_back(
+    editor: ModuleType, tmp_path: Path, sample_project: Project
+) -> None:
+    file = disc(tmp_path / "disc", sample_project)
+    session = opened(editor, file, file.parent)
+    film = sample_project.titles[0].id
+    session.apply("set_title", {"title_id": film, "field": "deinterlace", "value": "off"})
+    copy = tmp_path / "out.bdstyler"
+    session.export(copy, file.parent)
+    saved = read(copy)
+    assert saved["schema_version"] == Project.SCHEMA_VERSION  # an older release refuses the file
+    assert [title["deinterlace"] for title in saved["project"]["titles"]] == ["off", "auto"]
+    assert load_project(copy).titles[0].deinterlace is Deinterlace.OFF
+    reopened = opened(editor, copy, file.parent)
+    state = {each["id"]: each for each in reopened.state()["titles"]}
+    assert state[film]["deinterlace"] == "off"
+
+
 def test_the_empty_slots_are_removed(editor: ModuleType) -> None:
     session = editor.Editor.new("series")
     session.apply("remove_empty_slots", {})
@@ -1004,6 +1062,7 @@ def test_the_choices_of_the_properties_are_those_of_the_model(editor: ModuleType
     choices = editor.choices()
     expected = {
         "encodings": EncodingMode,
+        "deinterlaces": Deinterlace,
         "action_kinds": ActionKind,
         "background_kinds": BackgroundKind,
         "fits": FitMode,
@@ -1026,6 +1085,25 @@ def test_the_choices_of_the_properties_are_those_of_the_model(editor: ModuleType
     for alignment in choices["alignments"]:
         where = {"menu_id": menu_id, "element_id": "a"}
         session.apply("align_element", {**where, "mode": alignment["key"]})
+
+
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+def test_the_deinterlacing_is_offered_in_the_order_and_the_words_of_the_desktop_table(
+    editor: ModuleType, name: str, language: None
+) -> None:
+    assert i18n.install(name) == name
+    offered = editor.choices()["deinterlaces"]
+    assert offered == [
+        {"key": option.value.value, "name": option.name} for option in DEINTERLACE_OPTIONS
+    ]
+    assert [each["key"] for each in offered] == [value.value for value in Deinterlace]
+    i18n.install("en")
+    assert [each["name"] for each in editor.choices()["deinterlaces"]] == [
+        "Automatic (from the analysis)",
+        "Do not deinterlace",
+        "Always deinterlace",
+        "Keep the fields (experimental)",
+    ]
 
 
 # --------------------------------------------------------------------------- #

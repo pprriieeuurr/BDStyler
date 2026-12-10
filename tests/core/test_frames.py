@@ -40,7 +40,7 @@ from bdstyler.core.frames import (
 )
 from bdstyler.encoders.ffmpeg import Frame, NoFrameError, extract_frame
 from bdstyler.encoders.ffprobe import probe_media
-from bdstyler.models import FrameRate, ScanType, Title
+from bdstyler.models import Deinterlace, FrameRate, ScanType, Title
 from bdstyler.tasks import OperationCancelled
 
 TitleFactory = Callable[..., Title]
@@ -144,6 +144,28 @@ def test_a_progressive_video_is_not_deinterlaced(analysed_title: TitleFactory) -
     found = frame_source(analysed_title())
     assert isinstance(found, FrameSource)
     assert not found.interlaced
+
+
+@pytest.mark.parametrize(
+    ("scan_type", "choice", "deinterlaced"),
+    [
+        (ScanType.INTERLACED, Deinterlace.AUTO, True),
+        (ScanType.INTERLACED, Deinterlace.OFF, False),
+        (ScanType.INTERLACED, Deinterlace.ON, True),
+        (ScanType.PROGRESSIVE, Deinterlace.AUTO, False),
+        (ScanType.PROGRESSIVE, Deinterlace.OFF, False),
+        (ScanType.PROGRESSIVE, Deinterlace.ON, True),  # a file wrongly flagged: what ON is for
+    ],
+)
+def test_the_picture_is_deinterlaced_as_the_encoding_will_deinterlace_the_video(
+    analysed_title: TitleFactory, scan_type: ScanType, choice: Deinterlace, deinterlaced: bool
+) -> None:
+    title = analysed_title(scan_type=scan_type)
+    title.deinterlace = choice
+    found = frame_source(title)
+    assert isinstance(found, FrameSource)
+    assert found.interlaced is deinterlaced
+    assert frame_key(found, 1_000, 640).deinterlace is deinterlaced
 
 
 @pytest.mark.parametrize(

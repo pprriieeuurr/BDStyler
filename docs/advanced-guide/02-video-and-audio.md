@@ -154,7 +154,8 @@ A disc has **one** frame rate, for all its movies and menus. `bdmvkit` 0.8.0 wri
 
 A Blu-ray allows 25 and 29.97 frames per second at 1080 lines only in an interlaced format. BDStyler
 encodes whole pictures all the same and marks them for that format (x264 `fake-interlaced`, a usual
-technique): the pictures are not cut into fields.
+technique): the pictures are not cut into fields. A title can ask for real fields instead, on these two
+rates only (experimental: [Real 1080i](#real-1080i-keeping-the-fields-experimental)).
 
 A video at another frame rate is converted by repeating or dropping pictures (the `fps` filter), without
 any change of speed or pitch, and the checks warn: on a disc at 23.976, a 25 fps video loses about one
@@ -180,16 +181,105 @@ it yet. To change it:
 
 ## Interlaced videos
 
-A video made of fields — a camcorder in 1080i, a television recording, a DVD — is encoded without
-deinterlacing: each picture keeps its two fields, and moving edges show a "comb". The checks warn. For a
-clean picture, deinterlace the video first, for instance with ffmpeg:
+A video made of fields — a camcorder in 1080i, a television recording, a DVD — shows a "comb" on moving
+edges when its two fields are shown as one picture. Since 1.2.0, BDStyler **deinterlaces** such a video
+while it encodes it: the disc holds whole pictures, as everything else BDStyler makes.
 
-```text
-ffmpeg -i camcorder.mts -vf bwdif=mode=send_frame -c:v libx264 -crf 16 -c:a copy progressive.mkv
-```
+The **Deinterlacing** choice of a title (`"deinterlace"` in the [project file](../reference/project-file.md))
+sets what is done:
 
-`send_frame` makes one picture of each pair of fields: a 50i video becomes 25 pictures per second, which
-suits a disc at 25.
+* **Automatic (from the analysis)**, the default: the video is deinterlaced if the field order that
+  `ffprobe` reports for its stream says that it is interlaced, and left as it is otherwise.
+* **Do not deinterlace** (`off`): the video is encoded as it is. An interlaced one keeps its comb, and
+  the checks say so. This gives the picture that BDStyler made before 1.2.0.
+* **Always deinterlace** (`on`): for a file that the analysis calls progressive but whose pictures show a
+  comb, because the stream does not say that it is interlaced. A truly progressive video loses a little
+  vertical sharpness.
+* **Keep the fields (experimental)** (`fields`): the fields are kept and written as real 1080i, on a disc
+  at 25 or 29.97 frames per second and under conditions that [follow](#real-1080i-keeping-the-fields-experimental).
+  Never chosen by *Automatic*, and **not tried on a player yet**.
+
+The filter is `bwdif=mode=send_frame:parity=auto:deint=all` (the `bwdif` of ffmpeg). `send_frame` makes
+one picture of each pair of fields, at the frame rate of the video: a 25i video becomes 25 pictures per
+second, a 29.97i video 29.97. The filter comes **before** the one that fits the picture to the disc
+(size, frame rate, black bars): on a disc at 23.976, a 59.94i video is first deinterlaced to 29.97 pictures
+per second, then one picture in five is dropped. The picture shown above the chapters, in the chapter
+editor, follows the same choice.
+
+What it does not do:
+
+* **The order of the fields is not a setting.** `parity=auto` follows the flag of each picture and, when
+  there is none, takes the top field first. A video that is flagged wrongly, or not at all, with the
+  bottom field first, may come out with a jerky motion: nothing in BDStyler corrects it.
+* **A telecined film** (24 pictures a second spread over 29.97 fields) is not recognised as such: it is
+  deinterlaced, or not, like any other video, according to its field order: BDStyler does not give it back
+  its 24 whole pictures. Do that first, with the `fieldmatch` and `decimate` filters of ffmpeg.
+* **Progressive pictures stored as fields (PsF)** are not told apart: some cameras and broadcast files
+  record 25 or 29.97 whole pictures a second as pairs of fields, and the flag of the file says
+  interlaced. *Automatic* deinterlaces such a video (`deint=all`) though there is no comb in it, which
+  costs a little vertical sharpness for nothing (measured on a test film: SSIM 0.989 against the source,
+  0.998 left as it is). Choose **Do not deinterlace** for that title; the warning about a possible comb
+  that the plan then gives is only a precaution, there is none in whole pictures.
+* **An interlaced video is never copied.** In **Copy without re-encoding** the video would go through no
+  filter, so BDStyler encodes it instead and says why; the same happens with **Always deinterlace**.
+* **The fields are kept only on request.** With the three choices above the picture is deinterlaced, and the
+  disc is marked as interlaced at 25 and 29.97 frames per second only to satisfy the format
+  ([above](#the-frame-rate-of-the-disc)). Real 1080i is the fourth choice, below.
+
+The report of the analysis of a video (its tooltip in the project tree, **Titles › Analysis report**) has
+a **Deinterlacing** line that says which case the title is in, and the
+[checks](08-checks-and-diagnosis.md) list it among the warnings of the plan. The qualification disc has a title for it (`--interlaced`, [QUALIFICATION.md](../QUALIFICATION.md)); it has not
+been tried on a player yet.
+
+### Real 1080i: keeping the fields (experimental)
+
+**Keep the fields (experimental)** (`"deinterlace": "fields"`) writes the video as real 1080i: the two
+fields of each picture stay what they are, so the motion keeps its 50 or 59.94 steps a second and nothing
+is softened by a deinterlacer. It is **experimental and has not been tried on a player yet**: the
+qualification disc has a checklist for it (`--fields`, section J of [QUALIFICATION.md](../QUALIFICATION.md)).
+*Automatic* never chooses it; you pick it for a title.
+
+The fields can be kept only when the picture goes to the disc **untouched**, because the filters that fit
+a picture to a disc (scaling, black bars, a change of frame rate) work on whole pictures and would mix the
+two fields. BDStyler checks it for each title, and every condition that is not met is named in the warnings
+of the plan (`title.fields_unavailable`, [checks](../reference/checks.md)):
+
+* the disc is at **25 or 29.97** frames per second, the only 1080i that the format has. A project on a
+  computer is at 23.976, and the desktop interface has no setting for the rate yet: use the recipe
+  [above](#the-frame-rate-of-the-disc), `"frame_rate": {"numerator": 25, "denominator": 1}` in `disc` of the
+  project file, or set it on Android;
+* the video is **1920 × 1080** and runs at **the rate of the disc**: a 1080i50 file on a 25 disc, a
+  1080i59.94 file on a 29.97 disc (`ffprobe` calls them 25 and 29.97 frames per second);
+* its colours are **4:2:0** (a 4:2:2 file, from a professional camera, is not kept as fields);
+* the analysis calls the video interlaced **and** knows which field comes first (`tff` or `bff`, from the
+  field order that `ffprobe` reports). A project analysed before this choice existed has no field order:
+  **Titles › Analyze again**, the plan says so.
+
+When all of that holds, the title is encoded with its fields, the first one being the one the analysis found
+(the plan says which): x264 gets `tff=1:pic-struct=1` or `bff=1:pic-struct=1` in place of the
+`fake-interlaced=1:pic-struct=1` of `bdmvkit`, and the plan warns that the title is experimental
+(`title.fields_native`). The stream then says, picture by picture, that it is made of fields (MBAFF), top or
+bottom first. The playlists of the disc say 1080i at 25 or 29.97 as for every other title of that disc, so a
+disc may mix titles with fields and titles deinterlaced into whole pictures.
+
+When one condition is not met, the title is **treated as in the Automatic mode**: deinterlaced if the
+analysis says that it is interlaced, left as it is otherwise (a progressive file is not softened), and the
+plan names the reasons. That is a deliberate choice: asking for the fields never forces a deinterlacing on a
+file that does not need it.
+
+What it does not do:
+
+* **No other frame rate and no other size.** A 1080i video at 23.976, a 1440 × 1080 one or a 720 × 576 DVD
+  falls back as above; there is no setting that converts it to fields.
+* **No copy.** **Copy without re-encoding** is refused for a title that asks for its fields (the plan says
+  "1080i natif demandé"); the video is encoded with its fields instead.
+* **One order for the whole video**: the one `ffprobe` reports for the stream. A file whose order changes
+  halfway is not corrected, and neither is one whose label is wrong (a container can say `bb` over pictures
+  that are top field first): the clip would then be written in the wrong order and the motion would shake.
+  `idet` (`ffmpeg -i file -vf idet -f null -`) says which order the pictures really have.
+* **No proof of playback.** The software checks of the qualification disc read the clip back with
+  `ffprobe` (`field_order`), `idet` and the SPS of the stream, and judge that the fields are those of the
+  source; whether a given player shows them in the right order, smoothly, is what the checklist asks.
 
 ## Copy without re-encoding (experimental)
 

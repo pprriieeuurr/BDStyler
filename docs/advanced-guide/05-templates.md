@@ -92,7 +92,7 @@ assets/music1.mp3
   "app_version": "1.1.0",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
-  "schema_version": 4,
+  "schema_version": 5,
   "project": { … the project, as in a project file … }
 }
 ```

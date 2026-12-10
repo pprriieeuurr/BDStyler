@@ -80,6 +80,36 @@ that the function is experimental. The disc sets the audio track chosen again wh
 (`--out out\qualification-musique`): one player has played the music of a menu, checklist H included,
 on a disc whose clip held the music once (§5).
 
+`--interlaced` makes a disc with **a third title, an interlaced source** that BDStyler deinterlaces
+(experimental: **not tried on a player yet**). The tool makes a 1080 movie coded with fields, at the rate
+of the disc — 23.976 pictures a second, each of two fields 1/47.95 s apart, the top one first, the way a
+camcorder or a TV capture codes its own at 25 or 29.97 pictures — in which a white bar crosses the picture at
+a steady speed (720 px a second, 15 px between two fields), with a 550 Hz tone (AC-3 2.0); 3 min 05 s more
+video are encoded (20 s with `--quick`). The title keeps the default choice of its "Désentrelacement"
+setting, "Automatique (selon l'analyse)": the analysis says the video is interlaced, so the encoding
+deinterlaces it (bwdif, before any scaling), and the compilation warns of it. Its button, "Source
+entrelacée", is the last one of "Langues (essais)" (a sixth with `--music`), and the title ends back in that
+menu. Six more software checks judge its clip: its streams as for the others, then `idet` (ffmpeg's
+detector of interlaced pictures) finds that the source made by the tool does comb — or the next check would
+prove nothing — and that its clip on the disc no longer does; libbluray lists the third title. The sheet adds
+checklist I (§3). Make it a disc of its own too (`--out out\qualification-entrelace`).
+
+`--fields` makes a disc with **a third title in real 1080i** (experimental: **not tried on a player yet**):
+the same interlaced source, but its fields are **kept** instead of being deinterlaced, and the title is
+written as 1080i with the top field first (the "Désentrelacement" setting of the title is "Garder les trames
+(expérimental)"). 1080i exists on a Blu-ray at 25 or 29.97 pictures a second only, so this disc is **at 25
+frames per second**: the three videos of the tool are made at 25 pictures a second (the interlaced one: 50
+fields a second, the bar moving 14.4 px at each field), and the compilation converts none of them. The
+"Source entrelacée" title and its button are the same as with `--interlaced`. Four more software checks judge
+its clip, by three readers that share no code with the writing: `idet` finds that the source made by the tool
+does comb and that its clip still does — fields of different times, the top one first —, ffprobe reads
+`field_order` `tt` in the clip, and its SPS says that the fields are coded as MBAFF; libbluray lists the
+third title. The sheet adds checklist J (§3) instead of checklist I. `--fields` does not go with `--copy`
+(the copied bonus is at 23.976), with `--music` nor with `--interlaced` (the third title is one or the
+other): the tool refuses them. Make it a disc of its own (`--out out\qualification-1080i`). To make *your
+own* disc at 25 frames per second, see
+[Interlaced videos](advanced-guide/02-video-and-audio.md#interlaced-videos).
+
 ## 2. Burning
 
 * From BDStyler, on a blank **BD-R** or on a **BD-RE** (rewritable: it can be reused for the next trials):
@@ -222,7 +252,8 @@ language, with subtitles), "Chapitres" (chapters) in the left column; "Bonus", "
 button per chapter and "Retour au menu" (back to the menu). Languages menu: "Sous-titres FR, puis menu"
 (French subtitles, then the menu), "Sous-titres coupés, puis menu" (subtitles off, then the menu), "Film,
 audio 2 seul" (movie, audio 2 only), "Retour au menu". Selected button: blue background, yellow frame;
-activated: orange.
+activated: orange. On a disc made with `--interlaced` or `--fields`, "Langues (essais)" also has
+"Source entrelacée" (interlaced source), the title of section I or J.
 
 ### A. Recognition and startup
 
@@ -330,6 +361,48 @@ note what you hear and see, even where it is not what the table expects.
 | H7 | Top Menu, "Langues (essais)" → "Audio 2, puis menu"; let the music play 10 s, then "Lire le film" | 880 Hz with beeps: the disc sets the track chosen in the silent menu again when the movie starts, after the music. **440 Hz** would mean that it was lost: note the sound heard | an audio track chosen in a silent menu, then a menu with music before the movie | | |
 <!-- /musique -->
 
+<!-- entrelace -->
+### I. Interlaced source (discs made with `--interlaced` only)
+
+On these discs a third title, "Source entrelacée" (interlaced source), is a movie coded with fields:
+23.976 pictures a second, each made of two fields 1/47.95 s apart, the top one first. A white bar crosses
+the picture from left to right at a steady speed (about 720 px a second: 15 px between two fields), under
+"TITRE 3 · SOURCE ENTRELACÉE" at the top left and "Temps hh:mm:ss" at the top right. Audio "fre" AC-3 2.0
+at 550 Hz; 3 min 05 s, no chapter, no subtitles. BDStyler deinterlaces it when it encodes it (bwdif, the
+"Automatique" choice of the "Désentrelacement" setting): a title that was left interlaced would show a comb
+of teeth 15 px wide on the edges of the bar. It is the last button of "Langues (essais)"; at its end, the
+player is back in that menu. The line to judge is **interlaced source: no combing on motion**. This title is
+**not tried on a player yet** (experimental): note what you see, even where it is not what the table
+expects.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| I1 | "Langues (essais)" → "Source entrelacée", watch the bar cross the picture for 30 s | Smooth motion; the edges of the bar stay **straight**, never toothed, whatever its position; no flicker of the fine horizontal lines of the test pattern | an interlaced source deinterlaced by the encoding (bwdif before the fit filter), written as whole pictures | | |
+| I2 | Pause while the bar is in the middle of the picture (then, if the player can, step picture by picture) | The still picture is whole: no horizontal teeth on the bar, none on the burned-in text | one picture of the clip without two fields of different times | | |
+| I3 | Let the title end (3:05) | The "Langues (essais)" menu shows up, "Source entrelacée" is still there | end of title → another menu, a third title next to the others | | |
+<!-- /entrelace -->
+
+<!-- champs -->
+### J. 1080i title (discs made with `--fields` only)
+
+On these discs, at **25 frames per second**, the third title, "Source entrelacée" (interlaced source), keeps
+the fields of its source and is written as real 1080i, top field first (experimental): 25 pictures a second,
+each made of two fields 1/50 s apart. The same white bar crosses the picture from left to right at a steady
+speed (about 720 px a second: 14.4 px between two fields), under "TITRE 3 · SOURCE ENTRELACÉE" at the top left
+and "Temps hh:mm:ss" at the top right. Audio "fre" AC-3 2.0 at 550 Hz; 3 min 05 s, no chapter, no subtitles.
+The other two titles of the disc are progressive 25 pictures a second videos, written as every BDStyler title
+is. It is the last button of "Langues (essais)"; at its end, the player is back in that menu. The line to judge
+is **1080i title plays, smooth motion, correct field order**. This title is **not tried on a player yet**
+(experimental): note what you see, even where it is not what the table expects.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| J1 | "Langues (essais)" → "Source entrelacée", watch the bar cross the picture for 30 s | The title **plays**: no error message, no black screen, no freeze, the 550 Hz tone from the start. If the player or the TV shows the video format, it says 1080i (50 Hz) | a 1080i clip on a disc whose playlists say 1080i at 25: a stream of fields (MBAFF) where the player expects it | | |
+| J2 | Same viewing, then play "Film d'essai" for 20 s and come back | The bar moves **smoothly**, at 50 steps a second, **smoother** than the progressive movie's motion; it never goes back and forth or shakes | fields shown one after the other, at the right time | | |
+| J3 | Pause while the bar is in the middle of the picture | Either a still picture with teeth on the edges of the bar (the two fields of the picture, as the player draws them) or a whole picture (the player deinterlaces for the pause): note which. Then, if the player can, step: the bar must move **forward** at each step, never back and forth | the **field order**: the top field first. A shaking bar means the fields come in the wrong order | | |
+| J4 | Let the title end (3:05) | The "Langues (essais)" menu shows up, "Source entrelacée" is still there. Then "Lire le film": the movie starts and plays as on any other disc | end of title → another menu; a 1080i title next to progressive titles declared the same way | | |
+<!-- /champs -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -355,6 +428,21 @@ note what you hear and see, even where it is not what the table expects.
   experimental. **H6, H7**: since release 0.17.1 the audio
   track chosen is kept by the disc and set again when the movie starts, as the subtitles are; a 440 Hz there
   would point at the copies of PlayLists that list it first (`bdmv/stream_memory.py`).
+* **J1 to J4** (`--fields` disc): a title that does not start, freezes or shows blocks points at the
+  stream (`bdmv/video_chain.py` `coding_args`: x264 `tff=1:pic-struct=1` in place of bdmvkit's
+  `fake-interlaced`; the SPS and the picture timing SEI, `bdmv/video_copy.py` reads them back) before the
+  playlists, which declare 1080i at 25 for every title of a disc at 25 frames per second. A bar that shakes
+  back and forth (**J2**, **J3**) is the field order: the source of this disc is top field first, and the
+  title says so (`Title`'s analysis, `media.field_order`). A smooth bar on a player that deinterlaces
+  everything proves little: say which player it is. Until J1 to J4 pass on a player, the choice stays
+  experimental.
+* **I1, I2** (`--interlaced` disc): teeth on the edges of the bar mean that the picture holds two fields
+  of different times. The software check on the clip (`idet`) says before burning that it does not, so
+  suspect what the player does with the picture (compare with the other titles of the disc, which are
+  progressive too) before the encoding (`Title.deinterlace`, `bdmv/video_chain.py`: bwdif runs before the fit
+  filter). The source of this disc announces its field order; for a file that does not,
+  see [Interlaced videos](advanced-guide/02-video-and-audio.md#interlaced-videos). **I3**: the end action of
+  the title.
 
 ## 5. Results
 

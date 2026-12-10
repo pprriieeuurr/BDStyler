@@ -4,7 +4,7 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 4,
+      "schema_version": 5,
       "app_version": "1.1.0",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
@@ -24,6 +24,14 @@ a schema 2 project gets those it was made with: a BD-25 and the standard encodin
 Schema 4 adds the guides of a menu (``menus[].guides``) and the group of an element
 (``elements[].group_id``); a schema 3 project has none. An earlier version of BDStyler refuses a
 schema 4 file, as it would drop both when it saved it again.
+
+Schema 5 adds the deinterlacing of a title (``titles[].deinterlace``: ``"auto"``, ``"off"``,
+``"on"`` or ``"fields"``, the experimental native 1080i) and the order of the fields that the
+analysis of a video keeps (``titles[].media.video.field_order``: ``"tff"`` or ``"bff"``, absent
+when unknown); a schema 4 project has none of them and gets ``"auto"`` and no order, what a title
+does without the fields. Version 1.1 refuses a schema 5 file, as it would drop both when it saved
+it again: a title set to ``"off"`` would be back to ``"auto"`` in the next version that opens it.
+It is the one bump of release 1.2: the other fields it adds have a default too and reuse it.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
@@ -76,6 +84,8 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     2: _disc_choices,
     # 3 → 4: no guides, no group; the fields are read with their defaults.
     3: _unchanged,
+    # 4 → 5: no deinterlacing choice; the field is read with its default.
+    4: _unchanged,
 }
 
 

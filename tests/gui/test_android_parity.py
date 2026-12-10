@@ -12,10 +12,21 @@ from types import ModuleType
 from typing import Any
 
 import pytest
+from PySide6.QtWidgets import QApplication
 
+from bdstyler import i18n
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
-from bdstyler.models import ElementKind, Menu, MenuElement, Project, ShapeKind, to_jsonable
+from bdstyler.gui.title_panel import TitlePanel
+from bdstyler.models import (
+    Deinterlace,
+    ElementKind,
+    Menu,
+    MenuElement,
+    Project,
+    ShapeKind,
+    to_jsonable,
+)
 
 ANDROID_PYTHON = Path(__file__).resolve().parents[2] / "android" / "app" / "src" / "main" / "python"
 
@@ -197,3 +208,33 @@ def test_the_groups_of_a_duplicated_menu_are_those_of_a_duplicated_selection(
     ]
     assert shape[0] == shape[1]
     assert sorted(group for group in set(shape[0]) if group) == ["group 0", "group 1"]
+
+
+# --------------------------------------------------------------------------- #
+# The choices of a title: the list of the panel and the one of the phone are one table
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("language_name", ["fr", "en", "de", "es", "it"])
+def test_the_deinterlacing_list_of_the_panel_is_the_one_of_the_phone(
+    qapp: QApplication, editor: ModuleType, language_name: str, language: None
+) -> None:
+    assert i18n.install(language_name) == language_name
+    combo = TitlePanel().deinterlace_combo
+    desktop = [
+        (combo.value_at(index).value, combo.itemText(index)) for index in range(combo.count())
+    ]
+    phone = [(each["key"], each["name"]) for each in editor.choices()["deinterlaces"]]
+    assert desktop == phone
+    assert [key for key, _ in desktop] == [choice.value for choice in Deinterlace]
+
+
+def test_the_choice_made_on_the_phone_is_the_one_the_panel_shows(
+    qapp: QApplication, editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(copy.deepcopy(sample_project))
+    film = sample_project.titles[0].id
+    session.apply("set_title", {"title_id": film, "field": "deinterlace", "value": "on"})
+    panel = TitlePanel()
+    panel.set_context(ProjectDocument(session.project), film)
+    assert panel.deinterlace_combo.value_at(panel.deinterlace_combo.currentIndex()) is (
+        Deinterlace.ON
+    )

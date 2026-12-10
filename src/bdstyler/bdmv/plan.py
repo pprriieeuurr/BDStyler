@@ -36,6 +36,11 @@ from bdstyler.bdmv.compliance import (
     is_lossless,
     subtitle_format,
 )
+from bdstyler.bdmv.field_coding import (
+    field_coding_for,
+    field_coding_problems,
+    first_field_name,
+)
 from bdstyler.i18n import join_list, tr, trn
 from bdstyler.models import (
     TERMINOLOGIC_LANGUAGES,
@@ -45,8 +50,10 @@ from bdstyler.models import (
     BackgroundKind,
     Button,
     ButtonState,
+    Deinterlace,
     DiscType,
     EncodingMode,
+    FieldOrder,
     FrameRate,
     Issue,
     MediaInfo,
@@ -80,6 +87,8 @@ __all__ = [
     "TitlePlan",
     "audio_plan_for",
     "compile_project",
+    "copy_refusals",
+    "deinterlace_for",
     "normalize_volume_label",
     "plan_from_json",
     "plan_to_json",
@@ -214,6 +223,14 @@ class TitlePlan:
     #: Average rate of the copied video according to the analysis (bit/s; ``None``: unknown, or
     #: not copied): what it takes of the disc.
     copy_bps: int | None = None
+    #: The video is deinterlaced (``bwdif``) before it is fitted to the disc frame, whatever it
+    #: is made of (see :func:`deinterlace_for`). Never together with ``copy_video``: a picture
+    #: copied as it is goes through no filter.
+    deinterlace: bool = False
+    #: EXPERIMENTAL: the video is coded as 1080i, ``field_coding`` field first, instead of being
+    #: deinterlaced (see :mod:`bdstyler.bdmv.field_coding`). Never together with ``copy_video``
+    #: or ``deinterlace``. ``None``: coded as the other titles of the disc.
+    field_coding: FieldOrder | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -400,7 +417,9 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         )
         warnings += audio_notes + subtitle_notes + end_notes
         copy, copy_notes = _video_copy(title, project.disc.frame_rate)
-        warnings += _title_notes(title, project.disc.frame_rate) + copy_notes
+        fields = field_coding_for(title, project.disc.frame_rate)  # never with a copy (refused)
+        deinterlaced = deinterlace_for(title) and not copy and fields is None
+        warnings += _title_notes(title, project.disc.frame_rate, deinterlaced, fields) + copy_notes
         title_plans.append(
             TitlePlan(
                 number=films[title.id],
@@ -415,6 +434,8 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
                 duration_s=_duration_s(title),
                 copy_video=copy,
                 copy_bps=_copy_bps(title) if copy else None,
+                deinterlace=deinterlaced,
+                field_coding=fields,
             )
         )
 
@@ -590,7 +611,26 @@ def _follow_up(
     return STOP, []
 
 
-def _title_notes(title: Title, disc_rate: FrameRate) -> list[Issue]:
+def deinterlace_for(title: Title) -> bool:
+    """Whether the encoding of ``title`` deinterlaces its video: ``ON``, always; ``OFF``, never;
+    ``AUTO``, when the analysis says the video is interlaced (a title that is not analysed is
+    not: nothing says that it is). ``FIELDS`` is the same as ``AUTO`` here, what the plan falls
+    back on when the fields cannot be kept (the plan then cancels it for the title that keeps
+    them: :func:`~bdstyler.bdmv.field_coding.field_coding_for`).
+
+    The plan never deinterlaces a title whose video is copied as it is (a copy goes through no
+    filter): ``ON`` makes :func:`_video_copy` refuse the copy, and ``check_copy`` already refuses
+    the interlaced video that ``AUTO`` acts on.
+    """
+    if title.deinterlace in (Deinterlace.OFF, Deinterlace.ON):
+        return title.deinterlace is Deinterlace.ON
+    video = title.media.video if title.media is not None else None
+    return video is not None and video.scan_type is ScanType.INTERLACED
+
+
+def _title_notes(
+    title: Title, disc_rate: FrameRate, deinterlaced: bool, fields: FieldOrder | None
+) -> list[Issue]:
     notes: list[Issue] = []
 
     def note(code: str, message: str) -> None:
@@ -598,29 +638,76 @@ def _title_notes(title: Title, disc_rate: FrameRate) -> list[Issue]:
         notes.append(Issue(Severity.WARNING, code, text, title_id=title.id))
 
     video = title.media.video if title.media is not None else None
-    if video is not None:
-        if video.frame_rate is not None and video.frame_rate != disc_rate:
-            note(
-                "title.frame_rate_converted",
-                tr(
-                    "{source} i/s convertis en {disc} i/s pour le disque (images dupliquées "
-                    "ou supprimées : mouvement saccadé possible)."
-                ).format(source=video.frame_rate.label, disc=disc_rate.label),
-            )
-        if video.scan_type is ScanType.INTERLACED:
-            note(
-                "title.interlaced_source",
-                tr("source entrelacée, encodée sans désentrelacement (effet de peigne possible)."),
-            )
-        if title.encoding is EncodingMode.AUTO and check_video(video).verdict is Verdict.KEEP:
-            note(
-                "title.video_reencoded",
-                tr(
-                    "vidéo conforme, mais ré-encodée : sa copie telle quelle est une option "
-                    "expérimentale du titre."
-                ),
-            )
+    interlaced = video is not None and video.scan_type is ScanType.INTERLACED
+    if video is not None and video.frame_rate is not None and video.frame_rate != disc_rate:
+        note(
+            "title.frame_rate_converted",
+            tr(
+                "{source} i/s convertis en {disc} i/s pour le disque (images dupliquées "
+                "ou supprimées : mouvement saccadé possible)."
+            ).format(source=video.frame_rate.label, disc=disc_rate.label),
+        )
+    if fields is not None:
+        note(
+            "title.fields_native",
+            tr(
+                "1080i natif, les trames de la source sont gardées ({first} en premier) : "
+                "expérimental, non essayé sur une platine."
+            ).format(first=first_field_name(fields)),
+        )
+    elif title.deinterlace is Deinterlace.FIELDS:  # asked for, and the video says no
+        reasons = join_list(field_coding_problems(title, disc_rate))
+        note(
+            "title.fields_unavailable",
+            tr(
+                "1080i natif impossible ({reasons}) : la vidéo est traitée comme en mode "
+                "automatique."
+            ).format(reasons=reasons),
+        )
+    if deinterlaced and interlaced:
+        note("title.deinterlaced", tr("source entrelacée, désentrelacée à l'encodage (bwdif)."))
+    elif deinterlaced:  # asked for a source that is not announced as interlaced (or not analysed)
+        note(
+            "title.deinterlaced",
+            tr(
+                "désentrelacement forcé : la source n'est pas annoncée entrelacée (légère perte "
+                "de netteté verticale)."
+            ),
+        )
+    elif interlaced and fields is None:
+        note(
+            "title.interlaced_source",
+            tr("source entrelacée, encodée sans désentrelacement (effet de peigne possible)."),
+        )
+    if (
+        video is not None
+        and title.encoding is EncodingMode.AUTO
+        and check_video(video).verdict is Verdict.KEEP
+    ):
+        note(
+            "title.video_reencoded",
+            tr(
+                "vidéo conforme, mais ré-encodée : sa copie telle quelle est une option "
+                "expérimentale du titre."
+            ),
+        )
     return notes
+
+
+def copy_refusals(title: Title, disc_rate: FrameRate | None) -> list[str]:
+    """Why the video of ``title`` cannot be copied as it is, whatever its encoding says: what the
+    analysis finds against a copy onto a disc at ``disc_rate`` (``None``: left out), and an
+    explicit deinterlacing or 1080i coding, which a copy cannot do. Empty: nothing stands in the
+    way, as far as the analysis sees. The plan and the report of the analysis tell the same story
+    through this.
+    """
+    video = title.media.video if title.media is not None else None
+    reasons = [tr("titre non analysé")] if video is None else list(check_copy(video, disc_rate))
+    if title.deinterlace is Deinterlace.ON:  # asked for, and a copy goes through no filter
+        reasons.append(tr("désentrelacement demandé"))
+    elif title.deinterlace is Deinterlace.FIELDS:  # asked for, and a copy is not coded again
+        reasons.append(tr("1080i natif demandé"))
+    return reasons
 
 
 def _video_copy(title: Title, disc_rate: FrameRate) -> tuple[bool, list[Issue]]:
@@ -629,11 +716,7 @@ def _video_copy(title: Title, disc_rate: FrameRate) -> tuple[bool, list[Issue]]:
     """
     if title.encoding is not EncodingMode.REMUX or title.source_path is None:
         return False, []
-    video = title.media.video if title.media is not None else None
-    if video is None:
-        reasons: Sequence[str] = [tr("titre non analysé")]
-    else:
-        reasons = check_copy(video, disc_rate)
+    reasons = copy_refusals(title, disc_rate)
     if reasons:
         message = tr(
             "« {title} » : copie de la vidéo impossible ({reasons}), elle sera ré-encodée."

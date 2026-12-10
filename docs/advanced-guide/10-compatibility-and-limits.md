@@ -68,9 +68,20 @@ used on a phone yet ([Android in depth](11-android.md)).
   ffmpeg -i hdr.mov -vf "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p" -c:v libx264 -crf 16 -c:a copy sdr.mkv
   ```
 
-* Interlaced videos are encoded without deinterlacing
+* Interlaced videos are **deinterlaced** (`bwdif`) unless the title asks otherwise: the disc holds whole
+  pictures, marked as interlaced at 25 and 29.97 frames per second. A telecined film (24 pictures a second
+  inside a 29.97 i/s video) is not recognized, whole pictures recorded as fields (PsF) are deinterlaced
+  for nothing (choose *Do not deinterlace*), and a file whose field order is wrong or missing can come out
+  with the wrong order
   ([Video and audio](02-video-and-audio.md#interlaced-videos)).
-* The copy without re-encoding takes only H.264 at 1920 × 1080, progressive, 23.976 frames per second.
+* **Real 1080i is experimental and not tried on a player yet.** The choice **Keep the fields
+  (experimental)** of a title writes the fields as they are, but only on a disc at 25 or 29.97 frames per
+  second (which the desktop interface cannot set yet: edit the project file) and for a 1920 × 1080 video
+  in 4:2:0 that runs at the rate of the disc; any other video is treated as in the Automatic mode, and the
+  plan says why. A copied video is never written that way
+  ([Real 1080i](02-video-and-audio.md#real-1080i-keeping-the-fields-experimental)).
+* The copy without re-encoding takes only H.264 at 1920 × 1080, progressive, 23.976 frames per second: an
+  interlaced video is never copied, it is deinterlaced and encoded.
 
 **The sound**
 

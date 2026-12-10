@@ -239,6 +239,9 @@ class ChapterEditor(QWidget):
         detect_form = QFormLayout()
         detect_form.setContentsMargins(0, 0, 0, 0)
         detect_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        # The name above its field, as in the groups of the panel: beside it, a list gets what the
+        # longest name leaves of the narrowest panel, which is too little for "Fotogramas negros".
+        detect_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         detect_form.addRow(tr("Méthode"), self.method_combo)
         detect_form.addRow(tr("Écart minimum"), self.gap_input)
         detect_form.addRow(tr("Sensibilité"), self.sensitivity_combo)
@@ -353,10 +356,16 @@ class ChapterEditor(QWidget):
         self._mark_chapters()
         self.refresh_copy_note()
 
-    def refresh_copy_note(self) -> None:
-        """Shows the note about key pictures exactly when the title's video is copied. The title
-        panel calls it for its own change of the encoding, which it does not refresh itself for.
+    def refresh_video_handling(self) -> None:
+        """Shows the preview and the note about a copied video again for the title's way of
+        handling its video: the encoding, which decides the note, and the deinterlacing, which
+        decides the picture. The title panel calls it for its own changes of either, which it
+        does not refresh itself for.
         """
+        self._sync_preview(self._title())
+
+    def refresh_copy_note(self) -> None:
+        """Shows the note about key pictures exactly when the title's video is copied."""
         title = self._title()
         self.preview.set_copy_note(title is not None and title.encoding is EncodingMode.REMUX)
 

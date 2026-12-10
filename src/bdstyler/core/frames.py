@@ -28,9 +28,10 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Final
 
+from bdstyler.bdmv.plan import deinterlace_for
 from bdstyler.encoders.ffmpeg import Frame, NoFrameError, extract_frame
 from bdstyler.i18n import tr
-from bdstyler.models import MediaInfo, ScanType, Title, VideoStreamInfo
+from bdstyler.models import MediaInfo, Title, VideoStreamInfo
 from bdstyler.tasks import CancelCheck
 
 __all__ = [
@@ -92,7 +93,8 @@ class FrameSource:
     duration_ms: int
     #: Pictures a second: that of the analysis, :data:`_UNKNOWN_RATE` when it gives none.
     fps: Fraction
-    #: The pictures are fields woven together: the preview deinterlaces them.
+    #: The preview deinterlaces the pictures, as the encoding of the title will (its choice, or
+    #: its analysis when the choice is automatic: :func:`~bdstyler.bdmv.plan.deinterlace_for`).
     interlaced: bool
     stamp: Stamp
 
@@ -182,7 +184,7 @@ def frame_source(title: Title) -> FrameSource | Unavailable:
         stream=video.index,
         duration_ms=duration,
         fps=_rate(video),
-        interlaced=video.scan_type is ScanType.INTERLACED,
+        interlaced=deinterlace_for(title),
         stamp=(status.st_mtime_ns, status.st_size),
     )
 

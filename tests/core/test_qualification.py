@@ -7,6 +7,7 @@ arrow selects this button, this subtitle appears at that time: these tests check
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -15,10 +16,16 @@ from bdstyler.bdmv.plan import DestinationKind, DiscPlan, SubtitleSource, compil
 from bdstyler.core import qualification as q
 from bdstyler.models import (
     FPS_23_976,
+    FPS_25,
     AudioStreamInfo,
+    Deinterlace,
     EncodingMode,
+    FieldOrder,
+    FrameRate,
     MediaInfo,
     MenuMusic,
+    Project,
+    ScanType,
     SubtitleStreamInfo,
     TextElement,
     VideoStreamInfo,
@@ -82,6 +89,35 @@ def plan(sources: q.QualificationSources) -> DiscPlan:
     return compile_project(project)
 
 
+def interlaced_analysis(sources: q.QualificationSources, seconds: int = 185) -> MediaInfo:
+    """The analysis of the interlaced source that the tool makes: a movie coded with fields."""
+    assert sources.interlaced is not None
+    interlaced = video(seconds)
+    interlaced.scan_type = ScanType.INTERLACED
+    audio = [AudioStreamInfo(index=1, codec="ac3", channels=2, bit_rate=192_000, language="fre")]
+    return MediaInfo(
+        path=sources.interlaced, duration_ms=seconds * 1000, video=interlaced, audio=audio
+    )
+
+
+def with_interlaced(
+    sources: q.QualificationSources, *, music: MenuMusic | None = None, analysed: bool = True
+) -> DiscPlan:
+    """Plan of the disc that the tool makes with ``--interlaced`` (and ``--music``, if asked)."""
+    film, bonus = analyses(sources)
+    made = replace(sources, interlaced=sources.film.with_name("entrelace.mkv"))
+    info = interlaced_analysis(made) if analysed else None
+    project = q.build_project(
+        made, film_info=film, bonus_info=bonus, music=music, interlaced_info=info
+    )
+    return compile_project(project)
+
+
+@pytest.fixture
+def interlaced_plan(sources: q.QualificationSources) -> DiscPlan:
+    return with_interlaced(sources)
+
+
 @pytest.fixture
 def music_plan(sources: q.QualificationSources) -> DiscPlan:
     """Plan of the disc that the tool makes with ``--music``: its main menu plays a music."""
@@ -91,6 +127,36 @@ def music_plan(sources: q.QualificationSources) -> DiscPlan:
     music = MenuMusic(path=path, duration_ms=q.FULL.music_seconds * 1000)
     project = q.build_project(sources, film_info=film, bonus_info=bonus, music=music)
     return compile_project(project)
+
+
+def native_analysis(sources: q.QualificationSources, *, rate: FrameRate = FPS_25) -> MediaInfo:
+    """The analysis of the interlaced source that ``--fields`` makes: 25 pictures a second of two
+    fields, the top one first, in 4:2:0.
+    """
+    info = interlaced_analysis(sources)
+    assert info.video is not None
+    info.video.frame_rate = rate
+    info.video.field_order = FieldOrder.TFF
+    info.video.pixel_format = "yuv420p"
+    return info
+
+
+def with_native_fields(
+    sources: q.QualificationSources, *, info: MediaInfo | None = None
+) -> tuple[Project, DiscPlan]:
+    """Project and plan of the disc that the tool makes with ``--fields``."""
+    made = replace(sources, interlaced=sources.film.with_name("entrelace.mkv"))
+    film, bonus = analyses(made)
+    assert film.video is not None and bonus.video is not None
+    film.video.frame_rate = bonus.video.frame_rate = FPS_25  # the media of the tool, at 25
+    project = q.build_project(
+        made,
+        film_info=film,
+        bonus_info=bonus,
+        interlaced_info=info or native_analysis(made),
+        native_fields=True,
+    )
+    return project, compile_project(project)
 
 
 def buttons(plan: DiscPlan, menu: str) -> dict[str, object]:
@@ -236,7 +302,8 @@ class TestMusic:
 
     def test_the_music_is_three_notes_and_a_silence(self) -> None:
         assert (q.FULL.music_seconds, q.QUICK.music_seconds) == (20, 4)
-        tones = {q.FILM_FRENCH_TONE, q.FILM_ENGLISH_TONE, q.BONUS_TONE}
+        tones = {q.FILM_FRENCH_TONE, q.FILM_ENGLISH_TONE, q.BONUS_TONE, q.INTERLACED_TONE}
+        assert len(tones) == 4  # each title has a tone of its own
         assert list(q.MUSIC_NOTES) == sorted(q.MUSIC_NOTES)  # rising
         assert tones.isdisjoint(q.MUSIC_NOTES)  # never taken for the sound of a title
 
@@ -278,6 +345,178 @@ class TestMusic:
         ]
 
 
+class TestInterlacedSource:
+    """The disc made with ``--interlaced``: a third title, coded with fields, that the plan
+    deinterlaces, and the button that plays it.
+    """
+
+    def test_a_disc_without_it_stays_what_it_was(self, plan: DiscPlan) -> None:
+        assert [title.name for title in plan.titles] == [q.FILM_NAME, q.BONUS_NAME]
+        assert list(buttons(plan, "Langues (essais)")) == [
+            "Sous-titres FR, puis menu",
+            "Sous-titres coupés, puis menu",
+            "Film, audio 2 seul",
+            "Retour au menu",
+        ]
+        assert not any(title.deinterlace for title in plan.titles)
+        assert not [i for i in plan.warnings if i.code.startswith("title.interlaced")]
+
+    def test_the_third_title_is_deinterlaced_by_default(self, interlaced_plan: DiscPlan) -> None:
+        assert [title.name for title in interlaced_plan.titles] == [
+            q.FILM_NAME,
+            q.BONUS_NAME,
+            q.INTERLACED_NAME,
+        ]
+        film, bonus, interlaced = interlaced_plan.titles
+        assert (interlaced.deinterlace, interlaced.copy_video) == (True, False)
+        assert not film.deinterlace and not bonus.deinterlace
+        (note,) = [w for w in interlaced_plan.warnings if w.code == "title.deinterlaced"]
+        assert note.message.startswith(f"« {q.INTERLACED_NAME} » : source entrelacée")
+        # the source runs at the rate of the disc: nothing to convert
+        assert not [w for w in interlaced_plan.warnings if w.code == "title.frame_rate_converted"]
+
+    def test_the_choice_of_the_title_is_the_default_one(
+        self, sources: q.QualificationSources
+    ) -> None:
+        made = replace(sources, interlaced=sources.film.with_name("entrelace.mkv"))
+        project = q.build_project(
+            made, film_info=None, bonus_info=None, interlaced_info=interlaced_analysis(made)
+        )
+        assert [title.deinterlace for title in project.titles] == [Deinterlace.AUTO] * 3
+        assert project.titles[2].chapters == []  # the picture shows the time only
+
+    def test_the_title_goes_back_to_the_language_menu(self, interlaced_plan: DiscPlan) -> None:
+        languages = next(m for m in interlaced_plan.menus if m.name == "Langues (essais)")
+        end = interlaced_plan.titles[2].end
+        assert (end.kind, end.number) == (DestinationKind.MENU, languages.number)
+
+    def test_its_button_is_the_last_of_the_language_menu_and_plays_it(
+        self, interlaced_plan: DiscPlan
+    ) -> None:
+        found = buttons(interlaced_plan, "Langues (essais)")
+        assert list(found) == [
+            "Sous-titres FR, puis menu",
+            "Sous-titres coupés, puis menu",
+            "Film, audio 2 seul",
+            "Retour au menu",
+            q.INTERLACED_NAME,
+        ]
+        jump = found[q.INTERLACED_NAME].jump  # type: ignore[attr-defined]
+        assert (jump.kind, jump.number) == (DestinationKind.TITLE, 3)
+
+    def test_the_other_menus_are_untouched(self, plan: DiscPlan, interlaced_plan: DiscPlan) -> None:
+        for name in ("Menu principal", "Chapitres"):
+            assert list(buttons(interlaced_plan, name)) == list(buttons(plan, name))
+
+    def test_the_menu_holds_six_buttons_with_the_music(
+        self, sources: q.QualificationSources, tmp_path: Path
+    ) -> None:
+        song = tmp_path / "musique.flac"
+        song.write_bytes(b"fLaC")
+        music = MenuMusic(path=song, duration_ms=q.FULL.music_seconds * 1000)
+        found = list(buttons(with_interlaced(sources, music=music), "Langues (essais)"))
+        assert found[-2:] == [q.AUDIO_THEN_MENU, q.INTERLACED_NAME] and len(found) == 6
+
+    def test_a_title_that_is_not_analysed_is_still_built(
+        self, sources: q.QualificationSources
+    ) -> None:
+        plan = with_interlaced(sources, analysed=False)
+        assert [title.name for title in plan.titles][-1] == q.INTERLACED_NAME
+        assert not plan.titles[2].deinterlace  # nothing says that it is interlaced
+
+    def test_its_length_is_one_a_libbluray_lists_in_the_full_version(self) -> None:
+        assert q.FULL.interlaced_seconds >= 180 > q.QUICK.interlaced_seconds
+
+
+class TestNativeFields:
+    """The disc made with ``--fields``: the same third title, whose fields are kept and written
+    as 1080i, on a disc at 25 frames per second.
+    """
+
+    def test_the_disc_runs_at_25_and_the_third_title_asks_for_its_fields(
+        self, sources: q.QualificationSources
+    ) -> None:
+        project, _ = with_native_fields(sources)
+        assert project.disc.frame_rate == FPS_25
+        assert [title.deinterlace for title in project.titles] == [
+            Deinterlace.AUTO,
+            Deinterlace.AUTO,
+            Deinterlace.FIELDS,
+        ]
+
+    def test_the_other_discs_stay_at_23_976_and_never_ask_for_fields(
+        self, sources: q.QualificationSources
+    ) -> None:
+        made = replace(sources, interlaced=sources.film.with_name("entrelace.mkv"))
+        film, bonus = analyses(made)
+        project = q.build_project(
+            made, film_info=film, bonus_info=bonus, interlaced_info=interlaced_analysis(made)
+        )
+        assert project.disc.frame_rate == FPS_23_976
+        assert Deinterlace.FIELDS not in {title.deinterlace for title in project.titles}
+
+    def test_the_plan_keeps_the_fields_of_that_title_alone_and_says_it_is_experimental(
+        self, sources: q.QualificationSources
+    ) -> None:
+        _, plan = with_native_fields(sources)
+        interlaced = plan.titles[2]
+        assert [t.field_coding for t in plan.titles] == [None, None, FieldOrder.TFF]
+        assert (interlaced.deinterlace, interlaced.copy_video) == (False, False)
+        (note,) = [w for w in plan.warnings if w.code == "title.fields_native"]
+        assert note.message.startswith(f"« {q.INTERLACED_NAME} » : 1080i natif")
+        assert "expérimental" in note.message and "non essayé sur une platine" in note.message
+        codes = {w.code for w in plan.warnings}
+        assert not codes & {
+            "title.deinterlaced",
+            "title.interlaced_source",
+            "title.fields_unavailable",
+            "title.frame_rate_converted",  # the three videos run at the rate of the disc
+        }
+
+    def test_the_menus_and_the_buttons_are_those_of_the_interlaced_disc(
+        self, sources: q.QualificationSources, interlaced_plan: DiscPlan
+    ) -> None:
+        _, plan = with_native_fields(sources)
+        for name in ("Menu principal", "Chapitres", "Langues (essais)"):
+            assert list(buttons(plan, name)) == list(buttons(interlaced_plan, name))
+        end = plan.titles[2].end
+        languages = next(m for m in plan.menus if m.name == "Langues (essais)")
+        assert (end.kind, end.number) == (DestinationKind.MENU, languages.number)
+
+    @pytest.mark.parametrize("rate", [FPS_23_976, FrameRate(30000, 1001)])
+    def test_a_source_that_does_not_run_at_25_is_not_kept_as_fields(
+        self, sources: q.QualificationSources, rate: FrameRate
+    ) -> None:
+        # the media of the tool are at 25: anything else (an analysis read wrongly, a tool that
+        # changed) is told by the plan, not written as a 1080i that the disc cannot hold
+        made = replace(sources, interlaced=sources.film.with_name("entrelace.mkv"))
+        _, plan = with_native_fields(sources, info=native_analysis(made, rate=rate))
+        assert plan.titles[2].field_coding is None
+        (note,) = [w for w in plan.warnings if w.code == "title.fields_unavailable"]
+        assert f"source à {rate.label} i/s, le disque est à 25 i/s" in note.message
+
+    def test_a_title_that_is_not_analysed_is_still_built_and_says_why_it_falls_back(
+        self, sources: q.QualificationSources
+    ) -> None:
+        made = replace(sources, interlaced=sources.film.with_name("entrelace.mkv"))
+        film, bonus = analyses(made)
+        project = q.build_project(
+            made, film_info=film, bonus_info=bonus, interlaced_info=None, native_fields=True
+        )
+        plan = compile_project(project)
+        assert plan.titles[2].field_coding is None
+        assert [w.code for w in plan.warnings if w.code.startswith("title.fields")] == [
+            "title.fields_unavailable"
+        ]
+
+    def test_without_an_interlaced_source_there_is_nothing_to_keep(
+        self, sources: q.QualificationSources
+    ) -> None:
+        film, bonus = analyses(sources)
+        with pytest.raises(ValueError, match="native_fields needs an interlaced source"):
+            q.build_project(sources, film_info=film, bonus_info=bonus, native_fields=True)
+
+
 class TestGrid:
     def test_the_grid_has_its_markers(self) -> None:
         text = GRID.read_text(encoding="utf-8")
@@ -302,9 +541,37 @@ class TestGrid:
         assert f"{q.FULL.music_note} s each" in block
         assert f"every {q.FULL.music_seconds} s" in block
 
-    def test_the_grid_names_every_button(self, plan: DiscPlan, music_plan: DiscPlan) -> None:
+    def test_the_checklist_of_the_interlaced_source_follows_the_others(self) -> None:
         text = GRID.read_text(encoding="utf-8")
-        labels = [button.label for p in (plan, music_plan) for m in p.menus for button in m.buttons]
+        start, end = text.index("<!-- entrelace -->"), text.index("<!-- /entrelace -->")
+        assert text.index("<!-- /musique -->") < start < end
+        block = text[start:end]
+        assert "interlaced source: no combing on motion" in block
+        assert "not tried on a player yet" in block
+        assert f'"{q.INTERLACED_NAME}"' in block and f"{q.INTERLACED_TONE} Hz" in block
+        assert [f"| I{k} |" in block for k in range(1, 4)] == [True] * 3
+        assert "`--interlaced`" in text.split("<!-- grille -->")[0]  # §1 says how it is built
+
+    def test_the_checklist_of_the_1080i_title_follows_the_others(self) -> None:
+        text = GRID.read_text(encoding="utf-8")
+        start, end = text.index("<!-- champs -->"), text.index("<!-- /champs -->")
+        assert text.index("<!-- /entrelace -->") < start < end
+        block = text[start:end]
+        assert "1080i title plays, smooth motion, correct field order" in block
+        assert "not tried on a player yet" in block and "experimental" in block
+        assert f'"{q.INTERLACED_NAME}"' in block and f"{q.INTERLACED_TONE} Hz" in block
+        assert "25 frames per second" in block
+        assert [f"| J{k} |" in block for k in range(1, 5)] == [True] * 4
+        intro = " ".join(text.split("<!-- grille -->")[0].split())
+        assert "`--fields`" in intro and "at 25 frames per second" in intro  # §1 says how
+        assert "advanced-guide/02-video-and-audio.md#interlaced-videos" in intro  # …and the recipe
+
+    def test_the_grid_names_every_button(
+        self, plan: DiscPlan, music_plan: DiscPlan, interlaced_plan: DiscPlan
+    ) -> None:
+        text = GRID.read_text(encoding="utf-8")
+        every = (plan, music_plan, interlaced_plan)
+        labels = [button.label for p in every for m in p.menus for button in m.buttons]
         missing = [label for label in labels if label not in text and "Chapitre " not in label]
         assert missing == []
 

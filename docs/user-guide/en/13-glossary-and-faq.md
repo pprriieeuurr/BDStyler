@@ -35,7 +35,10 @@
 * **Guide**: a line across a menu that you drag out of a ruler, to line items up: they snap to it. It is
   only a help of the editor and is not burned. See [Rulers and guides](06-menus.md#rulers-and-guides).
 * **H.264**: the video format of the discs that BDStyler makes, converted by x264.
-* **Interlaced**: an old way of filming, by half-pictures, used by old camcorders and television.
+* **Interlaced**: an old way of filming, by half-pictures, used by old camcorders and television. Moving
+  edges show thin stripes (a "comb") when the half-pictures are shown as whole ones. BDStyler
+  **deinterlaces** such a video when it converts it: see [Videos and titles](05-videos-and-titles.md#play).
+  An experimental choice keeps the half-pictures instead (real 1080i, not tried on a player yet).
 * **ISO image**: a single file that holds a whole disc, ready to burn.
 * **libbluray**: a free library that reads Blu-ray discs, used by VLC and by BDStyler's diagnosis.
 * **Main menu**: the menu shown when the disc starts and when the viewer presses **Top Menu**.

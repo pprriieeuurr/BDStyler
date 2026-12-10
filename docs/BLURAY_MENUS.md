@@ -263,6 +263,19 @@ backend. **The compiler's default output remains the `BDMV/` folder**, which can
 
 Audio: AC-3, LPCM, DTS, DTS-HD (HR/MA), TrueHD, E-AC3 (secondary). Subtitles: **PGS** (graphics); text
 (SRT) must be converted (tsMuxeR or in-house rendering).
+
+Interlaced sources (2026-12-10): a source that is itself interlaced (a 1080i camcorder, a television capture) is
+**deinterlaced** by the encoding (`bwdif`, one picture out for each picture in, before the picture is scaled or
+its rate changed) unless its title asks otherwise (`Title.deinterlace`: `auto`, `off`, `on`, `fields`), and BDStyler
+then writes whole pictures: those of a 25 or 29.97 disc are coded as interlaced (`fake-interlaced`) only because the
+format allows no other coding at those rates, which `bdmvkit` declares from the frame rate alone. **Real 1080i**, with
+the fields of the source kept, is written only on request (`fields`, **experimental, not tried on a player yet**): a
+1920×1080 4:2:0 source at the rate of a 25 or 29.97 disc gets x264 `tff=1:pic-struct=1` or `bff=1:pic-struct=1`
+in place of `fake-interlaced=1:pic-struct=1` (the stream is MBAFF, each picture says which field comes first), and
+the tables of the disc, which declare 1080i at 25 / 29.97 for every clip, stay as `bdmvkit` writes them. Any other
+title that asks for it is treated as in the automatic mode. A copied video is never interlaced
+(`compliance.check_copy`, `video_copy.copy_problems` refuse it).
+
 Reaction to a source: a non-compliant video is **transcoded** (bdmvkit's settings: `-c:v libx264
 -profile:v high -level 4.1`, `-x264-params bluray-compat=1…`), and a compliant one too, unless its title asks
 for a **copy** without re-encoding (`EncodingMode.REMUX`, **experimental**, 2026-12-04). The copy is limited
