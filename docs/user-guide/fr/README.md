@@ -34,7 +34,8 @@ affiche en français.
    l'un à l'autre.
 8. [Essayer le disque à l'écran](08-trying-the-disc.md) : la simulation de la télécommande.
 9. [Fabriquer le disque](09-making-the-disc.md) : compiler, et vérifier ce qui a été fabriqué.
-10. [Graver](10-burning.md) : les disques à acheter, le graveur, et comment graver sans risque.
+10. [Graver](10-burning.md) : les disques à acheter, le graveur, comment graver sans risque, plusieurs
+    copies, et la vérification d'un disque après coup.
 11. [Quand quelque chose ne va pas](11-troubleshooting.md) : les problèmes courants et leurs solutions.
 12. [BDStyler sur Android](12-android.md) : un disque des vidéos du téléphone, et l'éditeur de projets.
 13. [Glossaire et questions](13-glossary-and-faq.md).

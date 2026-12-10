@@ -116,6 +116,18 @@ un BD-RE (che BDStyler cancella dopo avertelo chiesto).
 * Prova **Strumento del sistema…**, o un altro programma di masterizzazione, con la stessa immagine ISO:
   se non riesce nemmeno così, la causa è il disco o il masterizzatore.
 
+### «Il disco è masterizzato, ma … non è stato verificato»
+
+Il masterizzatore non ha riletto il disco dopo la masterizzazione. Estrai il disco, rimettilo e fai clic su
+**Verifica un disco** nella finestra **Masterizza il disco** (con l'immagine ISO che è stata masterizzata):
+così saprai se il disco è a posto ([Verificare un disco](10-burning.md#verificare-un-disco)).
+
+### «Il disco nel masterizzatore non è stato cambiato»
+
+Mentre masterizza più copie, BDStyler aspetta un disco diverso da quello appena masterizzato
+([Come BDStyler capisce che hai cambiato il disco](10-burning.md#come-bdstyler-capisce-che-hai-cambiato-il-disco)).
+Apri il cassetto, estrai il disco masterizzato, inserisci il successivo e chiudi il cassetto.
+
 ## Riprodurre il disco
 
 ### Il lettore non legge affatto il disco

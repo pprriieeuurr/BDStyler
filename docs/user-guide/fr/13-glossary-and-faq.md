@@ -21,6 +21,8 @@
 * **Coloris** : l'un des trois jeux de couleurs d'un modèle.
 * **Compiler** : fabriquer le disque sur le disque dur : convertir les vidéos, dessiner les menus et les
   sous-titres, écrire le dossier du disque et l'image ISO.
+* **Copies** : le nombre de disques gravés à la suite à partir d'une même image, dans la boîte **Graver le
+  disque** (voir [Graver plusieurs copies](10-burning.md#graver-plusieurs-copies)).
 * **CRF** : le réglage de la qualité vidéo : 19 pour la **Qualité standard**, 17 pour la **Haute
   qualité**. Plus bas, c'est plus fin et plus gros.
 * **Diagnostic** : la vérification d'un disque terminé, par des vérifications qui ne dépendent pas de la
@@ -34,6 +36,8 @@
 * **Graver** : écrire une image ISO sur un disque vierge. **Graveur** : le lecteur qui le fait.
 * **H.264** : le format vidéo des disques que fait BDStyler, converti par x264.
 * **Image ISO** : un seul fichier qui contient tout un disque, prêt à graver.
+* **Jauge de taille** : le texte et la barre, dans la barre d'état et au-dessus des titres, qui disent
+  jusqu'où le disque peut se remplir. Voir [La jauge de taille](04-the-window.md#la-jauge-de-taille).
 * **libbluray** : une bibliothèque libre qui lit les disques Blu-ray, utilisée par VLC et par le
   diagnostic de BDStyler.
 * **Menu** : un écran du disque avec des boutons.
@@ -49,6 +53,9 @@
 * **Piste audio** : l'une des bandes-son d'un titre (une langue, un commentaire).
 * **Piste de sous-titres** : l'un des jeux de sous-titres d'un titre.
 * **Projet** : votre travail dans BDStyler, enregistré dans un fichier `.bdstyler`.
+* **Repère** : une ligne en travers d'un menu que vous tirez d'une règle, pour aligner des éléments : ils
+  s'y accrochent. C'est seulement une aide de l'éditeur, elle n'est pas gravée. Voir [Règles et
+  repères](06-menus.md#règles-et-repères).
 * **Sélectionné** : l'allure du bouton que les flèches ont mis en surbrillance.
 * **Simulation** : le mode de l'éditeur qui se comporte comme un lecteur, le clavier tenant lieu de
   télécommande.
@@ -56,6 +63,8 @@
 * **Titre** : une vidéo du disque.
 * **Top Menu** : la touche de la télécommande qui ramène le menu principal.
 * **UDF** : le système de fichiers des disques Blu-ray (version 2.50), celui que contient l'image ISO.
+* **Vérifier un disque** : relire un disque gravé auparavant et le comparer à son image, sans rien écrire
+  (voir [Vérifier un disque](10-burning.md#vérifier-un-disque)).
 * **Zones de sécurité** : les parties de l'image que tout téléviseur montre ; leurs bords peuvent être
   coupés.
 
@@ -80,8 +89,40 @@ indépendants. Essayez un disque sur votre lecteur avant d'en graver beaucoup, e
 ### Combien de vidéo tient sur un disque ?
 
 Cela dépend des vidéos. En **Qualité standard**, BDStyler estime la taille avant de compiler et la mesure
-à la fin. Avec **Ajustée au disque**, la qualité s'adapte pour que tout tienne, et les vérifications vous
-préviennent quand l'image en souffrirait.
+à la fin ; la **jauge de taille** montre l'estimation pendant que vous travaillez. Avec **Ajustée au
+disque**, la qualité s'adapte pour que tout tienne, et les vérifications vous préviennent quand l'image
+en souffrirait.
+
+### Pourquoi la jauge de taille est-elle hachurée, ambre, ou « Taille inconnue » ?
+
+* **Hachurée** (et « ≤ ») : la taille est le maximum que le disque peut prendre, car BDStyler ne peut pas
+  savoir avant la conversion la place que prend une vidéo en qualité constante. Il compte chaque film au
+  débit le plus élevé que permet le Blu-ray : le vrai disque est donc le plus souvent bien plus petit.
+  Avec **Ajustée au disque**, la barre est pleine : les vidéos sont converties au débit calculé pour
+  remplir le disque.
+* **Ambre** : la taille dépasse 90 % du disque choisi, ou est supérieure à ce que contient le disque
+  choisi mais inférieure à ce qu'un BD-50 contiendrait. Aucun disque rempli près de sa capacité n'a encore
+  été gravé : gardez donc de la marge. Une vidéo ajustée à un disque qu'elle remplit en prend environ
+  97 %, et se lit donc en ambre : c'est normal.
+* **Rouge** : même un BD-50 pourrait ne pas le contenir.
+* **Taille inconnue** : une vidéo n'a pas été analysée, la musique d'un menu n'a pas de durée connue, ou
+  le projet ne peut pas encore être compilé. Survolez la jauge : son infobulle dit lequel.
+
+[La jauge de taille](04-the-window.md#la-jauge-de-taille) en dit plus.
+
+### Puis-je graver plusieurs copies du même disque ?
+
+Oui : réglez **Copies** dans la boîte **Graver le disque**. BDStyler grave un disque, l'éjecte, attend que
+vous mettiez le disque vierge suivant, et le grave tout seul, jusqu'au nombre demandé. Il ne regrave pas
+par erreur le disque qu'il vient de graver (un BD-RE que vous sortez et remettez compte comme un autre
+disque : ne remettez pas le même). Voir [Graver plusieurs copies](10-burning.md#graver-plusieurs-copies).
+
+### Comment vérifier un disque gravé il y a un moment ?
+
+Ouvrez la boîte **Graver le disque** avec la même image ISO (**Fichier › Graver une image ISO…**), mettez
+le disque dans le graveur et cliquez sur **Vérifier un disque** : le disque est relu et comparé à l'image,
+et rien n'est écrit. Un disque gravé depuis un dossier de disque, sans image ISO, ne peut pas être vérifié
+plus tard. Voir [Vérifier un disque](10-burning.md#vérifier-un-disque).
 
 ### Puis-je mettre plusieurs films sur un disque ?
 

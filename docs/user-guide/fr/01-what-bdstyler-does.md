@@ -74,7 +74,8 @@ les rassemble tous.
 * **Dossier du disque** et **image ISO** : ce que produit la compilation. Le dossier du disque contient un
   dossier **BDMV** : les fichiers du Blu-ray, exactement tels qu'ils seront sur le disque. L'image ISO est
   la même chose réunie en un seul fichier, prêt à graver.
-* **Graver** : écrire l'image ISO sur un disque vierge avec un graveur.
+* **Graver** : écrire l'image ISO, ou le dossier du disque, sur un ou plusieurs disques vierges avec un
+  graveur, et vérifier chacun d'eux.
 * **BD-R**, **BD-RE**, **BD-25**, **BD-50** : les sortes de disques vierges : un BD-R s'écrit une fois, un
   BD-RE peut être effacé et réécrit ; un BD-25 contient 25 Go (une couche), un BD-50 contient 50 Go (deux
   couches).

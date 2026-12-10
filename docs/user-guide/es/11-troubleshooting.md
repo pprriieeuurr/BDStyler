@@ -118,6 +118,18 @@ BDStyler borra después de preguntarte).
 * Prueba **Herramienta del sistema…**, u otro programa de grabación, con la misma imagen ISO: si también
   falla, la causa es el disco o la grabadora.
 
+### «El disco está grabado, pero … no se ha comprobado»
+
+La grabadora no ha vuelto a leer el disco después de la grabación. Saca el disco, vuelve a ponerlo y haz
+clic en **Comprobar un disco** en la ventana **Grabar el disco** (con la imagen ISO que se grabó): eso
+dice si el disco está bien ([Comprobar un disco](10-burning.md#comprobar-un-disco)).
+
+### «El disco de la grabadora no se ha cambiado»
+
+Al grabar varias copias, BDStyler espera un disco que no sea el que acaba de grabar ([Cómo sabe BDStyler
+que has cambiado el disco](10-burning.md#cómo-sabe-bdstyler-que-has-cambiado-el-disco)). Abre la bandeja,
+saca el disco grabado, pon el siguiente y cierra la bandeja.
+
 ## Reproducir el disco
 
 ### El reproductor no lee el disco en absoluto

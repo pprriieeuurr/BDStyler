@@ -21,6 +21,10 @@
 * **Combinación de colores**: uno de los tres juegos de colores de una plantilla.
 * **Compilar**: crear el disco en el disco duro: convertir los vídeos, dibujar los menús y los
   subtítulos, escribir la carpeta del disco y la imagen ISO.
+* **Comprobar un disco**: leer un disco que se grabó antes y compararlo con su imagen, sin escribir nada
+  (consulta [Comprobar un disco](10-burning.md#comprobar-un-disco)).
+* **Copias**: el número de discos que se graban seguidos a partir de una misma imagen, en la ventana
+  **Grabar el disco** (consulta [Grabar varias copias](10-burning.md#grabar-varias-copias)).
 * **CRF**: el ajuste de la calidad del vídeo: 19 para **Calidad estándar**, 17 para **Alta calidad**.
   Cuanto más bajo, más fino y más grande.
 * **Diagnóstico**: la comprobación de un disco terminado, con comprobaciones que no dependen de cómo se
@@ -32,11 +36,16 @@
   reproduce a 23,976.
 * **Full HD**: una imagen de 1920 × 1080 píxeles.
 * **Grabar**: escribir una imagen ISO en un disco virgen. **Grabadora**: la unidad que lo hace.
+* **Guía**: una línea que cruza un menú, que arrastras fuera de una regla para alinear elementos: se
+  pegan a ella. Es solo una ayuda del editor y no se graba. Consulta [Reglas y
+  guías](06-menus.md#reglas-y-guías).
 * **H.264**: el formato de vídeo de los discos que crea BDStyler, convertido por x264.
 * **Hueco**: un título de una plantilla que espera su vídeo.
 * **Imagen ISO**: un solo archivo que contiene todo un disco, listo para grabar.
 * **libbluray**: una biblioteca libre que lee discos Blu-ray, usada por VLC y por el diagnóstico de
   BDStyler.
+* **Medidor de tamaño**: el texto y la barra, en la barra de estado y encima de los títulos, que dicen
+  hasta qué punto puede llenarse el disco. Consulta [El medidor de tamaño](04-the-window.md#el-medidor-de-tamaño).
 * **Menú**: una pantalla del disco con botones.
 * **Menú principal**: el menú que se muestra al iniciar el disco y cuando el espectador pulsa **Top
   Menu**.
@@ -79,8 +88,40 @@ independientes. Prueba un disco en tu reproductor antes de grabar muchos, y cuen
 ### ¿Cuánto vídeo cabe en un disco?
 
 Depende de los vídeos. Con **Calidad estándar**, BDStyler estima el tamaño antes de compilar y lo mide al
-final. Con **Ajustado al disco**, la calidad se adapta para que todo quepa, y las comprobaciones te avisan
-cuando la imagen se resentiría.
+final; el **medidor de tamaño** muestra la estimación mientras trabajas. Con **Ajustado al disco**, la
+calidad se adapta para que todo quepa, y las comprobaciones te avisan cuando la imagen se resentiría.
+
+### ¿Por qué el medidor de tamaño está rayado, en ámbar o en «Tamaño desconocido»?
+
+* **Rayado** (y «≤»): el tamaño es lo máximo que puede ocupar el disco, ya que BDStyler no puede saber
+  antes de la conversión cuánto espacio ocupa un vídeo de calidad constante. Cuenta cada película a la
+  velocidad más alta que permite el Blu-ray, así que el disco real suele ser mucho más pequeño. Con
+  **Ajustado al disco**, la barra es lisa: los vídeos se convierten a la velocidad calculada para llenar
+  el disco.
+* **Ámbar**: el tamaño supera el 90 % del disco elegido, o es más de lo que contiene el disco elegido pero
+  menos de lo que contendría un BD-50. Todavía no se ha grabado ningún disco lleno casi hasta su
+  capacidad, así que deja algo de margen. Un vídeo ajustado a un disco que llena ocupa cerca del 97 % de
+  él, así que se lee en ámbar: es lo esperado.
+* **Rojo**: ni siquiera un BD-50 podría contenerlo.
+* **Tamaño desconocido**: un vídeo no se ha analizado, la música de un menú no tiene una duración
+  conocida, o el proyecto todavía no se puede compilar. Pasa el ratón por el medidor: su información
+  emergente dice cuál.
+
+[El medidor de tamaño](04-the-window.md#el-medidor-de-tamaño) cuenta más.
+
+### ¿Puedo grabar varias copias del mismo disco?
+
+Sí: pon el número en **Copias** en la ventana **Grabar el disco**. BDStyler graba un disco, lo expulsa,
+espera a que pongas el siguiente virgen y lo graba solo, hasta el número pedido. No vuelve a grabar por
+error el disco que acaba de grabar (un BD-RE que sacas y vuelves a poner cuenta como otro disco: no pongas
+el mismo otra vez). Consulta [Grabar varias copias](10-burning.md#grabar-varias-copias).
+
+### ¿Cómo compruebo un disco que grabé hace tiempo?
+
+Abre la ventana **Grabar el disco** con la misma imagen ISO (**Archivo › Grabar una imagen ISO…**), pon el
+disco en la grabadora y haz clic en **Comprobar un disco**: el disco se lee y se compara con la imagen, y
+no se escribe nada. Un disco grabado a partir de una carpeta del disco, sin imagen ISO, no se puede
+comprobar más tarde. Consulta [Comprobar un disco](10-burning.md#comprobar-un-disco).
 
 ### ¿Puedo poner varias películas en un disco?
 

@@ -91,15 +91,133 @@ scrivono `ore:minuti:secondi.millisecondi`, come `00:05:30.000` per cinque minut
 * **Elimina** elimina il capitolo selezionato.
 * **Crea capitoli** sostituisce tutti i capitoli con uno ogni N minuti (scegli N in **Ogni**).
 * **Usa quelli del file** riprende i capitoli che il file video contiene, se ne ha.
+* **Rileva** cerca nel video stesso i fotogrammi neri, i silenzi o i cambi di scena e sostituisce tutti i
+  capitoli con quelli che trova
+  ([qui sotto](#rilevare-i-capitoli-dallimmagine-e-dal-suono)).
 
 Due capitoli non possono iniziare nello stesso istante, né dopo la fine del video: BDStyler rifiuta e
 dice perché. Fai iniziare il primo capitolo a `00:00:00.000`, all'inizio del video, come si aspettano i
 lettori.
 
+#### Collocare i capitoli sull'immagine
+
+Sopra l'elenco, il riquadro mostra **l'immagine del video** in un dato istante, così puoi mettere un
+capitolo dove inizia una scena invece di indovinarne l'istante.
+
+* Trascina il cursore sotto l'immagine, oppure fai clic su di esso e usa i tasti: **←** e **→** si muovono
+  di un'immagine, **Maiusc + ←** e **Maiusc + →** di un secondo, **Pag su** e **Pag giù** di dieci
+  secondi, **Ctrl + Pag su** e **Ctrl + Pag giù** di un minuto, **Home** e **Fine** alla prima e
+  all'ultima immagine. I pulsanti **−10 s** e **+10 s** ai lati del cursore fanno lo stesso per dieci
+  secondi, e **−1 s**, **‹**, **›** e **+1 s** sotto di esso per un secondo e per un'immagine.
+* L'istante tra i pulsanti è quello dell'immagine mostrata, nella stessa forma dell'elenco. È sempre
+  l'istante di un'immagine: a 23,976 immagini al secondo, nessuna immagine inizia a `00:00:20.000`, quindi
+  andando lì si vede l'immagine di `00:00:20.020`. **Aggiungi**, con un istante digitato nel campo,
+  aggiunge comunque esattamente l'istante che hai digitato.
+* Un segno sul cursore indica ogni capitolo; il capitolo selezionato ne ha uno più marcato.
+* **Aggiungi qui** aggiunge un capitolo all'istante mostrato, e **Sposta qui** sposta lì il capitolo
+  selezionato. Ciascuno è un solo passo per **Ctrl+Z**. Valgono i soliti rifiuti: non si può aggiungere
+  un capitolo dove ne inizia già un altro.
+* Selezionare un capitolo nell'elenco ne mostra l'immagine, e lo stesso fa un clic sul capitolo già
+  selezionato, per tornarci dopo aver guardato altrove. Anche digitare un istante nel campo sotto
+  l'elenco o cambiare un istante nell'elenco lo fa.
+
+L'immagine è quella del **tuo file video**. Quando il disco viene creato, il codificatore fa iniziare un
+capitolo su un'immagine chiave alla prima immagine pari o successiva al suo istante; un cambio di
+frequenza dei fotogrammi può spostare quell'immagine di una. Per un video **copiato senza ricodifica**,
+ogni capitolo si sposta sull'immagine chiave più vicina del video stesso, che può essere un'immagine
+diversa da quella mostrata (due capitoli che finiscono sulla stessa immagine chiave fanno sì che BDStyler
+codifichi il video invece di copiarlo); una nota sotto l'immagine lo dice.
+
+Dove non si può mostrare nessuna immagine, un messaggio ne prende il posto e dice perché: il titolo è lo
+slot di un modello che aspetta ancora il suo video, il video non è stato ancora analizzato, il file non si
+trova, oppure ffmpeg non ha potuto leggere un'immagine. I capitoli si possono comunque digitare come
+prima.
+
 > [!NOTE]
 > Un modello il cui menu ha pulsanti dei capitoli ha bisogno di altrettanti capitoli. Quando gli dai un
 > video senza capitoli, BDStyler distribuisce quel numero di capitoli in modo uniforme sul video. Non
 > sostituisce mai i veri capitoli di un video.
+
+#### Rilevare i capitoli dall'immagine e dal suono
+
+**Rileva** cerca i punti in cui finisce una sequenza, nel video stesso, invece di tagliarlo in parti
+uguali: l'immagine nera di una dissolvenza, il silenzio tra due programmi, lo stacco da una scena a
+un'altra. Va bene per una registrazione televisiva, dove le pause pubblicitarie sono qualche immagine nera
+e un attimo di silenzio, e per un film diviso in sequenze da dissolvenze. Si trova sotto **Usa quelli del
+file**, con tre impostazioni:
+
+* **Metodo**
+  * **Fotogrammi neri**: un capitolo dove finisce un'immagine nera. Le dissolvenze tra le sequenze e,
+    spesso, le pause di una registrazione.
+  * **Silenzi**: un capitolo dove finisce un silenzio. Ascolta la prima traccia audio del titolo che va
+    sul disco (selezionata in **Tracce audio**), quella che un lettore riproduce di default.
+  * **Nero e silenzio**: un capitolo solo dove un'immagine nera e un silenzio avvengono insieme, nel
+    momento in cui il primo dei due finisce. Trova il minor numero di punti, e quelli in cui una pausa è
+    più probabile: una pausa in una registrazione di solito è nera e silenziosa insieme. Una pausa solo
+    nera, o solo silenziosa, sfugge.
+  * **Cambi di scena**: un capitolo a ogni stacco dell'immagine. Un film ne ha moltissimi, quindi è il
+    metodo più rumoroso: i capitoli sono stacchi arbitrari, non sequenze, e la distanza minima fa la
+    selezione.
+* **Distanza minima**: da 0,5 a 240 minuti, 2 minuti all'inizio. Tra più punti più vicini di così,
+  BDStyler tiene il primo. Anche l'ultimo capitolo non è mai più breve della distanza: un video di 10
+  minuti con una distanza di 2 minuti non ha nessun capitolo dopo il minuto 8. Un rilevamento non fa mai
+  più di 999 capitoli: oltre, BDStyler aumenta la distanza.
+* **Sensibilità**: **Bassa**, **Normale** o **Alta**. Più è alta, più un'immagine nera o un silenzio può
+  essere breve e contare comunque, e meno deve essere scuro o silenzioso. **Normale** è l'impostazione con
+  cui BDStyler è stato verificato.
+
+Fai clic su **Rileva**. Una finestra mostra l'avanzamento mentre BDStyler legge tutto il video, e
+**Annulla** lo ferma: non cambia nulla. Ci vuole tempo. Per due ore di video 1080p, aspettati da 6 a 7
+minuti circa, un'estrapolazione da una misura su due minuti di H.264 su quattro core del processore; un
+computer più lento, un video 4K o HEVC richiedono di più. Una ricerca dei soli silenzi legge soltanto il
+suono, ed è molto più rapida.
+
+Quando finisce, il nuovo elenco **sostituisce** il vecchio in un solo passo. Il primo capitolo è a
+`00:00:00.000`, e i capitoli si chiamano «Capitolo 1», «Capitolo 2»… Un capitolo va dove l'immagine nera o
+il silenzio **finisce**, perché la sequenza inizia quando si ferma. Il messaggio sotto la tabella dà il
+numero, per esempio «3 capitoli rilevati.» (compreso il primo). **Ctrl+Z** riporta l'elenco precedente,
+con i nomi che avevi digitato, che il nuovo elenco non conserva. Poi lavora su di esso come su qualsiasi
+elenco: **Sposta qui** mette un capitolo sull'immagine giusta, **Elimina** ne toglie uno, e i nomi si
+possono cambiare.
+
+* Se un pulsante di un menu porta a un capitolo che il nuovo elenco non ha, il messaggio aggiunge «alcuni
+  pulsanti portano al capitolo 12, il video ne ha solo 3». Le verifiche bloccano allora la compilazione
+  finché il titolo non ha abbastanza capitoli o il pulsante non porta altrove.
+* Se non si trova nulla, il messaggio dice «Nessuna interruzione trovata: i capitoli non sono cambiati.
+  Prova un altro metodo, una sensibilità più alta o una distanza più breve.»
+* **Rileva** richiede un video analizzato e ancora dove il progetto dice che si trova. Altrimenti il
+  pulsante è disattivato e il suo suggerimento dice perché (uno slot che aspetta ancora il suo video, un
+  video non analizzato, un file senza video); se il file nel frattempo è sparito, il messaggio sotto la
+  tabella lo dice quando fai clic.
+* **Silenzi** e **Nero e silenzio** richiedono una traccia audio nel file.
+* Un video che **cambia a metà**, nella dimensione dell'immagine o nella disposizione del suono (due
+  registrazioni unite, un film in 5.1 e le sue pubblicità in stereo), viene letto fino alla fine: ciò che
+  si trova prima e dopo il cambio viene conservato, e un'immagine nera o un silenzio che lo attraversa
+  conta una volta sola (come due che distano meno di un secondo). Sfuggono due cose: uno stacco
+  dell'immagine proprio nell'istante in cui cambia la dimensione, e un'immagine nera o un silenzio che il
+  cambio taglia in due parti entrambe più brevi della durata minima della sensibilità ([guida
+  avanzata](../../advanced-guide/02-video-and-audio.md#when-the-picture-or-the-sound-changes-in-the-middle)).
+* Esegue ffmpeg, quindi ffmpeg deve essere installato ([Installare
+  ffmpeg](02-installing.md#installare-ffmpeg)). Una versione di ffmpeg che non ha il filtro di un metodo
+  dice quale nel messaggio (“Questo «ffmpeg» non può eseguire questo rilevamento: manca il filtro
+  «scdet».”).
+* Un errore viene mostrato in rosso sotto la tabella. Quando cita il lungo percorso di un file, il
+  messaggio va a capo dentro il riquadro, e puntandolo si vede tutto il testo.
+
+Le impostazioni sono state verificate su video di prova fatti apposta, non su una raccolta di registrazioni
+reali. Un'immagine nera o un silenzio di una frazione di secondo sfugge a **Normale** e può richiedere
+**Alta**; una registrazione con bande nere attorno all'immagine, o con rumore, può richiedere un altro
+livello. **Bassa** e **Alta** sono punti di partenza. L'immagine sopra l'elenco mostra ogni capitolo,
+quindi guardali prima di andare avanti. La [guida
+avanzata](../../advanced-guide/02-video-and-audio.md#detecting-chapters-in-the-picture-and-the-sound) dà i
+valori che stanno dietro a ciascun livello.
+
+Per un video **copiato senza ricodifica**, ogni capitolo si sposta sull'immagine chiave più vicina, come
+per i capitoli digitati. I capitoli rilevati distano almeno 30 secondi (la più piccola **Distanza
+minima**) e un video che si può copiare ha un'immagine chiave almeno ogni secondo, quindi in pratica non
+finiscono sulla stessa. I capitoli che digiti, o che aggiungi con **Aggiungi qui**, possono essere più
+vicini di così: se due di essi finiscono sulla stessa immagine chiave, BDStyler codifica il video invece
+di copiarlo.
 
 ### Tracce audio
 

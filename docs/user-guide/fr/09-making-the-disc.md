@@ -16,7 +16,8 @@ compiler, mais un projet enregistré est plus sûr.
   BDStyler propose un nom libre à côté du projet. Il contiendra deux dossiers, `BDMV` et `CERTIFICATE` :
   le disque, exactement tel qu'il sera gravé.
 * **Créer aussi une image ISO (UDF 2.50, relue et vérifiée)** : le disque réuni en un seul fichier `.iso`,
-  celui qui se grave. Laissez la case cochée. Une fois l'image faite, BDStyler la relit pour la vérifier.
+  celui qui se grave. Laissez la case cochée. Une fois l'image faite, BDStyler la relit pour la vérifier. C'est aussi ce qui
+  permet de vérifier plus tard un disque gravé ([Vérifier un disque](10-burning.md#vérifier-un-disque)).
 * **Image ISO** : où va l'image, proposée à côté du projet.
 * **Graver le disque à la fin de la compilation** : cochez-la pour graver sans attendre, si un disque
   vierge est déjà dans le graveur (voir [Graver](10-burning.md)).
@@ -41,6 +42,14 @@ Ces réglages sont enregistrés avec le projet.
   les règles du Blu-ray. Utile pour vérifier rapidement un projet sur un ordinateur ; **ne gravez jamais
   un brouillon** : BDStyler ne le propose pas à la gravure.
 
+Vous n'avez pas besoin d'ouvrir cette boîte pour voir ce que les réglages **Disque** et **Vidéo** font à
+la taille, ni pour les changer : la **jauge de taille** de la fenêtre principale montre, pendant que vous
+éditez, la place maximale que le disque peut prendre, et son menu choisit le disque et la qualité de la
+vidéo, dans les mêmes réglages du projet. Elle compte chaque vidéo à son débit le plus élevé : c'est donc
+une borne supérieure, jamais une promesse, et elle passe à l'ambre au-delà de 90 % du disque
+([La jauge de taille](04-the-window.md#la-jauge-de-taille)). Elle est grisée tant que cette boîte est
+ouverte.
+
 ## Les vérifications
 
 Avant que vous cliquiez sur **Compiler**, la liste **Vérifications** dit ce que BDStyler a trouvé, ligne
@@ -50,8 +59,9 @@ par ligne :
   corrigée. La ligne dit quoi et où.
 * **⚠** : un **avertissement**. Le disque peut être fabriqué, mais quelque chose ne sera pas comme vous
   pourriez l'attendre : une vidéo dont la cadence est convertie, une bande-son qui perd en qualité, un
-  bouton caché, un menu avec musique (expérimental)…
-* **✓** : une bonne nouvelle, comme la taille du disque qui tient sur le disque choisi.
+  bouton caché, un menu avec musique (expérimental), une taille de plus de 90 % du disque choisi (aucun disque rempli
+  près de sa capacité n'a encore été gravé)…
+* **✓** : une bonne nouvelle, comme la taille qui tient sur le disque choisi avec de la marge.
 
 La liste dit aussi comment les vidéos seront converties, et combien de place le disque peut prendre, par
 rapport à la place libre sur votre disque dur.
@@ -87,7 +97,10 @@ disque trop grand pour un BD-25 est signalé, avec le conseil de le graver sur u
 
 * **Ouvrir le dossier** montre le dossier du disque.
 * **Diagnostiquer le disque** le vérifie (ci-dessous).
-* **Graver le disque…** grave l'image ISO (voir [Graver](10-burning.md)).
+* **Graver le disque…** grave l'image ISO (voir [Graver](10-burning.md)), sur autant de disques que vous
+  en demandez ([Graver plusieurs copies](10-burning.md#graver-plusieurs-copies)). Sans image ISO, il grave
+  le dossier du disque à la place, par une image temporaire que BDStyler écrit d'abord et efface ensuite
+  ([Graver un dossier](10-burning.md#graver-un-dossier)).
 
 Si quelque chose échoue, la boîte indique **Échec.** et pourquoi, dans le journal ; rien d'écrit à moitié
 n'est gardé. Si seule l'image ISO a échoué, le dossier du disque est gardé.

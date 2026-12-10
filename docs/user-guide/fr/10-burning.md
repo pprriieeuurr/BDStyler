@@ -6,7 +6,9 @@ relisant en entier, et l'éjecte.
 > [!IMPORTANT]
 > La gravure de BDStyler a été essayée sous **Windows**, avec **un seul** graveur (un LG BU40N externe en
 > USB) et des disques de 25 Go. Sous macOS et Linux, elle n'a jamais rencontré de vrai graveur : là, vous
-> préférerez peut-être [l'outil de gravure de votre système](#avec-un-autre-logiciel).
+> préférerez peut-être [l'outil de gravure de votre système](#avec-un-autre-logiciel). Graver plusieurs
+> copies, graver un dossier et vérifier un disque après coup n'ont été essayés que sur le **graveur
+> simulé des tests**, jamais sur un vrai graveur ni sur un lecteur.
 
 ## Quel disque acheter
 
@@ -34,8 +36,9 @@ DVD ne peut pas graver de Blu-ray.
 
 ## La boîte Graver le disque
 
-Ouvrez-la avec **Graver le disque…** à la fin d'une compilation, avec **Disque › Graver**, ou avec
-**Fichier › Graver une image ISO** pour graver une image faite auparavant.
+Ouvrez-la avec **Graver le disque…** à la fin d'une compilation, avec **Disque › Graver une image**, ou
+avec **Fichier › Graver une image ISO…** pour graver une image faite auparavant. Pour graver un dossier
+de disque plutôt qu'une image, voir [Graver un dossier](#graver-un-dossier).
 
 ![La boîte Graver le disque pendant l'écriture : le graveur et son BD-R vierge, la vitesse, la vérification et l'éjection, l'avancement et le journal](../../images/burn-dialog.png)
 
@@ -46,9 +49,33 @@ Ouvrez-la avec **Graver le disque…** à la fin d'une compilation, avec **Disqu
   la boîte le voit toute seule. Elle dit si le disque peut être gravé, et sinon pourquoi.
 * **Vitesse** : **Automatique** est la vitesse la plus rapide jusqu'à 2×, la plus sûre. Les autres sont
   celles que le graveur annonce pour ce disque.
+* **Copies** : le nombre de disques à graver à partir de l'image, de 1 à 99 (voir [Graver plusieurs
+  copies](#graver-plusieurs-copies)). Il vaut 1 chaque fois que vous ouvrez la boîte.
 * **Vérifier le disque après la gravure** : le disque est relu en entier et comparé à l'image, octet par
   octet. Gardez-la : c'est la seule preuve que le disque est bon.
-* **Éjecter le disque à la fin**.
+* **Éjecter le disque à la fin**. Avec plusieurs copies, les disques entre deux copies sont toujours
+  éjectés ; cette case est le choix pour la dernière.
+
+En bas, **Outil du système…** confie l'image à l'outil de gravure de votre système (voir [Avec un autre
+logiciel](#avec-un-autre-logiciel)), **Vérifier un disque** relit un disque gravé auparavant (voir
+[Vérifier un disque](#vérifier-un-disque)), et **Graver** lance la gravure.
+
+### Les choix mémorisés
+
+La boîte retrouve votre **graveur**, votre **vitesse** et l'**éjection** de la dernière gravure : vous
+ne les choisissez pas à chaque disque. Ils sont enregistrés quand une gravure commence, avec vos autres
+[préférences](../../advanced-guide/06-files-and-settings.md#preferences-settingsjson) (en anglais), sur
+cet ordinateur (jamais dans le projet).
+
+* Si ce graveur n'est pas branché aujourd'hui, la boîte prend le premier et n'oublie pas la mémoire : elle
+  n'est remplacée que quand vous gravez avec un autre graveur.
+* Une vitesse que le disque ne propose pas s'affiche **Automatique**, et est redemandée dès qu'un disque
+  la propose.
+* **Vérifier le disque après la gravure** n'est *pas* mémorisée : elle est cochée à chaque fois. Un BD-R
+  s'écrit une fois, et la relecture est la seule preuve qu'il est bon : la case ne doit donc pas rester
+  décochée par accident d'un disque au suivant. La décocher ne dure que le temps de la boîte ouverte.
+* La [ligne de commande](../../advanced-guide/07-command-line.md#burn-burn-an-image) (en anglais)
+  n'utilise pas les choix mémorisés, pour qu'un script fasse la même chose à chaque fois.
 
 Cliquez sur **Graver**. BDStyler prend le graveur (les autres programmes ne peuvent pas s'en servir
 pendant ce temps), écrit l'image, ferme un BD-R, relit tout le disque, et l'éjecte.
@@ -58,7 +85,7 @@ pendant ce temps), écrit l'image, ferme un BD-R, relit tout le disque, et l'éj
   s'écrit environ deux fois plus lentement.
 * **Arrêter la gravure** l'arrête. Un BD-R dont l'écriture avait commencé est perdu ; un BD-RE peut être
   regravé.
-* BDStyler refuse de se fermer pendant qu'un disque grave.
+* BDStyler refuse de se fermer pendant qu'un disque grave, ou qu'un disque est vérifié.
 
 La boîte se termine par **Terminé.**, **Échec.** (et pourquoi, dans le journal) ou **Arrêté.**. **Graver
 un autre disque** grave de nouveau la même image sur un nouveau disque.
@@ -76,6 +103,163 @@ BDStyler a été essayé, la vitesse maximale (6×) fermait mal les disques, et 
 demandé 4× ont été refusés dès leur tout premier secteur, et perdus. Depuis la version 1.0, BDStyler
 grave donc à 2× au plus, sauf si vous choisissez une autre vitesse. N'en choisissez une plus élevée que si
 vous savez que vos disques et votre graveur la supportent.
+
+## Graver plusieurs copies
+
+Réglez **Copies** sur le nombre de disques voulus, et cliquez sur **Graver**. BDStyler grave le premier, le
+vérifie (si la case est cochée) et l'**éjecte**, puis dit **Insérez le disque suivant : copie 2 sur 3** et
+attend. Sortez le disque gravé, mettez-en un vierge, refermez le tiroir : la gravure commence **toute
+seule**, avec la même vitesse et les mêmes options, et ainsi de suite jusqu'à la dernière copie. Le titre
+de la fenêtre dit quelle copie est en cours, et le journal note chacune d'elles. À la fin, la boîte dit
+**3 copies gravées.**
+
+Si le graveur n'a pas pu ouvrir son tiroir, la boîte dit **Retirez le disque gravé, puis insérez le
+suivant** à la place : sortez le disque à la main.
+
+Pendant l'attente, le bouton **Graver la copie 2 sur 3** est grisé et le bouton **Arrêter la série**
+abandonne les copies qui restent (celles déjà gravées sont bonnes). Fermer la boîte fait la même chose,
+sans aucune question, puisque rien n'est en cours d'écriture.
+
+### Comment BDStyler sait que vous avez changé le disque
+
+Un graveur ne dit jamais « ceci est un autre disque ». BDStyler le regarde toutes les deux secondes, et ne
+prend un disque pour la copie suivante que lorsqu'il a la **preuve** que le disque a été changé depuis la
+gravure du dernier :
+
+* le graveur a été vu **vide** (tiroir ouvert, ou sans disque) à un moment depuis ; ou
+* le disque est **d'une autre marque** que celui qui vient d'être gravé (son code de support est
+  différent).
+
+Ainsi, le disque qui vient d'être gravé et que vous remettez aussitôt n'est jamais regravé par erreur : un
+BD-R fermé est refusé comme déjà gravé, et un BD-RE (qui pourrait être effacé) est laissé tranquille,
+avec le texte **Le disque du graveur n'a pas été changé**. Ouvrez le tiroir, sortez le disque, mettez le
+suivant.
+
+Trois limites en découlent :
+
+* Si vous changez le disque en moins de deux secondes pour un autre de la **même marque**, BDStyler n'a
+  pas vu le tiroir ouvert et ne le sait pas : il dit **Le disque du graveur n'a pas été changé** tant
+  qu'il n'a pas vu le graveur vide. Ouvrez le tiroir, attendez un instant, refermez-le sur le nouveau
+  disque.
+* **Un BD-RE que vous sortez et remettez compte comme un autre disque** : son tiroir a été vu ouvert, et
+  rien sur le disque ne dit qu'il contient la copie qui vient d'être gravée. Il est alors écrit de
+  nouveau avec la même image, après la question habituelle **Effacer le disque ?**. Veillez à ne pas
+  remettre le même BD-RE.
+* Un BD-RE qui contient des données fait l'objet de la question, comme pour toute gravure : répondez
+  **Non** et BDStyler laisse le disque tranquille et continue d'en attendre un autre ; il ne repose pas la
+  question pour le même disque, seulement pour un disque qui était sorti du graveur et qui revient.
+
+Les autres règles d'une série :
+
+* Une copie qui **échoue** (la vérification trouve une différence, le graveur ne répond plus, le disque
+  ne peut pas être fermé) met fin à la série, et la boîte dit **Copies gravées : 1 sur 3**. Le disque
+  suivant n'est pas gravé tout seul : vous choisissez quoi faire. Un disque que le graveur n'a pas pu
+  fermer ne compte pas comme une copie.
+* **Arrêter la gravure** pendant une copie met fin à la série aussi.
+* Le dossier du disque est écrit en image ISO **une seule fois**, pour la première copie, et gardé pour
+  les suivantes ; il est effacé à la fin de la série, quelle que soit la fin (voir [Graver un
+  dossier](#graver-un-dossier)).
+* Votre graveur, votre vitesse et votre éjection sont mémorisés à partir de la **première** copie, comme
+  pour une gravure seule : l'éjection qu'impose une série entre deux copies n'est pas ce qui est
+  enregistré. Le nombre de copies n'est pas mémorisé.
+* **Vérifier un disque** n'est pas proposé tant que la série attend son disque suivant.
+* **macOS** : le système ne dit pas ce qu'est le disque, BDStyler ne peut donc pas voir qu'il a été
+  changé. **Copies** y est grisé : gravez les disques un à un, avec **Graver un autre disque**.
+* Cela n'a été essayé que sur le graveur simulé, non sur un vrai.
+
+Depuis la ligne de commande,
+[`bdstyler-cli burn --copies`](../../advanced-guide/07-command-line.md#--copies-several-discs-in-a-row)
+(en anglais) fait la même chose, et s'arrête à la première copie qui échoue. [Le moteur de
+gravure](../../advanced-guide/09-burning-engine.md#between-two-copies) (en anglais) explique pourquoi le
+code de support seul ne suffit pas.
+
+## Vérifier un disque
+
+**Vérifier un disque** relit le disque qui est dans le graveur depuis son premier secteur et le compare à
+l'image, octet par octet, comme la vérification qui termine une gravure. **Rien n'est écrit sur le
+disque.** Servez-vous-en pour regarder de nouveau un disque, des jours plus tard, dans un autre graveur, ou
+quand vous avez gravé sans cocher **Vérifier le disque après la gravure**.
+
+Le bouton est disponible quand la boîte contient une **image ISO** et que le graveur contient un disque
+qui a quelque chose dessus : un BD-R qui a été gravé, ou un BD-RE qui n'est pas vide. Sinon il est
+grisé, et son infobulle dit pourquoi :
+
+| Ce que contient le graveur | Pourquoi le bouton est grisé |
+|---|---|
+| un disque vierge | il n'y a rien à vérifier |
+| pas de disque, ou un disque pas encore prêt | mettez le disque, ou patientez : le graveur l'examine |
+| un disque qui n'est ni un BD-R ni un BD-RE | BDStyler ne grave et ne vérifie que ces deux sortes |
+| un dossier de disque au lieu d'une image | l'image qui a été gravée est effacée à la fin de la gravure, et une image écrite de nouveau plus tard n'est pas identique à la première (chacune porte l'heure à laquelle elle a été faite, à la seconde) : comparez un disque à l'image ISO, ou cochez **Vérifier le disque après la gravure** |
+| macOS | macOS ne relit pas un disque sans le graver |
+| une série qui attend son disque suivant | le bouton est caché : le disque suivant est celui à graver |
+
+Pendant la vérification, l'avancement montre ce qui est lu, **Arrêter la vérification** l'arrête **tout de
+suite**, sans question puisque rien n'est en jeu, et fermer la boîte fait la même chose. BDStyler refuse de
+se fermer pendant qu'un disque est vérifié, et aucun autre examen du graveur n'a lieu entre-temps. À la
+fin :
+
+* **Disque vérifié : il est identique à l'image.** Le disque est éjecté si **Éjecter le disque à la fin**
+  est cochée ; il n'est alors plus dans le graveur.
+* Une **différence** est nommée avec son secteur (**Le disque gravé diffère de l'image au secteur 10 : il
+  ne faut pas s'y fier.**) : le disque n'est pas éjecté, il reste là pour que vous le regardiez. Un
+  disque qui ne peut pas être lu dit où.
+* Un **BD-RE** n'est comparé que sur la longueur de l'image, quoi qu'il contienne d'autre, et le verdict
+  le dit : **Disque vérifié : l'image (1,80 Go) se retrouve à l'identique sur le disque, qui contient
+  23,65 Go ; le reste n'a pas été comparé.** Les mêmes mots servent pour tout disque qui contient plus
+  que son image (hors le remplissage du dernier bloc) : seule l'image a été prouvée, non ce qui la suit.
+
+Une vérification ne change aucun de vos choix mémorisés. C'est la même vérification que [`bdstyler-cli burn
+--verify-only`](../../advanced-guide/07-command-line.md#--verify-only-check-a-disc-without-burning) (en
+anglais) et, comme elle, elle n'a été essayée que sur le graveur simulé.
+
+## Graver un dossier
+
+Un dossier de disque, celui qui contient `BDMV` (le dossier d'une compilation, ou tout dossier de disque
+fait autrement), peut être gravé sans son image ISO : **Fichier › Graver un dossier de disque…** demande
+le dossier, **Disque › Graver un dossier** fait de même dans le ruban, et **Graver le disque…** à la fin
+d'une compilation qui n'a pas fait d'image ISO grave le dossier du disque qu'elle vient d'écrire. Un
+dossier qui ne contient pas `BDMV` est refusé, et la boîte le dit.
+
+La boîte est la même, avec **Dossier :** à la place de **Image :** et la taille du dossier. Derrière,
+BDStyler fait une chose de plus :
+
+1. Il écrit l'**image ISO** du dossier, dans un répertoire temporaire (`bdstyler-image-…`) à côté du
+   dossier si ce disque a la place, sinon dans le dossier temporaire du système. Le graveur n'est pas
+   encore touché, et **Arrêter la gravure** arrête aussi cette partie.
+2. Il grave cette image, et relit le disque, comme pour toute image.
+3. Il **efface l'image**, quelle que soit la fin : terminé, échec ou arrêt. Si un fichier ne peut pas être
+   effacé (un antivirus peut le retenir un instant sous Windows), la boîte le nomme pour que vous
+   l'effaciez.
+
+À savoir :
+
+* **Place sur le disque dur et temps.** L'image est aussi grosse que ce que contient le disque, jusqu'à
+  25 Go (ou 50) : le disque dur a besoin de cette place le temps de la gravure, et pour un disque plein,
+  écrire l'image prend des minutes avant que le graveur démarre. La boîte dit combien de place manque, s'il
+  n'y en a pas assez.
+* **Ce que prouve la vérification.** La relecture compare le disque à *cette image* : elle prouve la
+  gravure, comme pour une image. Les images que BDStyler écrit à partir du même dossier à des moments
+  différents ne sont pas identiques (chacune porte l'heure à laquelle elle a été faite, à la seconde) : le
+  dossier ne peut donc pas être comparé de nouveau à un disque ensuite, et **un disque gravé depuis un
+  dossier ne peut pas être vérifié plus tard** : **Vérifier un disque** est grisé pour un dossier, et
+  `bdstyler-cli burn --verify-only` prend une image. Pour garder le moyen de vérifier un disque plus tard,
+  compilez avec son image ISO et gardez l'image.
+* **Un BD-RE qui contient quelque chose.** BDStyler demande avant de l'effacer, *avant* d'écrire l'image.
+  Quand l'image est prête, il regarde de nouveau le disque : si un autre disque a été mis entre-temps, il
+  n'écrit rien et le dit ; recommencez.
+* **Graver un autre disque** écrit l'image de nouveau pour le disque suivant : deux disques gravés ainsi
+  portent les mêmes fichiers, mais ne sont pas forcément identiques octet pour octet (l'image porte
+  l'heure à laquelle elle a été faite). Pour plusieurs copies d'une même image, réglez **Copies**, ou
+  utilisez
+  [`bdstyler-cli burn --copies`](../../advanced-guide/07-command-line.md#a-disc-folder-instead-of-an-image) :
+  l'image est écrite une fois, pour la première copie, et effacée à la fin de la série.
+* **Outil du système…** est désactivé pour un dossier, car les outils du système prennent une image.
+  Compilez avec l'image ISO, ou lancez `bdstyler-cli burn --system-tool FOLDER`, qui écrit l'image à
+  côté du dossier et la garde pour l'outil : vous l'effacez ensuite.
+* BDStyler refuse de se fermer pendant que l'image est écrite, comme pendant qu'un disque grave ou est
+  vérifié.
+* Cela n'a été essayé que sur le graveur simulé : **aucun disque n'a encore été gravé depuis un dossier
+  sur un vrai graveur**, et aucun n'a été essayé sur un lecteur.
 
 ## Avec un autre logiciel
 

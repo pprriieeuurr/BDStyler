@@ -94,15 +94,137 @@ man `Stunden:Minuten:Sekunden.Millisekunden`, etwa `00:05:30.000` für fünfeinh
 * **Kapitel erstellen** ersetzt alle Kapitel durch eines alle N Minuten (wählen Sie N bei **Alle**).
 * **Kapitel der Datei übernehmen** setzt die Kapitel wieder ein, die die Videodatei enthält, falls sie
   welche hat.
+* **Erkennen** sucht im Video selbst nach Schwarzbildern, Stille oder Szenenwechseln und ersetzt alle
+  Kapitel durch die gefundenen
+  ([weiter unten](#kapitel-anhand-von-bild-und-ton-erkennen)).
 
 Zwei Kapitel können nicht zum selben Zeitpunkt beginnen, und keines nach dem Ende des Videos: BDStyler
 lehnt das ab und sagt, warum. Lassen Sie das erste Kapitel bei `00:00:00.000` beginnen, am Anfang des
 Videos, wie Player es erwarten.
 
+#### Kapitel im Bild setzen
+
+Über der Liste zeigt der Bereich **das Bild des Videos** zu einem Zeitpunkt, damit Sie ein Kapitel dorthin
+setzen können, wo eine Szene beginnt, statt ihre Zeit zu erraten.
+
+* Ziehen Sie den Schieberegler unter dem Bild, oder klicken Sie ihn an und verwenden Sie die Tasten: **←**
+  und **→** springen um ein Bild, **Umschalt + ←** und **Umschalt + →** um eine Sekunde, **Bild auf** und
+  **Bild ab** um zehn Sekunden, **Strg + Bild auf** und **Strg + Bild ab** um eine Minute, **Pos1** und
+  **Ende** zum ersten und zum letzten Bild. Die Schaltflächen **−10 s** und **+10 s** beiderseits des
+  Schiebereglers tun dasselbe für zehn Sekunden, und **−1 s**, **‹**, **›** und **+1 s** darunter für
+  eine Sekunde und ein Bild.
+* Die Zeit zwischen den Schaltflächen ist der Zeitpunkt des angezeigten Bildes, in derselben Form wie in
+  der Liste. Es ist immer die Zeit eines Bildes: Bei 23,976 Bildern pro Sekunde beginnt kein Bild bei
+  `00:00:20.000`; wer dorthin springt, sieht das Bild von `00:00:20.020`. **Hinzufügen** mit einem im Feld
+  eingegebenen Zeitpunkt fügt weiterhin genau die eingegebene Zeit hinzu.
+* Eine Markierung auf dem Schieberegler zeigt jedes Kapitel; das ausgewählte Kapitel hat eine kräftigere.
+* **Hier hinzufügen** fügt ein Kapitel zum angezeigten Zeitpunkt hinzu, und **Hierhin verschieben**
+  verschiebt das ausgewählte Kapitel dorthin. Beides ist ein Schritt für **Strg+Z**. Die üblichen
+  Ablehnungen gelten: Ein Kapitel kann nicht dort hinzugefügt werden, wo schon eines beginnt.
+* Wenn Sie ein Kapitel in der Liste auswählen, sehen Sie sein Bild; ebenso, wenn Sie das schon
+  ausgewählte Kapitel erneut anklicken, um nach einem Blick woandershin zu ihm zurückzukehren. Auch das
+  Eingeben eines Zeitpunkts im Feld unter der Liste oder das Ändern einer Zeit in der Liste zeigt das
+  Bild.
+
+Das Bild stammt aus **Ihrer Videodatei**. Wenn die Disc erstellt wird, beginnt der Encoder ein Kapitel mit
+einem Schlüsselbild beim ersten Bild zu oder nach seiner Zeit; eine Änderung der Bildrate kann dieses Bild
+um eines verschieben. Bei einem Video, das **ohne Neukodierung kopiert** wird, rückt jedes Kapitel auf das
+nächste Schlüsselbild des Videos selbst, das ein anderes Bild sein kann als das angezeigte (fallen zwei
+Kapitel auf dasselbe Schlüsselbild, kodiert BDStyler das Video, statt es zu kopieren); ein Hinweis unter
+dem Bild sagt das.
+
+Wo kein Bild gezeigt werden kann, tritt eine Meldung an seine Stelle und nennt den Grund: Der Titel ist
+der Platzhalter einer Vorlage, der noch auf sein Video wartet, das Video wurde noch nicht analysiert, die
+Datei wird nicht gefunden, oder ffmpeg konnte kein Bild lesen. Die Kapitel lassen sich weiterhin wie
+bisher eintippen.
+
 > [!NOTE]
 > Eine Vorlage, deren Menü Kapitelschaltflächen hat, braucht ebenso viele Kapitel. Geben Sie ihr ein
 > Video ohne Kapitel, verteilt BDStyler diese Zahl von Kapiteln gleichmäßig über das Video. Echte Kapitel
 > eines Videos ersetzt es nie.
+
+#### Kapitel anhand von Bild und Ton erkennen
+
+**Erkennen** sucht im Video selbst nach den Stellen, an denen eine Sequenz endet, statt es in gleiche Teile
+zu schneiden: das schwarze Bild einer Überblendung, die Stille zwischen zwei Sendungen, der Schnitt von
+einer Szene zur nächsten. Es eignet sich für eine Fernsehaufzeichnung, in der die Werbeunterbrechungen
+aus ein paar schwarzen Bildern und einem Moment der Stille bestehen, und für einen Film, der durch
+Überblendungen in Sequenzen gegliedert ist. Es steht unter **Kapitel der Datei übernehmen**, mit drei
+Einstellungen:
+
+* **Methode**
+  * **Schwarzbilder**: ein Kapitel dort, wo ein schwarzes Bild endet. Die Überblendungen zwischen
+    Sequenzen und oft die Unterbrechungen einer Aufzeichnung.
+  * **Stille**: ein Kapitel dort, wo eine Stille endet. Es hört auf die erste Tonspur des Titels, die auf
+    die Disc kommt (in **Tonspuren** angehakt), die, die ein Player standardmäßig abspielt.
+  * **Schwarz und Stille**: ein Kapitel nur dort, wo ein schwarzes Bild und eine Stille zusammentreffen, in
+    dem Moment, in dem die erste von beiden aufhört. Es findet die wenigsten Stellen, und die, an denen
+    eine Unterbrechung am wahrscheinlichsten ist: Eine Unterbrechung in einer Aufzeichnung ist meist
+    schwarz und still zugleich. Eine, die nur schwarz oder nur still ist, wird übersehen.
+  * **Szenenwechsel**: ein Kapitel bei jedem Schnitt des Bildes. Ein Film hat sehr viele davon, daher ist
+    das die lauteste Methode: Die Kapitel sind beliebige Schnitte, keine Sequenzen, und der Mindestabstand
+    sortiert aus.
+* **Mindestabstand**: von 0,5 bis 240 Minuten, anfangs 2 Minuten. Von mehreren Stellen, die näher
+  beieinander liegen als dieser Wert, behält BDStyler die erste. Auch das letzte Kapitel ist nie kürzer als der Abstand:
+  Ein 10-Minuten-Video mit 2 Minuten Abstand erhält nach Minute 8 kein Kapitel mehr. Eine Erkennung macht
+  nie mehr als 999 Kapitel: Darüber hinaus erhöht BDStyler den Abstand.
+* **Empfindlichkeit**: **Niedrig**, **Normal** oder **Hoch**. Je höher sie ist, desto kürzer darf ein
+  schwarzes Bild oder eine Stille sein, um zu zählen, und desto weniger dunkel oder leise muss es sein.
+  **Normal** ist die Einstellung, mit der BDStyler geprüft wurde.
+
+Klicken Sie auf **Erkennen**. Ein Fenster zeigt den Fortschritt, während BDStyler das ganze Video liest,
+und **Abbrechen** hält es an: Nichts ändert sich. Es dauert. Bei zwei Stunden 1080p-Video sind es etwa 6
+bis 7 Minuten, eine Hochrechnung aus einer Messung an zwei Minuten H.264 auf vier Prozessorkernen; ein
+langsamerer Computer, ein 4K-Video oder HEVC brauchen länger. Eine Suche nach Stille liest nur den Ton und
+ist viel schneller.
+
+Am Ende **ersetzt** die neue Liste die alte in einem Schritt. Das erste Kapitel liegt bei `00:00:00.000`,
+und die Kapitel heißen „Kapitel 1“, „Kapitel 2“ … Ein Kapitel liegt dort, wo das schwarze Bild oder die
+Stille **endet**, denn die Sequenz beginnt, wenn es aufhört. Die Meldung unter der Tabelle nennt die Zahl,
+zum Beispiel „3 Kapitel erkannt“ (das erste eingerechnet). **Strg+Z** bringt die vorherige Liste zurück,
+mit den Namen, die Sie eingegeben hatten und die die neue Liste nicht behält. Bearbeiten Sie sie dann wie
+jede Liste: **Hierhin verschieben** setzt ein Kapitel auf das richtige Bild, **Löschen** entfernt eines,
+und die Namen lassen sich ändern.
+
+* Führt eine Schaltfläche eines Menüs zu einem Kapitel, das die neue Liste nicht hat, ergänzt die Meldung
+  „Schaltflächen führen zu Kapitel 12, das Video hat nur 3“. Die Prüfungen stoppen dann die
+  Kompilierung, bis der Titel genug Kapitel hat oder die Schaltfläche woandershin führt.
+* Wird nichts gefunden, sagt die Meldung „Keine Trennstelle gefunden: Die Kapitel sind unverändert.
+  Versuchen Sie eine andere Methode, eine höhere Empfindlichkeit oder einen kürzeren Mindestabstand.“
+* **Erkennen** braucht ein Video, das analysiert wurde und noch dort liegt, wo das Projekt es erwartet.
+  Sonst ist die Schaltfläche ausgegraut und ihr Tooltip nennt den Grund (ein Platzhalter, der noch auf
+  sein Video wartet, ein nicht analysiertes Video, eine Datei ohne Video); ist die Datei inzwischen
+  verschwunden, sagt es die Meldung unter der Tabelle beim Klicken.
+* **Stille** und **Schwarz und Stille** brauchen eine Tonspur in der Datei.
+* Ein Video, das sich **in der Mitte ändert**, in der Größe seines Bildes oder im Aufbau seines Tons (zwei
+  zusammengefügte Aufnahmen, ein Film in 5.1 und seine Werbung in Stereo), wird bis zum Ende gelesen: Was
+  vor und nach der Änderung gefunden wird, bleibt erhalten, und ein schwarzes Bild oder eine Stille, die
+  über sie hinweggeht, zählt einmal (ebenso zwei, die weniger als eine Sekunde auseinander liegen). Zwei
+  Dinge werden übersehen: ein Schnitt des Bildes genau in dem Augenblick, in dem sich die Größe ändert,
+  und ein schwarzes Bild oder eine Stille, die die Änderung in zwei Teile trennt, die beide kürzer sind
+  als die kleinste Dauer der Empfindlichkeit
+  ([Handbuch für Fortgeschrittene](../../advanced-guide/02-video-and-audio.md#when-the-picture-or-the-sound-changes-in-the-middle),
+  auf Englisch).
+* Es startet ffmpeg, also muss ffmpeg installiert sein ([ffmpeg installieren](02-installing.md#ffmpeg-installieren)).
+  Fehlt einer ffmpeg-Version der Filter einer Methode, nennt die Meldung ihn („Dieses „ffmpeg“ kann diese
+  Erkennung nicht ausführen: Ihm fehlt der Filter „scdet“.“).
+* Ein Fehler erscheint rot unter der Tabelle. Zitiert er einen langen Dateipfad, bricht die Meldung
+  innerhalb des Bereichs um, und wer mit der Maus darauf zeigt, sieht den ganzen Text.
+
+Die Einstellungen wurden an eigens dafür erstellten Testvideos geprüft, nicht an einer Sammlung echter
+Aufzeichnungen. Ein schwarzes Bild oder eine Stille von einem Bruchteil einer Sekunde wird bei **Normal**
+übersehen und braucht vielleicht **Hoch**; eine Aufzeichnung mit schwarzen Balken um das Bild oder mit
+Rauschen braucht vielleicht eine andere Stufe. **Niedrig** und **Hoch** sind Ausgangspunkte. Das Bild über
+der Liste zeigt jedes Kapitel: Sehen Sie sie sich also an, bevor Sie weitermachen. Das [Handbuch für
+Fortgeschrittene](../../advanced-guide/02-video-and-audio.md#detecting-chapters-in-the-picture-and-the-sound)
+(auf Englisch) nennt die Werte hinter jeder Stufe.
+
+Bei einem Video, das **ohne Neukodierung kopiert** wird, rückt jedes Kapitel auf das nächste
+Schlüsselbild, wie bei eingetippten Kapiteln. Erkannte Kapitel liegen mindestens 30 Sekunden auseinander
+(der kleinste **Mindestabstand**), und ein Video, das sich kopieren lässt, hat mindestens jede Sekunde ein
+Schlüsselbild, sodass sie in der Praxis nicht auf dasselbe fallen. Kapitel, die Sie eintippen oder mit
+**Hier hinzufügen** hinzufügen, können näher beieinander liegen: Fallen zwei von ihnen auf dasselbe
+Schlüsselbild, kodiert BDStyler das Video, statt es zu kopieren.
 
 ### Tonspuren
 

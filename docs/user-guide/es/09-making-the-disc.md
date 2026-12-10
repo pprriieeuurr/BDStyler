@@ -17,7 +17,8 @@ pero un proyecto guardado es más seguro.
   disco, exactamente como se grabará.
 * **Crear también una imagen ISO (UDF 2.50, releída y verificada)**: el disco reunido en un solo archivo
   `.iso`, el que se graba. Déjala marcada. Una vez hecha la imagen, BDStyler la vuelve a leer para
-  comprobarla.
+  comprobarla. También es lo que permite comprobar más tarde un disco grabado ([Comprobar un
+  disco](10-burning.md#comprobar-un-disco)).
 * **Imagen ISO**: dónde va la imagen, propuesta junto al proyecto.
 * **Grabar el disco al final de la compilación**: márcala para grabar sin esperar, si ya hay un disco
   virgen en la grabadora (consulta [Grabar](10-burning.md)).
@@ -42,6 +43,13 @@ Estos ajustes se guardan con el proyecto.
   seguir las reglas del Blu-ray. Útil para comprobar un proyecto rápidamente en un ordenador; **no grabes
   nunca un borrador**: BDStyler no lo ofrece para grabar.
 
+No hace falta abrir esta ventana para ver lo que los ajustes **Disco** y **Vídeo** hacen con el tamaño,
+ni para cambiarlos: el **medidor de tamaño** de la ventana principal muestra, mientras editas, lo máximo
+que puede ocupar el disco, y su menú elige el disco y la calidad del vídeo, en los mismos ajustes del
+proyecto. Cuenta cada vídeo a su velocidad más alta, así que es un máximo, nunca una promesa, y se vuelve
+ámbar a partir del 90 % del disco ([El medidor de tamaño](04-the-window.md#el-medidor-de-tamaño)). Está
+atenuado mientras esta ventana está abierta.
+
 ## Las comprobaciones
 
 Antes de que hagas clic en **Compilar**, la lista **Comprobaciones** dice lo que BDStyler ha encontrado,
@@ -51,8 +59,9 @@ línea por línea:
   dónde.
 * **⚠**: un **aviso**. El disco se puede crear, pero algo no será como quizá esperas: un vídeo cuyos
   fotogramas por segundo se convierten, una pista de sonido que pierde calidad, un botón oculto, un menú
-  con música (experimental)…
-* **✓**: una buena noticia, como que el tamaño del disco cabe en el disco elegido.
+  con música (experimental), un tamaño por encima del 90 % del disco elegido (todavía no se ha grabado
+  ningún disco lleno casi hasta su capacidad)…
+* **✓**: una buena noticia, como que el tamaño cabe en el disco elegido con espacio de sobra.
 
 La lista también dice cómo se convertirán los vídeos y cuánto espacio puede ocupar el disco, comparado
 con el espacio libre de tu disco duro.
@@ -88,7 +97,10 @@ disco es demasiado grande para un BD-25, se indica, con el consejo de grabarlo e
 
 * **Abrir la carpeta** muestra la carpeta del disco.
 * **Diagnosticar el disco** lo comprueba (ver más abajo).
-* **Grabar el disco…** graba la imagen ISO (consulta [Grabar](10-burning.md)).
+* **Grabar el disco…** graba la imagen ISO (consulta [Grabar](10-burning.md)), en tantos discos como
+  pidas ([Grabar varias copias](10-burning.md#grabar-varias-copias)). Sin imagen ISO, graba en su lugar la
+  carpeta del disco, mediante una imagen temporal que BDStyler escribe primero y borra después
+  ([Grabar una carpeta](10-burning.md#grabar-una-carpeta)).
 
 Si algo falla, la ventana indica **Error.** y el motivo, en el registro; no se conserva nada escrito a
 medias. Si solo ha fallado la imagen ISO, se conserva la carpeta del disco.

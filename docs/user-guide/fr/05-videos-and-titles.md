@@ -93,15 +93,134 @@ La liste des chapitres, chacun avec son instant de début et un nom facultatif. 
 * **Chapitrer** remplace tous les chapitres par un toutes les N minutes (choisissez N dans **Toutes
   les**).
 * **Reprendre ceux du fichier** remet les chapitres que contient le fichier vidéo, s'il en a.
+* **Détecter** cherche dans la vidéo elle-même des images noires, des silences ou des changements de scène
+  et remplace tous les chapitres par ceux qu'il trouve
+  ([plus bas](#détecter-les-chapitres-daprès-limage-et-le-son)).
 
 Deux chapitres ne peuvent pas commencer au même instant, ni après la fin de la vidéo : BDStyler refuse et
 dit pourquoi. Faites commencer le premier chapitre à `00:00:00.000`, au début de la vidéo, comme les
 lecteurs s'y attendent.
 
+#### Placer les chapitres sur l'image
+
+Au-dessus de la liste, le volet montre **l'image de la vidéo** à un instant donné, pour que vous puissiez
+placer un chapitre là où une scène commence au lieu de deviner son instant.
+
+* Faites glisser le curseur sous l'image, ou cliquez dessus et servez-vous des touches : **←** et **→**
+  avancent d'une image, **Maj + ←** et **Maj + →** d'une seconde, **Page précédente** et **Page
+  suivante** de dix secondes, **Ctrl + Page précédente** et **Ctrl + Page suivante** d'une minute,
+  **Début** et **Fin** vont à la première et à la dernière image. Les boutons **−10 s** et **+10 s** de
+  part et d'autre du curseur font la même chose pour dix secondes, et **−1 s**, **‹**, **›** et **+1 s**
+  en dessous pour une seconde et une image.
+* L'instant entre les boutons est celui de l'image montrée, sous la même forme que dans la liste. C'est
+  toujours l'instant d'une image : à 23,976 images par seconde, aucune image ne commence à
+  `00:00:20.000`, donc s'y rendre montre l'image de `00:00:20.020`. **Ajouter**, avec un instant tapé dans
+  le champ, ajoute toujours exactement l'instant que vous avez tapé.
+* Une marque sur le curseur montre chaque chapitre ; le chapitre sélectionné a une marque plus forte.
+* **Ajouter ici** ajoute un chapitre à l'instant montré, et **Déplacer ici** y déplace le chapitre
+  sélectionné. Chacun est une étape pour **Ctrl+Z**. Les refus habituels s'appliquent : on ne peut pas
+  ajouter un chapitre là où un autre commence.
+* Sélectionner un chapitre dans la liste montre son image, et cliquer sur le chapitre déjà sélectionné
+  aussi, pour y revenir après avoir regardé ailleurs. Taper un instant dans le champ sous la liste, ou
+  changer un instant dans la liste, fait de même.
+
+L'image est celle de **votre fichier vidéo**. Quand le disque est fabriqué, l'encodeur commence un chapitre
+sur une image clé, la première image à l'instant du chapitre ou après lui ; un changement de cadence peut
+décaler cette image d'un cran. Pour une vidéo **copiée sans ré-encodage**, chaque chapitre se déplace sur
+l'image clé la plus proche de la vidéo elle-même, qui peut être une autre image que celle montrée (deux
+chapitres qui tombent sur la même image clé font que BDStyler encode la vidéo au lieu de la copier) ; une
+note sous l'image le dit.
+
+Quand aucune image ne peut être montrée, un message prend sa place et dit pourquoi : le titre est
+l'emplacement d'un modèle qui attend encore sa vidéo, la vidéo n'a pas encore été analysée, le fichier
+est introuvable, ou ffmpeg n'a pas pu lire une image. Les chapitres peuvent toujours être tapés comme
+avant.
+
 > [!NOTE]
 > Un modèle dont le menu a des boutons de chapitres a besoin d'autant de chapitres. Quand vous lui donnez
 > une vidéo sans chapitres, BDStyler répartit ce nombre de chapitres régulièrement sur la vidéo. Il ne
 > remplace jamais les vrais chapitres d'une vidéo.
+
+#### Détecter les chapitres d'après l'image et le son
+
+**Détecter** cherche, dans la vidéo elle-même, les endroits où une séquence se termine, au lieu de la
+découper en parties égales : l'image noire d'un fondu, le silence entre deux émissions, le passage d'une
+scène à une autre. Il convient à un enregistrement de télévision, où les coupures publicitaires sont
+quelques images noires et un moment de silence, et à un film découpé en séquences par des fondus. Il est
+sous **Reprendre ceux du fichier**, avec trois réglages :
+
+* **Méthode**
+  * **Images noires** : un chapitre là où une image noire se termine. Les fondus entre séquences et, le
+    plus souvent, les coupures d'un enregistrement.
+  * **Silences** : un chapitre là où un silence se termine. Il écoute la première bande-son du titre qui
+    va sur le disque (cochée dans **Pistes audio**), celle que le lecteur joue par défaut.
+  * **Noir et silence** : un chapitre seulement là où une image noire et un silence se produisent
+    ensemble, au moment où le premier des deux s'arrête. C'est ce qui trouve le moins d'endroits, et
+    ceux où une coupure est la plus probable : une coupure d'enregistrement est le plus souvent noire et
+    silencieuse à la fois. Une coupure seulement noire, ou seulement silencieuse, est manquée.
+  * **Changements de scène** : un chapitre à chaque coupe de l'image. Un film en a un très grand nombre :
+    c'est la méthode la plus bruyante, les chapitres sont des coupes arbitraires et non des séquences, et
+    l'écart minimum fait le tri.
+* **Écart minimum** : de 0,5 à 240 minutes, 2 minutes au départ. De plusieurs endroits plus proches que
+  cet écart, BDStyler garde le premier. Le dernier chapitre n'est jamais plus court que l'écart non plus :
+  une vidéo de 10 minutes avec un écart de 2 minutes n'a pas de chapitre après la minute 8. Une détection
+  ne fait jamais plus de 999 chapitres : au-delà, BDStyler augmente l'écart.
+* **Sensibilité** : **Basse**, **Normale** ou **Haute**. Plus elle est élevée, plus une image noire ou un
+  silence peut être court tout en comptant, et moins il a besoin d'être sombre ou calme. **Normale** est
+  le réglage avec lequel BDStyler a été vérifié.
+
+Cliquez sur **Détecter**. Une fenêtre montre l'avancement pendant que BDStyler lit toute la vidéo, et
+**Annuler** l'arrête : rien ne change. Cela prend du temps. Pour deux heures de vidéo 1080p, comptez
+6 à 7 minutes environ, une extrapolation d'une mesure faite sur deux minutes de H.264 sur quatre cœurs de
+processeur ; un ordinateur plus lent, une vidéo 4K ou du HEVC prennent plus longtemps. Une recherche de
+silences ne lit que le son, et va bien plus vite.
+
+Quand elle se termine, la nouvelle liste **remplace** l'ancienne en une seule étape. Le premier chapitre
+est à `00:00:00.000`, et les chapitres s'appellent « Chapitre 1 », « Chapitre 2 »… Un chapitre est placé
+là où l'image noire ou le silence **se termine**, puisque la séquence commence quand il s'arrête. Le
+message sous le tableau donne le nombre, par exemple « 3 chapitres détectés. » (le premier compris).
+**Ctrl+Z** ramène la liste précédente, avec les noms que vous aviez tapés, que la nouvelle liste ne
+garde pas. Travaillez ensuite dessus comme sur n'importe quelle liste : **Déplacer ici** met un chapitre
+sur la bonne image, **Supprimer** en retire un, et les noms se changent.
+
+* Si un bouton d'un menu mène à un chapitre que la nouvelle liste n'a pas, le message ajoute « des
+  boutons mènent au chapitre 12, la vidéo n'en a que 3 ». Les vérifications bloquent alors la
+  compilation tant que le titre n'a pas assez de chapitres ou que le bouton ne mène pas ailleurs.
+* Si rien n'est trouvé, le message dit « Aucune coupure trouvée : les chapitres n'ont pas changé. Essayez
+  une autre méthode, une sensibilité plus haute ou un écart plus court. »
+* **Détecter** a besoin d'une vidéo analysée et encore là où le projet la place. Sinon le bouton est grisé
+  et son infobulle dit pourquoi (un emplacement qui attend encore sa vidéo, une vidéo non analysée, un
+  fichier sans vidéo) ; si le fichier a disparu depuis, le message sous le tableau le dit quand vous
+  cliquez.
+* **Silences** et **Noir et silence** ont besoin d'une piste audio dans le fichier.
+* Une vidéo qui **change en cours de route**, par la taille de son image ou la disposition de son son
+  (deux enregistrements mis bout à bout, un film en 5.1 et ses publicités en stéréo), est lue jusqu'au
+  bout : ce qui est trouvé avant et après le changement est gardé, et une image noire ou un silence qui
+  traverse le changement compte une fois (de même pour deux qui sont séparés de moins d'une seconde). Deux
+  choses sont manquées : une coupe de l'image à l'instant exact où la taille change, et une image noire ou
+  un silence que le changement coupe en deux parties toutes deux plus courtes que la durée minimale de la
+  sensibilité ([guide avancé](../../advanced-guide/02-video-and-audio.md#when-the-picture-or-the-sound-changes-in-the-middle),
+  en anglais).
+* Il lance ffmpeg, qui doit donc être installé ([Installer ffmpeg](02-installing.md#installer-ffmpeg)).
+  Une version de ffmpeg qui n'a pas le filtre d'une méthode dit lequel dans le message (« Ce “ffmpeg” ne
+  sait pas faire cette détection : le filtre “scdet” lui manque. »).
+* Un échec s'affiche en rouge sous le tableau. Quand il cite le long chemin d'un fichier, le message
+  passe à la ligne dans le volet, et le pointer montre le texte entier.
+
+Les réglages ont été vérifiés sur des vidéos d'essai faites pour cela, non sur une collection
+d'enregistrements réels. Une image noire ou un silence d'une fraction de seconde est manqué en
+**Normale** et peut demander **Haute** ; un enregistrement avec des bandes noires autour de l'image, ou
+du bruit, peut demander un autre niveau. **Basse** et **Haute** sont des points de départ. L'image
+au-dessus de la liste montre chaque chapitre : regardez-les avant de continuer. Le
+[guide avancé](../../advanced-guide/02-video-and-audio.md#detecting-chapters-in-the-picture-and-the-sound)
+(en anglais) donne les valeurs derrière chaque niveau.
+
+Pour une vidéo **copiée sans ré-encodage**, chaque chapitre se déplace sur l'image clé la plus proche,
+comme pour les chapitres tapés. Les chapitres détectés sont éloignés d'au moins 30 secondes (le plus
+petit **Écart minimum**) et une vidéo qui peut être copiée a une image clé au moins chaque seconde : en
+pratique, ils ne tombent donc pas sur la même. Les chapitres que vous tapez, ou ajoutez avec **Ajouter
+ici**, peuvent être plus proches que cela : si deux d'entre eux tombent sur la même image clé, BDStyler
+encode la vidéo au lieu de la copier.
 
 ### Pistes audio
 

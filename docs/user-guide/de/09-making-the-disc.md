@@ -17,7 +17,8 @@ Kompilieren, aber ein gespeichertes Projekt ist sicherer.
   `BDMV` und `CERTIFICATE`: die Disc, genau so, wie sie gebrannt wird.
 * **Auch ein ISO-Abbild erstellen (UDF 2.50, erneut gelesen und geprüft)**: die Disc, in eine einzige
   `.iso`-Datei gepackt, die Datei, die gebrannt wird. Lassen Sie das Häkchen gesetzt. Ist das Abbild
-  erstellt, liest BDStyler es zur Prüfung zurück.
+  erstellt, liest BDStyler es zur Prüfung zurück. Es ermöglicht auch, eine gebrannte Disc später zu
+  überprüfen ([Eine Disc überprüfen](10-burning.md#eine-disc-überprüfen)).
 * **ISO-Abbild**: wohin das Abbild kommt, vorgeschlagen neben dem Projekt.
 * **Disc am Ende der Kompilierung brennen**: Haken Sie es an, um ohne Warten zu brennen, wenn schon eine
   leere Disc im Brenner liegt (siehe [Brennen](10-burning.md)).
@@ -41,6 +42,14 @@ Diese Einstellungen werden mit dem Projekt gespeichert.
   nach den Blu-ray-Regeln. Nützlich, um ein Projekt schnell am Computer zu prüfen; **brennen Sie nie einen
   Entwurf**: BDStyler bietet ihn nicht zum Brennen an.
 
+Sie müssen dieses Fenster nicht öffnen, um zu sehen, was die Einstellungen **Disc** und **Video** mit der
+Größe machen, oder um sie zu ändern: Die **Größenanzeige** des Hauptfensters zeigt Ihnen schon während
+der Bearbeitung, wie viel Platz die Disc höchstens belegen darf, und ihr Menü wählt den Disc-Typ und die
+Videoqualität, in denselben Projekteinstellungen. Sie rechnet jedes Video mit seiner höchsten Rate, ist
+also eine Obergrenze, nie ein Versprechen, und wird ab 90 % der Disc bernsteinfarben ([Die
+Größenanzeige](04-the-window.md#die-größenanzeige)). Solange dieses Fenster geöffnet ist, ist sie
+ausgegraut.
+
 ## Die Prüfungen
 
 Bevor Sie auf **Kompilieren** klicken, sagt die Liste **Prüfungen** Zeile für Zeile, was BDStyler
@@ -50,8 +59,9 @@ gefunden hat:
   was und wo.
 * **⚠**: eine **Warnung**. Die Disc kann erstellt werden, aber etwas wird nicht so sein, wie Sie es
   vielleicht erwarten: ein Video, dessen Bildrate umgewandelt wird, eine Tonspur, die an Qualität
-  verliert, eine ausgeblendete Schaltfläche, ein Menü mit Musik (experimentell) …
-* **✓**: eine gute Nachricht, etwa dass die Größe der Disc auf die gewählte Disc passt.
+  verliert, eine ausgeblendete Schaltfläche, ein Menü mit Musik (experimentell), eine Größe über 90 % der
+  gewählten Disc (bisher wurde noch keine bis zur Kapazitätsgrenze gefüllte Disc gebrannt) …
+* **✓**: eine gute Nachricht, etwa dass die Größe mit Spielraum auf die gewählte Disc passt.
 
 Die Liste sagt auch, wie die Videos umgewandelt werden und wie viel Platz die Disc im Vergleich zum
 freien Platz auf Ihrer Festplatte brauchen kann.
@@ -89,7 +99,10 @@ brennen.
 
 * **Ordner öffnen** zeigt den Disc-Ordner.
 * **Disc diagnostizieren** prüft sie (siehe unten).
-* **Disc brennen…** brennt das ISO-Abbild (siehe [Brennen](10-burning.md)).
+* **Disc brennen…** brennt das ISO-Abbild (siehe [Brennen](10-burning.md)), auf so vielen Discs, wie Sie
+  verlangen ([Mehrere Kopien brennen](10-burning.md#mehrere-kopien-brennen)). Ohne ISO-Abbild brennt es
+  stattdessen den Disc-Ordner, über ein temporäres Abbild, das BDStyler zuerst schreibt und danach löscht
+  ([Einen Ordner brennen](10-burning.md#einen-ordner-brennen)).
 
 Schlägt etwas fehl, zeigt das Fenster **Fehlgeschlagen.** und im Protokoll den Grund; nichts halb
 Geschriebenes bleibt zurück. Ist nur das ISO-Abbild fehlgeschlagen, bleibt der Disc-Ordner erhalten.

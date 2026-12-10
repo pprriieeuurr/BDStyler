@@ -19,6 +19,8 @@
 * **Combinazione di colori**: uno dei tre insiemi di colori di un modello.
 * **Compilare**: creare il disco sul disco fisso: convertire i video, disegnare i menu e i sottotitoli,
   scrivere la cartella del disco e l'immagine ISO.
+* **Copie**: il numero di dischi masterizzati di seguito a partire da una sola immagine, nella finestra
+  **Masterizza il disco** (vedi [Masterizzare più copie](10-burning.md#masterizzare-più-copie)).
 * **CRF**: l'impostazione della qualità video: 19 per **Qualità standard**, 17 per **Alta qualità**. Più
   è bassa, più l'immagine è fine e il file grande.
 * **Diagnostica**: la verifica di un disco finito, con verifiche che non dipendono dal modo in cui è stato
@@ -27,8 +29,14 @@
 * **Fotogrammi al secondo**: il numero di immagini al secondo di un video. Un disco di BDStyler viene
   riprodotto a 23,976.
 * **Full HD**: un'immagine di 1920 × 1080 pixel.
+* **Guida**: una linea attraverso un menu che trascini fuori da un righello, per allineare gli elementi: si
+  agganciano a essa. È solo un aiuto dell'editor e non viene masterizzata. Vedi [Righelli e
+  guide](06-menus.md#righelli-e-guide).
 * **H.264**: il formato video dei dischi creati da BDStyler, convertito da x264.
 * **Immagine ISO**: un unico file che contiene un intero disco, pronto da masterizzare.
+* **Indicatore delle dimensioni**: il testo e la barra, nella barra di stato e sopra i titoli, che dicono
+  quanto può riempirsi il disco. Vedi [L'indicatore delle
+  dimensioni](04-the-window.md#lindicatore-delle-dimensioni).
 * **Interlacciato**: un vecchio modo di registrare, per mezze immagini, usato dalle vecchie videocamere e
   dalla televisione.
 * **libbluray**: una libreria libera che legge i dischi Blu-ray, usata da VLC e dalla diagnostica di
@@ -55,6 +63,8 @@
 * **Traccia audio**: una delle tracce audio di un titolo (una lingua, un commento).
 * **Traccia di sottotitoli**: uno degli insiemi di sottotitoli di un titolo.
 * **UDF**: il file system dei dischi Blu-ray (versione 2.50), quello che contiene l'immagine ISO.
+* **Verificare un disco**: rileggere un disco masterizzato in precedenza e confrontarlo con la sua
+  immagine, senza scrivere nulla (vedi [Verificare un disco](10-burning.md#verificare-un-disco)).
 * **Zone di sicurezza**: le parti dell'immagine che qualsiasi televisore mostra; i bordi possono essere
   tagliati.
 
@@ -78,8 +88,43 @@ disco sul tuo lettore prima di masterizzarne molti, e racconta che cosa vedi.
 ### Quanto video sta su un disco?
 
 Dipende dai video. Con **Qualità standard**, BDStyler stima la dimensione prima di compilare e la misura
-alla fine. Con **Adattato al disco**, la qualità si adatta perché tutto stia sul disco, e le verifiche ti
-avvisano quando l'immagine ne risentirebbe.
+alla fine; l'**indicatore delle dimensioni** mostra la stima mentre lavori. Con **Adattato al disco**, la
+qualità si adatta perché tutto stia sul disco, e le verifiche ti avvisano quando l'immagine ne
+risentirebbe.
+
+### Perché l'indicatore delle dimensioni è tratteggiato, ambra o «Dimensione sconosciuta»?
+
+* **Tratteggiato** (e «≤»): la dimensione è il massimo che il disco può occupare, perché BDStyler non può
+  sapere prima della conversione quanto spazio occupa un video a qualità costante. Conta ogni film alla
+  velocità più alta che il Blu-ray consente, quindi il disco reale di solito è molto più piccolo. Con
+  **Adattato al disco**, la barra è piena: i video vengono convertiti alla velocità calcolata per
+  riempire il disco.
+* **Ambra**: la dimensione supera il 90 % del disco scelto, oppure è più di quanto contiene il disco
+  scelto ma meno di quanto conterrebbe un BD-50. Non è ancora stato masterizzato nessun disco riempito
+  quasi al limite della capacità, quindi tieni un po' di margine. Un video adattato a un disco che
+  riempie occupa circa il 97 % del disco, quindi appare ambra: è previsto.
+* **Rosso**: nemmeno un BD-50 potrebbe contenerlo.
+* **Dimensione sconosciuta**: un video non è stato analizzato, la musica di un menu non ha una durata
+  nota, oppure il progetto non si può ancora compilare. Passa il mouse sull'indicatore: il suggerimento
+  dice quale.
+
+[L'indicatore delle dimensioni](04-the-window.md#lindicatore-delle-dimensioni) dice di più.
+
+### Posso masterizzare più copie dello stesso disco?
+
+Sì: imposta **Copie** nella finestra **Masterizza il disco**. BDStyler masterizza un disco, lo espelle,
+aspetta che tu inserisca il successivo vergine e lo masterizza da solo, fino al numero richiesto. Non
+masterizza per sbaglio una seconda volta il disco che ha appena masterizzato (un BD-RE che estrai e rimetti
+conta come un altro disco: non rimettere lo stesso). Vedi [Masterizzare più
+copie](10-burning.md#masterizzare-più-copie).
+
+### Come verifico un disco masterizzato tempo fa?
+
+Apri la finestra **Masterizza il disco** con la stessa immagine ISO (**File › Masterizza un'immagine
+ISO…**), inserisci il disco nel masterizzatore e fai clic su **Verifica un disco**: il disco viene letto e
+confrontato con l'immagine, e non viene scritto nulla. Un disco masterizzato da una cartella del disco,
+senza un'immagine ISO, non si può verificare più tardi. Vedi [Verificare un
+disco](10-burning.md#verificare-un-disco).
 
 ### Posso mettere più film su un disco?
 

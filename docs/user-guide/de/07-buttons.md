@@ -99,10 +99,17 @@ erreicht.
 ## Video-Miniaturen
 
 Die Gruppe **Video-Miniatur** kann den oberen Teil einer Schaltfläche für ein Bild aus einem Titel
-reservieren (**Quelltitel**, **Zeitpunkt der Miniatur**). In BDStyler 1.0 zeigt dieser Bereich ein
+reservieren (**Quelltitel**, **Zeitpunkt**). In BDStyler 1.0 zeigt dieser Bereich ein
 Wiedergabesymbol, im Editor und auf der Disc: Das Bild aus dem Video zu entnehmen ist für eine spätere
 Version geplant. Für ein echtes Bild schon heute machen Sie mit einem Videoplayer ein Standbild Ihres
 Videos, speichern es als PNG- oder JPEG-Datei und fügen es als **Bild** unter der Schaltfläche ein.
+
+Den **Zeitpunkt** können Sie schon jetzt auf dem Bild wählen, statt ihn einzutippen: **Auf dem Bild
+wählen…** unter dem Zeitpunkt öffnet das Bild des Quelltitels. Bewegen Sie sich darin wie bei den
+[Kapiteln](05-videos-and-titles.md#kapitel-im-bild-setzen) (Schieberegler, Tasten, **‹** und **›**), oder
+geben Sie einen Zeitpunkt ein, und klicken Sie dann auf **Dieses Bild wählen**. Die Wahl ist ein Schritt
+für **Strg+Z**, und der Zeitpunkt ist der eines Bildes des Videos. Die Schaltfläche ist abgedunkelt, mit
+dem Grund in ihrem Tooltip, bis die Schaltfläche einen Quelltitel hat, dessen Video analysiert wurde.
 
 ## Ausgeblendete Schaltflächen
 

@@ -141,8 +141,8 @@ Cuando la ventana indica **Terminado.**, el disco existe en tu disco duro y apar
    comprar](10-burning.md#qué-disco-comprar)).
 2. Haz clic en **Grabar el disco…**. La ventana encuentra sola la grabadora y el disco; si no muestra
    nada, espera unos segundos o haz clic en **Actualizar**.
-3. Deja **Velocidad: Automática**, **Comprobar el disco después de la grabación** y **Expulsar el disco
-   al final**.
+3. Deja **Velocidad: Automática**, **Copias: 1**, **Comprobar el disco después de la grabación** y
+   **Expulsar el disco al final**.
 4. Haz clic en **Grabar**.
 
 ![La ventana Grabar el disco durante la escritura: la grabadora y su BD-R virgen, la velocidad, la comprobación y la expulsión, el avance y el registro](../../images/burn-dialog.png)
@@ -151,6 +151,10 @@ El primer megabyte puede tardar medio minuto, mientras la grabadora ajusta su l�
 escribe el disco, lo cierra, lo vuelve a leer entero para compararlo con la imagen y lo expulsa. **No
 desconectes la grabadora ni dejes que el ordenador entre en suspensión** durante la grabación: un BD-R
 cuya escritura se ha interrumpido se pierde.
+
+Más adelante, para grabar el mismo disco para tus amigos, pon en **Copias** el número de discos que
+quieras ([Grabar varias copias](10-burning.md#grabar-varias-copias)); para volver a mirar un disco que
+se grabó antes, haz clic en **Comprobar un disco** ([Comprobar un disco](10-burning.md#comprobar-un-disco)).
 
 ## 9. Míralo
 

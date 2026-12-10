@@ -74,7 +74,8 @@ Diese Wörter begegnen Ihnen in BDStyler und in diesem Handbuch. Das
 * **Disc-Ordner** und **ISO-Abbild**: das Ergebnis des Kompilierens. Der Disc-Ordner enthält einen
   Ordner **BDMV**: die Dateien der Blu-ray, genau so, wie sie auf der Disc stehen werden. Das ISO-Abbild
   ist dasselbe in einer einzigen Datei, bereit zum Brennen.
-* **Brennen**: das ISO-Abbild mit einem Brenner auf eine leere Disc schreiben.
+* **Brennen**: das ISO-Abbild oder den Disc-Ordner mit einem Brenner auf eine oder mehrere leere Discs
+  schreiben und jede davon überprüfen.
 * **BD-R**, **BD-RE**, **BD-25**, **BD-50**: die Arten leerer Discs: Eine BD-R wird einmal beschrieben,
   eine BD-RE kann gelöscht und neu beschrieben werden; eine BD-25 fasst 25 GB (eine Schicht), eine BD-50
   fasst 50 GB (zwei Schichten).

@@ -84,7 +84,7 @@ la derecha.
 * **Arrastra un tirador** (los cuadritos alrededor de la selección) para cambiar su tamaño.
 * **Supr** elimina la selección.
 * **Haz doble clic** en un elemento para ir a su campo principal en el panel **Propiedades** (el texto de
-  un texto, la etiqueta de un botón).
+  un texto, la etiqueta de un botón). En un elemento de un [grupo](#agrupar), también lo saca de su grupo.
 
 ### Posiciones exactas
 
@@ -95,9 +95,13 @@ Escribe los números para una composición exacta. El menú mide 1920 × 1080 p�
 ### Visible y bloqueado
 
 * **Visible**: desmárcalo para ocultar un elemento. Un elemento oculto no se muestra en el editor ni se
-  graba. Útil para probar una variante sin borrar nada.
+  graba. Útil para probar una variante sin borrar nada. Un elemento oculto
+  ya no se puede seleccionar en el menú: para mostrarlo de nuevo, haz clic en su ojo en la [lista de
+  capas](#capas).
 * **Bloqueado**: un elemento bloqueado no se puede mover ni redimensionar por error, por ejemplo una
   imagen de fondo.
+
+El ojo y el candado de la [lista de capas](#capas) hacen lo mismo, sin seleccionar el elemento.
 
 ## Organizar
 
@@ -124,23 +128,178 @@ Los elementos están unos encima de otros, el último añadido arriba. Para camb
 | **Enviar atrás** (un paso) | **Ctrl+[** |
 | **Enviar al fondo** | **Ctrl+Mayús+[** |
 
+También puedes arrastrar una fila de la [lista de capas](#capas) al lugar que quieras en la pila.
+
+### Agrupar
+
+Selecciona dos elementos o más y pulsa **Ctrl+G** (**Inicio › Organizar › Agrupar**, **Edición ›
+Agrupar** en la interfaz clásica, o clic derecho) para hacer de ellos un **grupo**. Los elementos de un
+grupo se tratan como uno solo:
+
+* un clic en uno de ellos, o un marco dibujado sobre uno de ellos, selecciona todo el grupo; **Ctrl**+clic
+  en uno de ellos añade todo el grupo a la selección, o lo quita de ella;
+* arrastrar o usar las flechas del teclado mueve el grupo como un bloque;
+* los comandos de apilamiento (**Traer al frente**…) mueven todo el grupo y mantienen juntos sus
+  elementos: nunca se cuela otro elemento en medio de un grupo;
+* **Duplicar** y **Pegar** un grupo entero hacen un grupo nuevo propio; la copia de un solo elemento de un
+  grupo no se une a ningún grupo.
+
+Para trabajar con un elemento de un grupo sin salir de él, haz **doble clic** en él: el elemento se saca
+de la selección, y mover, redimensionar o las propiedades se aplican solo a él, hasta que selecciones otra
+cosa (el grupo vuelve entonces a ser uno solo). Si agrupas de nuevo elementos que ya pertenecen a grupos,
+se reúnen en un solo grupo.
+
+**Ctrl+Mayús+G** (**Desagrupar**) deshace los grupos de la selección: los elementos se quedan donde están,
+seleccionados. Los dos comandos son un paso de **Deshacer**.
+
+Un elemento **oculto** de un grupo sigue al grupo cuando este se mueve entero, de modo que al mostrarlo
+de nuevo lo encuentres en su sitio; se queda donde está cuando solo se mueve o se redimensiona un
+elemento. Un elemento **bloqueado** se queda donde está cuando el grupo se mueve, y los demás se mueven
+a su alrededor: para mover un grupo que contiene un elemento bloqueado, agarra otro elemento del grupo
+(agarrar el bloqueado no mueve nada).
+
+Los grupos se guardan en el archivo del proyecto y no hacen nada en el disco: no se graban.
+
 ### Cuadrícula, magnetismo y zonas seguras
 
 En la pestaña **Ver**:
 
-* **Cuadrícula** (**Ctrl+'**) dibuja una cuadrícula sobre el menú, para alinear a ojo.
-* **Magnetismo**: los elementos que se mueven o se redimensionan caen en pasos de diez píxeles.
+* **Cuadrícula** (**Ctrl+'**) dibuja una cuadrícula sobre el menú, para alinear a ojo. Cuando alejas el
+  zoom tanto que sus líneas quedarían a menos de 6 píxeles de la pantalla, no se dibujan, pero la
+  cuadrícula sigue funcionando.
+* **Paso de la cuadrícula** (**Ver › Paso de la cuadrícula** en la interfaz clásica, **Ver › Guías y
+  cuadrícula** en la moderna) es la separación entre dos líneas de la cuadrícula, y el paso del
+  magnetismo: **5**, **10** (el valor inicial), **20** o **40** píxeles del menú. Se aplica a todos los
+  menús abiertos y se recuerda para los siguientes y para las próximas sesiones (es una preferencia, no
+  forma parte del proyecto).
+* **Magnetismo**: mientras mueves o redimensionas un elemento, lo atrae lo que hay en el menú, y la
+  cuadrícula donde no hay nada cerca (más abajo).
 * **Zonas seguras**: dos marcos. Algunos televisores cortan los bordes de la imagen: mantén los botones
   dentro del marco exterior (el 93 % de la pantalla, la zona de «acción») y los textos dentro del interior
   (el 90 %, la zona de «título»).
 
+**Qué atrae a un elemento.** Cuando el elemento que mueves llega a menos de **6 píxeles de la pantalla**
+de una línea, salta a ella, y una **línea rosa** que cruza el menú muestra sobre qué se apoya, hasta que
+sueltas el ratón. Seis píxeles de la pantalla, no del menú: la sensación es la misma con cualquier zoom
+(al 50 % son 12 píxeles del menú, al 200 % son 3). Las líneas son:
+
+* el **borde izquierdo, el centro y el borde derecho** de los demás elementos, y su borde superior, su
+  centro y su borde inferior (un borde izquierdo va tanto a un borde derecho como a otro borde izquierdo);
+* las mismas líneas del **marco del menú**: sus bordes y sus dos líneas centrales;
+* las **zonas seguras**, solo mientras se muestran;
+* las **guías** del menú, solo mientras se muestran las [reglas](#reglas-y-guías).
+
+Cada dirección va por su cuenta: un elemento puede encontrar una línea en un sentido y ninguna en el otro.
+Donde hay varias líneas al alcance, gana la más cercana. Donde no hay ninguna, el elemento cae en la
+**cuadrícula**. Un elemento **bloqueado** atrae a los demás (está en la pantalla y es una buena
+referencia); uno **oculto** no. El elemento que mueves, o los que mueves con él, nunca se atraen a sí
+mismos. Un elemento siempre se queda dentro del marco.
+
+Cuando **redimensionas**, el borde que arrastras es atraído de la misma manera (por las líneas, transversales
+o longitudinales, que puede alcanzar) y muestra su línea rosa; los demás bordes se quedan donde están.
+
+**Varios elementos a la vez.** Una selección, o un grupo, se mueve como **una sola caja**: la caja que
+contiene todos los elementos es lo que se atrae (a una línea, o a la cuadrícula) y lo que se mantiene
+dentro del marco, y cada elemento se mueve la misma distancia. Los elementos conservan su disposición
+entre sí, aunque no estén en la cuadrícula. Un elemento **bloqueado** de la selección se queda donde está
+y no forma parte de la caja.
+
+Con el **Magnetismo** desactivado todo se apaga: ninguna línea, ninguna cuadrícula, el elemento va donde
+está el ratón (sigue sin poder salir del marco). Las flechas del teclado no cambian.
+
 Nada de esto se graba: solo te ayudan en el editor.
+
+### Reglas y guías
+
+**Ver › Reglas y guías** (**Ctrl+R**; en la interfaz moderna, una casilla del grupo **Mostrar** de la
+pestaña **Ver**) muestra una **regla** a lo largo de la parte de arriba y otra a la izquierda del menú.
+Están graduadas en píxeles del menú, con un número de vez en cuando que depende del zoom (cada 100
+píxeles al 50 %, cada 50 al 100 %…), y una marca en cada una sigue al ratón. La parte más clara de una
+regla es el menú. Las reglas se aplican a todos los menús abiertos, también a los que abras después; no
+se recuerdan para la próxima sesión (empiezan ocultas) y desaparecen durante la **simulación**, que
+reproduce el menú, y vuelven con ella.
+
+Una **guía** es una línea que cruza todo el menú y que colocas a mano para alinear cosas: se dibuja en
+cian sobre el menú, y atrae a los elementos que mueves (consulta [más
+arriba](#cuadrícula-magnetismo-y-zonas-seguras)). Hay dos clases, **horizontales** y **verticales**, tantas
+como quieras en cada menú.
+
+* **Hacer una guía**: pulsa el ratón sobre una regla y arrastra hacia fuera. Una guía horizontal sale de
+  la regla de arriba, una vertical de la regla de la izquierda. Mientras arrastras, la guía sigue al ratón
+  y su posición, en píxeles del menú, se escribe a su lado. Suelta el ratón sobre el menú para hacerla.
+  **Esc** renuncia. Una guía soltada de nuevo sobre la regla, o fuera del menú, no se hace.
+* **Dónde cae**: en la **cuadrícula** mientras el magnetismo está activado (al paso de la cuadrícula), en
+  el píxel que hay bajo el ratón cuando está desactivado. Dos guías de una misma dirección nunca están en
+  el mismo sitio.
+* **Mover una guía**: pulsa el ratón sobre ella, a menos de 3 píxeles de la pantalla (igual con cualquier
+  zoom), y arrastra; el puntero muestra que la tienes agarrada. Sigue la cuadrícula de la misma manera.
+  Una guía va antes que los elementos que cruza: pulsar sobre ella no los selecciona ni los mueve. La
+  excepción es el **tirador de tamaño** de un elemento seleccionado: conserva el ratón, para que una guía
+  a lo largo del borde de un elemento no le quite sus tiradores.
+* **Quitar una guía**: arrástrala de vuelta a una regla, o fuera del menú, y suéltala.
+* **Borrar guías** (**Ver › Borrar guías**) quita todas las guías del menú en que estás. Está atenuado
+  mientras ese menú no tiene guías, durante la simulación y mientras está abierta la vista **Archivo** de
+  la interfaz moderna.
+
+Cada guía hecha, movida, quitada o borrada es un paso de **Deshacer** propio. Mientras las reglas están
+ocultas, las guías ni se dibujan ni se manejan y no atraen nada; al mostrar de nuevo las reglas, vuelven.
+Una guía que queda fuera del marco del menú (después de cambiar la resolución) se conserva, pero no se
+dibuja y no atrae nada.
+
+Las guías pertenecen a su menú: se guardan en el archivo del proyecto, se copian con un menú y las
+recupera **Deshacer**. No hacen nada en el disco: no se graban. El [editor de
+Android](../../advanced-guide/11-android.md) las conserva en el proyecto, sin mostrarlas ni editarlas.
+
+## Capas
+
+La **lista de capas** muestra los elementos del menú abierto en una sola lista, el que está delante
+arriba: se lee como la pila de elementos del menú, de delante hacia atrás. En la interfaz moderna está
+bajo los menús y los títulos; muéstrala u ocúltala en **Ver › Paneles › Capas**. En la interfaz clásica
+es el panel **Capas** bajo el árbol del proyecto (**Ver › Capas**). Sigue el menú de la pestaña en que
+estás.
+
+Cada fila tiene el símbolo de la clase de elemento (botón, texto, imagen o forma), su nombre, un **ojo** y
+un **candado**. Un elemento que no tiene nombre propio se llama como lo que muestra: la etiqueta de un
+botón, la primera línea de un texto, el archivo de una imagen, la forma de una forma.
+
+* **Seleccionar**: haz clic en una fila para seleccionar el elemento en el menú; **Ctrl**+clic añade una
+  fila a la selección o la quita, **Mayús**+clic selecciona las filas entre dos clics. La selección del
+  menú también se muestra en la lista, así que las dos coinciden, también después de **Agrupar**,
+  **Desagrupar** o **Deshacer**. La única fila que se puede seleccionar sin que el menú la siga es la de
+  un elemento oculto (el menú no puede seleccionarlo): se queda resaltada hasta que se muestra de nuevo, y
+  entonces el resaltado desaparece, ya que no hay nada seleccionado en el menú.
+* **Ojo**: haz clic en él para ocultar el elemento o mostrarlo de nuevo. Un elemento oculto se ve
+  atenuado en la lista, y la lista es el camino de vuelta a él, ya que un elemento oculto no se puede
+  seleccionar en el menú. Al pasar el ratón por el ojo se lee lo que hará el clic.
+* **Candado**: haz clic en él para bloquear el elemento o desbloquearlo, como con **Bloqueado** en las
+  propiedades.
+* **Renombrar**: haz doble clic en un nombre, o selecciona la fila y pulsa **F2**; escribe el nombre nuevo
+  y pulsa **Intro** (**Esc** renuncia). Dejar el nombre vacío devuelve al elemento el nombre que muestra
+  por sí mismo. El nombre es solo para ti: no se graba.
+* **Reordenar**: arrastra una fila entre otras dos; una línea muestra dónde caerá. Selecciona antes
+  varias filas para moverlas juntas; conservan su orden. Soltado justo al final de la lista, un elemento pasa
+  al fondo.
+
+Cada cambio hecho en la lista es un paso de **Deshacer** propio, como el mismo cambio hecho en el menú.
+
+Un [grupo](#agrupar) es una fila con sus elementos debajo (ábrela o ciérrala con la flecha). El ojo y el
+candado de la fila del grupo se aplican a todos los elementos del grupo; cuando los elementos difieren,
+muestran medio símbolo, y un clic entonces los oculta o los bloquea todos. Una fila de grupo se selecciona
+en el menú entera y no se puede renombrar. En la lista, los elementos se mueven entre sí y los elementos
+de un grupo se quedan en él: soltar un elemento entre los elementos de un grupo, o un elemento de un grupo
+fuera de él, se rechaza (la línea no se muestra). **Agrupar** y **Desagrupar** son las maneras de cambiar
+quién está en un grupo.
+
+La lista no está disponible (está atenuada) durante la simulación y mientras está abierta la vista
+**Archivo** de la interfaz moderna. Las capas son solo una ayuda del editor: lo que se graba es el menú
+tal como lo da la lista.
 
 ## Copiar, pegar, duplicar
 
 * **Ctrl+C**, **Ctrl+X** y **Ctrl+V** copian, cortan y pegan elementos, dentro de un menú, de un menú a
   otro, e incluso entre dos proyectos abiertos en dos ventanas de BDStyler.
-* **Ctrl+D** duplica la selección, un poco desplazada.
+* **Ctrl+D** duplica la selección, un poco desplazada. Un [grupo](#agrupar) duplicado o pegado es un
+  grupo nuevo, separado del original.
 * Todo se puede deshacer con **Ctrl+Z**, tantas veces como quieras, y rehacer con **Ctrl+Y**.
 
 ## Los textos

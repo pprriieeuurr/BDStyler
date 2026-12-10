@@ -36,7 +36,8 @@ auf Deutsch anzeigt.
    Fernbedienung von einer zur nächsten springt.
 8. [Die Disc am Bildschirm ausprobieren](08-trying-the-disc.md): die Simulation der Fernbedienung.
 9. [Die Disc erstellen](09-making-the-disc.md): kompilieren und das Ergebnis prüfen.
-10. [Brennen](10-burning.md): welche Discs Sie kaufen, der Brenner und sicheres Brennen.
+10. [Brennen](10-burning.md): welche Discs Sie kaufen, der Brenner, sicheres Brennen, mehrere Kopien und
+    das spätere Überprüfen einer Disc.
 11. [Wenn etwas schiefgeht](11-troubleshooting.md): häufige Probleme und ihre Lösungen.
 12. [BDStyler unter Android](12-android.md): eine Disc aus den Videos des Telefons und der
     Projekteditor.

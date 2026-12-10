@@ -84,7 +84,8 @@ destra.
 * **Trascina una maniglia** (i quadratini intorno alla selezione) per ridimensionarlo.
 * **Canc** elimina la selezione.
 * **Fai doppio clic** su un elemento per andare al suo campo principale nel riquadro **Proprietà** (il
-  testo di un testo, l'etichetta di un pulsante).
+  testo di un testo, l'etichetta di un pulsante). Su un elemento di un [gruppo](#raggruppare), lo estrae
+  anche dal suo gruppo.
 
 ### Posizioni esatte
 
@@ -95,9 +96,14 @@ dell'elemento. Digita i numeri per una composizione esatta. Il menu misura 1920 
 ### Visibile e bloccato
 
 * **Visibile**: deselezionalo per nascondere un elemento. Un elemento nascosto non viene mostrato
-  nell'editor né masterizzato. Utile per provare una variante senza cancellare niente.
+  nell'editor né masterizzato. Utile per provare una variante senza cancellare niente. Un elemento
+  nascosto non si può più selezionare sul menu: per mostrarlo di nuovo, fai clic sul suo occhio
+  nell'[elenco dei livelli](#livelli).
 * **Bloccato**: un elemento bloccato non si può spostare né ridimensionare per errore, per esempio
   un'immagine di sfondo.
+
+L'occhio e il lucchetto dell'[elenco dei livelli](#livelli) fanno lo stesso, senza selezionare
+l'elemento.
 
 ## Disporre
 
@@ -124,23 +130,176 @@ Gli elementi stanno uno sopra l'altro, l'ultimo aggiunto in cima. Per cambiarlo:
 | **Porta indietro** (di un livello) | **Ctrl+[** |
 | **Porta in secondo piano** | **Ctrl+Maiusc+[** |
 
+Puoi anche trascinare una riga dell'[elenco dei livelli](#livelli) nel punto della pila in cui la vuoi.
+
+### Raggruppare
+
+Seleziona due o più elementi e premi **Ctrl+G** (**Home › Disponi › Raggruppa**, **Modifica › Raggruppa**
+nell'interfaccia classica, oppure clic destro) per farne un **gruppo**. Gli elementi di un gruppo vengono
+trattati come uno solo:
+
+* un clic su uno di essi, o un rettangolo tracciato attraverso uno di essi, seleziona tutto il gruppo;
+  **Ctrl**+clic su uno di essi aggiunge tutto il gruppo alla selezione, o lo toglie;
+* un trascinamento o i tasti freccia spostano il gruppo come un blocco;
+* i comandi di impilamento (**Porta in primo piano**…) spostano tutto il gruppo e tengono i suoi elementi
+  vicini: in un gruppo non si infila mai un altro elemento in mezzo;
+* **Duplica** e **Incolla** di un gruppo intero fanno un nuovo gruppo a sé; la copia di un solo elemento
+  di un gruppo non entra in nessun gruppo.
+
+Per lavorare su un elemento di un gruppo senza uscirne, **fai doppio clic** su di esso: l'elemento viene
+estratto dalla selezione, e lo spostamento, il ridimensionamento o le proprietà valgono per lui solo,
+finché non selezioni qualcos'altro (il gruppo torna allora a essere uno). Raggruppare di nuovo elementi
+che appartengono già a dei gruppi li riunisce in un solo gruppo.
+
+**Ctrl+Maiusc+G** (**Separa**) scioglie i gruppi della selezione: gli elementi restano dove sono,
+selezionati. Entrambi i comandi sono un solo passo di **Annulla**.
+
+Un elemento **nascosto** di un gruppo segue il gruppo quando il gruppo viene spostato per intero, così che
+mostrandolo di nuovo lo si ritrovi al suo posto; resta dov'è quando si sposta o si ridimensiona un solo
+elemento. Un elemento **bloccato** resta dov'è quando il gruppo si sposta, e gli altri si muovono attorno
+a lui: per spostare un gruppo che contiene un elemento bloccato, afferra un altro dei suoi elementi
+(afferrare quello bloccato non sposta nulla).
+
+I gruppi vengono salvati nel file del progetto e non fanno nulla sul disco: non vengono masterizzati.
+
 ### Griglia, magnetismo e zone di sicurezza
 
 Nella scheda **Visualizza**:
 
-* **Griglia** (**Ctrl+'**) disegna una griglia sul menu, per allineare a occhio.
-* **Magnetismo**: gli elementi spostati o ridimensionati si fermano a passi di dieci pixel.
+* **Griglia** (**Ctrl+'**) disegna una griglia sul menu, per allineare a occhio. Quando riduci lo zoom
+  al punto che le sue linee sarebbero più vicine di 6 pixel dello schermo, non vengono disegnate, ma la
+  griglia funziona ancora.
+* **Passo della griglia** (**Visualizza › Passo della griglia** nell'interfaccia classica, **Visualizza ›
+  Guide e griglia** in quella moderna) è la distanza tra due linee della griglia, e il passo del
+  magnetismo: **5**, **10** (il valore iniziale), **20** o **40** pixel del menu. Vale per tutti i menu
+  aperti e viene ricordato per i successivi e per le sessioni future (è una preferenza, non fa parte del
+  progetto).
+* **Magnetismo**: mentre sposti o ridimensioni un elemento, viene attirato da ciò che c'è sul menu, e
+  dalla griglia dove non c'è nulla di vicino (qui sotto).
 * **Zone di sicurezza**: due cornici. Alcuni televisori tagliano i bordi dell'immagine: tieni i pulsanti
   dentro la cornice esterna (il 93 % dello schermo, la zona «azione») e i testi dentro quella interna (il
   90 %, la zona «titolo»).
 
+**Che cosa attira un elemento.** Quando l'elemento che sposti arriva a meno di **6 pixel dello schermo** da
+una linea, vi salta sopra, e una **linea rosa** attraverso il menu mostra su che cosa si trova, finché non
+rilasci il mouse. Sono 6 pixel dello schermo, non del menu: la sensazione è la stessa a ogni zoom (al 50 %
+sono 12 pixel del menu, al 200 % sono 3). Le linee sono:
+
+* il **bordo sinistro, il centro e il bordo destro** degli altri elementi, e il loro bordo superiore,
+  centro e bordo inferiore (un bordo sinistro va su un bordo destro come su un altro bordo sinistro);
+* le stesse linee della **cornice del menu**: i suoi bordi e le sue due linee centrali;
+* le **zone di sicurezza**, solo finché sono mostrate;
+* le **guide** del menu, solo finché i [righelli](#righelli-e-guide) sono mostrati.
+
+Ogni direzione fa per conto suo: un elemento può incontrare una linea in orizzontale e nessuna in
+verticale. Dove più linee sono a portata, vince la più vicina. Dove non ce n'è nessuna, l'elemento si ferma
+sulla **griglia**. Un elemento **bloccato** attira gli altri (è sullo schermo e un buon riferimento); uno
+**nascosto** no. L'elemento che sposti, o quelli che sposti con lui, non attirano mai se stessi. Un
+elemento resta sempre dentro la cornice.
+
+Quando **ridimensioni**, il bordo che tiri viene attirato allo stesso modo (dalle linee trasversali, o
+longitudinali, che può raggiungere) e mostra la sua linea rosa; gli altri bordi restano dove sono.
+
+**Più elementi insieme.** Una selezione, o un gruppo, si sposta come **un solo riquadro**: il riquadro che
+contiene tutti gli elementi è ciò che si aggancia (a una linea, o alla griglia) e che viene tenuto dentro
+la cornice, e ogni elemento si sposta della stessa distanza. Gli elementi mantengono la loro disposizione
+reciproca, anche se non sono sulla griglia. Un elemento **bloccato** della selezione resta dov'è e non fa
+parte del riquadro.
+
+**Magnetismo** disattivato spegne tutto: niente linee, niente griglia, l'elemento va dove si trova il mouse
+(non può comunque uscire dalla cornice). I tasti freccia non cambiano.
+
 Niente di tutto questo viene masterizzato: ti aiutano solo nell'editor.
+
+### Righelli e guide
+
+**Visualizza › Righelli e guide** (**Ctrl+R**; nell'interfaccia moderna una casella del gruppo **Mostra**
+della scheda **Visualizza**) mostra un **righello** lungo il bordo superiore e uno lungo il bordo sinistro
+del menu. Sono graduati in pixel del menu, con un numero ogni tanto a seconda dello zoom (ogni 100 pixel al
+50 %, ogni 50 al 100 %…), e un segno su ciascuno segue il mouse. La parte più chiara di un righello è il
+menu. I righelli valgono per tutti i menu aperti, anche per quelli che aprirai dopo; non vengono ricordati
+per la sessione successiva (partono nascosti) e scompaiono durante la **simulazione**, che esegue il menu,
+e tornano con essa.
+
+Una **guida** è una linea attraverso tutto il menu che posi a mano per allineare le cose: è disegnata in
+ciano sopra il menu e attira gli elementi che sposti (vedi [sopra](#griglia-magnetismo-e-zone-di-sicurezza)).
+Ce ne sono di due tipi, **orizzontali** e **verticali**, quante ne vuoi in ogni menu.
+
+* **Creare una guida**: premi il mouse su un righello e trascina fuori da esso. Una guida orizzontale esce
+  dal righello superiore, una verticale da quello sinistro. Mentre trascini, la guida segue il mouse e la
+  sua posizione, in pixel del menu, è scritta accanto. Rilascia il mouse sul menu per crearla. **Esc**
+  rinuncia. Una guida rilasciata di nuovo sul righello, o oltre il menu, non viene creata.
+* **Dove si ferma**: sulla **griglia** finché il magnetismo è attivo (al passo della griglia), sul pixel
+  sotto il mouse quando il magnetismo è disattivato. Due guide della stessa direzione non sono mai nello
+  stesso punto.
+* **Spostare una guida**: premi il mouse su di essa, entro 3 pixel dello schermo (lo stesso a ogni zoom), e
+  trascina; il puntatore mostra che la tieni. Segue la griglia allo stesso modo. Una guida ha la
+  precedenza sugli elementi che attraversa: premerla non li seleziona né li sposta. L'eccezione è la
+  **maniglia di ridimensionamento** di un elemento selezionato: tiene il mouse, così che una guida lungo
+  il bordo di un elemento non gli tolga le maniglie.
+* **Togliere una guida**: trascinala di nuovo su un righello, o fuori dal menu, e rilascia.
+* **Cancella guide** (**Visualizza › Cancella guide**) toglie tutte le guide del menu in cui ti trovi. È
+  disattivato quando quel menu non ha guide, durante la simulazione e mentre è aperta la vista **File**
+  dell'interfaccia moderna.
+
+Ogni guida creata, spostata, tolta o cancellata è un passo di **Annulla** a sé. Finché i righelli sono
+nascosti, le guide non vengono né disegnate né gestite e non attirano nulla; mostrare di nuovo i righelli
+le restituisce. Una guida che si trova fuori dalla cornice del menu (dopo un cambio di risoluzione) viene
+conservata, ma non viene disegnata e non attira nulla.
+
+Le guide appartengono al loro menu: vengono salvate nel file del progetto, copiate con un menu e
+ripristinate da **Annulla**. Non fanno nulla sul disco: non vengono masterizzate. L'[editor
+Android](../../advanced-guide/11-android.md) le conserva nel progetto, senza mostrarle né modificarle.
+
+## Livelli
+
+L'**elenco dei livelli** mostra gli elementi del menu aperto in un unico elenco, quello davanti in alto:
+si legge come la pila degli elementi sul menu, dal davanti al fondo. Nell'interfaccia moderna sta sotto i
+menu e i titoli; mostralo o nascondilo con **Visualizza › Riquadri › Livelli**. Nell'interfaccia classica è
+il riquadro **Livelli** sotto l'albero del progetto (**Visualizza › Riquadro dei livelli**). Segue il menu
+della scheda in cui ti trovi.
+
+Ogni riga ha il simbolo del tipo di elemento (pulsante, testo, immagine o forma), il suo nome, un
+**occhio** e un **lucchetto**. Un elemento che non ha un nome suo viene chiamato con ciò che mostra:
+l'etichetta di un pulsante, la prima riga di un testo, il file di un'immagine, la forma di una forma.
+
+* **Selezionare**: fai clic su una riga per selezionare l'elemento sul menu; **Ctrl**+clic aggiunge una
+  riga alla selezione o la toglie, **Maiusc**+clic seleziona le righe tra due clic. Anche la selezione del
+  menu viene mostrata nell'elenco, così i due concordano, anche dopo **Raggruppa**, **Separa** o
+  **Annulla**. L'unica riga che si può selezionare senza che il menu la segua è quella di un elemento
+  nascosto (il menu non può selezionarlo): resta evidenziata finché non viene mostrato di nuovo, poi
+  l'evidenziazione sparisce, perché sul menu non è selezionato nulla.
+* **Occhio**: fai clic per nascondere l'elemento o mostrarlo di nuovo. Un elemento nascosto è attenuato
+  nell'elenco, e l'elenco è la via per tornare a lui, dato che un elemento nascosto non si può selezionare
+  sul menu. Passando sull'occhio si legge che cosa farà il clic.
+* **Lucchetto**: fai clic per bloccare l'elemento o sbloccarlo, come con **Bloccato** nelle proprietà.
+* **Rinominare**: fai doppio clic su un nome, oppure seleziona la riga e premi **F2**; digita il nuovo nome
+  e premi **Invio** (**Esc** rinuncia). Lasciare il nome vuoto restituisce all'elemento il nome che mostra
+  da sé. Il nome è solo per te: non viene masterizzato.
+* **Riordinare**: trascina una riga tra altre due; una linea mostra dove andrà a finire. Seleziona prima
+  più righe per spostarle insieme; mantengono il loro ordine. Rilasciato in fondo, un elemento va sul
+  fondo.
+
+Ogni modifica fatta nell'elenco è un passo di **Annulla** a sé, come la stessa modifica fatta sul menu.
+
+Un [gruppo](#raggruppare) è una riga con i suoi elementi sotto (aprila o chiudila con la freccia).
+L'occhio e il lucchetto della riga del gruppo valgono per tutti gli elementi del gruppo; quando gli
+elementi differiscono, mostrano mezzo simbolo, e un clic li nasconde o li blocca allora tutti. Una riga di
+gruppo viene selezionata sul menu per intero e non si può rinominare. Nell'elenco gli elementi si muovono
+tra loro e gli elementi di un gruppo restano nel gruppo: rilasciare un elemento tra quelli di un gruppo, o
+un elemento di un gruppo fuori da esso, viene rifiutato (la linea non compare). **Raggruppa** e **Separa**
+sono i modi per cambiare chi sta in un gruppo.
+
+L'elenco non è disponibile (è disattivato) durante la simulazione e mentre è aperta la vista **File**
+dell'interfaccia moderna. I livelli sono solo un aiuto dell'editor: ciò che viene masterizzato è il menu
+come lo dà l'elenco.
 
 ## Copiare, incollare, duplicare
 
 * **Ctrl+C**, **Ctrl+X** e **Ctrl+V** copiano, tagliano e incollano elementi, all'interno di un menu, da
   un menu all'altro, e persino tra due progetti aperti in due finestre di BDStyler.
-* **Ctrl+D** duplica la selezione, leggermente spostata.
+* **Ctrl+D** duplica la selezione, leggermente spostata. Un [gruppo](#raggruppare) duplicato o incollato è
+  un nuovo gruppo, separato dall'originale.
 * Tutto si può annullare con **Ctrl+Z**, quante volte vuoi, e ripetere con **Ctrl+Y**.
 
 ## I testi

@@ -92,10 +92,17 @@ flecha.
 ## Las miniaturas de vídeo
 
 El grupo **Miniatura de vídeo** puede reservar la parte superior de un botón para una imagen de un título
-(**Título de origen**, **Momento de la miniatura**). En BDStyler 1.0, esa zona muestra un símbolo de
+(**Título de origen**, **Momento**). En BDStyler 1.0, esa zona muestra un símbolo de
 reproducción, en el editor y en el disco: tomar la imagen del vídeo está previsto para una versión
 posterior. Para tener una imagen real hoy, captura un fotograma de tu vídeo con un reproductor de vídeo,
 guárdalo como archivo PNG o JPEG y añádelo como **Imagen** bajo el botón.
+
+Ya puedes elegir el **momento** sobre la imagen en lugar de escribirlo: **Elegir en la imagen…**, bajo el
+momento, abre la imagen del título de origen. Muévete por ella como en los
+[capítulos](05-videos-and-titles.md#colocar-los-capítulos-en-la-imagen) (control deslizante, teclas, **‹**
+y **›**), o escribe un instante, y luego haz clic en **Elegir esta imagen**. La elección es un paso de
+**Ctrl+Z**, y el momento es el de una imagen del vídeo. El botón está atenuado, con el motivo en su
+información emergente, hasta que el botón tiene un título de origen cuyo vídeo se ha analizado.
 
 ## Los botones ocultos
 

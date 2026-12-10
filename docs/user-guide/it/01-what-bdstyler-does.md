@@ -73,7 +73,8 @@ le raccoglie tutte.
 * **Cartella del disco** e **immagine ISO**: ciò che produce la compilazione. La cartella del disco
   contiene una cartella **BDMV**: i file del Blu-ray, esattamente come saranno sul disco. L'immagine ISO
   è la stessa cosa riunita in un unico file, pronto da masterizzare.
-* **Masterizzare**: scrivere l'immagine ISO su un disco vergine con un masterizzatore.
+* **Masterizzare**: scrivere l'immagine ISO, o la cartella del disco, su un disco vergine o su più dischi con
+  un masterizzatore, e verificare ciascuno.
 * **BD-R**, **BD-RE**, **BD-25**, **BD-50**: i tipi di dischi vergini: un BD-R si scrive una volta, un
   BD-RE si può cancellare e riscrivere; un BD-25 contiene 25 GB (uno strato), un BD-50 contiene 50 GB (due
   strati).

@@ -144,8 +144,8 @@ Quand la boîte indique **Terminé.**, le disque existe sur votre disque dur, et
 1. Mettez un **BD-R** vierge ou un **BD-RE** dans le graveur (voir [quel disque acheter](10-burning.md#quel-disque-acheter)).
 2. Cliquez sur **Graver le disque…**. La boîte trouve toute seule le graveur et le disque ; si elle ne
    montre rien, attendez quelques secondes ou cliquez sur **Actualiser**.
-3. Gardez **Vitesse : Automatique**, **Vérifier le disque après la gravure** et **Éjecter le disque à la
-   fin**.
+3. Gardez **Vitesse : Automatique**, **Copies : 1**, **Vérifier le disque après la gravure** et
+   **Éjecter le disque à la fin**.
 4. Cliquez sur **Graver**.
 
 ![La boîte Graver le disque pendant l'écriture : le graveur et son BD-R vierge, la vitesse, la vérification et l'éjection, l'avancement et le journal](../../images/burn-dialog.png)
@@ -154,6 +154,10 @@ Le premier mégaoctet peut prendre une demi-minute, le temps que le graveur règ
 écrit ensuite le disque, le ferme, le relit en entier pour le comparer à l'image, et l'éjecte. **Ne
 débranchez pas le graveur et ne laissez pas l'ordinateur se mettre en veille** pendant la gravure : un
 BD-R dont l'écriture a été interrompue est perdu.
+
+Plus tard, pour graver le même disque pour des amis, réglez **Copies** sur le nombre de disques voulus
+([Graver plusieurs copies](10-burning.md#graver-plusieurs-copies)) ; pour regarder de nouveau un disque
+gravé auparavant, cliquez sur **Vérifier un disque** ([Vérifier un disque](10-burning.md#vérifier-un-disque)).
 
 ## 9. Le regarder
 

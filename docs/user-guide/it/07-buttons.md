@@ -93,10 +93,17 @@ Le verifiche della finestra **Compila il disco** ti avvisano di un pulsante che 
 ## Le miniature video
 
 Il gruppo **Miniatura video** può riservare la parte alta di un pulsante a un'immagine di un titolo
-(**Titolo di origine**, **Istante della miniatura**). In BDStyler 1.0, quella zona mostra un simbolo di
+(**Titolo di origine**, **Istante**). In BDStyler 1.0, quella zona mostra un simbolo di
 riproduzione, nell'editor e sul disco: prendere l'immagine dal video è previsto per una versione
 successiva. Per avere oggi un'immagine vera, cattura un fotogramma del tuo video con un lettore video,
 salvalo come file PNG o JPEG e aggiungilo come **Immagine** sotto il pulsante.
+
+Puoi già scegliere l'**istante** sull'immagine invece di digitarlo: **Scegli sull'immagine…**, sotto
+l'istante, apre l'immagine del titolo di origine. Muoviti al suo interno come per i
+[capitoli](05-videos-and-titles.md#collocare-i-capitoli-sullimmagine) (cursore, tasti, **‹** e **›**), oppure
+digita un istante, poi fai clic su **Scegli questa immagine**. La scelta vale un solo passo per **Ctrl+Z**, e
+l'istante è quello di un'immagine del video. Il pulsante è attenuato, con il motivo nel suggerimento, finché
+il pulsante non ha un titolo di origine il cui video è stato analizzato.
 
 ## I pulsanti nascosti
 

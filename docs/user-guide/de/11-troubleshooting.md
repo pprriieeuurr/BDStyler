@@ -119,6 +119,20 @@ oder eine BD-RE (die BDStyler nach Rückfrage löscht).
 * Versuchen Sie **Systemprogramm…** oder ein anderes Brennprogramm mit demselben ISO-Abbild: Schlägt es
   ebenfalls fehl, liegt die Ursache bei der Disc oder beim Brenner.
 
+### „Die Disc ist gebrannt, aber … sie wurde nicht überprüft“
+
+Der Brenner hat die Disc nach dem Brennen nicht zurückgelesen. Nehmen Sie die Disc heraus, legen Sie sie
+wieder ein und klicken Sie im Fenster **Disc brennen** auf **Disc überprüfen** (mit dem ISO-Abbild, das
+gebrannt wurde): So erfahren Sie, ob die Disc in Ordnung ist ([Eine Disc
+überprüfen](10-burning.md#eine-disc-überprüfen)).
+
+### „Die Disc im Brenner wurde nicht gewechselt“
+
+Beim Brennen mehrerer Kopien wartet BDStyler auf eine Disc, die nicht die gerade gebrannte ist ([Woher
+BDStyler weiß, dass Sie die Disc gewechselt
+haben](10-burning.md#woher-bdstyler-weiß-dass-sie-die-disc-gewechselt-haben)). Öffnen Sie das Fach, nehmen
+Sie die gebrannte Disc heraus, legen Sie die nächste ein und schließen Sie das Fach.
+
 ## Die Disc abspielen
 
 ### Der Player liest die Disc gar nicht

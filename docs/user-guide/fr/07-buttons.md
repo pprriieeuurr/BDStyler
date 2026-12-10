@@ -93,10 +93,17 @@ n'atteint.
 ## Les vignettes vidéo
 
 Le groupe **Vignette vidéo** peut réserver le haut d'un bouton à une image d'un titre (**Titre source**,
-**Instant de la vignette**). Dans BDStyler 1.0, cette zone montre un signe de lecture, dans l'éditeur et
+**Instant**). Dans BDStyler 1.0, cette zone montre un signe de lecture, dans l'éditeur et
 sur le disque : prendre l'image dans la vidéo est prévu pour une version ultérieure. Pour une vraie image
 dès aujourd'hui, capturez une image de votre vidéo avec un lecteur vidéo, enregistrez-la en PNG ou en
 JPEG, et ajoutez-la comme **Image** sous le bouton.
+
+Vous pouvez déjà choisir l'**instant** sur l'image au lieu de le taper : **Choisir sur l'image…**, sous
+l'instant, ouvre l'image du titre source. Parcourez-la comme pour les
+[chapitres](05-videos-and-titles.md#placer-les-chapitres-sur-limage) (curseur, touches, **‹** et **›**),
+ou tapez un instant, puis cliquez sur **Choisir cette image**. Le choix est une étape pour **Ctrl+Z**, et
+l'instant est celui d'une image de la vidéo. Le bouton est grisé, avec la raison dans son infobulle, tant
+que le bouton n'a pas de titre source dont la vidéo a été analysée.
 
 ## Les boutons cachés
 

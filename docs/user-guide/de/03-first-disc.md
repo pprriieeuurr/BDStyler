@@ -146,8 +146,8 @@ erscheinen:
    kaufen](10-burning.md#welche-disc-kaufen)).
 2. Klicken Sie auf **Disc brennen…**. Das Fenster findet Brenner und Disc von selbst; zeigt es nichts an,
    warten Sie ein paar Sekunden oder klicken Sie auf **Aktualisieren**.
-3. Behalten Sie **Geschwindigkeit: Automatisch**, **Disc nach dem Brennen überprüfen** und **Disc am Ende
-   auswerfen**.
+3. Behalten Sie **Geschwindigkeit: Automatisch**, **Kopien: 1**, **Disc nach dem Brennen überprüfen** und
+   **Disc am Ende auswerfen**.
 4. Klicken Sie auf **Brennen**.
 
 ![Das Fenster Disc brennen beim Schreiben: der Brenner und seine leere BD-R, die Geschwindigkeit, die Überprüfung und das Auswerfen, der Fortschritt und das Protokoll](../../images/burn-dialog.png)
@@ -157,6 +157,11 @@ schreibt BDStyler die Disc, schließt sie ab, liest sie vollständig zurück, um
 vergleichen, und wirft sie aus. **Trennen Sie den Brenner nicht und lassen Sie den Computer nicht in den
 Ruhezustand wechseln**, solange gebrannt wird: Eine BD-R, deren Schreiben unterbrochen wurde, ist
 verloren.
+
+Um dieselbe Disc später für Freunde zu brennen, stellen Sie **Kopien** auf die Zahl der gewünschten Discs
+ein ([Mehrere Kopien brennen](10-burning.md#mehrere-kopien-brennen)); um sich eine bereits gebrannte Disc
+noch einmal anzusehen, klicken Sie auf **Disc überprüfen** ([Eine Disc
+überprüfen](10-burning.md#eine-disc-überprüfen)).
 
 ## 9. Ansehen
 

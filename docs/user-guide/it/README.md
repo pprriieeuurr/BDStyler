@@ -33,8 +33,8 @@ italiano.
    dall'uno all'altro.
 8. [Provare il disco sullo schermo](08-trying-the-disc.md): la simulazione del telecomando.
 9. [Creare il disco](09-making-the-disc.md): compilare e verificare ciò che è stato creato.
-10. [Masterizzare](10-burning.md): quali dischi comprare, il masterizzatore e come masterizzare senza
-    rischi.
+10. [Masterizzare](10-burning.md): quali dischi comprare, il masterizzatore, come masterizzare senza
+    rischi, più copie e come verificare un disco in seguito.
 11. [Quando qualcosa non va](11-troubleshooting.md): i problemi comuni e le loro soluzioni.
 12. [BDStyler su Android](12-android.md): un disco con i video del telefono e l'editor di progetti.
 13. [Glossario e domande](13-glossary-and-faq.md).

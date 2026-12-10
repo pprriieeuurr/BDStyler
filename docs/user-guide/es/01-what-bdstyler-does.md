@@ -73,7 +73,8 @@ las reúne todas.
 * **Carpeta del disco** e **imagen ISO**: lo que produce la compilación. La carpeta del disco contiene una
   carpeta **BDMV**: los archivos del Blu-ray, exactamente como estarán en el disco. La imagen ISO es lo
   mismo reunido en un solo archivo, listo para grabar.
-* **Grabar**: escribir la imagen ISO en un disco virgen con una grabadora.
+* **Grabar**: escribir la imagen ISO, o la carpeta del disco, en uno o varios discos vírgenes con una
+  grabadora, y comprobar cada uno.
 * **BD-R**, **BD-RE**, **BD-25**, **BD-50**: los tipos de discos vírgenes: un BD-R se escribe una vez, un
   BD-RE se puede borrar y volver a escribir; un BD-25 contiene 25 GB (una capa), un BD-50 contiene 50 GB
   (dos capas).

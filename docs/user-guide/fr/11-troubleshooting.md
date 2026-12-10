@@ -118,6 +118,18 @@ BDStyler efface après vous l'avoir demandé).
 * Essayez **Outil du système…**, ou un autre logiciel de gravure, avec la même image ISO : s'il échoue
   aussi, la cause est le disque ou le graveur.
 
+### « Le disque est gravé, mais … il n'a pas été vérifié »
+
+Le graveur n'a pas relu le disque après la gravure. Sortez le disque, remettez-le, et cliquez sur
+**Vérifier un disque** dans la boîte **Graver le disque** (avec l'image ISO qui a été gravée) : cela dit
+si le disque est bon ([Vérifier un disque](10-burning.md#vérifier-un-disque)).
+
+### « Le disque du graveur n'a pas été changé »
+
+Quand il grave plusieurs copies, BDStyler attend un disque qui n'est pas celui qu'il vient de graver
+([Comment BDStyler sait que vous avez changé le disque](10-burning.md#comment-bdstyler-sait-que-vous-avez-changé-le-disque)).
+Ouvrez le tiroir, sortez le disque gravé, mettez le suivant, et refermez le tiroir.
+
 ## Lire le disque
 
 ### Le lecteur ne lit pas du tout le disque

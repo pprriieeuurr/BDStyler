@@ -17,7 +17,8 @@ salvato è più sicuro.
   `CERTIFICATE`: il disco, esattamente come verrà masterizzato.
 * **Crea anche un'immagine ISO (UDF 2.50, riletta e verificata)**: il disco riunito in un unico file
   `.iso`, quello che si masterizza. Lasciala selezionata. Una volta fatta l'immagine, BDStyler la rilegge
-  per verificarla.
+  per verificarla. È anche ciò che permette di verificare più tardi un disco masterizzato ([Verificare un
+  disco](10-burning.md#verificare-un-disco)).
 * **Immagine ISO**: dove va l'immagine, proposta accanto al progetto.
 * **Masterizza il disco alla fine della compilazione**: selezionala per masterizzare senza aspettare, se
   c'è già un disco vergine nel masterizzatore (vedi [Masterizzare](10-burning.md)).
@@ -42,6 +43,13 @@ Queste impostazioni vengono salvate con il progetto.
   seguire le regole del Blu-ray. Utile per verificare rapidamente un progetto su un computer; **non
   masterizzare mai una bozza**: BDStyler non la propone per la masterizzazione.
 
+Non serve aprire questa finestra per vedere che effetto hanno le impostazioni **Disco** e **Video** sulla
+dimensione, né per cambiarle: l'**indicatore delle dimensioni** della finestra principale mostra, mentre
+modifichi, il massimo spazio che il disco può occupare, e il suo menu sceglie il disco e la qualità dei
+video, nelle stesse impostazioni del progetto. Conta ogni video alla sua velocità massima, quindi è un
+limite superiore, mai una promessa, e diventa ambra oltre il 90 % del disco ([L'indicatore delle
+dimensioni](04-the-window.md#lindicatore-delle-dimensioni)). È disattivato mentre questa finestra è aperta.
+
 ## Le verifiche
 
 Prima che tu faccia clic su **Compila**, l'elenco **Verifiche** dice ciò che BDStyler ha trovato, riga
@@ -51,8 +59,9 @@ per riga:
   e dove.
 * **⚠**: un **avviso**. Il disco si può creare, ma qualcosa non sarà come forse ti aspetti: un video i cui
   fotogrammi al secondo vengono convertiti, una traccia audio che perde qualità, un pulsante nascosto, un
-  menu con musica (sperimentale)…
-* **✓**: una buona notizia, come il fatto che la dimensione del disco stia nel disco scelto.
+  menu con musica (sperimentale), una dimensione superiore al 90 % del disco scelto (non è ancora stato
+  masterizzato nessun disco riempito quasi al limite della capacità)…
+* **✓**: una buona notizia, come il fatto che la dimensione stia nel disco scelto con spazio da vendere.
 
 L'elenco dice anche come verranno convertiti i video e quanto spazio può occupare il disco, confrontato
 con lo spazio libero sul tuo disco fisso.
@@ -89,7 +98,10 @@ BD-50.
 
 * **Apri la cartella** mostra la cartella del disco.
 * **Diagnostica il disco** lo verifica (vedi sotto).
-* **Masterizza il disco…** masterizza l'immagine ISO (vedi [Masterizzare](10-burning.md)).
+* **Masterizza il disco…** masterizza l'immagine ISO (vedi [Masterizzare](10-burning.md)), su tutti i dischi
+  che chiedi ([Masterizzare più copie](10-burning.md#masterizzare-più-copie)). Senza un'immagine ISO,
+  masterizza invece la cartella del disco, tramite un'immagine temporanea che BDStyler scrive prima e
+  cancella dopo ([Masterizzare una cartella](10-burning.md#masterizzare-una-cartella)).
 
 Se qualcosa non va, la finestra indica **Non riuscito.** e il motivo, nel registro; non viene tenuto
 niente di scritto a metà. Se è fallita solo l'immagine ISO, la cartella del disco viene conservata.

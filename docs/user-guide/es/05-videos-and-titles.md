@@ -92,15 +92,134 @@ La lista de capítulos, cada uno con su instante de inicio y un nombre opcional.
 * **Eliminar** elimina el capítulo seleccionado.
 * **Crear capítulos** sustituye todos los capítulos por uno cada N minutos (elige N en **Cada**).
 * **Usar los del archivo** recupera los capítulos que contiene el archivo de vídeo, si los tiene.
+* **Detectar** busca en el propio vídeo fotogramas negros, silencios o cambios de escena y sustituye todos
+  los capítulos por los que encuentra
+  ([más abajo](#detectar-los-capítulos-por-la-imagen-y-el-sonido)).
 
 Dos capítulos no pueden empezar en el mismo instante, ni después del final del vídeo: BDStyler se niega y
 dice por qué. Haz que el primer capítulo empiece en `00:00:00.000`, al principio del vídeo, como esperan
 los reproductores.
 
+#### Colocar los capítulos en la imagen
+
+Encima de la lista, el panel muestra **la imagen del vídeo** en un instante, para que puedas poner un
+capítulo donde empieza una escena en lugar de adivinar su instante.
+
+* Arrastra el control deslizante que hay bajo la imagen, o haz clic en él y usa las teclas: **←** y **→**
+  avanzan o retroceden una imagen, **Mayús + ←** y **Mayús + →** un segundo, **Re Pág** y **Av Pág** diez
+  segundos, **Ctrl + Re Pág** y **Ctrl + Av Pág** un minuto, **Inicio** y **Fin** van a la primera y a la
+  última imagen. Los botones **−10 s** y **+10 s** a cada lado del control deslizante hacen lo mismo para
+  diez segundos, y **−1 s**, **‹**, **›** y **+1 s** debajo de él para un segundo y una imagen.
+* El instante entre los botones es el de la imagen mostrada, con la misma forma que la lista. Siempre es
+  el instante de una imagen: a 23,976 imágenes por segundo, ninguna imagen empieza en `00:00:20.000`, así
+  que al ir ahí se muestra la imagen de `00:00:20.020`. **Añadir**, con un instante escrito en el campo,
+  añade exactamente el instante que has escrito.
+* Una marca en el control deslizante muestra cada capítulo; el capítulo seleccionado tiene una más
+  marcada.
+* **Añadir aquí** añade un capítulo en el instante mostrado, y **Mover aquí** mueve allí el capítulo
+  seleccionado. Cada uno es un paso de **Ctrl+Z**. Se aplican las negativas habituales: no se puede
+  añadir un capítulo donde ya empieza otro.
+* Seleccionar un capítulo de la lista muestra su imagen, y lo mismo hace hacer clic en el capítulo que ya
+  está seleccionado, para volver a él después de mirar en otro sitio. También lo hace escribir un instante
+  en el campo bajo la lista o cambiar un instante en la lista.
+
+La imagen es la de **tu archivo de vídeo**. Al crear el disco, el codificador empieza un capítulo en una
+imagen clave, la primera imagen en el instante del capítulo o después de él; un cambio de cadencia puede
+desplazar esa imagen una posición. En un vídeo **copiado sin recodificar**, cada capítulo pasa a la imagen
+clave más cercana del propio vídeo, que puede ser otra distinta de la que se muestra (dos capítulos que
+caen en la misma imagen clave hacen que BDStyler codifique el vídeo en lugar de copiarlo); una nota bajo
+la imagen lo dice.
+
+Cuando no se puede mostrar ninguna imagen, un mensaje ocupa su lugar y dice por qué: el título es un hueco
+de una plantilla que todavía espera su vídeo, el vídeo todavía no se ha analizado, no se encuentra el
+archivo, o ffmpeg no ha podido leer una imagen. Los capítulos se pueden seguir escribiendo como antes.
+
 > [!NOTE]
 > Una plantilla cuyo menú tiene botones de capítulos necesita otros tantos capítulos. Cuando le das un
 > vídeo sin capítulos, BDStyler reparte ese número de capítulos por igual a lo largo del vídeo. Nunca
 > sustituye los capítulos reales de un vídeo.
+
+#### Detectar los capítulos por la imagen y el sonido
+
+**Detectar** busca los lugares donde termina una secuencia, en el propio vídeo, en lugar de cortarlo en
+partes iguales: el fotograma negro de un fundido, el silencio entre dos programas, el corte de una
+escena a otra. Sirve para una grabación de televisión, donde las pausas publicitarias son unos pocos
+fotogramas negros y un momento de silencio, y para una película dividida en secuencias por fundidos. Está
+bajo **Usar los del archivo**, con tres ajustes:
+
+* **Método**
+  * **Fotogramas negros**: un capítulo donde termina un fotograma negro. Los fundidos entre secuencias y,
+    a menudo, las pausas de una grabación.
+  * **Silencios**: un capítulo donde termina un silencio. Escucha la primera pista de sonido del título
+    que va al disco (marcada en **Pistas de audio**), la que un reproductor reproduce por defecto.
+  * **Negro y silencio**: un capítulo solo donde coinciden un fotograma negro y un silencio, en el momento
+    en que termina el primero de los dos. Encuentra menos lugares, y los más probables de ser una pausa:
+    una pausa en una grabación suele ser negra y silenciosa a la vez. Una que sea solo negra, o solo
+    silenciosa, se escapa.
+  * **Cambios de escena**: un capítulo en cada corte de la imagen. Una película tiene muchísimos, así que
+    es el método más ruidoso: los capítulos son cortes arbitrarios, no secuencias, y la separación mínima
+    hace la selección.
+* **Separación mínima**: de 0,5 a 240 minutos, 2 minutos al principio. De varios lugares más cercanos
+  entre sí que esa separación, BDStyler conserva el primero. El último capítulo tampoco es nunca más
+  corto que la separación: un vídeo de 10 minutos con una separación de 2 minutos no recibe ningún
+  capítulo después del minuto 8. Una detección nunca hace más de 999 capítulos: pasado ese número,
+  BDStyler aumenta la separación.
+* **Sensibilidad**: **Baja**, **Normal** o **Alta**. Cuanto más alta, más corto puede ser un fotograma
+  negro o un silencio para contar, y menos oscuro o silencioso tiene que ser. **Normal** es el ajuste con
+  el que se ha comprobado BDStyler.
+
+Haz clic en **Detectar**. Una ventana muestra el avance mientras BDStyler lee todo el vídeo, y
+**Cancelar** lo detiene: no cambia nada. Lleva tiempo. Para dos horas de vídeo 1080p, cuenta con unos 6 a
+7 minutos, una extrapolación a partir de una medición sobre dos minutos de H.264 en cuatro núcleos de
+procesador; un ordenador más lento, un vídeo 4K o HEVC tardan más. Una búsqueda solo de silencios solo
+lee el sonido, y es mucho más rápida.
+
+Cuando termina, la lista nueva **sustituye** a la antigua en un solo paso. El primer capítulo está en
+`00:00:00.000`, y los capítulos se llaman «Capítulo 1», «Capítulo 2»… Un capítulo va donde **termina** el
+fotograma negro o el silencio, ya que la secuencia empieza cuando se detiene. El mensaje bajo la tabla da
+la cuenta, por ejemplo «3 capítulos detectados.» (el primero incluido). **Ctrl+Z** recupera la lista
+anterior, con los nombres que habías escrito, que la lista nueva no conserva. Después trabaja con ella
+como con cualquier lista: **Mover aquí** pone un capítulo en la imagen exacta, **Eliminar** quita uno, y
+los nombres se pueden cambiar.
+
+* Si un botón de un menú lleva a un capítulo que la lista nueva no tiene, el mensaje añade «hay botones que
+  llevan al capítulo 12, el vídeo solo tiene 3». Entonces las comprobaciones detienen la compilación hasta
+  que el título tenga suficientes capítulos o el botón lleve a otro sitio.
+* Si no se encuentra nada, el mensaje dice «No se ha encontrado ningún corte: los capítulos no han
+  cambiado. Prueba otro método, una sensibilidad mayor o una separación más corta.»
+* **Detectar** necesita un vídeo analizado y que siga donde dice el proyecto. Si no, el botón está
+  atenuado y su información emergente dice por qué (un hueco que todavía espera su vídeo, un vídeo sin
+  analizar, un archivo sin vídeo); si el archivo ha desaparecido entretanto, el mensaje bajo la tabla lo
+  dice al hacer clic.
+* **Silencios** y **Negro y silencio** necesitan una pista de audio en el archivo.
+* Un vídeo que **cambia a mitad**, en el tamaño de su imagen o en la disposición de su sonido (dos
+  grabaciones unidas, una película en 5.1 y sus anuncios en estéreo), se lee hasta el final: lo que se
+  encuentra antes y después del cambio se conserva, y un fotograma negro o un silencio que atraviesa el
+  cambio cuenta una sola vez (igual que dos que están a menos de un segundo uno de otro). Se escapan dos
+  cosas: un corte de la imagen justo en el instante en que cambia el tamaño, y un fotograma negro o un
+  silencio que el cambio parte en dos trozos más cortos que la duración mínima de la sensibilidad
+  ([guía avanzada](../../advanced-guide/02-video-and-audio.md#when-the-picture-or-the-sound-changes-in-the-middle)).
+* Ejecuta ffmpeg, así que ffmpeg debe estar instalado ([Instalar
+  ffmpeg](02-installing.md#instalar-ffmpeg)). Una versión de ffmpeg a la que le falta el filtro de un
+  método dice cuál en el mensaje («Este «ffmpeg» no puede hacer esta detección: le falta el filtro
+  «scdet».»).
+* Un fallo se muestra en rojo bajo la tabla. Cuando cita una ruta larga de un archivo, el mensaje se
+  ajusta dentro del panel, y al señalarlo se ve el texto entero.
+
+Los ajustes se comprobaron con vídeos de prueba hechos para ello, no con una colección de grabaciones
+reales. Un fotograma negro o un silencio de una fracción de segundo se escapa en **Normal** y puede
+necesitar **Alta**; una grabación con bandas negras alrededor de la imagen, o con ruido, puede necesitar
+otro nivel. **Baja** y **Alta** son puntos de partida. La imagen sobre la lista muestra cada capítulo:
+mírala antes de seguir. La [guía
+avanzada](../../advanced-guide/02-video-and-audio.md#detecting-chapters-in-the-picture-and-the-sound)
+(en inglés) da los valores de cada nivel.
+
+En un vídeo **copiado sin recodificar**, cada capítulo pasa a la imagen clave más cercana, como en los
+capítulos escritos a mano. Los capítulos detectados están al menos a 30 segundos unos de otros (la
+**Separación mínima** más pequeña) y un vídeo que se puede copiar tiene una imagen clave al menos cada
+segundo, así que en la práctica no caen en la misma. Los capítulos que escribes tú, o que añades con
+**Añadir aquí**, pueden estar más cerca que eso: si dos caen en la misma imagen clave, BDStyler codifica
+el vídeo en lugar de copiarlo.
 
 ### Pistas de audio
 

@@ -86,7 +86,8 @@ stehen rechts.
 * **Ziehen Sie einen Griff** (die kleinen Quadrate um die Auswahl), um die Größe zu ändern.
 * **Entf** löscht die Auswahl.
 * **Doppelklicken** Sie auf ein Element, um zu seinem Hauptfeld im Bereich **Eigenschaften** zu springen
-  (dem Text eines Textes, der Beschriftung einer Schaltfläche).
+  (dem Text eines Textes, der Beschriftung einer Schaltfläche). Bei einem Element einer
+  [Gruppe](#gruppieren) holt es dieses Element außerdem aus seiner Gruppe heraus.
 
 ### Genaue Positionen
 
@@ -98,9 +99,12 @@ Geben Sie Zahlen für ein genaues Layout ein. Das Menü misst 1920 × 1080 Pixel
 
 * **Sichtbar**: Entfernen Sie das Häkchen, um ein Element auszublenden. Ein ausgeblendetes Element wird im
   Editor nicht gezeigt und nicht gebrannt. Praktisch, um eine Variante auszuprobieren, ohne etwas zu
-  löschen.
+  löschen. Ein ausgeblendetes Element lässt sich im Menü nicht mehr auswählen: Um es wieder zu zeigen,
+  klicken Sie in der [Ebenenliste](#ebenen) auf sein Auge.
 * **Gesperrt**: Ein gesperrtes Element lässt sich nicht versehentlich verschieben oder in der Größe
   ändern, etwa ein Hintergrundbild.
+
+Das Auge und das Schloss der [Ebenenliste](#ebenen) tun dasselbe, ohne das Element auszuwählen.
 
 ## Anordnen
 
@@ -127,23 +131,188 @@ Elemente liegen übereinander, das zuletzt hinzugefügte obenauf. Um das zu änd
 | **Eine Ebene nach hinten** | **Strg+[** |
 | **In den Hintergrund** | **Strg+Umschalt+[** |
 
+Sie können auch eine Zeile der [Ebenenliste](#ebenen) an die gewünschte Stelle im Stapel ziehen.
+
+### Gruppieren
+
+Wählen Sie zwei oder mehr Elemente aus und drücken Sie **Strg+G** (**Start › Anordnen › Gruppieren**,
+**Bearbeiten › Gruppieren** in der klassischen Oberfläche, oder per Rechtsklick), um sie zu einer
+**Gruppe** zu machen. Die Elemente einer Gruppe werden wie eines behandelt:
+
+* Ein Klick auf eines von ihnen oder ein Rahmen, den Sie über eines ziehen, wählt die ganze Gruppe aus;
+  **Strg**+Klick auf eines von ihnen fügt die ganze Gruppe der Auswahl hinzu oder nimmt sie heraus;
+* Ziehen oder die Pfeiltasten verschieben die Gruppe als Block;
+* die Befehle der Stapelreihenfolge (**In den Vordergrund** …) verschieben die ganze Gruppe und halten
+  ihre Elemente beieinander: In eine Gruppe schiebt sich nie ein anderes Element dazwischen;
+* **Duplizieren** und **Einfügen** einer ganzen Gruppe erzeugen eine neue, eigene Gruppe; die Kopie
+  eines einzelnen Elements einer Gruppe gehört zu keiner Gruppe.
+
+Um an einem Element einer Gruppe zu arbeiten, ohne sie zu verlassen, **doppelklicken** Sie darauf: Das
+Element wird aus der Auswahl herausgeholt, und Verschieben, Größenänderung oder die Eigenschaften gelten
+für dieses allein, bis Sie etwas anderes auswählen (die Gruppe ist dann wieder eine). Gruppieren Sie
+Elemente erneut, die schon zu Gruppen gehören, vereint das sie in einer Gruppe.
+
+**Strg+Umschalt+G** (**Gruppierung aufheben**) löst die Gruppen der Auswahl auf: Die Elemente bleiben, wo
+sie sind, und bleiben ausgewählt. Beide Befehle sind ein Schritt von **Rückgängig**.
+
+Ein **ausgeblendetes** Element einer Gruppe folgt der Gruppe, wenn sie als Ganzes verschoben wird, sodass
+es beim erneuten Einblenden an seinem Platz ist; es bleibt, wo es ist, wenn nur ein Element verschoben
+oder in der Größe geändert wird. Ein **gesperrtes** Element bleibt an seinem Platz, wenn die Gruppe sich
+bewegt, die anderen bewegen sich um es herum: Um eine Gruppe mit einem gesperrten Element zu verschieben,
+fassen Sie ein anderes Element von ihr an (das gesperrte anzufassen bewegt nichts).
+
+Gruppen werden in der Projektdatei gespeichert und bewirken auf der Disc nichts: Sie werden nicht
+gebrannt.
+
 ### Raster, Einrasten und Sicherheitsbereiche
 
 Auf der Registerkarte **Ansicht**:
 
-* **Raster** (**Strg+'**) zeichnet ein Raster über das Menü, um nach Augenmaß auszurichten.
-* **Einrasten**: Verschobene und in der Größe geänderte Elemente landen auf Schritten von zehn Pixeln.
+* **Raster** (**Strg+'**) zeichnet ein Raster über das Menü, um nach Augenmaß auszurichten. Wenn Sie so
+  weit herauszoomen, dass seine Linien weniger als 6 Bildschirmpixel auseinanderliegen würden, werden
+  sie nicht gezeichnet, aber das Raster wirkt weiterhin.
+* **Rasterweite** (**Ansicht › Rasterweite** in der klassischen Oberfläche, **Ansicht › Hilfslinien und
+  Raster** in der modernen) ist der Abstand zwischen zwei Rasterlinien und die Schrittweite des
+  Einrastens: **5**, **10** (der Anfangswert), **20** oder **40** Pixel des Menüs. Sie gilt für jedes
+  geöffnete Menü und wird für die nächsten Menüs und die nächsten Sitzungen gespeichert (sie ist eine
+  Einstellung, kein Teil des Projekts).
+* **Einrasten**: Während Sie ein Element verschieben oder seine Größe ändern, wird es von dem angezogen,
+  was auf dem Menü liegt, und vom Raster, wo nichts in der Nähe ist (siehe unten).
 * **Sicherheitsbereiche**: zwei Rahmen. Manche Fernseher schneiden die Bildränder ab: Halten Sie
   Schaltflächen im äußeren Rahmen (93 % des Bildschirms, der „Aktionsbereich“) und Texte im inneren
   (90 %, der „Titelbereich“).
 
+**Was ein Element anzieht.** Kommt das Element, das Sie verschieben, auf **6 Bildschirmpixel** an eine
+Linie heran, springt es darauf, und eine **rosa Linie** quer über das Menü zeigt, woran es liegt, bis Sie
+die Maus loslassen. Sechs Pixel des Bildschirms, nicht des Menüs: Das Gefühl ist bei jedem Zoom
+dasselbe (bei 50 % sind das 12 Pixel des Menüs, bei 200 % sind es 3). Die Linien sind:
+
+* der **linke Rand, die Mitte und der rechte Rand** der anderen Elemente sowie ihr oberer Rand, ihre
+  Mitte und ihr unterer Rand (ein linker Rand geht ebenso zu einem rechten Rand wie zu einem anderen
+  linken);
+* dieselben Linien des **Rahmens des Menüs**: seine Ränder und seine beiden Mittellinien;
+* die **Sicherheitsbereiche**, nur solange sie angezeigt werden;
+* die **Hilfslinien** des Menüs, nur solange die [Lineale](#lineale-und-hilfslinien) angezeigt werden.
+
+Jede Richtung ist für sich: Ein Element kann quer auf eine Linie treffen und längs auf keine. Sind mehrere Linien in Reichweite, gewinnt die nächste. Gibt es keine, landet das Element auf
+dem **Raster**. Ein **gesperrtes** Element zieht die anderen an (es ist auf dem Bildschirm und eine gute
+Referenz); ein **ausgeblendetes** nicht. Das Element, das Sie verschieben, oder die, die Sie mit ihm
+verschieben, ziehen sich nie selbst an. Ein Element bleibt immer innerhalb des Rahmens.
+
+Wenn Sie die **Größe ändern**, wird der Rand, an dem Sie ziehen, auf dieselbe Weise angezogen (von den
+Linien quer oder längs, die er erreichen kann) und zeigt seine rosa Linie; die anderen Ränder bleiben, wo
+sie sind.
+
+**Mehrere Elemente auf einmal.** Eine Auswahl oder eine Gruppe bewegt sich als **ein Kasten**: Der Kasten,
+der alle Elemente enthält, rastet ein (an einer Linie oder am Raster) und wird im Rahmen gehalten, und
+jedes Element bewegt sich um denselben Abstand. Die Elemente behalten ihre Anordnung untereinander,
+auch wenn sie nicht auf dem Raster liegen. Ein **gesperrtes** Element der Auswahl bleibt, wo es ist, und
+nimmt am Kasten nicht teil.
+
+Ist **Einrasten** aus, ist alles aus: keine Linie, kein Raster, das Element geht dorthin, wo die Maus ist
+(es kann den Rahmen trotzdem nicht verlassen). Die Pfeiltasten ändern sich nicht.
+
 Nichts davon wird gebrannt: Es hilft Ihnen nur im Editor.
+
+### Lineale und Hilfslinien
+
+**Ansicht › Lineale und Hilfslinien** (**Strg+R**; in der modernen Oberfläche ein Kontrollkästchen der
+Gruppe **Anzeigen** der Registerkarte **Ansicht**) zeigt ein **Lineal** am oberen und eines am linken Rand
+des Menüs. Sie sind in Pixeln des Menüs eingeteilt, mit einer Zahl in Abständen, die vom Zoom abhängen
+(alle 100 Pixel bei 50 %, alle 50 bei 100 % …), und auf jedem folgt eine Marke der Maus. Der hellere Teil
+eines Lineals ist das Menü. Die Lineale gelten für jedes geöffnete Menü, auch für die Menüs, die Sie
+später öffnen; sie werden nicht für die nächste Sitzung gespeichert (sie starten ausgeblendet) und
+verschwinden während der **Simulation**, die das Menü abspielt, und kommen mit ihm zurück.
+
+Eine **Hilfslinie** ist eine Linie quer über das ganze Menü, die Sie von Hand legen, um Dinge
+auszurichten: Sie wird in Cyan über das Menü gezeichnet und zieht die Elemente an, die Sie verschieben
+(siehe [oben](#raster-einrasten-und-sicherheitsbereiche)). Es gibt zwei Arten, **horizontale** und
+**vertikale**, so viele Sie möchten in jedem Menü.
+
+* **Eine Hilfslinie erzeugen**: Drücken Sie die Maus auf einem Lineal und ziehen Sie aus ihm heraus. Eine
+  horizontale Hilfslinie kommt aus dem oberen Lineal, eine vertikale aus dem linken. Beim Ziehen folgt die
+  Hilfslinie der Maus, und ihre Position in Pixeln des Menüs steht daneben. Lassen Sie die Maus über dem
+  Menü los, um sie zu erzeugen. **Esc** bricht ab. Eine Hilfslinie, die zurück über dem Lineal oder
+  jenseits des Menüs losgelassen wird, wird nicht erzeugt.
+* **Wo sie landet**: auf dem **Raster**, solange Einrasten an ist (in der Rasterweite), auf dem Pixel
+  unter der Maus, wenn Einrasten aus ist. Zwei Hilfslinien derselben Richtung liegen nie am selben Ort.
+* **Eine Hilfslinie verschieben**: Drücken Sie die Maus darauf, innerhalb von 3 Bildschirmpixeln (bei
+  jedem Zoom gleich), und ziehen Sie; der Zeiger zeigt, dass Sie sie halten. Sie folgt dem Raster auf
+  dieselbe Weise. Eine Hilfslinie hat Vorrang vor den Elementen, die sie kreuzt: Darauf zu drücken wählt
+  sie nicht aus und verschiebt sie nicht. Die Ausnahme ist der **Größengriff** eines ausgewählten
+  Elements: Er behält die Maus, damit eine Hilfslinie am Rand eines Elements nicht seine Griffe
+  wegnimmt.
+* **Eine Hilfslinie entfernen**: Ziehen Sie sie zurück auf ein Lineal oder aus dem Menü hinaus und lassen
+  Sie los.
+* **Hilfslinien löschen** (**Ansicht › Hilfslinien löschen**) entfernt jede Hilfslinie des Menüs, in dem
+  Sie sind. Es ist ausgegraut, solange dieses Menü keine Hilfslinie hat, während der Simulation und
+  solange die **Ansicht Datei** der modernen Oberfläche geöffnet ist.
+
+Jede erzeugte, verschobene, entfernte oder gelöschte Hilfslinie ist ein eigener Schritt von
+**Rückgängig**. Solange die Lineale ausgeblendet sind, werden die Hilfslinien weder gezeichnet noch
+behandelt und ziehen nichts an; werden die Lineale wieder gezeigt, sind sie wieder da. Eine Hilfslinie,
+die außerhalb des Rahmens des Menüs liegt (nachdem die Auflösung geändert wurde), bleibt erhalten, wird
+aber nicht gezeichnet und zieht nichts an.
+
+Hilfslinien gehören zu ihrem Menü: Sie werden in der Projektdatei gespeichert, mit einem Menü kopiert und
+von **Rückgängig** zurückgebracht. Sie bewirken auf der Disc nichts: Sie werden nicht gebrannt. Der
+[Android-Editor](../../advanced-guide/11-android.md) (auf Englisch) behält sie im Projekt, ohne sie
+anzuzeigen oder zu bearbeiten.
+
+## Ebenen
+
+Die **Ebenenliste** zeigt die Elemente des geöffneten Menüs in einer Liste, das vorderste oben: Sie
+liest sich wie der Stapel der Elemente auf dem Menü, von vorn nach hinten. In der modernen Oberfläche
+steht sie unter den Menüs und Titeln; zeigen oder verbergen Sie sie mit **Ansicht › Bereiche › Ebenen**.
+In der klassischen Oberfläche ist sie der Bereich **Ebenen** unter dem Projektbaum (**Ansicht ›
+Ebenen**). Sie folgt dem Menü der Registerkarte, in der Sie sind.
+
+Jede Zeile hat das Symbol der Art des Elements (Schaltfläche, Text, Bild oder Form), seinen Namen, ein
+**Auge** und ein **Schloss**. Ein Element ohne eigenen Namen wird nach dem benannt, was es zeigt: die
+Beschriftung einer Schaltfläche, die erste Zeile eines Textes, die Datei eines Bildes, die Art einer
+Form.
+
+* **Auswählen**: Klicken Sie auf eine Zeile, um das Element im Menü auszuwählen; **Strg**+Klick fügt eine
+  Zeile der Auswahl hinzu oder nimmt sie heraus, **Umschalt**+Klick wählt die Zeilen zwischen zwei Klicks
+  aus. Die Auswahl des Menüs wird auch in der Liste gezeigt, sodass beide übereinstimmen, auch nach
+  **Gruppieren**, **Gruppierung aufheben** oder **Rückgängig**. Die einzige Zeile, die ausgewählt sein
+  kann, ohne dass das Menü folgt, ist die eines ausgeblendeten Elements (das Menü kann es nicht
+  auswählen): Sie bleibt hervorgehoben, bis es wieder gezeigt wird, dann verschwindet die
+  Hervorhebung, da im Menü nichts ausgewählt ist.
+* **Auge**: Klicken Sie darauf, um das Element auszublenden oder wieder zu zeigen. Ein ausgeblendetes
+  Element ist in der Liste abgedunkelt, und die Liste ist der Weg zu ihm zurück, da ein ausgeblendetes
+  Element im Menü nicht ausgewählt werden kann. Zeigt man auf das Auge, sagt es, was der Klick bewirkt.
+* **Schloss**: Klicken Sie darauf, um das Element zu sperren oder zu entsperren, wie mit **Gesperrt** in
+  den Eigenschaften.
+* **Umbenennen**: Doppelklicken Sie auf einen Namen oder wählen Sie die Zeile aus und drücken Sie
+  **F2**; geben Sie den neuen Namen ein und drücken Sie die **Eingabetaste** (**Esc** bricht ab). Lassen
+  Sie den Namen leer, erhält das Element den Namen zurück, den es von selbst zeigt. Der Name ist nur für
+  Sie: Er wird nicht gebrannt.
+* **Neu anordnen**: Ziehen Sie eine Zeile zwischen zwei andere; eine Linie zeigt, wo sie landet. Wählen
+  Sie vorher mehrere Zeilen aus, um sie zusammen zu verschieben; sie behalten ihre Reihenfolge. Ganz unten
+  abgelegt, geht ein Element in den Hintergrund.
+
+Jede Änderung in der Liste ist ein eigener Schritt von **Rückgängig**, wie dieselbe Änderung im Menü.
+
+Eine [Gruppe](#gruppieren) ist eine Zeile, unter der ihre Elemente stehen (mit dem Pfeil auf- oder
+zuklappen). Das Auge und das Schloss der Gruppenzeile gelten für jedes Element der Gruppe; sind die
+Elemente verschieden, zeigen sie ein halbes Symbol, und ein Klick blendet dann alle aus oder sperrt alle.
+Eine Gruppenzeile wird im Menü als Ganzes ausgewählt und lässt sich nicht umbenennen. In der Liste
+bewegen sich Elemente untereinander, und die Elemente einer Gruppe bleiben in ihr: Ein Element zwischen
+die Elemente einer Gruppe zu legen oder ein Element einer Gruppe außerhalb von ihr, wird abgelehnt (die
+Linie erscheint nicht). **Gruppieren** und **Gruppierung aufheben** sind die Wege, zu ändern, wer in
+einer Gruppe ist.
+
+Die Liste ist während der Simulation nicht verfügbar (sie ist ausgegraut), ebenso solange die **Ansicht
+Datei** der modernen Oberfläche geöffnet ist. Ebenen sind nur eine Hilfe des Editors: Gebrannt wird das
+Menü so, wie die Liste es angibt.
 
 ## Kopieren, einfügen, duplizieren
 
 * **Strg+C**, **Strg+X** und **Strg+V** kopieren, schneiden aus und fügen Elemente ein, innerhalb eines
   Menüs, von einem Menü zum anderen und sogar zwischen zwei Projekten in zwei BDStyler-Fenstern.
-* **Strg+D** dupliziert die Auswahl, leicht versetzt.
+* **Strg+D** dupliziert die Auswahl, leicht versetzt. Eine duplizierte oder eingefügte [Gruppe](#gruppieren)
+  ist eine neue, vom Original getrennte Gruppe.
 * Alles lässt sich mit **Strg+Z** rückgängig machen, so oft Sie möchten, und mit **Strg+Y**
   wiederherstellen.
 

@@ -32,7 +32,8 @@ los muestra en español.
    a otro.
 8. [Probar el disco en la pantalla](08-trying-the-disc.md): la simulación del mando a distancia.
 9. [Crear el disco](09-making-the-disc.md): compilar y comprobar lo que se ha creado.
-10. [Grabar](10-burning.md): qué discos comprar, la grabadora y cómo grabar sin riesgos.
+10. [Grabar](10-burning.md): qué discos comprar, la grabadora, cómo grabar sin riesgos, varias copias y
+    cómo comprobar un disco después.
 11. [Cuando algo va mal](11-troubleshooting.md): los problemas habituales y sus soluciones.
 12. [BDStyler en Android](12-android.md): un disco con los vídeos del teléfono y el editor de proyectos.
 13. [Glosario y preguntas](13-glossary-and-faq.md).

@@ -142,8 +142,8 @@ Quando la finestra indica **Completato.**, il disco esiste sul tuo disco fisso e
    comprare](10-burning.md#quale-disco-comprare)).
 2. Fai clic su **Masterizza il disco…**. La finestra trova da sola il masterizzatore e il disco; se non
    mostra niente, aspetta qualche secondo o fai clic su **Aggiorna**.
-3. Lascia **Velocità: Automatica**, **Verifica il disco dopo la masterizzazione** ed **Espelli il disco
-   alla fine**.
+3. Lascia **Velocità: Automatica**, **Copie: 1**, **Verifica il disco dopo la masterizzazione** ed
+   **Espelli il disco alla fine**.
 4. Fai clic su **Masterizza**.
 
 ![La finestra Masterizza il disco durante la scrittura: il masterizzatore e il suo BD-R vergine, la velocità, la verifica e l'espulsione, l'avanzamento e il registro](../../images/burn-dialog.png)
@@ -152,6 +152,10 @@ Il primo megabyte può richiedere mezzo minuto, mentre il masterizzatore regola 
 BDStyler scrive il disco, lo chiude, lo rilegge per intero per confrontarlo con l'immagine e lo espelle.
 **Non scollegare il masterizzatore e non lasciare che il computer vada in sospensione** durante la
 masterizzazione: un BD-R la cui scrittura è stata interrotta è perso.
+
+Più avanti, per masterizzare lo stesso disco per degli amici, porta **Copie** al numero di dischi voluti
+([Masterizzare più copie](10-burning.md#masterizzare-più-copie)); per riesaminare un disco masterizzato
+in precedenza, fai clic su **Verifica un disco** ([Verificare un disco](10-burning.md#verificare-un-disco)).
 
 ## 9. Guardalo
 

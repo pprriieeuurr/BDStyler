@@ -84,7 +84,7 @@ sont à droite.
 * **Faites glisser une poignée** (les petits carrés autour de la sélection) pour la redimensionner.
 * **Suppr** supprime la sélection.
 * **Double-cliquez** sur un élément pour aller à son champ principal dans le volet **Propriétés** (le
-  texte d'un texte, le libellé d'un bouton).
+  texte d'un texte, le libellé d'un bouton). Sur un élément d'un [groupe](#grouper), cela le sort aussi de son groupe.
 
 ### Positions exactes
 
@@ -95,9 +95,14 @@ Tapez les nombres pour une mise en page exacte. Le menu mesure 1920 × 1080 pixe
 ### Visible et verrouillé
 
 * **Visible** : décochez-le pour cacher un élément. Un élément caché n'est pas montré dans l'éditeur et
-  n'est pas gravé. Pratique pour essayer une variante sans rien supprimer.
+  n'est pas gravé. Pratique pour essayer une variante sans rien supprimer. Un élément caché ne peut plus être
+  sélectionné sur le menu : pour le montrer de nouveau, cliquez sur son œil dans la [liste des
+  calques](#les-calques).
 * **Verrouillé** : un élément verrouillé ne peut pas être déplacé ni redimensionné par erreur, une image
   de fond par exemple.
+
+L'œil et le cadenas de la [liste des calques](#les-calques) font la même chose, sans sélectionner
+l'élément.
 
 ## Organiser
 
@@ -124,23 +129,184 @@ Les éléments sont posés les uns sur les autres, le dernier ajouté au-dessus.
 | **Reculer** (d'un cran) | **Ctrl+[** |
 | **Arrière-plan** | **Ctrl+Maj+[** |
 
+Vous pouvez aussi faire glisser une ligne de la [liste des calques](#les-calques) à la place voulue dans la
+pile.
+
+### Grouper
+
+Sélectionnez deux éléments ou plus et appuyez sur **Ctrl+G** (**Accueil › Organiser › Grouper**,
+**Édition › Grouper** dans l'interface classique, ou clic droit) pour en faire un **groupe**. Les éléments
+d'un groupe sont traités comme un seul :
+
+* un clic sur l'un d'eux, ou un cadre tracé en travers de l'un d'eux, sélectionne tout le groupe ;
+  **Ctrl**+clic sur l'un d'eux ajoute tout le groupe à la sélection, ou l'en retire ;
+* un glissement ou les flèches du clavier déplacent le groupe d'un bloc ;
+* les commandes d'empilement (**Premier plan**…) déplacent tout le groupe et gardent ses éléments les uns
+  contre les autres : un autre élément ne se glisse jamais au milieu d'un groupe ;
+* **Dupliquer** et **Coller** un groupe entier font un nouveau groupe à part ; la copie d'un seul élément
+  d'un groupe n'entre dans aucun groupe.
+
+Pour travailler sur un élément d'un groupe sans le quitter, **double-cliquez** dessus : l'élément est sorti
+de la sélection, et le déplacement, le redimensionnement ou les propriétés ne s'appliquent qu'à lui, jusqu'à
+ce que vous sélectionniez autre chose (le groupe redevient alors un tout). Regrouper des éléments qui
+appartiennent déjà à des groupes les réunit en un seul groupe.
+
+**Ctrl+Maj+G** (**Dissocier**) défait les groupes de la sélection : les éléments restent où ils sont,
+sélectionnés. Les deux commandes sont une étape d'**Annuler**.
+
+Un élément **caché** d'un groupe suit le groupe quand le groupe est déplacé en entier, pour qu'en le
+montrant de nouveau on le retrouve à sa place ; il reste où il est quand un seul élément est déplacé ou
+redimensionné. Un élément **verrouillé** reste où il est quand le groupe bouge, les autres se déplacent
+autour de lui : pour déplacer un groupe qui contient un élément verrouillé, saisissez un autre de ses
+éléments (saisir l'élément verrouillé ne déplace rien).
+
+Les groupes sont enregistrés dans le fichier du projet, et ne font rien sur le disque : ils ne sont pas
+gravés.
+
 ### Grille, magnétisme et zones de sécurité
 
 Dans l'onglet **Affichage** :
 
-* **Grille** (**Ctrl+'**) dessine une grille sur le menu, pour aligner à l'œil.
-* **Magnétisme** : les éléments déplacés et redimensionnés se posent par pas de dix pixels.
+* **Grille** (**Ctrl+'**) dessine une grille sur le menu, pour aligner à l'œil. Quand vous réduisez le zoom au
+  point que ses lignes seraient plus proches que 6 pixels de l'écran, elles ne sont pas dessinées, mais la
+  grille fonctionne toujours.
+* **Pas de la grille** (**Affichage › Pas de la grille** dans l'interface classique, **Affichage ›
+  Repères et grille** dans la moderne) est l'écart entre deux lignes de la grille, et le pas du
+  magnétisme : **5**, **10** (la valeur de départ), **20** ou **40** pixels du menu. Il s'applique à
+  chaque menu ouvert et est retenu pour les suivants et pour les prochaines sessions (c'est une
+  préférence, non une partie du projet).
+* **Magnétisme** : pendant que vous déplacez ou redimensionnez un élément, il est attiré par ce qui est
+  sur le menu, et par la grille là où rien n'est proche (ci-dessous).
 * **Zones de sécurité** : deux cadres. Certains téléviseurs coupent les bords de l'image : gardez les
   boutons dans le cadre extérieur (93 % de l'écran, la zone « action ») et les textes dans le cadre
   intérieur (90 %, la zone « titre »).
 
+**Ce qui attire un élément.** Quand l'élément que vous déplacez arrive à moins de **6 pixels de l'écran**
+d'une ligne, il saute dessus, et une **ligne rose** en travers du menu montre ce sur quoi il se trouve,
+jusqu'à ce que vous relâchiez la souris. Six pixels de l'écran, non du menu : la sensation est la même à
+tous les zooms (à 50 %, cela fait 12 pixels du menu, à 200 % 3). Les lignes sont :
+
+* le **bord gauche, le centre et le bord droit** des autres éléments, et leur bord haut, leur centre et
+  leur bord bas (un bord gauche va aussi bien à un bord droit qu'à un autre bord gauche) ;
+* les mêmes lignes du **cadre du menu** : ses bords et ses deux lignes médianes ;
+* les **zones de sécurité**, seulement quand elles sont affichées ;
+* les **repères** du menu, seulement quand les [règles](#règles-et-repères) sont affichées.
+
+Chaque direction est indépendante : un élément peut rencontrer une ligne en travers et aucune dans le
+sens de la longueur. Quand plusieurs lignes sont à portée, la plus proche l'emporte. Quand il n'y en a
+aucune, l'élément se pose sur la **grille**. Un élément **verrouillé** attire les autres (il est à l'écran
+et sert de bonne référence) ; un élément **caché** non. L'élément que vous déplacez, ou ceux que vous
+déplacez avec lui, ne s'attirent jamais eux-mêmes. Un élément reste toujours dans le cadre.
+
+Quand vous **redimensionnez**, le bord que vous tirez est attiré de la même façon (par les lignes en
+travers, ou dans le sens de la longueur, qu'il peut atteindre) et montre sa ligne rose ; les autres bords
+restent où ils sont.
+
+**Plusieurs éléments à la fois.** Une sélection, ou un groupe, se déplace comme **une seule boîte** : la
+boîte qui contient tous les éléments est ce qui s'accroche (à une ligne, ou à la grille) et ce qui est
+gardé dans le cadre, et chaque élément se déplace de la même distance. Les éléments gardent leur
+disposition entre eux, même s'ils ne sont pas sur la grille. Un élément **verrouillé** de la sélection
+reste où il est et ne fait pas partie de la boîte.
+
+**Magnétisme** désactivé coupe tout : ni ligne, ni grille, l'élément va où est la souris (il ne peut
+toujours pas sortir du cadre). Les flèches du clavier ne changent pas.
+
 Rien de tout cela n'est gravé : ce sont seulement des aides dans l'éditeur.
+
+### Règles et repères
+
+**Affichage › Règles et repères** (**Ctrl+R** ; dans l'interface moderne, une case à cocher du groupe
+**Afficher** de l'onglet **Affichage**) montre une **règle** en haut et une à gauche du menu. Elles sont
+graduées en pixels du menu, avec un nombre de temps en temps qui dépend du zoom (tous les 100 pixels à
+50 %, tous les 50 à 100 %…), et une marque sur chacune suit la souris. La partie plus claire d'une règle
+est le menu. Les règles s'appliquent à chaque menu ouvert, aussi aux menus que vous ouvrirez plus tard ;
+elles ne sont pas retenues pour la session suivante (elles démarrent cachées) et elles disparaissent
+pendant la **simulation**, qui joue le menu, et reviennent avec elle.
+
+Un **repère** est une ligne en travers de tout le menu que vous posez à la main pour aligner des
+éléments : il est dessiné en cyan sur le menu, et il attire les éléments que vous déplacez (voir
+[ci-dessus](#grille-magnétisme-et-zones-de-sécurité)). Il y en a deux sortes, **horizontaux** et
+**verticaux**, autant que vous voulez dans chaque menu.
+
+* **Faire un repère** : appuyez sur une règle avec la souris et tirez hors d'elle. Un repère horizontal
+  sort de la règle du haut, un vertical de la règle de gauche. Pendant que vous tirez, le repère suit la
+  souris et sa position, en pixels du menu, est écrite à côté. Relâchez la souris sur le menu pour le
+  faire. **Échap** y renonce. Un repère relâché de nouveau sur la règle, ou au-delà du menu, n'est pas
+  fait.
+* **Où il se pose** : sur la **grille** tant que le magnétisme est actif (au pas de la grille), sur le
+  pixel sous la souris quand le magnétisme est désactivé. Deux repères d'une même direction ne sont
+  jamais au même endroit.
+* **Déplacer un repère** : appuyez dessus avec la souris, à moins de 3 pixels de l'écran (pareil à tous
+  les zooms), et tirez ; le pointeur montre que vous le tenez. Il suit la grille de la même façon. Un
+  repère passe avant les éléments qu'il traverse : appuyer dessus ne les sélectionne ni ne les déplace.
+  L'exception est la **poignée de redimensionnement** d'un élément sélectionné : elle garde la souris,
+  pour qu'un repère le long du bord d'un élément ne lui prenne pas ses poignées.
+* **Enlever un repère** : tirez-le de nouveau sur une règle, ou hors du menu, et relâchez.
+* **Effacer les repères** (**Affichage › Effacer les repères**) enlève tous les repères du menu où vous
+  êtes. La commande est grisée tant que ce menu n'a pas de repère, pendant la simulation, et tant que la
+  vue **Fichier** de l'interface moderne est ouverte.
+
+Chaque repère fait, déplacé, enlevé ou effacé est une étape d'**Annuler** à part. Tant que les règles sont
+cachées, les repères ne sont ni dessinés ni gérés et n'attirent rien ; afficher de nouveau les règles les
+rend. Un repère qui est hors du cadre du menu (après un changement de résolution) est gardé, mais n'est
+pas dessiné et n'attire rien.
+
+Les repères appartiennent à leur menu : ils sont enregistrés dans le fichier du projet, copiés avec un
+menu et rendus par **Annuler**. Ils ne font rien sur le disque : ils ne sont pas gravés. L'[éditeur
+Android](../../advanced-guide/11-android.md) (en anglais) les garde dans le projet, sans les montrer ni
+les modifier.
+
+## Les calques
+
+La **liste des calques** montre les éléments du menu ouvert dans une seule liste, celui du dessus en
+haut : elle se lit comme la pile des éléments du menu, de l'avant vers l'arrière. Dans l'interface
+moderne, elle est sous les menus et les titres ; affichez-la ou cachez-la avec **Affichage › Volets ›
+Calques**. Dans l'interface classique, c'est le panneau **Calques** sous l'arbre du projet (**Affichage ›
+Calques**). Elle suit le menu de l'onglet où vous êtes.
+
+Chaque ligne a le symbole de la sorte d'élément (bouton, texte, image ou forme), son nom, un **œil** et un
+**cadenas**. Un élément qui n'a pas de nom à lui s'appelle d'après ce qu'il montre : le libellé d'un
+bouton, la première ligne d'un texte, le fichier d'une image, la forme d'une forme.
+
+* **Sélectionner** : cliquez sur une ligne pour sélectionner l'élément sur le menu ; **Ctrl**+clic ajoute
+  une ligne à la sélection ou l'en retire, **Maj**+clic sélectionne les lignes entre deux clics. La
+  sélection du menu se voit aussi dans la liste, les deux concordent donc, également après **Grouper**,
+  **Dissocier** ou **Annuler**. La seule ligne qui peut être sélectionnée sans que le menu suive est celle
+  d'un élément caché (le menu ne peut pas le sélectionner) : elle reste en surbrillance jusqu'à ce qu'il
+  soit montré de nouveau, puis la surbrillance disparaît, puisque rien n'est sélectionné sur le menu.
+* **Œil** : cliquez dessus pour cacher l'élément ou le montrer de nouveau. Un élément caché est atténué
+  dans la liste, et la liste est le chemin pour le retrouver, puisqu'un élément caché ne peut pas être
+  sélectionné sur le menu. Survoler l'œil dit ce que fera le clic.
+* **Cadenas** : cliquez dessus pour verrouiller l'élément ou le déverrouiller, comme avec **Verrouillé**
+  dans les propriétés.
+* **Renommer** : double-cliquez sur un nom, ou sélectionnez la ligne et appuyez sur **F2** ; tapez le
+  nouveau nom et appuyez sur **Entrée** (**Échap** y renonce). Laisser le nom vide rend à l'élément le nom
+  qu'il montre de lui-même. Le nom n'est que pour vous : il n'est pas gravé.
+* **Réordonner** : faites glisser une ligne entre deux autres ; un trait montre où elle ira. Sélectionnez
+  d'abord plusieurs lignes pour les déplacer ensemble ; elles gardent leur ordre. Déposé tout en bas, un
+  élément passe à l'arrière.
+
+Chaque changement fait dans la liste est une étape d'**Annuler** à part, comme le même changement fait sur
+le menu.
+
+Un [groupe](#grouper) est une ligne avec ses éléments en dessous (ouvrez-le ou fermez-le avec la flèche).
+L'œil et le cadenas de la ligne d'un groupe s'appliquent à chaque élément du groupe ; quand les éléments
+diffèrent, ils montrent un demi-symbole, et un clic les cache ou les verrouille alors tous. Une ligne de
+groupe est sélectionnée sur le menu en entier et ne peut pas être renommée. Dans la liste, les éléments se
+déplacent entre eux et les éléments d'un groupe restent dans celui-ci : déposer un élément entre les
+éléments d'un groupe, ou un élément d'un groupe en dehors de lui, est refusé (le trait ne s'affiche pas).
+**Grouper** et **Dissocier** sont les moyens de changer qui est dans un groupe.
+
+La liste n'est pas disponible (elle est grisée) pendant la simulation, et tant que la vue **Fichier** de
+l'interface moderne est ouverte. Les calques ne sont qu'une aide de l'éditeur : ce qui est gravé, c'est le
+menu tel que la liste le donne.
 
 ## Copier, coller, dupliquer
 
 * **Ctrl+C**, **Ctrl+X** et **Ctrl+V** copient, coupent et collent des éléments, dans un menu, d'un menu à
   l'autre, et même entre deux projets ouverts dans deux fenêtres de BDStyler.
-* **Ctrl+D** duplique la sélection, légèrement décalée.
+* **Ctrl+D** duplique la sélection, légèrement décalée. Un [groupe](#grouper) dupliqué ou collé est un
+  nouveau groupe, distinct de l'original.
 * Tout s'annule avec **Ctrl+Z**, autant de fois que vous voulez, et se rétablit avec **Ctrl+Y**.
 
 ## Les textes
