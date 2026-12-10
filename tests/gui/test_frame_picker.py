@@ -87,11 +87,17 @@ class TestOpening:
         assert dialog.minimumWidth() >= 560
 
     def test_it_opens_high_enough_for_the_whole_picture(
-        self, make_picker: MakePicker, analysed_title: AnalysedTitle
+        self, make_picker: MakePicker, analysed_title: AnalysedTitle, fake_frames: FakeFrames
     ) -> None:
         """Not a small picture between two empty bars: the picture area is as high as the width
         of the dialog asks for (the size hint of a dialog does not know that).
+
+        The extraction is held: the fake picture is 4x3, and its arrival changes the aspect that
+        the title reserved (the dialog is sized for the title's, as it is for a real picture, which
+        has it), so the answer would depend on whether the worker thread was quicker than the
+        measure.
         """
+        fake_frames.hold()
         dialog = make_picker(analysed_title(), 0)
         area = dialog.preview._picture
         assert area.width() > dialog.width() - 40  # the area takes the width of the dialog
