@@ -15,7 +15,6 @@ from bdstyler.gui.menu_editor.rulers import (
     MARKER_COLOR,
     MIN_LABEL_PX,
     RULER_SIZE,
-    TEXT_COLOR,
     TICK_COLOR,
     Rulers,
     tick_step,
@@ -250,6 +249,26 @@ def picture(widget: object) -> QImage:
     return image
 
 
+#: Lighter than that, a pixel of a ruler is not its background (HSL lightness of 43 and 61) any
+#: more: something is written there.
+INK = 90
+
+
+def written(image: QImage, columns: range, rows: range) -> list[tuple[int, int]]:
+    """The pixels of a window of a ruler where a number is written.
+
+    A number is drawn with the pixels of its strokes more or less covered, and which ones are
+    fully covered is up to the font and its hinting: asking for the exact color of the text would
+    ask for a font. The windows are those of the numbers, where no tick of the ruler is.
+    """
+    return [
+        (column, row)
+        for column in columns
+        for row in rows
+        if image.pixelColor(column, row).lightness() > INK
+    ]
+
+
 class TestWhatTheyShow:
     @pytest.fixture
     def view(self, qapp: QApplication, editor_view: MenuView) -> MenuView:
@@ -293,39 +312,23 @@ class TestWhatTheyShow:
 
     def test_the_numbers_are_written_beside_the_long_ticks(self, view: MenuView) -> None:
         image = picture(rulers_of(view).horizontal)
+        major, _ = tick_step(view.zoom)
         x = round(self.at(view, 500).x())
-        text = [
-            (column, row)
-            for column in range(x + 3, x + 24)
-            for row in range(12)
-            if image.pixelColor(column, row) == TEXT_COLOR
-        ]
-        assert text  # "500" is drawn right of the tick
-        # and not beside a short tick, which has no number
-        short = round(self.at(view, 520).x())
-        assert not [
-            (column, row)
-            for column in range(short + 3, short + 6)
-            for row in range(12)
-            if image.pixelColor(column, row) == TEXT_COLOR
-        ]
+        # "500" is drawn right of its tick (three digits of a font fit in 21 pixels)
+        assert written(image, range(x + 3, x + 24), range(12))
+        # and not between it and the next number, where only short ticks are
+        next_x = round(self.at(view, 500 + major).x())
+        assert next_x - x > 40
+        assert not written(image, range(x + 30, next_x - 4), range(12))
 
     def test_the_vertical_numbers_are_turned_along_the_ruler(self, view: MenuView) -> None:
         image = picture(rulers_of(view).vertical)
         y = round(self.at(view, 0, 500).y())
+        # (the short ticks are in the last pixels of the width: the numbers are in the others)
+        columns = range(RULER_SIZE - RULER_SIZE // 4 - 1)
         # the digits of "500" run upwards from the tick: above it, none below
-        above = [
-            (column, row)
-            for column in range(RULER_SIZE - 1)
-            for row in range(y - 24, y - 2)
-            if image.pixelColor(column, row) == TEXT_COLOR
-        ]
-        below = [
-            (column, row)
-            for column in range(RULER_SIZE - 1)
-            for row in range(y + 2, y + 12)
-            if image.pixelColor(column, row) == TEXT_COLOR
-        ]
+        above = written(image, columns, range(y - 24, y - 2))
+        below = written(image, columns, range(y + 2, y + 12))
         assert above and not below
 
     def test_the_numbers_follow_the_zoom(self, qapp: QApplication, view: MenuView) -> None:

@@ -583,6 +583,11 @@ class TestStatusBarRoom:
         narrowed while one is shown has no room for the gauge either, and the buttons and the
         zoom must not pay for it (as long as the message lasts, which can be the whole
         simulation).
+
+        Where the gauge would cut the message, it leaves even with the room (``StatusRoom``): which
+        widths those are depends on the font, down to its hinting, and so does whether the
+        keys of the simulation are such a message. The gauge is only required never to be there
+        without the room, and to be there with the room that any font leaves for the message.
         """
         status, gauge = modern.statusBar(), modern._status_gauge
         if how == "simulation":
@@ -590,14 +595,18 @@ class TestStatusBarRoom:
         else:
             status.showMessage("Projet enregistré.")
         QApplication.processEvents()
-        assert status.currentMessage() and gauge.isVisible()
+        assert status.currentMessage()
         for width in (*reversed(WIDTHS), *WIDTHS):  # down to the narrowest, then up again
             modern.resize(width, 700)
             for _ in range(3):
                 QApplication.processEvents()
             assert squeezed(status) == [], (how, width, modern.width())
-            assert gauge.isVisible() == (modern.width() >= status.minimumWidth() + takes_of(modern))
-        assert gauge.isVisible() and status.currentMessage()
+            if modern.width() < status.minimumWidth() + takes_of(modern):
+                assert not gauge.isVisible(), (how, width, modern.width())
+        modern.resize(3000, 700)  # the room for the message and the gauge, in any font
+        for _ in range(3):
+            QApplication.processEvents()
+        assert gauge.isVisible() and status.currentMessage() and squeezed(status) == []
         modern.resize(status.minimumWidth() + takes_of(modern) - 10, 700)
         for _ in range(3):
             QApplication.processEvents()

@@ -87,6 +87,21 @@ def closest(image: QImage, rect: QRect, color: QColor) -> int:
     )
 
 
+def reddest(image: QImage, rect: QRect) -> int:
+    """How red the reddest pixel of ``rect`` is: its red above the mean of its green and blue.
+
+    A text in a color is drawn with pixels that are more or less covered (and which ones are fully
+    is up to the font, its size and its hinting): the colors found there are the blends of it
+    with the background, which have the hue of the color, less of it. Black text has none.
+    """
+    return max(
+        QColor(image.pixel(x, y)).red()
+        - (QColor(image.pixel(x, y)).green() + QColor(image.pixel(x, y)).blue()) // 2
+        for x in range(rect.left(), rect.right() + 1)
+        for y in range(rect.top(), rect.bottom() + 1)
+    )
+
+
 def darkest(image: QImage, rect: QRect) -> int:
     """The lowest lightness found in ``rect`` (0 black, 255 white)."""
     return min(
@@ -130,17 +145,26 @@ class TestColors:
     def test_the_text_of_the_other_rows_has_the_color_of_the_interface(
         self, layers: LayersPanel
     ) -> None:
-        layers.set_colors(COLORS)
         layers.clearSelection()
+        cells = band(layers, "titre", NAME)
+        palette_text = reddest(grab(layers), cells)  # (the text of the palette is not red)
 
-        assert COLORS.text.name() in colors_in(grab(layers), band(layers, "titre", NAME))
+        # a red that the palette does not have
+        red = LayerColors(
+            text=QColor("#d00000"), selected=COLORS.selected, selected_text=COLORS.selected_text
+        )
+        layers.set_colors(red)
+
+        # (a hairline of a font covers half of the pixels it falls on: that is 100 of red)
+        assert reddest(grab(layers), cells) > palette_text + 60
 
     def test_without_colors_of_its_own_the_palette_is_used(self, layers: LayersPanel) -> None:
         assert layers.colors is None
         click(layers, "logo")
         highlight = layers.palette().color(QPalette.ColorGroup.Active, QPalette.ColorRole.Highlight)
 
-        assert highlight.name() in colors_in(grab(layers), band(layers, "logo", NAME))
+        # (the highlight, to a shade: a native style paints a selection with a gradient)
+        assert closest(grab(layers), band(layers, "logo", NAME), highlight) <= 12
 
     def test_the_colors_can_be_given_back(self, layers: LayersPanel) -> None:
         layers.set_colors(COLORS)
@@ -161,7 +185,9 @@ class TestColors:
 
         image = grab(grouped_layers)
 
-        strip = QRect(0, band(grouped_layers, GROUP, NAME).top() + 4, 4, 10)
+        # (three pixels wide: the arrow starts on the fourth, a little higher or lower with the
+        # height that the font gives the row)
+        strip = QRect(0, band(grouped_layers, GROUP, NAME).top() + 4, 3, 10)
         assert closest(image, strip, COLORS.selected) <= 8
         assert all(
             distance(QColor(image.pixel(x, y)), COLORS.selected) <= 50

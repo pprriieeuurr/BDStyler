@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -680,7 +681,9 @@ class TestAKeptImage:
             folder_image.shutil, "disk_usage", lambda place: type("U", (), {"free": 10})
         )
         fake = FakeIso()
-        with pytest.raises(ToolError, match=f"le volume de « {tmp_path} » n'a que 0 Mo de libre"):
+        # (a Windows path is full of backslashes: it is a text to find, not a pattern)
+        message = f"le volume de « {tmp_path} » n'a que 0 Mo de libre"
+        with pytest.raises(ToolError, match=re.escape(message)):
             build_kept_image(disc_folder, tmp_path, backend=fake)
         assert fake.calls == []
 

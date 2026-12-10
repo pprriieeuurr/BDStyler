@@ -142,6 +142,7 @@ class TestTheDiscIsTheSame:
         assert len(written) == sum(1 + 3 * len(menu.buttons) for menu in plan.menus)
         assert files_of(tmp_path / "other") == written
 
+    @pytest.mark.usefixtures("real_ffmpeg")
     def test_the_files_written_without_qt_are_the_same(
         self, fonts: Path, plain: Project, what: dict[str, bool], tmp_path: Path
     ) -> None:

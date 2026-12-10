@@ -268,6 +268,9 @@ def qapp() -> Iterator[QApplication]:
 
     app = QApplication.instance() or QApplication([])
     assert isinstance(app, QApplication)
+    # The style of the application (gui/app.py): the same look on every platform. The tests would
+    # else draw with the native style of Windows or macOS, which the application never uses.
+    app.setStyle("Fusion")
     _load_a_font()
     yield app
 
