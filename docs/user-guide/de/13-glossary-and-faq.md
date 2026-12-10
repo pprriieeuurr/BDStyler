@@ -80,8 +80,8 @@ verwenden, weitergeben und ändern. Es zeigt nie Werbung und sendet nie etwas ü
 
 ### Läuft meine Disc auf jedem Blu-ray-Player?
 
-Das ist das Ziel, kann aber noch nicht versprochen werden: Bisher hat nur ein Player (ein LG BD350) die
-Discs von BDStyler abgespielt. Die Discs folgen den Blu-ray-Regeln und werden von unabhängiger Software
+Das ist das Ziel, kann aber noch nicht versprochen werden: Bisher haben nur zwei Player (ein LG BD350 und
+ein Panasonic DP-UB150) die Discs von BDStyler abgespielt. Die Discs folgen den Blu-ray-Regeln und werden von unabhängiger Software
 geprüft. Probieren Sie eine Disc auf Ihrem Player aus, bevor Sie viele brennen, und melden Sie, was Sie
 sehen.
 

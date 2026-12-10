@@ -15,8 +15,8 @@ zeigen die englische Oberfläche; die Namen der Schaltflächen und Menüs stehen
 auf Deutsch anzeigt.
 
 > [!IMPORTANT]
-> BDStyler 1.0 ist jung. Seine Discs werden von unabhängiger Software geprüft, aber **bisher hat sie nur
-> ein einziger Player abgespielt** (ein LG BD350). Bevor Sie eine Disc brennen, auf die es ankommt, lesen
+> BDStyler 1.0 ist jung. Seine Discs werden von unabhängiger Software geprüft, aber **bisher haben sie nur
+> zwei Player abgespielt** (ein LG BD350 und ein Panasonic DP-UB150). Bevor Sie eine Disc brennen, auf die es ankommt, lesen
 > Sie, [was ausprobiert wurde](../../advanced-guide/10-compatibility-and-limits.md) (auf Englisch), und
 > probieren Sie wenn möglich zuerst eine [wiederbeschreibbare Disc](10-burning.md#welche-disc-kaufen)
 > aus.

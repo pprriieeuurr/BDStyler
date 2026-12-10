@@ -82,8 +82,8 @@ réseau.
 
 ### Mon disque sera-t-il lu par tous les lecteurs Blu-ray ?
 
-C'est le but, mais on ne peut pas encore le promettre : un seul lecteur (un LG BD350) a lu les disques de
-BDStyler jusqu'ici. Les disques suivent les règles du Blu-ray et sont vérifiés par des logiciels
+C'est le but, mais on ne peut pas encore le promettre : deux lecteurs seulement (un LG BD350 et un
+Panasonic DP-UB150) ont lu les disques de BDStyler jusqu'ici. Les disques suivent les règles du Blu-ray et sont vérifiés par des logiciels
 indépendants. Essayez un disque sur votre lecteur avant d'en graver beaucoup, et dites ce que vous voyez.
 
 ### Combien de vidéo tient sur un disque ?

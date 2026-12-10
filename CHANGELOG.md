@@ -7,6 +7,32 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.1.1 — 2026-12-10
+
+One fix, for the discs whose movies bring their own PGS subtitles (the picture subtitles of a Blu-ray
+copy). Compile such a disc again to get it; nothing else of what is written on a disc changes.
+**Not played by a player yet**: the fix makes these tracks the same, on the disc, as the ones BDStyler draws
+from a text, which both players of the trials show, but no player has played a disc of 1.1.1.
+
+### Fixed
+
+* **A PGS subtitle track taken from a video was not shown by a Panasonic DP-UB150**
+  ([issue 28](https://github.com/pprriieeuurr/BDStyler/issues/28)), which showed the subtitles that BDStyler
+  draws, on the same disc; an LG BD350 showed both. Such a track was copied straight from the video: from a
+  Matroska file, each subtitle reached the disc as one packet holding its composition, its palette and its
+  picture together, with no time at which to decode them. BDStyler now extracts the track and writes it
+  again the way it writes its own: the same pictures at the same instants, one segment per packet, each with
+  its decoding and display times. The writing of the disc reads the video once more for that, all its PGS
+  tracks at once ("Preparing the PGS subtitles of title…").
+* **A PGS track taken from a video could carry a picture too large for one packet** (more than 64 KiB once
+  encoded), which ffmpeg then wrote with an "unbounded" length that a player may refuse: a known limit of
+  such tracks. These pictures are now split as the ones BDStyler draws are.
+
+### Changed
+
+* The qualification tool (`tools/make_qualification_disc.py`) holds the German track of its movie — the one
+  that comes from the video — to the checks of the two others: decoding times, and a packet per segment.
+
 ## 1.1.0 — 2026-12-10
 
 The tools around the disc: the menu editor gets a list of layers, rulers with guides, snapping and groups;

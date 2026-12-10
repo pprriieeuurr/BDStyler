@@ -81,8 +81,8 @@ compartirlo y modificarlo. Nunca muestra publicidad y nunca envía nada por la r
 
 ### ¿Mi disco se reproducirá en todos los reproductores Blu-ray?
 
-Ese es el objetivo, pero todavía no se puede prometer: hasta ahora solo un reproductor (un LG BD350) ha
-leído los discos de BDStyler. Los discos siguen las reglas del Blu-ray y los comprueban programas
+Ese es el objetivo, pero todavía no se puede prometer: hasta ahora solo dos reproductores (un LG BD350 y
+un Panasonic DP-UB150) han leído los discos de BDStyler. Los discos siguen las reglas del Blu-ray y los comprueban programas
 independientes. Prueba un disco en tu reproductor antes de grabar muchos, y cuenta lo que ves.
 
 ### ¿Cuánto vídeo cabe en un disco?

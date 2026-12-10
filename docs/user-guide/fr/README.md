@@ -15,8 +15,8 @@ montrent l'interface en anglais ; les noms des boutons et des menus sont donnés
 affiche en français.
 
 > [!IMPORTANT]
-> BDStyler 1.0 est jeune. Ses disques sont vérifiés par des logiciels indépendants, mais **un seul lecteur
-> de salon les a lus jusqu'ici** (un LG BD350). Avant de graver un disque qui compte, lisez
+> BDStyler 1.0 est jeune. Ses disques sont vérifiés par des logiciels indépendants, mais **deux lecteurs
+> de salon seulement les ont lus jusqu'ici** (un LG BD350 et un Panasonic DP-UB150). Avant de graver un disque qui compte, lisez
 > [ce qui a été essayé](../../advanced-guide/10-compatibility-and-limits.md) (en anglais), et essayez
 > d'abord un [disque réinscriptible](10-burning.md#quel-disque-acheter) si vous le pouvez.
 

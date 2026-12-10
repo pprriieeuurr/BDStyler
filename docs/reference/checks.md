@@ -67,7 +67,7 @@ The action of a button, of the end of a title, or of the start of the disc. The 
 
 | Message | What to do |
 |---|---|
-| Frame rate of *rate* fps not supported (23.976, 25 or 29.97 only). | Choose 23.976, 25 or 29.97 for the disc. A rate of 24 can be chosen only on Android, by mistake: see [Compatibility and limits](../advanced-guide/10-compatibility-and-limits.md#known-problems-of-110). |
+| Frame rate of *rate* fps not supported (23.976, 25 or 29.97 only). | Choose 23.976, 25 or 29.97 for the disc. A rate of 24 can be chosen only on Android, by mistake: see [Compatibility and limits](../advanced-guide/10-compatibility-and-limits.md#known-problems-of-111). |
 | Menu “*name*” at *width*×*height*: only 1920×1080 is supported. | As above, for the size of the menus. |
 
 ### Where the disc is written

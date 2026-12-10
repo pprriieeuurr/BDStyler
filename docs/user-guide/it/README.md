@@ -14,8 +14,8 @@ l'interfaccia in inglese; i nomi dei pulsanti e dei menu sono riportati qui come
 italiano.
 
 > [!IMPORTANT]
-> BDStyler 1.0 è giovane. I suoi dischi vengono verificati da programmi indipendenti, ma **finora un solo
-> lettore da salotto li ha letti** (un LG BD350). Prima di masterizzare un disco importante, leggi
+> BDStyler 1.0 è giovane. I suoi dischi vengono verificati da programmi indipendenti, ma **finora solo due
+> lettori da salotto li hanno letti** (un LG BD350 e un Panasonic DP-UB150). Prima di masterizzare un disco importante, leggi
 > [che cosa è stato provato](../../advanced-guide/10-compatibility-and-limits.md) (in inglese) e, se puoi,
 > prova prima un [disco riscrivibile](10-burning.md#quale-disco-comprare).
 

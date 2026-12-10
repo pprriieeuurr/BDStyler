@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version (1.1.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version (1.1.1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -382,7 +382,11 @@
   targeted by "Choose subtitles n") and, optionally, one track **shown when the title starts**. At compile
   time, the text is read (tolerant SRT: encodings, badly separated blocks, italics, bold, `{\an8}`), overlaps
   are merged into screens, each screen is **drawn by Qt in the worker thread** then encoded into a **PGS**
-  stream by our own encoder (`bdmv/pgs.py`); the video's PGS tracks are copied over. The size of the
+  stream by our own encoder (`bdmv/pgs.py`); the video's PGS tracks keep their pictures, but are extracted
+  to a `.sup` file and written again by the same module when the disc is written (`rewrite_pgs`: one
+  segment per PES packet, bounded, with the PTS and DTS of the decoder model — copied straight from a
+  Matroska file, a whole display set landed in each packet without a DTS, which a Panasonic DP-UB150 did
+  not show). The size of the
   letters (small, normal, large: 4, 5 and 6 % of the picture's height, their outline in proportion) and
   their color (white or yellow) are chosen for the whole disc in the "Compile" dialog and kept in the
   project (`DiscSettings.subtitle_size`, `subtitle_color`; `core.pipeline.subtitle_style`); a PGS track
@@ -872,7 +876,8 @@ Project ─▶ validate_project ─▶ compile_project ─▶ DiscPlan (BD numbe
    │                (CRF 19 or 17, or the average rate that fits the disc, as bdmvkit.plan)
    │                (or -c:v copy, the clip then judged picture by picture: bdmv/video_copy.py)
    ├─ subtitles   : SRT / video's text → screens → images (Qt) → PGS (bdmv/pgs.py)           ✅
-   │                (the video's PGS copied; produced before writing, in the worker thread)
+   │                (produced before writing, in the worker thread; the video's PGS extracted and
+   │                written again by bdmv/pgs.py while the disc is written)
    └─ BdmvWriter  : index.bdmv · MovieObject.bdmv · MPLS · CLPI · BACKUP/ · CERTIFICATE/    ✅ bdmvkit
                        ├─▶ bdmv/ats.py : ATS rewritten from the PCRs (each .m2ts)           ✅
                        └─▶ IsoBackend  : UDF 2.50 image + manifest + read-back              ✅ udfkit
@@ -924,7 +929,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **7074 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **7095 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -1303,7 +1308,8 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    cancellation while `bdmvkit` writes the folder (blocking). (ffmpeg folder: done in step 8.)
 6. ✅ **Subtitles** (2026-12-02): `subtitles.py` (SRT), `gui/subtitle_raster.py` (Qt rendering outside the
    interface thread), `bdmv/pgs.py` (PGS encoder, judged by `bdmvkit.pgs` and by ffmpeg's decoder),
-   extraction of the video's text tracks (`encoders/ffmpeg.py`), PGS tracks copied, track at start, "Title"
+   extraction of the video's text tracks (`encoders/ffmpeg.py`), PGS tracks copied (extracted and written
+   again since 1.1.1), track at start, "Title"
    panel; the plan reports the audio-only `SET_STREAM` and, until release 0.16.0 kept the choice, the
    subtitle choices that did not hold. **Left**:
    DVD/DVB image subtitles, ASS styles, adjustable style, "forced" flag.
@@ -1333,7 +1339,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0 and 1.1.0,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.1.0 and 1.1.1,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -1410,3 +1416,8 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    of chapters ran with ffmpeg 6.1 only (the log of 8.1 and later is read as its sources show); the drag
    and drop of the layers list is tested with simulated events only; the Android editor neither edits
    guides and groups (it keeps them) nor detects chapters.
+11. ✅ **A second player, and the PGS tracks of a video** (2026-12-10, release 1.1.1): a Panasonic
+   DP-UB150 played a disc of 1.0.0 and passed the checklist but C11 — the PGS track copied from the video
+   was not shown. Such a track is now extracted and written again by `bdmv/pgs.py` (`rewrite_pgs`), as the
+   tracks BDStyler draws are (QUALIFICATION §5). **Left**: C11 played again on that player and on the LG
+   BD350.

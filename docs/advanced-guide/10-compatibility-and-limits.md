@@ -7,22 +7,34 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 
 ### On a set-top player
 
-One player: an **LG BD350**. The qualification discs of release candidate 1.0.0rc1 were played on it on
-2026-12-08; BDStyler 1.1.0 writes them in the same way, but for the menus with music (last line):
+Two players: an **LG BD350** and a **Panasonic DP-UB150**.
+
+On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
+BDStyler 1.1.1 writes them in the same way, but for the menus with music (last line) and the PGS tracks
+that come from a video (see the Panasonic):
 
 | What | Result |
 |---|---|
 | Startup, main menu, navigation with the arrows, the activated state of the buttons | works |
 | Movie: picture, H.264 High 4.1, arrival time stamps, chapters, fast forward and rewind | works |
 | Sound: an AC-3 track copied, an AAC 5.1 track converted to AC-3 5.1, the audio key | works |
-| Subtitles: an SRT file, a text track of the video, a PGS track copied; on time, in italics, at the top, on two lines, overlapping, with accents | works |
+| Subtitles: an SRT file, a text track of the video, a PGS track of the video (copied as it was, then); on time, in italics, at the top, on two lines, overlapping, with accents | works |
 | Sound and subtitles chosen in a menu, and remembered for the next titles | works (since 0.16.1 for the subtitles, 0.17.1 for the sound) |
 | End of a title back to a menu; Top Menu; chapters from a menu, after an ejection too | works |
 | A video copied without re-encoding (experimental) | works: smooth to its end, chapter and fast forward |
 | Music in a menu (experimental) | heard in its menu only, buttons drawn, tracks kept; **but** a moment of black and a lost selection each time the music starts again |
 
-The last line is answered by 1.0.0 (a clip of five minutes at least, and the selection kept), which no
-player has played yet. Other players were not tried: if you try yours, tell the project how it went
+The last line is answered by 1.0.0 (a clip of five minutes at least, and the selection kept), which this
+player has not played since.
+
+On the **Panasonic DP-UB150**, a qualification disc of 1.0.0 with the copied bonus and the music was played
+on 2026-12-10 ([issue 28](https://github.com/pprriieeuurr/BDStyler/issues/28)): every line of the checklist
+passes, the menu with music included, **except one**: the German subtitles, the PGS track taken from the
+video, were not shown. Up to 1.1.0 such a track went onto the disc as the video kept it: from a Matroska
+file, a whole display set in each packet and no decoding time. Since 1.1.1 it is written like the tracks
+that BDStyler draws ([Subtitles](03-subtitles.md)); **that fix has not been played on this player yet**.
+
+Other players were not tried: if you try yours, tell the project how it went
 ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
 
 ### In software
@@ -98,15 +110,17 @@ used on a phone yet ([Android in depth](11-android.md)).
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 
-## Known problems of 1.1.0
+## Known problems of 1.1.1
 
 * **Videos with non-square pixels come out distorted**: copies of DVDs (720 × 576 or 720 × 480), HDV and
   some AVCHD camcorders (1440 × 1080). Give BDStyler a copy with square pixels
   ([Video and audio](02-video-and-audio.md#the-picture-of-a-movie)).
 * **Android offers a frame rate of 24 that cannot be compiled**: in the **Disc** tab, and in the quick disc
   of videos filmed at exactly 24 frames per second. Choose 23.976.
-* **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection waits to be played on a
-  player.
+* **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection was played without
+  fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
+* **PGS tracks taken from a video**: the fix of 1.1.1 waits to be played on the Panasonic DP-UB150, the
+  player that did not show them.
 
 The [CHANGELOG](../../CHANGELOG.md) lists what each release changed, and the
 [issues](https://github.com/pprriieeuurr/BDStyler/issues) of the project what is known since.

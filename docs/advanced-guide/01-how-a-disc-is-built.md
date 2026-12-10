@@ -14,7 +14,8 @@ The **Compile disc** dialog and `bdstyler-cli compile` go through the same steps
    selected, activated). The pictures of the buttons of a menu share one palette of 254 colors
    ([Menus in depth](04-menus-in-depth.md)).
 3. **Subtitles.** Each subtitle track made of text — an SRT file, or a text track of the video — is drawn
-   screen by screen and written as a PGS stream (`.sup`); a PGS track of the video is copied as it is
+   screen by screen and written as a PGS stream (`.sup`); a PGS track of the video keeps its pictures, and
+   is extracted and given the same timestamps when the disc is written
    ([Subtitles](03-subtitles.md)).
 4. **Clips.** Each movie is encoded by ffmpeg and x264 into a Blu-ray transport stream (`.m2ts`), with
    its sound and its subtitles, or its video is copied as it is ([Video and audio](02-video-and-audio.md)).
