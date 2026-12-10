@@ -5,8 +5,11 @@ ffmpeg puts each segment of a ``.sup`` in its own PES packet. If the segment doe
 reserves for video: that is how a player lost a subtitle, then the following ones (C9).
 The first test pins down this behavior of ffmpeg (and the vigilance of the judge); the second
 checks that a track written by BDStyler, even with an object of more than 200 KiB, produces
-none. The last one checks that ffmpeg carries the PTS and DTS of the decoder model into the PES
-as they are.
+none. The third checks that ffmpeg carries the PTS and DTS of the decoder model into the PES
+as they are. The last ones are about a PGS track that comes from a Matroska video: copied straight
+from it, a whole display set lands in each PES packet, without a DTS — what a Panasonic DP-UB150
+did not show (C11) —; extracted then written again by ``rewrite_pgs``, as the writing of the disc
+does, it reaches the clip exactly as a track drawn by BDStyler.
 """
 
 from __future__ import annotations
@@ -19,7 +22,8 @@ from pathlib import Path
 import pytest
 
 from bdstyler.bdmv.pes_check import unbounded_pes
-from bdstyler.bdmv.pgs import Display, write_pgs
+from bdstyler.bdmv.pgs import Display, rewrite_pgs, write_pgs
+from bdstyler.encoders.ffmpeg import pgs_extraction_command
 from bdstyler.subtitles import Picture
 
 FFMPEG = shutil.which("ffmpeg")
@@ -30,10 +34,10 @@ def segment(kind: int, seconds: float, payload: bytes) -> bytes:
     return b"PG" + struct.pack(">IIBH", round(seconds * 90_000), 0, kind, len(payload)) + payload
 
 
-def mux(tmp_path: Path, sup: Path) -> Path:
+def mux(tmp_path: Path, sup: Path, name: str = "clip.m2ts") -> Path:
     """The muxing of ``bdmv/bdmvkit_writer.py`` reduced to the essentials: image, copied track."""
     assert FFMPEG is not None
-    out = tmp_path / "clip.m2ts"
+    out = tmp_path / name
     subprocess.run(
         [
             FFMPEG, "-hide_banner", "-v", "error", "-y",
@@ -112,3 +116,68 @@ def test_a_track_written_by_bdstyler_stays_bounded(tmp_path: Path) -> None:
     sup = tmp_path / "piste.sup"
     write_pgs(sup, [Display(1.0, 2.0, Picture(noisy, 1800, 120, 60, 900))])
     assert unbounded_pes(mux(tmp_path, sup)) == []
+
+
+def matroska(tmp_path: Path, sup: Path) -> Path:
+    """A video that carries the track ``sup``, the way a copy of a Blu-ray does."""
+    assert FFMPEG is not None
+    out = tmp_path / "film.mkv"
+    subprocess.run(
+        [
+            FFMPEG, "-hide_banner", "-v", "error", "-y",
+            "-f", "lavfi", "-i", "color=c=black:size=320x180:rate=24000/1001:duration=3",
+            "-i", str(sup), "-map", "0:v", "-map", "1:s",
+            "-c:v", "libx264", "-preset", "ultrafast", "-c:s", "copy", str(out),
+        ],
+        capture_output=True, text=True, timeout=120, check=True,
+    )  # fmt: skip
+    return out
+
+
+def two_screens(tmp_path: Path) -> Path:
+    """A small screen, then one whose object is too long for one bounded packet (≈ 216 KiB)."""
+    sup = tmp_path / "piste.sup"
+    white = bytes([255]) * (400 * 60 * 4)
+    noisy = bytes([255, 255, 255, 255, 0, 0, 0, 255]) * (1800 * 120 // 2)
+    write_pgs(
+        sup,
+        [
+            Display(1.0, 1.5, Picture(white, 400, 60, 100, 900)),
+            Display(2.0, 2.5, Picture(noisy, 1800, 120, 60, 900)),
+        ],
+    )
+    return sup
+
+
+def test_a_track_copied_straight_from_matroska_is_a_display_set_per_packet_without_dts(
+    tmp_path: Path,
+) -> None:
+    """What BDStyler did up to 1.1.0 (``-map 0:<stream> -c:s copy``): pinned here as the reason
+    why it no longer does.
+    """
+    film = matroska(tmp_path, two_screens(tmp_path))
+    found = pes_timestamps(mux(tmp_path, film))
+    assert [kind for kind, _, _ in found] == [0x16] * 5  # five sets, five packets
+    assert all(dts is None for _, _, dts in found)
+    assert len(unbounded_pes(tmp_path / "clip.m2ts")) == 1  # the set of the large object
+
+
+def test_a_track_extracted_and_written_again_reaches_the_clip_as_one_drawn_by_bdstyler(
+    tmp_path: Path,
+) -> None:
+    assert FFMPEG is not None
+    ours = two_screens(tmp_path)
+    film = matroska(tmp_path, ours)
+    extracted, written = tmp_path / "source.sup", tmp_path / "copie.sup"
+    subprocess.run(
+        pgs_extraction_command(FFMPEG, film, {1: extracted}),
+        capture_output=True, text=True, timeout=120, check=True,
+    )  # fmt: skip
+    assert extracted.read_bytes() != ours.read_bytes()  # Matroska kept neither DTS nor segments
+    rewrite_pgs(extracted, written)
+    assert written.read_bytes() == ours.read_bytes()
+    clip = mux(tmp_path, written, "copie.m2ts")
+    found = pes_timestamps(clip)
+    assert found == pes_timestamps(mux(tmp_path, ours))
+    assert len(found) == 22 and unbounded_pes(clip) == []  # one segment per packet, all bounded
+    assert sum(dts is not None for _, _, dts in found) == 13

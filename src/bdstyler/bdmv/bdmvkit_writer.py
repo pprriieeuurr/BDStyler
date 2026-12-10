@@ -45,11 +45,18 @@ encoding).
 
 Subtitles: each track of the plan arrives either as an already produced PGS stream (``.sup``
 in the images folder, rendered from a text by ``core.pipeline``), or as a PGS stream of the
-source, copied; both are multiplexed as is (``-c:s copy``) with the PID the playlists give
-them. The sound track and the subtitles chosen in a menu are kept by the disc, which
-``bdmvkit`` alone does not do: its navigation is completed while step 3 runs, and copies of
-PlayLists that list a chosen track first are added to the disc, for the players that play or show
-the first track listed whatever number is asked for (:mod:`bdstyler.bdmv.stream_memory`).
+source. The latter is not taken straight from the video: ffmpeg would put each packet of the
+source into one PES packet, and Matroska keeps a whole display set in a packet, without a DTS,
+which a set-top player did not show (docs/QUALIFICATION.md, C11 on a Panasonic DP-UB150). It is
+extracted into a ``.sup`` file of the working folder, one read of the video for all its PGS
+tracks, and written again by :func:`~bdstyler.bdmv.pgs.rewrite_pgs`: the same pictures at the
+same instants, one segment per PES packet, bounded, with the timestamps of the decoder model
+(:meth:`BdmvkitWriter._own_subtitles`). Both kinds are then multiplexed as is (``-c:s copy``)
+with the PID the playlists give them. The sound track and the subtitles chosen in a menu are
+kept by the disc, which ``bdmvkit`` alone does not do: its navigation is completed while step 3
+runs, and copies of PlayLists that list a chosen track first are added to the disc, for the
+players that play or show the first track listed whatever number is asked for
+(:mod:`bdstyler.bdmv.stream_memory`).
 
 Music of a menu (``MenuPlan.music``, **experimental**): ``bdmvkit`` makes the clip of the menu as
 long as the sound file it is given (its first audio track, encoded in AC-3 stereo), its picture
@@ -85,6 +92,7 @@ from bdstyler.bdmv.ats import AtsError, rewrite_ats
 from bdstyler.bdmv.backend import WriteOptions, WriteResult
 from bdstyler.bdmv.compliance import MAX_AC3_BIT_RATE
 from bdstyler.bdmv.kept_selection import kept_selection
+from bdstyler.bdmv.pgs import PgsError, rewrite_pgs
 from bdstyler.bdmv.plan import (
     AudioPlan,
     ButtonPlan,
@@ -97,7 +105,7 @@ from bdstyler.bdmv.plan import (
 )
 from bdstyler.bdmv.stream_memory import remembered_streams
 from bdstyler.bdmv.video_copy import VideoCopyError, align_chapters, copy_problems, scan_video
-from bdstyler.encoders.ffmpeg import FfmpegError, run_ffmpeg
+from bdstyler.encoders.ffmpeg import FfmpegError, pgs_extraction_command, run_ffmpeg
 from bdstyler.encoders.ffprobe import ProbeError, probe_media
 from bdstyler.encoders.tools import TOOL_HINT
 from bdstyler.files import remove_tree
@@ -220,7 +228,9 @@ class _ClipTrack:
 
 @dataclass(frozen=True, slots=True)
 class _ClipSubtitle:
-    """Subtitle track of a clip: produced ``.sup`` stream, or PGS stream of the source."""
+    """Subtitle track of a clip: produced ``.sup`` stream, or PGS stream of the source (which
+    :meth:`BdmvkitWriter._own_subtitles` turns into a ``.sup`` stream before any clip is made).
+    """
 
     sup: Path | None = None
     stream: int | None = None
@@ -819,6 +829,7 @@ class BdmvkitWriter:
             )
         fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
         slugs = {menu.number: menu.slug for menu in plan.menus}
+        jobs = [self._own_subtitles(ffmpeg, plan, job, work_dir, context) for job in jobs]
         disc = kit.Disc(
             first_play=_action(plan.first_play, slugs),
             title_key=_action(plan.top_menu, slugs) if plan.top_menu is not None else None,
@@ -920,6 +931,58 @@ class BdmvkitWriter:
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
         return disc, notes
+
+    def _own_subtitles(
+        self, ffmpeg: str, plan: DiscPlan, job: _ClipJob, work_dir: Path, context: TaskContext
+    ) -> _ClipJob:
+        """``job`` with each PGS track of its source as a ``.sup`` file of the working folder,
+        written the way BDStyler writes the tracks it draws (see the module): ffmpeg extracts
+        them all in one read of the video, :func:`~bdstyler.bdmv.pgs.rewrite_pgs` gives them
+        their timestamps. A job without such a track comes back as it is.
+        """
+        streams = list(dict.fromkeys(s.stream for s in job.subtitles if s.stream is not None))
+        if not streams:
+            return job
+        title = job.title
+        context.report(
+            tr("Préparation des sous-titres PGS du film {number}/{count} : {name}").format(
+                number=title.number, count=len(plan.titles), name=title.name
+            ),
+            0.0,
+        )
+        stem = f"title{title.number:02d}-pgs"
+        extracted = {stream: work_dir / f"{stem}{stream}-source.sup" for stream in streams}
+        ready = {stream: work_dir / f"{stem}{stream}.sup" for stream in streams}
+        try:
+            run_ffmpeg(
+                pgs_extraction_command(ffmpeg, title.source, extracted),
+                duration_s=job.duration_s,
+                cancel=context.cancel,
+            )
+        except FfmpegError as exc:
+            raise BackendError(
+                tr(
+                    "« {title} » : les sous-titres PGS de {file} n'ont pas pu être extraits "
+                    "({error})."
+                ).format(title=title.name, file=title.source.name, error=exc)
+            ) from exc
+        for stream in streams:
+            context.check()
+            try:
+                rewrite_pgs(extracted[stream], ready[stream])
+            except PgsError as exc:
+                raise BackendError(
+                    tr(
+                        "« {title} » : la piste de sous-titres PGS (flux {stream}) de {file} "
+                        "est illisible ({error})."
+                    ).format(title=title.name, stream=stream, file=title.source.name, error=exc)
+                ) from exc
+            extracted[stream].unlink(missing_ok=True)
+        subtitles = tuple(
+            subtitle if subtitle.stream is None else _ClipSubtitle(sup=ready[subtitle.stream])
+            for subtitle in job.subtitles
+        )
+        return replace(job, subtitles=subtitles)
 
     def _looped_music(
         self, ffmpeg: str, menu: MenuPlan, music: Path, work_dir: Path, context: TaskContext

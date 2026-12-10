@@ -53,6 +53,7 @@ __all__ = [
     "extraction_command",
     "find_ffmpeg",
     "frame_command",
+    "pgs_extraction_command",
     "run_ffmpeg",
 ]
 
@@ -216,6 +217,16 @@ def extraction_command(ffmpeg: str, source: Path, outputs: Mapping[int, Path]) -
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(source)]
     for index, out in outputs.items():
         command += ["-map", f"0:{index}", "-c:s", "srt", "-f", "srt", str(out)]
+    return command
+
+
+def pgs_extraction_command(ffmpeg: str, source: Path, outputs: Mapping[int, Path]) -> list[str]:
+    """Command that writes each PGS subtitle stream of ``outputs`` (index → file) as a ``.sup``
+    file, its segments as they are: a single read of the file for all the tracks.
+    """
+    command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(source)]
+    for index, out in outputs.items():
+        command += ["-map", f"0:{index}", "-c:s", "copy", "-f", "sup", str(out)]
     return command
 
 

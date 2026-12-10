@@ -6,12 +6,22 @@ judge. ffmpeg's decoder is exercised by ``tests/integration/test_subtitles_pipel
 
 from __future__ import annotations
 
+import struct
 from itertools import pairwise
 from pathlib import Path
 
 import pytest
 
-from bdstyler.bdmv.pgs import MIN_GAP_S, Display, PgsError, palette, quantize, rle, write_pgs
+from bdstyler.bdmv.pgs import (
+    MIN_GAP_S,
+    Display,
+    PgsError,
+    palette,
+    quantize,
+    rewrite_pgs,
+    rle,
+    write_pgs,
+)
 from bdstyler.subtitles import Picture
 
 kit = pytest.importorskip("bdmvkit.pgs")
@@ -263,3 +273,157 @@ class TestWrite:
     ) -> None:
         with pytest.raises(PgsError, match=message):
             write_pgs(tmp_path / "piste.sup", displays)
+
+
+def as_matroska_keeps_it(data: bytes) -> bytes:
+    """A ``.sup`` as ffmpeg extracts it from a Matroska file: every segment of a display set at
+    the instant of its composition, PTS and DTS alike, and each object in a single segment.
+    """
+    out, pts, waiting = bytearray(), 0, bytearray()
+    for kind, stamp, _, payload in stamped(data):
+        pts = stamp if kind == PCS else pts
+        if kind == ODS:
+            waiting += payload if payload[3] & 0x80 else payload[4:]
+            if not payload[3] & 0x40:
+                continue
+            payload, waiting = bytes(waiting[:3]) + b"\xc0" + bytes(waiting[4:]), bytearray()
+        out += b"PG" + struct.pack(">IIBH", pts, pts, kind, len(payload)) + payload
+    return bytes(out)
+
+
+class TestRewrite:
+    """A PGS track that comes from a video, written again the way ``write_pgs`` writes its own:
+    ``write_pgs`` itself is the judge.
+    """
+
+    DISPLAYS = (
+        Display(1.0, 2.0, block(400, 60)),
+        Display(2.5, 2.9, block(1691, 188, x=114, y=850)),
+    )
+
+    def test_a_track_written_by_bdstyler_comes_back_as_it_is(self, tmp_path: Path) -> None:
+        ours, again = tmp_path / "piste.sup", tmp_path / "encore.sup"
+        write_pgs(ours, self.DISPLAYS)
+        stats = rewrite_pgs(ours, again)
+        assert again.read_bytes() == ours.read_bytes()
+        assert (stats.displays, stats.compositions) == (2, 5)
+        assert stats.size_bytes == again.stat().st_size
+
+    def test_a_track_kept_by_matroska_gets_the_timestamps_of_the_decoder_model(
+        self, tmp_path: Path
+    ) -> None:
+        ours, theirs = tmp_path / "piste.sup", tmp_path / "source.sup"
+        write_pgs(ours, self.DISPLAYS)
+        theirs.write_bytes(as_matroska_keeps_it(ours.read_bytes()))
+        assert theirs.read_bytes() != ours.read_bytes()
+        rewrite_pgs(theirs, theirs)  # in place
+        assert theirs.read_bytes() == ours.read_bytes()
+
+    def test_an_object_too_long_for_a_bounded_packet_is_split(self, tmp_path: Path) -> None:
+        ours, theirs = tmp_path / "piste.sup", tmp_path / "source.sup"
+        picture_ = Picture(noisy(1800, 120), 1800, 120, 60, 900)  # ≈ 216 KiB coded
+        write_pgs(ours, [Display(1.0, 2.0, picture_)])
+        # the same object in segments of the largest size a ``.sup`` can say (0xFFFF)
+        found = stamped(ours.read_bytes())
+        data = b"".join(payload[4:] for kind, _, _, payload in found if kind == ODS)
+        step = 0xFFFF - 4
+        pieces = [data[offset : offset + step] for offset in range(0, len(data), step)]
+        out = bytearray()
+        for kind, pts, _, payload in found:
+            if kind != ODS:
+                out += b"PG" + struct.pack(">IIBH", pts, pts, kind, len(payload)) + payload
+            elif payload[3] & 0x80:
+                for k, piece in enumerate(pieces):
+                    flags = (0x80 if k == 0 else 0) | (0x40 if k == len(pieces) - 1 else 0)
+                    body = struct.pack(">HBB", 0, 0, flags) + piece
+                    out += b"PG" + struct.pack(">IIBH", pts, pts, kind, len(body)) + body
+        theirs.write_bytes(bytes(out))
+        rewrite_pgs(theirs, theirs)
+        assert max(len(payload) for _, _, _, payload in stamped(theirs.read_bytes())) <= 0xFFEF
+        assert theirs.read_bytes() == ours.read_bytes()
+
+    def test_a_track_that_starts_late_is_opened_at_zero(self, tmp_path: Path) -> None:
+        ours, theirs = tmp_path / "piste.sup", tmp_path / "source.sup"
+        write_pgs(ours, self.DISPLAYS)
+        opening = sum(13 + len(payload) for _, payload in segments(ours.read_bytes())[:3])
+        theirs.write_bytes(as_matroska_keeps_it(ours.read_bytes()[opening:]))  # first set at 1 s
+        stats = rewrite_pgs(theirs, theirs)
+        assert theirs.read_bytes() == ours.read_bytes()
+        assert stats.compositions == 5
+
+    def test_a_set_that_brings_objects_into_a_running_epoch_waits_for_its_windows_only(
+        self, tmp_path: Path
+    ) -> None:
+        ours, theirs = tmp_path / "piste.sup", tmp_path / "source.sup"
+        write_pgs(ours, [Display(1.0, 2.0, block(400, 60))])
+        data = bytearray(as_matroska_keeps_it(ours.read_bytes()))
+        shown = [k for k in range(len(data)) if data[k : k + 2] == b"PG" and data[k + 10] == PCS][1]
+        assert data[shown + 13 + 7] == 0x80
+        data[shown + 13 + 7] = 0x00  # "normal" instead of "epoch start"
+        theirs.write_bytes(bytes(data))
+        rewrite_pgs(theirs, theirs)
+        (composition,) = [
+            (pts, dts) for kind, pts, dts, payload in stamped(theirs.read_bytes())[3:]
+            if kind == PCS and payload[10]
+        ]  # fmt: skip
+        transfer, decode = 68, 135  # 400 × 60 pixels at 256 and 128 Mb/s
+        assert composition == (90_000, 90_000 - max(transfer, decode) - transfer)
+
+    def test_sets_too_close_keep_their_order(self, tmp_path: Path) -> None:
+        ours, theirs = tmp_path / "piste.sup", tmp_path / "source.sup"
+        write_pgs(ours, [Display(1.0, 2.0, block(400, 60)), Display(2.25, 3.0, block(400, 60))])
+        data = bytearray(as_matroska_keeps_it(ours.read_bytes()))
+        moved = round(2.01 * 90_000)  # the second screen 10 ms after the clearing of the first
+        for k in range(len(data)):
+            if data[k : k + 2] == b"PG" and data[k + 2 : k + 6] == struct.pack(">I", 202_500):
+                data[k + 2 : k + 10] = struct.pack(">II", moved, moved)
+        theirs.write_bytes(bytes(data))
+        rewrite_pgs(theirs, theirs)
+        found = stamped(theirs.read_bytes())
+        assert [pts for kind, pts, _, _ in found if kind == PCS][2:4] == [180_000, moved]
+        dts = [d for _, _, d, _ in found]
+        assert all(b > a for a, b in pairwise(dts))
+        assert all(pts >= d for _, pts, d, _ in found)
+
+    def test_a_set_cut_short_is_closed(self, tmp_path: Path) -> None:
+        ours, theirs = tmp_path / "piste.sup", tmp_path / "source.sup"
+        write_pgs(ours, self.DISPLAYS)
+        theirs.write_bytes(ours.read_bytes()[:-13])  # the last end segment is missing
+        rewrite_pgs(theirs, theirs)
+        assert theirs.read_bytes() == ours.read_bytes()
+
+    def test_an_empty_track_becomes_the_opening(self, tmp_path: Path) -> None:
+        ours, theirs = tmp_path / "piste.sup", tmp_path / "source.sup"
+        write_pgs(ours, [])
+        theirs.write_bytes(b"")
+        stats = rewrite_pgs(theirs, theirs)
+        assert theirs.read_bytes() == ours.read_bytes()
+        assert (stats.displays, stats.compositions) == (0, 1)
+
+    @pytest.mark.parametrize(
+        ("data", "message"),
+        [
+            (b"RIFF" + bytes(20), "pas un flux PGS"),
+            (b"PG" + bytes(5), "tronqué"),
+            (b"PG" + struct.pack(">IIBH", 0, 0, PCS, 11) + bytes(4), "tronqué"),
+            (b"PG" + struct.pack(">IIBH", 0, 0, PCS, 4) + bytes(4), "Composition PGS illisible"),
+            (
+                b"PG" + struct.pack(">IIBH", 0, 0, PCS, 11) + bytes(11)
+                + b"PG" + struct.pack(">IIBH", 0, 0, ODS, 6) + bytes(6),
+                "Objet PGS illisible",
+            ),
+            (
+                b"PG" + struct.pack(">IIBH", 0, 0, PCS, 11) + bytes(11)
+                + b"PG" + struct.pack(">IIBH", 0, 0, WDS, 3) + b"\x02" + bytes(2),
+                "Fenêtre PGS illisible",
+            ),
+        ],
+    )  # fmt: skip
+    def test_what_is_not_a_pgs_stream_is_refused(
+        self, tmp_path: Path, data: bytes, message: str
+    ) -> None:
+        source = tmp_path / "source.sup"
+        source.write_bytes(data)
+        with pytest.raises(PgsError, match=message):
+            rewrite_pgs(source, tmp_path / "piste.sup")
+        assert not (tmp_path / "piste.sup").exists()
