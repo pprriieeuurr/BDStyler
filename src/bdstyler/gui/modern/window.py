@@ -69,6 +69,7 @@ _ICONS = {
     "act_compile": "compile",
     "act_diagnose": "diagnose",
     "act_burn": "burn",
+    "act_burn_folder": "burn",
     "act_quit": "quit",
     "act_undo": "undo",
     "act_redo": "redo",
@@ -344,6 +345,7 @@ class ModernWindow(MainWindow):
                 self.act_save_template,
                 self.act_compile,
                 self.act_burn,
+                self.act_burn_folder,
                 self.act_diagnose,
             ],
             compile_action=self.act_compile,
@@ -467,7 +469,8 @@ class ModernWindow(MainWindow):
     def _fill_disc_tab(self, page: RibbonPage) -> None:
         group = self._group(page, tr("Fabrication"), "compile")
         self._primary(group, self.act_compile, tr("Compiler"), "compile")
-        group.add_large(self.act_burn, tr("Graver"))
+        group.add_large(self.act_burn, tr("Graver une image"))
+        group.add_large(self.act_burn_folder, tr("Graver un dossier"))
         group = self._group(page, tr("Vérification"), "diagnose")
         group.add_large(self.act_diagnose, tr("Diagnostiquer"))
         self._large(self._group(page, tr("Réglages"), "preferences"), [self.act_preferences])

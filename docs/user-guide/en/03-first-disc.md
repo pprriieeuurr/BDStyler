@@ -135,7 +135,8 @@ When the dialog says **Done.**, the disc exists on your hard disk, and three but
 1. Put a blank **BD-R** or a **BD-RE** in the burner (see [which disc to buy](10-burning.md#which-disc-to-buy)).
 2. Click **Burn the disc…**. The dialog finds the burner and the disc by itself; if it shows nothing,
    wait a few seconds or click **Refresh**.
-3. Keep **Speed: Automatic**, **Verify the disc after the burn** and **Eject the disc at the end**.
+3. Keep **Speed: Automatic**, **Copies: 1**, **Verify the disc after the burn** and **Eject the disc at
+   the end**.
 4. Click **Burn**.
 
 ![The Burn the disc dialog while it writes: the burner and its blank BD-R, the speed, the verification and the ejection, the progress and the log](../../images/burn-dialog.png)
@@ -144,6 +145,10 @@ The first megabyte can take half a minute, while the drive adjusts its laser. BD
 disc, closes it, reads it all again to compare it with the image, and ejects it. **Do not unplug the
 burner and do not let the computer go to sleep** while it burns: a BD-R whose writing was interrupted is
 lost.
+
+Later, to burn the same disc for friends, set **Copies** to the number of discs wanted
+([Burning several copies](10-burning.md#burning-several-copies)); to look again at a disc that was burned
+before, click **Verify a disc** ([Checking a disc](10-burning.md#checking-a-disc)).
 
 ## 9. Play it
 

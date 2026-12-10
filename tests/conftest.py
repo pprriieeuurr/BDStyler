@@ -15,6 +15,9 @@
 * ``ffmpeg_8_1_log`` makes the real ffmpeg's detectors read as ffmpeg 8.1 and later writes them
   (the name of the filter in the graph in front of each finding): what the log parser is checked
   against, as the ffmpeg of the tests is older.
+* ``disc_folder`` makes a small disc folder (the one that holds ``BDMV``), ``images_left`` lists
+  the temporary images that burning it left beside it, and ``iso_spy`` watches the ISO images that
+  burning a folder writes (and can make a build fail or take its time).
 * ``language``: a test that installs another language of the texts gets the previous one back.
 """
 
@@ -157,6 +160,105 @@ def burner_on() -> Callable[[SimulatedDrive], MmcBackend]:
         return MmcBackend(lambda: [Drive("sim:0", "BDSTYLER SIMULATED BD-R", "S:")], open_drive)
 
     return backend
+
+
+class Scsi:
+    """What the tests of a burn know of the commands that a simulated drive was sent, by what they
+    do, so that no test spells the opcodes out again.
+
+    ``WRITING``: the commands that write to a disc or change it (FORMAT UNIT, WRITE(10),
+    SYNCHRONIZE CACHE, CLOSE TRACK/SESSION, SET STREAMING); ``READING``: the only ones that the
+    check of a disc may send (TEST UNIT READY, INQUIRY, PREVENT ALLOW, READ CAPACITY, READ(10), GET
+    CONFIGURATION, READ DISC STRUCTURE, and START STOP UNIT to open the tray); ``HDIUTIL_LIST``:
+    what ``hdiutil burn -list`` said on the machine of the trials, which has one burner.
+    """
+
+    WRITING = frozenset({0x04, 0x2A, 0x35, 0x5B, 0xB6})
+    READING = frozenset({0x00, 0x12, 0x1E, 0x25, 0x28, 0x46, 0xAD, 0x1B})
+    HDIUTIL_LIST = (
+        "OpenFirmware device paths for attached burners:\n"
+        " 1  HL-DT-ST BD-RE  BU40N\n"
+        "    IOService:/AppleACPI/PCI0@0/XHC1@14/USB/IOBDServices\n"
+    )
+
+    @classmethod
+    def writes(cls, drive: SimulatedDrive) -> list[int]:
+        """The commands among those that ``drive`` was sent that write to a disc (their opcodes);
+        empty: nothing was written."""
+        return [command[0] for command in drive.commands if command[0] in cls.WRITING]
+
+    @staticmethod
+    def on_disc(image: Path) -> bytes:
+        """What a drive holds once ``image`` is burned: the file, padded to a whole sector."""
+        data = image.read_bytes()
+        return data + bytes(-len(data) % 2048)
+
+
+@pytest.fixture(scope="session")
+def scsi() -> type[Scsi]:
+    """The opcodes and the helpers of the burn tests (:class:`Scsi`)."""
+    return Scsi
+
+
+@pytest.fixture
+def disc_folder(tmp_path: Path) -> Path:
+    """A small disc folder, the one that holds ``BDMV``: real names, arbitrary content, an image
+    of about 1 MB. It is ``tmp_path / "Mon disque"``: the images made from it go beside it."""
+    root = tmp_path / "Mon disque"
+    (root / "BDMV" / "STREAM").mkdir(parents=True)
+    (root / "BDMV" / "PLAYLIST").mkdir()
+    (root / "CERTIFICATE" / "BACKUP").mkdir(parents=True)
+    (root / "BDMV" / "index.bdmv").write_bytes(b"INDX0200" + bytes(148))
+    (root / "BDMV" / "PLAYLIST" / "00001.mpls").write_bytes(b"MPLS0200" + bytes(206))
+    (root / "BDMV" / "STREAM" / "00001.m2ts").write_bytes(bytes(range(256)) * 1200)
+    return root
+
+
+@pytest.fixture
+def images_left() -> Callable[[Path], list[Path]]:
+    """``images_left(folder)``: the directories of temporary images that are beside ``folder``
+    (what burning it must not leave) and, if any, the ISO images kept beside it."""
+
+    def found(folder: Path) -> list[Path]:
+        return sorted([*folder.parent.glob("bdstyler-image-*"), *folder.parent.glob("*.iso")])
+
+    return found
+
+
+class IsoSpy:
+    """The images that burning a disc folder writes. ``builds``: where each one was asked for;
+    ``written``: what each one held once written; ``before`` runs at the start of each build
+    (it may stop it, change a disc, raise), ``error`` makes each build fail with it."""
+
+    def __init__(self) -> None:
+        self.builds: list[Path] = []
+        self.written: list[bytes] = []
+        self.before: Callable[[], None] | None = None
+        self.error: Exception | None = None
+
+
+@pytest.fixture
+def iso_spy(monkeypatch: pytest.MonkeyPatch) -> IsoSpy:
+    """``udfkit``'s image maker of :mod:`bdstyler.core.folder_image`, watched: what it writes is
+    the real image, so that it burns."""
+    from bdstyler.core import folder_image
+    from bdstyler.encoders.iso import UdfkitBackend
+
+    spy = IsoSpy()
+
+    class Spied(UdfkitBackend):
+        def build(self, folder: Path, label: str, out_iso: Path, **options: Any) -> Any:
+            spy.builds.append(out_iso)
+            if spy.before is not None:
+                spy.before()
+            if spy.error is not None:
+                raise spy.error
+            result = super().build(folder, label, out_iso, **options)
+            spy.written.append(out_iso.read_bytes())
+            return result
+
+    monkeypatch.setattr(folder_image, "UdfkitBackend", Spied)
+    return spy
 
 
 @pytest.fixture(scope="session")

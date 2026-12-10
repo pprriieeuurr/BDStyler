@@ -10,7 +10,7 @@ import sys
 from collections.abc import Callable, Iterator
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 import shiboken6
@@ -762,6 +762,65 @@ class TestDialogs:
         height, wanted = button.height(), button.sizeHint().height()
         assert dialog.wait()
         assert height >= wanted
+        dialog.stop_looking()
+        dialog.close()
+
+    def test_the_burn_dialog_remembers_in_the_preferences_of_the_window(
+        self,
+        window: ModernWindow,
+        store: SettingsStore,
+        tmp_path: Path,
+        burner_on: Callable[[SimulatedDrive], MmcBackend],
+    ) -> None:
+        image = tmp_path / "film.iso"
+        image.write_bytes(bytes(2048 * 40))
+        store.set_burn_choices("S:", 17984, False)
+        window.burn_backend = lambda: burner_on(SimulatedDrive(settle_polls=0))
+        window.choose_image = lambda: image
+        window.act_burn.trigger()  # the same action as in the classic window
+        dialog = window.burn_dialog
+        assert dialog is not None and dialog.wait()
+        assert dialog.speed_combo.currentText() == "4×" and not dialog.eject_check.isChecked()
+        dialog.speed_combo.setCurrentIndex(3)
+        assert dialog.start() and dialog.wait()
+        assert read_settings(tmp_path / "settings.json").burn_speed == 8992
+        dialog.stop_looking()
+        dialog.close()
+
+    def test_a_disc_folder_is_burned_from_the_ribbon_and_the_file_view(
+        self,
+        window: ModernWindow,
+        store: SettingsStore,
+        tmp_path: Path,
+        disc_folder: Path,
+        iso_spy: Any,
+        burner_on: Callable[[SimulatedDrive], MmcBackend],
+    ) -> None:
+        group = next(g for g in window._ribbon.page("disc").groups if g.caption == "Fabrication")
+        assert group.actions_list == [window.act_compile, window.act_burn, window.act_burn_folder]
+        captions = [button.text().replace("\n", " ") for button in group.findChildren(RibbonButton)]
+        assert captions == [
+            "Compiler",
+            "Graver une image",
+            "Graver un dossier",
+        ]
+        backstage = [action for _button, action in window._backstage.command_buttons]
+        assert backstage.index(window.act_burn_folder) == backstage.index(window.act_burn) + 1
+        store.set_burn_choices("S:", 17984, False)
+        drive = SimulatedDrive(settle_polls=0)
+        window.burn_backend = lambda: burner_on(drive)
+        window.choose_folder = lambda: disc_folder
+        window.act_burn_folder.trigger()  # the same action as in the classic window
+        dialog = window.burn_dialog
+        assert dialog is not None and dialog.wait()
+        assert dialog.windowTitle() == "Graver le disque — Mon disque"
+        assert dialog.speed_combo.currentText() == "4×" and not dialog.eject_check.isChecked()
+        dialog.eject_check.setChecked(True)  # a choice made in the dialog, which the burn keeps
+        assert dialog.start() and dialog.wait()
+        assert drive.image == iso_spy.written[0]
+        kept = read_settings(tmp_path / "settings.json")
+        assert (kept.burn_drive, kept.burn_speed, kept.burn_eject) == ("S:", 17984, True)
+        assert not list(disc_folder.parent.glob("bdstyler-image-*"))
         dialog.stop_looking()
         dialog.close()
 

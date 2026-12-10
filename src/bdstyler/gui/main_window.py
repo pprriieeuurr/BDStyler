@@ -213,6 +213,8 @@ class MainWindow(TemplateFiles):
         self.diagnosis_dialog: DiagnosisDialog | None = None
         #: ISO image to burn: file chosen, or ``None``.
         self.choose_image: Callable[[], Path | None] = self._choose_image_box
+        #: Disc folder to burn (the one that holds ``BDMV``): folder chosen, or ``None``.
+        self.choose_folder: Callable[[], Path | None] = self._choose_folder_box
         #: What burns on this system; ``None``: only the tool of the system does.
         self.burn_backend: Callable[[], Backend | None] = burning.backend
         #: Hands an image to the burning tool of the system (its attributes are replaceable).
@@ -654,7 +656,9 @@ class MainWindow(TemplateFiles):
         if self._compiling() or self._burning():
             self.show_information(
                 tr("Interface"),
-                tr("L'interface ne peut pas changer pendant une compilation ou une gravure."),
+                tr("L'interface ne peut pas changer pendant la vérification d'un disque.")
+                if self._only_checking()
+                else tr("L'interface ne peut pas changer pendant une compilation ou une gravure."),
             )
             return
         self._settings_saved(self.settings_store.set_interface(interface))
@@ -739,10 +743,16 @@ class MainWindow(TemplateFiles):
             return
         if self._burning():
             event.ignore()
-            self.show_information(
-                tr("Gravure en cours"),
-                tr("Arrêtez la gravure ou attendez sa fin avant de quitter BDStyler."),
-            )
+            if self._only_checking():
+                self.show_information(
+                    tr("Vérification en cours"),
+                    tr("Arrêtez la vérification ou attendez sa fin avant de quitter BDStyler."),
+                )
+            else:
+                self.show_information(
+                    tr("Gravure en cours"),
+                    tr("Arrêtez la gravure ou attendez sa fin avant de quitter BDStyler."),
+                )
             return
         if not self._confirm_discard_changes():
             event.ignore()
@@ -801,6 +811,7 @@ class MainWindow(TemplateFiles):
             writer=self.disc_writer(),
             iso_backend=self.iso_backend(),
             set_disc_field=self._set_disc_field,
+            settings_store=self.settings_store,
             parent=self,
         )
         dialog.compiled.connect(self._on_compiled)
@@ -917,23 +928,54 @@ class MainWindow(TemplateFiles):
                 return False
             self.statusBar().showMessage(handed_over(tool), 15000)
             return True
+        self._open_burn_dialog(image, backend)
+        return True
+
+    def burn_folder(self, path: Path | None = None) -> bool:
+        """Opens the burn dialog on a disc folder, the one that holds ``BDMV``; ``path``: the
+        folder, which is asked for when it is not given. BDStyler writes its ISO image itself,
+        burns it, and erases it. Where BDStyler burns nothing itself, a folder cannot be handed
+        to the burning tool of the system, which takes an image only: the reason is said.
+
+        ``False``: nothing was opened (no folder chosen, or no burner that BDStyler drives).
+        """
+        folder = path if path is not None else self.choose_folder()
+        if folder is None:
+            return False
+        backend = self.burn_backend()
+        if backend is None:
+            self.burner.refuse_folder()
+            return False
+        self._open_burn_dialog(folder, backend)
+        return True
+
+    def _open_burn_dialog(self, source: Path, backend: Backend) -> None:
         previous = self.burn_dialog
         if previous is not None and isValid(previous):
             previous.deleteLater()  # dialog of a previous burn, already closed
-        dialog = BurnDialog(image, backend=backend, parent=self)
+        dialog = BurnDialog(source, backend=backend, settings=self.settings_store, parent=self)
         dialog.system_burner = self.burner
         dialog.burned.connect(self._on_burned)
         self.burn_dialog = dialog
         dialog.open()
-        return True
 
     def _burning(self) -> bool:
-        """A burn is in progress, from here or from the "Compile disc" dialog."""
+        """A burn, or the check of a disc, is in progress, from here or from the "Compile disc"
+        dialog: the drive is busy."""
         dialog = self.burn_dialog
         if dialog is not None and isValid(dialog) and dialog.is_running():
             return True
         compiling = self.compile_dialog
         return compiling is not None and isValid(compiling) and compiling.is_burning()
+
+    def _only_checking(self) -> bool:
+        """What the drive is busy with is the check of a disc: no burn is in progress."""
+        dialogs = [self.burn_dialog]
+        compiling = self.compile_dialog
+        if compiling is not None and isValid(compiling):
+            dialogs.append(compiling.burn_dialog)
+        running = [d for d in dialogs if d is not None and isValid(d) and d.is_running()]
+        return bool(running) and all(d.is_checking() for d in running)
 
     def _on_burned(self, report: BurnReport) -> None:
         if self._alive():
@@ -945,6 +987,14 @@ class MainWindow(TemplateFiles):
             tr("Image ISO à graver"),
             str(default_output_base(self.document.path)),
             tr("Images ISO (*.iso);;Tous les fichiers (*)"),
+        )
+        return Path(chosen) if chosen else None
+
+    def _choose_folder_box(self) -> Path | None:
+        chosen = QFileDialog.getExistingDirectory(
+            self,
+            tr("Dossier du disque à graver (celui qui contient BDMV)"),
+            str(default_output_base(self.document.path)),
         )
         return Path(chosen) if chosen else None
 

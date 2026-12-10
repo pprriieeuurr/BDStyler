@@ -1,27 +1,50 @@
 """The "Burn the disc" dialog: the drive, its disc, the options, the progress, the stop.
 
 BDStyler burns the image itself (:mod:`bdstyler.burn`). Two kinds of threads keep the interface
-responsive, as in the "Compile disc" dialog:
+responsive, as in the "Compile disc" dialog (they are in :mod:`.burn_workers`):
 
-* the burn runs in a **worker thread** (:class:`BurnWorker`): its progress comes back as
-  signals, and a stop goes through a ``threading.Event`` that the burn reads between two
-  commands;
+* the burn, and the check of a disc, run in a **worker thread** (:class:`BurnWorker`,
+  :class:`VerifyWorker`): the progress comes back as signals, and a stop goes through a
+  ``threading.Event`` that the worker reads between two commands;
 * the drives and the disc of the chosen one are looked at in a **short-lived thread**
   (:class:`Look`), at the opening, then every two seconds for as long as nothing burns: a
-  drive that has just taken a disc can make a command wait, and the window must not. It is a
-  plain Python thread that knows nothing of Qt — the dialog comes and takes what it found —
-  so that the dialog can close, or go, without waiting for a drive that does not answer.
-  Nothing looks at the drive while it burns.
+  drive that has just taken a disc can make a command wait, and the window must not. Nothing
+  looks at the drive while it burns, or while a disc is checked (the dialog is *busy*, and
+  ``is_running`` says so to the windows, which do not quit under it).
+
+What is burned is an ISO image, or a **disc folder** (the one that holds ``BDMV``): the worker
+writes the folder as a temporary ISO image first, which is the first part of the progress bar,
+and the dialog erases the image once the burn has ended, well or not (a disc is burned from the
+same image only once: "Burn another disc" writes it again). Only an image can be handed to the
+tool of the system.
 
 A BD-RE that holds data is erased only once the user agreed, in a box that names what it holds:
-a burn asked before the compilation asks there too.
+a burn asked before the compilation asks there too. For a folder the question comes before the
+image is written; the worker looks at the disc again afterwards.
 
 The dialog does not close during a burn: Esc or the close button first ask whether to stop it,
-for a BD-R whose writing has begun is lost. Once a burn has ended — well or not — another disc
-can be burned from the same dialog.
+for a BD-R whose writing has begun is lost; a check, which writes nothing, is stopped at once.
+Once a burn has ended — well or not — another disc can be burned from the same dialog.
+
+**Copies** (:class:`~.burn_series.Series`): the same image is burned on as many discs as the
+user asks, one after the other. After a copy the dialog waits for the next disc, which it burns by
+itself once it is *another* than the one just burned: the drive was seen empty — the tray open —,
+or the disc is of another make; the disc just burned, put back at once, is not taken for it, while
+one taken out and put back after the drive was seen empty counts as another (so a BD-RE is burned
+again). A BD-RE that holds data is asked about as for any burn, and not asked about again until
+the disc changes. A copy that fails, a stop, the end of the series or closing the dialog end the
+series.
+
+**Checking a disc** ("Verify a disc"): the disc of the drive, burned before, is read and compared
+with the image; nothing is written. It is offered for an ISO image only — the image of a folder
+is gone once the disc is burned — and for a disc that holds something (a written BD-R, a BD-RE).
 
 "Tool of the system…" is the other way (:mod:`.burn`): the image is handed to the burning
 program of the system, for what BDStyler does not burn itself.
+
+The burner, the speed wished and the ejection of a burn are found again at the next one, in the
+preferences of the user (``settings``): never whether the disc is checked afterwards, which is
+asked every time. A dialog without ``settings`` keeps nothing.
 
 The message boxes and the system tool are replaceable attributes, so that the tests can drive
 the dialog; they give it a burning backend of their own (a simulated drive).
@@ -30,14 +53,12 @@ the dialog; they give it a burning backend of their own (a simulated drive).
 from __future__ import annotations
 
 import logging
-import threading
 import time
-import traceback
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication, QEvent, Qt, QThread, QTimer, Signal, Slot
+from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QCloseEvent, QGuiApplication, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -51,6 +72,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -58,24 +80,36 @@ from PySide6.QtWidgets import (
 from bdstyler.burn import (
     Backend,
     BurnCancelled,
-    BurnError,
     BurnOptions,
     BurnReport,
     Disc,
     DiscState,
     Drive,
+    VerifyReport,
     automatic_speed,
     format_speed,
+    why_not_next,
 )
+from bdstyler.burn.job import MAX_COPIES
 from bdstyler.burn.system_tool import handed_over
+from bdstyler.core.folder_image import (
+    TemporaryImage,
+    folder_name,
+    folder_problem,
+    least_image_size,
+    left_message,
+)
 from bdstyler.core.pipeline import format_duration
-from bdstyler.i18n import format_decimal, format_size, tr
-from bdstyler.tasks import TaskContext, ToolError
+from bdstyler.core.settings import SettingsStore
+from bdstyler.i18n import format_decimal, format_size, tr, trn
+from bdstyler.tasks import BackendError
 
 from .burn import Burner
+from .burn_series import Series
+from .burn_workers import BurnWorker, Look, Sight, VerifyWorker, look_at
 from .qt_utils import tone
 
-__all__ = ["BurnDialog", "BurnWorker", "Look", "Sight", "look_at"]
+__all__ = ["BurnDialog", "BurnWorker", "Look", "Sight", "VerifyWorker", "look_at"]
 
 _LOG = logging.getLogger(__name__)
 
@@ -89,124 +123,36 @@ _COLLECT_EVERY_MS = 40
 _LOOK_PATIENCE = 10.0
 
 
-# --------------------------------------------------------------------------- #
-# Threads
-# --------------------------------------------------------------------------- #
-@dataclass(frozen=True, slots=True)
-class Sight:
-    """What a look at the drives found."""
-
-    #: The drives of the machine; ``None``: they were not listed this time.
-    drives: tuple[Drive, ...] | None
-    #: The drive whose disc was looked at; ``None``: there is no drive.
-    drive: Drive | None
-    #: Its disc; ``None``: it could not be looked at, and ``problem`` says why.
-    disc: Disc | None
-    problem: str = ""
-
-
-def look_at(backend: Backend, drive: Drive | None, *, list_drives: bool) -> Sight:
-    """Looks once at the drives (when ``list_drives``) and at the disc of ``drive`` — of the
-    first drive when ``drive`` is ``None`` or has gone. Never raises."""
-    drives: tuple[Drive, ...] | None = None
-    disc: Disc | None = None
-    problem = ""
-    try:
-        if list_drives:
-            drives = tuple(backend.drives())
-            if drive is None or all(known.address != drive.address for known in drives):
-                drive = drives[0] if drives else None
-        if drive is not None:
-            disc = backend.disc(drive)
-    except BurnError as exc:
-        problem = str(exc)
-    except Exception:  # a defect must not leave the dialog waiting for an answer
-        _LOG.exception("looking at the drives")
-        problem = tr("Erreur interne en interrogeant le graveur (détails dans le journal).")
-    return Sight(drives, drive, disc, problem)
-
-
-class Look:
-    """A look at the drives, in a thread of its own: ``sight`` is what it found, ``None`` for
-    as long as it looks.
-
-    The thread holds nothing of Qt: a look that nobody waits for any more ends by itself and
-    is forgotten, wherever the dialog has gone.
-    """
-
-    def __init__(self, backend: Backend, drive: Drive | None, *, list_drives: bool) -> None:
-        self.sight: Sight | None = None
-        self._thread = threading.Thread(
-            target=self._run, args=(backend, drive, list_drives), name="burn-look", daemon=True
-        )
-        self._thread.start()
-
-    def _run(self, backend: Backend, drive: Drive | None, list_drives: bool) -> None:
-        self.sight = look_at(backend, drive, list_drives=list_drives)
-
-    def join(self, timeout: float) -> None:
-        """Waits for the look, ``timeout`` seconds at most."""
-        self._thread.join(timeout)
-
-
-class BurnWorker(QThread):
-    """Worker thread of a burn: ``start()`` executes ``run`` in the thread."""
-
-    progressed = Signal(str, float)
-    succeeded = Signal(object)  # BurnReport
-    failed = Signal(str, bool)  # the message; the disc received data
-    stopped = Signal(object)  # BurnCancelled
-    crashed = Signal(str)  # program defect: full traceback, for the log
-
-    def __init__(
-        self,
-        backend: Backend,
-        image: Path,
-        drive: Drive,
-        options: BurnOptions,
-        parent: QWidget | None = None,
-    ) -> None:
-        super().__init__(parent)
-        self._backend = backend
-        self._image = image
-        self._drive = drive
-        self._options = options
-        self._stop = threading.Event()
-
-    def cancel(self) -> None:
-        """Requests a stop; called from the interface thread (``threading.Event`` is safe)."""
-        self._stop.set()
-
-    @property
-    def cancel_requested(self) -> bool:
-        return self._stop.is_set()
-
-    def run(self) -> None:  # worker thread
-        context = TaskContext(progress=self.progressed.emit, cancel=self._stop.is_set)
+def _examine(source: Path, folder: bool) -> tuple[int, str]:
+    """The size of what is to be burned — the image, or the files of the folder, which the image
+    holds and a little more — and why there is nothing to burn (empty: there is)."""
+    if folder:
+        problem = folder_problem(source)
+        if problem:
+            return 0, problem
         try:
-            report = self._backend.burn(self._image, self._drive, self._options, context)
-        except BurnCancelled as exc:
-            self.stopped.emit(exc)
-            return
-        except ToolError as exc:
-            self.failed.emit(str(exc), bool(getattr(exc, "written", False)))
-            return
-        except Exception:  # a defect must not freeze the interface: it is reported
-            self.crashed.emit(traceback.format_exc())
-            return
-        self.succeeded.emit(report)
+            return least_image_size(source), ""
+        except BackendError as exc:
+            return 0, str(exc)
+    try:
+        size = source.stat().st_size
+    except OSError:
+        size = 0
+    return size, "" if size > 0 else tr("L'image « {path} » est introuvable.").format(path=source)
 
 
 # --------------------------------------------------------------------------- #
 # Dialog
 # --------------------------------------------------------------------------- #
 class BurnDialog(QDialog):
-    """Burns a disc image: open it with ``open()`` (modal for its parent).
+    """Burns a disc image, or a disc folder: open it with ``open()`` (modal for its parent).
 
-    ``backend`` burns (:func:`bdstyler.burn.backend` gives the one of this system);
+    ``image`` is the ISO image, or the folder that holds ``BDMV``; ``backend`` burns
+    (:func:`bdstyler.burn.backend` gives the one of this system);
     ``auto_start``: the burn starts by itself if a disc to burn is in the drive when the
     dialog opens (a drive that is still examining its disc is waited for) — it was asked
-    before the compilation.
+    before the compilation; ``settings``: the preferences that remember the burner, the speed and
+    the ejection of the last burn (none: the dialog remembers nothing).
     """
 
     #: Emitted at the end of a burn that succeeded (``BurnReport``).
@@ -218,25 +164,37 @@ class BurnDialog(QDialog):
         *,
         backend: Backend,
         auto_start: bool = False,
+        settings: SettingsStore | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self._image = image
+        self._source = image
+        self._folder = image.is_dir()
+        #: What the user calls it: the name of the image, or of the folder.
+        self._name = folder_name(image) if self._folder else image.absolute().name or str(image)
         self._backend = backend
         self._auto_start = auto_start
-        try:
-            self._size = image.stat().st_size
-        except OSError:
-            self._size = 0
+        self._settings = settings
+        remembered = settings.settings if settings is not None else None
+        #: The drive of the last burn: chosen at the first look, unless the user chooses another.
+        self._remembered_drive = remembered.burn_drive if remembered is not None else None
+        #: The size of the image, or of the files of the folder (the image is a little larger); why
+        #: there is nothing to burn, if there is not.
+        self._size, self._unusable = _examine(image, self._folder)
+        #: The image of the folder, while it exists: made by a burn, erased when it ends.
+        self._temporary: TemporaryImage | None = None
         self._drives: tuple[Drive, ...] = ()
         self._disc: Disc | None = None
         self._problem = ""  # why the disc could not be looked at
-        self._wanted_speed: int | None = None  # the speed chosen by the user; None: automatic
+        # the speed wished by the user (the last burn's, until another is chosen); None: automatic
+        self._wanted_speed = remembered.burn_speed if remembered is not None else None
         self._look: Look | None = None  # the look in progress
         self._look_again: bool | None = None  # a look is wanted after the one in progress
         self._looked = False  # a first look came back
-        self._worker: BurnWorker | None = None
-        self._burning = False
+        self._worker: BurnWorker | VerifyWorker | None = None
+        self._busy = False  # a burn, or the check of a disc, is in progress
+        self._verifying = False  # ... and it is the check
+        self._series: Series | None = None  # the copies being burned; None: no series
         self._asking = False  # whether the disc may be erased is being asked
         self._rewritable = False  # the disc being burned is a BD-RE
         self._started = 0.0
@@ -253,9 +211,11 @@ class BurnDialog(QDialog):
         #: Hands the image to the burning tool of the system (its attributes are replaceable).
         self.system_burner = Burner(self)
 
-        self.setWindowTitle(tr("Graver le disque — {name}").format(name=image.name))
+        self.setWindowTitle(self._idle_title())
         self.setMinimumWidth(640)
         self._build()
+        if remembered is not None:
+            self.eject_check.setChecked(remembered.burn_eject)
         self._refresh()
 
         self._look_timer = QTimer(self)
@@ -273,13 +233,27 @@ class BurnDialog(QDialog):
     def _build(self) -> None:
         layout = self._layout = QVBoxLayout(self)
 
-        self.image_label = QLabel(
-            tr("Image : {name} ({size})").format(
-                name=self._image.name, size=format_size(self._size, 2)
+        if self._folder:
+            text = tr("Dossier : {name} (≈ {size}, image ISO temporaire)")
+        else:
+            text = tr("Image : {name} ({size})")
+        self.image_label = QLabel(text.format(name=self._name, size=format_size(self._size, 2)))
+        self.image_label.setToolTip(str(self._source))
+        layout.addWidget(self.image_label)
+        self.folder_note = QLabel(
+            tr(
+                "Le dossier est d'abord écrit en image ISO dans un dossier temporaire, effacé à "
+                "la fin de la gravure : il faut de la place pour une image entière, et la "
+                "gravure ne commence qu'une fois l'image écrite (plusieurs minutes pour un "
+                "disque plein)."
             )
         )
-        self.image_label.setToolTip(str(self._image))
-        layout.addWidget(self.image_label)
+        self.folder_note.setWordWrap(True)
+        self.folder_note.setVisible(self._folder)
+        if self._folder and self._unusable:  # the reason must be seen, not found in a tooltip
+            self.folder_note.setText(self._unusable)
+            self.folder_note.setStyleSheet(f"color: {tone('error')};")
+        layout.addWidget(self.folder_note)
 
         drive_box = QGroupBox(tr("Graveur"))
         form = QFormLayout(drive_box)
@@ -307,6 +281,14 @@ class BurnDialog(QDialog):
             )
         )
         form.addRow(tr("Vitesse :"), self.speed_combo)
+        self.copies_spin = QSpinBox()
+        self.copies_spin.setRange(1, MAX_COPIES)
+        copies = QWidget()
+        copies_layout = QHBoxLayout(copies)
+        copies_layout.setContentsMargins(0, 0, 0, 0)
+        copies_layout.addWidget(self.copies_spin)
+        copies_layout.addStretch(1)
+        form.addRow(tr("Copies :"), copies)
         self.verify_check = QCheckBox(tr("Vérifier le disque après la gravure"))
         self.verify_check.setChecked(True)
         self.verify_check.setToolTip(
@@ -357,16 +339,24 @@ class BurnDialog(QDialog):
         self.system_button = QPushButton(tr("Outil du système…"))
         self.system_button.setToolTip(
             tr(
+                "L'outil de gravure du système grave une image ISO : un dossier ne peut pas lui "
+                "être confié d'ici. Compilez le disque avec son image ISO, ou utilisez « "
+                "bdstyler-cli burn --system-tool »."
+            )
+            if self._folder
+            else tr(
                 "Confier plutôt l'image à l'outil de gravure du système : pour un autre disque, "
                 "ou un graveur que BDStyler ne voit pas"
             )
         )
         buttons.addWidget(self.system_button)
+        self.verify_button = QPushButton(tr("Vérifier un disque"))
+        buttons.addWidget(self.verify_button)
         buttons.addStretch(1)
         self.burn_button = QPushButton(tr("Graver"))
         self.burn_button.setDefault(True)
         self.cancel_button = QPushButton(tr("Arrêter la gravure"))
-        self.cancel_button.setVisible(False)
+        self.cancel_button.setVisible(False)  # while it burns, or a series waits for its next disc
         self.close_button = QPushButton(tr("Fermer"))
         for button in (self.burn_button, self.cancel_button, self.close_button):
             buttons.addWidget(button)
@@ -375,15 +365,21 @@ class BurnDialog(QDialog):
         self.drive_combo.currentIndexChanged.connect(self._drive_chosen)
         self.speed_combo.currentIndexChanged.connect(self._speed_chosen)
         self.refresh_button.clicked.connect(self._refresh_drives)
+        self.copies_spin.valueChanged.connect(self._refresh)
         self.system_button.clicked.connect(self.use_system_tool)
+        self.verify_button.clicked.connect(self.verify)
         self.burn_button.clicked.connect(self.start)
         self.cancel_button.clicked.connect(self.request_cancel)
         self.close_button.clicked.connect(self.reject)
 
     # ------------------------------------------------------------------ state
     def is_running(self) -> bool:
-        """A burn is in progress."""
-        return self._burning
+        """A burn, or the check of a disc, is in progress: the windows do not quit under it."""
+        return self._busy
+
+    def is_checking(self) -> bool:
+        """The check of a disc is in progress, not a burn: nothing is being written."""
+        return self._busy and self._verifying
 
     def is_looking(self) -> bool:
         """A look at the drive is in progress."""
@@ -408,34 +404,116 @@ class BurnDialog(QDialog):
 
     def obstacle(self) -> str:
         """Why the burn cannot start now; empty: it can."""
-        if self._size <= 0:
-            return tr("L'image « {path} » est introuvable.").format(path=self._image)
+        if self._unusable:
+            return self._unusable
         if self.drive() is None:
             return tr("Aucun graveur n'a été trouvé.")
         if self._disc is None:
             return self._problem or tr("Le disque du graveur n'a pas encore été examiné.")
-        return self._disc.obstacle(self._size) or ""
+        obstacle = self._disc.obstacle(self._size)
+        series = self._series
+        if not obstacle and series is not None and series.waiting and not series.changed:
+            return why_not_next(self._disc) or ""  # it may be the disc that was just burned
+        return obstacle or ""
+
+    def verify_obstacle(self) -> str:
+        """Why a disc cannot be checked now; empty: it can. The disc has to hold something — a BD-R
+        that was written, a BD-RE — and the image has to be there: that of a folder is erased
+        once the disc is burned."""
+        disc = self._disc
+        if self._folder:
+            return tr(
+                "Le disque gravé depuis un dossier se compare à l'image temporaire, effacée après "
+                "la gravure : cochez « Vérifier le disque après la gravure », ou vérifiez-le à "
+                "partir d'une image ISO."
+            )
+        if self._unusable:
+            return self._unusable
+        if self.drive() is None:
+            return tr("Aucun graveur n'a été trouvé.")
+        if disc is None:
+            return self._problem or tr("Le disque du graveur n'a pas encore été examiné.")
+        if disc.state is DiscState.UNKNOWN:
+            return tr(
+                "macOS ne relit pas un disque sans le graver : « Vérifier le disque après la "
+                "gravure » le fait pendant la gravure."
+            )
+        if disc.state is DiscState.BLANK:
+            return tr("Le disque du graveur est vierge : il n'y a rien à vérifier.")
+        if disc.state in (DiscState.NOT_BLANK, DiscState.OVERWRITABLE):
+            return ""
+        return disc.describe()
+
+    @property
+    def _waiting(self) -> bool:
+        """A series waits for the disc of its next copy."""
+        return self._series is not None and self._series.waiting
+
+    def _unknown(self) -> bool:
+        """The system does not say what the disc is (macOS): there is no telling that a disc was
+        changed."""
+        return self._disc is not None and self._disc.state is DiscState.UNKNOWN
+
+    def _copies(self) -> int:
+        """The discs of the series that starts now."""
+        return 1 if self._unknown() else self.copies_spin.value()
 
     def _refresh(self) -> None:
         """Enables what must be enabled depending on what burns and on what the drive holds."""
-        idle = not self._burning
-        for widget in (
-            self.drive_combo,
-            self.refresh_button,
-            self.speed_combo,
-            self.verify_check,
-            self.eject_check,
-            self.system_button,
-        ):
+        idle = not self._busy
+        waiting = self._waiting
+        for widget in (self.refresh_button, self.speed_combo, self.verify_check, self.eject_check):
             widget.setEnabled(idle)
+        self.drive_combo.setEnabled(idle and not waiting)  # the copies are burned on one drive
+        self.copies_spin.setEnabled(idle and not waiting and not self._unknown())
+        self.copies_spin.setToolTip(
+            tr(
+                "Le système ne dit pas si le disque a été changé (macOS) : les copies se font "
+                "l'une après l'autre, en relançant la gravure."
+            )
+            if self._unknown()
+            else tr(
+                "Nombre de disques gravés l'un après l'autre à partir de la même image : le "
+                "graveur éjecte chaque disque, et la gravure reprend d'elle-même quand le "
+                "suivant est inséré"
+            )
+        )
+        self.eject_check.setToolTip(
+            tr("Entre deux copies, le disque est toujours éjecté : ce choix vaut pour la dernière.")
+            if self._copies() > 1
+            else ""
+        )
+        self.system_button.setEnabled(idle and not self._folder)
+        reason = self.verify_obstacle()
+        self.verify_button.setVisible(not waiting)  # the disc to come is the one to burn
+        self.verify_button.setEnabled(idle and not reason)
+        self.verify_button.setToolTip(
+            reason or tr("Relit le disque du graveur et le compare à l'image, sans rien écrire")
+        )
         obstacle = self.obstacle()
         self.burn_button.setVisible(idle)
         self.burn_button.setEnabled(idle and not obstacle)
         self.burn_button.setToolTip(obstacle)
-        self.burn_button.setText(tr("Graver un autre disque") if self._burns else tr("Graver"))
-        self.cancel_button.setVisible(self._burning)
+        self.burn_button.setText(self._burn_text())
+        self.cancel_button.setVisible(self._busy or waiting)
+        if waiting:  # nothing burns: stopping is giving up the next copies
+            self.cancel_button.setEnabled(True)
+        self.cancel_button.setText(self._cancel_text())
         self.close_button.setEnabled(idle)
         self._make_room()
+
+    def _burn_text(self) -> str:
+        series = self._series
+        if series is not None and series.waiting:
+            return tr("Graver la copie {number} sur {total}").format(
+                number=series.number, total=series.copies
+            )
+        return tr("Graver un autre disque") if self._burns else tr("Graver")
+
+    def _cancel_text(self) -> str:
+        if self._verifying:
+            return tr("Arrêter la vérification")
+        return tr("Arrêter la gravure") if self._busy else tr("Arrêter la série")
 
     def _make_room(self, *, roomy: bool = False) -> None:
         """Gives the dialog the height that what it shows needs at its width.
@@ -470,14 +548,16 @@ class BurnDialog(QDialog):
 
     def look(self, *, list_drives: bool = False) -> None:
         """Looks at the disc of the chosen drive — and at the drives of the machine when
-        ``list_drives`` — without blocking the window; never during a burn."""
-        if self._burning:
+        ``list_drives`` — without blocking the window; never while the drive is in use."""
+        if self._busy:
             return
         if self._look is not None:  # one look at a time: this one follows
             self._look_again = bool(self._look_again) or list_drives
             return
         self._look_timer.stop()
-        self._look = Look(self._backend, self.drive(), list_drives=list_drives)
+        self._look = Look(
+            self._backend, self.drive(), list_drives=list_drives, prefer=self._remembered_drive
+        )
         self._collect_timer.start()
 
     def _collect(self) -> None:
@@ -499,7 +579,7 @@ class BurnDialog(QDialog):
         self.look(list_drives=True)
 
     def _drive_chosen(self) -> None:
-        if self._burning:
+        if self._busy:
             return
         self._forget_disc(tr("Examen du disque…") if self.drive() is not None else "")
         self._fill_speeds(())
@@ -522,6 +602,7 @@ class BurnDialog(QDialog):
         if sight.drives is not None:
             self._fill_drives(sight.drives, sight.drive)
         chosen = self.drive()
+        next_disc = False
         if chosen is None:
             self._forget_disc(
                 tr("Aucun graveur n'a été trouvé. Branchez-en un, puis cliquez sur « Actualiser ».")
@@ -530,6 +611,7 @@ class BurnDialog(QDialog):
             self._fill_speeds(())
         elif sight.drive is not None and sight.drive.address == chosen.address:
             self._show_disc(sight.disc, sight.problem)
+            next_disc = self._is_next_disc(sight)
         self._refresh()
         again, self._look_again = self._look_again, None
         if again is not None:
@@ -539,6 +621,24 @@ class BurnDialog(QDialog):
         if self._auto_start and not self._settling():
             self._auto_start = False  # once: what the first look of a settled drive finds decides
             self.start()
+        elif next_disc and not self.obstacle():
+            self._start_next_copy()
+
+    def _start_next_copy(self) -> None:
+        """The disc of the next copy is in the drive: it burns by itself. A BD-RE that holds data
+        is asked about; if the erasing is refused, the disc stays untouched and another is awaited
+        — the same disc is not asked about every two seconds."""
+        series = self._series
+        if not self.start() and series is not None:
+            series.await_another()
+
+    def _is_next_disc(self, sight: Sight) -> bool:
+        """What the look found is, for a series that waits, the disc of its next copy. Every look
+        of the drive of the series is told to it, whatever it shows: a change is seen in a look."""
+        series = self._series
+        if series is None or sight.disc is None or sight.drive is None:
+            return False
+        return sight.drive.address == series.drive.address and series.seen(sight.disc)
 
     def _settling(self) -> bool:
         """The drive is still examining the disc that it has just taken."""
@@ -612,14 +712,17 @@ class BurnDialog(QDialog):
 
     # ------------------------------------------------------------------ the burn
     def start(self) -> bool:
-        """Starts the burn in a worker thread; ``False``: it cannot start now, or the user did
-        not agree to erase the disc."""
+        """Starts the burn — of the next copy, when a series waits for it — in a worker thread;
+        ``False``: it cannot start now, or the user did not agree to erase the disc."""
         drive = self.drive()
-        if self._burning or self._asking or drive is None or self.obstacle():
+        if self._busy or self._asking or drive is None or self.obstacle():
             return False
         self.stop_looking(_LOOK_PATIENCE)  # nothing else talks to the drive while it burns
         disc = self._disc
+        series = self._series or Series(self._copies(), drive)
         options = self.options()
+        if not series.last:
+            options = replace(options, eject=True)  # the next disc is to be put in its place
         if disc is not None and disc.erases:
             self._asking = True
             try:
@@ -630,15 +733,18 @@ class BurnDialog(QDialog):
                 self._look_timer.start()
                 return False
             options = replace(options, overwrite=True)
+        self._series = series
+        series.start()
+        if series.number == 1:
+            self._remember(drive)
         self._rewritable = disc is not None and disc.rewritable
-        self._burning = True
-        self._started = time.monotonic()
-        self._step = ""
-        self.result_label.setVisible(False)
-        self.progress_box.setVisible(True)
-        self._show_fraction(0.0)
+        self._begin(verifying=False)
+        if series.several:
+            self._log(
+                tr("Copie {number} sur {total}.").format(number=series.number, total=series.copies)
+            )
         self._log(
-            tr("Gravure lancée : {image} sur {drive}").format(image=self._image, drive=drive.label)
+            tr("Gravure lancée : {image} sur {drive}").format(image=self._source, drive=drive.label)
         )
         if self._disc is not None and self._disc.ready:
             self._log(tr("Disque : {disc}").format(disc=self._disc.describe()))
@@ -649,14 +755,66 @@ class BurnDialog(QDialog):
                 eject=tr("oui") if options.eject else tr("non"),
             )
         )
+        source: Path | TemporaryImage = self._source
+        if self._folder:  # one image for the whole series, written by the first copy
+            if self._temporary is None:
+                self._temporary = TemporaryImage(self._source)
+            source = self._temporary
+        self._launch(
+            BurnWorker(
+                self._backend,
+                source,
+                drive,
+                options,
+                parent=self,
+                confirmed=disc if options.overwrite else None,
+            )
+        )
+        return True
+
+    def verify(self) -> bool:
+        """Checks the disc of the drive against the image, in a worker thread: it is read, and
+        nothing is written. ``False``: it cannot be checked now."""
+        drive = self.drive()
+        if self._busy or self._asking or self._waiting or drive is None or self.verify_obstacle():
+            return False
+        self.stop_looking(_LOOK_PATIENCE)  # nothing else talks to the drive while it is read
+        self._rewritable = False
+        self._begin(verifying=True)
+        self._log(
+            tr("Vérification lancée : {image} sur {drive}").format(
+                image=self._source, drive=drive.label
+            )
+        )
+        self._launch(
+            VerifyWorker(
+                self._backend,
+                self._source,
+                drive,
+                eject=self.eject_check.isChecked(),
+                parent=self,
+            )
+        )
+        return True
+
+    def _begin(self, *, verifying: bool) -> None:
+        """A burn, or a check, starts: the progress appears, and the result of the last one goes."""
+        self._busy = True
+        self._verifying = verifying
+        self._started = time.monotonic()
+        self._step = ""
+        self.result_label.setVisible(False)
+        self.progress_box.setVisible(True)
+        self._show_fraction(0.0)
+
+    def _launch(self, worker: BurnWorker | VerifyWorker) -> None:
+        """Starts ``worker``, which the dialog follows until it has ended."""
         self._refresh()
         self._make_room(roomy=True)  # the progress box has appeared
         self.cancel_button.setEnabled(True)
         self.cancel_button.setFocus()
-
-        worker = BurnWorker(self._backend, self._image, drive, options, parent=self)
         worker.progressed.connect(self._on_progress)
-        worker.succeeded.connect(self._on_succeeded)
+        worker.succeeded.connect(self._on_verified if self._verifying else self._on_succeeded)
         worker.failed.connect(self._on_failed)
         worker.stopped.connect(self._on_stopped)
         worker.crashed.connect(self._on_crashed)
@@ -664,12 +822,29 @@ class BurnDialog(QDialog):
         worker.start()
         self._clock.start()
         self._update_time()
-        return True
+
+    def _remember(self, drive: Drive) -> None:
+        """The burner, the speed wished — the user's, which is not always the one that the list
+        shows: a disc may not offer it — and the ejection of this burn are found again at the
+        next one: those of the user, not the ejection that a series imposes between its copies. A
+        profile that cannot be written is no reason not to burn."""
+        if self._settings is None:
+            return
+        error = self._settings.set_burn_choices(
+            drive.key, self._wanted_speed, self.eject_check.isChecked()
+        )
+        if error:
+            _LOG.warning("%s", error)
 
     def request_cancel(self) -> None:
-        """Requests a stop; the dialog stays open until the drive is left in order."""
+        """Requests a stop; the dialog stays open until the drive is left in order. Between two
+        copies nothing burns: the series is given up."""
         worker = self._worker
-        if worker is None or not self._burning or worker.cancel_requested:
+        if not self._busy:
+            if self._waiting:
+                self._finish("■", None, self._counted(tr("Série interrompue.")), tr("Arrêté."))
+            return
+        if worker is None or worker.cancel_requested:
             return
         worker.cancel()
         self.cancel_button.setEnabled(False)
@@ -677,22 +852,22 @@ class BurnDialog(QDialog):
         self._log(tr("Arrêt demandé."))
 
     def wait(self, timeout_ms: int = 30_000) -> bool:
-        """Waits for the end of the burn and of the look in progress while processing events
-        (tests, closing)."""
+        """Waits for the end of the burn, or of the check, and of the look in progress while
+        processing events (tests, closing)."""
         deadline = time.monotonic() + timeout_ms / 1000
-        while (self._burning or self._look is not None) and time.monotonic() < deadline:
+        while (self._busy or self._look is not None) and time.monotonic() < deadline:
             QGuiApplication.processEvents()
-            if self._burning and self._worker is not None:
+            if self._busy and self._worker is not None:
                 self._worker.wait(10)
             elif self._look is not None:
                 self._look.join(0.01)
                 self._collect()
         QGuiApplication.processEvents()
-        return not self._burning and self._look is None
+        return not self._busy and self._look is None
 
     @Slot(str, float)
     def _on_progress(self, message: str, fraction: float) -> None:
-        if not self._burning:
+        if not self._busy:
             return
         step = message.split(":", 1)[0]  # "Burning: 12 MB of 300 MB": the step is "Burning"
         if step != self._step:
@@ -706,47 +881,97 @@ class BurnDialog(QDialog):
     def _on_succeeded(self, report: BurnReport) -> None:
         self.report = report
         self._burns += 1
+        series = self._series
+        more = series is not None and series.burned(report)
         color = tone("success") if report.closed and report.verified is not False else None
         text = f"{report.summary()}\n{report.duration()}"
         if report.ejected:
             text += "\n" + tr("Le disque a été éjecté.")
-        self._finish("✓", color, text, tr("Terminé."))
+        step = tr("Terminé.")
+        if series is not None and series.several:
+            if more:
+                step = self._next_disc_step(series, report)
+            elif series.done == series.copies:
+                text += "\n" + trn(
+                    "{count} copie gravée.", "{count} copies gravées.", series.done
+                ).format(count=series.done)
+            else:  # the drive did not close the disc: the series stops
+                text = self._counted(text)
+        self._finish("✓", color, text, step, more=more)
         self._show_fraction(1.0)
         self.burned.emit(report)
 
+    @staticmethod
+    def _next_disc_step(series: Series, report: BurnReport) -> str:
+        """What is asked of the user between two copies."""
+        if report.ejected:
+            step = tr("Insérez le disque suivant : copie {number} sur {total}")
+        else:
+            step = tr(
+                "Retirez le disque gravé, puis insérez le suivant : copie {number} sur {total}"
+            )
+        return step.format(number=series.number, total=series.copies)
+
+    @Slot(object)
+    def _on_verified(self, report: VerifyReport) -> None:
+        text = f"{report.summary()}\n{report.duration()}"
+        if report.ejected:
+            text += "\n" + tr("Le disque a été éjecté.")
+        self._finish("✓", tone("success"), text, tr("Terminé."))
+        self._show_fraction(1.0)
+
     @Slot(str, bool)
     def _on_failed(self, message: str, written: bool) -> None:
-        self._finish("✗", tone("error"), message, tr("Échec."))
+        self._finish("✗", tone("error"), self._counted(message), tr("Échec."))
 
     @Slot(object)
     def _on_stopped(self, stop: BurnCancelled) -> None:
-        self._finish("■", None, stop.describe(), tr("Arrêté."))
+        self._finish("■", None, self._counted(stop.describe()), tr("Arrêté."))
 
     @Slot(str)
     def _on_crashed(self, details: str) -> None:
         self._log(details.rstrip())
-        self._finish(
-            "✗",
-            tone("error"),
-            tr(
+        if self._verifying:
+            text = tr(
+                "Erreur interne pendant la vérification (détails dans le journal). Rien n'a été "
+                "écrit."
+            )
+        elif self._rewritable:
+            text = tr(
                 "Erreur interne pendant la gravure (détails dans le journal). Si l'écriture "
                 "avait commencé, le disque est à graver à nouveau."
             )
-            if self._rewritable
-            else tr(
+        else:
+            text = tr(
                 "Erreur interne pendant la gravure (détails dans le journal). Si l'écriture "
                 "avait commencé, le disque est perdu."
-            ),
-            tr("Échec."),
-        )
+            )
+        self._finish("✗", tone("error"), self._counted(text), tr("Échec."))
 
-    def _finish(self, symbol: str, color: str | None, text: str, step: str) -> None:
+    def _counted(self, text: str) -> str:
+        """``text``, said of a series that ends before its last copy: how many discs it burned."""
+        series = self._series
+        if series is None or not series.several:
+            return text
+        count = tr("Copies gravées : {done} sur {total}").format(
+            done=series.done, total=series.copies
+        )
+        return f"{text}\n{count}"
+
+    def _finish(
+        self, symbol: str, color: str | None, text: str, step: str, *, more: bool = False
+    ) -> None:
+        """A burn, or a check, has ended — or the series was given up. ``more``: a copy was
+        burned and the disc of the next one is awaited."""
         self._clock.stop()
         if self._worker is not None:
             self._worker.wait()  # "run" has just emitted its last signal: it is ending
             self._worker.deleteLater()
             self._worker = None
-        self._burning = False
+        self._busy = self._verifying = False
+        left = [] if more else self._end_series()
+        if left:
+            text += "\n" + left_message(left)
         self._update_time()
         for line in text.splitlines():
             self._log(line)
@@ -754,7 +979,7 @@ class BurnDialog(QDialog):
         self.result_label.setText(f"{symbol}  {text}")
         self.result_label.setStyleSheet(f"color: {color};" if color else "")
         self.result_label.setVisible(True)
-        self.setWindowTitle(tr("Graver le disque — {name}").format(name=self._image.name))
+        self.setWindowTitle(self._idle_title())
         # what the drive holds now is not what it held: looked at again, once it has settled
         self._forget_disc()
         self._refresh()
@@ -762,13 +987,21 @@ class BurnDialog(QDialog):
         self.close_button.setFocus()
         self._look_timer.start()
 
+    def _end_series(self) -> list[Path]:
+        """The series is over, whatever its end: nothing is awaited any more, and the image of a
+        folder, which the copies shared, is erased — no worker reads it now. What could not be
+        erased is returned."""
+        self._series = None
+        temporary, self._temporary = self._temporary, None
+        return temporary.remove() if temporary is not None else []
+
     # ------------------------------------------------------------------ the other way
     def use_system_tool(self) -> bool:
         """Hands the image to the burning tool of the system instead; ``False``: nothing was
-        opened."""
-        if self._burning:
+        opened (a folder is not an image: the button is off)."""
+        if self._busy or self._folder:
             return False
-        tool = self.system_burner.burn(self._image)
+        tool = self.system_burner.burn(self._source)
         if tool is None:
             return False
         message = handed_over(tool)
@@ -784,10 +1017,26 @@ class BurnDialog(QDialog):
         self.progress_bar.setValue(value)
         percent = format_decimal(value / 10, 1)
         self.progress_bar.setFormat(tr("{percent} %").format(percent=percent))
-        if self._burning:
-            self.setWindowTitle(
-                tr("{percent} % — Gravure de {name}").format(percent=percent, name=self._image.name)
-            )
+        if self._busy:
+            title = (
+                tr("{percent} % — Vérification de {name}")
+                if self._verifying
+                else tr("{percent} % — Gravure de {name}")
+            ).format(percent=percent, name=self._name)
+            self.setWindowTitle(self._with_copy(title))
+
+    def _idle_title(self) -> str:
+        title = tr("Graver le disque — {name}").format(name=self._name)
+        series = self._series
+        return self._with_copy(title) if series is not None and series.waiting else title
+
+    def _with_copy(self, title: str) -> str:
+        """``title``, and the copy of a series that is being burned, or awaited."""
+        series = self._series
+        if series is None or not series.several:
+            return title
+        copy = tr("copie {number} sur {total}").format(number=series.number, total=series.copies)
+        return f"{title} ({copy})"
 
     def _say_step(self, text: str) -> None:
         self.step_label.setText(text)
@@ -846,20 +1095,25 @@ class BurnDialog(QDialog):
         return answer == QMessageBox.StandardButton.Yes
 
     def reject(self) -> None:
-        """Esc, close button, "Close": during a burn, only stopping is offered."""
-        if self._burning:
-            asking = self._worker is not None and not self._worker.cancel_requested
-            if asking and self.confirm_cancel():
+        """Esc, close button, "Close": while the drive is in use, only stopping is offered."""
+        if self._busy:
+            worker = self._worker
+            asking = worker is not None and not worker.cancel_requested
+            # a burn that is stopped can lose its disc, which is asked; a check loses nothing
+            if asking and (self._verifying or self.confirm_cancel()):
                 self.request_cancel()
             return
         super().reject()
 
     def done(self, result: int) -> None:
         self.stop_looking()
+        left = self._end_series()  # copies that were awaited are not, any more
+        if left:
+            _LOG.warning("%s", left_message(left))
         super().done(result)
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        if self._burning:
+        if self._busy:
             event.ignore()
             self.reject()
             return

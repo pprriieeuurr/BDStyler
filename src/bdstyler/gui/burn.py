@@ -67,6 +67,19 @@ class Burner:
             return None
         return tool
 
+    def refuse_folder(self) -> None:
+        """Says that a disc folder cannot be burned here: it is BDStyler that writes its image,
+        and BDStyler burns nothing itself on this system, where the tool of the system takes an
+        ISO image only."""
+        self.report(
+            tr(
+                "BDStyler ne grave pas lui-même sur ce système, et l'outil de gravure du système "
+                "ne grave qu'une image ISO, pas un dossier. Compilez le disque avec son image "
+                "ISO, ou lancez « bdstyler-cli burn --system-tool » sur le dossier : il en fait "
+                "une image à côté de lui."
+            )
+        )
+
     def _confirm_box(self, question: str) -> bool:
         answer = QMessageBox.question(
             self._parent,

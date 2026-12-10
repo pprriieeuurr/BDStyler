@@ -113,6 +113,18 @@ BDStyler erases after asking you).
 * Try **System tool…**, or another burning program, with the same ISO image: if it fails too, the disc or
   the burner is the cause.
 
+### "The disc is burned, but … it was not verified"
+
+The burner did not read the disc back after the burn. Take the disc out, put it back, and click **Verify a
+disc** in the **Burn the disc** dialog (with the ISO image that was burned): that tells whether the disc is
+good ([Checking a disc](10-burning.md#checking-a-disc)).
+
+### "The disc in the burner was not changed"
+
+While burning several copies, BDStyler waits for a disc that is not the one just burned
+([How BDStyler knows that you changed the disc](10-burning.md#how-bdstyler-knows-that-you-changed-the-disc)).
+Open the tray, take the burned disc out, put the next one in, and close the tray.
+
 ## Playing the disc
 
 ### The player does not read the disc at all

@@ -7,6 +7,7 @@ from __future__ import annotations
 import gettext
 import importlib.util
 import io
+import re
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -345,3 +346,39 @@ def test_the_catalogs_of_the_repository_are_up_to_date_and_complete() -> None:
     translate in ``src/bdstyler/locale/<language>.po``.
     """
     assert tool.check() == []
+
+
+# The Spanish and Italian catalogs address the user as "tú" / "tu" (the German one as "Sie"): a
+# line in the formal register ("usted", "voi") next to the others shows on one dialog. Forms that
+# are also words of another kind ("se inserte", "copie masterizzate") are looked for at the start
+# of a sentence only.
+FORMAL_REGISTER = {
+    "es": (
+        r"\b(usted(es)?|retire|abra|saque|sáquelo|repita|grabe|bórrela|borre|compile|ejecute|marque"
+        r"|compruébelo|compruebe|elija|cierre|detenga|espere|pulse|haga|seleccione|guarde"
+        r"|asegúrese|vuelva a (?:ponerlo|intentarlo|iniciar))\b",
+        r"(?:^|[.:;!?] )(?:Inserte|Use|Vuelva)\b",
+    ),
+    "it": (
+        r"\b(voi|avete|inserite|estraete|estraetelo|rimettete|rimettetelo|ripetete|aprite"
+        r"|cancellate|cancellatela|compilate|avviate|spuntate|verificatelo|riavviate|scegliete"
+        r"|chiudete|attendete|aspettate|premete|controllate|riprovate)\b",
+        r"(?:^|[.:;!?] )(?:Masterizzate|Salvate|Usate)\b",
+    ),
+}
+
+
+@pytest.mark.parametrize("language", sorted(FORMAL_REGISTER))
+def test_the_catalogs_address_the_user_in_the_familiar_register(language: str) -> None:
+    anywhere = re.compile(FORMAL_REGISTER[language][0], re.IGNORECASE)
+    sentence_start = re.compile(FORMAL_REGISTER[language][1])  # capitals matter there
+    text = (tool.LOCALE / f"{language}.po").read_text(encoding="utf-8")
+    formal = [
+        f"{message.msgid[:50]!r}: {found.group(0)!r}"
+        for message in parse_po(text)
+        if not message.is_header and not message.obsolete
+        for translation in message.translations
+        for found in [anywhere.search(translation) or sentence_start.search(translation)]
+        if found
+    ]
+    assert formal == []

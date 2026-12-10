@@ -26,7 +26,8 @@ chose the classic one in the Preferences, the same commands are in its menus:
 7. [Buttons](07-buttons.md): what a button does, how it looks, and how the remote moves between them.
 8. [Trying your disc on the screen](08-trying-the-disc.md): the simulation of the remote control.
 9. [Making the disc](09-making-the-disc.md): compiling, and checking what was made.
-10. [Burning](10-burning.md): the discs to buy, the burner, and how to burn safely.
+10. [Burning](10-burning.md): the discs to buy, the burner, how to burn safely, several copies, and checking
+    a disc afterwards.
 11. [When something goes wrong](11-troubleshooting.md): the usual problems and their solutions.
 12. [BDStyler on Android](12-android.md): a disc of your phone's videos, and the project editor.
 13. [Glossary and questions](13-glossary-and-faq.md).

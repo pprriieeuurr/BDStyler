@@ -10,7 +10,7 @@ No Qt import, nothing of the operating system here.
 from __future__ import annotations
 
 import enum
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -21,6 +21,7 @@ from bdstyler.tasks import OperationCancelled, TaskContext, ToolError
 __all__ = [
     "BD_1X_BYTES",
     "FASTEST_KBPS",
+    "MAX_COPIES",
     "PRUDENT_KBPS",
     "Backend",
     "BurnCancelled",
@@ -30,9 +31,16 @@ __all__ = [
     "Disc",
     "DiscState",
     "Drive",
+    "MediaChange",
+    "VerifyCancelled",
+    "VerifyReport",
     "automatic_speed",
+    "find_drive",
+    "format_duration",
     "format_speed",
+    "next_disc_ok",
     "speed_of",
+    "why_not_next",
 ]
 
 #: Bytes per second of the nominal speed of a Blu-ray disc, "1×" (36 Mbit/s).
@@ -44,6 +52,8 @@ BD_1X_BYTES = 4_495_625
 PRUDENT_KBPS = 9_300
 #: A speed that no drive reaches: asked for, it means the fastest one of the drive.
 FASTEST_KBPS = 1_000_000
+#: Most discs that one burn burns in a row (the copies of the command line and of the dialog).
+MAX_COPIES = 99
 
 
 def speed_of(factor: float) -> int:
@@ -95,6 +105,28 @@ class Drive:
         if self.location and self.name:
             return tr("{location} — {name}").format(location=self.location, name=self.name)
         return self.location or self.name or self.address
+
+    @property
+    def key(self) -> str:
+        """What names the drive from one session to the next: where the user knows it, else
+        who it says it is. Never :attr:`address`, which is a device interface path on Windows;
+        empty when the drive has neither."""
+        return self.location or self.name
+
+    def matches(self, text: str) -> bool:
+        """The user means this drive by ``text``: its location (with or without the colon of
+        "D:"), its address or its name, case ignored."""
+        wanted = text.strip().casefold()
+        known = (self.location, self.location.rstrip(":"), self.address, self.name)
+        return wanted in {word.casefold() for word in known if word}
+
+
+def find_drive(drives: Iterable[Drive], key: str | None) -> Drive | None:
+    """The first of ``drives`` that ``key`` (:attr:`Drive.key` of a drive seen earlier, or what a
+    user typed) names; ``None``: none does, or there is no key."""
+    if not key:
+        return None
+    return next((drive for drive in drives if drive.matches(key)), None)
 
 
 class DiscState(enum.Enum):
@@ -204,6 +236,65 @@ class Disc:
         return None
 
 
+class MediaChange:
+    """Tells, between two copies, whether the drive now holds another disc than the one just
+    burned.
+
+    A disc that was burned and put back reads as it did before — a BD-R that is closed is not
+    blank, a BD-RE holds the copy —, and the drive never says "this is another disc": what a
+    look shows is a state. What proves a change is therefore, when looked at again and again:
+
+    * the drive was seen without a disc (:attr:`DiscState.NO_DISC`: its tray is open, or it is
+      empty), however briefly — the disc that was taken out may be put back, but it was taken
+      out;
+    * or the disc reads a media id (:attr:`Disc.media_id`) that differs from the burned one's.
+
+    The media id is only a second proof, and never an answer to "the same?": it is the maker,
+    the type and the revision of the disc (READ DISC STRUCTURE), so it is the same for every disc
+    of one make, and empty on a BD-R once it is closed. A disc without an id, or with the same
+    id, is another one only if the drive was seen without a disc; a state that cannot be looked
+    at (:attr:`DiscState.NOT_READY`, :attr:`DiscState.UNKNOWN`) proves nothing and loses
+    nothing. Once seen, a change stays: the tracker of the next copy starts anew.
+
+    Call :meth:`seen` with every look; :func:`next_disc_ok` says whether that disc may be burned.
+    """
+
+    def __init__(self, media_id: str = "") -> None:
+        #: The media id of the disc that was burned (:attr:`BurnReport.media_id`).
+        self._media_id = media_id
+        self.changed = False
+
+    def seen(self, disc: Disc) -> bool:
+        """Takes what the drive holds now into account; ``True``: the disc was changed since the
+        burn."""
+        left_empty = disc.state is DiscState.NO_DISC
+        other_make = bool(self._media_id and disc.media_id and disc.media_id != self._media_id)
+        self.changed = self.changed or left_empty or other_make
+        return self.changed
+
+
+def next_disc_ok(disc: Disc, media: MediaChange) -> bool:
+    """The drive holds the next disc to burn: another than the one just burned (``media`` has
+    seen it change) and one on which a burn may start — a blank BD-R, or a BD-RE, whose data the
+    user must still agree to erase (:attr:`Disc.erases`). A disc that the system checks itself
+    (:attr:`DiscState.UNKNOWN`) never is: nothing says it was changed."""
+    changed = media.seen(disc)  # every look counts, whatever the disc is
+    return changed and disc.ready and disc.state is not DiscState.UNKNOWN
+
+
+def why_not_next(disc: Disc) -> str | None:
+    """Why the disc in the drive is not taken as the next one, for the user; ``None``: it is
+    what is awaited (no disc: the tray is open or empty)."""
+    if disc.state is DiscState.NO_DISC:
+        return None
+    if disc.ready:  # it could be burned, but nothing says that it is not the disc just burned
+        return tr(
+            "Le disque du graveur n'a pas été changé : ouvrez le tiroir, retirez le disque gravé, "
+            "puis insérez le suivant."
+        )
+    return disc.describe()
+
+
 @dataclass(frozen=True, slots=True)
 class BurnOptions:
     """How to burn."""
@@ -257,10 +348,46 @@ class BurnReport:
 
     def duration(self) -> str:
         """How long the whole burn took, for the user: "Durée : 3 min 07 s"."""
-        whole = max(0, round(self.total_seconds))
-        return tr("Durée : {minutes} min {seconds} s").format(
-            minutes=whole // 60, seconds=f"{whole % 60:02d}"
-        )
+        return format_duration(self.total_seconds)
+
+
+@dataclass(frozen=True, slots=True)
+class VerifyReport:
+    """A disc that was read and found identical to its image, nothing having been written."""
+
+    drive: Drive
+    #: Bytes of the image.
+    size: int
+    #: Seconds of the whole check.
+    seconds: float
+    media_id: str = ""
+    ejected: bool = False
+    #: Bytes that the drive says the disc holds, when that is more than the image and the padding
+    #: of its last block: only the start of the disc was compared (a BD-RE, which is as large as
+    #: it was formatted, or a disc with a longer session). 0: the disc is the image's size, or the
+    #: drive did not say.
+    disc_size: int = 0
+
+    def summary(self) -> str:
+        """The check in one sentence, for the user."""
+        if self.disc_size:
+            return tr(
+                "Disque vérifié : l'image ({image}) se retrouve à l'identique sur le disque, "
+                "qui contient {disc} ; le reste n'a pas été comparé."
+            ).format(image=format_size(self.size, 2), disc=format_size(self.disc_size, 2))
+        return tr("Disque vérifié : il est identique à l'image.")
+
+    def duration(self) -> str:
+        """How long the check took, for the user: "Durée : 3 min 07 s"."""
+        return format_duration(self.seconds)
+
+
+def format_duration(seconds: float) -> str:
+    """A time taken, for the user: "Durée : 3 min 07 s"."""
+    whole = max(0, round(seconds))
+    return tr("Durée : {minutes} min {seconds} s").format(
+        minutes=whole // 60, seconds=f"{whole % 60:02d}"
+    )
 
 
 class BurnError(ToolError):
@@ -312,6 +439,17 @@ class BurnCancelled(OperationCancelled):
         return tr("Gravure annulée avant d'écrire : le disque n'a pas été touché.")
 
 
+class VerifyCancelled(BurnCancelled):
+    """The check of a disc was stopped at the user's request: a check never writes, the disc is
+    as it was."""
+
+    def __init__(self) -> None:
+        super().__init__(written=False)
+
+    def describe(self) -> str:
+        return tr("Vérification interrompue : rien n'a été écrit, le disque n'a pas été touché.")
+
+
 class Backend(Protocol):
     """What burns disc images on one operating system."""
 
@@ -334,5 +472,21 @@ class Backend(Protocol):
 
         ``context`` receives the progress and says when the user wants to stop. Raises
         :class:`BurnError`, or :class:`BurnCancelled` after a stop.
+        """
+        ...
+
+    def verify(
+        self,
+        image: Path,
+        drive: Drive,
+        context: TaskContext | None = None,
+        *,
+        eject: bool = False,
+    ) -> VerifyReport:
+        """Reads the disc of ``drive`` and compares it with ``image``, writing nothing.
+
+        ``eject``: the tray is opened once the check is done. Raises :class:`BurnError` — the
+        disc differs, does not read, is blank or absent; its ``written`` is always ``False`` —,
+        or :class:`VerifyCancelled` after a stop.
         """
         ...

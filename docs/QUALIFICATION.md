@@ -163,6 +163,21 @@ to 2×; a BD-R whose first write is refused is not written again, and the messag
 at the verification, a sector that the drive reads and cannot correct (a medium error) is no longer taken
 for a disc that the drive has not seen yet: no loading of 10 min, and the message names the error.
 
+**Not tried on a real burner** (they are covered by tests on the simulated drive only, and none of them
+changes the image that is burned):
+
+* Burning from a disc folder (**File → Burn a disc folder…**, `bdstyler-cli burn DISC`): BDStyler turns the
+  folder into a temporary ISO image, burns it, reads the disc back against *that image*, then erases it.
+  No disc has been burned from a folder on a real burner, and the result is not tried on a player yet. The
+  images of one folder made at different times differ (they carry the time they were made, to the
+  second): a disc burned this way can be compared with no other image than the one that was burned, which
+  is gone afterwards.
+* Several copies in a row (`bdstyler-cli burn --copies N`) and the read-back of a disc burned before
+  (`bdstyler-cli burn IMAGE --verify-only`).
+
+For a trial disc, burn the ISO image of the compilation, as above: it is the one that was read back and
+verified at the end of the compilation.
+
 ## 3. Running the checklist
 
 Open `out\qualification\fiche-de-test.md` (it contains the checklist below and the identity of the burned

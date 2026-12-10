@@ -16,7 +16,8 @@ be written (``fail_write_at``) or read (``fail_read_at``), one that reads back d
 the trials did at its top speed: a closing answered "done" and not recorded
 (``forgets_closing_above``), a write never answered (``stalls_above``), a closed disc that is
 read only once it is loaded again (``stale_until_reload``), with a tray that closes by itself
-(``motor_tray``) or that a hand pushes back (``hand_closes_after``).
+(``motor_tray``) or that a hand pushes back (``hand_closes_after``) — with another disc in it
+(``replaced_after``, :meth:`SimulatedDrive.new_disc`).
 
 Two smaller helpers stand beside it: :class:`RecordedDrive` answers what a real drive answered
 to the same commands, and nothing else — what was recorded during the trials is read by the
@@ -197,6 +198,8 @@ class SimulatedDrive:
     motor_tray: bool = True
     #: "Are you ready?" questions after which a hand pushes back an open tray; ``None``: never.
     hand_closes_after: int | None = None
+    #: The same, but the hand has put another disc in, a blank one (:meth:`new_disc`).
+    replaced_after: int | None = None
     #: Seconds that a megabyte takes to be written or read (0: no waiting).
     seconds_per_megabyte: float = 0.0
 
@@ -287,9 +290,11 @@ class SimulatedDrive:
 
     def _ready(self, cdb: bytes) -> None:
         """Raises what a drive answers while it cannot serve a command about its disc."""
-        if self.ejected and self.hand_closes_after is not None:
+        if self.ejected and (self.hand_closes_after is not None or self.replaced_after is not None):
             self._open_polls += 1
-            if self._open_polls > self.hand_closes_after:
+            if self.replaced_after is not None and self._open_polls > self.replaced_after:
+                self.new_disc()  # a hand changed the disc and pushed the tray back
+            elif self.hand_closes_after is not None and self._open_polls > self.hand_closes_after:
                 self.ejected = False  # a hand pushed the tray back
         if not self.loaded or self.ejected:
             raise self._refuse(cdb, NOT_READY, 0x3A, 0x02 if self.ejected else 0x01)
@@ -303,6 +308,22 @@ class SimulatedDrive:
             done = 1.0 - self._formatting / (self.format_polls + 1)
             self._formatting -= 1
             raise ScsiError(cdb, Sense(NOT_READY, 0x04, 0x04, progress=done))
+
+    def new_disc(self) -> None:
+        """Puts a new blank disc in the drive, its tray closed, as a hand does after an eject.
+
+        What was written, the sessions and the closing are forgotten; the kind, the size and the
+        media id stay — two discs of one make read the same, which is the worst case for who
+        wants to tell them apart. The commands, the ejections and the speeds asked, which are
+        what the drive was asked, stay too.
+        """
+        self.data = bytearray()
+        self.tracks = [_Track(start=0)]
+        self.closed_sessions = 0
+        self.finalized = False
+        self.ejected = False
+        self._stale = False
+        self._settling = 0
 
     @property
     def open_track(self) -> _Track:

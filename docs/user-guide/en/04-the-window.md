@@ -41,7 +41,7 @@ project**, to come back). Its pages:
 * **Help**: the help links, as in the **Help** tab.
 
 On the left, under the pages, are the commands **Save**, **Save as**, **Save as template**, **Compile
-disc**, **Burn an ISO image**, **Diagnose a disc**, **Preferences** and **Quit**.
+disc**, **Burn an ISO image**, **Burn a disc folder**, **Diagnose a disc**, **Preferences** and **Quit**.
 
 ### Home
 
@@ -82,7 +82,7 @@ videos**): everything that adds something to the project.
 
 | Group | Commands |
 |---|---|
-| **Production** | **Compile** (**Ctrl+Shift+B**), **Burn** |
+| **Production** | **Compile** (**Ctrl+Shift+B**), **Burn an image**, **Burn a folder** |
 | **Check** | **Diagnose** |
 | **Settings** | **Preferences** |
 
@@ -187,7 +187,7 @@ Every command exists in both interfaces. In the classic one:
 
 | Menu | Holds |
 |---|---|
-| **File** | **New project…**, **Open…**, **Recent projects**, **Save**, **Save as…**, **Save as template…**, **Compile disc…**, **Diagnose a disc…**, **Burn an ISO image…**, **Quit** |
+| **File** | **New project…**, **Open…**, **Recent projects**, **Save**, **Save as…**, **Save as template…**, **Compile disc…**, **Diagnose a disc…**, **Burn an ISO image…**, **Burn a disc folder…**, **Quit** |
 | **Edit** | **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Duplicate**, **Delete**, **Select all**, **Align**, the four stacking commands, **Preferences…** |
 | **Menu** | **New menu**, **Rename menu…**, **Delete menu**, **Set as main menu**, **Add** (text, image, shape, button), **Background** (color, image), **Color palette…**, **Automatic button navigation** |
 | **Titles** | **Add videos…**, **Remove the empty slots** |

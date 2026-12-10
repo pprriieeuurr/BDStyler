@@ -133,13 +133,15 @@
   (`--json` for scripts); `compile` writes the disc folder, and the ISO image with `--iso`, through the same
   pipeline, its progress on the error output, Ctrl+C stopping it and removing what it wrote; `inspect`
   makes the diagnosis of "Diagnose a disc" and writes it as JSON (a folder compared with what a project
-  asks, with `--project`); `burn` burns an ISO image on a blank BD-R or on a BD-RE as the "Burn the disc"
-  dialog does (`--drive`, `--speed`, `--overwrite`, `--no-verify`, `--no-eject`; `--list-drives` names the
-  burners and their disc),
-  its progress on the error output, Ctrl+C stopping it — or, with `--system-tool`, hands the image to the
-  burning tool of the system and returns at once. Exit codes 0 (success), 1 (cannot be compiled, failed,
-  problems found, burn failed or impossible, no burning tool opened), 2 (invalid command line, unreadable
-  project, image or burner not found) and 130 (interrupted); messages in the language of the Preferences.
+  asks, with `--project`); `burn` burns an ISO image, or a disc folder (the one that holds `BDMV`), on a
+  blank BD-R or on a BD-RE as the "Burn the disc" dialog does (`--drive`, `--speed`, `--overwrite`,
+  `--no-verify`, `--no-eject`, `--copies`; `--list-drives` names the burners and their disc;
+  `--verify-only` reads a disc back and compares it with an image), its progress on the error output,
+  Ctrl+C stopping it — or, with `--system-tool`, hands the image to the burning tool of the system and
+  returns at once (for a folder, the image it makes stays beside it). Exit codes 0 (success), 1 (cannot
+  be compiled, failed, problems found, burn failed or impossible, no burning tool opened), 2 (invalid
+  command line, unreadable project, image, folder or burner not found) and 130 (interrupted); messages in
+  the language of the Preferences.
 * **Standalone application** (`tools/build_app.py`, `package` extra): PyInstaller builds, for the system
   and the architecture it runs on, `dist/BDStyler/` (windowed `BDStyler.exe` with icon and version resource
   on Windows, `BDStyler` on Linux, the console `bdstyler-cli` next to it, `_internal/`, `licences/`) or the
@@ -221,11 +223,12 @@
   **BD-R** or on a **BD-RE** itself. The "Burn the disc…" button of a successful compilation that made its
   ISO image, the "Burn the disc at the end of the compilation" box ticked before it (the burn then starts by
   itself if a disc to burn is in the drive), File → "Burn an ISO image…" and `bdstyler-cli burn` all reach
-  the same burn (`burn.backend()`). On Windows and Linux, an engine written for BDStyler commands the drive
-  with the SCSI commands of the optical drives (MMC; `burn/engine.py`), carried by the pass-through of each
-  system (`burn/windows.py`: `IOCTL_SCSI_PASS_THROUGH_DIRECT`; `burn/linux.py`: `SG_IO`); on macOS, which
-  keeps its drives for its own engine, `hdiutil burn -puppetstrings` is started and followed
-  (`burn/macos.py`).
+  the same burn (`burn.backend()`). So do File → "Burn a disc folder…", `bdstyler-cli burn FOLDER` and the
+  "Burn the disc…" button of a compilation that made no ISO image: see **Burning a folder** below. On
+  Windows and Linux, an engine written for BDStyler commands the drive with the SCSI commands of the
+  optical drives (MMC; `burn/engine.py`), carried by the pass-through of each system (`burn/windows.py`:
+  `IOCTL_SCSI_PASS_THROUGH_DIRECT`; `burn/linux.py`: `SG_IO`); on macOS, which keeps its drives for its own
+  engine, `hdiutil burn -puppetstrings` is started and followed (`burn/macos.py`).
   The drive is taken away from the other programs (on Linux, a disc that the desktop mounted is unmounted
   first, with `udisksctl`), its disc examined (a BD-R blank and large enough, or a
   BD-RE large enough), the speed asked — by itself, the fastest one up to 2× —, the image written from the
@@ -237,9 +240,71 @@
   (`BurnOptions.overwrite`) — `burn/volume.py` says whether it holds anything and under which name, from
   its volume descriptors. The dialog lists the burners and looks at the disc of the chosen one every two
   seconds, in a thread of its own (a disc that is put in is seen by itself); the burn runs in a worker
-  thread, with its progress, its speed and a log. A burn stopped while it writes closes a BD-R properly and
+  thread, with its progress, its speed and a log. The dialog finds the burner, the speed wished and the
+  ejection of the last burn again (`burn_drive`, `burn_speed`, `burn_eject` of `core/settings.py`, saved by
+  `SettingsStore.set_burn_choices` when a burn starts; `Drive.key` — the location, else the name, never the
+  address — names the burner, `find_drive` finds it again). They are preferences of the machine, not of the
+  project (`core/project_io.py` and the project format do not know them), and only the dialog reads them:
+  `bdstyler-cli burn` stays deterministic. Whether the disc is verified is never kept, since a write-once
+  disc is proven good by that read-back alone: every dialog opens with it ticked. A burn stopped while it writes closes a BD-R properly and
   says that it is lost, or says that a BD-RE can be burned again; quitting BDStyler is refused while a disc
-  burns.
+  burns, and while one is checked (`BurnDialog.is_running()` is the *busy* flag of both).
+  **Burning a folder** (`core/folder_image.py`; the engine knows images only): a disc folder is turned
+  into an ISO image by the same `udfkit` that writes the image of a compiled disc, then the image is burned
+  and **erased, whatever the end** (done, failed, stopped, Ctrl+C). `udfkit` 0.2.1 writes to a path and tells
+  no size in advance, so the image is a real file, as big as what the disc holds (up to 25 GB, or 50): it goes in a
+  directory of its own (`bdstyler-image-…`) beside the folder if the volume has the room, else in the
+  temporary folder of the system, and the whole directory is removed — with retries, for a file that a virus
+  scanner still holds; what cannot be removed is told to the user, who erases it. It is written without the
+  read-back of a compiled disc's image (the checksums are still computed): what the burn then checks is the
+  disc against *this image*, not against the folder, and images of one folder made at different times
+  differ (their UDF timestamps are to the second, and the time of the burned one is not kept), which is
+  why `--verify-only` takes no folder. Both the command line (`--copies`) and
+  the dialog (**Copies**) make one image for all the copies of a series; "Burn another disc" starts a new
+  series, which writes it again (the disk is free in between). A BD-RE that holds data is asked about before the image is
+  written, which takes minutes: the worker (`gui/burn_workers.py`) looks at the disc again once the image is
+  ready and writes nothing if it is another one. "System tool…" is off for a folder (the tools of the system
+  take an image); `bdstyler-cli burn --system-tool FOLDER` writes the image *beside* the folder and keeps it,
+  since the tool reads it after BDStyler has returned. Streaming the image to the drive without a file is
+  not possible with the public interface of `udfkit` 0.2.1. It has been tried on the simulated drive only.
+  **Checking a disc that was burned before** (`bdstyler-cli burn --verify-only IMAGE`, `Backend.verify`):
+  the read-back that ends a burn is one loop (`burn/readback.py`, `compare_with_image`), which the burn calls
+  with its remedies (the disc is spun up again, then loaded again, when its first sectors do not read, for
+  it was written a minute before) and which the check calls without any (a disc that is brought is not
+  moved: a failure is said, and the user takes the disc out and puts it back). The check sends read commands
+  only — never a write, a format, a closing —, reads from the first sector, and a test fails on any other
+  opcode. It is refused on macOS, where `hdiutil` verifies a disc only while it burns. It has been tried on
+  the simulated drive only.
+  **Copies** (`bdstyler-cli burn --copies N IMAGE`): one image, one drive, N discs. The disc is ejected after
+  each copy but the last, then the command looks at the drive again and again (`Backend.disc`) until the next
+  disc is there — and **the disc that was just burned, put back at once, is not taken for the next one**: the
+  drive does not say that a disc was changed, so `MediaChange` (`burn/job.py`) asks for a proof, which is to
+  have seen the drive with no disc (`NO_DISC`, tray open or empty) or a media id different from the burned
+  disc's (a second proof only: it is the same for every disc of one make, and empty on a closed BD-R). A
+  closed BD-R put back at once is `NOT_BLANK` and refused; a BD-RE put back at once is not written over
+  without that proof. A disc taken out and put back *after* the drive was seen empty counts as another disc
+  — that is how a BD-RE is burned again, with `--overwrite` — whereas a disc swapped for another of the
+  same make between two looks is not taken for the next one until the drive has been seen empty. Where the
+  system cannot look at the disc (`UNKNOWN`: macOS), only one copy is burned. `SimulatedDrive.new_disc()` and `replaced_after` play
+  the change of disc in the tests. Simulated drive only, like the rest.
+  **The dialog burns copies and checks a disc too** (`gui/burn_dialog.py`, `gui/burn_series.py`,
+  `gui/burn_workers.py`). The **Copies** box (1 to 99, `MAX_COPIES`) makes a `Series` — Qt-free: the copies
+  done, the copy that comes, and the `MediaChange` of the disc awaited — which the dialog owns from the first
+  copy to the end of the series. A copy is a `BurnWorker`; after one that closed its disc the dialog *waits*:
+  the drive box is grey, **every look at the drive is told to the series** (`Series.seen`, so that the open
+  tray is seen), the disc is the next one when `next_disc_ok` says so and `obstacle()` is empty
+  (`why_not_next` says why not, in the tooltip of the grey **Burn copy 2 of 3**), and the burn then starts by
+  itself with the options of the first, the ejection forced to *yes* but for the last copy and the choices of
+  the user saved at the first copy only. A BD-RE that holds data goes through `confirm_overwrite` as for any
+  burn, never answered by the dialog; a *no* makes the series await another disc (`Series.await_another`).
+  A copy that fails, a stop, a disc the drive did not close, **Stop the series**, and closing the dialog end
+  the series (its result says **Copies burned: 1 of 3**), and the image of a disc folder, which the copies
+  shared, is erased then. **Verify a disc** runs `Backend.verify` in a `VerifyWorker`, the sibling of
+  `BurnWorker` (same signals); it is offered for an ISO image and a disc that holds something
+  (`BurnDialog.verify_obstacle`), hidden while a series waits, and stopped at once, with no question, by
+  Stop or by closing: it writes nothing. The two ride on the same busy flag, so a look at the drive never
+  starts during either. Layout: the dialog's minimum width stays 640 px in the five languages, which
+  `tests/gui/test_burn_dialog_layout.py` holds in each state.
   **Tried for real on Windows only**, with one drive (HL-DT-ST BU40N, USB) and CMC Magnetics discs of
   25 GB: one BD-R given up to the trials of the engine, then four BD-R burned and verified with the finished
   one, through the command line and through the dialog, with images of 313 MB; and a BD-RE formatted, burned
@@ -449,12 +514,14 @@ BDStyler/
 │  │  │                                 subtitles) with their texts: one table, read by the "Compile" dialog,
 │  │  │                                 the size gauge, the undo texts and the editor of Android
 │  │  ├─ diagnosis.py                ✅ diagnosis of a finished disc: judges, libbluray (ffprobe), report in words
+│  │  ├─ folder_image.py             ✅ the ISO image of a disc folder, made to be burned: written, burned, erased
+│  │  │                                 (`TemporaryImage`), or kept for the tool of the system — never imports `burn/`
 │  │  ├─ playback.py                 ✅ the disc played without picture: menus, chapters, ends, tracks, Top Menu
 │  │  ├─ frames.py                   ✅ the picture of a title at an instant: who can show one, exact picture arithmetic
 │  │  │                                 (steps, last picture), the cache of pictures, `extract_for_preview` (the one door
 │  │  │                                 of the interface to ffmpeg for a picture)
 │  │  ├─ settings.py                 ✅ preferences (JSON): ffmpeg folder, language, interface, main color,
-│  │  │                                 recent projects
+│  │  │                                 recent projects, the burner, speed and ejection of the last burn
 │  │  ├─ logs.py                     ✅ journal of the application (logging): rotating file, crash file, what runs
 │  │  └─ recovery.py                 ✅ recovery copies of unsaved changes: written, listed, read, removed
 │  │
@@ -468,10 +535,11 @@ BDStyler/
 │  │  └─ tsmuxer.py                  🔜 .meta file + execution (titles without menus)
 │  │
 │  ├─ burn/                          burning a disc image on a BD-R or a BD-RE — NO Qt import
-│  │  ├─ job.py                      ✅ Drive, Disc, BurnOptions, BurnReport, the errors; Backend: what burns on a system
+│  │  ├─ job.py                      ✅ Drive, Disc, BurnOptions, BurnReport, VerifyReport, the errors; Backend: what burns and reads on a system
 │  │  ├─ scsi.py                     ✅ a SCSI command and its answer: Transport, sense data, errors
 │  │  ├─ mmc.py                      ✅ the commands of the optical drives (MMC) and their answers, decoded
 │  │  ├─ engine.py                   ✅ the burn: examine, format a new BD-RE, write, close or flush, read back; MmcBackend
+│  │  ├─ readback.py                 ✅ the loop that reads a disc and compares it with its image, shared by the burn and `--verify-only`
 │  │  ├─ volume.py                   ✅ what a BD-RE holds, and under which name (UDF or ISO 9660 descriptors)
 │  │  ├─ windows.py                  ✅ Windows: the drives, the SCSI pass-through, the drive taken from the system
 │  │  ├─ linux.py                    ✅ Linux: /dev/sr*, SG_IO, O_EXCL, unmounting — never tried on a drive
@@ -584,13 +652,17 @@ BDStyler/
 │     ├─ size_gauge.py               ✅ the size gauge: text, hatched bar, tooltip, menu of the disc and of the
 │     │                                 quality of the video (built from `core/disc_choices.py`), lock; `StatusRoom`:
 │     │                                 out of the status bar when it has no room for it or for its message
-│     ├─ burn_dialog.py              ✅ "Burn the disc": burners, disc, speed, QThread, progress, stop, another disc
+│     ├─ burn_dialog.py              ✅ "Burn the disc": an image or a disc folder, burners, disc, speed, copies, progress, stop, another disc, check a disc
+│     ├─ burn_workers.py             ✅ its threads: the look at the drives, the burn (and the image of a folder, first), the check of a disc
+│     ├─ burn_series.py              ✅ the copies of a series (no Qt): how many are done, and when the disc of the next one is in the drive
 │     ├─ burn.py                     ✅ the tool of the system from a window: none, one that asks nothing, one that fails
 │     └─ diagnosis_dialog.py         ✅ "Diagnose a disc": folder or image, compared with the project, report
 └─ tests/                            without a display (Qt "offscreen"); see §7 for the counts
    ├─ conftest.py                      sample project, session QApplication, --run-slow option
    ├─ models/ · core/ · test_tasks.py  pure logic
    ├─ test_cli.py                      the command line: its commands, help in each language, Ctrl+C
+   ├─ cli/                             `burn` of the command line on the simulated drive: copies, verify-only,
+   │                                   a disc folder, the next disc (shared fixtures in its conftest)
    ├─ test_repository.py               the forms that "Report a problem…" opens, the links of the documents, the version
    ├─ test_android_bridge.py           the Python side of the Android application: imports, ffmpeg, language
    ├─ test_android_films_disc.py       its disc of videos: slots of the template, chapter buttons, frame rate, texts, image name
@@ -622,6 +694,7 @@ gui ─────▶ core ─────▶ models          models knows no o
  └────────────────────▶ models
                        bdmv ─▶ encoders (ffprobe, ffmpeg, runner)    encoders does not know bdmv
 gui, cli ─▶ burn                       burn knows tasks.py and i18n.py only: an image is a file to it
+gui, cli ─▶ core.folder_image          the image of a folder, which they hand to burn: folder_image never imports burn
 
 tasks.py, files.py, subtitles.py, i18n.py (leaves, without dependencies) ◀── all the others
 gui/menu_raster ─▶ bdmv.plan (types only), bdmv.menu_palette    gui/subtitle_raster ─▶ subtitles (types only)

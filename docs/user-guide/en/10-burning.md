@@ -6,7 +6,9 @@ back, and ejects it.
 > [!IMPORTANT]
 > BDStyler's burning has been tried on **Windows**, with **one** burner (an external USB LG BU40N) and
 > 25 GB discs. On macOS and Linux it has never met a real burner: there, you may prefer the
-> [burning tool of your system](#with-another-program).
+> [burning tool of your system](#with-another-program). Burning several copies, burning a folder and
+> checking a disc afterwards have been tried on the **simulated burner of the tests only**, never on a real
+> burner nor on a player.
 
 ## Which disc to buy
 
@@ -33,8 +35,9 @@ Any Blu-ray burner (a "BD-RE drive", internal or USB) should do; a DVD burner ca
 
 ## The Burn the disc dialog
 
-Open it with **Burn the disc…** at the end of a compilation, with **Disc › Burn**, or with **File › Burn
-an ISO image…** to burn an image made earlier.
+Open it with **Burn the disc…** at the end of a compilation, with **Disc › Burn an image**, or with **File ›
+Burn an ISO image…** to burn an image made earlier. To burn a disc folder instead of an image, see
+[Burning a folder](#burning-a-folder).
 
 ![The Burn the disc dialog while it writes: the burner and its blank BD-R, the speed, the verification and the ejection, the progress and the log](../../images/burn-dialog.png)
 
@@ -45,9 +48,33 @@ an ISO image…** to burn an image made earlier.
   it by itself. It says whether the disc can be burned, and why not.
 * **Speed**: **Automatic** is the fastest speed up to 2×, the safest. The others are those the burner
   announces for this disc.
+* **Copies**: how many discs to burn from the image, from 1 to 99 (see [Burning several
+  copies](#burning-several-copies)). It is 1 each time you open the dialog.
 * **Verify the disc after the burn**: the disc is read back in full and compared with the image, byte
   by byte. Keep it: it is the only proof that the disc is good.
-* **Eject the disc at the end**.
+* **Eject the disc at the end**. With several copies, the discs between two copies are always ejected;
+  this box is the choice for the last one.
+
+At the bottom, **System tool…** hands the image to the burning program of your system (see [With another
+program](#with-another-program)), **Verify a disc** reads back a disc that was burned before (see
+[Checking a disc](#checking-a-disc)), and **Burn** starts the burn.
+
+### Remembered choices
+
+The dialog finds your **burner**, your **speed** and the **ejection** of the last burn again: you do not
+choose them at each disc. They are saved when a burn starts, with your other
+[preferences](../../advanced-guide/06-files-and-settings.md#preferences-settingsjson), on this computer
+(never in the project).
+
+* If that burner is not plugged in today, the dialog picks the first one and does not forget the
+  memory: it is replaced only when you burn with another burner.
+* A speed that the disc does not offer shows as **Automatic**, and is asked again as soon as a disc offers
+  it.
+* **Verify the disc after the burn** is *not* remembered: it is ticked every time. A BD-R is written once,
+  and the read-back is the only proof that it is good, so it should not stay unticked by accident from one
+  disc to the next. Unticking it lasts for the open dialog only.
+* The [command line](../../advanced-guide/07-command-line.md#burn-burn-an-image) does not use the remembered choices, so
+  that a script does the same thing every time.
 
 Click **Burn**. BDStyler takes the burner (other programs cannot use it meanwhile), writes the image,
 closes a BD-R, reads the whole disc back, and ejects it.
@@ -56,7 +83,7 @@ closes a BD-R, reads the whole disc back, and ejects it.
 * At 2×, a full 25 GB BD-R takes about 45 minutes to write, then the verification reads it again. A
   BD-RE is written about twice as slowly.
 * **Stop the burn** stops it. A BD-R whose writing had begun is lost; a BD-RE can be burned again.
-* BDStyler refuses to quit while a disc burns.
+* BDStyler refuses to quit while a disc burns, or while a disc is checked.
 
 The dialog ends with **Done.**, **Failed.** (and why, in the log) or **Stopped.**. **Burn another disc**
 burns the same image again on a new disc.
@@ -73,6 +100,146 @@ Burners announce speeds of 4×, 6× or more. With the burner and the discs that 
 the top speed (6×) closed discs badly, and three BD-R asked to burn at 4× were refused at their very first
 sector and lost. Since version 1.0, BDStyler therefore burns at 2× at most, unless you choose another
 speed. Choose a higher one only if you know that your discs and your burner handle it.
+
+## Burning several copies
+
+Set **Copies** to the number of discs you want, and click **Burn**. BDStyler burns the first one, checks it
+(if the box is ticked) and **ejects** it, then says **Insert the next disc: copy 2 of 3** and waits. Take the
+burned disc out, put a blank one in, close the tray: the burn starts **by itself**, with the same speed and
+the same options, and so on up to the last copy. The title of the window says which copy is being burned,
+and the log notes each of them. At the end the dialog says **3 copies burned.**
+
+If the burner could not open its tray, the dialog says **Take out the burned disc, then insert the next
+one** instead: take the disc out by hand.
+
+While it waits, the **Burn copy 2 of 3** button is grey and the **Stop the series** button gives up the
+copies that are left (the ones already burned are good). Closing the dialog does the same, without any
+question, as nothing is being written.
+
+### How BDStyler knows that you changed the disc
+
+A burner never says "this is another disc". BDStyler looks at it every two seconds, and takes a disc for the
+next copy only once it has **proof** that the disc was changed since the last one was burned:
+
+* the burner was seen **empty** (tray open, or no disc) at some moment since then; or
+* the disc is of **another make** than the one just burned (its media code is different).
+
+So the disc that was just burned and that you put back at once is never burned again by mistake: a closed
+BD-R is refused as already burned, and a BD-RE (which could be erased) is left alone, with the text **The
+disc in the burner was not changed**. Open the tray, take the disc out, put the next one in.
+
+Three limits follow from this:
+
+* If you swap the disc in less than two seconds for another of the **same make**, BDStyler has not seen the
+  tray open and does not know: it says **The disc in the burner was not changed** until it has seen the
+  burner empty. Open the tray, wait a moment, close it on the new disc.
+* **A BD-RE that you take out and put back counts as another disc**: its tray was seen open, and nothing on
+  the disc says that it holds the copy that was just burned. It is then written again with the same image,
+  after the usual **Erase the disc?** question. Take care not to put the same BD-RE back.
+* A BD-RE that holds data is asked about, as for any burn: answer **No** and BDStyler leaves the disc
+  alone and goes on waiting for another one; it does not ask again about the same disc, only about one that
+  was out of the burner and came back.
+
+The other rules of a series:
+
+* A copy that **fails** (the check finds a difference, the burner stops answering, the disc cannot be
+  closed) ends the series, and the dialog says **Copies burned: 1 of 3**. The next disc is not burned by
+  itself: you choose what to do. A disc that the burner could not close does not count as a copy.
+* **Stop the burn** during a copy ends the series too.
+* The disc folder is written as an ISO image **once**, for the first copy, and kept for the next ones; it
+  is erased when the series ends, whatever the end (see [Burning a folder](#burning-a-folder)).
+* Your burner, speed and ejection are remembered from the **first** copy, as for a single burn: the
+  ejection that a series forces between two copies is not what is saved. The number of copies is not
+  remembered.
+* **Verify a disc** is not offered while the series waits for its next disc.
+* **macOS**: the system does not say what the disc is, so BDStyler cannot see that it was changed. **Copies**
+  is grey there: burn the discs one by one, with **Burn another disc**.
+* This has been tried on the simulated burner only, not on a real one.
+
+From the command line, [`bdstyler-cli burn --copies`](../../advanced-guide/07-command-line.md#--copies-several-discs-in-a-row)
+does the same, and stops at the first copy that fails. [The burning
+engine](../../advanced-guide/09-burning-engine.md#between-two-copies) tells why the media code alone is not enough.
+
+## Checking a disc
+
+**Verify a disc** reads the disc that is in the burner from its first sector and compares it with the image,
+byte by byte, as the check that ends a burn does. **Nothing is written to the disc.** Use it to look again at
+a disc, days later, in another burner, or when you burned without ticking **Verify the disc after the
+burn**.
+
+The button is available when the dialog holds an **ISO image** and the burner holds a disc that has
+something on it: a BD-R that was burned, or a BD-RE that is not empty. Otherwise it is grey, and its tooltip
+says why:
+
+| What the burner holds | Why the button is grey |
+|---|---|
+| a blank disc | there is nothing to check |
+| no disc, or a disc that is not ready yet | put the disc in, or wait: the burner is looking at it |
+| a disc that is not a BD-R or a BD-RE | BDStyler burns and checks only those two kinds |
+| a disc folder instead of an image | the image that was burned is erased when the burn ends, and an image written again later is not identical to the first (each carries the time it was made, to the second): compare a disc with the ISO image, or tick **Verify the disc after the burn** |
+| macOS | macOS does not read a disc without burning it |
+| a series that waits for its next disc | the button is hidden: the next disc is the one to burn |
+
+While it checks, the progress shows what is read, **Stop the verification** stops it **at once**, with no
+question as nothing is at stake, and closing the dialog does the same. BDStyler refuses to quit while a disc
+is checked, and no other look at the burner happens meanwhile. At the end:
+
+* **Disc verified: it is identical to the image.** The disc is ejected if **Eject the disc at the end** is
+  ticked; it is then no longer in the burner.
+* A **difference** is named with its sector (**The burned disc differs from the image at sector 10**): the
+  disc is not ejected, it stays there for you to look at. A disc that cannot be read says where.
+* A **BD-RE** is compared on the length of the image only, whatever else it holds, and the verdict says so:
+  **Disc verified: the image (1.80 GB) is found identical on the disc, which holds 23.65 GB; the rest was
+  not compared.** The same words are used for any disc that holds more than its image (apart from the
+  padding of the last block): only the image was proved, not what follows it.
+
+A check changes none of your remembered choices. It is the same check as [`bdstyler-cli burn
+--verify-only`](../../advanced-guide/07-command-line.md#--verify-only-check-a-disc-without-burning), and, like
+it, has been tried on the simulated burner only.
+
+## Burning a folder
+
+A disc folder, the one that holds `BDMV` (the folder of a compilation, or any disc folder made another way),
+can be burned without its ISO image: **File › Burn a disc folder…** asks for the folder, **Disc › Burn a
+folder** does the same in the ribbon, and **Burn the disc…** at the end of a compilation that made no ISO
+image burns the disc folder it has just written. A folder that holds no `BDMV` is refused, and the dialog
+says so.
+
+The dialog is the same, with **Folder:** in place of **Image:** and the size of the folder. Behind it,
+BDStyler does one thing more:
+
+1. It writes the **ISO image** of the folder, in a temporary directory (`bdstyler-image-…`) beside the
+   folder if that disk has the room, or else in the temporary folder of the system. The burner is not
+   touched yet, and **Stop the burn** stops this part too.
+2. It burns that image, and reads the disc back, as for any image.
+3. It **erases the image**, whatever the end: done, failed or stopped. If a file cannot be erased (a virus
+   scanner may hold it for a moment on Windows), the dialog names it for you to erase.
+
+What to know:
+
+* **Disk space and time.** The image is as big as what the disc holds, up to 25 GB (or 50): the disk
+  needs that room for the time of the burn, and for a full disc, writing the image takes minutes before
+  the burner starts. The dialog says how much room is missing, if there is not enough.
+* **What the check proves.** The read-back compares the disc with *that image*: it proves the burn, as for
+  an image. Images that BDStyler writes from the same folder at different times are not identical (each
+  carries the time it was made, to the second), so the folder cannot be compared again with a disc
+  afterwards, and **a disc burned from a folder cannot be checked later**: **Verify a disc** is grey for
+  a folder, and
+  `bdstyler-cli burn --verify-only` takes an image. To keep the means of checking a disc later, compile
+  with its ISO image and keep the image.
+* **A BD-RE that holds something.** BDStyler asks before it erases it, *before* writing the image. When
+  the image is ready, it looks at the disc again: if another disc has been put in meanwhile, it writes
+  nothing and says so; start again.
+* **Burn another disc** writes the image again for the next disc: two discs burned that way carry the
+  same files, but are not necessarily identical byte for byte (the image carries the time it was made). For several copies of one image, set **Copies**, or use
+  [`bdstyler-cli burn --copies`](../../advanced-guide/07-command-line.md#a-disc-folder-instead-of-an-image):
+  the image is written once, for the first copy, and erased when the series ends.
+* **System tool…** is off for a folder, as the tools of the system take an image. Compile with the ISO
+  image, or run `bdstyler-cli burn --system-tool FOLDER`, which writes the image beside the folder and
+  keeps it for the tool: you erase it afterwards.
+* BDStyler refuses to quit while the image is written, as while the disc burns or is checked.
+* This has been tried on the simulated drive only: **no disc has been burned from a folder on a real
+  burner yet**, and none has been tried on a player.
 
 ## With another program
 

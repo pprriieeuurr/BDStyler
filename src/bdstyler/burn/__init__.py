@@ -1,11 +1,14 @@
 """Burning a disc image on a Blu-ray disc, from BDStyler itself.
 
 * :mod:`.job`: what a burn is asked and what it answers — the drive, its disc, the options, the
-  report, the errors — and :class:`~.job.Backend`, what burns on one system;
+  report, the errors, and what tells that another disc was put in between two copies — and
+  :class:`~.job.Backend`, what burns and checks on one system;
 * :mod:`.scsi`, :mod:`.mmc`: the SCSI commands of the optical drives, and what they answer;
 * :mod:`.engine`: the burn of a BD-R or of a BD-RE with those commands, the same on every
   system that lets BDStyler command a drive — Windows (:mod:`.windows`) and Linux
   (:mod:`.linux`);
+* :mod:`.readback`: the disc read again and compared with its image — the check that ends a
+  burn, and the check of a disc burned before, which writes nothing;
 * :mod:`.volume`: what a BD-RE holds, asked before it is written over;
 * :mod:`.macos`: on macOS, the burn by ``hdiutil``, started and followed;
 * :mod:`.simulator`: a drive in memory, for the tests and the demonstrations;
@@ -27,8 +30,15 @@ from .job import (
     Disc,
     DiscState,
     Drive,
+    MediaChange,
+    VerifyCancelled,
+    VerifyReport,
     automatic_speed,
+    find_drive,
+    format_duration,
     format_speed,
+    next_disc_ok,
+    why_not_next,
 )
 
 __all__ = [
@@ -40,10 +50,17 @@ __all__ = [
     "Disc",
     "DiscState",
     "Drive",
+    "MediaChange",
+    "VerifyCancelled",
+    "VerifyReport",
     "automatic_speed",
     "backend",
     "backend_name",
+    "find_drive",
+    "format_duration",
     "format_speed",
+    "next_disc_ok",
+    "why_not_next",
 ]
 
 

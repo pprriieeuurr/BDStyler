@@ -960,26 +960,16 @@ msgid_plural "{count} tranches illisibles"
 msgstr[0] "{count} slice ilegible"
 msgstr[1] "{count} slices ilegibles"
 
-#: bdstyler/burn/engine.py bdstyler/burn/macos.py
-#, python-brace-format
-msgid "L'image « {path} » est illisible : {error}"
-msgstr "La imagen «{path}» no se puede leer: {error}"
-
-#: bdstyler/burn/engine.py
-#, python-brace-format
-msgid "L'image « {path} » est vide."
-msgstr "La imagen «{path}» está vacía."
-
-#: bdstyler/burn/engine.py
+#: bdstyler/burn/engine.py bdstyler/burn/readback.py
 msgid "Préparation du graveur…"
 msgstr "Preparando la grabadora…"
 
-#: bdstyler/burn/engine.py
+#: bdstyler/burn/engine.py bdstyler/burn/readback.py
 #, python-brace-format
 msgid "Le graveur a refusé une commande : {detail}."
 msgstr "La grabadora ha rechazado una orden: {detail}."
 
-#: bdstyler/burn/engine.py
+#: bdstyler/burn/engine.py bdstyler/burn/readback.py
 #, python-brace-format
 msgid "Le graveur ne répond plus : {detail}."
 msgstr "La grabadora ya no responde: {detail}."
@@ -1089,42 +1079,17 @@ msgstr ""
 "No se ha podido cerrar el disco: {detail}. Probablemente sea inutilizable."
 
 #: bdstyler/burn/engine.py
-msgid "Vérification du disque…"
-msgstr "Comprobando el disco…"
-
-#: bdstyler/burn/engine.py
-#, python-brace-format
-msgid ""
-"Le disque gravé ne se relit pas au secteur {sector} : {detail}. Il ne faut "
-"pas s'y fier."
-msgstr ""
-"El disco grabado no se puede releer en el sector {sector}: {detail}. No hay "
-"que fiarse de él."
-
-#: bdstyler/burn/engine.py
-#, python-brace-format
-msgid ""
-"Le disque gravé diffère de l'image au secteur {sector} : il ne faut pas s'y "
-"fier."
-msgstr ""
-"El disco grabado difiere de la imagen en el sector {sector}: no hay que "
-"fiarse de él."
-
-#: bdstyler/burn/engine.py
-#, python-brace-format
-msgid "Vérification : {done} sur {total}"
-msgstr "Comprobación: {done} de {total}"
-
-#: bdstyler/burn/engine.py
 #, python-brace-format
 msgid ""
 "Le disque est gravé, mais le graveur ne le relit pas tant qu'il n'a pas été "
-"rechargé ({detail}) : il n'a pas été vérifié. Sortez-le, remettez-le, et "
-"contrôlez-le avant de vous y fier."
+"rechargé ({detail}) : il n'a pas été vérifié. Sortez-le, remettez-le, puis "
+"contrôlez-le avec « Vérifier un disque » (fenêtre de gravure) ou « "
+"bdstyler-cli burn IMAGE --verify-only » avant de vous y fier."
 msgstr ""
 "El disco está grabado, pero la grabadora no lo lee hasta que se vuelva a "
 "cargar ({detail}): no se ha comprobado. Sácalo, vuelve a ponerlo y "
-"compruébalo antes de fiarte de él."
+"compruébalo después con «Comprobar un disco» (ventana de grabación) o con "
+"«bdstyler-cli burn IMAGE --verify-only» antes de fiarte de él."
 
 #: bdstyler/burn/engine.py
 msgid "Refermez le tiroir du graveur : le disque va être vérifié."
@@ -1137,21 +1102,7 @@ msgid ""
 msgstr ""
 "La imagen ha cambiado durante la grabación: termina en el sector {sector}."
 
-#: bdstyler/burn/engine.py
-#, python-brace-format
-msgid ""
-"Le graveur « {drive} » est utilisé par un autre programme, ou des fichiers "
-"de son disque sont ouverts : fermez-les, puis recommencez."
-msgstr ""
-"La grabadora «{drive}» está siendo usada por otro programa, o hay archivos "
-"de su disco abiertos: ciérralos y vuelve a intentarlo."
-
-#: bdstyler/burn/engine.py
-#, python-brace-format
-msgid "Le système refuse l'accès au graveur « {drive} » : {detail}"
-msgstr "El sistema deniega el acceso a la grabadora «{drive}»: {detail}"
-
-#: bdstyler/burn/engine.py
+#: bdstyler/burn/engine.py bdstyler/burn/readback.py
 #, python-brace-format
 msgid "Le graveur « {drive} » ne répond pas : {detail}"
 msgstr "La grabadora «{drive}» no responde: {detail}"
@@ -1234,6 +1185,14 @@ msgid "Le système vérifiera le disque au moment de graver."
 msgstr "El sistema comprobará el disco en el momento de grabar."
 
 #: bdstyler/burn/job.py
+msgid ""
+"Le disque du graveur n'a pas été changé : ouvrez le tiroir, retirez le "
+"disque gravé, puis insérez le suivant."
+msgstr ""
+"El disco de la grabadora no se ha cambiado: abre la bandeja, saca el disco "
+"grabado y luego inserta el siguiente."
+
+#: bdstyler/burn/job.py
 msgid "Disque gravé et vérifié : il est identique à l'image."
 msgstr "Disco grabado y comprobado: es idéntico a la imagen."
 
@@ -1249,6 +1208,19 @@ msgid ""
 msgstr ""
 "{summary} Sin embargo, la grabadora no ha podido cerrar el disco: algunos "
 "reproductores pueden rechazarlo."
+
+#: bdstyler/burn/job.py
+#, python-brace-format
+msgid ""
+"Disque vérifié : l'image ({image}) se retrouve à l'identique sur le disque, "
+"qui contient {disc} ; le reste n'a pas été comparé."
+msgstr ""
+"Disco comprobado: la imagen ({image}) está idéntica en el disco, que "
+"contiene {disc}; el resto no se ha comparado."
+
+#: bdstyler/burn/job.py
+msgid "Disque vérifié : il est identique à l'image."
+msgstr "Disco comprobado: es idéntico a la imagen."
 
 #: bdstyler/burn/job.py
 #, python-brace-format
@@ -1281,6 +1253,12 @@ msgstr ""
 msgid "Gravure annulée avant d'écrire : le disque n'a pas été touché."
 msgstr "Grabación cancelada antes de escribir: no se ha tocado el disco."
 
+#: bdstyler/burn/job.py
+msgid ""
+"Vérification interrompue : rien n'a été écrit, le disque n'a pas été touché."
+msgstr ""
+"Comprobación interrumpida: no se ha escrito nada, no se ha tocado el disco."
+
 #: bdstyler/burn/linux.py
 #, python-brace-format
 msgid ""
@@ -1289,6 +1267,11 @@ msgid ""
 msgstr ""
 "{message} (tu cuenta debe tener permiso para escribir en este dispositivo: "
 "suele ser el grupo «cdrom»)"
+
+#: bdstyler/burn/macos.py bdstyler/burn/readback.py
+#, python-brace-format
+msgid "L'image « {path} » est illisible : {error}"
+msgstr "La imagen «{path}» no se puede leer: {error}"
 
 #: bdstyler/burn/macos.py
 msgid "hdiutil, l'outil de gravure de macOS, est introuvable."
@@ -1310,8 +1293,91 @@ msgid "hdiutil n'a pas gravé le disque (code {code}) : {detail}"
 msgstr "hdiutil no ha grabado el disco (código {code}): {detail}"
 
 #: bdstyler/burn/macos.py
+msgid ""
+"macOS ne relit pas un disque sans le graver : hdiutil ne vérifie un disque "
+"que pendant la gravure, quand la vérification est demandée."
+msgstr ""
+"macOS no relee un disco sin grabarlo: hdiutil solo comprueba un disco "
+"durante la grabación, cuando se pide la comprobación."
+
+#: bdstyler/burn/macos.py
 msgid "Gravure par hdiutil…"
 msgstr "Grabación con hdiutil…"
+
+#: bdstyler/burn/readback.py
+#, python-brace-format
+msgid "L'image « {path} » est vide."
+msgstr "La imagen «{path}» está vacía."
+
+#: bdstyler/burn/readback.py
+msgid "Vérification du disque…"
+msgstr "Comprobando el disco…"
+
+#: bdstyler/burn/readback.py
+#, python-brace-format
+msgid ""
+"Le disque gravé ne se relit pas au secteur {sector} : {detail}. Il ne faut "
+"pas s'y fier."
+msgstr ""
+"El disco grabado no se puede releer en el sector {sector}: {detail}. No hay "
+"que fiarse de él."
+
+#: bdstyler/burn/readback.py
+#, python-brace-format
+msgid ""
+"Le disque gravé diffère de l'image au secteur {sector} : il ne faut pas s'y "
+"fier."
+msgstr ""
+"El disco grabado difiere de la imagen en el sector {sector}: no hay que "
+"fiarse de él."
+
+#: bdstyler/burn/readback.py
+#, python-brace-format
+msgid "Vérification : {done} sur {total}"
+msgstr "Comprobación: {done} de {total}"
+
+#: bdstyler/burn/readback.py
+#, python-brace-format
+msgid ""
+"Le graveur « {drive} » est utilisé par un autre programme, ou des fichiers "
+"de son disque sont ouverts : fermez-les, puis recommencez."
+msgstr ""
+"La grabadora «{drive}» está siendo usada por otro programa, o hay archivos "
+"de su disco abiertos: ciérralos y vuelve a intentarlo."
+
+#: bdstyler/burn/readback.py
+#, python-brace-format
+msgid "Le système refuse l'accès au graveur « {drive} » : {detail}"
+msgstr "El sistema deniega el acceso a la grabadora «{drive}»: {detail}"
+
+#: bdstyler/burn/readback.py
+#, python-brace-format
+msgid ""
+"Le disque contient {disc}, moins que l'image ({image}) : ce n'est pas le "
+"disque de cette image."
+msgstr ""
+"El disco contiene {disc}, menos que la imagen ({image}): no es el disco de "
+"esta imagen."
+
+#: bdstyler/burn/readback.py bdstyler/gui/burn_dialog.py
+msgid "Le disque du graveur est vierge : il n'y a rien à vérifier."
+msgstr "El disco de la grabadora está virgen: no hay nada que comprobar."
+
+#: bdstyler/burn/readback.py
+#, python-brace-format
+msgid ""
+"L'image a changé pendant la vérification : elle s'arrête au secteur {sector}."
+msgstr ""
+"La imagen cambió durante la comprobación: termina en el sector {sector}."
+
+#: bdstyler/burn/readback.py
+#, python-brace-format
+msgid ""
+"Le graveur ne relit pas ce disque ({detail}). Sortez-le, remettez-le, puis "
+"recommencez la vérification."
+msgstr ""
+"La grabadora no relee este disco ({detail}). Sácalo, vuelve a ponerlo y "
+"repite la comprobación."
 
 #: bdstyler/burn/system_tool.py
 msgid ""
@@ -1508,8 +1574,8 @@ msgid "compare le dossier du disque à ce que demande ce projet"
 msgstr "compara la carpeta del disco con lo que pide este proyecto"
 
 #: bdstyler/cli.py
-msgid "grave une image ISO sur un BD-R ou un BD-RE"
-msgstr "graba una imagen ISO en un BD-R o un BD-RE"
+msgid "grave une image ISO, ou un dossier de disque, sur un BD-R ou un BD-RE"
+msgstr "graba una imagen ISO, o una carpeta de disco, en un BD-R o un BD-RE"
 
 #: bdstyler/cli.py
 msgid ""
@@ -1520,10 +1586,16 @@ msgid ""
 "--drive, le graveur est celui qui contient un disque à graver ; sans "
 "--speed, la vitesse est prudente (2× au plus). Ctrl+C arrête la gravure : un "
 "BD-R dont l'écriture a commencé est perdu, un BD-RE peut être gravé à "
-"nouveau. --system-tool ouvre à la place l'outil de gravure du système sur "
-"l'image et rend la main aussitôt. Code de sortie : 0 si le disque est gravé, "
-"1 si la gravure échoue ou est impossible, 2 si l'image ou le graveur est "
-"introuvable, 130 si elle est interrompue."
+"nouveau. Un dossier de disque (celui qui contient BDMV) est d'abord écrit en "
+"image ISO temporaire, effacée à la fin : il faut de la place pour une image "
+"entière. --copies grave plusieurs disques à la suite : chacun est éjecté, "
+"puis le graveur attend un autre disque. --system-tool ouvre à la place "
+"l'outil de gravure du système sur l'image et rend la main aussitôt ; l'image "
+"d'un dossier est alors gardée à côté de lui, à effacer ensuite. "
+"--verify-only ne grave rien : il relit un disque déjà gravé et le compare à "
+"l'image. Code de sortie : 0 si le disque est gravé (ou identique à l'image), "
+"1 si la gravure ou la vérification échoue ou est impossible, 2 si l'image ou "
+"le graveur est introuvable, 130 si elle est interrompue."
 msgstr ""
 "Graba una imagen ISO en un BD-R virgen o un BD-RE, como «Grabar el disco»: "
 "la imagen se escribe, el disco se relee entero y se compara con la imagen, y "
@@ -1531,15 +1603,24 @@ msgstr ""
 "un BD-RE con datos solo se borra con --overwrite. Sin --drive, la grabadora "
 "es la que contiene un disco para grabar; sin --speed, la velocidad es "
 "prudente (2× como máximo). Ctrl+C detiene la grabación: un BD-R cuya "
-"escritura ha empezado se pierde, un BD-RE se puede volver a grabar. "
-"--system-tool abre en su lugar la herramienta de grabación del sistema con "
-"la imagen y vuelve de inmediato. Código de salida: 0 si el disco se ha "
-"grabado, 1 si la grabación falla o es imposible, 2 si no se encuentra la "
+"escritura ha empezado se pierde, un BD-RE se puede volver a grabar. Una "
+"carpeta de disco (la que contiene BDMV) se escribe primero como imagen ISO "
+"temporal, que se borra al final: hace falta sitio para una imagen entera. "
+"--copies graba varios discos seguidos: cada uno se expulsa y la grabadora "
+"espera otro disco. --system-tool abre en su lugar la herramienta de "
+"grabación del sistema con la imagen y vuelve de inmediato; la imagen de una "
+"carpeta se conserva entonces a su lado, para borrarla después. --verify-only "
+"no graba nada: relee un disco ya grabado y lo compara con la imagen. Código "
+"de salida: 0 si el disco se ha grabado (o es idéntico a la imagen), 1 si la "
+"grabación o la comprobación falla o es imposible, 2 si no se encuentra la "
 "imagen o la grabadora, 130 si se interrumpe."
 
 #: bdstyler/cli.py
-msgid "image ISO du disque à graver"
-msgstr "imagen ISO del disco que se va a grabar"
+msgid ""
+"image ISO du disque à graver, ou dossier du disque (celui qui contient BDMV)"
+msgstr ""
+"imagen ISO del disco que se va a grabar, o carpeta del disco (la que "
+"contiene BDMV)"
 
 #: bdstyler/cli.py
 msgid "GRAVEUR"
@@ -1573,6 +1654,19 @@ msgid "efface un BD-RE qui contient des données, et le grave"
 msgstr "borra un BD-RE con datos y lo graba"
 
 #: bdstyler/cli.py
+msgid "NOMBRE"
+msgstr "NÚMERO"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"grave l'image sur ce nombre de disques (1 à {maximum}) : chaque disque est "
+"éjecté, puis le graveur attend qu'on en insère un autre"
+msgstr ""
+"graba la imagen en este número de discos (1 a {maximum}): cada disco se "
+"expulsa y la grabadora espera a que se inserte otro"
+
+#: bdstyler/cli.py
 msgid "nomme les graveurs de la machine et leur disque, et s'arrête"
 msgstr "nombra las grabadoras de la máquina y su disco, y termina"
 
@@ -1581,6 +1675,14 @@ msgid "ouvre l'outil de gravure du système sur l'image, au lieu de la graver"
 msgstr ""
 "abre la herramienta de grabación del sistema con la imagen, en lugar de "
 "grabarla"
+
+#: bdstyler/cli.py
+msgid ""
+"relit un disque déjà gravé et le compare à l'image, sans rien écrire : seuls "
+"--drive et --no-eject s'y ajoutent"
+msgstr ""
+"relee un disco ya grabado y lo compara con la imagen, sin escribir nada: "
+"solo se le añaden --drive y --no-eject"
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -1644,6 +1746,14 @@ msgstr "no se encuentra la imagen «{path}»"
 
 #: bdstyler/cli.py
 msgid ""
+"--copies est incompatible avec --system-tool : l'outil du système grave un "
+"disque à la fois"
+msgstr ""
+"--copies es incompatible con --system-tool: la herramienta del sistema graba "
+"un disco cada vez"
+
+#: bdstyler/cli.py
+msgid ""
 "BDStyler ne grave pas lui-même sur ce système : --system-tool ouvre l'outil "
 "de gravure du système."
 msgstr ""
@@ -1660,10 +1770,45 @@ msgstr "Grabadora: {drive}"
 msgid "Disque : {disc}"
 msgstr "Disco: {disc}"
 
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Dossier : {name}"
+msgstr "Carpeta: {name}"
+
 #: bdstyler/cli.py bdstyler/gui/burn_dialog.py
 #, python-brace-format
 msgid "Image : {name} ({size})"
 msgstr "Imagen: {name} ({size})"
+
+#: bdstyler/cli.py
+msgid ""
+"Ce système ne laisse pas BDStyler regarder le disque du graveur : il ne peut "
+"pas voir que le disque a été changé entre deux copies. Gravez une copie à la "
+"fois."
+msgstr ""
+"Este sistema no deja que BDStyler mire el disco de la grabadora: no puede "
+"ver que el disco se haya cambiado entre dos copias. Graba una copia cada vez."
+
+#: bdstyler/cli.py
+msgid ""
+"Remarque : les disques sont éjectés entre les copies, pour être changés ; "
+"--no-eject ne vaut que pour la dernière."
+msgstr ""
+"Nota: los discos se expulsan entre las copias para cambiarlos; --no-eject "
+"solo vale para la última."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"--verify-only compare un disque avec une image ISO : « {path} » est un "
+"dossier"
+msgstr ""
+"--verify-only compara un disco con una imagen ISO: «{path}» es una carpeta"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Image temporaire : {name} ({size})"
+msgstr "Imagen temporal: {name} ({size})"
 
 #: bdstyler/cli.py
 msgid ""
@@ -1674,8 +1819,65 @@ msgstr ""
 "grabar."
 
 #: bdstyler/cli.py
+#, python-brace-format
+msgid "nombre de copies « {copies} » incompris : un entier de 1 à {maximum}"
+msgstr ""
+"número de copias «{copies}» no entendido: un número entero de 1 a {maximum}"
+
+#: bdstyler/cli.py
 msgid "Gravure interrompue."
 msgstr "Grabación interrumpida."
+
+#: bdstyler/cli.py bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "{count} copie gravée."
+msgid_plural "{count} copies gravées."
+msgstr[0] "{count} copia grabada."
+msgstr[1] "{count} copias grabadas."
+
+#: bdstyler/cli.py bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "Copies gravées : {done} sur {total}"
+msgstr "Copias grabadas: {done} de {total}"
+
+#: bdstyler/cli.py bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "Copie {number} sur {total}."
+msgstr "Copia {number} de {total}."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Insérez le disque suivant (copie {number} sur {total})."
+msgstr "Inserta el disco siguiente (copia {number} de {total})."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"Le graveur n'a pas ouvert son tiroir : retirez le disque gravé, puis insérez "
+"le disque suivant (copie {number} sur {total})."
+msgstr ""
+"La grabadora no ha abierto su bandeja: saca el disco grabado y luego inserta "
+"el disco siguiente (copia {number} de {total})."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "option incompatible avec --verify-only : {options}"
+msgid_plural "options incompatibles avec --verify-only : {options}"
+msgstr[0] "opción incompatible con --verify-only: {options}"
+msgstr[1] "opciones incompatibles con --verify-only: {options}"
+
+#: bdstyler/cli.py
+msgid "BDStyler ne relit pas de disque lui-même sur ce système."
+msgstr "BDStyler no relee discos por sí mismo en este sistema."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"L'image « {path} » reste à côté du dossier : BDStyler ne sait pas quand "
+"l'outil a fini de la lire, effacez-la une fois le disque gravé."
+msgstr ""
+"La imagen «{path}» se queda junto a la carpeta: BDStyler no sabe cuándo ha "
+"terminado la herramienta de leerla; bórrala una vez grabado el disco."
 
 #: bdstyler/cli.py bdstyler/gui/burn_dialog.py
 msgid "Aucun graveur n'a été trouvé."
@@ -2139,6 +2341,85 @@ msgstr "Blancos"
 #: bdstyler/core/disc_choices.py
 msgid "Jaunes"
 msgstr "Amarillos"
+
+#: bdstyler/core/folder_image.py bdstyler/encoders/iso.py
+#, python-brace-format
+msgid "« {folder} » ne contient pas de dossier BDMV."
+msgstr "«{folder}» no contiene ninguna carpeta BDMV."
+
+#: bdstyler/core/folder_image.py
+#, python-brace-format
+msgid "L'image temporaire n'a pas pu être effacée : effacez {paths} vous-même."
+msgstr "No se ha podido borrar la imagen temporal: borra {paths} tú mismo."
+
+#: bdstyler/core/folder_image.py
+#, python-brace-format
+msgid "« {path} »"
+msgstr "«{path}»"
+
+#: bdstyler/core/folder_image.py
+#, python-brace-format
+msgid ""
+"L'image du disque ne peut être écrite nulle part : le dossier qui contient « "
+"{folder} » et le dossier temporaire du système sont dans ce dossier, et "
+"l'image en ferait partie."
+msgstr ""
+"La imagen del disco no se puede escribir en ningún sitio: la carpeta que "
+"contiene «{folder}» y la carpeta temporal del sistema están dentro de esa "
+"carpeta, y la imagen pasaría a formar parte de ella."
+
+#: bdstyler/core/folder_image.py
+#, python-brace-format
+msgid "L'image temporaire du disque ne peut pas être écrite : {error}"
+msgstr "La imagen temporal del disco no se puede escribir: {error}"
+
+#: bdstyler/core/folder_image.py
+#, python-brace-format
+msgid ""
+"Pas assez de place pour l'image du disque : il en faut au moins {needed}, et "
+"le volume qui en a le plus n'a que {free} de libre."
+msgstr ""
+"No hay espacio suficiente para la imagen del disco: hacen falta al menos "
+"{needed}, y el volumen con más espacio solo tiene {free} libres."
+
+#: bdstyler/core/folder_image.py
+#, python-brace-format
+msgid ""
+"L'image du disque ne peut pas être écrite dans « {destination} » : elle "
+"ferait partie du disque qu'elle contient. Gravez sans l'outil du système, ou "
+"copiez le disque dans un dossier."
+msgstr ""
+"La imagen del disco no se puede escribir en «{destination}»: pasaría a "
+"formar parte del disco que contiene. Graba sin la herramienta del sistema, o "
+"copia el disco en una carpeta."
+
+#: bdstyler/core/folder_image.py
+#, python-brace-format
+msgid ""
+"Pas assez de place pour l'image du disque : il en faut au moins {needed}, et "
+"le volume de « {path} » n'a que {free} de libre."
+msgstr ""
+"No hay espacio suficiente para la imagen del disco: hacen falta al menos "
+"{needed}, y el volumen de «{path}» solo tiene {free} libres."
+
+#: bdstyler/core/folder_image.py
+#, python-brace-format
+msgid "Le dossier « {folder} » ne peut pas être lu : {error}"
+msgstr "No se puede leer la carpeta «{folder}»: {error}"
+
+#: bdstyler/core/folder_image.py
+#, python-brace-format
+msgid ""
+"Le nom « {path} » ne peut pas être écrit dans l'image : il n'est pas en "
+"Unicode valide (un nom d'une vieille archive ?). Renommez-le."
+msgstr ""
+"El nombre «{path}» no se puede escribir en la imagen: no es Unicode válido "
+"(¿un nombre de un archivo antiguo?). Renómbralo."
+
+#: bdstyler/core/folder_image.py
+#, python-brace-format
+msgid "L'image ISO temporaire n'a pas pu être écrite : {error}"
+msgstr "No se ha podido escribir la imagen ISO temporal: {error}"
 
 #: bdstyler/core/frames.py
 msgid "Ce titre attend encore sa vidéo."
@@ -3431,11 +3712,6 @@ msgstr "la biblioteca de Python «udfkit» (pip install \"bdstyler[udfkit]\")"
 
 #: bdstyler/encoders/iso.py
 #, python-brace-format
-msgid "« {folder} » ne contient pas de dossier BDMV."
-msgstr "«{folder}» no contiene ninguna carpeta BDMV."
-
-#: bdstyler/encoders/iso.py
-#, python-brace-format
 msgid "L'image « {out_iso} » existe déjà."
 msgstr "La imagen «{out_iso}» ya existe."
 
@@ -3589,6 +3865,18 @@ msgid ""
 msgstr ""
 "Grabar una imagen ISO en un BD-R o un BD-RE, la de un disco compilado por "
 "ejemplo"
+
+#: bdstyler/gui/actions.py
+msgid "Graver un dossier de d&isque…"
+msgstr "Gra&bar una carpeta de disco…"
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Graver sur un BD-R ou un BD-RE un dossier de disque (celui qui contient "
+"BDMV) : BDStyler en écrit d'abord l'image ISO, puis l'efface"
+msgstr ""
+"Grabar en un BD-R o un BD-RE una carpeta de disco (la que contiene BDMV): "
+"BDStyler escribe primero su imagen ISO y luego la borra"
 
 #: bdstyler/gui/actions.py
 msgid "&Quitter"
@@ -3938,17 +4226,37 @@ msgstr ""
 "disco en la grabadora. ¿Grabar la imagen «{image}»?"
 
 #: bdstyler/gui/burn.py
+msgid ""
+"BDStyler ne grave pas lui-même sur ce système, et l'outil de gravure du "
+"système ne grave qu'une image ISO, pas un dossier. Compilez le disque avec "
+"son image ISO, ou lancez « bdstyler-cli burn --system-tool » sur le dossier "
+": il en fait une image à côté de lui."
+msgstr ""
+"BDStyler no graba por sí mismo en este sistema, y la herramienta de "
+"grabación del sistema solo graba una imagen ISO, no una carpeta. Compila el "
+"disco con su imagen ISO, o ejecuta «bdstyler-cli burn --system-tool» sobre "
+"la carpeta: crea una imagen a su lado."
+
+#: bdstyler/gui/burn.py
 msgid "Graver le disque"
 msgstr "Grabar el disco"
 
 #: bdstyler/gui/burn_dialog.py
-msgid "Erreur interne en interrogeant le graveur (détails dans le journal)."
-msgstr "Error interno al consultar la grabadora (detalles en el registro)."
+#, python-brace-format
+msgid "Dossier : {name} (≈ {size}, image ISO temporaire)"
+msgstr "Carpeta: {name} (≈ {size}, imagen ISO temporal)"
 
 #: bdstyler/gui/burn_dialog.py
-#, python-brace-format
-msgid "Graver le disque — {name}"
-msgstr "Grabar el disco — {name}"
+msgid ""
+"Le dossier est d'abord écrit en image ISO dans un dossier temporaire, effacé "
+"à la fin de la gravure : il faut de la place pour une image entière, et la "
+"gravure ne commence qu'une fois l'image écrite (plusieurs minutes pour un "
+"disque plein)."
+msgstr ""
+"La carpeta se escribe primero como imagen ISO en una carpeta temporal, que "
+"se borra al final de la grabación: hace falta espacio para una imagen "
+"entera, y la grabación solo empieza cuando la imagen está escrita (varios "
+"minutos para un disco lleno)."
 
 #: bdstyler/gui/burn_dialog.py
 msgid "Graveur"
@@ -3992,6 +4300,10 @@ msgid "Vitesse :"
 msgstr "Velocidad:"
 
 #: bdstyler/gui/burn_dialog.py
+msgid "Copies :"
+msgstr "Copias:"
+
+#: bdstyler/gui/burn_dialog.py
 msgid "Vérifier le disque après la gravure"
 msgstr "Comprobar el disco después de la grabación"
 
@@ -4025,13 +4337,27 @@ msgstr "Herramienta del sistema…"
 
 #: bdstyler/gui/burn_dialog.py
 msgid ""
+"L'outil de gravure du système grave une image ISO : un dossier ne peut pas "
+"lui être confié d'ici. Compilez le disque avec son image ISO, ou utilisez « "
+"bdstyler-cli burn --system-tool »."
+msgstr ""
+"La herramienta de grabación del sistema graba una imagen ISO: desde aquí no "
+"se le puede confiar una carpeta. Compila el disco con su imagen ISO, o usa "
+"«bdstyler-cli burn --system-tool»."
+
+#: bdstyler/gui/burn_dialog.py
+msgid ""
 "Confier plutôt l'image à l'outil de gravure du système : pour un autre "
 "disque, ou un graveur que BDStyler ne voit pas"
 msgstr ""
 "Confiar mejor la imagen a la herramienta de grabación del sistema: para otro "
 "tipo de disco o una grabadora que BDStyler no ve"
 
-#: bdstyler/gui/burn_dialog.py bdstyler/gui/modern/window.py
+#: bdstyler/gui/burn_dialog.py
+msgid "Vérifier un disque"
+msgstr "Comprobar un disco"
+
+#: bdstyler/gui/burn_dialog.py
 msgid "Graver"
 msgstr "Grabar"
 
@@ -4049,8 +4375,70 @@ msgid "Le disque du graveur n'a pas encore été examiné."
 msgstr "El disco de la grabadora aún no se ha examinado."
 
 #: bdstyler/gui/burn_dialog.py
+msgid ""
+"Le disque gravé depuis un dossier se compare à l'image temporaire, effacée "
+"après la gravure : cochez « Vérifier le disque après la gravure », ou "
+"vérifiez-le à partir d'une image ISO."
+msgstr ""
+"Un disco grabado desde una carpeta se compara con la imagen temporal, que se "
+"borra después de la grabación: marca «Comprobar el disco después de la "
+"grabación», o compruébalo a partir de una imagen ISO."
+
+#: bdstyler/gui/burn_dialog.py
+msgid ""
+"macOS ne relit pas un disque sans le graver : « Vérifier le disque après la "
+"gravure » le fait pendant la gravure."
+msgstr ""
+"macOS no relee un disco sin grabarlo: «Comprobar el disco después de la "
+"grabación» lo hace durante la grabación."
+
+#: bdstyler/gui/burn_dialog.py
+msgid ""
+"Le système ne dit pas si le disque a été changé (macOS) : les copies se font "
+"l'une après l'autre, en relançant la gravure."
+msgstr ""
+"El sistema no dice si se ha cambiado el disco (macOS): graba las copias una "
+"tras otra volviendo a lanzar la grabación."
+
+#: bdstyler/gui/burn_dialog.py
+msgid ""
+"Nombre de disques gravés l'un après l'autre à partir de la même image : le "
+"graveur éjecte chaque disque, et la gravure reprend d'elle-même quand le "
+"suivant est inséré"
+msgstr ""
+"Número de discos grabados uno tras otro a partir de la misma imagen: la "
+"grabadora expulsa cada disco y la grabación se reanuda sola cuando se "
+"inserta el siguiente"
+
+#: bdstyler/gui/burn_dialog.py
+msgid ""
+"Entre deux copies, le disque est toujours éjecté : ce choix vaut pour la "
+"dernière."
+msgstr ""
+"Entre dos copias el disco siempre se expulsa: esta opción vale para la "
+"última."
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Relit le disque du graveur et le compare à l'image, sans rien écrire"
+msgstr ""
+"Relee el disco de la grabadora y lo compara con la imagen, sin escribir nada"
+
+#: bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "Graver la copie {number} sur {total}"
+msgstr "Grabar la copia {number} de {total}"
+
+#: bdstyler/gui/burn_dialog.py
 msgid "Graver un autre disque"
 msgstr "Grabar otro disco"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Arrêter la vérification"
+msgstr "Detener la comprobación"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Arrêter la série"
+msgstr "Detener la serie"
 
 #: bdstyler/gui/burn_dialog.py
 msgid "Examen du disque…"
@@ -4092,6 +4480,19 @@ msgid "non"
 msgstr "no"
 
 #: bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "Vérification lancée : {image} sur {drive}"
+msgstr "Comprobación iniciada: {image} en {drive}"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Série interrompue."
+msgstr "Serie interrumpida."
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Arrêté."
+msgstr "Detenido."
+
+#: bdstyler/gui/burn_dialog.py
 msgid "Arrêt en cours… (le graveur termine ce qu'il a commencé)"
 msgstr "Deteniendo… (la grabadora termina lo que ha empezado)"
 
@@ -4107,13 +4508,29 @@ msgstr "El disco se ha expulsado."
 msgid "Terminé."
 msgstr "Terminado."
 
+#: bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "Insérez le disque suivant : copie {number} sur {total}"
+msgstr "Inserta el disco siguiente: copia {number} de {total}"
+
+#: bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid ""
+"Retirez le disque gravé, puis insérez le suivant : copie {number} sur {total}"
+msgstr ""
+"Retira el disco grabado e inserta el siguiente: copia {number} de {total}"
+
 #: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
 msgid "Échec."
 msgstr "Error."
 
 #: bdstyler/gui/burn_dialog.py
-msgid "Arrêté."
-msgstr "Detenido."
+msgid ""
+"Erreur interne pendant la vérification (détails dans le journal). Rien n'a "
+"été écrit."
+msgstr ""
+"Error interno durante la comprobación (detalles en el registro). No se ha "
+"escrito nada."
 
 #: bdstyler/gui/burn_dialog.py
 msgid ""
@@ -4133,8 +4550,23 @@ msgstr ""
 
 #: bdstyler/gui/burn_dialog.py
 #, python-brace-format
+msgid "{percent} % — Vérification de {name}"
+msgstr "{percent} % — Comprobando {name}"
+
+#: bdstyler/gui/burn_dialog.py
+#, python-brace-format
 msgid "{percent} % — Gravure de {name}"
 msgstr "{percent} % — Grabando {name}"
+
+#: bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "Graver le disque — {name}"
+msgstr "Grabar el disco — {name}"
+
+#: bdstyler/gui/burn_dialog.py
+#, python-brace-format
+msgid "copie {number} sur {total}"
+msgstr "copia {number} de {total}"
 
 #: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
 #, python-brace-format
@@ -4174,6 +4606,19 @@ msgstr ""
 #: bdstyler/gui/burn_dialog.py
 msgid "Effacer le disque ?"
 msgstr "¿Borrar el disco?"
+
+#: bdstyler/gui/burn_workers.py
+msgid "Erreur interne en interrogeant le graveur (détails dans le journal)."
+msgstr "Error interno al consultar la grabadora (detalles en el registro)."
+
+#: bdstyler/gui/burn_workers.py
+msgid ""
+"Le disque du graveur n'est plus celui dont vous avez accepté l'effacement "
+"pendant la préparation de l'image : rien n'a été écrit. Recommencez la "
+"gravure."
+msgstr ""
+"El disco de la grabadora ya no es aquel cuyo borrado aceptaste mientras se "
+"preparaba la imagen: no se ha escrito nada. Vuelve a iniciar la grabación."
 
 #: bdstyler/gui/chapter_editor.py
 msgid "Début"
@@ -4515,6 +4960,14 @@ msgid "Graver l'image ISO du disque sur un BD-R ou un BD-RE"
 msgstr "Grabar la imagen ISO del disco en un BD-R o un BD-RE"
 
 #: bdstyler/gui/compile_dialog.py
+msgid ""
+"Graver le dossier du disque sur un BD-R ou un BD-RE : BDStyler en écrit "
+"d'abord l'image ISO, puis l'efface"
+msgstr ""
+"Grabar la carpeta del disco en un BD-R o un BD-RE: BDStyler escribe primero "
+"su imagen ISO y luego la borra"
+
+#: bdstyler/gui/compile_dialog.py
 #, python-brace-format
 msgid "{percent} % — Compilation de {name}"
 msgstr "{percent} % — Compilando {name}"
@@ -4527,10 +4980,6 @@ msgstr "tiempo restante estimado: {duration}"
 #: bdstyler/gui/compile_dialog.py
 msgid "Disque compilé en mode brouillon : non conforme, à ne pas graver."
 msgstr "Disco compilado en modo borrador: no conforme, no se debe grabar."
-
-#: bdstyler/gui/compile_dialog.py
-msgid "Pour graver le disque, compilez-le avec son image ISO."
-msgstr "Para grabar el disco, compílalo con su imagen ISO."
 
 #: bdstyler/gui/compile_dialog.py
 msgid "Dossier du disque (vide ou nouveau)"
@@ -4837,6 +5286,10 @@ msgid "Interface"
 msgstr "Interfaz"
 
 #: bdstyler/gui/main_window.py
+msgid "L'interface ne peut pas changer pendant la vérification d'un disque."
+msgstr "La interfaz no se puede cambiar mientras se comprueba un disco."
+
+#: bdstyler/gui/main_window.py
 msgid "L'interface ne peut pas changer pendant une compilation ou une gravure."
 msgstr ""
 "La interfaz no se puede cambiar durante una compilación o una grabación."
@@ -4845,6 +5298,15 @@ msgstr ""
 msgid "Annulez la compilation ou attendez sa fin avant de quitter BDStyler."
 msgstr ""
 "Cancela la compilación o espera a que termine antes de salir de BDStyler."
+
+#: bdstyler/gui/main_window.py
+msgid "Vérification en cours"
+msgstr "Comprobación en curso"
+
+#: bdstyler/gui/main_window.py
+msgid "Arrêtez la vérification ou attendez sa fin avant de quitter BDStyler."
+msgstr ""
+"Detén la comprobación o espera a que termine antes de salir de BDStyler."
 
 #: bdstyler/gui/main_window.py
 msgid "Arrêtez la gravure ou attendez sa fin avant de quitter BDStyler."
@@ -4861,6 +5323,10 @@ msgstr ""
 #: bdstyler/gui/main_window.py
 msgid "Image ISO à graver"
 msgstr "Imagen ISO para grabar"
+
+#: bdstyler/gui/main_window.py
+msgid "Dossier du disque à graver (celui qui contient BDMV)"
+msgstr "Carpeta del disco que se va a grabar (la que contiene BDMV)"
 
 #: bdstyler/gui/main_window.py
 msgid "Ajouter une image"
@@ -5466,6 +5932,14 @@ msgstr "Título seleccionado"
 #: bdstyler/gui/modern/window.py
 msgid "Fabrication"
 msgstr "Creación"
+
+#: bdstyler/gui/modern/window.py
+msgid "Graver une image"
+msgstr "Grabar una imagen"
+
+#: bdstyler/gui/modern/window.py
+msgid "Graver un dossier"
+msgstr "Grabar una carpeta"
 
 #: bdstyler/gui/modern/window.py
 msgid "Vérification"

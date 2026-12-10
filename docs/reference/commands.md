@@ -21,7 +21,8 @@ has its own screens: see the [user guide](../user-guide/en/12-android.md).
 | **Save as template…**: keep these menus as a template, to reuse and share | File | File › **Save as template…** | |
 | The project at a glance, **Open the project folder** | File › **Info** | | |
 | **Compile disc…**: encode the movies, write the disc folder and, if asked, the ISO image | Home › Disc › **Compile**; Disc › Production › **Compile**; File | File › **Compile disc…**; the **File** toolbar | Ctrl+Shift+B |
-| **Burn an ISO image…** on a BD-R or a BD-RE | Disc › Production › **Burn**; File | File › **Burn an ISO image…** | |
+| **Burn an ISO image…** on a BD-R or a BD-RE | Disc › Production › **Burn an image**; File | File › **Burn an ISO image…** | |
+| **Burn a disc folder…**: a folder that holds `BDMV` is written as a temporary ISO image, burned, then the image is erased | Disc › Production › **Burn a folder**; File | File › **Burn a disc folder…** | |
 | **Diagnose a disc…**: read back a disc folder or an ISO image with the independent judges | Disc › Check › **Diagnose**; File | File › **Diagnose a disc…** | |
 | **Preferences…**: the ffmpeg folder, the interface, its main color, the language | Disc › Settings › **Preferences**; File | Edit › **Preferences…** | ⌘, on a Mac |
 | **Quit** | File | File › **Quit** | Ctrl+Q on Linux, ⌘Q on a Mac; Alt+F4 on Windows closes the window |

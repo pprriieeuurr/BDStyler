@@ -88,7 +88,10 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
   "language": "en",
   "recent_projects": ["C:/Movies/Summer Holiday/Summer Holiday.bdstyler"],
   "interface": "modern",
-  "accent": "blue"
+  "accent": "blue",
+  "burn_drive": "D:",
+  "burn_speed": null,
+  "burn_eject": true
 }
 ```
 
@@ -99,11 +102,28 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
 | `recent_projects` | the last ten projects opened or saved, the most recent first |
 | `interface` | `modern` (the ribbon) or `legacy` (the classic interface); `null`: `modern` |
 | `accent` | the main color of the modern interface: `blue`, `teal`, `green`, `purple`, `pink`, `red`, `orange`, `graphite`, or a color `#rrggbb`; `null`: `blue` |
+| `burn_drive` | the burner of the last burn, by its location (`D:`, `/dev/sr0`) or, when it has none, by its name; `null`: none yet. The burn window preselects it when it is still there |
+| `burn_speed` | the speed asked for the last burn, in thousands of bytes per second (`17984` is 4×); `null`: automatic. Kept even when a disc does not offer it |
+| `burn_eject` | whether the tray opens at the end of a burn; `true` by default |
 
 BDStyler writes this file itself: **Preferences** sets the ffmpeg folder, the interface, its main color
-and the language, and the recent projects follow your work. The file is written atomically at each
-change; a file that is missing, unreadable or partly wrong never stops BDStyler: what cannot be read takes
-its default value.
+and the language, the recent projects follow your work, and the burn window saves its burner, its speed
+and its ejection when a burn starts. The file is written atomically at each change; a file that is
+missing, unreadable or partly wrong never stops BDStyler: what cannot be read takes its default value (a
+`burn_speed` that is not a whole number above zero is the automatic speed, a `burn_eject` that is not
+`true` or `false` is `true`).
+
+Three things about the burn fields:
+
+* They belong to the computer, not to a project: a `.bdstyler` file never carries a burner, and nothing
+  about them changes the project format.
+* Whether the disc is **verified** after a burn is deliberately *not* stored. A BD-R is written once and
+  its read-back is the only proof that it is good, so every burn window opens with the box ticked; unticking
+  it lasts as long as that window. A `burn_verify` key that you add to the file is ignored (and dropped at
+  the next write).
+* The command line never reads them: `bdstyler-cli burn` takes the first burner that holds a disc, at the
+  automatic speed, and ejects, unless its options say otherwise, so that a script does the same thing every
+  time.
 
 The ffmpeg folder applies to the whole of BDStyler: it is put at the head of the `PATH` of the program, so
 that the analysis, the encoding, `bdmvkit` and the programs that BDStyler starts all use the same ffmpeg.

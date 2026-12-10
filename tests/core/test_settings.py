@@ -1,5 +1,5 @@
 """Preferences: location, tolerant reading, recent projects, ffmpeg folder, language,
-interface and its main color.
+interface and its main color, what the burn window remembers.
 """
 
 from __future__ import annotations
@@ -191,6 +191,157 @@ class TestAccent:
         with pytest.raises(ValueError):
             store.set_accent("mauve")
         assert store.settings.accent is None and list(tmp_path.iterdir()) == []
+
+
+class TestBurnChoices:
+    """The burner, the speed and the ejection of the last burn; the check of the disc is never
+    remembered."""
+
+    @staticmethod
+    def stored(tmp_path: Path, **choices: object) -> Path:
+        path = tmp_path / "settings.json"
+        data = {"format": "bdstyler-settings", "version": 1, **choices}
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return path
+
+    def test_nothing_is_remembered_to_begin_with(self, tmp_path: Path) -> None:
+        settings = read_settings(tmp_path / "absent.json")
+        assert (settings.burn_drive, settings.burn_speed, settings.burn_eject) == (None, None, True)
+        assert read_settings(self.stored(tmp_path)) == Settings()  # a file from before them
+
+    def test_the_choices_are_written_and_read_back(self, tmp_path: Path) -> None:
+        path = tmp_path / "config" / "settings.json"
+        settings = Settings(burn_drive="D:", burn_speed=8992, burn_eject=False)
+        write_settings(settings, path)
+        assert read_settings(path) == settings
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert data["version"] == 1  # nothing in the file asks for a new version
+        assert (data["burn_drive"], data["burn_speed"], data["burn_eject"]) == ("D:", 8992, False)
+
+    def test_the_automatic_speed_and_no_drive_are_written_as_null(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        write_settings(Settings(), path)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert (data["burn_drive"], data["burn_speed"], data["burn_eject"]) == (None, None, True)
+
+    @pytest.mark.parametrize("stored", ["D:", "/dev/sr0", "HL-DT-ST BD-RE BU40N"])
+    def test_a_drive_is_read_as_written(self, tmp_path: Path, stored: str) -> None:
+        assert read_settings(self.stored(tmp_path, burn_drive=stored)).burn_drive == stored
+
+    def test_a_drive_is_read_without_the_spaces_around_it(self, tmp_path: Path) -> None:
+        assert read_settings(self.stored(tmp_path, burn_drive="  D:  ")).burn_drive == "D:"
+
+    @pytest.mark.parametrize("stored", [7, "", "   ", ["D:"], {"name": "D:"}, True, None])
+    def test_a_drive_that_is_not_a_name_is_ignored(self, tmp_path: Path, stored: object) -> None:
+        assert read_settings(self.stored(tmp_path, burn_drive=stored)).burn_drive is None
+
+    @pytest.mark.parametrize("stored", [8992, 1, 26976, 1_000_000])
+    def test_a_speed_is_read_as_written(self, tmp_path: Path, stored: int) -> None:
+        assert read_settings(self.stored(tmp_path, burn_speed=stored)).burn_speed == stored
+
+    @pytest.mark.parametrize(
+        "stored", ["fast", "8992", 0, -5, True, False, 2.5, 8992.0, [8992], {"x": 1}, None]
+    )
+    def test_a_speed_that_is_not_one_is_ignored(self, tmp_path: Path, stored: object) -> None:
+        assert read_settings(self.stored(tmp_path, burn_speed=stored)).burn_speed is None
+
+    @pytest.mark.parametrize("stored", [True, False])
+    def test_the_ejection_is_read_as_written(self, tmp_path: Path, stored: bool) -> None:
+        assert read_settings(self.stored(tmp_path, burn_eject=stored)).burn_eject is stored
+
+    @pytest.mark.parametrize("stored", ["yes", "false", 0, 1, None, [False], {}])
+    def test_an_ejection_that_is_not_a_boolean_is_the_default_one(
+        self, tmp_path: Path, stored: object
+    ) -> None:
+        assert read_settings(self.stored(tmp_path, burn_eject=stored)).burn_eject is True
+
+    def test_what_is_invalid_leaves_the_other_preferences_alone(self, tmp_path: Path) -> None:
+        path = self.stored(
+            tmp_path,
+            language="en",
+            interface="legacy",
+            accent="green",
+            burn_drive=7,
+            burn_speed="fast",
+            burn_eject="yes",
+        )
+        assert read_settings(path) == Settings(language="en", interface="legacy", accent="green")
+
+    def test_the_check_of_the_disc_is_not_remembered(self, tmp_path: Path) -> None:
+        path = self.stored(tmp_path, burn_drive="D:", burn_verify=False)
+        settings = read_settings(path)
+        assert settings == Settings(burn_drive="D:")  # the unknown key is not read…
+        write_settings(settings, path)
+        assert "burn_verify" not in json.loads(path.read_text(encoding="utf-8"))  # …nor kept
+
+    def test_the_store_writes_the_choices_and_a_new_store_finds_them(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        store = SettingsStore(path, environ={"PATH": ""})
+        assert store.set_burn_choices("D:", 17984, False) is None
+        reopened = SettingsStore(path, environ={"PATH": ""})
+        settings = reopened.settings
+        assert (settings.burn_drive, settings.burn_speed, settings.burn_eject) == (
+            "D:",
+            17984,
+            False,
+        )
+        assert reopened.set_burn_choices(None, None, True) is None  # back to automatic
+        assert read_settings(path) == Settings()
+
+    def test_the_store_leaves_the_other_preferences_alone(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        store = SettingsStore(path, environ={"PATH": ""})
+        store.set_language("de")
+        store.set_accent("pink")
+        store.set_burn_choices("/dev/sr0", None, True)
+        assert read_settings(path) == Settings(language="de", accent="pink", burn_drive="/dev/sr0")
+        store.set_language("fr")
+        assert read_settings(path).burn_drive == "/dev/sr0"  # a later change keeps them
+
+    def test_the_store_keeps_a_drive_without_the_spaces_around_it(self, tmp_path: Path) -> None:
+        store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
+        store.set_burn_choices("  D:  ", None, True)
+        assert store.settings.burn_drive == "D:"
+        store.set_burn_choices("   ", None, True)  # a drive that has no name is no drive
+        assert store.settings.burn_drive is None
+
+    @pytest.mark.parametrize("speed", [0, -1, True, 2.5, "fast"])
+    def test_the_store_refuses_a_speed_that_is_not_one(self, tmp_path: Path, speed: object) -> None:
+        store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
+        with pytest.raises(ValueError):
+            store.set_burn_choices("D:", speed, True)  # type: ignore[arg-type]
+        assert store.settings == Settings() and list(tmp_path.iterdir()) == []
+
+    def test_nothing_is_written_when_nothing_changes(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        store = SettingsStore(path, environ={"PATH": ""})
+        assert store.set_burn_choices(None, None, True) is None  # the defaults: nothing to say
+        assert not path.exists()
+        store.set_burn_choices("D:", 8992, True)
+        path.unlink()  # a second write would bring the file back
+        assert store.set_burn_choices("D:", 8992, True) is None
+        assert store.set_burn_choices(" D: ", 8992, True) is None
+        assert not path.exists()
+        store.set_burn_choices("D:", 8992, False)  # one thing changes: written
+        assert read_settings(path).burn_eject is False
+
+    def test_without_a_file_nothing_is_written(self, tmp_path: Path) -> None:
+        store = SettingsStore(environ={"PATH": ""})
+        assert store.set_burn_choices("D:", 8992, False) is None
+        assert store.settings.burn_drive == "D:" and list(tmp_path.iterdir()) == []
+
+    def test_a_write_failure_is_reported_and_the_choices_kept(self, tmp_path: Path) -> None:
+        blocked = tmp_path / "settings.json"
+        blocked.mkdir()  # a folder instead of the file: writing fails
+        store = SettingsStore(blocked, environ={"PATH": ""})
+        error = store.set_burn_choices("D:", 8992, False)
+        assert error is not None and error.startswith("Préférences non enregistrées")
+        settings = store.settings
+        assert (settings.burn_drive, settings.burn_speed, settings.burn_eject) == (
+            "D:",
+            8992,
+            False,
+        )
 
 
 class TestStore:

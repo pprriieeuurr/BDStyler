@@ -21,6 +21,8 @@
 * **Color scheme**: one of the three sets of colors of a template.
 * **Compile**: make the disc on the hard disk: convert the videos, draw the menus and subtitles, write
   the disc folder and the ISO image.
+* **Copies**: the number of discs burned in a row from one image, in the **Burn the disc** dialog (see
+  [Burning several copies](10-burning.md#burning-several-copies)).
 * **CRF**: the setting of the video quality: 19 for **Standard quality**, 17 for **High quality**. Lower
   is finer and larger.
 * **Default button**: the button highlighted when a menu appears.
@@ -51,6 +53,8 @@
 * **Title**: one video of the disc.
 * **Top Menu**: the key of the remote control that brings the main menu back.
 * **UDF**: the file system of Blu-ray discs (version 2.50), the one inside the ISO image.
+* **Verify a disc**: read a disc that was burned before and compare it with its image, writing nothing
+  (see [Checking a disc](10-burning.md#checking-a-disc)).
 * **Volume name**: the name of the disc, shown by a computer when the disc is inserted.
 
 ## Questions
@@ -90,6 +94,20 @@ the quality adapts so that everything fits, and the checks warn you when the pic
   cannot be compiled yet. Hover the gauge: its tooltip says which.
 
 [The size gauge](04-the-window.md#the-size-gauge) says more.
+
+### Can I burn several copies of the same disc?
+
+Yes: set **Copies** in the **Burn the disc** dialog. BDStyler burns a disc, ejects it, waits for you to
+put in the next blank one, and burns it by itself, up to the number asked. It does not burn the disc that
+it has just burned a second time by mistake (a BD-RE that you take out and put back counts as another
+disc: do not put the same one back). See [Burning several copies](10-burning.md#burning-several-copies).
+
+### How do I check a disc that I burned a while ago?
+
+Open the **Burn the disc** dialog with the same ISO image (**File › Burn an ISO image…**), put the disc in
+the burner and click **Verify a disc**: the disc is read and compared with the image, and nothing is
+written. A disc burned from a disc folder, without an ISO image, cannot be checked later. See [Checking a
+disc](10-burning.md#checking-a-disc).
 
 ### Can I put several films on one disc?
 

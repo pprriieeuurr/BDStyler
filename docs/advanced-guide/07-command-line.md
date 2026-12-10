@@ -40,7 +40,7 @@ In the examples below, `bdstyler-cli` stands for that full path.
 |---|---|
 | 0 | success: the project can be compiled, the disc is compiled, the disc has no problem, the disc is burned |
 | 1 | the project cannot be compiled, its compilation failed, the disc has problems, the burn failed or cannot be done, or no burning tool could be opened |
-| 2 | wrong command line, project that cannot be read, image or burner not found, disc of which nothing can be read |
+| 2 | wrong command line, project that cannot be read, image, folder or burner not found, disc of which nothing can be read |
 | 130 | interrupted (Ctrl+C) |
 
 ## `validate`: can the project be compiled?
@@ -180,12 +180,12 @@ The exit code is 1 as soon as `problems` is not empty: a script can stop there.
 
 ```text
 bdstyler-cli burn [--drive BURNER] [--speed SPEED] [--no-verify] [--no-eject] [--overwrite]
-                  [--list-drives] [--system-tool] [IMAGE]
+                  [--copies NUMBER] [--list-drives] [--system-tool] [--verify-only] [IMAGE]
 ```
 
 Burns an ISO image on a blank BD-R or a BD-RE, as **Burn the disc** does: the image is written (a new
 BD-RE is formatted first), a BD-R is closed, the disc is read back in full and compared with the image,
-then ejected.
+then ejected. `IMAGE` may also be a disc folder, the one that holds `BDMV` ([below](#a-disc-folder-instead-of-an-image)).
 
 | Option | Effect |
 |---|---|
@@ -194,18 +194,149 @@ then ejected.
 | `--speed SPEED` | a multiple (`2`, `4`, `6`…) or `max`; without it, the careful speed: 2× at most |
 | `--overwrite` | erases a BD-RE that holds data, and burns it; without it, such a disc is refused |
 | `--no-verify` | does not read the disc back after the burn |
-| `--no-eject` | leaves the disc in the drive |
-| `--system-tool` | opens the burning tool of the system on the image instead, and returns at once |
+| `--no-eject` | leaves the disc in the drive (with `--copies`, the last one: see below) |
+| `--copies NUMBER` | burns the image on that many discs in a row, from 1 to 99, changing the disc between two (below) |
+| `--system-tool` | opens the burning tool of the system on the image instead, and returns at once (for a folder, the image it makes is kept beside the folder) |
+| `--verify-only` | burns nothing: reads back a disc that was already burned and compares it with the image (below) |
 
 ```powershell
 bdstyler-cli burn --list-drives
 bdstyler-cli burn "Summer Holiday.iso"
 bdstyler-cli burn --drive D: --speed 2 "Summer Holiday.iso"
+bdstyler-cli burn --copies 3 "Summer Holiday.iso"
+bdstyler-cli burn "D:\Discs\Summer Holiday"
 ```
 
 **Ctrl+C** stops the burn: a BD-R whose writing has begun is lost (its session is closed properly), a
 BD-RE can be burned again. Keep the careful speed unless you know your drive and discs:
 [The burning engine](09-burning-engine.md) tells why.
+
+### A disc folder instead of an image
+
+```powershell
+bdstyler-cli burn "D:\Discs\Summer Holiday"
+bdstyler-cli burn --copies 2 "D:\Discs\Summer Holiday"
+bdstyler-cli burn --system-tool "D:\Discs\Summer Holiday"
+```
+
+A folder that holds a `BDMV` folder (the disc that `compile --out` writes, or one that you made another way)
+is burned like an image, through a temporary one: the command first writes the ISO image of the folder
+(**Temporary image: SUMMER_HOLIDAY.iso (…)**, with its progress on the error output), burns it, then
+erases it. The folder itself is never touched.
+
+* **Room.** The image is a real file, as big as what the disc holds (up to 25 GB, or 50): it is written in a
+  directory of its own, `bdstyler-image-…`, beside the folder if its volume has the room, otherwise in the
+  temporary folder of the system. The command says how much it lacks if no volume has the room. Allow
+  for the time of the pass too: the burn starts only once the image is written. The folder is taken
+  as it is (`.` and `..` are resolved, so `burn ..` names the folder above the one you stand in, and
+  gives the image its name), and the image is never written *inside* it, which would put the directory
+  of the image into the disc: for the root of a volume (`E:\`), whose parent is the root itself, the
+  image goes to the temporary folder of the system. If the disc in the burner cannot take the image
+  (no disc, already burned, too small for the files), the command says so **before** the image is
+  written.
+* **Names.** The image holds the names of the folder as Unicode text. A file or folder whose name is no
+  text (bytes from an old archive that a Linux system keeps as they are) is refused before anything is
+  written: the message shows the path with the stray bytes escaped (`\udcff`), and the file has to be
+  renamed.
+* **Erased whatever the end.** The directory goes when the burn is done, when it fails, and when
+  **Ctrl+C** stops the command, during the image as well as during the burn. If something holds a file
+  (a virus scanner, on Windows), the command tries again a few times, then names what is left for you to
+  erase.
+* **One image for all the copies.** With `--copies`, the image is written once and burned on every disc.
+* **The check is against the image.** The read-back compares the disc with the temporary image that was
+  burned, which proves the burn, not that the image is the folder: the image is written without the
+  read-back that a compiled disc's image gets. Two images of one folder made at different times differ
+  (each carries the time it was made, to the second), so the discs of two separate runs are not
+  identical either.
+* **`--system-tool` keeps the image.** The burning tool of the system goes on reading the file after the
+  command has returned, and the command cannot know when it is done: the image is written beside the folder
+  as `NAME.iso`, `NAME` being the volume name of the disc made from the folder's name, `SUMMER_HOLIDAY` for
+  `Summer Holiday` (`NAME-2.iso`… if that name is taken), and the command tells you to erase it once the disc
+  is burned. For the root of a volume there is no "beside" that is outside the folder: the command refuses
+  (exit code 1) and asks you to burn without `--system-tool` (BDStyler then uses the temporary folder of
+  the system) or to copy the disc into a folder.
+* **`--verify-only` takes no folder** (exit code 2): there is no image to compare a disc with, since the
+  one that was burned is gone and a new one would differ. Keep the ISO image of the compilation
+  (`compile --iso`) if you want to check a disc later.
+* A folder without a `BDMV` folder is refused, with the exit code 2.
+* Only the simulated drive of the tests has run this: no disc was burned from a folder on a real burner.
+
+### `--copies`: several discs in a row
+
+```powershell
+bdstyler-cli burn --copies 3 "Summer Holiday.iso"
+```
+
+Burns the same image on 3 discs, one after the other, with one burner. After each disc but the last, the
+burner **ejects** the disc, the command says **Insert the next disc (copy 2 of 3).**, and it waits, as
+long as it takes, until the burner holds another disc. Each copy is checked like a single burn
+(`--no-verify` applies to all of them); the image is read from the disk each time.
+
+* **The disc that was just burned, put back at once, is not taken for the next one.** A new disc is
+  accepted only once the burner was seen without a disc (its tray open, or empty) since the burn, or
+  when the disc reads a different media id; a disc that cannot be burned is named once, and the wait goes on. So a closed BD-R
+  put back is refused (**already burned**), and a BD-RE put back at once is not written over. The
+  one disc that gets through is a **BD-RE that was seen out of the drive** after the eject — the burner's
+  own eject is enough — and put back: it counts as another disc, and is written again if `--overwrite` is
+  given, so do not put the same BD-RE back. A BD-RE that holds data is erased only with `--overwrite`;
+  without it the series stops there.
+  [The burning engine](09-burning-engine.md#between-two-copies) tells why the media id is not enough.
+* **Eject.** The discs are ejected between the copies whatever the options: the command says so when
+  `--no-eject` is given, which then only concerns the last copy. When a burner does not open its tray, the
+  message says to take the disc out by hand.
+* **No time limit.** The wait for a disc goes on until you insert one or press **Ctrl+C**: do not use
+  `--copies` in a script that must never hang.
+* **The series stops** at the first copy that fails, at a disc that the burner could not close, at
+  **Ctrl+C**, and when the burner stops answering (five looks in a row fail). The command then says
+  **Copies burned: 1 of 3**: a disc that was burned before the stop is good, one that was not closed does
+  not count. At the end of a complete series: **3 copies burned.** and the **Duration:** of the burns
+  (without the waits).
+* The exit codes are those of a single burn: **0** when every copy is burned and closed, **1** when a copy
+  fails or the series stops, **2** for a number that is not a whole number from 1 to 99 or for
+  `--system-tool` and `--verify-only` given with it, **130** after **Ctrl+C**, during a burn or while
+  waiting. `--copies 1` is a plain burn, with the same output.
+* **macOS**: the command cannot look at the disc there (`hdiutil` checks the disc itself), so it cannot
+  see that the disc was changed: more than one copy is refused (exit code 1), before anything is burned.
+  Burn the copies one by one.
+* Only the simulated drive of the tests has run this: no series was burned on a real burner (see
+  [The burning engine](09-burning-engine.md)).
+
+### `--verify-only`: check a disc without burning
+
+```powershell
+bdstyler-cli burn --verify-only "Summer Holiday.iso"
+bdstyler-cli burn --verify-only --drive D: --no-eject "Summer Holiday.iso"
+```
+
+Reads the disc that is in the burner, from its first sector, and compares it with the image byte by byte,
+as the check that ends a burn does. It is the way to look again, days later or in another drive, at a disc
+that was burned before. **Nothing is ever sent to the disc**: the command only reads (see
+[Checking a disc without writing](09-burning-engine.md#checking-a-disc-without-writing) for the commands
+it sends).
+
+* Only `--drive` and `--no-eject` go with it. `--speed`, `--overwrite`, `--no-verify`, `--copies` and
+  `--system-tool` mean nothing for a disc that is only read: the command names them and stops with the exit code 2, before
+  it asks anything of the burner. A folder is not an image either (code 2).
+* Without `--drive`, the burner is the first one that holds a disc with something on it (a closed BD-R, a
+  BD-RE that is not empty), otherwise the first burner.
+* The disc is ejected at the end, unless `--no-eject` is given. A disc that differs from the image is never
+  ejected: it stays there for you to look at.
+* The output is that of a burn without its **Disc:** line: **Burner:**, **Image:**, then **Disc verified:
+  it is identical to the image.** and the **Duration:** — or an **Error:** line. A disc that holds more than
+  its image (a BD-RE, which reads as large as its whole formatted area, or any disc longer than the image
+  and the padding of its last 32-sector block) is said so: **Disc verified: the image (…) is found identical
+  on the disc, which holds …; the rest was not compared.** The exit code is still 0: the image is proved,
+  not what follows it.
+* The exit codes are those of a burn: **0** when the disc is identical to the image, **1** when it differs,
+  cannot be read, is blank, is smaller than the image, or when there is no disc or the burner is held by
+  another program, **2** when the command makes no sense or the image or the burner cannot be found, **130**
+  after **Ctrl+C**, which stops the reading and leaves the disc as it was.
+* Like a burn, the check takes the drive: **files of the disc that another program holds open** make it
+  answer that the burner is in use (on Linux, the disc is unmounted first). Close them and run it again.
+* **macOS**: the command answers that macOS does not read a disc without burning it, and exits with 1.
+  `hdiutil` checks a disc only while it burns it.
+* Only the simulated drive of the tests has checked this command: it was never tried on a real burner (see
+  [The burning engine](09-burning-engine.md)).
 
 ## Scripts
 

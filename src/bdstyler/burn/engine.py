@@ -74,7 +74,6 @@ from __future__ import annotations
 
 import contextlib
 import logging
-import math
 import time
 from collections import deque
 from collections.abc import Callable, Sequence
@@ -85,6 +84,7 @@ from typing import NoReturn
 from bdstyler.i18n import format_size, tr
 from bdstyler.tasks import TaskContext
 
+from . import readback
 from .job import (
     BurnCancelled,
     BurnError,
@@ -93,6 +93,7 @@ from .job import (
     Disc,
     DiscState,
     Drive,
+    VerifyReport,
     automatic_speed,
     format_speed,
 )
@@ -114,9 +115,21 @@ from .mmc import (
     WriteSpeed,
     profile_name,
 )
+from .readback import (
+    LOAD_PATIENCE,
+    Policy,
+    Remedy,
+    Reporter,
+    chunk_of,
+    compare_with_image,
+    eject_tray,
+    image_size,
+    lock_tray,
+    unavailable,
+    whole_sectors,
+)
 from .scsi import (
     ILLEGAL_REQUEST,
-    MEDIUM_ERROR,
     NOT_READY,
     SECTOR,
     UNIT_ATTENTION,
@@ -130,12 +143,6 @@ __all__ = ["DiscFormat", "MmcBackend", "Target", "burn", "examine"]
 
 _LOG = logging.getLogger(__name__)
 
-#: Sectors of an error-correction block of a Blu-ray disc: what one command writes.
-CLUSTER = 32
-#: Seconds given to a drive that has just taken a disc to say what it holds.
-_LOAD_PATIENCE = 40.0
-#: Seconds between two reports of progress.
-_REPORT_EVERY = 0.25
 #: Share of the progress bar: the writing, then the closing; the check has the rest.
 _WRITE_SHARE, _CLOSE_SHARE = 0.55, 0.05
 _WRITE_SHARE_ALONE, _CLOSE_SHARE_ALONE = 0.93, 0.07
@@ -341,7 +348,6 @@ class _Burn:
         self.image = image
         self.drive = drive
         self.options = options
-        self.context = context
         self.finalize = finalize
         self.appendable = appendable
         self.sleep = sleep
@@ -355,8 +361,7 @@ class _Burn:
         self.closing = False  # the closing of the session was started
         self.closed = True  # the drive recorded the closing
         self.speed: WriteSpeed | None = None  # the speed asked last
-        self._last_report = -math.inf
-        self.fraction = 0.0  # the progress told last
+        self.reporter = Reporter(context, clock)
         self._share_progress(formatting=False)
 
     # ------------------------------------------------------------------ progress, stop
@@ -378,37 +383,26 @@ class _Burn:
 
     def report(self, message: str, fraction: float, *, force: bool = True) -> None:
         """Tells the progress; a stop request is never raised from here."""
-        now = self.clock()
-        if not force and now - self._last_report < _REPORT_EVERY:
-            return
-        self._last_report = now
-        self.fraction = min(1.0, max(0.0, fraction))
-        if self.context is not None and self.context.progress is not None:
-            self.context.progress(message, self.fraction)
+        self.reporter.report(message, fraction, force=force)
+
+    @property
+    def fraction(self) -> float:
+        """The progress told last."""
+        return self.reporter.fraction
 
     def stop_requested(self) -> bool:
-        context = self.context
-        return context is not None and context.cancel is not None and context.cancel()
+        return self.reporter.stop_requested()
 
     # ------------------------------------------------------------------ the burn
     def run(self) -> BurnReport:
         started = self.clock()
-        try:
-            self.size = self.image.stat().st_size
-        except OSError as exc:
-            raise BurnError(
-                tr("L'image « {path} » est illisible : {error}").format(
-                    path=self.image, error=exc.strerror or exc
-                )
-            ) from exc
-        if self.size <= 0:
-            raise BurnError(tr("L'image « {path} » est vide.").format(path=self.image))
+        self.size = image_size(self.image)
         self.sectors = -(-self.size // SECTOR)
         self.report(tr("Préparation du graveur…"), 0.0)
         try:
             self.transport.claim()
         except TransportError as exc:
-            raise _unavailable(self.drive, exc) from exc
+            raise unavailable(self.drive, exc) from exc
         try:
             return self._burn(started)
         except ScsiError as exc:
@@ -507,7 +501,7 @@ class _Burn:
             disc, target = examine(self.mmc, appendable=self.appendable)
             if disc.state is not DiscState.NOT_READY:
                 break
-            if self.clock() - waited_since >= _LOAD_PATIENCE:
+            if self.clock() - waited_since >= LOAD_PATIENCE:
                 break
             if self.stop_requested():
                 raise BurnCancelled(written=False)
@@ -610,15 +604,12 @@ class _Burn:
         return False
 
     def _lock_tray(self, locked: bool) -> None:
-        try:
-            self.mmc.prevent_removal(locked)
-        except (ScsiError, TransportError) as exc:
-            _LOG.warning("%s", exc)
+        lock_tray(self.mmc, locked)
 
     # ------------------------------------------------------------------ writing
     def _chunk(self) -> int:
         """Sectors per command: an error-correction block, less when the adapter carries less."""
-        return max(1, min(CLUSTER, self.transport.max_transfer // SECTOR))
+        return chunk_of(self.transport)
 
     def _write(self, target: Target) -> None:
         chunk = self._chunk()
@@ -866,63 +857,28 @@ class _Burn:
 
     # ------------------------------------------------------------------ checking
     def _verify(self, target: Target) -> None:
-        chunk = self._chunk()
-        base = self._written_at + self.close_share
-        position, end = 0, self.sectors
-        remedies = [self._respin, self._reload]
-        unreadable: ScsiError | None = None  # a medium error: the disc does not read there
-        self.report(tr("Vérification du disque…"), base)
-        with self.image.open("rb") as source:
-            while position < end:
-                if self.stop_requested():
-                    raise BurnCancelled(written=True, complete=True, rewritable=self.rewritable)
-                count = min(chunk, end - position)
-                expected = self._sectors(source.read(count * SECTOR), count, position)
-                lba = target.start + position
-                try:
-                    read = self.mmc.read(lba, count)
-                except ScsiError as exc:
-                    if exc.sense.key == MEDIUM_ERROR and unreadable is None:
-                        # the drive reads the disc and cannot correct it: loading it again
-                        # mends nothing (a respin may still help a drive not yet settled)
-                        unreadable = exc
-                        with contextlib.suppress(ValueError):
-                            remedies.remove(self._reload)
-                    if position == 0 and remedies:
-                        # a drive that does not see yet the disc that it has just closed
-                        _LOG.info("first read refused: %s", exc)
-                        remedy = remedies.pop(0)
-                        if not remedy():
-                            raise self._unread(exc) from exc
-                        source.seek(0)
-                        continue
-                    failure = unreadable if position == 0 and unreadable is not None else exc
-                    _LOG.error("reading sector %d: %s", lba, exc)
-                    raise BurnError(
-                        tr(
-                            "Le disque gravé ne se relit pas au secteur {sector} : {detail}. "
-                            "Il ne faut pas s'y fier."
-                        ).format(sector=lba, detail=failure),
-                        written=True,
-                    ) from exc
-                if read != expected:
-                    bad = lba + _first_difference(read, expected) // SECTOR
-                    _LOG.error("sector %d differs from the image", bad)
-                    raise BurnError(
-                        tr(
-                            "Le disque gravé diffère de l'image au secteur {sector} : il ne faut "
-                            "pas s'y fier."
-                        ).format(sector=bad),
-                        written=True,
-                    )
-                position += count
-                self.report(
-                    tr("Vérification : {done} sur {total}").format(
-                        done=format_size(position * SECTOR, 2), total=format_size(self.size, 2)
-                    ),
-                    base + (1.0 - base) * position / end,
-                    force=position == end,
-                )
+        compare_with_image(
+            self.mmc,
+            self.image,
+            start=target.start,
+            sectors=self.sectors,
+            size=self.size,
+            chunk=self._chunk(),
+            base=self._written_at + self.close_share,
+            reporter=self.reporter,
+            policy=Policy(
+                written=True,
+                cancelled=lambda: BurnCancelled(
+                    written=True, complete=True, rewritable=self.rewritable
+                ),
+                changed=self._image_changed,
+                unread=self._unread,
+                remedies=(
+                    Remedy(self._respin),
+                    Remedy(self._reload, useless_after_medium_error=True),
+                ),
+            ),
+        )
 
     def _unread(self, error: ScsiError) -> BurnError:
         """The disc is written and closed, and the drive does not read it: it was not checked."""
@@ -930,8 +886,9 @@ class _Burn:
         return BurnError(
             tr(
                 "Le disque est gravé, mais le graveur ne le relit pas tant qu'il n'a pas été "
-                "rechargé ({detail}) : il n'a pas été vérifié. Sortez-le, remettez-le, et "
-                "contrôlez-le avant de vous y fier."
+                "rechargé ({detail}) : il n'a pas été vérifié. Sortez-le, remettez-le, puis "
+                "contrôlez-le avec « Vérifier un disque » (fenêtre de gravure) ou « bdstyler-cli "
+                "burn IMAGE --verify-only » avant de vous y fier."
             ).format(detail=error),
             written=True,
         )
@@ -942,7 +899,7 @@ class _Burn:
         with contextlib.suppress(ScsiError):
             self.mmc.run(bytes([0x1B, 0, 0, 0, 0x00, 0]), timeout=60.0, patience=10.0)
             self.mmc.run(bytes([0x1B, 0, 0, 0, 0x01, 0]), timeout=60.0, patience=10.0)
-            self.mmc.wait_until_ready(_LOAD_PATIENCE)
+            self.mmc.wait_until_ready(LOAD_PATIENCE)
         return True
 
     def _reload(self) -> bool:
@@ -977,29 +934,23 @@ class _Burn:
         return False
 
     def _eject(self) -> bool:
-        try:
-            self.mmc.eject()
-        except (ScsiError, TransportError) as exc:
-            _LOG.warning("%s", exc)
-            return False
-        return True
+        return eject_tray(self.mmc)
 
     # ------------------------------------------------------------------ the image
     def _sectors(self, data: bytes, count: int, position: int) -> bytes:
         """``count`` whole sectors of the image: the last one is completed with zeros."""
-        size = count * SECTOR
-        if len(data) == size:
-            return data
-        if len(data) <= size - SECTOR:  # more than the end of a sector is missing
-            raise BurnError(
-                self._with_fate(
-                    tr(
-                        "L'image a changé pendant la gravure : elle s'arrête au secteur {sector}."
-                    ).format(sector=position + len(data) // SECTOR)
-                ),
-                written=self.written,
-            )
-        return data + bytes(size - len(data))
+        return whole_sectors(data, count, position, self._image_changed)
+
+    def _image_changed(self, sector: int) -> BurnError:
+        """The image is shorter than it was when the burn began."""
+        return BurnError(
+            self._with_fate(
+                tr(
+                    "L'image a changé pendant la gravure : elle s'arrête au secteur {sector}."
+                ).format(sector=sector)
+            ),
+            written=self.written,
+        )
 
 
 class _Rate:
@@ -1021,37 +972,6 @@ class _Rate:
             samples.popleft()
         elapsed = now - samples[0][0]
         return (done - samples[0][1]) / elapsed if elapsed >= 1.0 else 0.0
-
-
-def _first_difference(left: bytes, right: bytes) -> int:
-    """Offset of the first byte that differs."""
-    for offset in range(0, min(len(left), len(right)), SECTOR):
-        if left[offset : offset + SECTOR] != right[offset : offset + SECTOR]:
-            return offset
-    return min(len(left), len(right))
-
-
-def _unavailable(drive: Drive, error: TransportError) -> BurnError:
-    """The system does not give the drive."""
-    _LOG.info("%s", error)
-    if error.in_use:
-        return BurnError(
-            tr(
-                "Le graveur « {drive} » est utilisé par un autre programme, ou des fichiers de son "
-                "disque sont ouverts : fermez-les, puis recommencez."
-            ).format(drive=drive.label)
-        )
-    if error.denied:
-        return BurnError(
-            tr("Le système refuse l'accès au graveur « {drive} » : {detail}").format(
-                drive=drive.label, detail=error
-            )
-        )
-    return BurnError(
-        tr("Le graveur « {drive} » ne répond pas : {detail}").format(
-            drive=drive.label, detail=error
-        )
-    )
 
 
 class MmcBackend:
@@ -1080,7 +1000,7 @@ class MmcBackend:
         try:
             return self._open(drive)
         except TransportError as exc:
-            raise _unavailable(drive, exc) from exc
+            raise unavailable(drive, exc) from exc
         except OSError as exc:
             raise BurnError(
                 tr("Le graveur « {drive} » ne répond pas : {detail}").format(
@@ -1093,7 +1013,7 @@ class MmcBackend:
         try:
             return examine(Mmc(transport))[0]
         except TransportError as exc:
-            raise _unavailable(drive, exc) from exc
+            raise unavailable(drive, exc) from exc
         except ScsiError as exc:
             raise BurnError(
                 tr("Le graveur « {drive} » ne répond pas : {detail}").format(
@@ -1113,5 +1033,19 @@ class MmcBackend:
         transport = self._opened(drive)
         try:
             return burn(transport, image, drive, options, context)
+        finally:
+            transport.close()
+
+    def verify(
+        self,
+        image: Path,
+        drive: Drive,
+        context: TaskContext | None = None,
+        *,
+        eject: bool = False,
+    ) -> VerifyReport:
+        transport = self._opened(drive)
+        try:
+            return readback.verify(transport, image, drive, context, eject=eject)
         finally:
             transport.close()

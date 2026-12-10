@@ -561,6 +561,35 @@ class TestBurn:
         )
         assert drive.image == b""
 
+    def test_what_the_burn_window_remembers_is_not_used(
+        self, image: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # a script does the same thing every time: it takes the first burner that holds a disc,
+        # at the automatic speed, and opens the tray, whatever the last burn of the window chose
+        drives = [Drive("sim:0", "BDSTYLER SIMULATED 0", "S:"), Drive("sim:1", "SIM 1", "T:")]
+        simulated = {
+            "sim:0": SimulatedDrive(settle_polls=0),
+            "sim:1": SimulatedDrive(settle_polls=0),
+        }
+
+        def open_drive(wanted: Drive) -> SimulatedDrive:
+            simulated[wanted.address].closed = False
+            return simulated[wanted.address]
+
+        backend = MmcBackend(lambda: drives, open_drive)
+        monkeypatch.setattr(cli.burning, "backend", lambda: backend)
+        file = tmp_path / "config" / "settings.json"
+        store = SettingsStore(file, environ={})
+        store.set_burn_choices("T:", 17984, False)  # the burner T:, 4×, the tray stays shut
+        store.settings.language = "fr"
+        remembered = file.read_bytes()
+        assert cli.main(["burn", str(image)], settings=store) == cli.SUCCESS
+        first, second = simulated["sim:0"], simulated["sim:1"]
+        assert first.image == self.on_disc(image) and second.image == b""
+        assert first.speeds_asked[0] == 8992 and first.ejected
+        assert file.read_bytes() == remembered  # and the command does not change them
+        assert (store.settings.burn_drive, store.settings.burn_speed) == ("T:", 17984)
+
     def test_a_new_bd_re_is_formatted_and_burned(
         self, image: Path, drive: SimulatedDrive, capsys: pytest.CaptureFixture[str]
     ) -> None:
@@ -693,8 +722,10 @@ class TestBurn:
         self, tmp_path: Path, drive: SimulatedDrive, capsys: pytest.CaptureFixture[str]
     ) -> None:
         assert run("burn", tmp_path / "absente.iso") == cli.UNUSABLE
-        assert run("burn", tmp_path) == cli.UNUSABLE  # a folder is no image
         assert "est introuvable" in capsys.readouterr().err
+        # a folder is a disc folder now, and this one holds no BDMV
+        assert run("burn", tmp_path) == cli.UNUSABLE
+        assert f"« {tmp_path} » ne contient pas de dossier BDMV." in capsys.readouterr().err
         assert run("burn") == cli.UNUSABLE
         assert "aucune image à graver n'est donnée" in capsys.readouterr().err
         assert drive.commands == []

@@ -121,7 +121,16 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   and a log; **Stop the burn** stops it: a BD-R whose writing has begun is then lost, a BD-RE can be burned
   again. With “Burn the disc at the end of the compilation” ticked before, the burn starts by itself as
   soon as the disc is compiled, if a disc to burn is in the drive (after your agreement if it would be
-  erased). A draft is not offered for burning. On Windows and Linux, BDStyler commands the drive itself
+  erased). A draft is not offered for burning. **File → Burn a disc folder…** (and the **Burn the disc…**
+  button of a compilation that made no ISO image) burns a disc folder, the one that holds `BDMV`: BDStyler
+  first writes the ISO image of the folder, as a temporary file as big as what the disc holds (the disk needs
+  that room, and the pass takes a while before the drive starts), burns it and **erases it**, whatever
+  the end. That image is what the disc is compared with, not the folder; the burn of a folder has been
+  tried on the simulated drive only. The dialog's **Copies** box burns the same image on several discs in a
+  row (the burner ejects each disc and the burn resumes by itself once another disc is put in: the disc
+  that was just burned, put back at once, is not taken for it), and **Verify a disc** reads a disc that was
+  burned before and compares it with the ISO image, writing nothing — both tried on the simulated drive
+  only, like `bdstyler-cli burn --copies` and `--verify-only`. On Windows and Linux, BDStyler commands the drive itself
   (SCSI commands: nothing else to install; on Linux, a disc that the desktop mounted is unmounted first);
   on macOS it starts `hdiutil` and follows it, which erases a BD-RE only with
   `bdstyler-cli burn --overwrite`. **What has been tried**: on Windows, with one burner (an
@@ -342,6 +351,9 @@ bdstyler-cli compile movie.bdstyler --out DISC --iso movie.iso
 bdstyler-cli inspect DISC --project movie.bdstyler > report.json
 bdstyler-cli burn --list-drives                       # the burners of the machine, and their disc
 bdstyler-cli burn movie.iso                           # burn the image on the BD-R or BD-RE, verify it
+bdstyler-cli burn movie.iso --verify-only             # read a disc burned before and compare it with its image
+bdstyler-cli burn movie.iso --copies 3                # three discs in a row, changing the disc between two
+bdstyler-cli burn DISC                                # burn the disc folder (the one that holds BDMV) through a temporary image
 ```
 
 * `validate PROJECT [--iso] [--json]` runs the checks of the dialog: errors, warnings, how the movies will be
@@ -367,10 +379,27 @@ bdstyler-cli burn movie.iso                           # burn the image on the BD
   BD-RE can be burned again. `burn IMAGE --system-tool` opens the burning tool of the system on the image
   instead, and returns at once: the burn is started and followed in the window of that tool (on macOS,
   `hdiutil` in a Terminal window, which burns as soon as a disc is in the drive).
+  `burn IMAGE --verify-only` burns nothing: it reads back the disc that was burned before (the first burner
+  that holds a written disc, or `--drive`) and compares it with the image, sending only read commands; the
+  disc is ejected unless `--no-eject` is given. macOS refuses it (`hdiutil` only verifies while it burns).
+  `burn IMAGE --copies N` burns N discs in a row: each disc is ejected, then the command waits for another
+  one, and does not take for it the disc it has just burned, put back at once (a closed BD-R is refused, a
+  BD-RE is not written over; a BD-RE that was seen out of the drive counts as another disc, and is burned
+  again with `--overwrite`: do not put the same one back); a failed copy, a disc that cannot be closed or
+  Ctrl+C ends the series and says how many discs were burned. macOS, where the disc cannot be looked at, burns one copy at a time.
+  `burn FOLDER` burns a disc folder (the one that holds `BDMV`) like an image: BDStyler writes its ISO image
+  first — one for all the copies, as a temporary file as big as what the disc holds, beside the folder if the
+  volume has the room, else in the temporary folder of the system —, burns it, and erases it whatever the
+  end (burn failed, Ctrl+C). The disc is compared with that image. `--verify-only` takes no folder: an
+  image made later differs from the one that was burned (each carries the time it was made, to the second),
+  and the one that was burned is gone. `burn FOLDER
+  --system-tool` keeps its image, `NAME.iso`, beside the folder for the tool of the system to burn, and
+  tells you to erase it afterwards.
+  Like the rest of the burning, these were tried on the simulated drive only.
 
 Exit codes: 0 success; 1 the project cannot be compiled, its compilation failed, the disc has problems,
 the burn failed or cannot be done, or no burning tool could be opened; 2 invalid command line, unreadable
-project, image or burner not found; 130 interrupted. The messages follow the language of the
+project, image, folder or burner not found; 130 interrupted. The messages follow the language of the
 Preferences, and `--help` details each command. `bdstyler-cli.exe` is next to `BDStyler.exe` (the
 installer does not add its folder to the `PATH`), in `BDStyler.app/Contents/MacOS/` on macOS, next to
 `BDStyler` in the Linux archive; from source, `bdstyler-cli` or `python -m bdstyler.cli`.

@@ -95,6 +95,7 @@ from bdstyler.core.pipeline import (
     suggest_outputs,
     video_outlook,
 )
+from bdstyler.core.settings import SettingsStore
 from bdstyler.i18n import format_decimal, tr, tr_noop, trn
 from bdstyler.models import DiscType, Project, SubtitleColor, SubtitleSize, VideoQuality
 
@@ -225,7 +226,8 @@ class CompileDialog(QDialog):
 
     ``set_disc_field`` changes the disc and the encoding chosen in the project (by default,
     directly); ``readable`` says whether Qt reads a picture of the menus (by default,
-    :func:`~.qt_utils.picture_readable`).
+    :func:`~.qt_utils.picture_readable`); ``settings_store``: the preferences that its burn
+    dialog uses to remember the burner, the speed and the ejection (none: it remembers nothing).
     """
 
     #: Emitted at the end of the compilation, whatever the outcome (``CompileReport``).
@@ -244,10 +246,12 @@ class CompileDialog(QDialog):
         render_subtitles: RenderSubtitles | None = None,
         set_disc_field: SetDiscField | None = None,
         readable: ReadablePicture | None = None,
+        settings_store: SettingsStore | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._project = project
+        self._settings_store = settings_store
         self._writer = writer
         self._iso_backend = iso_backend
         self._render_assets = render_assets or render_menu_assets
@@ -697,19 +701,27 @@ class CompileDialog(QDialog):
         self.open_button.setVisible(report.disc_dir is not None)
         succeeded = report.outcome is Outcome.SUCCEEDED and report.disc_dir is not None
         self.diagnose_button.setVisible(succeeded)
-        obstacle = self._burn_obstacle(report)
+        obstacle = self._burn_obstacle()
         self.burn_button.setVisible(succeeded)
         self.burn_button.setEnabled(not obstacle)
         self.burn_button.setToolTip(
-            obstacle or tr("Graver l'image ISO du disque sur un BD-R ou un BD-RE")
+            obstacle
+            or (
+                tr("Graver l'image ISO du disque sur un BD-R ou un BD-RE")
+                if report.iso is not None
+                else tr(
+                    "Graver le dossier du disque sur un BD-R ou un BD-RE : BDStyler en écrit "
+                    "d'abord l'image ISO, puis l'efface"
+                )
+            )
         )
         self._update_times()
         self.setWindowTitle(tr("Compiler le disque — {name}").format(name=self._project.name))
         self._refresh()
         self.close_button.setFocus()
         self.compiled.emit(report)
-        if succeeded and not obstacle and self.burn_check.isChecked():
-            self.burn(auto_start=True)  # asked before the compilation
+        if succeeded and not obstacle and report.iso is not None and self.burn_check.isChecked():
+            self.burn(auto_start=True)  # asked before the compilation: it burns the image
 
     # ------------------------------------------------------------------ display
     def _show_fraction(self, fraction: float) -> None:
@@ -767,27 +779,33 @@ class CompileDialog(QDialog):
             target = target.parent  # the folder that contains the disc and its image
         self.open_folder(target)
 
-    def _burn_obstacle(self, report: CompileReport) -> str:
+    def _burn_obstacle(self) -> str:
         """Why the disc just compiled cannot be burned from here; empty: it can."""
         if self._draft:
             return tr("Disque compilé en mode brouillon : non conforme, à ne pas graver.")
-        if report.iso is None:
-            return tr("Pour graver le disque, compilez-le avec son image ISO.")
         return ""
 
     def burn(self, *, auto_start: bool = False) -> bool:
-        """Opens the burn dialog on the image just compiled; ``auto_start``: the burn starts by
-        itself if a disc to burn is in the drive. Where BDStyler burns nothing itself, the
-        image is handed to the burning tool of the system.
+        """Opens the burn dialog on the disc just compiled: its ISO image, or, when none was
+        made, its folder (BDStyler writes the image of that one itself, burns it, and erases
+        it). ``auto_start``: the burn starts by itself if a disc to burn is in the drive. Where
+        BDStyler burns nothing itself, the image is handed to the burning tool of the system;
+        a folder cannot be, and the reason is said.
 
-        ``False``: nothing was opened (no image, no tool, or the user declined).
+        ``False``: nothing was opened (nothing to burn, no tool, or the user declined).
         """
         report = self._report
-        if report is None or report.iso is None or self._burn_obstacle(report):
+        if report is None or self._burn_obstacle():
+            return False
+        source = report.iso.path if report.iso is not None else report.disc_dir
+        if source is None:
             return False
         backend = self.burn_backend()
         if backend is None:
-            tool = self.burner.burn(report.iso.path)
+            if report.iso is None:
+                self.burner.refuse_folder()
+                return False
+            tool = self.burner.burn(source)
             if tool is None:
                 return False
             message = handed_over(tool)
@@ -797,7 +815,13 @@ class CompileDialog(QDialog):
         previous = self.burn_dialog
         if previous is not None and isValid(previous):
             previous.deleteLater()  # dialog of a previous burn, already closed
-        dialog = BurnDialog(report.iso.path, backend=backend, auto_start=auto_start, parent=self)
+        dialog = BurnDialog(
+            source,
+            backend=backend,
+            auto_start=auto_start,
+            settings=self._settings_store,
+            parent=self,
+        )
         dialog.system_burner = self.burner
         dialog.burned.connect(self._on_burned)
         self.burn_dialog = dialog

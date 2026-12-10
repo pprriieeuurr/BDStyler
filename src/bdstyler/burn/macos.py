@@ -16,6 +16,9 @@ it itself, which is why :meth:`HdiutilBackend.disc` knows nothing (:attr:`.DiscS
 A rewritable disc that holds data is erased (``-erase``) only when the user asked for it
 (:attr:`.BurnOptions.overwrite`: ``--overwrite`` on the command line).
 
+For the same reason a disc cannot be read back without burning it: :meth:`HdiutilBackend.verify`
+says so. ``-verifyburn`` checks a burn, never a disc that was burned before.
+
 A stop is a Ctrl+C sent to hdiutil, as in a terminal; one that does not obey is ended.
 
 Never tried on a Mac with a burner: BDStyler's own trials were made on Windows. What is read
@@ -55,6 +58,7 @@ from .job import (
     Disc,
     DiscState,
     Drive,
+    VerifyReport,
 )
 from .system_tool import system_environment
 
@@ -293,6 +297,21 @@ class HdiutilBackend:
         if context is not None and context.progress is not None:
             context.progress(report.summary(), 1.0)
         return report
+
+    def verify(
+        self,
+        image: Path,
+        drive: Drive,
+        context: TaskContext | None = None,
+        *,
+        eject: bool = False,
+    ) -> VerifyReport:
+        raise BurnError(
+            tr(
+                "macOS ne relit pas un disque sans le graver : hdiutil ne vérifie un disque que "
+                "pendant la gravure, quand la vérification est demandée."
+            )
+        )
 
 
 class _Follower:

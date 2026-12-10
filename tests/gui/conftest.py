@@ -11,7 +11,14 @@
 * ``fake_detection`` takes the place of the task and of ffmpeg in the detection of chapters of
   the chapter editor: it finds what the test says, at once, and records what was asked;
 * ``picker_answers``, ``choose_button`` and ``with_a_thumbnail`` stand for the dialog that chooses
-  a thumbnail's instant on the picture, which no test may run modally, and find its button.
+  a thumbnail's instant on the picture, which no test may run modally, and find its button;
+* ``burning``, ``image`` and ``make_burn_dialog`` are what the tests of the burn dialog share: the
+  simulated machine and its drives, an ISO image, and the dialogs that open on them;
+  ``looking_by_hand`` keeps the dialog from looking at its drive by itself, ``left`` tells what a
+  burn from a folder leaves beside it, and ``no_waiting_for_images`` that nobody waits for an image
+  that cannot be erased;
+* ``held`` holds the image of a disc folder at its start (``iso_spy`` of the root conftest), so
+  that a test sees a burn while its image is being written.
 """
 
 from __future__ import annotations
@@ -21,6 +28,8 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 import shiboken6
@@ -28,10 +37,17 @@ from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtGui import QClipboard, QColor, QGuiApplication
 from PySide6.QtWidgets import QApplication, QDialog, QPushButton, QWidget
 
+from bdstyler.burn import BurnError, BurnOptions, BurnReport, Disc, DiscState, Drive, VerifyReport
+from bdstyler.burn.engine import MmcBackend
+from bdstyler.burn.scsi import TransportError
+from bdstyler.burn.simulator import SimulatedDrive
+from bdstyler.burn.system_tool import BurnTool
+from bdstyler.core import folder_image
 from bdstyler.core.chapter_detection import DetectionRequest
 from bdstyler.core.frames import Frame, FrameCache, FrameKey
 from bdstyler.core.frames import extract_for_preview as real_extract_for_preview
-from bdstyler.gui import chapter_editor, frame_loader, links
+from bdstyler.core.settings import SettingsStore
+from bdstyler.gui import burn_dialog, chapter_editor, frame_loader, links
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
@@ -477,3 +493,241 @@ def fake_detection(monkeypatch: pytest.MonkeyPatch) -> FakeDetection:
     detection does not ask for this fixture).
     """
     return FakeDetection(monkeypatch)
+
+
+# --------------------------------------------------------------------------- #
+# The burn dialog: a machine of simulated drives, an image, dialogs that open on them
+# --------------------------------------------------------------------------- #
+class Machine:
+    """A machine and its burners, ``S:``, ``T:``… — simulated drives that a test can change
+    (a disc that is put in), swap (a new blank disc) or take away (a drive unplugged)."""
+
+    LETTERS = "STUV"
+
+    def __init__(self, *drives: SimulatedDrive) -> None:
+        self.drives = list(drives)
+        #: A drive that the system refuses to open, by its number.
+        self.refused: dict[int, TransportError] = {}
+
+    def backend(self) -> MmcBackend:
+        return MmcBackend(self._list, self._open)
+
+    def _list(self) -> list[Drive]:
+        return [self.drive(number) for number in range(len(self.drives))]
+
+    @classmethod
+    def drive(cls, number: int) -> Drive:
+        return Drive(f"sim:{number}", f"BDSTYLER SIMULATED {number}", f"{cls.LETTERS[number]}:")
+
+    def _open(self, drive: Drive) -> SimulatedDrive:
+        number = int(drive.address.removeprefix("sim:"))
+        if number in self.refused:
+            raise self.refused[number]
+        simulated = self.drives[number]
+        simulated.closed = False
+        return simulated
+
+
+class Broken:
+    """A burning backend with a defect: what is asked of it raises something unexpected."""
+
+    def __init__(self, *, looks: bool = True, rewritable: bool = False) -> None:
+        self.looks = looks
+        self.rewritable = rewritable
+
+    def drives(self) -> list[Drive]:
+        return [Machine.drive(0)]
+
+    def disc(self, drive: Drive) -> Disc:
+        if not self.looks:
+            raise RuntimeError("défaut simulé du regard")
+        kind = "BD-RE" if self.rewritable else "BD-R"
+        return Disc(
+            DiscState.BLANK,
+            kind,
+            25_025_314_816,
+            "SIM",
+            (17984, 8992),
+            rewritable=self.rewritable,
+        )
+
+    def burn(
+        self, image: Path, drive: Drive, options: BurnOptions, context: TaskContext | None = None
+    ) -> BurnReport:
+        raise RuntimeError("défaut simulé de la gravure")
+
+
+class Unlooked:
+    """The backend of a system that says nothing of the disc, as macOS' ``hdiutil``: the disc is
+    ``UNKNOWN``, a burn is handed over — ``burned`` keeps what it was asked — and a disc is never
+    read back."""
+
+    def __init__(self) -> None:
+        self.burned: list[tuple[Path, BurnOptions]] = []
+
+    def drives(self) -> list[Drive]:
+        return [Machine.drive(0)]
+
+    def disc(self, drive: Drive) -> Disc:
+        return Disc(DiscState.UNKNOWN)
+
+    def burn(
+        self, image: Path, drive: Drive, options: BurnOptions, context: TaskContext | None = None
+    ) -> BurnReport:
+        self.burned.append((image, options))
+        return BurnReport(drive, image.stat().st_size, 1.0, 1.0, verified=True, ejected=True)
+
+    def verify(
+        self,
+        image: Path,
+        drive: Drive,
+        context: TaskContext | None = None,
+        *,
+        eject: bool = False,
+    ) -> VerifyReport:
+        raise BurnError("Le système ne relit pas un disque.")
+
+
+def blank(**settings: object) -> SimulatedDrive:
+    """A burner that holds a blank BD-R and makes nobody wait."""
+    return SimulatedDrive(settle_polls=0, **settings)  # type: ignore[arg-type]
+
+
+def rewritable(**settings: object) -> SimulatedDrive:
+    """A burner that holds a BD-RE, empty unless ``data`` says otherwise."""
+    return blank(profile=0x43, format_polls=0, **settings)
+
+
+def used(**settings: object) -> SimulatedDrive:
+    """A burner that holds a BD-RE with something on it."""
+    return rewritable(data=bytearray(b"\x5a" * 2048 * 300), **settings)
+
+
+def items(combo: object) -> list[str]:
+    """The texts of a combo box."""
+    return [combo.itemText(index) for index in range(combo.count())]  # type: ignore[attr-defined]
+
+
+@pytest.fixture
+def looking_by_hand(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The burn dialog looks at its drive by itself every two seconds: with this fixture only the
+    looks that the test asks for (``dialog.look()``, then ``dialog.wait()``) happen, so that a disc
+    is put in, and seen, when the test says."""
+    monkeypatch.setattr(burn_dialog, "_LOOK_EVERY_MS", 3_600_000)
+
+
+@pytest.fixture
+def no_waiting_for_images(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An image that cannot be erased is tried again after a pause: nobody waits for it."""
+    monkeypatch.setattr(folder_image, "_REMOVE_PAUSE", 0.0)
+
+
+@pytest.fixture
+def left(images_left: Callable[[Path], list[Path]]) -> Callable[[Path], list[Path]]:
+    """``left(folder)``: what a burn from ``folder`` must not leave beside it (the ISO image of the
+    dialog's tests, ``film.iso``, is not one of them)."""
+    return lambda folder: [path for path in images_left(folder) if path.name != "film.iso"]
+
+
+@pytest.fixture
+def burning(scsi: Any) -> SimpleNamespace:
+    """What the tests of the burn dialog use to set the scene: ``Machine``, ``Broken`` and
+    ``Unlooked`` (a system that says nothing of the disc, as macOS), the drives ``blank()``,
+    ``rewritable()`` and ``used()``, ``on_disc(image)`` (what a drive holds once the image is
+    burned), ``writes(drive)`` (the commands that wrote to it) and ``items(combo)``; the texts
+    ``BLANK`` (what the dialog says of a blank BD-R), ``BURN_TOOL`` (a burning program of the
+    system) and ``HANDED_OVER`` (what the dialog says once the image went to it).
+    """
+    return SimpleNamespace(
+        Machine=Machine,
+        Broken=Broken,
+        Unlooked=Unlooked,
+        blank=blank,
+        rewritable=rewritable,
+        used=used,
+        on_disc=scsi.on_disc,
+        writes=scsi.writes,
+        items=items,
+        BLANK="BD-R vierge, 25,0 Go (BDSTYL-SIM-000)",
+        BURN_TOOL=BurnTool("Graveur d'essai", Path("graveur"), ("{image}",)),
+        HANDED_OVER="Gravure confiée à « Graveur d'essai ». Dans sa fenêtre, choisissez le graveur",
+    )
+
+
+class HeldBuild:
+    """The image maker of a disc folder, held at its start until the test lets it go: the burn
+    is then at its first part (``reached`` is set once the maker is waiting)."""
+
+    def __init__(self, iso_spy: Any) -> None:
+        self.reached = threading.Event()
+        self.release = threading.Event()
+        iso_spy.before = self._wait
+
+    def _wait(self) -> None:
+        self.reached.set()
+        assert self.release.wait(20.0), "the test never let the build go"
+
+
+@pytest.fixture
+def held(iso_spy: Any) -> HeldBuild:
+    return HeldBuild(iso_spy)
+
+
+@pytest.fixture
+def image(tmp_path: Path) -> Path:
+    """An ISO image of 300 sectors and a little more."""
+    path = tmp_path / "film.iso"
+    path.write_bytes(bytes(range(256)) * 8 * 300 + b"fin")
+    return path
+
+
+@pytest.fixture
+def make_burn_dialog(qapp: QApplication, image: Path) -> Iterator[Callable[..., BurnDialog]]:
+    """Dialogs on a machine (or on a backend), shown, their first look made — and their burn
+    ended when it started by itself. ``make_burn_dialog(machine=None, *, backend=None,
+    auto_start=False, path=None, confirm_overwrite=None, settings=None)``: ``machine`` is a
+    ``Machine`` or one drive (none: a machine with a blank disc); the dialog burns ``path`` or the
+    ``image``.
+    """
+    created: list[BurnDialog] = []
+
+    def make(
+        machine: Machine | SimulatedDrive | None = None,
+        *,
+        backend: object = None,
+        auto_start: bool = False,
+        path: Path | None = None,
+        confirm_overwrite: Callable[[Disc], bool] | None = None,
+        settings: SettingsStore | None = None,
+    ) -> BurnDialog:
+        if isinstance(machine, SimulatedDrive):
+            machine = Machine(machine)
+        if backend is None:
+            backend = (machine or Machine(blank())).backend()
+        dialog = BurnDialog(
+            path or image,
+            backend=backend,  # type: ignore[arg-type]
+            auto_start=auto_start,
+            settings=settings,
+        )
+        dialog.confirm_cancel = lambda: pytest.fail("confirmation inattendue")
+        dialog.confirm_overwrite = confirm_overwrite or (
+            lambda disc: pytest.fail("effacement demandé sans raison")
+        )
+        dialog.system_burner.find = lambda: pytest.fail("outil du système inattendu")
+        created.append(dialog)
+        dialog.show()
+        assert dialog.wait()
+        return dialog
+
+    yield make
+    for dialog in created:  # never a burn nor a look still running at the end of a test
+        if not shiboken6.isValid(dialog):
+            continue
+        dialog.request_cancel()
+        ended = dialog.wait()
+        dialog.stop_looking(5.0)
+        # Without a parent, the dialog would wait for the cyclic garbage collector, which can
+        # run on the worker thread of a later test: Qt widgets die on their own thread, here.
+        if ended:
+            shiboken6.delete(dialog)

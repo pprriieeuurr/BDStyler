@@ -110,6 +110,14 @@ class WindowActions(QMainWindow):
                 "exemple"
             ),
         )
+        self.act_burn_folder = a(
+            tr("Graver un dossier de d&isque…"),
+            window.burn_folder,
+            tip=tr(
+                "Graver sur un BD-R ou un BD-RE un dossier de disque (celui qui contient BDMV) : "
+                "BDStyler en écrit d'abord l'image ISO, puis l'efface"
+            ),
+        )
         self.act_quit = a(tr("&Quitter"), self.close, shortcut=SK.Quit)
         self.act_clear_recent = a(tr("&Vider la liste"), window.clear_recent_projects)
         # Edit
@@ -332,7 +340,9 @@ class WindowActions(QMainWindow):
         window._refresh_recent_menu()
         file_menu.addActions([self.act_save, self.act_save_as, self.act_save_template])
         file_menu.addSeparator()
-        file_menu.addActions([self.act_compile, self.act_diagnose, self.act_burn])
+        file_menu.addActions(
+            [self.act_compile, self.act_diagnose, self.act_burn, self.act_burn_folder]
+        )
         file_menu.addSeparator()
         file_menu.addAction(self.act_quit)
 

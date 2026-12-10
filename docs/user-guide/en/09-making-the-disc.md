@@ -15,7 +15,8 @@ your project first: BDStyler keeps a copy of your changes before compiling, but 
   suggests a free name next to the project. It will hold two folders, `BDMV` and `CERTIFICATE`: the disc,
   exactly as it will be burned.
 * **Also create an ISO image (UDF 2.50, read back and verified)**: the disc packed into one `.iso` file,
-  the file that gets burned. Keep it ticked. Once made, BDStyler reads the image back to check it.
+  the file that gets burned. Keep it ticked. Once made, BDStyler reads the image back to check it. It is
+  also what lets you check a burned disc later ([Checking a disc](10-burning.md#checking-a-disc)).
 * **ISO image**: where the image goes, suggested next to the project.
 * **Burn the disc at the end of the compilation**: tick it to burn without waiting, if a blank disc is
   already in the burner (see [Burning](10-burning.md)).
@@ -88,7 +89,10 @@ too large for a BD-25 is reported, with the advice to burn it on a BD-50.
 
 * **Open folder** shows the disc folder.
 * **Diagnose the disc** checks it (below).
-* **Burn the disc…** burns the ISO image (see [Burning](10-burning.md)).
+* **Burn the disc…** burns the ISO image (see [Burning](10-burning.md)), on as many discs as you ask
+  ([Burning several copies](10-burning.md#burning-several-copies)). Without an ISO image, it burns the
+  disc folder instead, through a temporary image that BDStyler writes first and erases afterwards
+  ([Burning a folder](10-burning.md#burning-a-folder)).
 
 If something fails, the dialog says **Failed.** and why, in the log; nothing half-written is kept. If only
 the ISO image failed, the disc folder is kept.

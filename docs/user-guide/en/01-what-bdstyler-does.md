@@ -77,7 +77,8 @@ has them all.
 * **Disc folder** and **ISO image**: What compiling produces. The disc folder holds a **BDMV** folder: the files of the Blu-ray, exactly as
   they will be on the disc. The ISO image is the same thing packed into one file, ready to burn.
 
-* **Burn**: Write the ISO image onto a blank disc with a burner.
+* **Burn**: Write the ISO image, or the disc folder, onto one blank disc or several with a burner, and check
+  each one.
 
 * **BD-R**, **BD-RE**, **BD-25**, **BD-50**: The kinds of blank discs: a BD-R is written once, a BD-RE can be erased and written again; a BD-25
   holds 25 GB (one layer), a BD-50 holds 50 GB (two layers).

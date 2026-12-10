@@ -14,6 +14,10 @@ Layout:
 * ``frame_loader``   — the pictures of a title, extracted one at a time off the interface thread.
 * ``frame_preview`` / ``chapter_slider`` — the picture of a title at an instant, and its slider.
 * ``frame_picker``   — the dialog that chooses a button's thumbnail instant on that picture.
+* ``burn_dialog``    — the "Burn the disc" dialog: the drive, the options, the copies, the check of
+  a disc; ``burn_workers`` holds its threads (the burn, the check, the look at the drive) and
+  ``burn_series`` the count of the copies (no Qt); the burning itself is :mod:`bdstyler.burn`'s.
+  ``compile_dialog`` compiles the disc and hands it to that dialog.
 
 Dependency rule: the models (:mod:`bdstyler.models`) do not know Qt; only the modules of this
 package import PySide6.

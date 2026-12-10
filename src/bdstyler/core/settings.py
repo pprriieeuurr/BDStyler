@@ -1,5 +1,5 @@
-"""BDStyler preferences: ffmpeg folder, language, interface and its main color, recent projects
-(JSON file, no Qt).
+"""BDStyler preferences: ffmpeg folder, language, interface and its main color, recent projects,
+the burner, the speed and the ejection of the last burn (JSON file, no Qt).
 
 The ``settings.json`` file lives in the user's configuration folder (:func:`config_dir`);
 the ``BDSTYLER_CONFIG_DIR`` variable replaces it (portable installation, trials). A missing,
@@ -88,6 +88,16 @@ class Settings:
     #: Main color of the modern interface, a name of :data:`ACCENT_COLORS` or "#rrggbb";
     #: ``None``: :data:`DEFAULT_ACCENT`.
     accent: str | None = None
+    #: The burner of the last burn, as :attr:`bdstyler.burn.Drive.key` names it (its location,
+    #: else its name); ``None``: none yet. Only the burn window reads it: the command line never
+    #: does, so that a script does the same thing every time.
+    burn_drive: str | None = None
+    #: The speed wished for the last burn, in thousands of bytes per second; ``None``: the
+    #: automatic one. The wish is kept even when a disc does not offer that speed.
+    burn_speed: int | None = None
+    #: Open the tray at the end of a burn. Whether the burn is checked afterwards is NOT kept:
+    #: a write-once disc is proven good by that check alone, so every burn starts with it asked.
+    burn_eject: bool = True
 
     def chosen_interface(self) -> str:
         """The interface to show: the one chosen, or the default one."""
@@ -102,6 +112,12 @@ def _is_accent(value: object) -> bool:
     return isinstance(value, str) and (
         value in ACCENT_COLORS or _HEX_COLOR.fullmatch(value) is not None
     )
+
+
+def _is_speed(value: object) -> bool:
+    """A burning speed: a whole number of thousands of bytes per second above zero (``True`` is
+    an ``int`` for Python, not a speed)."""
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
 
 def config_dir(environ: Mapping[str, str] | None = None, platform: str = sys.platform) -> Path:
@@ -139,11 +155,17 @@ def read_settings(path: Path) -> Settings:
     recent = data.get("recent_projects")
     interface = data.get("interface")
     accent = data.get("accent")
+    burn_drive = data.get("burn_drive")
+    burn_speed = data.get("burn_speed")
+    burn_eject = data.get("burn_eject")
     settings = Settings(
         tools_dir=Path(tools) if isinstance(tools, str) and tools else None,
         language=(language.strip() or None) if isinstance(language, str) else None,
         interface=interface if interface in INTERFACES else None,
         accent=accent if _is_accent(accent) else None,
+        burn_drive=(burn_drive.strip() or None) if isinstance(burn_drive, str) else None,
+        burn_speed=burn_speed if _is_speed(burn_speed) else None,
+        burn_eject=burn_eject if isinstance(burn_eject, bool) else True,
     )
     if isinstance(recent, list):
         for item in recent:
@@ -162,6 +184,9 @@ def write_settings(settings: Settings, path: Path) -> None:
         "recent_projects": [str(project) for project in settings.recent_projects],
         "interface": settings.interface,
         "accent": settings.accent,
+        "burn_drive": settings.burn_drive,
+        "burn_speed": settings.burn_speed,
+        "burn_eject": settings.burn_eject,
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(prefix=f"{path.name}.", suffix=".tmp", dir=path.parent)
@@ -251,6 +276,20 @@ class SettingsStore:
         if accent is not None and not _is_accent(accent):
             raise ValueError(f"unknown accent color: {accent!r}")
         self.settings.accent = accent
+        return self._save()
+
+    def set_burn_choices(self, drive: str | None, speed: int | None, eject: bool) -> str | None:
+        """What the burn window finds again at the next burn: the burner (``drive``, as
+        :attr:`bdstyler.burn.Drive.key` names it), the speed wished (``None``: automatic) and
+        whether the tray opens at the end. Nothing is written when nothing changes.
+        """
+        drive = (drive.strip() or None) if drive is not None else None
+        if speed is not None and not _is_speed(speed):
+            raise ValueError(f"unknown burn speed: {speed!r}")
+        settings = self.settings
+        if (drive, speed, eject) == (settings.burn_drive, settings.burn_speed, settings.burn_eject):
+            return None
+        settings.burn_drive, settings.burn_speed, settings.burn_eject = drive, speed, eject
         return self._save()
 
     def remember(self, project: Path) -> str | None:

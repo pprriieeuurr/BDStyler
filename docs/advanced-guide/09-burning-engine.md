@@ -113,6 +113,170 @@ terminal of `bdstyler-cli` does not reach it. The program is started with the en
 not that of the packaged BDStyler (whose own libraries would not suit it). This way was never tried on a
 burner either.
 
+## Checking a disc without writing
+
+**`bdstyler-cli burn --verify-only IMAGE`** ([The command line](07-command-line.md#--verify-only-check-a-disc-without-burning))
+reads a disc that was burned before and compares it with its image. The read-back that ends a burn and this
+check are **one and the same loop** (`burn/readback.py`): the same chunks (32 sectors at most), the same
+comparison, the same messages. They differ in what surrounds it:
+
+1. **The drive is taken** as for a burn, and the disc is examined: the burner waits up to 40 seconds for
+   the disc to be ready, as for a burn.
+2. **The capacity is asked** (READ CAPACITY). A disc that reports **no sector** is blank: *there is nothing
+   to verify*. A disc **smaller than the image** is not the disc of this image, and is said so. A disc
+   whose capacity cannot be asked is read all the same: the first read tells. A BD-RE is as large as its
+   whole formatted area, so it is larger than the image, and is compared on the image's sectors only. When
+   the disc holds more than the image and the padding of its last 32-sector block, the verdict says what
+   was compared and what the disc holds (`VerifyReport.disc_size`, the same words for a burn's read-back
+   and for this check), instead of "identical to the image": the rest of the disc was not read.
+3. **The eject button is locked** for the time of the reading, and unlocked at the end.
+4. **The disc is read from sector 0** to the last sector of the image, and compared. A BD-R that was burned
+   from an image holds it from its first sector; a BD-RE too.
+5. **The disc is ejected** unless asked not to, and a disc that differs stays in the drive.
+
+**No remedy is tried.** After a burn that has just been written, the read-back may spin the disc up again,
+or load it again, when the drive cannot read its first sectors: the disc was written a minute before, and
+that failure is probably the drive's. For a disc that you bring, a failure at the first sector is probably
+the disc's, and the check says so (*take it out, put it back, then check again*) instead of moving a disc
+that BDStyler did not write. For the same reason a difference found is never "explained away": the answer
+is the first sector that differs, as for a burn.
+
+**Stopping** (Ctrl+C, or **Stop** in a dialog) ends the reading at the next chunk: nothing was written and
+the disc is as it was. A check that is stopped says so (*nothing was written, the disc was not touched*), so that it is not
+mistaken for a burn that was stopped.
+
+**What it sends, and never more**: TEST UNIT READY, INQUIRY, GET CONFIGURATION, READ CAPACITY, READ DISC
+STRUCTURE (the identification of the disc), PREVENT/ALLOW MEDIUM REMOVAL, READ(10) and, to eject, START
+STOP UNIT. Never WRITE(10), FORMAT UNIT, SYNCHRONIZE CACHE, CLOSE TRACK SESSION nor SET STREAMING: a test
+runs the check on a simulated drive and fails if one of those commands appears in what it received.
+
+**macOS** has no such command: `hdiutil` verifies a disc only while it burns it. The check is refused with
+a message that says so, and nothing is started.
+
+**In the dialog**, the **Verify a disc** button runs the same check, `backend.verify(image, drive,
+context, eject=…)`, in a worker thread of its own (`VerifyWorker`, `gui/burn_workers.py`, a sibling of
+`BurnWorker`: the same signals for the progress, the end, the stop and the defect). The ejection is the
+box of the dialog (**Eject the disc at the end**). What the dialog adds is the rule for offering it
+(`BurnDialog.verify_obstacle`): an ISO image (a folder's image is gone), a drive that was found, and a
+disc that has been looked at and holds something (`NOT_BLANK`, a closed BD-R, or `OVERWRITABLE`, a BD-RE
+that is not empty); a `BLANK`, `NO_DISC`, `NOT_READY` or unsupported disc, and the `UNKNOWN` of macOS, each
+give their own text in the tooltip of the grey button. While a check runs the dialog is **busy** like for a
+burn: `is_running()` is true, so the windows do not quit or change interface under it, and no look at the
+drive starts. A stop, or closing the dialog, stops the check at once and without a question: unlike a
+burn, nothing is lost. It saves none of the remembered choices (burner, speed, ejection) that a burn saves.
+
+This was tried on the simulated drive only, not on a real burner.
+
+## Between two copies
+
+**`bdstyler-cli burn --copies N IMAGE`** ([The command line](07-command-line.md#--copies-several-discs-in-a-row))
+burns the image on several discs. The risk is one disc taken for another: a BD-R is written once, so a
+loop that took the disc it has just burned for a blank one — or that wrote a BD-RE it has just written
+again, because that one can be — would cost a disc, or a copy, for nothing. The burner never says "this is
+another disc"; what a *look* at it (`backend.disc`) shows is a **state**, and a disc that is put back shows
+the state it had. So the loop asks for a proof, kept by `MediaChange` (`burn/job.py`):
+
+* **The burner was seen without a disc** (`NO_DISC`: the tray is open, or it is empty), however briefly.
+  The command ejects each disc and looks at the drive straight away, then every 2 seconds, so it sees the
+  open tray; once seen, the proof stays, even if the same disc comes back.
+* **Or the disc reads another media id** (READ DISC STRUCTURE: maker, type, revision), both ids being
+  known.
+
+**What the media id cannot do.** It is the same for every disc of one make, and empty on a BD-R once it
+is closed (the drive then calls it a BD-ROM). So it never proves that two discs are the same, and a new
+disc of the same make has the same id: it is a second proof, never a first one. `NOT_READY` (the burner is
+looking at its disc) proves nothing and cancels nothing; `UNKNOWN` (macOS: `hdiutil` cannot be looked at)
+never changes anything, which is why more than one copy is refused there.
+
+**What follows.** A closed BD-R put back after the eject is `NOT_BLANK`: refused as already written, never
+a candidate, whatever was seen. A blank disc that nothing proves was changed (the tray was never seen open:
+an eject that failed, the disc swapped by hand without opening the tray) is **not** burned either, and the
+command says to open the tray. A BD-RE that holds data is erased only with `--overwrite`, as for a single
+burn. The one case that this rule lets through is the **same BD-RE**, taken out after the eject and put
+back: it counts as another disc and is written again with the same data; nothing is lost but the time.
+
+The simulated drive can play that scene: `SimulatedDrive.new_disc()` puts a new blank disc in (what was
+written is forgotten, the media id stays the same: the worst case), and `replaced_after=N` does it by itself
+after N looks at an open tray, as `hand_closes_after=N` pushes the tray back with the same disc. Both
+can be set: the first to come wins.
+
+**In the dialog** (`gui/burn_dialog.py`, `gui/burn_series.py`), the **Copies** box, from 1 to 99 (`MAX_COPIES`
+of `burn/job.py`, shared with the command), makes a `Series`: it counts the copies that are burned and
+closed (`done`), says which one comes (`number`) and keeps one `MediaChange` while a disc is awaited. The
+dialog drives it, and the burn itself is the one of a single disc: each copy is a `BurnWorker` that burns
+one image.
+
+1. **The first copy** starts as any burn does, after the agreement for a BD-RE that holds data. Once it
+   starts, the burner, the speed and the ejection are remembered, and for the first copy only. The
+   ejection forced between two copies (`eject=True` unless the copy is the last) is not what is saved.
+2. **After a copy that was closed**, the dialog is *waiting*: the series has a fresh `MediaChange` for the
+   media id of the disc burned (`BurnReport.media_id`), the drive box is grey (the copies are burned on one
+   burner), and the looks at the drive go on, every 2 seconds, **on that drive only**.
+3. **Every look is told to the series** (`Series.seen`), whatever it shows: the proof is in a look at the open
+   tray, which would be lost if only the looks that show a blank disc were counted. The disc is the next
+   one when `next_disc_ok` says so (the proof above, and a disc that can be burned) and `obstacle()` is
+   empty: the disc is large enough, and the series has seen the change. While the proof is missing,
+   `obstacle()` says `why_not_next` (*The disc in the burner was not changed…*), which is also the tooltip
+   of the grey **Burn copy 2 of 3** button, and the burn does not start, by a click either.
+4. **A BD-RE that holds data** goes through the same question as for a single burn
+   (`confirm_overwrite`), and the dialog never answers it. If the user says no, nothing is written and the
+   series calls `await_another`: a new `MediaChange`, so that the same disc is not asked about every two
+   seconds but only once it has left the drive and come back.
+5. **A copy that fails, is stopped, or that the drive did not close** ends the series, and the result says
+   how many copies were burned (**Copies burned: 1 of 3**). **Stop the series**, while waiting, and closing
+   the dialog end it too, with no question since nothing is written. The next disc is not burned by itself
+   after any of these: the dialog offers a new series (**Burn another disc**).
+6. **The image of a disc folder** is written by the first copy (`TemporaryImage.build`), burned again by
+   the next ones with the whole progress bar (it is there already), and erased when the series ends,
+   whatever the end.
+7. **macOS**: the look is `UNKNOWN`, which `MediaChange` never takes for a change: **Copies** is grey and the
+   series has one copy.
+
+The tests play the hand that changes the disc by putting a new `SimulatedDrive` in the machine
+(`tests/gui/test_burn_dialog_copies.py`).
+
+This was tried on the simulated drive only, not on a real burner.
+
+## A disc folder
+
+The engine knows images only: it reads a file, sector by sector, for the burn and again for the check. A
+disc folder (the one that holds `BDMV`) is therefore **imaged first**, by the `udfkit` that writes the
+image of a compiled disc, and the image is handed to the engine like any other
+([The command line](07-command-line.md#a-disc-folder-instead-of-an-image)). The engine never sees the
+folder, and the code that writes the image (`core/folder_image.py`) never reaches the engine.
+
+* The image is written in a directory of its own, beside the folder if its volume has the room, otherwise
+  in the temporary folder of the system, and erased whatever the end of the burn, with a few tries for a
+  file that a virus scanner holds. A place inside the folder (links followed) is never taken: the image
+  of the folder would hold its own directory, and a second run would image the first image. The parent
+  of the root of a volume is the root, and `..` names nothing, so `scratch_dir` works from the folder
+  as `folder_path` gives it (`..` folded away), and a root goes to the temporary folder of the system —
+  or is refused if that is on the same volume, inside it. `build_kept_image` (`--system-tool`) refuses a
+  destination inside the folder.
+* Every name under the folder must be text: `udfkit` writes whatever it finds, and the manifest beside
+  the image (`write_manifest`) says the names in UTF-8, which fails — after the whole image is written —
+  on a name that is bytes (`\udcff`). `core/folder_image._measure` therefore looks at the names first
+  and refuses the folder before anything is written (hidden names stay out, as they do of the image).
+* `udfkit` 0.2.1 writes to a path and gives no size in advance: the image cannot be streamed to the
+  drive, and the whole file is written before the burn begins.
+* It is written without the read-back that a compiled disc's image gets. The check at the end of the burn
+  compares the disc with this image, which is what the engine can prove: the image is not proven to be the
+  folder.
+* Two images of one folder made at different times differ (the UDF timestamps are to the second, and
+  BDStyler does not keep the time of the image that was burned), so no disc can be compared with a folder
+  afterwards, and `--verify-only` takes an image only.
+* In the dialog, **one image serves a whole series of copies**: it is written for the first disc, burned
+  again as it is for the next ones, and erased when the series ends (or is given up, or the dialog is
+  closed). The question about a BD-RE that holds data is asked for every copy; from the second copy on
+  the image is there already, so the question comes right before the burn, and the burner is not looked
+  at again after it (that second look is made only while the image of the first copy is written).
+* A BD-RE that holds data is erased on the agreement of the user, who gave it before the image was
+  written. The image takes minutes, so the burn looks at the disc again once it is ready, and refuses to
+  erase if it is not the disc that was agreed to (its state, kind, capacity, media id, label or format
+  differ). Two discs that look the same on all those points cannot be told apart.
+
+This was tried on the simulated drive only, not on a real burner.
+
 ## The simulated drive
 
 The tests burn on a drive that exists in memory only, `SimulatedDrive`: it answers, byte for byte, what

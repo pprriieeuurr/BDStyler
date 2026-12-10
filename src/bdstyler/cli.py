@@ -3,10 +3,11 @@
     bdstyler-cli validate PROJECT [--iso] [--json]
     bdstyler-cli compile PROJECT --out FOLDER [--iso IMAGE] [--draft]
     bdstyler-cli inspect DISC [--project PROJECT]
-    bdstyler-cli burn IMAGE [--drive DRIVE] [--speed SPEED] [--no-verify] [--no-eject]
-                            [--overwrite]
+    bdstyler-cli burn IMAGE|FOLDER [--drive DRIVE] [--speed SPEED] [--no-verify] [--no-eject]
+                                   [--overwrite] [--copies N]
+    bdstyler-cli burn IMAGE --verify-only [--drive DRIVE] [--no-eject]
     bdstyler-cli burn --list-drives
-    bdstyler-cli burn IMAGE --system-tool
+    bdstyler-cli burn IMAGE|FOLDER --system-tool
 
 * ``validate`` says whether a project can be compiled, with the checks of the "Compile disc"
   dialog (:func:`~bdstyler.core.pipeline.assess`): what blocks, what will be degraded, the disc
@@ -32,14 +33,33 @@
   again —; a second Ctrl+C interrupts at once. ``--system-tool`` hands
   the image to the burning tool of the system instead (:mod:`bdstyler.burn.system_tool`) and
   returns at once: the burn is started and followed in the window of that tool.
+  ``--verify-only`` writes nothing: it reads a disc that was burned before and compares it with
+  the image (:mod:`bdstyler.burn.readback`), then ejects it unless ``--no-eject``. Without
+  ``--drive``, the drive is the first one that holds a written disc. It refuses what only a burn
+  does (``--speed``, ``--overwrite``, ``--no-verify``, ``--system-tool``, ``--copies``); macOS
+  cannot read a disc without burning it.
+  ``--copies N`` burns the image on N discs in a row (1 to 99), one drive: each disc is ejected —
+  whatever ``--no-eject``, which only concerns the last —, then the command waits, for as long
+  as it takes, until the drive holds another disc: one that was seen out of the drive, or whose
+  media id differs (:class:`~bdstyler.burn.job.MediaChange`). The disc that was just burned put
+  back at once is not taken for the next one: a BD-R that is closed is refused, a BD-RE is not
+  written over; a BD-RE seen out of the drive counts as another disc, and is written again with
+  ``--overwrite``. A copy that fails, a disc that cannot be closed, Ctrl+C, or a drive that stops
+  answering end the series, and the copies that were burned are counted. Where the system cannot
+  look at the disc (macOS), only one copy is burned.
+  A disc folder — the one that holds ``BDMV`` — is burned too: an ISO image of it is written
+  first (:mod:`bdstyler.core.folder_image`), once for all the copies, burned, and erased at the
+  end, whatever the end (``--verify-only``, which compares a disc with an image, refuses a
+  folder). ``--system-tool`` keeps that image, beside the folder, for the tool of the system to
+  burn: nobody knows when it is done with it, so it is up to the user to erase it.
 
 Like the interface, the commands use the ffmpeg folder and the language of the Preferences
 (otherwise the system's language); the JSON keys never change. Their output is UTF-8.
 
 Return codes: 0 success; 1 the project cannot be compiled, its compilation failed, the disc has
-problems, the burn failed or cannot be done, or no burning tool could be opened; 2 invalid
-command line, unreadable project, nothing to inspect or to burn, no such drive; 130 interrupted
-(Ctrl+C).
+problems, the burn or the check of a disc failed or cannot be done, or no burning tool could be
+opened; 2 invalid command line, unreadable project, nothing to inspect, to burn or to check, no
+such drive; 130 interrupted (Ctrl+C).
 """
 
 from __future__ import annotations
@@ -62,8 +82,22 @@ from typing import Any, TextIO
 from bdstyler import __version__, i18n
 from bdstyler import burn as burning
 from bdstyler.bdmv import PlanError
-from bdstyler.burn import Backend, BurnCancelled, BurnError, BurnOptions, Disc, Drive
-from bdstyler.burn.job import FASTEST_KBPS, speed_of
+from bdstyler.burn import (
+    Backend,
+    BurnCancelled,
+    BurnError,
+    BurnOptions,
+    BurnReport,
+    Disc,
+    DiscState,
+    Drive,
+    MediaChange,
+    VerifyCancelled,
+    format_duration,
+    next_disc_ok,
+    why_not_next,
+)
+from bdstyler.burn.job import FASTEST_KBPS, MAX_COPIES, speed_of
 from bdstyler.burn.system_tool import (
     find_burn_tool,
     handed_over,
@@ -71,6 +105,15 @@ from bdstyler.burn.system_tool import (
     start_burn,
 )
 from bdstyler.core import diagnosis
+from bdstyler.core.folder_image import (
+    TemporaryImage,
+    build_kept_image,
+    folder_name,
+    folder_path,
+    folder_problem,
+    least_image_size,
+    left_message,
+)
 from bdstyler.core.pipeline import (
     CompileSettings,
     Outcome,
@@ -88,15 +131,20 @@ from bdstyler.core.pipeline import (
 from bdstyler.core.project_io import ProjectFormatError, load_project
 from bdstyler.core.settings import SettingsStore
 from bdstyler.diagnostics import semantics, udfcheck
+from bdstyler.files import remove_all
 from bdstyler.i18n import format_size, join_list, tr, trn
 from bdstyler.models import Project
-from bdstyler.tasks import OperationCancelled, TaskContext
+from bdstyler.tasks import OperationCancelled, TaskContext, ToolError
 
 __all__ = ["INTERRUPTED", "PROBLEMS", "PROGRAM", "SUCCESS", "UNUSABLE", "main"]
 
 PROGRAM = "bdstyler-cli"
 #: Return codes (130: interrupted by Ctrl+C, as a shell says it).
 SUCCESS, PROBLEMS, UNUSABLE, INTERRUPTED = 0, 1, 2, 130
+#: Seconds between two looks at the drive while the next disc is awaited, and the looks in a row
+#: that may fail before the wait gives up.
+_WAIT_SECONDS = 2.0
+_LOOK_ATTEMPTS = 5
 
 Command = Callable[[argparse.Namespace], int]
 
@@ -253,7 +301,7 @@ def _parser() -> argparse.ArgumentParser:
     burn = commands.add_parser(
         "burn",
         add_help=False,
-        help=tr("grave une image ISO sur un BD-R ou un BD-RE"),
+        help=tr("grave une image ISO, ou un dossier de disque, sur un BD-R ou un BD-RE"),
         description=tr(
             "Grave une image ISO sur un BD-R vierge ou un BD-RE, comme « Graver le disque » : "
             "l'image est écrite, le disque est relu en entier et comparé à l'image, puis éjecté. "
@@ -261,10 +309,16 @@ def _parser() -> argparse.ArgumentParser:
             "données n'est effacé qu'avec --overwrite. Sans --drive, le graveur est celui qui "
             "contient un disque à graver ; sans --speed, la vitesse est prudente (2× au plus). "
             "Ctrl+C arrête la gravure : un BD-R dont l'écriture a commencé est perdu, un BD-RE "
-            "peut être gravé à nouveau. --system-tool ouvre à la place l'outil de "
-            "gravure du système sur l'image et rend la main aussitôt. Code de sortie : 0 si le "
-            "disque est gravé, 1 si la gravure échoue ou est impossible, 2 si l'image ou le "
-            "graveur est introuvable, 130 si elle est interrompue."
+            "peut être gravé à nouveau. Un dossier de disque (celui qui contient BDMV) est "
+            "d'abord écrit en image ISO temporaire, effacée à la fin : il faut de la place pour "
+            "une image entière. --copies grave plusieurs disques à la suite : chacun "
+            "est éjecté, puis le graveur attend un autre disque. --system-tool ouvre à la place "
+            "l'outil de gravure du système sur l'image et rend la main aussitôt ; l'image d'un "
+            "dossier est alors gardée à côté de lui, à effacer ensuite. --verify-only "
+            "ne grave rien : il relit un disque déjà gravé et le compare à l'image. Code de "
+            "sortie : 0 si le disque est gravé (ou identique à l'image), 1 si la gravure ou la "
+            "vérification échoue ou est impossible, 2 si l'image ou le graveur est introuvable, "
+            "130 si elle est interrompue."
         ),
     )
     arguments = burn.add_argument_group(tr("arguments"))
@@ -273,7 +327,7 @@ def _parser() -> argparse.ArgumentParser:
         type=Path,
         nargs="?",
         metavar=tr("IMAGE"),
-        help=tr("image ISO du disque à graver"),
+        help=tr("image ISO du disque à graver, ou dossier du disque (celui qui contient BDMV)"),
     )
     options = burn.add_argument_group(tr("options"))
     options.add_argument(
@@ -298,6 +352,14 @@ def _parser() -> argparse.ArgumentParser:
         help=tr("efface un BD-RE qui contient des données, et le grave"),
     )
     options.add_argument(
+        "--copies",
+        metavar=tr("NOMBRE"),
+        help=tr(
+            "grave l'image sur ce nombre de disques (1 à {maximum}) : chaque disque est éjecté, "
+            "puis le graveur attend qu'on en insère un autre"
+        ).format(maximum=MAX_COPIES),
+    )
+    options.add_argument(
         "--list-drives",
         action="store_true",
         help=tr("nomme les graveurs de la machine et leur disque, et s'arrête"),
@@ -306,6 +368,14 @@ def _parser() -> argparse.ArgumentParser:
         "--system-tool",
         action="store_true",
         help=tr("ouvre l'outil de gravure du système sur l'image, au lieu de la graver"),
+    )
+    options.add_argument(
+        "--verify-only",
+        action="store_true",
+        help=tr(
+            "relit un disque déjà gravé et le compare à l'image, sans rien écrire : seuls "
+            "--drive et --no-eject s'y ajoutent"
+        ),
     )
     options.add_argument("-h", "--help", action="help", help=tr("affiche cette aide et s'arrête"))
     burn.set_defaults(command=_burn)
@@ -517,12 +587,27 @@ def _burn(args: argparse.Namespace) -> int:
     backend = burning.backend()
     if args.list_drives:
         return _list_drives(backend)
+    if args.verify_only:
+        _refuse_with_verify_only(args)
     image: Path | None = args.image
     if image is None:
         raise _Unusable(tr("aucune image à graver n'est donnée"))
-    if not image.is_file():
+    folder = image.is_dir()
+    if folder:
+        _accept_folder(args, image)
+    elif not image.is_file():
         raise _Unusable(tr("l'image « {path} » est introuvable").format(path=image))
+    if args.verify_only:
+        return _verify_only(args, backend, image)
+    copies = _copies(args.copies)
     if args.system_tool:
+        if args.copies is not None:
+            raise _Unusable(
+                tr(
+                    "--copies est incompatible avec --system-tool : l'outil du système grave "
+                    "un disque à la fois"
+                )
+            )
         return _hand_over(image)
     speed = _speed(args.speed)
     if backend is None:
@@ -539,59 +624,340 @@ def _burn(args: argparse.Namespace) -> int:
     print(tr("Graveur : {drive}").format(drive=drive.label))
     if disc is not None:
         print(tr("Disque : {disc}").format(disc=disc.describe()))
-    print(
-        tr("Image : {name} ({size})").format(
-            name=image.name, size=format_size(image.stat().st_size, 2)
+    if folder:
+        print(tr("Dossier : {name}").format(name=folder_name(image)))
+        refusal = _folder_refusal(image, disc)
+        if refusal:  # before the image is written: it takes minutes, and a whole disc of room
+            print(tr("Erreur : {error}").format(error=refusal))
+            return PROBLEMS
+    else:
+        print(
+            tr("Image : {name} ({size})").format(
+                name=image.name, size=format_size(image.stat().st_size, 2)
+            )
         )
-    )
-    if disc is not None and disc.erases and not args.overwrite:
+    if copies > 1 and disc is not None and disc.state is DiscState.UNKNOWN:
         print(
             tr("Erreur : {error}").format(
                 error=tr(
-                    "Le disque du graveur contient des données : ajoutez --overwrite pour les "
-                    "effacer et graver."
+                    "Ce système ne laisse pas BDStyler regarder le disque du graveur : il ne "
+                    "peut pas voir que le disque a été changé entre deux copies. Gravez une "
+                    "copie à la fois."
                 )
             )
         )
         return PROBLEMS
-    sys.stdout.flush()  # seen before the progress, even through a pipe
+    if disc is not None and disc.erases and not args.overwrite:
+        print(tr("Erreur : {error}").format(error=_overwrite_needed()))
+        return PROBLEMS
     options = BurnOptions(
         speed=speed,
         verify=not args.no_verify,
         eject=not args.no_eject,
         overwrite=args.overwrite,
     )
+    if copies > 1 and args.no_eject:
+        print(
+            tr(
+                "Remarque : les disques sont éjectés entre les copies, pour être changés ; "
+                "--no-eject ne vaut que pour la dernière."
+            )
+        )
+    sys.stdout.flush()  # seen before the progress, even through a pipe
+    if folder:
+        return _burn_folder(image, backend, drive, options, copies)
+    return _CopySeries(backend, drive, image, options, copies).run()
+
+
+def _accept_folder(args: argparse.Namespace, folder: Path) -> None:
+    """A folder is burned through an image of it, which only a disc folder can give."""
+    if args.verify_only:
+        raise _Unusable(
+            tr(
+                "--verify-only compare un disque avec une image ISO : « {path} » est un dossier"
+            ).format(path=folder)
+        )
+    problem = folder_problem(folder)
+    if problem:
+        raise _Unusable(problem)
+
+
+def _folder_refusal(folder: Path, disc: Disc | None) -> str:
+    """Why the disc in the drive cannot take the image of ``folder``, said before the image is
+    made, from the least that it takes (the burn compares the real size once it is written);
+    empty: nothing is refused yet. A disc that could not be looked at is not judged."""
+    if disc is None:
+        return ""
+    try:
+        return disc.obstacle(least_image_size(folder)) or ""
+    except ToolError as exc:  # the folder cannot be read
+        return str(exc)
+
+
+def _burn_folder(
+    folder: Path, backend: Backend, drive: Drive, options: BurnOptions, copies: int
+) -> int:
+    """Burns the disc folder: its image is written once, whatever the number of copies, and
+    erased at the end — a burn that fails or that Ctrl+C stops, included."""
+    temporary = TemporaryImage(folder)
+    try:
+        image, code = _make_image(temporary.build)
+        if image is None:
+            return code
+        print(
+            tr("Image temporaire : {name} ({size})").format(
+                name=image.name, size=format_size(image.stat().st_size, 2)
+            )
+        )
+        sys.stdout.flush()  # seen before the progress, even through a pipe
+        return _CopySeries(backend, drive, image, options, copies).run()
+    finally:
+        left = temporary.remove()
+        if left:
+            print(left_message(left))
+
+
+def _make_image(build: Callable[[TaskContext], Path]) -> tuple[Path | None, int]:
+    """Runs ``build``, which writes the image of a disc folder, with its progress and Ctrl+C:
+    the image, or ``None`` and the return code of the command."""
+    stop = threading.Event()
+    context = TaskContext(progress=_Progress(sys.stderr), cancel=stop.is_set)
+    try:
+        with _stopped_by_ctrl_c(stop):
+            return build(context), SUCCESS
+    except (OperationCancelled, KeyboardInterrupt):  # nothing was written to a disc yet
+        print(BurnCancelled(written=False).describe())
+        return None, INTERRUPTED
+    except ToolError as exc:
+        print(tr("Erreur : {error}").format(error=exc))
+        return None, PROBLEMS
+
+
+def _overwrite_needed() -> str:
+    return tr(
+        "Le disque du graveur contient des données : ajoutez --overwrite pour les effacer et "
+        "graver."
+    )
+
+
+def _copies(text: str | None) -> int:
+    """``--copies``: how many discs, from 1 to :data:`MAX_COPIES`; one by default."""
+    if text is None:
+        return 1
+    try:
+        count = int(text.strip())
+    except ValueError:
+        count = 0
+    if not 1 <= count <= MAX_COPIES:
+        raise _Unusable(
+            tr("nombre de copies « {copies} » incompris : un entier de 1 à {maximum}").format(
+                copies=text, maximum=MAX_COPIES
+            )
+        )
+    return count
+
+
+class _CopySeries:
+    """The discs of one ``burn``, all burned from the same image on the same drive.
+
+    A disc is ejected once it is burned — what ``--no-eject`` asks is kept for the last one —,
+    and the next one is awaited by looking at the drive again and again: the disc that was just
+    burned, put back at once, is not taken for it (:class:`~bdstyler.burn.job.MediaChange`: a
+    disc is another only once the drive was seen empty, or read another media id). Nothing
+    limits the wait but Ctrl+C. Every end that is not the last copy says how many discs were
+    burned.
+    """
+
+    def __init__(
+        self, backend: Backend, drive: Drive, image: Path, options: BurnOptions, copies: int
+    ) -> None:
+        self._backend = backend
+        self._drive = drive
+        self._image = image
+        self._options = options
+        self._copies = copies
+        #: Discs that were burned, and closed; seconds that they took.
+        self._burned = 0
+        self._seconds = 0.0
+
+    def run(self) -> int:
+        """Burns the discs; returns the return code of the command."""
+        stop = threading.Event()
+        try:
+            with _stopped_by_ctrl_c(stop):
+                code = self._burn_all(stop)
+        except BurnCancelled as exc:
+            print(exc.describe())
+            code = INTERRUPTED
+        except BurnError as exc:
+            print(tr("Erreur : {error}").format(error=exc))
+            code = PROBLEMS
+        except KeyboardInterrupt:  # a second Ctrl+C: the burn closed what it could, then gave way
+            print(tr("Gravure interrompue."))
+            code = INTERRUPTED
+        if self._copies > 1:
+            if code == SUCCESS:
+                print(
+                    trn("{count} copie gravée.", "{count} copies gravées.", self._copies).format(
+                        count=self._copies
+                    )
+                )
+                print(format_duration(self._seconds))
+            else:
+                print(
+                    tr("Copies gravées : {done} sur {total}").format(
+                        done=self._burned, total=self._copies
+                    )
+                )
+        return code
+
+    def _burn_all(self, stop: threading.Event) -> int:
+        report: BurnReport | None = None
+        for number in range(1, self._copies + 1):
+            disc = None if report is None else self._await_next(number, report, stop)
+            if self._copies > 1:
+                print(tr("Copie {number} sur {total}.").format(number=number, total=self._copies))
+            if disc is not None:  # the first disc was looked at, and said, by the command
+                print(tr("Disque : {disc}").format(disc=disc.describe()))
+                if disc.erases and not self._options.overwrite:
+                    raise BurnError(_overwrite_needed())
+            last = number == self._copies
+            options = self._options if last else dataclasses.replace(self._options, eject=True)
+            context = TaskContext(progress=_BurnProgress(sys.stderr), cancel=stop.is_set)
+            report = self._backend.burn(self._image, self._drive, options, context)
+            print(report.summary())
+            print(report.duration())
+            if not report.closed:
+                return PROBLEMS
+            self._burned += 1
+            self._seconds += report.total_seconds
+        return SUCCESS
+
+    def _await_next(self, number: int, burned: BurnReport, stop: threading.Event) -> Disc:
+        """Waits, as long as it takes, until the drive holds the disc of copy ``number``."""
+        if burned.ejected:
+            prompt = tr("Insérez le disque suivant (copie {number} sur {total}).")
+        else:
+            prompt = tr(
+                "Le graveur n'a pas ouvert son tiroir : retirez le disque gravé, puis insérez "
+                "le disque suivant (copie {number} sur {total})."
+            )
+        print(prompt.format(number=number, total=self._copies), flush=True)
+        media = MediaChange(burned.media_id)
+        told: str | None = None  # what was said of the last look: it is said once
+        failures = 0
+        while True:
+            reason: str | None
+            try:
+                disc = self._backend.disc(self._drive)
+            except BurnError as exc:
+                failures += 1
+                if failures >= _LOOK_ATTEMPTS:
+                    raise
+                reason = str(exc)
+            else:
+                failures = 0
+                if next_disc_ok(disc, media):
+                    return disc
+                reason = why_not_next(disc)
+            if reason is not None and reason != told:
+                print(reason, flush=True)
+            told = reason
+            if stop.wait(_WAIT_SECONDS):  # Ctrl+C
+                raise BurnCancelled(written=False)
+
+
+def _refuse_with_verify_only(args: argparse.Namespace) -> None:
+    """``--verify-only`` only reads a disc: what a burn asks of it makes no sense."""
+    refused = [
+        option
+        for option, given in (
+            ("--speed", args.speed is not None),
+            ("--overwrite", args.overwrite),
+            ("--no-verify", args.no_verify),
+            ("--copies", args.copies is not None),
+            ("--system-tool", args.system_tool),
+        )
+        if given
+    ]
+    if refused:
+        raise _Unusable(
+            trn(
+                "option incompatible avec --verify-only : {options}",
+                "options incompatibles avec --verify-only : {options}",
+                len(refused),
+            ).format(options=join_list(refused))
+        )
+
+
+def _verify_only(args: argparse.Namespace, backend: Backend | None, image: Path) -> int:
+    """``--verify-only``: the disc of the drive is read and compared with the image; nothing is
+    written."""
+    if backend is None:
+        print(
+            tr("Erreur : {error}").format(
+                error=tr("BDStyler ne relit pas de disque lui-même sur ce système.")
+            )
+        )
+        return PROBLEMS
+    drive = _drive_to_verify(backend, args.drive)
+    print(tr("Graveur : {drive}").format(drive=drive.label))
+    print(
+        tr("Image : {name} ({size})").format(
+            name=image.name, size=format_size(image.stat().st_size, 2)
+        )
+    )
+    sys.stdout.flush()  # seen before the progress, even through a pipe
     stop = threading.Event()
     context = TaskContext(progress=_BurnProgress(sys.stderr), cancel=stop.is_set)
     try:
         with _stopped_by_ctrl_c(stop):
-            report = backend.burn(image, drive, options, context)
+            report = backend.verify(image, drive, context, eject=not args.no_eject)
     except BurnCancelled as exc:
         print(exc.describe())
         return INTERRUPTED
     except BurnError as exc:
         print(tr("Erreur : {error}").format(error=exc))
         return PROBLEMS
-    except KeyboardInterrupt:  # a second Ctrl+C: the burn closed what it could, then gave way
-        print(tr("Gravure interrompue."))
+    except KeyboardInterrupt:  # a second Ctrl+C: nothing was written, there is nothing to close
+        print(VerifyCancelled().describe())
         return INTERRUPTED
     print(report.summary())
     print(report.duration())
-    return SUCCESS if report.closed else PROBLEMS
+    return SUCCESS
 
 
 def _hand_over(image: Path) -> int:
-    """``--system-tool``: the burning tool of the system is opened on the image."""
+    """``--system-tool``: the burning tool of the system is opened on the image. A disc folder
+    is imaged first, beside it, and the image is kept: the tool goes on reading it after
+    BDStyler has returned."""
     tool = find_burn_tool()
     if tool is None:
         print(tr("Erreur : {error}").format(error=missing_tool_hint()))
         return PROBLEMS
+    folder = image.is_dir()
+    if folder:
+        made, code = _make_image(
+            lambda context: build_kept_image(image, folder_path(image).parent, context)
+        )
+        if made is None:
+            return code
+        image = made
     try:
         start_burn(tool, image)
     except BurnError as exc:
         print(tr("Erreur : {error}").format(error=exc))
+        if folder:
+            remove_all([image])  # it served no one
         return PROBLEMS
     print(handed_over(tool))
+    if folder:
+        print(
+            tr(
+                "L'image « {path} » reste à côté du dossier : BDStyler ne sait pas quand l'outil "
+                "a fini de la lire, effacez-la une fois le disque gravé."
+            ).format(path=image)
+        )
     return SUCCESS
 
 
@@ -633,26 +999,45 @@ def _drive_to_burn(backend: Backend, wanted: str | None) -> tuple[Drive, Disc | 
     ``--drive`` names, otherwise the first one that holds a disc to burn — one that erases
     nothing before one that does —, otherwise the first.
     """
+    candidates = _candidate_drives(backend, wanted)
+    for erases in (False, True):
+        for drive, disc in candidates:
+            if disc is not None and disc.ready and disc.erases is erases:
+                return drive, disc
+    return candidates[0]
+
+
+#: What a drive that holds a disc written before shows: a BD-R that is closed, a BD-RE with data.
+_WRITTEN = (DiscState.NOT_BLANK, DiscState.OVERWRITABLE)
+
+
+def _drive_to_verify(backend: Backend, wanted: str | None) -> Drive:
+    """The drive whose disc is checked: the one that ``--drive`` names, otherwise the first one
+    that holds a written disc, otherwise the first (the check says what is wrong with its disc,
+    or that the system cannot read it)."""
+    candidates = _candidate_drives(backend, wanted)
+    for drive, disc in candidates:
+        if disc is not None and disc.state in _WRITTEN:
+            return drive
+    return candidates[0][0]
+
+
+def _candidate_drives(backend: Backend, wanted: str | None) -> list[tuple[Drive, Disc | None]]:
+    """The drives that a command may use, each with its disc when it could be looked at: the one
+    that ``--drive`` names, otherwise all of them."""
     drives = backend.drives()
     if not drives:
         raise _Unusable(tr("aucun graveur n'a été trouvé"))
-    if wanted is not None:
-        name = wanted.strip().casefold()
-        for drive in drives:
-            known = {drive.location, drive.location.rstrip(":"), drive.address, drive.name}
-            if name in {word.casefold() for word in known if word}:
-                return drive, _disc(backend, drive)
-        raise _Unusable(
-            tr("aucun graveur « {name} » ; ceux de la machine : {drives}").format(
-                name=wanted, drives=join_list([drive.label for drive in drives])
-            )
+    if wanted is None:
+        return [(drive, _disc(backend, drive)) for drive in drives]
+    for drive in drives:
+        if drive.matches(wanted):
+            return [(drive, _disc(backend, drive))]
+    raise _Unusable(
+        tr("aucun graveur « {name} » ; ceux de la machine : {drives}").format(
+            name=wanted, drives=join_list([drive.label for drive in drives])
         )
-    discs = [(drive, _disc(backend, drive)) for drive in drives]
-    for erases in (False, True):
-        for drive, disc in discs:
-            if disc is not None and disc.ready and disc.erases is erases:
-                return drive, disc
-    return discs[0]
+    )
 
 
 def _disc(backend: Backend, drive: Drive) -> Disc | None:

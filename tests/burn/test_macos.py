@@ -182,6 +182,25 @@ class TestTheBurners:
         assert disc.describe() == "Le système vérifiera le disque au moment de graver."
 
 
+class TestTheCheckOfADisc:
+    def test_macos_does_not_read_a_disc_without_burning_it(self, image: Path) -> None:
+        mac = Mac(Hdiutil(BURNING))
+        with pytest.raises(BurnError) as refused:
+            mac.backend.verify(image, BURNER, eject=True)
+        assert str(refused.value) == (
+            "macOS ne relit pas un disque sans le graver : hdiutil ne vérifie un disque que "
+            "pendant la gravure, quand la vérification est demandée."
+        )
+        assert not refused.value.written
+        assert mac.ran == [] and mac.started == []  # hdiutil is not even asked
+
+    def test_the_refusal_comes_whatever_the_image(self, tmp_path: Path) -> None:
+        mac = Mac(Hdiutil(BURNING))
+        with pytest.raises(BurnError, match="macOS ne relit pas un disque"):
+            mac.backend.verify(tmp_path / "absente.iso", BURNER)
+        assert mac.ran == [] and mac.started == []
+
+
 class TestTheCommand:
     def test_the_image_is_burned_as_it_is_and_the_disc_closed(self, image: Path) -> None:
         command = burn_command("/usr/bin/hdiutil", image, BURNER, BurnOptions())
