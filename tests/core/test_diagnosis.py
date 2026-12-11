@@ -265,6 +265,21 @@ class TestFolder:
         assert "index: 1 titles = 2 movies + 2 menus" in found.problems
         assert found.problems == semantics.failures(found.checks)
 
+    def test_a_damaged_index_compared_with_a_project_is_a_problem(
+        self, tmp_path: Path, sample_project: Project, skipped: FakeFfprobe
+    ) -> None:
+        """Zeroed bytes where the index lists its last title: the reader takes it for a title of
+        a type it does not know, and a traceback ended the comparison.
+        """
+        index = index_file([(0, 0), (0, 0), (1, 0), (1, 0)])
+        disc = write_disc(tmp_path / "DISQUE", index=index[:-12] + bytes(12))
+        expected = diagnosis.expectations(sample_project)
+        found = diagnose(disc, expected=expected, ffprobe="ffprobe", run=skipped)
+        assert found.compared
+        assert "title 4 (menu Chapitres): 'interactive' playback" in found.problems
+        assert "title 3 (menu Menu principal): 'interactive' playback" not in found.problems
+        assert report(found)  # put in words all the same
+
     def test_libbluray_opens_the_disc_folder(self, tmp_path: Path) -> None:
         disc = write_disc(tmp_path / "DISQUE")
         fake = FakeFfprobe(returncode=1, stderr=NOT_A_DISC)

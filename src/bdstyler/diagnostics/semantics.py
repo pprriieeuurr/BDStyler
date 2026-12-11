@@ -399,7 +399,13 @@ class _Judge(_Files):
             self.check_destination(label, destination, commands)
 
     def playback(self, number: int) -> str | None:
-        return self.titles[number - 1]["playback"] if number <= len(self.titles) else None
+        """Playback type of BD title ``number`` (from 1); ``None`` if the index has no such
+        title, or one of a type it does not know, which has none.
+        """
+        if not 1 <= number <= len(self.titles):
+            return None
+        found: str | None = self.titles[number - 1].get("playback")
+        return found
 
     def check_titles(self) -> None:
         for number, played in self.playlist_of_title.items():
@@ -637,11 +643,17 @@ class _Judge(_Files):
         self.check_kept(tag, what, commands, movies, judge, at_launch=movies, placed=True)
 
     def playlist(self, title: int) -> dict[str, Any] | None:
+        """The PlayList that BD title ``title`` plays; ``None``, and a check that fails, if the
+        disc does not have it or if it has no item, which leaves nothing to judge it by.
+        """
         number = self.playlist_of_title.get(title)
         playlist: dict[str, Any] | None = (
             self.disc["playlists"].get(f"{number:05d}") if number is not None else None
         )
         self.check(playlist is not None, f"title {title}: PlayList {number} present")
+        if playlist is not None and not playlist["items"]:
+            self.check(False, f"title {title}: PlayList {number} has no item")
+            return None
         return playlist
 
     def check_menu(self, menu: ExpectedMenu) -> None:
@@ -662,6 +674,9 @@ class _Judge(_Files):
             return
         ics = stream["ig"]["ics"]
         self.check(ics["fully_consumed"], f"menu {name}: composition read to its end")
+        if not ics["pages"]:
+            self.check(False, f"menu {name}: no page in its composition")
+            return
         page = ics["pages"][0]
         buttons = [button for group in page["bogs"] for button in group["buttons"]]
         self.check(
