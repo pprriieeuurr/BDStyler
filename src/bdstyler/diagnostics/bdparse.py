@@ -477,6 +477,8 @@ def parse_clpi(data: bytes) -> dict[str, Any]:
         for _ in range(stream_count):
             pid = reader.u16()
             body = reader.raw(reader.u8())
+            if not body:  # its first byte is the coding type
+                raise ParseError(f"stream 0x{pid:04X} of the program information: empty entry")
             streams.append(
                 {"pid": f"0x{pid:04X}", "coding": f"0x{body[0]:02X}", "attr": body[1:].hex()}
             )
@@ -546,9 +548,27 @@ def pts_value(field: bytes) -> int:
     )
 
 
+#: Bytes of a PAT or a PMT up to what is read of them without a look at their length: the
+#: program of a PAT, the length of the descriptors of a PMT.
+_PSI_HEAD = 12
+
+
+def _psi_section(payload: bytes, table: str) -> bytes:
+    """The section that starts in the payload of a packet, after its pointer field.
+
+    Raises :class:`ParseError` if the packet does not hold its first :data:`_PSI_HEAD` bytes.
+    """
+    section = payload[1 + payload[0] :] if payload else b""
+    if len(section) < _PSI_HEAD:
+        raise ParseError(f"{table} cut short: {len(section)} bytes of it in its packet")
+    return section
+
+
 def parse_pmt(section: bytes) -> dict[str, Any]:
     if not section or section[0] != 2:
         raise ParseError("not a PMT")
+    if len(section) < _PSI_HEAD:
+        raise ParseError(f"PMT cut short: {len(section)} bytes")
     length = ((section[1] & 0xF) << 8) | section[2]
     body = section[: 3 + length]
     crc_ok = crc32_mpeg2(body[:-4]) == int.from_bytes(body[-4:], "big")
@@ -800,14 +820,14 @@ def read_m2ts(path: Path, *, progress: Callable[[int], None] | None = None) -> d
                 continue
             payload = packet[offset:192]
             if pid == 0 and unit_start and pmt_pid is None:
-                section = payload[1 + payload[0] :]
+                section = _psi_section(payload, f"{path.name}: PAT")
                 length = ((section[1] & 0xF) << 8) | section[2]
                 pat_crc_ok = crc32_mpeg2(section[: 3 + length - 4]) == int.from_bytes(
                     section[3 + length - 4 : 3 + length], "big"
                 )
                 pmt_pid = ((section[10] & 0x1F) << 8) | section[11]
             elif pmt_pid is not None and pid == pmt_pid and unit_start and pmt is None:
-                pmt = parse_pmt(payload[1 + payload[0] :])
+                pmt = parse_pmt(_psi_section(payload, f"{path.name}: PMT"))
                 for stream in pmt["streams"]:
                     stream_type, stream_pid = int(stream["type"], 16), int(stream["pid"], 16)
                     if stream_type == 0x1B and video_pid is None:
@@ -830,12 +850,19 @@ def read_m2ts(path: Path, *, progress: Callable[[int], None] | None = None) -> d
                     flush(pid)
                     if payload[:3] != b"\0\0\1":
                         continue
-                    flags, header_len = payload[7], payload[8]
+                    # 9 bytes up to the length of the header, then 5 for each time stamp
+                    flags = payload[7] if len(payload) > 7 else 0
+                    stamped = 19 if (flags & 0xC0) == 0xC0 else 14 if flags & 0x80 else 9
+                    if len(payload) < stamped:
+                        raise ParseError(
+                            f"{path.name}: PES header of the IG stream cut short "
+                            f"({len(payload)} bytes of it in its packet)"
+                        )
                     pes_stamps[pid] = (
                         pts_value(payload[9:14]) if flags & 0x80 else None,
                         pts_value(payload[14:19]) if (flags & 0xC0) == 0xC0 else None,
                     )
-                    pes[pid] = bytearray(payload[9 + header_len :])
+                    pes[pid] = bytearray(payload[9 + payload[8] :])
                 elif pid in pes:
                     pes[pid].extend(payload)
     if progress is not None:
@@ -884,6 +911,8 @@ def summarize_ig(segments: list[dict[str, Any]]) -> dict[str, Any]:
         if segment_type == 0x18:
             out["ics"] = parse_ics(payload)
         elif segment_type == 0x14:
+            if len(payload) < 2:
+                raise ParseError(f"palette segment cut short: {len(payload)} bytes")
             count = (len(payload) - 2) // 5
             out["palettes"].append(
                 {
@@ -894,6 +923,8 @@ def summarize_ig(segments: list[dict[str, Any]]) -> dict[str, Any]:
                 }
             )
         elif segment_type == 0x15:
+            if len(payload) < 4:
+                raise ParseError(f"object segment cut short: {len(payload)} bytes")
             object_id, flags = int.from_bytes(payload[:2], "big"), payload[3]
             entry = objects.setdefault(
                 object_id,
