@@ -36,7 +36,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   guides of the menus and the groups of their elements (a project that had none has none), schema 4 to 5
   adds the deinterlacing of each title (`auto`, what a title without the choice does). A project
   from a later version of BDStyler is refused, with a message that says so: BDStyler 1.0, which writes
-  schema 3, refuses a schema 4 file the same way, and BDStyler 1.1, which writes schema 4, a schema 5 one,
+  schema 3, refuses a schema 4 file the same way, and BDStyler 1.1 and 1.2, which write schema 4, a schema 5 one,
   rather than open it and drop its guides and groups, or the deinterlacing of its titles, when it saves
   it again.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
@@ -173,7 +173,7 @@ that cannot be read is left where it is, never deleted.
 
 Two settings of the disc have no field in the desktop interface of BDStyler. The **Disc** tab of the
 Android application shows them; on a computer, change them in the project file. (The frame rate of the disc,
-`disc.frame_rate`, has had a list in the **Compile disc** dialog since 1.2.0: see
+`disc.frame_rate`, has had a list in the **Compile disc** dialog since 1.3.0: see
 [Video and audio](02-video-and-audio.md#the-frame-rate-of-the-disc).)
 
 | Setting | Field | Default | Values |

@@ -29,9 +29,10 @@ Schema 5 adds the deinterlacing of a title (``titles[].deinterlace``: ``"auto"``
 ``"on"`` or ``"fields"``, the experimental native 1080i) and the order of the fields that the
 analysis of a video keeps (``titles[].media.video.field_order``: ``"tff"`` or ``"bff"``, absent
 when unknown); a schema 4 project has none of them and gets ``"auto"`` and no order, what a title
-does without the fields. Version 1.1 refuses a schema 5 file, as it would drop both when it saved
-it again: a title set to ``"off"`` would be back to ``"auto"`` in the next version that opens it.
-It is the one bump of release 1.2: the other fields it adds have a default too and reuse it (the
+does without the fields. Versions 1.1 and 1.2 refuse a schema 5 file, as they would drop both when
+they saved it again: a title set to ``"off"`` would be back to ``"auto"`` in the next version that
+opens it.
+It is the one bump of release 1.3: the other fields it adds have a default too and reuse it (the
 average frame rate of a video, ``titles[].media.video.average_frame_rate``, absent when the
 file does not say or was analyzed before; the frame rate of the disc is bounded to 0.001..1000000
 a second).

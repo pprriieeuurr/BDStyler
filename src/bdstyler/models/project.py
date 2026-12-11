@@ -40,7 +40,7 @@ class Project:
     #: JSON schema version; to be incremented (with a migration) at each incompatible change.
     #: 2: paths relative to the project folder; 3: disc type and video quality; 4: menu guides and
     #: element groups; 5: the deinterlacing of a title and the field order of its video (the one
-    #: bump of release 1.2.0: the other fields it adds, all with a default, reuse it).
+    #: bump of release 1.3.0: the other fields it adds, all with a default, reuse it).
     SCHEMA_VERSION: ClassVar[int] = 5
 
     name: str = "Nouveau projet"

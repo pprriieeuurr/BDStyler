@@ -287,12 +287,12 @@ subtitles made for another picture size. The table marks them **Not burned**.
   second (one in 24)" for a 25 frames per second video on a 23.976 disc), and so does the report of the
   title (**Frame rate: …**, right under the line of the video). A video at exactly twice the rate of the
   disc (50 on a 25 disc, 60 on a 29.97 disc) simply loses every other frame, evenly (if its analysis
-  was made by a release before 1.2.0, the checks say instead that the choice is left to the converter and
+  was made by a release before 1.3.0, the checks say instead that the choice is left to the converter and
   can be uneven, and ask you to use **Titles › Analyze again**). The
   [advanced guide](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) has the details.
 * **Interlaced videos** (old camcorders, TV recordings) are deinterlaced while they are converted, when
   the analysis recognizes them; the **Deinterlacing** choice of the title ([above](#play)) can turn this
-  off or force it. A project made before BDStyler 1.2.0 that holds such a video comes out
+  off or force it. A project made before BDStyler 1.3.0 that holds such a video comes out
   differently now (without the combs): choose **Do not deinterlace** to get the old picture back. The
   [advanced guide](../../advanced-guide/02-video-and-audio.md#interlaced-videos) gives the details.
 * **Quality**: the conversion keeps the quality of the video as well as possible; it cannot add any.

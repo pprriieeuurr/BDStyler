@@ -236,7 +236,7 @@ two pictures of the source, and a container that stores the time of a picture ro
 (Matroska) leaves it to chance which of the two the `fps` filter takes. Measured on a 59.94 fps MKV on a
 29.97 disc: steps of 1, 2 and 3 (109, 80 and 110 times in ten seconds), a visible judder; the same
 material in an MP4 or a transport stream has steps of 2 only. A 50 fps MKV on a 25 disc happens to be
-regular. Since 1.2.0 the plan therefore chooses the pictures itself, before the `fps` filter: one in two
+regular. Since 1.3.0 the plan therefore chooses the pictures itself, before the `fps` filter: one in two
 (one in four) is kept, with its own time, which falls on a time of the disc, and the steps are all 2 (all 4)
 whatever the container. This is done for a video that the analysis finds progressive; a video found
 interlaced goes through the `fps` filter alone, since the rate that its analysis gives can be that of its
@@ -262,7 +262,7 @@ closest in time, and the warning says it in its own words: “variable frame rat
 converted to 29.97 fps for the disc: each picture of the disc shows the picture of the source that is
 closest in time; pictures are repeated or dropped, without a pattern (uneven steps of motion).” The **Native
 1080i (experimental)** choice is refused for such a video (“source frame rate irregular”), since its fields
-would be made of pictures that do not come at the rate of the disc. A project analyzed before 1.2.0 does not
+would be made of pictures that do not come at the rate of the disc. A project analyzed before 1.3.0 does not
 have the average: such a video is converted as it was in 1.1 (no picture chosen in advance) and the fields
 ask to analyze the file again. For an exact multiple of the rate of the disc that is the case where the `fps`
 filter can leave uneven steps (in an MKV of 59.94 fps on a 29.97 disc, steps of 1, 2 and 3 pictures, 109, 80 and
@@ -293,7 +293,7 @@ What is not done:
 ## Interlaced videos
 
 A video made of fields — a camcorder in 1080i, a television recording, a DVD — shows a "comb" on moving
-edges when its two fields are shown as one picture. Since 1.2.0, BDStyler **deinterlaces** such a video
+edges when its two fields are shown as one picture. Since 1.3.0, BDStyler **deinterlaces** such a video
 while it encodes it: the disc holds whole pictures, as everything else BDStyler makes.
 
 The **Deinterlacing** choice of a title (`"deinterlace"` in the [project file](../reference/project-file.md))
@@ -302,7 +302,7 @@ sets what is done:
 * **Automatic (from the analysis)**, the default: the video is deinterlaced if the field order that
   `ffprobe` reports for its stream says that it is interlaced, and left as it is otherwise.
 * **Do not deinterlace** (`off`): the video is encoded as it is. An interlaced one keeps its comb, and
-  the checks say so. This gives the picture that BDStyler made before 1.2.0.
+  the checks say so. This gives the picture that BDStyler made before 1.3.0.
 * **Always deinterlace** (`on`): for a file that the analysis calls progressive but whose pictures show a
   comb, because the stream does not say that it is interlaced. A truly progressive video loses a little
   vertical sharpness.

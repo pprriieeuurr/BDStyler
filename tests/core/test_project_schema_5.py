@@ -2,7 +2,7 @@
 
 Version 1.1 reads a title with the fields it knows and writes only those: a file that holds
 ``"deinterlace": "off"`` would come back without it. Hence the new schema, so that 1.1 refuses
-such a file instead (the one bump of release 1.2: the fields its other issues add reuse it).
+such a file instead (the one bump of release 1.3: the fields its other issues add reuse it).
 """
 
 from __future__ import annotations
