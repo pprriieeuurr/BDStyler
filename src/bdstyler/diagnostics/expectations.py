@@ -77,5 +77,7 @@ def expectations_from_plan(plan: DiscPlan) -> ExpectedDisc:
         ),
         menus=tuple(menu(item) for item in menus),
         first_play=destination(plan.first_play),
-        top_menu=destination(plan.top_menu),
+        # a plan without a menu names none: the key then plays the first movie, as the guide
+        # promises ("How a disc is built")
+        top_menu="title:1" if plan.top_menu is None else destination(plan.top_menu),
     )
