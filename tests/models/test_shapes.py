@@ -9,7 +9,7 @@ import pytest
 
 from bdstyler.models import ShapeElement, ShapeKind
 from bdstyler.models.serialization import SerializationError, from_jsonable, to_jsonable
-from bdstyler.models.shapes import Point, drawing, outline
+from bdstyler.models.shapes import ROUNDED, Point, drawing, outline
 
 SIZES = [(300, 260), (80, 400), (900, 90), (40, 40)]
 
@@ -54,6 +54,49 @@ def test_the_stroke_stays_inside_the_shape(shape: ShapeKind) -> None:
                 assert area(part) > 0  # not turned inside out
                 assert all(distance(p, points) >= min(thickness / 2, 1) - 1e-6 for p in part)
                 assert all(0 <= x <= width and 0 <= y <= height for x, y in part)
+
+
+#: Sizes that the model accepts, ordinary, tiny and stretched to its limit. Among them, those for
+#: which the speech bubble had no outline: 126 × 280 with a radius of 40 (the new bubble of the
+#: editor, made narrower), 3 × 7 with a radius of 1.
+ANY_SIZE = sorted(
+    {
+        *((w, h) for w in (1, 2, 3, 7, 40, 126, 300, 1920) for h in (1, 2, 7, 40, 280, 1080)),
+        *((width, 280) for width in range(100, 141)),
+        *((420, height) for height in range(60, 101)),
+        *((1, 5000), (5000, 1), (3, 1_000_000), (1_000_000, 3), (1_000_000, 1_000_000)),
+    }
+)
+
+
+@pytest.mark.parametrize("shape", list(ShapeKind))
+def test_a_shape_of_any_size_has_an_outline(shape: ShapeKind) -> None:
+    for width, height in ANY_SIZE:
+        for radius in (0, 1, 40, 1_000_000) if shape in ROUNDED else (0, 40):
+            for rotation in (0, 90):
+                points = outline(shape, width, height, radius=radius, rotation=rotation)
+                where = f"{shape.value} {width} × {height}, radius {radius}, turned {rotation}"
+                assert len(points) >= 3, where
+                assert all(math.isfinite(x) and math.isfinite(y) for x, y in points), where
+                assert all(-1e-6 <= x <= width + 1e-6 for x, _ in points), where
+                assert all(-1e-6 <= y <= height + 1e-6 for _, y in points), where
+                assert area(points) > 0, where
+            if max(width, height) <= 5000:  # the editor and the disc: with and without a stroke
+                for stroke in (0, 4):
+                    color, _ring = drawing(shape, width, height, radius, 0, stroke)
+                    assert len(color) >= 3, (shape, width, height, radius, stroke)
+
+
+def test_the_tail_of_a_speech_bubble_goes_into_its_bottom_edge() -> None:
+    """Between its two bottom corners, round or square, whatever the size does to the radius."""
+    for width, height, radius in ((420, 280, 40), (126, 280, 40), (3, 7, 1), (300, 200, 0)):
+        points = outline(ShapeKind.SPEECH_BUBBLE, width, height, radius=radius)
+        tip = max(range(len(points)), key=lambda index: points[index][1])
+        (left, bottom), (x, y), (right, _) = points[tip + 1], points[tip], points[tip - 1]
+        assert y == height and bottom == pytest.approx(height * 0.78)
+        assert 0 < x < left < right < width
+        body = [point for point in points if point[1] <= bottom + 1e-6]
+        assert area(body) > 0 and max(py for _, py in body) == pytest.approx(bottom)
 
 
 def test_no_stroke_no_ring() -> None:
