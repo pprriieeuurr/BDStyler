@@ -10,7 +10,7 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 Two players: an **LG BD350** and a **Panasonic DP-UB150**.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.1.2 writes them in the same way, but for the menus with music (last line) and the PGS tracks
+BDStyler 1.1.3 writes them in the same way, but for the menus with music (last line) and the PGS tracks
 that come from a video (see the Panasonic):
 
 | What | Result |
@@ -110,17 +110,23 @@ used on a phone yet ([Android in depth](11-android.md)).
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 
-## Known problems of 1.1.2
+## Known problems of 1.1.3
 
-* **Videos with non-square pixels come out distorted**: copies of DVDs (720 × 576 or 720 × 480), HDV and
-  some AVCHD camcorders (1440 × 1080). Give BDStyler a copy with square pixels
-  ([Video and audio](02-video-and-audio.md#the-picture-of-a-movie)).
-* **Android offers a frame rate of 24 that cannot be compiled**: in the **Disc** tab, and in the quick disc
-  of videos filmed at exactly 24 frames per second. Choose 23.976.
 * **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection was played without
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
 * **PGS tracks taken from a video**: the fix of 1.1.1 waits to be played on the Panasonic DP-UB150, the
   player that did not show them.
+* **A video whose sound starts before its picture** (seen with an MPEG-TS file, as a television capture
+  can be): the build counts the chapters and the end of the video from the start of the sound. With a
+  sound 0.7 s ahead, each chapter started 0.7 s before the picture that the chapter editor showed, and
+  the last 0.7 s of the picture was not on the disc. An MP4 file with such a sound loses the end of its
+  picture in the same way; its chapters are right. A Matroska file is not concerned.
+* **A PGS track of a video is judged by the size of the video**, not by the size that the track was
+  drawn for: the track of a film cropped to 1920 × 800 is refused although it was drawn for 1920 × 1080,
+  and a track drawn for 1280 × 720 in a 1920 × 1080 video is written as it is
+  ([Subtitles](03-subtitles.md)).
+* **`bdstyler-cli inspect` of a disc folder whose path is longer than about 245 characters** (Windows)
+  reports what libbluray could not open as a fault of the disc.
 
 The [CHANGELOG](../../CHANGELOG.md) lists what each release changed, and the
 [issues](https://github.com/pprriieeuurr/BDStyler/issues) of the project what is known since.
