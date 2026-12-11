@@ -590,6 +590,10 @@ class PropertiesPanel(QScrollArea):
             item = self._layout.takeAt(0)
             widget = item.widget() if item is not None else None
             if widget is not None:
+                # Hidden first: a form replaced in the turn of the event loop that built it (an
+                # element added, then selected) still has its "show" to come, and would be shown
+                # without a parent — as a window of its own — until it is deleted.
+                widget.hide()
                 widget.setParent(None)
                 widget.deleteLater()
         self._refreshers.clear()
