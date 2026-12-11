@@ -2,8 +2,11 @@
 
 ## Supported versions
 
-Only the [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) receives fixes.
-There are no maintained older branches.
+This is the **1.1 line** (branch `1.1.x`): it receives the fixes of the later versions that apply to it,
+and nothing else, **until 2027-01-11**, one month after the publication of 1.2.0. The
+[latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) is the one to prefer; the
+[policy](https://github.com/pprriieeuurr/BDStyler/blob/main/SECURITY.md#supported-versions) of the project
+says which lines are maintained and until when.
 
 ## Reporting a security problem
 

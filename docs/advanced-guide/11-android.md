@@ -46,7 +46,7 @@ a template and the empty slots removed:
 
 > [!WARNING]
 > A video filmed at exactly 24 frames per second makes the quick disc choose a frame rate of 24, which
-> BDStyler 1.1.1 cannot compile ([Compatibility and limits](10-compatibility-and-limits.md#known-problems-of-111)).
+> BDStyler 1.1.2 cannot compile ([Compatibility and limits](10-compatibility-and-limits.md#known-problems-of-112)).
 
 ## The project editor
 

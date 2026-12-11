@@ -7,6 +7,23 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.1.2 — 2026-12-11
+
+The fix of 1.2.0, for those who stay on 1.1: the 1.1 line receives the fixes of the later versions until
+2027-01-11, one month after 1.2.0 ([SECURITY](SECURITY.md)). **Nothing a user can see changes**, and
+nothing of what is written on a disc: a project makes the same disc as with 1.1.1. The macOS applications
+still ask for macOS 14: macOS 13 came with 1.2.0, with another Qt, and is not a fix.
+
+### Fixed
+
+* **The picture of a video could be asked of ffmpeg with a hair more time than its timeout**
+  (30.00000000000003 s for 30 s, on a clock that had not moved between two readings): nothing a user could
+  see, but a test failed on it once, on Windows, in the continuous integration of 1.1.1. Fixed in 1.2.0.
+
+### Compatibility
+
+Projects and discs are unchanged (schema 4, as in 1.1.0).
+
 ## 1.1.1 — 2026-12-10
 
 One fix, for the discs whose movies bring their own PGS subtitles (the picture subtitles of a Blu-ray
