@@ -12,7 +12,7 @@ import pytest
 
 from bdstyler.bdmv.compliance import Verdict, check_media
 from bdstyler.encoders.ffprobe import ProbeError, parse_probe, probe_command, probe_media
-from bdstyler.models import FPS_23_976, FPS_25, ScanType
+from bdstyler.models import FPS_23_976, FPS_25, MediaInfo, ScanType, from_jsonable, to_jsonable
 from bdstyler.tasks import BackendUnavailableError
 
 #: Typical ffprobe answer for an MKV made from a Blu-ray (abridged, real fields).
@@ -224,6 +224,56 @@ class TestParse:
         assert (info.duration_ms, info.size_bytes, info.chapters) == (0, None, [])
         huge = '{"format": {"duration": %s}}' % ("9" * 400)  # an integer too large for a float
         assert parse_probe(huge, Path("x")).duration_ms == 0
+
+    def test_chapters_at_instants_that_no_video_reaches_are_left_out(self) -> None:
+        """A damaged file: the largest 64-bit number of microseconds, 100 hours, a negative
+        instant. The last instant kept is the last one a timecode names, 99:59:59.999.
+        """
+        starts = ["9223372036854.775807", "360000.000000", "-5", "359999.999", "1e12", "60.5"]
+        info = parse_probe({"chapters": [{"start_time": start} for start in starts]}, Path("x"))
+        assert [chapter.time_ms for chapter in info.chapters] == [60_500, 359_999_999]
+        assert from_jsonable(MediaInfo, to_jsonable(info)) == info
+
+    @pytest.mark.parametrize(
+        "value",
+        ["9223372036854.775807", "99999999999999999999", 99999999999999999999, 2**53, -(2**63)],
+    )
+    def test_numbers_that_a_project_file_cannot_hold_count_as_missing(
+        self, value: str | int
+    ) -> None:
+        """Kept, they were saved with the project, which could not be opened again."""
+        video = {"codec_type": "video", "codec_name": "h264", "r_frame_rate": "25/1"}
+        audio = {"codec_type": "audio", "codec_name": "ac3"}
+        numbers = ("index", "duration", "bit_rate", "width", "height", "level")
+        data = {
+            "format": {"duration": value, "size": value},
+            "streams": [
+                video | dict.fromkeys(numbers, value),
+                audio | dict.fromkeys(("index", "channels", "sample_rate", "bit_rate"), value),
+                audio | {"tags": {"BPS": str(value)}},
+                {"codec_type": "subtitle", "codec_name": "subrip", "index": value},
+            ],
+            "chapters": [{"start_time": value}],
+        }
+        info = parse_probe(data, Path("x"))
+        assert (info.duration_ms, info.size_bytes, info.chapters) == (0, None, [])
+        assert info.video is not None
+        assert (info.video.index, info.video.width, info.video.height) == (0, 0, 0)
+        assert (info.video.duration_ms, info.video.bit_rate, info.video.level) == (None,) * 3
+        assert [(a.index, a.channels, a.sample_rate, a.bit_rate) for a in info.audio] == [
+            (0, 2, 48_000, None)
+        ] * 2
+        assert info.subtitles[0].index == 0
+        assert from_jsonable(MediaInfo, to_jsonable(info)) == info
+
+    def test_a_duration_tag_without_end_counts_as_missing(self) -> None:
+        for hours in ("99999999999999999", "9" * 400):
+            stream = {"codec_type": "video", "tags": {"DURATION": f"{hours}:00:00.000000000"}}
+            info = parse_probe({"streams": [stream]}, Path("x"))
+            assert info.video is not None and info.video.duration_ms is None
+        stream = {"codec_type": "video", "tags": {"DURATION": "00:01:00.041000000"}}
+        info = parse_probe({"streams": [stream]}, Path("x"))
+        assert info.video is not None and info.video.duration_ms == 60_041
 
     def test_a_file_without_video_has_none(self) -> None:
         info = parse_probe({"streams": [{"codec_type": "audio", "codec_name": "flac"}]}, Path("x"))
