@@ -414,6 +414,41 @@ class TestADiscThatDoesNotCheck:
         assert Check(drive, empty).failure() == f"L'image « {empty} » est vide."
         assert drive.commands == []  # nothing was asked of the drive, which was never claimed
 
+    def test_an_image_that_does_not_open_leaves_the_drive_alone(
+        self, burned: Callable[..., SimulatedDrive], image: Path, disk: Any
+    ) -> None:
+        """The image has a size, and another program holds it without sharing it, or its owner
+        denies the reading (1.2.0: "internal error")."""
+        drive = burned()
+        with disk.refusing():
+            check = Check(drive, image)
+        assert check.failure() == f"L'image « {image} » est illisible : Permission denied"
+        assert check.error is not None and not check.error.written
+        assert drive.commands == [] and check.wire.claims == 0  # the drive was never claimed
+
+    def test_the_image_is_opened_once_before_the_drive_is_asked_anything(
+        self, burned: Callable[..., SimulatedDrive], image: Path, disk: Any
+    ) -> None:
+        drive = burned()
+        seen: list[tuple[int, bool]] = []
+        disk.on_open = lambda: seen.append((len(drive.commands), drive.claimed))
+        with disk.failing():
+            check = Check(drive, image)
+        assert check.report is not None and seen == [(0, False)]
+
+    def test_an_image_that_goes_away_while_it_is_compared(
+        self, burned: Callable[..., SimulatedDrive], image: Path, disk: Any, scsi: Any
+    ) -> None:
+        """The disk or the share that holds the image went away: the check fails as a check
+        does, and the disc, which it never writes, is as it was."""
+        drive = burned()
+        with disk.failing(when=lambda: 0x28 in {command[0] for command in drive.commands}):
+            check = Check(drive, image, eject=True)
+        assert check.failure() == "L'image ne se lit plus au secteur 32 : Input/output error."
+        assert check.error is not None and not check.error.written
+        assert check.left_in_order() and not drive.ejected
+        assert check.opcodes <= scsi.READING and not check.opcodes & scsi.WRITING
+
     def test_an_image_that_shrinks_while_it_is_read(
         self, burned: Callable[..., SimulatedDrive], image: Path, tmp_path: Path
     ) -> None:

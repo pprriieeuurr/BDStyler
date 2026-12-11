@@ -7,6 +7,14 @@ so that "identical" means the same thing, byte for byte, for both: the image rea
 error-correction block, its last sector completed with zeros, a stop looked for between two
 chunks, a sector that does not read named with what the drive said, one that differs named too.
 
+The image is opened once, before the drive is asked anything, and stays open until the end
+(:func:`opened_image`): its size alone does not tell that it reads — another program may hold it
+without sharing it, its owner may deny the reading —, and an image that is refused must not cost
+a drive taken from the other programs, a tray locked or a disc formatted. Whatever the system
+refuses afterwards (the disk or the share that holds the image went away) is a
+:class:`~.job.BurnError` that says what is true of the disc then (:attr:`Policy.uncompared`),
+never an error of the program.
+
 What differs is a :class:`Policy`. A disc that has just been closed is not always seen by its
 drive yet: the burn has :class:`remedies` for that (start the disc again, load it again), and
 says that the disc is lost when the check fails (``written``). A disc that the user puts in
@@ -25,12 +33,14 @@ No Qt import, nothing of the operating system here.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import math
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 
 from bdstyler.i18n import format_size, tr
 from bdstyler.tasks import TaskContext
@@ -63,8 +73,11 @@ __all__ = [
     "chunk_of",
     "compare_with_image",
     "eject_tray",
+    "image_sectors",
     "image_size",
     "lock_tray",
+    "no_longer_read",
+    "opened_image",
     "unavailable",
     "verify",
     "whole_sectors",
@@ -126,8 +139,9 @@ class Policy:
     written: bool
     #: What a stop request raises.
     cancelled: Callable[[], BurnCancelled]
-    #: What the image that is shorter than it was says (:func:`whole_sectors`): the sector.
-    changed: Callable[[int], BurnError]
+    #: What a check that its image fails says, from what happened to the image: it is shorter
+    #: than it was, or the system does not read it any more (:func:`image_sectors`).
+    uncompared: Callable[[str], BurnError]
     #: What the first read, refused with nothing left to try, says.
     unread: Callable[[ScsiError], BurnError]
     #: Tried in order when the first read is refused; none: the first refusal is final.
@@ -155,24 +169,82 @@ def whole_sectors(
     return data + bytes(size - len(data))
 
 
+def image_sectors(
+    source: BinaryIO,
+    count: int,
+    position: int,
+    changed: Callable[[int], BurnError],
+    lost: Callable[[int, OSError], BurnError],
+) -> bytes:
+    """``count`` whole sectors of the image open as ``source``, from its sector ``position``:
+    the last one is completed with zeros.
+
+    The sector is looked for each time: the same image is read for the writing, then for the
+    check, and again from its start when a drive is asked twice for its first sectors.
+    ``changed`` makes the error of an image that stops short (:func:`whole_sectors`), ``lost``
+    that of an image that the system does not read any more.
+    """
+    try:
+        source.seek(position * SECTOR)
+        data = source.read(count * SECTOR)
+    except OSError as exc:
+        raise lost(position, exc) from exc
+    return whole_sectors(data, count, position, changed)
+
+
+def no_longer_read(sector: int, error: OSError) -> str:
+    """What is said of an image that the system does not read any more, once it was opened:
+    where, and what the system answered."""
+    return tr("L'image ne se lit plus au secteur {sector} : {detail}.").format(
+        sector=sector, detail=error.strerror or error
+    )
+
+
+def _refused(image: Path, error: OSError) -> BurnError:
+    """The system does not give the image, or its size."""
+    return BurnError(
+        tr("L'image « {path} » est illisible : {error}").format(
+            path=image, error=error.strerror or error
+        )
+    )
+
+
 def image_size(image: Path) -> int:
     """Bytes of ``image``; :class:`~.job.BurnError` when it cannot be read, or is empty."""
     try:
         size = image.stat().st_size
     except OSError as exc:
-        raise BurnError(
-            tr("L'image « {path} » est illisible : {error}").format(
-                path=image, error=exc.strerror or exc
-            )
-        ) from exc
+        raise _refused(image, exc) from exc
     if size <= 0:
         raise BurnError(tr("L'image « {path} » est vide.").format(path=image))
     return size
 
 
+@contextlib.contextmanager
+def opened_image(image: Path) -> Iterator[BinaryIO]:
+    """``image``, open to be read, for the time of a burn or of a check;
+    :class:`~.job.BurnError` when the system refuses to open it.
+
+    An image has a size (:func:`image_size`) and may still not open: another program holds it
+    without sharing it, its owner denies the reading. It is therefore opened before the drive is
+    asked anything, and kept open: a file that is erased or renamed between the writing and the
+    check does not take away an image that is open.
+    """
+    try:
+        source = image.open("rb")
+    except OSError as exc:
+        raise _refused(image, exc) from exc
+    try:
+        yield source
+    finally:
+        # the disk that held the image may have gone: nothing is lost with a file that was read
+        with contextlib.suppress(OSError):
+            source.close()
+
+
 def compare_with_image(
     mmc: Mmc,
-    image: Path,
+    source: BinaryIO,
     *,
     start: int,
     sectors: int,
@@ -183,70 +255,81 @@ def compare_with_image(
     policy: Policy,
 ) -> None:
     """Reads ``sectors`` sectors of the disc, from sector ``start``, and compares them with
-    ``image``, whose size is ``size`` bytes. The check has the progress from ``base`` to 1.
+    the image open as ``source`` (:func:`opened_image`), whose size is ``size`` bytes. The check
+    has the progress from ``base`` to 1.
 
     Raises :class:`~.job.BurnError` for a sector that does not read or that differs (named),
-    whatever ``policy`` makes of a stop, and :class:`~.scsi.TransportError` when the drive is
-    lost.
+    whatever ``policy`` makes of a stop or of an image that fails, and
+    :class:`~.scsi.TransportError` when the drive is lost.
     """
+
+    def changed(sector: int) -> BurnError:
+        """The image is shorter than it was when the check began."""
+        return policy.uncompared(
+            tr(
+                "L'image a changé pendant la vérification : elle s'arrête au secteur {sector}."
+            ).format(sector=sector)
+        )
+
+    def lost(sector: int, error: OSError) -> BurnError:
+        """The disk or the share that holds the image went away."""
+        _LOG.error("reading the image at sector %d: %s", sector, error)
+        return policy.uncompared(no_longer_read(sector, error))
+
     position = 0
     remedies = list(policy.remedies)
     unreadable: ScsiError | None = None  # a medium error: the disc does not read there
     reporter.report(tr("Vérification du disque…"), base)
-    with image.open("rb") as source:
-        while position < sectors:
-            if reporter.stop_requested():
-                raise policy.cancelled()
-            count = min(chunk, sectors - position)
-            expected = whole_sectors(source.read(count * SECTOR), count, position, policy.changed)
-            lba = start + position
-            try:
-                read = mmc.read(lba, count)
-            except ScsiError as exc:
-                if exc.sense.key == MEDIUM_ERROR and unreadable is None:
-                    # the drive reads the disc and cannot correct it: loading it again mends
-                    # nothing (a respin may still help a drive not yet settled)
-                    unreadable = exc
-                    remedies = [
-                        remedy for remedy in remedies if not remedy.useless_after_medium_error
-                    ]
-                if position == 0 and remedies:
-                    # a drive that does not see yet the disc that it has just closed
-                    _LOG.info("first read refused: %s", exc)
-                    if not remedies.pop(0).act():
-                        raise policy.unread(exc) from exc
-                    source.seek(0)
-                    continue
-                if position == 0 and not policy.remedies and unreadable is None:
-                    _LOG.info("first read refused: %s", exc)
+    while position < sectors:
+        if reporter.stop_requested():
+            raise policy.cancelled()
+        count = min(chunk, sectors - position)
+        expected = image_sectors(source, count, position, changed, lost)
+        lba = start + position
+        try:
+            read = mmc.read(lba, count)
+        except ScsiError as exc:
+            if exc.sense.key == MEDIUM_ERROR and unreadable is None:
+                # the drive reads the disc and cannot correct it: loading it again mends
+                # nothing (a respin may still help a drive not yet settled)
+                unreadable = exc
+                remedies = [remedy for remedy in remedies if not remedy.useless_after_medium_error]
+            if position == 0 and remedies:
+                # a drive that does not see yet the disc that it has just closed
+                _LOG.info("first read refused: %s", exc)
+                if not remedies.pop(0).act():
                     raise policy.unread(exc) from exc
-                failure = unreadable if position == 0 and unreadable is not None else exc
-                _LOG.error("reading sector %d: %s", lba, exc)
-                raise BurnError(
-                    tr(
-                        "Le disque gravé ne se relit pas au secteur {sector} : {detail}. "
-                        "Il ne faut pas s'y fier."
-                    ).format(sector=lba, detail=failure),
-                    written=policy.written,
-                ) from exc
-            if read != expected:
-                bad = lba + _first_difference(read, expected) // SECTOR
-                _LOG.error("sector %d differs from the image", bad)
-                raise BurnError(
-                    tr(
-                        "Le disque gravé diffère de l'image au secteur {sector} : il ne faut "
-                        "pas s'y fier."
-                    ).format(sector=bad),
-                    written=policy.written,
-                )
-            position += count
-            reporter.report(
-                tr("Vérification : {done} sur {total}").format(
-                    done=format_size(position * SECTOR, 2), total=format_size(size, 2)
-                ),
-                base + (1.0 - base) * position / sectors,
-                force=position == sectors,
+                continue
+            if position == 0 and not policy.remedies and unreadable is None:
+                _LOG.info("first read refused: %s", exc)
+                raise policy.unread(exc) from exc
+            failure = unreadable if position == 0 and unreadable is not None else exc
+            _LOG.error("reading sector %d: %s", lba, exc)
+            raise BurnError(
+                tr(
+                    "Le disque gravé ne se relit pas au secteur {sector} : {detail}. "
+                    "Il ne faut pas s'y fier."
+                ).format(sector=lba, detail=failure),
+                written=policy.written,
+            ) from exc
+        if read != expected:
+            bad = lba + _first_difference(read, expected) // SECTOR
+            _LOG.error("sector %d differs from the image", bad)
+            raise BurnError(
+                tr(
+                    "Le disque gravé diffère de l'image au secteur {sector} : il ne faut "
+                    "pas s'y fier."
+                ).format(sector=bad),
+                written=policy.written,
             )
+        position += count
+        reporter.report(
+            tr("Vérification : {done} sur {total}").format(
+                done=format_size(position * SECTOR, 2), total=format_size(size, 2)
+            ),
+            base + (1.0 - base) * position / sectors,
+            force=position == sectors,
+        )
 
 
 def _first_difference(left: bytes, right: bytes) -> int:
@@ -352,23 +435,26 @@ class _Verify:
         started = self.clock()
         self.size = image_size(self.image)
         self.sectors = -(-self.size // SECTOR)
-        self.reporter.report(tr("Préparation du graveur…"), 0.0)
-        try:
-            self.transport.claim()
-        except TransportError as exc:
-            raise unavailable(self.drive, exc) from exc
-        try:
-            return self._verify(started)
-        except ScsiError as exc:
-            raise BurnError(
-                tr("Le graveur a refusé une commande : {detail}.").format(detail=exc)
-            ) from exc
-        except TransportError as exc:
-            raise BurnError(tr("Le graveur ne répond plus : {detail}.").format(detail=exc)) from exc
-        finally:
-            self.transport.release()
+        with opened_image(self.image) as source:  # before the drive is asked anything
+            self.reporter.report(tr("Préparation du graveur…"), 0.0)
+            try:
+                self.transport.claim()
+            except TransportError as exc:
+                raise unavailable(self.drive, exc) from exc
+            try:
+                return self._verify(started, source)
+            except ScsiError as exc:
+                raise BurnError(
+                    tr("Le graveur a refusé une commande : {detail}.").format(detail=exc)
+                ) from exc
+            except TransportError as exc:
+                raise BurnError(
+                    tr("Le graveur ne répond plus : {detail}.").format(detail=exc)
+                ) from exc
+            finally:
+                self.transport.release()
 
-    def _verify(self, started: float) -> VerifyReport:
+    def _verify(self, started: float, source: BinaryIO) -> VerifyReport:
         self._wait_for_the_disc()
         self._look_at_the_capacity()
         media_id = self.mmc.media_id()
@@ -383,7 +469,7 @@ class _Verify:
         try:
             compare_with_image(
                 self.mmc,
-                self.image,
+                source,
                 start=0,
                 sectors=self.sectors,
                 size=self.size,
@@ -393,7 +479,7 @@ class _Verify:
                 policy=Policy(
                     written=False,
                     cancelled=VerifyCancelled,
-                    changed=self._image_changed,
+                    uncompared=BurnError,  # a check never writes: the disc is as it was
                     unread=self._unread,
                 ),
             )
@@ -460,13 +546,6 @@ class _Verify:
     @staticmethod
     def _blank() -> BurnError:
         return BurnError(tr("Le disque du graveur est vierge : il n'y a rien à vérifier."))
-
-    def _image_changed(self, sector: int) -> BurnError:
-        return BurnError(
-            tr(
-                "L'image a changé pendant la vérification : elle s'arrête au secteur {sector}."
-            ).format(sector=sector)
-        )
 
     def _unread(self, error: ScsiError) -> BurnError:
         """The drive refuses to read, and no remedy is tried: the user is the remedy."""

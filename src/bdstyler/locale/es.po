@@ -1144,6 +1144,15 @@ msgid ""
 msgstr ""
 "La imagen ha cambiado durante la grabación: termina en el sector {sector}."
 
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
+"{failure} Le disque est gravé, mais il n'a pas pu être comparé à l'image : "
+"il n'a pas été vérifié."
+msgstr ""
+"{failure} El disco está grabado, pero no se pudo comparar con la imagen: no "
+"se ha comprobado."
+
 #: bdstyler/burn/engine.py bdstyler/burn/readback.py
 #, python-brace-format
 msgid "Le graveur « {drive} » ne répond pas : {detail}"
@@ -1348,8 +1357,20 @@ msgstr "Grabación con hdiutil…"
 
 #: bdstyler/burn/readback.py
 #, python-brace-format
+msgid "L'image ne se lit plus au secteur {sector} : {detail}."
+msgstr "La imagen ya no se puede leer en el sector {sector}: {detail}."
+
+#: bdstyler/burn/readback.py
+#, python-brace-format
 msgid "L'image « {path} » est vide."
 msgstr "La imagen «{path}» está vacía."
+
+#: bdstyler/burn/readback.py
+#, python-brace-format
+msgid ""
+"L'image a changé pendant la vérification : elle s'arrête au secteur {sector}."
+msgstr ""
+"La imagen cambió durante la comprobación: termina en el sector {sector}."
 
 #: bdstyler/burn/readback.py
 msgid "Vérification du disque…"
@@ -1404,13 +1425,6 @@ msgstr ""
 #: bdstyler/burn/readback.py bdstyler/gui/burn_dialog.py
 msgid "Le disque du graveur est vierge : il n'y a rien à vérifier."
 msgstr "El disco de la grabadora está virgen: no hay nada que comprobar."
-
-#: bdstyler/burn/readback.py
-#, python-brace-format
-msgid ""
-"L'image a changé pendant la vérification : elle s'arrête au secteur {sector}."
-msgstr ""
-"La imagen cambió durante la comprobación: termina en el sector {sector}."
 
 #: bdstyler/burn/readback.py
 #, python-brace-format
@@ -6841,6 +6855,10 @@ msgid "(menu principal)"
 msgstr "(menú principal)"
 
 #: bdstyler/gui/properties_panel.py
+msgid "(aucun)"
+msgstr "(ninguno)"
+
+#: bdstyler/gui/properties_panel.py
 msgid "(introuvable)"
 msgstr "(no encontrado)"
 
@@ -7117,10 +7135,6 @@ msgstr "Abre la imagen del vídeo para elegir el momento de la miniatura."
 #: bdstyler/gui/properties_panel.py
 msgid "Vignette"
 msgstr "Miniatura"
-
-#: bdstyler/gui/properties_panel.py
-msgid "(aucun)"
-msgstr "(ninguno)"
 
 #: bdstyler/gui/properties_panel.py
 msgid "(bouton introuvable)"
