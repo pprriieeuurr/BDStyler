@@ -202,6 +202,15 @@ Warning: 720p disc: experimental, not tried on a player yet (1280×720 progressi
   line on the error output and status 2, before anything starts. `--video-format` or `--frame-rate` without
   `--project` for `inspect` is the same.
 
+### The sound has no option
+
+The **AC-3 bit rate** of the disc and the **original sound** of a track (experimental, see
+[Keeping the original sound](02-video-and-audio.md#keeping-the-original-sound-experimental)) are settings
+of the project file, `disc.ac3_bit_rate` and the `audio_mode` of each audio track
+([the project file](06-files-and-settings.md#the-project-file)). `validate` and `compile` take them as the
+project holds them: there is no option that changes either for one command, as there is for the frame
+rate. Change them in the application, which also says why a track cannot keep its original sound.
+
 ## `inspect`: check a finished disc
 
 ```text

@@ -34,6 +34,7 @@ from bdstyler.core.tracks import (
     relabeled_at,
     subtitle_file_track,
     toggled_at,
+    with_audio_mode,
     with_default_at,
     with_enabled,
     with_language,
@@ -42,6 +43,7 @@ from bdstyler.core.tracks import (
 from bdstyler.core.video_format import FormatChange, plan_format_change
 from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import (
+    AudioMode,
     Button,
     Chapter,
     Coloring,
@@ -793,6 +795,20 @@ def set_audio_track_language(
     tracks = with_language(current, stream_index, language)
     if tracks != current:
         _push_title(doc, title_id, "audio_tracks", tracks, tr("Langue de la piste audio"))
+
+
+def set_audio_track_mode(
+    doc: ProjectDocument, title_id: str, stream_index: int, mode: AudioMode
+) -> None:
+    """What the disc does with the sound of a track: converted to AC-3 unless it already is, or
+    kept as the file has it (EXPERIMENTAL). ``KeyError`` for a stream that the title does not
+    list, ``ValueError`` for a ``mode`` that is not one; nothing is pushed then. A sound that
+    cannot be kept is not refused here: the plan converts it and says why.
+    """
+    current = doc.require_title(title_id).audio_tracks
+    tracks = with_audio_mode(current, stream_index, AudioMode(mode))
+    if tracks != current:
+        _push_title(doc, title_id, "audio_tracks", tracks, tr("Son de la piste audio"))
 
 
 # -- subtitle tracks (designated by their rank: an SRT file has no stream) ----------

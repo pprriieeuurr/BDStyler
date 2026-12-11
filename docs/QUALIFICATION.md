@@ -153,6 +153,23 @@ copied yet), `--music`, `--interlaced`, `--fields` nor `--cadence` (a 720p disc 
 frames per second): the tool refuses them. Make it a disc of its own (`--out out\qualification-720`), and run it
 without `--draft`. The checks cannot say that a player plays it: nothing has been tried on one.
 
+`--keep-audio` makes **the same disc, whose movie has two more sound tracks that BDStyler keeps as they are instead
+of converting them to AC-3** (experimental: **not tried on a player yet**; the discs that a player has played carry
+AC-3 only). Both are 5.1 and carry the same six tones, one in each channel, one after the other, 2 s each, then
+again every 12 s (front left 400 Hz, front right 500 Hz, center 600 Hz, LFE 60 Hz, rear left 700 Hz, rear right
+800 Hz): track 3, "Français DTS 5.1 · six tons", is a **DTS** that the disc copies, and track 4, "English lossless
+5.1 · six tones", a lossless track at 24 bits and 48 kHz that the disc writes as **LPCM** (about 6.9 Mbit/s); the
+setting "Son d'origine (expérimental)" of those two tracks in the project asks for it. The tool needs an ffmpeg
+that has a DTS encoder (`dca`): many builds have none, and it then stops with a sentence that says so. The software
+checks read the four sound tracks of the movie's clip back with ffprobe (codec, channels, PID, rate and depth),
+decode the DTS and the LPCM track and **listen to each of the six slots** (the tone in its own channel, at its own
+frequency, the five other channels silent), check that libbluray lists both tracks, and read the coding type and the
+attributes of each track in the PlayList, in the clip information and in the PMT with the judge of
+`bdstyler.diagnostics`. The sheet adds checklist M (§3). `--keep-audio` does not go with `--copy`, `--music`,
+`--interlaced`, `--fields`, `--cadence` nor `--video-format 720` (one experiment at a time): the tool refuses them.
+Make it a disc of its own (`--out out\qualification-audio`), and run it without `--draft`. The checks cannot say that
+a player plays it: nothing has been tried on one.
+
 ## 2. Burning
 
 * From BDStyler, on a blank **BD-R** or on a **BD-RE** (rewritable: it can be reused for the next trials):
@@ -260,7 +277,8 @@ from carrying on: move on to the next one.
 
 Then send the sheet back: through the "What it tests" column, each **KO** points to a specific part of the
 pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
-after the grid, G to L: **L** is the one of a 720p disc (`--video-format 720`, not tried on a player yet).
+after the grid, G to M: **L** is the one of a 720p disc (`--video-format 720`, not tried on a player yet), **M** the one
+of a disc whose movie keeps a DTS and an LPCM sound track (`--keep-audio`, not tried on a player yet).
 
 <!-- grille -->
 ## Test checklist
@@ -300,7 +318,9 @@ activated: orange. On a disc made with `--interlaced` or `--fields`, "Langues (e
 "Source entrelacée" (interlaced source), the title of section I or J; on a disc made with `--cadence`, it also
 has "Cadence double : images supprimées" and "Cadence double : trames (1080i)", the titles of section K. On a
 disc made with `--video-format 720`, everything above stands, the whole disc is 1280×720 at 50 pictures a
-second, and the movie also shows a white bar crossing a black lane in the lower part of the picture (section L).
+second, and the movie also shows a white bar crossing a black lane in the lower part of the picture (section L). On a
+disc made with `--keep-audio`, everything above stands and the movie has two more sound tracks, 3 and 4, a DTS 5.1 and
+an LPCM 5.1 that carry six tones, one in each channel (section M).
 
 ### A. Recognition and startup
 
@@ -329,7 +349,7 @@ second, and the movie also shows a white bar crossing a black lane in the lower 
 | C4 | ⏭ ⏭ then ⏮ | Chapter 4 (≈ 3:00), then the start of chapter 4 or chapter 3 depending on the player | same | | |
 | C5 | Fast forward and rewind | They work; the picture resumes correctly | entry point map | | |
 | C6 | Audio key | Track 2 "English": 880 Hz with beeps (center speaker in 5.1) | stream table, converted AC-3 5.1 | | |
-| C7 | Audio key | Back to track 1, continuous 440 Hz | same | | |
+| C7 | Audio key | Back to track 1, continuous 440 Hz. On a disc made with `--keep-audio`, the Audio key goes through two more tracks, 3 (DTS) and 4 (LPCM), before track 1: section M | same | | |
 | C8 | Subtitle key → track 1 "French"; ⏮ to the start of the chapter | Each "FR n° k — prévu à m:ss" appears when the burned-in time shows m:ss (± ½ s) and disappears 4 s later | **PG streams** rendered by BDStyler, timestamps | | |
 | C9 | Let it run from 0:15 to 1:20 | No. 2 in italics; no. 3 at the top; no. 4 on two centered lines; no. 5, then "5 bis" in bold above it; no. 6 "Été, à côté, œuvre" without a wrong character; nos. 7 and 8 plain. Each one stays 4 s. If anything differs, note for each number the burned-in time at which it appears and disappears | rendering, palette, positions, timestamps (DTS) | | |
 | C10 | Subtitles → track 2 "English" | "EN #k — due at m:ss" on time | text track extracted then rendered | | |
@@ -501,6 +521,31 @@ nothing of this has been tried on a player.
 | L8 | Say which player, which TV and which output setting (auto, 720p, 1080p) you used and what the screen reported; note any change of the screen mode between a menu and a title, and how many seconds the screen stays black | free text | the whole disc is one format, so no change of mode is expected between the menu and a title: a long black would be the player's, say which player it is; a TV that cannot show 50 Hz is another answer. Not tried on a player yet | | |
 <!-- /720p -->
 
+<!-- keep-audio -->
+### M. Original sound kept (discs made with `--keep-audio` only)
+
+On these discs the movie has **two more sound tracks**, 5.1 both, that BDStyler keeps as they are instead of converting
+them to AC-3 (experimental: **not tried on a player yet**; the discs that a player has played carry AC-3 only). Track 3,
+"Français DTS 5.1 · six tons", is a **DTS** that the disc copies; track 4, "English lossless 5.1 · six tones", is a
+lossless track at 24 bits and 48 kHz that the disc writes as **LPCM**, about 6.9 Mbit/s. Tracks 1 and 2 are those of the
+landmarks above (440 Hz; 880 Hz with beeps in the center). Tracks 3 and 4 carry the same six tones, one in each channel,
+one after the other, 2 s each, then again every 12 s: **400 Hz front left, 500 Hz front right, 600 Hz center, 60 Hz LFE
+(a deep rumble, from the subwoofer), 700 Hz rear left, 800 Hz rear right**. The line to judge is **each tone in its own
+speaker, in that order, on both tracks, without a click**. A player or an amplifier that cannot decode DTS or LPCM may
+play nothing, a stereo mix or noise: note which, and what the amplifier shows (it often shows the format it receives).
+Sections A to F apply as they are.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| M1 | Insert the disc, wait for the main menu, "Lire le film", then press the Audio key several times, slowly, and note what the player says each time | The movie starts as on any other disc. The player lists **four** sound tracks, in this order: AC-3 2.0 (the continuous 440 Hz), AC-3 5.1 (880 Hz with beeps), **DTS** 5.1 and **LPCM** 5.1 at 48 kHz (24 bits if it says so); the names depend on the player: write down what it says for each | the stream table of the PlayList and the PMT of the clip: coding types AC-3, AC-3, DTS (0x82) and LPCM (0x80), with their channels and rates. Not tried on a player yet | | |
+| M2 | Audio key → track 3 (DTS), listen for 24 s | The six tones one after the other, 2 s each, then again: 400 Hz front left, 500 Hz front right, 600 Hz center, 60 Hz LFE, 700 Hz rear left, 800 Hz rear right. Note any tone in the wrong speaker, any one that is missing or in two speakers, any crackle at the start or the end of a tone | a DTS track copied as it is (`bdmv/audio_chain.py`), declared DTS by the three files of the disc, and the channels in the order that the stream announces. Not tried on a player yet | | |
+| M3 | Audio key → track 4 (LPCM), listen for 24 s | The same six tones, in the same order and the same speakers, **clean**: no crackle, no hiss, no click between two tones, no channel delayed or doubled | the LPCM that BDStyler writes (`pcm_bluray`, 24 bits, 48 kHz): the header of its packets, the order of its channels (the LFE comes last in a packet of a 5.1 sound). Not tried on a player yet | | |
+| M4 | Go through the tracks 1 → 3 → 4 → 2 → 1 with the Audio key, 10 s on each | Each change gives the right sound at once or within a second or two: 440 Hz, the six tones (DTS), the six tones (LPCM), 880 Hz with beeps, 440 Hz. No silence that stays, no noise, no freeze of the picture | the change of a sound track between AC-3, DTS and LPCM (the player sets its decoder and its output again). Not tried on a player yet | | |
+| M5 | On track 4 (LPCM), watch the movie for 30 s | Smooth picture, without stutter, freeze or blocks, and no dropout in the sound: the LPCM track alone carries about 6.9 Mbit/s, the heaviest stream of the disc next to the picture | the rhythm at which the packets arrive (ATS) with an LPCM track beside the video. Not tried on a player yet | | |
+| M6 | On track 3, then on track 4: pause then resume; fast forward then rewind (C5); ⏭ and ⏮ (C3, C4) | As C3 to C5: chapters at about 1:00, 2:00 and 3:00; after each jump the sound is back **on the same track**, with the tone slot that the burned-in time says (the tones start again every 12 s from 0:00), and in step with the picture | the entry point map and the sound packets after a jump, the track chosen kept. Not tried on a player yet | | |
+| M7 | Say which player, which amplifier or TV, and which sound output setting (bitstream, PCM, HDMI, optical) you used, and what the amplifier shows for each of the four tracks | free text | whether the DTS goes out as it is (bitstream) or is decoded by the player, and what the player does with an LPCM 5.1: an optical output cannot carry it (it carries stereo PCM), so a player may send stereo there — say which. Not tried on a player yet | | |
+<!-- /keep-audio -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -557,6 +602,16 @@ nothing of this has been tried on a player.
   or the TV shows 25 or 30 pictures a second whatever the stream says: say which one. **L5**, **L6**: the
   subtitles are drawn for 1280×720 (`core/pipeline.py`, `subtitle_style`). **L8** is the one that says what a
   player does with a 720p disc. Until L1 to L8 pass on a player, 720p discs stay experimental.
+* **M1 to M7** (`--keep-audio` disc): a track that is not listed, or listed under another name, points at what the
+  disc declares (the stream table of the PlayList, the clip information and the PMT say AC-3, AC-3, DTS 0x82 and LPCM
+  0x80; the software check reads them back with `bdstyler.diagnostics`, which shares no code with the writing) before
+  the streams. **M2** with a tone in the wrong speaker or none at all: the order of the
+  channels of the DTS, which BDStyler does not touch — say which speaker plays which tone. **M3**: the same, then the
+  header and the order of the channels of the LPCM packets (`bdmv/audio_chain.py`, the software check decodes them
+  and finds each tone in its channel); a crackle points at the 24-bit samples. **M4**: a change that leaves the
+  player silent for long is the player's decoder. **M5**: the ATS fix of **C1** (`bdmv/ats.py`) with the rate of an
+  LPCM track in mind. **M7** is the one that says what a player and an amplifier do with a DTS and with an LPCM 5.1.
+  Until M1 to M7 pass on a player, a kept sound stays experimental.
 * **I1, I2** (`--interlaced` disc): teeth on the edges of the bar mean that the picture holds two fields
   of different times. The software check on the clip (`idet`) says before burning that it does not, so
   suspect what the player does with the picture (compare with the other titles of the disc, which are

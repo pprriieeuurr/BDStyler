@@ -13,6 +13,7 @@ import pytest
 
 from bdstyler import i18n
 from bdstyler.core.disc_choices import (
+    AC3_BIT_RATE,
     DISC_RATES,
     DISC_SETTINGS,
     DISC_TYPE,
@@ -39,6 +40,7 @@ from bdstyler.models import (
     FPS_29_97,
     FPS_50,
     FPS_59_94,
+    Ac3BitRate,
     DiscSettings,
     DiscType,
     FrameRate,
@@ -56,6 +58,7 @@ EXPECTED = {
     "subtitle_color": [SubtitleColor.WHITE, SubtitleColor.YELLOW],
     "video_format": [VideoFormat.HD_1080, VideoFormat.HD_720],
     "frame_rate": [FPS_23_976, FPS_25, FPS_29_97],
+    "ac3_bit_rate": list(Ac3BitRate),
 }
 #: What the lists keep of each frame rate: its fraction, as the Android editor always did.
 RATE_KEYS = ["24000/1001", "25/1", "30000/1001"]
@@ -64,8 +67,12 @@ RATE_KEYS = ["24000/1001", "25/1", "30000/1001"]
 FRENCH = re.compile(r"[àâçéèêëîïôûùüÿœæ«»]| [:;?!%](?=\s|$)")
 FRENCH_ONLY = re.compile(r"[çâêîôûëïÿœæ«»]| [:;?!%](?=\s|$)")
 LANGUAGES = ("en", "de", "es", "it")
-#: Texts that are the same in every language: sizes in pixels.
-NEUTRAL = {"1080 (1920 × 1080)"}
+#: Texts that are the same in every language: sizes in pixels, rates in kb/s (German writes
+#: kbit/s: ``TestTheAc3BitRate`` holds it to it).
+NEUTRAL = {
+    "1080 (1920 × 1080)",
+    *(f"{rate.value} kb/s" for rate in Ac3BitRate if rate is not Ac3BitRate.AUTO),
+}
 
 
 def texts(each: DiscSetting) -> Iterator[tuple[str, str]]:
@@ -87,6 +94,7 @@ class TestTable:
             SUBTITLE_COLOR,
             VIDEO_FORMAT,
             FRAME_RATE,
+            AC3_BIT_RATE,
         )
 
     @pytest.mark.parametrize("each", DISC_SETTINGS, ids=lambda each: each.field)
@@ -136,6 +144,7 @@ class TestTable:
             SubtitleColor,
             FrameRate,
             VideoFormat,
+            Ac3BitRate,
         }
         for each in DISC_SETTINGS:
             for option in each.options:
@@ -152,7 +161,7 @@ class TestTable:
     def test_only_the_qualities_the_formats_and_the_rates_say_what_they_do(self) -> None:
         for each in DISC_SETTINGS:
             for option in each.options:
-                says = each in (VIDEO_QUALITY, VIDEO_FORMAT, FRAME_RATE)
+                says = each in (VIDEO_QUALITY, VIDEO_FORMAT, FRAME_RATE, AC3_BIT_RATE)
                 assert bool(option.hint) is says, (each.field, option.key)
 
     def test_the_rates_of_a_disc_are_the_three_the_writer_and_bdmvkit_have(self) -> None:
@@ -249,6 +258,7 @@ class TestTexts:
             "Couleur des sous-titres",
             "Format vidéo",
             "Cadence du disque",
+            "Débit AC-3",
         ]
 
     def test_the_texts_are_not_translated_at_import(self, language: None) -> None:
@@ -296,6 +306,7 @@ class TestTexts:
             "Subtitle color",
             "Video format",
             "Disc frame rate",
+            "AC-3 bit rate",
         ]
         assert [tr(option.label) for option in FRAME_RATE.options] == [
             "23.976 fps",
@@ -447,6 +458,80 @@ class TestTheVideoFormat:
             "50 fps",
             "59.94 fps",
         ]
+
+
+class TestTheAc3BitRate:
+    """The bit rate of the AC-3 sound that the disc gets by conversion: the last setting."""
+
+    def test_it_is_the_last_setting_and_its_field_is_the_one_of_the_project(self) -> None:
+        assert AC3_BIT_RATE.field == "ac3_bit_rate"
+        assert DISC_SETTINGS[-1] is AC3_BIT_RATE
+        assert setting("ac3_bit_rate") is AC3_BIT_RATE
+        assert AC3_BIT_RATE.field in {field.name for field in dataclasses.fields(DiscSettings)}
+
+    def test_it_offers_automatic_first_and_then_the_rates_of_the_enumeration(self) -> None:
+        values = [option.value for option in AC3_BIT_RATE.options]
+        assert values == list(Ac3BitRate)
+        assert values[0] is Ac3BitRate.AUTO is DiscSettings().ac3_bit_rate
+        assert [option.key for option in AC3_BIT_RATE.options] == [
+            "auto",
+            "192",
+            "224",
+            "256",
+            "320",
+            "384",
+            "448",
+            "512",
+            "576",
+            "640",
+        ]
+        for option in AC3_BIT_RATE.options[1:]:  # the name of a rate is what the encoder is asked
+            assert option.label == f"{option.key} kb/s"
+
+    def test_the_automatic_choice_says_what_a_disc_always_had(self) -> None:
+        automatic = AC3_BIT_RATE.option(Ac3BitRate.AUTO)
+        assert "192" in automatic.label and "448" in automatic.label
+        assert "192 kb/s pour une piste stéréo, 448 kb/s à partir de 6 canaux" in automatic.hint
+        assert "a toujours écrit" in automatic.hint
+
+    def test_every_choice_says_that_a_copied_track_keeps_its_rate(self) -> None:
+        for option in AC3_BIT_RATE.options:
+            assert "garde son débit" in option.hint, option.key
+            assert "convertie" in option.hint, option.key  # only the converted ones: say so
+
+    def test_the_rates_above_the_448_say_that_a_stereo_track_gains_nothing(self) -> None:
+        for rate in (Ac3BitRate.K512, Ac3BitRate.K576, Ac3BitRate.K640):
+            assert "stéréo n'y gagne rien au-delà de 448 kb/s" in AC3_BIT_RATE.option(rate).hint
+        assert "stéréo" not in AC3_BIT_RATE.option(Ac3BitRate.K384).hint
+        assert "Le maximum d'un AC-3 sur Blu-ray" in AC3_BIT_RATE.option(Ac3BitRate.K640).hint
+
+    def test_it_does_not_change_the_menu_of_the_gauge(self) -> None:
+        # the gauge offers the settings that name a size (the disc, the quality); the size that it
+        # shows follows the project, so it follows this rate as well (a test of the pipeline,
+        # TestDiscUsage, shows it): there is no need to offer it a second time
+        assert not AC3_BIT_RATE.affects_size
+
+    def test_a_value_that_is_not_offered_is_refused(self) -> None:
+        with pytest.raises(KeyError):
+            AC3_BIT_RATE.option(VideoQuality.FIT)
+
+    @pytest.mark.parametrize(
+        ("name", "title", "automatic", "rate"),
+        [
+            ("fr", "Débit AC-3", "Automatique (192 / 448 kb/s)", "384 kb/s"),
+            ("en", "AC-3 bit rate", "Automatic (192 / 448 kb/s)", "384 kb/s"),
+            ("de", "AC-3-Bitrate", "Automatisch (192 / 448 kbit/s)", "384 kbit/s"),
+            ("es", "Tasa de bits AC-3", "Automática (192 / 448 kb/s)", "384 kb/s"),
+            ("it", "Bitrate AC-3", "Automatico (192 / 448 kb/s)", "384 kb/s"),
+        ],
+    )
+    def test_it_is_named_in_the_language_of_the_interface(
+        self, name: str, title: str, automatic: str, rate: str, language: None
+    ) -> None:
+        i18n.install(name)
+        assert AC3_BIT_RATE.heading == title
+        assert AC3_BIT_RATE.option(Ac3BitRate.AUTO).name == automatic
+        assert AC3_BIT_RATE.option(Ac3BitRate.K384).name == rate
 
 
 def test_the_table_imports_without_qt() -> None:

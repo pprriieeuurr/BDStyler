@@ -2,12 +2,22 @@
 
 from __future__ import annotations
 
+import dataclasses
+import json
+
 import pytest
 
-from bdstyler.bdmv.plan import AudioPlan, compile_project, plan_from_json, plan_to_json
+from bdstyler.bdmv.plan import (
+    AudioPlan,
+    audio_plan_for,
+    compile_project,
+    plan_from_json,
+    plan_to_json,
+)
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
+    Ac3BitRate,
     AudioStreamInfo,
     EncodingMode,
     FrameRate,
@@ -46,6 +56,98 @@ class TestAudio:
         analyze_film(sample_project)
         plan = compile_project(sample_project)
         assert plan_from_json(plan_to_json(plan)) == plan
+
+
+class TestAc3BitRate:
+    """The ``ac3_bit_rate`` of the disc: asked of the encoder for what is converted, only."""
+
+    @staticmethod
+    def rates(plan_audio: tuple[AudioPlan, ...]) -> list[int | None]:
+        return [audio.bit_rate for audio in plan_audio]
+
+    def test_a_default_project_asks_for_no_rate(self, sample_project: Project) -> None:
+        analyze_film(sample_project)
+        plan = compile_project(sample_project)
+        assert self.rates(plan.titles[0].audio) == [None, None]
+
+    @pytest.mark.parametrize("rate", [r for r in Ac3BitRate if r is not Ac3BitRate.AUTO])
+    def test_what_is_converted_is_asked_at_the_rate_of_the_disc(
+        self, sample_project: Project, rate: Ac3BitRate
+    ) -> None:
+        analyze_film(sample_project)  # a compliant AC-3 5.1 (copied), a TrueHD 7.1 (converted)
+        sample_project.disc.ac3_bit_rate = rate
+        ac3, truehd = compile_project(sample_project).titles[0].audio
+        assert (ac3.copy, ac3.bit_rate) == (True, None)  # a copy keeps the rate it has
+        assert (truehd.copy, truehd.codec, truehd.channels) == (False, "ac3", 6)
+        assert truehd.bit_rate == int(rate.value) * 1000
+
+    def test_a_stereo_track_and_a_5_1_track_are_asked_the_same_rate(
+        self, sample_project: Project
+    ) -> None:
+        analyze_film(
+            sample_project,
+            audio=[
+                AudioStreamInfo(index=1, codec="aac", channels=2, language="fre"),
+                AudioStreamInfo(index=2, codec="dts", channels=6, language="eng"),
+            ],
+        )
+        sample_project.disc.ac3_bit_rate = Ac3BitRate.K384
+        stereo, surround = compile_project(sample_project).titles[0].audio
+        assert (stereo.channels, stereo.bit_rate) == (2, 384_000)
+        assert (surround.channels, surround.bit_rate) == (6, 384_000)
+
+    def test_a_title_that_was_never_analyzed_is_encoded_at_the_rate_too(
+        self, sample_project: Project
+    ) -> None:
+        sample_project.disc.ac3_bit_rate = Ac3BitRate.K256
+        assert self.rates(compile_project(sample_project).titles[0].audio) == [256_000]
+
+    def test_the_conversion_of_a_lossless_track_is_still_warned_of(
+        self, sample_project: Project
+    ) -> None:
+        film = analyze_film(sample_project)
+        sample_project.disc.ac3_bit_rate = Ac3BitRate.K640
+        assert "title.audio_lossy" in film_warnings(compile_project(sample_project), film)
+
+    def test_nothing_else_changes_in_the_plan(self, sample_project: Project) -> None:
+        analyze_film(sample_project)
+        before = compile_project(sample_project)
+        sample_project.disc.ac3_bit_rate = Ac3BitRate.K384
+        after = compile_project(sample_project)
+        assert after.warnings == before.warnings
+        assert after.menus == before.menus
+        assert [t.chapters for t in after.titles] == [t.chapters for t in before.titles]
+        converted = [a for a in after.titles[0].audio if not a.copy]
+        assert [a for a in after.titles[0].audio if a.copy] == [
+            a for a in before.titles[0].audio if a.copy
+        ]
+        assert [dataclasses.replace(a, bit_rate=None) for a in converted] == [
+            a for a in before.titles[0].audio if not a.copy
+        ]
+
+    def test_the_plan_function_gives_a_rate_to_what_is_encoded_only(self) -> None:
+        ac3 = AudioStreamInfo(index=1, codec="ac3", channels=6, bit_rate=448_000)
+        aac = AudioStreamInfo(index=2, codec="aac", channels=2)
+        assert audio_plan_for(ac3, "eng", 1, 384_000).bit_rate is None  # copied: its own rate
+        assert audio_plan_for(aac, "eng", 2, 384_000).bit_rate == 384_000
+        assert audio_plan_for(None, "und", None, 384_000).bit_rate == 384_000  # unknown: AC-3
+        assert audio_plan_for(aac, "eng", 2).bit_rate is None
+
+    def test_the_rate_survives_the_json_roundtrip(self, sample_project: Project) -> None:
+        analyze_film(sample_project)
+        sample_project.disc.ac3_bit_rate = Ac3BitRate.K448
+        plan = compile_project(sample_project)
+        assert plan_from_json(plan_to_json(plan)) == plan
+        assert plan.titles[0].audio[1].bit_rate == 448_000
+
+    def test_a_plan_that_predates_the_rate_loads_without_one(self, sample_project: Project) -> None:
+        analyze_film(sample_project)
+        plan = compile_project(sample_project)
+        document = json.loads(plan_to_json(plan))
+        for title in document["titles"]:
+            for audio in title["audio"]:
+                del audio["bit_rate"]
+        assert plan_from_json(json.dumps(document)) == plan
 
 
 class TestVideoWarnings:

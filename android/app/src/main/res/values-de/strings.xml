@@ -188,6 +188,9 @@
     <string name="title_subtitles">Untertitel</string>
     <string name="track_number">Spur %1$d</string>
     <string name="track_language">Sprache</string>
+    <string name="track_sound">Ton auf der Disc</string>
+    <string name="track_sound_on_disc">Auf der Disc: %1$s</string>
+    <string name="track_sound_experimental">Experimentell, noch nicht auf einem Player ausprobiert. Der Originalton lässt dem Bild weniger Platz, und ein kopierter Ton wird nicht mit Stille aufgefüllt.</string>
     <string name="language_undetermined">Unbestimmt</string>
     <string name="subtitles_at_start">Beim Start</string>
     <string name="subtitles_off">Aus</string>
@@ -202,6 +205,7 @@
     <string name="disc_rate">Bildrate</string>
     <string name="disc_subtitle_size">Untertitelgröße</string>
     <string name="disc_subtitle_color">Untertitelfarbe</string>
+    <string name="disc_ac3_bit_rate">AC-3-Bitrate</string>
     <string name="disc_first_play">Beim Start der Disc</string>
     <string name="disc_colors">Farben</string>
     <string name="disc_colors_hint">Tippen Sie eine Farbe an, um sie überall in den Menüs zu ersetzen.</string>

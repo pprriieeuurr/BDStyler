@@ -14,8 +14,11 @@ from typing import Any
 import pytest
 
 from bdstyler import i18n
+from bdstyler.bdmv.plan import compile_project
 from bdstyler.core import media_import
+from bdstyler.core.audio_choices import AUDIO_MODE_OPTIONS
 from bdstyler.core.disc_choices import (
+    AC3_BIT_RATE,
     DISC_TYPE,
     FRAME_RATE,
     SUBTITLE_COLOR,
@@ -35,7 +38,9 @@ from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.i18n import parse_po, tr
 from bdstyler.models import (
+    Ac3BitRate,
     ActionKind,
+    AudioMode,
     AudioStreamInfo,
     BackgroundKind,
     ButtonState,
@@ -913,6 +918,176 @@ def test_the_audio_tracks(editor: ModuleType, tmp_path: Path, ffprobe: None) -> 
         session.apply("set_audio", {"title_id": film, "stream_index": 1, "enabled": False})
 
 
+def with_sounds(project: Project) -> Any:
+    """The film of ``project`` was analysed: a DTS 5.1, and a mono FLAC that a disc cannot keep."""
+    film = project.titles[0]
+    film.media = MediaInfo(
+        path=Path("films/demo.mkv"),
+        duration_ms=3_600_000,
+        video=VideoStreamInfo(index=0, codec="h264", width=1920, height=1080),
+        audio=[
+            AudioStreamInfo(
+                index=1, codec="dts", channels=6, bit_rate=1_509_000, language="fre", profile="DTS"
+            ),
+            AudioStreamInfo(
+                index=2,
+                codec="flac",
+                channels=1,
+                language="eng",
+                bit_depth=16,
+                channel_layout="mono",
+            ),
+        ],
+    )
+    film.audio_tracks = media_import.audio_tracks_for(film.media)
+    return film
+
+
+def sounds(session: Any) -> list[tuple[int, str, str, str]]:
+    """What the state says of the sound of each track of the film: its stream, the choice, what it
+    becomes on the disc, and why the original cannot be kept.
+    """
+    [film, *_] = session.state()["titles"]
+    return [(t["stream_index"], t["mode"], t["becomes"], t["why"]) for t in film["audio"]]
+
+
+def test_the_sound_of_an_audio_track_is_one_step_and_says_what_it_becomes(
+    editor: ModuleType, sample_project: Project, language: None
+) -> None:
+    i18n.install("fr")
+    film = with_sounds(sample_project)
+    session = editor.Editor(sample_project)
+    assert sounds(session) == [(1, "auto", "AC-3 5.1", ""), (2, "auto", "AC-3 stéréo", "")]
+    session.apply("set_audio", {"title_id": film.id, "stream_index": 1, "audio_mode": "keep"})
+    assert sounds(session)[0] == (1, "keep", "DTS 5.1 copiée", "")
+    assert session.state()["can_undo"]
+    session.apply("set_audio", {"title_id": film.id, "stream_index": 2, "audio_mode": "keep"})
+    assert sounds(session)[1] == (
+        2,
+        "keep",
+        "AC-3 stéréo",  # the wish stays, and the disc converts
+        "piste mono : le disque la déclarerait en stéréo",
+    )
+    session.undo()
+    assert sounds(session) == [(1, "keep", "DTS 5.1 copiée", ""), (2, "auto", "AC-3 stéréo", "")]
+    session.undo()
+    assert sounds(session)[0][1] == "auto" and not session.state()["can_undo"]
+    session.redo()
+    assert sounds(session)[0][1] == "keep"
+    session.apply("set_audio", {"title_id": film.id, "stream_index": 1, "audio_mode": "auto"})
+    assert sounds(session)[0] == (1, "auto", "AC-3 5.1", "")
+
+
+def test_the_sound_of_a_track_that_is_not_burned_says_nothing(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    film = with_sounds(sample_project)
+    session = editor.Editor(sample_project)
+    session.apply("set_audio", {"title_id": film.id, "stream_index": 2, "audio_mode": "keep"})
+    session.apply("set_audio", {"title_id": film.id, "stream_index": 2, "enabled": False})
+    assert sounds(session)[1] == (2, "keep", "", "")  # the wish stays, nothing is said of it
+
+
+def test_a_wrong_sound_is_refused_and_changes_nothing(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    film = with_sounds(sample_project)
+    session = editor.Editor(sample_project)
+    before = sounds(session)
+    for mode in ("loud", "", "KEEP", "lpcm"):
+        with pytest.raises(editor.EditError, match="unknown audio mode"):
+            session.apply("set_audio", {"title_id": film.id, "stream_index": 1, "audio_mode": mode})
+    with pytest.raises(KeyError):  # a stream that the title does not list
+        session.apply("set_audio", {"title_id": film.id, "stream_index": 9, "audio_mode": "keep"})
+    with pytest.raises(KeyError):
+        session.apply("set_audio", {"title_id": "nowhere", "stream_index": 1, "audio_mode": "keep"})
+    assert sounds(session) == before
+    assert session.dirty is False and session.state()["can_undo"] is False
+    session.apply("set_audio", {"title_id": film.id, "stream_index": 1, "audio_mode": "auto"})
+    assert session.state()["can_undo"] is False  # nothing changes: no step
+
+
+def test_the_sound_is_asked_with_the_language_and_the_check_of_a_track(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    film = with_sounds(sample_project)
+    session = editor.Editor(sample_project)
+    session.apply(
+        "set_audio",
+        {"title_id": film.id, "stream_index": 1, "language": "spa", "audio_mode": "keep"},
+    )
+    track = film.audio_tracks[0]
+    assert (track.language, track.audio_mode) == ("spa", AudioMode.KEEP)
+    assert track.enabled and film.audio_tracks[1].audio_mode is AudioMode.AUTO
+
+
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+def test_the_sounds_offered_are_the_words_of_the_desktop_panel(
+    editor: ModuleType, sample_project: Project, name: str, language: None
+) -> None:
+    assert i18n.install(name) == name
+    offered = editor.choices()["audio_modes"]
+    assert [(each["key"], each["name"], each["hint"]) for each in offered] == [
+        (option.value.value, option.name, option.tooltip) for option in AUDIO_MODE_OPTIONS
+    ]
+    assert [each["key"] for each in offered] == [mode.value for mode in AudioMode]
+    film = with_sounds(sample_project)
+    session = editor.Editor(sample_project)
+    for each in reversed(offered):  # what Kotlin sends back is accepted
+        session.apply(
+            "set_audio", {"title_id": film.id, "stream_index": 1, "audio_mode": each["key"]}
+        )
+        assert sounds(session)[0][1] == each["key"]
+
+
+def test_the_ac3_bit_rate_is_one_undo_step_and_the_plan_carries_it(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    film = with_sounds(sample_project)
+    session = editor.Editor(sample_project)
+    assert session.state()["disc"]["ac3_bit_rate"] == "auto"
+    session.apply("set_disc", {"field": "ac3_bit_rate", "value": "384"})
+    assert session.state()["disc"]["ac3_bit_rate"] == "384"
+    assert sample_project.disc.ac3_bit_rate is Ac3BitRate.K384
+    (converted, other) = compile_project(sample_project).titles[0].audio
+    assert (converted.bit_rate, other.bit_rate) == (384_000, 384_000)
+    session.undo()  # the project is another object after an undo
+    assert session.project.disc.ac3_bit_rate is Ac3BitRate.AUTO
+    assert compile_project(session.project).titles[0].audio[0].bit_rate is None
+    assert film.audio_tracks  # the tracks are not touched by the rate
+    assert not session.state()["can_undo"]
+
+
+def test_the_phone_asks_for_the_original_sound_and_a_rate_and_the_plan_has_both(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    """The two choices of the sound of #7, made as the application makes them (EXPERIMENTAL
+    original sound): the DTS is kept as it is and takes no rate; the track that is converted takes
+    the rate of the disc; undoing the rate leaves the kept sound.
+    """
+    film = with_sounds(sample_project)
+    session = editor.Editor(sample_project)
+    session.apply("set_disc", {"field": "ac3_bit_rate", "value": "384"})
+    session.apply("set_audio", {"title_id": film.id, "stream_index": 1, "audio_mode": "keep"})
+    (kept, converted) = compile_project(session.project).titles[0].audio
+    assert (kept.codec, kept.copy, kept.bit_rate, kept.channels) == ("dts", True, None, 6)
+    assert (converted.codec, converted.copy, converted.bit_rate) == ("ac3", False, 384_000)
+    session.undo()  # the sound
+    session.undo()  # the rate
+    for track in compile_project(session.project).titles[0].audio:
+        assert (track.codec, track.copy, track.bit_rate) == ("ac3", False, None)
+    assert not session.state()["can_undo"]
+
+
+@pytest.mark.parametrize("value", ["999", "", "AUTO", "384k", "0"])
+def test_a_bit_rate_that_is_not_offered_is_refused(editor: ModuleType, value: str) -> None:
+    session = editor.Editor.new("movie")
+    with pytest.raises(ValueError):
+        session.apply("set_disc", {"field": "ac3_bit_rate", "value": value})
+    assert session.state()["disc"]["ac3_bit_rate"] == "auto"
+    assert session.state()["can_undo"] is False
+
+
 def test_the_subtitles(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None:
     session = editor.Editor.new("blank")
     video = touch(tmp_path / "a.mkv").as_posix()
@@ -958,6 +1133,7 @@ def test_the_disc_settings(editor: ModuleType) -> None:
         "video_quality": choices["video_qualities"],
         "subtitle_size": choices["subtitle_sizes"],
         "subtitle_color": choices["subtitle_colors"],
+        "ac3_bit_rate": choices["ac3_bit_rates"],
         "video_format": choices["video_formats"],  # last: it takes the rate and the menus along
     }
     for field, values in offered.items():
@@ -1204,6 +1380,7 @@ def test_the_choices_come_from_the_core_table(editor: ModuleType, language: str)
             "subtitle_sizes": SUBTITLE_SIZE,
             "subtitle_colors": SUBTITLE_COLOR,
             "frame_rates": FRAME_RATE,
+            "ac3_bit_rates": AC3_BIT_RATE,
         }.items():
             assert [(c["key"], c["name"]) for c in choices[name]] == [
                 (option.key, tr(option.label)) for option in each.options

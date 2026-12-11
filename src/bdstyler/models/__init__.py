@@ -9,6 +9,8 @@ from .color import BLACK, RGBA, TRANSPARENT, WHITE, is_valid_color, normalize_co
 from .coloring import Coloring, ColorSlot
 from .elements import ElementBase, FontStyle, ImageElement, ShapeElement, TextElement
 from .enums import (
+    Ac3BitRate,
+    AudioMode,
     BackgroundKind,
     ButtonState,
     Deinterlace,
@@ -65,8 +67,10 @@ __all__ = [
     "TERMINOLOGIC_LANGUAGES",
     "TRANSPARENT",
     "WHITE",
+    "Ac3BitRate",
     "Action",
     "ActionKind",
+    "AudioMode",
     "AudioStreamInfo",
     "Background",
     "BackgroundKind",

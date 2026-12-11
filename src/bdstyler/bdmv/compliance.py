@@ -19,6 +19,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
+from bdstyler.bdmv.audio_chain import (
+    LOSSLESS_CODECS,
+    MAX_AC3_BIT_RATE,
+    dts_rates,
+    is_dts_ma,
+    layout_name,
+)
 from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import (
     FPS_23_976,
@@ -57,8 +64,6 @@ __all__ = [
 
 #: Maximum bitrate of the main video stream of a BD-ROM, in bit/s.
 MAX_VIDEO_BIT_RATE = 40_000_000
-#: Maximum bitrate of an AC-3 track on Blu-ray, in bit/s.
-MAX_AC3_BIT_RATE = 640_000
 
 _P, _I = ScanType.PROGRESSIVE, ScanType.INTERLACED
 _FULL_HD = frozenset({(FPS_23_976, _P), (FPS_24, _P), (FPS_25, _I), (FPS_29_97, _I)})
@@ -84,10 +89,8 @@ _H264_MAX_LEVEL = 4.1
 _COPY_FORMAT = ("h264", 1920, 1080, ScanType.PROGRESSIVE)
 _COPY_RATES = frozenset({FPS_23_976})
 _COPY_ASPECT = "16:9"
-_DTS_RATES = frozenset({48_000, 96_000, 192_000})
 _TEXT_SUBTITLES = frozenset({"subrip", "srt", "ass", "ssa", "webvtt", "mov_text", "text"})
 _BITMAP_SUBTITLES = frozenset({"dvd_subtitle", "dvb_subtitle", "xsub"})
-_LOSSLESS_CODECS = frozenset({"truehd", "mlp", "flac", "alac"})
 _NAMES = {
     "h264": "H.264",
     "hevc": "HEVC",
@@ -183,11 +186,6 @@ def _name(codec: str) -> str:
     return codec.upper() or tr("codec inconnu")
 
 
-def _layout(channels: int) -> str:
-    names = {1: tr("mono"), 2: tr("stéréo"), 6: "5.1", 8: "7.1"}
-    return names.get(channels) or tr("{count} canaux").format(count=channels)
-
-
 def describe_video(video: VideoStreamInfo) -> str:
     codec = _name(video.codec)
     if video.profile:
@@ -203,7 +201,7 @@ def describe_video(video: VideoStreamInfo) -> str:
 
 def describe_audio(audio: AudioStreamInfo, *, with_language: bool = True) -> str:
     name = audio.profile if audio.codec == "dts" and audio.profile else _name(audio.codec)
-    parts = [f"{name} {_layout(audio.channels)}"]
+    parts = [f"{name} {layout_name(audio.channels)}"]
     if audio.bit_rate:
         parts.append(f"{round(audio.bit_rate / 1000)} kb/s")
     parts.append(f"{audio.sample_rate / 1000:g} kHz")
@@ -318,7 +316,7 @@ def check_audio(audio: AudioStreamInfo) -> StreamCheck:
     elif codec == "dts":
         if audio.profile == "DTS Express":
             reasons.append(tr("DTS Express : réservé aux pistes secondaires"))
-        if audio.sample_rate not in _DTS_RATES:
+        if audio.sample_rate not in dts_rates(audio.profile):
             reasons.append(
                 tr("fréquence {frequency:g} kHz").format(frequency=audio.sample_rate / 1000)
             )
@@ -364,9 +362,9 @@ def check_media(info: MediaInfo) -> ComplianceReport:
 def is_lossless(audio: AudioStreamInfo) -> bool:
     """Lossless source: converting it to AC-3 is a real loss of quality."""
     return (
-        audio.codec in _LOSSLESS_CODECS
+        audio.codec in LOSSLESS_CODECS
         or audio.codec.startswith("pcm_")
-        or (audio.codec == "dts" and audio.profile == "DTS-HD MA")
+        or (audio.codec == "dts" and is_dts_ma(audio.profile))
     )
 
 

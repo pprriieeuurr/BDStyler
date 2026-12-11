@@ -89,7 +89,13 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   interlaced video (automatic from the analysis, or chosen for each title; an experimental choice
   writes real 1080i on a disc at 25 or 29.97 frames per second, from the fields of an interlaced video or
   from a progressive video at twice that rate, not tried on a player yet), choice, order and
-  language of the audio tracks. An audio track chosen with a menu button plays in every title started
+  language of the audio tracks, and what the disc does with the sound of each one: a compliant AC-3 track
+  is copied and any other is converted to AC-3 (the default, as always), or, as an **experimental** choice
+  that no player has tried yet, **the original sound is kept** when the Blu-ray format allows it — a DTS or
+  DTS-HD track is copied, a lossless one (TrueHD, FLAC, ALAC, PCM) is written as multichannel LPCM, and
+  what the format cannot carry (mono, 44.1 kHz, 7.1 at 24 bits, E-AC-3…) is converted, with the reason
+  (the [qualification disc](docs/QUALIFICATION.md) has a variant with a DTS and an LPCM track,
+  `--keep-audio`). An audio track chosen with a menu button plays in every title started
   afterwards that has it (the disc remembers the number of the track, not its language), also on a set-top
   player that plays the first track listed whatever number is asked for.
 * **Subtitles**: the video's own tracks (text or PGS) and SRT files. Text is rendered to images and written
@@ -106,7 +112,9 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   disc (1080, the default, or **720p, experimental and not tried on a player yet**: movies and menus at
   1280×720, progressive, at 23.976, 50 or 59.94 frames per second, the menus converted with the format in
   one undo step; also `--video-format` on `validate`, `compile` and `inspect`, and a variant of the
-  qualification disc, `--video-format 720`) and the encoding of
+  qualification disc, `--video-format 720`), the **AC-3 bit rate** of the sound that is converted
+  (automatic, which is 192 kbit/s in stereo and 448 kbit/s from 6 channels as always, or 192 to
+  640 kbit/s) and the encoding of
   the movies are chosen there, and kept in the project: standard quality (CRF 19, the default), high quality (CRF 17,
   larger files) or **fitted to the disc**, an average rate computed to fill it, with a warning below the
   6 Mbit/s advised for high definition. Before starting, the most room the disc may take is compared with

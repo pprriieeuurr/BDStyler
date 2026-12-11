@@ -46,6 +46,155 @@ msgstr ""
 msgid "Réécriture des ATS : {name}"
 msgstr ""
 
+#: bdstyler/bdmv/audio_chain.py
+msgid "mono"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+msgid "stéréo"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "{count} canaux"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+msgid "variante du DTS inconnue : analysez de nouveau le fichier"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py bdstyler/bdmv/compliance.py
+msgid "DTS Express : réservé aux pistes secondaires"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+msgid ""
+"DTS 96/24 : ni DTS ni DTS-HD, un disque Blu-ray ne le prend pas tel quel"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "variante du DTS « {profile} » inconnue : elle ne peut pas être déclarée"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "{channels} canaux (7.1 au plus)"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "fréquence de {frequency:g} kHz : le DTS sans extension HD est à 48 kHz"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "fréquence de {frequency:g} kHz : le DTS-HD veut 48, 96 ou 192 kHz"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+msgid "piste mono : le disque la déclarerait en stéréo"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "{channels} canaux sans disposition connue : où va chaque canal ?"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "disposition des canaux « {layout} » : le LPCM Blu-ray ne la porte pas"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "fréquence de {frequency:g} kHz : le LPCM Blu-ray veut 48, 96 ou 192 kHz"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+msgid ""
+"échantillons à virgule flottante : le LPCM Blu-ray a des entiers de 16 ou 24 "
+"bits"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+msgid "profondeur des échantillons inconnue : analysez de nouveau le fichier"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "échantillons de {bits} bits : le LPCM Blu-ray s'arrête à 24 bits"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid ""
+"{channels} canaux à 192 kHz : le LPCM Blu-ray n'en porte que 6 au plus à "
+"cette fréquence"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+msgid ""
+"7.1 en 24 bits : l'encodeur pcm_bluray de ffmpeg écrit des échantillons faux"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "LPCM {layout} {bits} bits {frequency:g} kHz"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py bdstyler/gui/title_panel.py
+msgid "copiée"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "{sound} copiée"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "{sound} {rate} kb/s"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+msgid "elle n'existe plus dans le fichier"
+msgstr ""
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "le fichier a changé depuis l'analyse : la piste est maintenant {found}"
+msgstr ""
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
+"« {name} » : la piste audio {number} est gardée en {sound} — expérimental, "
+"jamais essayé sur une platine."
+msgstr ""
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
+"« {name} » : la piste audio {number} est copiée en {sound} — expérimental, "
+"jamais essayé sur une platine. Une copie n'est pas complétée par du silence "
+": si ce son est plus court que le film, il s'arrête avant la fin."
+msgstr ""
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
+"« {name} » : la piste audio {number} ({audio}) ne peut pas être gardée "
+"({reason}) ; elle sera convertie en AC-3 {channels} canaux."
+msgstr ""
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
+"« {name} » : la piste audio {number} ({audio}) sera convertie en AC-3 "
+"{channels} canaux, avec perte."
+msgstr ""
+
 #: bdstyler/bdmv/bdmvkit_writer.py
 msgid ""
 "Mode brouillon : vidéo encodée en profil Baseline, NON conforme Blu-ray — ne "
@@ -87,6 +236,13 @@ msgstr ""
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
+"« {title} » : la piste audio {number} de {file} ne peut plus être gardée "
+"telle quelle ({reason}). Analysez à nouveau le titre."
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
 "« {title} » : le flux {stream} n'est pas une piste de sous-titres PGS de "
 "{file}"
 msgstr ""
@@ -119,6 +275,13 @@ msgstr ""
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid "menu « {name} » en {width}×{height} : seul 1920×1080 est géré"
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {name} » : le son gardé laisse moins de {rate:g} Mbit/s à l'image (le flux "
+"d'un disque en porte {total:g})"
 msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py bdstyler/encoders/iso.py
@@ -300,19 +463,6 @@ msgstr ""
 msgid "codec inconnu"
 msgstr ""
 
-#: bdstyler/bdmv/compliance.py bdstyler/gui/title_panel.py
-msgid "mono"
-msgstr ""
-
-#: bdstyler/bdmv/compliance.py bdstyler/gui/title_panel.py
-msgid "stéréo"
-msgstr ""
-
-#: bdstyler/bdmv/compliance.py bdstyler/gui/title_panel.py
-#, python-brace-format
-msgid "{count} canaux"
-msgstr ""
-
 #: bdstyler/bdmv/compliance.py
 msgid "forcés"
 msgstr ""
@@ -395,10 +545,6 @@ msgstr ""
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
 msgid "débit {rate} kb/s (640 kb/s au plus)"
-msgstr ""
-
-#: bdstyler/bdmv/compliance.py
-msgid "DTS Express : réservé aux pistes secondaires"
 msgstr ""
 
 #: bdstyler/bdmv/compliance.py
@@ -711,6 +857,21 @@ msgstr ""
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
+msgid "AudioPlan : codec « {codec} » inconnu"
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
+msgid "AudioPlan : un débit n'existe que pour un AC-3 encodé, de 1 à 640 kb/s"
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
+msgid ""
+"AudioPlan : un DTS est toujours copié, un LPCM jamais, à 16 ou 24 bits et à "
+"48, 96 ou 192 kHz"
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
 msgid "Le projet ne peut pas être compilé : {shown}{more}"
 msgstr ""
 
@@ -829,13 +990,6 @@ msgstr ""
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid "« {name} » n'a pas été analysé : l'audio sera encodé en AC-3 stéréo."
-msgstr ""
-
-#: bdstyler/bdmv/plan.py
-#, python-brace-format
-msgid ""
-"« {name} » : la piste audio {number} ({audio}) sera convertie en AC-3 "
-"{channels} canaux, avec perte."
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
@@ -1162,6 +1316,13 @@ msgstr ""
 
 #: bdstyler/bdmv/video_copy.py
 msgid "aucun débit de crête ni tampon annoncé (HRD)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid ""
+"débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
+"gardé tel quel)"
 msgstr ""
 
 #: bdstyler/bdmv/video_copy.py
@@ -2129,6 +2290,34 @@ msgstr ""
 msgid "« {path} » ne donne pas de disque : {problems}"
 msgstr ""
 
+#: bdstyler/core/audio_choices.py
+msgid "Convertie en AC-3 si besoin"
+msgstr ""
+
+#: bdstyler/core/audio_choices.py
+msgid ""
+"Un son AC-3 conforme est copié tel quel ; tout autre son (DTS, TrueHD, FLAC, "
+"AAC…) est converti en AC-3, 5.1 à partir de 6 canaux, stéréo sinon. C'est ce "
+"que BDStyler a toujours fait. Le débit de la conversion se règle dans la "
+"fenêtre de compilation (« Débit AC-3 »)."
+msgstr ""
+
+#: bdstyler/core/audio_choices.py
+msgid "Son d'origine (expérimental)"
+msgstr ""
+
+#: bdstyler/core/audio_choices.py
+msgid ""
+"EXPÉRIMENTAL, pas encore essayé sur une platine. Garde le son tel que le "
+"fichier l'a quand le format Blu-ray le permet : un DTS ou un DTS-HD est "
+"copié, un son sans perte (TrueHD, FLAC, ALAC, PCM) est écrit en LPCM, un "
+"AC-3 reste copié. Ces pistes prennent beaucoup de place et en laissent moins "
+"au film ; la place d'un DTS-HD MA est estimée par le haut. Une copie n'est "
+"pas complétée par du silence : si ce son est plus court que le film, il "
+"s'arrête avant la fin. Un son que le format ne porte pas (mono, 44,1 kHz, "
+"E-AC-3, AAC…) est converti en AC-3, et la piste dit pourquoi."
+msgstr ""
+
 #: bdstyler/core/chapter_detection.py
 msgid "Images noires"
 msgstr ""
@@ -2587,6 +2776,77 @@ msgid ""
 msgstr ""
 
 #: bdstyler/core/disc_choices.py
+msgid ""
+"Débit demandé à l'encodeur AC-3 pour chaque piste convertie. Une piste AC-3 "
+"copiée garde son débit ; la musique des menus reste à 192 kb/s"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Pour un 5.1 exigeant : une piste stéréo n'y gagne rien au-delà de 448 kb/s "
+"et prend de la place pour rien. Ne concerne que les pistes converties ; une "
+"piste AC-3 copiée garde son débit"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Débit AC-3"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Automatique (192 / 448 kb/s)"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"192 kb/s pour une piste stéréo, 448 kb/s à partir de 6 canaux : ce que "
+"BDStyler a toujours écrit. Ne concerne que les pistes converties en AC-3 ; "
+"une piste AC-3 copiée garde son débit, la musique des menus reste à 192 kb/s"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "192 kb/s"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "224 kb/s"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "256 kb/s"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "320 kb/s"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "384 kb/s"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "448 kb/s"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "512 kb/s"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "576 kb/s"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "640 kb/s"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Le maximum d'un AC-3 sur Blu-ray, pour un 5.1 exigeant : une piste stéréo "
+"n'y gagne rien au-delà de 448 kb/s et prend de la place pour rien. Ne "
+"concerne que les pistes converties ; une piste AC-3 copiée garde son débit"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
 msgid "Taille des sous-titres"
 msgstr ""
 
@@ -2796,6 +3056,30 @@ msgid "Désentrelacement : {fate}"
 msgstr ""
 
 #: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "écrite en {sound} (son d'origine, expérimental)"
+msgstr ""
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "copiée telle quelle en {sound} (expérimental)"
+msgstr ""
+
+#: bdstyler/core/media_import.py
+msgid "copiée telle quelle"
+msgstr ""
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "encodée en AC-3 {channels} canaux"
+msgstr ""
+
+#: bdstyler/core/media_import.py bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "le son d'origine ne peut pas être gardé : {reason}"
+msgstr ""
+
+#: bdstyler/core/media_import.py
 msgid ""
 "Emplacement libre : choisissez sa vidéo (clic droit sur le titre). Les "
 "boutons qui mènent à ce titre la liront."
@@ -2826,15 +3110,6 @@ msgstr ""
 
 #: bdstyler/core/media_import.py
 msgid "non retenue"
-msgstr ""
-
-#: bdstyler/core/media_import.py
-msgid "copiée telle quelle"
-msgstr ""
-
-#: bdstyler/core/media_import.py
-#, python-brace-format
-msgid "encodée en AC-3 {channels} canaux"
 msgstr ""
 
 #: bdstyler/core/media_import.py
@@ -2907,6 +3182,13 @@ msgstr ""
 #: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid "Il manque {item}."
+msgstr ""
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"Le son d'origine gardé de « {name} » en prend {rate} : repassez ces pistes "
+"en AC-3 dans le panneau du titre pour laisser plus de place à l'image."
 msgstr ""
 
 #: bdstyler/core/pipeline.py
@@ -4516,6 +4798,10 @@ msgid_plural "{count} éléments dissociés"
 msgstr[0] ""
 msgstr[1] ""
 
+#: bdstyler/gui/audio_mode_box.py
+msgid "Son de la piste sélectionnée"
+msgstr ""
+
 #: bdstyler/gui/background.py
 msgid "Annuler"
 msgstr ""
@@ -5128,6 +5414,10 @@ msgstr ""
 
 #: bdstyler/gui/compile_dialog.py
 msgid "Sous-titres :"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Débit AC-3 :"
 msgstr ""
 
 #: bdstyler/gui/compile_dialog.py
@@ -6592,6 +6882,10 @@ msgstr ""
 msgid "Langue de la piste audio"
 msgstr ""
 
+#: bdstyler/gui/operations.py
+msgid "Son de la piste audio"
+msgstr ""
+
 #: bdstyler/gui/operations.py bdstyler/gui/title_panel.py
 msgid "Ajouter des sous-titres"
 msgstr ""
@@ -7593,6 +7887,29 @@ msgid "Copier sans ré-encoder (expérimental)"
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid ""
+"Piste {number} du disque : le son d'origine est gardé en {sound} "
+"(expérimental)"
+msgstr ""
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Piste {number} du disque : copiée telle quelle"
+msgstr ""
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid ""
+"Piste {number} du disque : copiée telle quelle en {sound} (expérimental)"
+msgstr ""
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Piste {number} du disque : encodée en {sound}"
+msgstr ""
+
+#: bdstyler/gui/title_panel.py
 msgid "Sélectionnez un titre dans l'arbre du projet."
 msgstr ""
 
@@ -7689,20 +8006,6 @@ msgid "Arrêter la lecture"
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
-msgid "copiée"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
-#, python-brace-format
-msgid "Piste {number} du disque : copiée telle quelle"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
-#, python-brace-format
-msgid "Piste {number} du disque : encodée en {becomes}"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
 #, python-brace-format
 msgid "Graver le flux #{stream_index}"
 msgstr ""
@@ -7768,6 +8071,13 @@ msgstr ""
 
 #: bdstyler/gui/title_panel.py
 msgid "Traitement de la vidéo"
+msgstr ""
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid ""
+"Le son d'origine ne peut pas être gardé ({reason}) : la piste sera convertie "
+"en {sound}."
 msgstr ""
 
 #: bdstyler/gui/title_panel.py

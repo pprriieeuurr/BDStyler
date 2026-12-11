@@ -41,7 +41,14 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   it again. Schema 5 also holds the video format of the disc (`disc.video_format`, `1080` or `720`), an
   optional field like the others of that version: a file without it is a 1080 disc, so a project of 1.1
   opens as it was, and the size of the menus that 1.1 kept in the settings of the disc is no longer read,
-  the menus having their own.
+  the menus having their own. Schema 5 holds the sound too, in four more optional fields that change
+  nothing for a file without them: `disc.ac3_bit_rate` (`"auto"`, or `"192"` to `"640"` kb/s: the rate of
+  every track converted to AC-3), the `audio_mode` of each audio selection of a title (`"auto"`, or
+  `"keep"` to keep the original sound, experimental), and the `bit_depth` and `channel_layout` of each
+  audio stream of the analysis (`null` when the file does not say, or when it was analyzed before 1.3.0:
+  **Analyze again** fills them). A value of `ac3_bit_rate` or `audio_mode` that is not in the list stops the
+  opening, with its path. See [Video and audio](02-video-and-audio.md#what-becomes-of-each-track) and the
+  [reference](../reference/project-file.md).
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
 

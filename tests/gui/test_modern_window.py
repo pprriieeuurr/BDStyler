@@ -22,6 +22,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QMessageBox, QPushButton, QT
 from bdstyler import i18n
 from bdstyler.burn.engine import MmcBackend
 from bdstyler.burn.simulator import SimulatedDrive
+from bdstyler.core.media_import import audio_tracks_for
 from bdstyler.core.project_io import save_project
 from bdstyler.core.settings import ACCENT_COLORS, SettingsStore, read_settings
 from bdstyler.core.templates import templates
@@ -43,6 +44,9 @@ from bdstyler.models import (
     FPS_23_976,
     FPS_24,
     FPS_25,
+    Ac3BitRate,
+    AudioMode,
+    AudioStreamInfo,
     DiscType,
     EncodingMode,
     MediaInfo,
@@ -339,7 +343,12 @@ class TestFileView:
         rate = backstage.info_values["rate"]
         window.open_backstage(INFO)
         assert rate.text() == "23.976 i/s"
-        assert list(backstage.info_values)[2:5] == ["disc", "rate", "volume"]  # after the disc
+        assert list(backstage.info_values)[2:6] == [
+            "disc",
+            "rate",
+            "sound",
+            "volume",
+        ]  # after the disc
         assert "Cadence du disque" in [label.text() for label in backstage.findChildren(QLabel)]
         window.close_backstage()
         window._set_disc_field("frame_rate", FPS_25)  # what the Compile dialog does
@@ -357,6 +366,26 @@ class TestFileView:
         i18n.install("en")
         window.open_backstage(INFO)
         assert rate.text() == "24 fps"  # the value follows the language of the interface
+
+    def test_the_information_page_shows_the_ac3_bit_rate_of_the_disc_and_follows_it(
+        self, window: ModernWindow, language: None
+    ) -> None:
+        sound = window._backstage.info_values["sound"]
+        window.open_backstage(INFO)
+        assert sound.text() == "Automatique (192 / 448 kb/s)"
+        assert "Débit AC-3" in [label.text() for label in window._backstage.findChildren(QLabel)]
+        window.close_backstage()
+        window._set_disc_field("ac3_bit_rate", Ac3BitRate.K384)  # what the Compile dialog does
+        window.open_backstage(INFO)
+        assert sound.text() == "384 kb/s"
+        window.close_backstage()
+        window.act_undo.trigger()
+        window.open_backstage(INFO)
+        assert sound.text() == "Automatique (192 / 448 kb/s)"
+        window.close_backstage()
+        i18n.install("en")
+        window.open_backstage(INFO)
+        assert sound.text() == "Automatic (192 / 448 kb/s)"  # the value follows the language
 
     def test_a_command_of_the_rail_leaves_it_first(
         self, window: ModernWindow, tmp_path: Path
@@ -426,6 +455,36 @@ class TestPanes:
         window.act_title_delete.trigger()
         assert film not in window.document.project.titles
         assert not window.act_title_delete.isEnabled()
+
+    def test_the_sound_of_a_track_is_chosen_in_the_panel_of_the_window_with_one_undo_step(
+        self,
+        window: ModernWindow,
+        analysed_title: Callable[..., Title],
+        choose_sound: Callable[..., None],
+    ) -> None:
+        film = window.document.project.titles[0]
+        made = analysed_title(audio=(1,))
+        assert made.media is not None
+        film.source_path, film.media = made.source_path, made.media
+        film.media.audio = [
+            AudioStreamInfo(index=1, codec="dts", channels=6, profile="DTS", language="fre")
+        ]
+        film.audio_tracks = audio_tracks_for(film.media)
+        window.show_title(film.id)
+        panel = window._title_panel
+        assert not panel.audio_mode_box.combo.isEnabled()  # no track selected yet
+        panel.audio_tracks.table.selectRow(0)
+        steps = window.document.undo_stack.count()
+        choose_sound(panel, AudioMode.KEEP)
+        assert film.audio_tracks[0].audio_mode is AudioMode.KEEP
+        assert window.document.undo_stack.count() == steps + 1
+        assert window.document.undo_stack.undoText() == "Son de la piste audio"
+        item = panel.audio_tracks.table.item(0, 3)
+        assert item is not None and item.text() == "1 · DTS"
+        window.act_undo.trigger()
+        assert film.audio_tracks[0].audio_mode is AudioMode.AUTO
+        item = panel.audio_tracks.table.item(0, 3)
+        assert item is not None and item.text() == "1 · AC-3 5.1"
 
     def test_the_note_about_a_copied_video_follows_the_video_combo(
         self,

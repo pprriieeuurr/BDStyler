@@ -196,9 +196,26 @@ class TestAudio:
         assert check.verdict is Verdict.KEEP
         assert check.description.startswith(f"{profile} 5.1")
 
+    @pytest.mark.parametrize("rate", [96_000, 192_000])
+    @pytest.mark.parametrize("profile", ["DTS", "DTS-ES"])
+    def test_a_dts_core_above_48_khz_does_not_go_on_a_disc(self, profile: str, rate: int) -> None:
+        """The core is 48 kHz on a Blu-ray: bdmvkit writes no other rate for it."""
+        check = check_audio(audio(codec="dts", profile=profile, bit_rate=None, sample_rate=rate))
+        assert check.verdict is Verdict.CONVERT
+        assert check.reasons == (f"fréquence {rate / 1000:g} kHz",)
+
+    @pytest.mark.parametrize("rate", [96_000, 192_000])
+    @pytest.mark.parametrize("profile", ["DTS-HD MA", "DTS-HD HRA", "DTS-HD MA + DTS:X"])
+    def test_dts_hd_goes_to_96_and_192_khz(self, profile: str, rate: int) -> None:
+        check = check_audio(audio(codec="dts", profile=profile, bit_rate=None, sample_rate=rate))
+        assert check.verdict is Verdict.KEEP
+
     @pytest.mark.parametrize(
         ("changes", "lossless"),
         [
+            ({"codec": "dts", "profile": "DTS-HD MA + DTS:X"}, True),
+            ({"codec": "dts", "profile": "DTS-HD HRA"}, False),
+            ({"codec": "dts", "profile": None}, False),
             ({"codec": "truehd"}, True),
             ({"codec": "flac"}, True),
             ({"codec": "pcm_s16le"}, True),

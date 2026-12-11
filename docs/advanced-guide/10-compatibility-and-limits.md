@@ -34,6 +34,10 @@ video, were not shown. Up to 1.1.0 such a track went onto the disc as the video 
 file, a whole display set in each packet and no decoding time. Since 1.1.1 it is written like the tracks
 that BDStyler draws ([Subtitles](03-subtitles.md)); **that fix has not been played on this player yet**.
 
+No player has played a **kept sound** (a DTS track copied, a lossless track written as LPCM: BDStyler
+1.3.0, experimental) either: the tests read the packets of the disc they write with a reader that
+shares nothing with the encoder, which says nothing about a player.
+
 Other players were not tried: if you try yours, tell the project how it went
 ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
 
@@ -119,8 +123,20 @@ used on a phone yet ([Android in depth](11-android.md)).
 
 **The sound**
 
-* Every track on the disc is AC-3 (Dolby Digital), 5.1 at most: no LPCM, DTS, Dolby TrueHD or DTS-HD on the
-  disc. A lossless track is turned into AC-3.
+* By default every track on the disc is AC-3 (Dolby Digital), 5.1 at most, and a DTS, TrueHD or other
+  lossless track is turned into AC-3, at the **AC-3 bit rate** of the disc (192 or 448 kbit/s unless you
+  choose another, up to 640).
+* **Keeping the original sound of a track is experimental and has not been tried on a player.** The choice
+  **Original sound (experimental)** copies a DTS or DTS-HD track and writes a lossless one as LPCM. No
+  disc made so has been played on any player, and **DTS-HD Master Audio could not be tried at all** where
+  BDStyler is built: its size is an estimate from above (24.5 Mbit/s, or 1.5 times the rate of the file),
+  so the size gauge may say "does not fit" for a disc that would. Kept tracks take room from the picture
+  and can leave a movie less than 4 Mbit/s, in which case the disc is not written. A copied sound is not
+  completed with silence.
+* What BDStyler never copies, even when you keep the original sound: E-AC-3 (Dolby Digital Plus) and Dolby
+  TrueHD as they are, DTS Express and DTS 96/24. It does not write LPCM that is mono, at 44.1 kHz, with
+  floating point samples, or 7.1 at 24 bits. Those tracks are converted to AC-3 and the track says why.
+  See [Sound](02-video-and-audio.md#what-becomes-of-each-track).
 
 **The subtitles**
 

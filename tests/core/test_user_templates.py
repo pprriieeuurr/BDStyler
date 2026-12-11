@@ -34,8 +34,10 @@ from bdstyler.core.user_templates import (
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
+    Ac3BitRate,
     Action,
     ActionKind,
+    AudioMode,
     Background,
     BackgroundKind,
     Chapter,
@@ -287,6 +289,30 @@ def test_the_rate_of_the_disc_is_not_a_part_of_a_template(
     data["disc"]["frame_rate"] = {"numerator": 30000, "denominator": 1001}
     made = extract_template(rewritten(path, project=data), tmp_path / "copies")
     assert made.disc.frame_rate == FPS_23_976
+
+
+def test_the_sound_of_the_disc_is_not_a_part_of_a_template(
+    files: dict[str, Path], tmp_path: Path
+) -> None:
+    """The bit rate of the AC-3 sound and the sound that a track keeps depend on the films that
+    a project gets: neither is written in a template, nor read from one.
+    """
+    project = holiday(files)
+    project.disc.ac3_bit_rate = Ac3BitRate.K384
+    project.titles[0].audio_tracks = [TrackSelection(stream_index=1, audio_mode=AudioMode.KEEP)]
+    kept = template_project(project)
+    assert kept.disc.ac3_bit_rate is Ac3BitRate.AUTO
+    assert kept.titles[0].audio_tracks == []  # a slot has no track, so no sound to keep
+    path = tmp_path / "t.bdtemplate"
+    write_template(path, project, "Vacances")
+    saved = json.loads(contents(path)["template.json"])["project"]
+    assert saved["disc"]["ac3_bit_rate"] == "auto"
+    assert all(title["audio_tracks"] == [] for title in saved["titles"])
+    # a file that claims another rate does not change that of the project made from it
+    data = json.loads(contents(path)["template.json"])["project"]
+    data["disc"]["ac3_bit_rate"] = "640"
+    made = extract_template(rewritten(path, project=data), tmp_path / "copies")
+    assert made.disc.ac3_bit_rate is Ac3BitRate.AUTO
 
 
 def test_missing_files_are_named(files: dict[str, Path], tmp_path: Path) -> None:

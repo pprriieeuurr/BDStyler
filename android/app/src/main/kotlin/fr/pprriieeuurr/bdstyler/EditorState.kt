@@ -33,6 +33,7 @@ data class DiscState(
     val videoQuality: String,
     val subtitleSize: String,
     val subtitleColor: String,
+    val ac3BitRate: String,
 )
 
 /** An action of a button, of the end of a title or of the start of the disc. */
@@ -146,6 +147,12 @@ data class AudioState(
     val language: String,
     val label: String,
     val number: Int?,
+    /** What the disc does with the sound: `auto` (AC-3 as always) or `keep` (the original sound). */
+    val mode: String,
+    /** What the track becomes on the disc, in the language of the phone (empty if it is not burned). */
+    val becomes: String,
+    /** Why the original sound asked for cannot be kept (empty if it can, or was not asked). */
+    val why: String,
 )
 
 data class SubtitleState(
@@ -230,6 +237,7 @@ fun parseProject(state: JSONObject): ProjectState {
             videoQuality = disc.getString("video_quality"),
             subtitleSize = disc.getString("subtitle_size"),
             subtitleColor = disc.getString("subtitle_color"),
+            ac3BitRate = disc.getString("ac3_bit_rate"),
         ),
         firstPlay = parseAction(state.getJSONObject("first_play")),
         topMenuId = state.stringOrNull("top_menu_id"),
@@ -377,6 +385,9 @@ private fun parseTitle(title: JSONObject) = TitleState(
             it.getString("language"),
             it.getString("label"),
             it.intOrNull("number"),
+            it.getString("mode"),
+            it.getString("becomes"),
+            it.getString("why"),
         )
     },
     subtitles = title.list("subtitles") {

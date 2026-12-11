@@ -148,6 +148,111 @@ class TestParse:
         assert audio[1].bit_rate == 3_500_000  # "BPS-eng"
         assert audio[2].profile == "DTS-HD MA"
 
+    @pytest.mark.parametrize(
+        ("fields", "depth", "layout"),
+        [
+            # What ffprobe 6.1 answers for a file of each kind (the fields it gives, as it gives
+            # them: numbers and strings mixed, 0 for what it does not know).
+            ({"codec_name": "pcm_s16le", "sample_fmt": "s16", "bits_per_sample": 16}, 16, None),
+            (
+                {
+                    "codec_name": "pcm_s24le",
+                    "sample_fmt": "s32",
+                    "bits_per_sample": 24,
+                    "bits_per_raw_sample": "24",
+                },
+                24,
+                None,
+            ),
+            (
+                {
+                    "codec_name": "pcm_s32le",
+                    "sample_fmt": "s32",
+                    "bits_per_sample": 32,
+                    "bits_per_raw_sample": "32",
+                },
+                32,
+                None,
+            ),
+            (
+                {
+                    "codec_name": "flac",
+                    "sample_fmt": "s16",
+                    "bits_per_sample": 0,
+                    "bits_per_raw_sample": "16",
+                    "channel_layout": "stereo",
+                },
+                16,
+                "stereo",
+            ),
+            (
+                {
+                    "codec_name": "flac",
+                    "sample_fmt": "s32",
+                    "bits_per_sample": 0,
+                    "bits_per_raw_sample": "24",
+                    "channel_layout": "5.1",
+                },
+                24,
+                "5.1",
+            ),
+            (
+                {
+                    "codec_name": "alac",
+                    "sample_fmt": "s16p",
+                    "bits_per_sample": 0,
+                    "bits_per_raw_sample": "16",
+                    "channel_layout": "stereo",
+                },
+                16,
+                "stereo",
+            ),
+            (
+                {
+                    "codec_name": "truehd",
+                    "sample_fmt": "s32",
+                    "bits_per_sample": 0,
+                    "bits_per_raw_sample": "24",
+                    "channel_layout": "5.1(side)",
+                },
+                24,
+                "5.1(side)",
+            ),
+            (
+                {
+                    "codec_name": "mlp",
+                    "sample_fmt": "s16",
+                    "bits_per_sample": 0,
+                    "bits_per_raw_sample": "16",
+                    "channel_layout": "5.1",
+                },
+                16,
+                "5.1",
+            ),
+            # no depth: a compressed sound has none, a 16-bit format says it by its samples
+            (
+                {"codec_name": "dts", "sample_fmt": "fltp", "channel_layout": "5.1(side)"},
+                None,
+                "5.1(side)",
+            ),
+            ({"codec_name": "ac3", "sample_fmt": "fltp", "bits_per_sample": 0}, None, None),
+            ({"codec_name": "flac", "sample_fmt": "s16p", "bits_per_sample": 0}, 16, None),
+            ({"codec_name": "flac", "sample_fmt": "s32", "bits_per_raw_sample": "N/A"}, None, None),
+            ({"codec_name": "dts", "channel_layout": "unknown"}, None, None),
+            ({"codec_name": "dts", "channel_layout": "N/A"}, None, None),
+        ],
+    )
+    def test_the_depth_and_the_layout_of_a_sound(
+        self, fields: dict[str, Any], depth: int | None, layout: str | None
+    ) -> None:
+        answer = {"streams": [{"index": 1, "codec_type": "audio", "channels": 2, **fields}]}
+        (audio,) = parse_probe(answer, Path("son.mka")).audio
+        assert (audio.bit_depth, audio.channel_layout) == (depth, layout)
+
+    def test_an_analysis_that_says_neither_gives_none_of_them(self) -> None:
+        for audio in parse_probe(MKV, Path("film.mkv")).audio:
+            assert audio.bit_depth is None and audio.channel_layout is None
+
     def test_subtitles_and_chapters(self) -> None:
         info = parse_probe(MKV, Path("film.mkv"))
         assert [(s.index, s.codec, s.language, s.forced) for s in info.subtitles] == [

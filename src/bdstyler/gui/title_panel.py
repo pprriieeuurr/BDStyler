@@ -8,7 +8,8 @@ without a modal dialog.
 Audio tracks: only the **checked** ones are burned, in the **order** of the table — track 1
 of the disc is the one a player usually starts with, and it is this number that the
 buttons' "Choose audio track n" actions target. The "On the disc" column says what becomes
-of each track (copied as is, or encoded to AC-3).
+of each track (copied as is, encoded to AC-3, or — EXPERIMENTAL — its original sound kept, as DTS
+copied or as LPCM), and the list under the table chooses it for the track selected.
 
 Subtitles: same principle (checked, in order, numbers targeted by "Choose subtitles n");
 separate **SRT files** are added to them. Text tracks are drawn as PGS images at compile
@@ -37,8 +38,9 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
+from bdstyler.bdmv.audio_chain import describe_briefly, sound_name
 from bdstyler.bdmv.compliance import describe_audio, describe_subtitle
-from bdstyler.bdmv.plan import SubtitleSource, audio_plan_for, subtitle_source_for
+from bdstyler.bdmv.plan import AudioDecision, SubtitleSource, audio_decision, subtitle_source_for
 from bdstyler.core.chapters import format_timecode
 from bdstyler.core.media_import import title_status
 from bdstyler.core.tracks import TrackError, disc_numbers
@@ -47,6 +49,7 @@ from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import (
     Action,
     ActionKind,
+    AudioMode,
     EncodingMode,
     SubtitleStreamInfo,
     SubtitleTrack,
@@ -54,6 +57,7 @@ from bdstyler.models import (
 )
 
 from . import operations as ops
+from .audio_mode_box import AudioModeBox
 from .chapter_editor import ChapterEditor
 from .commands import SetFieldCommand
 from .descriptions import describe_action
@@ -70,9 +74,25 @@ _ENCODINGS = [  # labels translated when displayed
 ]
 
 
-def _layout(channels: int) -> str:
-    names = {1: tr("mono"), 2: tr("stéréo"), 6: "5.1", 8: "7.1"}
-    return names.get(channels) or tr("{count} canaux").format(count=channels)
+def _disc_tip(number: int, decision: AudioDecision) -> str:
+    """The tooltip of the "On the disc" cell of an audio track: what the disc does with it, and,
+    when its original sound was asked for and cannot be kept, why it is converted.
+    """
+    plan = decision.plan
+    if plan.codec == "lpcm":
+        tip = tr("Piste {number} du disque : le son d'origine est gardé en {sound} (expérimental)")
+    elif plan.codec == "ac3" and plan.copy:
+        tip = tr("Piste {number} du disque : copiée telle quelle")
+    elif plan.copy:
+        tip = tr("Piste {number} du disque : copiée telle quelle en {sound} (expérimental)")
+    else:
+        tip = tr("Piste {number} du disque : encodée en {sound}")
+    tip = tip.format(number=number, sound=sound_name(plan))
+    if decision.reason:
+        tip += " — " + tr("le son d'origine ne peut pas être gardé : {reason}").format(
+            reason=decision.reason
+        )
+    return tip
 
 
 def _hint(text: str) -> QLabel:
@@ -190,7 +210,11 @@ class TitlePanel(QScrollArea):
         self.audio_tracks.burnToggled.connect(self._on_audio_burn_toggled)
         self.audio_tracks.languageEdited.connect(self._on_audio_language_edited)
         self.audio_tracks.moveRequested.connect(self._move_audio)
+        self.audio_tracks.selectionChanged.connect(self._show_audio_mode)
         layout.addWidget(self.audio_tracks)
+        self.audio_mode_box = AudioModeBox()
+        self.audio_mode_box.chosen.connect(self._on_audio_mode_chosen)
+        layout.addWidget(self.audio_mode_box)
         layout.addWidget(
             _hint(
                 tr(
@@ -380,15 +404,12 @@ class TitlePanel(QScrollArea):
             )
             disc = disc_tip = ""
             if track.enabled:
-                plan = audio_plan_for(stream, track.language, track.stream_index)
+                decision = audio_decision(
+                    stream, track.language, track.stream_index, track.audio_mode
+                )
                 number = numbers[track.stream_index]
-                becomes = tr("copiée") if plan.copy else f"AC-3 {_layout(plan.channels)}"
-                disc = f"{number} · {becomes}"
-                if plan.copy:
-                    tip = tr("Piste {number} du disque : copiée telle quelle")
-                else:
-                    tip = tr("Piste {number} du disque : encodée en {becomes}")
-                disc_tip = tip.format(number=number, becomes=becomes)
+                disc = f"{number} · {describe_briefly(decision.plan)}"
+                disc_tip = _disc_tip(number, decision)
             burn_tip = tr("Graver le flux #{stream_index}")
             rows.append(
                 TrackRow(
@@ -403,6 +424,7 @@ class TitlePanel(QScrollArea):
             )
         self.audio_tracks.set_rows(rows, select=self._select_audio_after)
         self._select_audio_after = None
+        self._show_audio_mode()
         if not title.audio_tracks:
             self.audio_tracks.show_message(
                 tr("Aucune piste audio : analysez la vidéo pour lister ses pistes.")
@@ -536,8 +558,47 @@ class TitlePanel(QScrollArea):
     def _on_audio_language_edited(self, row: int, language: str) -> None:
         self._edit_audio(row, language=language)
 
-    def _edit_audio(self, row: int, *, burned: bool | None = None, language: str = "") -> None:
-        """Burns the track of the row ``row`` or not (``burned``), or changes its language."""
+    def _on_audio_mode_chosen(self, mode: AudioMode) -> None:
+        row = self.audio_tracks.selected_row()
+        if row is not None:
+            self._edit_audio(row, audio_mode=mode)
+
+    def _show_audio_mode(self) -> None:
+        """Shows, under the table, the sound chosen for the audio track selected: its list is
+        disabled when no track is selected or the track is not burned, and says why the original
+        sound cannot be kept when it was asked for and cannot.
+        """
+        title = self._title()
+        row = self.audio_tracks.selected_row()
+        if title is None or row is None or row >= len(title.audio_tracks):
+            self.audio_mode_box.show_track(None)
+            return
+        track = title.audio_tracks[row]
+        if not track.enabled:
+            self.audio_mode_box.show_track(None)
+            return
+        streams = title.media.audio if title.media is not None else []
+        stream = next((s for s in streams if s.index == track.stream_index), None)
+        decision = audio_decision(stream, track.language, track.stream_index, track.audio_mode)
+        refusal = ""
+        if decision.reason:
+            refusal = tr(
+                "Le son d'origine ne peut pas être gardé ({reason}) : la piste sera convertie "
+                "en {sound}."
+            ).format(reason=decision.reason, sound=sound_name(decision.plan))
+        self.audio_mode_box.show_track(track.audio_mode, refusal)
+
+    def _edit_audio(
+        self,
+        row: int,
+        *,
+        burned: bool | None = None,
+        language: str = "",
+        audio_mode: AudioMode | None = None,
+    ) -> None:
+        """Burns the track of the row ``row`` or not (``burned``), changes what the disc does
+        with its sound (``audio_mode``), or else changes its language.
+        """
         title = self._title()
         if self._loading or self._doc is None or title is None or row >= len(title.audio_tracks):
             return
@@ -546,6 +607,8 @@ class TitlePanel(QScrollArea):
         try:
             if burned is not None:
                 ops.set_audio_track_enabled(self._doc, title.id, stream_index, burned)
+            elif audio_mode is not None:
+                ops.set_audio_track_mode(self._doc, title.id, stream_index, audio_mode)
             else:
                 ops.set_audio_track_language(self._doc, title.id, stream_index, language)
         except ValueError as exc:
@@ -555,8 +618,11 @@ class TitlePanel(QScrollArea):
         finally:
             self._busy = False
         self._select_audio_after = row
-        # Never rebuild the table while it emits ``itemChanged``: deferred refresh.
-        QTimer.singleShot(0, self.refresh)
+        if audio_mode is None:
+            # Never rebuild the table while it emits ``itemChanged``: deferred refresh.
+            QTimer.singleShot(0, self.refresh)
+        else:  # the list of the sound is not the table: the same, at once
+            self.refresh()
 
     def _move_audio(self, row: int, delta: int) -> None:
         title = self._title()

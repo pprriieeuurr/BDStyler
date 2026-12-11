@@ -25,8 +25,11 @@ from datetime import datetime
 from pathlib import Path, PurePath, PureWindowsPath
 from typing import Any
 
+from bdstyler.bdmv.audio_chain import describe
+from bdstyler.bdmv.plan import audio_decision
 from bdstyler.core import media_import
 from bdstyler.core.alignment import aligned
+from bdstyler.core.audio_choices import AUDIO_MODE_OPTIONS
 from bdstyler.core.chapters import (
     auto_chapters,
     edit_chapter,
@@ -37,6 +40,7 @@ from bdstyler.core.chapters import (
     remove_chapters,
 )
 from bdstyler.core.disc_choices import (
+    AC3_BIT_RATE,
     DISC_TYPE,
     SUBTITLE_COLOR,
     SUBTITLE_SIZE,
@@ -74,6 +78,7 @@ from bdstyler.core.tracks import (
     relabeled_at,
     subtitle_file_track,
     toggled_at,
+    with_audio_mode,
     with_default_at,
     with_enabled,
     with_language,
@@ -84,8 +89,10 @@ from bdstyler.core.video_format import apply_video_format, rates_of
 from bdstyler.files import remove_tree
 from bdstyler.i18n import tr
 from bdstyler.models import (
+    Ac3BitRate,
     Action,
     ActionKind,
+    AudioMode,
     BackgroundKind,
     Button,
     ButtonState,
@@ -195,6 +202,7 @@ _DISC_FIELDS: Mapping[str, Callable[[str], Any]] = {
     "video_quality": VideoQuality,
     "subtitle_size": SubtitleSize,
     "subtitle_color": SubtitleColor,
+    "ac3_bit_rate": Ac3BitRate,
 }
 
 
@@ -884,12 +892,22 @@ class Editor:
         stream_index: int,
         enabled: bool | None = None,
         language: str | None = None,
+        audio_mode: str | None = None,
     ) -> None:
+        """Checks the track, changes its language, and/or what the disc does with its sound
+        (``audio_mode``: ``"auto"``, or ``"keep"`` for the original sound, EXPERIMENTAL).
+        """
         title = self._title(title_id)
         if enabled is not None:
             title.audio_tracks = with_enabled(title.audio_tracks, int(stream_index), enabled)
         if language is not None:
             title.audio_tracks = with_language(title.audio_tracks, int(stream_index), language)
+        if audio_mode is not None:
+            try:
+                mode = AudioMode(audio_mode)
+            except ValueError:
+                raise EditError(f"unknown audio mode: {audio_mode}") from None
+            title.audio_tracks = with_audio_mode(title.audio_tracks, int(stream_index), mode)
 
     def op_move_audio(self, title_id: str, stream_index: int, delta: int) -> None:
         title = self._title(title_id)
@@ -947,6 +965,7 @@ class Editor:
                 "video_quality": project.disc.video_quality.value,
                 "subtitle_size": project.disc.subtitle_size.value,
                 "subtitle_color": project.disc.subtitle_color.value,
+                "ac3_bit_rate": project.disc.ac3_bit_rate.value,
             },
             "first_play": _action_state(project.first_play),
             "top_menu_id": main.id if main is not None else None,
@@ -1031,6 +1050,11 @@ def choices() -> dict[str, Any]:
         "video_qualities": _options(VIDEO_QUALITY),
         "subtitle_sizes": _options(SUBTITLE_SIZE),
         "subtitle_colors": _options(SUBTITLE_COLOR),
+        "ac3_bit_rates": _options(AC3_BIT_RATE),
+        "audio_modes": [
+            {"key": option.value.value, "name": option.name, "hint": option.tooltip}
+            for option in AUDIO_MODE_OPTIONS
+        ],
         "languages": [{"code": code, "two": two} for code, two in LANGUAGES],
         **{key: _named(names) for key, names in _property_names().items()},
     }
@@ -1435,6 +1459,36 @@ def _menu_state(menu: Menu, project: Project, lost: set[Path]) -> dict[str, Any]
     }
 
 
+def _audio_state(title: Title) -> list[dict[str, Any]]:
+    """The audio tracks of a title: as the table of the desktop panel shows each one, with what
+    the disc does with its sound (``mode``), what it becomes (``becomes``: the text of the "On
+    the disc" column, in full — ``audio_chain.describe``, where the narrow desktop table
+    abbreviates it and keeps the rest in a tooltip; empty for a track that is not burned) and,
+    when the original sound was asked for and cannot be kept, why (``why``).
+    """
+    streams = {stream.index: stream for stream in title.media.audio} if title.media else {}
+    tracks = []
+    for track, number in zip(title.audio_tracks, numbering(title.audio_tracks), strict=True):
+        becomes, why = "", ""
+        if track.enabled:
+            stream = streams.get(track.stream_index)
+            decision = audio_decision(stream, track.language, track.stream_index, track.audio_mode)
+            becomes, why = describe(decision.plan), decision.reason or ""
+        tracks.append(
+            {
+                "stream_index": track.stream_index,
+                "enabled": track.enabled,
+                "language": track.language,
+                "label": track.label,
+                "number": number,
+                "mode": track.audio_mode.value,
+                "becomes": becomes,
+                "why": why,
+            }
+        )
+    return tracks
+
+
 def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, Any]:
     symbol, status = media_import.title_status(title)
     return {
@@ -1457,16 +1511,7 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
             for chapter in title.sorted_chapters()
         ],
         "source_chapters": len(title.media.chapters) if title.media is not None else 0,
-        "audio": [
-            {
-                "stream_index": track.stream_index,
-                "enabled": track.enabled,
-                "language": track.language,
-                "label": track.label,
-                "number": number,
-            }
-            for track, number in zip(title.audio_tracks, numbering(title.audio_tracks), strict=True)
-        ],
+        "audio": _audio_state(title),
         "subtitles": [
             {
                 "enabled": track.enabled,

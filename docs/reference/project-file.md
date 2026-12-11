@@ -48,6 +48,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | `video_format` | `"1080"`, `"720"` | `"1080"` | the size of the pictures of the disc: its videos, its menus and its subtitles (schema 5, optional: a file without it is a 1080 disc). `"1080"` is 1920 × 1080; `"720"` is 1280 × 720, progressive, at 23.976, 50 or 59.94 a second (experimental, not tried on a player). The menus of the disc must have its size (see `resolution` of a [menu](#menu)). A file written by 1.1 holds `menu_resolution` here instead: that key is no longer read, nor written back |
 | `disc_type` | `"bd25"`, `"bd50"` | `"bd25"` | the disc the project is burned on |
 | `video_quality` | `"standard"`, `"high"`, `"fit"` | `"standard"` | constant quality CRF 19, constant quality CRF 17, or the average rate that fills the disc |
+| `ac3_bit_rate` | `"auto"`, `"192"`, `"224"`, `"256"`, `"320"`, `"384"`, `"448"`, `"512"`, `"576"`, `"640"` | `"auto"` | the bit rate, in kb/s, of every audio track that is encoded to AC-3 (schema 5, optional: a file without it is `"auto"`). `"auto"` keeps what the disc has always had: 192 kb/s for a stereo track and 448 kb/s for a 5.1 track. Another value gives that rate to both. An AC-3 track copied as it is keeps its own rate, and the music of a menu stays at 192 kb/s. 640 kb/s is the most an AC-3 stream can hold on a Blu-ray; a value outside the list stops the opening |
 | `subtitle_size` | `"small"`, `"normal"`, `"large"` | `"normal"` | the height of the letters of subtitles drawn from a text: 4, 5 or 6 % of the picture |
 | `subtitle_color` | `"white"`, `"yellow"` | `"white"` | their color; the outline stays black |
 
@@ -82,6 +83,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | `language` | text | `"und"` | its language, ISO 639-2 |
 | `label` | text | `""` | its description in BDStyler |
 | `default` | true / false | `false` | the track played at the start |
+| `audio_mode` | `"auto"`, `"keep"` | `"auto"` | what the disc does with the sound of this track (schema 5, optional: a file without it is `"auto"`). `"auto"`: a compliant AC-3 track is copied and any other sound is encoded to AC-3, as it has always been. `"keep"` (experimental, never tried on a player): a DTS track is copied as it is and declared as DTS, DTS-HD High Resolution or DTS-HD Master Audio according to its profile; a lossless sound (TrueHD, FLAC, ALAC, PCM) is written as Blu-ray LPCM at its own rate (48, 96 or 192 kHz) and depth (16 or 24 bits), with the channels it has. A sound that cannot be kept (mono, 7.1 in 24 bits, 44.1 kHz, DTS Express, an arrangement of the channels the format does not carry…) is converted to AC-3 as in `"auto"`, and the plan says why. Any other value stops the opening. See [the checks of the sound](checks.md#the-sound-of-a-title) |
 
 ### subtitle track
 
@@ -106,7 +108,7 @@ The analysis of the video by ffprobe, kept so that the project opens without ana
 | `path` | the file analyzed |
 | `container`, `duration_ms`, `size_bytes` | its format, its length, its size in bytes |
 | `video` | `index`, `codec`, `profile`, `level`, `width`, `height`, `frame_rate`, `average_frame_rate` (a `{"numerator", "denominator"}` pair or `null`: how many pictures a second the video really has on average, which is not `frame_rate` for a variable-rate one such as a phone or screen recording; measured, above 40 fps, from the times of the pictures at three places of the file; `null` when the file does not say, or analyzed before 1.3.0; schema 5), `scan_type` (`"progressive"` or `"interlaced"`), `field_order` (`"tff"`, `"bff"` or `null`: which field comes first, for an interlaced video whose file says it; `null` when progressive, not told, or analyzed before 1.3.0), `bit_rate`, `pixel_format`, `display_aspect_ratio`, `duration_ms` |
-| `audio` | for each audio stream: `index`, `codec`, `channels`, `sample_rate`, `bit_rate`, `language`, `title`, `profile` |
+| `audio` | for each audio stream: `index`, `codec`, `channels`, `sample_rate`, `bit_rate`, `language`, `title`, `profile`, `bit_depth` (the bits of a sample of the original sound, 16 or 24 for most; `null` when the file does not say, as for a compressed sound, or when analyzed before 1.3.0), `channel_layout` (ffprobe's name for the arrangement of the channels, such as `"stereo"`, `"5.1(side)"` or `"7.1"`; `null` when the file says none or analyzed before 1.3.0). The last two are optional (schema 5): a track whose sound cannot be kept for want of them says so, and **Analyze again** gives them |
 | `subtitles` | for each subtitle stream: `index`, `codec`, `language`, `title`, `forced` |
 | `chapters` | the chapters of the file: `time_ms`, `title` |
 
@@ -258,6 +260,7 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
       "video_format": "1080",
       "disc_type": "bd25",
       "video_quality": "standard",
+      "ac3_bit_rate": "auto",
       "subtitle_size": "normal",
       "subtitle_color": "white"
     },
@@ -271,7 +274,7 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
           { "time_ms": 5000, "name": "Chapter 2" }
         ],
         "audio_tracks": [
-          { "stream_index": 1, "enabled": true, "language": "eng", "label": "AAC stereo", "default": true }
+          { "stream_index": 1, "enabled": true, "language": "eng", "label": "AAC stereo", "default": true, "audio_mode": "auto" }
         ],
         "subtitle_tracks": [],
         "encoding": "auto",

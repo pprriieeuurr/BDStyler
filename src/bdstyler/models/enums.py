@@ -135,9 +135,21 @@ class ElementKind(StrEnum):
 class EncodingMode(StrEnum):
     """Video/audio processing of an imported title."""
 
-    AUTO = "auto"  # the video encoded, compliant AC-3 sound copied (the rest encoded)
+    AUTO = "auto"  # the video encoded, the sound as each track's ``AudioMode`` says
     REMUX = "remux"  # the video copied as is if it can go onto the disc (experimental)
     TRANSCODE = "transcode"  # the video always encoded, even compliant (sound as AUTO)
+
+
+class AudioMode(StrEnum):
+    """What a title does with one of its audio tracks (``TrackSelection.audio_mode``)."""
+
+    #: Compliant AC-3 copied as it is, any other sound converted to AC-3: what a disc always did.
+    AUTO = "auto"
+    #: EXPERIMENTAL, never chosen by ``AUTO``, not tried on a player: keep the original sound when
+    #: the Blu-ray format allows it. AC-3 stays copied, DTS and DTS-HD are copied, lossless sound
+    #: (TrueHD, FLAC, ALAC, PCM) is written as LPCM; any other sound, or a track that does not fit
+    #: the LPCM or DTS rules, is converted as in ``AUTO`` and the plan says why.
+    KEEP = "keep"
 
 
 class Deinterlace(StrEnum):
@@ -171,6 +183,31 @@ class VideoQuality(StrEnum):
     STANDARD = "standard"  # constant quality, CRF 19 (bdmvkit's): the size follows the pictures
     HIGH = "high"  # constant quality, CRF 17: finer, larger
     FIT = "fit"  # average rate that fills the disc (bdmvkit.plan): the size is known in advance
+
+
+class Ac3BitRate(StrEnum):
+    """Bit rate asked of the AC-3 encoder for the sound that a title gets by conversion (the
+    value is in kbit/s): the standard AC-3 rates from 192 up to the 640 of the Blu-ray maximum
+    (``compliance.MAX_AC3_BIT_RATE``, checked by a test: a model does not import the disc layer).
+    """
+
+    #: What bdmvkit's encoder writes, and what a disc always had: 192 kbit/s in stereo, 448 kbit/s
+    #: from 6 channels.
+    AUTO = "auto"
+    K192 = "192"
+    K224 = "224"
+    K256 = "256"
+    K320 = "320"
+    K384 = "384"
+    K448 = "448"
+    K512 = "512"
+    K576 = "576"
+    K640 = "640"
+
+    @property
+    def bits_per_second(self) -> int | None:
+        """The rate in bit/s; ``None`` for ``AUTO`` (the encoder's own)."""
+        return None if self is Ac3BitRate.AUTO else int(self.value) * 1000
 
 
 class SubtitleSize(StrEnum):

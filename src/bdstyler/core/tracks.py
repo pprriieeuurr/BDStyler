@@ -22,6 +22,7 @@ from typing import TypeVar
 
 from bdstyler.i18n import tr
 
+from ..models.enums import AudioMode
 from ..models.title import SubtitleTrack, TrackSelection
 from .languages import guess_language
 
@@ -34,6 +35,7 @@ __all__ = [
     "relabeled_at",
     "subtitle_file_track",
     "toggled_at",
+    "with_audio_mode",
     "with_default_at",
     "with_enabled",
     "with_language",
@@ -157,6 +159,19 @@ def with_enabled(
         raise TrackError(tr("Au moins une piste audio doit rester cochée."))
     result = copy.deepcopy(list(tracks))
     result[position].enabled = enabled
+    return result
+
+
+def with_audio_mode(
+    tracks: Sequence[TrackSelection], stream_index: int, mode: AudioMode
+) -> list[TrackSelection]:
+    """What the disc does with the sound of one track: converted to AC-3 unless it already is, or
+    kept as the source has it (EXPERIMENTAL). The other tracks are left as they are; whether the
+    source sound can be kept is for the plan to say (it warns when it cannot).
+    """
+    position = _index_of(tracks, stream_index)
+    result = copy.deepcopy(list(tracks))
+    result[position].audio_mode = mode
     return result
 
 

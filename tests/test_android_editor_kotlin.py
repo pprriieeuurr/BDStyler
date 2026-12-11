@@ -320,6 +320,43 @@ def test_the_disc_screen_offers_the_video_format_and_the_rates_of_that_format(
     assert editor.Editor.new("movie").state()["disc"]["video_format"] == "1080"
 
 
+def test_the_audio_row_offers_the_sound_of_the_track(
+    editor: ModuleType, bridge: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """EXPERIMENTAL original sound (#7): the row of an audio track asks for the choice of the
+    sound with the keys that the core lists, shows what the track becomes and why the original
+    cannot be kept, and the choice is not offered for a track that is not burned.
+    """
+    row = dict(sources())["TitlesTab.kt"]
+    assert 'editor.choices.list("audio_modes")' in row
+    asks = r'"set_audio",[^\n]*"stream_index" to track\.streamIndex, "audio_mode" to it'
+    assert re.search(asks, row)
+    assert "enabled = track.enabled" in row  # a track that is not burned has no sound to choose
+    assert "stringResource(R.string.track_sound_on_disc, track.becomes)" in row  # what it becomes
+    assert "Text(track.why," in row  # and why the original sound is not kept
+    # the screen shows the note of the experiment for the value that the core calls "keep"
+    assert 'track.mode == "keep"' in row
+    keys = [each["key"] for each in editor.choices()["audio_modes"]]
+    assert keys == ["auto", "keep"]
+    # and the state that it reads says it for each track, whatever the language
+    monkeypatch.setattr(media_import, "probe_media", probe)
+    video = tmp_path / "film.mkv"
+    video.write_bytes(b"x")
+    bridge.editor_new("movie", "")
+    done = json.loads(bridge.editor_edit("add_videos", json.dumps({"paths": [str(video)]}), ""))
+    [title] = [each for each in done["state"]["titles"] if each["audio"]]
+    [track] = title["audio"]
+    assert (track["mode"], track["why"]) == ("auto", "")
+    assert track["becomes"]  # AC-3 sound of the film, copied
+    edited = json.dumps(
+        {"title_id": title["id"], "stream_index": track["stream_index"], "audio_mode": "keep"}
+    )
+    done = json.loads(bridge.editor_edit("set_audio", edited, ""))
+    assert done["error"] is None
+    [kept] = next(each for each in done["state"]["titles"] if each["id"] == title["id"])["audio"]
+    assert kept["mode"] == "keep"
+
+
 # --------------------------------------------------------------------------- #
 # The texts
 # --------------------------------------------------------------------------- #

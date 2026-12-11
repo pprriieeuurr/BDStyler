@@ -3,7 +3,10 @@
 Version 1.1 reads a title with the fields it knows and writes only those: a file that holds
 ``"deinterlace": "off"`` would come back without it. Hence the new schema, so that 1.1 refuses
 such a file instead (the one bump of release 1.3: the fields its other issues add reuse it).
-The video format of the disc (``disc.video_format``) is one of them: optional, 1080 without it.
+The video format of the disc (``disc.video_format``) is one of them: optional, 1080 without it. So
+is the bit rate of the AC-3 sound (``disc.ac3_bit_rate``): optional, automatic without it; and
+the sound of a track (``audio_mode`` of its selection), with the depth and the layout of the sound
+that the analysis reads (``bit_depth``, ``channel_layout``): optional, as they were without them.
 """
 
 from __future__ import annotations
@@ -27,7 +30,19 @@ from bdstyler.core.project_io import (
 )
 from bdstyler.core.templates import get_template
 from bdstyler.core.user_templates import TemplateError, read_template, write_template
-from bdstyler.models import Deinterlace, MenuResolution, Project, Title, VideoFormat, to_jsonable
+from bdstyler.models import (
+    Ac3BitRate,
+    AudioMode,
+    AudioStreamInfo,
+    Deinterlace,
+    MediaInfo,
+    MenuResolution,
+    Project,
+    Title,
+    TrackSelection,
+    VideoFormat,
+    to_jsonable,
+)
 
 
 def as_schema_4(project: Project) -> dict[str, Any]:
@@ -217,6 +232,158 @@ class TestTheVideoFormat:
         assert old["menu_resolution"] == "1920x1080" and new["video_format"] == "1080"
 
 
+class TestTheAc3BitRate:
+    """``disc.ac3_bit_rate``: part of schema 5 like the video format, optional, automatic when
+    absent, so that a file written before it compiles to the disc it always made (no bump).
+    """
+
+    def test_no_new_schema_and_no_new_migration(self) -> None:
+        assert Project.SCHEMA_VERSION == 5
+        assert set(project_io._MIGRATIONS) == {1, 2, 3, 4}
+
+    def test_a_new_project_is_automatic(self) -> None:
+        assert Project.new().disc.ac3_bit_rate is Ac3BitRate.AUTO
+
+    def test_a_file_without_the_key_is_automatic(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        """What 1.1 wrote (schema 4), what 1.2 wrote, and a schema 5 file made by hand."""
+        for schema in (4, 5):
+            data = project_to_dict(sample_project)
+            data["schema_version"] = schema
+            del data["project"]["disc"]["ac3_bit_rate"]
+            if schema == 4:
+                for title in data["project"]["titles"]:
+                    del title["deinterlace"]
+            loaded = load_project(written(data, tmp_path / f"v{schema}.bdstyler"))
+            assert loaded.disc.ac3_bit_rate is Ac3BitRate.AUTO
+            assert project_from_dict(data) == sample_project  # and nothing else is changed
+
+    @pytest.mark.parametrize("rate", list(Ac3BitRate))
+    def test_each_choice_survives_a_save_and_a_load(
+        self, sample_project: Project, tmp_path: Path, rate: Ac3BitRate
+    ) -> None:
+        sample_project.disc.ac3_bit_rate = rate
+        path = tmp_path / "p.bdstyler"
+        save_project(sample_project, path)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert data["schema_version"] == 5  # the same schema: it is a field of 1.3
+        assert data["project"]["disc"]["ac3_bit_rate"] == rate.value
+        assert load_project(path).disc.ac3_bit_rate is rate
+        save_project(load_project(path), path)  # and again: the file does not change
+        assert json.loads(path.read_text(encoding="utf-8")) == data
+
+    def test_automatic_says_so_in_the_file(self, sample_project: Project) -> None:
+        assert project_to_dict(sample_project)["project"]["disc"]["ac3_bit_rate"] == "auto"
+
+    @pytest.mark.parametrize("value", ["999", "768", "0", 384, None, "384k", "AUTO"])
+    def test_a_wrong_value_is_reported_with_its_place(
+        self, sample_project: Project, tmp_path: Path, value: object
+    ) -> None:
+        data = project_to_dict(sample_project)
+        data["project"]["disc"]["ac3_bit_rate"] = value
+        with pytest.raises(ProjectFormatError, match=re.escape("disc.ac3_bit_rate")):
+            load_project(written(data, tmp_path / "x.bdstyler"))
+
+
+class TestTheSoundOfATrack:
+    """``audio_mode`` of a track and what the analysis reads of its sound: part of schema 5 like
+    the other fields of 1.3, optional, so that a file written before them is the disc it was.
+    """
+
+    @pytest.fixture
+    def analyzed(self, sample_project: Project) -> Project:
+        film = sample_project.titles[0]
+        film.media = MediaInfo(
+            path=Path("film.mkv"),
+            duration_ms=60_000,
+            audio=[
+                AudioStreamInfo(
+                    index=1,
+                    codec="flac",
+                    channels=6,
+                    bit_depth=24,
+                    channel_layout="5.1(side)",
+                    sample_rate=96_000,
+                )
+            ],
+        )
+        film.audio_tracks = [TrackSelection(stream_index=1, audio_mode=AudioMode.KEEP)]
+        return sample_project
+
+    def test_no_new_schema_and_no_new_migration(self) -> None:
+        assert Project.SCHEMA_VERSION == 5
+        assert set(project_io._MIGRATIONS) == {1, 2, 3, 4}
+
+    def test_a_new_track_is_automatic(self) -> None:
+        assert TrackSelection(stream_index=1).audio_mode is AudioMode.AUTO
+
+    def test_the_choice_and_the_analysis_survive_a_save_and_a_load(
+        self, analyzed: Project, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "p.bdstyler"
+        save_project(analyzed, path)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert data["schema_version"] == 5
+        film = data["project"]["titles"][0]
+        assert film["audio_tracks"][0]["audio_mode"] == "keep"
+        assert (
+            film["media"]["audio"][0]["bit_depth"],
+            film["media"]["audio"][0]["channel_layout"],
+        ) == (
+            24,
+            "5.1(side)",
+        )
+        loaded = load_project(path)
+        assert loaded.titles[0].audio_tracks == analyzed.titles[0].audio_tracks
+        assert loaded.titles[0].audio_tracks[0].audio_mode is AudioMode.KEEP
+        assert loaded.titles[0].media is not None and analyzed.titles[0].media is not None
+        assert loaded.titles[0].media.audio == analyzed.titles[0].media.audio
+        save_project(loaded, path)  # and again: the file does not change
+        assert json.loads(path.read_text(encoding="utf-8")) == data
+
+    def test_a_file_without_the_keys_is_automatic_and_without_depth(
+        self, analyzed: Project, tmp_path: Path
+    ) -> None:
+        """What 1.1 and 1.2 wrote: a track that is converted, a sound with no depth to read."""
+        data = project_to_dict(analyzed)
+        film = data["project"]["titles"][0]
+        del film["audio_tracks"][0]["audio_mode"]
+        del film["media"]["audio"][0]["bit_depth"]
+        del film["media"]["audio"][0]["channel_layout"]
+        loaded = load_project(written(data, tmp_path / "old.bdstyler"))
+        track = loaded.titles[0].audio_tracks[0]
+        assert track.audio_mode is AudioMode.AUTO
+        stream = loaded.titles[0].media.audio[0]  # type: ignore[union-attr]
+        assert (stream.bit_depth, stream.channel_layout) == (None, None)
+        assert stream.sample_rate == 96_000  # nothing else is changed
+
+    def test_an_automatic_track_says_so_in_the_file(self, sample_project: Project) -> None:
+        sample_project.titles[0].audio_tracks = [TrackSelection(stream_index=1)]
+        film = project_to_dict(sample_project)["project"]["titles"][0]
+        assert film["audio_tracks"][0]["audio_mode"] == "auto"
+
+    @pytest.mark.parametrize("value", ["lossless", "KEEP", "", 1, None, True])
+    def test_a_wrong_value_is_reported_with_its_place(
+        self, analyzed: Project, tmp_path: Path, value: object
+    ) -> None:
+        data = project_to_dict(analyzed)
+        data["project"]["titles"][0]["audio_tracks"][0]["audio_mode"] = value
+        with pytest.raises(ProjectFormatError, match=re.escape("audio_mode")):
+            load_project(written(data, tmp_path / "x.bdstyler"))
+
+    @pytest.mark.parametrize(
+        ("key", "value"), [("bit_depth", "24"), ("bit_depth", 24.5), ("channel_layout", 51)]
+    )
+    def test_a_wrong_analysis_is_reported_with_its_place(
+        self, analyzed: Project, tmp_path: Path, key: str, value: object
+    ) -> None:
+        data = project_to_dict(analyzed)
+        data["project"]["titles"][0]["media"]["audio"][0][key] = value
+        with pytest.raises(ProjectFormatError, match=re.escape(key)):
+            load_project(written(data, tmp_path / "x.bdstyler"))
+
+
 def rewritten(path: Path, **replaced: Any) -> Path:
     """The template ``path`` with some keys of its ``template.json`` replaced (a copy)."""
     target = path.with_name("changed.bdtemplate")
@@ -266,3 +433,12 @@ class TestTemplates:
             written_disc = json.loads(archive.read("template.json"))["project"]["disc"]
         assert written_disc["video_format"] == "720"
         assert read_template(path).project.disc.video_format is VideoFormat.HD_720
+
+    def test_a_template_does_not_carry_the_ac3_bit_rate(
+        self, movie: Project, tmp_path: Path
+    ) -> None:
+        """Like the frame rate and the quality: the sound of a disc is the user's, not a look."""
+        movie.disc.ac3_bit_rate = Ac3BitRate.K384
+        path = tmp_path / "t.bdtemplate"
+        write_template(path, movie, "Mon modèle")
+        assert read_template(path).project.disc.ac3_bit_rate is Ac3BitRate.AUTO

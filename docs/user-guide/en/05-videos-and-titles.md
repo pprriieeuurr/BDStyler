@@ -251,8 +251,50 @@ them all:
   stereo.
 * The arrows move a track up or down: the first track is the one the player plays by default, and the
   numbers are those that the buttons "Choose audio track 2" use.
+* **Sound of the selected track**, under the table: what the disc does with the sound of the track you
+  selected (see below).
 
 A video without sound gets a silent track: every Blu-ray title must have one.
+
+#### The sound of a track: converted, or the original
+
+By default BDStyler does what it has always done: a Dolby Digital (AC-3) track that follows the rules is
+copied as it is, and every other sound (DTS, TrueHD, FLAC, AAC…) is **converted to AC-3**, in 5.1 from
+six channels and in stereo below. The setting **AC-3 bit rate** of the
+[Compile disc dialog](09-making-the-disc.md#encoding) sets how much room that conversion
+takes. Nothing changes on a disc you already made.
+
+The list **Sound of the selected track** has two entries:
+
+* **Converted to AC-3 if needed** (the default): what is described above.
+* **Original sound (experimental)**: BDStyler keeps the sound as the file has it, when the Blu-ray format
+  allows it:
+  * a **DTS** track (DTS, DTS-ES, DTS-HD High Resolution, DTS-HD Master Audio) is **copied** as it is;
+  * a **lossless** track (TrueHD, FLAC, ALAC, PCM) is written as **LPCM**, the uncompressed sound of
+    Blu-ray, with the channels, the sampling rate and the depth (16 or 24 bits) of the file;
+  * a Dolby Digital track stays copied, as it is by default.
+
+  A sound that the Blu-ray format cannot carry as it is (mono, 44.1 kHz, E-AC-3, AAC, a 7.1 LPCM track at
+  24 bits, a DTS Express or DTS 96/24 track…) is converted to AC-3 anyway. The reason is written in orange
+  under the list, and in the tip of the track's **On disc** cell.
+
+**This choice is experimental.** Nobody has played a disc made with it on a Blu-ray player, and DTS-HD
+Master Audio could not even be tried where BDStyler is built. Make a **rewritable disc** or a folder first,
+and play it on your own player before you burn a disc you want to keep. Three things to know:
+
+* **These tracks take a lot of room.** A DTS track takes 1.5 Mbit/s, a 5.1 LPCM track at 24 bits and 48 kHz
+  about 7 Mbit/s, and a DTS-HD Master Audio track up to 24.5 Mbit/s. What a sound takes, the picture does not
+  have: the movie is encoded at a lower rate, and BDStyler warns you when the picture falls under the floor
+  for a good result. The room of a DTS-HD Master Audio track is estimated from above, so the size gauge
+  can say **does not fit** for a disc that would.
+* **A copied sound is not completed with silence.** An encoded sound is cut or completed to the length of
+  the movie; a copy is not touched. If the sound is shorter than the picture, it stops before the end.
+* The **On disc** column says it in a few words, because the pane is narrow: *1 · DTS-HD MA* for a DTS
+  copy, *3 · LPCM 5.1* for a lossless sound written as LPCM. What the cell leaves out (the arrangement of a
+  DTS track, the depth and the rate of an LPCM track) is in its **tip**: point at the cell.
+
+The choice is made track by track, and it is one step of the undo list (**Edit** menu). It is remembered
+in the project, and **Analyze again** keeps it as long as the tracks of the title are still in the file.
 
 ### Subtitles
 

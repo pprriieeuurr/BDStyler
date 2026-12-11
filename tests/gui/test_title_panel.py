@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
+from bdstyler import i18n
 from bdstyler.core import media_import
 from bdstyler.core.chapters import ChapterError
 from bdstyler.core.tracks import TrackError
@@ -19,6 +21,7 @@ from bdstyler.models import (
     FPS_23_976,
     Action,
     ActionKind,
+    AudioMode,
     AudioStreamInfo,
     EncodingMode,
     MediaInfo,
@@ -147,6 +150,46 @@ class TestOperations:
         ops.move_audio_track(doc, film.id, 2, -1)  # already first: nothing
         ops.set_audio_track_language(doc, film.id, 2, "eng")  # unchanged: nothing
         assert doc.undo_stack.count() == steps
+
+    def test_the_sound_of_a_track_is_one_undo_step_that_changes_only_that_track(
+        self, doc: ProjectDocument, film: Title, language: None
+    ) -> None:
+        steps = doc.undo_stack.count()
+        ops.set_audio_track_mode(doc, film.id, 2, AudioMode.KEEP)
+        assert [(t.stream_index, t.audio_mode) for t in film.audio_tracks] == [
+            (1, AudioMode.AUTO),
+            (2, AudioMode.KEEP),
+        ]
+        assert doc.undo_stack.count() == steps + 1
+        assert doc.undo_stack.undoText() == "Son de la piste audio"
+        i18n.install("en")  # the text of the step is the language of the interface's
+        ops.set_audio_track_mode(doc, film.id, 1, AudioMode.KEEP)
+        assert doc.undo_stack.undoText() == "Sound of the audio track"
+        doc.undo_stack.undo()
+        doc.undo_stack.undo()
+        assert [t.audio_mode for t in film.audio_tracks] == [AudioMode.AUTO, AudioMode.AUTO]
+        doc.undo_stack.redo()
+        assert [t.audio_mode for t in film.audio_tracks] == [AudioMode.AUTO, AudioMode.KEEP]
+
+    def test_the_sound_of_a_track_never_changes_the_other_fields_of_the_track(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        before = [(t.stream_index, t.enabled, t.language, t.label) for t in film.audio_tracks]
+        ops.set_audio_track_mode(doc, film.id, 1, AudioMode.KEEP)
+        ops.set_audio_track_mode(doc, film.id, 1, AudioMode.AUTO)
+        assert [
+            (t.stream_index, t.enabled, t.language, t.label) for t in film.audio_tracks
+        ] == before
+
+    def test_the_sound_refusals_push_nothing(self, doc: ProjectDocument, film: Title) -> None:
+        steps = doc.undo_stack.count()
+        with pytest.raises(KeyError):
+            ops.set_audio_track_mode(doc, film.id, 9, AudioMode.KEEP)  # no such stream
+        with pytest.raises(ValueError, match="keep it"):
+            ops.set_audio_track_mode(doc, film.id, 1, "keep it")  # type: ignore[arg-type]
+        ops.set_audio_track_mode(doc, film.id, 1, AudioMode.AUTO)  # unchanged: no step
+        assert doc.undo_stack.count() == steps
+        assert [t.audio_mode for t in film.audio_tracks] == [AudioMode.AUTO, AudioMode.AUTO]
 
 
 class TestChapterEditor:
@@ -363,6 +406,310 @@ class TestTracksAndPlayback:
     def test_empty_panel(self, qapp: QApplication) -> None:
         panel = TitlePanel()
         assert panel.title_id is None and not panel.content.isVisibleTo(panel)
+
+
+# --------------------------------------------------------------------------- #
+class TestSoundOfTheTrack:
+    """The list under the audio tracks: what the disc does with the sound of the track selected."""
+
+    @pytest.fixture
+    def sounds(self, panel: TitlePanel, film: Title) -> TitlePanel:
+        """The film has a DTS 5.1, a mono FLAC (that the disc cannot keep) and a TrueHD 5.1."""
+        assert film.media is not None
+        film.media.audio = [
+            AudioStreamInfo(
+                index=1, codec="dts", channels=6, bit_rate=1_509_000, language="fre", profile="DTS"
+            ),
+            AudioStreamInfo(
+                index=2,
+                codec="flac",
+                channels=1,
+                language="eng",
+                bit_depth=16,
+                channel_layout="mono",
+            ),
+            AudioStreamInfo(
+                index=3,
+                codec="truehd",
+                channels=6,
+                language="ger",
+                bit_depth=24,
+                channel_layout="5.1(side)",
+            ),
+        ]
+        film.audio_tracks = media_import.audio_tracks_for(film.media)
+        panel.refresh()
+        return panel
+
+    def test_no_track_selected_the_list_is_disabled(self, sounds: TitlePanel) -> None:
+        box = sounds.audio_mode_box
+        assert sounds.audio_tracks.selected_row() is None
+        assert not box.combo.isEnabled() and box.reason.isHidden()
+        sounds.audio_tracks.table.selectRow(0)
+        assert box.combo.isEnabled()
+        assert box.combo.value_at(box.combo.currentIndex()) is AudioMode.AUTO
+
+    def test_a_track_that_is_not_burned_cannot_be_given_a_sound(
+        self, sounds: TitlePanel, film: Title, qapp: QApplication
+    ) -> None:
+        sounds.audio_tracks.table.selectRow(1)
+        assert sounds.audio_mode_box.combo.isEnabled()
+        item = sounds.audio_tracks.table.item(1, 0)
+        assert item is not None
+        item.setCheckState(Qt.CheckState.Unchecked)
+        qapp.processEvents()
+        assert not film.audio_tracks[1].enabled
+        assert sounds.audio_tracks.selected_row() == 1  # still the track selected
+        assert not sounds.audio_mode_box.combo.isEnabled()
+
+    def test_the_default_texts_are_what_they_were(self, sounds: TitlePanel) -> None:
+        assert [audio_cell(sounds, row, 3) for row in range(3)] == [
+            "1 · AC-3 5.1",
+            "2 · AC-3 stéréo",
+            "3 · AC-3 5.1",
+        ]
+        item = sounds.audio_tracks.table.item(0, 3)
+        assert item is not None and item.toolTip() == "Piste 1 du disque : encodée en AC-3 5.1"
+
+    def test_keeping_a_dts_track_copies_it_in_one_undo_step(
+        self,
+        sounds: TitlePanel,
+        film: Title,
+        doc: ProjectDocument,
+        choose_sound: Callable[[TitlePanel, AudioMode], None],
+    ) -> None:
+        sounds.audio_tracks.table.selectRow(0)
+        steps = doc.undo_stack.count()
+        choose_sound(sounds, AudioMode.KEEP)
+        assert [t.audio_mode for t in film.audio_tracks] == [
+            AudioMode.KEEP,
+            AudioMode.AUTO,
+            AudioMode.AUTO,
+        ]
+        assert doc.undo_stack.count() == steps + 1
+        assert doc.undo_stack.undoText() == "Son de la piste audio"
+        assert audio_cell(sounds, 0, 3) == "1 · DTS"
+        item = sounds.audio_tracks.table.item(0, 3)
+        assert item is not None
+        assert item.toolTip() == "Piste 1 du disque : copiée telle quelle en DTS 5.1 (expérimental)"
+        assert sounds.audio_tracks.selected_row() == 0  # the track stays selected
+        box = sounds.audio_mode_box
+        assert box.combo.value_at(box.combo.currentIndex()) is AudioMode.KEEP
+        assert box.reason.isHidden()  # it can be kept: nothing to explain
+        doc.undo_stack.undo()
+        assert film.audio_tracks[0].audio_mode is AudioMode.AUTO
+        assert audio_cell(sounds, 0, 3) == "1 · AC-3 5.1"
+        assert box.combo.value_at(box.combo.currentIndex()) is AudioMode.AUTO
+        doc.undo_stack.redo()
+        assert audio_cell(sounds, 0, 3) == "1 · DTS"
+
+    def test_keeping_a_lossless_track_writes_it_as_lpcm(
+        self,
+        sounds: TitlePanel,
+        film: Title,
+        choose_sound: Callable[[TitlePanel, AudioMode], None],
+    ) -> None:
+        sounds.audio_tracks.table.selectRow(2)
+        choose_sound(sounds, AudioMode.KEEP)
+        assert audio_cell(sounds, 2, 3) == "3 · LPCM 5.1"
+        item = sounds.audio_tracks.table.item(2, 3)
+        assert item is not None and "(expérimental)" in item.toolTip()
+        assert "le son d'origine est gardé en LPCM 5.1 24 bits 48 kHz" in item.toolTip()
+        assert [t.audio_mode for t in film.audio_tracks] == [
+            AudioMode.AUTO,
+            AudioMode.AUTO,
+            AudioMode.KEEP,
+        ]
+
+    def test_a_sound_that_cannot_be_kept_says_why_and_is_converted(
+        self,
+        sounds: TitlePanel,
+        film: Title,
+        doc: ProjectDocument,
+        choose_sound: Callable[[TitlePanel, AudioMode], None],
+    ) -> None:
+        sounds.audio_tracks.table.selectRow(1)
+        choose_sound(sounds, AudioMode.KEEP)
+        assert film.audio_tracks[1].audio_mode is AudioMode.KEEP  # the wish is kept, as said
+        assert audio_cell(sounds, 1, 3) == "2 · AC-3 stéréo"
+        reason = sounds.audio_mode_box.reason
+        assert not reason.isHidden()
+        assert reason.text() == (
+            "Le son d'origine ne peut pas être gardé (piste mono : le disque la déclarerait en "
+            "stéréo) : la piste sera convertie en AC-3 stéréo."
+        )
+        item = sounds.audio_tracks.table.item(1, 3)
+        assert item is not None
+        assert item.toolTip().endswith(
+            " — le son d'origine ne peut pas être gardé : piste mono : le disque la déclarerait "
+            "en stéréo"
+        )
+        sounds.audio_tracks.table.selectRow(0)  # another track: its list, with nothing to say
+        assert reason.isHidden()
+        sounds.audio_tracks.table.selectRow(1)
+        assert not reason.isHidden()
+        doc.undo_stack.undo()
+        assert reason.isHidden() and film.audio_tracks[1].audio_mode is AudioMode.AUTO
+
+    def test_choosing_what_is_already_chosen_pushes_nothing(
+        self,
+        sounds: TitlePanel,
+        doc: ProjectDocument,
+        choose_sound: Callable[[TitlePanel, AudioMode], None],
+    ) -> None:
+        sounds.audio_tracks.table.selectRow(0)
+        steps = doc.undo_stack.count()
+        choose_sound(sounds, AudioMode.AUTO)
+        assert doc.undo_stack.count() == steps
+
+    def test_showing_the_panel_again_pushes_nothing(
+        self,
+        sounds: TitlePanel,
+        doc: ProjectDocument,
+        choose_sound: Callable[[TitlePanel, AudioMode], None],
+    ) -> None:
+        sounds.audio_tracks.table.selectRow(0)
+        choose_sound(sounds, AudioMode.KEEP)
+        steps = doc.undo_stack.count()
+        sounds.refresh()
+        sounds.audio_tracks.table.selectRow(1)
+        sounds.audio_tracks.table.selectRow(0)
+        assert doc.undo_stack.count() == steps
+
+    def test_the_choice_follows_the_track_that_is_moved(
+        self,
+        sounds: TitlePanel,
+        film: Title,
+        choose_sound: Callable[[TitlePanel, AudioMode], None],
+    ) -> None:
+        sounds.audio_tracks.table.selectRow(0)
+        choose_sound(sounds, AudioMode.KEEP)
+        sounds.audio_tracks.down_button.click()
+        assert [t.stream_index for t in film.audio_tracks] == [2, 1, 3]
+        assert sounds.audio_tracks.selected_row() == 1
+        assert audio_cell(sounds, 1, 3) == "2 · DTS"
+        box = sounds.audio_mode_box
+        assert box.combo.value_at(box.combo.currentIndex()) is AudioMode.KEEP
+
+    def test_an_outside_change_is_shown_in_the_list(
+        self, sounds: TitlePanel, film: Title, doc: ProjectDocument
+    ) -> None:
+        sounds.audio_tracks.table.selectRow(2)
+        ops.set_audio_track_mode(doc, film.id, 3, AudioMode.KEEP)  # a redo, the Android editor…
+        box = sounds.audio_mode_box
+        assert box.combo.value_at(box.combo.currentIndex()) is AudioMode.KEEP
+        assert audio_cell(sounds, 2, 3) == "3 · LPCM 5.1"
+
+    def test_a_track_of_an_unknown_file_keeps_its_wish_without_a_refusal(
+        self, panel: TitlePanel, film: Title
+    ) -> None:
+        film.media = None  # the file is not known: its tracks stay, with their wishes
+        film.audio_tracks[0].audio_mode = AudioMode.KEEP
+        panel.refresh()
+        panel.audio_tracks.table.selectRow(0)
+        box = panel.audio_mode_box
+        assert box.combo.isEnabled()
+        assert box.combo.value_at(box.combo.currentIndex()) is AudioMode.KEEP
+
+
+class TestTheNarrowestPanel:
+    """At the narrowest width of the panel (310 px) the audio table has little room: what a kept
+    sound says in the "On the disc" column must not squeeze the "Track" column, nor make the table
+    scroll sideways. Measured with the metrics of the widgets, in each language.
+    """
+
+    @pytest.fixture
+    def film_with_sounds(self, film: Title) -> Title:
+        """An AC-3 5.1 (copied), a DTS-HD MA 7.1, a stereo FLAC and a TrueHD 5.1 at 96 kHz: the
+        last three can be kept, and say the most of what the disc makes of them.
+        """
+        assert film.media is not None
+        film.media.audio = [
+            AudioStreamInfo(index=1, codec="ac3", channels=6, bit_rate=448_000, language="fre"),
+            AudioStreamInfo(
+                index=2,
+                codec="dts",
+                channels=8,
+                sample_rate=96_000,
+                bit_rate=4_000_000,
+                language="eng",
+                profile="DTS-HD MA",
+            ),
+            AudioStreamInfo(
+                index=3,
+                codec="flac",
+                channels=2,
+                language="ger",
+                bit_depth=24,
+                channel_layout="stereo",
+            ),
+            AudioStreamInfo(
+                index=4,
+                codec="truehd",
+                channels=6,
+                sample_rate=96_000,
+                language="spa",
+                bit_depth=24,
+                channel_layout="5.1(side)",
+            ),
+        ]
+        film.audio_tracks = media_import.audio_tracks_for(film.media)
+        return film
+
+    @pytest.fixture
+    def shown(
+        self, qapp: QApplication, doc: ProjectDocument
+    ) -> Iterator[Callable[..., TitlePanel]]:
+        """Makes the panel of a title, at its narrowest, shown."""
+        made: list[TitlePanel] = []
+
+        def make(title: Title) -> TitlePanel:
+            widget = TitlePanel()
+            made.append(widget)
+            doc.titleChanged.connect(widget.on_title_changed)
+            widget.set_context(doc, title.id)
+            widget.resize(widget.minimumWidth(), 1200)
+            widget.show()
+            qapp.processEvents()
+            return widget
+
+        yield make
+        for widget in made:
+            widget.close()
+
+    @pytest.mark.parametrize("name", i18n.available_languages())
+    def test_kept_sounds_neither_squeeze_the_track_column_nor_make_the_table_scroll(
+        self,
+        film_with_sounds: Title,
+        shown: Callable[..., TitlePanel],
+        qapp: QApplication,
+        language: None,
+        name: str,
+    ) -> None:
+        i18n.install(name)
+        automatic = shown(film_with_sounds)
+        for track in film_with_sounds.audio_tracks[1:]:
+            track.audio_mode = AudioMode.KEEP
+        kept = shown(film_with_sounds)
+        assert kept.width() == automatic.width() == kept.minimumWidth()
+        before, after = automatic.audio_tracks.table, kept.audio_tracks.table
+        assert [audio_cell(kept, row, 3)[4:] for row in (1, 2, 3)] != [
+            audio_cell(automatic, row, 3)[4:] for row in (1, 2, 3)
+        ]  # the sounds are kept: the column says so
+        assert not before.horizontalScrollBar().isVisible()
+        assert not after.horizontalScrollBar().isVisible()
+        metrics = after.fontMetrics()
+        margin = metrics.horizontalAdvance("000")  # a margin of error that follows the font
+
+        def longest(panel: TitlePanel) -> int:
+            return max(metrics.horizontalAdvance(audio_cell(panel, row, 3)) for row in range(4))
+
+        assert longest(kept) <= longest(automatic) + margin  # the texts of the column are short
+        assert after.columnWidth(1) >= before.columnWidth(1) - margin  # "Track" keeps its room
+        assert after.columnWidth(1) >= after.horizontalHeader().minimumSectionSize()
+        for row, said in ((1, ("DTS-HD MA 7.1",)), (3, ("LPCM 5.1", "96 kHz"))):
+            item = after.item(row, 3)  # what the cell leaves out is in its tooltip
+            assert item is not None and all(text in item.toolTip() for text in said)
 
 
 class TestWindow:

@@ -321,7 +321,21 @@ def _audio(stream: Mapping[str, Any]) -> AudioStreamInfo:
         bit_rate=_bit_rate(stream),
         language=_language(tags),
         title=tags.get("title", ""),
+        bit_depth=_bit_depth(stream),
+        channel_layout=_text(stream.get("channel_layout")),
     )
+
+
+def _bit_depth(stream: Mapping[str, Any]) -> int | None:
+    """Bits of a sample of the original sound: what the stream says of it
+    (``bits_per_raw_sample``, else ``bits_per_sample``), else 16 for 16-bit samples; ``None`` for
+    what says nothing (a floating-point or compressed sound).
+    """
+    for name in ("bits_per_raw_sample", "bits_per_sample"):
+        bits = _int(stream.get(name))
+        if bits is not None and bits > 0:
+            return bits
+    return 16 if _text(stream.get("sample_fmt")) in ("s16", "s16p") else None
 
 
 def _subtitle(stream: Mapping[str, Any]) -> SubtitleStreamInfo:

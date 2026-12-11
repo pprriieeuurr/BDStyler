@@ -9,7 +9,15 @@ from bdstyler.i18n import tr
 
 from .action import Action, ActionKind
 from .coloring import Coloring
-from .enums import DiscType, MenuResolution, SubtitleColor, SubtitleSize, VideoFormat, VideoQuality
+from .enums import (
+    Ac3BitRate,
+    DiscType,
+    MenuResolution,
+    SubtitleColor,
+    SubtitleSize,
+    VideoFormat,
+    VideoQuality,
+)
 from .media import FPS_23_976, FrameRate
 from .menu import Menu
 from .title import Title
@@ -29,6 +37,10 @@ class DiscSettings:
     disc_type: DiscType = DiscType.BD25
     #: Encoding of the movies.
     video_quality: VideoQuality = VideoQuality.STANDARD
+    #: Bit rate of the AC-3 sound that the movies get by conversion (a copied AC-3 track keeps its
+    #: own, the music of a menu stays at 192 kbit/s): automatic is what a disc always had, 192
+    #: kbit/s in stereo and 448 kbit/s from 6 channels; schema 5, optional.
+    ac3_bit_rate: Ac3BitRate = Ac3BitRate.AUTO
     #: Look of the subtitles drawn from a text (a PGS track copied from a video keeps its own).
     subtitle_size: SubtitleSize = SubtitleSize.NORMAL
     subtitle_color: SubtitleColor = SubtitleColor.WHITE
@@ -49,7 +61,7 @@ class Project:
     #: 2: paths relative to the project folder; 3: disc type and video quality; 4: menu guides and
     #: element groups; 5: the deinterlacing of a title and the field order of its video (the one
     #: bump of release 1.3.0: the other fields it adds, all with a default, reuse it, such as
-    #: the video format of the disc).
+    #: the video format of the disc, the AC-3 bit rate of the disc and the sound of each track).
     SCHEMA_VERSION: ClassVar[int] = 5
 
     name: str = "Nouveau projet"

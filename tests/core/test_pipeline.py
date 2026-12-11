@@ -49,6 +49,9 @@ from bdstyler.encoders.iso import IsoConformance, IsoResult, UdfkitBackend
 from bdstyler.i18n import format_size
 from bdstyler.models import (
     FPS_23_976,
+    Ac3BitRate,
+    AudioMode,
+    AudioStreamInfo,
     Background,
     BackgroundKind,
     Button,
@@ -59,6 +62,7 @@ from bdstyler.models import (
     MenuResolution,
     Project,
     Title,
+    TrackSelection,
     VideoFormat,
     VideoQuality,
     VideoStreamInfo,
@@ -1100,6 +1104,97 @@ class TestVideo:
         draft.discard()
 
 
+class TestTheFloorWarningAndTheSoundThatIsKept:
+    """The picture fitted to the disc below the quality floor: when the movie that gets the least
+    keeps the original sound of tracks (EXPERIMENTAL), the warning says what that costs.
+    """
+
+    DEGRADED = (4_160_000, 5_000_000)  # the rates that the writer fits: the first movie is lowest
+    NOTE = "Le son d'origine gardé de « Film » en prend"
+
+    @staticmethod
+    def keeping(project: Project, title: int, *streams: AudioStreamInfo, mode: AudioMode) -> None:
+        """The movie ``title`` of the project has these audio streams, all marked ``mode``."""
+        analyze(project, 3600, 3600)
+        film = project.titles[title]
+        assert film.media is not None
+        film.media.audio = list(streams)
+        film.audio_tracks = [
+            TrackSelection(stream_index=each.index, audio_mode=mode) for each in streams
+        ]
+
+    @pytest.fixture
+    def fitted(self, sample_project: Project) -> Project:
+        sample_project.disc.video_quality = VideoQuality.FIT
+        return sample_project
+
+    def last_warning(self, project: Project) -> str:
+        assessment = assess(project, writer=FittingWriter(rates=self.DEGRADED))
+        return assessment.all_warnings(draft=False)[-1]
+
+    def test_a_movie_that_keeps_a_dts_track_is_told_what_it_takes(self, fitted: Project) -> None:
+        dts = AudioStreamInfo(index=1, codec="dts", channels=6, bit_rate=1_509_000, profile="DTS")
+        self.keeping(fitted, 0, dts, mode=AudioMode.KEEP)
+        warning = self.last_warning(fitted)
+        assert warning.startswith("Vidéo ajustée au BD-25 : 4,2 Mbit/s en moyenne, sous les")
+        assert warning.endswith(
+            " Le son d'origine gardé de « Film » en prend 1,5 Mbit/s : repassez ces pistes en "
+            "AC-3 dans le panneau du titre pour laisser plus de place à l'image."
+        )
+
+    def test_the_sound_of_every_kept_track_is_added_up(self, fitted: Project) -> None:
+        dts = AudioStreamInfo(index=1, codec="dts", channels=6, bit_rate=1_509_000, profile="DTS")
+        truehd = AudioStreamInfo(
+            index=2, codec="truehd", channels=6, bit_depth=24, channel_layout="5.1(side)"
+        )
+        self.keeping(fitted, 0, dts, truehd, mode=AudioMode.KEEP)
+        # 1.509 Mbit/s of DTS and 6 channels of 24 bits at 48 kHz (6.912 Mbit/s) of LPCM
+        assert " en prend 8,4 Mbit/s : " in self.last_warning(fitted)
+
+    def test_a_movie_that_converts_its_sound_is_warned_as_it_always_was(
+        self, fitted: Project
+    ) -> None:
+        dts = AudioStreamInfo(index=1, codec="dts", channels=6, bit_rate=1_509_000, profile="DTS")
+        self.keeping(fitted, 0, dts, mode=AudioMode.AUTO)
+        assert self.last_warning(fitted) == (
+            "Vidéo ajustée au BD-25 : 4,2 Mbit/s en moyenne, sous les 6,0 Mbit/s conseillés "
+            "pour la haute définition. L'image sera dégradée : choisissez un BD-50, ou "
+            "répartissez les titres sur plusieurs disques."
+        )
+
+    def test_an_ac3_track_that_is_kept_takes_nothing_to_say(self, fitted: Project) -> None:
+        ac3 = AudioStreamInfo(index=1, codec="ac3", channels=6, bit_rate=448_000)
+        self.keeping(fitted, 0, ac3, mode=AudioMode.KEEP)
+        assert self.NOTE not in self.last_warning(fitted)
+
+    def test_a_sound_that_is_kept_by_another_movie_is_not_the_one_said(
+        self, fitted: Project
+    ) -> None:
+        dts = AudioStreamInfo(index=1, codec="dts", channels=6, bit_rate=1_509_000, profile="DTS")
+        self.keeping(fitted, 1, dts, mode=AudioMode.KEEP)  # the second movie is not the lowest
+        assert "Le son d'origine gardé" not in self.last_warning(fitted)
+
+    def test_a_track_that_the_disc_cannot_keep_is_not_counted_as_kept(
+        self, fitted: Project
+    ) -> None:
+        mono = AudioStreamInfo(
+            index=1, codec="flac", channels=1, bit_depth=16, channel_layout="mono"
+        )
+        self.keeping(fitted, 0, mono, mode=AudioMode.KEEP)  # converted to AC-3 with a warning
+        assert "Le son d'origine gardé" not in self.last_warning(fitted)
+
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    def test_the_sentence_is_in_the_language_of_the_interface(
+        self, fitted: Project, name: str, language: None
+    ) -> None:
+        dts = AudioStreamInfo(index=1, codec="dts", channels=6, bit_rate=1_509_000, profile="DTS")
+        self.keeping(fitted, 0, dts, mode=AudioMode.KEEP)
+        assert i18n.install(name) == name
+        warning = self.last_warning(fitted)
+        assert "Film" in warning and "1.5" in warning.replace(",", ".")
+        assert "gardé" not in warning and "repassez" not in warning
+
+
 #: Lengths (s) of the two movies of the sample project, and what each says about the disc.
 _SHORT = (1800.0, 1800.0)  # an hour at the peak rate: well inside a BD-25
 _LONG = (10_800.0, 7_200.0)  # five hours: more than even a BD-50 holds at the peak rate
@@ -1213,6 +1308,30 @@ class TestDiscUsage:
         fitted = usage_of(VideoQuality.FIT, 10_000_000)
         assert fitted.size_bound is not None and constant[0].size_bound is not None
         assert fitted.size_bound < constant[0].size_bound
+
+    def test_the_size_follows_the_bit_rate_of_the_ac3_sound(self, sample_project: Project) -> None:
+        """The gauge is computed from the project after every edit: the bit rate of the AC-3
+        sound needs no entry of its own in its menu (``DiscSetting.affects_size`` stays false).
+        """
+        analyze(sample_project, *_SHORT)
+        for title in sample_project.titles:  # every movie has a DTS 5.1, converted to AC-3 5.1
+            assert title.media is not None
+            title.media.audio = [
+                AudioStreamInfo(index=1, codec="dts", channels=6, bit_rate=1_509_000, profile="DTS")
+            ]
+            title.audio_tracks = [TrackSelection(stream_index=1)]
+
+        def bound(rate: Ac3BitRate) -> int:
+            sample_project.disc.ac3_bit_rate = rate
+            size = disc_usage(sample_project, writer=BdmvkitWriter()).size_bound
+            assert size is not None
+            return size
+
+        automatic = bound(Ac3BitRate.AUTO)
+        assert automatic == bound(Ac3BitRate.K448)  # what a 5.1 track always got
+        assert bound(Ac3BitRate.K640) > automatic > bound(Ac3BitRate.K192)
+        rates = [bound(rate) for rate in Ac3BitRate if rate is not Ac3BitRate.AUTO]
+        assert rates == sorted(rates)  # more bit rate, more disc
 
     def test_a_length_not_known_yet_is_unknown(self, sample_project: Project) -> None:
         usage = disc_usage(sample_project, writer=BdmvkitWriter())  # titles never analyzed

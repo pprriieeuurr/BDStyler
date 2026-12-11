@@ -30,6 +30,7 @@ def imports(path: Path) -> Iterator[str]:
 
 def test_the_modules_import_the_standard_library_and_the_plan_only() -> None:
     assert MODULES == [
+        "audio_types",
         "bdparse",
         "expectations",
         "ig_pictures",

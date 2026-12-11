@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from bdstyler.diagnostics.audio_types import ExpectedSound
 from bdstyler.diagnostics.bdparse import Command
 from bdstyler.diagnostics.semantics import (
     ExpectedButton,
@@ -22,6 +23,8 @@ from bdstyler.diagnostics.semantics import (
     check_files,
     failures,
 )
+
+from .audio_types_support import stream_entries
 
 
 # HDMV commands, written from hdmv_insn.h (see test_bdparse.py)
@@ -485,6 +488,78 @@ class TestVideoFormat:
         assert EXPECTED.video is None
         assert [check.text for check in check_disc(EXPECTED, declared)] == plain
         assert not any("video" in text for text in plain)
+
+
+def declare_sounds(disc: dict[str, Any], tracks: list[tuple[int, int]]) -> dict[str, Any]:
+    """``disc`` whose movie declares the sound ``tracks`` in the PlayList, the clip information and
+    the PMT of its clip, as a movie that keeps a DTS track or writes LPCM does.
+    """
+    mpls, clpi, pmt = stream_entries(tracks)
+    streams = disc["playlists"]["00001"]["items"][0]["streams"]
+    first = next(k for k, stream in enumerate(streams) if stream["kind"] == "audio")
+    streams[first : first + 1] = mpls
+    disc["clips"]["00001"]["programs"] = [{"streams": clpi}]
+    disc["streams"]["00001"]["pmt"] = {"crc_ok": True, "streams": pmt}
+    return disc
+
+
+class TestSoundTypes:
+    """The coding types of the sound tracks are judged for a movie whose plan keeps a DTS track or
+    writes LPCM (EXPERIMENTAL), and for no other: the checks of an AC-3 disc are the ones they
+    have always been.
+    """
+
+    TRACKS = [(0x82, 0x61)]
+    SOUNDS = (ExpectedSound(coding=0x82, audio_format=6, rate_code=1),)
+    FILM = dataclasses.replace(EXPECTED.titles[0], audio=1, sounds=SOUNDS)
+    EXPECTED = dataclasses.replace(EXPECTED, titles=(FILM,))
+
+    def test_a_movie_that_declares_its_sound_passes_with_three_more_checks_of_its_own(self) -> None:
+        before = [c.text for c in check_disc(EXPECTED, coherent_disc())]
+        checks = check_disc(self.EXPECTED, declare_sounds(coherent_disc(), self.TRACKS))
+        assert failures(checks) == []
+        added = [check.text for check in checks if check.text not in before]
+        assert [text.split(": sound tracks")[0] for text in added] == [
+            "title 1: MPLS",
+            "title 1: clip 00001 CLPI",
+            "title 1: clip 00001 PMT",
+        ]
+
+    def test_they_come_after_the_counts_of_the_tracks_of_the_same_movie(self) -> None:
+        checks = check_disc(self.EXPECTED, declare_sounds(coherent_disc(), self.TRACKS))
+        texts = [check.text for check in checks]
+        subtitles = texts.index("title 1: 1 subtitle track(s) in the MPLS (expected 1)")
+        sound = next(k for k, text in enumerate(texts) if "title 1: MPLS: sound" in text)
+        assert sound == subtitles + 1 and "clip 00001 PMT: sound" in texts[sound + 2]
+
+    @pytest.mark.parametrize(
+        ("spoil", "place"),
+        [
+            (lambda d: d["streams"]["00001"]["pmt"]["streams"][0].update(type="0x86"), "PMT"),
+            (
+                lambda d: d["clips"]["00001"]["programs"][0]["streams"][0].update(coding="0x80"),
+                "CLPI",
+            ),
+            (lambda d: d["playlists"]["00001"]["items"][0]["streams"][1].update(attr="31"), "MPLS"),
+        ],
+        ids=["pmt", "clpi", "mpls"],
+    )
+    def test_each_place_that_declares_another_sound_is_named(self, spoil: Any, place: str) -> None:
+        disc = declare_sounds(coherent_disc(), self.TRACKS)
+        spoil(disc)
+        [text] = judged(disc, self.EXPECTED)
+        assert f" {place}: sound tracks" in text
+
+    def test_a_movie_that_is_not_judged_has_the_checks_it_always_had(self) -> None:
+        plain = [check.text for check in check_disc(EXPECTED, coherent_disc())]
+        declared = declare_sounds(coherent_disc(), self.TRACKS)
+        assert EXPECTED.titles[0].sounds == ()
+        assert [check.text for check in check_disc(EXPECTED, declared)] == plain
+        assert not any("sound tracks" in text for text in plain)
+
+    def test_only_a_movie_is_judged_never_a_menu(self) -> None:
+        checks = check_disc(self.EXPECTED, declare_sounds(coherent_disc(), self.TRACKS))
+        assert sum("sound tracks" in check.text for check in checks) == 3
 
 
 class TestMemory:

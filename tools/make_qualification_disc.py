@@ -1,7 +1,8 @@
 """Makes the BDStyler qualification disc: test media → project → BDMV → ISO.
 
     .venv\\Scripts\\python tools\\make_qualification_disc.py [--out FOLDER] [--quick] [--draft]
-        [--copy] [--music] [--interlaced | --fields | --cadence {25,29.97} | --video-format 720]
+        [--copy] [--music] [--interlaced | --fields | --cadence {25,29.97} | --video-format 720 |
+        --keep-audio]
 
 Steps:
 
@@ -45,8 +46,10 @@ at that rate (experimental, not tried on a player yet) with two more titles made
 twice the rate, one picture in two dropped or real 1080i fields built (``qualification_cadence.py``
 says how it is judged, checklist K of the sheet); it goes with none of the options above.
 ``--video-format 720``: the same disc as a 1280x720 disc at 50 pictures a second (experimental, not
-tried on a player yet; ``qualification_720.py``, checklist L), alone too. Return code: 0 if all
-the checks pass.
+tried on a player yet; ``qualification_720.py``, checklist L), alone too. ``--keep-audio``: the
+movie has two sound tracks more, a DTS 5.1 and a lossless 5.1 that the disc keeps (the DTS copied,
+the other written as LPCM; experimental, not tried on a player yet; ``qualification_audio.py``,
+checklist M), alone too. Return code: 0 if all the checks pass.
 """
 
 from __future__ import annotations
@@ -72,6 +75,7 @@ from typing import Any
 os.environ.setdefault("QT_QPA_PLATFORM", "windows" if sys.platform == "win32" else "offscreen")
 
 import qualification_720 as hd720_tool
+import qualification_audio as audio_tool
 import qualification_cadence as cadence_tool
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 from qualification_support import (
@@ -212,6 +216,7 @@ def make_media(
     fields: bool = False,
     cadence: cadence_tool.Cadence | None = None,
     video720: bool = False,
+    keep_audio: bool = False,
 ) -> q.QualificationSources:
     """The test media; ``copy``: the bonus encoded the way a Blu-ray wants it (bdmvkit's
     settings, a key picture on its chapter), to be copied onto the disc as it is; ``music``:
@@ -219,7 +224,8 @@ def make_media(
     coded with fields (x264 ``tff``), at the rate of the disc; ``fields`` (with ``interlaced``):
     the disc is at 25 pictures a second, and so are the three movies; ``cadence``: the disc is
     at its rate, the movie and the bonus too, and a fourth movie runs at twice that rate;
-    ``video720``: the movie and the bonus are 1280x720 at 50 pictures a second.
+    ``video720``: the movie and the bonus are 1280x720 at 50 pictures a second;
+    ``keep_audio``: two sound tracks more in the movie, a DTS 5.1 and a lossless 5.1.
     """
     rate, field_rate = (FPS_25_TEXT, FIELDS_50_TEXT) if fields else (FPS, FIELDS)
     if cadence is not None:
@@ -255,13 +261,16 @@ def make_media(
     if video720:  # the bar that judges the 50 pictures a second
         film_graph = hd720_tool.moving(film_graph, spec.film_seconds)
     print("  test movie…", flush=True)
+    more_inputs, more_maps, more_options = (
+        audio_tool.film_arguments(spec.film_seconds, first_input=5) if keep_audio else ([], [], [])
+    )
     run(
         [
             ffmpeg, "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", film_graph,
             *sine(q.FILM_FRENCH_TONE, spec.film_seconds),
             *sine(q.FILM_ENGLISH_TONE, spec.film_seconds, beeps=True),
-            "-i", english.name, "-i", german.name,
-            "-map", "0:v", "-map", "1:a", "-map", "2:a", "-map", "3:s", "-map", "4:s",
+            "-i", english.name, "-i", german.name, *more_inputs,
+            "-map", "0:v", "-map", "1:a", "-map", "2:a", *more_maps, "-map", "3:s", "-map", "4:s",
             "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p",
             "-c:a:0", "ac3", "-b:a:0", "192k", "-ac:a:0", "2",
             "-c:a:1", "aac", "-b:a:1", "384k", "-ac:a:1", "6",
@@ -270,7 +279,7 @@ def make_media(
             "-metadata:s:a:1", "language=eng", "-metadata:s:a:1", "title=English 5.1 · 880 Hz",
             "-metadata:s:s:0", "language=eng", "-metadata:s:s:0", "title=English (texte)",
             "-metadata:s:s:1", "language=ger", "-metadata:s:s:1", "title=Deutsch (PGS)",
-            str(sources.film),
+            *more_options, str(sources.film),
         ],
         cwd=folder,
     )  # fmt: skip
@@ -750,10 +759,10 @@ LANGUAGES = {
 }
 
 
-def check_languages(disc: Path) -> list[Check]:
+def check_languages(disc: Path, languages: dict[str, list[str]] = LANGUAGES) -> list[Check]:
     """Languages declared by each playlist (STN table): the ones the player shows."""
     checks = []
-    for name, wanted in LANGUAGES.items():
+    for name, wanted in languages.items():
         data = (disc / "BDMV" / "PLAYLIST" / name).read_bytes()
         found = [code.decode() for code in re.findall(rb"fre|eng|ger", data)]
         checks.append(
@@ -781,11 +790,14 @@ def check_palettes(read: dict[str, Any]) -> Check:
     )
 
 
-def check_judges(plan: DiscPlan, disc: Path, iso: Path | None) -> list[Check]:
+def check_judges(
+    plan: DiscPlan, disc: Path, iso: Path | None, *, sounds: bool = False
+) -> list[Check]:
     """The independent judges of ``bdstyler.diagnostics``, which share no code with the writer:
     the disc does what the plan asks (titles, chapters, menus, buttons, EP tables, BACKUP), the
     palette of its menus leaves alone the entry that the format keeps transparent, and the image
-    has sound UDF structures."""
+    has sound UDF structures. ``sounds`` (``--keep-audio``): one more check says what the judge
+    found about the coding type of each sound track."""
     read = bdparse.read_disc(disc)
     judged = semantics.check_disc(expectations_from_plan(plan), read)
     failed = semantics.failures(judged)
@@ -798,6 +810,8 @@ def check_judges(plan: DiscPlan, disc: Path, iso: Path | None) -> list[Check]:
         ),
         check_palettes(read),
     ]
+    if sounds:
+        checks.append(audio_tool.check_judged(judged))
     if iso is not None:
         report = udfcheck.check_image(iso)
         found = (
@@ -853,6 +867,7 @@ def write_sheet(
     fields: bool = False,
     cadence: cadence_tool.Cadence | None = None,
     video720: bool = False,
+    keep_audio: bool = False,
 ) -> Path:
     versions = {
         "BDStyler": __version__,
@@ -897,6 +912,8 @@ def write_sheet(
         lines += cadence_tool.banner(cadence)
     elif video720:
         lines += hd720_tool.banner()
+    elif keep_audio:
+        lines += audio_tool.banner()
     elif interlaced:
         lines += [
             "> **Interlaced source** (`--interlaced`, experimental, not tried on a player yet): a"
@@ -946,6 +963,8 @@ def write_sheet(
         lines += [grid(cadence_tool.CADENCE_START, cadence_tool.CADENCE_END), ""]
     elif video720:
         lines += [grid(hd720_tool.START, hd720_tool.END), ""]
+    elif keep_audio:
+        lines += [grid(audio_tool.START, audio_tool.END), ""]
     sheet = out / "fiche-de-test.md"
     sheet.write_text("\n".join(lines), encoding="utf-8")
     return sheet
@@ -977,10 +996,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     cadence_tool.add_arguments(parser)
     hd720_tool.add_arguments(parser)
+    audio_tool.add_arguments(parser)
     args = parser.parse_args(argv)
     cadence = cadence_tool.selected(args)
     video720 = hd720_tool.selected(args)
-    if (why := cadence_tool.refusal(args) or hd720_tool.refusal(args)) is not None:
+    keep_audio = audio_tool.selected(args)
+    why = cadence_tool.refusal(args) or hd720_tool.refusal(args) or audio_tool.refusal(args)
+    if why is not None:
         print(f"ERROR: {why}", file=sys.stderr)
         return 2
     for name in ("copy", "music", "interlaced"):
@@ -1001,6 +1023,8 @@ def main(argv: list[str] | None = None) -> int:
         if out.exists() and any(out.iterdir()):
             raise QualificationError(f"'{out}' is not empty: choose another folder.")
         font = check_prerequisites(("interlace",) if cadence is not None else ())
+        if keep_audio:
+            audio_tool.require_encoders()
         _app = QGuiApplication.instance() or QGuiApplication([])  # kept alive until the end
         if not QFontDatabase.families():
             QFontDatabase.addApplicationFont(str(font))
@@ -1015,6 +1039,7 @@ def main(argv: list[str] | None = None) -> int:
             fields=args.fields,
             cadence=cadence,
             video720=video720,
+            keep_audio=keep_audio,
         )
 
         print("2/4 Project and compilation", flush=True)
@@ -1044,6 +1069,7 @@ def main(argv: list[str] | None = None) -> int:
             cadence_rate=cadence.rate if cadence is not None else None,
             cadence_info=cadence_info,
             video_format=VideoFormat(args.video_format),
+            keep_audio=keep_audio,
         )
         save_project(project, out / "essai.bdstyler")
         disc = out / q.VOLUME_LABEL
@@ -1092,6 +1118,8 @@ def main(argv: list[str] | None = None) -> int:
             checks += cadence_tool.checks(cadence, sources.cadence, stream_dir, disc)
         if video720:
             checks += hd720_tool.checks(disc)
+        if keep_audio:
+            checks += audio_tool.checks(film_clip)
         checks += check_pes(stream_dir)
         checks += check_pg_timing(film_clip, frame)
         checks += check_subtitles(film_clip, bonus_clip)
@@ -1099,8 +1127,11 @@ def main(argv: list[str] | None = None) -> int:
             checks += check_copied_bonus(job.plan, bonus_clip, steps)
         if args.music:
             checks += check_music(job.plan, stream_dir, spec)
-        checks += check_languages(disc)
-        checks += check_judges(job.plan, disc, report.iso.path if report.iso is not None else None)
+        film_languages = {**LANGUAGES, "00001.mpls": audio_tool.FILM_LANGUAGES}
+        checks += check_languages(disc, film_languages if keep_audio else LANGUAGES)
+        checks += check_judges(
+            job.plan, disc, report.iso.path if report.iso is not None else None, sounds=keep_audio
+        )
         if spec is q.FULL:
             more = {"00003": spec.interlaced_seconds} if sources.interlaced else {}
             if cadence is not None:
@@ -1108,6 +1139,8 @@ def main(argv: list[str] | None = None) -> int:
             checks += check_libbluray(disc, spec, disc, more=more)
             if iso is not None:
                 checks += check_libbluray(iso, spec, disc, more=more)
+            if keep_audio:
+                checks.append(audio_tool.check_libbluray(disc))
         if report.iso is not None:
             checks.append(
                 Check(
@@ -1135,6 +1168,7 @@ def main(argv: list[str] | None = None) -> int:
             fields=args.fields,
             cadence=cadence,
             video720=video720,
+            keep_audio=keep_audio,
         )
     except QualificationError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

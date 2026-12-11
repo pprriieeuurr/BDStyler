@@ -199,6 +199,9 @@
     <string name="title_subtitles">Subtitles</string>
     <string name="track_number">Track %1$d</string>
     <string name="track_language">Language</string>
+    <string name="track_sound">Sound on the disc</string>
+    <string name="track_sound_on_disc">On the disc: %1$s</string>
+    <string name="track_sound_experimental">Experimental, not tried on a player yet. The original sound leaves less room for the picture, and a copied sound is not completed with silence.</string>
     <string name="language_undetermined">Undetermined</string>
     <string name="subtitles_at_start">At start</string>
     <string name="subtitles_off">Off</string>
@@ -213,6 +216,7 @@
     <string name="disc_rate">Frame rate</string>
     <string name="disc_subtitle_size">Subtitle size</string>
     <string name="disc_subtitle_color">Subtitle color</string>
+    <string name="disc_ac3_bit_rate">AC-3 bit rate</string>
     <string name="disc_first_play">When the disc starts</string>
     <string name="disc_colors">Colors</string>
     <string name="disc_colors_hint">Touch a color to replace it everywhere in the menus.</string>

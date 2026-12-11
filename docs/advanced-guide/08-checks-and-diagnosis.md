@@ -81,6 +81,34 @@ clip 00002: palette 0 of the buttons defines entries up to 254 (expected: 254 at
 BACKUP/index.bdmv identical to index.bdmv
 ```
 
+### The sound tracks a movie keeps
+
+When a movie keeps a DTS or an LPCM sound (the **Original sound (experimental)** choice of an audio
+track, [Keeping the original sound](02-video-and-audio.md#keeping-the-original-sound-experimental)), the
+judges also read what the disc *says* each of its sound tracks is. They compare it with the plan, track
+by track, for every sound track of that movie, the AC-3 ones included: **three more checks for the
+movie**, one for each place that declares it.
+
+* **the PlayList** (`.mpls`) and **the clip information** (`.clpi`): the PID, the coding type (AC-3,
+  DTS, DTS-HD, LPCM) and the attributes — the channel arrangement and the sampling frequency — of
+  each track. The first sound track is on PID 0x1100, the next ones follow;
+* **the program table of the clip** (the PMT, inside the `.m2ts`): the PID and the stream type of
+  each track. A player reads the type there, among other places, to know which decoder a track needs.
+
+```text
+title 1: MPLS: sound tracks (PID, coding type, attributes) 0x1100 0x81 0x61, 0x1101 0x82 0x61, 0x1102 0x80 0x64 (expected 0x1100 0x81 0x61, 0x1101 0x82 0x61, 0x1102 0x80 0x64)
+title 1: clip 00001 CLPI: sound tracks (PID, coding type, attributes) 0x1100 0x81 0x61, 0x1101 0x82 0x61, 0x1102 0x80 0x64 (expected …)
+title 1: clip 00001 PMT: sound tracks (PID, stream type) 0x1100 0x81, 0x1101 0x82, 0x1102 0x80 (expected …)
+```
+
+Here an AC-3 5.1, a DTS 5.1 and an LPCM 5.1 at 96 kHz: coding types 0x81, 0x82 and 0x80, attributes
+0x61 (a 5.1 sound at 48 kHz) and 0x64 (a 5.1 sound at 96 kHz). A track in the wrong place, a wrong type or
+rate, a missing or an extra track makes the check of that place fail and only that one, and the line
+says what was found and what was expected. These checks only judge what a disc *declares*: that a
+player plays a DTS or an LPCM track is not something they can say (the sound of a kept track is
+experimental and has not been tried on a player). A disc whose sound tracks are all AC-3, which is
+every disc made without that choice, gets none of these checks: its report is the one it always was.
+
 ### The tracks a movie starts with
 
 The judges run the commands of the disc as a player would, registers and conditions included: before any

@@ -25,15 +25,23 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from bdstyler.bdmv.audio_chain import (
+    CODECS,
+    DTS_CODECS,
+    LPCM_RATES,
+    MAX_AC3_BIT_RATE,
+    DtsChoice,
+    LpcmChoice,
+    keep_choice,
+)
+from bdstyler.bdmv.audio_notes import audio_notes
 from bdstyler.bdmv.compliance import (
     SubtitleFormat,
     Verdict,
     check_audio,
     check_copy,
     check_video,
-    describe_audio,
     describe_subtitle,
-    is_lossless,
     subtitle_format,
 )
 from bdstyler.bdmv.disc_format import copy_refusal, format_note
@@ -50,6 +58,7 @@ from bdstyler.models import (
     TERMINOLOGIC_LANGUAGES,
     Action,
     ActionKind,
+    AudioMode,
     AudioStreamInfo,
     BackgroundKind,
     Button,
@@ -160,8 +169,17 @@ class AudioPlan:
 
     ``stream_index`` is the *absolute* ffprobe index of the stream in the source file (the one of
     ``TrackSelection.stream_index``); ``None`` = first audio stream of the file. ``codec`` is the
-    codec *on the disc* (always AC-3 for now); ``copy`` says whether the source stream is kept as
-    is (AC-3 already compliant, see :mod:`bdstyler.bdmv.compliance`) or encoded.
+    codec *on the disc*: ``"ac3"``, ``"lpcm"`` (a lossless source kept, EXPERIMENTAL), or ``"dts"``,
+    ``"dtshd"`` (DTS-HD High Resolution) and ``"dtshd_ma"`` (DTS-HD Master Audio), always copied
+    (EXPERIMENTAL). ``copy`` says whether the source stream is kept as is (an AC-3 already
+    compliant, see :mod:`bdstyler.bdmv.compliance`, or a DTS) or encoded. ``bit_rate`` is what the
+    AC-3 encoder is asked for (bit/s, the ``ac3_bit_rate`` setting of the disc); ``None``: the
+    encoder's own rate (192 kbit/s in stereo, 448 kbit/s from 6 channels), always for a copy.
+    ``sample_rate`` and ``bit_depth`` are the rate and the depth of an LPCM track (what its source
+    has) and the rate of a DTS-HD one; ``source_bps``, the rate that the source file gives of a DTS
+    track (DTS-HD Master Audio: what the room it takes is counted from, see
+    :func:`~bdstyler.bdmv.audio_chain.dts_bps`). A plan that predates a field loads with its
+    default.
     """
 
     codec: str = "ac3"
@@ -169,10 +187,32 @@ class AudioPlan:
     language: str = "und"  # ISO 639-2
     stream_index: int | None = None
     copy: bool = False
+    bit_rate: int | None = None
+    sample_rate: int = 48_000
+    bit_depth: int = 16
+    source_bps: int | None = None
 
     def __post_init__(self) -> None:
         if self.channels < 1:
             raise ValueError(tr("AudioPlan : au moins un canal"))
+        if self.codec not in CODECS:
+            raise ValueError(tr("AudioPlan : codec « {codec} » inconnu").format(codec=self.codec))
+        if self.bit_rate is not None and (
+            self.copy or self.codec != "ac3" or not 0 < self.bit_rate <= MAX_AC3_BIT_RATE
+        ):
+            raise ValueError(
+                tr("AudioPlan : un débit n'existe que pour un AC-3 encodé, de 1 à 640 kb/s")
+            )
+        if (self.codec in DTS_CODECS and not self.copy) or (
+            self.codec == "lpcm"
+            and (self.copy or self.bit_depth not in (16, 24) or self.sample_rate not in LPCM_RATES)
+        ):
+            raise ValueError(
+                tr(
+                    "AudioPlan : un DTS est toujours copié, un LPCM jamais, à 16 ou 24 bits et "
+                    "à 48, 96 ou 192 kHz"
+                )
+            )
 
 
 class SubtitleSource(StrEnum):
@@ -429,7 +469,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         source = title.source_path
         if source is None:  # a slot, planned for the simulation (``slots``): never read
             source = Path(f"{title.id}.mkv")
-        audio, audio_notes = _audio_plans(title)
+        audio, audio_notes = _audio_plans(title, project.disc.ac3_bit_rate.bits_per_second)
         voiced[films[title.id]] = (title.name, _sound_tracks(title, audio))
         subtitles, default_subtitle, subtitle_notes, kept = _subtitle_plans(
             title, films[title.id], video_format.size
@@ -819,8 +859,11 @@ def _copy_bps(title: Title) -> int | None:
     return max(1, round(media.size_bytes * 8 / seconds) - sound)
 
 
-def _audio_plans(title: Title) -> tuple[tuple[AudioPlan, ...], list[Issue]]:
-    """Audio tracks to burn: those the user checked, else the first one of the file."""
+def _audio_plans(title: Title, bit_rate: int | None) -> tuple[tuple[AudioPlan, ...], list[Issue]]:
+    """Audio tracks to burn: those the user checked, else the first one of the file; the ones
+    that are converted to AC-3 at ``bit_rate`` (bit/s, ``None``: the encoder's own), the ones the
+    user asked to keep as they are kept if the format allows it.
+    """
     media_audio: dict[int, AudioStreamInfo] = (
         {stream.index: stream for stream in title.media.audio} if title.media is not None else {}
     )
@@ -837,10 +880,15 @@ def _audio_plans(title: Title) -> tuple[tuple[AudioPlan, ...], list[Issue]]:
             )
         )
     selected = [track for track in title.audio_tracks if track.enabled]
-    chosen: list[tuple[AudioStreamInfo | None, str, int | None]]
+    chosen: list[tuple[AudioStreamInfo | None, str, int | None, AudioMode]]
     if selected:
         chosen = [
-            (media_audio.get(track.stream_index), track.language, track.stream_index)
+            (
+                media_audio.get(track.stream_index),
+                track.language,
+                track.stream_index,
+                track.audio_mode,
+            )
             for track in selected
         ]
     else:  # nothing checked: the first audio track of the file (or silence, if it has none)
@@ -850,41 +898,95 @@ def _audio_plans(title: Title) -> tuple[tuple[AudioPlan, ...], list[Issue]]:
                 first,
                 first.language if first is not None else "und",
                 first.index if first is not None else None,
+                AudioMode.AUTO,
             )
         ]
     plans = []
-    for number, (stream, language, index) in enumerate(chosen, 1):
-        plan = audio_plan_for(stream, language, index)
-        plans.append(plan)
-        if stream is not None and not plan.copy and is_lossless(stream):
-            notes.append(
-                Issue(
-                    Severity.WARNING,
-                    "title.audio_lossy",
-                    tr(
-                        "« {name} » : la piste audio {number} ({audio}) sera convertie en AC-3 "
-                        "{channels} canaux, avec perte."
-                    ).format(
-                        name=title.name,
-                        number=number,
-                        audio=describe_audio(stream),
-                        channels=plan.channels,
-                    ),
-                    title_id=title.id,
-                )
-            )
+    for number, (stream, language, index, mode) in enumerate(chosen, 1):
+        decision = audio_decision(stream, language, index, mode, bit_rate)
+        plans.append(decision.plan)
+        notes += audio_notes(title.id, title.name, number, stream, decision.plan, decision.reason)
     return tuple(plans), notes
 
 
-def audio_plan_for(stream: AudioStreamInfo | None, language: str, index: int | None) -> AudioPlan:
-    """What becomes of a source audio stream: compliant AC-3 copied as is, the rest encoded to
-    AC-3 (5.1 for a source with 6 channels or more, stereo otherwise — unknown source included).
+@dataclass(frozen=True, slots=True)
+class AudioDecision:
+    """What becomes of a source audio track (:func:`audio_decision`), and, when its sound was to
+    be kept and cannot be, why not (a sentence for the user; ``None``: nothing was refused).
+    """
+
+    plan: AudioPlan
+    reason: str | None = None
+
+
+def audio_decision(
+    stream: AudioStreamInfo | None,
+    language: str,
+    index: int | None,
+    mode: AudioMode = AudioMode.AUTO,
+    bit_rate: int | None = None,
+) -> AudioDecision:
+    """What becomes of a source audio stream: compliant AC-3 copied as is; with ``KEEP``
+    (EXPERIMENTAL), a DTS copied, a lossless sound written as LPCM when the format allows it
+    (:func:`~bdstyler.bdmv.audio_chain.keep_choice`); the rest encoded to AC-3 (5.1 for a source
+    with 6 channels or more, stereo otherwise — unknown source included) at ``bit_rate`` (bit/s;
+    ``None``: the encoder's own, which a copy never has). Asked to keep a sound that is converted,
+    the decision says why.
     """
     if stream is not None and stream.codec == "ac3" and check_audio(stream).verdict is Verdict.KEEP:
-        return AudioPlan(
-            codec="ac3", channels=stream.channels, language=language, stream_index=index, copy=True
+        return AudioDecision(
+            AudioPlan(
+                codec="ac3",
+                channels=stream.channels,
+                language=language,
+                stream_index=index,
+                copy=True,
+            )
         )
-    return AudioPlan(channels=_ac3_channels(stream), language=language, stream_index=index)
+    reason = None
+    if mode is AudioMode.KEEP and stream is not None:
+        choice = keep_choice(stream)
+        if isinstance(choice, LpcmChoice):
+            return AudioDecision(
+                AudioPlan(
+                    codec="lpcm",
+                    channels=choice.channels,
+                    language=language,
+                    stream_index=index,
+                    sample_rate=choice.rate,
+                    bit_depth=choice.depth,
+                )
+            )
+        if isinstance(choice, DtsChoice):
+            return AudioDecision(
+                AudioPlan(
+                    codec=choice.codec,
+                    channels=choice.channels,
+                    language=language,
+                    stream_index=index,
+                    copy=True,
+                    sample_rate=choice.rate,
+                    source_bps=stream.bit_rate,
+                )
+            )
+        # a sound with no kept form (AAC, E-AC-3, an AC-3 the disc does not take): the analysis
+        # says what is wrong with it
+        reason = choice.reason if choice is not None else join_list(check_audio(stream).reasons)
+    plan = AudioPlan(
+        channels=_ac3_channels(stream), language=language, stream_index=index, bit_rate=bit_rate
+    )
+    return AudioDecision(plan, reason)
+
+
+def audio_plan_for(
+    stream: AudioStreamInfo | None,
+    language: str,
+    index: int | None,
+    bit_rate: int | None = None,
+    mode: AudioMode = AudioMode.AUTO,
+) -> AudioPlan:
+    """What becomes of a source audio stream, as :func:`audio_decision` decides it."""
+    return audio_decision(stream, language, index, mode, bit_rate).plan
 
 
 def _ac3_channels(stream: AudioStreamInfo | None) -> int:

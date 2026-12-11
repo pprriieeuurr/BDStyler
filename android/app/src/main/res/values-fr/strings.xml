@@ -190,6 +190,9 @@
     <string name="title_subtitles">Sous-titres</string>
     <string name="track_number">Piste %1$d</string>
     <string name="track_language">Langue</string>
+    <string name="track_sound">Son sur le disque</string>
+    <string name="track_sound_on_disc">Sur le disque : %1$s</string>
+    <string name="track_sound_experimental">Expérimental, pas encore essayé sur une platine. Le son d’origine laisse moins de place à l’image, et un son copié n’est pas complété par du silence.</string>
     <string name="language_undetermined">Indéterminée</string>
     <string name="subtitles_at_start">Au lancement</string>
     <string name="subtitles_off">Désactivés</string>
@@ -204,6 +207,7 @@
     <string name="disc_rate">Cadence</string>
     <string name="disc_subtitle_size">Taille des sous-titres</string>
     <string name="disc_subtitle_color">Couleur des sous-titres</string>
+    <string name="disc_ac3_bit_rate">Débit AC-3</string>
     <string name="disc_first_play">Au démarrage du disque</string>
     <string name="disc_colors">Couleurs</string>
     <string name="disc_colors_hint">Touchez une couleur pour la remplacer partout dans les menus.</string>

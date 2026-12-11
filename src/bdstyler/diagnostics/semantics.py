@@ -27,6 +27,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from bdstyler.diagnostics.audio_types import ExpectedSound, check_sounds
 from bdstyler.diagnostics.bdparse import Command, Instruction, immediate_operands, stream_setting
 from bdstyler.diagnostics.video_format import Video, check_video_format
 
@@ -85,7 +86,10 @@ class ExpectedTitle:
     """A movie: its chapters, audio and subtitle tracks, and where its end leads.
 
     ``end``: a destination as for :class:`ExpectedButton`, or ``"stop"``. ``default_subtitle``:
-    the subtitle track shown when the movie starts (``None``: subtitles off).
+    the subtitle track shown when the movie starts (``None``: subtitles off). ``audio`` is the
+    number of sound tracks; ``sounds`` says what each one is, as the PMT, the clip information
+    and the PlayList must declare it (:mod:`.audio_types`), for a movie that keeps a DTS track
+    or writes LPCM (EXPERIMENTAL) and for no other: empty, its sound is not judged further.
     """
 
     name: str
@@ -94,6 +98,7 @@ class ExpectedTitle:
     subtitles: int = 0
     default_subtitle: int | None = None
     end: str | None = None
+    sounds: tuple[ExpectedSound, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -451,6 +456,9 @@ class _Judge(_Files):
                 f"title {number}: {kinds.count('pg')} subtitle track(s) in the MPLS "
                 f"(expected {title.subtitles})",
             )
+            if title.sounds:
+                for ok, text in check_sounds(number, title.sounds, self.disc, playlist):
+                    self.check(ok, text)
 
     def check_start(self, number: int, title: ExpectedTitle) -> None:
         """The subtitles a movie starts with before any choice: its object, run up to its

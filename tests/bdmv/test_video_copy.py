@@ -152,6 +152,28 @@ class TestProblems:
         problems = copy_problems(scan_of(avc, tmp_path, sps=avc.Sps(**changes).nal()), FPS_23_976)
         assert any(expected in problem for problem in problems), problems
 
+    def test_the_peak_rate_is_held_to_40_mbit_unless_a_kept_sound_takes_room(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """A peak of 38 Mbit/s is within the 40 of a default disc and not within the 36.6 that is
+        left beside a kept 27.648 Mbit/s LPCM track; the text says which limit it is held to.
+        """
+        scan = scan_of(avc, tmp_path, sps=avc.Sps(nal_hrd=((38_000_000, 30_000_000, False),)).nal())
+        assert copy_problems(scan, FPS_23_976) == []
+        assert copy_problems(scan, FPS_23_976, 40_000_000) == []
+        assert copy_problems(scan, FPS_23_976, 36_600_000) == [
+            "débit de crête de 38.0 Mbit/s annoncé (36.6 au plus avec le son gardé tel quel)"
+        ]
+
+    def test_a_peak_above_40_mbit_keeps_its_own_words_whatever_the_limit_says(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        scan = scan_of(avc, tmp_path, sps=avc.Sps(nal_hrd=((48_000_000, 30_000_000, False),)).nal())
+        assert copy_problems(scan, FPS_23_976) == [
+            "débit de crête de 48.0 Mbit/s annoncé (40 au plus)"
+        ]
+        assert copy_problems(scan, FPS_23_976, 40_000_000) == copy_problems(scan, FPS_23_976)
+
     def test_the_frame_rate_of_the_disc_is_the_one_expected(
         self, avc: SimpleNamespace, tmp_path: Path
     ) -> None:

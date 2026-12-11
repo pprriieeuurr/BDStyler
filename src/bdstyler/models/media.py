@@ -147,6 +147,13 @@ class AudioStreamInfo:
     title: str = ""
     #: Codec variant according to ffprobe: "DTS-HD MA", "DTS-HD HRA", "DTS", "LC" (AAC)…
     profile: str | None = None
+    #: Bits of a sample of the original sound (16, 24…), when the file says it: what keeping a
+    #: lossless track as LPCM needs. ``None``: not said, or the analysis predates it (schema 5,
+    #: optional: analyze the file again).
+    bit_depth: int | None = None
+    #: Name that ffprobe gives the arrangement of the channels ("stereo", "5.1(side)", "7.1"…);
+    #: ``None``: it says none ("unknown"), or the analysis predates it.
+    channel_layout: str | None = None
 
     def __post_init__(self) -> None:
         # The analysis never gives less (encoders/ffprobe.py); a project file could.

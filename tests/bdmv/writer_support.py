@@ -19,8 +19,8 @@ from typing import Any, ClassVar
 import pytest
 
 from bdstyler.bdmv import bdmvkit_writer
-from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
-from bdstyler.bdmv.plan import DiscPlan, compile_project
+from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter, _clip_command, _ClipJob, _ClipSubtitle
+from bdstyler.bdmv.plan import AudioPlan, DiscPlan, TitlePlan, compile_project
 from bdstyler.encoders.ffmpeg import FfmpegError
 from bdstyler.models import (
     FPS_50,
@@ -114,12 +114,12 @@ def media(
     *,
     seconds: float = 1800.0,
     video_seconds: float | None = None,
-    audio: Sequence[int] = (1, 2),
+    audio: Sequence[int | AudioStreamInfo] = (1, 2),
     video: int | None = 0,
     pgs: Sequence[int] = (),
 ) -> MediaInfo:
-    """Simulated analysis: by default one video (stream 0) and two audio streams (index 1 and 2);
-    ``pgs``: indexes of PGS subtitle streams.
+    """Simulated analysis: by default one video (stream 0) and two audio streams (index 1 and 2),
+    or the ``AudioStreamInfo`` that ``audio`` gives; ``pgs``: indexes of PGS subtitle streams.
     """
     return MediaInfo(
         path=source,
@@ -132,7 +132,10 @@ def media(
             if video is not None
             else None
         ),
-        audio=[AudioStreamInfo(index=index) for index in audio],
+        audio=[
+            index if isinstance(index, AudioStreamInfo) else AudioStreamInfo(index=index)
+            for index in audio
+        ],
         subtitles=[SubtitleStreamInfo(index=index, codec="hdmv_pgs_subtitle") for index in pgs],
     )
 
@@ -218,7 +221,8 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
         "-maxrate", str(max_bps), "-keys", ",".join(f"{time:g}" for time in keys),
     ]  # fmt: skip
     encode.audio_args = lambda codec="ac3", channels=2, k=0, bitrate=None: [  # type: ignore[attr-defined]
-        f"-c:a:{k}", codec, f"-ac:a:{k}", str(channels),
+        f"-c:a:{k}", codec, *([f"-b:a:{k}", str(bitrate)] if bitrate else []),
+        f"-ac:a:{k}", str(channels),
     ]  # fmt: skip
     formats = ModuleType("bdmvkit.formats")
     formats.VIDEO_PID, formats.AUDIO_PID, formats.PMT_PID = 0x1011, 0x1100, 0x0100  # type: ignore[attr-defined]
@@ -282,6 +286,54 @@ def prepared(tmp_path: Path, sample_project: Project) -> Prepared:
             (assets / name).parent.mkdir(parents=True, exist_ok=True)
             (assets / name).write_bytes(b"png")
     return Prepared(sample_project, plan, assets, tmp_path / "disc")
+
+
+def real_clip_command(
+    tracks: Sequence[Any],
+    *,
+    draft: bool = False,
+    subtitles: tuple[_ClipSubtitle, ...] = (),
+    video_bps: int | None = None,
+    high: bool = False,
+    audio: Sequence[AudioPlan] = (),
+    fps: tuple[int, int] = (24000, 1001),
+    video_format: VideoFormat = VideoFormat.HD_1080,
+) -> list[str]:
+    """The command of the writer for a clip of 59.5 s with ``tracks`` (``_ClipTrack``), made with
+    the real ``bdmvkit.encode`` and ``bdmvkit.formats`` (the test is skipped without them).
+    ``audio``: the sound of its title in the plan, which the peak rate of the picture follows.
+    """
+    encode = pytest.importorskip("bdmvkit.encode")
+    formats = pytest.importorskip("bdmvkit.formats")
+    title = TitlePlan(
+        number=1, source_id="t", name="Film", source=Path("film.mkv"),
+        chapters=(0.0, 600.0), audio=tuple(audio),
+    )  # fmt: skip
+    job = _ClipJob(
+        title=title, video_stream=0, tracks=tuple(tracks), duration_s=59.5, subtitles=subtitles,
+        video_bps=video_bps,
+    )  # fmt: skip
+    return _clip_command(
+        encode, formats, "ffmpeg", job, Path("out.m2ts"), fps=fps, draft=draft, high=high,
+        video_format=video_format,
+    )  # fmt: skip
+
+
+def with_sound(prepared: Prepared, *tracks: AudioPlan) -> DiscPlan:
+    """The plan of ``prepared`` with ``tracks`` as the sound of its first movie."""
+    film, bonus = prepared.plan.titles
+    return dataclasses.replace(
+        prepared.plan, titles=(dataclasses.replace(film, audio=tracks), bonus)
+    )
+
+
+def sized(plan: DiscPlan, sound: tuple[AudioPlan, ...], *durations: float) -> DiscPlan:
+    """``plan`` with each movie as long as the matching duration, and ``sound`` as its audio."""
+    titles = tuple(
+        dataclasses.replace(title, duration_s=seconds, audio=sound, subtitles=())
+        for title, seconds in zip(plan.titles, durations, strict=True)
+    )
+    return dataclasses.replace(plan, titles=titles)
 
 
 def work_dirs(out: Path) -> list[Path]:

@@ -1,0 +1,474 @@
+"""What a source sound can stay as on the disc: the rules of ``bdstyler.bdmv.audio_chain`` for the
+LPCM tracks (lossless sources) and the DTS ones, their rates, their ffmpeg arguments, their words.
+"""
+
+from __future__ import annotations
+
+import importlib
+from typing import Any
+
+import pytest
+
+from bdstyler.bdmv import audio_chain
+from bdstyler.bdmv.audio_chain import (
+    DtsChoice,
+    LpcmChoice,
+    Refusal,
+    changed_sound,
+    declared_track,
+    describe,
+    describe_briefly,
+    dts_bps,
+    dts_coding,
+    dts_decision,
+    dts_rates,
+    is_dts_ma,
+    keep_choice,
+    lpcm_args,
+    lpcm_bps,
+    lpcm_decision,
+    lpcm_slots,
+    sound_name,
+)
+from bdstyler.bdmv.plan import AudioPlan
+from bdstyler.models import AudioStreamInfo
+
+
+def lossless(**changes: Any) -> AudioStreamInfo:
+    """A FLAC 5.1 of 24 bits at 48 kHz, by default."""
+    fields: dict[str, Any] = {
+        "index": 1,
+        "codec": "flac",
+        "channels": 6,
+        "sample_rate": 48_000,
+        "bit_depth": 24,
+        "channel_layout": "5.1(side)",
+    }
+    return AudioStreamInfo(**{**fields, **changes})
+
+
+def dts(profile: str | None = "DTS", **changes: Any) -> AudioStreamInfo:
+    """A DTS 5.1 at 48 kHz, by default."""
+    fields: dict[str, Any] = {
+        "index": 1,
+        "codec": "dts",
+        "profile": profile,
+        "channels": 6,
+        "sample_rate": 48_000,
+    }
+    return AudioStreamInfo(**{**fields, **changes})
+
+
+def chosen(stream: AudioStreamInfo) -> LpcmChoice:
+    choice = lpcm_decision(stream)
+    assert isinstance(choice, LpcmChoice), choice
+    return choice
+
+
+def refused(stream: AudioStreamInfo) -> str:
+    choice = lpcm_decision(stream)
+    assert isinstance(choice, Refusal), choice
+    return choice.reason
+
+
+#: Every arrangement of channels that ffmpeg's ``pcm_bluray`` writes exactly (the measure is in
+#: ``tests/integration/test_audio_keep.py``): ffprobe's name and its number of channels.
+ACCEPTED_LAYOUTS = [
+    ("stereo", 2),
+    ("3.0", 3),
+    ("3.0(back)", 3),
+    ("4.0", 4),
+    ("quad", 4),
+    ("quad(side)", 4),
+    ("5.0(side)", 5),
+    ("5.1", 6),
+    ("5.1(side)", 6),
+    ("7.0", 7),
+    ("7.1", 8),
+]
+#: Those it loses a channel of, remixes, or heads with an assignment that is not the track's:
+#: ffprobe's names, from the layouts that ffmpeg 6.1.1 knows.
+REFUSED_LAYOUTS = [
+    ("mono", 1),
+    ("2.1", 3),
+    ("3.1", 4),
+    ("4.1", 5),
+    ("5.0", 5),  # the one with the back channels: ffmpeg has no "5.0(back)"
+    ("6.0", 6),
+    ("6.0(front)", 6),
+    ("hexagonal", 6),
+    ("6.1", 7),
+    ("6.1(back)", 7),
+    ("6.1(front)", 7),
+    ("7.0(front)", 7),
+    ("7.1(wide)", 8),
+    ("7.1(wide-side)", 8),
+    ("5.1.2", 8),
+]
+
+
+class TestLpcmChannels:
+    @pytest.mark.parametrize(("layout", "channels"), ACCEPTED_LAYOUTS)
+    @pytest.mark.parametrize("rate", [48_000, 96_000])
+    @pytest.mark.parametrize("depth", [16, 24])
+    def test_the_layouts_that_pcm_bluray_writes_exactly_are_kept(
+        self, layout: str, channels: int, rate: int, depth: int
+    ) -> None:
+        stream = lossless(
+            channel_layout=layout, channels=channels, sample_rate=rate, bit_depth=depth
+        )
+        if (channels, depth) == (8, 24):  # the one refusal of the table: TestLpcmDepth
+            assert isinstance(lpcm_decision(stream), Refusal)
+        else:
+            assert chosen(stream) == LpcmChoice(channels, rate, depth)
+
+    @pytest.mark.parametrize(("layout", "channels"), REFUSED_LAYOUTS)
+    def test_the_other_layouts_are_refused_whatever_their_number_of_channels(
+        self, layout: str, channels: int
+    ) -> None:
+        reason = refused(lossless(channel_layout=layout, channels=channels, bit_depth=16))
+        assert f"« {layout} »" in reason or "mono" in reason
+
+    def test_mono_is_refused_because_the_disc_would_call_it_stereo(self) -> None:
+        for layout in ("mono", None):
+            assert "mono" in refused(lossless(channels=1, channel_layout=layout, bit_depth=16))
+
+    @pytest.mark.parametrize("channels", [2, 6, 8])
+    def test_a_file_that_names_no_layout_is_kept_for_the_counts_that_have_one_usual_layout(
+        self, channels: int
+    ) -> None:
+        stream = lossless(channels=channels, channel_layout=None, bit_depth=16)
+        assert chosen(stream) == LpcmChoice(channels, 48_000, 16)
+
+    @pytest.mark.parametrize("channels", [3, 4, 5, 7])
+    def test_it_is_refused_for_the_counts_that_ffmpeg_would_guess(self, channels: int) -> None:
+        reason = refused(lossless(channels=channels, channel_layout=None, bit_depth=16))
+        assert f"{channels} canaux sans disposition connue" in reason
+
+
+class TestLpcmRate:
+    @pytest.mark.parametrize("rate", [48_000, 96_000, 192_000])
+    def test_the_rates_of_the_disc_are_kept_as_they_are(self, rate: int) -> None:
+        assert chosen(lossless(sample_rate=rate)).rate == rate
+
+    @pytest.mark.parametrize("rate", [8_000, 32_000, 44_100, 88_200, 176_400, 384_000])
+    def test_the_others_are_refused_not_resampled(self, rate: int) -> None:
+        assert f"{rate / 1000:g} kHz" in refused(lossless(sample_rate=rate))
+
+    def test_six_slots_at_192_khz_and_24_bits_are_the_most_the_disc_carries(self) -> None:
+        stream = lossless(sample_rate=192_000, bit_depth=24)
+        assert chosen(stream) == LpcmChoice(6, 192_000, 24)
+        assert lpcm_bps(6, 192_000, 24) == 27_648_000  # the Blu-ray limit, exactly
+
+    @pytest.mark.parametrize(("layout", "channels"), [("7.0", 7), ("7.1", 8)])
+    def test_eight_slots_at_192_khz_are_refused(self, layout: str, channels: int) -> None:
+        stream = lossless(
+            channel_layout=layout, channels=channels, sample_rate=192_000, bit_depth=16
+        )
+        assert "192 kHz" in refused(stream) and "6 au plus" in refused(stream)
+
+    def test_odd_counts_take_the_slot_of_the_even_one(self) -> None:
+        """3 and 5 channels have 4 and 6 slots: 5.0(side) at 192 kHz is within 6 slots."""
+        assert chosen(lossless(channel_layout="5.0(side)", channels=5, sample_rate=192_000))
+        assert "192 kHz" in refused(
+            lossless(channel_layout="7.0", channels=7, sample_rate=192_000, bit_depth=16)
+        )
+
+    def test_every_track_that_is_kept_fits_in_the_limit_of_the_disc(self) -> None:
+        for layout, channels in ACCEPTED_LAYOUTS:
+            for rate in audio_chain.LPCM_RATES:
+                for depth in (16, 24):
+                    stream = lossless(
+                        channel_layout=layout, channels=channels, sample_rate=rate, bit_depth=depth
+                    )
+                    choice = lpcm_decision(stream)
+                    if isinstance(choice, LpcmChoice):
+                        assert lpcm_bps(choice.channels, choice.rate, choice.depth) <= 27_648_000
+
+
+class TestLpcmDepth:
+    @pytest.mark.parametrize(
+        ("bits", "depth"), [(8, 16), (12, 16), (16, 16), (17, 24), (20, 24), (24, 24)]
+    )
+    def test_the_depth_is_16_up_to_16_bits_and_24_above(self, bits: int, depth: int) -> None:
+        assert chosen(lossless(bit_depth=bits)).depth == depth
+
+    @pytest.mark.parametrize("bits", [25, 32])
+    def test_more_than_24_bits_is_refused(self, bits: int) -> None:
+        assert f"{bits} bits" in refused(lossless(bit_depth=bits))
+
+    def test_a_depth_the_file_does_not_say_is_refused_with_the_way_out(self) -> None:
+        assert "analysez de nouveau" in refused(lossless(bit_depth=None))
+
+    @pytest.mark.parametrize("bits", [None, 32])  # ffprobe says 32 for pcm_f32le
+    def test_floating_point_samples_are_refused_for_what_they_are(self, bits: int | None) -> None:
+        reason = refused(lossless(codec="pcm_f32le", bit_depth=bits))
+        assert "virgule flottante" in reason and "analysez" not in reason
+
+    def test_seven_one_at_24_bits_is_refused_because_ffmpeg_writes_wrong_samples(self) -> None:
+        stream = lossless(channel_layout="7.1", channels=8)
+        assert "pcm_bluray" in refused(stream) and "7.1 en 24 bits" in refused(stream)
+        for bits in (17, 20):  # it is the depth of the track, not the depth of the source
+            assert "7.1 en 24 bits" in refused(
+                lossless(channel_layout="7.1", channels=8, bit_depth=bits)
+            )
+
+    def test_seven_one_at_16_bits_is_kept(self) -> None:
+        stream = lossless(channel_layout="7.1", channels=8, bit_depth=16, sample_rate=96_000)
+        assert chosen(stream) == LpcmChoice(8, 96_000, 16)
+
+    def test_seven_zero_at_24_bits_is_kept(self) -> None:
+        """Its 7 channels are written correctly: the encoder's fault is the 8-channel path."""
+        assert chosen(lossless(channel_layout="7.0", channels=7)) == LpcmChoice(7, 48_000, 24)
+
+
+class TestLpcmNumbers:
+    @pytest.mark.parametrize(
+        ("channels", "slots"), [(1, 2), (2, 2), (3, 4), (4, 4), (5, 6), (6, 6), (7, 8), (8, 8)]
+    )
+    def test_the_slots_are_the_channels_rounded_up_to_even(self, channels: int, slots: int) -> None:
+        assert lpcm_slots(channels) == slots
+
+    def test_the_rate_of_a_track_is_its_slots_by_its_rate_by_its_depth(self) -> None:
+        assert lpcm_bps(6, 48_000, 24) == 6_912_000
+        assert lpcm_bps(3, 48_000, 24) == 4_608_000  # 3 channels count for 4 slots
+        assert lpcm_bps(2, 48_000, 16) == 1_536_000  # the stereo that bdmvkit writes
+
+    def test_the_arguments_of_ffmpeg_for_16_and_24_bits_do_not_ask_for_channels(self) -> None:
+        assert lpcm_args(0, 16, 48_000) == [
+            "-c:a:0", "pcm_bluray", "-sample_fmt:a:0", "s16", "-ar:a:0", "48000",
+        ]  # fmt: skip
+        assert lpcm_args(2, 24, 96_000) == [
+            "-c:a:2", "pcm_bluray", "-sample_fmt:a:2", "s32", "-ar:a:2", "96000",
+        ]  # fmt: skip
+        assert not any(arg.startswith("-ac") for arg in lpcm_args(1, 24, 192_000))
+
+
+class TestDts:
+    @pytest.mark.parametrize(
+        ("profile", "codec"),
+        [
+            ("DTS", "dts"),
+            ("DTS-ES", "dts"),
+            ("DTS-HD HRA", "dtshd"),
+            ("DTS-HD MA", "dtshd_ma"),
+            ("DTS-HD MA + DTS:X", "dtshd_ma"),
+            ("DTS-HD MA + DTS:X IMAX", "dtshd_ma"),
+        ],
+    )
+    def test_each_profile_is_declared_as_its_own_codec(self, profile: str, codec: str) -> None:
+        assert dts_coding(profile) == codec
+        assert dts_decision(dts(profile)) == DtsChoice(codec, 6, 48_000)
+
+    @pytest.mark.parametrize("profile", [None, "DTS Express", "DTS 96/24", "DTS-HD", "dts", ""])
+    def test_what_the_disc_cannot_declare_has_no_codec(self, profile: str | None) -> None:
+        assert dts_coding(profile) is None
+
+    def test_a_profile_that_ffprobe_does_not_give_asks_for_a_new_analysis(self) -> None:
+        choice = dts_decision(dts(None))
+        assert isinstance(choice, Refusal) and "analysez de nouveau" in choice.reason
+
+    @pytest.mark.parametrize(
+        ("profile", "fragment"),
+        [("DTS Express", "DTS Express"), ("DTS 96/24", "DTS 96/24"), ("DTS-HD", "« DTS-HD »")],
+    )
+    def test_express_and_the_unknown_are_refused_by_name(self, profile: str, fragment: str) -> None:
+        choice = dts_decision(dts(profile))
+        assert isinstance(choice, Refusal) and fragment in choice.reason
+
+    @pytest.mark.parametrize("rate", [96_000, 192_000, 44_100])
+    @pytest.mark.parametrize("profile", ["DTS", "DTS-ES"])
+    def test_a_dts_without_extension_stays_at_48_khz(self, profile: str, rate: int) -> None:
+        choice = dts_decision(dts(profile, sample_rate=rate))
+        assert isinstance(choice, Refusal) and f"{rate / 1000:g} kHz" in choice.reason
+        assert dts_rates(profile) == frozenset({48_000})
+
+    @pytest.mark.parametrize("rate", [48_000, 96_000, 192_000])
+    @pytest.mark.parametrize("profile", ["DTS-HD HRA", "DTS-HD MA"])
+    def test_dts_hd_goes_to_96_and_192_khz(self, profile: str, rate: int) -> None:
+        choice = dts_decision(dts(profile, sample_rate=rate))
+        assert isinstance(choice, DtsChoice) and choice.rate == rate
+
+    def test_dts_hd_at_another_rate_is_refused(self) -> None:
+        choice = dts_decision(dts("DTS-HD MA", sample_rate=44_100))
+        assert isinstance(choice, Refusal) and "48, 96 ou 192 kHz" in choice.reason
+
+    def test_eight_channels_are_the_most(self) -> None:
+        assert isinstance(dts_decision(dts("DTS-HD MA", channels=8)), DtsChoice)
+        choice = dts_decision(dts("DTS-HD MA", channels=9))
+        assert isinstance(choice, Refusal) and "9 canaux" in choice.reason
+
+    def test_master_audio_is_one_predicate_for_every_part_of_the_plan(self) -> None:
+        names = ["DTS-HD MA", "DTS-HD MA + DTS:X", "DTS-HD MA + DTS:X IMAX"]
+        assert [is_dts_ma(name) for name in names] == [True] * 3
+        assert [
+            is_dts_ma(name) for name in ("DTS-HD HRA", "DTS", "DTS-ES", "DTS Express", None)
+        ] == [False] * 5
+
+    def test_what_a_copy_counts_for_on_the_disc(self) -> None:
+        assert dts_bps("dts") == 1_536_000
+        assert dts_bps("dtshd") == 6_000_000
+        assert dts_bps("dtshd_ma") == 24_500_000  # the bound, when the file gives no rate
+        assert dts_bps("dtshd_ma", 3_000_000) == 4_500_000  # its average, and a peak above it
+        assert dts_bps("dtshd_ma", 20_000_000) == 24_500_000  # never above the bound
+        assert dts_bps("dts", 768_000) == 1_536_000 and dts_bps("dtshd", 1_000_000) == 6_000_000
+
+    def test_a_dts_plan_takes_the_room_of_its_codec(self) -> None:
+        plan = AudioPlan(codec="dtshd_ma", channels=8, copy=True, source_bps=2_000_000)
+        assert audio_chain.audio_bps(plan) == 3_000_000
+
+
+class TestWhatIsKept:
+    @pytest.mark.parametrize("codec", ["truehd", "mlp", "flac", "alac", "pcm_s16le", "pcm_s24le"])
+    def test_a_lossless_source_goes_through_the_lpcm_rules(self, codec: str) -> None:
+        assert isinstance(keep_choice(lossless(codec=codec)), LpcmChoice)
+        assert isinstance(keep_choice(lossless(codec=codec, channels=1)), Refusal)
+
+    def test_dts_goes_through_the_dts_rules(self) -> None:
+        assert keep_choice(dts("DTS-HD MA")) == DtsChoice("dtshd_ma", 6, 48_000)
+        assert isinstance(keep_choice(dts("DTS Express")), Refusal)
+
+    @pytest.mark.parametrize("codec", ["ac3", "eac3", "aac", "mp3", "opus", "vorbis"])
+    def test_the_rest_has_no_kept_form(self, codec: str) -> None:
+        assert keep_choice(lossless(codec=codec)) is None
+
+
+class TestAgreementWithBdmvkit:
+    """What the rules keep is what ``bdmvkit`` takes (it declares the track, and re-types a DTS
+    one): the rates it accepts, and the ones it refuses.
+    """
+
+    @pytest.fixture
+    def formats(self) -> Any:
+        return pytest.importorskip("bdmvkit.formats")
+
+    def test_every_rate_that_is_kept_has_a_code_in_the_attributes(self, formats: Any) -> None:
+        for rate in audio_chain.LPCM_RATES:
+            assert formats.rate_code(formats.CODING_LPCM, rate) == formats.RATE_CODES[rate]
+            for profile in ("DTS-HD HRA", "DTS-HD MA"):
+                codec = dts_coding(profile)
+                assert formats.rate_code(formats.CODECS[codec or ""], rate)
+
+    @pytest.mark.parametrize("rate", [96_000, 192_000])
+    def test_a_dts_core_above_48_khz_is_what_bdmvkit_refuses(self, formats: Any, rate: int) -> None:
+        kit = importlib.import_module("bdmvkit")
+        with pytest.raises(kit.BdmvError, match="only LPCM and DTS-HD"):
+            formats.rate_code(formats.CODING_DTS, rate)
+        assert isinstance(dts_decision(dts("DTS", sample_rate=rate)), Refusal)
+
+    def test_the_codecs_of_the_chain_are_those_of_bdmvkit(self, formats: Any) -> None:
+        assert set(audio_chain.CODECS) == set(formats.CODECS)
+        assert set(audio_chain.DTS_CODECS) == {"dts", "dtshd", "dtshd_ma"}
+
+    def test_an_lpcm_track_is_declared_multichannel_from_three_channels(self) -> None:
+        """What ``bdmvkit.playlist._audio_attr`` writes: the format nibble is 6 from 3 channels,
+        3 for one or two — which is why a mono track is not kept.
+        """
+        playlist = pytest.importorskip("bdmvkit.playlist")
+        formats = pytest.importorskip("bdmvkit.formats")
+        lpcm = formats.CODING_LPCM
+        stereo = playlist._audio_attr((lpcm, 2, "eng"))
+        surround = playlist._audio_attr((lpcm, 6, "eng", 96_000))
+        assert (stereo[1] >> 4, surround[1] >> 4) == (3, 6)
+        assert playlist._audio_attr((lpcm, 1, "eng"))[1] >> 4 == 3  # mono is declared stereo
+
+
+class TestDeclaredTrack:
+    def test_a_track_at_48_khz_is_declared_as_it_always_was(self) -> None:
+        assert declared_track(AudioPlan(channels=2, language="eng")) == ("ac3", 2, "eng")
+        assert declared_track(AudioPlan(channels=6, language="fre", copy=True)) == ("ac3", 6, "fre")
+        assert declared_track(AudioPlan(codec="dts", channels=6, language="eng", copy=True)) == (
+            "dts",
+            6,
+            "eng",
+        )
+
+    def test_a_track_at_another_rate_gives_its_rate(self) -> None:
+        plan = AudioPlan(codec="lpcm", channels=6, language="eng", sample_rate=96_000, bit_depth=24)
+        assert declared_track(plan) == ("lpcm", 6, "eng", 96_000)
+        hd = AudioPlan(codec="dtshd_ma", channels=8, language="fre", sample_rate=192_000, copy=True)
+        assert declared_track(hd) == ("dtshd_ma", 8, "fre", 192_000)
+
+
+class TestWords:
+    def test_a_track_is_named_by_its_codec_and_its_layout(self) -> None:
+        assert sound_name(AudioPlan(channels=6)) == "AC-3 5.1"
+        assert sound_name(AudioPlan(codec="dts", channels=6, copy=True)) == "DTS 5.1"
+        assert sound_name(AudioPlan(codec="dtshd", channels=8, copy=True)) == "DTS-HD HRA 7.1"
+        assert sound_name(AudioPlan(codec="dtshd_ma", channels=6, copy=True)) == "DTS-HD MA 5.1"
+        lpcm = AudioPlan(codec="lpcm", channels=6, bit_depth=24, sample_rate=96_000)
+        assert sound_name(lpcm) == "LPCM 5.1 24 bits 96 kHz"
+
+    def test_the_two_texts_of_a_default_disc_stay_what_they_were(self) -> None:
+        assert describe(AudioPlan(channels=2, copy=True)) == "copiée"
+        assert describe(AudioPlan(channels=6, copy=True)) == "copiée"
+        assert describe(AudioPlan(channels=6)) == "AC-3 5.1"
+        assert describe(AudioPlan(channels=2)) == "AC-3 stéréo"
+
+    def test_a_kept_sound_says_what_it_is(self) -> None:
+        assert describe(AudioPlan(codec="dts", channels=6, copy=True)) == "DTS 5.1 copiée"
+        lpcm = AudioPlan(codec="lpcm", channels=6, bit_depth=24)
+        assert describe(lpcm) == "LPCM 5.1 24 bits 48 kHz"
+
+    def test_an_encoded_track_says_its_rate_when_the_plan_asks_for_one(self) -> None:
+        assert describe(AudioPlan(channels=6, bit_rate=384_000)) == "AC-3 5.1 384 kb/s"
+
+    def test_the_column_of_the_narrow_panel_says_it_in_a_few_words(self) -> None:
+        """The title panel is 310 px wide at its narrowest: the layout of a DTS track, the depth
+        and the rate of an LPCM one are in the tooltip of the cell (``sound_name``), not in it.
+        """
+        assert describe_briefly(AudioPlan(channels=2, copy=True)) == "copiée"
+        assert describe_briefly(AudioPlan(channels=6)) == "AC-3 5.1"
+        assert describe_briefly(AudioPlan(channels=2)) == "AC-3 stéréo"
+        # a DTS track is copied: like the AC-3 one that is copied, it says nothing of its layout
+        assert describe_briefly(AudioPlan(codec="dts", channels=6, copy=True)) == "DTS"
+        assert describe_briefly(AudioPlan(codec="dtshd", channels=8, copy=True)) == "DTS-HD HRA"
+        assert describe_briefly(AudioPlan(codec="dtshd_ma", channels=8, copy=True)) == "DTS-HD MA"
+        lpcm = AudioPlan(codec="lpcm", channels=6, bit_depth=24, sample_rate=96_000)
+        assert describe_briefly(lpcm) == "LPCM 5.1"
+        assert describe_briefly(AudioPlan(codec="lpcm", channels=2, bit_depth=16)) == "LPCM stéréo"
+
+    def test_that_text_does_not_carry_the_bit_rate_of_the_disc(self) -> None:
+        assert describe_briefly(AudioPlan(channels=6, bit_rate=384_000)) == "AC-3 5.1"
+        assert describe(AudioPlan(channels=6, bit_rate=384_000)) == "AC-3 5.1 384 kb/s"
+
+
+class TestWhatTheFileSaysNow:
+    """``changed_sound``: a kept track must still be the one the plan was made from."""
+
+    def kept_dts(self) -> AudioPlan:
+        return AudioPlan(codec="dtshd_ma", channels=6, copy=True, stream_index=1)
+
+    def kept_lpcm(self) -> AudioPlan:
+        return AudioPlan(codec="lpcm", channels=6, sample_rate=96_000, bit_depth=24, stream_index=1)
+
+    def test_a_track_that_is_still_the_same_is_fine(self) -> None:
+        assert changed_sound(self.kept_dts(), dts("DTS-HD MA")) is None
+        assert changed_sound(self.kept_lpcm(), lossless(sample_rate=96_000)) is None
+
+    def test_a_dts_that_became_ac3_is_caught(self) -> None:
+        reason = changed_sound(self.kept_dts(), lossless(codec="ac3"))
+        assert reason is not None and "AC3" in reason
+
+    @pytest.mark.parametrize(
+        "now",
+        [dts("DTS-HD HRA"), dts("DTS-HD MA", channels=8), dts("DTS-HD MA", sample_rate=96_000)],
+    )
+    def test_a_dts_that_changed_kind_channels_or_rate_is_caught(self, now: AudioStreamInfo) -> None:
+        assert changed_sound(self.kept_dts(), now) is not None
+
+    @pytest.mark.parametrize(
+        "now",
+        [
+            lossless(sample_rate=96_000, bit_depth=16),
+            lossless(sample_rate=48_000),
+            lossless(sample_rate=96_000, channel_layout="7.1", channels=8, bit_depth=16),
+            lossless(sample_rate=96_000, codec="aac"),
+            dts("DTS-HD MA"),
+        ],
+    )
+    def test_an_lpcm_track_whose_source_changed_is_caught(self, now: AudioStreamInfo) -> None:
+        assert changed_sound(self.kept_lpcm(), now) is not None
+
+    def test_a_track_that_is_gone_is_caught(self) -> None:
+        assert "n'existe plus" in (changed_sound(self.kept_dts(), None) or "")

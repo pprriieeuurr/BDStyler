@@ -204,9 +204,12 @@ def scan_video(
     return judge.result()
 
 
-def copy_problems(scan: VideoScan, frame_rate: FrameRate) -> list[str]:
+def copy_problems(
+    scan: VideoScan, frame_rate: FrameRate, peak_limit: int = MAX_VIDEO_BIT_RATE
+) -> list[str]:
     """Why the video of ``scan`` cannot go as it is onto a disc at ``frame_rate``, in words;
-    empty if it can.
+    empty if it can. ``peak_limit``: the highest peak rate (bit/s) that the stream may announce,
+    40 Mbit/s unless the sound that goes with the movie takes room from the transport stream.
     """
     sps = scan.sps
     if not scan.pictures:
@@ -254,7 +257,7 @@ def copy_problems(scan: VideoScan, frame_rate: FrameRate) -> list[str]:
                 rate=FrameRate(rate.numerator, rate.denominator).label, disc=frame_rate.label
             )
         )
-    problems += _hrd_problems(sps)
+    problems += _hrd_problems(sps, peak_limit)
     if scan.sps_changes:
         problems.append(tr("paramètres de séquence qui changent en cours de film"))
     if scan.other_layers:
@@ -307,17 +310,21 @@ def _nearest(entries: Sequence[float], time: float) -> int:
     return after
 
 
-def _hrd_problems(sps: Sps) -> list[str]:
+def _hrd_problems(sps: Sps, peak_limit: int) -> list[str]:
     hrd = sps.nal_hrd
     if hrd is None:
         return [tr("aucun débit de crête ni tampon annoncé (HRD)")]
     problems: list[str] = []
-    if max(hrd.bit_rates) > MAX_VIDEO_BIT_RATE:
-        problems.append(
-            tr("débit de crête de {rate:.1f} Mbit/s annoncé (40 au plus)").format(
-                rate=max(hrd.bit_rates) / 1_000_000
+    peak = max(hrd.bit_rates)
+    if peak > peak_limit:
+        if peak_limit < MAX_VIDEO_BIT_RATE:  # the sound that is kept takes room from the stream
+            text = tr(
+                "débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
+                "gardé tel quel)"
             )
-        )
+        else:
+            text = tr("débit de crête de {rate:.1f} Mbit/s annoncé (40 au plus)")
+        problems.append(text.format(rate=peak / 1_000_000, limit=peak_limit / 1_000_000))
     if max(hrd.cpb_sizes) > _MAX_CPB_BITS:
         problems.append(
             tr("tampon de {size:.1f} Mbit annoncé (30 au plus)").format(

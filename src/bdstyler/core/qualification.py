@@ -5,7 +5,9 @@ has an expected result that can be seen or heard with no other tool than the rem
 
 * the picture carries, burned in, the name of the title, the number of the current chapter with
   its expected start, and the elapsed time;
-* each audio track has its own tone (440 Hz continuous, 880 Hz with beeps, 660 Hz, 550 Hz);
+* each audio track has its own tone (440 Hz continuous, 880 Hz with beeps, 660 Hz, 550 Hz), and
+  the two tracks that ``--keep-audio`` adds carry six tones, one in each channel, one after the
+  other;
 * the music of the main menu, on the discs that have one, is three rising notes then a silence:
   the moment it starts again can be heard;
 * each subtitle announces the instant it must appear at ("FR n° 3 — prévu à 0:25"): comparing
@@ -27,7 +29,7 @@ from pathlib import Path
 
 from bdstyler.core import media_import
 from bdstyler.core.navigation import auto_navigation
-from bdstyler.core.tracks import subtitle_file_track
+from bdstyler.core.tracks import subtitle_file_track, with_audio_mode
 from bdstyler.core.video_format import apply_video_format
 from bdstyler.models import (
     FPS_25,
@@ -35,6 +37,7 @@ from bdstyler.models import (
     FPS_50,
     Action,
     ActionKind,
+    AudioMode,
     Button,
     Chapter,
     Deinterlace,
@@ -60,6 +63,8 @@ __all__ = [
     "CADENCE_TONE",
     "FULL",
     "HD_720_RATE",
+    "KEEP_AUDIO_SLOT_S",
+    "KEEP_AUDIO_TONES",
     "QUICK",
     "QualificationSources",
     "QualificationSpec",
@@ -136,6 +141,14 @@ FILM_ENGLISH_TONE = 880
 BONUS_TONE = 660
 INTERLACED_TONE = 550
 CADENCE_TONE = 770
+#: The two tracks that ``--keep-audio`` adds to the movie, 5.1 both: a DTS and a lossless one that
+#: the disc keeps as LPCM (positions 3 and 4 of the movie's sound tracks). Each channel has its own
+#: tone (Hz), in the order of the layout: front left, front right, center, LFE, rear left, rear
+#: right; the tones play one after the other, ``KEEP_AUDIO_SLOT_S`` seconds each, and start again.
+KEEP_AUDIO_TONES = (400, 500, 600, 60, 700, 800)
+KEEP_AUDIO_SLOT_S = 2
+#: Positions (from 0) of the tracks of the movie that ``--keep-audio`` keeps: the DTS, the LPCM.
+KEPT_AUDIO = (2, 3)
 #: Notes of the music of the main menu (Hz), one after the other, then a silence.
 MUSIC_NOTES = (262, 330, 392)
 #: Button of the "Langues (essais)" menu that only a disc with music has (test H7).
@@ -144,7 +157,9 @@ AUDIO_THEN_MENU = "Audio 2, puis menu"
 
 @dataclass(frozen=True, slots=True)
 class QualificationSources:
-    film: Path  # video + FR audio (AC-3 2.0) + EN audio (AAC 5.1) + EN subtitles (text), DE (PGS)
+    #: video + FR audio (AC-3 2.0) + EN audio (AAC 5.1) + EN subtitles (text), DE (PGS); with
+    #: ``--keep-audio``, a DTS 5.1 and a FLAC 5.1 audio track too, after the two others
+    film: Path
     bonus: Path  # video + FR audio (AC-3 2.0)
     film_srt: Path  # French subtitles of the movie (separate file)
     bonus_srt: Path  # French subtitles of the bonus (track 1)
@@ -278,6 +293,7 @@ def build_project(
     cadence_rate: FrameRate | None = None,
     cadence_info: MediaInfo | None = None,
     video_format: VideoFormat = VideoFormat.HD_1080,
+    keep_audio: bool = False,
 ) -> Project:
     """The disc's project: two titles (three with an interlaced source, four with a source at
     twice the rate of the disc), three menus (main, chapters, language tests).
@@ -307,6 +323,10 @@ def build_project(
     disc as a 1280 x 720 disc at 50 pictures a second, its menus converted as the editor converts
     them (``core.menu_scaling``) and its media made at that size and rate by the tool; it goes
     with none of the other variants either.
+    ``keep_audio`` (``--keep-audio``, experimental, not tried on a player yet): the movie has two
+    sound tracks more, a DTS 5.1 (track 3) and a lossless 5.1 (track 4), that the disc **keeps**
+    (``AudioMode.KEEP``: the DTS copied, the other written as LPCM) instead of converting them to
+    AC-3 (``film_info``: the analysis of a movie that has them, in that order). Alone too.
     """
     if native_fields and sources.interlaced is None:
         raise ValueError("native_fields needs an interlaced source")
@@ -326,6 +346,19 @@ def build_project(
         raise ValueError(
             "a 720p disc does not go with music, an interlaced source, a copy or a cadence"
         )
+    if keep_audio:
+        _check_keep_audio(film_info)
+        if (
+            music is not None
+            or sources.interlaced is not None
+            or copy_bonus
+            or cadence_rate is not None
+            or video_format is VideoFormat.HD_720
+        ):
+            raise ValueError(
+                "a disc with its sound kept does not go with music, an interlaced source, a copy,"
+                " a cadence or a 720p disc"
+            )
     project = Project.new("Disque d'essai BDStyler")
     project.disc.volume_label = VOLUME_LABEL
     if native_fields:
@@ -335,6 +368,11 @@ def build_project(
 
     film = _title(sources.film, film_info, FILM_NAME, spec.film_chapters)
     film.subtitle_tracks.insert(0, subtitle_file_track(sources.film_srt))  # FR = track 1
+    if keep_audio:  # the sound of tracks 3 and 4 is kept as the source has it
+        for position in KEPT_AUDIO:
+            film.audio_tracks = with_audio_mode(
+                film.audio_tracks, film.audio_tracks[position].stream_index, AudioMode.KEEP
+            )
     bonus = _title(sources.bonus, bonus_info, BONUS_NAME, spec.bonus_chapters)
     if copy_bonus:
         bonus.encoding = EncodingMode.REMUX
@@ -448,6 +486,21 @@ def build_project(
         apply_video_format(project, video_format)
         project.disc.frame_rate = HD_720_RATE
     return project
+
+
+def _check_keep_audio(info: MediaInfo | None) -> None:
+    """The movie of ``--keep-audio`` has four sound tracks: the two of every disc, then a DTS and
+    a lossless one (FLAC) that the disc keeps.
+    """
+    if info is None:
+        raise ValueError("keep_audio needs the analysis of a movie that has four sound tracks")
+    codecs = [stream.codec for stream in info.audio]
+    if codecs[2:] != ["dts", "flac"]:
+        raise ValueError(
+            "keep_audio needs a movie whose sound tracks 3 and 4 are a DTS and a FLAC (found: "
+            + (", ".join(codecs) or "none")
+            + ")"
+        )
 
 
 def _title(path: Path, info: MediaInfo | None, name: str, chapter_times: Sequence[int]) -> Title:

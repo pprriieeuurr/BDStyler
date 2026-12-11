@@ -23,8 +23,9 @@ burn was asked before the compilation. Where BDStyler burns nothing itself, the 
 to the burning tool of the system instead (:mod:`.burn`). A draft is not burned: it is not a
 compliant disc.
 
-The disc to burn on, the video format of the disc (720p is EXPERIMENTAL), its frame rate and the
-encoding of the movies are chosen here too: they belong to the project (``DiscSettings``), which
+The disc to burn on, the video format of the disc (720p is EXPERIMENTAL), its frame rate, the
+encoding of the movies and the bit rate of their AC-3 sound are chosen here too: they belong to
+the project (``DiscSettings``), which
 the dialog changes through ``set_disc_field`` — in the main window, a command that can be undone,
 which for the video format also converts the menus and moves the rate — before checking
 everything again.
@@ -67,6 +68,7 @@ from bdstyler.burn import Backend, BurnReport
 from bdstyler.burn.system_tool import handed_over
 from bdstyler.core import pipeline
 from bdstyler.core.disc_choices import (
+    AC3_BIT_RATE,
     DISC_TYPE,
     SUBTITLE_COLOR,
     SUBTITLE_SIZE,
@@ -100,6 +102,7 @@ from bdstyler.core.settings import SettingsStore
 from bdstyler.core.video_format import apply_video_format
 from bdstyler.i18n import format_decimal, tr, tr_noop, trn
 from bdstyler.models import (
+    Ac3BitRate,
     DiscType,
     FrameRate,
     Project,
@@ -134,8 +137,8 @@ _DRAFT_NOTE = tr_noop(  # translated when displayed
 #: A choice of the dialog kept in the project's disc settings.
 DiscChoice = DiscValue
 #: Changes a field of the project's disc settings (``"disc_type"``, ``"video_quality"``,
-#: ``"subtitle_size"``, ``"subtitle_color"``, ``"video_format"``, ``"frame_rate"``): the main
-#: window makes it a command that can be undone.
+#: ``"subtitle_size"``, ``"subtitle_color"``, ``"video_format"``, ``"frame_rate"``,
+#: ``"ac3_bit_rate"``): the main window makes it a command that can be undone.
 SetDiscField = Callable[[str, DiscChoice], None]
 
 
@@ -363,6 +366,9 @@ class CompileDialog(QDialog):
         subtitle_row.addWidget(self.subtitle_size_combo, 1)
         subtitle_row.addWidget(self.subtitle_color_combo, 1)
         form.addRow(tr("Sous-titres :"), subtitles)
+        self.ac3_combo = option_combo(AC3_BIT_RATE, disc.ac3_bit_rate)
+        self._show_ac3()
+        form.addRow(tr("Débit AC-3 :"), self.ac3_combo)
         self.draft_check = QCheckBox(tr("Mode brouillon : encodage rapide, NON conforme (essais)"))
         self.draft_check.setToolTip(tr(_DRAFT_NOTE))
         form.addRow("", self.draft_check)
@@ -441,6 +447,7 @@ class CompileDialog(QDialog):
         self.rate_choice.chosen.connect(self._rate_chosen)
         self.subtitle_size_combo.currentIndexChanged.connect(self._subtitles_chosen)
         self.subtitle_color_combo.currentIndexChanged.connect(self._subtitles_chosen)
+        self.ac3_combo.currentIndexChanged.connect(self._ac3_chosen)
         self.folder_button.clicked.connect(self._browse_folder)
         self.iso_button.clicked.connect(self._browse_iso)
         self.compile_button.clicked.connect(self.start)
@@ -511,9 +518,20 @@ class CompileDialog(QDialog):
             if getattr(self._project.disc, name) != value:
                 self._set_disc_field(name, value)
 
+    def _ac3_chosen(self) -> None:
+        """The bit rate of the AC-3 sound of the converted tracks: into the project, everything
+        checked again (the sound is part of the size of the disc and of what the picture gets).
+        """
+        self._show_ac3()
+        self._choose("ac3_bit_rate", Ac3BitRate(self.ac3_combo.currentData()))
+
     def _show_quality(self) -> None:
         """The closed list says what the encoding chosen does, as the open list does for each."""
         self.quality_combo.setToolTip(self.quality_combo.currentData(Qt.ItemDataRole.ToolTipRole))
+
+    def _show_ac3(self) -> None:
+        """The same for the bit rate of the AC-3 sound: what it applies to, and what it does not."""
+        self.ac3_combo.setToolTip(self.ac3_combo.currentData(Qt.ItemDataRole.ToolTipRole))
 
     def _choose(self, name: str, value: DiscChoice) -> None:
         """A choice of disc or of encoding: into the project, then everything checked again."""
@@ -596,6 +614,7 @@ class CompileDialog(QDialog):
             self.rate_choice,
             self.subtitle_size_combo,
             self.subtitle_color_combo,
+            self.ac3_combo,
             self.draft_check,
         ):
             widget.setEnabled(setup)

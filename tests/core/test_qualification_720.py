@@ -13,7 +13,6 @@ import argparse
 import importlib.util
 import re
 import struct
-import sys
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -39,7 +38,14 @@ from bdstyler.models import (
     VideoFormat,
 )
 
-from .qualification_support import analysis, key_paths, make_sources, media, normalized
+from .qualification_support import (
+    analysis,
+    key_paths,
+    load_tool,
+    make_sources,
+    media,
+    normalized,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 GRID = ROOT / "docs" / "QUALIFICATION.md"
@@ -50,19 +56,7 @@ FRAME = (1280, 720)
 @pytest.fixture
 def tool(monkeypatch: pytest.MonkeyPatch) -> Iterator[ModuleType]:
     """``tools/qualification_720.py``, loaded by its path; nothing stays in ``sys.modules``."""
-    monkeypatch.syspath_prepend(str(TOOLS))
-    spec = importlib.util.spec_from_file_location(
-        "bdstyler_qualification_720_unit", TOOLS / "qualification_720.py"
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module  # dataclasses looks for it there
-    try:
-        spec.loader.exec_module(module)
-        yield module
-    finally:
-        for name in (spec.name, "qualification_support"):
-            sys.modules.pop(name, None)
+    yield from load_tool(monkeypatch, "qualification_720.py")
 
 
 @pytest.fixture
@@ -384,9 +378,10 @@ class TestConstants:
 
     def test_the_tools_are_short_enough_to_read(self, tool: ModuleType) -> None:
         assert len((TOOLS / "qualification_720.py").read_text(encoding="utf-8").splitlines()) < 400
-        # the main script grew by a few lines: its parts of the 720p disc are in this module
+        # the main script grew by a few lines for each variant: their parts are in their modules
+        # (30 lines for the 720p disc, 40 for the sound that is kept)
         main = len((TOOLS / "make_qualification_disc.py").read_text(encoding="utf-8").splitlines())
-        assert main <= 1123 + 30
+        assert main <= 1123 + 30 + 40
 
 
 class TestOptions:

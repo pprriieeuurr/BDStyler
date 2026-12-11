@@ -258,6 +258,7 @@ OFFERED_BY = {
     "subtitle_color": "subtitle_colors",
     "video_format": "video_formats",
     "frame_rate": "frame_rates",
+    "ac3_bit_rate": "ac3_bit_rates",
 }
 
 

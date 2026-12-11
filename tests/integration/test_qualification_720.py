@@ -12,10 +12,6 @@ checklist L).
 
 from __future__ import annotations
 
-import importlib.util
-import shutil
-import subprocess
-import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,9 +23,7 @@ import pytest
 from bdstyler.bdmv.pgs import Display, write_pgs
 from bdstyler.subtitles import Picture
 
-ROOT = Path(__file__).resolve().parents[2]
-TOOLS = ROOT / "tools"
-TOOL = TOOLS / "make_qualification_disc.py"
+from .qualification_tools_support import loaded_tool, make, probe, run_ffmpeg
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("real_tools")]
 slow = pytest.mark.slow
@@ -38,41 +32,10 @@ BLURAY = ["-profile:v", "high", "-level:v", "4.1", "-bf", "2", "-g", "50"]
 M2TS = ["-an", "-f", "mpegts", "-mpegts_m2ts_mode", "1"]
 
 
-def run_ffmpeg(*arguments: str | Path) -> None:
-    done = subprocess.run(
-        [shutil.which("ffmpeg") or "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
-         *map(str, arguments)],
-        capture_output=True, text=True, timeout=600, check=False,
-    )  # fmt: skip
-    assert done.returncode == 0, done.stderr[-2000:]
-
-
-def probe(path: Path, entries: str, select: str = "v:0") -> str:
-    done = subprocess.run(
-        [shutil.which("ffprobe") or "ffprobe", "-v", "error", "-select_streams", select,
-         "-show_entries", entries, "-of", "default=nokey=1:noprint_wrappers=1", str(path)],
-        capture_output=True, text=True, timeout=120, check=True,
-    )  # fmt: skip
-    return done.stdout.split()[0]  # ffprobe lists a TS program's video stream twice
-
-
 @pytest.fixture(scope="module")
 def tool() -> Iterator[ModuleType]:
     """``tools/qualification_720.py`` loaded by its path, as the script finds it."""
-    sys.path.insert(0, str(TOOLS))
-    spec = importlib.util.spec_from_file_location(
-        "bdstyler_qualification_720_integration", TOOLS / "qualification_720.py"
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module  # dataclasses looks for it there
-    try:
-        spec.loader.exec_module(module)
-        yield module
-    finally:
-        sys.path.remove(str(TOOLS))
-        for name in (spec.name, "qualification_support"):
-            sys.modules.pop(name, None)
+    yield from loaded_tool("qualification_720.py")
 
 
 @dataclass(frozen=True)
@@ -188,14 +151,6 @@ class TestThePictureOfTheSubtitles:
 # --------------------------------------------------------------------------- #
 # The whole tool
 # --------------------------------------------------------------------------- #
-def make(out: Path, *options: str, timeout: int = 1800) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, str(TOOL), "--quick", *options, "--no-iso", "--out", str(out)],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
-        check=False,
-    )  # fmt: skip
-
-
 @slow
 def test_the_quick_720p_disc_is_built_checked_and_documented(tmp_path: Path) -> None:
     out = tmp_path / "essai-720"

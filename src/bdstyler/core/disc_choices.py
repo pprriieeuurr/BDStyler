@@ -4,7 +4,7 @@ desktop, and by the editor of the Android application.
 
 A *setting* is a field of :class:`~bdstyler.models.DiscSettings` that the user picks from a
 short list (the disc, the quality of the video, the size and the color of the subtitles, the video
-format, the frame rate): a
+format, the frame rate, the bit rate of the AC-3 sound): a
 :class:`DiscSetting` holds its field, its title and its ordered :class:`DiscOption` values; an
 option holds the value, its name and, if it has one, the sentence that says what it does. The
 texts are French, marked with :func:`~bdstyler.i18n.tr_noop` here and translated where they
@@ -46,6 +46,7 @@ from bdstyler.models import (
     FPS_29_97,
     FPS_50,
     FPS_59_94,
+    Ac3BitRate,
     DiscType,
     FrameRate,
     SubtitleColor,
@@ -57,6 +58,7 @@ from bdstyler.models import (
 from .video_format import RATES
 
 __all__ = [
+    "AC3_BIT_RATE",
     "DISC_RATES",
     "DISC_SETTINGS",
     "DISC_TYPE",
@@ -76,7 +78,9 @@ __all__ = [
 ]
 
 #: A value of one of the settings of the disc.
-DiscValue = DiscType | VideoQuality | SubtitleSize | SubtitleColor | FrameRate | VideoFormat
+DiscValue = (
+    DiscType | VideoQuality | SubtitleSize | SubtitleColor | FrameRate | VideoFormat | Ac3BitRate
+)
 
 #: The frame rates of a 1080 disc: 1080p at 23.976, 1080i at 25 and 29.97 (the only 1080 formats
 #: that the disc writer and ``bdmvkit`` have). A video at another rate is converted to one of
@@ -267,6 +271,52 @@ FRAME_RATE_720 = DiscSetting(
         ),
     ),
 )
+_AC3_CONVERTED = tr_noop(
+    "Débit demandé à l'encodeur AC-3 pour chaque piste convertie. Une piste AC-3 copiée garde son "
+    "débit ; la musique des menus reste à 192 kb/s"
+)
+_AC3_STEREO_NOTHING = tr_noop(
+    "Pour un 5.1 exigeant : une piste stéréo n'y gagne rien au-delà de 448 kb/s et prend de la "
+    "place pour rien. Ne concerne que les pistes converties ; une piste AC-3 copiée garde son "
+    "débit"
+)
+#: What the encoder is asked for each track that the disc gets by conversion to AC-3: the rates of
+#: the standard, up to the 640 kb/s that a Blu-ray allows. The first, ``AUTO``, is the 192 / 448
+#: kb/s that every disc always had. Not offered by the size gauge (``affects_size`` stays false,
+#: as for the video format and the rate): the gauge computes the size of the disc again after any
+#: change of the project, and so takes this one into account.
+AC3_BIT_RATE = DiscSetting(
+    "ac3_bit_rate",
+    tr_noop("Débit AC-3"),
+    (
+        DiscOption(
+            Ac3BitRate.AUTO,
+            tr_noop("Automatique (192 / 448 kb/s)"),
+            tr_noop(
+                "192 kb/s pour une piste stéréo, 448 kb/s à partir de 6 canaux : ce que BDStyler "
+                "a toujours écrit. Ne concerne que les pistes converties en AC-3 ; une piste "
+                "AC-3 copiée garde son débit, la musique des menus reste à 192 kb/s"
+            ),
+        ),
+        DiscOption(Ac3BitRate.K192, tr_noop("192 kb/s"), _AC3_CONVERTED),
+        DiscOption(Ac3BitRate.K224, tr_noop("224 kb/s"), _AC3_CONVERTED),
+        DiscOption(Ac3BitRate.K256, tr_noop("256 kb/s"), _AC3_CONVERTED),
+        DiscOption(Ac3BitRate.K320, tr_noop("320 kb/s"), _AC3_CONVERTED),
+        DiscOption(Ac3BitRate.K384, tr_noop("384 kb/s"), _AC3_CONVERTED),
+        DiscOption(Ac3BitRate.K448, tr_noop("448 kb/s"), _AC3_CONVERTED),
+        DiscOption(Ac3BitRate.K512, tr_noop("512 kb/s"), _AC3_STEREO_NOTHING),
+        DiscOption(Ac3BitRate.K576, tr_noop("576 kb/s"), _AC3_STEREO_NOTHING),
+        DiscOption(
+            Ac3BitRate.K640,
+            tr_noop("640 kb/s"),
+            tr_noop(
+                "Le maximum d'un AC-3 sur Blu-ray, pour un 5.1 exigeant : une piste stéréo n'y "
+                "gagne rien au-delà de 448 kb/s et prend de la place pour rien. Ne concerne que "
+                "les pistes converties ; une piste AC-3 copiée garde son débit"
+            ),
+        ),
+    ),
+)
 SUBTITLE_SIZE = DiscSetting(
     "subtitle_size",
     tr_noop("Taille des sous-titres"),
@@ -294,6 +344,7 @@ DISC_SETTINGS = (
     SUBTITLE_COLOR,
     VIDEO_FORMAT,
     FRAME_RATE,
+    AC3_BIT_RATE,
 )
 
 

@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from bdstyler.bdmv.audio_chain import sound_name
 from bdstyler.bdmv.compliance import (
     ComplianceReport,
     SubtitleFormat,
@@ -39,13 +40,15 @@ from bdstyler.bdmv.field_coding import (
     fields_built,
     first_field_name,
 )
-from bdstyler.bdmv.plan import audio_plan_for, copy_refusals, deinterlace_for
+from bdstyler.bdmv.plan import audio_decision, copy_refusals, deinterlace_for
 from bdstyler.bdmv.rate_conversion import conversion_of, effective_rate, report_line
 from bdstyler.core.video_format import cadence, disc_rate
 from bdstyler.encoders.ffprobe import ProbeError, probe_media
 from bdstyler.i18n import format_size, join_list, tr, trn
 from bdstyler.models import (
     FPS_23_976,
+    AudioMode,
+    AudioStreamInfo,
     Chapter,
     Deinterlace,
     EncodingMode,
@@ -212,7 +215,9 @@ def refreshed_fields(title: Title, info: MediaInfo) -> dict[str, Any]:
 
     The user's choices are kept as long as they remain valid: a track selection is only redone
     if it is empty or targets a stream that no longer exists, and the file's chapters are only
-    taken over if the title has none.
+    taken over if the title has none. What the disc does with the sound of each audio track
+    (``audio_mode``) is part of its selection: it stays while the selection does, and is
+    automatic again for the tracks of a file whose streams are no longer those of the title.
     """
     fields: dict[str, Any] = {"media": info}
     audio_ids = {stream.index for stream in info.audio}
@@ -377,6 +382,32 @@ def _deinterlacing(
     return tr("Désentrelacement : {fate}").format(fate=fate) if fate else None
 
 
+def _audio_fate(
+    stream: AudioStreamInfo, mode: AudioMode, because: Sequence[str]
+) -> tuple[str, str]:
+    """What becomes of the audio track ``stream`` that the disc takes, and what to say after it:
+    the reasons (``because``, as the analysis gives them) that a sound is converted, for a sound
+    that is. A sound that the user asked to keep (EXPERIMENTAL) and that the format cannot take
+    is converted too, and the line says why, unless that is what ``because`` says.
+    """
+    decision = audio_decision(stream, stream.language, stream.index, mode)
+    plan = decision.plan
+    if plan.codec == "lpcm":
+        action = tr("écrite en {sound} (son d'origine, expérimental)")
+        return action.format(sound=sound_name(plan)), ""
+    if plan.copy and plan.codec != "ac3":
+        action = tr("copiée telle quelle en {sound} (expérimental)")
+        return action.format(sound=sound_name(plan)), ""
+    reasons = f" ({join_list(because)})" if because else ""
+    if plan.copy:
+        return tr("copiée telle quelle"), reasons
+    action = tr("encodée en AC-3 {channels} canaux").format(channels=plan.channels)
+    if decision.reason and decision.reason != join_list(because):
+        reason = tr("le son d'origine ne peut pas être gardé : {reason}")
+        reasons += " — " + reason.format(reason=decision.reason)
+    return action, reasons
+
+
 def describe_title(
     title: Title,
     disc_rate: FrameRate | None = None,
@@ -420,19 +451,17 @@ def describe_title(
         if deinterlacing := _deinterlacing(title, info.video, disc_rate, video_format):
             lines.append(deinterlacing)
     selected = {t.stream_index for t in title.audio_tracks if t.enabled}
+    modes = {t.stream_index: t.audio_mode for t in title.audio_tracks}
     for stream in info.audio:
         audio_check = report.audio_check(stream.index)
         assert audio_check is not None
         if title.audio_tracks and stream.index not in selected:
             action = tr("non retenue")
+            reasons = f" ({join_list(audio_check.reasons)})" if audio_check.reasons else ""
         else:
-            plan = audio_plan_for(stream, stream.language, stream.index)
-            action = (
-                tr("copiée telle quelle")
-                if plan.copy
-                else tr("encodée en AC-3 {channels} canaux").format(channels=plan.channels)
+            action, reasons = _audio_fate(
+                stream, modes.get(stream.index, AudioMode.AUTO), audio_check.reasons
             )
-        reasons = f" ({join_list(audio_check.reasons)})" if audio_check.reasons else ""
         lines.append(
             tr("Audio #{index} : {description} — {action}{reasons}").format(
                 index=stream.index,

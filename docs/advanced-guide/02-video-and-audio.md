@@ -93,7 +93,9 @@ rate    = for each movie to encode: the share, at most 40 Mbit/s,
 
 1.08 is the share of the transport stream (packet headers, tables); 48 Mbit/s is the most that a Blu-ray
 transport stream carries. A sound track counts for its rate on the disc: 192 kbit/s for AC-3 stereo,
-448 kbit/s for AC-3 5.1, 640 kbit/s (the maximum) for a copied AC-3 track. The 3 % kept aside covers what
+448 kbit/s for AC-3 5.1 (or the **AC-3 bit rate** of the disc), 640 kbit/s (the maximum) for a copied
+AC-3 track, and, for a sound that was kept ([below](#keeping-the-original-sound-experimental)), the rate
+of its LPCM samples or its DTS bound, which can take tens of Mbit/s. The 3 % kept aside covers what
 the encoder misses of its average: the encoding is made in one pass, and the real sizes differ a little
 from the computed ones.
 
@@ -135,6 +137,10 @@ picture is looked at, so it can follow every edit.
   3 % reserve is kept aside), less when the 40 Mbit/s peak caps the rate (a short film). The bar is solid.
   While a length is not known, the gauge reads "Size unknown"; when nothing is left for the picture after
   the sound, the subtitles and the menus, the bar is red and the tooltip says so.
+* **The sound** counts at the rate it will have: the AC-3 bit rate of the disc for what is converted,
+  the rate of its samples for LPCM, the bound of its kind for a copied DTS. A DTS-HD Master Audio track
+  is an upper bound (up to 24.5 Mbit/s, or 1.5 times the rate of its file), so a disc that holds such a
+  track may read as "does not fit" and fit once written.
 * **A copied video** counts at the peak rate at constant quality (its examination holds it below). With
   **Fitted to the disc** it counts at the rate measured when it was analysed (the peak while that rate is
   not known), and the encoded movies share what it leaves.
@@ -698,25 +704,114 @@ application does not offer the detection yet.
 
 ### What becomes of each track
 
+Each audio track of a title has a **sound** setting (**Sound of the selected track** in the title panel,
+`audio_mode` in the project file): **Converted to AC-3 if needed** (`auto`, the default) or **Original
+sound (experimental)** (`keep`). With the default, which is what BDStyler has always done:
+
 | Track of the video | On the disc |
 |---|---|
 | AC-3 (Dolby Digital) at 48 kHz, 5.1 channels at most, 640 kbit/s at most | **copied** as it is |
-| any other track with 6 channels or more (5.1, 7.1) | **encoded** as AC-3 5.1, 448 kbit/s, 48 kHz |
-| any other track (mono, stereo, unknown) | **encoded** as AC-3 stereo, 192 kbit/s, 48 kHz |
+| any other track with 6 channels or more (5.1, 7.1) | **encoded** as AC-3 5.1, 448 kbit/s by default, 48 kHz |
+| any other track (mono, stereo, unknown) | **encoded** as AC-3 stereo, 192 kbit/s by default, 48 kHz |
 
-Only AC-3 is copied. The others are encoded for these reasons:
+The rate of an encoded track is the **AC-3 bit rate** of the disc, `disc.ac3_bit_rate` (see
+[the AC-3 bit rate](#the-ac-3-bit-rate)). A **lossless** track (TrueHD, MLP, FLAC, ALAC, PCM, DTS-HD
+Master Audio) that is encoded is turned into AC-3 with a loss of quality, and the checks say so for each
+one.
 
-* DTS is allowed on a Blu-ray, but BDStyler 1.0 copies AC-3 only;
-* E-AC-3 and DTS Express are allowed only as secondary tracks, which BDStyler does not make;
-* TrueHD without its AC-3 core, as most files carry it, cannot go on a disc as it is;
-* PCM would have to be repacked as Blu-ray LPCM;
-* FLAC, ALAC, AAC, Opus, MP3 and the rest are not Blu-ray formats.
+#### Keeping the original sound (experimental)
 
-A **lossless** track (TrueHD, MLP, FLAC, ALAC, PCM, DTS-HD Master Audio) is turned into AC-3, with a loss
-of quality, and the checks say so for each one.
+With **Original sound**, BDStyler keeps the sound of a track when the Blu-ray format can carry it as the
+file has it. **Nobody has tried a disc made so on a player**, and what DTS-HD Master Audio does could not be
+tried at all where BDStyler is built (no sample of that format is available there, so the tests of that
+case check the arithmetic and the plan, not a stream). Every kept track is announced by a warning in the
+checks and in the import report, and the track says in the **On disc** column what it became.
 
-An encoded sound track shorter than the video is completed with silence: the video alone decides where
-the movie ends.
+| Source of the track | With **Original sound** |
+|---|---|
+| AC-3 that follows the rules | copied (as by default) |
+| DTS, DTS-ES (48 kHz, 8 channels at most) | **copied**, declared as DTS |
+| DTS-HD High Resolution (48, 96 or 192 kHz) | **copied**, declared as DTS-HD |
+| DTS-HD Master Audio, with or without DTS:X (48, 96 or 192 kHz) | **copied**, declared as DTS-HD MA |
+| TrueHD, MLP, FLAC, ALAC, PCM with whole samples | **written as LPCM** (see below) |
+| anything else: mono, 44.1 kHz or another rate, E-AC-3, AAC, Opus, MP3, an AC-3 the disc does not take | **encoded** as AC-3, and the track says why |
+
+* **DTS** is copied by `bdmvkit` as the stream it is. The kind (DTS, DTS-HD High Resolution, DTS-HD
+  Master Audio) is read from the **profile** that ffprobe gives; a DTS track whose profile is missing
+  (analyse the file again), **DTS Express** (reserved for secondary tracks), **DTS 96/24** (neither DTS
+  nor DTS-HD on a disc) or an unknown profile is not copied and is encoded.
+* **LPCM** is written by ffmpeg's `pcm_bluray` encoder with the channels, the rate and the depth of the
+  source, with no remixing:
+  * rates **48, 96 and 192 kHz**; other rates, such as 44.1 kHz, are refused;
+  * depth **16 or 24 bits** (a sample of 17 to 24 bits is written at 24, one of up to 16 at 16); samples of
+    floating point or of more than 24 bits are refused;
+  * at **192 kHz**, no more than 6 channel slots (5.1 at most);
+  * **7.1 at 24 bits is refused**: the `pcm_bluray` encoder of ffmpeg 6.1.1 writes wrong samples for it
+    (7.1 at 16 bits is kept);
+  * **mono is refused**: the disc would declare the track as stereo;
+  * only the arrangements of channels that the encoder writes exactly are kept (stereo, 3.0, 4.0, quad,
+    5.0(side), 5.1, 7.0, 7.1, …); 2.1, 3.1, 4.1, 6.0, 6.1 and the like lose or remix a channel, and are
+    refused. A file that does not say its arrangement is kept only for 2, 6 and 8 channels.
+* **A copied sound is not completed with silence**, and neither is an LPCM one that is shorter than the
+  film: it stops before the end. An *encoded* sound is cut or completed to the length of the video.
+* **E-AC-3 is never copied**, and neither is TrueHD as such: they are allowed on a Blu-ray as secondary
+  tracks or as an addition to an AC-3 core, not as the main track that BDStyler writes. TrueHD becomes
+  LPCM, E-AC-3 becomes AC-3. FLAC, ALAC, AAC, Opus, MP3 and the rest are not Blu-ray formats.
+* A track that cannot be kept keeps the wish in the project (`audio_mode` stays `keep`): the title panel
+  and the import report say why it is encoded. Analysing the file again keeps the wish of every track as
+  long as all the tracks that were chosen are still in the file; if one is gone, the choices are made
+  again from the default.
+* **Which ffmpeg**: the arrangements of channels, rates and depths above were measured with the `pcm_bluray`
+  encoder of **ffmpeg 6.1.1**, the one of the tests on Linux, and with no other. The ffmpeg of the Android
+  application is 9.0.3, which was not measured, and a computer may have any other: the integration tests
+  (`tests/integration/test_audio_keep.py`) read back every combination that BDStyler keeps and fail for an
+  ffmpeg that writes one differently. BDStyler does not look for the version from which that encoder exists,
+  and checks only that ffmpeg has `libx264`: an ffmpeg built without `pcm_bluray` stops the compilation of a
+  disc that writes LPCM, with ffmpeg's own message; the copy of a DTS needs no encoder. The `dca` encoder that
+  makes the DTS track of the qualification disc is an experimental one in ffmpeg 6.1.1 (`-strict -2`).
+* **Not proven**: whether a player takes the way ffmpeg writes a DTS-HD stream copied from a Matroska file,
+  or an LPCM track of more than two channels. Only the discs of the qualification sheet M can say
+  ([the qualification disc](../QUALIFICATION.md)).
+
+#### What a kept sound takes of the disc
+
+The rate of a track on the disc (`audio_chain.audio_bps`) is counted for the size gauge, for **Fitted to
+the disc**, and for the limit of the transport stream:
+
+| Track | Counted at |
+|---|---|
+| AC-3 encoded | its rate: 192 or 448 kbit/s by default, or the **AC-3 bit rate** of the disc |
+| AC-3 copied | 640 kbit/s (the maximum; the real rate of the file is not read) |
+| LPCM | its channel slots × its rate × its depth (a track of 3, 5 or 7 channels has an empty slot): 5.1 at 48 kHz and 24 bits is 6.9 Mbit/s, stereo at 16 bits is 1.5 Mbit/s |
+| DTS | 1.536 Mbit/s |
+| DTS-HD High Resolution | 6 Mbit/s |
+| DTS-HD Master Audio | **at most 24.5 Mbit/s**: 1.5 times the average rate of the file when it gives one, 24.5 Mbit/s when it does not |
+
+The DTS-HD Master Audio rate is an **upper bound**, because that sound is of a variable rate: a disc whose
+estimate does not fit may well fit once written, and the size gauge may say that it **does not fit**.
+Nothing here measures the real stream.
+
+The movie keeps the rest of the transport stream: 48 Mbit/s divided by 1.08 (the share of the packet
+headers and tables), less its sound and 256 kbit/s per subtitle track, at most 40 Mbit/s. A disc whose kept
+sound leaves a movie **less than 4 Mbit/s** is not written: the compilation stops with the title and the
+reason. A disc with only AC-3 tracks keeps the limit it always had, 40 Mbit/s.
+
+When **Fitted to the disc** leaves a picture below 6 Mbit/s on average, the warning of the checks (see
+[the checks](../reference/checks.md)) adds, if the movie that gets the least picture keeps a sound that is
+not AC-3, how much room that sound takes and that its tracks can go back to AC-3 in the title panel.
+
+#### The AC-3 bit rate
+
+The **AC-3 bit rate** of the disc (the **Compile disc** dialog; `disc.ac3_bit_rate` in the project file) is
+the rate of every track that is **encoded** as AC-3:
+
+* **Automatic** (the default) writes what `bdmvkit` always wrote: **192 kbit/s** in stereo and
+  **448 kbit/s** from 6 channels. A disc made with it is byte for byte the disc of the earlier versions.
+* **192, 224, 256, 320, 384, 448, 512, 576 or 640 kbit/s** apply to every encoded track, whatever its
+  channels. 640 kbit/s is the maximum of a Blu-ray AC-3 track. A rate above 448 kbit/s gains nothing on a
+  stereo track.
+* A track that is **copied** keeps the rate of its file; the music of a menu stays at 192 kbit/s.
+* The size gauge, the checks and **Fitted to the disc** count the sound at the rate chosen.
 
 ### Choosing and ordering the tracks
 

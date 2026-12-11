@@ -9,6 +9,9 @@
   [Making the disc](09-making-the-disc.md#encoding).
 * **AC-3** (Dolby Digital): the sound format that BDStyler gives the soundtracks that it converts, read by
   every Blu-ray player, in stereo or 5.1.
+* **AC-3 bit rate**: how much room a converted soundtrack takes on the disc, in kilobits per second
+  (kb/s). **Automatic** is 192 kb/s in stereo and 448 kb/s in 5.1; you can choose 192 to 640 kb/s in the
+  **Compile disc** dialog. See [Making the disc](09-making-the-disc.md#encoding).
 * **Action**: what a button does when the viewer activates it: play a title, show a menu, choose a
   soundtrack…
 * **Activated**: the look of a button at the moment **OK** is pressed.
@@ -32,6 +35,10 @@
 * **Diagnosis**: the check of a finished disc, by checks that do not depend on how it was written.
 * **Disc folder**: the folder where the compilation writes the disc (`BDMV` and `CERTIFICATE`).
 * **Draft mode**: a fast compilation that does not follow the Blu-ray rules, for trials only.
+* **DTS**: a sound format of cinemas and Blu-ray discs, often found in 5.1 in video files. BDStyler
+  converts it to AC-3 unless you ask it to copy it ([Videos and titles](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original),
+  experimental). **DTS-HD High Resolution** and **DTS-HD Master Audio** are richer forms of it, the second
+  one lossless.
 * **ffmpeg**, **ffprobe**: the free programs that BDStyler uses to read and convert videos.
 * **Frame rate**: the number of pictures per second of a video. A BDStyler disc has one frame rate, 23.976
   unless you choose 25 or 29.97 in the **Compile disc** dialog; a video at another rate is converted. See
@@ -47,6 +54,11 @@
   from a progressive video at twice the rate of the disc; not tried on a player yet).
 * **ISO image**: a single file that holds a whole disc, ready to burn.
 * **libbluray**: a free library that reads Blu-ray discs, used by VLC and by BDStyler's diagnosis.
+* **Lossless**: a sound that keeps every detail of the recording, as opposed to a **lossy** one such as
+  AC-3 or AAC, which drops what the ear hardly notices to take less room. TrueHD, FLAC and DTS-HD Master
+  Audio are lossless. A lossless sound takes much more room.
+* **LPCM**: the uncompressed sound of Blu-ray. BDStyler can write a lossless sound as LPCM when you keep
+  the original sound of a track (experimental). A 5.1 LPCM track at 48 kHz and 24 bits takes about 7 Mbit/s.
 * **Main menu**: the menu shown when the disc starts and when the viewer presses **Top Menu**.
 * **Menu**: a screen of the disc with buttons.
 * **Navigation**: which button each arrow of the remote leads to.
@@ -164,6 +176,22 @@ experiment, or if a source or a player asks for it, and try the disc on your pla
 many. Changing the format in the **Compile disc** dialog converts the menus and moves the frame rate to the
 rate of the same kind (25 becomes 50, 29.97 becomes 59.94) in one step that **Ctrl+Z** takes back. See
 [Making the disc](09-making-the-disc.md#encoding).
+
+### Why is my DTS (or TrueHD, or FLAC) sound converted to Dolby Digital?
+
+Because that is what BDStyler has always done, and every Blu-ray player reads Dolby Digital (AC-3). A DTS
+or lossless track is converted to AC-3, 5.1 from six channels, stereo below, at the **AC-3 bit rate** of
+the disc (192 kb/s in stereo and 448 kb/s in 5.1 unless you choose another). Some of the quality of a
+lossless sound is lost in the conversion.
+
+To keep the sound, select the track in the **Audio tracks** table of the title and choose **Original
+sound (experimental)** in **Sound of the selected track**. A DTS track is then copied, and a lossless one
+is written as LPCM. It is **experimental: no disc made so has been tried on a player**, and DTS-HD Master
+Audio could not even be tried where BDStyler is built. Those sounds take a lot of room, which the picture
+then lacks, and the size gauge may say **does not fit** because the room of a DTS-HD Master Audio track is
+estimated from above. If the Blu-ray format cannot carry a sound as it is (mono, 44.1 kHz, E-AC-3…), it is
+converted anyway and the track says why. See
+[Videos and titles](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original).
 
 ### Does BDStyler need an internet connection?
 

@@ -14,6 +14,8 @@ Available modules:
   the video, look of the subtitles), with their texts.
 * :mod:`bdstyler.core.video_choices` — the choices of the video of a title (the deinterlacing),
   with their texts.
+* :mod:`bdstyler.core.audio_choices` — the choice of the sound of each audio track of a title
+  (converted to AC-3 if needed, or the original sound kept), with its texts.
 * :mod:`bdstyler.core.video_format` — the video format of a disc (1080, 720): its frame rates, and
   the change of format of a project (the rate and the menus).
 * :mod:`bdstyler.core.menu_scaling` — the change of size of a menu, as a list of changes (the

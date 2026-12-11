@@ -8,6 +8,7 @@ by the judge.
 from __future__ import annotations
 
 from bdstyler.bdmv.plan import ButtonPlan, Destination, DestinationKind, DiscPlan, MenuPlan
+from bdstyler.diagnostics.audio_types import expected_sounds
 from bdstyler.diagnostics.semantics import (
     ExpectedButton,
     ExpectedDisc,
@@ -73,6 +74,7 @@ def expectations_from_plan(plan: DiscPlan) -> ExpectedDisc:
                 subtitles=len(title.subtitles),
                 default_subtitle=title.default_subtitle,
                 end=destination(title.end),
+                sounds=expected_sounds(title.audio),
             )
             for title in sorted(plan.titles, key=lambda title: title.number)
         ),

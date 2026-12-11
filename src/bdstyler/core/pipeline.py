@@ -53,6 +53,7 @@ from bdstyler.bdmv import (
     compile_project,
     normalize_volume_label,
 )
+from bdstyler.bdmv.audio_chain import audio_bps
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.capacity import BD25_BYTES, BD50_BYTES, Content, image_size, measure
 from bdstyler.bdmv.pgs import Display, PgsError, write_pgs
@@ -270,25 +271,54 @@ def _below_floor(plan: DiscPlan, rates: tuple[int, ...] | None) -> bool:
     return bool(encoded) and min(encoded) < _FLOOR_BPS
 
 
+def _kept_sound_note(plan: DiscPlan, rates: tuple[int, ...] | None) -> str:
+    """What to add to the quality floor warning when the movie that gets the least video also
+    keeps the original sound of some tracks (EXPERIMENTAL, ``AudioMode.KEEP``): what they take of
+    the disc, and the way out. Empty for the movies whose sound is AC-3 only: such a warning is
+    the same as ever. A DTS-HD Master Audio track counts at the most it can take (an estimate
+    from above), so the gauge may say "too much" of a disc that holds it.
+    """
+    if rates is None:
+        return ""
+    rated = [
+        (rate, title)
+        for title, rate in zip(plan.titles, rates, strict=True)
+        if not title.copy_video
+    ]
+    if not rated:
+        return ""
+    _, lowest = min(rated, key=lambda pair: pair[0])
+    kept = sum(audio_bps(audio) for audio in lowest.audio if audio.codec != "ac3")
+    if not kept:
+        return ""
+    return " " + tr(
+        "Le son d'origine gardé de « {name} » en prend {rate} : repassez ces pistes en AC-3 dans "
+        "le panneau du titre pour laisser plus de place à l'image."
+    ).format(name=lowest.name, rate=format_rate(kept))
+
+
 def _floor_notes(plan: DiscPlan, rates: tuple[int, ...] | None) -> tuple[str, ...]:
     """A warning when the video fitted to the disc falls below the quality floor."""
     if not _below_floor(plan, rates):
         return ()
     rate, floor = format_rate(min(_encoded_rates(plan, rates))), format_rate(_FLOOR_BPS)
+    kept = _kept_sound_note(plan, rates)
     if plan.disc_type is DiscType.BD25:
         return (
             tr(
                 "Vidéo ajustée au BD-25 : {rate} en moyenne, sous les {floor} conseillés pour la "
                 "haute définition. L'image sera dégradée : choisissez un BD-50, ou répartissez "
                 "les titres sur plusieurs disques."
-            ).format(rate=rate, floor=floor),
+            ).format(rate=rate, floor=floor)
+            + kept,
         )
     return (
         tr(
             "Vidéo ajustée au BD-50 : {rate} en moyenne, sous les {floor} conseillés pour la "
             "haute définition. L'image sera dégradée : répartissez les titres sur plusieurs "
             "disques."
-        ).format(rate=rate, floor=floor),
+        ).format(rate=rate, floor=floor)
+        + kept,
     )
 
 

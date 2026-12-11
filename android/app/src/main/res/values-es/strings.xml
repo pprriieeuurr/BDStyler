@@ -190,6 +190,9 @@
     <string name="title_subtitles">Subtítulos</string>
     <string name="track_number">Pista %1$d</string>
     <string name="track_language">Idioma</string>
+    <string name="track_sound">Sonido en el disco</string>
+    <string name="track_sound_on_disc">En el disco: %1$s</string>
+    <string name="track_sound_experimental">Experimental, aún no probado en un reproductor. El sonido original deja menos sitio a la imagen, y un sonido copiado no se completa con silencio.</string>
     <string name="language_undetermined">Indeterminado</string>
     <string name="subtitles_at_start">Al inicio</string>
     <string name="subtitles_off">Desactivados</string>
@@ -204,6 +207,7 @@
     <string name="disc_rate">Fotogramas por segundo</string>
     <string name="disc_subtitle_size">Tamaño de los subtítulos</string>
     <string name="disc_subtitle_color">Color de los subtítulos</string>
+    <string name="disc_ac3_bit_rate">Tasa de bits AC-3</string>
     <string name="disc_first_play">Al iniciar el disco</string>
     <string name="disc_colors">Colores</string>
     <string name="disc_colors_hint">Toque un color para sustituirlo en todos los menús.</string>

@@ -21,7 +21,7 @@ from typing import Any, ClassVar
 
 import pytest
 
-from bdstyler.bdmv import bdmvkit_writer
+from bdstyler.bdmv import audio_chain, bdmvkit_writer
 from bdstyler.bdmv.ats import ats_regressions
 from bdstyler.bdmv.backend import BdmvWriter, WriteOptions
 from bdstyler.bdmv.bdmvkit_writer import (
@@ -46,7 +46,6 @@ from bdstyler.bdmv.plan import (
     NeighborsPlan,
     SubtitlePlan,
     SubtitleSource,
-    TitlePlan,
 )
 from bdstyler.bdmv.video_copy import scan_video
 from bdstyler.encoders.ffmpeg import FfmpegError
@@ -54,6 +53,7 @@ from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.models import (
     FPS_24,
     FPS_25,
+    AudioStreamInfo,
     DiscType,
     MediaInfo,
     Rect,
@@ -67,7 +67,15 @@ from bdstyler.tasks import (
     UnsupportedPlanError,
 )
 
-from .writer_support import FakeDisc, Prepared, disc_720_of, media, option, work_dirs
+from .writer_support import (
+    FakeDisc,
+    Prepared,
+    disc_720_of,
+    media,
+    option,
+    real_clip_command,
+    work_dirs,
+)
 
 
 # --------------------------------------------------------------------------- #
@@ -192,12 +200,12 @@ class TestSizeBound:
         assert bdmvkit_writer._VBV_BITS == formats.VBV_BUFFER
         assert bdmvkit_writer._MUX_OVERHEAD >= planner.MUX_OVERHEAD
         rates = tuple(int(option(encode.audio_args("ac3", n, 0), "-b:a:0")) for n in (2, 6))
-        assert rates == bdmvkit_writer._AC3_BPS
+        assert rates == (audio_chain.AC3_STEREO_BPS, audio_chain.AC3_SURROUND_BPS)
         lpcm = encode.audio_args("lpcm", 6, 0)  # 16-bit stereo at 48 kHz, whatever the source
         assert [option(lpcm, name) for name in ("-sample_fmt:a:0", "-ar:a:0", "-ac:a:0")] == [
             "s16", "48000", "2",
         ]  # fmt: skip
-        assert bdmvkit_writer._LPCM_BPS == 16 * 48_000 * 2
+        assert audio_chain.lpcm_bps(2, 48_000, 16) == 16 * 48_000 * 2  # what its LPCM counts as
 
 
 class TestTranslation:
@@ -822,20 +830,9 @@ class TestSameCommandAsBdmvkit:
         video_bps: int | None = None,
         high: bool = False,
     ) -> list[str]:
-        title = TitlePlan(
-            number=1, source_id="t", name="Film", source=Path("film.mkv"),
-            chapters=(0.0, 600.0), audio=(),
-        )  # fmt: skip
-        encode = importlib.import_module("bdmvkit.encode")
-        formats = importlib.import_module("bdmvkit.formats")
-        job = _ClipJob(
-            title=title, video_stream=0, tracks=tracks, duration_s=59.5, subtitles=subtitles,
-            video_bps=video_bps,
-        )  # fmt: skip
-        return _clip_command(
-            encode, formats, "ffmpeg", job, Path("out.m2ts"), fps=(24000, 1001), draft=draft,
-            high=high,
-        )  # fmt: skip
+        return real_clip_command(
+            tracks, draft=draft, subtitles=subtitles, video_bps=video_bps, high=high
+        )
 
     @staticmethod
     def by_index(command: list[str]) -> list[str]:
@@ -860,6 +857,29 @@ class TestSameCommandAsBdmvkit:
         ours = self.our_command((_ClipTrack(2, "ac3", 6), _ClipTrack(1, "copy", 2)), draft=draft)
         assert ours == self.by_index(theirs)
 
+    @pytest.mark.parametrize("draft", [False, True])
+    def test_encoded_tracks_at_the_bit_rate_of_the_plan(
+        self, monkeypatch: pytest.MonkeyPatch, draft: bool
+    ) -> None:
+        """``AudioTrack.bitrate`` of ``encode_clip`` is the ``bit_rate`` of the plan's track."""
+        encode = pytest.importorskip("bdmvkit.encode")
+        theirs = self.bdmvkit_command(
+            monkeypatch,
+            [
+                encode.AudioTrack(None, "ac3", 6, 1, 384_000),
+                encode.AudioTrack(None, "ac3", 2, 0, 640_000),
+                encode.AudioTrack(None, "ac3", 2, 0),
+            ],
+            sound=True,
+            draft=draft,
+        )
+        tracks = (
+            _ClipTrack(2, "ac3", 6, 384_000),
+            _ClipTrack(1, "ac3", 2, 640_000),
+            _ClipTrack(1, "ac3", 2),
+        )
+        assert self.our_command(tracks, draft=draft) == self.by_index(theirs)
+
     def test_silence_for_a_file_without_sound(self, monkeypatch: pytest.MonkeyPatch) -> None:
         encode = pytest.importorskip("bdmvkit.encode")
         theirs = self.bdmvkit_command(
@@ -871,7 +891,11 @@ class TestSameCommandAsBdmvkit:
         ours = self.our_command(
             (_ClipTrack(None, "ac3", 2), _ClipTrack(None, "lpcm", 2)), draft=False
         )
-        assert ours == self.by_index(theirs)
+        # the one difference: our LPCM arguments never ask for a number of channels (ffmpeg takes
+        # the source's: bdmvkit's ``-ac:a:1 2`` would drop a channel of quad, 6.0 and 6.1)
+        expected = self.by_index(theirs)
+        at = expected.index("-ac:a:1")
+        assert ours == [*expected[:at], *expected[at + 2 :]]
 
     def test_subtitle_streams(self, monkeypatch: pytest.MonkeyPatch) -> None:
         encode = pytest.importorskip("bdmvkit.encode")
@@ -1250,6 +1274,42 @@ class TestVideoCopy:
             "« Film » : copie de la vidéo refusée après examen (les chapitres à 00:00:01.900 "
             "et à 00:00:02.100 tomberaient sur la même image IDR) ; elle a été ré-encodée.",
         )
+
+    def test_a_copy_whose_peak_leaves_no_room_for_a_kept_sound_is_encoded(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
+    ) -> None:
+        """40 Mbit/s of video and 13.8 Mbit/s of LPCM do not fit in a stream of 44.4 Mbit/s."""
+        flac = AudioStreamInfo(
+            index=1, codec="flac", channels=6, sample_rate=96_000, bit_depth=24,
+            channel_layout="5.1(side)",
+        )  # fmt: skip
+        fake_kit.media["film.mkv"] = media(Path("film.mkv"), seconds=4.0, audio=(flac,))
+        lpcm = AudioPlan(codec="lpcm", channels=6, sample_rate=96_000, bit_depth=24, stream_index=1)
+        film, bonus = copying.titles
+        plan = dataclasses.replace(
+            copying, titles=(dataclasses.replace(film, audio=(lpcm,)), bonus)
+        )
+        result = self.write(plan, prepared)
+        copy, encoded, _ = (call["command"] for call in fake_kit.encodes)
+        assert option(copy, "-c:v") == "copy" and option(encoded, "-c:v") == "x264"
+        assert option(encoded, "-maxrate") == "30620444"
+        assert result.warnings[0].startswith("« Film » : copie de la vidéo refusée après examen")
+        assert (
+            "débit de crête de 40.0 Mbit/s annoncé (30.6 au plus avec le son gardé"
+            in (result.warnings[0])
+        )
+
+    def test_a_copy_beside_a_kept_dts_core_is_still_accepted(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
+    ) -> None:
+        """The core takes 1.5 Mbit/s: the 40 Mbit/s peak of the video still fits in the stream."""
+        core = AudioStreamInfo(index=1, codec="dts", profile="DTS", channels=6)
+        fake_kit.media["film.mkv"] = media(Path("film.mkv"), seconds=4.0, audio=(core,))
+        dts = AudioPlan(codec="dts", channels=6, copy=True, stream_index=1)
+        film, bonus = copying.titles
+        plan = dataclasses.replace(copying, titles=(dataclasses.replace(film, audio=(dts,)), bonus))
+        self.write(plan, prepared)
+        assert [option(call["command"], "-c:v") for call in fake_kit.encodes] == ["copy", "x264"]
 
     def test_a_copy_that_ffmpeg_cannot_make_is_encoded(
         self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan

@@ -6,7 +6,7 @@ from collections.abc import Iterator
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QComboBox, QFormLayout, QPushButton
+from PySide6.QtWidgets import QApplication, QComboBox, QFormLayout, QPushButton, QStyle
 
 from bdstyler.gui.track_table import CHECK, DISC, LANGUAGE, TRACK, TrackRow, TrackTable
 
@@ -190,3 +190,76 @@ class TestPanelParts:
         qapp.processEvents()
         assert add.x() < remove.x() < tracks.up_button.x() < tracks.down_button.x()
         assert tracks.up_button.y() < combo.y() < tracks.message.y()
+
+
+class TestTheRoomOfTheColumns:
+    """The "On the disc" column asks for its longest text, and no more than leaves the "Track"
+    column its minimum: a long text never makes the table scroll sideways. Measured on the widgets
+    (their own metrics), at widths that depend on no font.
+    """
+
+    LONG = "4 · " + "DTS-HD MA 7.1 24 bits 96 kHz copiée telle quelle " * 2
+
+    @pytest.fixture
+    def long(self, qapp: QApplication) -> Iterator[TrackTable]:
+        widget = TrackTable()
+        widget.set_rows([TrackRow(True, "#4 · TrueHD 7.1", "spa", disc=self.LONG, disc_tip="tip")])
+        yield widget
+        widget.close()
+
+    @staticmethod
+    def shown(tracks: TrackTable, width: int, qapp: QApplication) -> None:
+        tracks.resize(width, 300)
+        tracks.show()
+        qapp.processEvents()
+
+    @staticmethod
+    def wanted(tracks: TrackTable) -> int:
+        """The width that the column needs for its longest text, with its margins."""
+        metrics = tracks.table.fontMetrics()
+        margin = tracks.table.style().pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin) + 1
+        return metrics.horizontalAdvance(cell(tracks, 0, DISC)) + 2 * margin
+
+    def test_a_text_that_does_not_fit_is_cut_and_the_table_does_not_scroll(
+        self, long: TrackTable, qapp: QApplication
+    ) -> None:
+        self.shown(long, 330, qapp)
+        table, header = long.table, long.table.horizontalHeader()
+        assert not table.horizontalScrollBar().isVisible()
+        assert header.sectionSize(DISC) < self.wanted(long)  # cut: the room is not there
+        assert header.sectionSize(TRACK) >= header.minimumSectionSize()
+        assert sum(header.sectionSize(column) for column in range(4)) <= table.viewport().width()
+        assert tip(long, 0, DISC) == "tip"
+
+    def test_with_the_room_the_column_has_its_whole_text(
+        self, long: TrackTable, qapp: QApplication
+    ) -> None:
+        self.shown(long, 330, qapp)
+        long.resize(self.wanted(long) + 700, 300)  # the panel is widened: the limit is lifted
+        qapp.processEvents()
+        header = long.table.horizontalHeader()
+        assert header.sectionSize(DISC) >= self.wanted(long)
+        assert header.sectionSize(TRACK) > header.minimumSectionSize()
+        assert not long.table.horizontalScrollBar().isVisible()
+
+    def test_it_follows_the_width_both_ways(self, long: TrackTable, qapp: QApplication) -> None:
+        self.shown(long, 330, qapp)
+        header = long.table.horizontalHeader()
+        narrow = header.sectionSize(DISC)
+        long.resize(self.wanted(long) + 700, 300)
+        qapp.processEvents()
+        assert header.sectionSize(DISC) > narrow
+        long.resize(330, 300)
+        qapp.processEvents()
+        assert header.sectionSize(DISC) == narrow
+        assert not long.table.horizontalScrollBar().isVisible()
+
+    def test_short_texts_keep_their_width_whatever_the_room(
+        self, tracks: TrackTable, qapp: QApplication
+    ) -> None:
+        self.shown(tracks, 800, qapp)
+        header = tracks.table.horizontalHeader()
+        wide = header.sectionSize(DISC)
+        tracks.resize(400, 300)  # enough room for them: nothing is cut
+        qapp.processEvents()
+        assert header.sectionSize(DISC) == wide

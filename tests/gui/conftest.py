@@ -8,7 +8,7 @@
 * ``make_panel`` builds the "Title" panel on the ``film`` and ``doc`` of the test module, as the
   window wires it;
 * ``choose_encoding`` picks a mode in the "Video" combo of a title panel, ``choose_deinterlace``
-  a choice in its "Deinterlacing" one;
+  a choice in its "Deinterlacing" one, ``choose_sound`` a sound in the list under its audio tracks;
 * ``fake_detection`` takes the place of the task and of ffmpeg in the detection of chapters of
   the chapter editor: it finds what the test says, at once, and records what was asked;
 * ``picker_answers``, ``choose_button`` and ``with_a_thumbnail`` stand for the dialog that chooses
@@ -70,6 +70,7 @@ from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.i18n import tr
 from bdstyler.models import (
     FPS_23_976,
+    AudioMode,
     Chapter,
     Deinterlace,
     EncodingMode,
@@ -623,6 +624,21 @@ def choose_deinterlace() -> Callable[[TitlePanel, Deinterlace], None]:
     def choose(panel: TitlePanel, choice: Deinterlace) -> None:
         combo = panel.deinterlace_combo
         index = next(i for i in range(combo.count()) if combo.value_at(i) is choice)
+        combo.setCurrentIndex(index)
+        combo.activated.emit(index)
+
+    return choose
+
+
+@pytest.fixture
+def choose_sound() -> Callable[[TitlePanel, AudioMode], None]:
+    """``choose_sound(panel, mode)``: picks ``mode`` in the list of the sound of the audio track
+    selected in a title panel as a click on its list does.
+    """
+
+    def choose(panel: TitlePanel, mode: AudioMode) -> None:
+        combo = panel.audio_mode_box.combo
+        index = next(i for i in range(combo.count()) if combo.value_at(i) is mode)
         combo.setCurrentIndex(index)
         combo.activated.emit(index)
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from bdstyler.bdmv import STOP, compile_project
-from bdstyler.bdmv.plan import Destination
+from bdstyler.bdmv.plan import AudioPlan, Destination
 from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.models import Action, ActionKind, Button, MenuMusic, Project
 
@@ -71,6 +71,35 @@ def test_without_a_menu_the_top_menu_key_plays_the_first_movie(
     expected = expectations_from_plan(plan)
     assert (expected.menus, expected.first_play, expected.top_menu) == ((), "title:2", "title:1")
     assert [title.end for title in expected.titles] == ["stop", "stop"]
+
+
+def test_a_default_plan_expects_no_sound_to_be_judged(
+    sample_project: Project, sample_media: Path
+) -> None:
+    expected = expectations_from_plan(compile_project(sample_project))
+    assert [title.sounds for title in expected.titles] == [(), ()]
+    assert [title.audio for title in expected.titles] == [1, 1]  # the count stays the count
+
+
+def test_a_movie_that_keeps_a_dts_or_writes_lpcm_expects_each_sound_to_be_declared(
+    sample_project: Project, sample_media: Path
+) -> None:
+    plan = compile_project(sample_project)
+    sounds = (
+        AudioPlan(codec="ac3", channels=2),
+        AudioPlan(codec="dts", channels=6, copy=True),
+        AudioPlan(codec="lpcm", channels=6, sample_rate=96_000, bit_depth=24),
+    )
+    kept = replace(plan.titles[0], audio=sounds)
+    expected = expectations_from_plan(replace(plan, titles=(kept, *plan.titles[1:])))
+    film, bonus = expected.titles
+    assert film.audio == 3
+    assert [(s.coding, s.audio_format, s.rate_code) for s in film.sounds] == [
+        (0x81, 3, 1),
+        (0x82, 6, 1),
+        (0x80, 6, 4),
+    ]
+    assert bonus.sounds == ()  # the other movie keeps nothing: not judged
 
 
 def test_menus_are_read_in_the_order_of_their_numbers(

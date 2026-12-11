@@ -10,6 +10,9 @@ reusing their code: a mistake shared by the writer and its own reader would go u
   buttons, neighbors, destinations, stream settings, EP tables, ``BACKUP`` copies)? Without
   expectations, do its files at least agree with one another (``check_files``)?
 * ``expectations`` — what a :class:`~bdstyler.bdmv.plan.DiscPlan` expects, for ``semantics``.
+* ``audio_types``  — the sound of a movie that keeps a DTS track or writes LPCM (EXPERIMENTAL): do
+  the PMT, the clip information and the PlayList declare the coding types that the plan asks?
+* ``video_format`` — the video format and frame rate that the files of a 720 disc declare.
 * ``ig_pictures``  — the button pictures as a player decodes them, compared with the originals.
 * ``udfcheck``     — the UDF structures of an ISO image (revision 2.50, metadata partition,
   integrity of the descriptors).

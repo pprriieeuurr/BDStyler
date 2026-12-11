@@ -58,6 +58,16 @@ These settings are saved with the project.
   [720p discs](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental).
 * **Subtitles**: the size (**Small**, **Normal**, **Large**) and the color (**White**, **Yellow**) of
   all the subtitles drawn from text. Subtitles copied from a Blu-ray video keep their own look.
+* **AC-3 bit rate**: how much room each sound that BDStyler **converts** to Dolby Digital (AC-3) takes.
+  **Automatic (192 / 448 kb/s)**, the default, writes what BDStyler has always written: 192 kb/s for a
+  stereo track and 448 kb/s for a 5.1 track. The other entries, from **192 kb/s** to **640 kb/s** (the most
+  a Blu-ray allows), set the rate of every converted track. A higher rate keeps more of the sound and takes
+  more room from the picture; a rate above 448 kb/s gains nothing on a stereo track. Only converted tracks
+  follow it: an AC-3 track that is copied as it is keeps its own rate, and the music of the menus stays at
+  192 kb/s. The size gauge follows the choice. It is one step for **Ctrl+Z** (close the dialog first). To
+  keep the original sound of a track instead of converting it, see
+  [the sound of a track](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original)
+  (experimental).
 * **Draft mode: fast encoding, NOT compliant (for tests)**: converts much faster, but not to the Blu-ray
   rules. Useful to check a project quickly on a computer; **never burn a draft**: BDStyler does not offer
   it for burning.
@@ -66,7 +76,11 @@ You do not have to open this dialog to see what the **Disc** and **Video** setti
 change them: the **size gauge** of the main window shows, as you edit, the most room the disc may take, and
 its menu chooses the disc and the video quality, in the same project settings. It counts every video at
 its highest rate, so it is an upper bound, never a promise, and it turns amber past 90 % of the disc
-([The size gauge](04-the-window.md#the-size-gauge)). It is greyed out while this dialog is open.
+([The size gauge](04-the-window.md#the-size-gauge)). It is greyed out while this dialog is open. The
+gauge also counts the sound at the rate it will have on the disc: choose a higher **AC-3 bit rate**, or
+keep the original sound of a DTS track, and the number rises. The room of a DTS-HD Master Audio track is
+estimated from above (see [the sound of a track](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original)),
+so the gauge may say that a disc does not fit when it would.
 
 ## The checks
 

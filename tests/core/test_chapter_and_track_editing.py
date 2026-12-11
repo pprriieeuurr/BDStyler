@@ -12,8 +12,15 @@ from bdstyler.core.chapters import (
     remove_chapters,
     validate_chapters,
 )
-from bdstyler.core.tracks import TrackError, disc_numbers, moved, with_enabled, with_language
-from bdstyler.models import Chapter, TrackSelection
+from bdstyler.core.tracks import (
+    TrackError,
+    disc_numbers,
+    moved,
+    with_audio_mode,
+    with_enabled,
+    with_language,
+)
+from bdstyler.models import AudioMode, Chapter, TrackSelection
 
 
 def times(chapters: list[Chapter]) -> list[int]:
@@ -140,6 +147,19 @@ class TestTracks:
         assert tracks[2].enabled is False  # copy
         assert [t.enabled for t in with_enabled(tracks, 1, False)] == [False, True, False]
 
+    def test_the_sound_of_a_track_is_kept_or_automatic(self, tracks: list[TrackSelection]) -> None:
+        kept = with_audio_mode(tracks, 2, AudioMode.KEEP)
+        assert [t.audio_mode for t in kept] == [AudioMode.AUTO, AudioMode.KEEP, AudioMode.AUTO]
+        assert [t.audio_mode for t in tracks] == [AudioMode.AUTO] * 3  # the list it was given
+        assert [t.audio_mode for t in with_audio_mode(kept, 2, AudioMode.AUTO)] == [
+            AudioMode.AUTO
+        ] * 3
+        # nothing else of any track moves
+        assert [(t.stream_index, t.enabled, t.language) for t in kept] == [
+            (t.stream_index, t.enabled, t.language) for t in tracks
+        ]
+        assert with_audio_mode(kept, 1, AudioMode.KEEP)[1].audio_mode is AudioMode.KEEP
+
     def test_the_last_checked_track_cannot_be_unchecked(self, tracks: list[TrackSelection]) -> None:
         only_one = with_enabled(tracks, 2, False)
         with pytest.raises(TrackError, match="Au moins une piste"):
@@ -165,6 +185,12 @@ class TestTracks:
     def test_unknown_stream_is_a_key_error(self, tracks: list[TrackSelection]) -> None:
         with pytest.raises(KeyError):
             moved(tracks, 9, 1)
+
+    def test_the_sound_of_an_unknown_stream_is_a_key_error(
+        self, tracks: list[TrackSelection]
+    ) -> None:
+        with pytest.raises(KeyError):
+            with_audio_mode(tracks, 9, AudioMode.KEEP)
 
     def test_disc_numbers_follow_the_order_of_checked_tracks(
         self, tracks: list[TrackSelection]
