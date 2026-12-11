@@ -12,8 +12,8 @@ unter **Assets** die Datei herunter, die zu Ihrem Computer passt:
 |---|---|---|
 | Windows 10 (1809 oder neuer) oder 11, die meisten PCs (x64) | `BDStyler-<version>-windows-x64-setup.exe` | `BDStyler-<version>-windows-x64-portable.zip` |
 | Windows 11 auf Arm (Snapdragon-PCs …) | `BDStyler-<version>-windows-arm64-setup.exe` | `BDStyler-<version>-windows-arm64-portable.zip` |
-| Mac mit Apple-Chip (M1 und neuer), macOS 14 oder neuer | `BDStyler-<version>-macos-arm64.dmg` | |
-| Mac mit Intel-Prozessor, macOS 14 oder neuer | `BDStyler-<version>-macos-x64.dmg` | |
+| Mac mit Apple-Chip (M1 und neuer), macOS 13 oder neuer | `BDStyler-<version>-macos-arm64.dmg` | |
+| Mac mit Intel-Prozessor, macOS 13 oder neuer | `BDStyler-<version>-macos-x64.dmg` | |
 | Linux x64: Ubuntu 22.04, Debian 12 oder neuer | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
 | Linux Arm64: Ubuntu 24.04, Debian 13 oder neuer | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
 | Android 8 oder neuer (arm64) | `BDStyler-<version>-android-arm64.apk` | siehe [BDStyler unter Android](12-android.md) |

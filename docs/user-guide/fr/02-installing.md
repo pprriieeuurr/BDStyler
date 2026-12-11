@@ -12,8 +12,8 @@ Ouvrez la [dernière version](https://github.com/pprriieeuurr/BDStyler/releases/
 |---|---|---|
 | Windows 10 (1809 ou plus récent) ou 11, la plupart des PC (x64) | `BDStyler-<version>-windows-x64-setup.exe` | `BDStyler-<version>-windows-x64-portable.zip` |
 | Windows 11 sur Arm (PC Snapdragon…) | `BDStyler-<version>-windows-arm64-setup.exe` | `BDStyler-<version>-windows-arm64-portable.zip` |
-| Mac à puce Apple (M1 et suivantes), macOS 14 ou plus récent | `BDStyler-<version>-macos-arm64.dmg` | |
-| Mac à processeur Intel, macOS 14 ou plus récent | `BDStyler-<version>-macos-x64.dmg` | |
+| Mac à puce Apple (M1 et suivantes), macOS 13 ou plus récent | `BDStyler-<version>-macos-arm64.dmg` | |
+| Mac à processeur Intel, macOS 13 ou plus récent | `BDStyler-<version>-macos-x64.dmg` | |
 | Linux x64 : Ubuntu 22.04, Debian 12 ou plus récent | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
 | Linux Arm64 : Ubuntu 24.04, Debian 13 ou plus récent | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
 | Android 8 ou plus récent (arm64) | `BDStyler-<version>-android-arm64.apk` | voir [BDStyler sur Android](12-android.md) |

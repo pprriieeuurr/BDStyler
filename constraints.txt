@@ -8,5 +8,7 @@
 # others): this one line fixes them all. The "Latest versions" workflow
 # (.github/workflows/latest.yml) installs without this file every week: once it passes with a
 # newer Qt, raise the version here. The oldest Qt that pyproject.toml accepts is pinned by
-# constraints-oldest.txt, for the CI's tests with the oldest Python.
+# constraints-oldest.txt, for the CI's tests with the oldest Python; the Qt of the macOS
+# applications and of the tests on macOS, older so that they start on macOS 13, by
+# constraints-macos.txt.
 PySide6==6.12.1

@@ -4,11 +4,15 @@
 #
 #   python -m pip install -e ".[dev]" -c constraints-oldest.txt
 #
-# Qt for Python: the floor of pyproject.toml ("PySide6>=6.12.1"). Raise both together:
-# tests/bdmv/test_packaging.py checks that they agree. The older versions fail the tests (tried
-# on 2026-12-04, Windows, Python 3.11): 6.6 crashes (access violation) during the interface
-# tests, right after the one that draws subtitles in a worker thread; 6.7 to 6.11 fail two
-# tests that read the menus of the menu bar ("Internal C++ object (QMenu) already deleted");
-# with 6.12.0, every test passes, then Python dies on leaving (exit code 127, twice in two
-# runs of the CI).
-PySide6==6.12.1
+# Qt for Python: the floor of pyproject.toml ("PySide6>=6.11.3"). Raise both together:
+# tests/bdmv/test_packaging.py checks that they agree. 6.11.3 is the Qt of the macOS
+# applications (constraints-macos.txt), the last one whose macOS wheels accept macOS 13: the
+# floor cannot be above what an application ships.
+#
+# Below, nothing was tried again since 2026-12-04 (Windows, Python 3.11, BDStyler 0.5.0): 6.6
+# crashed (access violation) during the interface tests, right after the one that draws
+# subtitles in a worker thread; 6.7 to 6.11 failed two tests that read the menus of the menu
+# bar ("Internal C++ object (QMenu) already deleted"), which 6.11.3 does not fail today
+# (2026-12-11). 6.12.0, above the floor, is not to be pinned anywhere: every test passed, then
+# Python died on leaving (exit code 127, twice in two runs of the CI).
+PySide6==6.11.3

@@ -14,6 +14,7 @@ import json
 import os
 import plistlib
 import stat
+import struct
 import subprocess
 import sys
 from datetime import datetime
@@ -101,6 +102,35 @@ def answer(code: int = 0, stdout: str = "", stderr: str = "") -> Any:
 
     run.commands = []  # type: ignore[attr-defined]
     return run
+
+
+def macho(
+    minimum: tuple[int, int], *, old: bool = False, order: str = "<", platform: int = 1
+) -> bytes:
+    """A Mach-O image (64 bits) reduced to its header and two load commands: a segment, then
+    the oldest system it accepts, as LC_BUILD_VERSION writes it (``old``: LC_VERSION_MIN_MACOSX).
+    """
+    version = minimum[0] << 16 | minimum[1] << 8
+    if old:
+        told = struct.pack(f"{order}IIII", 0x24, 16, version, version)
+    else:
+        told = struct.pack(f"{order}IIIIII", 0x32, 24, platform, version, version, 0)
+    commands = struct.pack(f"{order}II", 0x19, 72) + bytes(64) + told
+    header = struct.pack(f"{order}IIIIIII", 0xFEEDFACF, 0x0100000C, 0, 6, 2, len(commands), 0)
+    return header + bytes(4) + commands
+
+
+def universal(images: list[bytes], *, wide: bool = False) -> bytes:
+    """A universal file: the table of its images (``wide``: with 64-bit offsets), then them."""
+    entry = ">IIQQII" if wide else ">IIIII"
+    start = 8 + len(images) * struct.calcsize(entry)
+    table, body = b"", b""
+    for number, image in enumerate(images):
+        place = (start + len(body), len(image), 0)
+        table += struct.pack(entry, 0x01000007 + number, 3, *place, *([0] if wide else []))
+        body += image
+    magic = 0xCAFEBABF if wide else 0xCAFEBABE
+    return struct.pack(">II", magic, len(images)) + table + body
 
 
 class TestLayout:
@@ -380,9 +410,77 @@ class TestVersionResource:
 class TestMacBundle:
     def test_the_oldest_macos_comes_from_the_wheel_tags(self) -> None:
         assert build_app.minimum_macos(["cp310-abi3-macosx_14_0_universal2"]) == "14.0"
+        assert build_app.minimum_macos(["cp310-abi3-macosx_13_0_universal2"]) == "13.0"
         tags = ["cp310-abi3-macosx_11_0_arm64", "cp310-abi3-macosx_13_5_x86_64"]
         assert build_app.minimum_macos(tags) == "13.5"
         assert build_app.minimum_macos(["cp310-abi3-win_arm64"]) is None
+
+    def test_the_oldest_macos_of_a_binary_is_read_in_its_header(self, tmp_path: Path) -> None:
+        file = tmp_path / "library.dylib"
+        file.write_bytes(macho((13, 0)))
+        assert build_app.macho_minimum(file) == (13, 0)
+        file.write_bytes(macho((10, 13), old=True))  # the command of before Xcode 10
+        assert build_app.macho_minimum(file) == (10, 13)
+        file.write_bytes(macho((11, 0), order=">"))
+        assert build_app.macho_minimum(file) == (11, 0)
+        file.write_bytes(macho((17, 0), platform=2))  # iOS: says nothing of macOS
+        assert build_app.macho_minimum(file) is None
+        # universal: the newest of what its architectures ask, whichever comes first
+        for wide in (False, True):
+            file.write_bytes(universal([macho((11, 0)), macho((13, 0))], wide=wide))
+            assert build_app.macho_minimum(file) == (13, 0)
+            file.write_bytes(universal([macho((15, 0)), macho((10, 13), old=True)], wide=wide))
+            assert build_app.macho_minimum(file) == (15, 0)
+
+    def test_a_file_that_is_not_a_binary_tells_no_macos(self, tmp_path: Path) -> None:
+        file = tmp_path / "file"
+        for content in (
+            b"",
+            b"\xcf\xfa",
+            b"#!/bin/sh\n",
+            macho((13, 0))[:40],  # cut in its commands
+            b"\xca\xfe\xba\xbe\x00\x00\x00\x34" + bytes(64),  # a Java class: version 52
+            b"\xca\xfe\xba\xbe\x00\x00\x00\x02" + bytes(8),  # a table cut short
+        ):
+            file.write_bytes(content)
+            assert build_app.macho_minimum(file) is None, content
+        assert build_app.macho_minimum(tmp_path / "absent") is None
+
+    def test_the_bundle_asks_for_no_newer_macos_than_promised(self, tmp_path: Path) -> None:
+        assert build_app.MACOS_MINIMUM == (13, 0)  # the README and the user guides say so
+        app = tmp_path / "BDStyler.app"
+        frameworks = app / "Contents" / "Frameworks"
+        (frameworks / "PySide6").mkdir(parents=True)
+        (app / "Contents" / "MacOS").mkdir()
+        (app / "Contents" / "MacOS" / "BDStyler").write_bytes(macho((10, 13), old=True))
+        (frameworks / "QtCore").write_bytes(universal([macho((13, 0)), macho((13, 0))]))
+        (frameworks / "Python").write_bytes(macho((10, 15)))
+        (app / "Contents" / "Info.plist").write_bytes(b"<plist/>")
+        check = build_app.macos_check(app, "13.0")
+        assert (check.name, check.ok) == ("oldest macOS", True)
+        assert check.detail == "Info.plist 13.0; 3 binaries, 13.0 at most"
+        # Qt for Python 6.11.3: bindings that say macOS 15 in a wheel tagged for macOS 13
+        (frameworks / "PySide6" / "QtCore.abi3.so").write_bytes(macho((15, 0)))
+        (frameworks / "libshiboken6.abi3.6.11.dylib").write_bytes(macho((15, 0)))
+        (frameworks / "libpyside6.abi3.6.11.dylib").write_bytes(macho((15, 0)))
+        check = build_app.macos_check(app, "13.0")
+        assert check.ok and check.detail.endswith(
+            "3 binaries, 13.0 at most; 3 bindings of Qt for Python say 15.0, their wheel 13.0"
+        )
+        # the wheel of a newer Qt, or one that tells nothing
+        assert not build_app.macos_check(app, "14.0").ok
+        assert "14.0" in build_app.macos_check(app, "14.0").detail
+        assert not build_app.macos_check(app, None).ok
+        assert build_app.macos_check(app, "14.0", promised=(14, 0)).ok
+        # a library of Qt itself, or Python, built for a newer macOS
+        (frameworks / "QtGui").write_bytes(universal([macho((13, 0)), macho((14, 0))]))
+        check = build_app.macos_check(app, "13.0")
+        assert not check.ok
+        assert check.detail == "1 of 7 binaries ask for more than macOS 13.0: QtGui"
+
+    def test_a_bundle_without_binaries_fails_the_macos_check(self, tmp_path: Path) -> None:
+        (tmp_path / "Info.plist").write_bytes(b"<plist/>")
+        assert not build_app.macos_check(tmp_path, "13.0").ok
 
     def test_wheel_tags_of_an_installed_package(self) -> None:
         pytest.importorskip("PySide6")

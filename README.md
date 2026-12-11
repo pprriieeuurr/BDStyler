@@ -174,8 +174,8 @@ Python and Qt included:
 |---|---|---|
 | Windows 10 (1809 or newer) or 11, x64 | `BDStyler-<version>-windows-x64-setup.exe` | `BDStyler-<version>-windows-x64-portable.zip` |
 | Windows 11 on Arm | `BDStyler-<version>-windows-arm64-setup.exe` | `BDStyler-<version>-windows-arm64-portable.zip` |
-| macOS 14 or newer, Apple silicon | `BDStyler-<version>-macos-arm64.dmg` | |
-| macOS 14 or newer, Intel | `BDStyler-<version>-macos-x64.dmg` | |
+| macOS 13 or newer, Apple silicon | `BDStyler-<version>-macos-arm64.dmg` | |
+| macOS 13 or newer, Intel | `BDStyler-<version>-macos-x64.dmg` | |
 | Linux x64: Ubuntu 22.04, Debian 12 or newer (glibc 2.35) | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
 | Linux Arm64: Ubuntu 24.04, Debian 13 or newer (glibc 2.39) | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
 
@@ -250,8 +250,9 @@ python -m venv .venv
 .\.venv\Scripts\python -m bdstyler
 ```
 
-`constraints.txt` keeps Qt for Python at the version that the continuous integration tests. The second
-install adds `bdmvkit` and `udfkit`, the two libraries that write the disc and the ISO image.
+`constraints.txt` keeps Qt for Python at the version that the continuous integration tests. On macOS 13,
+which that version refuses, use `constraints-macos.txt` instead, with Python 3.14 or older: the Qt of the
+macOS applications. The second install adds `bdmvkit` and `udfkit`, the two libraries that write the disc and the ISO image.
 Without them you can design menus, but not compile. They are pinned to an exact version and verified by
 SHA-256 hashes.
 
@@ -418,7 +419,10 @@ then the application actually started with `--self-test` (modules, image plugins
 main window, templates, embedded versions, native Qt platform), then `bdstyler-cli` (its version, and an
 empty project that it must refuse). `tools/package_app.py` then makes the packages of the
 [Download](#download) table in `packages/`; the Windows installer needs
-[Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or newer.
+[Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or newer. On macOS, the application accepts the oldest
+macOS that the installed Qt for Python does: the continuous integration builds it with Python 3.14 and the
+Qt of [`constraints-macos.txt`](constraints-macos.txt), for macOS 13, and the build fails if Qt, Python or
+another library of the bundle asks for a newer one.
 
 ```powershell
 .\.venv\Scripts\python -m pip install --require-hashes --no-deps -r requirements-disc.txt -r requirements-package.txt
@@ -480,13 +484,15 @@ diagnoses it. The folder given to `--work` appears in three of the images: choos
 
 **Continuous integration.** On every push to `main` and every pull request, GitHub Actions
 ([`ci.yml`](.github/workflows/ci.yml)) runs the lint, the catalog check and the tests on Windows (Python 3.11
-and 3.15), Linux and macOS (3.15); the same tests on Linux with ffmpeg, where the integration tests, slow
-ones included, encode for real; strict typing (mypy); then builds the application for each of the six
+and 3.15), Linux (3.15) and macOS (3.14, with the Qt of its applications); the same tests on Linux with
+ffmpeg, where the integration tests, slow ones included, encode for real; strict typing (mypy), with both
+Qt versions; then builds the application for each of the six
 targets, checks it with its self-test, makes its packages and installs them, and builds the Android
 application with its ffmpeg, whose sample disc it compiles and checks through qemu. Qt for Python is
 pinned by [`constraints.txt`](constraints.txt), the tools by the `dev` extra; the tests with Python 3.11
-take the oldest Qt that BDStyler accepts instead ([`constraints-oldest.txt`](constraints-oldest.txt)), and
-every Monday, [`latest.yml`](.github/workflows/latest.yml) tries the newest Qt.
+take the oldest Qt that BDStyler accepts instead ([`constraints-oldest.txt`](constraints-oldest.txt)), the
+macOS tests and applications an older Qt whose wheels accept macOS 13
+([`constraints-macos.txt`](constraints-macos.txt)), and every Monday, [`latest.yml`](.github/workflows/latest.yml) tries the newest Qt.
 
 **Translations.** The interface strings are written in French in the code and go through `tr()` (`trn()`
 for a plural) from `bdstyler.i18n`. Each language is a gettext catalog `src/bdstyler/locale/<language>.po`,

@@ -1,0 +1,16 @@
+# Qt for Python of the macOS applications, and of the CI's tests on macOS, which install
+# BDStyler with this file instead of constraints.txt, on Python 3.14:
+#
+#   python -m pip install -e ".[dev]" -c constraints-macos.txt
+#
+# 6.11.3, the last version whose macOS wheels accept macOS 13 (tag "macosx_13_0"): since
+# 6.12.0 they ask for macOS 14 ("macosx_14_0"), and tools/build_app.py writes that tag into the
+# LSMinimumSystemVersion of the application. Qt for Python 6.11 accepts Python up to 3.14 only:
+# the macOS applications embed Python 3.14, those of Windows and Linux 3.15 with the Qt of
+# constraints.txt. The build of the application fails a check ("oldest macOS") if this Qt, or
+# any other binary of the bundle, asks for more than macOS 13.
+#
+# Raising this version above 6.11 drops macOS 13: the README and the user guides promise it.
+# What it costs: the fixes that only Qt 6.12 has are missing on macOS, and Qt 6.11 will stop
+# receiving fixes before 6.12 does.
+PySide6==6.11.3

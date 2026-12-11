@@ -49,7 +49,7 @@ is not what the continuous integration built.
   of itself and of its disc.
 * **Dependencies.** The libraries that write the disc (`bdmvkit`, `udfkit`) and the build tool
   (PyInstaller) are pinned to exact versions and installed with their SHA-256 hashes; Qt for Python is
-  pinned by `constraints.txt`.
+  pinned by `constraints.txt` (by `constraints-macos.txt` for the macOS applications).
 * **Packages.** The packages of a release are built by the continuous integration from the tagged commit;
   `SHA256SUMS.txt` gives the sum of each. The desktop applications are **not signed** with a publisher
   certificate, so Windows and macOS warn at the first start (see the README); the Android package is

@@ -55,7 +55,10 @@ yet: the size gauge turns amber above 90 % of the disc for that reason
 
 BDStyler runs on Windows, macOS and Linux: its tests run on all three for every change, and the continuous
 integration installs and starts each package there. On a real machine, BDStyler has been used from its
-sources, on Windows. On Android, the quick disc was tried on one phone; the project editor has not been
+sources, on Windows. The macOS applications are built for macOS 13 and newer, with an older Qt than those
+of Windows and Linux (6.11, the last one that accepts macOS 13); the machines of the continuous integration
+run macOS 15, and **no macOS 13 or 14 has started them yet**: the build only checks that nothing in the
+application asks for a newer system. On Android, the quick disc was tried on one phone; the project editor has not been
 used on a phone yet ([Android in depth](11-android.md)).
 
 ## What BDStyler 1.0 does not do

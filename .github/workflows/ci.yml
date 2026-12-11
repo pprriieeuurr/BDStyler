@@ -1,22 +1,27 @@
 # Continuous integration and releases of BDStyler:
 #
 # * "tests": lint (ruff), translation catalogs and pytest suite, on Windows (the development
-#   platform) with the oldest and the newest supported Python versions, on Linux and macOS with
-#   the newest. The oldest Python runs with the oldest Qt for Python that pyproject.toml accepts
-#   (constraints-oldest.txt): that floor is tested too. Without ffmpeg on these machines, the
-#   integration tests (real encodings) are skipped, as their marker intends: "tests-ffmpeg" runs
-#   them.
+#   platform) with the oldest and the newest supported Python versions, on Linux with the
+#   newest, on macOS with the Python and the Qt of the macOS applications (below): what is
+#   shipped is what is tested. The oldest Python runs with the oldest Qt for Python that
+#   pyproject.toml accepts (constraints-oldest.txt): that floor is tested too. Without ffmpeg on
+#   these machines, the integration tests (real encodings) are skipped, as their marker intends:
+#   "tests-ffmpeg" runs them.
 # * "tests-ffmpeg": the whole suite on Linux with the ffmpeg of Ubuntu (libx264 and libbluray
 #   included), slow tests too (--run-slow): real encodings, from the project to the ISO image read
 #   back by libbluray (ffprobe "bluray:"). BDSTYLER_REQUIRE_INTEGRATION makes a missing tool fail
 #   (tests/integration/test_required_tools.py) instead of skipping these tests without a word.
-# * "typing": strict typing with mypy (settings in pyproject.toml). The development machine cannot
-#   run it (Smart App Control refuses its compiled libraries): only the CI checks it.
+# * "typing": strict typing with mypy (settings in pyproject.toml), with the Qt of each
+#   application: the stubs of Qt change with its version. The development machine cannot run it
+#   (Smart App Control refuses its compiled libraries): only the CI checks it.
 # * "app": on each system and architecture, builds the standalone application with
 #   tools/build_app.py (PyInstaller), which checks it by starting it (--self-test) and its
 #   command line (bdstyler-cli), makes its packages with tools/package_app.py, then installs them
 #   and starts the installed application and command line (on Linux, also on a clean Debian, in
-#   a container). The packages are kept 14 days as artifacts of the run.
+#   a container). The packages are kept 14 days as artifacts of the run. The macOS applications
+#   are built with Python 3.14 and an older Qt for Python (constraints-macos.txt), the last whose
+#   macOS wheels accept macOS 13; no runner has a macOS that old, so the build checks instead
+#   that neither Qt, nor Python, nor another library of the bundle asks for a newer one.
 # * "android": builds the Android application (android/: Kotlin, and the Python core through
 #   Chaquopy) for arm64, with ffmpeg and ffprobe built from pinned sources by
 #   android/ffmpeg/build.sh (kept in the cache while the script does not change). This ffmpeg is
@@ -29,9 +34,10 @@
 #   SHA-256 sums to the GitHub release of the tag (created as a draft if it does not exist yet).
 #
 # Versions: every job installs BDStyler with constraints.txt, which pins the Qt for Python of the
-# tests and of the applications (except the tests with the oldest Python: constraints-oldest.txt);
-# the tools come from the "dev" extra, pinned too. The "Latest versions" workflow (latest.yml)
-# tries the newest Qt every week.
+# tests and of the applications, but the tests with the oldest Python (constraints-oldest.txt)
+# and what is of macOS (constraints-macos.txt, with Python 3.14: that Qt accepts no newer one);
+# each entry of a matrix names its Python and its file. The tools come from the "dev" extra,
+# pinned too. The "Latest versions" workflow (latest.yml) tries the newest Qt every week.
 
 name: CI
 
@@ -66,18 +72,19 @@ env:
 
 jobs:
   tests:
-    name: Tests (${{ matrix.system }}, Python ${{ matrix.python }}${{ matrix.oldest && ', oldest Qt' || '' }})
+    name: Tests (${{ matrix.system }}, Python ${{ matrix.python }}${{ matrix.qt && format(', {0}', matrix.qt) || '' }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          # The oldest Python, with the oldest Qt that pyproject.toml accepts (constraints-oldest.txt).
-          - { system: Windows, os: windows-latest, python: "3.11", oldest: true }
-          - { system: Windows, os: windows-latest, python: "3.15" }
-          - { system: Linux, os: ubuntu-24.04, python: "3.15" }
-          - { system: macOS, os: macos-15, python: "3.15" }
+          # The oldest Python, with the oldest Qt that pyproject.toml accepts.
+          - { system: Windows, os: windows-latest, python: "3.11", constraints: constraints-oldest.txt, qt: oldest Qt }
+          - { system: Windows, os: windows-latest, python: "3.15", constraints: constraints.txt }
+          - { system: Linux, os: ubuntu-24.04, python: "3.15", constraints: constraints.txt }
+          # The Python and the Qt of the macOS applications, which start on macOS 13.
+          - { system: macOS, os: macos-15, python: "3.14", constraints: constraints-macos.txt, qt: Qt of the application }
     steps:
       - uses: actions/checkout@v7
 
@@ -89,17 +96,11 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_QT_PACKAGES
 
-      - name: Install BDStyler (Qt of constraints.txt, tools of the "dev" extra), bdmvkit and udfkit
-        if: ${{ !matrix.oldest }}
+      - name: Install BDStyler (Qt of ${{ matrix.constraints }}, tools of the "dev" extra), bdmvkit and udfkit
         run: |
-          python -m pip install -e ".[dev]" -c constraints.txt
+          python -m pip install -e ".[dev]" -c ${{ matrix.constraints }}
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt
-
-      - name: Install BDStyler with the oldest Qt that it accepts (constraints-oldest.txt)
-        if: ${{ matrix.oldest }}
-        run: |
-          python -m pip install -e ".[dev]" -c constraints-oldest.txt
-          python -m pip install --require-hashes --no-deps -r requirements-disc.txt
+          python -m pip list | grep -i -E "^(pyside6|shiboken6)"
 
       # The whole repository: the code, pyproject.toml and the Python blocks of the Markdown files.
       - name: Lint and formatting (ruff)
@@ -141,19 +142,26 @@ jobs:
         run: python -m pytest -q --run-slow
 
   typing:
-    name: Typing (mypy)
+    name: Typing (mypy${{ matrix.qt && format(', {0}', matrix.qt) || '' }})
     runs-on: windows-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { python: "3.15", constraints: constraints.txt }
+          # The stubs of the Qt of the macOS applications, which its Python installs.
+          - { python: "3.14", constraints: constraints-macos.txt, qt: Qt of the macOS application }
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.15"
+          python-version: ${{ matrix.python }}
 
-      - name: Install BDStyler (Qt of constraints.txt, mypy of the "dev" extra), bdmvkit and udfkit
+      - name: Install BDStyler (Qt of ${{ matrix.constraints }}, mypy of the "dev" extra), bdmvkit and udfkit
         run: |
-          python -m pip install -e ".[dev]" -c constraints.txt
+          python -m pip install -e ".[dev]" -c ${{ matrix.constraints }}
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt
 
       - name: Strict typing (mypy)
@@ -168,28 +176,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: windows-x64, os: windows-latest }
-          - { target: windows-arm64, os: windows-11-arm }
-          - { target: macos-arm64, os: macos-15 }
-          - { target: macos-x64, os: macos-15-intel }
+          - { target: windows-x64, os: windows-latest, python: "3.15", constraints: constraints.txt }
+          - { target: windows-arm64, os: windows-11-arm, python: "3.15", constraints: constraints.txt }
+          # macOS: the last Qt for Python whose wheels accept macOS 13, and the newest Python that
+          # this Qt accepts (constraints-macos.txt).
+          - { target: macos-arm64, os: macos-15, python: "3.14", constraints: constraints-macos.txt }
+          - { target: macos-x64, os: macos-15-intel, python: "3.14", constraints: constraints-macos.txt }
           # Linux: the application needs a C library at least as recent as the build machine's
           # (Qt for Python's wheels ask for 2.34 on x64, 2.39 on arm64).
-          - { target: linux-x64, os: ubuntu-22.04, clean: "debian:12 ubuntu:26.04" }
-          - { target: linux-arm64, os: ubuntu-24.04-arm, clean: "debian:13" }
+          - { target: linux-x64, os: ubuntu-22.04, python: "3.15", constraints: constraints.txt, clean: "debian:12 ubuntu:26.04" }
+          - { target: linux-arm64, os: ubuntu-24.04-arm, python: "3.15", constraints: constraints.txt, clean: "debian:13" }
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.15"
+          python-version: ${{ matrix.python }}
 
       - name: Qt libraries (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_QT_PACKAGES
 
-      - name: Install BDStyler (Qt of constraints.txt), then bdmvkit, udfkit and PyInstaller (verified hashes)
+      - name: Install BDStyler (Qt of ${{ matrix.constraints }}), then bdmvkit, udfkit and PyInstaller (verified hashes)
         run: |
-          python -m pip install -e . -c constraints.txt
+          python -m pip install -e . -c ${{ matrix.constraints }}
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt -r requirements-package.txt
 
       - name: Build and check the application (self-test)

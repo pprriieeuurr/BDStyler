@@ -24,10 +24,13 @@ Steps:
    the texts shipped by each embedded component, the LGPL and GPL texts under which Qt is used
    and, on Linux, the copyright files of the system libraries that PyInstaller copied, with a
    ``README.txt`` inventory that reports what is missing. On macOS, ``Info.plist`` then receives
-   the version, and the bundle is signed again (ad hoc signature, without an Apple identity);
+   the version and the oldest macOS that the wheel of Qt accepts, and the bundle is signed again
+   (ad hoc signature, without an Apple identity);
 5. **checks**: expected files (both executables, Qt platform plugins, catalog of each
-   interface language and the matching Qt translations, metadata of the libraries, signature on
-   macOS), then ``BDStyler --self-test`` actually started (``gui/self_test.py``): modules loaded
+   interface language and the matching Qt translations, metadata of the libraries; on macOS,
+   the signature, and that neither ``Info.plist`` nor any program or library of the bundle asks
+   for a newer macOS than ``MACOS_MINIMUM``), then ``BDStyler --self-test`` actually started
+   (``gui/self_test.py``): modules loaded
    on demand, image plugins, readable catalogs, main window, templates, embedded versions,
    native Qt platform; then ``bdstyler-cli``: its version, and an empty project that
    ``validate`` and ``compile`` must refuse, ``compile`` after starting Qt without a window and
@@ -64,6 +67,7 @@ import platform
 import plistlib
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import time
@@ -129,6 +133,32 @@ EMPTY_PROJECT_ERROR = "Le projet ne contient aucun titre à graver."
 _LICENCE_NAME = re.compile(r"(licen[cs]e|copying|notice|authors)", re.IGNORECASE)
 _GPL_TEXT = re.compile(r"GNU (LESSER |AFFERO )?GENERAL PUBLIC LICENSE")
 _MACOS_TAG = re.compile(r"macosx_(\d+)_(\d+)_")
+#: The oldest macOS that the applications must accept: the one that the README and the user
+#: guides promise. What decides is the Qt for Python of constraints-macos.txt, whose wheels ask
+#: for macOS 14 from 6.12.0 on; a check of the build ("oldest macOS") fails above it.
+MACOS_MINIMUM = (13, 0)
+#: Mach-O files (programs, libraries, plugins): byte order and header size per magic number.
+_MACHO_MAGICS = {
+    b"\xcf\xfa\xed\xfe": ("<", 32),  # 64 bits, as arm64 and x86_64 write it
+    b"\xce\xfa\xed\xfe": ("<", 28),
+    b"\xfe\xed\xfa\xcf": (">", 32),
+    b"\xfe\xed\xfa\xce": (">", 28),
+}
+#: Files of several architectures ("universal"): the format of an entry of their table (the
+#: processor, where its image starts and its length, its alignment).
+_FAT_MAGICS = {b"\xca\xfe\xba\xbe": ">8xII4x", b"\xca\xfe\xba\xbf": ">8xQQ8x"}
+_LC_VERSION_MIN_MACOSX = 0x24  # the oldest macOS of an image, before Xcode 10
+_LC_BUILD_VERSION = 0x32  # since: the platform and its oldest version
+_PLATFORM_MACOS = 1
+#: The bindings of Qt for Python (not the libraries of Qt, which they call). Their headers ask
+#: for a newer macOS than their wheel promises: 15.0 in 6.11.3, whose wheel and Qt libraries say
+#: 13.0; 26.0 in 6.12.1, whose wheel says 14.0 and which the macOS 15 of the CI loads all the
+#: same. macOS does not refuse a library for that number, and those of 6.11.3 take nothing from
+#: the system that macOS 13 lacks (their imports, read on 2026-12-11): for them, the "oldest
+#: macOS" check trusts the tag of the wheel.
+_QT_BINDING = re.compile(
+    r"(Qt\w+|Shiboken)\.abi3\.so|lib(pyside6\w*|shiboken6)\.abi3\.[\d.]+dylib|libPySidePlugin\.dylib"
+)
 _DPKG_FORMAT = "${Version}\t${source:Package} ${source:Version}"
 #: Start refused by Windows: antivirus (225, 226), software restriction policy (1260), system
 #: integrity — Smart App Control, WDAC (ERROR_SYSTEM_INTEGRITY_*, 4550 to 4589).
@@ -503,6 +533,102 @@ def minimum_macos(tags: Iterable[str]) -> str | None:
         (int(match[1]), int(match[2])) for tag in tags for match in _MACOS_TAG.finditer(tag)
     ]
     return "{}.{}".format(*max(versions)) if versions else None
+
+
+def _image_minimum(file: io.BufferedReader, start: int) -> tuple[int, int] | None:
+    """The oldest macOS of the Mach-O image that starts at ``start`` of ``file``."""
+    file.seek(start)
+    header = file.read(32)
+    layout = _MACHO_MAGICS.get(header[:4])
+    if layout is None or len(header) < 28:
+        return None
+    order, size = layout
+    count, total = struct.unpack_from(f"{order}II", header, 16)
+    file.seek(start + size)
+    commands = file.read(min(total, 1 << 20))
+    position = 0
+    for _ in range(count):
+        if position + 16 > len(commands):
+            break
+        command, length, first, second = struct.unpack_from(f"{order}IIII", commands, position)
+        if length < 8:
+            break
+        # A version: major on 16 bits, then minor and patch on 8 bits each.
+        if command == _LC_BUILD_VERSION and first == _PLATFORM_MACOS:
+            return second >> 16, second >> 8 & 0xFF
+        if command == _LC_VERSION_MIN_MACOSX:
+            return first >> 16, first >> 8 & 0xFF
+        position += length
+    return None
+
+
+def macho_minimum(path: Path) -> tuple[int, int] | None:
+    """The oldest macOS that a program, a library or a plugin accepts, as its Mach-O header says
+    (what ``vtool -show-build`` shows); of a universal file, the newest of what its
+    architectures ask. ``None``: not such a file, or it does not say.
+    """
+    try:
+        with path.open("rb") as file:
+            magic = file.read(4)
+            if magic in _MACHO_MAGICS:
+                return _image_minimum(file, 0)
+            entry = _FAT_MAGICS.get(magic)
+            if entry is None:
+                return None
+            (count,) = struct.unpack(">I", file.read(4).ljust(4, b"\0"))
+            if not 0 < count <= 16:  # a compiled Java class starts with the same four bytes
+                return None
+            table = file.read(count * struct.calcsize(entry))
+            found = [
+                _image_minimum(file, offset) for offset, _length in struct.iter_unpack(entry, table)
+            ]
+    except (OSError, struct.error):
+        return None
+    return max((minimum for minimum in found if minimum is not None), default=None)
+
+
+def macos_check(
+    app: Path, declared: str | None, *, promised: tuple[int, int] = MACOS_MINIMUM
+) -> Check:
+    """Nothing in the bundle asks for a newer macOS than ``promised``: neither ``Info.plist``
+    (``declared``, its ``LSMinimumSystemVersion``: the tag of the wheel of Qt) nor one of its
+    programs and libraries, Python and Qt included. The bindings of Qt for Python are counted
+    apart (``_QT_BINDING``): the tag of their wheel answers for them. No macOS that old runs
+    the CI: this stands for starting the application on it, without replacing it.
+    """
+    name = "oldest macOS"
+    wanted = "{}.{}".format(*promised)
+    if declared is None:
+        return Check(name, False, "the wheel of Qt does not tell which macOS it accepts")
+    if tuple(map(int, declared.split("."))) > promised:
+        return Check(name, False, f"Qt asks for macOS {declared}, more than {wanted}")
+    asked: dict[Path, tuple[int, int]] = {}
+    for path in sorted(app.rglob("*")):
+        if path.is_file() and not path.is_symlink():  # a framework links to its own library
+            minimum = macho_minimum(path)
+            if minimum is not None:
+                asked[path] = minimum
+    if not asked:
+        return Check(name, False, "no program or library of the bundle tells its macOS")
+    fine = [minimum for minimum in asked.values() if minimum <= promised]
+    newer = {path: minimum for path, minimum in asked.items() if minimum > promised}
+    bindings = [minimum for path, minimum in newer.items() if _QT_BINDING.fullmatch(path.name)]
+    refused = [path.name for path in newer if not _QT_BINDING.fullmatch(path.name)]
+    if refused:
+        shown = ", ".join(refused[:5]) + (", …" if len(refused) > 5 else "")
+        return Check(
+            name,
+            False,
+            f"{len(refused)} of {len(asked)} binaries ask for more than macOS {wanted}: {shown}",
+        )
+    detail = f"Info.plist {declared}"
+    if fine:
+        detail += "; {} binaries, {}.{} at most".format(len(fine), *max(fine))
+    if bindings:
+        detail += "; {} bindings of Qt for Python say {}.{}, their wheel {}".format(
+            len(bindings), *max(bindings), declared
+        )
+    return Check(name, True, detail)
 
 
 def wheel_tags(name: str) -> list[str]:
@@ -1149,6 +1275,7 @@ def main(argv: list[str] | None = None) -> int:
     app = app_path(out, system)
     replaced = previous_outputs(out, system)
     started, made = time.monotonic(), datetime.now()
+    minimum: str | None = None  # macOS: the oldest that the wheel of Qt accepts
     try:
         print("1/5 Prerequisites", flush=True)
         pins = required_versions()
@@ -1192,6 +1319,7 @@ def main(argv: list[str] | None = None) -> int:
     checks = check_bundle(app, pins, system=system)
     if system == "darwin":
         checks.append(signature_check(app))
+        checks.append(macos_check(app, minimum))
     unverified: str | None = "self-test not run (--no-self-test)" if args.no_self_test else None
     information: list[str] = []
     if not args.no_self_test:

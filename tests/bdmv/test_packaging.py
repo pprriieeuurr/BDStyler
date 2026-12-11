@@ -102,6 +102,17 @@ def installs_of_bdstyler(workflow: str) -> list[str]:
     ]
 
 
+def matrix_entries(workflow: str = "ci.yml") -> list[dict[str, str]]:
+    """The entries of the matrices of a workflow, each written on one line: ``- { key: value,
+    … }``.
+    """
+    text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+    return [
+        {key: value.strip('"') for key, value in re.findall(r'(\w+): ("[^"]*"|[^,]+)', line[1])}
+        for line in re.finditer(r"^ +- \{ (.+) \}$", text, re.M)
+    ]
+
+
 def linux_qt_packages(workflow: str) -> list[str]:
     """The ``LINUX_QT_PACKAGES`` list of a workflow (a folded ``>-`` block)."""
     text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
@@ -185,18 +196,58 @@ def test_constraints_pin_qt_at_a_version_that_the_package_accepts() -> None:
 
 def test_the_ci_tries_the_oldest_qt_that_the_package_accepts() -> None:
     """constraints-oldest.txt pins the floor of pyproject.toml, and the CI installs it for the
-    tests with the oldest Python (the entry of the matrix marked ``oldest``).
+    tests with the oldest Python (the one entry of the matrices that names this file).
     """
     floors = [spec.version for spec in qt_requirement().specifier if spec.operator == ">="]
     assert len(floors) == 1, qt_requirement()
     pins = constraints("constraints-oldest.txt")
     assert set(pins) == {"pyside6"}
     assert Version(pins["pyside6"]) == Version(floors[0])
-    text = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
-    (entry,) = [line for line in text.splitlines() if "oldest: true" in line]
-    python = re.search(r'python: "(3\.\d+)"', entry)
-    assert python is not None, entry
-    assert pyproject()["project"]["requires-python"] == f">={python[1]}"
+    (entry,) = [
+        entry for entry in matrix_entries() if entry["constraints"] == "constraints-oldest.txt"
+    ]
+    assert "system" in entry, entry  # an entry of the tests
+    assert pyproject()["project"]["requires-python"] == f">={entry['python']}"
+
+
+def test_the_macos_applications_keep_a_qt_that_accepts_macos_13() -> None:
+    """constraints-macos.txt pins a Qt for Python older than 6.12.0, whose macOS wheels ask for
+    macOS 14 (tools/build_app.py checks what the installed wheel says); the floor of
+    pyproject.toml cannot be above what an application ships.
+    """
+    pins = constraints("constraints-macos.txt")
+    assert set(pins) == {"pyside6"}
+    assert Version(pins["pyside6"]) < Version("6.12")
+    qt = qt_requirement()
+    assert qt.specifier.contains(pins["pyside6"]), f"{qt} excludes {pins['pyside6']}"
+
+
+def test_what_the_ci_tests_on_macos_is_what_it_ships() -> None:
+    """The tests on macOS, both macOS applications and one run of mypy take the same Qt
+    (constraints-macos.txt) and the same Python, the newest that this Qt accepts; nothing else
+    takes them.
+    """
+    entries = matrix_entries()
+    on_macos = [entry for entry in entries if entry.get("os", "").startswith("macos-")]
+    assert {entry.get("target", "tests") for entry in on_macos} == {
+        "tests",
+        "macos-arm64",
+        "macos-x64",
+    }
+    with_its_qt = [entry for entry in entries if entry["constraints"] == "constraints-macos.txt"]
+    assert all(entry in with_its_qt for entry in on_macos), on_macos
+    (typing,) = [entry for entry in with_its_qt if entry not in on_macos]  # the stubs of this Qt
+    assert "os" not in typing and "target" not in typing, typing
+    (python,) = {entry["python"] for entry in with_its_qt}
+    assert all(entry["python"] != python for entry in entries if entry not in with_its_qt)
+    # Qt for Python tells the Pythons that it accepts: checked where it is the installed one.
+    if Version(metadata.version("PySide6")) == Version(
+        constraints("constraints-macos.txt")["pyside6"]
+    ):
+        accepted = metadata.metadata("PySide6")["Requires-Python"]
+        assert Requirement(f"python{accepted}").specifier.contains(f"{python}.0"), accepted
+        newer = f"3.{int(python.partition('.')[2]) + 1}.0"
+        assert not Requirement(f"python{accepted}").specifier.contains(newer), accepted
 
 
 def test_qt_requires_its_other_distributions_at_exact_versions() -> None:
@@ -225,11 +276,21 @@ def test_qt_requires_its_other_distributions_at_exact_versions() -> None:
 
 def test_the_ci_installs_the_pinned_qt_and_the_tools_of_the_dev_extra() -> None:
     installs = installs_of_bdstyler("ci.yml")
-    assert len(installs) >= 5, installs  # tests (pinned Qt, oldest Qt), tests-ffmpeg, typing, app
+    assert len(installs) == 4, installs  # tests, tests-ffmpeg, typing, app
+    # Each install names a constraints file: its own, or the one of its entry of the matrix.
     files = [line.rpartition(" -c ")[2] for line in installs]
-    assert files.count("constraints-oldest.txt") == 1, installs
-    assert set(files) == {"constraints.txt", "constraints-oldest.txt"}, installs
+    assert sorted(files) == ["${{ matrix.constraints }}"] * 3 + ["constraints.txt"], installs
+    entries = matrix_entries()
+    assert len(entries) == 12, entries  # tests: 4, typing: 2, applications: 6
+    assert all(re.fullmatch(r"3\.\d+", entry["python"]) for entry in entries), entries
+    assert {entry["constraints"] for entry in entries} == {
+        "constraints.txt",
+        "constraints-oldest.txt",
+        "constraints-macos.txt",
+    }
     text = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+    assert text.count('python-version: "') == 2, "tests-ffmpeg and android name their Python"
+    assert text.count("python-version: ${{ matrix.python }}") == 3
     assert not re.search(r"\b(pytest|ruff|mypy)==", text)  # their versions: the "dev" extra
     assert 'BDSTYLER_REQUIRE_INTEGRATION: "1"' in text  # tests/integration/test_required_tools.py
 

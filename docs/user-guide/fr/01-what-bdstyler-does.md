@@ -27,7 +27,7 @@ projets restent chez vous.
 
 | Quoi | Pourquoi | Remarques |
 |---|---|---|
-| Un ordinateur | pour faire tourner BDStyler | Windows 10 ou 11, macOS 14 ou plus récent, ou Linux (Ubuntu 22.04, Debian 12 ou plus récent). Voir [Installer BDStyler](02-installing.md). |
+| Un ordinateur | pour faire tourner BDStyler | Windows 10 ou 11, macOS 13 ou plus récent, ou Linux (Ubuntu 22.04, Debian 12 ou plus récent). Voir [Installer BDStyler](02-installing.md). |
 | **ffmpeg** | le logiciel libre dont BDStyler se sert pour lire et convertir les vidéos | Non fourni avec BDStyler : [l'installer](02-installing.md#installer-ffmpeg) prend quelques minutes. |
 | De la place sur le disque dur | le disque est écrit sur votre disque dur avant d'être gravé | Le dossier du disque et son image ISO prennent chacun la taille du disque (jusqu'à 25 Go pour un BD-25), plus un peu de place pendant le travail. La boîte **Compiler le disque** compare ce dont le disque peut avoir besoin avec la place libre. |
 | Vos vidéos | le contenu du disque | Presque tous les fichiers vidéo : MP4, MKV, MOV, AVI, M2TS, TS, WMV… Voir [Vidéos et titres](05-videos-and-titles.md). |

@@ -7,6 +7,31 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## Unreleased
+
+The macOS applications are built for **macOS 13** and newer, instead of macOS 14
+([issue 29](https://github.com/pprriieeuurr/BDStyler/issues/29)). Nothing in BDStyler needed macOS 14: the
+limit came from Qt for Python, whose macOS wheels ask for it since 6.12.0. **Not started on a real
+macOS 13 yet**: the machines that build and start the applications run macOS 15. What stands for it: the
+applications declare macOS 13, and their build checks that no program or library in them asks for a newer
+one.
+
+### Changed
+
+* **The macOS applications embed Qt 6.11.3 and Python 3.14**, the last Qt for Python whose wheels accept
+  macOS 13 and the newest Python that it accepts ([`constraints-macos.txt`](constraints-macos.txt)). Those
+  of Windows and Linux keep Qt 6.12.1 and Python 3.15. The fixes that only Qt 6.12 has are missing on
+  macOS.
+* **From source: Qt for Python 6.11.3 at least**, instead of 6.12.1. On macOS 13, install with
+  `constraints-macos.txt` and Python 3.14 or older: `constraints.txt` pins a Qt that macOS 13 refuses.
+* **The build of the macOS application checks the oldest macOS** (`tools/build_app.py`, "oldest macOS"):
+  it fails if the wheel of Qt, written into `LSMinimumSystemVersion`, or the header of a program or library
+  of the bundle asks for more than macOS 13. The bindings of Qt for Python are counted apart: their
+  headers name macOS 15, in a wheel tagged for macOS 13, but they take nothing from the system that
+  macOS 13 lacks.
+* The continuous integration runs the macOS tests with the Qt and the Python of the macOS applications,
+  and mypy with both Qt versions.
+
 ## 1.1.1 — 2026-12-10
 
 One fix, for the discs whose movies bring their own PGS subtitles (the picture subtitles of a Blu-ray
