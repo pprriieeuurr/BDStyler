@@ -7016,6 +7016,29 @@ msgstr "Un capitolo di «{name}» supera la durata del titolo."
 
 #: bdstyler/models/validation.py
 #, python-brace-format
+msgid ""
+"Le premier chapitre de « {name} » ({time}) est à moins de deux images du "
+"début de la vidéo, où le disque commence toujours un chapitre : il n'en "
+"resterait qu'un, et les boutons de chapitre viseraient à côté. Placez-le à 0 "
+"ou retirez-le."
+msgstr ""
+"Il primo capitolo di «{name}» ({time}) è a meno di due immagini dall'inizio "
+"del video, dove il disco inizia sempre un capitolo: ne resterebbe uno solo, "
+"e i pulsanti dei capitoli punterebbero altrove. Mettilo a 0 o toglilo."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"« {name} » a deux chapitres à moins de deux images l'un de l'autre ({first} "
+"et {second}) : le disque n'en garderait qu'un, et les boutons de chapitre "
+"viseraient à côté. Écartez-les ou retirez-en un."
+msgstr ""
+"«{name}» ha due capitoli a meno di due immagini l'uno dall'altro ({first} e "
+"{second}): il disco ne terrebbe uno solo, e i pulsanti dei capitoli "
+"punterebbero altrove. Allontanali o togline uno."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
 msgid "{where} : {message}"
 msgstr "{where}: {message}"
 

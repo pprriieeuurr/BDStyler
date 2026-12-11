@@ -6934,6 +6934,30 @@ msgstr "A chapter of “{name}” goes past the end of the title."
 
 #: bdstyler/models/validation.py
 #, python-brace-format
+msgid ""
+"Le premier chapitre de « {name} » ({time}) est à moins de deux images du "
+"début de la vidéo, où le disque commence toujours un chapitre : il n'en "
+"resterait qu'un, et les boutons de chapitre viseraient à côté. Placez-le à 0 "
+"ou retirez-le."
+msgstr ""
+"The first chapter of “{name}” ({time}) is less than two pictures after the "
+"start of the video, where the disc always starts a chapter: only one of the "
+"two would remain, and the chapter buttons would go to the wrong place. Put "
+"it at 0 or remove it."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"« {name} » a deux chapitres à moins de deux images l'un de l'autre ({first} "
+"et {second}) : le disque n'en garderait qu'un, et les boutons de chapitre "
+"viseraient à côté. Écartez-les ou retirez-en un."
+msgstr ""
+"“{name}” has two chapters less than two pictures apart ({first} and "
+"{second}): the disc would keep only one, and the chapter buttons would go to "
+"the wrong place. Move them apart or remove one."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
 msgid "{where} : {message}"
 msgstr "{where}: {message}"
 
