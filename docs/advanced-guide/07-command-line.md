@@ -32,7 +32,8 @@ In the examples below, `bdstyler-cli` stands for that full path.
   opens nothing; elsewhere with the `offscreen` platform, which needs no display (a server without a screen
   will do). The environment variable `QT_QPA_PLATFORM` chooses another one.
 * The settings of the disc — its type, the video quality, the look of the subtitles — are those of the
-  project: change them in BDStyler (or in the project file) before compiling.
+  project: change them in BDStyler (or in the project file) before compiling. Only the frame rate has an
+  option, for one command: [`--frame-rate`](#another-frame-rate-for-one-command).
 
 ### Exit codes
 
@@ -46,7 +47,7 @@ In the examples below, `bdstyler-cli` stands for that full path.
 ## `validate`: can the project be compiled?
 
 ```text
-bdstyler-cli validate [--iso] [--json] PROJECT
+bdstyler-cli validate [--iso] [--json] [--frame-rate RATE] PROJECT
 ```
 
 Runs the checks of the **Compile disc** dialog: what blocks, what will be degraded, how the movies will be
@@ -55,7 +56,7 @@ what it lacks blocks as well.
 
 ```text
 > bdstyler-cli validate "Summer Holiday.bdstyler"
-Warning: “Movie”: 25 fps converted to 23.976 fps for the disc (frames duplicated or dropped: motion may judder).
+Warning: “Movie”: 25 fps converted to 23.976 fps for the disc: pictures dropped at a rate of 1 a second (one in 24), a slight jerk each time.
 Video: standard quality, constant (CRF 19); the size depends on the pictures.
 Size: 249 MB at most, enough to fit on a BD-25.
 The project can be compiled.
@@ -70,7 +71,7 @@ With `--json`:
   "errors": [],
   "iso_errors": [],
   "warnings": [
-    "“Movie”: 25 fps converted to 23.976 fps for the disc (frames duplicated or dropped: motion may judder)."
+    "“Movie”: 25 fps converted to 23.976 fps for the disc: pictures dropped at a rate of 1 a second (one in 24), a slight jerk each time."
   ],
   "size_bound": 248827600,
   "size": "Size: 249 MB at most, enough to fit on a BD-25.",
@@ -96,7 +97,7 @@ The messages are those of the checks ([reference](../reference/checks.md)).
 ## `compile`: make the disc
 
 ```text
-bdstyler-cli compile --out FOLDER [--iso IMAGE] [--draft] PROJECT
+bdstyler-cli compile --out FOLDER [--iso IMAGE] [--draft] [--frame-rate RATE] PROJECT
 ```
 
 Writes the disc folder `FOLDER` (empty or missing), and its ISO image with `--iso`. `--draft` encodes fast
@@ -105,7 +106,7 @@ and not to the Blu-ray rules: for a test, never for burning
 
 ```text
 > bdstyler-cli compile --out disc --iso "Summer Holiday.iso" "Summer Holiday.bdstyler"
-Warning: “Movie”: 25 fps converted to 23.976 fps for the disc (frames duplicated or dropped: motion may judder).
+Warning: “Movie”: 25 fps converted to 23.976 fps for the disc: pictures dropped at a rate of 1 a second (one in 24), a slight jerk each time.
 Video: standard quality, constant (CRF 19); the size depends on the pictures.
 Size: 249 MB at most, enough to fit on a BD-25.
    0%  Analyzing sources
@@ -131,6 +132,39 @@ Beside the image, BDStyler writes two small files:
   size, written by `udfkit`.
 
 A compilation that fails or is stopped removes what it wrote ([How a disc is built](01-how-a-disc-is-built.md)).
+
+### Another frame rate for one command
+
+`validate` and `compile` take `--frame-rate RATE`: the checks, or the disc, use that frame rate instead of
+the one of the project, for this command only. The project file is never written, and the next command
+without the option is back at the rate of the file.
+
+```text
+> bdstyler-cli validate --frame-rate 25 "Summer Holiday.bdstyler"
+Warning: Disc at 25 fps: the format declares it as 1080i (whole pictures are flagged as interlaced); experimental, not tried on a player yet.
+Video: standard quality, constant (CRF 19); the size depends on the pictures.
+Size: 249 MB at most, enough to fit on a BD-25.
+The project can be compiled.
+```
+
+The same project judged at 25 no longer warns that its 25 fps movie is converted, since the movie is at the
+rate of the disc. It warns about the disc instead: a disc at 25 or 29.97 fps is written as 1080i (whole
+pictures flagged as interlaced), which is experimental and **not tried on a player yet**, for every title
+of the project, and a disc at 23.976 does not carry that warning
+([the frame rate of the disc](02-video-and-audio.md#the-frame-rate-of-the-disc)).
+
+* A disc has three frame rates: **23.976**, **25** and **29.97**. `RATE` is a number of frames per second
+  (`25`, `29.97`, `23.976`) or a fraction (`25/1`, `30000/1001`, `24000/1001`). A number within 0.01 frames
+  per second of one of them is that one: `29.97` is 30000/1001.
+* **`30` is not 29.97**: it is 30 frames per second, a rate that a disc does not have, and it is refused like
+  any other (`24`, `50`, `59.94`, `60`…): `Error: Frame rate of 30.000 fps not supported (23.976, 25 or
+  29.97 only).` and status 1, before anything is written. `validate` reports the same, in `errors` with
+  `--json`. It is the refusal that a project holding such a frame rate in its file gets, and the option
+  cures that project for the time of a command.
+* A `RATE` that is not a number of frames per second, or a fraction (`abc`, `0`, `-5`, `1/0`, `25 fps`),
+  is a command line that cannot be used: one line on the error output and status 2, before anything starts.
+
+`inspect` and `burn` have no such option: a disc that exists has its rate, and `inspect` reads it.
 
 ## `inspect`: check a finished disc
 

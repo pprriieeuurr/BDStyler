@@ -13,7 +13,7 @@ from types import ModuleType
 import pytest
 
 from bdstyler.bdmv import compile_project
-from bdstyler.core.media_import import Analysis
+from bdstyler.core.media_import import Analysis, disc_frame_rate
 from bdstyler.core.slots import empty_slots
 from bdstyler.models import (
     FPS_23_976,
@@ -178,7 +178,8 @@ def test_more_videos_than_slots_or_none_are_refused(films_disc: ModuleType) -> N
         pytest.param([FrameRate(60)], FPS_29_97, id="60: one image out of two"),
         pytest.param([FrameRate(50)], FPS_25, id="50: one image out of two"),
         pytest.param([FPS_25], FPS_25, id="25"),
-        pytest.param([FPS_24], FPS_24, id="24"),
+        pytest.param([FPS_24], FPS_23_976, id="24: the writer has no 24"),
+        pytest.param([FrameRate(100)], FPS_25, id="100: halved twice, not once"),
         pytest.param([FPS_23_976], FPS_23_976, id="a film"),
         pytest.param([None], FPS_23_976, id="unknown: as on the desktop"),
     ],
@@ -189,6 +190,11 @@ def test_the_frame_rate_of_the_disc_follows_the_videos(
     analyses = [video(f"{number}.mp4", rate) for number, rate in enumerate(rates)]
     assert films_disc.disc_frame_rate(analyses) == expected
     assert films_disc.build_project("memories", analyses).disc.frame_rate == expected
+
+
+def test_the_disc_frame_rate_is_the_one_of_the_core(films_disc: ModuleType) -> None:
+    # moved to the core (the desktop suggests with it): the application keeps the name
+    assert films_disc.disc_frame_rate is disc_frame_rate
 
 
 def test_the_frame_rate_of_most_of_the_length_wins(films_disc: ModuleType) -> None:

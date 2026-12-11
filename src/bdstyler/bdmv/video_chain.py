@@ -1,32 +1,39 @@
-"""The picture of a movie on its way to the encoder: what is done to it before it is fitted.
+"""The picture of a movie on its way to the encoder: what is done to it before it is fitted, and
+after.
 
-The video of a clip goes through one ffmpeg chain, ``[0:N]<before the fit>,<fit filter>[v]``:
-the fit filter (``bdmvkit.encode.fit_filter``: scale, pad, square pixels, rate of the disc) is
-bdmvkit's, and what must happen *before* it is decided per movie, here. The fields of an
-interlaced source have to be separated before anything scales the picture or drops pictures,
-or the scaling would blend the fields and the change of rate would drop half of one: so the
-deinterlacer goes first. :func:`pre_filters` is the one place that lists what comes before the
-fit, in order, and :func:`video_graph` joins it to the fit filter: the writer calls them and
-knows no filter by name.
+The video of a clip goes through one ffmpeg chain, ``[0:N]<before the fit>,<fit filter>,<after the
+fit>[v]``: the fit filter (``bdmvkit.encode.fit_filter``: scale, pad, square pixels, rate of the
+disc) is bdmvkit's, and what must happen around it is decided per movie, here. The fields of an
+interlaced source have to be separated before anything scales the picture or drops pictures, or
+the scaling would blend the fields and the change of rate would drop half of one: so the
+deinterlacer goes first. A progressive source at exactly twice the rate of the disc has every
+second picture chosen here, before the rate filter of the fit does the rest
+(:mod:`bdstyler.bdmv.rate_conversion` says why); or, if the title asks for its fields to be
+built (EXPERIMENTAL, :mod:`bdstyler.bdmv.field_coding`), is fitted at twice the rate of the disc
+and has its pictures woven into fields after the fit (:func:`fit_rate`, :func:`post_filters`).
+:func:`pre_filters`, :func:`fit_rate` and :func:`post_filters` are the one place that lists what
+happens around the fit, in order, and :func:`picture_graph` puts them together: the writer calls
+it and knows no filter by name.
 
 The coding of that picture is bdmvkit's too (``encode.video_args``: x264 settings of a Blu-ray).
-:func:`coding_args` changes the one thing that a title with the fields of its source kept
-(``TitlePlan.field_coding``, EXPERIMENTAL) needs different: the fields are coded as such instead
-of being declared interlaced over whole pictures.
+:func:`coding_args` changes the one thing that a title with fields (``TitlePlan.field_coding``,
+EXPERIMENTAL) needs different: the fields are coded as such instead of being declared interlaced
+over whole pictures.
 
 This module imports no library of the disc (``bdmvkit``) nor Qt, as the plan it reads.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
+from bdstyler.bdmv.field_coding import BUILT_ORDER
 from bdstyler.bdmv.plan import TitlePlan
 from bdstyler.encoders.ffmpeg import DEINTERLACE_FILTER
 from bdstyler.i18n import tr
 from bdstyler.tasks import BackendError
 
-__all__ = ["coding_args", "pre_filters", "video_graph"]
+__all__ = ["coding_args", "fit_rate", "picture_graph", "post_filters", "pre_filters", "video_graph"]
 
 #: What ``bdmvkit.encode.video_args`` (0.8.0) adds to the x264 settings of a disc at 25 and 29.97
 #: a second: whole pictures flagged as interlaced. What a title with its fields kept has instead.
@@ -35,18 +42,63 @@ _DECLARED_INTERLACED = "fake-interlaced=1:pic-struct=1"
 
 def pre_filters(title: TitlePlan, fps: tuple[int, int]) -> tuple[str, ...]:
     """What the decoded picture of ``title`` goes through before it is fitted to the frame of a
-    disc at ``fps``, in this order: the deinterlacer, for a title the plan deinterlaces.
+    disc at ``fps``, in this order: the deinterlacer, for a title the plan deinterlaces; the
+    choice of one picture in ``title.frame_pick``, for a title that has more than it needs.
 
-    ``fps`` (numerator, denominator) is the rate of the disc; no filter depends on it yet.
+    ``fps`` (numerator, denominator) is the rate of the disc; no filter depends on it yet (the
+    plan has decided ``frame_pick`` from it).
     """
-    return (DEINTERLACE_FILTER,) if title.deinterlace else ()
+    filters = [DEINTERLACE_FILTER] if title.deinterlace else []
+    if title.frame_pick > 1:
+        # the pictures kept keep their times: they fall on those of the disc, which the rate
+        # filter alone does not manage for a source that is exactly twice as fast (an MKV)
+        filters.append(f"select='not(mod(n\\,{title.frame_pick}))'")
+    return tuple(filters)
 
 
-def video_graph(stream: int, before: Sequence[str], fit: str) -> str:
+def fit_rate(title: TitlePlan, fps: tuple[int, int]) -> tuple[int, int]:
+    """The rate at which the picture of ``title`` is fitted to the frame of a disc at ``fps``:
+    that of the disc, or twice that for a title whose fields are built from its pictures (the
+    fit then keeps every picture that the fields are made of, see :func:`post_filters`).
+    """
+    return (fps[0] * 2, fps[1]) if title.fields_built else fps
+
+
+def post_filters(title: TitlePlan) -> tuple[str, ...]:
+    """What the fitted picture of ``title`` goes through before it is encoded: for a title whose
+    fields are built, the colors in 4:2:0 (so that the conversion is made on whole pictures, and
+    never on one made of two fields: measured with ffmpeg 6.1.1, the clip is the same without it,
+    the final conversion of the encoder following the flags of the picture, so this does not
+    depend on that) and the weaving of two pictures into one made of their fields, the top one
+    of the first picture leading (:data:`~bdstyler.bdmv.field_coding.BUILT_ORDER`); the rate is
+    halved. Nothing for the others.
+    """
+    if not title.fields_built:
+        return ()
+    return ("format=yuv420p", f"interlace=scan={BUILT_ORDER.value}")
+
+
+def video_graph(stream: int, before: Sequence[str], fit: str, after: Sequence[str] = ()) -> str:
     """The filter graph that turns the video stream ``stream`` (its absolute index in the
-    source) into the picture ``[v]`` to encode: the ``before`` filters, then the ``fit`` one.
+    source) into the picture ``[v]`` to encode: the ``before`` filters, then the ``fit`` one, then
+    the ``after`` ones.
     """
-    return f"[0:{stream}]{','.join([*before, fit])}[v]"
+    return f"[0:{stream}]{','.join([*before, fit, *after])}[v]"
+
+
+def picture_graph(
+    stream: int,
+    title: TitlePlan,
+    fps: tuple[int, int],
+    fit_filter: Callable[[tuple[int, int]], str],
+) -> str:
+    """The whole filter graph of the video of ``title`` (stream ``stream`` of its source) for a
+    disc at ``fps``: what comes before the fit, the fit filter of the library (``fit_filter``,
+    asked for the rate that :func:`fit_rate` says), what comes after.
+    """
+    return video_graph(
+        stream, pre_filters(title, fps), fit_filter(fit_rate(title, fps)), post_filters(title)
+    )
 
 
 def coding_args(video: list[str], title: TitlePlan) -> list[str]:

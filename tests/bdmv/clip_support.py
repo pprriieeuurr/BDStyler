@@ -21,6 +21,8 @@ def command_for(
     *,
     deinterlace: bool = False,
     field_coding: FieldOrder | None = None,
+    fields_built: bool = False,
+    frame_pick: int = 1,
     fps: tuple[int, int] = (24000, 1001),
     video_stream: int = 0,
     copy: bool = False,
@@ -40,6 +42,8 @@ def command_for(
         audio=(),
         deinterlace=deinterlace,
         field_coding=field_coding,
+        fields_built=fields_built,
+        frame_pick=frame_pick,
     )
     job = _ClipJob(
         title=title,

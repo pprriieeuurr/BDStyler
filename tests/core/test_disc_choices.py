@@ -13,20 +13,31 @@ import pytest
 
 from bdstyler import i18n
 from bdstyler.core.disc_choices import (
+    DISC_RATES,
     DISC_SETTINGS,
     DISC_TYPE,
+    FRAME_RATE,
     SUBTITLE_COLOR,
     SUBTITLE_SIZE,
     VIDEO_QUALITY,
     DiscOption,
     DiscSetting,
     DiscValue,
+    frame_rate_key,
+    frame_rate_name,
     setting,
 )
 from bdstyler.i18n import tr
 from bdstyler.models import (
+    FPS_23_976,
+    FPS_24,
+    FPS_25,
+    FPS_29_97,
+    FPS_50,
+    FPS_59_94,
     DiscSettings,
     DiscType,
+    FrameRate,
     SubtitleColor,
     SubtitleSize,
     VideoQuality,
@@ -38,7 +49,10 @@ EXPECTED = {
     "video_quality": [VideoQuality.STANDARD, VideoQuality.HIGH, VideoQuality.FIT],
     "subtitle_size": [SubtitleSize.SMALL, SubtitleSize.NORMAL, SubtitleSize.LARGE],
     "subtitle_color": [SubtitleColor.WHITE, SubtitleColor.YELLOW],
+    "frame_rate": [FPS_23_976, FPS_25, FPS_29_97],
 }
+#: What the lists keep of each frame rate: its fraction, as the Android editor always did.
+RATE_KEYS = ["24000/1001", "25/1", "30000/1001"]
 #: What only French writes (accents of the source, « » quotes): a text that is neither the
 #: source nor translated shows through. German, Spanish and Italian have accents of their own.
 FRENCH = re.compile(r"[àâçéèêëîïôûùüÿœæ«»]| [:;?!%](?=\s|$)")
@@ -56,24 +70,44 @@ def texts(each: DiscSetting) -> Iterator[tuple[str, str]]:
 
 
 class TestTable:
-    def test_the_settings_are_in_the_order_of_the_dialog(self) -> None:
+    def test_the_settings_are_in_the_order_of_the_table(self) -> None:
         assert [each.field for each in DISC_SETTINGS] == list(EXPECTED)
-        assert DISC_SETTINGS == (DISC_TYPE, VIDEO_QUALITY, SUBTITLE_SIZE, SUBTITLE_COLOR)
+        assert DISC_SETTINGS == (
+            DISC_TYPE,
+            VIDEO_QUALITY,
+            SUBTITLE_SIZE,
+            SUBTITLE_COLOR,
+            FRAME_RATE,
+        )
 
     @pytest.mark.parametrize("each", DISC_SETTINGS, ids=lambda each: each.field)
-    def test_every_enum_member_is_offered_once_in_a_stable_order(self, each: DiscSetting) -> None:
+    def test_every_value_is_offered_once_in_a_stable_order(self, each: DiscSetting) -> None:
         values = [option.value for option in each.options]
         assert values == EXPECTED[each.field]
-        # nothing is missing if a member is added to the enumeration, nothing is offered twice
-        assert values == list(type(values[0]))
+        # nothing is missing if a member is added to the enumeration or to the rates of a disc,
+        # nothing is offered twice
+        everything = list(DISC_RATES) if isinstance(values[0], FrameRate) else list(type(values[0]))
+        assert values == everything
 
     @pytest.mark.parametrize("each", DISC_SETTINGS, ids=lambda each: each.field)
     def test_the_keys_are_the_values_of_the_project_file(self, each: DiscSetting) -> None:
         keys = [option.key for option in each.options]
         assert len(set(keys)) == len(keys)
         for option in each.options:
-            assert option.key == option.value.value
-            assert type(option.value)(option.key) is option.value  # what the lists give back
+            value = option.value
+            if isinstance(value, FrameRate):  # a fraction, which the rate reads back
+                assert FrameRate.parse(option.key) == value
+            else:
+                assert option.key == value.value
+                assert type(value)(option.key) is value  # what the lists give back
+
+    def test_the_keys_of_the_rates_are_their_fractions(self) -> None:
+        # a float (FrameRate.value) would give "23.976023976023978"; the Android editor keeps
+        # these texts, and Kotlin sends them back
+        assert [option.key for option in FRAME_RATE.options] == RATE_KEYS
+        assert [frame_rate_key(rate) for rate in DISC_RATES] == RATE_KEYS
+        assert frame_rate_key(FPS_24) == "24/1" and frame_rate_key(FPS_59_94) == "60000/1001"
+        assert [FrameRate.parse(key) for key in RATE_KEYS] == list(DISC_RATES)
 
     @pytest.mark.parametrize("each", DISC_SETTINGS, ids=lambda each: each.field)
     def test_fields_exist_and_defaults_are_offered(self, each: DiscSetting) -> None:
@@ -86,7 +120,7 @@ class TestTable:
 
     def test_the_values_belong_to_the_union(self) -> None:
         kinds = typing.get_args(DiscValue)
-        assert set(kinds) == {DiscType, VideoQuality, SubtitleSize, SubtitleColor}
+        assert set(kinds) == {DiscType, VideoQuality, SubtitleSize, SubtitleColor, FrameRate}
         for each in DISC_SETTINGS:
             for option in each.options:
                 assert isinstance(option.value, kinds)
@@ -97,11 +131,19 @@ class TestTable:
         sized = [each.field for each in DISC_SETTINGS if each.affects_size]
         assert sized == ["disc_type", "video_quality"]
         assert not SUBTITLE_SIZE.affects_size and not SUBTITLE_COLOR.affects_size
+        assert not FRAME_RATE.affects_size  # the video is fitted to the disc at any rate
 
-    def test_only_the_qualities_say_what_they_do(self) -> None:
+    def test_only_the_qualities_and_the_rates_say_what_they_do(self) -> None:
         for each in DISC_SETTINGS:
             for option in each.options:
-                assert bool(option.hint) is (each is VIDEO_QUALITY), (each.field, option.key)
+                says = each in (VIDEO_QUALITY, FRAME_RATE)
+                assert bool(option.hint) is says, (each.field, option.key)
+
+    def test_the_rates_of_a_disc_are_the_three_the_writer_and_bdmvkit_have(self) -> None:
+        assert DISC_RATES == (FPS_23_976, FPS_25, FPS_29_97)
+        assert [option.value for option in FRAME_RATE.options] == list(DISC_RATES)
+        for other in (FPS_24, FPS_50, FPS_59_94, FrameRate(30)):
+            assert other not in DISC_RATES
 
     def test_the_table_cannot_be_changed(self) -> None:
         with pytest.raises(dataclasses.FrozenInstanceError):
@@ -116,13 +158,45 @@ class TestLookup:
         assert [setting(each.field) for each in DISC_SETTINGS] == list(DISC_SETTINGS)
 
     def test_an_unknown_field_is_refused(self) -> None:
-        for field in ("nope", "volume_label", "frame_rate", ""):
+        for field in ("nope", "volume_label", "menu_resolution", ""):
             with pytest.raises(KeyError):
                 setting(field)
 
     def test_an_option_is_found_by_its_value(self) -> None:
         assert VIDEO_QUALITY.option(VideoQuality.FIT).label == "Ajustée au disque"
         assert DISC_TYPE.option(DiscType.BD50).key == "bd50"
+
+    def test_a_rate_is_found_and_one_that_is_not_offered_is_refused(self) -> None:
+        assert setting("frame_rate") is FRAME_RATE
+        assert FRAME_RATE.option(FPS_25).key == "25/1"
+        for rate in (FPS_24, FPS_50, FPS_59_94):  # what the writer refuses
+            with pytest.raises(KeyError):
+                FRAME_RATE.option(rate)
+
+    def test_a_rate_is_named_as_the_lists_say_it_and_any_other_with_its_unit(self) -> None:
+        assert [frame_rate_name(rate) for rate in DISC_RATES] == [
+            "23.976 i/s",
+            "25 i/s",
+            "29.97 i/s",
+        ]
+        # what the lists do not offer is said as it is, never refused: a project file can hold it
+        assert [frame_rate_name(rate) for rate in (FPS_24, FPS_50, FrameRate(30))] == [
+            "24 i/s",
+            "50 i/s",
+            "30.000 i/s",
+        ]
+
+    @pytest.mark.parametrize("name", LANGUAGES)
+    def test_a_rate_is_named_in_the_language_of_the_interface(
+        self, name: str, language: None
+    ) -> None:
+        i18n.install(name)
+        assert [frame_rate_name(rate) for rate in (*DISC_RATES, FPS_24)] == [
+            "23.976 fps",
+            "25 fps",
+            "29.97 fps",
+            "24 fps",
+        ]
 
     def test_a_value_that_is_not_offered_is_refused(self) -> None:
         with pytest.raises(KeyError):
@@ -147,11 +221,17 @@ class TestTexts:
         ]
         assert [option.label for option in SUBTITLE_SIZE.options] == ["Petits", "Normaux", "Grands"]
         assert [option.label for option in SUBTITLE_COLOR.options] == ["Blancs", "Jaunes"]
+        assert [option.label for option in FRAME_RATE.options] == [
+            "23.976 i/s",
+            "25 i/s",
+            "29.97 i/s",
+        ]
         assert [each.title for each in DISC_SETTINGS] == [
             "Type de disque",
             "Qualité de la vidéo",
             "Taille des sous-titres",
             "Couleur des sous-titres",
+            "Cadence du disque",
         ]
 
     def test_the_texts_are_not_translated_at_import(self, language: None) -> None:
@@ -197,6 +277,12 @@ class TestTexts:
             "Video quality",
             "Subtitle size",
             "Subtitle color",
+            "Disc frame rate",
+        ]
+        assert [tr(option.label) for option in FRAME_RATE.options] == [
+            "23.976 fps",
+            "25 fps",
+            "29.97 fps",
         ]
 
 

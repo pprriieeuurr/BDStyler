@@ -15,7 +15,13 @@ import pytest
 
 from bdstyler import i18n
 from bdstyler.core import media_import
-from bdstyler.core.disc_choices import DISC_TYPE, SUBTITLE_COLOR, SUBTITLE_SIZE, VIDEO_QUALITY
+from bdstyler.core.disc_choices import (
+    DISC_TYPE,
+    FRAME_RATE,
+    SUBTITLE_COLOR,
+    SUBTITLE_SIZE,
+    VIDEO_QUALITY,
+)
 from bdstyler.core.project_io import (
     ProjectFormatError,
     load_project,
@@ -37,6 +43,7 @@ from bdstyler.models import (
     Direction,
     EncodingMode,
     FitMode,
+    FrameRate,
     Guide,
     GuideOrientation,
     ImageElement,
@@ -966,6 +973,68 @@ def test_the_disc_settings(editor: ModuleType) -> None:
     assert session.state()["first_play"]["kind"] == "jump_title"
 
 
+def test_the_frame_rates_are_the_three_that_a_disc_can_have(
+    editor: ModuleType, language: None
+) -> None:
+    for name, labels in (
+        ("fr", ["23.976 i/s", "25 i/s", "29.97 i/s"]),
+        ("en", ["23.976 fps", "25 fps", "29.97 fps"]),
+    ):
+        i18n.install(name)
+        rates = editor.choices()["frame_rates"]
+        assert [rate["key"] for rate in rates] == ["24000/1001", "25/1", "30000/1001"]  # no 24
+        assert [rate["name"] for rate in rates] == labels
+        assert all(set(rate) == {"key", "name"} for rate in rates)  # what Kotlin reads
+    session = editor.Editor.new("movie")
+    assert session.state()["disc"]["frame_rate"] == "24000/1001"
+
+
+def test_the_frame_rate_is_one_undo_step(editor: ModuleType) -> None:
+    session = editor.Editor.new("movie")
+    session.apply("set_disc", {"field": "frame_rate", "value": "25/1"})
+    assert session.state()["disc"]["frame_rate"] == "25/1"
+    assert session.project.disc.frame_rate == FrameRate(25)
+    assert session.state()["can_undo"] and session.dirty
+    session.undo()
+    assert session.state()["disc"]["frame_rate"] == "24000/1001"
+    assert not session.state()["can_undo"] and not session.dirty
+    session.redo()
+    assert session.state()["disc"]["frame_rate"] == "25/1"
+    session.apply("set_disc", {"field": "frame_rate", "value": "25/1"})  # already so: no step
+    session.undo()
+    assert session.state()["disc"]["frame_rate"] == "24000/1001"
+
+
+@pytest.mark.parametrize(
+    "value", ["24/1", "50/1", "60000/1001", "30/1", "abc", "", "0", "1/0", "1e400"]
+)
+def test_a_frame_rate_that_a_disc_cannot_have_is_refused(editor: ModuleType, value: str) -> None:
+    # the disc writer refuses these: the editor does not let the project hold one
+    session = editor.Editor.new("movie")
+    before = session.state()
+    with pytest.raises(ValueError):
+        session.apply("set_disc", {"field": "frame_rate", "value": value})
+    assert session.state() == before
+    assert not session.state()["can_undo"] and not session.dirty
+
+
+def test_a_project_saved_at_24_fps_is_shown_and_can_be_changed(
+    editor: ModuleType, tmp_path: Path
+) -> None:
+    # written by the application before the table was the writer's: it opens, says 24, and
+    # one of the three can be chosen (the disc is refused only when it is compiled)
+    project = build_template("movie")
+    project.disc.frame_rate = FrameRate(24)
+    file = disc(tmp_path, project)
+    session = editor.Editor.open(
+        file, file_name="disc.bdstyler", uri="content://x", folder=tmp_path
+    )
+    assert session.state()["disc"]["frame_rate"] == "24/1"
+    assert "24/1" not in [rate["key"] for rate in editor.choices()["frame_rates"]]
+    session.apply("set_disc", {"field": "frame_rate", "value": "24000/1001"})
+    assert session.project.disc.frame_rate == FrameRate(24000, 1001)
+
+
 @pytest.mark.parametrize("language", ["fr", "en", "de"])
 def test_the_choices_come_from_the_core_table(editor: ModuleType, language: str) -> None:
     before = i18n.current_language()
@@ -977,6 +1046,7 @@ def test_the_choices_come_from_the_core_table(editor: ModuleType, language: str)
             "video_qualities": VIDEO_QUALITY,
             "subtitle_sizes": SUBTITLE_SIZE,
             "subtitle_colors": SUBTITLE_COLOR,
+            "frame_rates": FRAME_RATE,
         }.items():
             assert [(c["key"], c["name"]) for c in choices[name]] == [
                 (option.key, tr(option.label)) for option in each.options
@@ -1102,7 +1172,7 @@ def test_the_deinterlacing_is_offered_in_the_order_and_the_words_of_the_desktop_
         "Automatic (from the analysis)",
         "Do not deinterlace",
         "Always deinterlace",
-        "Keep the fields (experimental)",
+        "Native 1080i (experimental)",
     ]
 
 

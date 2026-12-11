@@ -1,20 +1,23 @@
 """What the tests of interlaced video share: a source whose fields differ in time, the count of
-what ``idet`` makes of a clip (comb or not) and its distance to the source (PSNR) — ffmpeg and
-ffprobe must be in the PATH.
+what ``idet`` makes of a clip (comb or not) and its distance to the source (PSNR), a source that
+is a moving bar and the position of the bar in each field of a clip, and what ffprobe and the
+CLPI of a clip declare — ffmpeg and ffprobe must be in the PATH.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import NamedTuple
 
 from bdstyler.bdmv import WriteOptions, compile_project
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.plan import STOP, Destination, DiscPlan
+from bdstyler.diagnostics import bdparse
 from bdstyler.encoders.ffprobe import probe_media
 from bdstyler.models import (
     Action,
@@ -33,6 +36,11 @@ from bdstyler.models import (
 _IDET = re.compile(r"Multi frame detection:\s+TFF:\s*(\d+)\s+BFF:\s*(\d+)\s+Progressive:\s*(\d+)")
 #: The summary line of the ``psnr`` filter: the average over the three planes of every picture.
 _PSNR = re.compile(r"PSNR y:\S+ u:\S+ v:\S+ average:(\S+)")
+#: The bar of ``moving_bar``: its width, and the white of it against the gray of the background.
+_BAR = 60
+_BAR_THRESHOLD = 128
+#: The V of the red bar (about 240) against the V of the gray frame (128).
+_CHROMA_THRESHOLD = 180
 
 
 class FieldCount(NamedTuple):
@@ -159,19 +167,125 @@ def write_disc(
     *,
     draft: bool = True,
     quality: VideoQuality = VideoQuality.STANDARD,
+    forget_average: bool = False,
 ) -> tuple[DiscPlan, Path]:
     """Writes a disc at ``rate`` with a movie for each source (a name, the file, the choice of
     its deinterlacing), in the draft preset by default; returns its plan and its folder. The
-    clip of the n-th movie is ``BDMV/STREAM/0000n.m2ts``.
+    clip of the n-th movie is ``BDMV/STREAM/0000n.m2ts``. ``forget_average``: the analysis of each
+    video loses its average frame rate, as a project analysed by release 1.1 has it.
     """
     project = Project.new("Désentrelacement")
     project.disc.frame_rate = rate
     project.disc.video_quality = quality
     for name, (source, mode) in sources.items():
-        project.add_title(
-            Title(name=name, source_path=source, media=probe_media(source), deinterlace=mode)
-        )
+        media = probe_media(source)
+        if forget_average:
+            assert media.video is not None
+            media.video.average_frame_rate = None
+        project.add_title(Title(name=name, source_path=source, media=media, deinterlace=mode))
     plan = disc_of(project)
     disc = root / "disc"
     BdmvkitWriter().write(plan, root / "images", disc, options=WriteOptions(draft=draft))
     return plan, disc
+
+
+def moving_bar(
+    path: Path,
+    rate: str,
+    *,
+    seconds: int = 4,
+    size: tuple[int, int] = (1920, 1080),
+    pix_fmt: str = "yuv420p",
+    speed: int = 800,
+    color: str = "white",
+) -> Path:
+    """A progressive movie at ``rate`` pictures a second ("50", "60000/1001"): a bar of 60 pixels
+    (``color``: white, or red to be told by its chroma) that crosses a gray frame from left to
+    right at ``speed`` pixels a second and then starts again (it needs ``(width - 60) / speed``
+    seconds), coded by x264 in ``pix_fmt``, the container is the one the extension of ``path``
+    says. Each picture is one position of the bar: ``bar_positions`` finds out which of them a
+    clip has kept. It has no sound.
+    """
+    ffmpeg = shutil.which("ffmpeg")
+    assert ffmpeg is not None
+    width, height = size
+    graph = (
+        f"color=c=0x303030:size={width}x{height}:rate={rate}:duration={seconds}[bg];"
+        f"color=c={color}:size={_BAR}x{height}:rate={rate}:duration={seconds}[bar];"
+        f"[bg][bar]overlay=x='mod(t*{speed},{width - _BAR})':y=0,format={pix_fmt}"
+    )
+    command = [
+        ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-filter_complex", graph,
+        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "10", str(path),
+    ]  # fmt: skip
+    subprocess.run(command, check=True, timeout=120)
+    return path
+
+
+def bar_positions(clip: Path, fields: int = 100, *, chroma: bool = False) -> list[float]:
+    """Where the bar of ``moving_bar`` is, in pixels of the frame, in each of the first ``fields``
+    fields of ``clip``, in time order (the fields of each picture are told apart, the one that
+    its flags say comes first leading; a picture of whole pictures declared interlaced gives its
+    one position twice). The place is the middle of the pixels that are bright in a line of the
+    field, seen at half the width: two pixels of the frame are the finest that it tells.
+    ``chroma``: the red of a red bar, seen in the V plane (what the colors of each field are
+    made of), instead of the white of a white one in the luma.
+    """
+    ffmpeg = shutil.which("ffmpeg")
+    assert ffmpeg is not None
+    plane = "extractplanes=v,crop=iw:1:0:oh/2" if chroma else "format=gray,crop=iw:1:0:ih/2"
+    command = [
+        ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-i", str(clip), "-map", "0:v:0",
+        "-vf", f"separatefields,{plane},scale=960:1:flags=area",
+        "-frames:v", str(fields), "-fps_mode", "passthrough", "-f", "rawvideo", "-",
+    ]  # fmt: skip
+    raw = subprocess.run(command, capture_output=True, check=True, timeout=300).stdout
+    assert len(raw) == 960 * fields, (len(raw), fields)
+    threshold = _CHROMA_THRESHOLD if chroma else _BAR_THRESHOLD
+    found = []
+    for start in range(0, len(raw), 960):
+        bright = [x for x, value in enumerate(raw[start : start + 960]) if value > threshold]
+        assert bright, f"no bar in field {start // 960}"
+        found.append(2 * sum(bright) / len(bright))
+    return found
+
+
+def stream_value(clip: Path, key: str) -> str:
+    """What ffprobe says about ``key`` (``field_order``, ``r_frame_rate``, ``pix_fmt``, ``width``…)
+    for the first video stream of ``clip``.
+    """
+    ffprobe = shutil.which("ffprobe")
+    assert ffprobe is not None
+    command = [ffprobe, "-v", "error", "-select_streams", "v:0", "-print_format", "json"]
+    done = subprocess.run(
+        [*command, "-show_entries", f"stream={key}", str(clip)],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=60,
+    )
+    return str(json.loads(done.stdout)["streams"][0][key])
+
+
+def field_order_of(clip: Path) -> str:
+    """The ``field_order`` that ffprobe reads in the first video stream of ``clip``."""
+    return stream_value(clip, "field_order")
+
+
+@dataclass(frozen=True)
+class Written:
+    """A disc written by ``write_disc``: its plan and its folder."""
+
+    plan: DiscPlan
+    disc: Path
+
+    def clip(self, number: int) -> Path:
+        return self.disc / "BDMV" / "STREAM" / f"{number:05d}.m2ts"
+
+    def declared(self, number: int) -> str:
+        """The video format and frame rate (one byte, in hex) that the CLPI of a clip declares."""
+        data = (self.disc / "BDMV" / "CLIPINF" / f"{number:05d}.clpi").read_bytes()
+        (video,) = [
+            s for s in bdparse.parse_clpi(data)["programs"][0]["streams"] if s["coding"] == "0x1B"
+        ]
+        return str(video["attr"][:2])

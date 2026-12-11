@@ -214,6 +214,7 @@ COMBOS = {
     "video_quality": "quality_combo",
     "subtitle_size": "subtitle_size_combo",
     "subtitle_color": "subtitle_color_combo",
+    "frame_rate": "rate_combo",
 }
 
 
@@ -457,6 +458,7 @@ class TestCompilation:
         assert not dialog.disc_combo.isEnabled() and not dialog.quality_combo.isEnabled()
         assert not dialog.subtitle_size_combo.isEnabled()
         assert not dialog.subtitle_color_combo.isEnabled()
+        assert not dialog.rate_combo.isEnabled()
         assert dialog.wait()
         report = dialog.report
         assert report is not None and report.outcome is Outcome.SUCCEEDED
@@ -1036,6 +1038,7 @@ class TestMainWindow:
             "Video quality",
             "Subtitle size",
             "Subtitle color",
+            "Disc frame rate",
         ]
 
     def test_a_field_that_is_not_a_choice_is_refused_and_pushes_nothing(

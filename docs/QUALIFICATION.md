@@ -98,7 +98,7 @@ checklist I (§3). Make it a disc of its own too (`--out out\qualification-entre
 
 `--fields` makes a disc with **a third title in real 1080i** (experimental: **not tried on a player yet**):
 the same interlaced source, but its fields are **kept** instead of being deinterlaced, and the title is
-written as 1080i with the top field first (the "Désentrelacement" setting of the title is "Garder les trames
+written as 1080i with the top field first (the "Désentrelacement" setting of the title is "1080i natif
 (expérimental)"). 1080i exists on a Blu-ray at 25 or 29.97 pictures a second only, so this disc is **at 25
 frames per second**: the three videos of the tool are made at 25 pictures a second (the interlaced one: 50
 fields a second, the bar moving 14.4 px at each field), and the compilation converts none of them. The
@@ -111,6 +111,29 @@ third title. The sheet adds checklist J (§3) instead of checklist I. `--fields`
 other): the tool refuses them. Make it a disc of its own (`--out out\qualification-1080i`). To make *your
 own* disc at 25 frames per second, see
 [Interlaced videos](advanced-guide/02-video-and-audio.md#interlaced-videos).
+
+`--cadence 25` or `--cadence 29.97` makes a disc **at 25 or at 29.97 frames per second, with two more titles
+made from a source at twice that rate** (experimental: **not tried on a player yet**; the discs that a player has
+played are all at 23.976). The movie and the bonus are made at the rate of the disc, so nothing of them is
+converted: they are written as every BDStyler disc at those rates is, as whole pictures that the index, the
+playlists and the clips declare 1080i. The source of the two new titles is a progressive 1080 movie at **50**
+(59.94 with `--cadence 29.97`) pictures a second, "TITRE 3 · CADENCE DOUBLE", in which a white bar crosses a
+black lane at a steady speed (720 px a second: 14.4 px between two pictures at 50, 12 at 59.94), with a 770 Hz
+tone (AC-3 2.0); 3 min 05 s more video are encoded **twice** (20 s with `--quick`). The two titles play that
+same source and differ by one setting, "Désentrelacement": "Cadence double : images supprimées" (the automatic
+choice: one picture in two is dropped, as every 50 or 59.94 fps video is on such a disc, so the bar has 25
+positions a second, 30 at 29.97) and "Cadence double : trames (1080i)" ("1080i natif (expérimental)": real
+fields are built from the pictures, top field first, so the bar has 50 positions a second, 60 at 29.97). Their
+buttons are the last two of "Langues (essais)", which then holds its six, and each title ends back in that
+menu. The software checks read the rate of the source and of the four clips (ffprobe), the format and rate
+that `index.bdmv` and the CLPI of the four clips declare (`bdstyler.diagnostics`), and judge both new clips
+the way the `--fields` one is judged — ffprobe, `idet`, the SPS — and by the position of the bar in **each
+field**: a new place at every second field in the first clip (two fields of one picture), at every field in
+the second, never going back. The sheet adds checklist K (§3). `--cadence` does not go with `--copy` (the
+copied bonus is at 23.976), `--music`, `--interlaced` nor `--fields` (the last menu holds six buttons, and the
+disc is one experiment at a time): the tool refuses them. Make it a disc of its own, one per rate
+(`--out out\qualification-25`, `--out out\qualification-2997`). Run it without `--draft`: the draft encoding
+is not High 4.1, and each of the four clips then fails the check that says so, as on any `--draft` disc.
 
 ## 2. Burning
 
@@ -255,7 +278,8 @@ button per chapter and "Retour au menu" (back to the menu). Languages menu: "Sou
 (French subtitles, then the menu), "Sous-titres coupés, puis menu" (subtitles off, then the menu), "Film,
 audio 2 seul" (movie, audio 2 only), "Retour au menu". Selected button: blue background, yellow frame;
 activated: orange. On a disc made with `--interlaced` or `--fields`, "Langues (essais)" also has
-"Source entrelacée" (interlaced source), the title of section I or J.
+"Source entrelacée" (interlaced source), the title of section I or J; on a disc made with `--cadence`, it also
+has "Cadence double : images supprimées" and "Cadence double : trames (1080i)", the titles of section K.
 
 ### A. Recognition and startup
 
@@ -406,6 +430,31 @@ is **1080i title plays, smooth motion, correct field order**. This title is **no
 | J4 | Let the title end (3:05) | The "Langues (essais)" menu shows up, "Source entrelacée" is still there. Then "Lire le film": the movie starts and plays as on any other disc | end of title → another menu; a 1080i title next to progressive titles declared the same way | | |
 <!-- /champs -->
 
+<!-- cadence -->
+### K. Source at twice the rate (discs made with `--cadence` only)
+
+On these discs, **at 25 frames per second** (`--cadence 25`) **or at 29.97** (`--cadence 29.97`), the movie and
+the bonus are progressive videos at the rate of the disc, and the two last buttons of "Langues (essais)" play
+the same source at twice that rate (50 or 59.94 pictures a second), "TITRE 3 · CADENCE DOUBLE" at the top left
+and "Temps hh:mm:ss" at the top right: a white bar crosses a black lane in the middle of the picture, from left
+to right, at a steady speed (about 720 px a second), with a 770 Hz tone (AC-3 2.0); 3 min 05 s, no chapter, no
+subtitles. "Cadence double : images supprimées" drops one picture in two (the bar has 25 positions a second, 30
+at 29.97); "Cadence double : trames (1080i)" builds real fields from the pictures, the top one first (50
+positions a second, 60 at 29.97). The line to judge is **smooth horizontal pan, no combing, no field-order
+judder**. These two titles are **not tried on a player yet** (experimental): note what you see, even where it
+is not what the table expects.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| K1 | Insert the disc, wait for the main menu, "Lire le film" for 20 s | The disc plays as any other: menu, movie, no error message, no black screen. If the player or the TV shows the video format, it says 1080i50 (25) or 1080i59.94 (29.97) | a disc whose index, playlists and clips declare 1080i at 25 or 29.97, the movie as whole pictures flagged interlaced. Not tried on a player yet | | |
+| K2 | "Langues (essais)" → "Cadence double : images supprimées", watch the bar cross the picture for 30 s | The **title plays** (the 770 Hz tone from the start) and the pan is **smooth** at 25 (30) positions a second: a slight judder is expected, half of the positions of the source being gone — say how strong. The edges of the bar stay **straight**, never toothed | one picture in two of a source at twice the rate dropped before the rate filter (`bdmv/rate_conversion.py`, `select` of `bdmv/video_chain.py`), written as whole pictures. Not tried on a player yet | | |
+| K3 | "Langues (essais)" → "Cadence double : trames (1080i)", the same viewing | The title plays and the bar moves at **50 (60) steps a second**: **smoother than K2**, never going back and forth or shaking | real fields built from the pictures (`interlace` after the fit at twice the rate, x264 `tff=1:pic-struct=1`; `bdmv/field_coding.py`), written as 1080i. Not tried on a player yet | | |
+| K4 | Pause on each of the two titles while the bar is in the middle of the picture | First title: a whole picture, **no teeth** on the bar. Second title: either teeth on the edges of the bar (the two fields of the picture, as the player draws them) or a whole picture (the player deinterlaces for the pause): note which | whole pictures on one side, two fields of different times on the other. Not tried on a player yet | | |
+| K5 | On the second title, if the player can, step picture by picture | The bar moves **forward** at each step, never back and forth: no field-order judder | the field order, top field first. A shaking bar means the fields come in the wrong order. Not tried on a player yet | | |
+| K6 | For each of the two titles, count the seconds between OK on its button and the first picture | Note the seconds and any black screen. The disc has one rate, so no change of the HDMI mode is expected between the menu and a title: a long black would be the player's, say which player it is | the transition from a menu to a title at 25 or 29.97. Not tried on a player yet | | |
+| K7 | Let each title end (3:05) | The "Langues (essais)" menu shows up, after about the same delay as K6; both buttons are still there. Then "Lire le film": the movie starts and plays as on any other disc at that rate | end of title → another menu; titles at twice the source rate next to titles at the rate of the disc. Not tried on a player yet | | |
+<!-- /cadence -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -439,6 +488,19 @@ is **1080i title plays, smooth motion, correct field order**. This title is **no
   title says so (`Title`'s analysis, `media.field_order`). A smooth bar on a player that deinterlaces
   everything proves little: say which player it is. Until J1 to J4 pass on a player, the choice stays
   experimental.
+* **K1 to K7** (`--cadence` disc): a disc that does not start, or a title that freezes or shows blocks, points at
+  the declaration (`index.bdmv` and the CLPI say 1080i at 25 or 29.97 for every clip of such a disc; the software
+  check reads them back) before the streams. The streams are `bdmv/video_chain.py` (the order: `select` for the
+  title that drops a picture in two, then the fit at the rate of the source, `format`, `interlace`, and
+  `coding_args`'s x264 `tff=1:pic-struct=1` for the fields), what a source at another rate gets is
+  `bdmv/rate_conversion.py`, and when fields are built `bdmv/field_coding.py`. **K2**: a pan that judders as much
+  as K3's means the player does what it likes with 1080i (it deinterlaces and shows 25 or 30 pictures a
+  second whatever the stream says): say which player it is; a bar that shakes back and forth (**K3**, **K5**)
+  is the field order. **K6**: the disc has one rate, so a long black between menu and title is not a change of
+  the HDMI mode of BDStyler's making — a disc that mixes rates (23.976 films with 25 or 29.97 videos) is not
+  offered: nothing says a player changes mode between a menu and a title without a black screen. Until
+  K1 to K7 pass on a player, 25 and 29.97 frames per second, the dropping of a picture in two and the fields
+  built stay experimental.
 * **I1, I2** (`--interlaced` disc): teeth on the edges of the bar mean that the picture holds two fields
   of different times. The software check on the clip (`idet`) says before burning that it does not, so
   suspect what the player does with the picture (compare with the other titles of the disc, which are

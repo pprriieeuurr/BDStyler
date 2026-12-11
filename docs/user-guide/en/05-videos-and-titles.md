@@ -45,8 +45,9 @@ chapters. The title then shows one of these symbols, in the left pane:
   the same, and the status bar says what went wrong.
 
 Hover over the title to read the detail, or use **Titles › Analysis report** for the full report of
-each track. For a video made of half-pictures, the report also says whether it will be deinterlaced
-(**Deinterlacing: …**, right under the line of the video). **Titles › Analyze again** reads the file once
+each track. For a video that is not at the frame rate of the disc, the report also says what is done to
+its frames (**Frame rate: …**, right under the line of the video), and for a video made of half-pictures
+whether it will be deinterlaced (**Deinterlacing: …**). **Titles › Analyze again** reads the file once
 more, after you replaced it or fixed ffmpeg.
 
 ## The Title pane
@@ -88,19 +89,21 @@ with **Ctrl+Z**.
     stripes on movement.
   * **Always deinterlace**: for a file that the analysis calls progressive but whose pictures show those
     stripes. On a truly progressive video, the picture loses a little vertical sharpness.
-  * **Keep the fields (experimental)**: instead of deinterlacing, the half-pictures are kept and written as
-    real 1080i. **Not tried on a player yet**, so use it for a trial disc, not for a disc you depend on.
-    It works only on a disc at **25 or 29.97 frames per second** (a new project is at 23.976, and there is
-    no setting for it on the computer yet: the
-    [advanced guide](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) shows how to
-    change it in the project file, or use Android), for a video that is already 1920 × 1080, in the usual
-    4:2:0 colors, at the same rate as the disc (1080i at 25 on a 25 disc, at 29.97 on a 29.97 disc).
-    Otherwise BDStyler does as in **Automatic** and the checks tell you why. The
-    [advanced guide](../../advanced-guide/02-video-and-audio.md#real-1080i-keeping-the-fields-experimental)
+  * **Native 1080i (experimental)**: the video is written as real 1080i, made of half-pictures (fields).
+    **Not tried on a player yet**, so use it for a trial disc, not for a disc you depend on. It works only
+    on a disc at **25 or 29.97 frames per second** (a new project is at 23.976: change it with **Frame
+    rate** in the **Compile disc** dialog, see [Making the disc](09-making-the-disc.md#encoding)), and in
+    one of two cases. An **interlaced** video that is already 1920 × 1080, in the usual 4:2:0 colors, at
+    the same rate as the disc (1080i at 25 on a 25 disc, at 29.97 on a 29.97 disc) has its half-pictures
+    kept instead of being deinterlaced. A **progressive** video at twice the rate of the disc (50 pictures
+    a second on a 25 disc, 59.94 or 60 on a 29.97 disc) has each of its pictures turned into one
+    half-picture, so that all of its motion is kept; without this choice, half of its pictures would be
+    dropped. Otherwise BDStyler does as in **Automatic** and the checks tell you why. The
+    [advanced guide](../../advanced-guide/02-video-and-audio.md#real-1080i-native-fields-experimental)
     has the details.
 
   The picture shown above the chapters is deinterlaced, or not, as the disc will have it. A video copied
-  without re-encoding is not deinterlaced: with **Always deinterlace** or **Keep the fields**, BDStyler
+  without re-encoding is not deinterlaced: with **Always deinterlace** or **Native 1080i**, BDStyler
   converts it instead of copying it, and says so.
 
 ### Chapters
@@ -274,11 +277,19 @@ subtitles made for another picture size. The table marks them **Not burned**.
 
 * **Picture size**: every title is in full HD, 1920 × 1080. A smaller video is enlarged, a larger one
   (4K) reduced, and a video that is not in the 16:9 shape gets black bars, without being distorted.
-* **Frame rate**: a BDStyler disc plays at 23.976 frames per second, the rate of cinema. Videos filmed
-  at 25, 30, 50 or 60 frames per second (most phones and cameras) are converted: frames are repeated or
-  left out, which can make some movements slightly jerky. The checks of the **Compile disc** dialog say
-  so for each title. The [advanced guide](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc)
-  explains how to make a disc at 25 or 29.97 frames per second.
+* **Frame rate**: a BDStyler disc has one frame rate for all its titles, 23.976 frames per second (the
+  rate of cinema) unless you choose 25 or 29.97 with **Frame rate** in the **Compile disc** dialog
+  ([Making the disc](09-making-the-disc.md#encoding)), which also suggests the rate that suits your
+  videos. Videos filmed at another rate (most phones and cameras shoot at 25, 30, 50 or 60 frames per
+  second) are converted: frames are repeated or left out, which can make some movements slightly jerky.
+  The speed does not change, and the sound, the chapters and the subtitles stay in place. The checks of
+  the dialog say so for each title, with what is lost (for instance "pictures dropped at a rate of 1 a
+  second (one in 24)" for a 25 frames per second video on a 23.976 disc), and so does the report of the
+  title (**Frame rate: …**, right under the line of the video). A video at exactly twice the rate of the
+  disc (50 on a 25 disc, 60 on a 29.97 disc) simply loses every other frame, evenly (if its analysis
+  was made by a release before 1.2.0, the checks say instead that the choice is left to the converter and
+  can be uneven, and ask you to use **Titles › Analyze again**). The
+  [advanced guide](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) has the details.
 * **Interlaced videos** (old camcorders, TV recordings) are deinterlaced while they are converted, when
   the analysis recognizes them; the **Deinterlacing** choice of the title ([above](#play)) can turn this
   off or force it. A project made before BDStyler 1.2.0 that holds such a video comes out

@@ -100,10 +100,36 @@ class TestFrameRate:
             "59.94",
         ]
 
-    @pytest.mark.parametrize("bad", ["", "abc", "0", "-5", "10/0"])
+    @pytest.mark.parametrize(
+        "bad",
+        ["", "abc", "0", "-5", "10/0", "nan", "inf", "1e400", "1e-400", "1e-320", "0.0009", "2e6"],
+    )
     def test_rejects_invalid(self, bad: str) -> None:
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Cadence invalide"):
             FrameRate.parse(bad)
+
+    @pytest.mark.parametrize(
+        ("numerator", "denominator"),
+        [
+            pytest.param(1, 10**400, id="1 / 10^400"),
+            pytest.param(10**400, 1, id="10^400"),
+            pytest.param(1, 10**320, id="1 / 10^320"),
+            pytest.param(1, 1001, id="1 / 1001"),
+            pytest.param(1_000_001, 1, id="1000001"),
+            pytest.param(10**30, 1, id="10^30"),
+        ],
+    )
+    def test_a_rate_that_no_float_divides_by_is_refused(
+        self, numerator: int, denominator: int
+    ) -> None:
+        with pytest.raises(ValueError, match=r"entre 0\.001 et 1000000"):
+            FrameRate(numerator, denominator)
+
+    @pytest.mark.parametrize(
+        ("numerator", "denominator"), [(1, 1000), (1, 1), (90000, 1), (1_000_000, 1)]
+    )
+    def test_the_limits_are_rates(self, numerator: int, denominator: int) -> None:
+        assert FrameRate(numerator, denominator).value > 0
 
 
 class TestResolution:

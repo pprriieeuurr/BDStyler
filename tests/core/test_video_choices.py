@@ -54,7 +54,7 @@ class TestTexts:
             "Automatique (selon l'analyse)",
             "Ne pas désentrelacer",
             "Toujours désentrelacer",
-            "Garder les trames (expérimental)",
+            "1080i natif (expérimental)",
         ]
 
     def test_the_hints_say_what_each_choice_does_and_where_it_stops(self) -> None:
@@ -69,7 +69,11 @@ class TestTexts:
         # the experimental choice says so, what it needs, and what happens when it cannot
         assert "EXPÉRIMENTAL" in fields and "non essayé sur une platine" in fields
         assert "25 ou 29.97 i/s" in fields and "1920×1080" in fields and "4:2:0" in fields
-        assert "mode automatique" in fields and "guide avancé" in fields
+        assert "mode automatique" in fields
+        # the two ways to the fields, and where the rate of the disc is chosen (the compile window)
+        assert "gardées" in fields and "progressive deux fois plus rapide" in fields
+        assert "50 i/s sur 25" in fields and "59.94 ou 60 sur 29.97" in fields
+        assert "« Cadence »" in fields and "guide avancé" not in fields
 
     def test_the_texts_are_not_translated_at_import(self, language: None) -> None:
         # the table is built once: it keeps the source text, which tr() translates when shown
@@ -120,6 +124,19 @@ def test_the_choice_that_keeps_the_fields_says_in_every_language_that_it_is_expe
     for other in DEINTERLACE_OPTIONS:
         if other is not option:
             assert word not in (other.name + other.tooltip).lower(), (name, other.value)
+
+
+@pytest.mark.parametrize("name", ["fr", *LANGUAGES])
+def test_the_hint_of_the_fields_names_the_setting_of_the_rate_as_the_window_shows_it(
+    name: str, language: None
+) -> None:
+    # the tooltip sends to the "frame rate" row of the compile window: the name must be the same
+    # (the window itself is checked in tests/gui/test_compile_dialog_rate.py)
+    assert i18n.install(name) == name
+    setting = tr("Cadence :").rstrip(" :")
+    assert setting != "Cadence" or name == "fr"
+    tooltip = deinterlace_option(Deinterlace.FIELDS).tooltip
+    assert any(quote.format(setting) in tooltip for quote in ("«{}»", "« {} »", "“{}”", "„{}“"))
 
 
 def test_the_table_imports_without_qt() -> None:

@@ -59,7 +59,7 @@ class TestTheList:
             "Automatique (selon l'analyse)",
             "Ne pas désentrelacer",
             "Toujours désentrelacer",
-            "Garder les trames (expérimental)",
+            "1080i natif (expérimental)",
         ]
 
     def test_it_is_under_the_video_list_in_the_group_of_the_playback(

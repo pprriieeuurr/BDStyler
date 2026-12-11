@@ -476,6 +476,15 @@ msgid "durée inconnue"
 msgstr "duración desconocida"
 
 #: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid ""
+"Disque à {rate} i/s : le format le déclare en 1080i (les images entières "
+"sont signalées comme entrelacées) ; expérimental, non essayé sur une platine."
+msgstr ""
+"Disco a {rate} fps: el formato lo declara como 1080i (las imágenes completas "
+"se marcan como entrelazadas); experimental, aún no probado en un reproductor."
+
+#: bdstyler/bdmv/field_coding.py
 msgid "la trame du haut"
 msgstr "el campo superior"
 
@@ -493,10 +502,6 @@ msgid "titre non analysé"
 msgstr "título sin analizar"
 
 #: bdstyler/bdmv/field_coding.py
-msgid "source non annoncée entrelacée"
-msgstr "fuente no marcada como entrelazada"
-
-#: bdstyler/bdmv/field_coding.py
 msgid "ordre des trames inconnu (analysez de nouveau le fichier)"
 msgstr "orden de los campos desconocido (analice de nuevo el archivo)"
 
@@ -504,11 +509,6 @@ msgstr "orden de los campos desconocido (analice de nuevo el archivo)"
 #, python-brace-format
 msgid "image de {width}×{height}, il faut 1920×1080"
 msgstr "imagen de {width}×{height}, hace falta 1920×1080"
-
-#: bdstyler/bdmv/field_coding.py
-#, python-brace-format
-msgid "cadence de la source inconnue, le disque est à {disc} i/s"
-msgstr "velocidad de imagen de la fuente desconocida, el disco va a {disc} fps"
 
 #: bdstyler/bdmv/field_coding.py
 #, python-brace-format
@@ -523,6 +523,37 @@ msgstr "formato de color desconocido"
 #, python-brace-format
 msgid "couleurs en {format}, il faut du 4:2:0"
 msgstr "colores en {format}, hace falta 4:2:0"
+
+#: bdstyler/bdmv/field_coding.py
+msgid "disque non précisé"
+msgstr "disco no indicado"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid ""
+"cadence de la source irrégulière ({average} i/s en moyenne pour {rate} "
+"annoncées)"
+msgstr ""
+"cadencia de la fuente irregular ({average} fps de media para {rate} "
+"anunciados)"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid ""
+"source à {source} i/s : un disque à {disc} i/s demande une source "
+"progressive à {double} i/s ou entrelacée à {disc} i/s"
+msgstr ""
+"fuente a {source} fps: un disco a {disc} fps pide una fuente progresiva a "
+"{double} fps o entrelazada a {disc} fps"
+
+#: bdstyler/bdmv/field_coding.py
+msgid "cadence moyenne de la source inconnue (analysez de nouveau le fichier)"
+msgstr "cadencia media de la fuente desconocida (analice el archivo de nuevo)"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "cadence de la source inconnue, le disque est à {disc} i/s"
+msgstr "velocidad de imagen de la fuente desconocida, el disco va a {disc} fps"
 
 #: bdstyler/bdmv/h264.py
 msgid "ce n'est pas un jeu de paramètres de séquence (SPS)"
@@ -694,15 +725,6 @@ msgstr ""
 #, python-brace-format
 msgid "« {title} » : {message}"
 msgstr "«{title}»: {message}"
-
-#: bdstyler/bdmv/plan.py
-#, python-brace-format
-msgid ""
-"{source} i/s convertis en {disc} i/s pour le disque (images dupliquées ou "
-"supprimées : mouvement saccadé possible)."
-msgstr ""
-"{source} fps convertidos a {disc} fps para el disco (fotogramas duplicados o "
-"eliminados: el movimiento puede dar saltos)."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -966,6 +988,148 @@ msgid ""
 msgstr ""
 "Botón «{label}»: solo se conserva el primer destino (un botón de disco solo "
 "hace un salto)."
+
+#: bdstyler/bdmv/rate_conversion.py
+msgid ""
+"chaque image du disque montre l'image de la source la plus proche dans le "
+"temps ; des images sont répétées ou supprimées, sans régularité (mouvement "
+"par pas inégaux)."
+msgstr ""
+"cada imagen del disco muestra la imagen de la fuente más cercana en el "
+"tiempo; hay imágenes repetidas o suprimidas, sin regularidad (pasos de "
+"movimiento desiguales)."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"une image de la source sur {pick} environ est gardée, mais ce choix est "
+"laissé au filtre de cadence (la cadence moyenne de la source n'est pas "
+"connue) et peut se faire par pas irréguliers, avec une saccade possible ; "
+"analysez de nouveau le fichier pour un choix à intervalles réguliers."
+msgstr ""
+"se conserva aproximadamente una imagen de cada {pick} de la fuente, pero la "
+"elección queda en manos del filtro de cadencia (la cadencia media de la "
+"fuente es desconocida) y puede hacerse a saltos desiguales, con posibles "
+"tirones; analice de nuevo el archivo para una elección a intervalos "
+"regulares."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid "une image supprimée toutes les {seconds} s environ, imperceptible."
+msgstr "una imagen suprimida cada {seconds} s aproximadamente, imperceptible."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid "une image dupliquée toutes les {seconds} s environ, imperceptible."
+msgstr "una imagen duplicada cada {seconds} s aproximadamente, imperceptible."
+
+#: bdstyler/bdmv/rate_conversion.py
+msgid ""
+"une image sur deux supprimée à intervalles réguliers, la moitié des "
+"positions du mouvement est perdue."
+msgstr ""
+"una imagen de cada dos suprimida a intervalos regulares, se pierde la mitad "
+"de las posiciones del movimiento."
+
+#: bdstyler/bdmv/rate_conversion.py
+msgid ""
+"Le choix « 1080i natif (expérimental) » du titre garde tout le mouvement."
+msgstr ""
+"La opción «1080i nativo (experimental)» del título conserva todo el "
+"movimiento."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"une image de la source sur {pick} seulement est gardée, à intervalles "
+"réguliers."
+msgstr ""
+"solo se conserva una imagen de cada {pick} de la fuente, a intervalos "
+"regulares."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"images supprimées au rythme de {count} par seconde (une sur {every}), léger "
+"à-coup à chaque fois."
+msgstr ""
+"imágenes suprimidas a razón de {count} por segundo (una de cada {every}), "
+"con un ligero tirón cada vez."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"images supprimées au rythme de {count} par seconde, en avançant tantôt de "
+"{low} tantôt de {high} images de la source ; mouvement par pas inégaux, "
+"saccade visible."
+msgstr ""
+"imágenes suprimidas a razón de {count} por segundo, avanzando "
+"alternativamente {low} y {high} imágenes de la fuente; movimiento a saltos "
+"desiguales, con tirones visibles."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid "chaque image de la source est affichée {times} fois."
+msgstr "cada imagen de la fuente se muestra {times} veces."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"images dupliquées au rythme de {count} par seconde (une sur {every}), léger "
+"à-coup à chaque fois."
+msgstr ""
+"imágenes duplicadas a razón de {count} por segundo (una de cada {every}), "
+"con un ligero tirón cada vez."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"images dupliquées au rythme de {count} par seconde, certaines affichées "
+"{low} fois et d'autres {high} fois ; mouvement par pas inégaux, saccade "
+"visible."
+msgstr ""
+"imágenes duplicadas a razón de {count} por segundo, unas mostradas {low} "
+"veces y otras {high} veces; movimiento a saltos desiguales, con tirones "
+"visibles."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"vraies trames, 1080i : {positions} positions de mouvement par seconde, la "
+"trame du haut en premier ; expérimental, non essayé sur une platine."
+msgstr ""
+"campos reales, 1080i: {positions} posiciones de movimiento por segundo, el "
+"campo superior primero; experimental, no probado en un reproductor."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"cadence variable ({source} i/s en moyenne) convertie en {disc} i/s pour le "
+"disque : {sentence}"
+msgstr ""
+"cadencia variable ({source} fps de media) convertida a {disc} fps para el "
+"disco: {sentence}"
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid "{source} i/s convertis en {disc} i/s pour le disque : {sentence}"
+msgstr "{source} fps convertidos a {disc} fps para el disco: {sentence}"
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"Cadence : variable ({source} i/s en moyenne), convertie en {disc} i/s pour "
+"le disque — {sentence}"
+msgstr ""
+"Fotogramas: variable ({source} fps de media), convertida a {disc} fps para "
+"el disco — {sentence}"
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"Cadence : {source} i/s convertis en {disc} i/s pour le disque — {sentence}"
+msgstr ""
+"Fotogramas: {source} fps convertidos a {disc} fps para el disco — {sentence}"
 
 #: bdstyler/bdmv/video_chain.py
 #, python-brace-format
@@ -1819,6 +1983,19 @@ msgstr ""
 "solo se le añaden --drive y --no-eject"
 
 #: bdstyler/cli.py
+msgid "CADENCE"
+msgstr "VELOCIDAD"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"cadence du disque pour cette commande seulement, le projet n'est pas modifié "
+": {rates} ; 29.97 s'écrit 29.97 ou 30000/1001, pas 30"
+msgstr ""
+"velocidad de fotogramas del disco solo para este comando, el proyecto no se "
+"modifica: {rates}; 29.97 se escribe 29.97 o 30000/1001, no 30"
+
+#: bdstyler/cli.py
 #, python-brace-format
 msgid "Erreur : {error}"
 msgstr "Error: {error}"
@@ -1848,6 +2025,15 @@ msgstr[1] "El proyecto no se puede compilar: {count} errores."
 #, python-brace-format
 msgid "impossible d'ouvrir « {path} » : {error}"
 msgstr "no se puede abrir «{path}»: {error}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"cadence « {rate} » incomprise : un nombre d'images par seconde (25, 29.97…) "
+"ou une fraction (30000/1001)"
+msgstr ""
+"velocidad de fotogramas «{rate}» no entendida: un número de fotogramas por "
+"segundo (25, 29.97…) o una fracción (30000/1001)"
 
 #: bdstyler/cli.py
 msgid ""
@@ -2448,6 +2634,42 @@ msgstr ""
 "La tasa de bits media que llena el disco elegido: el tamaño se conoce de "
 "antemano, la calidad depende de la duración"
 
+#: bdstyler/core/disc_choices.py bdstyler/gui/modern/backstage.py
+msgid "Cadence du disque"
+msgstr "Velocidad de fotogramas del disco"
+
+#: bdstyler/core/disc_choices.py
+msgid "23.976 i/s"
+msgstr "23.976 fps"
+
+#: bdstyler/core/disc_choices.py
+msgid "Films et séries : 1080p, la cadence du cinéma"
+msgstr "Películas y series: 1080p, la velocidad de fotogramas del cine"
+
+#: bdstyler/core/disc_choices.py
+msgid "25 i/s"
+msgstr "25 fps"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Télévision européenne, caméscopes, vidéos à 25 ou 50 i/s : le disque est en "
+"1080i, pas encore essayé sur une platine"
+msgstr ""
+"Televisión europea, videocámaras, vídeos a 25 o 50 fps: el disco es 1080i, "
+"aún no probado en un reproductor"
+
+#: bdstyler/core/disc_choices.py
+msgid "29.97 i/s"
+msgstr "29.97 fps"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Téléphones et caméras d'Amérique et du Japon, vidéos à 30 ou 60 i/s : le "
+"disque est en 1080i, pas encore essayé sur une platine"
+msgstr ""
+"Teléfonos y cámaras de América y Japón, vídeos a 30 o 60 fps: el disco es "
+"1080i, aún no probado en un reproductor"
+
 #: bdstyler/core/disc_choices.py
 msgid "Taille des sous-titres"
 msgstr "Tamaño de los subtítulos"
@@ -2475,6 +2697,11 @@ msgstr "Blancos"
 #: bdstyler/core/disc_choices.py
 msgid "Jaunes"
 msgstr "Amarillos"
+
+#: bdstyler/core/disc_choices.py
+#, python-brace-format
+msgid "{rate} i/s"
+msgstr "{rate} fps"
 
 #: bdstyler/core/folder_image.py bdstyler/encoders/iso.py
 #, python-brace-format
@@ -2625,6 +2852,14 @@ msgstr "recodificado, copia imposible: {reasons}"
 #: bdstyler/core/media_import.py
 msgid "copiée sans ré-encodage si son examen le permet (expérimental)"
 msgstr "copiado sin recodificar si su examen lo permite (experimental)"
+
+#: bdstyler/core/media_import.py
+msgid ""
+"1080i natif, trames fabriquées à partir des images de la source "
+"(expérimental)"
+msgstr ""
+"1080i nativo, campos construidos a partir de las imágenes de la fuente "
+"(experimental)"
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
@@ -3850,24 +4085,30 @@ msgstr ""
 "imagen pierde un poco de nitidez vertical."
 
 #: bdstyler/core/video_choices.py
-msgid "Garder les trames (expérimental)"
-msgstr "Conservar los campos (experimental)"
+msgid "1080i natif (expérimental)"
+msgstr "1080i nativo (experimental)"
 
 #: bdstyler/core/video_choices.py
 msgid ""
-"EXPÉRIMENTAL, non essayé sur une platine. Garde les trames d'une source "
-"entrelacée et écrit un vrai 1080i, au lieu de la désentrelacer. Il faut un "
-"disque à 25 ou 29.97 i/s (réglage du fichier du projet, voir le guide "
-"avancé), une source en 1920×1080, de même cadence que le disque, en 4:2:0 et "
-"dont l'ordre des trames est lu dans le flux. Sinon, le titre est traité "
-"comme en mode automatique et le plan dit pourquoi."
+"EXPÉRIMENTAL, non essayé sur une platine. Écrit un vrai 1080i, fait de "
+"trames : celles d'une source entrelacée, gardées au lieu d'être "
+"désentrelacées, ou, pour une source progressive deux fois plus rapide que le "
+"disque (50 i/s sur 25, 59.94 ou 60 sur 29.97), des trames faites de ses "
+"images, qui gardent tout le mouvement. Il faut un disque à 25 ou 29.97 i/s "
+"(réglage « Cadence » de la fenêtre de compilation). Une source entrelacée "
+"doit être en 1920×1080, de même cadence que le disque, en 4:2:0, avec "
+"l'ordre des trames lu dans le flux. Sinon, le titre est traité comme en mode "
+"automatique et le plan dit pourquoi."
 msgstr ""
-"EXPERIMENTAL, aún no probado en un reproductor. Conserva los campos de una "
-"fuente entrelazada y escribe 1080i real, en vez de desentrelazarla. Hace "
-"falta un disco a 25 o 29.97 fps (ajuste del archivo del proyecto, véase la "
-"guía avanzada), una fuente de 1920×1080 a la misma velocidad que el disco, "
-"en 4:2:0, cuyo orden de campos se lee en el flujo. Si no, el título se trata "
-"como en el modo automático y el plan dice por qué."
+"EXPERIMENTAL, aún no probado en un reproductor. Escribe 1080i real, hecho de "
+"campos: los de una fuente entrelazada, conservados en vez de "
+"desentrelazados, o, para una fuente progresiva al doble de velocidad que el "
+"disco (50 fps en 25, 59.94 o 60 en 29.97), campos hechos con sus imágenes, "
+"que conservan todo el movimiento. Hace falta un disco a 25 o 29.97 fps "
+"(ajuste «Fotogramas» de la ventana de compilación). Una fuente entrelazada "
+"debe ser de 1920×1080, a la misma velocidad que el disco, en 4:2:0, con el "
+"orden de los campos leído en el flujo. Si no, el título se trata como en el "
+"modo automático y el plan explica por qué."
 
 #: bdstyler/encoders/detection.py
 #, python-brace-format
@@ -5145,6 +5386,10 @@ msgid "Vidéo :"
 msgstr "Vídeo:"
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Cadence :"
+msgstr "Fotogramas:"
+
+#: bdstyler/gui/compile_dialog.py
 msgid ""
 "Taille et couleur des sous-titres dessinés à partir d'un texte (fichiers "
 "SRT, pistes texte des vidéos) ; une piste PGS copiée garde les siennes"
@@ -5403,6 +5648,38 @@ msgstr "Diagnóstico cancelado."
 #: bdstyler/gui/diagnosis_dialog.py
 msgid "Dossier du disque à diagnostiquer"
 msgstr "Carpeta del disco que se va a diagnosticar"
+
+#: bdstyler/gui/disc_combos.py
+#, python-brace-format
+msgid "{rate} (non prise en charge)"
+msgstr "{rate} (no compatible)"
+
+#: bdstyler/gui/disc_combos.py
+msgid ""
+"BDStyler n'écrit pas de disque à cette cadence : choisissez-en une autre "
+"dans la liste"
+msgstr ""
+"BDStyler no escribe discos a esta velocidad de fotogramas: elige otra de la "
+"lista"
+
+#: bdstyler/gui/disc_combos.py
+#, python-brace-format
+msgid "Suggestion pour vos vidéos : {rate}"
+msgstr "Sugerencia para tus vídeos: {rate}"
+
+#: bdstyler/gui/disc_combos.py
+#, python-brace-format
+msgid "Utiliser {rate}"
+msgstr "Usar {rate}"
+
+#: bdstyler/gui/disc_combos.py
+msgid ""
+"La cadence la plus proche de celle de la plupart de vos vidéos (au prorata "
+"de leur durée) ; BDStyler ne change jamais la cadence du disque tout seul"
+msgstr ""
+"La velocidad de fotogramas más cercana a la de la mayoría de tus vídeos (en "
+"proporción a su duración); BDStyler nunca cambia por sí solo la velocidad de "
+"fotogramas del disco"
 
 #: bdstyler/gui/document.py
 #, python-brace-format
@@ -7985,6 +8262,10 @@ msgstr "Rect: dimensiones no válidas ({width}×{height})"
 #: bdstyler/models/media.py
 msgid "FrameRate : numérateur et dénominateur doivent être > 0"
 msgstr "FrameRate: el numerador y el denominador deben ser > 0"
+
+#: bdstyler/models/media.py
+msgid "FrameRate : la cadence doit être entre 0.001 et 1000000 i/s"
+msgstr "FrameRate: la cadencia debe estar entre 0.001 y 1000000 fps"
 
 #: bdstyler/models/media.py
 #, python-brace-format

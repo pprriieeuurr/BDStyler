@@ -9,7 +9,8 @@ interface (the Android editor takes the names so, its own texts being all litera
 
 Today the one choice is the deinterlacing (:class:`~bdstyler.models.Deinterlace`). Its hints say
 only what the encoding does, as :mod:`bdstyler.bdmv.plan` decides it (``deinterlace_for``, and
-:mod:`bdstyler.bdmv.field_coding` for the EXPERIMENTAL choice that keeps the fields).
+:mod:`bdstyler.bdmv.field_coding` for the EXPERIMENTAL choice that writes real fields, kept from
+an interlaced source or built from a progressive one).
 
 No Qt here: the Android application imports this module.
 """
@@ -81,14 +82,17 @@ DEINTERLACE_OPTIONS: tuple[VideoOption, ...] = (
     ),
     VideoOption(
         Deinterlace.FIELDS,
-        tr_noop("Garder les trames (expérimental)"),
+        tr_noop("1080i natif (expérimental)"),
         tr_noop(
-            "EXPÉRIMENTAL, non essayé sur une platine. Garde les trames d'une source entrelacée "
-            "et écrit un vrai 1080i, au lieu de la désentrelacer. Il faut un disque à 25 ou "
-            "29.97 i/s (réglage du fichier du projet, voir le guide avancé), une source en "
-            "1920×1080, de même cadence que le disque, en 4:2:0 et dont l'ordre des trames est "
-            "lu dans le flux. Sinon, le titre est traité comme en mode automatique et le plan "
-            "dit pourquoi."
+            "EXPÉRIMENTAL, non essayé sur une platine. Écrit un vrai 1080i, fait de trames : "
+            "celles d'une source entrelacée, gardées au lieu d'être désentrelacées, ou, pour une "
+            "source "
+            "progressive deux fois plus rapide que le disque (50 i/s sur 25, 59.94 ou 60 sur "
+            "29.97), des trames faites de ses images, qui gardent tout le mouvement. Il faut un "
+            "disque à 25 ou 29.97 i/s (réglage « Cadence » de la fenêtre de "
+            "compilation). Une source entrelacée doit être en 1920×1080, de même cadence que le "
+            "disque, en 4:2:0, avec l'ordre des trames lu dans le flux. Sinon, le titre est traité "
+            "comme en mode automatique et le plan dit pourquoi."
         ),
     ),
 )

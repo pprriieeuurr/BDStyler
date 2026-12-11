@@ -268,13 +268,18 @@ Interlaced sources (2026-12-10): a source that is itself interlaced (a 1080i cam
 **deinterlaced** by the encoding (`bwdif`, one picture out for each picture in, before the picture is scaled or
 its rate changed) unless its title asks otherwise (`Title.deinterlace`: `auto`, `off`, `on`, `fields`), and BDStyler
 then writes whole pictures: those of a 25 or 29.97 disc are coded as interlaced (`fake-interlaced`) only because the
-format allows no other coding at those rates, which `bdmvkit` declares from the frame rate alone. **Real 1080i**, with
-the fields of the source kept, is written only on request (`fields`, **experimental, not tried on a player yet**): a
-1920×1080 4:2:0 source at the rate of a 25 or 29.97 disc gets x264 `tff=1:pic-struct=1` or `bff=1:pic-struct=1`
-in place of `fake-interlaced=1:pic-struct=1` (the stream is MBAFF, each picture says which field comes first), and
-the tables of the disc, which declare 1080i at 25 / 29.97 for every clip, stay as `bdmvkit` writes them. Any other
-title that asks for it is treated as in the automatic mode. A copied video is never interlaced
-(`compliance.check_copy`, `video_copy.copy_problems` refuse it).
+format allows no other coding at those rates, which `bdmvkit` declares from the frame rate alone. **Real 1080i** is
+written only on request (`fields`, **experimental, not tried on a player yet**), by one of two routes that the
+analysis of the video tells apart (`bdmv/field_coding.py`). *Kept*: an interlaced 1920×1080 4:2:0 source at the rate of
+a 25 or 29.97 disc keeps its fields, in the order of the source. *Built*: a progressive source at exactly twice the
+rate of the disc (50 on 25, 59.94 or 60 on 29.97), of any size and colour format, whose pictures really come at that
+rate (its average rate agrees with its rate: a variable-rate video is refused), is fitted to the frame at twice the
+rate of the disc as whole pictures and then woven two by two (`interlace=scan=tff`, top field first), so that each
+picture of the source is one position of the motion. Both get x264 `tff=1:pic-struct=1` or `bff=1:pic-struct=1` in
+place of `fake-interlaced=1:pic-struct=1` (the stream is MBAFF, each picture says which field comes first), and the
+tables of the disc, which declare 1080i at 25 / 29.97 for every clip, stay as `bdmvkit` writes them. Any other title
+that asks for it is treated as in the automatic mode. A copied video is never interlaced (`compliance.check_copy`,
+`video_copy.copy_problems` refuse it).
 
 Reaction to a source: a non-compliant video is **transcoded** (bdmvkit's settings: `-c:v libx264
 -profile:v high -level 4.1`, `-x264-params bluray-compat=1…`), and a compliant one too, unless its title asks

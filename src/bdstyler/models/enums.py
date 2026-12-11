@@ -122,9 +122,10 @@ class Deinterlace(StrEnum):
     AUTO = "auto"  # deinterlaced when the analysis of the source says it is interlaced
     OFF = "off"  # never: the fields are encoded as they come, a comb shows on the motion
     ON = "on"  # always, whatever the analysis says: for a file that is wrongly flagged
-    #: EXPERIMENTAL, never chosen by ``AUTO``: keep the fields and write real 1080i (a disc at 25
-    #: or 29.97 pictures a second only, a source of the same rate that needs no scaling); a title
-    #: that cannot be written that way is treated as ``AUTO`` and the plan says why.
+    #: EXPERIMENTAL, never chosen by ``AUTO``: write real 1080i, on a disc at 25 or 29.97 pictures
+    #: a second only: keep the fields of an interlaced source of the same rate that needs no
+    #: scaling, or build them from the pictures of a progressive source at twice that rate; a
+    #: title that cannot be written that way is treated as ``AUTO`` and the plan says why.
     FIELDS = "fields"
 
 

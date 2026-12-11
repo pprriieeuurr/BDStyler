@@ -19,7 +19,7 @@ Default choices on import (can be changed afterwards):
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -33,11 +33,19 @@ from bdstyler.bdmv.compliance import (
     describe_subtitle,
     subtitle_format,
 )
-from bdstyler.bdmv.field_coding import field_coding_for, field_coding_problems, first_field_name
+from bdstyler.bdmv.field_coding import (
+    field_coding_for,
+    field_coding_problems,
+    fields_built,
+    first_field_name,
+)
 from bdstyler.bdmv.plan import audio_plan_for, copy_refusals, deinterlace_for
+from bdstyler.bdmv.rate_conversion import conversion_of, effective_rate, report_line
+from bdstyler.core.disc_choices import DISC_RATES
 from bdstyler.encoders.ffprobe import ProbeError, probe_media
 from bdstyler.i18n import format_size, join_list, tr, trn
 from bdstyler.models import (
+    FPS_23_976,
     Chapter,
     Deinterlace,
     EncodingMode,
@@ -59,13 +67,19 @@ __all__ = [
     "audio_tracks_for",
     "chapters_for",
     "describe_title",
+    "disc_frame_rate",
     "menu_music",
     "new_title",
     "refreshed_fields",
     "subtitle_tracks_for",
+    "suggest_disc_frame_rate",
     "summarize",
     "title_status",
 ]
+
+#: Above this many images per second a video counts as half its rate (a 50 or 60 fps video as a
+#: 25 or 30 fps one), as many times as it takes: a disc has no rate that high.
+_HALVED_ABOVE = 40
 
 
 @dataclass(frozen=True, slots=True)
@@ -224,6 +238,48 @@ def refreshed_fields(title: Title, info: MediaInfo) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- #
+# The frame rate of the disc
+# --------------------------------------------------------------------------- #
+def disc_frame_rate(analyses: Sequence[Analysis]) -> FrameRate:
+    """The frame rate of the disc that suits the videos best: for each video, the one of
+    :data:`~bdstyler.core.disc_choices.DISC_RATES` closest to its own (halved while it is above
+    40 images per second: 50 and 60 count as 25 and 30, 100 as 25), then the rate of most of the
+    length; on a tie, that of the first video. 23.976 when no video says its rate.
+    """
+    rate = _suited_rate(_video_rates(analysis.info for analysis in analyses))
+    return FPS_23_976 if rate is None else rate
+
+
+def suggest_disc_frame_rate(titles: Iterable[Title]) -> FrameRate | None:
+    """What :func:`disc_frame_rate` says of the videos of ``titles`` (the slots without a video,
+    the titles not analyzed and the files without a picture count for nothing); ``None`` when
+    none says its frame rate: there is nothing to suggest.
+    """
+    return _suited_rate(_video_rates(t.media for t in titles if t.source_path is not None))
+
+
+def _video_rates(infos: Iterable[MediaInfo | None]) -> Iterator[tuple[FrameRate, int]]:
+    """The frame rate and the length (ms) of each analysis that has a video with a known rate."""
+    for info in infos:
+        if info is not None and info.video is not None and info.video.frame_rate is not None:
+            # a variable-rate video counts at the pictures it has, not at the grid of its times
+            yield effective_rate(info.video) or info.video.frame_rate, info.duration_ms
+
+
+def _suited_rate(videos: Iterable[tuple[FrameRate, int]]) -> FrameRate | None:
+    lengths: dict[FrameRate, int] = {}
+    for frame_rate, duration_ms in videos:
+        rate = frame_rate.value
+        while rate > _HALVED_ABOVE:
+            rate /= 2
+        closest = min(DISC_RATES, key=lambda disc: abs(disc.value - rate))
+        lengths[closest] = lengths.get(closest, 0) + max(duration_ms, 1)
+    if not lengths:
+        return None
+    return max(lengths, key=lambda rate: lengths[rate])  # on a tie, the first video's
+
+
+# --------------------------------------------------------------------------- #
 # Presentation (plain text: the interface formats it)
 # --------------------------------------------------------------------------- #
 def title_status(title: Title) -> tuple[str, str]:
@@ -260,13 +316,33 @@ def _video_fate(title: Title, disc_rate: FrameRate | None) -> str:
     return " — " + tr("copiée sans ré-encodage si son examen le permet (expérimental)")
 
 
+def _rate_conversion(
+    title: Title, video: VideoStreamInfo, disc_rate: FrameRate | None
+) -> str | None:
+    """What becomes of the pictures of a video that is not at the rate of the disc, as the plan
+    decides it (:mod:`bdstyler.bdmv.rate_conversion`); ``None``: nothing worth saying, the disc
+    is left out, or the video is copied as it is (a copy is never converted).
+    """
+    if disc_rate is None or (
+        title.encoding is EncodingMode.REMUX and not copy_refusals(title, disc_rate)
+    ):
+        return None
+    return report_line(
+        conversion_of(video, disc_rate),
+        fields=fields_built(title, disc_rate),
+        fields_possible=not field_coding_problems(title, disc_rate),
+    )
+
+
 def _deinterlacing(title: Title, video: VideoStreamInfo, disc_rate: FrameRate | None) -> str | None:
     """What the encoding does about the fields of the video, as the plan decides it (whatever the
     verdict on the video and the way it is encoded); ``None``: nothing worth saying.
     """
     first = field_coding_for(title, disc_rate)
     fate: str | None
-    if first is not None:
+    if fields_built(title, disc_rate):
+        fate = tr("1080i natif, trames fabriquées à partir des images de la source (expérimental)")
+    elif first is not None:
         fate = tr("1080i natif, les trames sont gardées ({first} en premier ; expérimental)")
         fate = fate.format(first=first_field_name(first))
     else:
@@ -327,6 +403,8 @@ def describe_title(title: Title, disc_rate: FrameRate | None = None) -> list[str
                 description=check.description, verdict=verdict
             )
         )
+        if rate := _rate_conversion(title, info.video, disc_rate):
+            lines.append(rate)
         if deinterlacing := _deinterlacing(title, info.video, disc_rate):
             lines.append(deinterlacing)
     selected = {t.stream_index for t in title.audio_tracks if t.enabled}

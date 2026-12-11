@@ -10,10 +10,12 @@ from typing import Any
 import pytest
 
 from bdstyler.models import (
+    FPS_25,
     Button,
     Deinterlace,
     ElementKind,
     FieldOrder,
+    FrameRate,
     MediaInfo,
     Project,
     ScanType,
@@ -286,3 +288,50 @@ def test_tuple_errors_name_the_faulty_item() -> None:
 def test_heterogeneous_tuples_are_a_programming_error() -> None:
     with pytest.raises(TypeError, match="Unsupported annotation"):
         from_jsonable(tuple[int, str], [1, "a"])
+
+
+def with_average(project: Project, average: FrameRate | None) -> None:
+    video = VideoStreamInfo(frame_rate=FrameRate(600), average_frame_rate=average)
+    project.titles[0].media = MediaInfo(path=Path("film.mp4"), video=video)
+
+
+@pytest.mark.parametrize("average", [FrameRate(271800, 7199), FrameRate(30), None])
+def test_the_average_rate_of_a_video_is_written_and_read_back(
+    sample_project: Project, average: FrameRate | None
+) -> None:
+    with_average(sample_project, average)
+    written = to_jsonable(sample_project)["titles"][0]["media"]["video"]
+    assert written["frame_rate"] == {"numerator": 600, "denominator": 1}
+    assert written["average_frame_rate"] == (
+        None
+        if average is None
+        else {"numerator": average.numerator, "denominator": average.denominator}
+    )
+    loaded = roundtrip(sample_project).titles[0].media
+    assert loaded is not None and loaded.video is not None
+    assert loaded.video.average_frame_rate == average
+
+
+def test_an_analysis_kept_before_the_average_rate_loads_without_it(sample_project: Project) -> None:
+    """What a file saved by release 1.1 holds: a rate, and no average (schema 5 adds it)."""
+    with_average(sample_project, FrameRate(30))
+    data = to_jsonable(sample_project)
+    del data["titles"][0]["media"]["video"]["average_frame_rate"]
+    loaded: Project = from_jsonable(Project, data)
+    old = loaded.titles[0].media
+    assert old is not None and old.video is not None
+    assert old.video.frame_rate == FrameRate(600) and old.video.average_frame_rate is None
+
+
+@pytest.mark.parametrize(
+    ("numerator", "denominator"), [(1, 2**53), (1, 10**6), (2**53, 1), (10**7, 1)]
+)
+def test_a_rate_that_is_none_is_refused_where_it_is(
+    sample_project: Project, numerator: int, denominator: int
+) -> None:
+    sample_project.disc.frame_rate = FPS_25
+    data = to_jsonable(sample_project)
+    data["disc"]["frame_rate"] = {"numerator": numerator, "denominator": denominator}
+    with pytest.raises(SerializationError, match=r"entre 0\.001 et 1000000") as refused:
+        from_jsonable(Project, data)
+    assert refused.value.path == "disc.frame_rate"

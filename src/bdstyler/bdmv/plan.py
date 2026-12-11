@@ -37,10 +37,13 @@ from bdstyler.bdmv.compliance import (
     subtitle_format,
 )
 from bdstyler.bdmv.field_coding import (
+    disc_note,
     field_coding_for,
     field_coding_problems,
+    fields_built,
     first_field_name,
 )
+from bdstyler.bdmv.rate_conversion import Conversion, conversion_of, frame_pick, resample_note
 from bdstyler.i18n import join_list, tr, trn
 from bdstyler.models import (
     TERMINOLOGIC_LANGUAGES,
@@ -231,6 +234,15 @@ class TitlePlan:
     #: deinterlaced (see :mod:`bdstyler.bdmv.field_coding`). Never together with ``copy_video``
     #: or ``deinterlace``. ``None``: coded as the other titles of the disc.
     field_coding: FieldOrder | None = None
+    #: EXPERIMENTAL: the fields of ``field_coding`` are not those of the source but are built
+    #: from its pictures, a progressive video at twice the rate of the disc (see
+    #: :func:`~bdstyler.bdmv.field_coding.fields_built`). Only with ``field_coding``.
+    fields_built: bool = False
+    #: One picture in ``frame_pick`` of the video is kept, before the picture is brought to the
+    #: rate of the disc (2: a progressive video at twice that rate, see
+    #: :func:`~bdstyler.bdmv.rate_conversion.frame_pick`). Never above 1 for a copied video, nor
+    #: for one whose fields are built (it keeps them all).
+    frame_pick: int = 1
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -418,8 +430,15 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         warnings += audio_notes + subtitle_notes + end_notes
         copy, copy_notes = _video_copy(title, project.disc.frame_rate)
         fields = field_coding_for(title, project.disc.frame_rate)  # never with a copy (refused)
+        built = fields_built(title, project.disc.frame_rate)
         deinterlaced = deinterlace_for(title) and not copy and fields is None
-        warnings += _title_notes(title, project.disc.frame_rate, deinterlaced, fields) + copy_notes
+        video = title.media.video if title.media is not None else None
+        # a copied video is never converted (the copy check refuses another rate than the disc's)
+        resampling = None if copy else conversion_of(video, project.disc.frame_rate)
+        warnings += (
+            _title_notes(title, project.disc.frame_rate, deinterlaced, fields, resampling, built)
+            + copy_notes
+        )
         title_plans.append(
             TitlePlan(
                 number=films[title.id],
@@ -436,6 +455,8 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
                 copy_bps=_copy_bps(title) if copy else None,
                 deinterlace=deinterlaced,
                 field_coding=fields,
+                fields_built=built,
+                frame_pick=1 if copy or built else frame_pick(video, project.disc.frame_rate),
             )
         )
 
@@ -460,6 +481,8 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
                 ).format(volume_label=project.disc.volume_label, label=label),
             )
         )
+    if (declared := disc_note(project.disc.frame_rate)) is not None:
+        warnings.append(Issue(Severity.WARNING, *declared))
     return DiscPlan(
         name=project.name,
         volume_label=label,
@@ -629,8 +652,17 @@ def deinterlace_for(title: Title) -> bool:
 
 
 def _title_notes(
-    title: Title, disc_rate: FrameRate, deinterlaced: bool, fields: FieldOrder | None
+    title: Title,
+    disc_rate: FrameRate,
+    deinterlaced: bool,
+    fields: FieldOrder | None,
+    resampling: Conversion | None,
+    built: bool,
 ) -> list[Issue]:
+    """The notes about how the video of ``title`` is handled: its rate (``resampling``), its
+    fields (``fields``: kept from the source or ``built`` from its pictures), its deinterlacing
+    and its encoding.
+    """
     notes: list[Issue] = []
 
     def note(code: str, message: str) -> None:
@@ -639,22 +671,20 @@ def _title_notes(
 
     video = title.media.video if title.media is not None else None
     interlaced = video is not None and video.scan_type is ScanType.INTERLACED
-    if video is not None and video.frame_rate is not None and video.frame_rate != disc_rate:
-        note(
-            "title.frame_rate_converted",
-            tr(
-                "{source} i/s convertis en {disc} i/s pour le disque (images dupliquées "
-                "ou supprimées : mouvement saccadé possible)."
-            ).format(source=video.frame_rate.label, disc=disc_rate.label),
-        )
+    # the fields built from the pictures of a title are told in the note about its rate (it is
+    # the one thing that is done to them); a title that could have them says so there
+    possible = not field_coding_problems(title, disc_rate)
+    if (resampled := resample_note(resampling, fields=built, fields_possible=possible)) is not None:
+        note(*resampled)
     if fields is not None:
-        note(
-            "title.fields_native",
-            tr(
-                "1080i natif, les trames de la source sont gardées ({first} en premier) : "
-                "expérimental, non essayé sur une platine."
-            ).format(first=first_field_name(fields)),
-        )
+        if not built:
+            note(
+                "title.fields_native",
+                tr(
+                    "1080i natif, les trames de la source sont gardées ({first} en premier) : "
+                    "expérimental, non essayé sur une platine."
+                ).format(first=first_field_name(fields)),
+            )
     elif title.deinterlace is Deinterlace.FIELDS:  # asked for, and the video says no
         reasons = join_list(field_coding_problems(title, disc_rate))
         note(

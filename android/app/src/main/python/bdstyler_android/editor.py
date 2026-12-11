@@ -37,11 +37,14 @@ from bdstyler.core.chapters import (
     remove_chapters,
 )
 from bdstyler.core.disc_choices import (
+    DISC_RATES,
     DISC_TYPE,
+    FRAME_RATE,
     SUBTITLE_COLOR,
     SUBTITLE_SIZE,
     VIDEO_QUALITY,
     DiscSetting,
+    frame_rate_key,
 )
 from bdstyler.core.groups import fresh_group_ids
 from bdstyler.core.locations import from_stored, map_paths, project_paths, relink, to_stored
@@ -172,18 +175,30 @@ _MENU_FIELDS = {
     "name", "resolution", "default_button_id", "background.kind", "background.color",
     "background.fit", "background.image_path", "background.video_path",
 }  # fmt: skip
+
+
+class EditError(ValueError):
+    """A change that cannot be made (message for the user)."""
+
+
+def _disc_rate(value: str) -> FrameRate:
+    """The frame rate of the disc that ``value`` says (``"25/1"``); ``EditError`` for one that a
+    disc cannot have: the disc writer would refuse the project.
+    """
+    rate = FrameRate.parse(value)
+    if rate not in DISC_RATES:
+        raise EditError(f"unsupported frame rate: {value}")
+    return rate
+
+
 _DISC_FIELDS: Mapping[str, Callable[[str], Any]] = {
     "volume_label": str,
-    "frame_rate": FrameRate.parse,
+    "frame_rate": _disc_rate,
     "disc_type": DiscType,
     "video_quality": VideoQuality,
     "subtitle_size": SubtitleSize,
     "subtitle_color": SubtitleColor,
 }
-
-
-class EditError(ValueError):
-    """A change that cannot be made (message for the user)."""
 
 
 class Editor:
@@ -919,7 +934,7 @@ class Editor:
             "can_redo": bool(self._redo),
             "disc": {
                 "volume_label": project.disc.volume_label,
-                "frame_rate": _rate_key(project.disc.frame_rate),
+                "frame_rate": frame_rate_key(project.disc.frame_rate),
                 "disc_type": project.disc.disc_type.value,
                 "video_quality": project.disc.video_quality.value,
                 "subtitle_size": project.disc.subtitle_size.value,
@@ -1000,9 +1015,7 @@ def choices() -> dict[str, Any]:
         "shapes": [{"key": shape.value, "name": name} for shape, name in _shape_names().items()],
         "orders": [{"key": key, "name": name} for key, name in _order_names().items()],
         "alignments": [{"key": key, "name": name} for key, name in _alignment_names().items()],
-        "frame_rates": [
-            {"key": _rate_key(rate), "name": rate.label} for rate in films_disc.DISC_RATES
-        ],
+        "frame_rates": _options(FRAME_RATE),
         "disc_types": _options(DISC_TYPE),
         "video_qualities": _options(VIDEO_QUALITY),
         "subtitle_sizes": _options(SUBTITLE_SIZE),
@@ -1293,10 +1306,6 @@ def _write_atomically(file: Path, text: str) -> None:
 # --------------------------------------------------------------------------- #
 # States
 # --------------------------------------------------------------------------- #
-def _rate_key(rate: FrameRate) -> str:
-    return f"{rate.numerator}/{rate.denominator}"
-
-
 def _duration(title: Title) -> int | None:
     return title.media.duration_ms if title.media is not None and title.media.duration_ms else None
 

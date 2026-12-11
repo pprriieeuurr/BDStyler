@@ -3,7 +3,8 @@ Compile dialog, by the text of the undo steps and by the size gauge of the main 
 desktop, and by the editor of the Android application.
 
 A *setting* is a field of :class:`~bdstyler.models.DiscSettings` that the user picks from a
-short list (the disc, the quality of the video, the size and the color of the subtitles): a
+short list (the disc, the quality of the video, the size and the color of the subtitles, the frame
+rate): a
 :class:`DiscSetting` holds its field, its title and its ordered :class:`DiscOption` values; an
 option holds the value, its name and, if it has one, the sentence that says what it does. The
 texts are French, marked with :func:`~bdstyler.i18n.tr_noop` here and translated where they
@@ -18,11 +19,17 @@ Adding a setting (a new field of ``DiscSettings`` taken from a short list) is:
 1. one member in :data:`DiscValue`, for the type of its values;
 2. one :class:`DiscSetting` constant here, put in :data:`DISC_SETTINGS` (``affects_size=True``
    if it changes the size: the gauge then offers it and nothing else has to change);
-3. one ``_combo`` call in the Compile dialog, and one list in ``choices()`` of the Android editor.
+3. one ``option_combo`` call in the Compile dialog, and one list in ``choices()`` of the Android
+   editor.
 
 The undo text of its change, ``MainWindow._set_disc_field``, is already the title of the
-setting. A value that is not an enumeration needs an explicit ``key`` (what the dialog and the
-Android editor keep of it) in place of ``value.value``.
+setting. A value that is not an enumeration has its own ``key`` (what the dialog and the Android
+editor keep of it) in place of ``value.value``: that of a frame rate is its fraction.
+
+:data:`DISC_RATES` is the one list of the frame rates that a disc can have, read by the dialog, by
+the command line (``--frame-rate``), by the Android editor and by the suggestion of
+:func:`~bdstyler.core.media_import.suggest_disc_frame_rate`; a test pins it to what the disc
+writer and ``bdmvkit`` accept.
 
 No Qt here: the Android application imports this module.
 """
@@ -32,22 +39,46 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from bdstyler.i18n import tr, tr_noop
-from bdstyler.models import DiscType, SubtitleColor, SubtitleSize, VideoQuality
+from bdstyler.models import (
+    FPS_23_976,
+    FPS_25,
+    FPS_29_97,
+    DiscType,
+    FrameRate,
+    SubtitleColor,
+    SubtitleSize,
+    VideoQuality,
+)
 
 __all__ = [
+    "DISC_RATES",
     "DISC_SETTINGS",
     "DISC_TYPE",
+    "FRAME_RATE",
     "SUBTITLE_COLOR",
     "SUBTITLE_SIZE",
     "VIDEO_QUALITY",
     "DiscOption",
     "DiscSetting",
     "DiscValue",
+    "frame_rate_key",
+    "frame_rate_name",
     "setting",
 ]
 
 #: A value of one of the settings of the disc.
-DiscValue = DiscType | VideoQuality | SubtitleSize | SubtitleColor
+DiscValue = DiscType | VideoQuality | SubtitleSize | SubtitleColor | FrameRate
+
+#: The frame rates of a disc: 1080p at 23.976, 1080i at 25 and 29.97 (the only 1080 formats that
+#: the disc writer and ``bdmvkit`` have). A video at another rate is converted to one of them.
+DISC_RATES = (FPS_23_976, FPS_25, FPS_29_97)
+
+
+def frame_rate_key(rate: FrameRate) -> str:
+    """The fraction of a frame rate as the lists and the Android editor keep it: ``"24000/1001"``,
+    ``"25/1"`` (what :meth:`FrameRate.parse` reads back).
+    """
+    return f"{rate.numerator}/{rate.denominator}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,8 +94,11 @@ class DiscOption:
 
     @property
     def key(self) -> str:
-        """What the lists keep of the value: the text of the project file."""
-        return self.value.value
+        """What the lists keep of the value: the text of the project file, or for a frame rate
+        its fraction (:func:`frame_rate_key`).
+        """
+        value = self.value
+        return frame_rate_key(value) if isinstance(value, FrameRate) else value.value
 
     @property
     def name(self) -> str:
@@ -141,6 +175,35 @@ VIDEO_QUALITY = DiscSetting(
     ),
     affects_size=True,
 )
+#: Frame rate of the disc: the one of the menus and of the video that is encoded. Its names are
+#: the rates, said in the unit of the interface (frames per second).
+FRAME_RATE = DiscSetting(
+    "frame_rate",
+    tr_noop("Cadence du disque"),
+    (
+        DiscOption(
+            FPS_23_976,
+            tr_noop("23.976 i/s"),
+            tr_noop("Films et séries : 1080p, la cadence du cinéma"),
+        ),
+        DiscOption(
+            FPS_25,
+            tr_noop("25 i/s"),
+            tr_noop(
+                "Télévision européenne, caméscopes, vidéos à 25 ou 50 i/s : le disque est en "
+                "1080i, pas encore essayé sur une platine"
+            ),
+        ),
+        DiscOption(
+            FPS_29_97,
+            tr_noop("29.97 i/s"),
+            tr_noop(
+                "Téléphones et caméras d'Amérique et du Japon, vidéos à 30 ou 60 i/s : le disque "
+                "est en 1080i, pas encore essayé sur une platine"
+            ),
+        ),
+    ),
+)
 SUBTITLE_SIZE = DiscSetting(
     "subtitle_size",
     tr_noop("Taille des sous-titres"),
@@ -159,8 +222,8 @@ SUBTITLE_COLOR = DiscSetting(
     ),
 )
 
-#: Every setting, in the order of the Compile dialog.
-DISC_SETTINGS = (DISC_TYPE, VIDEO_QUALITY, SUBTITLE_SIZE, SUBTITLE_COLOR)
+#: Every setting of the disc.
+DISC_SETTINGS = (DISC_TYPE, VIDEO_QUALITY, SUBTITLE_SIZE, SUBTITLE_COLOR, FRAME_RATE)
 
 
 def setting(field: str) -> DiscSetting:
@@ -169,3 +232,13 @@ def setting(field: str) -> DiscSetting:
         if each.field == field:
             return each
     raise KeyError(field)
+
+
+def frame_rate_name(rate: FrameRate) -> str:
+    """A frame rate as the lists say it, in the language of the interface ("25 i/s"); one that
+    a disc cannot have (24, 50...) is said with the same unit, as it is.
+    """
+    for option in FRAME_RATE.options:
+        if option.value == rate:
+            return option.name
+    return tr("{rate} i/s").format(rate=rate.label)

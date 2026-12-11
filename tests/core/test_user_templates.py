@@ -32,6 +32,8 @@ from bdstyler.core.user_templates import (
     write_template,
 )
 from bdstyler.models import (
+    FPS_23_976,
+    FPS_25,
     Action,
     ActionKind,
     Background,
@@ -209,6 +211,26 @@ def test_what_a_template_holds_beyond_that_is_ignored(tmp_path: Path) -> None:
     data["project"]["disc"]["volume_label"] = "OTHER"
     made = extract_template(rewritten(path, project=data["project"]), tmp_path / "copies")
     assert made.titles[0].source_path is None and made.disc.volume_label == "BDSTYLER"
+
+
+def test_the_rate_of_the_disc_is_not_a_part_of_a_template(
+    files: dict[str, Path], tmp_path: Path
+) -> None:
+    """A template is a look, not a disc: the rate depends on the films that a project gets, so
+    it is neither written in a template nor read from one.
+    """
+    project = holiday(files)
+    project.disc.frame_rate = FPS_25
+    assert template_project(project).disc.frame_rate == FPS_23_976
+    path = tmp_path / "t.bdtemplate"
+    write_template(path, project, "Vacances")
+    saved = json.loads(contents(path)["template.json"])["project"]["disc"]
+    assert saved["frame_rate"] == {"numerator": 24000, "denominator": 1001}
+    # a file that claims another rate does not change that of the project made from it
+    data = json.loads(contents(path)["template.json"])["project"]
+    data["disc"]["frame_rate"] = {"numerator": 30000, "denominator": 1001}
+    made = extract_template(rewritten(path, project=data), tmp_path / "copies")
+    assert made.disc.frame_rate == FPS_23_976
 
 
 def test_missing_files_are_named(files: dict[str, Path], tmp_path: Path) -> None:

@@ -30,7 +30,9 @@
 * **Disc folder**: the folder where the compilation writes the disc (`BDMV` and `CERTIFICATE`).
 * **Draft mode**: a fast compilation that does not follow the Blu-ray rules, for trials only.
 * **ffmpeg**, **ffprobe**: the free programs that BDStyler uses to read and convert videos.
-* **Frame rate**: the number of pictures per second of a video. A BDStyler disc plays at 23.976.
+* **Frame rate**: the number of pictures per second of a video. A BDStyler disc has one frame rate, 23.976
+  unless you choose 25 or 29.97 in the **Compile disc** dialog; a video at another rate is converted. See
+  [Making the disc](09-making-the-disc.md#encoding).
 * **Full HD**: a picture of 1920 × 1080 pixels.
 * **Guide**: a line across a menu that you drag out of a ruler, to line items up: they snap to it. It is
   only a help of the editor and is not burned. See [Rulers and guides](06-menus.md#rulers-and-guides).
@@ -38,7 +40,8 @@
 * **Interlaced**: an old way of filming, by half-pictures, used by old camcorders and television. Moving
   edges show thin stripes (a "comb") when the half-pictures are shown as whole ones. BDStyler
   **deinterlaces** such a video when it converts it: see [Videos and titles](05-videos-and-titles.md#play).
-  An experimental choice keeps the half-pictures instead (real 1080i, not tried on a player yet).
+  An experimental choice writes real 1080i instead, made of half-pictures (kept from the video, or built
+  from a progressive video at twice the rate of the disc; not tried on a player yet).
 * **ISO image**: a single file that holds a whole disc, ready to burn.
 * **libbluray**: a free library that reads Blu-ray discs, used by VLC and by BDStyler's diagnosis.
 * **Main menu**: the menu shown when the disc starts and when the viewer presses **Top Menu**.
@@ -153,7 +156,12 @@ No. The **Help** commands open pages in your browser, and that is all.
 
 ### My videos are in 4K or at 60 frames per second: can I use them?
 
-Yes: they are converted to full HD at 23.976 frames per second. The picture stays sharp; fast movements
-may look a little less smooth than in the original.
+Yes: they are converted to full HD at the frame rate of the disc, 23.976 frames per second unless you
+choose another. The picture stays sharp; fast movements may look a little less smooth than in the
+original. For videos at 30 or 60 frames per second (or 25 or 50), choose **Frame rate** 29.97 (or 25) in
+the **Compile disc** dialog, which suggests the rate that suits your videos: a video at 60 then keeps one
+picture in two on a 29.97 disc, evenly, where it keeps only two in five, unevenly, on a 23.976 disc. A disc at 25 or 29.97 is written as 1080i, which has not been tried
+on a player yet; the experimental **Native 1080i** choice of a title can keep all the motion of a
+video at 50 or 60 pictures a second there (see [Videos and titles](05-videos-and-titles.md#play)).
 
 Back to the [contents](README.md).

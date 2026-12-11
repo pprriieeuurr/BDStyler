@@ -7,7 +7,10 @@ Three stages, testable separately:
   recorded answers) — tolerant of missing or "N/A" fields, as ffprobe produces them;
 * :func:`probe_media` runs ffprobe (argument list, never a shell), with a timeout, and
   translates its failures into :class:`ProbeError` /
-  :class:`~bdstyler.tasks.BackendUnavailableError`.
+  :class:`~bdstyler.tasks.BackendUnavailableError`. For a video above 40 pictures a second it
+  runs ffprobe again on the times of the packets read at three places of the file
+  (:func:`timing_command`, :func:`parse_timing`), to see whether the pictures really come at
+  that rate.
 
 What is collected: container, duration, size; the first video stream that is not a cover
 image; each audio stream (codec, variant — "DTS-HD MA"… —, channels, sample rate, bitrate,
@@ -39,7 +42,14 @@ from bdstyler.models import (
 )
 from bdstyler.tasks import BackendUnavailableError, ToolError
 
-__all__ = ["ProbeError", "parse_probe", "probe_command", "probe_media"]
+__all__ = [
+    "ProbeError",
+    "parse_probe",
+    "parse_timing",
+    "probe_command",
+    "probe_media",
+    "timing_command",
+]
 
 #: ffprobe field orders that indicate an interlaced stream, with the field that comes first in
 #: time: the first letter (``tt``, ``tb``: the top one; ``bb``, ``bt``: the bottom one), as
@@ -56,6 +66,26 @@ _FIELD_ORDERS = {
 _MPEG2_LEVELS = {4: "High", 6: "High 1440", 8: "Main", 10: "Low"}
 #: ``DURATION`` tag of Matroska streams: ``HH:MM:SS.nnnnnnnnn``.
 _TAG_DURATION = re.compile(r"^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$")
+#: A progressive video at this many pictures a second or more is the only one for which the
+#: plan chooses pictures by their count (twice the rate of the slowest disc is 47.95): the times
+#: of its packets are read, because a file can claim a rate that its pictures do not have (a
+#: Matroska stream says the one it was made for, whatever the times of its pictures).
+_TIMED_FROM = 40.0
+#: How many packets of the video are read at each place (4 seconds at 60 a second).
+_TIMED_PACKETS = 240
+#: Where they are read, as shares of the duration of the file: its start and two other places,
+#: because a variable-rate video can begin at the grid of its times (a screen recording starts
+#: with a burst of activity) and slow down later, which its first packets cannot tell.
+_TIMED_PLACES = (0.0, 1 / 3, 2 / 3)
+#: Seconds one place may take: a seek in a file without an index can be slow, and a measure is
+#: only a help (the analysis does not fail for it).
+_TIMED_SECONDS = 10.0
+#: Fewer times than this say nothing of a rate.
+_MIN_TIMES = 30
+#: The packets come in decoding order, so those that follow in time a picture still to be decoded
+#: leave holes just below the last time: a stream never reorders more than 16 pictures (the
+#: deepest an H.264 or HEVC stream can ask for), so the holes are among the last 16 times.
+_REORDER = 16
 
 
 class ProbeError(ToolError):
@@ -110,7 +140,109 @@ def probe_media(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0
                 name=path.name, detail=detail
             )
         )
-    return parse_probe(done.stdout, path)
+    info = parse_probe(done.stdout, path)
+    video = info.video
+    if video is not None and _is_timed(video):
+        length = info.duration_ms or video.duration_ms  # 0: the format says nothing
+        measured = _measure_timing(
+            executable, path, video.index, None if length is None else length / 1000, timeout
+        )
+        if measured is not None:
+            known = video.average_frame_rate
+            # the lower of the two: the file can say the rate it was made for, the packets
+            # cannot hide that the pictures come less often
+            video.average_frame_rate = (
+                measured if known is None else min(known, measured, key=lambda rate: rate.value)
+            )
+    return info
+
+
+def timing_command(
+    path: Path, stream: int, ffprobe: str = "ffprobe", start: float = 0.0
+) -> list[str]:
+    """The command that prints the presentation time of the first packets of stream ``stream``
+    (its index in the file) from ``start`` seconds (the keyframe before that time), one a line,
+    without decoding anything.
+    """
+    first = f"{start:.3f}" if start > 0 else ""
+    return [
+        ffprobe, "-v", "error", "-select_streams", str(stream),
+        "-read_intervals", f"{first}%+#{_TIMED_PACKETS}",
+        "-show_entries", "packet=pts_time",
+        "-of", "default=noprint_wrappers=1:nokey=1", str(path),
+    ]  # fmt: skip
+
+
+def parse_timing(text: str) -> FrameRate | None:
+    """The pictures a second that the times in ``text`` (:func:`timing_command`'s answer) make,
+    from the first to the last (they are sorted: the packets come in decoding order, and the last
+    ones are left out, see ``_REORDER``); ``None`` when there are too few to say, or they do not
+    advance.
+    """
+    times: list[float] = []
+    for line in text.splitlines():
+        try:
+            time = float(line.strip())
+        except ValueError:  # "N/A", empty
+            continue
+        if math.isfinite(time):
+            times.append(time)
+    if len(times) < _MIN_TIMES:
+        return None
+    times.sort()
+    kept = times[: max(_MIN_TIMES, len(times) - _REORDER)]
+    span = kept[-1] - kept[0]
+    if span <= 0:
+        return None
+    rate = (len(kept) - 1) / span
+    try:
+        return FrameRate(round(rate * 1000), 1000).snapped()
+    except ValueError:  # fewer than 0.0005 pictures a second
+        return None
+
+
+def _is_timed(video: VideoStreamInfo) -> bool:
+    """Whether the times of the packets of ``video`` are worth reading (see ``_TIMED_FROM``)."""
+    return (
+        video.scan_type is ScanType.PROGRESSIVE
+        and video.frame_rate is not None
+        and video.frame_rate.value >= _TIMED_FROM
+    )
+
+
+def _measure_timing(
+    executable: str, path: Path, stream: int, seconds: float | None, timeout: float
+) -> FrameRate | None:
+    """The rate that the packets of ``stream`` make, on average over the places where they are
+    read (``seconds``: the duration of the file, unknown: only its start is read); ``None``: it
+    could not be measured (the analysis does not fail for that: the rate is then only what the
+    file says). A place that cannot be read is left out.
+    """
+    starts = [0.0]
+    if seconds is not None and 0 < seconds < math.inf:
+        starts = [share * seconds for share in _TIMED_PLACES]
+    rates: list[float] = []
+    for start in starts:
+        try:
+            done = subprocess.run(
+                timing_command(path, stream, executable, start),
+                capture_output=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=min(timeout, _TIMED_SECONDS),
+                check=False,
+            )
+        except (subprocess.TimeoutExpired, OSError):
+            break  # the next place would be as slow
+        found = parse_timing(done.stdout) if done.returncode == 0 else None
+        if found is not None:
+            rates.append(found.value)
+    if not rates:
+        return None
+    try:
+        return FrameRate(round(sum(rates) / len(rates) * 1000), 1000).snapped()
+    except ValueError:  # fewer than 0.0005 pictures a second
+        return None
 
 
 def parse_probe(data: str | Mapping[str, Any], path: Path) -> MediaInfo:
@@ -159,7 +291,8 @@ def _video(stream: Mapping[str, Any]) -> VideoStreamInfo:
         level=_level(codec, _int(stream.get("level"))),
         width=_int(stream.get("width")) or 0,
         height=_int(stream.get("height")) or 0,
-        frame_rate=_frame_rate(stream),
+        frame_rate=_frame_rate(stream, interlaced=field_order is not None),
+        average_frame_rate=_rate(_text(stream.get("avg_frame_rate"))),
         scan_type=ScanType.INTERLACED if field_order is not None else ScanType.PROGRESSIVE,
         field_order=field_order,
         bit_rate=_bit_rate(stream),
@@ -276,16 +409,33 @@ def _bit_rate(stream: Mapping[str, Any]) -> int | None:
     return None
 
 
-def _frame_rate(stream: Mapping[str, Any]) -> FrameRate | None:
-    for key in ("r_frame_rate", "avg_frame_rate"):
-        text = _text(stream.get(key))
-        if text is None or text.startswith("0/") or text.endswith("/0"):
-            continue
-        try:
-            return FrameRate.parse(text)
-        except ValueError:
-            continue
-    return None
+def _rate(text: str | None) -> FrameRate | None:
+    if text is None or text.startswith("0/") or text.endswith("/0"):
+        return None
+    try:
+        return FrameRate.parse(text)
+    except ValueError:
+        return None
+
+
+def _frame_rate(stream: Mapping[str, Any], *, interlaced: bool = False) -> FrameRate | None:
+    """The frame rate of the video: ffprobe's base rate (``r_frame_rate``), else its average.
+
+    For an interlaced video whose base rate is twice its average (a broadcast stream coded with
+    field pictures says "25 fps, 50 tbr": the base rate counts the fields), the average is the
+    number of pictures a second, and the rate of the video as a disc sees it.
+    """
+    base = _rate(_text(stream.get("r_frame_rate")))
+    average = _rate(_text(stream.get("avg_frame_rate")))
+    if base is None:
+        return average
+    if (
+        interlaced
+        and average is not None
+        and base == FrameRate(average.numerator * 2, average.denominator)
+    ):
+        return average
+    return base
 
 
 def _level(codec: str, level: int | None) -> str | None:

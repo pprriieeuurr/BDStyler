@@ -11,8 +11,13 @@ from typing import Any
 import pytest
 
 from bdstyler.bdmv.compliance import Verdict, check_media
-from bdstyler.encoders.ffprobe import ProbeError, parse_probe, probe_command, probe_media
-from bdstyler.models import FPS_23_976, FPS_25, FieldOrder, ScanType
+from bdstyler.encoders.ffprobe import (
+    ProbeError,
+    parse_probe,
+    probe_command,
+    probe_media,
+)
+from bdstyler.models import FPS_23_976, FPS_25, FieldOrder, FrameRate, ScanType
 from bdstyler.tasks import BackendUnavailableError
 
 #: Typical ffprobe answer for an MKV made from a Blu-ray (abridged, real fields).
@@ -181,6 +186,38 @@ class TestParse:
         video = parse_probe(data, Path("x")).video
         assert video is not None
         assert video.scan_type is ScanType.INTERLACED and video.frame_rate == FPS_25
+
+    @pytest.mark.parametrize(
+        ("field_order", "base", "average", "expected"),
+        [
+            # hand-written, not taken from a real PAFF file: ffprobe is said to count the fields
+            # of an interlaced broadcast stream in its base rate (50) and the pictures in the
+            # average (25); a stream that does so is a 25 pictures a second video
+            ("tt", "50/1", "25/1", FPS_25),
+            ("bb", "60000/1001", "30000/1001", FrameRate(30000, 1001)),
+            # a progressive video keeps its base rate, whatever the average says
+            ("progressive", "50/1", "25/1", FrameRate(50)),
+            (None, "50/1", "25/1", FrameRate(50)),
+            # an interlaced one whose average is not half of the base keeps the base rate
+            ("tt", "25/1", "25/1", FPS_25),
+            ("tt", "50/1", "24/1", FrameRate(50)),
+            ("tt", "50/1", "0/0", FrameRate(50)),
+            ("tt", "50/1", "N/A", FrameRate(50)),
+            ("tt", "0/0", "25/1", FPS_25),
+        ],
+    )
+    def test_the_rate_of_an_interlaced_video_counts_its_pictures_not_its_fields(
+        self, field_order: Any, base: str, average: str, expected: FrameRate
+    ) -> None:
+        stream = {
+            "codec_type": "video",
+            "codec_name": "h264",
+            "field_order": field_order,
+            "r_frame_rate": base,
+            "avg_frame_rate": average,
+        }
+        video = parse_probe({"streams": [stream]}, Path("x")).video
+        assert video is not None and video.frame_rate == expected
 
     @pytest.mark.parametrize(
         ("field_order", "scan", "first"),

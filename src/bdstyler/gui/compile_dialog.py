@@ -23,9 +23,10 @@ burn was asked before the compilation. Where BDStyler burns nothing itself, the 
 to the burning tool of the system instead (:mod:`.burn`). A draft is not burned: it is not a
 compliant disc.
 
-The disc to burn on and the encoding of the movies are chosen here too: they belong to the
-project (``DiscSettings``), which the dialog changes through ``set_disc_field`` — in the main
-window, a command that can be undone — before checking everything again.
+The disc to burn on, the frame rate of the disc and the encoding of the movies are chosen here
+too: they belong to the project (``DiscSettings``), which the dialog changes through
+``set_disc_field`` — in the main window, a command that can be undone — before checking
+everything again.
 """
 
 from __future__ import annotations
@@ -42,7 +43,6 @@ from PySide6.QtCore import QStandardPaths, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtGui import QBrush, QCloseEvent, QColor, QGuiApplication
 from PySide6.QtWidgets import (
     QCheckBox,
-    QComboBox,
     QDialog,
     QFileDialog,
     QFormLayout,
@@ -70,9 +70,9 @@ from bdstyler.core.disc_choices import (
     SUBTITLE_COLOR,
     SUBTITLE_SIZE,
     VIDEO_QUALITY,
-    DiscSetting,
     DiscValue,
 )
+from bdstyler.core.media_import import suggest_disc_frame_rate
 from bdstyler.core.pipeline import (
     BdmvWriter,
     CompileJob,
@@ -97,11 +97,19 @@ from bdstyler.core.pipeline import (
 )
 from bdstyler.core.settings import SettingsStore
 from bdstyler.i18n import format_decimal, tr, tr_noop, trn
-from bdstyler.models import DiscType, Project, SubtitleColor, SubtitleSize, VideoQuality
+from bdstyler.models import (
+    DiscType,
+    FrameRate,
+    Project,
+    SubtitleColor,
+    SubtitleSize,
+    VideoQuality,
+)
 
 from . import links
 from .burn import Burner
 from .burn_dialog import BurnDialog
+from .disc_combos import RateChoice, option_combo
 from .menu_raster import render_menu_assets
 from .qt_utils import picture_readable, tone
 from .subtitle_raster import render_screen
@@ -123,22 +131,9 @@ _DRAFT_NOTE = tr_noop(  # translated when displayed
 #: A choice of the dialog kept in the project's disc settings.
 DiscChoice = DiscValue
 #: Changes a field of the project's disc settings (``"disc_type"``, ``"video_quality"``,
-#: ``"subtitle_size"``, ``"subtitle_color"``): the main window makes it a command that can be
-#: undone.
+#: ``"subtitle_size"``, ``"subtitle_color"``, ``"frame_rate"``): the main window makes it a
+#: command that can be undone.
 SetDiscField = Callable[[str, DiscChoice], None]
-
-
-def _combo(setting: DiscSetting, current: DiscValue) -> QComboBox:
-    """The list of the options of ``setting``, with ``current`` chosen: each item has the name
-    of its option, its key as data and, if the option says what it does, that as its tooltip.
-    """
-    combo = QComboBox()
-    for option in setting.options:
-        combo.addItem(option.name, option.key)
-        if option.hint:
-            combo.setItemData(combo.count() - 1, option.tooltip, Qt.ItemDataRole.ToolTipRole)
-    combo.setCurrentIndex(combo.findData(setting.option(current).key))
-    return combo
 
 
 def default_output_base(project_path: Path | None) -> Path:
@@ -329,7 +324,7 @@ class CompileDialog(QDialog):
         encoding = QGroupBox(tr("Encodage"))
         form = QFormLayout(encoding)
         disc = self._project.disc
-        self.disc_combo = _combo(DISC_TYPE, disc.disc_type)
+        self.disc_combo = option_combo(DISC_TYPE, disc.disc_type)
         self.disc_combo.setToolTip(
             tr(
                 "Le disque à graver : la taille du disque compilé lui est comparée, et la vidéo "
@@ -337,11 +332,16 @@ class CompileDialog(QDialog):
             )
         )
         form.addRow(tr("Disque :"), self.disc_combo)
-        self.quality_combo = _combo(VIDEO_QUALITY, disc.video_quality)
+        self.quality_combo = option_combo(VIDEO_QUALITY, disc.video_quality)
         self._show_quality()
         form.addRow(tr("Vidéo :"), self.quality_combo)
-        self.subtitle_size_combo = _combo(SUBTITLE_SIZE, disc.subtitle_size)
-        self.subtitle_color_combo = _combo(SUBTITLE_COLOR, disc.subtitle_color)
+        self.rate_choice = RateChoice(
+            disc.frame_rate, suggest_disc_frame_rate(self._project.titles)
+        )
+        self.rate_combo = self.rate_choice.combo
+        form.addRow(tr("Cadence :"), self.rate_choice)
+        self.subtitle_size_combo = option_combo(SUBTITLE_SIZE, disc.subtitle_size)
+        self.subtitle_color_combo = option_combo(SUBTITLE_COLOR, disc.subtitle_color)
         for combo in (self.subtitle_size_combo, self.subtitle_color_combo):
             combo.setToolTip(
                 tr(
@@ -429,6 +429,7 @@ class CompileDialog(QDialog):
         self.draft_check.toggled.connect(self._refresh)
         self.disc_combo.currentIndexChanged.connect(self._disc_chosen)
         self.quality_combo.currentIndexChanged.connect(self._quality_chosen)
+        self.rate_choice.chosen.connect(self._rate_chosen)
         self.subtitle_size_combo.currentIndexChanged.connect(self._subtitles_chosen)
         self.subtitle_color_combo.currentIndexChanged.connect(self._subtitles_chosen)
         self.folder_button.clicked.connect(self._browse_folder)
@@ -466,6 +467,15 @@ class CompileDialog(QDialog):
     def _quality_chosen(self) -> None:
         self._show_quality()
         self._choose("video_quality", VideoQuality(self.quality_combo.currentData()))
+
+    def _rate_chosen(self, rate: FrameRate) -> None:
+        """The frame rate of the disc: into the project, everything checked again (the videos at
+        another rate are converted, or refused), and the suggestion shown or not.
+        """
+        self._choose("frame_rate", rate)
+        self.rate_choice.show_rate(
+            self._project.disc.frame_rate, suggest_disc_frame_rate(self._project.titles)
+        )
 
     def _subtitles_chosen(self) -> None:
         """The look of the subtitles: into the project; it changes none of the checks."""
@@ -554,6 +564,7 @@ class CompileDialog(QDialog):
             self.folder_button,
             self.disc_combo,
             self.quality_combo,
+            self.rate_choice,
             self.subtitle_size_combo,
             self.subtitle_color_combo,
             self.draft_check,

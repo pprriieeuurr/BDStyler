@@ -17,7 +17,7 @@ import shiboken6
 from PySide6.QtCore import QAbstractAnimation, QDeadlineTimer, QPoint, QSettings, Qt
 from PySide6.QtGui import QAction, QIcon, QPalette, QStatusTipEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton, QToolButton
+from PySide6.QtWidgets import QApplication, QLabel, QMessageBox, QPushButton, QToolButton
 
 from bdstyler import i18n
 from bdstyler.burn.engine import MmcBackend
@@ -41,6 +41,8 @@ from bdstyler.gui.operations import ElementKind
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.models import (
     FPS_23_976,
+    FPS_24,
+    FPS_25,
     DiscType,
     EncodingMode,
     MediaInfo,
@@ -329,6 +331,32 @@ class TestFileView:
         assert backstage.info_values["state"].text() == "Enregistré"
         backstage.folder_button.click()
         assert opened_outside == [tmp_path]
+
+    def test_the_information_page_shows_the_frame_rate_of_the_disc_and_follows_it(
+        self, window: ModernWindow, language: None
+    ) -> None:
+        backstage = window._backstage
+        rate = backstage.info_values["rate"]
+        window.open_backstage(INFO)
+        assert rate.text() == "23.976 i/s"
+        assert list(backstage.info_values)[2:5] == ["disc", "rate", "volume"]  # after the disc
+        assert "Cadence du disque" in [label.text() for label in backstage.findChildren(QLabel)]
+        window.close_backstage()
+        window._set_disc_field("frame_rate", FPS_25)  # what the Compile dialog does
+        window.open_backstage(INFO)
+        assert rate.text() == "25 i/s"
+        window.close_backstage()
+        window.act_undo.trigger()
+        window.open_backstage(INFO)
+        assert rate.text() == "23.976 i/s"
+        window.close_backstage()
+        window.document.project.disc.frame_rate = FPS_24  # a file written by hand: said as it is
+        window.open_backstage(INFO)
+        assert rate.text() == "24 i/s"
+        window.close_backstage()
+        i18n.install("en")
+        window.open_backstage(INFO)
+        assert rate.text() == "24 fps"  # the value follows the language of the interface
 
     def test_a_command_of_the_rail_leaves_it_first(
         self, window: ModernWindow, tmp_path: Path

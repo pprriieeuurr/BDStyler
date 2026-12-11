@@ -30,6 +30,7 @@ from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.tracks import subtitle_file_track
 from bdstyler.models import (
     FPS_25,
+    FPS_29_97,
     Action,
     ActionKind,
     Button,
@@ -37,6 +38,7 @@ from bdstyler.models import (
     Deinterlace,
     EncodingMode,
     FontStyle,
+    FrameRate,
     MediaInfo,
     Menu,
     MenuMusic,
@@ -49,6 +51,10 @@ from bdstyler.models import (
 )
 
 __all__ = [
+    "CADENCE_DROPPED_NAME",
+    "CADENCE_FIELDS_NAME",
+    "CADENCE_RATES",
+    "CADENCE_TONE",
     "FULL",
     "QUICK",
     "QualificationSources",
@@ -69,6 +75,13 @@ BONUS_NAME = "Bonus"
 #: Name of the interlaced title (``--interlaced``) and of the button of the "Langues (essais)" menu
 #: that plays it.
 INTERLACED_NAME = "Source entrelacée"
+#: Names of the two titles of a disc made with ``--cadence`` (a source at twice the rate of the
+#: disc, one picture in two dropped, or its fields built) and of the buttons of the "Langues
+#: (essais)" menu that play them.
+CADENCE_DROPPED_NAME = "Cadence double : images supprimées"
+CADENCE_FIELDS_NAME = "Cadence double : trames (1080i)"
+#: The discs that ``--cadence`` makes: 1080i exists at these two rates only.
+CADENCE_RATES = (FPS_25, FPS_29_97)
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,6 +98,8 @@ class QualificationSpec:
     music_note: int = 5
     #: Length of the interlaced title (``--interlaced``); 180 s at least for libbluray to list it.
     interlaced_seconds: int = 185
+    #: Length of the two titles of ``--cadence``, the same source twice; 180 s at least too.
+    cadence_seconds: int = 185
 
     @property
     def music_seconds(self) -> int:
@@ -106,6 +121,7 @@ QUICK = QualificationSpec(
     bonus_chapters=(0, 15),
     music_note=1,
     interlaced_seconds=20,
+    cadence_seconds=20,
 )
 
 #: Tones of the audio tracks (Hz), announced in the checklist.
@@ -113,6 +129,7 @@ FILM_FRENCH_TONE = 440
 FILM_ENGLISH_TONE = 880
 BONUS_TONE = 660
 INTERLACED_TONE = 550
+CADENCE_TONE = 770
 #: Notes of the music of the main menu (Hz), one after the other, then a silence.
 MUSIC_NOTES = (262, 330, 392)
 #: Button of the "Langues (essais)" menu that only a disc with music has (test H7).
@@ -128,6 +145,7 @@ class QualificationSources:
     bonus_srt_en: Path  # English subtitles of the bonus (track 2), shown at startup
     music: Path | None = None  # music of the main menu (``--music``): three notes, a silence
     interlaced: Path | None = None  # source coded with fields (``--interlaced``) + AC-3 tone
+    cadence: Path | None = None  # progressive source at twice the rate of the disc (``--cadence``)
 
 
 # --------------------------------------------------------------------------- #
@@ -251,9 +269,11 @@ def build_project(
     music: MenuMusic | None = None,
     interlaced_info: MediaInfo | None = None,
     native_fields: bool = False,
+    cadence_rate: FrameRate | None = None,
+    cadence_info: MediaInfo | None = None,
 ) -> Project:
-    """The disc's project: two titles (three with an interlaced source), three menus (main,
-    chapters, language tests).
+    """The disc's project: two titles (three with an interlaced source, four with a source at
+    twice the rate of the disc), three menus (main, chapters, language tests).
 
     ``stamp``: marker written at the bottom right of the main menu (the date it was made, to
     tell two test discs apart in front of the player). ``copy_bonus``: the bonus's video copied
@@ -269,13 +289,29 @@ def build_project(
     ``native_fields`` (``--fields``, experimental): that title keeps the fields of its source and
     is written as 1080i (``Deinterlace.FIELDS``) on a disc at 25 frames per second (``FPS_25``:
     the sources made by the tool then run at that rate, the plan converts none).
+    ``cadence_rate`` (``--cadence``, experimental): the disc is at 25 or 29.97 frames per second
+    (the movie and the bonus run at that rate too) and two more titles, one source at twice that
+    rate (``sources.cadence``, ``cadence_info``: its analysis) played twice with their own button
+    in the "Langues (essais)" menu: the plan drops one picture in two of the first
+    (``Deinterlace.AUTO``), and builds real fields from the pictures of the second
+    (``Deinterlace.FIELDS``). The menu then holds its six buttons: no music, no interlaced
+    title, no copied bonus.
     """
     if native_fields and sources.interlaced is None:
         raise ValueError("native_fields needs an interlaced source")
+    if (cadence_rate is None) != (sources.cadence is None):
+        raise ValueError("cadence needs the rate of the disc and a source at twice that rate")
+    if cadence_rate is not None:
+        if cadence_rate not in CADENCE_RATES:
+            raise ValueError("cadence is 25 or 29.97 frames per second")
+        if music is not None or sources.interlaced is not None or copy_bonus:
+            raise ValueError("cadence does not go with music, an interlaced source or a copy")
     project = Project.new("Disque d'essai BDStyler")
     project.disc.volume_label = VOLUME_LABEL
     if native_fields:
         project.disc.frame_rate = FPS_25
+    if cadence_rate is not None:
+        project.disc.frame_rate = cadence_rate
 
     film = _title(sources.film, film_info, FILM_NAME, spec.film_chapters)
     film.subtitle_tracks.insert(0, subtitle_file_track(sources.film_srt))  # FR = track 1
@@ -293,6 +329,13 @@ def build_project(
         if native_fields:
             interlaced.deinterlace = Deinterlace.FIELDS
         project.add_title(interlaced)
+    doubled: list[Title] = []
+    if sources.cadence is not None:  # the same source twice: the pictures dropped, the fields built
+        for name in (CADENCE_DROPPED_NAME, CADENCE_FIELDS_NAME):
+            doubled.append(_title(sources.cadence, cadence_info, name, ()))
+        doubled[1].deinterlace = Deinterlace.FIELDS
+        for title in doubled:
+            project.add_title(title)
 
     main = project.menus[0]
     main.music = music
@@ -304,6 +347,8 @@ def build_project(
     bonus.end_action = Action(kind=ActionKind.JUMP_MENU, menu_id=chapters.id)
     if interlaced is not None:
         interlaced.end_action = Action(kind=ActionKind.JUMP_MENU, menu_id=languages.id)
+    for title in doubled:
+        title.end_action = Action(kind=ActionKind.JUMP_MENU, menu_id=languages.id)
 
     play = Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)
     play_bonus = Action(kind=ActionKind.JUMP_TITLE, title_id=bonus.id)
@@ -371,6 +416,8 @@ def build_project(
         trials.append(
             (INTERLACED_NAME, [Action(kind=ActionKind.JUMP_TITLE, title_id=interlaced.id)])
         )
+    for title in doubled:  # the last two buttons of the menu: the six it holds
+        trials.append((title.name, [Action(kind=ActionKind.JUMP_TITLE, title_id=title.id)]))
     _fill_menu(
         languages,
         "Langues — comportements à observer",

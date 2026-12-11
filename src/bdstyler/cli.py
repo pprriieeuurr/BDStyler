@@ -1,7 +1,7 @@
 """Command line: BDStyler without its window.
 
-    bdstyler-cli validate PROJECT [--iso] [--json]
-    bdstyler-cli compile PROJECT --out FOLDER [--iso IMAGE] [--draft]
+    bdstyler-cli validate PROJECT [--iso] [--json] [--frame-rate RATE]
+    bdstyler-cli compile PROJECT --out FOLDER [--iso IMAGE] [--draft] [--frame-rate RATE]
     bdstyler-cli inspect DISC [--project PROJECT]
     bdstyler-cli burn IMAGE|FOLDER [--drive DRIVE] [--speed SPEED] [--no-verify] [--no-eject]
                                    [--overwrite] [--copies N]
@@ -12,6 +12,10 @@
 * ``validate`` says whether a project can be compiled, with the checks of the "Compile disc"
   dialog (:func:`~bdstyler.core.pipeline.assess`): what blocks, what will be degraded, the disc
   it needs. ``--iso``: the ISO image is wanted too, so what it lacks blocks as well.
+  ``--frame-rate`` (also for ``compile``) judges, or writes, the disc at that frame rate instead
+  of the project's, for this command only: the project file is never written. The writer
+  refuses a rate that is not one of :data:`~bdstyler.core.disc_choices.DISC_RATES`, as it does
+  a project that holds one.
 * ``compile`` writes the disc folder of a project, and its ISO image with ``--iso``, through
   the chain of the dialog (:mod:`bdstyler.core.pipeline`); Qt draws the menus and the subtitles
   without a window (:func:`_start_qt`). The progress goes to the error output, a line at each
@@ -105,6 +109,7 @@ from bdstyler.burn.system_tool import (
     start_burn,
 )
 from bdstyler.core import diagnosis
+from bdstyler.core.disc_choices import DISC_RATES
 from bdstyler.core.folder_image import (
     TemporaryImage,
     build_kept_image,
@@ -133,7 +138,7 @@ from bdstyler.core.settings import SettingsStore
 from bdstyler.diagnostics import semantics, udfcheck
 from bdstyler.files import remove_all
 from bdstyler.i18n import format_size, join_list, tr, trn
-from bdstyler.models import Project
+from bdstyler.models import FrameRate, Project
 from bdstyler.tasks import OperationCancelled, TaskContext, ToolError
 
 __all__ = ["INTERRUPTED", "PROBLEMS", "PROGRAM", "SUCCESS", "UNUSABLE", "main"]
@@ -229,6 +234,7 @@ def _parser() -> argparse.ArgumentParser:
         "--iso", action="store_true", help=tr("l'image ISO est voulue : ce qui lui manque bloque")
     )
     options.add_argument("--json", action="store_true", help=tr("écrit le résultat en JSON"))
+    _add_frame_rate(options)
     options.add_argument("-h", "--help", action="help", help=tr("affiche cette aide et s'arrête"))
     validate.set_defaults(command=_validate)
 
@@ -264,6 +270,7 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help=tr("encodage rapide, NON conforme : pour un essai, pas pour graver"),
     )
+    _add_frame_rate(options)
     options.add_argument("-h", "--help", action="help", help=tr("affiche cette aide et s'arrête"))
     compile_disc.set_defaults(command=_compile)
 
@@ -382,6 +389,18 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _add_frame_rate(group: argparse._ArgumentGroup) -> None:
+    """``--frame-rate`` of ``validate`` and ``compile``: read by :func:`_load`."""
+    group.add_argument(
+        "--frame-rate",
+        metavar=tr("CADENCE"),
+        help=tr(
+            "cadence du disque pour cette commande seulement, le projet n'est pas modifié : "
+            "{rates} ; 29.97 s'écrit 29.97 ou 30000/1001, pas 30"
+        ).format(rates=", ".join(rate.label for rate in DISC_RATES)),
+    )
+
+
 # --------------------------------------------------------------------------- #
 # validate
 # --------------------------------------------------------------------------- #
@@ -389,7 +408,7 @@ def _validate(args: argparse.Namespace) -> int:
     path: Path = args.project
     wants_iso: bool = args.iso
     assessment = assess(
-        _load(path),
+        _load(path, args.frame_rate),
         writer=default_writer(),
         iso_backend=default_iso_backend(),
         readable=_qt_reading(),
@@ -440,12 +459,33 @@ def _validate(args: argparse.Namespace) -> int:
     return PROBLEMS
 
 
-def _load(path: Path) -> Project:
+def _load(path: Path, frame_rate: str | None = None) -> Project:
+    """The project of ``path``; with ``frame_rate`` (``--frame-rate``), at that frame rate of the
+    disc instead of its own: the project in memory only, the file is not written.
+    """
     try:
-        return load_project(path)
+        project = load_project(path)
     except (OSError, ProjectFormatError) as exc:
         raise _Unusable(
             tr("impossible d'ouvrir « {path} » : {error}").format(path=path, error=exc)
+        ) from exc
+    if frame_rate is not None:
+        project.disc.frame_rate = _frame_rate(frame_rate)
+    return project
+
+
+def _frame_rate(text: str) -> FrameRate:
+    """``--frame-rate``: a number of images per second or a fraction. Whether the disc can have
+    it is for the writer to say, with the checks of the project.
+    """
+    try:
+        return FrameRate.parse(text)
+    except ValueError as exc:
+        raise _Unusable(
+            tr(
+                "cadence « {rate} » incomprise : un nombre d'images par seconde (25, 29.97…) "
+                "ou une fraction (30000/1001)"
+            ).format(rate=text)
         ) from exc
 
 
@@ -453,7 +493,7 @@ def _load(path: Path) -> Project:
 # compile
 # --------------------------------------------------------------------------- #
 def _compile(args: argparse.Namespace) -> int:
-    project = _load(args.project)
+    project = _load(args.project, args.frame_rate)
     out: Path = args.out
     iso: Path | None = args.iso
     settings = CompileSettings(

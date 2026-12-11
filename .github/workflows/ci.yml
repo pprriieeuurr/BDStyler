@@ -334,8 +334,8 @@ jobs:
           ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$ndk" bash android/ffmpeg/build.sh
 
       # The same objects linked statically (out/test), which qemu runs here: the libx264 encoder,
-      # the bwdif filter, then the sample disc of the application, compiled with them and checked by
-      # the judges.
+      # the bwdif and interlace filters, then the sample disc of the application, compiled with
+      # them and checked by the judges.
       - name: Check this ffmpeg through qemu, with the sample disc of the application
         run: |
           sudo apt-get update -qq
@@ -353,9 +353,11 @@ jobs:
           ffmpeg -hide_banner -version | sed -n 1p
           ffprobe -hide_banner -version | sed -n 1p
           ffmpeg -hide_banner -encoders | grep -E '^ V\S* libx264 '
-          # The deinterlacer of the titles ("Deinterlacing", bwdif) is a GPL filter: a build without
-          # --enable-gpl would still start and then fail at the first interlaced source.
+          # The deinterlacer of the titles ("Deinterlacing", bwdif) and the interlacer of the
+          # native 1080i built from a progressive video (interlace) are GPL filters: a build
+          # without --enable-gpl would still start and then fail at the first such source.
           ffmpeg -hide_banner -filters | grep -E '^ \S+ +bwdif +V->V '
+          ffmpeg -hide_banner -filters | grep -E '^ \S+ +interlace +V->V '
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt
           PYTHONPATH=src:android/app/src/main/python \
             python -m bdstyler_android.sample_disc "$RUNNER_TEMP/sample-disc"

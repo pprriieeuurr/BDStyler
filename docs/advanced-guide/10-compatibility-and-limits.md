@@ -64,7 +64,19 @@ used on a phone yet ([Android in depth](11-android.md)).
 
 * High definition in 1080 lines only: no 720p disc, no DVD-quality disc, no Ultra HD (4K), no 3D.
 * One frame rate for the whole disc: 23.976, 25 or 29.97 frames per second; a video at another rate is
-  converted by repeating or dropping pictures.
+  converted by repeating or dropping pictures, with no interpolation between pictures
+  ([how](02-video-and-audio.md#how-a-video-at-another-frame-rate-is-converted)): the checks and the
+  analysis report give the numbers. A video that is not at the rate of the disc cannot be copied as it is.
+  **Not offered, on purpose:** a disc that mixes rates (23.976 films next to 25 or 29.97 fps videos): the
+  library that writes the disc could declare a rate for each title among those three, but nothing says that a
+  player changes its HDMI mode between a menu and a title without a black screen, and no player has been tried
+  above 23.976; a **change of speed** (a 25 fps video slowed to 23.976, about 4 % longer, its sound with it),
+  which would have to move every chapter, subtitle and duration of the title with it; and the interpolation
+  of pictures (`minterpolate`), which took 12 times the length of the video to compute in a measurement and
+  leaves visible artefacts. Nothing at 25 or 29.97 frames per second, the dropping of a picture in two or the
+  real fields built from a video at twice the rate has been **tried on a player**: the qualification disc has a
+  variant for each rate for that (`--cadence 25` and `--cadence 29.97`, checklist K of
+  [QUALIFICATION.md](../QUALIFICATION.md)).
 * One disc per project, BD-25 or BD-50: no splitting over several discs.
 * HDMV navigation only: no BD-J, no pop-up menu over a movie, no random or shuffled playback.
 * No region code and no copy protection, which a disc you burn does not need.
@@ -86,12 +98,13 @@ used on a phone yet ([Android in depth](11-android.md)).
   for nothing (choose *Do not deinterlace*), and a file whose field order is wrong or missing can come out
   with the wrong order
   ([Video and audio](02-video-and-audio.md#interlaced-videos)).
-* **Real 1080i is experimental and not tried on a player yet.** The choice **Keep the fields
-  (experimental)** of a title writes the fields as they are, but only on a disc at 25 or 29.97 frames per
-  second (which the desktop interface cannot set yet: edit the project file) and for a 1920 × 1080 video
-  in 4:2:0 that runs at the rate of the disc; any other video is treated as in the Automatic mode, and the
-  plan says why. A copied video is never written that way
-  ([Real 1080i](02-video-and-audio.md#real-1080i-keeping-the-fields-experimental)).
+* **Real 1080i is experimental and not tried on a player yet.** The choice **Native 1080i (experimental)** of
+  a title writes real fields, but only on a disc at 25 or 29.97 frames per second (the **Frame rate**
+  setting of the compile window). Their source is either an interlaced 1920 × 1080 video in 4:2:0 that runs at the
+  rate of the disc, whose fields are kept, or a progressive video at twice the rate of the disc (50 on 25,
+  59.94 or 60 on 29.97), whose pictures become the fields, the top one first; any other video is treated as
+  in the Automatic mode, and the plan says why. A copied video is never written that way
+  ([Real 1080i](02-video-and-audio.md#real-1080i-native-fields-experimental)).
 * The copy without re-encoding takes only H.264 at 1920 × 1080, progressive, 23.976 frames per second: an
   interlaced video is never copied, it is deinterlaced and encoded.
 
@@ -116,8 +129,9 @@ used on a phone yet ([Android in depth](11-android.md)).
 
 **The interface**
 
-* On a computer, the name of the disc, its frame rate and what it does when it is put in have no field yet
-  ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)).
+* On a computer, the name of the disc and what it does when it is put in have no field yet
+  ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)); its frame
+  rate is chosen in the **Compile disc** dialog.
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 
@@ -126,8 +140,6 @@ used on a phone yet ([Android in depth](11-android.md)).
 * **Videos with non-square pixels come out distorted**: copies of DVDs (720 × 576 or 720 × 480), HDV and
   some AVCHD camcorders (1440 × 1080). Give BDStyler a copy with square pixels
   ([Video and audio](02-video-and-audio.md#the-picture-of-a-movie)).
-* **Android offers a frame rate of 24 that cannot be compiled**: in the **Disc** tab, and in the quick disc
-  of videos filmed at exactly 24 frames per second. Choose 23.976.
 * **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection was played without
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
 * **PGS tracks taken from a video**: the fix of 1.1.1 waits to be played on the Panasonic DP-UB150, the

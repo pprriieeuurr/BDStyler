@@ -10,23 +10,25 @@ parameter set of the stream, read by the examination of a copied video (``scan_v
 
 from __future__ import annotations
 
-import json
-import shutil
-import subprocess
-from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 
 from bdstyler.bdmv.compliance import check_copy
-from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.bdmv.video_copy import copy_problems, scan_video
 from bdstyler.diagnostics import bdparse, semantics
 from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.encoders.ffprobe import probe_media
 from bdstyler.models import FPS_25, FPS_29_97, Deinterlace, FieldOrder, FrameRate, VideoQuality
 
-from .interlace_support import field_count, interlaced_source, psnr, write_disc
+from .interlace_support import (
+    Written,
+    field_count,
+    field_order_of,
+    interlaced_source,
+    psnr,
+    write_disc,
+)
 
 pytest.importorskip("bdmvkit")
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("real_tools")]
@@ -35,39 +37,6 @@ pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("real_tools")]
 #: at 29.97 (4): the one declaration ``bdmvkit`` writes for these rates, whatever the stream is.
 DECLARED_25 = "43"
 DECLARED_29_97 = "44"
-
-
-@dataclass(frozen=True)
-class Written:
-    plan: DiscPlan
-    disc: Path
-
-    def clip(self, number: int) -> Path:
-        return self.disc / "BDMV" / "STREAM" / f"{number:05d}.m2ts"
-
-
-def field_order_of(clip: Path) -> str:
-    """The ``field_order`` that ffprobe reads in the first video stream of ``clip``."""
-    ffprobe = shutil.which("ffprobe")
-    assert ffprobe is not None
-    command = [ffprobe, "-v", "error", "-select_streams", "v:0", "-print_format", "json"]
-    done = subprocess.run(
-        [*command, "-show_entries", "stream=field_order", str(clip)],
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=60,
-    )
-    return str(json.loads(done.stdout)["streams"][0]["field_order"])
-
-
-def declared(written: Written, number: int) -> str:
-    """The video format and frame rate (one byte, in hex) that the CLPI of a clip declares."""
-    data = (written.disc / "BDMV" / "CLIPINF" / f"{number:05d}.clpi").read_bytes()
-    (video,) = [
-        s for s in bdparse.parse_clpi(data)["programs"][0]["streams"] if s["coding"] == "0x1B"
-    ]
-    return str(video["attr"][:2])
 
 
 @pytest.fixture(scope="module")
@@ -154,7 +123,7 @@ class TestTheDisc:
     def test_every_clip_declares_the_same_1080i_at_25(self, mixed: Written) -> None:
         # bdmvkit declares the coding from the rate of the disc alone: no table to patch, and a
         # clip of fields next to clips of whole pictures is not told apart
-        assert {declared(mixed, n) for n in (1, 2, 3)} == {DECLARED_25}
+        assert {mixed.declared(n) for n in (1, 2, 3)} == {DECLARED_25}
         index = bdparse.parse_index((mixed.disc / "BDMV" / "index.bdmv").read_bytes())
         assert (index["app_info"]["video_format"], index["app_info"]["frame_rate"]) == (4, 3)
 
@@ -193,7 +162,7 @@ class TestOtherWaysToWriteIt:
         )
         written = Written(plan, disc)
         assert plan.titles[0].field_coding is FieldOrder.TFF
-        assert declared(written, 1) == DECLARED_29_97
+        assert written.declared(1) == DECLARED_29_97
         assert field_order_of(written.clip(1)) == "tt"
         assert field_count(written.clip(1)).mostly_combed("tff")
         sps = scan_video(written.clip(1)).sps

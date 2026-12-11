@@ -1,7 +1,7 @@
 """Makes the BDStyler qualification disc: test media → project → BDMV → ISO.
 
     .venv\\Scripts\\python tools\\make_qualification_disc.py [--out FOLDER] [--quick] [--draft]
-        [--copy] [--music] [--interlaced | --fields]
+        [--copy] [--music] [--interlaced | --fields | --cadence {25,29.97}]
 
 Steps:
 
@@ -40,7 +40,11 @@ second, the three videos of the disc too (the source of that title: 25 pictures 
 (``field_order``), ``idet`` (fields still of different times, the top one first) and the SPS of
 the stream (fields coded as MBAFF), and the sheet adds checklist J instead of checklist I. Not
 to be combined with ``--copy`` (the copied bonus is at 23.976) nor ``--music``: one more thing to
-tell apart on a disc that is already an experiment. Return code: 0 if all the checks pass.
+tell apart on a disc that is already an experiment. ``--cadence 25`` or ``--cadence 29.97``: a disc
+at that rate (experimental, not tried on a player yet) with two more titles made from one source at
+twice the rate, one picture in two dropped or real 1080i fields built (``qualification_cadence.py``
+says how it is judged, checklist K of the sheet); it goes with none of the options above. Return
+code: 0 if all the checks pass.
 """
 
 from __future__ import annotations
@@ -59,14 +63,28 @@ import subprocess
 import sys
 import time
 from array import array
-from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 os.environ.setdefault("QT_QPA_PLATFORM", "windows" if sys.platform == "win32" else "offscreen")
 
+import qualification_cadence as cadence_tool
 from PySide6.QtGui import QFontDatabase, QGuiApplication
+from qualification_support import (
+    BAR_HEIGHT,
+    BAR_SPEED,
+    BAR_WIDTH,
+    FPS,
+    Check,
+    QualificationError,
+    idet,
+    picture,
+    run,
+    sine,
+    streams,
+    tool,
+)
 
 from bdstyler import __version__
 from bdstyler.bdmv import bdmvkit_writer
@@ -112,47 +130,16 @@ FONTS = (
     Path("/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"),
     Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
 )
-FPS = "24000/1001"
 #: Twice the rate of the disc: the pictures of an interlaced source are made of two of these.
 FIELDS = "48000/1001"
 #: The same two rates for the disc of ``--fields``, which runs at 25 frames per second.
 FPS_25_TEXT, FIELDS_50_TEXT = "25", "50"
-#: The white bar that crosses the picture of the interlaced source: size and speed (px, px/s).
-BAR_WIDTH, BAR_HEIGHT, BAR_SPEED = 160, 600, 720
-
-
-class QualificationError(RuntimeError):
-    """The tool cannot go on; the message says why."""
-
-
-@dataclass
-class Check:
-    name: str
-    ok: bool
-    detail: str
 
 
 # --------------------------------------------------------------------------- #
 # External tools
 # --------------------------------------------------------------------------- #
-def tool(name: str) -> str:
-    path = shutil.which(name)
-    if path is None:
-        raise QualificationError(f"{name} cannot be found in the PATH.")
-    return path
-
-
-def run(command: list[str], *, cwd: Path | None = None, timeout: float = 1800) -> str:
-    done = subprocess.run(
-        command, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-        timeout=timeout, check=False,
-    )  # fmt: skip
-    if done.returncode != 0:
-        raise QualificationError(f"{Path(command[0]).name} failed: {done.stderr.strip()[-600:]}")
-    return done.stdout
-
-
-def check_prerequisites() -> Path:
+def check_prerequisites(filters_needed: tuple[str, ...] = ()) -> Path:
     ffmpeg = tool("ffmpeg")
     tool("ffprobe")
     encoders = run([ffmpeg, "-hide_banner", "-encoders"])
@@ -161,6 +148,9 @@ def check_prerequisites() -> Path:
         raise QualificationError("ffmpeg must be built with libx264.")
     if re.search(r"\bdrawtext\b", filters) is None:
         raise QualificationError("ffmpeg must have the drawtext filter (libfreetype).")
+    for name in filters_needed:  # a variant of the disc that makes or writes with another filter
+        if re.search(rf"\b{name}\b", filters) is None:
+            raise QualificationError(f"ffmpeg must have the {name} filter (a GPL build).")
     for module in ("bdmvkit", "udfkit"):
         try:
             importlib.metadata.version(module)
@@ -177,47 +167,6 @@ def check_prerequisites() -> Path:
 # --------------------------------------------------------------------------- #
 # Test media
 # --------------------------------------------------------------------------- #
-def drawtext(textfile: str, size: int, x: str, y: str, enable: str | None = None) -> str:
-    """``drawtext`` filter (font and text read from files: no tricky escaping)."""
-    options = [
-        "fontfile=police.ttf", f"textfile={textfile}", f"fontsize={size}", "fontcolor=white",
-        "box=1", "boxcolor=black@0.65", "boxborderw=18", f"x={x}", f"y={y}",
-    ]  # fmt: skip
-    if enable is not None:
-        options.append(f"enable='{enable}'")
-    return "drawtext=" + ":".join(options)
-
-
-def picture(
-    folder: Path,
-    source: str,
-    seconds: int,
-    heading: str,
-    chapters: tuple[int, ...],
-    key: str,
-    rate: str = FPS,
-) -> str:
-    """lavfi graph of a test picture: test pattern, title, current chapter, elapsed time."""
-    (folder / f"{key}_titre.txt").write_text(heading, encoding="utf-8")
-    (folder / "temps.txt").write_text("Temps %{pts:hms}", encoding="utf-8")
-    layers = [
-        f"{source}=size=1920x1080:rate={rate}:duration={seconds}",
-        drawtext(f"{key}_titre.txt", 52, "60", "50"),
-        drawtext("temps.txt", 52, "w-text_w-60", "50"),
-    ]
-    bounds = [*chapters, seconds]
-    for number, (start, end) in enumerate(itertools.pairwise(bounds), 1):
-        name = f"{key}_chapitre{number}.txt"
-        (folder / name).write_text(
-            f"CHAPITRE {number} / {len(chapters)}\nDébut attendu : {q.clock(start)}",
-            encoding="utf-8",
-        )
-        layers.append(
-            drawtext(name, 96, "(w-text_w)/2", "(h-text_h)/2-80", f"between(t,{start},{end})")
-        )
-    return ",".join(layers)
-
-
 def interlaced_picture(folder: Path, seconds: int, fields: str = FIELDS) -> str:
     """lavfi graph of the interlaced source: the test pattern, the title, the elapsed time and a
     white bar crossing the picture, drawn at twice the disc's rate (``fields``: 1/47.95 s between
@@ -235,12 +184,6 @@ def interlaced_picture(folder: Path, seconds: int, fields: str = FIELDS) -> str:
         f"{base}[fond];{bar}[barre];"
         f"[fond][barre]overlay=x='{across}':y=300,interlace=scan=tff,format=yuv420p"
     )
-
-
-def sine(frequency: int, seconds: int, *, beeps: bool = False) -> list[str]:
-    beep = ":beep_factor=2" if beeps else ""
-    graph = f"sine=frequency={frequency}{beep}:sample_rate=48000:duration={seconds}"
-    return ["-f", "lavfi", "-i", graph]
 
 
 def render_pgs(srt_text: str, out: Path) -> None:
@@ -264,14 +207,18 @@ def make_media(
     music: bool = False,
     interlaced: bool = False,
     fields: bool = False,
+    cadence: cadence_tool.Cadence | None = None,
 ) -> q.QualificationSources:
     """The test media; ``copy``: the bonus encoded the way a Blu-ray wants it (bdmvkit's
     settings, a key picture on its chapter), to be copied onto the disc as it is; ``music``:
     the music of the main menu too, three notes then a silence; ``interlaced``: a third movie,
     coded with fields (x264 ``tff``), at the rate of the disc; ``fields`` (with ``interlaced``):
-    the disc is at 25 pictures a second, and so are the three movies.
+    the disc is at 25 pictures a second, and so are the three movies; ``cadence``: the disc is
+    at its rate, the movie and the bonus too, and a fourth movie runs at twice that rate.
     """
     rate, field_rate = (FPS_25_TEXT, FIELDS_50_TEXT) if fields else (FPS, FIELDS)
+    if cadence is not None:
+        rate = cadence.text
     ffmpeg = tool("ffmpeg")
     folder.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(font, folder / "police.ttf")
@@ -283,6 +230,7 @@ def make_media(
         bonus_srt_en=folder / "bonus.en.srt",
         music=folder / "musique.flac" if music else None,
         interlaced=folder / "entrelace.mkv" if interlaced else None,
+        cadence=folder / "cadence.mkv" if cadence is not None else None,
     )
     sources.film_srt.write_text(q.film_subtitles_fr(spec), encoding="utf-8")
     sources.bonus_srt.write_text(q.bonus_subtitles_fr(spec), encoding="utf-8")
@@ -354,6 +302,9 @@ def make_media(
             ],
             cwd=folder,
         )  # fmt: skip
+    if cadence is not None:
+        print(f"  source at {cadence.double_label} pictures a second…", flush=True)
+        cadence_tool.make_source(folder, spec, cadence)
     if sources.music is not None:
         print("  music of the main menu…", flush=True)
         notes = list(itertools.chain.from_iterable(sine(n, spec.music_note) for n in q.MUSIC_NOTES))
@@ -373,20 +324,6 @@ def make_media(
 # --------------------------------------------------------------------------- #
 # Software checks
 # --------------------------------------------------------------------------- #
-def streams(path: Path) -> list[dict[str, object]]:
-    output = run(
-        [
-            tool("ffprobe"), "-v", "error", "-show_entries",
-            "stream=index,id,codec_name,profile,level,width,height,channels,bit_rate"
-            ",field_order:stream_tags=language",
-            "-of", "json", str(path),
-        ]
-    )  # fmt: skip
-    found = json.loads(output).get("streams", [])
-    # ffprobe sometimes shows a "phantom" 0x1FFF stream outside the program: drop it
-    return [s for s in found if s.get("id") != "0x1fff"]
-
-
 def check_clip(clip: Path, *, audio: dict[str, int], subtitles: int) -> list[Check]:
     """Streams of a clip: compliant video, the expected audio (PID → channels), PGS tracks, ATS."""
     found = streams(clip)
@@ -474,27 +411,6 @@ def check_subtitles(film: Path, bonus: Path) -> list[Check]:
             Check(f"bonus: {label} subtitles from 0:01", shown > 200, f"{shown} px at 0:02")
         )
     return checks
-
-
-#: One report of ``idet``: ffmpeg 6 writes two for a clip, the first one (the graph set up while
-#: the streams are probed) all zeros, so the counts of all the reports are added.
-_IDET = re.compile(r"Multi frame detection:\s+TFF:\s*(\d+)\s+BFF:\s*(\d+)\s+Progressive:\s*(\d+)")
-
-
-def idet(clip: Path) -> tuple[int, int, int]:
-    """How many pictures of ``clip`` ffmpeg's ``idet`` takes for two fields of different times, the
-    top one first (TFF: a comb on a moving picture), for the same with the bottom one first
-    (BFF), and for whole pictures (progressive).
-    """
-    done = subprocess.run(
-        [tool("ffmpeg"), "-hide_banner", "-nostdin", "-i", str(clip), "-vf", "idet", "-an",
-         "-f", "null", "-"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900,
-        check=False,
-    )  # fmt: skip
-    found = [tuple(map(int, report)) for report in _IDET.findall(done.stderr)]
-    tff, bff, progressive = (sum(report[k] for report in found) for k in range(3))
-    return tff, bff, progressive
 
 
 def check_interlaced(source: Path, clip: Path) -> list[Check]:
@@ -758,10 +674,14 @@ def _seconds(text: str) -> int:
 
 
 def check_libbluray(
-    target: Path, spec: q.QualificationSpec, disc: Path, *, interlaced: bool = False
+    target: Path,
+    spec: q.QualificationSpec,
+    disc: Path,
+    *,
+    more: dict[str, int] | None = None,
 ) -> list[Check]:
     """libbluray (via ``ffprobe bluray:``): titles listed with their duration, movie tracks
-    (``interlaced``: the disc has a third title, the interlaced one).
+    (``more``: the length of the titles after the movie and the bonus, by clip).
 
     libbluray lists as a title of its own a copy of a PlayList that lists its sound or subtitle
     tracks in another order (``bdmv/stream_memory.py``): the titles are told apart by their clip,
@@ -777,9 +697,7 @@ def check_libbluray(
         path.stem: bdparse.parse_mpls(path.read_bytes())["items"][0]["clip"]
         for path in (disc / "BDMV" / "PLAYLIST").glob("*.mpls")
     }
-    wanted = {"00001": spec.film_seconds, "00002": spec.bonus_seconds}
-    if interlaced:
-        wanted["00003"] = spec.interlaced_seconds
+    wanted = {"00001": spec.film_seconds, "00002": spec.bonus_seconds, **(more or {})}
     listed = {clips.get(name, name) for name, _ in playlists} == set(wanted) and all(
         abs(_seconds(duration) - wanted.get(clips.get(name, name), 0)) <= 2
         for name, duration in playlists
@@ -920,6 +838,7 @@ def write_sheet(
     music: bool = False,
     interlaced: bool = False,
     fields: bool = False,
+    cadence: cadence_tool.Cadence | None = None,
 ) -> Path:
     versions = {
         "BDStyler": __version__,
@@ -960,6 +879,8 @@ def write_sheet(
             " menu) — checklist J at the end.",
             "",
         ]
+    elif cadence is not None:
+        lines += cadence_tool.banner(cadence)
     elif interlaced:
         lines += [
             "> **Interlaced source** (`--interlaced`, experimental, not tried on a player yet): a"
@@ -1005,6 +926,8 @@ def write_sheet(
         lines += [grid(FIELDS_START, FIELDS_END), ""]
     elif interlaced:
         lines += [grid(INTERLACED_START, INTERLACED_END), ""]
+    elif cadence is not None:
+        lines += [grid(cadence_tool.CADENCE_START, cadence_tool.CADENCE_END), ""]
     sheet = out / "fiche-de-test.md"
     sheet.write_text("\n".join(lines), encoding="utf-8")
     return sheet
@@ -1034,7 +957,12 @@ def main(argv: list[str] | None = None) -> int:
         help="a third title, an interlaced source whose fields are kept (1080i, 25 fps disc;"
         " experimental, not tried on a player); not with --copy, --music or --interlaced",
     )
+    cadence_tool.add_arguments(parser)
     args = parser.parse_args(argv)
+    cadence = cadence_tool.selected(args)
+    if (why := cadence_tool.refusal(args)) is not None:
+        print(f"ERROR: {why}", file=sys.stderr)
+        return 2
     for name in ("copy", "music", "interlaced"):
         if args.fields and getattr(args, name):
             print(
@@ -1052,7 +980,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if out.exists() and any(out.iterdir()):
             raise QualificationError(f"'{out}' is not empty: choose another folder.")
-        font = check_prerequisites()
+        font = check_prerequisites(("interlace",) if cadence is not None else ())
         _app = QGuiApplication.instance() or QGuiApplication([])  # kept alive until the end
         if not QFontDatabase.families():
             QFontDatabase.addApplicationFont(str(font))
@@ -1065,6 +993,7 @@ def main(argv: list[str] | None = None) -> int:
             music=args.music,
             interlaced=args.interlaced or args.fields,
             fields=args.fields,
+            cadence=cadence,
         )
 
         print("2/4 Project and compilation", flush=True)
@@ -1073,10 +1002,12 @@ def main(argv: list[str] | None = None) -> int:
         interlaced_info = (
             media_import.analyze(sources.interlaced).info if sources.interlaced else None
         )
+        cadence_info = media_import.analyze(sources.cadence).info if sources.cadence else None
         if (
             film_info is None
             or bonus_info is None
             or ((args.interlaced or args.fields) and not interlaced_info)
+            or (cadence is not None and not cadence_info)
         ):
             raise QualificationError("The analysis of the test media failed.")
         project = q.build_project(
@@ -1089,6 +1020,8 @@ def main(argv: list[str] | None = None) -> int:
             music=media_import.menu_music(sources.music) if sources.music is not None else None,
             interlaced_info=interlaced_info,
             native_fields=args.fields,
+            cadence_rate=cadence.rate if cadence is not None else None,
+            cadence_info=cadence_info,
         )
         save_project(project, out / "essai.bdstyler")
         disc = out / q.VOLUME_LABEL
@@ -1130,6 +1063,10 @@ def main(argv: list[str] | None = None) -> int:
                 checks += check_fields(sources.interlaced, interlaced_clip)
             else:
                 checks += check_interlaced(sources.interlaced, interlaced_clip)
+        if cadence is not None and sources.cadence is not None:
+            for clip in (cadence_tool.DROPPED_CLIP, cadence_tool.FIELDS_CLIP):
+                checks += check_clip(stream_dir / clip, audio={"0x1100": 2}, subtitles=0)
+            checks += cadence_tool.checks(cadence, sources.cadence, stream_dir, disc)
         checks += check_pes(stream_dir)
         checks += check_pg_timing(film_clip)
         checks += check_subtitles(film_clip, bonus_clip)
@@ -1140,9 +1077,12 @@ def main(argv: list[str] | None = None) -> int:
         checks += check_languages(disc)
         checks += check_judges(job.plan, disc, report.iso.path if report.iso is not None else None)
         if spec is q.FULL:
-            checks += check_libbluray(disc, spec, disc, interlaced=bool(sources.interlaced))
+            more = {"00003": spec.interlaced_seconds} if sources.interlaced else {}
+            if cadence is not None:
+                more = cadence_tool.durations(spec)
+            checks += check_libbluray(disc, spec, disc, more=more)
             if iso is not None:
-                checks += check_libbluray(iso, spec, disc, interlaced=bool(sources.interlaced))
+                checks += check_libbluray(iso, spec, disc, more=more)
         if report.iso is not None:
             checks.append(
                 Check(
@@ -1168,6 +1108,7 @@ def main(argv: list[str] | None = None) -> int:
             music=args.music,
             interlaced=args.interlaced,
             fields=args.fields,
+            cadence=cadence,
         )
     except QualificationError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

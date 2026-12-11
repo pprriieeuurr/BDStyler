@@ -151,15 +151,19 @@ class TestVideoWarnings:
         plan = compile_project(sample_project)
         found = film_warnings(plan, film)
         # the interlaced source is deinterlaced (AUTO): no warning of a comb, a note of the filter
-        assert {"title.frame_rate_converted", "title.deinterlaced"} <= found
+        assert {"title.frame_rate_resampled", "title.deinterlaced"} <= found
         assert "title.interlaced_source" not in found
-        message = next(w.message for w in plan.warnings if w.code == "title.frame_rate_converted")
-        assert "25 i/s convertis en 23.976 i/s" in message
+        (note,) = [w for w in plan.warnings if w.code == "title.frame_rate_resampled"]
+        # the warning says what is done, with the numbers (the table is tested on its own)
+        assert note.message == (
+            "« Film » : 25 i/s convertis en 23.976 i/s pour le disque : images supprimées au "
+            "rythme de 1 par seconde (une sur 24), léger à-coup à chaque fois."
+        )
 
     def test_same_frame_rate_and_progressive_source_say_nothing(
         self, sample_project: Project
     ) -> None:
         film = analyze_film(sample_project)
         found = film_warnings(compile_project(sample_project), film)
-        silent = {"title.frame_rate_converted", "title.interlaced_source", "title.deinterlaced"}
+        silent = {"title.frame_rate_resampled", "title.interlaced_source", "title.deinterlaced"}
         assert not silent & found

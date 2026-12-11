@@ -373,7 +373,7 @@ class TestInterlacedSource:
         (note,) = [w for w in interlaced_plan.warnings if w.code == "title.deinterlaced"]
         assert note.message.startswith(f"« {q.INTERLACED_NAME} » : source entrelacée")
         # the source runs at the rate of the disc: nothing to convert
-        assert not [w for w in interlaced_plan.warnings if w.code == "title.frame_rate_converted"]
+        assert not [w for w in interlaced_plan.warnings if w.code == "title.frame_rate_resampled"]
 
     def test_the_choice_of_the_title_is_the_default_one(
         self, sources: q.QualificationSources
@@ -470,7 +470,7 @@ class TestNativeFields:
             "title.deinterlaced",
             "title.interlaced_source",
             "title.fields_unavailable",
-            "title.frame_rate_converted",  # the three videos run at the rate of the disc
+            "title.frame_rate_resampled",  # the three videos run at the rate of the disc
         }
 
     def test_the_menus_and_the_buttons_are_those_of_the_interlaced_disc(

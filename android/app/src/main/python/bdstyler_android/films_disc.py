@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from bdstyler.core import media_import
+from bdstyler.core.media_import import disc_frame_rate
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.pipeline import assess, default_iso_backend, default_writer
 from bdstyler.core.project_io import load_project, save_project
@@ -34,13 +35,8 @@ from bdstyler.core.slots import empty_slots, natural_order, plan_slot_removal, v
 from bdstyler.core.templates import build_template, get_template, templates
 from bdstyler.files import remove_tree
 from bdstyler.models import (
-    FPS_23_976,
-    FPS_24,
-    FPS_25,
-    FPS_29_97,
     ActionKind,
     Button,
-    FrameRate,
     Menu,
     Project,
     TextElement,
@@ -53,9 +49,6 @@ from bdstyler_android.compiling import Report, compile_and_check, new_result
 PROJECT_FILE = "project.bdstyler"
 #: The disc folder, in the working folder: removed once the image is written and checked.
 DISC_FOLDER = "DISC"
-#: The frame rates of a disc in 1080 lines: progressive at 23.976 and 24, interlaced at 25 and
-#: 29.97 images per second. Phones film at 30 or 60, and at 25 or 50 where the mains are at 50 Hz.
-DISC_RATES = (FPS_23_976, FPS_24, FPS_25, FPS_29_97)
 #: What an image takes beyond the disc it holds, as the core counts it (``check_space``).
 IMAGE_MARGIN = 1_000_000
 
@@ -213,26 +206,6 @@ def remove_missing_chapters(project: Project) -> None:
             if menu.default_button_id in gone:
                 menu.default_button_id = None
             _navigate_again(menu)
-
-
-def disc_frame_rate(analyses: Sequence[media_import.Analysis]) -> FrameRate:
-    """The frame rate of the disc that suits the videos best: the closest one to each video (one
-    image out of two above 40 images per second), that of most of the length.
-    """
-    lengths: dict[FrameRate, int] = {}
-    for analysis in analyses:
-        info = analysis.info
-        video = info.video if info is not None else None
-        if info is None or video is None or video.frame_rate is None:
-            continue
-        rate = video.frame_rate.value
-        if rate > 40:
-            rate /= 2
-        closest = min(DISC_RATES, key=lambda disc: abs(disc.value - rate))
-        lengths[closest] = lengths.get(closest, 0) + max(info.duration_ms, 1)
-    if not lengths:
-        return FPS_23_976
-    return max(lengths, key=lambda rate: lengths[rate])  # on a tie, the first video's
 
 
 def menu_texts(project: Project) -> list[dict[str, str]]:

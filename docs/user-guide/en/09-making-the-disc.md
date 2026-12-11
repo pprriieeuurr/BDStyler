@@ -34,6 +34,16 @@ These settings are saved with the project.
   * **Fitted to the disc**: BDStyler computes the quality that fills the chosen disc, no more. Useful
     when the videos are long: three hours of video on a BD-25, for example. The checks warn you if the
     quality would become too low for high definition.
+* **Frame rate**: the number of pictures per second of the whole disc, **23.976** (the rate of cinema),
+  **25** or **29.97**. Choose the rate of most of your videos: a video at another rate is converted, which
+  repeats or leaves out pictures, and the checks say how many for each title. Under the list, BDStyler
+  names the rate that suits your videos when it is not the one chosen (a video at 50 or 60 pictures per
+  second counts as one at 25 or 30), with a button to use it; it never changes the rate by itself. A disc
+  at 25 or 29.97 is written as 1080i, **not tried on a player yet**; keep 23.976 for a disc you depend on
+  unless your videos are at 25 or 30. The choice is one step for **Ctrl+Z** (close the dialog first). A
+  project that holds a rate that BDStyler cannot write (24, for instance) shows it as **not supported**
+  and cannot be compiled until you choose one of the three. See also
+  [the frame rate of the disc](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc).
 * **Subtitles**: the size (**Small**, **Normal**, **Large**) and the color (**White**, **Yellow**) of
   all the subtitles drawn from text. Subtitles copied from a Blu-ray video keep their own look.
 * **Draft mode: fast encoding, NOT compliant (for tests)**: converts much faster, but not to the Blu-ray

@@ -20,7 +20,7 @@ has its own screens: see the [user guide](../user-guide/en/12-android.md).
 | **Save as…** | File | File › **Save as…** | Ctrl+Shift+S |
 | **Save as template…**: keep these menus as a template, to reuse and share | File | File › **Save as template…** | |
 | The project at a glance, **Open the project folder** | File › **Info** | | |
-| **Compile disc…**: encode the movies, write the disc folder and, if asked, the ISO image | Home › Disc › **Compile**; Disc › Production › **Compile**; File | File › **Compile disc…**; the **File** toolbar | Ctrl+Shift+B |
+| **Compile disc…**: encode the movies, write the disc folder and, if asked, the ISO image; the dialog also sets the **frame rate of the disc** (23.976, 25 or 29.97; the command line has `--frame-rate`, see [the command line](../advanced-guide/07-command-line.md#another-frame-rate-for-one-command)) | Home › Disc › **Compile**; Disc › Production › **Compile**; File | File › **Compile disc…**; the **File** toolbar | Ctrl+Shift+B |
 | **Burn an ISO image…** on a BD-R or a BD-RE | Disc › Production › **Burn an image**; File | File › **Burn an ISO image…** | |
 | **Burn a disc folder…**: a folder that holds `BDMV` is written as a temporary ISO image, burned, then the image is erased | Disc › Production › **Burn a folder**; File | File › **Burn a disc folder…** | |
 | **Diagnose a disc…**: read back a disc folder or an ISO image with the independent judges | Disc › Check › **Diagnose**; File | File › **Diagnose a disc…** | |

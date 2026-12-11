@@ -255,7 +255,8 @@ def test_importing_the_package_loads_neither_qt_nor_the_optional_libraries() -> 
     code = (
         "import sys\n"
         "import bdstyler.bdmv, bdstyler.bdmv.bdmvkit_writer, bdstyler.bdmv.ats\n"
-        "import bdstyler.bdmv.video_chain\n"
+        "import bdstyler.bdmv.video_chain, bdstyler.bdmv.rate_conversion\n"
+        "import bdstyler.bdmv.field_coding\n"
         "import bdstyler.encoders.iso, bdstyler.tasks\n"
         "print(','.join(m for m in ('PySide6', 'bdmvkit', 'udfkit') if m in sys.modules))\n"
     )

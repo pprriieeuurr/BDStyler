@@ -171,13 +171,14 @@ that cannot be read is left where it is, never deleted.
 
 ## Settings the interface does not show yet
 
-Three settings of the disc have no field in the desktop interface of BDStyler 1.0. The **Disc** tab of the
-Android application shows them all; on a computer, change them in the project file.
+Two settings of the disc have no field in the desktop interface of BDStyler. The **Disc** tab of the
+Android application shows them; on a computer, change them in the project file. (The frame rate of the disc,
+`disc.frame_rate`, has had a list in the **Compile disc** dialog since 1.2.0: see
+[Video and audio](02-video-and-audio.md#the-frame-rate-of-the-disc).)
 
 | Setting | Field | Default | Values |
 |---|---|---|---|
 | Name of the disc | `disc.volume_label` | `"BDSTYLER"` | any text; on the disc, letters A–Z, digits and `_`, 32 characters at most ([How a disc is built](01-how-a-disc-is-built.md#the-iso-image)) |
-| Frame rate | `disc.frame_rate` | 23.976 | 24000/1001, 25/1 or 30000/1001 ([Video and audio](02-video-and-audio.md#the-frame-rate-of-the-disc)) |
 | What the disc does when it is put in | `first_play` | the main menu | an action ([Menus in depth](04-menus-in-depth.md#main-menu-first-play-and-top-menu)) |
 
 To change them safely:
@@ -189,12 +190,11 @@ To change them safely:
 4. Open the project in BDStyler. If the file is no longer valid JSON, or a value has the wrong kind,
    BDStyler says where; put the copy back if needed.
 
-A disc named after the wedding, at 25 frames per second:
+A disc named after the wedding:
 
 ```json
 "disc": {
   "volume_label": "OUR_WEDDING",
-  "frame_rate": {"numerator": 25, "denominator": 1},
   …
 }
 ```

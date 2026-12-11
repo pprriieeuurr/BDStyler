@@ -1,6 +1,7 @@
-"""The command of the clip of a title that keeps the fields of its source (EXPERIMENTAL): the real
-functions of the pinned ``bdmvkit``, no ffmpeg run. Only what ``video_chain.coding_args`` changes
-differs from the command of any other movie: the settings of x264.
+"""The command of the clip of a title that keeps the fields of its source, or builds them from its
+pictures (EXPERIMENTAL): the real functions of the pinned ``bdmvkit``, no ffmpeg run. What the
+fields change in the command of any other movie is the settings of x264 (``coding_args``) and,
+for the fields built, the graph of the picture (fitted at twice the rate, then woven).
 """
 
 from __future__ import annotations
@@ -83,3 +84,78 @@ class TestWhereTheDiscHasNoFields:
 
     def test_nothing_changes_at_23_976_for_a_title_that_keeps_no_fields(self) -> None:
         assert command_for(fps=FPS["23.976"]) == command_for(fps=FPS["23.976"], field_coding=None)
+
+
+class TestTheFieldsAreBuilt:
+    """A title whose fields are made of the pictures of a progressive video at twice the rate of
+    the disc: the picture is fitted at that rate and its pictures are woven in pairs.
+    """
+
+    DOUBLE = {"25": (50, 1), "29.97": (60000, 1001)}
+
+    @pytest.mark.parametrize("rate", FIELD_RATES)
+    def test_the_graph_is_a_fit_at_twice_the_rate_then_the_pictures_woven_into_fields(
+        self, rate: str
+    ) -> None:
+        command = command_for(fps=FPS[rate], field_coding=FieldOrder.TFF, fields_built=True)
+        assert graph_of(command) == (
+            f"[0:0]{fit_filter(self.DOUBLE[rate])},format=yuv420p,interlace=scan=tff[v];"
+            "[0:1]apad[a0]"
+        )
+
+    @pytest.mark.parametrize(("rate", "fps"), [("25", "fps=50/1"), ("29.97", "fps=60000/1001")])
+    def test_the_fit_of_the_library_accepts_the_rate_that_is_not_the_one_of_a_disc(
+        self, rate: str, fps: str
+    ) -> None:
+        # ``bdmvkit.encode.fit_filter`` only writes the filter: it does not check the rate against
+        # its table, which is how the doubled rate gets through (a library that did would break
+        # this before it broke a disc)
+        graph = graph_of(command_for(fps=FPS[rate], field_coding=FieldOrder.TFF, fields_built=True))
+        assert graph.count("fps=") == 1 and fps in graph
+        assert graph.index("fps=") < graph.index("interlace=")
+
+    @pytest.mark.parametrize("rate", FIELD_RATES)
+    @pytest.mark.parametrize("draft", [False, True], ids=["medium", "draft"])
+    def test_the_x264_settings_code_the_top_field_first_and_the_disc_has_its_own_rate(
+        self, rate: str, draft: bool
+    ) -> None:
+        fps = FPS[rate]
+        ours = command_for(fps=fps, draft=draft, field_coding=FieldOrder.TFF, fields_built=True)
+        params = x264_params(ours)
+        assert "tff=1:pic-struct=1" in params and "fake-interlaced" not in params
+        # the encoder is told the rate of the disc: two pictures of the source make one of it
+        assert ours[ours.index("-r") + 1] == f"{fps[0]}/{fps[1]}"
+        assert f"keyint={round(fps[0] / fps[1])}:" in params
+
+    @pytest.mark.parametrize("rate", FIELD_RATES)
+    def test_only_the_graph_and_the_marker_differ_from_the_command_of_a_kept_field(
+        self, rate: str
+    ) -> None:
+        fps = FPS[rate]
+        kept = command_for(fps=fps, field_coding=FieldOrder.TFF)
+        built = command_for(fps=fps, field_coding=FieldOrder.TFF, fields_built=True)
+        assert len(built) == len(kept)
+        differing = [(a, b) for a, b in zip(kept, built, strict=True) if a != b]
+        assert [a for a, _ in differing] == [graph_of(kept)]  # nothing else changes
+        assert x264_params(built) == x264_params(kept)
+
+    @pytest.mark.parametrize("rate", FIELD_RATES)
+    def test_a_title_that_builds_none_has_the_command_it_always_had(self, rate: str) -> None:
+        fps = FPS[rate]
+        command = command_for(fps=fps)
+        assert graph_of(command) == f"[0:0]{fit_filter(fps)}[v];[0:1]apad[a0]"
+        assert "interlace=" not in " ".join(command) and "fps=50" not in " ".join(command)
+
+    def test_a_disc_at_23_976_cannot_write_them(self) -> None:
+        with pytest.raises(BackendError, match="1080i natif"):
+            command_for(fps=FPS["23.976"], field_coding=FieldOrder.TFF, fields_built=True)
+
+    def test_a_copied_video_goes_through_no_filter(self) -> None:
+        command = command_for(
+            fps=FPS["25"],
+            field_coding=FieldOrder.TFF,
+            fields_built=True,
+            copy=True,
+            tracks=(_ClipTrack(1, "copy", 2),),
+        )
+        assert "-filter_complex" not in command

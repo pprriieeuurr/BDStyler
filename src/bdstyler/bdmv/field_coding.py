@@ -1,19 +1,31 @@
-"""Native 1080i, EXPERIMENTAL: the fields of an interlaced source kept, not deinterlaced.
+"""Native 1080i, EXPERIMENTAL: the fields of an interlaced source kept, or fields made of the
+pictures of a progressive source that is twice as fast as the disc. Not deinterlacing, not
+dropping pictures.
 
 A Blu-ray carries 1080 pictures at 25 and 29.97 a second only as interlaced (1080i): that is how
 ``bdmvkit`` declares the disc, and its x264 settings code the progressive pictures that these
-rates are given as *interlaced* (``fake-interlaced``). For a source that really is made of fields
-at the rate of the disc, the choice :attr:`~bdstyler.models.Deinterlace.FIELDS` writes the clip
-with the order of its fields instead (``bdmv.video_chain.coding_args``): real 1080i, as a camera
-of that standard records it, shown by the player without the loss of vertical detail that
-deinterlacing costs. No player has been tried on it.
+rates are given as *interlaced* (``fake-interlaced``). The choice
+:attr:`~bdstyler.models.Deinterlace.FIELDS` writes the clip with real fields instead
+(``bdmv.video_chain.coding_args``): real 1080i, as a camera of that standard records it, shown by
+the player without the loss of vertical detail that deinterlacing costs. No player has been tried
+on it. There are two routes to the fields, told apart by the analysis of the video:
 
-The picture goes through the fit filter of ``bdmvkit`` (scale, pad, rate of the disc) without
-anything that knows about fields, so the fields are safe only where that filter changes nothing
-of the picture: a source of exactly the frame of the disc, at the rate of the disc, with its
-colors in 4:2:0 (a 4:2:2 source is brought to 4:2:0 without regard to the fields, which blends
-the colors of the two). Everything else is handled as ``Deinterlace.AUTO`` does (deinterlaced if
-the analysis says the video is interlaced, left as it is otherwise), and the plan says why
+* **kept**: the video is interlaced, at the rate of the disc. The picture goes through the fit
+  filter of ``bdmvkit`` (scale, pad, rate of the disc) without anything that knows about fields,
+  so they are safe only where that filter changes nothing of the picture: a source of exactly
+  the frame of the disc, with its colors in 4:2:0 (a 4:2:2 source is brought to 4:2:0 without
+  regard to the fields, which blends the colors of the two). The order of the fields is the one
+  of the source.
+* **built**: the video is progressive and runs at twice the rate of the disc (50 on 25, 59.94 or
+  60 on 29.97). Its pictures are fitted to the frame at that double rate, as whole pictures (no
+  size and no colors to ask for: scaling and padding happen before the fields exist), then two
+  of them become the two fields of one picture of the disc (``video_chain.post_filters``). Each
+  picture of the source is a position of the motion: the disc shows all of them, where the usual
+  conversion drops every second one. The top field comes first (:data:`BUILT_ORDER`), the order
+  of broadcast 1080i.
+
+Everything else is handled as ``Deinterlace.AUTO`` does (deinterlaced if the analysis says the
+video is interlaced, left as it is otherwise), and the plan says why
 (:func:`field_coding_problems`).
 
 No Qt and no ``bdmvkit`` here, as the plan that reads this module.
@@ -21,18 +33,57 @@ No Qt and no ``bdmvkit`` here, as the plan that reads this module.
 
 from __future__ import annotations
 
+from bdstyler.bdmv.rate_conversion import Kind, Timing, conversion, timing_of
 from bdstyler.i18n import tr
-from bdstyler.models import FPS_25, FPS_29_97, Deinterlace, FieldOrder, FrameRate, ScanType, Title
+from bdstyler.models import (
+    FPS_25,
+    FPS_29_97,
+    Deinterlace,
+    FieldOrder,
+    FrameRate,
+    ScanType,
+    Title,
+    VideoStreamInfo,
+)
 
-__all__ = ["FIELD_RATES", "field_coding_for", "field_coding_problems", "first_field_name"]
+__all__ = [
+    "BUILT_ORDER",
+    "DISC_INTERLACED",
+    "FIELD_RATES",
+    "disc_note",
+    "field_coding_for",
+    "field_coding_problems",
+    "fields_built",
+    "first_field_name",
+]
 
 #: The rates of the disc at which the format has 1080 pictures made of fields (it has them
 #: progressive at 23.976 only).
 FIELD_RATES: tuple[FrameRate, ...] = (FPS_25, FPS_29_97)
+#: The order of the fields that are built from the pictures of a progressive video: the top field
+#: first, the order of broadcast 1080i (a source has no order to follow).
+BUILT_ORDER = FieldOrder.TFF
 #: The only size whose fit is not a scaling and not a padding.
 _FRAME = (1920, 1080)
 #: Pixel formats (and their deeper variants: ``yuv420p10le``) with a color for each 2x2 pixels.
 _CHROMA_420 = ("yuv420p", "yuvj420p")
+
+
+#: The code of the warning about a disc at 25 or 29.97 (``Issue.code``).
+DISC_INTERLACED = "disc.frame_rate_interlaced"
+
+
+def disc_note(disc_rate: FrameRate) -> tuple[str, str] | None:
+    """The warning (code, text) about a disc at ``disc_rate`` that is declared as 1080i (every
+    title of it, with fields or not: see the module), EXPERIMENTAL; ``None``: the disc is at
+    23.976, which is progressive, the rate that discs have been played at.
+    """
+    if disc_rate not in FIELD_RATES:
+        return None
+    return DISC_INTERLACED, tr(
+        "Disque à {rate} i/s : le format le déclare en 1080i (les images entières sont signalées "
+        "comme entrelacées) ; expérimental, non essayé sur une platine."
+    ).format(rate=disc_rate.label)
 
 
 def first_field_name(order: FieldOrder) -> str:
@@ -41,10 +92,11 @@ def first_field_name(order: FieldOrder) -> str:
 
 
 def field_coding_problems(title: Title, disc_rate: FrameRate | None) -> list[str]:
-    """Why the fields of ``title`` cannot be kept on a disc at ``disc_rate`` (``None``: left out,
-    what only the disc decides is not judged): one short French reason for each condition that
-    fails (see the module). Empty: they can, as far as the analysis sees. The choice of the
-    title is not read: this only judges the video.
+    """Why the fields of ``title`` cannot be kept or built on a disc at ``disc_rate`` (``None``:
+    left out, what only the disc decides is not judged, except for a progressive video, whose
+    fields depend on the disc entirely): one short French reason for each condition that fails
+    (see the module; the route is the one of the analysis). Empty: they can, as far as the
+    analysis sees. The choice of the title is not read: this only judges the video.
     """
     reasons: list[str] = []
     if disc_rate is not None and disc_rate not in FIELD_RATES:
@@ -54,9 +106,15 @@ def field_coding_problems(title: Title, disc_rate: FrameRate | None) -> list[str
     video = title.media.video if title.media is not None else None
     if video is None:
         return [*reasons, tr("titre non analysé")]
-    if video.scan_type is not ScanType.INTERLACED:
-        reasons.append(tr("source non annoncée entrelacée"))
-    elif video.field_order is None:
+    if video.scan_type is ScanType.INTERLACED:
+        return [*reasons, *_kept_problems(video, disc_rate)]
+    return [*reasons, *_built_problems(video, disc_rate)]
+
+
+def _kept_problems(video: VideoStreamInfo, disc_rate: FrameRate | None) -> list[str]:
+    """What stands in the way of keeping the fields of an interlaced ``video``."""
+    reasons: list[str] = []
+    if video.field_order is None:
         reasons.append(tr("ordre des trames inconnu (analysez de nouveau le fichier)"))
     if (video.width, video.height) != _FRAME:
         reasons.append(
@@ -66,11 +124,7 @@ def field_coding_problems(title: Title, disc_rate: FrameRate | None) -> list[str
         )
     if disc_rate is not None and video.frame_rate != disc_rate:
         if video.frame_rate is None:
-            reasons.append(
-                tr("cadence de la source inconnue, le disque est à {disc} i/s").format(
-                    disc=disc_rate.label
-                )
-            )
+            reasons.append(_unknown_rate(disc_rate))
         else:
             reasons.append(
                 tr("source à {source} i/s, le disque est à {disc} i/s").format(
@@ -86,12 +140,70 @@ def field_coding_problems(title: Title, disc_rate: FrameRate | None) -> list[str
     return reasons
 
 
+def _built_problems(video: VideoStreamInfo, disc_rate: FrameRate | None) -> list[str]:
+    """What stands in the way of building fields from the pictures of a progressive ``video``:
+    only its rate against the disc's (the size and the colors do not matter, see the module).
+    A disc that cannot have fields has been said already.
+    """
+    if disc_rate is None:
+        return [tr("disque non précisé")]
+    if disc_rate not in FIELD_RATES:
+        return []
+    if video.frame_rate is None:
+        return [_unknown_rate(disc_rate)]
+    # the pictures are doubled to the rate of the disc before they are woven: they must really
+    # come at the rate the file claims (a variable-rate video has fewer, and the fields would be
+    # made of the same picture twice)
+    timing = timing_of(video)
+    if timing is Timing.IRREGULAR:
+        assert video.average_frame_rate is not None  # IRREGULAR says so
+        return [
+            tr(
+                "cadence de la source irrégulière ({average} i/s en moyenne pour {rate} annoncées)"
+            ).format(average=video.average_frame_rate.label, rate=video.frame_rate.label)
+        ]
+    found = conversion(video.frame_rate, disc_rate)
+    if found is None or found.kind is not Kind.HALF:
+        double = FrameRate(disc_rate.numerator * 2, disc_rate.denominator)
+        return [
+            tr(
+                "source à {source} i/s : un disque à {disc} i/s demande une source progressive à "
+                "{double} i/s ou entrelacée à {disc} i/s"
+            ).format(source=video.frame_rate.label, disc=disc_rate.label, double=double.label)
+        ]
+    if timing is Timing.UNKNOWN:
+        return [tr("cadence moyenne de la source inconnue (analysez de nouveau le fichier)")]
+    return []
+
+
+def _unknown_rate(disc_rate: FrameRate) -> str:
+    return tr("cadence de la source inconnue, le disque est à {disc} i/s").format(
+        disc=disc_rate.label
+    )
+
+
 def field_coding_for(title: Title, disc_rate: FrameRate | None) -> FieldOrder | None:
     """The order of the fields to write for ``title`` on a disc at ``disc_rate``: the one of its
     video when the title asks for ``FIELDS`` and :func:`field_coding_problems` finds nothing
-    against it; ``None``: the video is not coded with fields.
+    against it, :data:`BUILT_ORDER` for fields built from a progressive video; ``None``: the
+    video is not coded with fields.
     """
     if title.deinterlace is not Deinterlace.FIELDS or field_coding_problems(title, disc_rate):
         return None
     video = title.media.video if title.media is not None else None
-    return video.field_order if video is not None else None
+    if video is None:
+        return None
+    return video.field_order if video.scan_type is ScanType.INTERLACED else BUILT_ORDER
+
+
+def fields_built(title: Title, disc_rate: FrameRate | None) -> bool:
+    """Whether the fields of ``title`` are built from the pictures of a progressive video
+    (:func:`field_coding_for` finds an order for a video that is not interlaced) rather than
+    kept from an interlaced one.
+    """
+    video = title.media.video if title.media is not None else None
+    return (
+        video is not None
+        and video.scan_type is not ScanType.INTERLACED
+        and field_coding_for(title, disc_rate) is not None
+    )

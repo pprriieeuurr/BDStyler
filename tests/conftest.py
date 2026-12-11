@@ -508,13 +508,17 @@ def real_tools() -> None:
 
 @pytest.fixture(scope="session")
 def numbered_clip(tmp_path_factory: pytest.TempPathFactory) -> Callable[..., Path]:
-    """``numbered_clip(container, seconds=6, fps=25, gop=100, output_ts_offset=None)``: a tiny
-    clip (64x36, H.264 with B-frames, no sound) in ``mkv``, ``mp4``, ``ts`` or ``m2ts``.
+    """``numbered_clip(container, seconds=6, fps=25, gop=100, output_ts_offset=None,
+    pictures=None)``: a tiny clip (64x36, H.264 with B-frames, no sound) in ``mkv``, ``mp4``,
+    ``ts`` or ``m2ts``.
 
     ``fps`` is a number, a ``Fraction`` or ``"24000/1001"``; ``gop`` the distance between key
     frames; ``output_ts_offset`` shifts the timestamps by that many seconds, as a broadcast
-    capture that does not start at 0. Each clip is made once per test session. Skips the test
-    when ffmpeg is missing.
+    capture that does not start at 0. ``pictures``: an expression of the ``select`` filter
+    (``"eq(mod(n\\,4)\\,0)"``) that keeps only some of the pictures of the ``fps`` grid, at
+    their times, which makes a variable-rate clip (``fps`` is then its grid); the pictures that
+    stay are numbered from 0. Each clip is made once per test session. Skips the test when ffmpeg
+    is missing.
     """
     folder = tmp_path_factory.mktemp("clips")
     made: dict[tuple[object, ...], Path] = {}
@@ -525,20 +529,25 @@ def numbered_clip(tmp_path_factory: pytest.TempPathFactory) -> Callable[..., Pat
         fps: int | str | Fraction = 25,
         gop: int = 100,
         output_ts_offset: float | None = None,
+        pictures: str | None = None,
     ) -> Path:
         executable = _ffmpeg_or_skip()
         rate = Fraction(fps)
-        key = (container, seconds, rate, gop, output_ts_offset)
+        key = (container, seconds, rate, gop, output_ts_offset, pictures)
         if key not in made:
             out = folder / f"clip{len(made)}.{container}"
             source = f"testsrc2=size={CLIP_SIZE[0]}x{CLIP_SIZE[1]}:duration={seconds}"
-            source += f":rate={rate.numerator}/{rate.denominator},{_NUMBER_THE_PICTURES}"
+            source += f":rate={rate.numerator}/{rate.denominator}"
+            source += f",select='{pictures}'" if pictures else ""
+            source += f",{_NUMBER_THE_PICTURES}"
             command = [
                 executable, "-hide_banner", "-nostdin", "-v", "error", "-y",
                 "-f", "lavfi", "-i", source,
                 "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
                 "-g", str(gop), "-sc_threshold", "0",
             ]  # fmt: skip
+            if pictures:  # the times of the pictures stay what they are: no copies to fill the grid
+                command += ["-fps_mode", "passthrough"]
             if output_ts_offset is not None:
                 command += ["-output_ts_offset", str(output_ts_offset)]
             subprocess.run([*command, *_CLIP_MUXERS[container], str(out)], check=True, timeout=120)

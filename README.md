@@ -86,8 +86,8 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   the black pictures, the silences or the scene changes of the video, in one step that Undo takes back;
   placed on the picture of the video, with a slider and steps of one picture), **deinterlacing** of an
   interlaced video (automatic from the analysis, or chosen for each title; an experimental choice
-  keeps the fields and writes real 1080i on a disc at 25 or 29.97 frames per second, not tried on a player
-  yet), choice, order and
+  writes real 1080i on a disc at 25 or 29.97 frames per second, from the fields of an interlaced video or
+  from a progressive video at twice that rate, not tried on a player yet), choice, order and
   language of the audio tracks. An audio track chosen with a menu button plays in every title started
   afterwards that has it (the disc remembers the number of the track, not its language), also on a set-top
   player that plays the first track listed whatever number is asked for.
@@ -98,8 +98,11 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   a set-top player that shows the first track listed whatever number is asked for.
 * **Compilation from the interface** (`Ctrl+Shift+B`): preflight checks, encoding (ffmpeg / x264), `BDMV/`
   folder (`bdmvkit`), UDF 2.50 ISO image read back and verified (`udfkit`). Progress bar, estimated time
-  left, log and immediate cancellation. The disc to burn on (BD-25 or BD-50) and the encoding of the movies
-  are chosen there, and kept in the project: standard quality (CRF 19, the default), high quality (CRF 17,
+  left, log and immediate cancellation. The disc to burn on (BD-25 or BD-50), the **frame rate of the disc**
+  (23.976, 25 or 29.97, with the rate that suits the videos suggested; 25 and 29.97 are written as
+  1080i, not tried on a player yet, and the [qualification disc](docs/QUALIFICATION.md) has a variant at
+  each rate to try them; also `--frame-rate` on `validate` and `compile`) and the encoding of
+  the movies are chosen there, and kept in the project: standard quality (CRF 19, the default), high quality (CRF 17,
   larger files) or **fitted to the disc**, an average rate computed to fill it, with a warning below the
   6 Mbit/s advised for high definition. Before starting, the most room the disc may take is compared with
   the free space and with the disc chosen; once written, its real size is checked against it, and an ISO

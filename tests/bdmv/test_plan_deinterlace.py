@@ -169,8 +169,10 @@ class TestNotes:
     ) -> None:
         film = analyze_film(sample_project, frame_rate=FPS_29_97, scan=ScanType.INTERLACED)
         plan = compile_project(sample_project)  # a 23.976 disc
-        assert film_warnings(plan, film) >= {"title.frame_rate_converted", "title.deinterlaced"}
-        assert "29.97 i/s convertis en 23.976 i/s" in message(plan, "title.frame_rate_converted")
+        assert film_warnings(plan, film) >= {"title.frame_rate_resampled", "title.deinterlaced"}
+        text = message(plan, "title.frame_rate_resampled")
+        assert "29.97 i/s convertis en 23.976 i/s pour le disque" in text
+        assert "6 par seconde (une sur 5)" in text  # one picture in five goes, after the fields
 
     def test_the_notes_about_the_title_name_it(self, sample_project: Project) -> None:
         analysed(sample_project, "interlaced")
@@ -184,7 +186,7 @@ class TestNotes:
         sample_project.disc.frame_rate = FPS_25
         film = analyze_film(sample_project, frame_rate=FPS_25, scan=ScanType.INTERLACED)
         found = film_warnings(compile_project(sample_project), film)
-        assert "title.deinterlaced" in found and "title.frame_rate_converted" not in found
+        assert "title.deinterlaced" in found and "title.frame_rate_resampled" not in found
 
 
 class TestACopiedVideoIsNeverDeinterlaced:

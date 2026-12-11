@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.models import (
@@ -24,6 +25,7 @@ def analyze_film(
     *,
     codec: str = "h264",
     frame_rate: FrameRate | None = FPS_23_976,
+    average_frame_rate: FrameRate | Literal["same"] | None = "same",
     scan: ScanType = ScanType.PROGRESSIVE,
     field_order: FieldOrder | None = None,
     width: int = 1920,
@@ -31,8 +33,11 @@ def analyze_film(
     pixel_format: str = "yuv420p",
     audio: list[AudioStreamInfo] | None = None,
 ) -> Title:
-    """Gives the movie of the sample project an ffprobe analysis (compliant video by default)."""
+    """Gives the movie of the sample project an ffprobe analysis (compliant video by default).
+    Its pictures come at ``frame_rate``, unless ``average_frame_rate`` says another average.
+    """
     film = project.titles[0]
+    average = frame_rate if average_frame_rate == "same" else average_frame_rate
     film.media = MediaInfo(
         path=Path("films/demo.mkv"),
         duration_ms=3_600_000,
@@ -44,6 +49,7 @@ def analyze_film(
             width=width,
             height=height,
             frame_rate=frame_rate,
+            average_frame_rate=average,
             scan_type=scan,
             field_order=field_order,
             pixel_format=pixel_format,

@@ -37,16 +37,13 @@ a template and the empty slots removed:
 2. the slots left empty are removed, with the buttons that led to them, and so are the buttons that ask a
    video for a chapter it does not have;
 3. the frame rate of the disc is chosen from the videos: each one gets the closest frame rate of a disc
-   (a video above 40 frames per second counts at half its rate), and the frame rate that covers most of
-   the length wins;
+   (a video above 40 frames per second counts at half its rate, as many times as it takes), and the frame
+   rate that covers most of the length wins; a video filmed at exactly 24 frames per second gets 23.976,
+   the only one a disc has near it ([the frame rate of the disc](02-video-and-audio.md#the-frame-rate-of-the-disc));
 4. the project is saved in a working folder, and the phone shows what the disc will hold, what prevents
    it and what degrades it, with the texts of its menus to change;
 5. the disc and its ISO image are compiled, then checked by the judges against the plan; only the image
    is kept, in `Download/BDStyler`.
-
-> [!WARNING]
-> A video filmed at exactly 24 frames per second makes the quick disc choose a frame rate of 24, which
-> BDStyler 1.1.1 cannot compile ([Compatibility and limits](10-compatibility-and-limits.md#known-problems-of-111)).
 
 ## The project editor
 
@@ -67,9 +64,11 @@ alone, one operation each, and undone by going back to a copy made before.
   the frame rate, and **When the disc starts**
   ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)).
 * **The Titles tab** has the same **Deinterlacing** choice as the computer (automatic, never, always, and the
-  experimental **Keep the fields**), in the same words. The deinterlacer is the `bwdif` filter of the ffmpeg of the application, which is built
-  with the GPL filters (`--enable-gpl`, no filter turned off): the CI checks that the build lists it,
-  through qemu. No phone has run it yet, so the choice is as untried there as the rest of the editor.
+  experimental **Native 1080i**), in the same words. The deinterlacer is the `bwdif` filter of the ffmpeg of
+  the application, and the interlacer that builds the fields of a progressive video at twice the rate of the
+  disc is its `interlace` filter; the ffmpeg is built with the GPL filters (`--enable-gpl`, no filter turned
+  off): the CI checks that the build lists both, through qemu. No phone has run them yet, so the choice is as
+  untried there as the rest of the editor.
 
 What the editor does not do, compared with the computer: select several items at once, copy and paste
 between menus, the simulation, templates of your own, burning.

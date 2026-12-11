@@ -105,7 +105,7 @@ from bdstyler.bdmv.plan import (
     TitlePlan,
 )
 from bdstyler.bdmv.stream_memory import remembered_streams
-from bdstyler.bdmv.video_chain import coding_args, pre_filters, video_graph
+from bdstyler.bdmv.video_chain import coding_args, picture_graph
 from bdstyler.bdmv.video_copy import VideoCopyError, align_chapters, copy_problems, scan_video
 from bdstyler.encoders.ffmpeg import FfmpegError, pgs_extraction_command, run_ffmpeg
 from bdstyler.encoders.ffprobe import ProbeError, probe_media
@@ -274,7 +274,8 @@ def _clip_command(
     """ffmpeg command for a movie's clip: the one of ``bdmvkit.encode.encode_clip`` (0.8.0).
 
     The picture is fitted to the 1920×1080 frame, after the filters that the plan asks for
-    (:func:`~bdstyler.bdmv.video_chain.pre_filters`: the deinterlacer, which must come first);
+    (:func:`~bdstyler.bdmv.video_chain.picture_graph`: the deinterlacer, which must come first;
+    the pictures woven into fields, which come last);
     the encoded audio is padded with silence so that the video alone decides the end (``-t``:
     its duration); a track without a source stream becomes silence; chapter starts become key
     frames; each stream gets the PID that the playlists cite. The video is encoded at the job's
@@ -288,11 +289,7 @@ def _clip_command(
     """
     title = job.title
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(title.source)]
-    graph = (
-        []
-        if job.copy
-        else [video_graph(job.video_stream, pre_filters(title, fps), encode.fit_filter(fps))]
-    )
+    graph = [] if job.copy else [picture_graph(job.video_stream, title, fps, encode.fit_filter)]
     sound: list[str] = []
     codecs: list[str] = []
     silence: int | None = None  # number of the "silence" input, added only once
