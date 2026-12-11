@@ -1081,6 +1081,8 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
             self.add_element(ElementKind.IMAGE, Path(chosen))
 
     def _on_files_dropped(self, paths: list[Path], position: QPointF) -> None:
+        if self._view_settings.simulation:
+            return  # the menu is being played: nothing is added to it, as with the commands
         for index, path in enumerate(paths):
             self.add_element(ElementKind.IMAGE, path, at=position + QPointF(30, 30) * index)
 
