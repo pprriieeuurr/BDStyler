@@ -168,20 +168,25 @@ class MenuView(QGraphicsView):
         super().mouseReleaseEvent(event)
 
     # --------------------------------------------------------------- drop
+    def _droppable(self, mime: QMimeData) -> list[Path]:
+        """The images that a drop would add to the menu: none in simulation, where the menu is
+        played and nothing of it can be changed."""
+        return [] if self.menu_scene.simulation else _image_paths(mime)
+
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
-        if _image_paths(event.mimeData()):
+        if self._droppable(event.mimeData()):
             event.acceptProposedAction()
         else:
             event.ignore()
 
     def dragMoveEvent(self, event: QDragMoveEvent) -> None:
-        if _image_paths(event.mimeData()):
+        if self._droppable(event.mimeData()):
             event.acceptProposedAction()
         else:
             event.ignore()
 
     def dropEvent(self, event: QDropEvent) -> None:
-        paths = _image_paths(event.mimeData())
+        paths = self._droppable(event.mimeData())
         if not paths:
             event.ignore()
             return
