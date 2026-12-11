@@ -505,6 +505,12 @@ class PropertiesPanel(QScrollArea):
         elif not self._pushing and menu_id == self._menu_id and self._doc is not None:
             self._refresh_menu_lists()
 
+    def on_elements_listed(self, menu_id: str, _element_id: str = "") -> None:
+        """An element joined or left the menu while the form stays (an undo, a redo, a change
+        from the layers): the lists of buttons and the count of the form follow."""
+        if not self._pushing and menu_id == self._menu_id and self._doc is not None:
+            self._refresh_menu_lists()
+
     def on_menu_changed(self, menu_id: str) -> None:
         if self._pushing or menu_id != self._menu_id:
             return
@@ -525,7 +531,9 @@ class PropertiesPanel(QScrollArea):
                 self._primary_field.selectAll()
 
     def _refresh_menu_lists(self) -> None:
-        if self._ids and self._element() is not None:
+        if not self._ids:  # menu form: its default button and its count are read when built
+            self.set_context(self._doc, self._menu_id, [])
+        elif self._element() is not None:
             self.refresh()  # the labels of other buttons appear in the neighbors
 
     # ------------------------------------------------------------------- access

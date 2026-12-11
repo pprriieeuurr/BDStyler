@@ -252,6 +252,7 @@ class TitlePanel(QScrollArea):
 
     def on_title_changed(self, title_id: str) -> None:
         if title_id != self._title_id:
+            self._refresh_end_actions()  # another title, renamed: its name is among the ends
             return
         if self._pushing:
             # The panel's own change is shown by the control that made it, but the chapter
@@ -309,6 +310,20 @@ class TitlePanel(QScrollArea):
         finally:
             self._loading = False
         self.chapters.refresh()
+
+    def _refresh_end_actions(self) -> None:
+        """The ends of playback alone, read again: the rest of the panel shows the title only,
+        and is left as it is (another title changes whenever its analysis ends)."""
+        title = self._title()
+        if self._busy or self._pushing or title is None or self._doc is None:
+            return
+        if not isValid(self.end_combo):
+            return
+        self._loading = True
+        try:
+            self._fill_end_actions(title)
+        finally:
+            self._loading = False
 
     def _fill_end_actions(self, title: Title) -> None:
         assert self._doc is not None
