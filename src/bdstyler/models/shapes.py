@@ -308,12 +308,20 @@ def _speech_bubble(width: float, height: float, radius: float) -> list[Point]:
     body = height * 0.78
     r = max(0.0, min(radius, width * 0.3, body / 2))
     base = max(width * 0.22, r)
-    points = _rounded(0, 0, width, body, r)
     tail = [(base + width * 0.16, body), (base - width * 0.06, height), (base, body)]
     # The tail goes into the bottom edge, which runs leftwards: after the bottom right corner
-    # and before the bottom left one.
-    bottom_left = next(i for i, (x, y) in enumerate(points) if y == body and x <= r + 1e-6)
-    return points[:bottom_left] + tail + points[bottom_left:]
+    # and before the bottom left one. The corners are made here, as :func:`_rounded` makes them,
+    # rather than looked for in its outline: the arc of the bottom left one ends at ``body - r +
+    # r``, which is not ``body`` to the last bit for every size.
+    if r == 0:
+        return [(0, 0), (width, 0), (width, body), *tail, (0, body)]
+    return [
+        *_arc(width - r, r, r, r, -90, 0),
+        *_arc(width - r, body - r, r, r, 0, 90),
+        *tail,
+        *_arc(r, body - r, r, r, 90, 180),
+        *_arc(r, r, r, r, 180, 270),
+    ]
 
 
 _MAKERS: dict[ShapeKind, Callable[[float, float, float], list[Point]]] = {
