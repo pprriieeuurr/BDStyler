@@ -50,6 +50,7 @@ from ..layer_delegate import LayerColors
 from ..layers_panel import LayersPanel
 from ..menu_raster import render_menu_preview
 from ..project_tree import fill_context_menu
+from ..qt_utils import plain_tooltip
 from ..size_gauge import SizeGauge
 from .icons import themed_icon
 from .theme import Theme
@@ -514,7 +515,7 @@ class NavigationPane(QFrame):
                 item.setData(_SLOT, is_slot(title))
                 assert project is not None
                 report = describe_title(title, project.disc.frame_rate)
-                item.setToolTip("\n".join([f"{title.name} — {status}", *report]))
+                item.setToolTip(plain_tooltip(f"{title.name} — {status}", *report))
                 self.video_list.addItem(item)
             self.titles_label.setText(tr("Titres ({count})").format(count=len(titles)))
             free = len(empty_slots(project)) if project is not None else 0
