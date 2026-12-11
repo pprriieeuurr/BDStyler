@@ -4,6 +4,9 @@
 
 * **16:9**: the shape of a widescreen picture, 16 units wide for 9 high. Blu-ray menus and videos are
   16:9 (1920 × 1080 pixels).
+* **720p**: a picture of 1280 × 720 pixels, shown whole (not in half-pictures). BDStyler can make a disc
+  in that format, as an experiment: **no 720p disc has been tried on a player yet**. See
+  [Making the disc](09-making-the-disc.md#encoding).
 * **AC-3** (Dolby Digital): the sound format that BDStyler gives the soundtracks that it converts, read by
   every Blu-ray player, in stereo or 5.1.
 * **Action**: what a button does when the viewer activates it: play a title, show a menu, choose a
@@ -63,6 +66,8 @@
 * **UDF**: the file system of Blu-ray discs (version 2.50), the one inside the ISO image.
 * **Verify a disc**: read a disc that was burned before and compare it with its image, writing nothing
   (see [Checking a disc](10-burning.md#checking-a-disc)).
+* **Video format**: the size of the pictures of the disc, its movies and its menus: 1080 (full HD, the
+  default) or 720p (experimental). It is chosen in the **Compile disc** dialog, and kept in the project.
 * **Volume name**: the name of the disc, shown by a computer when the disc is inserted.
 
 ## Questions
@@ -149,6 +154,16 @@ menus.
 Yes. Copy the folder of the project with its videos (keep the videos in the project's folder, or in
 folders inside it). On the other computer, open the project: if a file is not found, BDStyler offers to
 search a folder for it.
+
+### Should I choose 1080 or 720p for the video format?
+
+1080, unless you have a reason. It is the format of the discs that have been tried, and every Blu-ray
+player reads it. **720p is experimental**: BDStyler writes such a disc and the checks read it back, but
+**no 720p disc has been tried on a player yet**, so nobody can say that yours will play. Choose it to
+experiment, or if a source or a player asks for it, and try the disc on your player before burning
+many. Changing the format in the **Compile disc** dialog converts the menus and moves the frame rate to the
+rate of the same kind (25 becomes 50, 29.97 becomes 59.94) in one step that **Ctrl+Z** takes back. See
+[Making the disc](09-making-the-disc.md#encoding).
 
 ### Does BDStyler need an internet connection?
 

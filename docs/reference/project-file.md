@@ -44,8 +44,8 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `volume_label` | text | `"BDSTYLER"` | the name a computer shows for the disc; A–Z, 0–9 and `_`, 32 characters at most (other characters are replaced when compiling) |
-| `frame_rate` | `{"numerator", "denominator"}` | `24000/1001` | the frame rate of the disc, chosen in the Compile disc dialog: `24000/1001` (23.976), `25/1` or `30000/1001` (29.97) |
-| `menu_resolution` | `"1920x1080"`, `"1280x720"` | `"1920x1080"` | the size of new menus; only `"1920x1080"` can be burned |
+| `frame_rate` | `{"numerator", "denominator"}` | `24000/1001` | the frame rate of the disc, chosen in the Compile disc dialog: `24000/1001` (23.976), `25/1` or `30000/1001` (29.97); on a 720 disc: `24000/1001`, `50/1` or `60000/1001` (59.94) |
+| `video_format` | `"1080"`, `"720"` | `"1080"` | the size of the pictures of the disc: its videos, its menus and its subtitles (schema 5, optional: a file without it is a 1080 disc). `"1080"` is 1920 × 1080; `"720"` is 1280 × 720, progressive, at 23.976, 50 or 59.94 a second (experimental, not tried on a player). The menus of the disc must have its size (see `resolution` of a [menu](#menu)). A file written by 1.1 holds `menu_resolution` here instead: that key is no longer read, nor written back |
 | `disc_type` | `"bd25"`, `"bd50"` | `"bd25"` | the disc the project is burned on |
 | `video_quality` | `"standard"`, `"high"`, `"fit"` | `"standard"` | constant quality CRF 19, constant quality CRF 17, or the average rate that fills the disc |
 | `subtitle_size` | `"small"`, `"normal"`, `"large"` | `"normal"` | the height of the letters of subtitles drawn from a text: 4, 5 or 6 % of the picture |
@@ -116,7 +116,7 @@ The analysis of the video by ffprobe, kept so that the project opens without ana
 |---|---|---|---|
 | `id` | id | | |
 | `name` | text | `"Menu"` | its name in BDStyler; the disc does not show it |
-| `resolution` | `"1920x1080"`, `"1280x720"` | `"1920x1080"` | only `"1920x1080"` can be burned |
+| `resolution` | `"1920x1080"`, `"1280x720"` | `"1920x1080"` | the size of the menu, in pixels: it must be that of the disc (`disc.video_format`: `"1920x1080"` for `"1080"`, `"1280x720"` for `"720"`), or the project is refused with the check `menu.resolution_mismatch` until the menu is converted (its elements are then moved and resized with it) |
 | `background` | [background](#background) | a dark color | |
 | `music` | `{"path", "duration_ms"}` or `null` | `null` | a sound file played again and again while the menu is shown (experimental); `duration_ms`: its length, from its analysis |
 | `elements` | list of [elements](#elements) | `[]` | what the menu holds, from the back to the front: the last one is drawn over the others |
@@ -255,7 +255,7 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
     "disc": {
       "volume_label": "SUMMER_HOLIDAY",
       "frame_rate": { "numerator": 24000, "denominator": 1001 },
-      "menu_resolution": "1920x1080",
+      "video_format": "1080",
       "disc_type": "bd25",
       "video_quality": "standard",
       "subtitle_size": "normal",

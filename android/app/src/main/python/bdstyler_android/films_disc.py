@@ -143,7 +143,7 @@ def build_project(template: str, analyses: Sequence[media_import.Analysis]) -> P
             setattr(slot, name, value)
     remove_empty_slots(project)
     remove_missing_chapters(project)
-    project.disc.frame_rate = disc_frame_rate(analyses)
+    project.disc.frame_rate = disc_frame_rate(analyses, project.disc.video_format)
     return project
 
 

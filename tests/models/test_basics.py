@@ -137,9 +137,13 @@ class TestResolution:
         assert MenuResolution.HD_1080.size == (1920, 1080)
         assert MenuResolution.HD_720.size == (1280, 720)
 
-    def test_only_1080_menus_can_be_burned(self) -> None:
-        assert MenuResolution.HD_1080.burnable
-        assert not MenuResolution.HD_720.burnable
+    def test_each_resolution_belongs_to_one_video_format(self) -> None:
+        """A disc has one video format and its menus have its size: no size is refused by itself
+        any more (see ``tests/models/test_video_format.py``).
+        """
+        assert {resolution.video_format.menu_resolution for resolution in MenuResolution} == set(
+            MenuResolution
+        )
 
 
 class TestDiscType:

@@ -8,7 +8,8 @@ The **Compile disc** dialog and `bdstyler-cli compile` go through the same steps
    titles, chapters, tracks, menus, buttons and their destinations —, without Qt and without any disc
    library. What cannot go on the disc stops here, with a message
    ([Checks and diagnosis](08-checks-and-diagnosis.md)).
-2. **Menu pictures.** Each menu is drawn at 1920 × 1080 by the painters of the editor itself, so what
+2. **Menu pictures.** Each menu is drawn at 1920 × 1080 (1280 × 720 on a 720p disc, an experiment) by the
+   painters of the editor itself, so what
    the editor shows is what is burned: one background picture (the background, and every visible element
    that is not a button, flattened in stacking order) and three pictures for each button (normal,
    selected, activated). The pictures of the buttons of a menu share one palette of 254 colors
@@ -85,6 +86,19 @@ discs.
 Each clip carries its streams under fixed identifiers (PID): the video at `0x1011`, the sound tracks from
 `0x1100` (track 1) on, the subtitle tracks from `0x1200` on, the buttons of a menu at `0x1400`. Track *n*
 of a title is the *n*-th row of the **On disc** column of its **Title** pane.
+
+### The video format
+
+A disc has one video format, and the files of the disc say it where a player reads it: `index.bdmv`, every
+clip information file and every PlayList declare it in one byte of a video attribute, the **video format** in
+its high half and the **frame rate code** in its low half. A 1080 disc says 6 (1080p) at 23.976 (code 1), or 4
+(1080i) at 25 and 29.97 (codes 3 and 4): `0x61`, `0x43`, `0x44`. A **720p** disc (experimental, not tried on a
+player yet: [720p discs](02-video-and-audio.md#720p-discs-experimental)) says 5, with the code 1 at 23.976,
+6 at 50 or 7 at 59.94: `0x51`, `0x56`, `0x57`. The IG stream of each menu declares the size of its plane,
+1280 × 720 on such a disc, and the clip of a menu has the size and the rate of the movies. On a 720p disc,
+BDStyler's own checks read these places back with a reader that shares no code with the writer, and name
+each place that says another format ([the checks](../reference/checks.md)); a 1080 disc has
+never had its format judged, only the plane of its menus.
 
 ### Commands
 

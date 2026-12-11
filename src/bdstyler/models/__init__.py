@@ -25,6 +25,7 @@ from .enums import (
     SubtitleColor,
     SubtitleSize,
     TextAlign,
+    VideoFormat,
     VideoQuality,
 )
 from .geometry import Rect
@@ -113,6 +114,7 @@ __all__ = [
     "TextElement",
     "Title",
     "TrackSelection",
+    "VideoFormat",
     "VideoQuality",
     "VideoStreamInfo",
     "from_jsonable",

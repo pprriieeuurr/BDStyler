@@ -1,0 +1,194 @@
+"""A menu at another size: its elements, and what they hold, taken from 1920 × 1080 to 1280 × 720
+and back.
+
+A disc has one video format and every menu of it has its size (see
+:class:`~bdstyler.models.enums.VideoFormat`), so a menu made for the other format is converted
+with everything it holds: the rectangles, the size of the letters, the width of the outlines and
+of the borders, the radius of the corners and the guides, all by 2/3 (to 1280 × 720) or by 3/2
+(to 1920 × 1080). The same arithmetic converts the menus of a project when the disc changes its
+format, the templates (written in 1080 coordinates), and one menu on its own.
+
+* A rectangle is scaled by its *edges* (its left and its right edge are rounded, then its width
+  is what lies between them): two rectangles that touch still touch, and a rectangle that fills
+  the plane still fills it. A rectangle is never empty and, if it was in the plane, it still is
+  (the edges of the plane go to the edges of the other plane, and rounding keeps the order).
+* A length (letters, outline, border, radius) is rounded to the nearest pixel, half up (so one
+  that was not zero is at least one pixel, and the model's largest values are held in its limits).
+* There and back again, an edge can move by one pixel (2/3 then 3/2 does not give back 1 exactly):
+  the undo of the conversion is the exact way back.
+
+Everything is a list of :class:`MenuChange`, in an order in which no element is ever outside the
+plane of the menu at its moment (a menu that grows takes its new size first, one that shrinks
+takes it last): ``gui/operations.py`` turns them into undoable commands, the other callers apply
+them with :func:`apply_menu_changes`. No Qt here: the Android application imports this module.
+"""
+
+from __future__ import annotations
+
+import copy
+from dataclasses import dataclass
+from fractions import Fraction
+from typing import Any
+
+from bdstyler.models import (
+    Button,
+    ElementBase,
+    Guide,
+    Menu,
+    MenuResolution,
+    Rect,
+    ShapeElement,
+    TextElement,
+)
+from bdstyler.models.base import COORDINATE_LIMIT, FONT_SIZE_LIMIT, STROKE_LIMIT
+
+__all__ = [
+    "LENGTHS",
+    "MenuChange",
+    "apply_menu_changes",
+    "ratio",
+    "scale_length",
+    "scale_rect_by_edges",
+    "scaled_menu",
+    "scaling_changes",
+]
+
+
+@dataclass(frozen=True, slots=True)
+class MenuChange:
+    """One field of a menu, or of one of its elements, that takes a new value."""
+
+    #: The element, or ``""`` for the menu itself.
+    element_id: str
+    #: A dotted path (``"rect"``, ``"font.size"``, ``"style.selected.border_width"``).
+    field: str
+    value: Any
+
+
+#: The fields that hold a length, by kind of element: the dotted path and the largest value that
+#: the model accepts. The rectangle of an element (``rect``) and the ``guides`` and the
+#: ``resolution`` of the menu are scaled apart. A test lists every number of the model and fails
+#: when a new one is neither here nor declared not to be a length.
+LENGTHS: dict[type[ElementBase], tuple[tuple[str, int], ...]] = {
+    TextElement: (("font.size", FONT_SIZE_LIMIT),),
+    ShapeElement: (("stroke_width", STROKE_LIMIT), ("corner_radius", COORDINATE_LIMIT)),
+    Button: (
+        ("font.size", FONT_SIZE_LIMIT),
+        ("style.corner_radius", COORDINATE_LIMIT),
+        ("style.normal.border_width", STROKE_LIMIT),
+        ("style.selected.border_width", STROKE_LIMIT),
+        ("style.activated.border_width", STROKE_LIMIT),
+    ),
+}
+
+
+def ratio(source: MenuResolution, target: MenuResolution) -> Fraction:
+    """What a length of a ``source`` menu is multiplied by in a ``target`` menu: 2/3 or 3/2
+    (the width and the height of both sizes give the same fraction).
+    """
+    fraction = Fraction(target.size[0], source.size[0])
+    assert fraction == Fraction(target.size[1], source.size[1])  # 16:9 both
+    return fraction
+
+
+def scale_length(value: int, factor: Fraction) -> int:
+    """``value`` times ``factor``, rounded to the nearest integer, half up (toward the greater
+    one, also below zero).
+    """
+    return (2 * value * factor.numerator + factor.denominator) // (2 * factor.denominator)
+
+
+def _scaled_length(value: int, factor: Fraction, high: int) -> int:
+    """A width, a size or a radius: zero stays zero, a positive one stays positive (with a factor
+    of 2/3 or 3/2 the nearest integer of a whole number of at least 1 is at least 1) and none is
+    above ``high``, the largest that the model accepts.
+    """
+    return min(scale_length(value, factor), high)
+
+
+def _edges(start: int, length: int, factor: Fraction) -> tuple[int, int]:
+    """The position and the length of ``start`` and ``length`` scaled by their edges."""
+    low = scale_length(start, factor)
+    high = scale_length(start + length, factor)
+    low = min(max(low, -COORDINATE_LIMIT), COORDINATE_LIMIT)
+    if high <= low:  # never empty
+        high = low + 1
+    high = min(high, low + COORDINATE_LIMIT)
+    return low, high - low
+
+
+def scale_rect_by_edges(rect: Rect, factor: Fraction) -> Rect:
+    """``rect`` scaled by its edges: never empty, and held in the limits of the model."""
+    x, width = _edges(rect.x, rect.width, factor)
+    y, height = _edges(rect.y, rect.height, factor)
+    return Rect(x, y, width, height)
+
+
+def _read(target: Any, path: str) -> Any:
+    for part in path.split("."):
+        target = getattr(target, part)
+    return target
+
+
+def _write(target: Any, path: str, value: Any) -> None:
+    *parents, last = path.split(".")
+    for part in parents:
+        target = getattr(target, part)
+    setattr(target, last, value)
+
+
+def _element_changes(element: Any, factor: Fraction) -> list[MenuChange]:
+    changes: list[MenuChange] = []
+    rect = scale_rect_by_edges(element.rect, factor)
+    if rect != element.rect:
+        changes.append(MenuChange(element.id, "rect", rect))
+    for path, high in LENGTHS.get(type(element), ()):
+        old = _read(element, path)
+        new = _scaled_length(old, factor, high)
+        if new != old:
+            changes.append(MenuChange(element.id, path, new))
+    return changes
+
+
+def scaling_changes(menu: Menu, target: MenuResolution) -> list[MenuChange]:
+    """What taking ``menu`` to the size ``target`` changes: empty if it already has it. Apply
+    the changes in this order (:func:`apply_menu_changes`, or one undo command each).
+    """
+    if menu.resolution is target:
+        return []
+    factor = ratio(menu.resolution, target)
+    shrinks = target.size[0] < menu.size[0]
+    content: list[MenuChange] = []
+    for element in menu.elements:
+        content.extend(_element_changes(element, factor))
+    if menu.guides:
+        guides = [
+            Guide(
+                guide.orientation,
+                min(max(scale_length(guide.position, factor), -COORDINATE_LIMIT), COORDINATE_LIMIT),
+            )
+            for guide in menu.guides
+        ]
+        content.append(MenuChange("", "guides", guides))
+    resolution = MenuChange("", "resolution", target)
+    # no element is ever outside the plane: out of the way before it shrinks, after it grows
+    return [*content, resolution] if shrinks else [resolution, *content]
+
+
+def apply_menu_changes(menu: Menu, changes: list[MenuChange]) -> None:
+    """Makes ``changes`` in ``menu`` itself."""
+    for change in changes:
+        target: Any = menu
+        if change.element_id:
+            target = menu.get_element(change.element_id)
+            assert target is not None
+        _write(target, change.field, copy.deepcopy(change.value))
+
+
+def scaled_menu(menu: Menu, target: MenuResolution) -> Menu:
+    """A copy of ``menu`` taken to the size ``target`` (``menu`` is left as it is); the same
+    identifiers, so the navigation and the default button are those of ``menu``.
+    """
+    scaled = copy.deepcopy(menu)
+    apply_menu_changes(scaled, scaling_changes(scaled, target))
+    return scaled

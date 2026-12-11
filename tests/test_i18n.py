@@ -382,3 +382,24 @@ def test_the_catalogs_address_the_user_in_the_familiar_register(language: str) -
         if found
     ]
     assert formal == []
+
+
+# The French sources write a frame rate "i/s" (images par seconde); every translation writes "fps".
+# A catalog that keeps "i/s" (Spanish) or reads it as "B/s" (German: bytes per second) is wrong and
+# passes every other check, since it is translated and its fields are the same.
+@pytest.mark.parametrize("language", ["en", "de", "es", "it"])
+def test_a_frame_rate_unit_of_the_sources_is_fps_in_every_catalog(language: str) -> None:
+    text = (tool.LOCALE / f"{language}.po").read_text(encoding="utf-8")
+    sources = [
+        message
+        for message in parse_po(text)
+        if not message.is_header and not message.obsolete and re.search(r"\bi/s\b", message.msgid)
+    ]
+    assert sources, "the sources no longer carry a frame rate unit: adapt this test"
+    wrong = [
+        f"{message.msgid[:50]!r}: {translation[:80]!r}"
+        for message in sources
+        for translation in message.translations
+        if "fps" not in translation or re.search(r"\b[iB]/s\b", translation)
+    ]
+    assert wrong == []

@@ -17,16 +17,20 @@ from bdstyler.core.disc_choices import (
     DISC_SETTINGS,
     DISC_TYPE,
     FRAME_RATE,
+    FRAME_RATE_720,
     SUBTITLE_COLOR,
     SUBTITLE_SIZE,
+    VIDEO_FORMAT,
     VIDEO_QUALITY,
     DiscOption,
     DiscSetting,
     DiscValue,
     frame_rate_key,
     frame_rate_name,
+    frame_rate_setting,
     setting,
 )
+from bdstyler.core.video_format import RATES
 from bdstyler.i18n import tr
 from bdstyler.models import (
     FPS_23_976,
@@ -40,6 +44,7 @@ from bdstyler.models import (
     FrameRate,
     SubtitleColor,
     SubtitleSize,
+    VideoFormat,
     VideoQuality,
 )
 
@@ -49,6 +54,7 @@ EXPECTED = {
     "video_quality": [VideoQuality.STANDARD, VideoQuality.HIGH, VideoQuality.FIT],
     "subtitle_size": [SubtitleSize.SMALL, SubtitleSize.NORMAL, SubtitleSize.LARGE],
     "subtitle_color": [SubtitleColor.WHITE, SubtitleColor.YELLOW],
+    "video_format": [VideoFormat.HD_1080, VideoFormat.HD_720],
     "frame_rate": [FPS_23_976, FPS_25, FPS_29_97],
 }
 #: What the lists keep of each frame rate: its fraction, as the Android editor always did.
@@ -58,6 +64,8 @@ RATE_KEYS = ["24000/1001", "25/1", "30000/1001"]
 FRENCH = re.compile(r"[àâçéèêëîïôûùüÿœæ«»]| [:;?!%](?=\s|$)")
 FRENCH_ONLY = re.compile(r"[çâêîôûëïÿœæ«»]| [:;?!%](?=\s|$)")
 LANGUAGES = ("en", "de", "es", "it")
+#: Texts that are the same in every language: sizes in pixels.
+NEUTRAL = {"1080 (1920 × 1080)"}
 
 
 def texts(each: DiscSetting) -> Iterator[tuple[str, str]]:
@@ -77,6 +85,7 @@ class TestTable:
             VIDEO_QUALITY,
             SUBTITLE_SIZE,
             SUBTITLE_COLOR,
+            VIDEO_FORMAT,
             FRAME_RATE,
         )
 
@@ -120,7 +129,14 @@ class TestTable:
 
     def test_the_values_belong_to_the_union(self) -> None:
         kinds = typing.get_args(DiscValue)
-        assert set(kinds) == {DiscType, VideoQuality, SubtitleSize, SubtitleColor, FrameRate}
+        assert set(kinds) == {
+            DiscType,
+            VideoQuality,
+            SubtitleSize,
+            SubtitleColor,
+            FrameRate,
+            VideoFormat,
+        }
         for each in DISC_SETTINGS:
             for option in each.options:
                 assert isinstance(option.value, kinds)
@@ -133,10 +149,10 @@ class TestTable:
         assert not SUBTITLE_SIZE.affects_size and not SUBTITLE_COLOR.affects_size
         assert not FRAME_RATE.affects_size  # the video is fitted to the disc at any rate
 
-    def test_only_the_qualities_and_the_rates_say_what_they_do(self) -> None:
+    def test_only_the_qualities_the_formats_and_the_rates_say_what_they_do(self) -> None:
         for each in DISC_SETTINGS:
             for option in each.options:
-                says = each in (VIDEO_QUALITY, FRAME_RATE)
+                says = each in (VIDEO_QUALITY, VIDEO_FORMAT, FRAME_RATE)
                 assert bool(option.hint) is says, (each.field, option.key)
 
     def test_the_rates_of_a_disc_are_the_three_the_writer_and_bdmvkit_have(self) -> None:
@@ -231,6 +247,7 @@ class TestTexts:
             "Qualité de la vidéo",
             "Taille des sous-titres",
             "Couleur des sous-titres",
+            "Format vidéo",
             "Cadence du disque",
         ]
 
@@ -262,7 +279,7 @@ class TestTexts:
         for each in DISC_SETTINGS:
             for what, source in texts(each):
                 shown = tr(source)
-                assert shown != source, f"{name}: {what} is not translated"
+                assert shown != source or source in NEUTRAL, f"{name}: {what} is not translated"
                 assert not leftover.search(shown), f"{name}: {what} is still French: {shown}"
 
     def test_the_english_names(self, language: None) -> None:
@@ -277,12 +294,158 @@ class TestTexts:
             "Video quality",
             "Subtitle size",
             "Subtitle color",
+            "Video format",
             "Disc frame rate",
         ]
         assert [tr(option.label) for option in FRAME_RATE.options] == [
             "23.976 fps",
             "25 fps",
             "29.97 fps",
+        ]
+
+
+class TestTheVideoFormat:
+    """The 720p disc: its own choice of the video format and of the frame rate."""
+
+    def test_the_formats_are_offered_in_the_order_of_the_enumeration(self) -> None:
+        assert VIDEO_FORMAT.field == "video_format"
+        assert [option.value for option in VIDEO_FORMAT.options] == list(VideoFormat)
+        assert [option.key for option in VIDEO_FORMAT.options] == ["1080", "720"]
+        for option in VIDEO_FORMAT.options:
+            assert VideoFormat(option.key) is option.value  # what the project file keeps
+
+    def test_the_field_exists_and_its_default_is_the_first_choice(self) -> None:
+        assert VIDEO_FORMAT.field in {field.name for field in dataclasses.fields(DiscSettings)}
+        assert DiscSettings().video_format is VideoFormat.HD_1080
+        assert VIDEO_FORMAT.options[0].value is DiscSettings().video_format
+
+    def test_720p_says_that_it_is_experimental_and_what_it_cannot_do(self) -> None:
+        full = VIDEO_FORMAT.option(VideoFormat.HD_720)
+        assert "expérimental" in full.label
+        assert "Expérimental" in full.hint and "pas encore essayé sur une platine" in full.hint
+        # what it does not do is said, so that nobody is surprised at the end of a compilation
+        assert "Ni 1080i natif, ni copie sans ré-encodage" in full.hint
+        plain = VIDEO_FORMAT.option(VideoFormat.HD_1080)
+        assert "xpérimental" not in plain.label + plain.hint
+        assert plain.label == "1080 (1920 × 1080)"
+
+    def test_every_format_has_its_sizes_said_in_its_name(self) -> None:
+        for option in VIDEO_FORMAT.options:
+            width, height = option.value.size
+            assert f"{width} × {height}" in option.label
+
+    def test_the_format_is_a_setting_that_does_not_change_the_gauge(self) -> None:
+        # the dialog and the editor of the application have a list for every setting of the table;
+        # the sizes of the pictures do not change the size of the disc (the bit rates do)
+        assert DISC_SETTINGS.index(VIDEO_FORMAT) == DISC_SETTINGS.index(FRAME_RATE) - 1
+        assert setting("video_format") is VIDEO_FORMAT
+        assert not VIDEO_FORMAT.affects_size
+
+    def test_each_format_has_the_choice_of_its_rates(self) -> None:
+        assert frame_rate_setting(VideoFormat.HD_1080) is FRAME_RATE
+        assert frame_rate_setting(VideoFormat.HD_720) is FRAME_RATE_720
+        for each in VideoFormat:
+            assert [option.value for option in frame_rate_setting(each).options] == list(
+                RATES[each]
+            )
+
+    def test_the_rates_of_a_720_disc_are_progressive_and_not_24_nor_25(self) -> None:
+        assert [option.value for option in FRAME_RATE_720.options] == [
+            FPS_23_976,
+            FPS_50,
+            FPS_59_94,
+        ]
+        assert [option.key for option in FRAME_RATE_720.options] == [
+            "24000/1001",
+            "50/1",
+            "60000/1001",
+        ]
+        assert [FrameRate.parse(option.key) for option in FRAME_RATE_720.options] == [
+            option.value for option in FRAME_RATE_720.options
+        ]
+        for refused in (FPS_24, FPS_25, FPS_29_97):
+            with pytest.raises(KeyError):
+                FRAME_RATE_720.option(refused)
+
+    def test_both_choices_are_the_same_setting_of_the_project(self) -> None:
+        assert FRAME_RATE_720.field == FRAME_RATE.field == "frame_rate"
+        assert FRAME_RATE_720.title == FRAME_RATE.title
+        assert not FRAME_RATE_720.affects_size
+        assert setting("frame_rate") is FRAME_RATE  # the 1080 one stays the table's entry
+
+    def test_every_rate_of_a_720_disc_says_that_it_was_not_tried(self) -> None:
+        for option in FRAME_RATE_720.options:
+            assert "pas encore essayé sur une platine" in option.hint, option.key
+
+    def test_the_rates_of_both_formats_are_named(self) -> None:
+        assert [frame_rate_name(rate) for rate in (FPS_23_976, FPS_50, FPS_59_94)] == [
+            "23.976 i/s",
+            "50 i/s",
+            "59.94 i/s",
+        ]
+        # one of neither list is still said as it is
+        assert frame_rate_name(FPS_24) == "24 i/s"
+
+    @pytest.mark.parametrize("name", LANGUAGES)
+    def test_the_rates_of_a_720_disc_are_named_in_the_language_of_the_interface(
+        self, name: str, language: None
+    ) -> None:
+        i18n.install(name)
+        assert [frame_rate_name(rate) for rate in (FPS_23_976, FPS_50, FPS_59_94)] == [
+            "23.976 fps",
+            "50 fps",
+            "59.94 fps",
+        ]
+
+    @pytest.mark.parametrize("name", ["fr", *LANGUAGES])
+    def test_the_texts_follow_the_language_of_the_interface(
+        self, name: str, language: None
+    ) -> None:
+        i18n.install(name)
+        for each in (VIDEO_FORMAT, FRAME_RATE_720):
+            assert each.heading == tr(each.title)
+            for option in each.options:
+                assert option.name == tr(option.label)
+                assert option.tooltip == (tr(option.hint) if option.hint else "")
+
+    @pytest.mark.parametrize("name", LANGUAGES)
+    @pytest.mark.parametrize("each", [VIDEO_FORMAT, FRAME_RATE_720], ids=lambda each: each.title)
+    def test_strings_are_translated_in_every_catalog(
+        self, name: str, each: DiscSetting, language: None
+    ) -> None:
+        assert i18n.install(name) == name
+        leftover = FRENCH if name == "en" else FRENCH_ONLY
+        for what, source in texts(each):
+            shown = tr(source)
+            assert shown != source or source in NEUTRAL, f"{name}: {what} is not translated"
+            assert not leftover.search(shown), f"{name}: {what} is still French: {shown}"
+
+    @pytest.mark.parametrize("name", LANGUAGES)
+    def test_every_translation_says_that_it_is_experimental(
+        self, name: str, language: None
+    ) -> None:
+        i18n.install(name)
+        said = {
+            "en": "xperimental",
+            "de": "xperimentell",
+            "es": "xperimental",
+            "it": "perimentale",
+        }[name]
+        assert said in VIDEO_FORMAT.option(VideoFormat.HD_720).name
+        assert said in VIDEO_FORMAT.option(VideoFormat.HD_720).tooltip
+        assert said not in VIDEO_FORMAT.option(VideoFormat.HD_1080).name
+
+    def test_the_english_names(self, language: None) -> None:
+        i18n.install("en")
+        assert tr(VIDEO_FORMAT.title) == "Video format"
+        assert [tr(option.label) for option in VIDEO_FORMAT.options] == [
+            "1080 (1920 × 1080)",
+            "720p (1280 × 720), experimental",
+        ]
+        assert [tr(option.label) for option in FRAME_RATE_720.options] == [
+            "23.976 fps",
+            "50 fps",
+            "59.94 fps",
         ]
 
 

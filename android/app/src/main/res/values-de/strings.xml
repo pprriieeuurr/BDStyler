@@ -198,6 +198,7 @@
     <string name="disc_volume_label">Datenträgerbezeichnung</string>
     <string name="disc_type">Disc-Typ</string>
     <string name="disc_quality">Videoqualität</string>
+    <string name="disc_video_format">Videoformat</string>
     <string name="disc_rate">Bildrate</string>
     <string name="disc_subtitle_size">Untertitelgröße</string>
     <string name="disc_subtitle_color">Untertitelfarbe</string>

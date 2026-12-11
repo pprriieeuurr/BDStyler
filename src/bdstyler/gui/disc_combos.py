@@ -1,6 +1,7 @@
 """The lists of the choices of the disc, as widgets (the tables are in
-:mod:`bdstyler.core.disc_choices`): the combo of a setting, and the row of the frame rate of the
-disc, which also says what suits the videos of the project.
+:mod:`bdstyler.core.disc_choices`): the combo of a setting, the row of the video format of the
+disc, which says what a 720p disc is not, and the row of its frame rate, which also says what
+suits the videos of the project and offers the rates of the format.
 
 Neither changes the project: they show what they are told and say what the user chose (``chosen``),
 and the Compile dialog makes the choice a step that can be undone.
@@ -20,16 +21,18 @@ from PySide6.QtWidgets import (
 )
 
 from bdstyler.core.disc_choices import (
-    FRAME_RATE,
+    VIDEO_FORMAT,
     DiscSetting,
     DiscValue,
     frame_rate_key,
     frame_rate_name,
+    frame_rate_setting,
 )
+from bdstyler.gui.qt_utils import WrappedLabel
 from bdstyler.i18n import tr
-from bdstyler.models import FrameRate
+from bdstyler.models import FrameRate, VideoFormat
 
-__all__ = ["RateChoice", "option_combo"]
+__all__ = ["FormatChoice", "RateChoice", "option_combo"]
 
 
 def _fill(combo: QComboBox, setting: DiscSetting) -> None:
@@ -50,9 +53,46 @@ def option_combo(setting: DiscSetting, current: DiscValue) -> QComboBox:
     return combo
 
 
+class FormatChoice(QWidget):
+    """The video format of the disc: its list, and under it, for 720p, what that format is and
+    is not (it is EXPERIMENTAL: no player has been tried with it).
+    """
+
+    #: The user chose this format (a ``VideoFormat``).
+    chosen = Signal(object)
+
+    def __init__(self, current: VideoFormat, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.combo = option_combo(VIDEO_FORMAT, current)
+        layout.addWidget(self.combo)
+        self.setFocusProxy(self.combo)  # the label of the row names the list
+        self.note = WrappedLabel(
+            tr(
+                "Expérimental, pas encore essayé sur une platine. Films et menus en 1280 × 720 "
+                "progressif ; ni 1080i natif, ni copie sans ré-encodage."
+            )
+        )
+        layout.addWidget(self.note)
+        self.show_format(current)
+        self.combo.currentIndexChanged.connect(self._picked)
+
+    def show_format(self, video_format: VideoFormat) -> None:
+        """Shows ``video_format`` as the format chosen. Asks for nothing."""
+        with QSignalBlocker(self.combo):
+            self.combo.setCurrentIndex(self.combo.findData(video_format.value))
+        self.combo.setToolTip(self.combo.currentData(Qt.ItemDataRole.ToolTipRole) or "")
+        self.note.setVisible(video_format is VideoFormat.HD_720)
+
+    def _picked(self) -> None:
+        self.chosen.emit(VideoFormat(self.combo.currentData()))
+
+
 class RateChoice(QWidget):
-    """The frame rate of the disc: its list, and under it, when the videos of the project suit
-    another rate than the one chosen, that rate and a button to take it.
+    """The frame rate of the disc: its list (the rates of the video format of the disc), and
+    under it, when the videos of the project suit another rate than the one chosen, that rate and
+    a button to take it.
 
     A rate that a disc cannot have (a project file written by hand, or by an older Android
     application) is the first item of the list, shown as not supported and impossible to choose
@@ -63,21 +103,19 @@ class RateChoice(QWidget):
     chosen = Signal(object)
 
     def __init__(
-        self, current: FrameRate, suggestion: FrameRate | None, parent: QWidget | None = None
+        self,
+        current: FrameRate,
+        suggestion: FrameRate | None,
+        video_format: VideoFormat = VideoFormat.HD_1080,
+        parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self._rates = {
-            option.key: option.value
-            for option in FRAME_RATE.options
-            if isinstance(option.value, FrameRate)
-        }
+        self._rates: dict[str, FrameRate] = {}
         self._suggestion: FrameRate | None = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self.combo = QComboBox()
-        _fill(self.combo, FRAME_RATE)
-        if self.combo.findData(frame_rate_key(current)) < 0:
-            self._insert_unsupported(current)
+        self._fill_rates(video_format, current)
         layout.addWidget(self.combo)
         self.setFocusProxy(self.combo)  # the label of the row names the list
 
@@ -94,6 +132,31 @@ class RateChoice(QWidget):
         self.show_rate(current, suggestion)
         self.combo.currentIndexChanged.connect(self._picked)
         self.suggestion_button.clicked.connect(self._take_suggestion)
+
+    def _fill_rates(self, video_format: VideoFormat, current: FrameRate) -> None:
+        """The list of the rates that a disc of ``video_format`` can have, and ``current`` first
+        if it is not one of them.
+        """
+        choice = frame_rate_setting(video_format)
+        self._rates = {
+            option.key: option.value
+            for option in choice.options
+            if isinstance(option.value, FrameRate)
+        }
+        with QSignalBlocker(self.combo):
+            self.combo.clear()
+            _fill(self.combo, choice)
+            if self.combo.findData(frame_rate_key(current)) < 0:
+                self._insert_unsupported(current)
+
+    def show_format(
+        self, video_format: VideoFormat, current: FrameRate, suggestion: FrameRate | None
+    ) -> None:
+        """Shows the rates of ``video_format`` (the list is built again) with ``current`` chosen
+        and ``suggestion`` offered, as :meth:`show_rate`. Asks for nothing.
+        """
+        self._fill_rates(video_format, current)
+        self.show_rate(current, suggestion)
 
     def _insert_unsupported(self, rate: FrameRate) -> None:
         self.combo.insertItem(
@@ -133,7 +196,8 @@ class RateChoice(QWidget):
             self.suggestion_button.setText(tr("Utiliser {rate}").format(rate=name))
             note = tr(
                 "La cadence la plus proche de celle de la plupart de vos vidéos (au prorata de "
-                "leur durée) ; BDStyler ne change jamais la cadence du disque tout seul"
+                "leur durée) ; BDStyler ne la change jamais tout seul, sauf quand vous changez "
+                "le format vidéo du disque"
             )
             self.suggestion_label.setToolTip(note)
             self.suggestion_button.setToolTip(note)

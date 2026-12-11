@@ -53,7 +53,7 @@ from bdstyler.models import (
 from bdstyler.tasks import OperationCancelled, TaskContext
 
 if TYPE_CHECKING:
-    from conftest import FakeDetection, FakeFrames, PickerAnswers
+    from conftest import FakeDetection, FakeFrames, MenuSizeRow, PickerAnswers
 
 T = TypeVar("T")
 
@@ -616,9 +616,9 @@ class TestPropertiesPanel:
         default_box.setChecked(False)
         assert window.document.project.menus[0].default_button_id is None
 
-    def test_a_720p_menu_is_flagged_until_it_goes_back_to_1080(self, window: MainWindow) -> None:
-        from PySide6.QtWidgets import QComboBox, QLabel
-
+    def test_a_720p_menu_is_flagged_until_it_is_converted_to_the_disc(
+        self, window: MainWindow, menu_size_row: Callable[..., MenuSizeRow]
+    ) -> None:
         from bdstyler.models import MenuResolution
 
         scene = window.current_scene()
@@ -627,28 +627,46 @@ class TestPropertiesPanel:
         panel, doc = window._props, window.document
         menu = doc.project.menus[0]
 
-        def resolution() -> tuple[list[str], int, bool]:
-            combos = panel.findChildren(QComboBox)
-            combo = next(c for c in combos if c.count() and c.itemText(0) == "1920 × 1080")
-            flagged = any(
-                label.text().startswith("Ce menu ne pourra pas être gravé") and not label.isHidden()
-                for label in panel.findChildren(QLabel)
-            )
-            texts = [combo.itemText(i) for i in range(combo.count())]
-            return texts, combo.currentIndex(), flagged
-
-        assert resolution() == (["1920 × 1080"], 0, False)  # 720p is no longer offered
+        row = menu_size_row(panel)
+        assert (row.size, row.flagged) == ("1920 × 1080 (celle du disque)", False)
         doc.apply_menu_field(menu.id, "resolution", MenuResolution.HD_720)  # an existing project
-        assert resolution() == (["1920 × 1080", "1280 × 720 (non gravable)"], 1, True)
+        row = menu_size_row(panel)
+        assert (row.size, row.flagged) == ("1280 × 720", True)
+        assert "le disque 1920 × 1080" in row.note and "converti" in row.note
+        assert row.convert.isEnabled()
 
-        combo = next(c for c in panel.findChildren(QComboBox) if c.count() == 2)
-        combo.setCurrentIndex(0)
-        combo.activated.emit(0)
+        count = doc.undo_stack.count()
+        row.convert.click()  # the one way out: the menu takes the size of the disc
         assert menu.resolution is MenuResolution.HD_1080
-        assert resolution() == (["1920 × 1080"], 0, False)
+        assert doc.undo_stack.count() == count + 1  # whatever it moved, one step
+        row = menu_size_row(panel)
+        assert (row.size, row.flagged) == ("1920 × 1080 (celle du disque)", False)
+
         doc.undo_stack.undo()
         assert menu.resolution is MenuResolution.HD_720
-        assert resolution() == (["1920 × 1080", "1280 × 720 (non gravable)"], 1, True)
+        row = menu_size_row(panel)
+        assert (row.size, row.flagged) == ("1280 × 720", True)
+
+    def test_the_menus_of_a_720_disc_are_720_and_a_1080_one_is_flagged(
+        self, window: MainWindow, menu_size_row: Callable[..., MenuSizeRow]
+    ) -> None:
+        from bdstyler.models import MenuResolution, VideoFormat
+
+        scene = window.current_scene()
+        assert scene is not None
+        scene.clearSelection()
+        panel, doc = window._props, window.document
+        menu = doc.project.menus[0]
+        doc.project.disc.video_format = VideoFormat.HD_720  # what the Compile window now chooses
+
+        doc.apply_menu_field(menu.id, "resolution", MenuResolution.HD_720)
+        row = menu_size_row(panel)
+        assert (row.size, row.flagged) == ("1280 × 720 (celle du disque)", False)  # nothing to say
+        doc.apply_menu_field(menu.id, "resolution", MenuResolution.HD_1080)
+        row = menu_size_row(panel)
+        assert (row.size, row.flagged) == ("1920 × 1080", True)
+        assert "le disque 1280 × 720" in row.note  # what the disc asks for
+        assert row.note.count("1920") == 1
 
     def test_background_rows_follow_the_type_chosen_in_the_panel(self, window: MainWindow) -> None:
         from PySide6.QtWidgets import QComboBox, QFormLayout, QGroupBox, QLabel

@@ -69,6 +69,7 @@ from bdstyler.models import (
     Project,
     SubtitleColor,
     SubtitleSize,
+    VideoFormat,
     VideoQuality,
 )
 from bdstyler.subtitles import Block, Picture, SubtitleError, SubtitleStyle, read_srt, screens
@@ -665,17 +666,37 @@ def capacity_caution(size_bound: int, plan: DiscPlan) -> str:
 # --------------------------------------------------------------------------- #
 #: Height of the letters (pixels of a 1080-line picture: 4, 5 and 6 % of it) and their color.
 _SUBTITLE_SIZES = {SubtitleSize.SMALL: 43, SubtitleSize.NORMAL: 54, SubtitleSize.LARGE: 65}
+#: The same on a 720-line picture (EXPERIMENTAL): two thirds of each, so that the letters take the
+#: same share of the height of the picture.
+_SUBTITLE_SIZES_720 = {SubtitleSize.SMALL: 29, SubtitleSize.NORMAL: 36, SubtitleSize.LARGE: 43}
+#: The margins of the text (bottom, top, side) on a 720-line picture: two thirds of the 72, 72 and
+#: 96 pixels of the 1080 one, which are the defaults of :class:`~bdstyler.subtitles.SubtitleStyle`.
+_SUBTITLE_MARGINS_720 = (48, 48, 64)
 _SUBTITLE_COLORS = {SubtitleColor.WHITE: "#FFFFFF", SubtitleColor.YELLOW: "#FFE600"}
 
 
 def subtitle_style(disc: DiscSettings) -> SubtitleStyle:
     """Look of the subtitles drawn from a text, as the project asks for it: the height of the
-    letters, their outline in proportion (an eighteenth of it), and their color.
+    letters, their outline in proportion (an eighteenth of it), and their color; drawn for the
+    picture of the video format of the disc, 1920 × 1080 or 1280 × 720.
     """
+    fill = _SUBTITLE_COLORS[disc.subtitle_color]
+    if disc.video_format is VideoFormat.HD_720:
+        size = _SUBTITLE_SIZES_720[disc.subtitle_size]
+        bottom, top, side = _SUBTITLE_MARGINS_720
+        width, height = disc.video_format.size
+        return SubtitleStyle(
+            size_px=size,
+            outline_px=size / 18,
+            margin_bottom=bottom,
+            margin_top=top,
+            margin_side=side,
+            fill=fill,
+            frame_width=width,
+            frame_height=height,
+        )
     size = _SUBTITLE_SIZES[disc.subtitle_size]
-    return SubtitleStyle(
-        size_px=size, outline_px=size / 18, fill=_SUBTITLE_COLORS[disc.subtitle_color]
-    )
+    return SubtitleStyle(size_px=size, outline_px=size / 18, fill=fill)
 
 
 @dataclass(slots=True)

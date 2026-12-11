@@ -28,6 +28,9 @@ Everything else is handled as ``Deinterlace.AUTO`` does (deinterlaced if the ana
 video is interlaced, left as it is otherwise), and the plan says why
 (:func:`field_coding_problems`).
 
+A disc of the 720 video format (EXPERIMENTAL) is always progressive: it has no fields to keep or
+to build, and every function here that judges a title or a disc takes ``video_format`` to say so.
+
 No Qt and no ``bdmvkit`` here, as the plan that reads this module.
 """
 
@@ -43,6 +46,7 @@ from bdstyler.models import (
     FrameRate,
     ScanType,
     Title,
+    VideoFormat,
     VideoStreamInfo,
 )
 
@@ -73,12 +77,15 @@ _CHROMA_420 = ("yuv420p", "yuvj420p")
 DISC_INTERLACED = "disc.frame_rate_interlaced"
 
 
-def disc_note(disc_rate: FrameRate) -> tuple[str, str] | None:
+def disc_note(
+    disc_rate: FrameRate, video_format: VideoFormat = VideoFormat.HD_1080
+) -> tuple[str, str] | None:
     """The warning (code, text) about a disc at ``disc_rate`` that is declared as 1080i (every
     title of it, with fields or not: see the module), EXPERIMENTAL; ``None``: the disc is at
-    23.976, which is progressive, the rate that discs have been played at.
+    23.976, which is progressive, the rate that discs have been played at, or it is a 720 disc,
+    which is progressive at every rate it has.
     """
-    if disc_rate not in FIELD_RATES:
+    if video_format is VideoFormat.HD_720 or disc_rate not in FIELD_RATES:
         return None
     return DISC_INTERLACED, tr(
         "Disque à {rate} i/s : le format le déclare en 1080i (les images entières sont signalées "
@@ -91,13 +98,19 @@ def first_field_name(order: FieldOrder) -> str:
     return tr("la trame du haut") if order is FieldOrder.TFF else tr("la trame du bas")
 
 
-def field_coding_problems(title: Title, disc_rate: FrameRate | None) -> list[str]:
+def field_coding_problems(
+    title: Title, disc_rate: FrameRate | None, video_format: VideoFormat = VideoFormat.HD_1080
+) -> list[str]:
     """Why the fields of ``title`` cannot be kept or built on a disc at ``disc_rate`` (``None``:
     left out, what only the disc decides is not judged, except for a progressive video, whose
     fields depend on the disc entirely): one short French reason for each condition that fails
     (see the module; the route is the one of the analysis). Empty: they can, as far as the
     analysis sees. The choice of the title is not read: this only judges the video.
+
+    On a 720 disc nothing can: the one reason is the format itself, whatever the video.
     """
+    if video_format is VideoFormat.HD_720:
+        return [tr("disque 720p : le 1080i natif n'existe qu'à 25 ou 29.97 i/s sur un disque 1080")]
     reasons: list[str] = []
     if disc_rate is not None and disc_rate not in FIELD_RATES:
         reasons.append(
@@ -182,13 +195,17 @@ def _unknown_rate(disc_rate: FrameRate) -> str:
     )
 
 
-def field_coding_for(title: Title, disc_rate: FrameRate | None) -> FieldOrder | None:
+def field_coding_for(
+    title: Title, disc_rate: FrameRate | None, video_format: VideoFormat = VideoFormat.HD_1080
+) -> FieldOrder | None:
     """The order of the fields to write for ``title`` on a disc at ``disc_rate``: the one of its
     video when the title asks for ``FIELDS`` and :func:`field_coding_problems` finds nothing
     against it, :data:`BUILT_ORDER` for fields built from a progressive video; ``None``: the
     video is not coded with fields.
     """
-    if title.deinterlace is not Deinterlace.FIELDS or field_coding_problems(title, disc_rate):
+    if title.deinterlace is not Deinterlace.FIELDS or field_coding_problems(
+        title, disc_rate, video_format
+    ):
         return None
     video = title.media.video if title.media is not None else None
     if video is None:
@@ -196,7 +213,9 @@ def field_coding_for(title: Title, disc_rate: FrameRate | None) -> FieldOrder | 
     return video.field_order if video.scan_type is ScanType.INTERLACED else BUILT_ORDER
 
 
-def fields_built(title: Title, disc_rate: FrameRate | None) -> bool:
+def fields_built(
+    title: Title, disc_rate: FrameRate | None, video_format: VideoFormat = VideoFormat.HD_1080
+) -> bool:
     """Whether the fields of ``title`` are built from the pictures of a progressive video
     (:func:`field_coding_for` finds an order for a video that is not interlaced) rather than
     kept from an interlaced one.
@@ -205,5 +224,5 @@ def fields_built(title: Title, disc_rate: FrameRate | None) -> bool:
     return (
         video is not None
         and video.scan_type is not ScanType.INTERLACED
-        and field_coding_for(title, disc_rate) is not None
+        and field_coding_for(title, disc_rate, video_format) is not None
     )

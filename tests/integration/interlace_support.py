@@ -17,6 +17,7 @@ from typing import NamedTuple
 from bdstyler.bdmv import WriteOptions, compile_project
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.plan import STOP, Destination, DiscPlan
+from bdstyler.core.video_format import apply_video_format
 from bdstyler.diagnostics import bdparse
 from bdstyler.encoders.ffprobe import probe_media
 from bdstyler.models import (
@@ -28,6 +29,7 @@ from bdstyler.models import (
     Project,
     Rect,
     Title,
+    VideoFormat,
     VideoQuality,
 )
 
@@ -168,13 +170,18 @@ def write_disc(
     draft: bool = True,
     quality: VideoQuality = VideoQuality.STANDARD,
     forget_average: bool = False,
+    video_format: VideoFormat = VideoFormat.HD_1080,
 ) -> tuple[DiscPlan, Path]:
     """Writes a disc at ``rate`` with a movie for each source (a name, the file, the choice of
     its deinterlacing), in the draft preset by default; returns its plan and its folder. The
     clip of the n-th movie is ``BDMV/STREAM/0000n.m2ts``. ``forget_average``: the analysis of each
     video loses its average frame rate, as a project analysed by release 1.1 has it.
+    ``video_format``: the format of the disc (EXPERIMENTAL for 720), made as the application makes
+    it, before the rate is set.
     """
     project = Project.new("Désentrelacement")
+    if video_format is not VideoFormat.HD_1080:
+        apply_video_format(project, video_format)
     project.disc.frame_rate = rate
     project.disc.video_quality = quality
     for name, (source, mode) in sources.items():

@@ -135,6 +135,24 @@ disc is one experiment at a time): the tool refuses them. Make it a disc of its 
 (`--out out\qualification-25`, `--out out\qualification-2997`). Run it without `--draft`: the draft encoding
 is not High 4.1, and each of the four clips then fails the check that says so, as on any `--draft` disc.
 
+`--video-format 720` makes **the same disc as a 720p disc at 50 pictures a second** (experimental: **not tried on
+a player yet**; the discs that a player has played are all 1080p at 23.976). The project is the usual one — the
+movie, the bonus, three menus, the same buttons, tracks, chapters and subtitles — with its menus converted to
+1280×720 the way the editor converts them (the disc format of the project is 720p and its rate is 50), and the
+tool makes its media at that size and rate: the movie and the bonus are 1280×720 progressive videos at 50 pictures
+a second, the subtitles that BDStyler draws are drawn for a 1280×720 picture, and the German track (a PGS track of
+the video, kept as it is) is one of 1280×720. The movie also carries, in the lower part of its picture, a black
+lane that a white bar crosses at a steady speed (480 px a second: 9.6 px between two pictures), the test that
+each of the 50 pictures a second is a new one. The software checks read every clip back with ffprobe and the SPS
+(1280×720, 50 pictures a second, whole pictures, High 4.1), find the bar at a new place at every picture and never
+going back, read the size of the picture of the French subtitles, and read what `index.bdmv`, the CLPI, the
+PlayLists and the IG stream of each menu declare with the parsers of `bdstyler.diagnostics` (video format 5, rate
+code 6, an IG plane of 1280×720); the others are those of every disc, the judges of `bdstyler.diagnostics`
+included. The sheet adds checklist L (§3). `--video-format 720` does not go with `--copy` (a 720p video cannot be
+copied yet), `--music`, `--interlaced`, `--fields` nor `--cadence` (a 720p disc has no 1080i and no 25 or 29.97
+frames per second): the tool refuses them. Make it a disc of its own (`--out out\qualification-720`), and run it
+without `--draft`. The checks cannot say that a player plays it: nothing has been tried on one.
+
 ## 2. Burning
 
 * From BDStyler, on a blank **BD-R** or on a **BD-RE** (rewritable: it can be reused for the next trials):
@@ -241,7 +259,8 @@ disc), fill in "Player, disc and burning", then each test: **OK**, **KO** or
 from carrying on: move on to the next one.
 
 Then send the sheet back: through the "What it tests" column, each **KO** points to a specific part of the
-pipeline (and therefore to a fix).
+pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
+after the grid, G to L: **L** is the one of a 720p disc (`--video-format 720`, not tried on a player yet).
 
 <!-- grille -->
 ## Test checklist
@@ -279,7 +298,9 @@ button per chapter and "Retour au menu" (back to the menu). Languages menu: "Sou
 audio 2 seul" (movie, audio 2 only), "Retour au menu". Selected button: blue background, yellow frame;
 activated: orange. On a disc made with `--interlaced` or `--fields`, "Langues (essais)" also has
 "Source entrelacée" (interlaced source), the title of section I or J; on a disc made with `--cadence`, it also
-has "Cadence double : images supprimées" and "Cadence double : trames (1080i)", the titles of section K.
+has "Cadence double : images supprimées" and "Cadence double : trames (1080i)", the titles of section K. On a
+disc made with `--video-format 720`, everything above stands, the whole disc is 1280×720 at 50 pictures a
+second, and the movie also shows a white bar crossing a black lane in the lower part of the picture (section L).
 
 ### A. Recognition and startup
 
@@ -455,6 +476,31 @@ is not what the table expects.
 | K7 | Let each title end (3:05) | The "Langues (essais)" menu shows up, after about the same delay as K6; both buttons are still there. Then "Lire le film": the movie starts and plays as on any other disc at that rate | end of title → another menu; titles at twice the source rate next to titles at the rate of the disc. Not tried on a player yet | | |
 <!-- /cadence -->
 
+<!-- 720p -->
+### L. 720p disc (discs made with `--video-format 720` only)
+
+On these discs the whole disc is **1280×720 at 50 pictures a second** (experimental: **not tried on a player yet**;
+the discs that a player has played are all 1080p at 23.976): the menus, the movie, the bonus and the subtitles that
+BDStyler draws are 1280×720, and the index, the PlayLists and the clips declare 720p at 50 (video format 5, rate
+code 6). The titles, tracks, chapters and subtitles are those of the landmarks above, so sections A to F apply as
+they are; this section adds what is specific to 720p. In the lower part of the movie's picture a white bar crosses a
+black lane from left to right at a steady speed (about 480 px a second: 9.6 px, a new position, at each of the 50
+pictures a second). The line to judge is **a menu that shows and navigates as the 1080 disc's does, a bar that
+crosses smoothly, subtitles in the right place**. Note what you see even where it is not what the table expects:
+nothing of this has been tried on a player.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| L1 | Insert the disc, wait for the main menu, "Lire le film" for 20 s | The disc starts like any other: menu, movie, no error message, no black screen. If the player or the TV shows the video format, it says 720p50 | the index, the PlayLists and the clips declare video format 5 (1280×720 progressive) at rate code 6 (50 pictures a second). Not tried on a player yet | | |
+| L2 | Look at the main menu for 10 s | The menu fills the screen, with no border and no zoom: buttons sharp and where they are drawn, "Lire le film" selected, the text readable, nothing cut at the edges | an IG plane of 1280×720 holding the buttons of the converted menu; whether the player draws a 720p menu. Not tried on a player yet | | |
+| L3 | "Lire le film", watch the bar cross the picture for 30 s | The bar crosses the lane **smoothly**, at 50 pictures a second: straight edges, no judder, no doubling, no teeth, no freeze; the 440 Hz tone is continuous | a progressive 1280×720 clip at 50 (H.264 High 4.1, bluray-compat, the recipe of the 1080 discs); each picture is a new one, as the software check measures. Not tried on a player yet | | |
+| L4 | Compare with the 1080 qualification disc on the same player and TV | The movie fills the screen as much as the 1080 one does (no zoom, no black border); say how the TV or the player scales the 720p picture, and whether the picture is as sharp | whether the player or the TV scales a 720p picture itself, and the output setting of the player (auto, 720p, 1080p). Not tried on a player yet | | |
+| L5 | Subtitle key → track 1 "French", then C8 and C9 on the first minute of the movie | Each "FR n° k — prévu à m:ss" appears at the time burned in and in the lower part of the picture, at the same relative height and size as on the 1080 disc, the outline visible; the special cases (italics, top of the picture, two lines, overlap, accents) are as in C9 | PGS compositions of 1280×720 drawn by BDStyler for that frame (letters 29, 36 or 43 px, 2/3 of the 1080 ones), on a 720p clip. Not tried on a player yet | | |
+| L6 | Subtitles → track 3 "German" | "DE Nr. k — erwartet um m:ss" on time, in the same place as the French ones | a PGS track of the video of 1280×720, the size of the disc, kept as it is and written again with the timestamps of the decoder model (`bdmv/pgs.py`). Not tried on a player yet | | |
+| L7 | B1 to B4, "Chapitres" → "Chapitre 3 · 2:00", then let the movie run to its end (C14) | The buttons move as in section B, the movie starts at about 2:00, and at 4:00 the main menu is back | navigation commands, chapter marks and end action of a 720p disc. Not tried on a player yet | | |
+| L8 | Say which player, which TV and which output setting (auto, 720p, 1080p) you used and what the screen reported; note any change of the screen mode between a menu and a title, and how many seconds the screen stays black | free text | the whole disc is one format, so no change of mode is expected between the menu and a title: a long black would be the player's, say which player it is; a TV that cannot show 50 Hz is another answer. Not tried on a player yet | | |
+<!-- /720p -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -501,6 +547,16 @@ is not what the table expects.
   offered: nothing says a player changes mode between a menu and a title without a black screen. Until
   K1 to K7 pass on a player, 25 and 29.97 frames per second, the dropping of a picture in two and the fields
   built stay experimental.
+* **L1 to L8** (`--video-format 720` disc): a disc that does not start, shows no picture or no menu points at what
+  it declares (`index.bdmv`, the CLPI and the PlayLists say 720p at 50, video format 5 and rate code 6 — the
+  software check reads them back) before the streams. The streams are `bdmv/disc_720.py` (the x264 arguments, the
+  fit to 1280×720 and the clips of the menus, written as the 1080 ones are but at that size), the plane of the
+  menus is the IG stream's size (`igs.ig_stream(size=...)`), and when a rate is converted `bdmv/rate_conversion.py`.
+  **L2**: a menu that is cut or shifted points at the size of the IG plane and at the conversion of the menu
+  (`core/menu_scaling.py`) before the player. **L3**: a bar that judders as at 25 pictures a second means the player
+  or the TV shows 25 or 30 pictures a second whatever the stream says: say which one. **L5**, **L6**: the
+  subtitles are drawn for 1280×720 (`core/pipeline.py`, `subtitle_style`). **L8** is the one that says what a
+  player does with a 720p disc. Until L1 to L8 pass on a player, 720p discs stay experimental.
 * **I1, I2** (`--interlaced` disc): teeth on the edges of the bar mean that the picture holds two fields
   of different times. The software check on the clip (`idet`) says before burning that it does not, so
   suspect what the player does with the picture (compare with the other titles of the disc, which are

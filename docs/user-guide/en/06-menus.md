@@ -21,9 +21,15 @@ extras… Buttons lead from one to the other.
 Click an empty part of the menu (or press **Esc**): the **Properties** pane shows the menu itself.
 
 * **Name**: the name of the menu in BDStyler. The viewer does not see it.
-* **Resolution**: **1920 × 1080**, the size of every Blu-ray menu that BDStyler burns. A project made
-  with an old version of BDStyler may have 1280 × 720 menus: they open, but cannot be burned. Choose
-  1920 × 1080 for them, then rearrange their items.
+* **Resolution**: the size of the menu, which is **the size of the disc**: 1920 × 1080 on a normal disc,
+  1280 × 720 on a **720p disc** (an experimental format, never tried on a player: see
+  [Making the disc](09-making-the-disc.md)). It is shown, not chosen. A menu of the other size (a
+  project made for another disc, or with an old version of BDStyler) says so in red under the size,
+  and cannot be burned until it is converted: press **Convert to the disc format**. The menu takes the
+  size of the disc, and its items, their text, their borders and your guides are moved and resized in the
+  same proportion, in one step for **Ctrl+Z**. A 1280 × 720 menu converted to 1920 × 1080 and back can
+  end up a pixel off here and there; **Ctrl+Z** is the exact way back. Changing the video format of
+  the disc converts all its menus at once.
 * **Default button**: the button highlighted when the menu appears; **(first button)** means the first
   button of the menu.
 * **Background** and **Music**: see below.
@@ -88,7 +94,8 @@ the right.
 
 The **Geometry** group of the properties gives the position (**X**, **Y**: the top left corner, in
 pixels, from the top left corner of the menu) and the size (**Width**, **Height**) of the item. Type the
-numbers for an exact layout. The menu measures 1920 × 1080 pixels.
+numbers for an exact layout. The menu measures 1920 × 1080 pixels (1280 × 720 on a 720p disc: the
+size of the menu is the size of the disc).
 
 ### Visible and locked
 

@@ -3,6 +3,7 @@
 Version 1.1 reads a title with the fields it knows and writes only those: a file that holds
 ``"deinterlace": "off"`` would come back without it. Hence the new schema, so that 1.1 refuses
 such a file instead (the one bump of release 1.3: the fields its other issues add reuse it).
+The video format of the disc (``disc.video_format``) is one of them: optional, 1080 without it.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ from bdstyler.core.project_io import (
 )
 from bdstyler.core.templates import get_template
 from bdstyler.core.user_templates import TemplateError, read_template, write_template
-from bdstyler.models import Deinterlace, Project, Title, to_jsonable
+from bdstyler.models import Deinterlace, MenuResolution, Project, Title, VideoFormat, to_jsonable
 
 
 def as_schema_4(project: Project) -> dict[str, Any]:
@@ -135,6 +136,87 @@ class TestNewerFiles:
         assert "jusqu'au schéma 5" in str(refused.value)
 
 
+def as_schema_4_with_the_old_key(project: Project) -> dict[str, Any]:
+    """What version 1.1 wrote of the disc: its menu size, and no video format."""
+    data = as_schema_4(project)
+    disc = data["project"]["disc"]
+    disc["menu_resolution"] = project.disc.menu_resolution.value
+    disc.pop("video_format", None)
+    return data
+
+
+class TestTheVideoFormat:
+    """``disc.video_format``: part of schema 5, optional, 1080 when absent (no bump)."""
+
+    def test_no_new_schema_and_no_new_migration(self) -> None:
+        assert Project.SCHEMA_VERSION == 5
+        assert set(project_io._MIGRATIONS) == {1, 2, 3, 4}
+
+    def test_a_schema_4_file_is_a_1080_disc(self, sample_project: Project, tmp_path: Path) -> None:
+        data = as_schema_4_with_the_old_key(sample_project)
+        assert "video_format" not in data["project"]["disc"]
+        loaded = load_project(written(data, tmp_path / "v1_1.bdstyler"))
+        assert loaded.disc.video_format is VideoFormat.HD_1080
+        assert loaded.disc.menu_resolution is MenuResolution.HD_1080
+        assert loaded.disc == sample_project.disc  # (the paths of the titles follow the file)
+        assert [menu.resolution for menu in loaded.menus] == [MenuResolution.HD_1080] * len(
+            sample_project.menus
+        )
+
+    def test_a_schema_5_file_without_the_key_is_a_1080_disc(self, sample_project: Project) -> None:
+        """A file of 1.2 written before the format existed, or by hand."""
+        data = project_to_dict(sample_project)
+        del data["project"]["disc"]["video_format"]
+        assert data["schema_version"] == 5
+        assert project_from_dict(data) == sample_project
+
+    def test_a_schema_4_file_is_saved_again_as_schema_5_with_the_format_and_without_the_old_key(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        path = written(as_schema_4_with_the_old_key(sample_project), tmp_path / "v1_1.bdstyler")
+        save_project(load_project(path), path)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert data["schema_version"] == 5
+        assert data["project"]["disc"]["video_format"] == "1080"
+        assert "menu_resolution" not in data["project"]["disc"]
+
+    def test_a_720_disc_is_saved_with_its_format_and_read_back(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        sample_project.disc.video_format = VideoFormat.HD_720
+        path = tmp_path / "p.bdstyler"
+        save_project(sample_project, path)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert data["schema_version"] == 5  # the same schema: it is a field of 1.2
+        assert data["project"]["disc"]["video_format"] == "720"
+        assert load_project(path).disc.video_format is VideoFormat.HD_720
+        save_project(load_project(path), path)  # and again: the file does not change
+        assert json.loads(path.read_text(encoding="utf-8")) == data
+
+    def test_a_1080_disc_says_it_too(self, sample_project: Project) -> None:
+        # written, so that a file says what its disc is without a reader having to know the default
+        assert project_to_dict(sample_project)["project"]["disc"]["video_format"] == "1080"
+
+    def test_a_wrong_value_is_reported_with_its_place(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        data = project_to_dict(sample_project)
+        data["project"]["disc"]["video_format"] = "1080p"
+        with pytest.raises(ProjectFormatError, match=re.escape("disc.video_format")):
+            load_project(written(data, tmp_path / "x.bdstyler"))
+
+    def test_the_only_change_to_the_envelope_of_a_1080_project_is_the_key(
+        self, sample_project: Project
+    ) -> None:
+        """What 1.1 wrote of a 1080 disc is what 1.2 writes, but for the format and the size."""
+        old = as_schema_4_with_the_old_key(sample_project)["project"]["disc"]
+        new = project_to_dict(sample_project)["project"]["disc"]
+        assert {key: value for key, value in old.items() if key != "menu_resolution"} == {
+            key: value for key, value in new.items() if key != "video_format"
+        }
+        assert old["menu_resolution"] == "1920x1080" and new["video_format"] == "1080"
+
+
 def rewritten(path: Path, **replaced: Any) -> Path:
     """The template ``path`` with some keys of its ``template.json`` replaced (a copy)."""
     target = path.with_name("changed.bdtemplate")
@@ -175,3 +257,12 @@ class TestTemplates:
         kept = read_template(path).project
         assert [title.name for title in kept.titles] == ["Film"]
         assert [title.deinterlace for title in kept.titles] == [Deinterlace.AUTO]
+
+    def test_a_template_keeps_the_format_of_its_disc(self, movie: Project, tmp_path: Path) -> None:
+        movie.disc.video_format = VideoFormat.HD_720
+        path = tmp_path / "t.bdtemplate"
+        write_template(path, movie, "Mon modèle")
+        with zipfile.ZipFile(path) as archive:
+            written_disc = json.loads(archive.read("template.json"))["project"]["disc"]
+        assert written_disc["video_format"] == "720"
+        assert read_template(path).project.disc.video_format is VideoFormat.HD_720

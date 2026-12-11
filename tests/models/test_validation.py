@@ -19,6 +19,7 @@ from bdstyler.models import (
     Severity,
     TextElement,
     Title,
+    VideoFormat,
     validate_project,
 )
 
@@ -120,7 +121,7 @@ def mutate_chapter_beyond(project: Project) -> None:
         (mutate_top_menu, "project.top_menu_missing"),
         (mutate_chapter_duplicate, "title.chapters_duplicate"),
         (mutate_chapter_beyond, "title.chapter_beyond_duration"),
-        (mutate_menu_720, "menu.resolution_unsupported"),
+        (mutate_menu_720, "menu.resolution_mismatch"),
     ],
 )
 def test_detects_errors(
@@ -162,17 +163,68 @@ def test_a_title_without_its_video_yet_takes_any_chapter_button(
     ]
 
 
-def test_a_720p_menu_says_how_to_burn_it(sample_project: Project) -> None:
+def test_a_menu_of_the_other_size_says_what_to_do(sample_project: Project) -> None:
     mutate_menu_720(sample_project)
     menu = sample_project.menus[1]
-    found = [i for i in validate_project(sample_project) if i.code == "menu.resolution_unsupported"]
-    assert [(i.message, i.menu_id) for i in found] == [
+    found = [i for i in validate_project(sample_project) if i.code == "menu.resolution_mismatch"]
+    assert [(i.severity, i.message, i.menu_id) for i in found] == [
         (
-            f"Le menu « {menu.name} » est en 1280 × 720 : seuls les menus 1920 × 1080 peuvent "
-            "être gravés. Choisissez 1920 × 1080 dans ses propriétés, puis replacez ses éléments.",
+            Severity.ERROR,
+            f"Le menu « {menu.name} » est en 1280 × 720, le disque en 1920 × 1080 : "
+            "convertissez-le au format du disque (ses éléments sont déplacés et redimensionnés).",
             menu.id,
         )
     ]
+    assert "element.outside" not in codes(sample_project)  # judged against its own bounds
+
+
+def mismatches(project: Project) -> list[str]:
+    return [
+        i.menu_id or "" for i in validate_project(project) if i.code == "menu.resolution_mismatch"
+    ]
+
+
+class TestMenusFollowTheDisc:
+    def test_a_menu_of_the_size_of_the_disc_is_fine(self, sample_project: Project) -> None:
+        assert mismatches(sample_project) == []
+        sample_project.disc.video_format = VideoFormat.HD_720
+        for menu in sample_project.menus:
+            menu.resolution = MenuResolution.HD_720
+            menu.elements.clear()  # the sample is laid out for 1920 × 1080
+            menu.default_button_id = None
+        assert mismatches(sample_project) == []
+        assert "element.outside" not in codes(sample_project)
+
+    def test_a_1080_menu_on_a_720_disc_is_refused_naming_both_sizes(
+        self, sample_project: Project
+    ) -> None:
+        sample_project.disc.video_format = VideoFormat.HD_720
+        assert mismatches(sample_project) == [menu.id for menu in sample_project.menus]
+        message = next(i.message for i in validate_project(sample_project) if i.menu_id is not None)
+        assert "1920 × 1080" in message and "1280 × 720" in message
+        assert message.index("1920 × 1080") < message.index("1280 × 720")  # the menu, then the disc
+
+    def test_a_720_menu_on_a_1080_disc_is_refused(self, sample_project: Project) -> None:
+        mutate_menu_720(sample_project)
+        assert mismatches(sample_project) == [sample_project.menus[1].id]
+        assert "menu.resolution_mismatch" in codes(sample_project, Severity.ERROR)
+
+    def test_an_element_is_judged_against_the_bounds_of_its_own_menu(
+        self, sample_project: Project
+    ) -> None:
+        menu = sample_project.menus[1]
+        menu.resolution = MenuResolution.HD_720
+        sample_project.disc.video_format = VideoFormat.HD_720
+        menu.elements.clear()
+        menu.elements.append(TextElement(rect=Rect(1000, 600, 280, 120)))  # to the corner
+        assert "element.outside" not in codes(sample_project)
+        menu.elements.append(TextElement(rect=Rect(1000, 600, 281, 120)))  # one pixel too wide
+        outside = [i for i in validate_project(sample_project) if i.code == "element.outside"]
+        assert len(outside) == 1 and "1280×720" in outside[0].message
+
+    def test_the_old_code_is_gone(self, sample_project: Project) -> None:
+        mutate_menu_720(sample_project)
+        assert "menu.resolution_unsupported" not in codes(sample_project)
 
 
 def test_new_title_is_valid_without_chapters() -> None:

@@ -79,14 +79,22 @@ def picture(
     chapters: tuple[int, ...],
     key: str,
     rate: str = FPS,
+    size: tuple[int, int] = (1920, 1080),
 ) -> str:
-    """lavfi graph of a test picture: test pattern, title, current chapter, elapsed time."""
+    """lavfi graph of a test picture: test pattern, title, current chapter, elapsed time. The
+    letters and their margins are those of a 1920-pixel picture, scaled to its ``size``.
+    """
+    unit = size[0] / 1920
     (folder / f"{key}_titre.txt").write_text(heading, encoding="utf-8")
     (folder / "temps.txt").write_text("Temps %{pts:hms}", encoding="utf-8")
     layers = [
-        f"{source}=size=1920x1080:rate={rate}:duration={seconds}",
-        drawtext(f"{key}_titre.txt", 52, "60", "50"),
-        drawtext("temps.txt", 52, "w-text_w-60", "50"),
+        f"{source}=size={size[0]}x{size[1]}:rate={rate}:duration={seconds}",
+        drawtext(
+            f"{key}_titre.txt", round(52 * unit), str(round(60 * unit)), str(round(50 * unit))
+        ),
+        drawtext(
+            "temps.txt", round(52 * unit), f"w-text_w-{round(60 * unit)}", str(round(50 * unit))
+        ),
     ]
     bounds = [*chapters, seconds]
     for number, (start, end) in enumerate(itertools.pairwise(bounds), 1):
@@ -96,8 +104,11 @@ def picture(
             encoding="utf-8",
         )
         layers.append(
-            drawtext(name, 96, "(w-text_w)/2", "(h-text_h)/2-80", f"between(t,{start},{end})")
-        )
+            drawtext(
+                name, round(96 * unit), "(w-text_w)/2", f"(h-text_h)/2-{round(80 * unit)}",
+                f"between(t,{start},{end})",
+            )
+        )  # fmt: skip
     return ",".join(layers)
 
 

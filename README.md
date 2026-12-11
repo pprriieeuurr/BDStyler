@@ -67,7 +67,7 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   others, can be renamed or deleted, and are shared as `.bdtemplate` files: **Export…** writes one,
   **Import a template…** (or a drop on the window, or a double click where BDStyler is installed) adds one
   that you received. A template holds no video, subtitle or chapter.
-* **WYSIWYG menu editor** (1920×1080): text, images, shapes (fifteen, from the rectangle to the heart, the
+* **WYSIWYG menu editor** (1920×1080, or 1280×720 on a 720p disc): text, images, shapes (fifteen, from the rectangle to the heart, the
   star or the speech bubble) and buttons; moving, resizing, snapping (to the other items, the frame, the safe areas, the
   guides and the grid), rulers with guides you drag out of them, alignment and even spacing, grouping, a layers
   list (hide, lock, rename, reorder), copy and paste (from one menu or project to another), zoom, undo/redo. Each button has its three states (normal, selected, activated), its
@@ -102,7 +102,11 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   left, log and immediate cancellation. The disc to burn on (BD-25 or BD-50), the **frame rate of the disc**
   (23.976, 25 or 29.97, with the rate that suits the videos suggested; 25 and 29.97 are written as
   1080i, not tried on a player yet, and the [qualification disc](docs/QUALIFICATION.md) has a variant at
-  each rate to try them; also `--frame-rate` on `validate` and `compile`) and the encoding of
+  each rate to try them; also `--frame-rate` on `validate` and `compile`), the **video format** of the
+  disc (1080, the default, or **720p, experimental and not tried on a player yet**: movies and menus at
+  1280×720, progressive, at 23.976, 50 or 59.94 frames per second, the menus converted with the format in
+  one undo step; also `--video-format` on `validate`, `compile` and `inspect`, and a variant of the
+  qualification disc, `--video-format 720`) and the encoding of
   the movies are chosen there, and kept in the project: standard quality (CRF 19, the default), high quality (CRF 17,
   larger files) or **fitted to the disc**, an average rate computed to fill it, with a warning below the
   6 Mbit/s advised for high definition. Before starting, the most room the disc may take is compared with

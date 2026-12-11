@@ -475,6 +475,106 @@ msgstr "ninguna pista de audio: se añadirá silencio"
 msgid "durée inconnue"
 msgstr "duración desconocida"
 
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid ""
+"cadence de {label} i/s non prise en charge (23.976, 50 ou 59.94 seulement)"
+msgstr ""
+"velocidad de fotogramas de {label} fps no admitida (solo 23.976, 50 o 59.94)"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid "menu « {name} » en {width}×{height} : seul 1280×720 est géré"
+msgstr "menú «{name}» en {width}×{height}: solo se admite 1280×720"
+
+#: bdstyler/bdmv/disc_720.py bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid "« {title} » : {message}"
+msgstr "«{title}»: {message}"
+
+#: bdstyler/bdmv/disc_720.py
+msgid "le 1080i natif n'existe pas sur un disque 720p"
+msgstr "el 1080i nativo no existe en un disco 720p"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid ""
+"La bibliothèque « bdmvkit » installée ne sait pas écrire un disque 720p : il "
+"lui manque {lacking}."
+msgstr ""
+"La biblioteca «bdmvkit» instalada no sabe escribir un disco 720p: le falta "
+"{lacking}."
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid "cadence de {label} i/s non prise en charge sur un disque 720p"
+msgstr "velocidad de fotogramas de {label} fps no admitida en un disco 720p"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid "un débit vidéo de {rate} bit/s est hors de 1 à {limit} bit/s"
+msgstr ""
+"una tasa de bits de vídeo de {rate} bit/s está fuera del intervalo de 1 a "
+"{limit} bit/s"
+
+#: bdstyler/bdmv/disc_720.py
+msgid "le menu surgissant n'est pas encore géré sur un disque 720p"
+msgstr "el menú emergente aún no se admite en un disco 720p"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid ""
+"menu « {menu} » : un fond animé n'est pas encore géré sur un disque 720p"
+msgstr "menú «{menu}»: un fondo animado aún no se admite en un disco 720p"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid ""
+"film {number} : la piste de son {track} manque dans {clip} (aucun flux de "
+"PID {pid})"
+msgstr ""
+"película {number}: falta la pista de sonido {track} en {clip} (ningún flujo "
+"con PID {pid})"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid ""
+"film {number} : la piste de sous-titres {track} manque dans {clip} (aucun "
+"flux de PID {pid})"
+msgstr ""
+"película {number}: falta la pista de subtítulos {track} en {clip} (ningún "
+"flujo con PID {pid})"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid ""
+"menu « {menu} » : le bouton « {button} » ({width}×{height} en {x}, {y}) "
+"n'est pas dans le cadre de {frame_width}×{frame_height}"
+msgstr ""
+"menú «{menu}»: el botón «{button}» ({width}×{height} en {x}, {y}) no está "
+"dentro del encuadre de {frame_width}×{frame_height}"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid "Encodage du menu « {menu} » impossible — {error}"
+msgstr "No se puede codificar el menú «{menu}» — {error}"
+
+#: bdstyler/bdmv/disc_format.py
+msgid ""
+"Disque 720p : expérimental, non essayé sur une platine (1280×720 progressif "
+"à 23.976, 50 ou 59.94 i/s, menus en 1280×720). Une source entrelacée est "
+"désentrelacée image par image : son mouvement garde sa cadence d'origine, il "
+"ne devient pas du 50p."
+msgstr ""
+"Disco 720p: experimental, aún no probado en un reproductor (1280×720 "
+"progresivo a 23.976, 50 o 59.94 fps, menús en 1280×720). Una fuente "
+"entrelazada se desentrelaza imagen por imagen: su movimiento conserva su "
+"velocidad original, no se convierte en 50p."
+
+#: bdstyler/bdmv/disc_format.py
+msgid "la copie sans ré-encodage n'est pas encore gérée sur un disque 720p"
+msgstr "la copia sin recodificar aún no es compatible con un disco 720p"
+
 #: bdstyler/bdmv/field_coding.py
 #, python-brace-format
 msgid ""
@@ -491,6 +591,12 @@ msgstr "el campo superior"
 #: bdstyler/bdmv/field_coding.py
 msgid "la trame du bas"
 msgstr "el campo inferior"
+
+#: bdstyler/bdmv/field_coding.py
+msgid ""
+"disque 720p : le 1080i natif n'existe qu'à 25 ou 29.97 i/s sur un disque 1080"
+msgstr ""
+"disco 720p: el 1080i nativo solo existe a 25 o 29.97 fps en un disco 1080"
 
 #: bdstyler/bdmv/field_coding.py
 #, python-brace-format
@@ -723,11 +829,6 @@ msgstr ""
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
-msgid "« {title} » : {message}"
-msgstr "«{title}»: {message}"
-
-#: bdstyler/bdmv/plan.py
-#, python-brace-format
 msgid ""
 "1080i natif, les trames de la source sont gardées ({first} en premier) : "
 "expérimental, non essayé sur une platine."
@@ -835,15 +936,6 @@ msgstr ""
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid ""
-"sous-titres PGS #{index} faits pour une image de {width}×{height} : non "
-"gravés (leur mise à l'échelle n'existe pas encore)."
-msgstr ""
-"subtítulos PGS #{index} hechos para una imagen de {width}×{height}: no se "
-"graban (su escalado aún no existe)."
-
-#: bdstyler/bdmv/plan.py
-#, python-brace-format
-msgid ""
 "sous-titres #{index} ({subtitle}) : ce format n'est pas encore converti en "
 "PGS, piste ignorée."
 msgstr ""
@@ -857,6 +949,25 @@ msgid ""
 "ignorées."
 msgstr ""
 "más de {max_subtitle_tracks} pistas de subtítulos: las siguientes se ignoran."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"sous-titres PGS #{index} faits pour une image de {width}×{height} : non "
+"gravés (leur mise à l'échelle n'existe pas encore)."
+msgstr ""
+"subtítulos PGS #{index} hechos para una imagen de {width}×{height}: no se "
+"graban (su escalado aún no existe)."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"sous-titres PGS #{index} faits pour une image de {width}×{height}, le disque "
+"est en {disc_width}×{disc_height} : non gravés (leur mise à l'échelle "
+"n'existe pas encore)."
+msgstr ""
+"subtítulos PGS #{index} hechos para una imagen de {width}×{height}, el disco "
+"es de {disc_width}×{disc_height}: no se graban (su escalado aún no existe)."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -1996,6 +2107,30 @@ msgstr ""
 "modifica: {rates}; 29.97 se escribe 29.97 o 30000/1001, no 30"
 
 #: bdstyler/cli.py
+msgid ""
+"avec --project, le format vidéo du disque que le projet est censé demander "
+"(celui donné à compile) : 1080 ou 720 (expérimental)"
+msgstr ""
+"con --project, el formato de vídeo del disco que se supone que pide el "
+"proyecto (el que se da al compilar): 1080 o 720 (experimental)"
+
+#: bdstyler/cli.py
+msgid ""
+"format vidéo du disque pour cette commande seulement, le projet n'est pas "
+"modifié : 1080 ou 720 (1280×720 en 23.976, 50 ou 59.94 i/s ; EXPÉRIMENTAL, "
+"non essayé sur une platine) ; la cadence et les menus suivent le format, "
+"avant --frame-rate"
+msgstr ""
+"formato de vídeo del disco solo para este comando, el proyecto no se "
+"modifica: 1080 o 720 (1280×720 a 23.976, 50 o 59.94 fps; EXPERIMENTAL, aún "
+"no probado en un reproductor); la velocidad de fotogramas y los menús siguen "
+"al formato, antes de --frame-rate"
+
+#: bdstyler/cli.py
+msgid "FORMAT"
+msgstr "FORMATO"
+
+#: bdstyler/cli.py
 #, python-brace-format
 msgid "Erreur : {error}"
 msgstr "Error: {error}"
@@ -2025,6 +2160,15 @@ msgstr[1] "El proyecto no se puede compilar: {count} errores."
 #, python-brace-format
 msgid "impossible d'ouvrir « {path} » : {error}"
 msgstr "no se puede abrir «{path}»: {error}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"format vidéo « {format} » incompris : 1080 ou 720 (1080p et 720p sont "
+"acceptés)"
+msgstr ""
+"formato de vídeo «{format}» no entendido: 1080 o 720 (se aceptan 1080p y "
+"720p)"
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -2221,6 +2365,14 @@ msgstr "no se ha encontrado ninguna grabadora"
 #, python-brace-format
 msgid "aucun graveur « {name} » ; ceux de la machine : {drives}"
 msgstr "ninguna grabadora «{name}»; las de la máquina: {drives}"
+
+#: bdstyler/cli.py
+msgid ""
+"--video-format et --frame-rate disent ce que le projet demande : ils n'ont "
+"de sens qu'avec --project."
+msgstr ""
+"--video-format y --frame-rate dicen lo que pide el proyecto: solo tienen "
+"sentido con --project."
 
 #: bdstyler/cli.py
 msgid ""
@@ -2634,6 +2786,37 @@ msgstr ""
 "La tasa de bits media que llena el disco elegido: el tamaño se conoce de "
 "antemano, la calidad depende de la duración"
 
+#: bdstyler/core/disc_choices.py
+msgid "Format vidéo"
+msgstr "Formato de vídeo"
+
+#: bdstyler/core/disc_choices.py
+msgid "1080 (1920 × 1080)"
+msgstr "1080 (1920 × 1080)"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Le format des disques Blu-ray : 23.976 i/s en 1080p, 25 et 29.97 i/s en 1080i"
+msgstr ""
+"El formato de los discos Blu-ray: 23.976 fps en 1080p, 25 y 29.97 fps en "
+"1080i"
+
+#: bdstyler/core/disc_choices.py
+msgid "720p (1280 × 720), expérimental"
+msgstr "720p (1280 × 720), experimental"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Expérimental, pas encore essayé sur une platine : films et menus en 1280 × "
+"720 progressif, à 23.976, 50 ou 59.94 i/s. Les menus sont convertis, une "
+"vidéo à 25 ou 29.97 i/s passe à 50 ou 59.94 i/s (chaque image deux fois). Ni "
+"1080i natif, ni copie sans ré-encodage"
+msgstr ""
+"Experimental, aún no probado en un reproductor: películas y menús en 1280 × "
+"720 progresivo, a 23.976, 50 o 59.94 fps. Los menús se convierten, un vídeo "
+"a 25 o 29.97 fps pasa a 50 o 59.94 fps (cada imagen dos veces). Ni 1080i "
+"nativo, ni copia sin recodificar"
+
 #: bdstyler/core/disc_choices.py bdstyler/gui/modern/backstage.py
 msgid "Cadence du disque"
 msgstr "Velocidad de fotogramas del disco"
@@ -2669,6 +2852,34 @@ msgid ""
 msgstr ""
 "Teléfonos y cámaras de América y Japón, vídeos a 30 o 60 fps: el disco es "
 "1080i, aún no probado en un reproductor"
+
+#: bdstyler/core/disc_choices.py
+msgid "Films et séries : 720p, pas encore essayé sur une platine"
+msgstr "Películas y series: 720p, aún no probado en un reproductor"
+
+#: bdstyler/core/disc_choices.py
+msgid "50 i/s"
+msgstr "50 fps"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Caméscopes, télévision européenne, sport, vidéos à 25 ou 50 i/s : le disque "
+"est en 720p50, pas encore essayé sur une platine"
+msgstr ""
+"Videocámaras, televisión europea, deporte, vídeos a 25 o 50 fps: el disco es "
+"720p50, aún no probado en un reproductor"
+
+#: bdstyler/core/disc_choices.py
+msgid "59.94 i/s"
+msgstr "59.94 fps"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Téléphones, caméras d'Amérique et du Japon, vidéos à 30 ou 60 i/s : le "
+"disque est en 720p59.94, pas encore essayé sur une platine"
+msgstr ""
+"Teléfonos y cámaras de América y Japón, vídeos a 30 o 60 fps: el disco es "
+"720p59.94, aún no probado en un reproductor"
 
 #: bdstyler/core/disc_choices.py
 msgid "Taille des sous-titres"
@@ -4094,21 +4305,23 @@ msgid ""
 "trames : celles d'une source entrelacée, gardées au lieu d'être "
 "désentrelacées, ou, pour une source progressive deux fois plus rapide que le "
 "disque (50 i/s sur 25, 59.94 ou 60 sur 29.97), des trames faites de ses "
-"images, qui gardent tout le mouvement. Il faut un disque à 25 ou 29.97 i/s "
-"(réglage « Cadence » de la fenêtre de compilation). Une source entrelacée "
-"doit être en 1920×1080, de même cadence que le disque, en 4:2:0, avec "
-"l'ordre des trames lu dans le flux. Sinon, le titre est traité comme en mode "
-"automatique et le plan dit pourquoi."
+"images, qui gardent tout le mouvement. Il faut un disque 1080 à 25 ou 29.97 "
+"i/s (réglages « Format vidéo » et « Cadence » de la fenêtre de compilation) "
+": un disque 720p n'a pas de 1080i. Une source entrelacée doit être en "
+"1920×1080, de même cadence que le disque, en 4:2:0, avec l'ordre des trames "
+"lu dans le flux. Sinon, le titre est traité comme en mode automatique et le "
+"plan dit pourquoi."
 msgstr ""
 "EXPERIMENTAL, aún no probado en un reproductor. Escribe 1080i real, hecho de "
 "campos: los de una fuente entrelazada, conservados en vez de "
 "desentrelazados, o, para una fuente progresiva al doble de velocidad que el "
 "disco (50 fps en 25, 59.94 o 60 en 29.97), campos hechos con sus imágenes, "
-"que conservan todo el movimiento. Hace falta un disco a 25 o 29.97 fps "
-"(ajuste «Fotogramas» de la ventana de compilación). Una fuente entrelazada "
-"debe ser de 1920×1080, a la misma velocidad que el disco, en 4:2:0, con el "
-"orden de los campos leído en el flujo. Si no, el título se trata como en el "
-"modo automático y el plan explica por qué."
+"que conservan todo el movimiento. Hace falta un disco 1080 a 25 o 29.97 fps "
+"(ajustes «Formato de vídeo» y «Fotogramas» de la ventana de compilación): un "
+"disco 720p no tiene 1080i. Una fuente entrelazada debe ser de 1920×1080, a "
+"la misma velocidad que el disco, en 4:2:0, con el orden de los campos leído "
+"en el flujo. Si no, el título se trata como en el modo automático y el plan "
+"explica por qué."
 
 #: bdstyler/encoders/detection.py
 #, python-brace-format
@@ -5386,6 +5599,10 @@ msgid "Vidéo :"
 msgstr "Vídeo:"
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Format vidéo :"
+msgstr "Formato de vídeo:"
+
+#: bdstyler/gui/compile_dialog.py
 msgid "Cadence :"
 msgstr "Fotogramas:"
 
@@ -5650,6 +5867,14 @@ msgid "Dossier du disque à diagnostiquer"
 msgstr "Carpeta del disco que se va a diagnosticar"
 
 #: bdstyler/gui/disc_combos.py
+msgid ""
+"Expérimental, pas encore essayé sur une platine. Films et menus en 1280 × "
+"720 progressif ; ni 1080i natif, ni copie sans ré-encodage."
+msgstr ""
+"Experimental, aún no probado en un reproductor. Películas y menús en 1280 × "
+"720 progresivo; ni 1080i nativo, ni copia sin recodificar."
+
+#: bdstyler/gui/disc_combos.py
 #, python-brace-format
 msgid "{rate} (non prise en charge)"
 msgstr "{rate} (no compatible)"
@@ -5675,11 +5900,12 @@ msgstr "Usar {rate}"
 #: bdstyler/gui/disc_combos.py
 msgid ""
 "La cadence la plus proche de celle de la plupart de vos vidéos (au prorata "
-"de leur durée) ; BDStyler ne change jamais la cadence du disque tout seul"
+"de leur durée) ; BDStyler ne la change jamais tout seul, sauf quand vous "
+"changez le format vidéo du disque"
 msgstr ""
 "La velocidad de fotogramas más cercana a la de la mayoría de tus vídeos (en "
-"proporción a su duración); BDStyler nunca cambia por sí solo la velocidad de "
-"fotogramas del disco"
+"proporción a su duración); BDStyler nunca la cambia por sí solo, salvo "
+"cuando cambias el formato de vídeo del disco"
 
 #: bdstyler/gui/document.py
 #, python-brace-format
@@ -6823,6 +7049,27 @@ msgstr "Cambiar los colores"
 
 #: bdstyler/gui/operations.py
 #, python-brace-format
+msgid "Disque en {width} × {height}"
+msgstr "Disco en {width} × {height}"
+
+#: bdstyler/gui/operations.py
+#, python-brace-format
+msgid "{count} menu converti"
+msgid_plural "{count} menus convertis"
+msgstr[0] "{count} menú convertido"
+msgstr[1] "{count} menús convertidos"
+
+#: bdstyler/gui/operations.py
+#, python-brace-format
+msgid "cadence {rate}"
+msgstr "velocidad de fotogramas {rate}"
+
+#: bdstyler/gui/operations.py bdstyler/gui/properties_panel.py
+msgid "Convertir au format du disque"
+msgstr "Convertir al formato del disco"
+
+#: bdstyler/gui/operations.py
+#, python-brace-format
 msgid "Menu {number}"
 msgstr "Menú {number}"
 
@@ -7377,20 +7624,25 @@ msgstr "Geometría"
 
 #: bdstyler/gui/properties_panel.py
 msgid ""
-"Ce menu ne pourra pas être gravé : seuls les menus 1920 × 1080 peuvent "
-"l'être. Choisissez 1920 × 1080, puis replacez ses éléments."
+"Le menu prend la taille du disque : ses éléments sont déplacés et "
+"redimensionnés dans la même proportion, en une seule étape d'annulation"
 msgstr ""
-"Este menú no se podrá grabar: solo pueden grabarse los menús de 1920 × 1080. "
-"Elige 1920 × 1080 y luego recoloca sus elementos."
+"El menú toma el tamaño del disco: sus elementos se mueven y se redimensionan "
+"en la misma proporción, en un único paso de deshacer"
 
 #: bdstyler/gui/properties_panel.py
 #, python-brace-format
-msgid "{width} × {height} (non gravable)"
-msgstr "{width} × {height} (no grabable)"
+msgid "{width} × {height} (celle du disque)"
+msgstr "{width} × {height} (el del disco)"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Résolution du menu"
-msgstr "Resolución del menú"
+#, python-brace-format
+msgid ""
+"Ce menu fait {width} × {height} et le disque {disc_width} × {disc_height} : "
+"il ne pourra pas être gravé tant qu'il n'est pas converti."
+msgstr ""
+"Este menú mide {width} × {height} y el disco {disc_width} × {disc_height}: "
+"no se podrá grabar hasta que se convierta."
 
 #: bdstyler/gui/properties_panel.py
 msgid "Résolution"
@@ -8378,13 +8630,13 @@ msgstr "El botón predeterminado de «{name}» ya no existe."
 #: bdstyler/models/validation.py
 #, python-brace-format
 msgid ""
-"Le menu « {name} » est en {width} × {height} : seuls les menus 1920 × 1080 "
-"peuvent être gravés. Choisissez 1920 × 1080 dans ses propriétés, puis "
-"replacez ses éléments."
+"Le menu « {name} » est en {width} × {height}, le disque en {disc_width} × "
+"{disc_height} : convertissez-le au format du disque (ses éléments sont "
+"déplacés et redimensionnés)."
 msgstr ""
-"El menú «{name}» es de {width} × {height}: solo pueden grabarse los menús de "
-"1920 × 1080. Elige 1920 × 1080 en sus propiedades y luego recoloca sus "
-"elementos."
+"El menú «{name}» está en {width} × {height} y el disco en {disc_width} × "
+"{disc_height}: conviértelo al formato del disco (sus elementos se mueven y "
+"se redimensionan)."
 
 #: bdstyler/models/validation.py
 #, python-brace-format

@@ -93,17 +93,26 @@ def _check_menu(project: Project, menu: Menu) -> list[Issue]:
                 menu.id,
             )
         )
-    if not menu.resolution.burnable:
+    disc_resolution = project.disc.menu_resolution
+    if menu.resolution is not disc_resolution:
+        # One video format for the whole disc (bdmvkit writes one): every menu has its size.
         width, height = menu.size
+        disc_width, disc_height = disc_resolution.size
         issues.append(
             Issue(
                 Severity.ERROR,
-                "menu.resolution_unsupported",
+                "menu.resolution_mismatch",
                 tr(
-                    "Le menu « {name} » est en {width} × {height} : seuls les menus 1920 × 1080 "
-                    "peuvent être gravés. Choisissez 1920 × 1080 dans ses propriétés, puis "
-                    "replacez ses éléments."
-                ).format(name=menu.name, width=width, height=height),
+                    "Le menu « {name} » est en {width} × {height}, le disque en {disc_width} × "
+                    "{disc_height} : convertissez-le au format du disque (ses éléments sont "
+                    "déplacés et redimensionnés)."
+                ).format(
+                    name=menu.name,
+                    width=width,
+                    height=height,
+                    disc_width=disc_width,
+                    disc_height=disc_height,
+                ),
                 menu.id,
             )
         )

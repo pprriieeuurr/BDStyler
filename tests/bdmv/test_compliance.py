@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from bdstyler.bdmv.compliance import (
+    VIDEO_FORMATS,
     Verdict,
     check_audio,
     check_copy,
@@ -265,3 +266,52 @@ class TestReport:
         assert not report.remux_possible and report.video is None
         assert len(report.notes) == 3
         assert "aucune piste vidéo" in report.notes[0] and "silence" in report.notes[1]
+
+
+class TestTheFormatOf720:
+    """The 1280 x 720 row of the table that judges a source (EXPERIMENTAL as a disc): what the
+    standard admits is not all that the writer makes, and the codes that a disc of it declares
+    are those of libbluray.
+    """
+
+    def test_the_standard_admits_four_rates_all_progressive(self) -> None:
+        assert VIDEO_FORMATS[(1280, 720)] == {
+            (FPS_23_976, PROG),
+            (FPS_24, PROG),
+            (FPS_50, PROG),
+            (FPS_59_94, PROG),
+        }
+
+    def test_the_writer_makes_the_three_that_it_has_codes_for(self) -> None:
+        formats = pytest.importorskip("bdmvkit.formats")
+        admitted = {(rate.numerator, rate.denominator) for rate, _ in VIDEO_FORMATS[(1280, 720)]}
+        made = set(formats.FORMATS_720)
+        # 24 is admitted (code 2 of libbluray) and has no code in the writer's table: a disc is
+        # never made at it, and a 24 fps video goes onto a 23.976 disc
+        assert admitted - made == {(24, 1)}
+        assert made < admitted
+
+    def test_the_codes_are_the_ones_of_libbluray(self) -> None:
+        # bd_video_format_e and bd_video_rate_e of bluray.h: BD_VIDEO_FORMAT_720P = 5, and the
+        # rates BD_VIDEO_RATE_24000_1001 = 1, _24 = 2, _25 = 3, _30000_1001 = 4, _50 = 6,
+        # _60000_1001 = 7
+        formats = pytest.importorskip("bdmvkit.formats")
+        assert formats.FORMATS_720 == {
+            (24000, 1001): (5, 1),
+            (50, 1): (5, 6),
+            (60000, 1001): (5, 7),
+        }
+        assert {video_format for video_format, _ in formats.FORMATS_720.values()} == {5}
+
+    @pytest.mark.parametrize("rate", [FPS_23_976, FPS_24, FPS_50, FPS_59_94], ids=str)
+    def test_a_video_of_these_rates_is_judged_compliant(self, rate: FrameRate) -> None:
+        check = check_video(video(width=1280, height=720, frame_rate=rate, scan_type=PROG))
+        assert check.verdict is Verdict.KEEP, check.reasons
+
+    @pytest.mark.parametrize("rate", [FPS_25, FPS_29_97], ids=str)
+    def test_the_rates_that_a_720_disc_doubles_are_not_the_standards_for_720(
+        self, rate: FrameRate
+    ) -> None:
+        check = check_video(video(width=1280, height=720, frame_rate=rate, scan_type=PROG))
+        assert check.verdict is Verdict.CONVERT
+        assert f"cadence {rate.label} progressive non admise en 1280×720" in check.reasons[0]

@@ -15,6 +15,7 @@ import pytest
 from bdstyler.bdmv import compile_project
 from bdstyler.core.media_import import Analysis, disc_frame_rate
 from bdstyler.core.slots import empty_slots
+from bdstyler.core.video_format import rates_of
 from bdstyler.models import (
     FPS_23_976,
     FPS_24,
@@ -25,9 +26,11 @@ from bdstyler.models import (
     Button,
     FrameRate,
     MediaInfo,
+    MenuResolution,
     Project,
     SourceChapter,
     TextElement,
+    VideoFormat,
     VideoStreamInfo,
 )
 
@@ -190,6 +193,16 @@ def test_the_frame_rate_of_the_disc_follows_the_videos(
     analyses = [video(f"{number}.mp4", rate) for number, rate in enumerate(rates)]
     assert films_disc.disc_frame_rate(analyses) == expected
     assert films_disc.build_project("memories", analyses).disc.frame_rate == expected
+
+
+def test_a_disc_of_the_videos_of_a_phone_is_a_1080_disc_at_a_rate_it_can_have(
+    films_disc: ModuleType,
+) -> None:
+    # the phone makes no 720p disc: the rate is chosen among those of the format of the project
+    project = films_disc.build_project("memories", [video("a.mp4", FPS_25)])
+    assert project.disc.video_format is VideoFormat.HD_1080
+    assert project.disc.frame_rate in rates_of(project.disc.video_format)
+    assert {menu.resolution for menu in project.menus} == {MenuResolution.HD_1080}
 
 
 def test_the_disc_frame_rate_is_the_one_of_the_core(films_disc: ModuleType) -> None:

@@ -387,6 +387,106 @@ def test_subtitles_turned_off_and_a_title_that_starts_with_its_own() -> None:
     assert "menu Main / 'Play': subtitles off kept by the movies" in [c.text for c in checks]
 
 
+def declare_video(disc: dict[str, Any], video_format: int, rate: int) -> dict[str, Any]:
+    """``disc`` with the video format said where a disc of a format other than 1080 says it:
+    the application info of the index, the clips, the PlayLists and the menu.
+    """
+    attribute = f"{video_format << 4 | rate:02x}30"
+    disc["index"]["app_info"] = {"video_format": video_format, "frame_rate": rate}
+    for found in disc["clips"].values():
+        found["programs"] = [{"streams": [{"pid": "0x1011", "coding": "0x1B", "attr": attribute}]}]
+    for found in disc["playlists"].values():
+        for stream in found["items"][0]["streams"]:
+            if stream["kind"] == "video":
+                stream.update(coding="0x1B", attr=attribute + "0000")
+    disc["streams"]["00002"]["ig"]["ics"]["frame_rate_code"] = rate
+    return disc
+
+
+class TestVideoFormat:
+    """The format of the picture is judged for a disc whose plan says one (720, EXPERIMENTAL),
+    and not for the others: the checks of a 1080 disc are the ones they have always been.
+    """
+
+    EXPECTED = dataclasses.replace(EXPECTED, video=(5, 6))
+
+    def test_a_disc_that_says_its_format_passes_and_each_place_is_checked(self) -> None:
+        before = check_disc(EXPECTED, coherent_disc())
+        checks = check_disc(self.EXPECTED, declare_video(coherent_disc(), 5, 6))
+        assert failures(checks) == []
+        added = [check.text for check in checks if check.text not in [c.text for c in before]]
+        assert [text.split(":")[0] for text in added] == [
+            "index.bdmv",
+            "clip 00001",
+            "clip 00002",
+            "00001.mpls",
+            "00002.mpls",
+            "clip 00002",
+        ]
+        assert "index.bdmv: video format 5 rate 6 (expected format 5 rate 6)" in added
+        assert "clip 00002: menu frame rate code 6 (expected 6)" in added
+
+    def test_the_checks_come_after_those_of_the_index_and_before_those_of_the_titles(self) -> None:
+        texts = [c.text for c in check_disc(self.EXPECTED, declare_video(coherent_disc(), 5, 6))]
+        video = texts.index("index.bdmv: video format 5 rate 6 (expected format 5 rate 6)")
+        index, titles = "Top Menu: -> title 2 (expected 2)", "title 1: object 0 plays a PlayList"
+        assert texts.index(index) < video < texts.index(titles)
+
+    @pytest.mark.parametrize(
+        ("spoil", "failure"),
+        [
+            (
+                lambda disc: disc["index"]["app_info"].update(video_format=6),
+                "index.bdmv: video format 6 rate 6 (expected format 5 rate 6)",
+            ),
+            (
+                lambda disc: disc["clips"]["00001"]["programs"][0]["streams"][0].update(
+                    attr="5130"
+                ),
+                "clip 00001: video attributes format 5 rate 1 (expected format 5 rate 6)",
+            ),
+            (
+                lambda disc: disc["playlists"]["00002"]["items"][0]["streams"][0].update(
+                    attr="4600"
+                ),
+                "00002.mpls: video attributes format 4 rate 6 (expected format 5 rate 6)",
+            ),
+            (
+                lambda disc: disc["streams"]["00002"]["ig"]["ics"].update(frame_rate_code=3),
+                "clip 00002: menu frame rate code 3 (expected 6)",
+            ),
+        ],
+        ids=["index", "clip", "playlist", "menu"],
+    )
+    def test_each_place_that_says_another_format_is_named(self, spoil: Any, failure: str) -> None:
+        disc = declare_video(coherent_disc(), 5, 6)
+        spoil(disc)
+        assert judged(disc, self.EXPECTED) == [failure]
+
+    def test_a_disc_that_says_nothing_fails_everywhere_it_should_say_it(self) -> None:
+        assert [text.split(":")[0] for text in judged(coherent_disc(), self.EXPECTED)] == [
+            "index.bdmv",
+            "clip 00001",
+            "clip 00002",
+            "00001.mpls",
+            "00002.mpls",
+            "clip 00002",  # the frame rate code of the menu
+        ]
+
+    def test_a_rate_without_a_code_fails_in_one_check(self) -> None:
+        expected = dataclasses.replace(self.EXPECTED, video=(5, None))
+        assert judged(declare_video(coherent_disc(), 5, 6), expected) == [
+            "video format: the frame rate of the project is not one of the 720 format's"
+        ]
+
+    def test_a_disc_whose_plan_says_no_format_has_the_checks_it_always_had(self) -> None:
+        plain = [check.text for check in check_disc(EXPECTED, coherent_disc())]
+        declared = declare_video(coherent_disc(), 5, 6)
+        assert EXPECTED.video is None
+        assert [check.text for check in check_disc(EXPECTED, declared)] == plain
+        assert not any("video" in text for text in plain)
+
+
 class TestMemory:
     """The subtitles a button chooses are shown by the movies started afterwards."""
 

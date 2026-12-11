@@ -61,7 +61,8 @@ private fun Settings(editor: EditorContext) {
     val settings = listOf(
         Triple(R.string.disc_type, "disc_types", "disc_type" to disc.discType),
         Triple(R.string.disc_quality, "video_qualities", "video_quality" to disc.videoQuality),
-        Triple(R.string.disc_rate, "frame_rates", "frame_rate" to disc.frameRate),
+        Triple(R.string.disc_video_format, "video_formats", "video_format" to disc.videoFormat),
+        Triple(R.string.disc_rate, "frame_rates_${disc.videoFormat}", "frame_rate" to disc.frameRate),
         Triple(R.string.disc_subtitle_size, "subtitle_sizes", "subtitle_size" to disc.subtitleSize),
         Triple(R.string.disc_subtitle_color, "subtitle_colors", "subtitle_color" to disc.subtitleColor),
     )

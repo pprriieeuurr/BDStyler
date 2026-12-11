@@ -34,16 +34,28 @@ These settings are saved with the project.
   * **Fitted to the disc**: BDStyler computes the quality that fills the chosen disc, no more. Useful
     when the videos are long: three hours of video on a BD-25, for example. The checks warn you if the
     quality would become too low for high definition.
-* **Frame rate**: the number of pictures per second of the whole disc, **23.976** (the rate of cinema),
-  **25** or **29.97**. Choose the rate of most of your videos: a video at another rate is converted, which
-  repeats or leaves out pictures, and the checks say how many for each title. Under the list, BDStyler
-  names the rate that suits your videos when it is not the one chosen (a video at 50 or 60 pictures per
-  second counts as one at 25 or 30), with a button to use it; it never changes the rate by itself. A disc
-  at 25 or 29.97 is written as 1080i, **not tried on a player yet**; keep 23.976 for a disc you depend on
-  unless your videos are at 25 or 30. The choice is one step for **Ctrl+Z** (close the dialog first). A
-  project that holds a rate that BDStyler cannot write (24, for instance) shows it as **not supported**
-  and cannot be compiled until you choose one of the three. See also
-  [the frame rate of the disc](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc).
+* **Video format**: **1080 (1920 × 1080)**, the format of Blu-ray discs, or **720p (1280 × 720),
+  experimental**. **Nobody has tried a 720p disc on a player yet**: keep 1080 for a disc you depend on.
+  On a 720p disc the movies and the menus are 1280 × 720 and progressive, at 23.976, 50 or 59.94 pictures
+  a second; there is no native 1080i (the **Deinterlacing** choice of the title still works) and no
+  copying without re-encoding. Choosing the format changes three things **in one step** for **Ctrl+Z**
+  (close the dialog first): the format, the frame rate (to the rate of the same cadence in the new
+  format: 25 becomes 50, 29.97 becomes 59.94, 23.976 stays, and back) and **every menu**, converted to
+  the size of the disc with its items. The status bar says what was done.
+* **Frame rate**: the number of pictures per second of the whole disc. On a 1080 disc, **23.976** (the
+  rate of cinema), **25** or **29.97**; on a 720p disc, **23.976**, **50** or **59.94**. The list
+  follows the video format. Choose the rate of most of your videos: a video at another rate is converted,
+  which repeats or leaves out pictures, and the checks say how many for each title (on a 720p disc, a
+  video at 25 or 29.97 goes at 50 or 59.94, each picture twice). Under the list, BDStyler names the rate
+  that suits your videos when it is not the one chosen (a video at 50 or 60 pictures per second counts as
+  one at 25 or 30), with a button to use it. BDStyler never changes the rate by itself, except when you
+  change the video format of the disc: then it takes the rate of the same cadence. A disc at 25 or 29.97
+  is written as 1080i, **not tried on a player yet**; keep 23.976 for a disc you depend on unless your
+  videos are at 25 or 30. The choice is one step for **Ctrl+Z** (close the dialog first). A project that
+  holds a rate that BDStyler cannot write on its format (24, for instance, or 25 on a 720p disc) shows it
+  as **not supported** and cannot be compiled until you choose one of the list. See also
+  [the frame rate of the disc](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) and
+  [720p discs](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental).
 * **Subtitles**: the size (**Small**, **Normal**, **Large**) and the color (**White**, **Yellow**) of
   all the subtitles drawn from text. Subtitles copied from a Blu-ray video keep their own look.
 * **Draft mode: fast encoding, NOT compliant (for tests)**: converts much faster, but not to the Blu-ray
@@ -76,8 +88,8 @@ The errors you are most likely to meet, and what to do:
 |---|---|
 | A title has no video | fill the slot, or **Titles › Remove the empty slots** |
 | A menu has no button | add a button: a disc menu needs at least one |
-| An item goes beyond the frame of the menu | move it back inside the 1920 × 1080 frame |
-| A menu is 1280 × 720 | set its **Resolution** to 1920 × 1080 |
+| An item goes beyond the frame of the menu | move it back inside the frame of the menu (the size of the disc) |
+| A menu is not the size of the disc | select the menu, then **Convert to the disc format** in the Properties pane (or change the video format in the Compile window, which converts every menu) |
 | A file is missing (video, subtitles, music) | put it back, or choose it again |
 | ffmpeg cannot be found | see [Installing ffmpeg](02-installing.md#installing-ffmpeg) |
 

@@ -44,6 +44,7 @@ from bdstyler.core.pipeline import (
     usage_lines,
     video_outlook,
 )
+from bdstyler.core.video_format import apply_video_format
 from bdstyler.encoders.iso import IsoConformance, IsoResult, UdfkitBackend
 from bdstyler.i18n import format_size
 from bdstyler.models import (
@@ -58,6 +59,7 @@ from bdstyler.models import (
     MenuResolution,
     Project,
     Title,
+    VideoFormat,
     VideoQuality,
     VideoStreamInfo,
 )
@@ -333,11 +335,28 @@ class TestAssess:
         )
         assert not result.ready(iso=False)
 
-    def test_a_720p_menu_blocks_and_says_what_to_do(self, sample_project: Project) -> None:
+    def test_a_menu_of_the_other_size_blocks_and_says_what_to_do(
+        self, sample_project: Project
+    ) -> None:
         sample_project.menus[1].resolution = MenuResolution.HD_720
         result = assess(sample_project, writer=FakeWriter())
         assert result.plan is None and not result.ready(iso=False)
-        assert any("seuls les menus 1920 × 1080 peuvent être gravés" in e for e in result.errors)
+        said = "le disque en 1920 × 1080 : convertissez-le au format du disque"
+        assert any(said in error for error in result.errors)
+
+    def test_a_720_project_is_judged_writable_and_keeps_its_warning(
+        self, sample_project: Project, sample_media: Path
+    ) -> None:
+        # the writer writes the format now (EXPERIMENTAL): nothing stands against the plan but
+        # what any disc may lack, the tools; and the plan says that no player has tried it
+        apply_video_format(sample_project, VideoFormat.HD_720)
+        writer = BdmvkitWriter()
+        result = assess(sample_project, writer=writer)
+        assert result.plan is not None and result.plan.video_format is VideoFormat.HD_720
+        assert writer.unsupported(result.plan) == []
+        assert all(error.startswith("Il manque") for error in result.errors)
+        assert not any("720p n'est pas encore gérée" in error for error in result.errors)
+        assert any("expérimental, non essayé sur une platine" in w for w in result.warnings)
 
     def test_a_missing_iso_tool_only_blocks_the_image(self, sample_project: Project) -> None:
         iso = FakeIso(missing=["la bibliothèque Python « udfkit »"])

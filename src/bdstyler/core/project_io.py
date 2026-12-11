@@ -35,7 +35,9 @@ opens it.
 It is the one bump of release 1.3: the other fields it adds have a default too and reuse it (the
 average frame rate of a video, ``titles[].media.video.average_frame_rate``, absent when the
 file does not say or was analyzed before; the frame rate of the disc is bounded to 0.001..1000000
-a second).
+a second; the video format of the disc, ``disc.video_format``, ``"1080"`` or ``"720"``, 1080
+without it). The size of the menus of the disc, which version 1.1 kept as ``disc.menu_resolution``,
+is that of its video format now: an older file's key is ignored when read and not written back.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.

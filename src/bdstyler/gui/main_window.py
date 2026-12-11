@@ -65,6 +65,7 @@ from bdstyler.models import (
     ElementKind,
     Project,
     ShapeKind,
+    VideoFormat,
 )
 from bdstyler.tasks import OperationCancelled
 
@@ -848,7 +849,15 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         return dialog
 
     def _set_disc_field(self, name: str, value: DiscValue) -> None:
-        """A choice of the disc or of the encoding: into the project, undoable like any change."""
+        """A choice of the disc or of the encoding: into the project, undoable like any change.
+        The video format also moves the frame rate and the menus, in the same step.
+        """
+        if name == "video_format":
+            assert isinstance(value, VideoFormat)
+            change = ops.set_video_format(self.document, value)
+            if change is not None:
+                self.statusBar().showMessage(ops.describe_format_change(change), 10000)
+            return
         self.document.undo_stack.push(
             SetFieldCommand.for_project(self.document, f"disc.{name}", value, setting(name).heading)
         )
@@ -1469,8 +1478,9 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         title = self.document.project.get_title(title_id)
         if title is not None:
             symbol, status = media_import.title_status(title)
-            rate = self.document.project.disc.frame_rate
-            lines = [f"{symbol} {status}", "", *media_import.describe_title(title, rate)]
+            disc = self.document.project.disc
+            report = media_import.describe_title(title, disc.frame_rate, disc.video_format)
+            lines = [f"{symbol} {status}", "", *report]
             self.show_information(
                 tr("Analyse de « {name} »").format(name=title.name), "\n".join(lines)
             )

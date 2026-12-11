@@ -13,6 +13,12 @@
   the chapter editor: it finds what the test says, at once, and records what was asked;
 * ``picker_answers``, ``choose_button`` and ``with_a_thumbnail`` stand for the dialog that chooses
   a thumbnail's instant on the picture, which no test may run modally, and find its button;
+* ``make_dialog``, ``with_videos``, ``writers`` and ``reading`` are what the tests of the rate
+  and of the video format of the "Compile disc" dialog share: the dialog on a project (a writer
+  that refuses what the real one refuses and writes nothing), the sample project with videos
+  analysed at given rates, the two writers, and what the dialog says of its checks and suggestion;
+* ``menu_size_row`` reads the "Resolution" row of the menu form of a properties panel: the size it
+  states, the note about a menu that is not the disc's size, and the button that converts it;
 * ``burning``, ``image`` and ``make_burn_dialog`` are what the tests of the burn dialog share: the
   simulated machine and its drives, an ISO image, and the dialogs that open on them;
   ``looking_by_hand`` keeps the dialog from looking at its drive by itself, ``left`` tells what a
@@ -37,8 +43,10 @@ import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent, Qt
 from PySide6.QtGui import QClipboard, QColor, QGuiApplication
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton, QWidget
 
+from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
+from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.burn import BurnError, BurnOptions, BurnReport, Disc, DiscState, Drive, VerifyReport
 from bdstyler.burn.engine import MmcBackend
 from bdstyler.burn.scsi import TransportError
@@ -51,7 +59,7 @@ from bdstyler.core.frames import extract_for_preview as real_extract_for_preview
 from bdstyler.core.settings import SettingsStore
 from bdstyler.gui import burn_dialog, chapter_editor, frame_loader, links
 from bdstyler.gui.burn_dialog import BurnDialog
-from bdstyler.gui.compile_dialog import CompileDialog
+from bdstyler.gui.compile_dialog import CompileDialog, DiscChoice
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.frame_picker import FramePickerDialog
@@ -60,8 +68,16 @@ from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.recovery import RecoveryDialog
 from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.i18n import tr
-from bdstyler.models import Chapter, Deinterlace, EncodingMode, Project, Title
-from bdstyler.tasks import CancelCheck, OperationCancelled, TaskContext
+from bdstyler.models import (
+    FPS_23_976,
+    Chapter,
+    Deinterlace,
+    EncodingMode,
+    FrameRate,
+    Project,
+    Title,
+)
+from bdstyler.tasks import CancelCheck, OperationCancelled, ProgressCallback, TaskContext
 
 #: Windows held by reference cycles of their own: only the cyclic garbage collector frees them
 #: (in the tests, ``MainWindow`` is never freed and ``TrackTable`` at once). Without a parent,
@@ -415,6 +431,154 @@ def choose_button() -> Callable[[QWidget], QPushButton]:
         )
 
     return find
+
+
+class RefusingWriter(BdmvkitWriter):
+    """What the real writer refuses and counts, without the tools it needs to write."""
+
+    def missing_requirements(self) -> list[str]:
+        return []
+
+
+class EmptyDiscWriter(RefusingWriter):
+    """The same, and an empty disc folder when it is asked to write."""
+
+    def write(
+        self,
+        plan: DiscPlan,
+        assets_dir: Path,
+        out_dir: Path,
+        *,
+        options: WriteOptions | None = None,
+        progress: ProgressCallback | None = None,
+        cancel: CancelCheck | None = None,
+    ) -> WriteResult:
+        (out_dir / "BDMV").mkdir(parents=True)
+        return WriteResult(disc_dir=out_dir, clips=())
+
+
+@pytest.fixture
+def writers() -> SimpleNamespace:
+    """``writers.refusing`` and ``writers.empty_disc``: the two writers (classes) of the tests of
+    the "Compile disc" dialog that never encode.
+    """
+    return SimpleNamespace(refusing=RefusingWriter, empty_disc=EmptyDiscWriter)
+
+
+@pytest.fixture
+def make_dialog(
+    qapp: QApplication, sample_project: Project, tmp_path: Path
+) -> Callable[..., CompileDialog]:
+    """``make_dialog(project=None, set_disc_field=None, writer=None)``: a "Compile disc" dialog,
+    shown, that is only looked at (the project is the sample one by default).
+    """
+
+    def make(
+        project: Project | None = None,
+        set_disc_field: Callable[[str, DiscChoice], None] | None = None,
+        writer: RefusingWriter | None = None,
+    ) -> CompileDialog:
+        dialog = CompileDialog(
+            project or sample_project,
+            base_dir=tmp_path,
+            writer=writer or RefusingWriter(),
+            iso_backend=None,
+            set_disc_field=set_disc_field,
+        )
+        dialog.show()
+        return dialog
+
+    return make
+
+
+@pytest.fixture
+def with_videos(
+    sample_project: Project, analysed_title: Callable[..., Title]
+) -> Callable[..., Project]:
+    """``with_videos(*(rate, length in ms))``: the sample project with a video analysed at each
+    of these rates; the disc is at 23.976, or at ``disc=``.
+    """
+
+    def make(*videos: tuple[FrameRate, int], disc: FrameRate = FPS_23_976) -> Project:
+        for rate, length in videos:
+            sample_project.add_title(analysed_title(length, frame_rate=rate))
+        sample_project.disc.frame_rate = disc
+        return sample_project
+
+    return make
+
+
+class DialogReading:
+    """What a "Compile disc" dialog says, as a user reads it."""
+
+    #: The checks that say a video is converted to the rate of the disc, whatever the sentence.
+    CONVERSION = "title.frame_rate_"
+
+    @classmethod
+    def conversions(cls, dialog: CompileDialog) -> int:
+        """How many warnings of the plan announce a video converted to the rate of the disc."""
+        plan = dialog._assessment.plan
+        assert plan is not None
+        return sum(issue.code.startswith(cls.CONVERSION) for issue in plan.warnings)
+
+    @staticmethod
+    def lines(dialog: CompileDialog) -> list[str]:
+        """The lines of the list of checks."""
+        return [dialog.checks_list.item(row).text() for row in range(dialog.checks_list.count())]
+
+    @staticmethod
+    def suggested(dialog: CompileDialog) -> str | None:
+        """What the suggestion says (its sentence and its button), ``None`` when it is not shown."""
+        choice = dialog.rate_choice
+        if not choice.suggestion.isVisible():
+            return None
+        return f"{choice.suggestion_label.text()} | {choice.suggestion_button.text()}"
+
+    @staticmethod
+    def rates(dialog: CompileDialog) -> list[str]:
+        """The texts of the list of rates."""
+        combo = dialog.rate_combo
+        return [combo.itemText(i) for i in range(combo.count())]
+
+
+@pytest.fixture
+def reading() -> type[DialogReading]:
+    """``reading.lines(dialog)``, ``.suggested(dialog)``, ``.conversions(dialog)`` and
+    ``.rates(dialog)``: what the dialog says.
+    """
+    return DialogReading
+
+
+class MenuSizeRow(SimpleNamespace):
+    """What the menu form of a properties panel says about the size of the menu."""
+
+    size: str  #: the "Resolution" row: "1280 × 720 (celle du disque)" or "1920 × 1080"
+    note: str  #: the red note about a menu that is not the size of the disc ("" when it is)
+    flagged: bool  #: whether the note is shown
+    convert: QPushButton  #: the "Convert to the disc format" button (hidden with the note)
+    label: QLabel  #: the label of the note
+
+
+@pytest.fixture
+def menu_size_row() -> Callable[[QWidget], MenuSizeRow]:
+    """``menu_size_row(panel)``: the size row and the conversion of the menu form of ``panel``."""
+
+    def read(panel: QWidget) -> MenuSizeRow:
+        size, note = panel.findChild(QLabel, "menu-size"), panel.findChild(QLabel, "menu-size-note")
+        convert = panel.findChild(QPushButton, "menu-convert")
+        shown = panel.findChild(QWidget, "menu-mismatch")  # holds the note and the button
+        assert size and note and convert and shown
+        # ``isHidden``, not ``isVisible``: a form that has just been built is shown by the event
+        # loop, but it is the panel that hides or does not hide the note
+        return MenuSizeRow(
+            size=size.text(),
+            note=note.text(),
+            flagged=not shown.isHidden(),
+            convert=convert,
+            label=note,
+        )
+
+    return read
 
 
 @pytest.fixture

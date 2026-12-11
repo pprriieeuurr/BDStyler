@@ -336,3 +336,8 @@ def avc() -> SimpleNamespace:
         pes=pes_packet,
         clip=video_clip,
     )
+
+
+# The fixtures of the tests of the writer (a simulated bdmvkit, the plan of the sample project):
+# defined in writer_support.py, which the tests of the 720 writer use as well.
+from .writer_support import fake_kit, prepared  # noqa: E402, F401

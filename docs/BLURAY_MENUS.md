@@ -252,13 +252,16 @@ backend. **The compiler's default output remains the `BDMV/` folder**, which can
 > rules block nothing — a non-compliant stream is *converted* — and add the anamorphic 1440×1080 variant, the
 > Main/High profile, level ≤ 4.1, 8-bit 4:2:0 and 40 Mb/s for video; AC-3 at 48 kHz, ≤ 5.1, ≤ 640 kb/s, the
 > DTS family (except DTS Express) for audio; PGS for subtitles. TrueHD (without an AC-3 core), E-AC-3
-> (secondary) and PCM (to be repackaged) are "to convert".
+> (secondary) and PCM (to be repackaged) are "to convert". **The 1280×720 row (2026-12-11)** is still not
+> confirmed against the specification: what BDStyler writes for it was checked against what the files of a real
+> disc declare (the video format 5 and the rate codes 1, 6 and 7 of `bdmvkit`'s table, read back by the
+> independent parser of `bdstyler.diagnostics`), and **no player has played such a disc**.
 
 | H.264 video (High, level ≤ 4.1) | Frame rates |
 | --- | --- |
 | 1920×1080 progressive | 23.976, 24 |
 | 1920×1080 interlaced | 50i, 59.94i (25p / 29.97p are coded as interlaced there) |
-| 1280×720 progressive | 23.976, 24, 50, 59.94 |
+| 1280×720 progressive | 23.976, 24, 50, 59.94 (**experimental**: BDStyler writes 23.976, 50 and 59.94, `bdmvkit` having no 24 at 720) |
 | SD 720×480 / 720×576 | 59.94i / 50i |
 
 Audio: AC-3, LPCM, DTS, DTS-HD (HR/MA), TrueHD, E-AC3 (secondary). Subtitles: **PGS** (graphics); text
@@ -280,6 +283,13 @@ place of `fake-interlaced=1:pic-struct=1` (the stream is MBAFF, each picture say
 tables of the disc, which declare 1080i at 25 / 29.97 for every clip, stay as `bdmvkit` writes them. Any other title
 that asks for it is treated as in the automatic mode. A copied video is never interlaced (`compliance.check_copy`,
 `video_copy.copy_problems` refuse it).
+
+On a 1280×720 disc (**experimental, not tried on a player yet**) there is no 1080i and no `fake-interlaced`: the format has
+only progressive rates, 23.976, 50 and 59.94, and the clips are coded as whole pictures at every one of them (the key
+interval is the rate rounded: 50 at 50, 60 at 59.94). An interlaced source is deinterlaced picture by picture (`bwdif`,
+`mode=send_frame`) as on a 1080 disc, so it keeps the cadence of its own pictures: a 25 or 29.97 video goes onto the disc at
+50 or 59.94 with each picture shown twice, and it does **not** become 50p or 59.94p. Native fields and the copy of a video are
+refused there, with their reason.
 
 Reaction to a source: a non-compliant video is **transcoded** (bdmvkit's settings: `-c:v libx264
 -profile:v high -level 4.1`, `-x264-params bluray-compat=1…`), and a compliant one too, unless its title asks

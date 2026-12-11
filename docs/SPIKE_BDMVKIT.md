@@ -274,7 +274,11 @@ Consequences to handle in BDStyler:
 ## 10. Limits of this spike
 
 * **A single disc**: 1080p 23.976 fps, stereo AC-3, 2 titles, still menus. Not tried: animated or looping
-  menus, 12 buttons, thumbnails, PGS subtitles, DTS-HD / TrueHD, 1080i / 720p / PAL, BD-J.
+  menus, 12 buttons, thumbnails, PGS subtitles, DTS-HD / TrueHD, 1080i / 720p / PAL, BD-J. (Later, outside this
+  spike: PGS subtitles, 1080i at 25 and 29.97, and **720p**, which `bdmvkit` 0.8.0 writes through its lower layer
+  — `formats.FORMATS_720`, `Program.video`, `nav.write_program`, `igs.ig_stream(size=…)` — while its `Disc` facade
+  and `encode` helpers stay 1080 only; BDStyler drives it from `bdmv/disc_720.py`, experimental and never tried on a
+  player. PAL and BD-J remain untried.)
 * **A single environment**: Windows 11 ARM64, Python 3.15, one ffmpeg build. To be redone on x64 and with
   Python 3.11 – 3.13 (versions targeted by `pyproject.toml`).
 * **Delegated readings of sources**: cdrkit, tsMuxeR, `udfkit`, `oscdimg`, `pycdlib`, `mkudffs` were read by

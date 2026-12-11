@@ -51,8 +51,10 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
   * **Titles**: add videos, choose the video of a title, set its chapters (also automatic chapters, or
     those of the file), its audio tracks and subtitles, and what happens at its end.
   * **Disc**: the name of the project, the **Volume label** (the name of the disc), the disc type, the video
-    quality, the frame rate, the size and color of the subtitles, **When the disc starts**, the colors of
-    the project, and **Check**, which lists the problems.
+    quality, the **Video format** (1080, or 720p, experimental: not tried on a player yet; choosing it
+    converts the menus and moves the frame rate, as on the computer), the frame rate (the list is the one of
+    the format), the size and color of the subtitles, **When the disc starts**, the colors of the project, and
+    **Check**, which lists the problems.
 * **Undo** and **Redo**, **Save** and **Save as…**.
 
 A project saved on the phone keeps the paths that the computer uses. If a video or a picture of the

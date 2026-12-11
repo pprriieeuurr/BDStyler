@@ -32,8 +32,10 @@ In the examples below, `bdstyler-cli` stands for that full path.
   opens nothing; elsewhere with the `offscreen` platform, which needs no display (a server without a screen
   will do). The environment variable `QT_QPA_PLATFORM` chooses another one.
 * The settings of the disc — its type, the video quality, the look of the subtitles — are those of the
-  project: change them in BDStyler (or in the project file) before compiling. Only the frame rate has an
-  option, for one command: [`--frame-rate`](#another-frame-rate-for-one-command).
+  project: change them in BDStyler (or in the project file) before compiling. Only the frame rate and the
+  video format have an option, for one command:
+  [`--frame-rate`](#another-frame-rate-for-one-command) and, experimental,
+  [`--video-format`](#another-video-format-for-one-command-experimental).
 
 ### Exit codes
 
@@ -47,7 +49,7 @@ In the examples below, `bdstyler-cli` stands for that full path.
 ## `validate`: can the project be compiled?
 
 ```text
-bdstyler-cli validate [--iso] [--json] [--frame-rate RATE] PROJECT
+bdstyler-cli validate [--iso] [--json] [--video-format FORMAT] [--frame-rate RATE] PROJECT
 ```
 
 Runs the checks of the **Compile disc** dialog: what blocks, what will be degraded, how the movies will be
@@ -97,7 +99,7 @@ The messages are those of the checks ([reference](../reference/checks.md)).
 ## `compile`: make the disc
 
 ```text
-bdstyler-cli compile --out FOLDER [--iso IMAGE] [--draft] [--frame-rate RATE] PROJECT
+bdstyler-cli compile --out FOLDER [--iso IMAGE] [--draft] [--video-format FORMAT] [--frame-rate RATE] PROJECT
 ```
 
 Writes the disc folder `FOLDER` (empty or missing), and its ISO image with `--iso`. `--draft` encodes fast
@@ -160,16 +162,50 @@ of the project, and a disc at 23.976 does not carry that warning
   any other (`24`, `50`, `59.94`, `60`…): `Error: Frame rate of 30.000 fps not supported (23.976, 25 or
   29.97 only).` and status 1, before anything is written. `validate` reports the same, in `errors` with
   `--json`. It is the refusal that a project holding such a frame rate in its file gets, and the option
-  cures that project for the time of a command.
+  cures that project for the time of a command. (A 720p disc has 23.976, 50 and 59.94 instead:
+  [`--video-format`](#another-video-format-for-one-command-experimental).)
 * A `RATE` that is not a number of frames per second, or a fraction (`abc`, `0`, `-5`, `1/0`, `25 fps`),
   is a command line that cannot be used: one line on the error output and status 2, before anything starts.
 
-`inspect` and `burn` have no such option: a disc that exists has its rate, and `inspect` reads it.
+`burn` has no such option: a disc that exists has its rate. `inspect` reads the rate of the disc; its
+`--frame-rate` (with `--project`) only says what the project asked when the disc was compiled with that option.
+
+### Another video format for one command (experimental)
+
+`validate` and `compile` take `--video-format FORMAT`, `FORMAT` being `1080` or `720` (`1080p` and `720p` are
+the same, in any case): the checks, or the disc, are those of a disc of that format, for this command only.
+The project file is never written. **A 720p disc is experimental: nothing of it has been tried on a player.**
+
+```text
+> bdstyler-cli compile --video-format 720 --frame-rate 50 --draft --out disc "Summer Holiday.bdstyler"
+Warning: 720p disc: experimental, not tried on a player yet (1280×720 progressive at 23.976, 50 or 59.94 fps, menus in 1280×720). …
+```
+
+* The option is applied **in memory, before `--frame-rate`**, as the choice of the format changes a project in
+  the window: the frame rate moves to the one of the new table that has the same cadence (a project at 25
+  gives 50, a project at 50 gives 25, 23.976 stays), and the menus of the other size are converted, the
+  elements moving and growing with the picture. `--frame-rate` is then read against the table of the new
+  format: `--video-format 720 --frame-rate 25` is refused, with `Frame rate of 25 fps not supported (23.976,
+  50 or 59.94 only).`, status 1 and nothing written.
+* A 720p disc is written at **23.976**, **50** or **59.94** frames a second, its clips and its menus are
+  1280 × 720, and the video format 5 is what `index.bdmv`, the clip information files and the PlayLists
+  declare ([720p discs](02-video-and-audio.md#720p-discs-experimental)). It does not hold a pop-up menu or a
+  video background yet, a video cannot be copied onto it, and an interlaced source is deinterlaced picture by
+  picture: it does not become 50p.
+* `--video-format 1080` on a project that is a 720p disc gives it back as a 1080 disc, at the rate of that
+  table (50 gives 25).
+* **`inspect --project`** takes both options, with the values that the disc was compiled with: a 720p disc is
+  compared with a project that is a 720p disc, as written or through the options. Without them, a project that
+  is a 1080 disc is compared with a 720p disc and the differences are reported as problems, not as a failure of
+  the command.
+* A value that is not a format (`abc`, `480`, `1080i`, an empty one) is a command line that cannot be used: one
+  line on the error output and status 2, before anything starts. `--video-format` or `--frame-rate` without
+  `--project` for `inspect` is the same.
 
 ## `inspect`: check a finished disc
 
 ```text
-bdstyler-cli inspect [--project PROJECT] DISC
+bdstyler-cli inspect [--project PROJECT [--video-format FORMAT] [--frame-rate RATE]] DISC
 ```
 
 Makes the diagnosis of **Diagnose a disc** and writes it as JSON. `DISC` is a disc folder (the one that

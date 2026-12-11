@@ -14,6 +14,10 @@ Available modules:
   the video, look of the subtitles), with their texts.
 * :mod:`bdstyler.core.video_choices` — the choices of the video of a title (the deinterlacing),
   with their texts.
+* :mod:`bdstyler.core.video_format` — the video format of a disc (1080, 720): its frame rates, and
+  the change of format of a project (the rate and the menus).
+* :mod:`bdstyler.core.menu_scaling` — the change of size of a menu, as a list of changes (the
+  elements, their texts and strokes, the guides follow).
 * :mod:`bdstyler.core.frames`       — the picture of a title at an instant: which titles can show
   one, the arithmetic of the pictures (steps, last picture), the cache of pictures.
 * :mod:`bdstyler.core.chapter_detection` — chapters found in the video itself (black pictures,

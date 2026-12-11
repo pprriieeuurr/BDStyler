@@ -65,8 +65,14 @@ used on a phone yet ([Android in depth](11-android.md)).
 
 **The disc**
 
-* High definition in 1080 lines only: no 720p disc, no DVD-quality disc, no Ultra HD (4K), no 3D.
-* One frame rate for the whole disc: 23.976, 25 or 29.97 frames per second; a video at another rate is
+* High definition in 1080 lines, and, **experimental and never tried on a player**, in 720 lines: a 720p
+  disc (1280 × 720, progressive at 23.976, 50 or 59.94 frames a second) is written by the command line with
+  `--video-format 720`, from a project whose `video_format` is `"720"`, or with **Video format** in the
+  **Compile disc** dialog of the windows (and the **Disc** tab of the Android editor), and
+  such a disc has no pop-up menu, no video background, no copy without re-encoding and no native 1080i
+  ([720p discs](02-video-and-audio.md#720p-discs-experimental)). No DVD-quality disc, no Ultra HD (4K), no 3D.
+* One frame rate for the whole disc: 23.976, 25 or 29.97 frames per second (23.976, 50 or 59.94 on a 720p
+  disc, experimental); a video at another rate is
   converted by repeating or dropping pictures, with no interpolation between pictures
   ([how](02-video-and-audio.md#how-a-video-at-another-frame-rate-is-converted)): the checks and the
   analysis report give the numbers. A video that is not at the rate of the disc cannot be copied as it is.
@@ -124,7 +130,8 @@ used on a phone yet ([Android in depth](11-android.md)).
 
 **The menus**
 
-* 1920 × 1080 only; one page per menu; no time-out.
+* 1920 × 1080 (1280 × 720 on a 720p disc, an experiment that has not been tried on a player: all the
+  menus of a disc have the size of its video format); one page per menu; no time-out.
 * No video background yet: the background color is used.
 * No real thumbnail on a button yet: a play sign holds its place.
 * No sound on the buttons, no animated buttons.

@@ -36,6 +36,7 @@ from bdstyler.bdmv.compliance import (
     is_lossless,
     subtitle_format,
 )
+from bdstyler.bdmv.disc_format import copy_refusal, format_note
 from bdstyler.bdmv.field_coding import (
     disc_note,
     field_coding_for,
@@ -67,7 +68,9 @@ from bdstyler.models import (
     Severity,
     SubtitleTrack,
     Title,
+    VideoFormat,
     VideoQuality,
+    VideoStreamInfo,
     from_jsonable,
     to_jsonable,
     validate_project,
@@ -102,8 +105,8 @@ __all__ = [
 _AC3_SURROUND = 6
 #: Maximum number of subtitle tracks written per title (commercial discs rarely have more).
 MAX_SUBTITLE_TRACKS = 32
-#: Picture size a source PGS stream is made for, the only one that can be copied as is.
-_PGS_FRAME = (1920, 1080)
+#: Picture size of a 1080 disc, what a source PGS stream is made for on most discs.
+_FRAME_1080 = VideoFormat.HD_1080.size
 _STYLED_TEXT = frozenset({"ass", "ssa"})
 
 
@@ -327,6 +330,14 @@ class DiscPlan:
     #: Disc it is burned on, and how the movies are encoded: the writer's affair (``VideoQuality``).
     disc_type: DiscType = DiscType.BD25
     video_quality: VideoQuality = VideoQuality.STANDARD
+    #: Size of the pictures of the disc, menus and subtitles included (720 is EXPERIMENTAL): the
+    #: writer reads it, and so do the judges. A plan that predates it loads as a 1080 disc.
+    video_format: VideoFormat = VideoFormat.HD_1080
+
+    @property
+    def frame_size(self) -> tuple[int, int]:
+        """Width and height of the pictures of the disc."""
+        return self.video_format.size
 
     def menu_title_number(self, menu_number: int) -> int:
         """*BD title* number of menu ``menu_number``: the movies first, then the menus."""
@@ -410,6 +421,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         main_id=main.id if main is not None else None,
     )
 
+    video_format = project.disc.video_format
     title_plans: list[TitlePlan] = []
     voiced: dict[int, tuple[str, tuple[_Burned, ...]]] = {}
     subtitled: dict[int, tuple[str, tuple[_Burned, ...]]] = {}
@@ -419,7 +431,9 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
             source = Path(f"{title.id}.mkv")
         audio, audio_notes = _audio_plans(title)
         voiced[films[title.id]] = (title.name, _sound_tracks(title, audio))
-        subtitles, default_subtitle, subtitle_notes, kept = _subtitle_plans(title, films[title.id])
+        subtitles, default_subtitle, subtitle_notes, kept = _subtitle_plans(
+            title, films[title.id], video_format.size
+        )
         subtitled[films[title.id]] = (title.name, kept)
         end, end_notes = _follow_up(
             numbering,
@@ -428,15 +442,24 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
             title.id,
         )
         warnings += audio_notes + subtitle_notes + end_notes
-        copy, copy_notes = _video_copy(title, project.disc.frame_rate)
-        fields = field_coding_for(title, project.disc.frame_rate)  # never with a copy (refused)
-        built = fields_built(title, project.disc.frame_rate)
+        copy, copy_notes = _video_copy(title, project.disc.frame_rate, video_format)
+        # never with a copy (refused)
+        fields = field_coding_for(title, project.disc.frame_rate, video_format)
+        built = fields_built(title, project.disc.frame_rate, video_format)
         deinterlaced = deinterlace_for(title) and not copy and fields is None
         video = title.media.video if title.media is not None else None
         # a copied video is never converted (the copy check refuses another rate than the disc's)
         resampling = None if copy else conversion_of(video, project.disc.frame_rate)
         warnings += (
-            _title_notes(title, project.disc.frame_rate, deinterlaced, fields, resampling, built)
+            _title_notes(
+                title,
+                project.disc.frame_rate,
+                video_format,
+                deinterlaced,
+                fields,
+                resampling,
+                built,
+            )
             + copy_notes
         )
         title_plans.append(
@@ -481,8 +504,10 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
                 ).format(volume_label=project.disc.volume_label, label=label),
             )
         )
-    if (declared := disc_note(project.disc.frame_rate)) is not None:
+    if (declared := disc_note(project.disc.frame_rate, video_format)) is not None:
         warnings.append(Issue(Severity.WARNING, *declared))
+    if (experimental := format_note(video_format)) is not None:
+        warnings.append(Issue(Severity.WARNING, *experimental))
     return DiscPlan(
         name=project.name,
         volume_label=label,
@@ -494,6 +519,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         warnings=tuple(warnings),
         disc_type=project.disc.disc_type,
         video_quality=project.disc.video_quality,
+        video_format=video_format,
     )
 
 
@@ -654,6 +680,7 @@ def deinterlace_for(title: Title) -> bool:
 def _title_notes(
     title: Title,
     disc_rate: FrameRate,
+    video_format: VideoFormat,
     deinterlaced: bool,
     fields: FieldOrder | None,
     resampling: Conversion | None,
@@ -673,7 +700,7 @@ def _title_notes(
     interlaced = video is not None and video.scan_type is ScanType.INTERLACED
     # the fields built from the pictures of a title are told in the note about its rate (it is
     # the one thing that is done to them); a title that could have them says so there
-    possible = not field_coding_problems(title, disc_rate)
+    possible = not field_coding_problems(title, disc_rate, video_format)
     if (resampled := resample_note(resampling, fields=built, fields_possible=possible)) is not None:
         note(*resampled)
     if fields is not None:
@@ -686,7 +713,7 @@ def _title_notes(
                 ).format(first=first_field_name(fields)),
             )
     elif title.deinterlace is Deinterlace.FIELDS:  # asked for, and the video says no
-        reasons = join_list(field_coding_problems(title, disc_rate))
+        reasons = join_list(field_coding_problems(title, disc_rate, video_format))
         note(
             "title.fields_unavailable",
             tr(
@@ -712,6 +739,7 @@ def _title_notes(
     if (
         video is not None
         and title.encoding is EncodingMode.AUTO
+        and video_format is VideoFormat.HD_1080  # a 720 disc offers no copy to hint at
         and check_video(video).verdict is Verdict.KEEP
     ):
         note(
@@ -724,15 +752,26 @@ def _title_notes(
     return notes
 
 
-def copy_refusals(title: Title, disc_rate: FrameRate | None) -> list[str]:
+def copy_refusals(
+    title: Title, disc_rate: FrameRate | None, video_format: VideoFormat = VideoFormat.HD_1080
+) -> list[str]:
     """Why the video of ``title`` cannot be copied as it is, whatever its encoding says: what the
     analysis finds against a copy onto a disc at ``disc_rate`` (``None``: left out), and an
     explicit deinterlacing or 1080i coding, which a copy cannot do. Empty: nothing stands in the
     way, as far as the analysis sees. The plan and the report of the analysis tell the same story
     through this.
+
+    A 720 disc has none: the first reason is the format (:func:`~bdstyler.bdmv.disc_format.
+    copy_refusal`), and the analysis is not asked what it finds against a copy onto a disc of
+    another size.
     """
     video = title.media.video if title.media is not None else None
-    reasons = [tr("titre non analysé")] if video is None else list(check_copy(video, disc_rate))
+    format_reason = copy_refusal(video_format)
+    reasons = [] if format_reason is None else [format_reason]
+    if video is None:
+        reasons.append(tr("titre non analysé"))
+    elif format_reason is None:
+        reasons.extend(check_copy(video, disc_rate))
     if title.deinterlace is Deinterlace.ON:  # asked for, and a copy goes through no filter
         reasons.append(tr("désentrelacement demandé"))
     elif title.deinterlace is Deinterlace.FIELDS:  # asked for, and a copy is not coded again
@@ -740,13 +779,15 @@ def copy_refusals(title: Title, disc_rate: FrameRate | None) -> list[str]:
     return reasons
 
 
-def _video_copy(title: Title, disc_rate: FrameRate) -> tuple[bool, list[Issue]]:
+def _video_copy(
+    title: Title, disc_rate: FrameRate, video_format: VideoFormat
+) -> tuple[bool, list[Issue]]:
     """Whether the video of ``title`` is copied as is (asked, and possible as far as the analysis
     sees), and what the user must know about it.
     """
     if title.encoding is not EncodingMode.REMUX or title.source_path is None:
         return False, []
-    reasons = copy_refusals(title, disc_rate)
+    reasons = copy_refusals(title, disc_rate, video_format)
     if reasons:
         message = tr(
             "« {title} » : copie de la vidéo impossible ({reasons}), elle sera ré-encodée."
@@ -860,9 +901,11 @@ def _duration_s(title: Title) -> float | None:
     return millis / 1000 if millis else None
 
 
-def subtitle_source_for(track: SubtitleTrack, media: MediaInfo | None) -> SubtitleSource | None:
+def subtitle_source_for(
+    track: SubtitleTrack, media: MediaInfo | None, frame: tuple[int, int] = _FRAME_1080
+) -> SubtitleSource | None:
     """What a subtitle track becomes on the disc; ``None``: it cannot be burned (unsupported
-    format, unknown track, PGS made for another picture size).
+    format, unknown track, PGS made for another picture size than the ``frame`` of the disc).
 
     Rule shared by the plan and the interface (the "On the disc" column of the "Title" panel).
     """
@@ -882,9 +925,7 @@ def subtitle_source_for(track: SubtitleTrack, media: MediaInfo | None) -> Subtit
     if family is SubtitleFormat.TEXT:
         return SubtitleSource.TEXT
     video = media.video if media is not None else None
-    if family is SubtitleFormat.PGS and (
-        video is None or (video.width, video.height) == _PGS_FRAME
-    ):
+    if family is SubtitleFormat.PGS and (video is None or (video.width, video.height) == frame):
         return SubtitleSource.PGS
     return None
 
@@ -918,14 +959,15 @@ def _sound_tracks(title: Title, plans: Sequence[AudioPlan]) -> tuple[_Burned, ..
 
 
 def _subtitle_plans(
-    title: Title, number: int
+    title: Title, number: int, frame: tuple[int, int]
 ) -> tuple[tuple[SubtitlePlan, ...], int | None, list[Issue], tuple[_Burned, ...]]:
     """Checked subtitle tracks → disc tracks, numbered in order; then the one at start, the
     warnings, and what each track says of itself.
 
     SRT file and text stream of the source: rendered as PGS images; PGS stream of the source:
-    copied if it is made for a 1920×1080 picture (otherwise its positions would be wrong). The
-    rest (DVD/DVB images, unknown tracks of an unanalyzed title) is discarded and reported.
+    copied if it is made for a picture of the size of the disc, ``frame`` (otherwise its
+    positions would be wrong). The rest (DVD/DVB images, unknown tracks of an unanalyzed title)
+    is discarded and reported.
     """
     notes: list[Issue] = []
 
@@ -977,14 +1019,8 @@ def _subtitle_plans(
                         ).format(index=stream.index, subtitle=describe_subtitle(stream)),
                     )
             elif family is SubtitleFormat.PGS:
-                if video is not None and (video.width, video.height) != _PGS_FRAME:
-                    note(
-                        "title.subtitle_pgs_resized",
-                        tr(
-                            "sous-titres PGS #{index} faits pour une image de {width}×{height} : "
-                            "non gravés (leur mise à l'échelle n'existe pas encore)."
-                        ).format(index=stream.index, width=video.width, height=video.height),
-                    )
+                if video is not None and (video.width, video.height) != frame:
+                    note("title.subtitle_pgs_resized", _resized_text(stream.index, video, frame))
                     continue
                 source = SubtitleSource.PGS
             else:
@@ -1023,6 +1059,27 @@ def _subtitle_plans(
         if track.default and default is None:
             default = k
     return tuple(plans), default, notes, tuple(kept)
+
+
+def _resized_text(index: int, video: VideoStreamInfo, frame: tuple[int, int]) -> str:
+    """The note of a PGS track made for another picture size than the disc's: on a 1080 disc the
+    sentence that has always been (the disc's size is not named), on another one the two sizes.
+    """
+    if frame == _FRAME_1080:
+        return tr(
+            "sous-titres PGS #{index} faits pour une image de {width}×{height} : non gravés (leur "
+            "mise à l'échelle n'existe pas encore)."
+        ).format(index=index, width=video.width, height=video.height)
+    return tr(
+        "sous-titres PGS #{index} faits pour une image de {width}×{height}, le disque est en "
+        "{disc_width}×{disc_height} : non gravés (leur mise à l'échelle n'existe pas encore)."
+    ).format(
+        index=index,
+        width=video.width,
+        height=video.height,
+        disc_width=frame[0],
+        disc_height=frame[1],
+    )
 
 
 def _menu_plan(

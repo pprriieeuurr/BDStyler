@@ -40,6 +40,7 @@ a template and the empty slots removed:
    (a video above 40 frames per second counts at half its rate, as many times as it takes), and the frame
    rate that covers most of the length wins; a video filmed at exactly 24 frames per second gets 23.976,
    the only one a disc has near it ([the frame rate of the disc](02-video-and-audio.md#the-frame-rate-of-the-disc));
+   the quick disc is a 1080 disc, as a new project is;
 4. the project is saved in a working folder, and the phone shows what the disc will hold, what prevents
    it and what degrades it, with the texts of its menus to change;
 5. the disc and its ISO image are compiled, then checked by the judges against the plan; only the image
@@ -63,6 +64,18 @@ alone, one operation each, and undone by going back to a copy made before.
 * **The Disc tab** shows three settings that the desktop interface does not show yet: the **Volume label**,
   the frame rate, and **When the disc starts**
   ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)).
+* **Video format (720p, experimental)**: the Python engine of the editor already does what the **Compile
+  disc** dialog of the computer does ([720p discs](02-video-and-audio.md#720p-discs-experimental)):
+  `set_disc` takes a `video_format` (`1080` or `720`), moves the frame rate to the rate of the same
+  cadence in the new format (25 becomes 50, 29.97 becomes 59.94) and converts every menu, all in one
+  undo step; `set_disc` refuses a frame rate that the format of the disc does not have; `set_menu`
+  takes a `resolution` only to convert a menu to the size of the disc, and refuses any other size.
+  `choices` lists the formats (`video_formats`) and the rates of each (`frame_rates_1080`,
+  `frame_rates_720`; `frame_rates` stays the 1080 list). The **Disc** tab shows it as a **Video format**
+  row, above the **Frame rate** one, whose list is the one of the format chosen (23.976, 25 and 29.97 on
+  1080; 23.976, 50 and 59.94 on 720): choosing 720p moves the rate and converts the menus in one step, as
+  on the computer, and the entry of the list says that the format is experimental. Nothing of 720p has been
+  tried on a phone or on a player.
 * **The Titles tab** has the same **Deinterlacing** choice as the computer (automatic, never, always, and the
   experimental **Native 1080i**), in the same words. The deinterlacer is the `bwdif` filter of the ffmpeg of
   the application, and the interlacer that builds the fields of a progressive video at twice the rate of the

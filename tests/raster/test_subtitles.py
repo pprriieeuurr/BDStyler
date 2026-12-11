@@ -11,7 +11,7 @@ import pytest
 
 from bdstyler.core.pipeline import subtitle_style
 from bdstyler.gui import subtitle_raster
-from bdstyler.models import DiscSettings, SubtitleSize
+from bdstyler.models import DiscSettings, SubtitleSize, VideoFormat
 from bdstyler.raster import subtitles
 from bdstyler.subtitles import Block, Picture, Span, SubtitleError, SubtitleStyle
 
@@ -93,3 +93,36 @@ def test_the_sizes_of_the_project_like_qt(size: SubtitleSize, fonts: Path) -> No
     qt = subtitle_raster.render_screen(blocks, style)
     ours = subtitles.render_screen(blocks, style, fonts)
     assert visible(ours) == pytest.approx(visible(qt), abs=2)
+
+
+@pytest.mark.parametrize("size", list(SubtitleSize))
+def test_the_sizes_of_a_720_disc_like_qt(size: SubtitleSize, fonts: Path) -> None:
+    """A 720 disc is drawn in its 1280 × 720 picture, alike with and without Qt."""
+    style = dataclasses.replace(
+        subtitle_style(DiscSettings(video_format=VideoFormat.HD_720, subtitle_size=size)),
+        font_family="Liberation Sans",
+    )
+    blocks = [block(2, "Bonjour, tout le monde !", "Où êtes-vous ?")]
+    qt = subtitle_raster.render_screen(blocks, style)
+    ours = subtitles.render_screen(blocks, style, fonts)
+    assert visible(ours) == pytest.approx(visible(qt), abs=2)
+    left, top, right, bottom = visible(ours)
+    assert 0 <= left < right <= 1280 and 0 <= top < bottom <= 720
+
+
+@pytest.mark.parametrize("size", list(SubtitleSize))
+def test_the_letters_of_a_720_disc_take_the_share_of_the_picture_that_a_1080_disc_gives(
+    size: SubtitleSize, fonts: Path
+) -> None:
+    blocks = [block(2, "Bonjour, tout le monde !", "Où êtes-vous ?")]
+    places = {}
+    for video_format in VideoFormat:
+        style = dataclasses.replace(
+            subtitle_style(DiscSettings(video_format=video_format, subtitle_size=size)),
+            font_family="Liberation Sans",
+        )
+        left, top, right, bottom = visible(subtitles.render_screen(blocks, style, fonts))
+        wide, high = video_format.size
+        places[video_format] = (left / wide, top / high, right / wide, bottom / high)
+    # the same place and the same height in the picture, give or take the pixel of the rounding
+    assert places[VideoFormat.HD_720] == pytest.approx(places[VideoFormat.HD_1080], abs=0.012)

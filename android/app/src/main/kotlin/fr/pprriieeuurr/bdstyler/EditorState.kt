@@ -27,6 +27,7 @@ data class ProjectState(
 
 data class DiscState(
     val volumeLabel: String,
+    val videoFormat: String,
     val frameRate: String,
     val discType: String,
     val videoQuality: String,
@@ -223,6 +224,7 @@ fun parseProject(state: JSONObject): ProjectState {
         canRedo = state.getBoolean("can_redo"),
         disc = DiscState(
             volumeLabel = disc.getString("volume_label"),
+            videoFormat = disc.getString("video_format"),
             frameRate = disc.getString("frame_rate"),
             discType = disc.getString("disc_type"),
             videoQuality = disc.getString("video_quality"),

@@ -3,7 +3,7 @@
 A template is a ZIP file holding ``template.json`` — its name, its description and a project in
 which every title is an empty video slot — and, in ``assets/``, the pictures and musics that its
 menus show and play. Videos, subtitles and chapters are not part of it; neither are the settings
-of the disc, but the resolution of new menus and the look of the subtitles
+of the disc, but its video format (the size of its menus) and the look of the subtitles
 (:func:`template_project`).
 
 A template received from someone else is untrusted: nothing in it is run, none of its files is
@@ -38,6 +38,7 @@ from typing import IO, Any
 from bdstyler.core import project_io
 from bdstyler.core.locations import project_paths
 from bdstyler.core.templates import Variant
+from bdstyler.core.video_format import apply_video_format
 from bdstyler.i18n import join_list, tr
 from bdstyler.models import (
     BackgroundKind,
@@ -45,6 +46,7 @@ from bdstyler.models import (
     ImageElement,
     Project,
     Title,
+    VideoFormat,
     to_jsonable,
 )
 
@@ -123,14 +125,14 @@ def is_template_file(path: Path) -> bool:
 def template_project(project: Project) -> Project:
     """What a template keeps of ``project`` (a copy): its menus, its titles as empty video slots,
     what they play when they end, what the disc starts with, and how its colors follow the
-    variants of a template; of the settings of the disc, only the resolution of new menus and the
-    look of the subtitles. A video background becomes a solid color, and a picture that a
-    background does not show is left out.
+    variants of a template; of the settings of the disc, only its video format (the size of its
+    menus) and the look of the subtitles. A video background becomes a solid color, and a picture
+    that a background does not show is left out.
     """
     kept = copy.deepcopy(project)
     kept.name = ""  # a project made from it is named as usual
     kept.disc = DiscSettings(
-        menu_resolution=project.disc.menu_resolution,
+        video_format=project.disc.video_format,
         subtitle_size=project.disc.subtitle_size,
         subtitle_color=project.disc.subtitle_color,
     )
@@ -512,13 +514,19 @@ class UserTemplate:
         """None: its colors are those it was saved with (the palette changes them)."""
         return []
 
-    def build(self, variant: str | None = None) -> Project:
-        """A new project; :class:`TemplateError` if the template can no longer be read."""
+    def build(self, variant: str | None = None, video_format: VideoFormat | None = None) -> Project:
+        """A new project, for a disc of the format of the template unless ``video_format`` says
+        another (its menus are then converted); :class:`TemplateError` if the template can no
+        longer be read.
+        """
         if variant is not None:
             raise KeyError(variant)
         if self._built is None:
             self._built = extract_template(self.path, self.files)
-        return copy.deepcopy(self._built)
+        project = copy.deepcopy(self._built)
+        if video_format is not None:
+            apply_video_format(project, video_format)
+        return project
 
 
 def _stem(name: str) -> str:

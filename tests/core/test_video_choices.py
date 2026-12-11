@@ -8,6 +8,7 @@ import sys
 import pytest
 
 from bdstyler import i18n
+from bdstyler.core.disc_choices import VIDEO_FORMAT
 from bdstyler.core.video_choices import DEINTERLACE_OPTIONS, VideoOption, deinterlace_option
 from bdstyler.i18n import tr
 from bdstyler.models import Deinterlace
@@ -135,6 +136,27 @@ def test_the_hint_of_the_fields_names_the_setting_of_the_rate_as_the_window_show
     assert i18n.install(name) == name
     setting = tr("Cadence :").rstrip(" :")
     assert setting != "Cadence" or name == "fr"
+    tooltip = deinterlace_option(Deinterlace.FIELDS).tooltip
+    assert any(quote.format(setting) in tooltip for quote in ("«{}»", "« {} »", "“{}”", "„{}“"))
+
+
+def test_the_hint_of_the_fields_says_that_a_720p_disc_has_none() -> None:
+    hint = deinterlace_option(Deinterlace.FIELDS).hint
+    assert "disque 1080" in hint and "un disque 720p n'a pas de 1080i" in hint
+    # the others do not speak of the format: only the choice that a 720 disc refuses does
+    for other in DEINTERLACE_OPTIONS:
+        if other.value is not Deinterlace.FIELDS:
+            assert "720" not in other.hint, other.value
+
+
+@pytest.mark.parametrize("name", ["fr", *LANGUAGES])
+def test_the_hint_of_the_fields_names_the_setting_of_the_format_as_the_disc_settings_show_it(
+    name: str, language: None
+) -> None:
+    # the tooltip sends to the "video format" setting of the disc: the name must be the same
+    assert i18n.install(name) == name
+    setting = tr(VIDEO_FORMAT.title)
+    assert setting != VIDEO_FORMAT.title or name == "fr"
     tooltip = deinterlace_option(Deinterlace.FIELDS).tooltip
     assert any(quote.format(setting) in tooltip for quote in ("«{}»", "« {} »", "“{}”", "„{}“"))
 

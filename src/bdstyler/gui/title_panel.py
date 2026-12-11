@@ -396,13 +396,15 @@ class TitlePanel(QScrollArea):
             )
 
     def _fill_subtitles(self, title: Title) -> None:
+        assert self._doc is not None
+        frame = self._doc.project.disc.video_format.size  # a PGS track is kept at this size only
         streams = {s.index: s for s in title.media.subtitles} if title.media is not None else {}
         tracks = title.subtitle_tracks
         options: list[tuple[int | None, str]] = [(None, tr("Aucun sous-titre"))]
         rows: list[TrackRow] = []
         number = 0
         for position, track in enumerate(tracks):
-            source = subtitle_source_for(track, title.media)
+            source = subtitle_source_for(track, title.media, frame)
             disc = disc_tip = ""
             if track.enabled and source is None:
                 disc = tr("ignorée")

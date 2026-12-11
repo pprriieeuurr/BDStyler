@@ -9,7 +9,7 @@ from bdstyler.i18n import tr
 
 from .action import Action, ActionKind
 from .coloring import Coloring
-from .enums import DiscType, MenuResolution, SubtitleColor, SubtitleSize, VideoQuality
+from .enums import DiscType, MenuResolution, SubtitleColor, SubtitleSize, VideoFormat, VideoQuality
 from .media import FPS_23_976, FrameRate
 from .menu import Menu
 from .title import Title
@@ -22,8 +22,9 @@ class DiscSettings:
     volume_label: str = "BDSTYLER"
     #: Frame rate of the menu clips and of the transcoded video.
     frame_rate: FrameRate = FPS_23_976
-    #: Resolution proposed for new menus.
-    menu_resolution: MenuResolution = MenuResolution.HD_1080
+    #: Size of the pictures of the disc: its titles, its menus and its subtitles. 1080 unless the
+    #: user chooses 720 (EXPERIMENTAL, never tried on a player); schema 5, optional.
+    video_format: VideoFormat = VideoFormat.HD_1080
     #: Disc it is burned on: what "fit to disc" fills, what the size is compared with.
     disc_type: DiscType = DiscType.BD25
     #: Encoding of the movies.
@@ -31,6 +32,13 @@ class DiscSettings:
     #: Look of the subtitles drawn from a text (a PGS track copied from a video keeps its own).
     subtitle_size: SubtitleSize = SubtitleSize.NORMAL
     subtitle_color: SubtitleColor = SubtitleColor.WHITE
+
+    @property
+    def menu_resolution(self) -> MenuResolution:
+        """Resolution of the menus of the disc: that of its video format (read only: older
+        projects held it as a field of its own, which is no longer read).
+        """
+        return self.video_format.menu_resolution
 
 
 @dataclass(kw_only=True)
@@ -40,7 +48,8 @@ class Project:
     #: JSON schema version; to be incremented (with a migration) at each incompatible change.
     #: 2: paths relative to the project folder; 3: disc type and video quality; 4: menu guides and
     #: element groups; 5: the deinterlacing of a title and the field order of its video (the one
-    #: bump of release 1.3.0: the other fields it adds, all with a default, reuse it).
+    #: bump of release 1.3.0: the other fields it adds, all with a default, reuse it, such as
+    #: the video format of the disc).
     SCHEMA_VERSION: ClassVar[int] = 5
 
     name: str = "Nouveau projet"

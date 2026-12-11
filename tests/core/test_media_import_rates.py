@@ -12,6 +12,7 @@ import pytest
 
 from bdstyler.core.disc_choices import DISC_RATES
 from bdstyler.core.media_import import Analysis, disc_frame_rate, suggest_disc_frame_rate
+from bdstyler.core.video_format import RATES
 from bdstyler.models import (
     FPS_23_976,
     FPS_24,
@@ -24,6 +25,7 @@ from bdstyler.models import (
     MediaInfo,
     Project,
     Title,
+    VideoFormat,
     VideoStreamInfo,
 )
 
@@ -198,6 +200,58 @@ class TestTheSuggestionOfTheDesktop:
         assert disc_frame_rate([]) == FPS_23_976
 
 
+class TestOnA720Disc:
+    """The suggestion follows the format of the disc: a 25 fps video suits 50 on a 720 disc, as
+    the writer puts it there (every picture twice), not the 23.976 that is nearer to it.
+    """
+
+    @pytest.mark.parametrize(
+        ("rate", "expected"),
+        [
+            pytest.param(FPS_23_976, FPS_23_976, id="23.976"),
+            pytest.param(FPS_24, FPS_23_976, id="24: the disc has no 720p24"),
+            pytest.param(FPS_25, FPS_50, id="25: every picture twice"),
+            pytest.param(FPS_29_97, FPS_59_94, id="29.97: every picture twice"),
+            pytest.param(FPS_30, FPS_59_94, id="30: a phone"),
+            pytest.param(FPS_50, FPS_50, id="50"),
+            pytest.param(FPS_59_94, FPS_59_94, id="59.94"),
+            pytest.param(FPS_60, FPS_59_94, id="60"),
+            pytest.param(FrameRate(100), FPS_50, id="100: halved twice, to 25, then doubled"),
+            pytest.param(FrameRate(120), FPS_59_94, id="120: halved twice, to 30, then doubled"),
+        ],
+    )
+    def test_the_rate_of_a_video_gives_the_rate_it_goes_at(
+        self, rate: FrameRate, expected: FrameRate
+    ) -> None:
+        assert disc_frame_rate([analysed(rate)], VideoFormat.HD_720) == expected
+        assert suggest_disc_frame_rate([title(rate)], VideoFormat.HD_720) == expected
+        assert expected in RATES[VideoFormat.HD_720]
+
+    def test_the_rate_of_most_of_the_length_wins_as_on_a_1080_disc(self) -> None:
+        videos = [analysed(FPS_23_976, 100), analysed(FPS_30, 300)]
+        assert disc_frame_rate(videos, VideoFormat.HD_720) == FPS_59_94
+        # 50 and 25 land on the same rate on a 720 disc, as they do on a 1080 one
+        mixed = [analysed(FPS_50, 100), analysed(FPS_25, 100), analysed(FPS_23_976, 150)]
+        assert disc_frame_rate(mixed, VideoFormat.HD_720) == FPS_50
+
+    def test_nothing_known_gives_23_976_or_no_suggestion(self) -> None:
+        assert disc_frame_rate([], VideoFormat.HD_720) == FPS_23_976
+        assert suggest_disc_frame_rate([], VideoFormat.HD_720) is None
+
+    def test_the_answer_is_always_a_rate_of_the_table(self) -> None:
+        for hundredth in range(100, 100_000, 97):
+            rate = disc_frame_rate([analysed(FrameRate(hundredth, 100))], VideoFormat.HD_720)
+            assert rate in RATES[VideoFormat.HD_720]
+
+    def test_the_1080_answers_are_the_same_with_or_without_the_format(self) -> None:
+        for rate in (FPS_23_976, FPS_24, FPS_25, FPS_29_97, FPS_30, FPS_50, FPS_60, FrameRate(100)):
+            found = [analysed(rate)]
+            assert disc_frame_rate(found, VideoFormat.HD_1080) == disc_frame_rate(found)
+            assert suggest_disc_frame_rate([title(rate)], VideoFormat.HD_1080) == (
+                suggest_disc_frame_rate([title(rate)])
+            )
+
+
 class TestTheTableIsTheWritersOwn:
     def test_the_rates_of_a_disc_are_the_ones_the_writer_accepts(self) -> None:
         from bdstyler.bdmv.bdmvkit_writer import _SUPPORTED_RATES
@@ -231,7 +285,15 @@ class TestTheTableIsTheWritersOwn:
             assert not refusals(rate), rate
 
 
-@pytest.mark.parametrize("module", ["bdstyler.core.disc_choices", "bdstyler.core.media_import"])
+@pytest.mark.parametrize(
+    "module",
+    [
+        "bdstyler.core.disc_choices",
+        "bdstyler.core.media_import",
+        "bdstyler.core.video_format",
+        "bdstyler.core.menu_scaling",
+    ],
+)
 def test_the_rule_and_the_table_import_without_qt_or_the_disc_writer(module: str) -> None:
     # the Android application reads both, and it has neither Qt nor the libraries of the disc
     code = (

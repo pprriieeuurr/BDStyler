@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from bdstyler.diagnostics.bdparse import Command, Instruction, immediate_operands, stream_setting
+from bdstyler.diagnostics.video_format import Video, check_video_format
 
 DIRECTIONS = ("up", "down", "left", "right")
 IG_PID = "0x1400"
@@ -101,6 +102,10 @@ class ExpectedDisc:
     menus: tuple[ExpectedMenu, ...]
     first_play: str | None  # destination of the disc insertion
     top_menu: str | None  # destination of the remote's "Menu" key
+    #: The video format code and the frame rate code that the index, the clips, the PlayLists and
+    #: the menus must declare (:mod:`.video_format`); ``None``: the format is not judged, as for a
+    #: 1920 x 1080 disc, and no check of it is made.
+    video: Video | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -299,6 +304,7 @@ class _Judge(_Files):
     def run(self) -> list[Check]:
         self.check_structure()
         self.check_index()
+        self.check_video()
         self.check_titles()
         for menu in self.expected.menus:
             self.check_menu(menu)
@@ -397,6 +403,11 @@ class _Judge(_Files):
         ):
             commands = self.commands_of(index[key].get("movie_object", -1))
             self.check_destination(label, destination, commands)
+
+    def check_video(self) -> None:
+        if self.expected.video is not None:
+            for ok, text in check_video_format(self.expected.video, self.disc):
+                self.check(ok, text)
 
     def playback(self, number: int) -> str | None:
         return self.titles[number - 1]["playback"] if number <= len(self.titles) else None

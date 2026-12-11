@@ -48,6 +48,7 @@ from bdstyler.models import (
     GuideOrientation,
     ImageElement,
     MediaInfo,
+    MenuResolution,
     Project,
     Rect,
     ShapeElement,
@@ -56,6 +57,7 @@ from bdstyler.models import (
     SubtitleStreamInfo,
     TextAlign,
     TextElement,
+    VideoFormat,
     VideoStreamInfo,
     normalize_color,
 )
@@ -956,6 +958,7 @@ def test_the_disc_settings(editor: ModuleType) -> None:
         "video_quality": choices["video_qualities"],
         "subtitle_size": choices["subtitle_sizes"],
         "subtitle_color": choices["subtitle_colors"],
+        "video_format": choices["video_formats"],  # last: it takes the rate and the menus along
     }
     for field, values in offered.items():
         for value in values:
@@ -971,6 +974,22 @@ def test_the_disc_settings(editor: ModuleType) -> None:
     title = session.state()["titles"][0]["id"]
     session.apply("set_first_play", {"action": {"kind": "jump_title", "title_id": title}})
     assert session.state()["first_play"]["kind"] == "jump_title"
+
+
+def test_a_menu_can_be_burned_when_it_is_the_size_of_the_disc(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    def burnable() -> list[bool]:
+        return [menu["burnable"] for menu in editor.Editor(sample_project).state()["menus"]]
+
+    assert burnable() == [True] * len(sample_project.menus)
+    sample_project.menus[0].resolution = MenuResolution.HD_720  # a menu of 1.1, on a 1080 disc
+    state = editor.Editor(sample_project).state()["menus"][0]
+    assert (state["width"], state["height"], state["burnable"]) == (1280, 720, False)
+    assert burnable()[1:] == [True] * (len(sample_project.menus) - 1)
+    sample_project.disc.video_format = VideoFormat.HD_720  # the disc follows: it is the other way
+    assert burnable()[0] is True
+    assert not any(burnable()[1:])
 
 
 def test_the_frame_rates_are_the_three_that_a_disc_can_have(
@@ -1003,6 +1022,144 @@ def test_the_frame_rate_is_one_undo_step(editor: ModuleType) -> None:
     session.apply("set_disc", {"field": "frame_rate", "value": "25/1"})  # already so: no step
     session.undo()
     assert session.state()["disc"]["frame_rate"] == "24000/1001"
+
+
+def at_25(editor: ModuleType) -> Any:
+    """A 1080 disc at 25 pictures a second, whose menus are of the size of the disc."""
+    session = editor.Editor.new("movie")
+    session.apply("set_disc", {"field": "frame_rate", "value": "25/1"})
+    return session
+
+
+def disc_state(session: Any) -> tuple[str, str, list[tuple[int, int, bool]]]:
+    """The format, the rate, and the size and ``burnable`` of each menu, as the phone reads them."""
+    state = session.state()
+    return (
+        state["disc"]["video_format"],
+        state["disc"]["frame_rate"],
+        [(menu["width"], menu["height"], menu["burnable"]) for menu in state["menus"]],
+    )
+
+
+def test_the_video_formats_have_their_own_frame_rates(editor: ModuleType, language: None) -> None:
+    for name, unit in (("fr", "i/s"), ("en", "fps")):
+        i18n.install(name)
+        choices = editor.choices()
+        assert [each["key"] for each in choices["video_formats"]] == ["1080", "720"]
+        assert all(
+            set(each) == {"key", "name"} and each["name"] for each in choices["video_formats"]
+        )
+        assert [each["key"] for each in choices["frame_rates_1080"]] == [
+            "24000/1001",
+            "25/1",
+            "30000/1001",
+        ]
+        assert [(each["key"], each["name"]) for each in choices["frame_rates_720"]] == [
+            ("24000/1001", f"23.976 {unit}"),
+            ("50/1", f"50 {unit}"),
+            ("60000/1001", f"59.94 {unit}"),
+        ]
+        assert choices["frame_rates"] == choices["frame_rates_1080"]  # what the lists read today
+    assert editor.choices()["video_formats"][1]["name"].startswith("720p")  # 720p, experimental
+
+
+def test_a_new_disc_is_a_1080_disc(editor: ModuleType) -> None:
+    session = editor.Editor.new("movie")
+    video_format, rate, menus = disc_state(session)
+    assert (video_format, rate) == ("1080", "24000/1001")
+    assert menus and all(menu == (1920, 1080, True) for menu in menus)
+
+
+def test_the_video_format_takes_the_rate_and_the_menus_in_one_undo_step(
+    editor: ModuleType,
+) -> None:
+    session = at_25(editor)
+    before = disc_state(session)
+    count = len(session.project.menus)
+    session.apply("set_disc", {"field": "video_format", "value": "720"})
+    video_format, rate, menus = disc_state(session)
+    assert (video_format, rate) == ("720", "50/1")  # 25 became 50
+    assert menus == [(1280, 720, True)] * count
+    for menu in session.project.menus:  # what it holds went with it
+        assert all(
+            element.rect.x + element.rect.width <= 1280
+            and element.rect.y + element.rect.height <= 720
+            for element in menu.elements
+        )
+    assert session.dirty
+    session.undo()  # one step: the format, the rate and every menu
+    assert disc_state(session) == before
+    session.redo()
+    assert disc_state(session) == (video_format, rate, menus)
+    session.apply("set_disc", {"field": "video_format", "value": "720"})  # already so: no step
+    session.undo()
+    assert disc_state(session) == before  # one undo, as if the format had never been chosen
+    session.undo()
+    assert disc_state(session)[:2] == ("1080", "24000/1001")  # the step before: the rate, alone
+    assert not session.state()["can_undo"]
+
+
+def test_the_other_way_gives_the_rate_of_the_same_cadence_back(editor: ModuleType) -> None:
+    session = at_25(editor)
+    session.apply("set_disc", {"field": "video_format", "value": "720"})
+    session.apply("set_disc", {"field": "frame_rate", "value": "60000/1001"})
+    session.apply("set_disc", {"field": "video_format", "value": "1080"})
+    video_format, rate, menus = disc_state(session)
+    assert (video_format, rate) == ("1080", "30000/1001")  # 59.94 -> 29.97
+    assert all(menu == (1920, 1080, True) for menu in menus)
+
+
+def test_a_rate_is_chosen_among_those_of_the_format_of_the_disc(editor: ModuleType) -> None:
+    session = at_25(editor)
+    for value in ("50/1", "60000/1001"):  # a 720 rate on a 1080 disc
+        with pytest.raises(editor.EditError, match=f"unsupported frame rate: {value}"):
+            session.apply("set_disc", {"field": "frame_rate", "value": value})
+    assert disc_state(session)[:2] == ("1080", "25/1")
+    session.apply("set_disc", {"field": "video_format", "value": "720"})
+    before = disc_state(session)
+    for value in ("25/1", "30000/1001", "24/1"):  # the 1080 rates, and one no disc has
+        with pytest.raises(ValueError, match="frame rate"):
+            session.apply("set_disc", {"field": "frame_rate", "value": value})
+    assert disc_state(session) == before  # refused: nothing changed, nothing to undo
+    session.apply("set_disc", {"field": "frame_rate", "value": "60000/1001"})
+    assert disc_state(session)[:2] == ("720", "60000/1001")
+    session.apply("set_disc", {"field": "frame_rate", "value": "24000/1001"})  # on both
+    assert disc_state(session)[:2] == ("720", "24000/1001")
+
+
+def test_an_unknown_video_format_is_refused_and_changes_nothing(editor: ModuleType) -> None:
+    session = at_25(editor)
+    before = session.state()
+    for value in ("480", "1080p", "", "720p"):
+        with pytest.raises(ValueError):
+            session.apply("set_disc", {"field": "video_format", "value": value})
+    assert session.state() == before
+
+
+def test_a_menu_follows_the_disc_and_cannot_be_given_another_size(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(sample_project)  # a 1080 disc
+    menu = session.project.menus[0].id
+    with pytest.raises(editor.EditError, match="follows the disc format"):
+        session.apply("set_menu", {"menu_id": menu, "field": "resolution", "value": "1280x720"})
+    assert session.project.menus[0].resolution is MenuResolution.HD_1080
+    assert not session.state()["can_undo"]
+    session.project.disc.video_format = VideoFormat.HD_720  # a project of another disc
+    assert [m["burnable"] for m in session.state()["menus"]] == [False, False]
+    session.apply("set_menu", {"menu_id": menu, "field": "resolution", "value": "1280x720"})
+    first, second = session.state()["menus"]
+    assert (first["burnable"], first["width"]) == (True, 1280)
+    assert not second["burnable"]  # the others: not asked
+    session.undo()
+    assert not session.state()["menus"][0]["burnable"]
+
+
+def test_the_size_of_the_menus_is_not_a_setting_of_the_disc(editor: ModuleType) -> None:
+    session = editor.Editor.new("movie")
+    with pytest.raises(editor.EditError):  # it follows the video format
+        session.apply("set_disc", {"field": "menu_resolution", "value": "1280x720"})
+    assert not session.state()["can_undo"]
 
 
 @pytest.mark.parametrize(

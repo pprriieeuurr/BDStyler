@@ -1,8 +1,9 @@
 """Command line: BDStyler without its window.
 
-    bdstyler-cli validate PROJECT [--iso] [--json] [--frame-rate RATE]
-    bdstyler-cli compile PROJECT --out FOLDER [--iso IMAGE] [--draft] [--frame-rate RATE]
-    bdstyler-cli inspect DISC [--project PROJECT]
+    bdstyler-cli validate PROJECT [--iso] [--json] [--video-format FORMAT] [--frame-rate RATE]
+    bdstyler-cli compile PROJECT --out FOLDER [--iso IMAGE] [--draft] [--video-format FORMAT]
+                                 [--frame-rate RATE]
+    bdstyler-cli inspect DISC [--project PROJECT [--video-format FORMAT] [--frame-rate RATE]]
     bdstyler-cli burn IMAGE|FOLDER [--drive DRIVE] [--speed SPEED] [--no-verify] [--no-eject]
                                    [--overwrite] [--copies N]
     bdstyler-cli burn IMAGE --verify-only [--drive DRIVE] [--no-eject]
@@ -16,6 +17,11 @@
   of the project's, for this command only: the project file is never written. The writer
   refuses a rate that is not one of :data:`~bdstyler.core.disc_choices.DISC_RATES`, as it does
   a project that holds one.
+  ``--video-format`` (``1080``, ``720``; also ``1080p``, ``720p``; also for ``compile`` and, with
+  ``--project``, ``inspect``) does the same for the video format of the disc, **experimental**
+  for 720, which no player has tried: the project is changed in memory as the "Video format" choice
+  of the dialog changes it (:func:`~bdstyler.core.video_format.apply_video_format`: the frame
+  rate at the nearest of the format, the menus scaled), before ``--frame-rate`` is applied.
 * ``compile`` writes the disc folder of a project, and its ISO image with ``--iso``, through
   the chain of the dialog (:mod:`bdstyler.core.pipeline`); Qt draws the menus and the subtitles
   without a window (:func:`_start_qt`). The progress goes to the error output, a line at each
@@ -24,9 +30,10 @@
 * ``inspect`` diagnoses a finished disc as "Diagnose a disc" does
   (:mod:`bdstyler.core.diagnosis`) and writes what it finds as JSON: a disc folder read back by
   the independent judges (:mod:`bdstyler.diagnostics`), its files checked with one another or,
-  if ``--project`` names one, against what the project asks; the UDF structures of an ISO
-  image; for both, what libbluray makes of them if ffprobe embeds it. The progress goes to the
-  error output, as for ``compile``; Ctrl+C stops the reading.
+  if ``--project`` names one, against what the project asks (with ``--video-format`` and
+  ``--frame-rate`` as ``compile`` was given them, for a disc made with them); the UDF structures
+  of an ISO image; for both, what libbluray makes of them if ffprobe embeds it. The progress
+  goes to the error output, as for ``compile``; Ctrl+C stops the reading.
 * ``burn`` burns an ISO image on a blank BD-R or on a BD-RE as "Burn the disc" does
   (:mod:`bdstyler.burn`): the image is written, a BD-R is closed — a new BD-RE is formatted
   first —, the disc is read again and compared with the image, then ejected. A BD-RE that holds
@@ -135,10 +142,11 @@ from bdstyler.core.pipeline import (
 )
 from bdstyler.core.project_io import ProjectFormatError, load_project
 from bdstyler.core.settings import SettingsStore
+from bdstyler.core.video_format import apply_video_format
 from bdstyler.diagnostics import semantics, udfcheck
 from bdstyler.files import remove_all
 from bdstyler.i18n import format_size, join_list, tr, trn
-from bdstyler.models import FrameRate, Project
+from bdstyler.models import FrameRate, Project, VideoFormat
 from bdstyler.tasks import OperationCancelled, TaskContext, ToolError
 
 __all__ = ["INTERRUPTED", "PROBLEMS", "PROGRAM", "SUCCESS", "UNUSABLE", "main"]
@@ -234,6 +242,7 @@ def _parser() -> argparse.ArgumentParser:
         "--iso", action="store_true", help=tr("l'image ISO est voulue : ce qui lui manque bloque")
     )
     options.add_argument("--json", action="store_true", help=tr("écrit le résultat en JSON"))
+    _add_video_format(options)
     _add_frame_rate(options)
     options.add_argument("-h", "--help", action="help", help=tr("affiche cette aide et s'arrête"))
     validate.set_defaults(command=_validate)
@@ -270,6 +279,7 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help=tr("encodage rapide, NON conforme : pour un essai, pas pour graver"),
     )
+    _add_video_format(options)
     _add_frame_rate(options)
     options.add_argument("-h", "--help", action="help", help=tr("affiche cette aide et s'arrête"))
     compile_disc.set_defaults(command=_compile)
@@ -302,6 +312,8 @@ def _parser() -> argparse.ArgumentParser:
         metavar=tr("PROJET"),
         help=tr("compare le dossier du disque à ce que demande ce projet"),
     )
+    _add_video_format(options, inspecting=True)
+    _add_frame_rate(options)
     options.add_argument("-h", "--help", action="help", help=tr("affiche cette aide et s'arrête"))
     inspect.set_defaults(command=_inspect)
 
@@ -401,6 +413,22 @@ def _add_frame_rate(group: argparse._ArgumentGroup) -> None:
     )
 
 
+def _add_video_format(group: argparse._ArgumentGroup, *, inspecting: bool = False) -> None:
+    """``--video-format`` of ``validate``, ``compile`` and ``inspect``: read by :func:`_load`."""
+    if inspecting:
+        help_text = tr(
+            "avec --project, le format vidéo du disque que le projet est censé demander (celui "
+            "donné à compile) : 1080 ou 720 (expérimental)"
+        )
+    else:
+        help_text = tr(
+            "format vidéo du disque pour cette commande seulement, le projet n'est pas modifié : "
+            "1080 ou 720 (1280×720 en 23.976, 50 ou 59.94 i/s ; EXPÉRIMENTAL, non essayé sur une "
+            "platine) ; la cadence et les menus suivent le format, avant --frame-rate"
+        )
+    group.add_argument("--video-format", metavar=tr("FORMAT"), help=help_text)
+
+
 # --------------------------------------------------------------------------- #
 # validate
 # --------------------------------------------------------------------------- #
@@ -408,7 +436,7 @@ def _validate(args: argparse.Namespace) -> int:
     path: Path = args.project
     wants_iso: bool = args.iso
     assessment = assess(
-        _load(path, args.frame_rate),
+        _load(path, args.frame_rate, args.video_format),
         writer=default_writer(),
         iso_backend=default_iso_backend(),
         readable=_qt_reading(),
@@ -459,9 +487,11 @@ def _validate(args: argparse.Namespace) -> int:
     return PROBLEMS
 
 
-def _load(path: Path, frame_rate: str | None = None) -> Project:
-    """The project of ``path``; with ``frame_rate`` (``--frame-rate``), at that frame rate of the
-    disc instead of its own: the project in memory only, the file is not written.
+def _load(path: Path, frame_rate: str | None = None, video_format: str | None = None) -> Project:
+    """The project of ``path``; with ``video_format`` (``--video-format``), at that video format
+    of the disc, its frame rate and its menus following; then with ``frame_rate``
+    (``--frame-rate``), at that frame rate of the disc instead of its own: the project in memory
+    only, the file is not written.
     """
     try:
         project = load_project(path)
@@ -469,9 +499,24 @@ def _load(path: Path, frame_rate: str | None = None) -> Project:
         raise _Unusable(
             tr("impossible d'ouvrir « {path} » : {error}").format(path=path, error=exc)
         ) from exc
+    if video_format is not None:
+        apply_video_format(project, _video_format(video_format))
     if frame_rate is not None:
         project.disc.frame_rate = _frame_rate(frame_rate)
     return project
+
+
+def _video_format(text: str) -> VideoFormat:
+    """``--video-format``: 1080 or 720, with or without the "p" of 1080p and 720p."""
+    word = text.strip().lower()
+    for video_format in VideoFormat:
+        if word in (video_format.value, f"{video_format.value}p"):
+            return video_format
+    raise _Unusable(
+        tr(
+            "format vidéo « {format} » incompris : 1080 ou 720 (1080p et 720p sont acceptés)"
+        ).format(format=text)
+    )
 
 
 def _frame_rate(text: str) -> FrameRate:
@@ -493,7 +538,7 @@ def _frame_rate(text: str) -> FrameRate:
 # compile
 # --------------------------------------------------------------------------- #
 def _compile(args: argparse.Namespace) -> int:
-    project = _load(args.project, args.frame_rate)
+    project = _load(args.project, args.frame_rate, args.video_format)
     out: Path = args.out
     iso: Path | None = args.iso
     settings = CompileSettings(
@@ -1124,6 +1169,13 @@ def _inspect(args: argparse.Namespace) -> int:
     path: Path = args.disc
     project: Path | None = args.project
     expected: semantics.ExpectedDisc | None = None
+    if project is None and (args.video_format is not None or args.frame_rate is not None):
+        raise _Unusable(
+            tr(
+                "--video-format et --frame-rate disent ce que le projet demande : ils "
+                "n'ont de sens qu'avec --project."
+            )
+        )
     if project is not None:
         if path.is_file():
             raise _Unusable(
@@ -1132,7 +1184,7 @@ def _inspect(args: argparse.Namespace) -> int:
                     "structures UDF sont lues."
                 )
             )
-        expected = _expected(project)  # before the long reading
+        expected = _expected(project, args.frame_rate, args.video_format)  # before the long reading
     stop = threading.Event()
     context = TaskContext(progress=_Progress(sys.stderr), cancel=stop.is_set)
     try:
@@ -1179,10 +1231,14 @@ def _udf(report: udfcheck.UdfReport) -> dict[str, Any]:
     }
 
 
-def _expected(path: Path) -> semantics.ExpectedDisc:
-    """What the project of ``path`` asks of its disc."""
+def _expected(
+    path: Path, frame_rate: str | None = None, video_format: str | None = None
+) -> semantics.ExpectedDisc:
+    """What the project of ``path`` asks of its disc (with the video format and the frame rate
+    that ``compile`` was given, if it was: the project is read as it was compiled).
+    """
     try:
-        return diagnosis.expectations(_load(path))
+        return diagnosis.expectations(_load(path, frame_rate, video_format))
     except PlanError as exc:
         raise _Unusable(
             tr("« {path} » ne donne pas de disque : {problems}").format(

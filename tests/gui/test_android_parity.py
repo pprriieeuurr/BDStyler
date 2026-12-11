@@ -15,16 +15,23 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import i18n
+from bdstyler.core.disc_choices import DISC_SETTINGS
 from bdstyler.gui import operations as ops
+from bdstyler.gui.disc_combos import RateChoice
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.models import (
+    FPS_23_976,
+    FPS_25,
     Deinterlace,
     ElementKind,
+    Guide,
+    GuideOrientation,
     Menu,
     MenuElement,
     Project,
     ShapeKind,
+    VideoFormat,
     to_jsonable,
 )
 
@@ -238,3 +245,75 @@ def test_the_choice_made_on_the_phone_is_the_one_the_panel_shows(
     assert panel.deinterlace_combo.value_at(panel.deinterlace_combo.currentIndex()) is (
         Deinterlace.ON
     )
+
+
+# --------------------------------------------------------------------------- #
+# The disc: its settings, its video format and what the format takes along
+# --------------------------------------------------------------------------- #
+#: The list of the phone that offers each setting of the table of the desktop.
+OFFERED_BY = {
+    "disc_type": "disc_types",
+    "video_quality": "video_qualities",
+    "subtitle_size": "subtitle_sizes",
+    "subtitle_color": "subtitle_colors",
+    "video_format": "video_formats",
+    "frame_rate": "frame_rates",
+}
+
+
+@pytest.mark.parametrize("setting", DISC_SETTINGS, ids=lambda each: each.field)
+def test_every_setting_of_the_disc_is_offered_and_accepted_by_the_phone(
+    editor: ModuleType, setting: Any
+) -> None:
+    assert set(OFFERED_BY) == {each.field for each in DISC_SETTINGS}  # none left out
+    offered = editor.choices()[OFFERED_BY[setting.field]]
+    assert [each["key"] for each in offered] == [option.key for option in setting.options]
+    session = editor.Editor.new("movie")
+    for each in offered:
+        session.apply("set_disc", {"field": setting.field, "value": each["key"]})
+        assert session.state()["disc"][setting.field] == each["key"]
+
+
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("video_format", list(VideoFormat), ids=lambda each: each.name)
+def test_the_rates_of_the_phone_are_the_list_of_the_dialog(
+    qapp: QApplication, editor: ModuleType, language: None, name: str, video_format: VideoFormat
+) -> None:
+    assert i18n.install(name) == name
+    choice = RateChoice(FPS_23_976, None, video_format)  # a rate that both formats have
+    combo = choice.combo
+    shown = [(combo.itemData(i), combo.itemText(i)) for i in range(combo.count())]
+    phone = [
+        (each["key"], each["name"]) for each in editor.choices()[f"frame_rates_{video_format}"]
+    ]
+    assert shown == phone
+
+
+def at_25_with_rulers(project: Project) -> Project:
+    project.disc.frame_rate = FPS_25
+    project.menus[0].guides[:] = [Guide(GuideOrientation.VERTICAL, 961)]
+    return project
+
+
+def test_the_video_format_changes_the_project_as_on_the_desktop(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    at_25_with_rulers(sample_project)
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    ops.set_video_format(doc, VideoFormat.HD_720)
+    session.apply("set_disc", {"field": "video_format", "value": "720"})
+    assert session.project == doc.project  # the format, the rate, every menu, the rulers
+    ops.set_video_format(doc, VideoFormat.HD_1080)
+    session.apply("set_disc", {"field": "video_format", "value": "1080"})
+    assert session.project == doc.project
+
+
+def test_a_menu_is_converted_as_on_the_desktop(editor: ModuleType, sample_project: Project) -> None:
+    sample_project.disc.video_format = VideoFormat.HD_720  # a project of another disc
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    menu_id = sample_project.menus[0].id
+    assert ops.convert_menu(doc, menu_id)
+    session.apply("set_menu", {"menu_id": menu_id, "field": "resolution", "value": "1280x720"})
+    assert session.project == doc.project

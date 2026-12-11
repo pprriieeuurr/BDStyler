@@ -23,9 +23,10 @@ burn was asked before the compilation. Where BDStyler burns nothing itself, the 
 to the burning tool of the system instead (:mod:`.burn`). A draft is not burned: it is not a
 compliant disc.
 
-The disc to burn on, the frame rate of the disc and the encoding of the movies are chosen here
-too: they belong to the project (``DiscSettings``), which the dialog changes through
-``set_disc_field`` — in the main window, a command that can be undone — before checking
+The disc to burn on, the video format of the disc (720p is EXPERIMENTAL), its frame rate and the
+encoding of the movies are chosen here too: they belong to the project (``DiscSettings``), which
+the dialog changes through ``set_disc_field`` — in the main window, a command that can be undone,
+which for the video format also converts the menus and moves the rate — before checking
 everything again.
 """
 
@@ -96,6 +97,7 @@ from bdstyler.core.pipeline import (
     video_outlook,
 )
 from bdstyler.core.settings import SettingsStore
+from bdstyler.core.video_format import apply_video_format
 from bdstyler.i18n import format_decimal, tr, tr_noop, trn
 from bdstyler.models import (
     DiscType,
@@ -103,13 +105,14 @@ from bdstyler.models import (
     Project,
     SubtitleColor,
     SubtitleSize,
+    VideoFormat,
     VideoQuality,
 )
 
 from . import links
 from .burn import Burner
 from .burn_dialog import BurnDialog
-from .disc_combos import RateChoice, option_combo
+from .disc_combos import FormatChoice, RateChoice, option_combo
 from .menu_raster import render_menu_assets
 from .qt_utils import picture_readable, tone
 from .subtitle_raster import render_screen
@@ -131,8 +134,8 @@ _DRAFT_NOTE = tr_noop(  # translated when displayed
 #: A choice of the dialog kept in the project's disc settings.
 DiscChoice = DiscValue
 #: Changes a field of the project's disc settings (``"disc_type"``, ``"video_quality"``,
-#: ``"subtitle_size"``, ``"subtitle_color"``, ``"frame_rate"``): the main window makes it a
-#: command that can be undone.
+#: ``"subtitle_size"``, ``"subtitle_color"``, ``"video_format"``, ``"frame_rate"``): the main
+#: window makes it a command that can be undone.
 SetDiscField = Callable[[str, DiscChoice], None]
 
 
@@ -335,8 +338,13 @@ class CompileDialog(QDialog):
         self.quality_combo = option_combo(VIDEO_QUALITY, disc.video_quality)
         self._show_quality()
         form.addRow(tr("Vidéo :"), self.quality_combo)
+        self.format_choice = FormatChoice(disc.video_format)
+        self.format_combo = self.format_choice.combo
+        form.addRow(tr("Format vidéo :"), self.format_choice)
         self.rate_choice = RateChoice(
-            disc.frame_rate, suggest_disc_frame_rate(self._project.titles)
+            disc.frame_rate,
+            suggest_disc_frame_rate(self._project.titles, disc.video_format),
+            disc.video_format,
         )
         self.rate_combo = self.rate_choice.combo
         form.addRow(tr("Cadence :"), self.rate_choice)
@@ -429,6 +437,7 @@ class CompileDialog(QDialog):
         self.draft_check.toggled.connect(self._refresh)
         self.disc_combo.currentIndexChanged.connect(self._disc_chosen)
         self.quality_combo.currentIndexChanged.connect(self._quality_chosen)
+        self.format_choice.chosen.connect(self._format_chosen)
         self.rate_choice.chosen.connect(self._rate_chosen)
         self.subtitle_size_combo.currentIndexChanged.connect(self._subtitles_chosen)
         self.subtitle_color_combo.currentIndexChanged.connect(self._subtitles_chosen)
@@ -468,13 +477,28 @@ class CompileDialog(QDialog):
         self._show_quality()
         self._choose("video_quality", VideoQuality(self.quality_combo.currentData()))
 
+    def _format_chosen(self, video_format: VideoFormat) -> None:
+        """The video format of the disc: into the project, with the frame rate and the menus that
+        go with it (one step), the list of the rates changed to those of the format, and
+        everything checked again.
+        """
+        self._choose("video_format", video_format)
+        disc = self._project.disc
+        self.format_choice.show_format(disc.video_format)  # the note, whatever the window did
+        self.rate_choice.show_format(
+            disc.video_format,
+            disc.frame_rate,
+            suggest_disc_frame_rate(self._project.titles, disc.video_format),
+        )
+
     def _rate_chosen(self, rate: FrameRate) -> None:
         """The frame rate of the disc: into the project, everything checked again (the videos at
         another rate are converted, or refused), and the suggestion shown or not.
         """
         self._choose("frame_rate", rate)
+        disc = self._project.disc
         self.rate_choice.show_rate(
-            self._project.disc.frame_rate, suggest_disc_frame_rate(self._project.titles)
+            disc.frame_rate, suggest_disc_frame_rate(self._project.titles, disc.video_format)
         )
 
     def _subtitles_chosen(self) -> None:
@@ -505,7 +529,11 @@ class CompileDialog(QDialog):
         self._refresh()
 
     def _set_directly(self, name: str, value: DiscChoice) -> None:
-        setattr(self._project.disc, name, value)
+        if name == "video_format":
+            assert isinstance(value, VideoFormat)
+            apply_video_format(self._project, value)  # the rate and the menus go with it
+        else:
+            setattr(self._project.disc, name, value)
 
     def _fill_checks(self) -> None:
         """List of checks: errors, announced degradations, draft mode, room, encoding of the
@@ -564,6 +592,7 @@ class CompileDialog(QDialog):
             self.folder_button,
             self.disc_combo,
             self.quality_combo,
+            self.format_choice,
             self.rate_choice,
             self.subtitle_size_combo,
             self.subtitle_color_combo,

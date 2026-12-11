@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
-from bdstyler.bdmv.plan import compile_project
+from bdstyler.bdmv.plan import SubtitleSource, compile_project
 from bdstyler.core import media_import
+from bdstyler.core.video_format import apply_video_format
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.title_panel import TitlePanel
@@ -19,6 +21,7 @@ from bdstyler.models import (
     Project,
     SubtitleStreamInfo,
     Title,
+    VideoFormat,
     VideoStreamInfo,
 )
 
@@ -89,6 +92,39 @@ class TestTable:
             "Piste 2 (eng)",
         ]
         assert panel.default_subtitle_combo.currentText() == "Aucun sous-titre"
+
+    @pytest.mark.parametrize(
+        ("video_format", "picture", "expected"),
+        [
+            (VideoFormat.HD_1080, (1920, 1080), ["1 · copiée", "2 · rendue", "—"]),
+            (VideoFormat.HD_1080, (1280, 720), ["ignorée", "1 · rendue", "—"]),
+            (VideoFormat.HD_720, (1280, 720), ["1 · copiée", "2 · rendue", "—"]),
+            (VideoFormat.HD_720, (1920, 1080), ["ignorée", "1 · rendue", "—"]),
+        ],
+        ids=["1080-on-1080", "720-on-1080", "720-on-720", "1080-on-720"],
+    )
+    def test_a_pgs_track_is_copied_only_at_the_picture_size_of_the_disc(
+        self,
+        doc: ProjectDocument,
+        film: Title,
+        video_format: VideoFormat,
+        picture: tuple[int, int],
+        expected: list[str],
+    ) -> None:
+        assert film.media is not None and film.media.video is not None
+        film.media.video = dataclasses.replace(
+            film.media.video, width=picture[0], height=picture[1]
+        )
+        apply_video_format(doc.project, video_format)  # the menus and the rate follow the disc
+        widget = TitlePanel()
+        widget.set_context(doc, film.id)
+        assert [cell(widget, row, 3) for row in range(3)] == expected
+        sources = [sub.source for sub in compile_project(doc.project).titles[0].subtitles]
+        assert [
+            source is SubtitleSource.PGS for source in sources
+        ] == [  # the plan reads the same rule
+            text.endswith("copiée") for text in expected if text[0].isdigit()
+        ]
 
     def test_a_checked_track_that_cannot_be_burnt_says_so(
         self, panel: TitlePanel, doc: ProjectDocument, film: Title

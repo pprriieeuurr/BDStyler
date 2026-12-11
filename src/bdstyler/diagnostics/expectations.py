@@ -14,6 +14,7 @@ from bdstyler.diagnostics.semantics import (
     ExpectedMenu,
     ExpectedTitle,
 )
+from bdstyler.diagnostics.video_format import expected_video
 
 
 def expectations_from_plan(plan: DiscPlan) -> ExpectedDisc:
@@ -78,4 +79,7 @@ def expectations_from_plan(plan: DiscPlan) -> ExpectedDisc:
         menus=tuple(menu(item) for item in menus),
         first_play=destination(plan.first_play),
         top_menu=destination(plan.top_menu),
+        video=expected_video(
+            plan.frame_size, (plan.frame_rate.numerator, plan.frame_rate.denominator)
+        ),
     )

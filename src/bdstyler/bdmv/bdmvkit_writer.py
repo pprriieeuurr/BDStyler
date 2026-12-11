@@ -1,8 +1,9 @@
 """BDMV folder writer based on the optional ``bdmvkit`` library.
 
 ``bdmvkit`` (LGPL-3.0-or-later, pure Python, no dependency) is young and its API is declared
-experimental: this module is the **only** place that knows it, and it imports it *on demand*
-(the rest of the application runs without it). The results of the spike that validated this
+experimental: this module (and :mod:`bdstyler.bdmv.disc_720`, for what a 720 disc needs that
+``bdmvkit`` hides) is the **only** place that knows it, and it imports it *on demand* (the rest
+of the application runs without it). The results of the spike that validated this
 choice, its limits and the hardware risks are in docs/SPIKE_BDMVKIT.md.
 
 Steps of :meth:`BdmvkitWriter.write`:
@@ -72,10 +73,19 @@ in step 3, without progress: about a quarter of its length on the development ma
 5 minutes), which the message of that step announces.
 
 Writing the folder (step 3: encoding the menus, reading the clips) remains a blocking call of
-``bdmvkit``: a cancellation requested during this step takes effect at its end.
+``bdmvkit`` for a 1080 disc: a cancellation requested during this step takes effect at its end.
 
-Known limits of ``bdmvkit`` 0.8.0, reported by :meth:`BdmvkitWriter.unsupported`: 1080 disc
-only (frame rates 23.976, 25 and 29.97; 1920×1080 menus).
+A 720 disc (``DiscPlan.video_format``, **experimental**, never tried on a player): ``bdmvkit``
+0.8.0 writes it only below its ``Disc`` façade, which is 1080 only. This module fills the façade
+as it does for any disc (the movies come from :func:`_clip_command`, which fits and codes them
+for 1280×720), and :mod:`bdstyler.bdmv.disc_720` — the other module that knows ``bdmvkit``, and
+the only one that knows its 720 side — writes the folder from there: the menus (cancelable, with
+progress, unlike the façade) and the files. Everything else, the hooks and the correction of the
+arrival times included, is what a 1080 disc goes through.
+
+Known limits of ``bdmvkit`` 0.8.0, reported by :meth:`BdmvkitWriter.unsupported`: a 1080 disc has
+the frame rates 23.976, 25 and 29.97 and 1920×1080 menus; a 720 disc has 23.976, 50 and 59.94 and
+1280×720 menus, no pop-up menu, no video background, no copy of the video.
 """
 
 from __future__ import annotations
@@ -86,9 +96,11 @@ import shutil
 import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 
+from bdstyler.bdmv import disc_720
 from bdstyler.bdmv.ats import AtsError, rewrite_ats
 from bdstyler.bdmv.backend import WriteOptions, WriteResult
 from bdstyler.bdmv.compliance import MAX_AC3_BIT_RATE
@@ -112,7 +124,7 @@ from bdstyler.encoders.ffprobe import ProbeError, probe_media
 from bdstyler.encoders.tools import TOOL_HINT
 from bdstyler.files import remove_tree
 from bdstyler.i18n import join_list, tr, tr_noop, trn
-from bdstyler.models import DiscType, MediaInfo, VideoQuality
+from bdstyler.models import DiscType, MediaInfo, VideoFormat, VideoQuality
 from bdstyler.tasks import (
     BackendError,
     BackendUnavailableError,
@@ -270,10 +282,13 @@ def _clip_command(
     fps: tuple[int, int],
     draft: bool,
     high: bool = False,
+    video_format: VideoFormat = VideoFormat.HD_1080,
 ) -> list[str]:
     """ffmpeg command for a movie's clip: the one of ``bdmvkit.encode.encode_clip`` (0.8.0).
 
-    The picture is fitted to the 1920×1080 frame, after the filters that the plan asks for
+    The picture is fitted to the 1920×1080 frame (1280×720 for a 720 disc, EXPERIMENTAL: its fit
+    and its x264 settings come from :mod:`bdstyler.bdmv.disc_720`, ``bdmvkit.encode`` having only
+    the 1080 ones), after the filters that the plan asks for
     (:func:`~bdstyler.bdmv.video_chain.picture_graph`: the deinterlacer, which must come first;
     the pictures woven into fields, which come last);
     the encoded audio is padded with silence so that the video alone decides the end (``-t``:
@@ -288,8 +303,10 @@ def _clip_command(
     no chapter becomes a key frame, the writing moves them onto the copy's IDR pictures.
     """
     title = job.title
+    hd_720 = video_format is VideoFormat.HD_720
+    fit = partial(disc_720.fit_filter, formats) if hd_720 else encode.fit_filter
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(title.source)]
-    graph = [] if job.copy else [picture_graph(job.video_stream, title, fps, encode.fit_filter)]
+    graph = [] if job.copy else [picture_graph(job.video_stream, title, fps, fit)]
     sound: list[str] = []
     codecs: list[str] = []
     silence: int | None = None  # number of the "silence" input, added only once
@@ -321,7 +338,10 @@ def _clip_command(
     else:
         keys = [time for time in title.chapters if time > 0]
         rate = None if draft else job.video_bps
-        video = encode.video_args(fps, formats.MAX_VIDEO_BPS, draft, keys, bitrate=rate)
+        if hd_720:
+            video = disc_720.video_args(formats, fps, formats.MAX_VIDEO_BPS, draft, keys, rate)
+        else:
+            video = encode.video_args(fps, formats.MAX_VIDEO_BPS, draft, keys, bitrate=rate)
         if high and not draft and rate is None:
             video = _with_crf(video, _HIGH_CRF)
         video = coding_args(video, title)
@@ -582,20 +602,23 @@ class BdmvkitWriter:
         problems: list[str] = []
         if not plan.titles:
             problems.append(tr("au moins un titre est nécessaire"))
-        rate = (plan.frame_rate.numerator, plan.frame_rate.denominator)
-        if rate not in _SUPPORTED_RATES:
-            problems.append(
-                tr(
-                    "cadence de {label} i/s non prise en charge (23.976, 25 ou 29.97 seulement)"
-                ).format(label=plan.frame_rate.label)
+        if plan.video_format is VideoFormat.HD_720:
+            problems += disc_720.unsupported(plan)
+        else:
+            rate = (plan.frame_rate.numerator, plan.frame_rate.denominator)
+            if rate not in _SUPPORTED_RATES:
+                problems.append(
+                    tr(
+                        "cadence de {label} i/s non prise en charge (23.976, 25 ou 29.97 seulement)"
+                    ).format(label=plan.frame_rate.label)
+                )
+            problems.extend(
+                tr("menu « {name} » en {width}×{height} : seul 1920×1080 est géré").format(
+                    name=menu.name, width=menu.width, height=menu.height
+                )
+                for menu in plan.menus
+                if (menu.width, menu.height) != _MENU_SIZE
             )
-        problems.extend(
-            tr("menu « {name} » en {width}×{height} : seul 1920×1080 est géré").format(
-                name=menu.name, width=menu.width, height=menu.height
-            )
-            for menu in plan.menus
-            if (menu.width, menu.height) != _MENU_SIZE
-        )
         if plan.video_quality is VideoQuality.FIT and plan.titles:
             durations = _durations(plan)
             if durations is not None and _fit_rates(plan, durations, _copy_rates(plan)) is None:
@@ -680,7 +703,15 @@ class BdmvkitWriter:
             try:
                 # bdmvkit's navigation, completed; the PlayLists it adds come after it
                 with kept_selection(), remembered_streams(out_dir):
-                    disc.write(str(out_dir), move=True, play_all=False, fast=options.draft)
+                    disc_720.write_disc(
+                        disc,
+                        plan,
+                        out_dir,
+                        draft=options.draft,
+                        work_dir=work_dir,
+                        context=context.scaled(_ENCODE_SHARE, _DISC_SHARE),
+                        message=writing,
+                    )
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
             clips = self._fix_ats(out_dir, context)
@@ -835,7 +866,13 @@ class BdmvkitWriter:
             raise BackendUnavailableError(
                 tr("« ffmpeg » est introuvable : {hint}.").format(hint=tr(TOOL_HINT))
             )
-        fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
+        # The façade of bdmvkit knows the 1080 rates only: a 720 disc is filled at the one rate it
+        # shares with them, and takes its own back when written (the clips are made at their own)
+        fps = (
+            disc_720.FACADE_RATE
+            if plan.video_format is VideoFormat.HD_720
+            else (plan.frame_rate.numerator, plan.frame_rate.denominator)
+        )
         slugs = {menu.number: menu.slug for menu in plan.menus}
         jobs = [self._own_subtitles(ffmpeg, plan, job, work_dir, context) for job in jobs]
         disc = kit.Disc(
@@ -977,7 +1014,7 @@ class BdmvkitWriter:
         for stream in streams:
             context.check()
             try:
-                rewrite_pgs(extracted[stream], ready[stream])
+                rewrite_pgs(extracted[stream], ready[stream], plan.frame_size)
             except PgsError as exc:
                 raise BackendError(
                     tr(
@@ -1044,7 +1081,9 @@ class BdmvkitWriter:
         context.report(message, start)
         middle = start + (end - start) * _COPY_MUX_SHARE
         fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
-        command = _clip_command(encode, formats, ffmpeg, job, clip, fps=fps, draft=False)
+        command = _clip_command(
+            encode, formats, ffmpeg, job, clip, fps=fps, draft=False, video_format=plan.video_format
+        )
         try:
             run_ffmpeg(
                 command,
@@ -1098,7 +1137,7 @@ class BdmvkitWriter:
         fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
         command = _clip_command(
             encode, formats, ffmpeg, job, clip, fps=fps, draft=options.draft,
-            high=plan.video_quality is VideoQuality.HIGH,
+            high=plan.video_quality is VideoQuality.HIGH, video_format=plan.video_format,
         )  # fmt: skip
         try:
             run_ffmpeg(

@@ -48,6 +48,7 @@ from bdstyler.models import (
     SubtitleTrack,
     Title,
     TrackSelection,
+    VideoFormat,
     VideoQuality,
 )
 
@@ -139,6 +140,61 @@ def test_a_template_keeps_the_menus_and_empty_slots(files: dict[str, Path]) -> N
     # the project itself is left alone
     assert project.titles[0].source_path is not None
     assert project.menus[1].background.kind is BackgroundKind.VIDEO
+
+
+class TestTheVideoFormat:
+    """A template keeps the format of its disc: the size of its menus. One written before there
+    was a choice has none, and is a 1080 one.
+    """
+
+    def test_a_720_project_gives_a_720_template(self) -> None:
+        project = get_template("movie").build("gold", VideoFormat.HD_720)
+        kept = template_project(project)
+        assert kept.disc.video_format is VideoFormat.HD_720
+        assert [menu.size for menu in kept.menus] == [(1280, 720)] * 2
+        assert kept.menus == project.menus  # the menus are not touched
+        assert template_project(get_template("movie").build()).disc.video_format is (
+            VideoFormat.HD_1080
+        )
+
+    def test_it_is_written_and_read_back(self, tmp_path: Path) -> None:
+        project = get_template("series").build(None, VideoFormat.HD_720)
+        path = tmp_path / "t.bdtemplate"
+        write_template(path, project, "Série")
+        saved = json.loads(contents(path)["template.json"])["project"]
+        assert saved["disc"]["video_format"] == "720"
+        made = extract_template(path, tmp_path / "copies")
+        assert made.disc.video_format is VideoFormat.HD_720
+        assert [menu.size for menu in made.menus] == [(1280, 720)] * len(made.menus)
+        assert made.menus == project.menus
+
+    def test_a_template_without_the_key_is_a_1080_one(self, tmp_path: Path) -> None:
+        path = tmp_path / "t.bdtemplate"
+        write_template(path, get_template("movie").build(), "Film")
+        data = json.loads(contents(path)["template.json"])["project"]
+        del data["disc"]["video_format"]
+        data["disc"]["menu_resolution"] = "1280x720"  # what an earlier version wrote: ignored
+        made = extract_template(rewritten(path, project=data), tmp_path / "copies")
+        assert made.disc.video_format is VideoFormat.HD_1080
+        assert [menu.size for menu in made.menus] == [(1920, 1080)] * 2
+
+    def test_the_templates_of_the_user_build_projects_of_their_own_format(
+        self, store: TemplateStore
+    ) -> None:
+        small = store.add(get_template("movie").build(None, VideoFormat.HD_720), "Petit")
+        usual = store.add(get_template("movie").build(), "Grand")
+        assert small.build().disc.video_format is VideoFormat.HD_720
+        assert [menu.size for menu in small.build().menus] == [(1280, 720)] * 2
+        assert usual.build().disc.video_format is VideoFormat.HD_1080
+
+    def test_or_of_the_one_that_is_asked_for(self, store: TemplateStore) -> None:
+        small = store.add(get_template("movie").build(None, VideoFormat.HD_720), "Petit")
+        converted = small.build(video_format=VideoFormat.HD_1080)
+        assert converted.disc.video_format is VideoFormat.HD_1080
+        assert [menu.size for menu in converted.menus] == [(1920, 1080)] * 2
+        assert small.build().disc.video_format is VideoFormat.HD_720  # the template is as it was
+        same = small.build(video_format=VideoFormat.HD_720)
+        assert same == small.build()
 
 
 def test_every_file_of_the_model_is_handled() -> None:

@@ -123,7 +123,8 @@ or hides it; the dividers between the three parts of the pane can be dragged.
 
 ## The editor
 
-The menu is shown at the size of a Blu-ray menu, 1920 × 1080 pixels, reduced or enlarged to fit the
+The menu is shown at the size of a Blu-ray menu, 1920 × 1080 pixels (1280 × 720 on a 720p disc, an
+experimental format), reduced or enlarged to fit the
 window: the zoom changes the view, never the menu. Click an item to select it; **Ctrl**+click selects
 several; drag on an empty part of the menu to select everything in a rectangle. A right-click opens the
 commands that apply to what is under the mouse. [Menus](06-menus.md) explains everything you can do here.

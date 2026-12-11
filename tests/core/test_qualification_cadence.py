@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
-import json
 import re
 import sys
 from collections.abc import Iterator
@@ -34,18 +33,16 @@ from bdstyler.models import (
     FPS_50,
     FPS_59_94,
     ActionKind,
-    AudioStreamInfo,
     Deinterlace,
     EncodingMode,
     FieldOrder,
     FrameRate,
-    MediaInfo,
     MenuMusic,
     Project,
     ScanType,
-    SubtitleStreamInfo,
-    VideoStreamInfo,
 )
+
+from .qualification_support import analysis, key_paths, make_sources, media, normalized
 
 ROOT = Path(__file__).resolve().parents[2]
 GRID = ROOT / "docs" / "QUALIFICATION.md"
@@ -89,74 +86,13 @@ def cadence_tool(monkeypatch: pytest.MonkeyPatch) -> Iterator[ModuleType]:
 # --------------------------------------------------------------------------- #
 # The project of the disc
 # --------------------------------------------------------------------------- #
-def video(seconds: int, rate: FrameRate) -> VideoStreamInfo:
-    found = VideoStreamInfo(
-        index=0, codec="h264", width=1920, height=1080, frame_rate=rate, average_frame_rate=rate,
-        duration_ms=seconds * 1000,
-    )  # fmt: skip
-    found.scan_type = ScanType.PROGRESSIVE
-    found.pixel_format = "yuv420p"
-    return found
-
-
-def analysis(path: Path, seconds: int, rate: FrameRate, **tracks: Any) -> MediaInfo:
-    """What the analysis of a medium that the tool makes gives."""
-    audio = tracks.get("audio") or [
-        AudioStreamInfo(index=1, codec="ac3", channels=2, bit_rate=192_000, language="fre")
-    ]
-    return MediaInfo(
-        path=path,
-        duration_ms=seconds * 1000,
-        video=video(seconds, rate),
-        audio=audio,
-        subtitles=tracks.get("subtitles") or [],
-    )
-
-
 @pytest.fixture
 def sources(tmp_path: Path) -> q.QualificationSources:
-    result = q.QualificationSources(
-        film=tmp_path / "film.mkv",
-        bonus=tmp_path / "bonus.mkv",
-        film_srt=tmp_path / "film.fr.srt",
-        bonus_srt=tmp_path / "bonus.fr.srt",
-        bonus_srt_en=tmp_path / "bonus.en.srt",
-        cadence=tmp_path / "cadence.mkv",
-    )
-    result.film_srt.write_text(q.film_subtitles_fr(), encoding="utf-8")
-    result.bonus_srt.write_text(q.bonus_subtitles_fr(), encoding="utf-8")
-    result.bonus_srt_en.write_text(q.bonus_subtitles_en(), encoding="utf-8")
-    return result
+    return make_sources(tmp_path)
 
 
 def plain_sources(sources: q.QualificationSources) -> q.QualificationSources:
     return replace(sources, cadence=None)
-
-
-def media(
-    sources: q.QualificationSources, rate: FrameRate, twice: FrameRate | None = None
-) -> dict[str, Any]:
-    """The analyses that ``build_project`` takes: media at ``rate``, a source at ``twice``."""
-    film = analysis(
-        sources.film,
-        240,
-        rate,
-        audio=[
-            AudioStreamInfo(index=1, codec="ac3", channels=2, bit_rate=192_000, language="fre"),
-            AudioStreamInfo(index=2, codec="aac", channels=6, bit_rate=384_000, language="eng"),
-        ],
-        subtitles=[
-            SubtitleStreamInfo(index=3, codec="subrip", language="eng"),
-            SubtitleStreamInfo(index=4, codec="hdmv_pgs_subtitle", language="ger"),
-        ],
-    )
-    found: dict[str, Any] = {
-        "film_info": film,
-        "bonus_info": analysis(sources.bonus, 185, rate),
-    }
-    if twice is not None and sources.cadence is not None:
-        found["cadence_info"] = analysis(sources.cadence, 185, twice)
-    return found
 
 
 def cadence_project(
@@ -176,27 +112,6 @@ def plain_project(sources: q.QualificationSources, **options: Any) -> Project:
 
 def buttons(plan: DiscPlan, menu: str) -> list[Any]:
     return list(next(m for m in plan.menus if m.name == menu).buttons)
-
-
-def normalized(project: Project) -> str:
-    """The JSON of a project, its identifiers numbered by their first appearance (they are drawn
-    at random, and say nothing about what the project is).
-    """
-    text = json.dumps(project_to_dict(project), sort_keys=True, ensure_ascii=False)
-    seen: dict[str, int] = {}
-    return re.sub(r"\b[0-9a-f]{32}\b", lambda m: f"#{seen.setdefault(m.group(0), len(seen))}", text)
-
-
-def key_paths(value: Any, prefix: str = "") -> set[str]:
-    """Every path of keys of a JSON value (the list items under one name): its shape."""
-    if isinstance(value, dict):
-        found = {f"{prefix}/{key}" for key in value}
-        for key, item in value.items():
-            found |= key_paths(item, f"{prefix}/{key}")
-        return found
-    if isinstance(value, list):
-        return set().union(*(key_paths(item, prefix) for item in value)) if value else set()
-    return set()
 
 
 class TestDisc:

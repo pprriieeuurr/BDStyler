@@ -15,8 +15,6 @@ import shutil
 import struct
 import subprocess
 import sys
-from collections.abc import Callable, Iterator, Sequence
-from contextlib import contextmanager
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any, ClassVar
@@ -48,22 +46,18 @@ from bdstyler.bdmv.plan import (
     SubtitlePlan,
     SubtitleSource,
     TitlePlan,
-    compile_project,
 )
 from bdstyler.bdmv.video_copy import scan_video
 from bdstyler.encoders.ffmpeg import FfmpegError
 from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.models import (
     FPS_24,
-    AudioStreamInfo,
+    FPS_25,
     DiscType,
     MediaInfo,
-    Project,
     Rect,
-    SubtitleStreamInfo,
-    TrackSelection,
+    VideoFormat,
     VideoQuality,
-    VideoStreamInfo,
 )
 from bdstyler.tasks import (
     BackendError,
@@ -72,259 +66,7 @@ from bdstyler.tasks import (
     UnsupportedPlanError,
 )
 
-BuildClip = Callable[..., Path]
-
-
-# --------------------------------------------------------------------------- #
-# Simulated bdmvkit
-# --------------------------------------------------------------------------- #
-class FakeBdmvError(Exception):
-    pass
-
-
-@dataclasses.dataclass
-class FakeAudioTrack:
-    source: str | None = None
-    codec: str = "ac3"
-    channels: int = 2
-    stream: int = 0
-    bitrate: int | None = None
-
-
-@dataclasses.dataclass
-class FakeMenuButton:
-    id: str
-    x: int
-    y: int
-    selected: str
-    activated: str | None = None
-    normal: str | None = None
-    action: str | None = None
-    nav: dict[str, str] = dataclasses.field(default_factory=dict)
-    auto: bool = False
-    audio: int | None = None
-    subtitle: int | None = None
-    override: str | None = None
-
-
-class FakeDisc:
-    """Records the calls; ``write`` "moves" the clips as the real one does."""
-
-    instances: ClassVar[list[FakeDisc]] = []
-    fail_on_write: ClassVar[bool] = False
-    template: ClassVar[Path]
-    remembering: ClassVar[bool] = False  # inside the completion of bdmvkit's navigation
-    keeping: ClassVar[bool] = False  # inside the other one (the selection of the menus)
-
-    def __init__(self, first_play: str | None = None, title_key: str | None = None) -> None:
-        self.first_play, self.title_key = first_play, title_key
-        self.titles: list[dict[str, Any]] = []
-        self.menus: list[dict[str, Any]] = []
-        self.write_call: dict[str, Any] | None = None
-        self.written_remembering = False
-        self.written_keeping = False
-        FakeDisc.instances.append(self)
-
-    def add_title(self, clip: str, **kwargs: Any) -> int:
-        self.titles.append({"clip": clip, **kwargs})
-        return len(self.titles)
-
-    def add_menu(self, menu_id: str, background: str, buttons: list[Any], **kwargs: Any) -> None:
-        self.menus.append({"id": menu_id, "background": background, "buttons": buttons, **kwargs})
-
-    def write(self, out_dir: str, **kwargs: Any) -> dict[str, int]:
-        self.write_call = {"out_dir": out_dir, **kwargs}
-        self.written_remembering = FakeDisc.remembering
-        self.written_keeping = FakeDisc.keeping
-        if FakeDisc.fail_on_write:
-            raise FakeBdmvError("un flux est introuvable")
-        stream = Path(out_dir) / "BDMV" / "STREAM"
-        stream.mkdir(parents=True, exist_ok=True)
-        for number, title in enumerate(self.titles, 1):
-            shutil.move(title["clip"], stream / f"{number:05d}.m2ts")
-        for number, _ in enumerate(self.menus, len(self.titles) + 1):
-            shutil.copy(FakeDisc.template, stream / f"{number:05d}.m2ts")
-        (Path(out_dir) / "BDMV" / "index.bdmv").write_bytes(b"INDX0200")
-        return {"titles": len(self.titles), "menus": len(self.menus)}
-
-
-def media(
-    source: Path,
-    *,
-    seconds: float = 1800.0,
-    video_seconds: float | None = None,
-    audio: Sequence[int] = (1, 2),
-    video: int | None = 0,
-    pgs: Sequence[int] = (),
-) -> MediaInfo:
-    """Simulated analysis: by default one video (stream 0) and two audio streams (index 1 and 2);
-    ``pgs``: indexes of PGS subtitle streams.
-    """
-    return MediaInfo(
-        path=source,
-        duration_ms=round(seconds * 1000),
-        video=(
-            VideoStreamInfo(
-                index=video,
-                duration_ms=round(video_seconds * 1000) if video_seconds is not None else None,
-            )
-            if video is not None
-            else None
-        ),
-        audio=[AudioStreamInfo(index=index) for index in audio],
-        subtitles=[SubtitleStreamInfo(index=index, codec="hdmv_pgs_subtitle") for index in pgs],
-    )
-
-
-def sup_segment(kind: int, pts: int, payload: bytes = b"") -> bytes:
-    return b"PG" + struct.pack(">IIBH", pts, pts, kind, len(payload)) + payload
-
-
-#: A PGS track as ffmpeg extracts it from a Matroska file: one empty composition at 2 s, its three
-#: segments at the same instant.
-PGS_OF_THE_SOURCE = (
-    sup_segment(0x16, 180_000, struct.pack(">HHBHBBBB", 1920, 1080, 0x10, 0, 0x80, 0, 0, 0))
-    + sup_segment(0x17, 180_000, b"\x00")
-    + sup_segment(0x80, 180_000)
-)
-
-
-def option(command: Sequence[str], name: str) -> str:
-    """Value of the ``name`` option in a command line."""
-    return command[list(command).index(name) + 1]
-
-
-@pytest.fixture
-def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNamespace:
-    """Installs fake ``bdmvkit`` (+ ``encode``, ``formats``), ffmpeg, ffprobe and analysis."""
-    FakeDisc.instances = []
-    FakeDisc.fail_on_write = False
-    FakeDisc.template = build_m2ts("template.m2ts", packets=200)  # ATS "the ffmpeg way", to fix
-    state = SimpleNamespace(
-        encodes=[],
-        media={"film.mkv": media(Path("film.mkv"), seconds=1800.0), "bonus.mkv": None},
-        ffmpeg_error=None,
-        copied_video=b"",  # packets of the video stream that a copy (-c:v copy) carries
-        copy_error=None,
-        extractions=[],  # commands that extract the PGS tracks of a source
-        extracted=PGS_OF_THE_SOURCE,  # what ffmpeg finds in each of them
-        extraction_error=None,
-    )
-
-    def run_ffmpeg(
-        command: list[str],
-        *,
-        duration_s: float,
-        on_fraction: Callable[[float], None] | None = None,
-        cancel: Callable[[], bool] | None = None,
-    ) -> None:
-        if "sup" in command:  # extraction of the PGS tracks of a source: one file per track
-            state.extractions.append(command)
-            if state.extraction_error is not None:
-                raise FfmpegError(state.extraction_error)
-            for k, argument in enumerate(command):
-                if argument == "sup":
-                    Path(command[k + 1]).write_bytes(state.extracted)
-            return
-        out = Path(command[-1])
-        state.encodes.append({"command": command, "out": out, "duration_s": duration_s})
-        shutil.copy(FakeDisc.template, out)  # the clip exists from the start of the encoding
-        copy = "-c:v" in command and option(command, "-c:v") == "copy"
-        if copy:
-            with out.open("ab") as clip:
-                clip.write(state.copied_video)
-        if state.ffmpeg_error is not None:
-            raise FfmpegError(state.ffmpeg_error)
-        if copy and state.copy_error is not None:
-            raise FfmpegError(state.copy_error)
-        if on_fraction is not None:
-            on_fraction(0.5)  # a cancellation point, like ffmpeg's real progress report
-            on_fraction(1.0)
-
-    def probe(self: BdmvkitWriter, source: Path) -> MediaInfo:
-        info = state.media.get(source.name)
-        return info if info is not None else media(source, seconds=600.0)
-
-    kit = ModuleType("bdmvkit")
-    kit.Disc = FakeDisc  # type: ignore[attr-defined]
-    kit.MenuButton = FakeMenuButton  # type: ignore[attr-defined]
-    kit.BdmvError = FakeBdmvError  # type: ignore[attr-defined]
-    encode = ModuleType("bdmvkit.encode")
-    encode.fit_filter = lambda fps: f"fit={fps[0]}/{fps[1]}"  # type: ignore[attr-defined]
-    encode.video_args = lambda fps, max_bps, fast=False, keys=(), bitrate=None: [  # type: ignore[attr-defined]
-        "-c:v", "x264", "-preset", "ultrafast" if fast else "medium",
-        *(["-b:v", str(bitrate)] if bitrate else ["-crf", "24" if fast else "19"]),
-        "-maxrate", str(max_bps), "-keys", ",".join(f"{time:g}" for time in keys),
-    ]  # fmt: skip
-    encode.audio_args = lambda codec="ac3", channels=2, k=0, bitrate=None: [  # type: ignore[attr-defined]
-        f"-c:a:{k}", codec, f"-ac:a:{k}", str(channels),
-    ]  # fmt: skip
-    formats = ModuleType("bdmvkit.formats")
-    formats.VIDEO_PID, formats.AUDIO_PID, formats.PMT_PID = 0x1011, 0x1100, 0x0100  # type: ignore[attr-defined]
-    formats.MAX_VIDEO_BPS = 40_000_000  # type: ignore[attr-defined]
-    formats.PG_PID = 0x1200  # type: ignore[attr-defined]
-
-    @contextmanager
-    def remembered_streams(disc_dir: Path) -> Iterator[None]:
-        """The real one completes bdmvkit's navigation (test_stream_memory.py)."""
-        FakeDisc.remembering = True
-        try:
-            yield
-        finally:
-            FakeDisc.remembering = False
-
-    @contextmanager
-    def kept_selection() -> Iterator[None]:
-        """The real one completes bdmvkit's navigation (test_kept_selection.py)."""
-        FakeDisc.keeping = True
-        try:
-            yield
-        finally:
-            FakeDisc.keeping = False
-
-    monkeypatch.setitem(sys.modules, "bdmvkit", kit)
-    monkeypatch.setitem(sys.modules, "bdmvkit.encode", encode)
-    monkeypatch.setitem(sys.modules, "bdmvkit.formats", formats)
-    monkeypatch.setattr(bdmvkit_writer, "remembered_streams", remembered_streams)
-    monkeypatch.setattr(bdmvkit_writer, "kept_selection", kept_selection)
-    monkeypatch.setattr(shutil, "which", lambda name, *args, **kwargs: f"/fake/{name}")
-    monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", run_ffmpeg)
-    monkeypatch.setattr(BdmvkitWriter, "_probe", probe)
-    return state
-
-
-@dataclasses.dataclass
-class Prepared:
-    project: Project
-    plan: DiscPlan
-    assets: Path
-    out: Path
-
-
-@pytest.fixture
-def prepared(tmp_path: Path, sample_project: Project) -> Prepared:
-    """Plan of the sample project, with real (empty) sources and fake images."""
-    folder = tmp_path / "media"
-    folder.mkdir()
-    for title in sample_project.titles:
-        source = folder / f"{title.name.lower()}.mkv"
-        source.write_bytes(b"x")
-        title.source_path = source
-    sample_project.titles[0].audio_tracks = [TrackSelection(stream_index=2, language="eng")]
-    plan = compile_project(sample_project)
-    assets = tmp_path / "assets"
-    for menu in plan.menus:
-        names = [menu.background]
-        for button in menu.buttons:
-            names += [button.images.normal, button.images.selected, button.images.activated]
-        for name in names:
-            (assets / name).parent.mkdir(parents=True, exist_ok=True)
-            (assets / name).write_bytes(b"png")
-    return Prepared(sample_project, plan, assets, tmp_path / "disc")
-
-
-def work_dirs(out: Path) -> list[Path]:
-    return [path for path in out.iterdir() if path.name.startswith(".bdstyler-work")]
+from .writer_support import FakeDisc, Prepared, disc_720_of, media, option, work_dirs
 
 
 # --------------------------------------------------------------------------- #
@@ -384,6 +126,35 @@ class TestContract:
             BdmvkitWriter().write(plan, prepared.assets, prepared.out)
         assert "cadence" in error.value.problems[0]
         assert FakeDisc.instances == [] and not prepared.out.exists()
+
+    def test_a_720_disc_is_judged_by_its_own_rates_and_menu_size(self, prepared: Prepared) -> None:
+        # it was refused outright (format not written yet) before bdstyler.bdmv.disc_720
+        assert BdmvkitWriter().unsupported(disc_720_of(prepared.plan)) == []
+
+    def test_a_720_disc_without_menus_has_no_problem_either(self, prepared: Prepared) -> None:
+        plan = disc_720_of(prepared.plan, menus=(), first_play=STOP)
+        assert BdmvkitWriter().unsupported(plan) == []
+
+    def test_a_720_disc_that_has_no_title_says_so_and_nothing_else(
+        self, prepared: Prepared
+    ) -> None:
+        plan = disc_720_of(prepared.plan, titles=())
+        assert BdmvkitWriter().unsupported(plan) == ["au moins un titre est nécessaire"]
+
+    def test_a_720_disc_at_a_1080_rate_is_not_written(
+        self, fake_kit: SimpleNamespace, prepared: Prepared
+    ) -> None:
+        plan = disc_720_of(prepared.plan, frame_rate=FPS_25)
+        with pytest.raises(UnsupportedPlanError) as error:
+            BdmvkitWriter().write(plan, prepared.assets, prepared.out)
+        assert error.value.problems == (
+            "cadence de 25 i/s non prise en charge (23.976, 50 ou 59.94 seulement)",
+        )
+        assert FakeDisc.instances == [] and not prepared.out.exists()
+
+    def test_a_1080_plan_is_judged_as_it_always_was(self, prepared: Prepared) -> None:
+        assert prepared.plan.video_format is VideoFormat.HD_1080
+        assert BdmvkitWriter().unsupported(prepared.plan) == []
 
 
 class TestSizeBound:

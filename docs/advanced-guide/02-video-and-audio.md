@@ -166,6 +166,9 @@ any change of speed or pitch, and the checks say what is lost, with the numbers:
 jerks in slow pans ([how it is done](#how-a-video-at-another-frame-rate-is-converted)). Choose the frame
 rate of most of your videos.
 
+This is the table of a 1080 disc. A [720p disc](#720p-discs-experimental) has its own: 23.976, 50 and
+59.94.
+
 A new project is at **23.976**. To change it:
 
 * **on a computer**, the **Compile disc** dialog has a **Frame rate** list in its **Encoding** group, with
@@ -177,7 +180,8 @@ A new project is at **23.976**. To change it:
   (a video above 40 frames per second counting as half its rate as many times as it takes: 50 or 60 fps
   as 25 or 30, 100 fps as 25), then the rate of most of the length of the videos wins (the first video's on
   a tie). It only suggests: BDStyler never changes the rate of the disc by itself, since it may be 25 on
-  purpose, and a video without a known rate counts for nothing. A project that holds a rate that a disc
+  purpose (the one exception is a change of the video format, which takes the rate of the same cadence,
+  see [720p discs](#720p-discs-experimental)), and a video without a known rate counts for nothing. A project that holds a rate that a disc
   cannot have, 24 for instance, shows it at the top of the list as **not supported** (it cannot be chosen
   again), the checks refuse it with the sentence of the writer, and the three rates can be chosen;
 * **for one command**, `bdstyler-cli validate` and `compile` take `--frame-rate` (`--frame-rate 25`): the
@@ -435,6 +439,69 @@ What it does not do:
   (`field_order`), `idet` and the SPS of the stream, and judge that the fields are those of the source; whether
   a given player shows them in the right order, smoothly, is what the checklist asks. No player has shown a
   1080i disc of BDStyler yet, with its fields kept or built.
+
+## 720p discs (experimental)
+
+A disc has **one video format** for its movies, its menus and its subtitles: **1080** (1920 × 1080,
+everything above) or **720p** (1280 × 720), the `video_format` of its settings in
+[the project file](../reference/project-file.md): the **Video format** list of the **Compile disc** dialog
+of the windows (above **Frame rate**; the **Disc** tab of the Android editor has it too), or `--video-format 720` of the
+[command line](07-command-line.md#another-video-format-for-one-command-experimental) for one command. The
+720p format is **experimental**: no disc of it has been tried on a player. BDStyler **plans, writes and
+judges** such a disc: the clips are 1280 × 720 at 23.976, 50 or 59.94
+pictures a second, progressive at every rate, with no fields; the menus have a 1280 × 720 picture plane; the
+video format 5 and the rate code of the disc are what `index.bdmv`, the clip information files and the
+PlayLists declare. Written to the format and read back by BDStyler's own judges, **not tried on any device**.
+A 1080 disc is written exactly as before. What a 720p disc does, and what it does not do yet:
+
+* **Frame rates.** A 720p disc is progressive, at **23.976**, **50** or **59.94** frames a second. It has no 25
+  or 29.97 fps (those are 1080i rates) and no 24 (`bdmvkit` has none). A video at 25 or 29.97 fps goes onto
+  the disc at 50 or 59.94: **each picture is shown twice**, nothing is invented and nothing is dropped, and
+  the plan says so (“25 fps converted to 50 fps for the disc: each picture of the source is shown twice.”).
+  Every other rate is converted by the rules of [the frame rate of the disc](#the-frame-rate-of-the-disc).
+  Changing the format of a project moves the rate of its disc to the one of the new table that has the same
+  cadence (25 becomes 50, 50 becomes 25, 23.976 stays). In the dialog, the list of rates follows the format
+  that is chosen, and so does the rate that the dialog suggests for the videos; a project that holds a rate
+  that its format does not have (25 on a 720p disc) shows it as **not supported** and is refused until
+  another is chosen.
+* **Menus.** They are 1280 × 720 on a 720p disc: changing the format converts the menus of the project, the
+  elements moving and growing with the picture, in the same undo step as the format and the rate (the
+  status bar says how many menus were converted); a menu of the other size is an error until it is
+  converted, which the **Convert to the disc format** button of its properties does
+  ([the conversion](04-menus-in-depth.md#a-menu-in-the-other-format), [the checks](../reference/checks.md#menus)).
+* **No native 1080i.** A 720p disc has no fields, so a title set to **Native 1080i (experimental)** is
+  treated as in the automatic mode, and the plan gives the one reason that matters: “native 1080i
+  impossible (720p disc: native 1080i only exists at 25 or 29.97 fps on a 1080 disc)”, whatever the video
+  is and whatever the rate of the disc.
+* **No copy without re-encoding.** The copy ([below](#copy-without-re-encoding-experimental)) is made for
+  1920 × 1080 discs: on a 720p disc every video is encoded, and the reason comes first in the list of
+  the reasons (“copying without re-encoding is not yet supported on a 720p disc”).
+* **An interlaced source does not become 50p.** The deinterlacer works picture by picture (one picture out for
+  each picture in, `bwdif` in `send_frame` mode): an interlaced video keeps the rate of its own pictures, 25
+  or 29.97 a second, and each picture is shown twice at 50 or 59.94. The motion of each field, which a
+  deinterlacer that gives two pictures for one would keep, is not kept. The warning that comes with every
+  720p disc says it.
+* **Subtitles.** A subtitle drawn from a text is drawn for 1280 × 720, with letters at two thirds of the
+  size they have on 1080 (29, 36 and 43 pixels for **Small**, **Normal** and **Large**: the same share of the
+  picture) and margins likewise. Picture subtitles (PGS) are copied only when they were made for the picture
+  of the disc, 1280 × 720 here: the usual ones, made for 1920 × 1080, are not burned, and the plan names the
+  two sizes (“PGS subtitles #3 made for a 1920×1080 picture, the disc is 1280×720: not burned”); use a text
+  version of them.
+* **The checks of a finished disc** look for what a 720p disc declares: format 5 and the rate code of the
+  disc (1 for 23.976, 6 for 50, 7 for 59.94) in `index.bdmv`, in every clip and every PlayList, and the
+  rate code in every menu. A disc at 1080 is checked as it always has been.
+* **Not on a 720p disc yet.** A pop-up menu and the video background of a menu are refused with their reason
+  (they are not written for this format), and nothing is written.
+* **A disc to try it.** The qualification disc has a variant for it, `--video-format 720`
+  ([QUALIFICATION.md](../QUALIFICATION.md), section L): the same disc, its menus, titles and subtitles, at
+  1280 × 720 and 50 pictures a second, with a white bar that crosses the movie at a steady speed. Software
+  checks read it back (the size and rate of each clip, the bar at a new place in each picture, the size of the
+  pictures of the subtitles, what the index, the clip information files, the PlayLists and the menus
+  declare); the rows of the checklist are all **not tried on a player yet**.
+* **A library that does not know it.** The disc is written by `bdmvkit`'s lower layer, which holds the
+  format 5, while its `Disc` helpers (`add_title`, `add_menu`, the encoding of a menu) stay 1080 only:
+  BDStyler fills them at a placeholder rate and drives the lower layer itself. If the installed `bdmvkit`
+  lacks a piece of it, the compilation stops with a message that names it and nothing is written.
 
 ## Copy without re-encoding (experimental)
 

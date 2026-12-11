@@ -37,17 +37,18 @@ from bdstyler.core.chapters import (
     remove_chapters,
 )
 from bdstyler.core.disc_choices import (
-    DISC_RATES,
     DISC_TYPE,
-    FRAME_RATE,
     SUBTITLE_COLOR,
     SUBTITLE_SIZE,
+    VIDEO_FORMAT,
     VIDEO_QUALITY,
     DiscSetting,
     frame_rate_key,
+    frame_rate_setting,
 )
 from bdstyler.core.groups import fresh_group_ids
 from bdstyler.core.locations import from_stored, map_paths, project_paths, relink, to_stored
+from bdstyler.core.menu_scaling import apply_menu_changes, scaling_changes
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.palette import (
     apply_changes,
@@ -79,6 +80,7 @@ from bdstyler.core.tracks import (
     without_at,
 )
 from bdstyler.core.video_choices import DEINTERLACE_OPTIONS
+from bdstyler.core.video_format import apply_video_format, rates_of
 from bdstyler.files import remove_tree
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -110,6 +112,7 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
     Title,
+    VideoFormat,
     VideoQuality,
     new_id,
     normalize_color,
@@ -181,19 +184,13 @@ class EditError(ValueError):
     """A change that cannot be made (message for the user)."""
 
 
-def _disc_rate(value: str) -> FrameRate:
-    """The frame rate of the disc that ``value`` says (``"25/1"``); ``EditError`` for one that a
-    disc cannot have: the disc writer would refuse the project.
-    """
-    rate = FrameRate.parse(value)
-    if rate not in DISC_RATES:
-        raise EditError(f"unsupported frame rate: {value}")
-    return rate
-
-
+#: The settings of the disc that the Disc screen of the application sets, with how each is read.
+#: ``op_set_disc`` also checks a frame rate against the rates of the format of the disc; the
+#: video format takes the rate and the menus with it.
 _DISC_FIELDS: Mapping[str, Callable[[str], Any]] = {
     "volume_label": str,
-    "frame_rate": _disc_rate,
+    "video_format": VideoFormat,
+    "frame_rate": FrameRate.parse,
     "disc_type": DiscType,
     "video_quality": VideoQuality,
     "subtitle_size": SubtitleSize,
@@ -566,7 +563,14 @@ class Editor:
     def op_set_disc(self, field: str, value: str) -> None:
         if field not in _DISC_FIELDS:
             raise EditError(f"unknown setting: {field}")
-        setattr(self.project.disc, field, _DISC_FIELDS[field](value))
+        parsed = _DISC_FIELDS[field](value)
+        if field == "video_format":
+            # EXPERIMENTAL 720p: the rate nearest to the new format and every menu go with it
+            apply_video_format(self.project, parsed)
+            return
+        if field == "frame_rate" and parsed not in rates_of(self.project.disc.video_format):
+            raise EditError(f"unsupported frame rate: {value}")
+        setattr(self.project.disc, field, parsed)
 
     def op_set_first_play(self, action: Mapping[str, Any]) -> None:
         self.project.first_play = _read_action(action)
@@ -637,7 +641,10 @@ class Editor:
         if field == "name":
             menu.name = str(value)
         elif field == "resolution":
-            menu.resolution = MenuResolution(value)
+            # a menu has the size of the disc: this converts it, with its elements, to that size
+            if MenuResolution(value) is not self.project.disc.menu_resolution:
+                raise EditError("menu resolution follows the disc format")
+            apply_menu_changes(menu, scaling_changes(menu, self.project.disc.menu_resolution))
         elif field == "default_button_id":
             if value and menu.get_button(value) is None:
                 raise KeyError(value)
@@ -934,6 +941,7 @@ class Editor:
             "can_redo": bool(self._redo),
             "disc": {
                 "volume_label": project.disc.volume_label,
+                "video_format": project.disc.video_format.value,
                 "frame_rate": frame_rate_key(project.disc.frame_rate),
                 "disc_type": project.disc.disc_type.value,
                 "video_quality": project.disc.video_quality.value,
@@ -942,7 +950,7 @@ class Editor:
             },
             "first_play": _action_state(project.first_play),
             "top_menu_id": main.id if main is not None else None,
-            "menus": [_menu_state(menu, lost) for menu in project.menus],
+            "menus": [_menu_state(menu, project, lost) for menu in project.menus],
             "titles": [_title_state(title, project, lost) for title in project.titles],
             "empty_slots": len(empty_slots(project)),
             "missing": list(missing.values()),
@@ -1015,7 +1023,10 @@ def choices() -> dict[str, Any]:
         "shapes": [{"key": shape.value, "name": name} for shape, name in _shape_names().items()],
         "orders": [{"key": key, "name": name} for key, name in _order_names().items()],
         "alignments": [{"key": key, "name": name} for key, name in _alignment_names().items()],
-        "frame_rates": _options(FRAME_RATE),
+        "video_formats": _options(VIDEO_FORMAT),
+        # the rates of each video format; ``frame_rates`` stays the 1080 list, as it always was
+        "frame_rates": _options(frame_rate_setting(VideoFormat.HD_1080)),
+        **{f"frame_rates_{each.value}": _options(frame_rate_setting(each)) for each in VideoFormat},
         "disc_types": _options(DISC_TYPE),
         "video_qualities": _options(VIDEO_QUALITY),
         "subtitle_sizes": _options(SUBTITLE_SIZE),
@@ -1400,7 +1411,7 @@ def _element_state(element: MenuElement, lost: set[Path]) -> dict[str, Any]:
     return state
 
 
-def _menu_state(menu: Menu, lost: set[Path]) -> dict[str, Any]:
+def _menu_state(menu: Menu, project: Project, lost: set[Path]) -> dict[str, Any]:
     width, height = menu.size
     background = menu.background
     default = menu.default_button()
@@ -1409,7 +1420,7 @@ def _menu_state(menu: Menu, lost: set[Path]) -> dict[str, Any]:
         "name": menu.name,
         "width": width,
         "height": height,
-        "burnable": menu.resolution.burnable,
+        "burnable": menu.resolution is project.disc.menu_resolution,  # the size of the disc
         "background": {
             "kind": background.kind.value,
             "color": background.color,
@@ -1434,7 +1445,9 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
         "missing": title.source_path is not None and title.source_path in lost,
         "symbol": symbol,
         "status": status,
-        "details": media_import.describe_title(title, project.disc.frame_rate),
+        "details": media_import.describe_title(
+            title, project.disc.frame_rate, project.disc.video_format
+        ),
         "duration_ms": _duration(title) or 0,
         "encoding": title.encoding.value,
         "deinterlace": title.deinterlace.value,

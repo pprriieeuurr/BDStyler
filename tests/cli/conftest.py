@@ -224,3 +224,7 @@ def watch(
         return watched
 
     return install
+
+
+# the fixtures of the tests of --frame-rate and --video-format (disc_support.py)
+from .disc_support import project_file, writer  # noqa: E402, F401

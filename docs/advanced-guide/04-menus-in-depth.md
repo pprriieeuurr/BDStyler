@@ -6,7 +6,8 @@ A menu is a title of the disc ([How a disc is built](01-how-a-disc-is-built.md#t
 a picture on screen, and an **Interactive Graphics** (IG) stream with its buttons, on one page. The menu
 stays on screen until a button is pressed: it has no time-out.
 
-When the disc is written, each menu is drawn at 1920 × 1080 by the painters of the editor itself:
+When the disc is written, each menu is drawn at 1920 × 1080 (1280 × 720 on a 720p disc, the size of the
+video format of the disc) by the painters of the editor itself:
 
 * **one background picture**: the **Background** (**Solid color**, or a **Still image** with its
   **Scaling**: **Fill (crop)**, **Fit inside** or **Stretch**), with every visible element that is not a
@@ -23,8 +24,12 @@ its fills, its borders) what must change when it is selected.
 
 Other things to know:
 
-* the menus are **1920 × 1080** only; a menu in 1280 × 720, which old projects may hold, must have its
-  **Resolution** set to 1920 × 1080, and the checks say so;
+* a menu has **the size of the video format of the disc**: 1920 × 1080 on a 1080 disc, 1280 × 720 on a
+  720p disc (experimental, not tried on a player yet; see
+  [720p discs](02-video-and-audio.md#720p-discs-experimental)). The **Resolution** of the properties is
+  shown but cannot be edited; a menu of the other size (an old project, or a disc whose format changed
+  by hand) is refused by the checks until you convert it, see
+  [A menu in the other format](#a-menu-in-the-other-format) below;
 * a **Looping video** background is not burned yet: the background color is used instead, and the checks
   warn;
 * a button whose **Visible** box is unticked is not burned; the arrows that led to it do nothing;
@@ -33,6 +38,32 @@ Other things to know:
   **Image** element under the button;
 * the text is antialiased in gray, never with ClearType (whose colored edges are made for a computer
   screen), on every system.
+
+## A menu in the other format
+
+Choosing the **Video format** of the disc in the **Compile disc** dialog converts **every menu** of the
+project in the same step, so that **Ctrl+Z** brings back the old format, the old frame rate and the old
+menus together. The same conversion is offered for one menu: when its size is not the one of the disc, the
+properties of the menu show the size in red with the sentence of the check and a **Convert to the disc
+format** button. The Android editor does the same (`set_disc` with a new `video_format`; `set_menu` with
+a `resolution` converts only to the size of the disc and refuses another one).
+
+The conversion scales everything the menu holds, by 2/3 to go to 1280 × 720 and by 3/2 to come back:
+
+* **a rectangle is scaled by its edges**: its left and its right edge are rounded, and its width is what
+  lies between them. Two rectangles that touch still touch, one that fills the plane still fills it, and
+  none becomes empty or leaves the plane;
+* **a length is rounded to the nearest pixel, half up**: the size of the letters, the width of an outline
+  or of a border, the radius of a corner. A length that was not zero is at least one pixel;
+* **the guides** (the rulers of the editor) are moved by the same factor, their position rounded to the
+  nearest pixel;
+* **the order**: a menu that shrinks has its elements converted first and its size last, one that grows
+  takes its size first, so that no element is ever outside the plane of the menu between two steps.
+
+Going to 720p and back does not always give the same pixels: 2/3 then 3/2 can move an edge by one pixel.
+The undo is the exact way back, since it restores the saved values. The elements keep their identifiers,
+so the navigation of the buttons and the default button of the menu are those of the menu before. The
+checks of a converted menu are the same as for any menu, in the pixels of its new size.
 
 ## The palette of the buttons
 

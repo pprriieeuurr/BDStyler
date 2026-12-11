@@ -297,6 +297,29 @@ def test_each_list_of_choices_asked_exists(editor: ModuleType) -> None:
     assert asked <= set(editor.choices())
 
 
+def test_the_disc_screen_offers_the_video_format_and_the_rates_of_that_format(
+    editor: ModuleType,
+) -> None:
+    """EXPERIMENTAL 720p: the rate list that the screen shows is the one of the format it shows."""
+    text = dict(sources())
+    assert '"video_format" to disc.videoFormat' in text["DiscTab.kt"]
+    assert 'disc.getString("video_format")' in text["EditorState.kt"]
+    # the rate row reads the list named after the format, not the 1080 list that it always was
+    assert re.search(
+        r'Triple\(R\.string\.disc_rate, "frame_rates_\$\{disc\.videoFormat\}", "frame_rate" to ',
+        text["DiscTab.kt"],
+    )
+    assert 'Triple(R.string.disc_rate, "frame_rates"' not in text["DiscTab.kt"]
+    offered = editor.choices()
+    assert [each["key"] for each in offered["video_formats"]] == ["1080", "720"]
+    for each in offered["video_formats"]:
+        assert offered[f"frame_rates_{each['key']}"], (
+            each
+        )  # a list for every format that is offered
+    # the screen reads the format of the disc from the state, in the same order as the settings
+    assert editor.Editor.new("movie").state()["disc"]["video_format"] == "1080"
+
+
 # --------------------------------------------------------------------------- #
 # The texts
 # --------------------------------------------------------------------------- #

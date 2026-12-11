@@ -200,6 +200,7 @@
     <string name="disc_volume_label">Etiqueta del volumen</string>
     <string name="disc_type">Tipo de disco</string>
     <string name="disc_quality">Calidad de vídeo</string>
+    <string name="disc_video_format">Formato de vídeo</string>
     <string name="disc_rate">Fotogramas por segundo</string>
     <string name="disc_subtitle_size">Tamaño de los subtítulos</string>
     <string name="disc_subtitle_color">Color de los subtítulos</string>

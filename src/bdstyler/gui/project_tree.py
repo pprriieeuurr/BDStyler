@@ -119,7 +119,7 @@ class ProjectTree(QTreeWidget):
             symbol, status = title_status(title)
             child = QTreeWidgetItem([f"{symbol} {title.name}{suffix}"])
             child.setData(0, _ROLE, ("title", title.id))
-            report = describe_title(title, project.disc.frame_rate)
+            report = describe_title(title, project.disc.frame_rate, project.disc.video_format)
             child.setToolTip(0, "\n".join([f"{title.name} — {status}", *report]))
             if is_slot(title):
                 child.setFont(0, italic)

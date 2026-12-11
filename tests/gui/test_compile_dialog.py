@@ -214,6 +214,7 @@ COMBOS = {
     "video_quality": "quality_combo",
     "subtitle_size": "subtitle_size_combo",
     "subtitle_color": "subtitle_color_combo",
+    "video_format": "format_combo",
     "frame_rate": "rate_combo",
 }
 
@@ -1038,6 +1039,7 @@ class TestMainWindow:
             "Video quality",
             "Subtitle size",
             "Subtitle color",
+            "Video format",
             "Disc frame rate",
         ]
 

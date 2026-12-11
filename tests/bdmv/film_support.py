@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Literal
 
 from bdstyler.bdmv.plan import DiscPlan
+from bdstyler.core.video_format import apply_video_format
 from bdstyler.models import (
     FPS_23_976,
     AudioStreamInfo,
@@ -14,8 +15,10 @@ from bdstyler.models import (
     MediaInfo,
     Project,
     ScanType,
+    SubtitleStreamInfo,
     Title,
     TrackSelection,
+    VideoFormat,
     VideoStreamInfo,
 )
 
@@ -32,6 +35,7 @@ def analyze_film(
     height: int = 1080,
     pixel_format: str = "yuv420p",
     audio: list[AudioStreamInfo] | None = None,
+    subtitles: list[SubtitleStreamInfo] | None = None,
 ) -> Title:
     """Gives the movie of the sample project an ffprobe analysis (compliant video by default).
     Its pictures come at ``frame_rate``, unless ``average_frame_rate`` says another average.
@@ -60,12 +64,23 @@ def analyze_film(
             AudioStreamInfo(index=1, codec="ac3", channels=6, bit_rate=448_000, language="fre"),
             AudioStreamInfo(index=2, codec="truehd", channels=8, language="eng"),
         ],
+        subtitles=subtitles if subtitles is not None else [],
     )
     film.audio_tracks = [
         TrackSelection(stream_index=stream.index, language=stream.language)
         for stream in film.media.audio
     ]
     return film
+
+
+def to_720(project: Project, rate: FrameRate | None = None) -> Project:
+    """``project`` made a 720 disc as the application does it (its menus follow), at ``rate``
+    instead of the one that the change picks, if given.
+    """
+    apply_video_format(project, VideoFormat.HD_720)
+    if rate is not None:
+        project.disc.frame_rate = rate
+    return project
 
 
 def film_warnings(plan: DiscPlan, film: Title) -> set[str]:

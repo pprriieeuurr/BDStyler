@@ -28,9 +28,11 @@ from pathlib import Path
 from bdstyler.core import media_import
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.tracks import subtitle_file_track
+from bdstyler.core.video_format import apply_video_format
 from bdstyler.models import (
     FPS_25,
     FPS_29_97,
+    FPS_50,
     Action,
     ActionKind,
     Button,
@@ -48,6 +50,7 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
     Title,
+    VideoFormat,
 )
 
 __all__ = [
@@ -56,6 +59,7 @@ __all__ = [
     "CADENCE_RATES",
     "CADENCE_TONE",
     "FULL",
+    "HD_720_RATE",
     "QUICK",
     "QualificationSources",
     "QualificationSpec",
@@ -82,6 +86,8 @@ CADENCE_DROPPED_NAME = "Cadence double : images supprimées"
 CADENCE_FIELDS_NAME = "Cadence double : trames (1080i)"
 #: The discs that ``--cadence`` makes: 1080i exists at these two rates only.
 CADENCE_RATES = (FPS_25, FPS_29_97)
+#: The rate of the disc that ``--video-format 720`` makes (a 720p disc has 23.976, 50 or 59.94).
+HD_720_RATE = FPS_50
 
 
 @dataclass(frozen=True, slots=True)
@@ -271,6 +277,7 @@ def build_project(
     native_fields: bool = False,
     cadence_rate: FrameRate | None = None,
     cadence_info: MediaInfo | None = None,
+    video_format: VideoFormat = VideoFormat.HD_1080,
 ) -> Project:
     """The disc's project: two titles (three with an interlaced source, four with a source at
     twice the rate of the disc), three menus (main, chapters, language tests).
@@ -296,6 +303,10 @@ def build_project(
     (``Deinterlace.AUTO``), and builds real fields from the pictures of the second
     (``Deinterlace.FIELDS``). The menu then holds its six buttons: no music, no interlaced
     title, no copied bonus.
+    ``video_format`` (``--video-format 720``, experimental, not tried on a player yet): the same
+    disc as a 1280 x 720 disc at 50 pictures a second, its menus converted as the editor converts
+    them (``core.menu_scaling``) and its media made at that size and rate by the tool; it goes
+    with none of the other variants either.
     """
     if native_fields and sources.interlaced is None:
         raise ValueError("native_fields needs an interlaced source")
@@ -306,6 +317,15 @@ def build_project(
             raise ValueError("cadence is 25 or 29.97 frames per second")
         if music is not None or sources.interlaced is not None or copy_bonus:
             raise ValueError("cadence does not go with music, an interlaced source or a copy")
+    if video_format is VideoFormat.HD_720 and (
+        music is not None
+        or sources.interlaced is not None
+        or copy_bonus
+        or cadence_rate is not None
+    ):
+        raise ValueError(
+            "a 720p disc does not go with music, an interlaced source, a copy or a cadence"
+        )
     project = Project.new("Disque d'essai BDStyler")
     project.disc.volume_label = VOLUME_LABEL
     if native_fields:
@@ -424,6 +444,9 @@ def build_project(
         "Chaque essai est décrit dans la grille (section E) : notez ce que fait la platine",
         trials,
     )
+    if video_format is VideoFormat.HD_720:  # the menus were laid out for 1920 x 1080
+        apply_video_format(project, video_format)
+        project.disc.frame_rate = HD_720_RATE
     return project
 
 

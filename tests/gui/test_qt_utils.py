@@ -1,4 +1,5 @@
-"""Qt utilities: whether a picture of the menus can be read, as it will be to draw them."""
+"""Qt utilities: whether a picture of the menus can be read, as it will be to draw them, and the
+label that keeps the room for all its text."""
 
 from __future__ import annotations
 
@@ -8,9 +9,9 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtGui import QColor, QImage
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
 
-from bdstyler.gui.qt_utils import load_pixmap, picture_readable
+from bdstyler.gui.qt_utils import WrappedLabel, load_pixmap, picture_readable
 
 
 def save_picture(path: Path, image_format: str) -> bytes:
@@ -70,3 +71,46 @@ def test_as_the_menus_draw_it(qapp: QApplication, tmp_path: Path) -> None:
     fake.write_bytes(b"factice")
     for path in (good, cut, fake, tmp_path / "absente.png"):
         assert picture_readable(path) == (load_pixmap(path) is not None), path.name
+
+
+class TestWrappedLabel:
+    TEXT = "Un texte assez long pour passer à la ligne dans une fenêtre étroite, " * 3
+
+    @staticmethod
+    def hosted(label: QLabel, width: int, height: int) -> QWidget:
+        host = QWidget()
+        QVBoxLayout(host).addWidget(label)
+        host.resize(width, height)
+        host.show()
+        QApplication.processEvents()
+        return host
+
+    def test_it_wraps_and_asks_for_the_height_of_its_text_at_its_width(
+        self, qapp: QApplication
+    ) -> None:
+        label = WrappedLabel(self.TEXT)
+        host = self.hosted(label, 300, 400)
+        assert label.wordWrap()
+        wide = label.minimumSizeHint().height()
+        assert wide == label.heightForWidth(label.width()) > label.fontMetrics().height()
+        host.resize(150, 400)  # narrower: more lines
+        QApplication.processEvents()
+        assert label.minimumSizeHint().height() == label.heightForWidth(label.width()) > wide
+        host.resize(600, 400)  # wider: the room is given back
+        QApplication.processEvents()
+        assert label.minimumSizeHint().height() < label.heightForWidth(150)
+
+    def test_a_window_shorter_than_its_text_is_made_as_high_as_it_needs(
+        self, qapp: QApplication
+    ) -> None:
+        label = WrappedLabel(self.TEXT)
+        host = self.hosted(label, 300, 20)  # asks for less than the label needs
+        assert host.height() >= label.heightForWidth(label.width())
+        assert label.height() >= label.heightForWidth(label.width())  # none of it is cut
+
+    def test_a_label_of_qt_is_cut_in_the_same_window(self, qapp: QApplication) -> None:
+        # what this label is for: the label of Qt, in the same too-short window, is given less
+        plain = QLabel(self.TEXT)
+        plain.setWordWrap(True)
+        host = self.hosted(plain, 300, 20)
+        assert plain.height() < plain.heightForWidth(plain.width()) and host.isVisible()

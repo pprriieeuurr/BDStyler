@@ -38,7 +38,10 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   from a later version of BDStyler is refused, with a message that says so: BDStyler 1.0, which writes
   schema 3, refuses a schema 4 file the same way, and BDStyler 1.1 and 1.2, which write schema 4, a schema 5 one,
   rather than open it and drop its guides and groups, or the deinterlacing of its titles, when it saves
-  it again.
+  it again. Schema 5 also holds the video format of the disc (`disc.video_format`, `1080` or `720`), an
+  optional field like the others of that version: a file without it is a 1080 disc, so a project of 1.1
+  opens as it was, and the size of the menus that 1.1 kept in the settings of the disc is no longer read,
+  the menus having their own.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
 

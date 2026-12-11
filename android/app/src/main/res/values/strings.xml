@@ -209,6 +209,7 @@
     <string name="disc_volume_label">Volume label</string>
     <string name="disc_type">Disc type</string>
     <string name="disc_quality">Video quality</string>
+    <string name="disc_video_format">Video format</string>
     <string name="disc_rate">Frame rate</string>
     <string name="disc_subtitle_size">Subtitle size</string>
     <string name="disc_subtitle_color">Subtitle color</string>

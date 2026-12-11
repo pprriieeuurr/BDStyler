@@ -12,9 +12,11 @@ import pytest
 
 from bdstyler.bdmv.bdmvkit_writer import _clip_command, _ClipJob, _ClipTrack
 from bdstyler.bdmv.plan import TitlePlan
-from bdstyler.models import FieldOrder
+from bdstyler.models import FieldOrder, VideoFormat
 
 FPS = {"23.976": (24000, 1001), "25": (25, 1), "29.97": (30000, 1001)}
+#: The rates of a 720 disc: 25 and 29.97 are written at twice their rate there.
+FPS_720 = {"23.976": (24000, 1001), "50": (50, 1), "59.94": (60000, 1001)}
 
 
 def command_for(
@@ -29,6 +31,8 @@ def command_for(
     tracks: tuple[_ClipTrack, ...] = (_ClipTrack(1, "ac3", 2),),
     draft: bool = False,
     video_bps: int | None = None,
+    video_format: VideoFormat = VideoFormat.HD_1080,
+    high: bool = False,
 ) -> list[str]:
     """The ffmpeg command of the clip of a movie at ``fps``, as the writer builds it."""
     encode: Any = pytest.importorskip("bdmvkit.encode")
@@ -53,7 +57,17 @@ def command_for(
         copy=copy,
         video_bps=video_bps,
     )
-    return _clip_command(encode, formats, "ffmpeg", job, Path("out.m2ts"), fps=fps, draft=draft)
+    return _clip_command(
+        encode,
+        formats,
+        "ffmpeg",
+        job,
+        Path("out.m2ts"),
+        fps=fps,
+        draft=draft,
+        high=high,
+        video_format=video_format,
+    )
 
 
 def graph_of(command: list[str]) -> str:

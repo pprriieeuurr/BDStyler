@@ -89,10 +89,11 @@ DEINTERLACE_OPTIONS: tuple[VideoOption, ...] = (
             "source "
             "progressive deux fois plus rapide que le disque (50 i/s sur 25, 59.94 ou 60 sur "
             "29.97), des trames faites de ses images, qui gardent tout le mouvement. Il faut un "
-            "disque à 25 ou 29.97 i/s (réglage « Cadence » de la fenêtre de "
-            "compilation). Une source entrelacée doit être en 1920×1080, de même cadence que le "
-            "disque, en 4:2:0, avec l'ordre des trames lu dans le flux. Sinon, le titre est traité "
-            "comme en mode automatique et le plan dit pourquoi."
+            "disque 1080 à 25 ou 29.97 i/s (réglages « Format vidéo » et « Cadence » de la "
+            "fenêtre de compilation) : un disque 720p n'a pas de 1080i. Une source entrelacée "
+            "doit être en 1920×1080, de même cadence que le disque, en 4:2:0, avec l'ordre des "
+            "trames lu dans le flux. Sinon, le titre est traité comme en mode automatique et le "
+            "plan dit pourquoi."
         ),
     ),
 )

@@ -34,7 +34,9 @@ class Direction(StrEnum):
 class MenuResolution(StrEnum):
     """Menu resolutions (size of the IG graphics plane).
 
-    Only 1920×1080 can be burned for now; 1280×720 remains readable in existing projects.
+    A disc has one video format and every menu of it has its size
+    (:class:`VideoFormat`): a menu of the other size is converted with its elements
+    (:mod:`bdstyler.core.menu_scaling`) before the disc can be written.
     """
 
     HD_1080 = "1920x1080"
@@ -47,9 +49,31 @@ class MenuResolution(StrEnum):
         return int(width), int(height)
 
     @property
-    def burnable(self) -> bool:
-        """The disc writer handles it (bdmvkit 0.8.0 writes 1920×1080 menus only)."""
-        return self is MenuResolution.HD_1080
+    def video_format(self) -> VideoFormat:
+        """The video format of the discs whose menus have this size."""
+        return VideoFormat.HD_720 if self is MenuResolution.HD_720 else VideoFormat.HD_1080
+
+
+class VideoFormat(StrEnum):
+    """Size of the pictures of a disc: its titles, its menus and its subtitles.
+
+    One format for the whole disc (``bdmvkit`` writes one per disc): 1080 is the default,
+    720 (1280 × 720 progressive, 23.976, 50 or 59.94 pictures a second) is EXPERIMENTAL and has
+    never been tried on a player.
+    """
+
+    HD_1080 = "1080"
+    HD_720 = "720"
+
+    @property
+    def size(self) -> tuple[int, int]:
+        """Width and height in pixels of the pictures of the disc."""
+        return self.menu_resolution.size
+
+    @property
+    def menu_resolution(self) -> MenuResolution:
+        """The size of the menus of a disc of this format."""
+        return MenuResolution.HD_720 if self is VideoFormat.HD_720 else MenuResolution.HD_1080
 
 
 class BackgroundKind(StrEnum):

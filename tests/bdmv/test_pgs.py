@@ -400,6 +400,46 @@ class TestRewrite:
         assert theirs.read_bytes() == ours.read_bytes()
         assert (stats.displays, stats.compositions) == (0, 1)
 
+    def test_an_empty_track_is_opened_at_the_size_of_the_disc(self, tmp_path: Path) -> None:
+        ours, theirs = tmp_path / "piste.sup", tmp_path / "source.sup"
+        write_pgs(ours, [], size=(1280, 720))
+        theirs.write_bytes(b"")
+        rewrite_pgs(theirs, theirs, (1280, 720))
+        assert theirs.read_bytes() == ours.read_bytes()
+        (opening,) = [payload for kind, payload in segments(theirs.read_bytes()) if kind == PCS]
+        assert struct.unpack_from(">HH", opening) == (1280, 720)
+        # without a size it is a 1080 disc's, as it has been
+        other = tmp_path / "autre.sup"
+        other.write_bytes(b"")
+        rewrite_pgs(other, other)
+        (opening,) = [payload for kind, payload in segments(other.read_bytes()) if kind == PCS]
+        assert struct.unpack_from(">HH", opening) == (1920, 1080)
+
+    @pytest.mark.parametrize("disc", [(1920, 1080), (1280, 720)], ids=["1080", "720"])
+    def test_a_track_with_compositions_keeps_the_picture_size_it_has(
+        self, tmp_path: Path, disc: tuple[int, int]
+    ) -> None:
+        # the plan only keeps a stream made for the picture of the disc: the size is the stream's
+        ours, theirs = tmp_path / "piste.sup", tmp_path / "source.sup"
+        write_pgs(ours, [Display(1.0, 2.0, block(400, 60, y=600))], size=(1280, 720))
+        theirs.write_bytes(as_matroska_keeps_it(ours.read_bytes()))
+        rewrite_pgs(theirs, theirs, disc)
+        assert theirs.read_bytes() == ours.read_bytes()
+        sizes = {
+            struct.unpack_from(">HH", payload)
+            for kind, payload in segments(theirs.read_bytes())
+            if kind == PCS
+        }
+        assert sizes == {(1280, 720)}
+
+    def test_a_720_track_that_starts_late_is_opened_at_its_own_size(self, tmp_path: Path) -> None:
+        ours, theirs = tmp_path / "piste.sup", tmp_path / "source.sup"
+        write_pgs(ours, [Display(1.0, 2.0, block(400, 60, y=600))], size=(1280, 720))
+        opening = sum(13 + len(payload) for _, payload in segments(ours.read_bytes())[:3])
+        theirs.write_bytes(as_matroska_keeps_it(ours.read_bytes()[opening:]))
+        rewrite_pgs(theirs, theirs)  # no size: the one of the first composition is used
+        assert theirs.read_bytes() == ours.read_bytes()
+
     @pytest.mark.parametrize(
         ("data", "message"),
         [

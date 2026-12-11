@@ -5,8 +5,17 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from PySide6.QtCore import QLibraryInfo, QObject, QRectF, QTranslator
-from PySide6.QtGui import QColor, QGuiApplication, QIcon, QImage, QImageReader, QPixmap
+from PySide6.QtCore import QLibraryInfo, QObject, QRectF, QSize, QTranslator
+from PySide6.QtGui import (
+    QColor,
+    QGuiApplication,
+    QIcon,
+    QImage,
+    QImageReader,
+    QPixmap,
+    QResizeEvent,
+)
+from PySide6.QtWidgets import QLabel, QWidget
 
 from bdstyler.i18n import tr_noop
 from bdstyler.models import RGBA, Rect
@@ -160,3 +169,29 @@ def picture_readable(path: Path) -> bool:
             _READABLE_CACHE.clear()
         _READABLE_CACHE[key] = readable
     return readable
+
+
+class WrappedLabel(QLabel):
+    """A label that wraps its text and always has the room of all of it.
+
+    The minimum size that a layout reads from a word-wrapped label is the one of its narrowest
+    wrapping, and a window cannot know how high its labels will be once it has its width: a dialog
+    that opens shorter than what its layouts need (a small screen) cuts the text of the label in
+    half. This one asks, at each width it gets, for the height that its text needs at that width.
+    """
+
+    def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
+        super().__init__(text, parent)
+        self.setWordWrap(True)
+        self._needed = 0  # the height of the text at the width the label has had last
+
+    def minimumSizeHint(self) -> QSize:
+        hint = super().minimumSizeHint()
+        return QSize(hint.width(), max(hint.height(), self._needed))
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        needed = self.heightForWidth(self.width())
+        if needed != self._needed:
+            self._needed = needed
+            self.updateGeometry()  # the layouts read the minimum again
