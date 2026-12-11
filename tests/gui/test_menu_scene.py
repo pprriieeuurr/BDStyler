@@ -202,6 +202,33 @@ class TestRealMouse:
         assert item.element.rect == before
         view.close()
 
+    def test_a_ctrl_drag_of_an_element_that_is_not_selected_keeps_the_move(
+        self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        # Qt selects it at the first move only: it was not among the elements held at the
+        # press, and went back to its place at the release.
+        view = MenuView(scene)
+        view.resize(1100, 700)
+        view.show()
+        qapp.processEvents()
+        view.set_zoom(0.5)
+        item = scene.item_for("btn-scenes")
+        assert item is not None
+        scene.clearSelection()
+        before = item.element.rect
+        start = view.mapFromScene(item.mapToScene(item.boundingRect().center()))
+        end = start + QPoint(40, 20)
+        viewport = view.viewport()
+        ctrl = Qt.KeyboardModifier.ControlModifier
+        QTest.mousePress(viewport, Qt.MouseButton.LeftButton, ctrl, start)
+        QTest.mouseMove(viewport, end)
+        QTest.mouseRelease(viewport, Qt.MouseButton.LeftButton, ctrl, end)
+        qapp.processEvents()
+        assert item.element.rect == before.moved(80, 40)
+        doc.undo_stack.undo()
+        assert item.element.rect == before
+        view.close()
+
     def test_dragging_a_resize_handle_resizes_the_element(
         self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene
     ) -> None:

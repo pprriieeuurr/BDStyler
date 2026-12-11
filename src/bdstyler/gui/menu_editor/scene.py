@@ -332,9 +332,13 @@ class MenuScene(QGraphicsScene):
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         super().mousePressEvent(event)
         if event.button() == Qt.MouseButton.LeftButton and not self.simulation:
-            self._press_positions = {
-                item.element_id: QPointF(item.pos()) for item in self._selected_items()
-            }
+            # the selection and the element grabbed: a Ctrl press on one that is not selected
+            # yet selects it at the first move, and it is dragged with the others
+            held = self._selected_items()
+            grabbed = self.mouseGrabberItem()
+            if isinstance(grabbed, ElementItem) and grabbed not in held:
+                held.append(grabbed)
+            self._press_positions = {item.element_id: QPointF(item.pos()) for item in held}
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         super().mouseReleaseEvent(event)
