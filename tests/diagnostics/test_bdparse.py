@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import struct
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -141,6 +142,11 @@ class TestProgramMap:
     def test_another_table_is_refused(self) -> None:
         with pytest.raises(ParseError):
             bdparse.parse_pmt(b"\x00\xb0\x0d")
+
+    @pytest.mark.parametrize("size", [1, 3, 9, 11])
+    def test_a_section_cut_before_its_streams_is_refused(self, size: int) -> None:
+        with pytest.raises(ParseError, match="PMT cut short"):
+            bdparse.parse_pmt(pmt_section([(0x1B, 0x1011)])[:size])
 
 
 class TestRunLength:
@@ -283,12 +289,172 @@ class TestPlayList:
         assert playlist["items"][0]["still_mode"] == 2
 
 
+def clip_info_file(streams: list[tuple[int, bytes]]) -> bytes:
+    """A clip information file: one sequence, one program of ``streams`` (PID, then the coding
+    type and the attributes of the stream), and an EP table of one entry for the PID 0x1011.
+    """
+
+    def section(body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + body
+
+    info = bytes(2) + bytes([1, 1]) + bytes(4) + struct.pack(">II", 6_000, 2_000)
+    sequence = bytes(1) + bytes([1]) + struct.pack(">IBB", 0, 1, 0)
+    sequence += struct.pack(">HIII", 0x1001, 0, 27_000, 297_000)
+    program = bytes(1) + bytes([1]) + struct.pack(">IHBB", 0, 0x0100, len(streams), 0)
+    program += b"".join(struct.pack(">HB", pid, len(body)) + body for pid, body in streams)
+    # EP table: type 1 (video), 1 coarse and 1 fine entry, which start 14 bytes after its base
+    counts = (1 << 34 | 1 << 18 | 1).to_bytes(6, "big")
+    table = bytes(1) + bytes([1]) + struct.pack(">H", 0x1011) + counts + struct.pack(">I", 14)
+    table += struct.pack(">I", 12) + struct.pack(">II", 0, 0) + struct.pack(">I", 7 << 17 | 3)
+    sections = [section(info), section(sequence), section(program)]
+    positions = [40 + sum(len(part) for part in sections[:count]) for count in (1, 2, 3)]
+    return (
+        b"HDMV0200"
+        + struct.pack(">IIIII", *positions, 0, 0)
+        + bytes(12)
+        + b"".join(sections)
+        + section(struct.pack(">H", 1) + table)
+    )
+
+
+class TestClipInformation:
+    def test_sequences_programs_and_entry_points(self) -> None:
+        clip = bdparse.parse_clpi(clip_info_file([(0x1011, b"\x1b\x61"), (0x1100, b"\x81\x31eng")]))
+        assert clip["clip_info"]["source_packets"] == 2_000
+        (sequence,) = clip["sequences"]
+        (clock,) = sequence["stc"]
+        assert (clock["pcr_pid"], clock["start_45k"], clock["dur_s"]) == ("0x1001", 27_000, 6.0)
+        (program,) = clip["programs"]
+        assert program["pmt_pid"] == "0x0100"
+        assert program["streams"] == [
+            {"pid": "0x1011", "coding": "0x1B", "attr": "61"},
+            {"pid": "0x1100", "coding": "0x81", "attr": b"\x31eng".hex()},
+        ]
+        assert clip["cpi_type"] == 1
+        (entries,) = clip["ep_map"]
+        assert (entries["pid"], entries["ep_type"]) == ("0x1011", 1)
+        assert (entries["coarse"], entries["fine"]) == ([(0, 0)], [7 << 17 | 3])
+
+    def test_a_stream_entry_without_a_coding_type_is_refused(self) -> None:
+        """As a run of zeroed bytes leaves it: a length of 0, where a traceback ended the
+        diagnosis of a disc.
+        """
+        with pytest.raises(ParseError, match=r"stream 0x1100 .* empty entry"):
+            bdparse.parse_clpi(clip_info_file([(0x1011, b"\x1b\x61"), (0x1100, b"")]))
+
+    def test_a_truncated_file_is_refused(self) -> None:
+        with pytest.raises(ParseError, match="out of bounds"):
+            bdparse.parse_clpi(clip_info_file([(0x1011, b"\x1b\x61")])[:-2])
+
+
 def null_packets(count: int) -> bytes:
     """``count`` source packets of the null PID (0x1FFF), with growing arrival times."""
     return b"".join(
         struct.pack(">I", number * 100) + b"\x47\x1f\xff\x10" + bytes(184)
         for number in range(count)
     )
+
+
+def source_packet(pid: int, payload: bytes, *, stuffed: bool = False) -> bytes:
+    """A source packet that starts a unit of ``pid``: ``payload``, then bytes 0xFF to its end, or
+    (``stuffed``) an adaptation field of stuffing bytes, then ``payload`` alone.
+    """
+    head = bytes(4) + bytes([0x47, 0x40 | pid >> 8, pid & 0xFF])
+    if not stuffed:
+        return head + b"\x10" + payload.ljust(184, b"\xff")
+    field = bytes([0x00]) + b"\xff" * (182 - len(payload))  # its flags, then the stuffing
+    return head + b"\x30" + bytes([len(field)]) + field + payload
+
+
+def pat_section(pmt_pid: int) -> bytes:
+    """A PAT of one program, whose PMT is on ``pmt_pid``."""
+    body = bytes([0x00, 0x01, 0xC1, 0x00, 0x00]) + struct.pack(">HH", 1, 0xE000 | pmt_pid)
+    section = bytes([0x00, 0xB0, len(body) + 4]) + body
+    return section + bdparse.crc32_mpeg2(section).to_bytes(4, "big")
+
+
+#: The tables of a menu's clip: its video, and its IG stream on the PID 0x1400.
+TABLES = source_packet(0, b"\x00" + pat_section(0x0100)) + source_packet(
+    0x0100, b"\x00" + pmt_section([(0x1B, 0x1011), (0x91, 0x1400)])
+)
+
+
+def ig_packet(segments: bytes, *, stamp: bool = True) -> bytes:
+    """A packet of the IG stream that holds a whole PES packet: its header, with a PTS of 0
+    unless ``stamp`` is false, then ``segments``.
+    """
+    stamps = b"\x21\x00\x01\x00\x01" if stamp else b""
+    header = b"\x00\x00\x01\xbd\x00\x00\x80" + bytes([0x80 if stamp else 0x00, len(stamps)])
+    return source_packet(0x1400, header + stamps + segments, stuffed=True)
+
+
+def segment(kind: int, payload: bytes) -> bytes:
+    return bytes([kind]) + struct.pack(">H", len(payload)) + payload
+
+
+class TestClip:
+    def read(self, tmp_path: Path, data: bytes) -> dict[str, Any]:
+        path = tmp_path / "00002.m2ts"
+        path.write_bytes(data)
+        return bdparse.read_m2ts(path)
+
+    def test_tables_and_segments_of_the_ig_stream(self, tmp_path: Path) -> None:
+        palette = segment(0x14, bytes([0, 0]) + bytes([1, 16, 128, 128, 255]))
+        info = self.read(tmp_path, TABLES + ig_packet(palette + segment(0x80, b"")))
+        assert (info["pat_crc_ok"], info["pmt"]["crc_ok"], info["ig_pid"]) == (True, True, "0x1400")
+        assert [(found["type"], found["pts"]) for found in info["ig_segments"]] == [
+            (0x14, 0),
+            (0x80, 0),
+        ]
+        assert bdparse.summarize_ig(info["ig_segments"])["palettes"] == [
+            {"id": 0, "version": 0, "entries": 1, "max_index": 1}
+        ]
+
+    def test_a_pes_packet_without_a_time_stamp(self, tmp_path: Path) -> None:
+        info = self.read(tmp_path, TABLES + ig_packet(segment(0x80, b""), stamp=False))
+        assert [(found["type"], found["pts"]) for found in info["ig_segments"]] == [(0x80, None)]
+
+    @pytest.mark.parametrize("pointer", [0xFF, 180])
+    def test_a_table_that_its_packet_does_not_hold_is_refused(
+        self, tmp_path: Path, pointer: int
+    ) -> None:
+        """A damaged pointer field sends the start of the table past the end of the packet, or
+        close to it.
+        """
+        damaged = source_packet(0, bytes([pointer]) + pat_section(0x0100))
+        with pytest.raises(ParseError, match=r"00002\.m2ts: PAT cut short"):
+            self.read(tmp_path, damaged)
+        pat = source_packet(0, b"\x00" + pat_section(0x0100))
+        damaged = source_packet(0x0100, bytes([pointer]) + pmt_section([(0x1B, 0x1011)]))
+        with pytest.raises(ParseError, match=r"00002\.m2ts: PMT cut short"):
+            self.read(tmp_path, pat + damaged)
+
+    @pytest.mark.parametrize(
+        "start",
+        [
+            b"\x00\x00\x01\xbd\x00",  # cut before the flags of its header
+            b"\x00\x00\x01\xbd\x00\x00\x80\x80\x05\x21\x00",  # cut in its time stamp
+            b"\x00\x00\x01\xbd\x00\x00\x80\xc0\x0a\x31\x00\x01\x00\x01\x11\x00",  # in the second
+        ],
+        ids=["before its flags", "in its PTS", "in its DTS"],
+    )
+    def test_a_pes_header_that_its_packet_does_not_hold_is_refused(
+        self, tmp_path: Path, start: bytes
+    ) -> None:
+        with pytest.raises(ParseError, match="PES header of the IG stream cut short"):
+            self.read(tmp_path, TABLES + source_packet(0x1400, start, stuffed=True))
+
+    @pytest.mark.parametrize(
+        ("kind", "payload", "named"),
+        [(0x14, b"\x00", "palette"), (0x15, b"\x00\x01\x00", "object")],
+        ids=["palette", "object"],
+    )
+    def test_a_palette_or_an_object_cut_before_its_content_is_refused(
+        self, tmp_path: Path, kind: int, payload: bytes, named: str
+    ) -> None:
+        info = self.read(tmp_path, TABLES + ig_packet(segment(kind, payload)))
+        with pytest.raises(ParseError, match=f"{named} segment cut short"):
+            bdparse.summarize_ig(info["ig_segments"])
 
 
 class Stop(Exception):
