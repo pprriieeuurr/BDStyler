@@ -8,10 +8,14 @@ from pathlib import Path
 import pytest
 
 from bdstyler.models import (
+    FPS_23_976,
+    FPS_25,
+    FPS_29_97,
     Action,
     ActionKind,
     Button,
     Chapter,
+    FrameRate,
     MediaInfo,
     MenuResolution,
     Project,
@@ -93,6 +97,10 @@ def mutate_chapter_duplicate(project: Project) -> None:
     project.titles[0].chapters.append(Chapter(time_ms=0, name="doublon"))
 
 
+def mutate_chapters_too_close(project: Project) -> None:
+    project.titles[0].chapters.append(Chapter(time_ms=600_020, name="une image après Milieu"))
+
+
 def mutate_menu_720(project: Project) -> None:
     project.menus[1].resolution = MenuResolution.HD_720
 
@@ -119,6 +127,7 @@ def mutate_chapter_beyond(project: Project) -> None:
         (mutate_duplicate_id, "menu.duplicate_id"),
         (mutate_top_menu, "project.top_menu_missing"),
         (mutate_chapter_duplicate, "title.chapters_duplicate"),
+        (mutate_chapters_too_close, "title.chapters_too_close"),
         (mutate_chapter_beyond, "title.chapter_beyond_duration"),
         (mutate_menu_720, "menu.resolution_unsupported"),
     ],
@@ -179,3 +188,56 @@ def test_new_title_is_valid_without_chapters() -> None:
     project = Project.new()
     project.add_title(Title(name="X", source_path=Path("x.mkv")))
     assert codes(project, Severity.ERROR) == []
+
+
+class TestChaptersTooClose:
+    """Two chapters less than two pictures of the disc apart can get the same mark on the disc:
+    it then keeps one of them, and the chapter buttons aim one chapter off (or the writing of the
+    disc fails, after the whole encoding)."""
+
+    def messages(self, project: Project) -> list[str]:
+        return [
+            issue.message
+            for issue in validate_project(project)
+            if issue.code == "title.chapters_too_close"
+        ]
+
+    def chapters(self, project: Project, *times: int) -> None:
+        project.titles[0].chapters = [Chapter(time_ms=time, name="") for time in times]
+
+    @pytest.mark.parametrize(
+        ("rate", "close", "apart"),
+        [
+            pytest.param(FPS_23_976, 2083, 2084, id="23.976: 83.4 ms"),
+            pytest.param(FPS_25, 2079, 2080, id="25: 80 ms"),
+            pytest.param(FPS_29_97, 2066, 2067, id="29.97: 66.7 ms"),
+        ],
+    )
+    def test_two_pictures_of_the_disc_apart_is_enough(
+        self, sample_project: Project, rate: FrameRate, close: int, apart: int
+    ) -> None:
+        sample_project.disc.frame_rate = rate
+        self.chapters(sample_project, 0, 2000, apart, 600_000)
+        assert self.messages(sample_project) == []
+        self.chapters(sample_project, 0, 2000, close, 600_000)
+        (message,) = self.messages(sample_project)
+        assert "00:00:02.000" in message and f"00:00:0{close / 1000:.3f}" in message
+        assert "title.chapters_too_close" in codes(sample_project, Severity.ERROR)
+
+    def test_the_start_of_the_video_counts_as_a_chapter(self, sample_project: Project) -> None:
+        self.chapters(sample_project, 10, 2000, 4000)
+        (message,) = self.messages(sample_project)
+        assert "00:00:00.010" in message and "00:00:02.000" not in message
+        self.chapters(sample_project, 84, 2000, 4000)  # two pictures after the start: its own
+        assert self.messages(sample_project) == []
+
+    def test_one_message_for_a_title_however_many_are_close(self, sample_project: Project) -> None:
+        self.chapters(sample_project, 0, 1000, 1001, 1002, 5000, 5001)
+        assert len(self.messages(sample_project)) == 1
+
+    def test_a_title_without_chapters_or_with_one_has_nothing_to_say(
+        self, sample_project: Project
+    ) -> None:
+        for times in ((), (0,), (5000,)):
+            self.chapters(sample_project, *times)
+            assert self.messages(sample_project) == []

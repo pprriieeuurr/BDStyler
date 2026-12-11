@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from itertools import pairwise
 
 from bdstyler.i18n import tr
 
@@ -231,6 +232,7 @@ def _check_title(project: Project, title: Title) -> list[Issue]:
                 title_id=title.id,
             )
         )
+    issues.extend(_check_chapter_gaps(project, title))
     duration = title.duration_ms
     if duration is not None and any(t >= duration for t in times):
         issues.append(
@@ -250,6 +252,61 @@ def _check_title(project: Project, title: Title) -> list[Issue]:
         )
     )
     return issues
+
+
+def _check_chapter_gaps(project: Project, title: Title) -> list[Issue]:
+    """Chapters too close to be two chapters on the disc: less than two pictures apart.
+
+    The encoder starts a chapter on the first picture at or after its instant, and the writer
+    marks it on the key picture *nearest* to that instant: two chapters less than two pictures
+    apart can get the same mark, the disc then keeps one, and every chapter after it has another
+    number than the one the buttons ask for. Two pictures apart, the marks always differ. The
+    start of the video counts: the disc always starts a chapter there.
+    """
+    rate = project.disc.frame_rate
+    gap_ms = 2000 * rate.denominator / rate.numerator
+    marks = sorted({chapter.time_ms for chapter in title.chapters})
+    if not marks:
+        return []
+    issues: list[Issue] = []
+    if 0 < marks[0] < gap_ms:
+        issues.append(
+            Issue(
+                Severity.ERROR,
+                "title.chapters_too_close",
+                tr(
+                    "Le premier chapitre de « {name} » ({time}) est à moins de deux images du "
+                    "début de la vidéo, où le disque commence toujours un chapitre : il "
+                    "n'en resterait qu'un, et les boutons de chapitre viseraient à côté. "
+                    "Placez-le à 0 ou retirez-le."
+                ).format(name=title.name, time=_timecode(marks[0])),
+                title_id=title.id,
+            )
+        )
+    for first, second in pairwise(marks):
+        if second - first < gap_ms:
+            issues.append(
+                Issue(
+                    Severity.ERROR,
+                    "title.chapters_too_close",
+                    tr(
+                        "« {name} » a deux chapitres à moins de deux images l'un de l'autre "
+                        "({first} et {second}) : le disque n'en garderait qu'un, et les boutons "
+                        "de chapitre viseraient à côté. Écartez-les ou retirez-en un."
+                    ).format(name=title.name, first=_timecode(first), second=_timecode(second)),
+                    title_id=title.id,
+                )
+            )
+            break  # one is enough to say what to look for
+    return issues
+
+
+def _timecode(milliseconds: int) -> str:
+    """``HH:MM:SS.mmm``, as the chapter editor writes an instant."""
+    total_seconds, millis = divmod(milliseconds, 1000)
+    total_minutes, seconds = divmod(total_seconds, 60)
+    hours, minutes = divmod(total_minutes, 60)
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d}.{millis:03d}"
 
 
 def _check_action(
