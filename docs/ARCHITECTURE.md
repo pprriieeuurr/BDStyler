@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version (1.2.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version (1.2.1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -930,7 +930,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **7102 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **7315 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -1350,7 +1350,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.1.0, 1.1.1, 1.1.2 and 1.2.0,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.1.0, 1.1.1, 1.1.2, 1.2.0 and 1.2.1,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -1443,3 +1443,16 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    1.0.1 has the fixes of 1.1.0 (a Ctrl drag in the menu editor) and of 1.1.1 (the PGS tracks of a
    video); 1.1.2 the one of 1.2.0 (the time left for the picture of a video). macOS 13 is not a fix and
    stays with 1.2.
+14. ✅ **A search for defects** (2026-12-11, release 1.2.1): the whole program was gone through by
+   reproduction — the model and the project files, the menu editor, the files given to it, the disc and
+   the command line, the windows and the burn — and what was found is fixed there, each fix with the test
+   that failed before it: the shape of the videos whose pixels are not square (`_SQUARE_PIXELS` in
+   `bdmv/bdmvkit_writer.py`), the order of the words of a subtitle read from the right
+   (`visual_order` in `gui/subtitle_raster.py`), chapters too close to be two on the disc
+   (`models/validation.py`), an image that cannot be read when it is burned (`burn/readback.py`:
+   `opened_image`), numbers that a project file cannot hold (`core/chapters.py`: `MAX_TIMECODE_MS`,
+   `encoders/ffprobe.py`: `_QUANTITY_LIMIT`), a template read back before it replaces another
+   (`core/user_templates.py`), and the smaller ones that the [CHANGELOG](../CHANGELOG.md) lists. **Left**: what
+   [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-121) names
+   (a video whose sound starts before its picture, the size by which a PGS track is judged). The 1.1 and 1.0 lines have the
+   same fixes in 1.1.3 and 1.0.2.

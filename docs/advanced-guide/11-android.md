@@ -44,10 +44,6 @@ a template and the empty slots removed:
 5. the disc and its ISO image are compiled, then checked by the judges against the plan; only the image
    is kept, in `Download/BDStyler`.
 
-> [!WARNING]
-> A video filmed at exactly 24 frames per second makes the quick disc choose a frame rate of 24, which
-> BDStyler 1.2.0 cannot compile ([Compatibility and limits](10-compatibility-and-limits.md#known-problems-of-120)).
-
 ## The project editor
 
 The editor opens and saves the same `.bdstyler` files as the computer. Its changes are made on the model

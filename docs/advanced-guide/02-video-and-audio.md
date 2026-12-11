@@ -18,15 +18,19 @@ here for a disc at 23.976 frames per second:
 scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24000/1001
 ```
 
-> [!WARNING]
-> This filter takes the pixels of the video as square. A video whose pixels are not square — the
-> *anamorphic* videos: a copy of a DVD at 720 × 576 or 720 × 480, HDV and some AVCHD camcorders at
-> 1440 × 1080 — comes out of BDStyler 1.2.0 distorted: a 16:9 DVD at 720 × 576 fills 1350 × 1080 instead of
-> 1920 × 1080. Until this is corrected, give BDStyler a copy with square pixels:
->
-> ```text
-> ffmpeg -i dvd.mkv -vf "scale=trunc(iw*sar/2)*2:ih,setsar=1" -c:v libx264 -crf 16 -c:a copy square.mkv
-> ```
+That filter takes the pixels of the video as square. A video whose pixels are not square — the
+*anamorphic* videos: a copy of a DVD at 720 × 576 or 720 × 480, HDV and some AVCHD camcorders at
+1440 × 1080 — is first scaled by BDStyler, in one step, to the size that its shape on a screen takes in
+the frame: a 16:9 DVD fills 1920 × 1080, a 4:3 one 1440 × 1080 between two black bars. This filter comes
+before the other one, and does nothing to a video with square pixels:
+
+```text
+scale=w='if(eq(sar,1),iw,min(1920,max(2,2*round(1080*dar/2))))':h='if(eq(sar,1),ih,min(1080,max(2,2*round(1920/dar/2))))',setsar=1
+```
+
+> [!NOTE]
+> Up to BDStyler 1.2.0, this filter was missing and such a video came out distorted: a 16:9 DVD at
+> 720 × 576 filled 1350 × 1080 instead of 1920 × 1080. Compile again a disc made from such videos.
 
 ## The encodings
 
@@ -166,8 +170,7 @@ it yet. To change it:
 
 * **on Android**, the **Disc** tab of the editor has one, and the quick disc chooses it from the videos
   (the frame rate closest to each video, a 50 or 60 fps video counting as 25 or 30, the one of the
-  greater length). That tab also lists **24**, which BDStyler 1.2.0 cannot compile: choose 23.976
-  instead;
+  greater length);
 * **in the project file**: close the project, open the `.bdstyler` file in a text editor, and change
   `frame_rate` in `disc` ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)):
 

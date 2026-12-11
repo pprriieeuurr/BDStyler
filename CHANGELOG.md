@@ -10,6 +10,112 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.2.1 — 2026-12-11
+
+Fixes only, found by a search for defects through the whole program. **Compile again a disc made from
+videos whose pixels are not square** (a copy of a DVD, HDV, some AVCHD camcorders): they came out
+distorted. A disc made from other videos is written as 1.2.0 wrote it, but for the subtitles in Arabic or
+Hebrew. No player has played a disc of 1.2.1. The 1.1 and 1.0 lines receive the fixes that concern them in
+releases of their own, 1.1.3 and 1.0.2 ([SECURITY](SECURITY.md)): all of them for the 1.1 line; for the 1.0
+line, all but the Ctrl drag of a member of a group and the test of the chapter detection, which are about
+what came with 1.1.
+
+### Fixed
+
+On the disc:
+
+* **A video whose pixels are not square came out distorted**: a 16:9 DVD at 720 × 576 filled 1350 × 1080
+  of the frame instead of 1920 × 1080, a 4:3 one 1620 × 1080 instead of 1440 × 1080, an HDV video at
+  1440 × 1080 stayed 1440 wide. The picture is now given square pixels, by its shape on a screen, before
+  it is fitted to the frame. A video with square pixels is encoded exactly as before.
+* **Subtitles in Arabic or Hebrew had their words in the reverse order**: each word was right, but the
+  line was read backwards, word by word. The words are now placed as they are read, from the right, the
+  Latin words and the numbers among them from the left. Other subtitles are drawn exactly as before.
+* **Two chapters on the same picture made the chapter buttons go to the wrong chapter**, or the build fail
+  at its very end ("bdmvkit: … has fewer chapters"): the disc kept one chapter of the two, and every
+  chapter after them had another number than the one the buttons asked for. A first chapter a few
+  milliseconds after the start did the same. The checks now refuse, before anything is encoded, two
+  chapters less than two pictures apart, and say which.
+* **A title whose duration is unknown (a raw H.264 stream, for one) could not be built**: each of its
+  chapters, the one at the start included, was "past the end of the title".
+
+In the menu editor:
+
+* **A Ctrl drag of a member of a group that was not selected moved that member alone**, then put it back
+  when the mouse was released; a Ctrl click made the members jump. The group now moves whole.
+* **Arrow keys, Duplicate and Paste crushed a selection against the edge of the menu**: each element was
+  stopped by the edge on its own, so a group lost its layout, and the keys the other way did not bring it
+  back. The selection now stops as one block, as when the mouse drags it.
+* **After an undo or a redo that added or removed a button or a title, the lists of the inspector and of
+  the title panel still offered what was gone**, or lacked what had come back: choosing such an entry
+  wrote a neighbor, a default button or an end of playback that pointed at nothing.
+* **Choosing again the kind of action that a button already has reset its target** to the first title and
+  its chapter to 1; and an action made while the project had no title showed the first title as its
+  target once there was one. The same kind chosen again changes nothing, and such an action shows
+  "(none)".
+* **Choosing again the entry that a list already shows, or "Set as main menu" on the main menu, recorded
+  an undo step that undid nothing**: a project just saved was marked as modified, and what could be
+  redone was lost.
+* **A picture file dropped on a menu while the simulation played it was added to the menu.** The
+  simulation refuses it, as it refuses every other change.
+* **The tab of a menu did not show the "&" of its name** ("Films & bonus"), and took the next character
+  for an access key.
+* **The tooltip of a title, and of a check in the build dialog, read the name of a title as rich text**:
+  "<b>Film</b>" was shown in bold without its tags.
+
+In the projects, the templates and the build:
+
+* **A speech bubble of some sizes could be neither drawn nor built** (about one size in a hundred, 301 ×
+  207 for one): the menu that held it stayed empty in the editor, and the build refused with "menu
+  rendering impossible:" and no reason. Every size has its outline now, and a menu that cannot be rendered
+  always says why.
+* **A project could be saved that BDStyler then refused to open**: with a chapter typed at a number of
+  hours without end ("99999999999:00:00"), or with a damaged video for which ffprobe gives a chapter, a
+  duration, a size or a bit rate beyond what a project file holds. A timecode now names an instant up to
+  99:59:59.999, and such numbers of a video count as missing.
+* **"Save as template" could lose the template it replaced**: with a project of 200 pictures and pieces
+  of music or more, the file written was one that BDStyler refuses to read, and it had taken the place of
+  the earlier template. Such a project is refused before anything is written, and a template is read back
+  before it replaces another.
+* **The language of an .srt file was taken from any word of its name**: "La.Vie.en.Rose.srt" was in
+  English, "Film.en.hi.srt" (for the hearing impaired) in Hindi, "Film.fr-CA.srt" in Catalan. The language
+  is now read at the end of the name, past "forced", "sdh", "hi", "cc", "default" or "full" and past the
+  region of a tag ("pt-BR").
+* **An ISO image asked for in a folder that does not exist failed at the very end of the build**, once
+  everything was encoded. The folder is now made, like the disc folder; a file standing in its way, or a
+  volume that is not there, is refused before anything is encoded.
+
+Burning and diagnosis:
+
+* **An image that could not be read ended the burn with "Internal error … the disc is lost"**, after the
+  drive had been taken and, for a new BD-RE, the disc formatted: an image held by another program, or
+  whose reading is denied. "Verify a disc" did the same. The image is now opened before the drive is asked
+  anything, and a refusal says so and leaves the drive alone. An image that stops reading later (its disk
+  or its share went away) is named with what is true of the disc: not touched, rewritable, unusable, or
+  burned but not compared.
+* **"Diagnose a disc" faulted every disc without a menu** when it compared it with its project ("Top Menu:
+  no jump"), although the key plays the first movie, as the guide says.
+* **"Diagnose a disc" and `bdstyler-cli inspect` ended with a Python error on some damaged files** instead
+  of naming the damage: a clip information file, a stream or a menu cut short, an index with a title of an
+  unknown type, a PlayList without an item.
+
+On Android:
+
+* **The disc settings offered 24 frames per second, which no disc of BDStyler can have**: the build
+  refused it at its end. The rate is no longer offered; a project that has it is refused by the checks,
+  which say what to choose.
+
+### Changed
+
+* **Tests**: the count of the filter graphs that ffmpeg configured holds with ffmpeg 9 too.
+
+### Compatibility
+
+Projects are unchanged (schema 4, as in 1.1.0 and 1.2.0). A project that 1.2.0 accepted with two chapters
+less than two pictures apart is now refused by the checks until they are moved apart: its disc was wrong.
+An .srt file whose name has a language code in its middle only ("Film.fr.2019.srt") is no longer given that
+language when it is added: choose it in the list.
+
 ## 1.2.0 — 2026-12-11
 
 The macOS applications are built for **macOS 13** and newer, instead of macOS 14
