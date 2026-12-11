@@ -21,9 +21,11 @@ Step 2 does not call ``bdmvkit.encode.encode_clip`` (a blocking ``subprocess.run
 progress): :func:`_clip_command` builds **the same command** — same filters, x264 settings and
 PIDs, from the functions of ``bdmvkit.encode``; a test checks this on the pinned version —
 and :func:`~bdstyler.encoders.ffmpeg.run_ffmpeg` runs it: real progress for each movie and
-immediate stop of ffmpeg on cancellation. Only intended difference: the streams are designated
+immediate stop of ffmpeg on cancellation. Intended differences: the streams are designated
 by their absolute index (``0:2``, the one from the analysis) and not by their rank (``0:a:1``),
-which rules out cover images.
+which rules out cover images; and a picture whose pixels are not square (a copy of a DVD, HDV)
+is first given the shape it is shown with (:data:`_SQUARE_PIXELS`), which ``fit_filter`` alone
+does not do: it fits the pixels it counts, then declares them square.
 
 Encoding of the movies (``DiscPlan.video_quality``): the standard one is bdmvkit's, at constant
 quality (CRF 19); "high" lowers the CRF to 17 and changes nothing else (preset, x264 Blu-ray
@@ -168,6 +170,16 @@ _COPY_COST = 0.1
 _COPY_MUX_SHARE = 0.5
 #: Smallest move of a chapter worth a word to the user (s).
 _SHIFT_NOTED = 0.001
+#: Filter put before ``encode.fit_filter``: a picture whose pixels are not square (a 16:9 DVD is
+#: 720 × 576 pixels 64:45 wide, HDV 1440 × 1080 pixels 4:3 wide) is scaled, in one step, to the
+#: size its *display* aspect takes in the frame, with square pixels; ``fit_filter`` then finds it
+#: fitted and only pads it. Without it, the fit keeps the shape of the pixel grid and declares
+#: its pixels square: a 16:9 DVD filled 1350 × 1080 of the frame. A picture with square pixels,
+#: or pixels of an unknown shape (``sar`` is then 1), keeps its size: the filter does nothing.
+_SQUARE_PIXELS = (
+    "scale=w='if(eq(sar,1),iw,min(1920,max(2,2*round(1080*dar/2))))'"
+    ":h='if(eq(sar,1),ih,min(1080,max(2,2*round(1920/dar/2))))',setsar=1"
+)
 #: Silence source: track requested for a file without sound (as ``encode_clip`` does).
 _SILENCE = ("-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000")
 _DRAFT_WARNING = tr_noop(
@@ -271,18 +283,21 @@ def _clip_command(
 ) -> list[str]:
     """ffmpeg command for a movie's clip: the one of ``bdmvkit.encode.encode_clip`` (0.8.0).
 
-    The picture is fitted to the 1920×1080 frame; the encoded audio is padded with silence so
-    that the video alone decides the end (``-t``: its duration); a track without a source stream
-    becomes silence; chapter starts become key frames; each stream gets the PID that the
-    playlists cite. The video is encoded at the job's average rate if it has one (``bitrate`` of
-    ``encode_clip``), otherwise at constant quality: CRF 17 rather than 19 if ``high``.
+    The picture is fitted to the 1920×1080 frame, by its display aspect when its pixels are not
+    square (:data:`_SQUARE_PIXELS`, which bdmvkit does not have); the encoded audio is padded
+    with silence so that the video alone decides the end (``-t``: its duration); a track without
+    a source stream becomes silence; chapter starts become key frames; each stream gets the PID
+    that the playlists cite. The video is encoded at the job's average rate if it has one
+    (``bitrate`` of ``encode_clip``), otherwise at constant quality: CRF 17 rather than 19 if
+    ``high``.
 
     A video copied as it is (``job.copy``) is taken without a filter and copied (``-c:v copy``):
     no chapter becomes a key frame, the writing moves them onto the copy's IDR pictures.
     """
     title = job.title
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(title.source)]
-    graph = [] if job.copy else [f"[0:{job.video_stream}]{encode.fit_filter(fps)}[v]"]
+    fit = f"{_SQUARE_PIXELS},{encode.fit_filter(fps)}"
+    graph = [] if job.copy else [f"[0:{job.video_stream}]{fit}[v]"]
     sound: list[str] = []
     codecs: list[str] = []
     silence: int | None = None  # number of the "silence" input, added only once

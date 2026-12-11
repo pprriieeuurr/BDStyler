@@ -27,6 +27,7 @@ from bdstyler.bdmv import bdmvkit_writer
 from bdstyler.bdmv.ats import ats_regressions
 from bdstyler.bdmv.backend import BdmvWriter, WriteOptions
 from bdstyler.bdmv.bdmvkit_writer import (
+    _SQUARE_PIXELS,
     BdmvkitWriter,
     _action,
     _button_arguments,
@@ -668,6 +669,10 @@ class TestWrite:
         assert work_dirs(prepared.out) == []
 
 
+#: The picture of a movie in the filter graph of the simulated kit: square pixels, then its fit.
+FIT = f"{_SQUARE_PIXELS},fit=24000/1001"
+
+
 class TestEncoding:
     """The ffmpeg command of each movie, from the analysis of its source."""
 
@@ -687,6 +692,21 @@ class TestEncoding:
                                "-mpegts_pmt_start_pid", "256"]  # fmt: skip
         assert Path(film[-1]).name == "title01.m2ts"
 
+    def test_the_picture_gets_square_pixels_before_it_is_fitted(
+        self, fake_kit: SimpleNamespace, prepared: Prepared
+    ) -> None:
+        """A copy of a DVD has pixels that are not square: bdmvkit's fit counts the pixels, then
+        calls them square, and a 16:9 picture of 720 × 576 filled 1350 × 1080 of the frame."""
+        BdmvkitWriter().write(prepared.plan, prepared.assets, prepared.out)
+        for call in fake_kit.encodes:
+            graph = option(call["command"], "-filter_complex").split(";")[0]
+            assert graph == f"[0:0]{_SQUARE_PIXELS},fit=24000/1001[v]" == f"[0:0]{FIT}[v]"
+        # by the display aspect, in the frame of the disc, in one step; nothing on square pixels
+        assert _SQUARE_PIXELS == (
+            "scale=w='if(eq(sar,1),iw,min(1920,max(2,2*round(1080*dar/2))))'"
+            ":h='if(eq(sar,1),ih,min(1080,max(2,2*round(1920/dar/2))))',setsar=1"
+        )
+
     def test_high_quality_lowers_the_crf_and_nothing_else(
         self, fake_kit: SimpleNamespace, prepared: Prepared
     ) -> None:
@@ -703,8 +723,8 @@ class TestEncoding:
         BdmvkitWriter().write(prepared.plan, prepared.assets, prepared.out)
         film, bonus = (call["command"] for call in fake_kit.encodes)
         # the movie designates stream 2; the bonus designates nothing → first audio stream (index 1)
-        assert option(film, "-filter_complex") == "[0:0]fit=24000/1001[v];[0:2]apad[a0]"
-        assert option(bonus, "-filter_complex") == "[0:0]fit=24000/1001[v];[0:1]apad[a0]"
+        assert option(film, "-filter_complex") == f"[0:0]{FIT}[v];[0:2]apad[a0]"
+        assert option(bonus, "-filter_complex") == f"[0:0]{FIT}[v];[0:1]apad[a0]"
         assert film[film.index("-map") :][:4] == ["-map", "[v]", "-map", "[a0]"]
         assert (option(film, "-c:a:0"), option(film, "-ac:a:0")) == ("ac3", "2")
 
@@ -718,7 +738,7 @@ class TestEncoding:
         )
         BdmvkitWriter().write(plan, prepared.assets, prepared.out)
         command = fake_kit.encodes[0]["command"]
-        assert option(command, "-filter_complex") == "[0:0]fit=24000/1001[v]"
+        assert option(command, "-filter_complex") == f"[0:0]{FIT}[v]"
         assert command[command.index("-map") :][:4] == ["-map", "[v]", "-map", "0:2"]
         assert option(command, "-c:a:0") == "copy"
         assert FakeDisc.instances[0].titles[0]["audio"] == [("ac3", 2, "eng")]  # codec of the disc
@@ -733,7 +753,7 @@ class TestEncoding:
             str(prepared.plan.titles[1].source), "-f", "lavfi", "-i",
             "anullsrc=channel_layout=stereo:sample_rate=48000",
         ]  # fmt: skip
-        assert option(bonus, "-filter_complex") == "[0:0]fit=24000/1001[v]"
+        assert option(bonus, "-filter_complex") == f"[0:0]{FIT}[v]"
         assert bonus[bonus.index("-map") :][:4] == ["-map", "[v]", "-map", "1:a:0"]
 
     def test_the_picture_length_ends_the_clip(
@@ -750,7 +770,7 @@ class TestEncoding:
         fake_kit.media["film.mkv"] = media(Path("film.mkv"), video=1, audio=(0, 2))
         BdmvkitWriter().write(prepared.plan, prepared.assets, prepared.out)
         command = fake_kit.encodes[0]["command"]
-        assert option(command, "-filter_complex").startswith("[0:1]fit=")
+        assert option(command, "-filter_complex").startswith(f"[0:1]{FIT}[v]")
 
     def test_an_audio_stream_that_is_not_audio_is_reported_before_writing(
         self, fake_kit: SimpleNamespace, prepared: Prepared
@@ -984,8 +1004,9 @@ class TestSameCommandAsBdmvkit:
     """Our encoding command = the one of ``bdmvkit.encode.encode_clip`` (pinned version).
 
     ``encode_clip`` is really run, with ``subprocess.run`` simulated: we get the command it would
-    have passed to ffmpeg. Only accepted (intended) difference: the streams designated by their
-    absolute index rather than by their rank. A failure here after an update of ``bdmvkit``
+    have passed to ffmpeg. Accepted (intended) differences: the streams designated by their
+    absolute index rather than by their rank, and the filter that gives square pixels to a
+    picture that has others, before bdmvkit's fit. A failure here after an update of ``bdmvkit``
     means that its encoding settings changed: to be reviewed before accepting the version.
     """
 
@@ -1047,8 +1068,9 @@ class TestSameCommandAsBdmvkit:
 
     @staticmethod
     def by_index(command: list[str]) -> list[str]:
-        """bdmvkit command, stream ranks replaced by the absolute indexes of the file."""
-        text = "\x00".join(command).replace("[0:v:0]", "[0:0]")
+        """bdmvkit command, stream ranks replaced by the absolute indexes of the file, and the
+        picture given square pixels before bdmvkit's fit."""
+        text = "\x00".join(command).replace("[0:v:0]", f"[0:0]{_SQUARE_PIXELS},")
         for rank, index in enumerate(TestSameCommandAsBdmvkit.FILE_AUDIO):
             text = text.replace(f"[0:a:{rank}]", f"[0:{index}]").replace(
                 f"\x000:a:{rank}\x00", f"\x000:{index}\x00"
