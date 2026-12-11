@@ -179,6 +179,25 @@ def process_until(condition: Callable[[], bool], timeout: float = 10.0) -> None:
 
 
 # --------------------------------------------------------------------------- #
+def test_the_tooltip_of_a_check_shows_a_name_as_it_is_written(
+    make_dialog: Callable[..., CompileDialog], sample_project: Project
+) -> None:
+    """Qt guesses whether a tooltip is rich text: the name of a title in a check, "<b>Film</b>",
+    was shown in bold without its tags."""
+    from PySide6.QtGui import QTextDocument
+
+    sample_project.titles[0].name = "<b>Film</b> & <suite"
+    sample_project.titles[0].source_path = None  # "… has no video yet": a check with the name
+    dialog = make_dialog(sample_project)
+    items = [dialog.checks_list.item(row) for row in range(dialog.checks_list.count())]
+    named = [item for item in items if "<b>Film</b> & <suite" in item.text()]
+    assert named
+    for item in named:
+        document = QTextDocument()
+        document.setHtml(item.toolTip())
+        assert document.toPlainText() == item.text().split("  ", 1)[1]
+
+
 class TestSetup:
     def test_outputs_are_suggested_and_the_project_is_ready(
         self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
