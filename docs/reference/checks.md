@@ -67,7 +67,7 @@ The action of a button, of the end of a title, or of the start of the disc. The 
 
 | Message | What to do |
 |---|---|
-| Frame rate of *rate* fps not supported (23.976, 25 or 29.97 only). | Choose 23.976, 25 or 29.97 for the disc ([the frame rate of the disc](../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc)). A project file can hold another rate (24, for instance, that the Android editor of 1.1.1 offered); `bdstyler-cli compile --frame-rate 25` writes it at one of the three. |
+| Frame rate of *rate* fps not supported (23.976, 25 or 29.97 only). | Choose 23.976, 25 or 29.97 for the disc ([the frame rate of the disc](../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc)). A project file can hold another rate (24, for instance, that the Android editor of 1.2.0 and the versions before it offered); `bdstyler-cli compile --frame-rate 25` writes it at one of the three. |
 | Menu “*name*” at *width*×*height*: only 1920×1080 is supported. | As above, for the size of the menus. |
 
 ### Where the disc is written

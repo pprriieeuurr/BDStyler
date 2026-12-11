@@ -1,11 +1,68 @@
 # Changelog
 
-What each release of BDStyler changed, the newest first. The notes of a release, with its downloads, are on
-its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versions follow
+What each release of BDStyler changed, by version, the highest first: a release that brings later fixes
+to an earlier version (1.1.2, 1.0.1) is at the place of its number. Since 1.0, a minor version receives
+the fixes of the later ones for one month after the version that follows it
+([SECURITY](SECURITY.md#supported-versions)). The notes of a release, with its downloads, are on its
+page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versions follow
 `major.minor.patch`, a version ending in `rc` being a release candidate. Before 1.0.0, BDStyler was
 **pre-alpha**: a minor release could change what a project file holds (older projects are migrated when
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
+
+## 1.2.0 — 2026-12-11
+
+The macOS applications are built for **macOS 13** and newer, instead of macOS 14
+([issue 29](https://github.com/pprriieeuurr/BDStyler/issues/29)). Nothing in BDStyler needed macOS 14: the
+limit came from Qt for Python, whose macOS wheels ask for it since 6.12.0. **Not started on a real
+macOS 13 yet**: the machines that build and start the applications run macOS 15. What stands for it: the
+applications declare macOS 13, and their build checks that no program or library in them asks for a newer
+one.
+
+### Changed
+
+* **The macOS applications embed Qt 6.11.3 and Python 3.14**, the last Qt for Python whose wheels accept
+  macOS 13 and the newest Python that it accepts ([`constraints-macos.txt`](constraints-macos.txt)). Those
+  of Windows and Linux keep Qt 6.12.1 and Python 3.15. The fixes that only Qt 6.12 has are missing on
+  macOS.
+* **From source: Qt for Python 6.11.3 at least**, instead of 6.12.1. On macOS 13, install with
+  `constraints-macos.txt` and Python 3.14 or older: `constraints.txt` pins a Qt that macOS 13 refuses.
+* **The build of the macOS application checks the oldest macOS** (`tools/build_app.py`, "oldest macOS"):
+  it fails if the wheel of Qt, written into `LSMinimumSystemVersion`, or the header of a program or library
+  of the bundle asks for more than macOS 13. The bindings of Qt for Python are counted apart: their
+  headers name macOS 15, in a wheel tagged for macOS 13, but they take nothing from the system that
+  macOS 13 lacks.
+* The continuous integration runs the macOS tests with the Qt and the Python of the macOS applications,
+  and mypy with both Qt versions.
+
+### Fixed
+
+* **The picture of a video could be asked of ffmpeg with a hair more time than its timeout**
+  (30.00000000000003 s for 30 s, on a clock that had not moved between two readings): nothing a user could
+  see, but a test failed on it once, on Windows, in the continuous integration of 1.1.1.
+
+### Compatibility
+
+Projects and discs are unchanged (schema 4, as in 1.1.0). The Windows, Linux and Android applications are
+those of 1.1.1 but for the fix above. On macOS 14 and newer, the application now runs on Qt 6.11.3 instead
+of 6.12.1.
+
+## 1.1.2 — 2026-12-11
+
+The fix of 1.2.0, for those who stay on 1.1: the 1.1 line receives the fixes of the later versions until
+2027-01-11, one month after 1.2.0 ([SECURITY](SECURITY.md)). **Nothing a user can see changes**, and
+nothing of what is written on a disc: a project makes the same disc as with 1.1.1. The macOS applications
+still ask for macOS 14: macOS 13 came with 1.2.0, with another Qt, and is not a fix.
+
+### Fixed
+
+* **The picture of a video could be asked of ffmpeg with a hair more time than its timeout**
+  (30.00000000000003 s for 30 s, on a clock that had not moved between two readings): nothing a user could
+  see, but a test failed on it once, on Windows, in the continuous integration of 1.1.1. Fixed in 1.2.0.
+
+### Compatibility
+
+Projects and discs are unchanged (schema 4, as in 1.1.0).
 
 ## 1.1.1 — 2026-12-10
 
@@ -101,6 +158,36 @@ with simulated events only. The project file is at **schema 4** (see Changed).
 
 * **Menu editor: moving an element with Ctrl pressed, when it was not selected, moved it on the screen but
   did not keep the move**: the element went back to its place when the mouse was released.
+
+## 1.0.1 — 2026-12-11
+
+The fixes of 1.1.0 and 1.1.1, for those who stay on 1.0: the 1.0 line receives the fixes of the later
+versions until 2027-01-10, one month after 1.1.0 ([SECURITY](SECURITY.md)). Nothing of what 1.1.0 and
+1.2.0 added is here. Compile again a disc whose movies bring their own PGS subtitles to get the fix;
+nothing else of what is written on a disc changes. **Not played by a player yet**: the fix makes these
+tracks the same, on the disc, as the ones BDStyler draws from a text, which both players of the trials
+show, but no player has played a disc of 1.0.1.
+
+### Fixed
+
+* **A PGS subtitle track taken from a video was not shown by a Panasonic DP-UB150**
+  ([issue 28](https://github.com/pprriieeuurr/BDStyler/issues/28)), which showed the subtitles that BDStyler
+  draws, on the same disc; an LG BD350 showed both. Such a track was copied straight from the video: from a
+  Matroska file, each subtitle reached the disc as one packet holding its composition, its palette and its
+  picture together, with no time at which to decode them. BDStyler now extracts the track and writes it
+  again the way it writes its own: the same pictures at the same instants, one segment per packet, each with
+  its decoding and display times. The writing of the disc reads the video once more for that, all its PGS
+  tracks at once ("Preparing the PGS subtitles of title…"). Fixed in 1.1.1.
+* **A PGS track taken from a video could carry a picture too large for one packet** (more than 64 KiB once
+  encoded), which ffmpeg then wrote with an "unbounded" length that a player may refuse: a known limit of
+  such tracks. These pictures are now split as the ones BDStyler draws are. Fixed in 1.1.1.
+* **Menu editor: moving an element with Ctrl pressed, when it was not selected, moved it on the screen but
+  did not keep the move**: the element went back to its place when the mouse was released. Fixed in 1.1.0.
+
+### Compatibility
+
+Projects are unchanged (schema 3): 1.0.1 opens what 1.0.0 saved, and 1.0.0 what 1.0.1 saved. A project
+saved by 1.1.0 or later is still refused ("more recent").
 
 ## 1.0.0 — 2026-12-09
 

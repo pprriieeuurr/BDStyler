@@ -128,13 +128,24 @@ class Drag:
                     NO_KEYS,
                 )
             QApplication.sendEvent(self.panel.viewport(), enter)
-        event = QDragMoveEvent(
-            self.position,
-            Qt.DropAction.MoveAction,
-            self.mime,
-            Qt.MouseButton.LeftButton,
-            NO_KEYS,
-        )
+        try:
+            event = QDragMoveEvent(
+                self.position,
+                Qt.DropAction.MoveAction,
+                self.mime,
+                Qt.MouseButton.LeftButton,
+                NO_KEYS,
+            )
+        except TypeError:  # Qt for Python 6.11 (macOS, oldest Qt): this event only takes a QPoint
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", DeprecationWarning)
+                event = QDragMoveEvent(
+                    self.position.toPoint(),
+                    Qt.DropAction.MoveAction,
+                    self.mime,
+                    Qt.MouseButton.LeftButton,
+                    NO_KEYS,
+                )
         event.ignore()
         QApplication.sendEvent(self.panel.viewport(), event)
         return event.isAccepted()

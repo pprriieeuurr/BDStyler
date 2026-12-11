@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version (1.1.1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version (1.2.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -148,7 +148,8 @@
   and the architecture it runs on, `dist/BDStyler/` (windowed `BDStyler.exe` with icon and version resource
   on Windows, `BDStyler` on Linux, the console `bdstyler-cli` next to it, `_internal/`, `licences/`) or the
   `dist/BDStyler.app` bundle on macOS (`.icns` icon, completed `Info.plist`, ad hoc signature renewed and
-  checked), from a spec file that the script writes. It then checks the expected files and launches the
+  checked; the oldest macOS, 13, checked too: what the wheel of Qt says, written into `Info.plist`, and
+  the header of each program and library of the bundle), from a spec file that the script writes. It then checks the expected files and launches the
   application with `--self-test` (`gui/self_test.py`: JSON report, nothing displayed), which must report the
   native Qt platform, then `bdstyler-cli`: its version, and an empty project that `validate` and `compile`
   must refuse, `compile` once Qt runs without a window and finds fonts. ffmpeg is not bundled.
@@ -972,7 +973,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **7095 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **7102 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -1312,17 +1313,27 @@ the others (SPIKE_BDMVKIT §7).
   of `QImage.save` as bytes, which Qt refuses at runtime: two commented `type: ignore[call-overload]`. The
   test machine still cannot run mypy: a Windows application control policy refuses its compiled libraries.
 * **Continuous integration** (`.github/workflows/ci.yml`, GitHub Actions): on every push to `main` and
-  every pull request, ruff, `tools/i18n.py check` and pytest on Windows (Python 3.11 and 3.15), Linux and
-  macOS (3.15), without ffmpeg; the **same suite on Linux with the ffmpeg of Ubuntu 24.04** (libx264,
+  every pull request, ruff, `tools/i18n.py check` and pytest on Windows (Python 3.11 and 3.15), Linux
+  (3.15) and macOS (3.14, with the Qt of its applications), without ffmpeg; the **same suite on Linux with the ffmpeg of Ubuntu 24.04** (libx264,
   libbluray), slow tests included: the integration tests encode there for real, and
   `BDSTYLER_REQUIRE_INTEGRATION=1` turns a missing tool into a failure (`test_required_tools.py`);
-  strict mypy; then, for each of the six targets, the application built, verified by its self-test,
-  packaged and installed. **Versions** (2026-12-04): `constraints.txt` pins Qt for Python (6.12.1, a
+  strict mypy, with the Qt of `constraints.txt` and with that of the macOS applications; then, for each
+  of the six targets, the application built, verified by its self-test, packaged and installed.
+  **Versions** (2026-12-04): `constraints.txt` pins Qt for Python (6.12.1, a
   single line: PySide6 requires its other distributions at exact versions) for the tests and the
   applications, the `dev` extra pins pytest, ruff and mypy; the tests with Python 3.11 take instead the
-  oldest Qt that `pyproject.toml` accepts (`constraints-oldest.txt`, 6.12.1), so that this floor is
-  tested: the older versions fail the tests (6.6 crashes, 6.7 to 6.11 fail two tests on the menu bar,
-  with 6.12.0 Python dies on leaving them);
+  oldest Qt that `pyproject.toml` accepts (`constraints-oldest.txt`, 6.11.3 since 2026-12-11), so that
+  this floor is tested: older versions failed the tests of 0.5.0 (6.6 crashed, 6.7 to 6.11 failed two
+  tests on the menu bar) and were not tried again, and with 6.12.0 Python died on leaving them.
+  **macOS 13** (2026-12-11, [issue 29](https://github.com/pprriieeuurr/BDStyler/issues/29)): the macOS
+  wheels of Qt for Python ask for macOS 14 since 6.12.0, so the macOS tests and applications take 6.11.3
+  (`constraints-macos.txt`) with Python 3.14, the newest that this Qt accepts; Windows and Linux stay on
+  6.12.1 and Python 3.15. The cost: one more Qt to test and to type, and macOS without the fixes that
+  only Qt 6.12 has. No runner has macOS 13: `tools/build_app.py` checks instead that `Info.plist` and
+  every binary of the bundle accept it (`MACOS_MINIMUM`). The bindings of Qt for Python are the
+  exception it tolerates: their headers say 15.0 in a wheel tagged 13.0, macOS does not refuse a library
+  for that (the macOS 15 of the CI loads those of 6.12.1, which say 26.0), and they import nothing from
+  the system that macOS 13 lacks. **Not started on a real macOS 13 yet**;
   every Monday, `.github/workflows/latest.yml` runs the tests and mypy with the newest Qt, to tell when the
   pin can move.
 * No hardware compatibility is claimed: the spike's disc was only read by software (libbluray, Windows,
@@ -1441,8 +1452,8 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.1.0 and 1.1.1,
-   continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.1.0, 1.1.1, 1.1.2 and 1.2.0,
+   continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
    code comments, docstrings, tool messages and commit messages (the interface source strings stay in
@@ -1523,3 +1534,14 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    was not shown. Such a track is now extracted and written again by `bdmv/pgs.py` (`rewrite_pgs`), as the
    tracks BDStyler draws are (QUALIFICATION §5). **Left**: C11 played again on that player and on the LG
    BD350.
+12. ✅ **macOS 13** (2026-12-11, release 1.2.0,
+   [issue 29](https://github.com/pprriieeuurr/BDStyler/issues/29)): the macOS applications embed Qt
+   6.11.3 and Python 3.14 (`constraints-macos.txt`), the last Qt for Python whose macOS wheels accept
+   macOS 13; their build checks that nothing in them asks for a newer macOS (`tools/build_app.py`,
+   "oldest macOS"). **Left**: the applications started on a real macOS 13, on Apple silicon and Intel.
+13. ✅ **Lines that keep receiving fixes** (2026-12-11, releases 1.0.1 and 1.1.2): since 1.0, each minor
+   version has a branch (`1.0.x`, `1.1.x`) that receives the fixes of the later versions for one month
+   after the publication of the version that follows it (`SECURITY.md`, the steps in `CONTRIBUTING.md`).
+   1.0.1 has the fixes of 1.1.0 (a Ctrl drag in the menu editor) and of 1.1.1 (the PGS tracks of a
+   video); 1.1.2 the one of 1.2.0 (the time left for the picture of a video). macOS 13 is not a fix and
+   stays with 1.2.

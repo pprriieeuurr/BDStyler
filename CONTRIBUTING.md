@@ -87,6 +87,36 @@ installs the six desktop packages and the Android application: a pull request is
 Commit messages say what changed and why, in the imperative or as a statement of the new behavior, with
 the area first (`Menu editor: the view shows the background of the menu and the grid`).
 
+## Fixes for the earlier lines
+
+Each minor version since 1.0 is a **line** with a branch of its own, `1.0.x`, `1.1.x`, `1.2.x`…, made
+from the tag of its latest release when the first fix is due (`git switch -c 1.2.x v1.2.0`); the warning
+of its `README.md` and its `SECURITY.md` then say that it is a line that only receives fixes, and until
+when. [SECURITY](SECURITY.md#supported-versions)
+promises that a line receives the fixes of the later versions for one month after the publication of the
+version that follows it, and lists the lines with their dates. What keeps that promise:
+
+* **A fix lands on `main` first**, with the test that failed before it, in a commit of its own: a fix
+  buried in a feature commit has to be written again for each line.
+* **Then each line still maintained is looked at**, the newest first: does the defect exist there, and
+  does the fix apply without what the line lacks? If so, `git cherry-pick -x <commit>` on its branch (the
+  message then names the commit of `main`); if the code differs too much, the fix is written again there,
+  with its test, and the message names the commit it follows. If not, the changelog entry of the fix says
+  which lines it does not concern.
+* **A patch release of the line follows**, made like any release (version, changelog, the documents that
+  name the version: `tests/test_repository.py` checks that they agree), tagged on the branch of the line:
+  the continuous integration runs on the pushes to the `N.M.x` branches and builds the packages of every
+  `v*` tag. Its changelog entry says in which later version each fix was made, and the entry is copied
+  into the `CHANGELOG.md` of `main`, at its place by version.
+* **Nothing but fixes** goes to an earlier line: no feature, no change of the project file, of the systems
+  supported or of the pinned versions.
+* **When a new version is published**, minor or major, the table of `SECURITY.md` gets its line, and the
+  line it follows gets its date: the same day of the next month (`tests/test_repository.py` checks that
+  the table names the line of the version). After that date the branch of a line is left as it is.
+
+When such a release is published on GitHub, **Set as the latest release** stays unchecked: the latest
+release is the one of the newest line.
+
 ## License
 
 BDStyler is free software under the [GNU General Public License](LICENSE), version 3 or (at your option)
