@@ -241,3 +241,15 @@ class TestChaptersTooClose:
         for times in ((), (0,), (5000,)):
             self.chapters(sample_project, *times)
             assert self.messages(sample_project) == []
+
+
+def test_a_title_of_unknown_duration_may_have_chapters(sample_project: Project) -> None:
+    """The analysis gives a duration of 0 to a video whose length it cannot read (a raw H.264
+    stream): 0 is "unknown" everywhere else, and no chapter is beyond it, not even the one at
+    0 ms that every title has."""
+    title = sample_project.titles[0]
+    title.media = MediaInfo(path=Path("film.h264"), duration_ms=0)
+    assert title.chapters and title.duration_ms == 0
+    assert "title.chapter_beyond_duration" not in codes(sample_project)
+    title.media = MediaInfo(path=Path("film.mkv"), duration_ms=1)
+    assert "title.chapter_beyond_duration" in codes(sample_project, Severity.ERROR)

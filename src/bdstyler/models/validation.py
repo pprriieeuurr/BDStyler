@@ -233,8 +233,8 @@ def _check_title(project: Project, title: Title) -> list[Issue]:
             )
         )
     issues.extend(_check_chapter_gaps(project, title))
-    duration = title.duration_ms
-    if duration is not None and any(t >= duration for t in times):
+    duration = title.duration_ms  # 0: the analysis found none, as for a raw video stream
+    if duration and any(t >= duration for t in times):
         issues.append(
             Issue(
                 Severity.ERROR,
