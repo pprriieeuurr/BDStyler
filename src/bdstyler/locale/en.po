@@ -994,11 +994,6 @@ msgid_plural "{count} tranches illisibles"
 msgstr[0] "{count} unreadable slice"
 msgstr[1] "{count} unreadable slices"
 
-#: bdstyler/burn/engine.py bdstyler/burn/macos.py
-#, python-brace-format
-msgid "L'image « {path} » est illisible : {error}"
-msgstr "The image “{path}” cannot be read: {error}"
-
 #: bdstyler/burn/engine.py
 #, python-brace-format
 msgid "L'image « {path} » est vide."
@@ -1164,8 +1159,27 @@ msgstr "Close the tray of the burner: the disc is going to be verified."
 #: bdstyler/burn/engine.py
 #, python-brace-format
 msgid ""
+"{failure} Le disque est gravé, mais il n'a pas pu être comparé à l'image : "
+"il n'a pas été vérifié."
+msgstr ""
+"{failure} The disc is burned, but it could not be compared with the image: "
+"it was not verified."
+
+#: bdstyler/burn/engine.py bdstyler/burn/macos.py
+#, python-brace-format
+msgid "L'image « {path} » est illisible : {error}"
+msgstr "The image “{path}” cannot be read: {error}"
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
 "L'image a changé pendant la gravure : elle s'arrête au secteur {sector}."
 msgstr "The image changed during the burn: it ends at sector {sector}."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "L'image ne se lit plus au secteur {sector} : {detail}."
+msgstr "The image can no longer be read at sector {sector}: {detail}."
 
 #: bdstyler/burn/engine.py
 #, python-brace-format
@@ -5835,6 +5849,10 @@ msgid "(menu principal)"
 msgstr "(main menu)"
 
 #: bdstyler/gui/properties_panel.py
+msgid "(aucun)"
+msgstr "(none)"
+
+#: bdstyler/gui/properties_panel.py
 msgid "(introuvable)"
 msgstr "(not found)"
 
@@ -6127,10 +6145,6 @@ msgstr "Thumbnail time"
 #: bdstyler/gui/properties_panel.py
 msgid "Instant"
 msgstr "Time"
-
-#: bdstyler/gui/properties_panel.py
-msgid "(aucun)"
-msgstr "(none)"
 
 #: bdstyler/gui/properties_panel.py
 msgid "(bouton introuvable)"

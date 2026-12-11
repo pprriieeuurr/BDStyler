@@ -1007,11 +1007,6 @@ msgid_plural "{count} tranches illisibles"
 msgstr[0] "{count} slice illeggibile"
 msgstr[1] "{count} slice illeggibili"
 
-#: bdstyler/burn/engine.py bdstyler/burn/macos.py
-#, python-brace-format
-msgid "L'image « {path} » est illisible : {error}"
-msgstr "L'immagine «{path}» non è leggibile: {error}"
-
 #: bdstyler/burn/engine.py
 #, python-brace-format
 msgid "L'image « {path} » est vide."
@@ -1181,10 +1176,29 @@ msgstr "Richiudi il cassetto del masterizzatore: il disco verrà verificato."
 #: bdstyler/burn/engine.py
 #, python-brace-format
 msgid ""
+"{failure} Le disque est gravé, mais il n'a pas pu être comparé à l'image : "
+"il n'a pas été vérifié."
+msgstr ""
+"{failure} Il disco è masterizzato, ma non è stato possibile confrontarlo con "
+"l'immagine: non è stato verificato."
+
+#: bdstyler/burn/engine.py bdstyler/burn/macos.py
+#, python-brace-format
+msgid "L'image « {path} » est illisible : {error}"
+msgstr "L'immagine «{path}» non è leggibile: {error}"
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
 "L'image a changé pendant la gravure : elle s'arrête au secteur {sector}."
 msgstr ""
 "L'immagine è cambiata durante la masterizzazione: finisce al settore "
 "{sector}."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "L'image ne se lit plus au secteur {sector} : {detail}."
+msgstr "L'immagine non si legge più al settore {sector}: {detail}."
 
 #: bdstyler/burn/engine.py
 #, python-brace-format
@@ -5906,6 +5920,10 @@ msgid "(menu principal)"
 msgstr "(menu principale)"
 
 #: bdstyler/gui/properties_panel.py
+msgid "(aucun)"
+msgstr "(nessuno)"
+
+#: bdstyler/gui/properties_panel.py
 msgid "(introuvable)"
 msgstr "(non trovato)"
 
@@ -6198,10 +6216,6 @@ msgstr "Istante della miniatura"
 #: bdstyler/gui/properties_panel.py
 msgid "Instant"
 msgstr "Istante"
-
-#: bdstyler/gui/properties_panel.py
-msgid "(aucun)"
-msgstr "(nessuno)"
 
 #: bdstyler/gui/properties_panel.py
 msgid "(bouton introuvable)"

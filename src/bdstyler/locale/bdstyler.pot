@@ -917,11 +917,6 @@ msgid_plural "{count} tranches illisibles"
 msgstr[0] ""
 msgstr[1] ""
 
-#: bdstyler/burn/engine.py bdstyler/burn/macos.py
-#, python-brace-format
-msgid "L'image « {path} » est illisible : {error}"
-msgstr ""
-
 #: bdstyler/burn/engine.py
 #, python-brace-format
 msgid "L'image « {path} » est vide."
@@ -1077,7 +1072,24 @@ msgstr ""
 #: bdstyler/burn/engine.py
 #, python-brace-format
 msgid ""
+"{failure} Le disque est gravé, mais il n'a pas pu être comparé à l'image : "
+"il n'a pas été vérifié."
+msgstr ""
+
+#: bdstyler/burn/engine.py bdstyler/burn/macos.py
+#, python-brace-format
+msgid "L'image « {path} » est illisible : {error}"
+msgstr ""
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
 "L'image a changé pendant la gravure : elle s'arrête au secteur {sector}."
+msgstr ""
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "L'image ne se lit plus au secteur {sector} : {detail}."
 msgstr ""
 
 #: bdstyler/burn/engine.py
@@ -5539,6 +5551,10 @@ msgid "(menu principal)"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
+msgid "(aucun)"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
 msgid "(introuvable)"
 msgstr ""
 
@@ -5826,10 +5842,6 @@ msgstr ""
 
 #: bdstyler/gui/properties_panel.py
 msgid "Instant"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
-msgid "(aucun)"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py

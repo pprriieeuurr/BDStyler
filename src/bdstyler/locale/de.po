@@ -1008,11 +1008,6 @@ msgid_plural "{count} tranches illisibles"
 msgstr[0] "{count} unlesbarer Slice"
 msgstr[1] "{count} unlesbare Slices"
 
-#: bdstyler/burn/engine.py bdstyler/burn/macos.py
-#, python-brace-format
-msgid "L'image « {path} » est illisible : {error}"
-msgstr "Das Abbild „{path}“ ist nicht lesbar: {error}"
-
 #: bdstyler/burn/engine.py
 #, python-brace-format
 msgid "L'image « {path} » est vide."
@@ -1182,10 +1177,29 @@ msgstr "Schließen Sie die Schublade des Brenners: Die Disc wird überprüft."
 #: bdstyler/burn/engine.py
 #, python-brace-format
 msgid ""
+"{failure} Le disque est gravé, mais il n'a pas pu être comparé à l'image : "
+"il n'a pas été vérifié."
+msgstr ""
+"{failure} Die Disc ist gebrannt, konnte aber nicht mit dem Abbild verglichen "
+"werden: Sie wurde nicht überprüft."
+
+#: bdstyler/burn/engine.py bdstyler/burn/macos.py
+#, python-brace-format
+msgid "L'image « {path} » est illisible : {error}"
+msgstr "Das Abbild „{path}“ ist nicht lesbar: {error}"
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
 "L'image a changé pendant la gravure : elle s'arrête au secteur {sector}."
 msgstr ""
 "Das Abbild hat sich während des Brennvorgangs geändert: Es endet bei Sektor "
 "{sector}."
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid "L'image ne se lit plus au secteur {sector} : {detail}."
+msgstr "Das Abbild lässt sich bei Sektor {sector} nicht mehr lesen: {detail}."
 
 #: bdstyler/burn/engine.py
 #, python-brace-format
@@ -5940,6 +5954,10 @@ msgid "(menu principal)"
 msgstr "(Hauptmenü)"
 
 #: bdstyler/gui/properties_panel.py
+msgid "(aucun)"
+msgstr "(keine)"
+
+#: bdstyler/gui/properties_panel.py
 msgid "(introuvable)"
 msgstr "(nicht gefunden)"
 
@@ -6232,10 +6250,6 @@ msgstr "Zeitpunkt der Miniatur"
 #: bdstyler/gui/properties_panel.py
 msgid "Instant"
 msgstr "Zeitpunkt"
-
-#: bdstyler/gui/properties_panel.py
-msgid "(aucun)"
-msgstr "(keine)"
 
 #: bdstyler/gui/properties_panel.py
 msgid "(bouton introuvable)"

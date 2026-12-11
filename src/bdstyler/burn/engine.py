@@ -4,7 +4,9 @@ A blank BD-R is written from its first sector to the last one of the image, in o
 closed for good: this is the "sequential recording" of the Blu-ray recordable discs, the only
 one that every player reads. In the order of :func:`burn`:
 
-1. the drive is taken away from the other programs (:meth:`~.scsi.Transport.claim`);
+1. the image is opened, and stays open until the end (:func:`_opened_image`): one that the
+   system refuses to give costs nothing, the drive is not even asked; then the drive is taken
+   away from the other programs (:meth:`~.scsi.Transport.claim`);
 2. the disc is examined (:func:`examine`): a BD-R, blank, large enough;
 3. the speed is asked (SET STREAMING) and the eject button is locked;
 4. the image is written, 32 sectors per command — one error-correction block of a Blu-ray
@@ -62,6 +64,11 @@ A burn that is stopped while it writes leaves a disc that cannot be completed: t
 closed properly, so that the drive does not find a half-open disc next time, and the disc is
 lost. Stopped before the first sector, the disc is as it was.
 
+An image that does not read any more (the disk or the share that holds it went away) fails the
+burn as a drive does, and says what is true of the disc then: while it is written, the disc is
+left as after a stop (:meth:`_Burn._image_lost`); once it is written and closed, it is burned,
+and only its check is missing (:meth:`_Burn._uncompared`).
+
 ``finalize=False`` and ``appendable=True`` exist for trials on a disc that is given up: the
 session is closed but not the disc, and the next burn goes after it. Such a disc holds several
 images one after the other and is of no use to a player.
@@ -77,10 +84,11 @@ import logging
 import math
 import time
 from collections import deque
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
-from typing import NoReturn
+from typing import BinaryIO, NoReturn
 
 from bdstyler.i18n import format_size, tr
 from bdstyler.tasks import TaskContext
@@ -396,35 +404,32 @@ class _Burn:
         try:
             self.size = self.image.stat().st_size
         except OSError as exc:
-            raise BurnError(
-                tr("L'image « {path} » est illisible : {error}").format(
-                    path=self.image, error=exc.strerror or exc
-                )
-            ) from exc
+            raise _refused(self.image, exc) from exc
         if self.size <= 0:
             raise BurnError(tr("L'image « {path} » est vide.").format(path=self.image))
         self.sectors = -(-self.size // SECTOR)
-        self.report(tr("Préparation du graveur…"), 0.0)
-        try:
-            self.transport.claim()
-        except TransportError as exc:
-            raise _unavailable(self.drive, exc) from exc
-        try:
-            return self._burn(started)
-        except ScsiError as exc:
-            raise BurnError(
-                self._with_fate(
-                    tr("Le graveur a refusé une commande : {detail}.").format(detail=exc)
-                ),
-                written=self.written,
-            ) from exc
-        except TransportError as exc:
-            raise BurnError(
-                self._with_fate(tr("Le graveur ne répond plus : {detail}.").format(detail=exc)),
-                written=self.written,
-            ) from exc
-        finally:
-            self.transport.release()
+        with _opened_image(self.image) as source:  # before the drive is asked anything
+            self.report(tr("Préparation du graveur…"), 0.0)
+            try:
+                self.transport.claim()
+            except TransportError as exc:
+                raise _unavailable(self.drive, exc) from exc
+            try:
+                return self._burn(started, source)
+            except ScsiError as exc:
+                raise BurnError(
+                    self._with_fate(
+                        tr("Le graveur a refusé une commande : {detail}.").format(detail=exc)
+                    ),
+                    written=self.written,
+                ) from exc
+            except TransportError as exc:
+                raise BurnError(
+                    self._with_fate(tr("Le graveur ne répond plus : {detail}.").format(detail=exc)),
+                    written=self.written,
+                ) from exc
+            finally:
+                self.transport.release()
 
     def _with_fate(self, message: str) -> str:
         """The failure, and what it leaves of the disc."""
@@ -434,7 +439,7 @@ class _Burn:
             return tr("{message} Le disque est inutilisable.").format(message=message)
         return tr("{message} Le disque n'a pas été touché.").format(message=message)
 
-    def _burn(self, started: float) -> BurnReport:
+    def _burn(self, started: float, source: BinaryIO) -> BurnReport:
         disc, target = self._target()
         self.rewritable = target.rewritable
         self._share_progress(formatting=bool(target.formats))
@@ -457,7 +462,7 @@ class _Burn:
                 target = self._format(target)
                 self._set_speed(target)
             write_started = self.clock()
-            self._write(target)
+            self._write(target, source)
             write_seconds = self.clock() - write_started
             if target.rewritable:
                 self._flush()
@@ -465,7 +470,7 @@ class _Burn:
                 self._close(target)
             verified: bool | None = None
             if self.options.verify:
-                self._verify(target)
+                self._verify(target, source)
                 verified = True
         except (BurnError, BurnCancelled, ScsiError, TransportError):
             raise
@@ -620,44 +625,43 @@ class _Burn:
         """Sectors per command: an error-correction block, less when the adapter carries less."""
         return max(1, min(CLUSTER, self.transport.max_transfer // SECTOR))
 
-    def _write(self, target: Target) -> None:
+    def _write(self, target: Target, source: BinaryIO) -> None:
         chunk = self._chunk()
         position, end = 0, self.sectors
         rate = _Rate(self.clock)
         slowed = False
+        lost = partial(self._image_lost, target)
         # the drive adjusts its laser before the first sector: half a minute without news
         self.report(tr("Le graveur se prépare à écrire…"), self.write_start)
-        with self.image.open("rb") as source:
-            while position < end:
-                if self.stop_requested():
-                    self._abandon(target)
-                count = min(chunk, end - position)
-                data = self._sectors(source.read(count * SECTOR), count, position)
-                if target.rewritable and count < chunk:
-                    data += bytes((chunk - count) * SECTOR)  # a BD-RE takes whole blocks
-                lba = target.start + position
-                try:
-                    self._send(lba, data)
-                except (ScsiError, TransportError) as exc:
-                    if position == 0 and target.rewritable:
-                        # nothing is lost with a BD-RE, written over at will: once more, slower
-                        if not slowed and self._slow_down(target):
-                            slowed = True
-                            _LOG.warning("first write refused (%s): tried again, slower", exc)
-                            source.seek(0)
-                            continue
-                        raise self._write_failure(lba, exc) from exc
-                    if position == 0 and self._untouched(target):
-                        raise self._refused_start(exc) from exc
-                    self.written = True
+        while position < end:
+            if self.stop_requested():
+                self._abandon(target)
+            count = min(chunk, end - position)
+            data = self._sectors(source, count, position, self._image_changed, lost)
+            if target.rewritable and count < chunk:
+                data += bytes((chunk - count) * SECTOR)  # a BD-RE takes whole blocks
+            lba = target.start + position
+            try:
+                self._send(lba, data)
+            except (ScsiError, TransportError) as exc:
+                if position == 0 and target.rewritable:
+                    # nothing is lost with a BD-RE, written over at will: once more, slower
+                    if not slowed and self._slow_down(target):
+                        slowed = True
+                        _LOG.warning("first write refused (%s): tried again, slower", exc)
+                        continue
                     raise self._write_failure(lba, exc) from exc
+                if position == 0 and self._untouched(target):
+                    raise self._refused_start(exc) from exc
                 self.written = True
-                position += count
-                self.report(
-                    self._writing_message(position, rate.after(position * SECTOR)),
-                    self.write_start + self.write_share * position / end,
-                    force=position == end,
-                )
+                raise self._write_failure(lba, exc) from exc
+            self.written = True
+            position += count
+            self.report(
+                self._writing_message(position, rate.after(position * SECTOR)),
+                self.write_start + self.write_share * position / end,
+                force=position == end,
+            )
 
     def _writing_message(self, position: int, rate: float) -> str:
         done = tr("Gravure : {done} sur {total}").format(
@@ -865,64 +869,71 @@ class _Burn:
         return information.last_session is SessionState.EMPTY
 
     # ------------------------------------------------------------------ checking
-    def _verify(self, target: Target) -> None:
+    def _verify(self, target: Target, source: BinaryIO) -> None:
+        def changed(sector: int) -> BurnError:
+            """The image is shorter than it was when the burn began."""
+            return self._uncompared(_stops_short(sector))
+
+        def lost(sector: int, error: OSError) -> BurnError:
+            """The disk or the share that holds the image went away."""
+            _LOG.error("reading the image at sector %d: %s", sector, error)
+            return self._uncompared(_no_longer_read(sector, error))
+
         chunk = self._chunk()
         base = self._written_at + self.close_share
         position, end = 0, self.sectors
         remedies = [self._respin, self._reload]
         unreadable: ScsiError | None = None  # a medium error: the disc does not read there
         self.report(tr("Vérification du disque…"), base)
-        with self.image.open("rb") as source:
-            while position < end:
-                if self.stop_requested():
-                    raise BurnCancelled(written=True, complete=True, rewritable=self.rewritable)
-                count = min(chunk, end - position)
-                expected = self._sectors(source.read(count * SECTOR), count, position)
-                lba = target.start + position
-                try:
-                    read = self.mmc.read(lba, count)
-                except ScsiError as exc:
-                    if exc.sense.key == MEDIUM_ERROR and unreadable is None:
-                        # the drive reads the disc and cannot correct it: loading it again
-                        # mends nothing (a respin may still help a drive not yet settled)
-                        unreadable = exc
-                        with contextlib.suppress(ValueError):
-                            remedies.remove(self._reload)
-                    if position == 0 and remedies:
-                        # a drive that does not see yet the disc that it has just closed
-                        _LOG.info("first read refused: %s", exc)
-                        remedy = remedies.pop(0)
-                        if not remedy():
-                            raise self._unread(exc) from exc
-                        source.seek(0)
-                        continue
-                    failure = unreadable if position == 0 and unreadable is not None else exc
-                    _LOG.error("reading sector %d: %s", lba, exc)
-                    raise BurnError(
-                        tr(
-                            "Le disque gravé ne se relit pas au secteur {sector} : {detail}. "
-                            "Il ne faut pas s'y fier."
-                        ).format(sector=lba, detail=failure),
-                        written=True,
-                    ) from exc
-                if read != expected:
-                    bad = lba + _first_difference(read, expected) // SECTOR
-                    _LOG.error("sector %d differs from the image", bad)
-                    raise BurnError(
-                        tr(
-                            "Le disque gravé diffère de l'image au secteur {sector} : il ne faut "
-                            "pas s'y fier."
-                        ).format(sector=bad),
-                        written=True,
-                    )
-                position += count
-                self.report(
-                    tr("Vérification : {done} sur {total}").format(
-                        done=format_size(position * SECTOR, 2), total=format_size(self.size, 2)
-                    ),
-                    base + (1.0 - base) * position / end,
-                    force=position == end,
+        while position < end:
+            if self.stop_requested():
+                raise BurnCancelled(written=True, complete=True, rewritable=self.rewritable)
+            count = min(chunk, end - position)
+            expected = self._sectors(source, count, position, changed, lost)
+            lba = target.start + position
+            try:
+                read = self.mmc.read(lba, count)
+            except ScsiError as exc:
+                if exc.sense.key == MEDIUM_ERROR and unreadable is None:
+                    # the drive reads the disc and cannot correct it: loading it again
+                    # mends nothing (a respin may still help a drive not yet settled)
+                    unreadable = exc
+                    with contextlib.suppress(ValueError):
+                        remedies.remove(self._reload)
+                if position == 0 and remedies:
+                    # a drive that does not see yet the disc that it has just closed
+                    _LOG.info("first read refused: %s", exc)
+                    remedy = remedies.pop(0)
+                    if not remedy():
+                        raise self._unread(exc) from exc
+                    continue
+                failure = unreadable if position == 0 and unreadable is not None else exc
+                _LOG.error("reading sector %d: %s", lba, exc)
+                raise BurnError(
+                    tr(
+                        "Le disque gravé ne se relit pas au secteur {sector} : {detail}. "
+                        "Il ne faut pas s'y fier."
+                    ).format(sector=lba, detail=failure),
+                    written=True,
+                ) from exc
+            if read != expected:
+                bad = lba + _first_difference(read, expected) // SECTOR
+                _LOG.error("sector %d differs from the image", bad)
+                raise BurnError(
+                    tr(
+                        "Le disque gravé diffère de l'image au secteur {sector} : il ne faut "
+                        "pas s'y fier."
+                    ).format(sector=bad),
+                    written=True,
                 )
+            position += count
+            self.report(
+                tr("Vérification : {done} sur {total}").format(
+                    done=format_size(position * SECTOR, 2), total=format_size(self.size, 2)
+                ),
+                base + (1.0 - base) * position / end,
+                force=position == end,
+            )
 
     def _unread(self, error: ScsiError) -> BurnError:
         """The disc is written and closed, and the drive does not read it: it was not checked."""
@@ -985,21 +996,65 @@ class _Burn:
         return True
 
     # ------------------------------------------------------------------ the image
-    def _sectors(self, data: bytes, count: int, position: int) -> bytes:
-        """``count`` whole sectors of the image: the last one is completed with zeros."""
+    @staticmethod
+    def _sectors(
+        source: BinaryIO,
+        count: int,
+        position: int,
+        changed: Callable[[int], BurnError],
+        lost: Callable[[int, OSError], BurnError],
+    ) -> bytes:
+        """``count`` whole sectors of the image open as ``source``, from its sector
+        ``position``: the last one is completed with zeros.
+
+        The sector is looked for each time: the same image is read for the writing, then for
+        the check, and again from its start when a drive is asked twice for its first sectors.
+        ``changed`` makes the error of an image that stops short, from the sector where it
+        does, ``lost`` that of an image that the system does not read any more.
+        """
         size = count * SECTOR
+        try:
+            source.seek(position * SECTOR)
+            data = source.read(size)
+        except OSError as exc:
+            raise lost(position, exc) from exc
         if len(data) == size:
             return data
         if len(data) <= size - SECTOR:  # more than the end of a sector is missing
-            raise BurnError(
-                self._with_fate(
-                    tr(
-                        "L'image a changé pendant la gravure : elle s'arrête au secteur {sector}."
-                    ).format(sector=position + len(data) // SECTOR)
-                ),
-                written=self.written,
-            )
+            raise changed(position + len(data) // SECTOR)
         return data + bytes(size - len(data))
+
+    def _image_changed(self, sector: int) -> BurnError:
+        """The image is shorter than it was when the burn began, while the disc is written."""
+        return BurnError(self._with_fate(_stops_short(sector)), written=self.written)
+
+    def _image_lost(self, target: Target, sector: int, error: OSError) -> BurnError:
+        """The image does not read any more while the disc is written: the disk or the share
+        that holds it went away. The drive is well: what was written goes to the disc as after a
+        stop, so that the drive does not find a half-open disc next time."""
+        _LOG.error("reading the image at sector %d: %s", sector, error)
+        if self.written:
+            if target.rewritable:
+                message = tr("Arrêt de la gravure…")
+            else:
+                message = tr("Arrêt de la gravure : fermeture du disque…")
+            self.report(message, self.fraction)
+            with contextlib.suppress(ScsiError, TransportError):
+                self._leave(target)
+        return BurnError(self._with_fate(_no_longer_read(sector, error)), written=self.written)
+
+    def _uncompared(self, failure: str) -> BurnError:
+        """The disc is written and closed, and its image fails during the check (``failure``: it
+        is shorter than it was, or does not read any more): the disc is burned, and was not
+        compared. Nothing says that it is lost."""
+        _LOG.error("the burned disc was not compared with its image: %s", failure)
+        return BurnError(
+            tr(
+                "{failure} Le disque est gravé, mais il n'a pas pu être comparé à l'image : il "
+                "n'a pas été vérifié."
+            ).format(failure=failure),
+            written=True,
+        )
 
 
 class _Rate:
@@ -1029,6 +1084,54 @@ def _first_difference(left: bytes, right: bytes) -> int:
         if left[offset : offset + SECTOR] != right[offset : offset + SECTOR]:
             return offset
     return min(len(left), len(right))
+
+
+def _refused(image: Path, error: OSError) -> BurnError:
+    """The system does not give the image, or its size."""
+    return BurnError(
+        tr("L'image « {path} » est illisible : {error}").format(
+            path=image, error=error.strerror or error
+        )
+    )
+
+
+@contextlib.contextmanager
+def _opened_image(image: Path) -> Iterator[BinaryIO]:
+    """``image``, open to be read, for the time of a burn; :class:`~.job.BurnError` when the
+    system refuses to open it.
+
+    An image has a size and may still not open: another program holds it without sharing it,
+    its owner denies the reading. It is therefore opened before the drive is asked anything —
+    one that is refused must not cost a drive taken from the other programs, a tray locked or
+    a disc formatted —, and kept open: a file that is erased or renamed between the writing and
+    the check does not take away an image that is open.
+    """
+    try:
+        source = image.open("rb")
+    except OSError as exc:
+        raise _refused(image, exc) from exc
+    try:
+        yield source
+    finally:
+        # the disk that held the image may have gone: nothing is lost with a file that was read
+        with contextlib.suppress(OSError):
+            source.close()
+
+
+def _stops_short(sector: int) -> str:
+    """What is said of an image that is shorter than it was when the burn began: where it
+    stops."""
+    return tr("L'image a changé pendant la gravure : elle s'arrête au secteur {sector}.").format(
+        sector=sector
+    )
+
+
+def _no_longer_read(sector: int, error: OSError) -> str:
+    """What is said of an image that the system does not read any more, once it was opened:
+    where, and what the system answered."""
+    return tr("L'image ne se lit plus au secteur {sector} : {detail}.").format(
+        sector=sector, detail=error.strerror or error
+    )
 
 
 def _unavailable(drive: Drive, error: TransportError) -> BurnError:

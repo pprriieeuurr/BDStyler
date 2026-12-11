@@ -1,10 +1,12 @@
 """The burn of a BD-R (``bdstyler.burn.engine``) on a simulated drive: what goes well, what a
-drive or a disc refuses, what the drive of the trials did at its top speed, and the stops."""
+drive or a disc refuses, what the drive of the trials did at its top speed, the stops, and an
+image that the system does not give."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -676,6 +678,153 @@ class TestARewritableDisc:
         with pytest.raises(KeyboardInterrupt):
             Burn(drive, image, cancel=crash)
         assert sent(drive, SYNCHRONIZE) and not sent(drive, CLOSE) and left_in_order(drive)
+
+
+READ = 0x28
+NOT_CHECKED = (
+    " Le disque est gravé, mais il n'a pas pu être comparé à l'image : il n'a pas été vérifié."
+)
+
+
+class TestAnImageThatTheSystemDoesNotGive:
+    """The image has a size, and the system refuses to open it or stops reading it (``disk``):
+    a failure of the burn that says what is true of the disc then, never a fault of the program
+    (1.0.1 let the ``OSError`` through: "internal error, the disc is lost")."""
+
+    @pytest.mark.parametrize(
+        ("holding", "options"),
+        [
+            (SimulatedDrive, KEPT),
+            (lambda: SimulatedDrive(profile=0x43, formatted=False), KEPT),
+            (lambda: SimulatedDrive(profile=0x43, data=bytearray(HELD)), OVERWRITE),
+        ],
+        ids=["a blank BD-R", "a new BD-RE", "a BD-RE to erase"],
+    )
+    def test_one_that_does_not_open_costs_nothing(
+        self,
+        image: Path,
+        disk: Any,
+        holding: Callable[[], SimulatedDrive],
+        options: BurnOptions,
+    ) -> None:
+        """Another program holds the image without sharing it, or its owner denies the
+        reading: the drive is not even asked, and a new BD-RE is not formatted for nothing."""
+        drive = holding()
+        held = bytes(drive.data)
+        with disk.refusing():
+            burn = Burn(drive, image, options)
+        assert burn.failure() == f"L'image « {image} » est illisible : Permission denied"
+        assert burn.error is not None and not burn.error.written
+        assert drive.commands == [] and left_in_order(drive)
+        assert drive.formats_asked == [] and bytes(drive.data) == held
+
+    def test_it_is_opened_once_before_the_drive_is_asked_anything(
+        self, image: Path, disk: Any
+    ) -> None:
+        """Opened for the writing and kept for the check: the image that was written is the one
+        that is compared, whatever becomes of its name in between."""
+        drive = SimulatedDrive()
+        seen: list[tuple[int, bool]] = []
+        disk.on_open = lambda: seen.append((len(drive.commands), drive.claimed))
+        with disk.failing():
+            burn = Burn(drive, image)
+        assert burn.report is not None and burn.report.verified is True
+        assert seen == [(0, False)]
+
+    @pytest.mark.parametrize("profile", [0x41, 0x43], ids=["BD-R", "BD-RE"])
+    def test_one_that_goes_away_before_the_check_leaves_a_burned_disc(
+        self, image: Path, disk: Any, profile: int
+    ) -> None:
+        """The disc is complete, and closed if it is a BD-R: it was not compared, and nothing
+        says that it is lost."""
+        drive = SimulatedDrive(profile=profile)
+        with disk.failing(when=lambda: bool(sent(drive, SYNCHRONIZE))):  # all is written
+            burn = Burn(drive, image, BurnOptions())
+        assert burn.failure() == (
+            "L'image ne se lit plus au secteur 0 : Input/output error." + NOT_CHECKED
+        )
+        assert burn.error is not None and burn.error.written
+        assert drive.image[: len(padded(image))] == padded(image)
+        assert drive.finalized is (profile == 0x41)
+        assert left_in_order(drive) and not drive.ejected  # a disc that was not checked stays in
+
+    def test_one_that_goes_away_during_the_check_names_where(self, image: Path, disk: Any) -> None:
+        drive = SimulatedDrive()
+        with disk.failing(when=lambda: len(sent(drive, READ)) >= 3):
+            burn = Burn(drive, image)
+        assert burn.failure() == (
+            "L'image ne se lit plus au secteur 96 : Input/output error." + NOT_CHECKED
+        )
+        assert burn.error is not None and burn.error.written
+        assert drive.image == padded(image) and drive.finalized and left_in_order(drive)
+
+    @pytest.mark.parametrize("profile", [0x41, 0x43], ids=["BD-R", "BD-RE"])
+    def test_one_that_shrinks_once_the_disc_is_written_leaves_a_burned_disc(
+        self, image: Path, profile: int
+    ) -> None:
+        """Shorter than it was once the disc is complete: the disc was not compared, and nothing
+        says that it is lost, nor that it is to burn again (1.0.1: "the disc is unusable")."""
+        whole, on_disc = image.read_bytes(), padded(image)
+        drive = SimulatedDrive(profile=profile)
+
+        def shrink() -> bool:
+            if sent(drive, SYNCHRONIZE) and image.stat().st_size == len(whole):  # all is written
+                image.write_bytes(whole[: 40 * 2048])
+            return False
+
+        burn = Burn(drive, image, cancel=shrink)
+        assert burn.failure() == (
+            "L'image a changé pendant la gravure : elle s'arrête au secteur 40." + NOT_CHECKED
+        )
+        assert burn.error is not None and burn.error.written
+        assert drive.image[: len(on_disc)] == on_disc
+        assert drive.finalized is (profile == 0x41) and left_in_order(drive)
+
+    def test_one_that_goes_away_while_a_bd_r_is_written_loses_the_disc(
+        self, image: Path, disk: Any
+    ) -> None:
+        """What was written is closed as after a stop: the drive does not find a half-open disc
+        next time."""
+        drive = SimulatedDrive()
+        with disk.failing(when=lambda: len(sent(drive, WRITE)) >= 5):
+            burn = Burn(drive, image)
+        assert burn.failure() == (
+            "L'image ne se lit plus au secteur 160 : Input/output error. Le disque est "
+            "inutilisable."
+        )
+        assert burn.error is not None and burn.error.written
+        assert burn.said[-1] == "Arrêt de la gravure : fermeture du disque…"
+        assert len(drive.image) == 160 * 2048 and drive.image == padded(image)[: 160 * 2048]
+        assert drive.closed_sessions == 1 and not drive.finalized
+        assert left_in_order(drive) and not drive.ejected
+
+    def test_one_that_goes_away_while_a_bd_re_is_written_leaves_a_disc_to_burn_again(
+        self, image: Path, disk: Any
+    ) -> None:
+        drive = SimulatedDrive(profile=0x43)
+        with disk.failing(when=lambda: len(sent(drive, WRITE)) >= 5):
+            burn = Burn(drive, image)
+        assert burn.failure() == (
+            "L'image ne se lit plus au secteur 160 : Input/output error. Le disque peut être "
+            "gravé à nouveau."
+        )
+        assert burn.error is not None and burn.error.written
+        assert burn.said[-1] == "Arrêt de la gravure…"
+        assert sent(drive, SYNCHRONIZE) and not sent(drive, CLOSE) and left_in_order(drive)
+
+    def test_one_that_goes_away_before_the_first_sector_leaves_the_disc_as_it_was(
+        self, image: Path, disk: Any
+    ) -> None:
+        drive = SimulatedDrive()
+        with disk.failing(when=lambda: True):
+            burn = Burn(drive, image)
+        assert burn.failure() == (
+            "L'image ne se lit plus au secteur 0 : Input/output error. Le disque n'a pas été "
+            "touché."
+        )
+        assert burn.error is not None and not burn.error.written
+        assert not sent(drive, WRITE) and not sent(drive, CLOSE) and left_in_order(drive)
+        assert engine.examine(Mmc(drive, sleep=lambda seconds: None))[0].state is DiscState.BLANK
 
 
 class TestTheBackend:
