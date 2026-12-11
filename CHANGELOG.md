@@ -7,7 +7,7 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
-## Unreleased
+## 1.2.0 — 2026-12-11
 
 The macOS applications are built for **macOS 13** and newer, instead of macOS 14
 ([issue 29](https://github.com/pprriieeuurr/BDStyler/issues/29)). Nothing in BDStyler needed macOS 14: the
@@ -31,6 +31,18 @@ one.
   macOS 13 lacks.
 * The continuous integration runs the macOS tests with the Qt and the Python of the macOS applications,
   and mypy with both Qt versions.
+
+### Fixed
+
+* **The picture of a video could be asked of ffmpeg with a hair more time than its timeout**
+  (30.00000000000003 s for 30 s, on a clock that had not moved between two readings): nothing a user could
+  see, but a test failed on it once, on Windows, in the continuous integration of 1.1.1.
+
+### Compatibility
+
+Projects and discs are unchanged (schema 4, as in 1.1.0). The Windows, Linux and Android applications are
+those of 1.1.1 but for the fix above. On macOS 14 and newer, the application now runs on Qt 6.11.3 instead
+of 6.12.1.
 
 ## 1.1.1 — 2026-12-10
 

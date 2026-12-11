@@ -21,7 +21,7 @@ scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh
 > [!WARNING]
 > This filter takes the pixels of the video as square. A video whose pixels are not square — the
 > *anamorphic* videos: a copy of a DVD at 720 × 576 or 720 × 480, HDV and some AVCHD camcorders at
-> 1440 × 1080 — comes out of BDStyler 1.1.1 distorted: a 16:9 DVD at 720 × 576 fills 1350 × 1080 instead of
+> 1440 × 1080 — comes out of BDStyler 1.2.0 distorted: a 16:9 DVD at 720 × 576 fills 1350 × 1080 instead of
 > 1920 × 1080. Until this is corrected, give BDStyler a copy with square pixels:
 >
 > ```text
@@ -166,7 +166,7 @@ it yet. To change it:
 
 * **on Android**, the **Disc** tab of the editor has one, and the quick disc chooses it from the videos
   (the frame rate closest to each video, a 50 or 60 fps video counting as 25 or 30, the one of the
-  greater length). That tab also lists **24**, which BDStyler 1.1.1 cannot compile: choose 23.976
+  greater length). That tab also lists **24**, which BDStyler 1.2.0 cannot compile: choose 23.976
   instead;
 * **in the project file**: close the project, open the `.bdstyler` file in a text editor, and change
   `frame_rate` in `disc` ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)):
