@@ -508,6 +508,25 @@ class TestPrepare:
             )
         assert used and not used[0].exists()
 
+    @pytest.mark.parametrize("error", [StopIteration(), AssertionError(), KeyError()])
+    def test_a_menu_rendering_failure_without_a_message_is_named_by_its_type(
+        self, sample_project: Project, settings: CompileSettings, error: Exception
+    ) -> None:
+        def broken(project: Project, plan: DiscPlan, directory: Path) -> None:
+            raise error
+
+        with pytest.raises(PipelineError) as refusal:
+            prepare(
+                sample_project,
+                settings,
+                render_assets=broken,
+                writer=FakeWriter(),
+                iso_backend=FakeIso(),
+            )
+        reason = f"rendu des menus impossible : {type(error).__name__}"
+        assert refusal.value.problems == (reason,)
+        assert str(refusal.value) == f"Compilation impossible : {reason}"
+
     def test_an_image_without_an_iso_tool_is_refused(
         self, sample_project: Project, settings: CompileSettings
     ) -> None:
