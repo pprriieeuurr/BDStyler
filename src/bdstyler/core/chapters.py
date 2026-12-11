@@ -11,13 +11,21 @@ from __future__ import annotations
 import copy
 import re
 from collections.abc import Iterable, Sequence
+from typing import Final
 
 from bdstyler.i18n import tr
 
 from ..models.title import Chapter
 
-_TIMECODE_RE = re.compile(r"^(?:(?P<h>\d+):)?(?P<m>\d{1,3}):(?P<s>\d{1,2})(?:[.,](?P<f>\d{1,3}))?$")
+_TIMECODE_RE = re.compile(
+    r"^(?:(?P<h>\d{1,3}):)?(?P<m>\d{1,3}):(?P<s>\d{1,2})(?:[.,](?P<f>\d{1,3}))?$"
+)
 
+#: The latest instant that a timecode names: ``99:59:59.999``, what ``HH:MM:SS.mmm`` holds. No
+#: title comes near it (the clock of a Blu-ray playlist, 32 bits at 45 kHz, counts 26.5 hours),
+#: and a number of hours without end gave an instant that a project file cannot hold: saved, the
+#: project could not be opened again.
+MAX_TIMECODE_MS: Final = 100 * 3_600_000 - 1
 #: Minimum interval accepted for automatic chapters (avoids absurd lists).
 MIN_AUTO_INTERVAL_MS = 1000
 #: Gap proposed after the last chapter when one is added without specifying the instant.
@@ -33,7 +41,8 @@ def parse_timecode(text: str) -> int:
 
     Accepted forms: ``01:02:03.456``, ``1:02:03``, ``12:34.5`` (minutes:seconds), decimal
     separator ``.`` or ``,``. The decimal part is read as a fraction of a second
-    (``.5`` = 500 ms). ``ValueError`` if the text is invalid.
+    (``.5`` = 500 ms). ``ValueError`` if the text is invalid, or names an instant after
+    :data:`MAX_TIMECODE_MS`.
     """
     match = _TIMECODE_RE.match(text.strip())
     if match is None:
@@ -47,7 +56,10 @@ def parse_timecode(text: str) -> int:
         raise ValueError(tr("Timecode hors limites : {text!r}").format(text=text))
     fraction = match["f"]
     millis = int(fraction.ljust(3, "0")) if fraction else 0
-    return ((hours * 60 + minutes) * 60 + seconds) * 1000 + millis
+    time_ms = ((hours * 60 + minutes) * 60 + seconds) * 1000 + millis
+    if time_ms > MAX_TIMECODE_MS:
+        raise ValueError(tr("Timecode hors limites : {text!r}").format(text=text))
+    return time_ms
 
 
 def format_timecode(milliseconds: int) -> str:

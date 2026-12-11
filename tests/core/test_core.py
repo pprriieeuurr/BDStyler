@@ -9,7 +9,12 @@ from pathlib import Path
 import pytest
 
 import bdstyler
-from bdstyler.core.chapters import auto_chapters, format_timecode, parse_timecode
+from bdstyler.core.chapters import (
+    MAX_TIMECODE_MS,
+    auto_chapters,
+    format_timecode,
+    parse_timecode,
+)
 from bdstyler.core.locations import map_paths
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.project_io import (
@@ -22,6 +27,7 @@ from bdstyler.core.project_io import (
 from bdstyler.models import (
     AudioStreamInfo,
     Button,
+    Chapter,
     Direction,
     DiscType,
     MediaInfo,
@@ -30,6 +36,7 @@ from bdstyler.models import (
     Rect,
     SubtitleColor,
     SubtitleSize,
+    Title,
     VideoQuality,
 )
 
@@ -64,6 +71,41 @@ class TestTimecode:
     @pytest.mark.parametrize("ms", [0, 1, 999, 1_000, 61_001, 3_723_456, 86_400_000])
     def test_format_parse_roundtrip(self, ms: int) -> None:
         assert parse_timecode(format_timecode(ms)) == ms
+
+    def test_the_latest_timecode_is_the_last_one_of_two_digits_of_hours(self) -> None:
+        assert MAX_TIMECODE_MS == 359_999_999
+        assert parse_timecode("99:59:59.999") == MAX_TIMECODE_MS
+        assert format_timecode(MAX_TIMECODE_MS) == "99:59:59.999"
+        assert parse_timecode("999:59") == 59_999_000  # minutes alone stay below it
+
+    @pytest.mark.parametrize(
+        ("text", "refusal"),
+        [
+            ("100:00:00", "Timecode hors limites"),
+            ("999:59:59.999", "Timecode hors limites"),
+            ("1000:00:00", "Timecode invalide"),
+            # 2**53 ms is passed: saved, the project could not be opened again
+            ("9999999999:00:00", "Timecode invalide"),
+            ("99999999999:00:00", "Timecode invalide"),
+            # more digits than Python turns into an integer
+            ("9" * 5000 + ":00:00", "Timecode invalide"),
+        ],
+    )
+    def test_a_number_of_hours_without_end_is_refused(self, text: str, refusal: str) -> None:
+        with pytest.raises(ValueError, match=refusal):
+            parse_timecode(text)
+
+    def test_a_chapter_at_the_latest_timecode_is_saved_in_a_project_that_opens(
+        self, tmp_path: Path
+    ) -> None:
+        project = Project.new("Démo")
+        title = Title(name="Film", source_path=tmp_path / "film.mkv")
+        project.add_title(title)
+        title.chapters = [Chapter(time_ms=0), Chapter(time_ms=parse_timecode("99:59:59.999"))]
+        target = tmp_path / f"demo{FILE_EXTENSION}"
+        save_project(project, target)
+        chapters = load_project(target).titles[0].chapters
+        assert [chapter.time_ms for chapter in chapters] == [0, MAX_TIMECODE_MS]
 
     def test_format(self) -> None:
         assert format_timecode(3_723_456) == "01:02:03.456"
