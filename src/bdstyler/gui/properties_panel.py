@@ -580,6 +580,8 @@ class PropertiesPanel(QScrollArea):
 
     def _push(self, command: SetFieldCommand) -> None:
         assert self._doc is not None
+        if command.changes_nothing:
+            return  # the entry a list already shows, chosen again: not an undo step
         self._pushing = True
         try:
             self._doc.undo_stack.push(command)
