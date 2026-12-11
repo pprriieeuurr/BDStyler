@@ -35,7 +35,6 @@ from bdstyler.core.templates import build_template, get_template, templates
 from bdstyler.files import remove_tree
 from bdstyler.models import (
     FPS_23_976,
-    FPS_24,
     FPS_25,
     FPS_29_97,
     ActionKind,
@@ -53,9 +52,11 @@ from bdstyler_android.compiling import Report, compile_and_check, new_result
 PROJECT_FILE = "project.bdstyler"
 #: The disc folder, in the working folder: removed once the image is written and checked.
 DISC_FOLDER = "DISC"
-#: The frame rates of a disc in 1080 lines: progressive at 23.976 and 24, interlaced at 25 and
-#: 29.97 images per second. Phones film at 30 or 60, and at 25 or 50 where the mains are at 50 Hz.
-DISC_RATES = (FPS_23_976, FPS_24, FPS_25, FPS_29_97)
+#: The frame rates of a disc that BDStyler can write, in 1080 lines: progressive at 23.976,
+#: interlaced at 25 and 29.97 images per second (``BdmvkitWriter.unsupported`` refuses the others,
+#: 24 included, which a Blu-ray disc may have: a video at exactly 24 goes on a disc at 23.976).
+#: Phones film at 30 or 60, and at 25 or 50 where the mains are at 50 Hz.
+DISC_RATES = (FPS_23_976, FPS_25, FPS_29_97)
 #: What an image takes beyond the disc it holds, as the core counts it (``check_space``).
 IMAGE_MARGIN = 1_000_000
 
