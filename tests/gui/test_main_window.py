@@ -317,6 +317,21 @@ class TestMenusAndTabs:
         assert len(window.open_menu_ids()) == 1
         assert len(window.document.project.menus) == 3  # main + Chapitres + new
 
+    def test_the_tab_of_a_menu_shows_the_ampersand_of_its_name(self, window: MainWindow) -> None:
+        """A tab takes "&" for the mark of an access key: "Films & bonus" lost its "&", and
+        Alt+Space (the "key" it had made) went to that tab."""
+        from PySide6.QtGui import QKeySequence
+
+        menu = window.document.project.menus[0]
+        window.document.apply_menu_field(menu.id, "name", "Films & bonus")
+        assert window._tabs.tabText(0) == "Films && bonus"  # "&&" is how a tab writes "&"
+        assert QKeySequence.mnemonic(window._tabs.tabText(0)).isEmpty()
+        other = window.document.project.menus[1]  # not open yet: its tab is made with its name
+        window.document.apply_menu_field(other.id, "name", "R&D")
+        view = window.open_menu(other.id)
+        assert view is not None
+        assert window._tabs.tabText(window._tabs.indexOf(view)) == "R&&D"
+
     def test_renaming_updates_tab_and_tree(self, window: MainWindow) -> None:
         menu = window.document.project.menus[0]
         window.document.apply_menu_field(menu.id, "name", "Accueil")
