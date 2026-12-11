@@ -375,6 +375,9 @@ def check_outputs(settings: CompileSettings) -> list[str]:
                     name=iso_path.name
                 )
             )
+        else:
+            # Said now: the image is written last, once everything is encoded.
+            problems += _folder_obstacles(iso_path.parent)
         if _inside(iso_path, disc_dir):
             problems.append(tr("L'image ISO ne peut pas être écrite dans le dossier du disque."))
     return problems
@@ -660,6 +663,8 @@ def _run(job: CompileJob, context: TaskContext, clock: _Clock) -> CompileReport:
     preexisting = set(_iso_files(iso_path))  # never deleted, even on failure
     try:
         build = context.scaled(share, 1.0)
+        # Like the disc folder, the folder of the image is made if it is missing.
+        iso_path.parent.mkdir(parents=True, exist_ok=True)
         iso = job.iso_backend.build(
             disc_dir,
             job.plan.volume_label,
@@ -846,6 +851,19 @@ def _usable_folder(path: Path) -> bool:
         return path.is_dir() and not any(path.iterdir())
     except OSError:
         return False
+
+
+def _folder_obstacles(folder: Path) -> list[str]:
+    """Why ``folder`` (a complete path) could not be made if it is missing: a file stands where
+    one of the folders above it should be, or its volume is not there. Empty: it exists, or the
+    first thing that exists above it is a folder (whether it can be written in is not looked at).
+    """
+    for above in (folder, *folder.parents):
+        if above.is_dir():
+            return []
+        if above.exists():
+            return [tr("« {disc_dir} » est un fichier, pas un dossier.").format(disc_dir=above)]
+    return [tr("« {path} » est introuvable.").format(path=folder.anchor or folder)]
 
 
 def _iso_files(iso_path: Path) -> list[Path]:
