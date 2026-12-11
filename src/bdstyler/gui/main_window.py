@@ -1168,7 +1168,7 @@ class MainWindow(TemplateFiles):
 
     def set_main_menu(self, menu_id: str | None = None) -> None:
         target = self._menu_id_or_current(menu_id)
-        if target is not None:
+        if target is not None and target != self.document.project.top_menu_id:
             self.document.undo_stack.push(
                 SetFieldCommand.for_project(
                     self.document, "top_menu_id", target, tr("Menu principal")

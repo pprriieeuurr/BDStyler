@@ -115,6 +115,12 @@ class SetFieldCommand(QUndoCommand):
     ) -> SetFieldCommand:
         return cls(doc, Target("project"), field, value, text, mergeable=mergeable)
 
+    @property
+    def changes_nothing(self) -> bool:
+        """The field already has this value: pushed, the command would be an undo step that
+        undoes nothing, and a saved project would be marked as modified."""
+        return bool(self._old == self._new)
+
     # -- QUndoCommand --------------------------------------------------------
     def _object(self) -> Any:
         target = self._target

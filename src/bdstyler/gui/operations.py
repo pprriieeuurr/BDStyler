@@ -432,11 +432,12 @@ def apply_auto_navigation(doc: ProjectDocument, menu_id: str) -> int:
 
 
 def set_default_button(doc: ProjectDocument, menu_id: str, button_id: str | None) -> None:
-    doc.undo_stack.push(
-        SetFieldCommand.for_menu(
-            doc, menu_id, "default_button_id", button_id, tr("Bouton par défaut"), mergeable=False
-        )
+    """Nothing is recorded if the menu already starts on that button."""
+    command = SetFieldCommand.for_menu(
+        doc, menu_id, "default_button_id", button_id, tr("Bouton par défaut"), mergeable=False
     )
+    if not command.changes_nothing:
+        doc.undo_stack.push(command)
 
 
 def recolor(doc: ProjectDocument, changes: Sequence[Change], coloring: Coloring | None) -> int:
