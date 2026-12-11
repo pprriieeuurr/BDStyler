@@ -429,3 +429,75 @@ class TestNudge:
         ]
         assert ghost.rect == Rect(810, 400, 100, 100)
         assert doc.undo_stack.count() == steps + 1
+
+
+def layout(menu: Menu, ids: list[str]) -> list[tuple[int, int]]:
+    """Where each of ``ids`` is from the first of them: what a block keeps when it moves."""
+    rects = [next(e.rect for e in menu.elements if e.id == each) for each in ids]
+    return [(rect.x - rects[0].x, rect.y - rects[0].y) for rect in rects]
+
+
+class TestABlockStopsAtTheEdgeAsABlock:
+    """Arrow keys, Duplicate and Paste kept each element inside the frame on its own: against
+    an edge the first ones stopped, the others went on, and the block lost its layout for good
+    (the keys the other way did not bring it back). The mouse always moved the block whole."""
+
+    IDS = ["left", "middle", "right"]
+
+    @pytest.fixture
+    def row(self, doc: ProjectDocument, menu: Menu) -> list[str]:
+        """Three shapes in a row, 60 pixels from the left edge."""
+        for name, x in zip(self.IDS, (60, 400, 760), strict=True):
+            menu.elements.append(ShapeElement(id=name, rect=Rect(x, 200, 300, 80)))
+        return list(self.IDS)
+
+    def test_the_arrow_keys_stop_the_whole_block_at_the_edge(
+        self, doc: ProjectDocument, menu: Menu, row: list[str]
+    ) -> None:
+        before = layout(menu, row)
+        for _ in range(10):  # ten pixels each: the edge is reached at the sixth
+            ops.nudge_elements(doc, menu.id, row, -10, 0)
+        assert layout(menu, row) == before
+        assert next(e.rect.x for e in menu.elements if e.id == "left") == 0
+        assert ops.nudge_elements(doc, menu.id, row, -10, 0) == 0  # against the edge: no step
+        for _ in range(6):
+            ops.nudge_elements(doc, menu.id, row, 10, 0)
+        assert [next(e.rect.x for e in menu.elements if e.id == each) for each in row] == [
+            60,
+            400,
+            760,
+        ]
+
+    def test_a_move_larger_than_the_room_left_moves_all_by_the_room_left(
+        self, doc: ProjectDocument, menu: Menu, row: list[str]
+    ) -> None:
+        ops.nudge_elements(doc, menu.id, row, 5000, 5000)
+        rects = [next(e.rect for e in menu.elements if e.id == each) for each in row]
+        assert [(rect.x, rect.y) for rect in rects] == [
+            (menu.bounds.width - 1000, menu.bounds.height - 80),
+            (menu.bounds.width - 660, menu.bounds.height - 80),
+            (menu.bounds.width - 300, menu.bounds.height - 80),
+        ]
+
+    def test_a_duplicate_against_the_edge_keeps_the_layout(
+        self, doc: ProjectDocument, menu: Menu
+    ) -> None:
+        """A band as wide as the menu and its caption: the copy of the band cannot go right,
+        so the copy of the caption does not either."""
+        menu.elements.append(ShapeElement(id="band", rect=Rect(0, 900, menu.bounds.width, 120)))
+        menu.elements.append(ShapeElement(id="caption", rect=Rect(100, 920, 600, 80)))
+        copies = ops.duplicate_elements(doc, menu.id, ["band", "caption"])
+        assert layout(menu, copies) == layout(menu, ["band", "caption"]) == [(0, 0), (100, 20)]
+        assert all(menu.bounds.contains(e.rect) for e in menu.elements if e.id in copies)
+
+    def test_a_paste_against_the_edge_keeps_the_layout(
+        self, doc: ProjectDocument, menu: Menu
+    ) -> None:
+        band = ShapeElement(id="band", rect=Rect(0, 900, menu.bounds.width, 120))
+        caption = ShapeElement(id="caption", rect=Rect(100, 920, 600, 80))
+        menu.elements += [band, caption]
+        pasted = ops.paste_elements(doc, menu.id, [band, caption])
+        assert layout(menu, pasted) == [(0, 0), (100, 20)]
+        again = ops.paste_elements(doc, menu.id, [band, caption])
+        assert layout(menu, again) == [(0, 0), (100, 20)]
+        assert all(menu.bounds.contains(e.rect) for e in menu.elements if e.id in again)
