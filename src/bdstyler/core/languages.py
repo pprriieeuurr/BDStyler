@@ -38,7 +38,12 @@ _NAMES = {
     "norwegian": "nor", "finnish": "fin", "greek": "gre", "turkish": "tur", "hebrew": "heb",
 }  # fmt: skip
 _KNOWN = {*_TWO_LETTERS.values(), *TERMINOLOGIC_LANGUAGES.values(), UNDETERMINED, "mul", "zxx"}
-_SEPARATORS = re.compile(r"[\s._\-\[\]()]+")
+#: The words of a file name: what its spaces, dots, underscores, hyphens and brackets separate.
+_TOKEN = re.compile(r"[^\s._\-\[\]()]+")
+#: What a file name may say after the language: "film.en.forced.srt", "film.en.hi.srt".
+_FLAGS = frozenset({"forced", "sdh", "hi", "cc", "default", "full"})
+#: The region or the script that follows the language in a tag: "pt-BR", "es-419", "zh-Hant".
+_SUBTAG = re.compile(r"[a-z]{2}|[0-9]{3}|hans|hant|latn|cyrl", re.IGNORECASE)
 
 
 def language_code(text: str) -> str | None:
@@ -57,12 +62,37 @@ def language_code(text: str) -> str | None:
 def guess_language(path: Path) -> str:
     """Language of a subtitle file from its name; ``und`` if nothing indicates it.
 
-    The tokens are read from the end to the start (``film.forced.fr.srt`` → ``fre``), ignoring
-    the first one, which is usually the name of the movie ("Fargo" is not a language).
+    The language is read at the end of the name only, where it is written
+    (``film.forced.fr.srt`` → ``fre``): a word of the title is no language ("La Vie en Rose" is
+    not in English), and the first word never is one ("Fargo"). What may follow the language is
+    passed over: ``forced``, ``sdh``, ``hi``, ``cc``, ``default`` and ``full``
+    (``film.en.hi.srt``, for the hearing impaired, is not in Hindi; ``film.hi.srt`` is), and the
+    region or the script of a tag (``film.pt-BR.srt`` → ``por``).
     """
-    tokens = [token for token in _SEPARATORS.split(path.stem) if token]
-    for token in reversed(tokens[1:]):
-        code = language_code(token)
-        if code is not None:
-            return code
-    return UNDETERMINED
+    stem = path.stem
+    tokens = list(_TOKEN.finditer(stem))[1:]
+    flags: list[str] = []
+    while tokens and tokens[-1][0].lower() in _FLAGS:
+        flags.append(tokens.pop()[0])
+    candidates: list[str | None] = []
+    if tokens:
+        candidates = [language_code(tokens[-1][0])]
+    if len(tokens) > 1:
+        # "fr-CA" is the French of Canada, not Catalan; "pt_BR" is read when "BR" says nothing.
+        before, last = tokens[-2:]
+        hyphen, underscore = (_tag_language(stem, before, last, sign) for sign in "-_")
+        candidates = [hyphen, *candidates, underscore]
+    # Then what was passed over, when nothing before it is a language: "hi" is Hindi too.
+    candidates += [language_code(flag) for flag in flags]
+    return next((code for code in candidates if code is not None), UNDETERMINED)
+
+
+def _tag_language(stem: str, before: re.Match[str], last: re.Match[str], sign: str) -> str | None:
+    """The language of a tag that ends ``stem``, its two parts joined by ``sign``, or ``None``.
+
+    A tag stands on its own: "film.pt-BR", not the end of "Tout-en-un".
+    """
+    joined = stem[before.end() : last.start()] == sign
+    if not joined or stem[before.start() - 1] == "-" or _SUBTAG.fullmatch(last[0]) is None:
+        return None
+    return language_code(before[0])

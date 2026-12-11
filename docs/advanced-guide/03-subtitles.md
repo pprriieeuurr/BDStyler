@@ -34,9 +34,11 @@ column; their language is the three-letter code of the **Language** column.
 * the burnable tracks of the video are ticked, the others listed and unticked;
 * a track that the file marks as **forced** (the lines in a foreign language that everybody must read) is
   shown **At start**;
-* the language of an SRT file is guessed from its name: `film.fr.srt`, `film.fre.srt`, `film.French.srt`
-  and `film_FRA.srt` are all French. The codes are brought to their bibliographic form, the one that discs
-  use: `fra` becomes `fre`, `deu` becomes `ger`.
+* the language of an SRT file is guessed from the end of its name: `film.fr.srt`, `film.fre.srt`,
+  `film.French.srt` and `film_FRA.srt` are all French. What may follow the language is passed over
+  (`film.en.forced.srt`, `film.en.sdh.srt`), and so is the region of a tag (`film.pt-BR.srt` is
+  Portuguese); a word of the title is not a language (`La.Vie.en.Rose.srt` has none). The codes are
+  brought to their bibliographic form, the one that discs use: `fra` becomes `fre`, `deu` becomes `ger`.
 
 **At start** shows a track as soon as the title starts. A button can choose another track, or none, and
 the disc then remembers that choice for the following titles
@@ -78,6 +80,10 @@ The look is chosen for the whole disc, in the **Compile disc** dialog (`subtitle
 * **Place**: inside the title-safe area of the picture: 72 pixels from the bottom and from the top, 96
   from the sides. A line too long for that width is split between two words. Lines follow one another at
   1.08 times the height of the letters.
+* **Scripts read from the right** (Arabic, Hebrew): the words of a line are placed in the order in which
+  they are read, from the right, and the Latin words and the numbers among them from the left (the
+  Unicode bidirectional algorithm, word by word); up to 1.2.0 they were in the reverse order. The Android
+  application does not draw these scripts: it refuses such a subtitle and says so.
 * The outline is the text drawn in black, shifted in sixteen directions, then the text on top: the usual
   technique for subtitles, and fast (a movie with 1,500 subtitles is drawn in a few seconds).
 * The antialiasing is in gray on every system, never ClearType: the colors come from the palette of the
