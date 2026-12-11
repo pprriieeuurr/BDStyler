@@ -323,6 +323,49 @@ class TestMoving:
         doc.undo_stack.redo()
         assert rects_of(doc, *BUTTONS) == [rect.moved(40, 20) for rect in before]
 
+    @pytest.mark.parametrize(
+        "moves", [((20, 10),), ((10, 5), (10, 5)), ((6, 3), (6, 3), (8, 4))], ids=["1", "2", "3"]
+    )
+    @pytest.mark.parametrize("selected_first", [(), (LOGO,)])
+    def test_a_ctrl_drag_of_a_member_that_is_not_selected_moves_its_whole_group(
+        self,
+        doc: ProjectDocument,
+        scene: MenuScene,
+        mouse: Mouse,
+        moves: tuple[tuple[int, int], ...],
+        selected_first: tuple[str, ...],
+    ) -> None:
+        """Qt selects the member at the first move only, and its group joins the selection
+        then: Qt had no place to start the other members from, and threw them to the top left
+        corner at the second move, on the screen alone (the next drag then wrote those places).
+        With one move, the member left its group behind."""
+        scene.select_ids(selected_first)
+        before, logo, steps = rects_of(doc, *BUTTONS), rect_of(doc, LOGO), doc.undo_stack.count()
+        mouse.press(SCENES, CTRL)
+        for dx, dy in moves:  # 20 × 10 screen pixels in all: 40 × 20 of the menu, on the grid
+            mouse.move(dx, dy)
+        mouse.release(CTRL)
+        moved = [rect.moved(40, 20) for rect in before]
+        assert rects_of(doc, *BUTTONS) == moved
+        assert rect_of(doc, LOGO) == (logo.moved(40, 20) if selected_first else logo)
+        assert doc.undo_stack.count() == steps + 1
+        assert scene.selected_ids() == [*selected_first, *BUTTONS]
+        for element_id in (*BUTTONS, LOGO):  # the screen shows what the project holds
+            item = scene.item_for(element_id)
+            assert item is not None
+            place = rect_of(doc, element_id)
+            assert (item.pos().x(), item.pos().y()) == (place.x, place.y)
+        doc.undo_stack.undo()
+        assert rects_of(doc, *BUTTONS) == before and rect_of(doc, LOGO) == logo
+
+    def test_a_ctrl_click_on_a_member_that_is_not_selected_moves_nothing(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        before, steps = rects_of(doc, *BUTTONS), doc.undo_stack.count()
+        mouse.click(SCENES, CTRL)
+        assert rects_of(doc, *BUTTONS) == before and doc.undo_stack.count() == steps
+        assert scene.selected_ids() == list(BUTTONS)
+
     def test_a_member_alone_leaves_its_group_where_it_is(
         self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
     ) -> None:
