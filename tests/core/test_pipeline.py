@@ -456,6 +456,36 @@ class TestOutputs:
         problems = check_outputs(CompileSettings(Path("DEMO"), Path("DEMO.iso")))
         assert len(problems) == 2 and all("chemin complet" in p for p in problems)
 
+    def test_the_folder_of_the_image_may_be_missing(
+        self, settings: CompileSettings, tmp_path: Path
+    ) -> None:
+        """Like that of the disc folder: the compilation makes it."""
+        deep = dataclasses.replace(settings, iso_path=tmp_path / "images" / "2025" / "DEMO.iso")
+        assert check_outputs(deep) == []
+
+    def test_a_file_in_the_way_of_the_image_is_refused(
+        self, settings: CompileSettings, tmp_path: Path
+    ) -> None:
+        (tmp_path / "notes.txt").write_text("à moi")
+        for iso_path in (
+            tmp_path / "notes.txt" / "DEMO.iso",
+            tmp_path / "notes.txt" / "images" / "2025" / "DEMO.iso",
+        ):
+            blocked = dataclasses.replace(settings, iso_path=iso_path)
+            assert check_outputs(blocked) == [
+                f"« {tmp_path / 'notes.txt'} » est un fichier, pas un dossier."
+            ]
+
+    @pytest.mark.skipif(sys.platform != "win32", reason="on POSIX every path has its root")
+    def test_an_image_on_a_volume_that_is_not_there_is_refused(
+        self, settings: CompileSettings
+    ) -> None:
+        letter = next((c for c in "ZYXWVUTSRQPONMLKJIHG" if not Path(f"{c}:/").exists()), None)
+        if letter is None:
+            pytest.skip("every drive letter is taken")
+        away = dataclasses.replace(settings, iso_path=Path(f"{letter}:/images/DEMO.iso"))
+        assert check_outputs(away) == [f"« {letter}:\\ » est introuvable."]
+
 
 class TestPrepare:
     def test_the_job_has_the_plan_and_the_menu_images(
@@ -487,6 +517,17 @@ class TestPrepare:
         with pytest.raises(PipelineError) as error:
             prepared(sample_project, settings, writer, iso)
         assert len(error.value.problems) == 3 and writer.calls == []
+
+    def test_an_image_that_could_not_be_written_is_refused_before_anything_is_encoded(
+        self, sample_project: Project, settings: CompileSettings, tmp_path: Path
+    ) -> None:
+        (tmp_path / "notes.txt").write_text("à moi")
+        blocked = dataclasses.replace(settings, iso_path=tmp_path / "notes.txt" / "DEMO.iso")
+        writer, iso = FakeWriter(), FakeIso()
+        with pytest.raises(PipelineError, match="est un fichier, pas un dossier") as error:
+            prepared(sample_project, blocked, writer, iso)
+        assert len(error.value.problems) == 1 and writer.calls == [] and iso.calls == []
+        assert not settings.disc_dir.exists()
 
     def test_a_menu_rendering_failure_leaves_nothing_behind(
         self, sample_project: Project, settings: CompileSettings
@@ -643,6 +684,32 @@ class TestExecute:
         assert (settings.disc_dir / "BDMV" / "index.bdmv").is_file()
         assert settings.iso_path is not None
         assert list(settings.iso_path.parent.glob("DEMO.iso*")) == []  # image and companions
+
+    def test_the_missing_folder_of_the_image_is_made(
+        self, sample_project: Project, settings: CompileSettings, tmp_path: Path
+    ) -> None:
+        iso_path = tmp_path / "images" / "2025" / "DEMO.iso"
+        iso = FakeIso()
+        job = prepared(sample_project, dataclasses.replace(settings, iso_path=iso_path), iso=iso)
+        assert not iso_path.parent.parent.exists()  # nothing is made before the image is written
+        report = execute(job)
+        assert report.outcome is Outcome.SUCCEEDED and report.iso is not None
+        assert report.iso.path == iso_path and iso_path.is_file()
+        assert iso.calls == [(settings.disc_dir, job.plan.volume_label, iso_path)]
+
+    def test_a_folder_of_the_image_that_cannot_be_made_keeps_the_complete_disc(
+        self, sample_project: Project, settings: CompileSettings, tmp_path: Path
+    ) -> None:
+        iso_path = tmp_path / "images" / "DEMO.iso"
+        iso = FakeIso()
+        job = prepared(sample_project, dataclasses.replace(settings, iso_path=iso_path), iso=iso)
+        (tmp_path / "images").write_text("un fichier, entre-temps")
+        report = execute(job)
+        assert report.outcome is Outcome.FAILED and report.disc_dir == settings.disc_dir
+        assert "L'image ISO n'a pas pu être créée" in report.message
+        assert "conservé" in report.message and iso.calls == []
+        assert (settings.disc_dir / "BDMV" / "index.bdmv").is_file()
+        assert (tmp_path / "images").read_text() == "un fichier, entre-temps"
 
     def test_a_cancel_during_the_image_keeps_the_complete_disc(
         self, sample_project: Project, settings: CompileSettings
