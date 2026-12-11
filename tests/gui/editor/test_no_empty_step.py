@@ -7,7 +7,7 @@ a project just saved was marked as modified.
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QApplication, QComboBox
+from PySide6.QtWidgets import QApplication, QComboBox, QFontComboBox
 
 from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetFieldCommand
@@ -19,9 +19,15 @@ PLAY = BUTTONS[0]
 
 
 def choose_again_every_list(window: MainWindow) -> int:
-    """Clicks, in each list of the inspector, the entry it already shows; returns their count."""
+    """Clicks, in each list of the inspector, the entry it already shows; returns their count.
+
+    But for the list of the fonts: a font that the machine does not have is shown as another,
+    and choosing the one that is shown is then a change (the test below is about that list).
+    """
     count = 0
     for combo in window._props.findChildren(QComboBox):
+        if isinstance(combo, QFontComboBox):
+            continue
         if combo.isVisible() and combo.isEnabled() and combo.count():
             combo.activated.emit(combo.currentIndex())
             QApplication.processEvents()
@@ -52,6 +58,28 @@ def test_the_same_entry_chosen_again_in_the_lists_of_a_button_is_no_step(
     doc.mark_saved()
     assert choose_again_every_list(window) >= 6  # shape, neighbors, action, target…
     assert doc.undo_stack.index() == 0
+    assert not doc.is_modified
+
+
+def test_the_font_chosen_again_is_no_step(window: MainWindow) -> None:
+    scene, doc = window.current_scene(), window.document
+    assert scene is not None
+    scene.select_ids([PLAY])
+    QApplication.processEvents()
+
+    def choose_the_font_shown() -> None:
+        fonts = [c for c in window._props.findChildren(QFontComboBox) if c.isVisible()]
+        assert fonts
+        fonts[0].activated.emit(fonts[0].currentIndex())
+        QApplication.processEvents()
+
+    # Once, for a machine without the font of the project: the list shows another one, and
+    # choosing it is a change. From then on the project has the font that the list shows.
+    choose_the_font_shown()
+    doc.mark_saved()
+    steps = doc.undo_stack.index()
+    choose_the_font_shown()
+    assert doc.undo_stack.index() == steps
     assert not doc.is_modified
 
 
