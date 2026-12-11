@@ -13,6 +13,7 @@ from types import ModuleType
 import pytest
 
 from bdstyler.bdmv import compile_project
+from bdstyler.bdmv.bdmvkit_writer import _SUPPORTED_RATES
 from bdstyler.core.media_import import Analysis
 from bdstyler.core.slots import empty_slots
 from bdstyler.models import (
@@ -178,7 +179,7 @@ def test_more_videos_than_slots_or_none_are_refused(films_disc: ModuleType) -> N
         pytest.param([FrameRate(60)], FPS_29_97, id="60: one image out of two"),
         pytest.param([FrameRate(50)], FPS_25, id="50: one image out of two"),
         pytest.param([FPS_25], FPS_25, id="25"),
-        pytest.param([FPS_24], FPS_24, id="24"),
+        pytest.param([FPS_24], FPS_23_976, id="24: no disc of BDStyler is at 24"),
         pytest.param([FPS_23_976], FPS_23_976, id="a film"),
         pytest.param([None], FPS_23_976, id="unknown: as on the desktop"),
     ],
@@ -189,6 +190,14 @@ def test_the_frame_rate_of_the_disc_follows_the_videos(
     analyses = [video(f"{number}.mp4", rate) for number, rate in enumerate(rates)]
     assert films_disc.disc_frame_rate(analyses) == expected
     assert films_disc.build_project("memories", analyses).disc.frame_rate == expected
+
+
+def test_every_frame_rate_offered_is_one_the_writer_accepts(films_disc: ModuleType) -> None:
+    """The **Disc** tab of the editor lists these rates and the quick disc chooses among them:
+    one that the writer refuses (24, up to 1.2.0) made a project that could not be compiled."""
+    offered = {(rate.numerator, rate.denominator) for rate in films_disc.DISC_RATES}
+    assert offered == _SUPPORTED_RATES
+    assert (FPS_24.numerator, FPS_24.denominator) not in offered
 
 
 def test_the_frame_rate_of_most_of_the_length_wins(films_disc: ModuleType) -> None:
