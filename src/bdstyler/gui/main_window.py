@@ -457,7 +457,7 @@ class MainWindow(TemplateFiles):
             view.customContextMenuRequested.connect(self._on_context_menu_requested)
             self._scenes[menu_id] = scene
             self._views[menu_id] = view
-            self._tabs.addTab(view, menu.name)
+            self._tabs.addTab(view, _tab_text(menu.name))
         self._tabs.setCurrentWidget(view)
         return view
 
@@ -493,7 +493,7 @@ class MainWindow(TemplateFiles):
         view, doc = self._views.get(menu_id), self._doc
         menu = doc.project.get_menu(menu_id) if doc is not None else None
         if view is not None and menu is not None:
-            self._tabs.setTabText(self._tabs.indexOf(view), menu.name)
+            self._tabs.setTabText(self._tabs.indexOf(view), _tab_text(menu.name))
 
     # ------------------------------------------------------------ synchronization
     def _sync_panels(self) -> None:
@@ -1596,6 +1596,12 @@ def about_text() -> str:
         "aucune garantie."
     )
     return f"{description}<br><br>{licence}"
+
+
+def _tab_text(name: str) -> str:
+    """The text of the tab of a menu named ``name``: a tab reads "&" as the mark of an access
+    key, so "Films & bonus" would be shown as "Films _bonus"."""
+    return name.replace("&", "&&")
 
 
 def _undo_label(action: str) -> str:
