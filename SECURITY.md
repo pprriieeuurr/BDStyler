@@ -2,8 +2,29 @@
 
 ## Supported versions
 
-Only the [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) receives fixes.
-There are no maintained older branches.
+BDStyler is maintained by **lines**: a line is a minor version and its patch releases (1.2.0, 1.2.1… are
+the 1.2 line). Since 1.0.0:
+
+* the **latest line** receives the fixes and everything new;
+* **each earlier line keeps receiving fixes for one month after the publication of the version that
+  follows it**, a minor one included (the 1.2 line: one month after 1.3.0 is published). A fix made for a
+  newer version, a security fix first, is applied to every line still maintained, in a patch release of
+  that line (1.1.2, 1.0.1), **where it applies**: the defect exists in that line, and its fix does not
+  need what the line lacks (a feature, a newer project file, another Qt);
+* a patch release of an earlier line brings fixes and nothing else: no feature, no change of the project
+  file, of the systems supported, or of what is written on a disc beyond what a fix asks.
+
+| Line | Latest release | Fixes until |
+|---|---|---|
+| 1.2 | 1.2.0 | one month after the publication of 1.3.0 |
+| 1.1 | 1.1.2 | 2027-01-11 (1.2.0 was published on 2026-12-11) |
+| 1.0 | 1.0.1 | 2027-01-10 (1.1.0 was published on 2026-12-10) |
+| 0.x | | not maintained |
+
+One month is to the same day of the next month. After its date a line receives nothing more: move to
+the [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest), which opens the projects
+of every earlier one. A fix reaches the earlier lines after the latest one, not on the same day.
+[CONTRIBUTING](CONTRIBUTING.md#fixes-for-the-earlier-lines) says how it is done.
 
 ## Reporting a security problem
 

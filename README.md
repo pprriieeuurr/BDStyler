@@ -184,6 +184,11 @@ Python and Qt included:
 `libx264`, and point to its folder in the Preferences (**File → Preferences**) if it is not on the
 `PATH`.
 
+**Earlier versions keep receiving fixes for a while.** Since 1.0, each minor version (1.0, 1.1, 1.2…)
+receives the fixes of the later ones that apply to it, in patch releases (1.0.1, 1.1.2), for one month
+after the publication of the version that follows it: [SECURITY](SECURITY.md#supported-versions) lists
+the lines and their dates. New features only come with the latest release.
+
 * **Windows**: the installer works without administrator rights (for you alone) or for all users, and can
   open `.bdstyler` projects and `.bdtemplate` templates with BDStyler. The portable version is a folder to
   unzip anywhere: start `BDStyler.exe`.

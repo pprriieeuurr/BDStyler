@@ -1,7 +1,7 @@
 """What the application and the documentation send their reader to exists in the repository:
 the forms of the page that "Report a problem…" opens, the address of the project, the version
-that the package and the documents name, and the files and headings that the Markdown documents
-link to.
+that the package and the documents name, the lines that still receive fixes, and the files and
+headings that the Markdown documents link to.
 
 No YAML reader is installed with the tests: the forms are read line by line, as much as it
 takes to catch what makes GitHub refuse one (a missing key, an unknown kind of field, the same
@@ -94,6 +94,29 @@ def test_a_release_is_named_the_same_everywhere() -> None:
     assert re.search(rf"^## {version} — \d{{4}}-\d\d-\d\d$", changelog, re.MULTILINE)
     example = (ROOT / "src" / "bdstyler" / "core" / "project_io.py").read_text(encoding="utf-8")
     assert re.search(rf'"app_version": "{version}"', example)
+
+
+def test_the_lines_that_receive_fixes_are_the_ones_of_the_releases() -> None:
+    # Since 1.0 each minor version receives the fixes of the later ones for a month after the
+    # version that follows it (SECURITY.md). The table is filled by hand at each release: the line
+    # of this version leads it with this version, and each earlier line has the date its fixes end.
+    security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| (\d+\.\d+) \| (\d+\.\d+\.\d+) \| (.+?) \|$", security, re.MULTILINE)
+    major, minor, _ = bdstyler.__version__.split(".", 2)
+    assert rows[0][:2] == (f"{major}.{minor}", bdstyler.__version__)
+    assert not re.match(r"\d{4}-\d\d-\d\d", rows[0][2])  # the latest line has no end yet
+    lines = [tuple(map(int, line.split("."))) for line, _, _ in rows]
+    assert lines == sorted(lines, reverse=True) and len(set(lines)) == len(lines)
+    assert lines[-1] == (1, 0)  # the promise starts with 1.0
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    for line, latest, _ in rows:
+        assert latest.startswith(f"{line}.")
+        assert re.search(rf"^## {re.escape(latest)} — ", changelog, re.MULTILINE), latest
+    for _, _, until in rows[1:]:
+        assert re.match(r"\d{4}-\d\d-\d\d ", until), until
+    # The fixes of a line are tested like those of main: the CI runs on the pushes to its branch.
+    workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert re.search(r'^    branches: \[main, "\[0-9\]\+\.\[0-9\]\+\.x"\]$', workflow, re.MULTILINE)
 
 
 def slug(heading: str) -> str:
