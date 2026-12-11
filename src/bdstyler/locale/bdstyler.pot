@@ -7441,6 +7441,23 @@ msgstr ""
 
 #: bdstyler/models/validation.py
 #, python-brace-format
+msgid ""
+"Le premier chapitre de « {name} » ({time}) est à moins de deux images du "
+"début de la vidéo, où le disque commence toujours un chapitre : il n'en "
+"resterait qu'un, et les boutons de chapitre viseraient à côté. Placez-le à 0 "
+"ou retirez-le."
+msgstr ""
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"« {name} » a deux chapitres à moins de deux images l'un de l'autre ({first} "
+"et {second}) : le disque n'en garderait qu'un, et les boutons de chapitre "
+"viseraient à côté. Écartez-les ou retirez-en un."
+msgstr ""
+
+#: bdstyler/models/validation.py
+#, python-brace-format
 msgid "{where} : {message}"
 msgstr ""
 
