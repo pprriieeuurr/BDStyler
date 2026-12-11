@@ -1048,6 +1048,13 @@ msgid ""
 "L'image a changé pendant la gravure : elle s'arrête au secteur {sector}."
 msgstr ""
 
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
+"{failure} Le disque est gravé, mais il n'a pas pu être comparé à l'image : "
+"il n'a pas été vérifié."
+msgstr ""
+
 #: bdstyler/burn/engine.py bdstyler/burn/readback.py
 #, python-brace-format
 msgid "Le graveur « {drive} » ne répond pas : {detail}"
@@ -1232,7 +1239,18 @@ msgstr ""
 
 #: bdstyler/burn/readback.py
 #, python-brace-format
+msgid "L'image ne se lit plus au secteur {sector} : {detail}."
+msgstr ""
+
+#: bdstyler/burn/readback.py
+#, python-brace-format
 msgid "L'image « {path} » est vide."
+msgstr ""
+
+#: bdstyler/burn/readback.py
+#, python-brace-format
+msgid ""
+"L'image a changé pendant la vérification : elle s'arrête au secteur {sector}."
 msgstr ""
 
 #: bdstyler/burn/readback.py
@@ -1279,12 +1297,6 @@ msgstr ""
 
 #: bdstyler/burn/readback.py bdstyler/gui/burn_dialog.py
 msgid "Le disque du graveur est vierge : il n'y a rien à vérifier."
-msgstr ""
-
-#: bdstyler/burn/readback.py
-#, python-brace-format
-msgid ""
-"L'image a changé pendant la vérification : elle s'arrête au secteur {sector}."
 msgstr ""
 
 #: bdstyler/burn/readback.py
@@ -6372,6 +6384,10 @@ msgid "(menu principal)"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
+msgid "(aucun)"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
 msgid "(introuvable)"
 msgstr ""
 
@@ -6643,10 +6659,6 @@ msgstr ""
 
 #: bdstyler/gui/properties_panel.py
 msgid "Vignette"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
-msgid "(aucun)"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
