@@ -7,6 +7,36 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.0.1 — 2026-12-11
+
+The fixes of 1.1.0 and 1.1.1, for those who stay on 1.0: the 1.0 line receives the fixes of the later
+versions until 2027-01-10, one month after 1.1.0 ([SECURITY](SECURITY.md)). Nothing of what 1.1.0 and
+1.2.0 added is here. Compile again a disc whose movies bring their own PGS subtitles to get the fix;
+nothing else of what is written on a disc changes. **Not played by a player yet**: the fix makes these
+tracks the same, on the disc, as the ones BDStyler draws from a text, which both players of the trials
+show, but no player has played a disc of 1.0.1.
+
+### Fixed
+
+* **A PGS subtitle track taken from a video was not shown by a Panasonic DP-UB150**
+  ([issue 28](https://github.com/pprriieeuurr/BDStyler/issues/28)), which showed the subtitles that BDStyler
+  draws, on the same disc; an LG BD350 showed both. Such a track was copied straight from the video: from a
+  Matroska file, each subtitle reached the disc as one packet holding its composition, its palette and its
+  picture together, with no time at which to decode them. BDStyler now extracts the track and writes it
+  again the way it writes its own: the same pictures at the same instants, one segment per packet, each with
+  its decoding and display times. The writing of the disc reads the video once more for that, all its PGS
+  tracks at once ("Preparing the PGS subtitles of title…"). Fixed in 1.1.1.
+* **A PGS track taken from a video could carry a picture too large for one packet** (more than 64 KiB once
+  encoded), which ffmpeg then wrote with an "unbounded" length that a player may refuse: a known limit of
+  such tracks. These pictures are now split as the ones BDStyler draws are. Fixed in 1.1.1.
+* **Menu editor: moving an element with Ctrl pressed, when it was not selected, moved it on the screen but
+  did not keep the move**: the element went back to its place when the mouse was released. Fixed in 1.1.0.
+
+### Compatibility
+
+Projects are unchanged (schema 3): 1.0.1 opens what 1.0.0 saved, and 1.0.0 what 1.0.1 saved. A project
+saved by 1.1.0 or later is still refused ("more recent").
+
 ## 1.0.0 — 2026-12-09
 
 The first stable version. Its release candidates were tried on the LG BD350, where every test of the

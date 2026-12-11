@@ -9,12 +9,17 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 1.0.0, the first stable version.** The whole pipeline works and its output is read back by
-> independent software (libbluray, VLC), but **only one set-top player has tried it**, an LG BD350. On the
-> discs of the release candidate it passed every test of the qualification checklist but one: a menu with
+> **Version 1.0.1, of the 1.0 line**, which only receives the fixes of the later versions, until
+> 2027-01-10 ([SECURITY](SECURITY.md)): the
+> [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> The whole pipeline works and its output is read back by independent software (libbluray, VLC), but
+> **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150. On the discs of the
+> release candidate of 1.0.0, the LG passed every test of the qualification checklist but one: a menu with
 > music blacked the screen and lost the button chosen each time its music started again — fixed in 1.0.0,
-> not played there since ([QUALIFICATION §5](docs/QUALIFICATION.md)). **No compatibility is promised** with
-> other players: do not burn anything counting on it. Burning has been tried on Windows only, with one
+> which the Panasonic played without that fault and the LG has not played since. On a disc of 1.0.0, the
+> Panasonic passed the checklist but one line too: it did not show a PGS subtitle track taken from the
+> video — fixed in 1.0.1, not played there since ([QUALIFICATION §5](docs/QUALIFICATION.md)).
+> **No compatibility is promised** with other players: do not burn anything counting on it. Burning has been tried on Windows only, with one
 > drive. The applications for Windows, macOS and Linux have only been started by the CI (BDStyler was
 > tried from its sources, on Windows), and the project editor of the Android application has not run on a
 > phone yet. Please report what goes wrong.
@@ -69,7 +74,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
   until it lasts five minutes, as a player may black the screen for a moment each time it starts the
   music of a menu again. An **experimental** option: the one player tried plays such a menu, its buttons
   and the tracks that they choose; that the button chosen stays chosen when the music starts again is
-  fixed in 1.0.0 and has not been tried there yet.
+  fixed in 1.0.0, played without fault by a second player, and has not been tried on the first yet.
 * **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,
   ↻ to convert), chapters (typed in, automatic every N minutes, or taken from the file), choice, order and
   language of the audio tracks. An audio track chosen with a menu button plays in every title started
