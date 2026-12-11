@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import random
+import re
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from PySide6.QtGui import QColor, QImage
+from PySide6 import QtGui
+from PySide6.QtGui import QColor, QImage, QTextDocument
 from PySide6.QtWidgets import QApplication
 
-from bdstyler.gui.qt_utils import load_pixmap, picture_readable
+from bdstyler.gui.qt_utils import load_pixmap, picture_readable, plain_tooltip
 
 
 def save_picture(path: Path, image_format: str) -> bytes:
@@ -70,3 +72,31 @@ def test_as_the_menus_draw_it(qapp: QApplication, tmp_path: Path) -> None:
     fake.write_bytes(b"factice")
     for path in (good, cut, fake, tmp_path / "absente.png"):
         assert picture_readable(path) == (load_pixmap(path) is not None), path.name
+
+
+def shown(tooltip: str) -> list[str]:
+    """The lines that Qt shows for ``tooltip``, as it reads it."""
+    document = QTextDocument()
+    document.setHtml(tooltip)
+    return re.split("[\n\u2028]", document.toPlainText())
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        ["Film — analysé", "Vidéo : H.264 High@4.1"],
+        ["<b>Film</b> — analysé", "Vidéo : H.264"],
+        ["Film <1> — vidéo absente", "a & b", "l'un « ou » l'autre"],
+        ["<img src='x.png'>", "</qt><h1>Titre</h1>"],
+    ],
+)
+def test_a_tooltip_shows_its_lines_as_they_are_written(
+    qapp: QApplication, lines: list[str]
+) -> None:
+    tooltip = plain_tooltip(*lines)
+    assert QtGui.Qt.mightBeRichText(tooltip)  # said to be rich text: Qt need not guess
+    assert shown(tooltip) == lines
+
+
+def test_a_line_break_inside_a_line_of_a_tooltip_stays_one(qapp: QApplication) -> None:
+    assert shown(plain_tooltip("un\ndeux", "trois")) == ["un", "deux", "trois"]
