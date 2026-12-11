@@ -529,7 +529,12 @@ def prepare(
         render_assets(project, assessment.plan, assets_dir)
     except Exception as exc:  # Qt rendering: any error becomes a refusal to start
         _remove_temporary(assets_dir)
-        raise PipelineError([tr("rendu des menus impossible : {error}").format(error=exc)]) from exc
+        # An error without a message (``StopIteration``, ``AssertionError``…) is named by its
+        # type: the reason given to the user is never empty.
+        error = str(exc) or type(exc).__name__
+        raise PipelineError(
+            [tr("rendu des menus impossible : {error}").format(error=error)]
+        ) from exc
     return CompileJob(
         plan=assessment.plan,
         settings=settings,
