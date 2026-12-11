@@ -175,6 +175,25 @@ def _selected(menu: Menu, element_ids: Sequence[str]) -> list[MenuElement]:
     return [element for element in menu.elements if element.id in wanted]
 
 
+def _moved_together(rects: Sequence[Rect], offset: tuple[int, int], bounds: Rect) -> list[Rect]:
+    """``rects`` moved by ``offset`` as one block that stays inside ``bounds``.
+
+    The box that holds them all is what the frame stops: they all move by the same distance and
+    keep their layout. Kept inside one by one, those that reach the edge would stop while the
+    others go on, and the block would be crushed against the edge for good. Only a rectangle
+    that was outside the frame, or a block larger than the frame, is then brought back in on its
+    own.
+    """
+    if not rects:
+        return []
+    left, top = min(rect.x for rect in rects), min(rect.y for rect in rects)
+    right, bottom = max(rect.right for rect in rects), max(rect.bottom for rect in rects)
+    box = Rect(left, top, right - left, bottom - top)
+    target = box.moved(*offset).clamped_into(bounds)
+    shift = (target.x - box.x, target.y - box.y)
+    return [rect.moved(*shift).clamped_into(bounds) for rect in rects]
+
+
 def _copies(
     sources: Sequence[MenuElement], offset: tuple[int, int], bounds: Rect
 ) -> list[MenuElement]:
@@ -184,11 +203,12 @@ def _copies(
     are *not* copied are cleared so as not to create surprising cross links.
     """
     id_map = {source.id: new_id() for source in sources}
+    rects = _moved_together([source.rect for source in sources], offset, bounds)
     copies: list[MenuElement] = []
-    for source in sources:
+    for source, rect in zip(sources, rects, strict=True):
         clone = copy.deepcopy(source)
         clone.id = id_map[source.id]
-        clone.rect = source.rect.moved(*offset).clamped_into(bounds)
+        clone.rect = rect
         if isinstance(clone, Button):
             old = clone.navigation
             clone.navigation = Navigation(
@@ -252,7 +272,7 @@ def paste_elements(
     taken = {element.rect for element in menu.elements}
 
     def placed(shift: int) -> list[Rect]:
-        return [element.rect.moved(shift, shift).clamped_into(menu.bounds) for element in elements]
+        return _moved_together([element.rect for element in elements], (shift, shift), menu.bounds)
 
     shift, rects = 0, placed(0)
     while any(rect in taken for rect in rects):
@@ -346,15 +366,19 @@ def set_geometries(
 def nudge_elements(
     doc: ProjectDocument, menu_id: str, element_ids: Sequence[str], dx: int, dy: int
 ) -> int:
-    """Moves elements to the pixel, without leaving the frame; consecutive arrows on the same
-    element merge into a single undo step.
+    """Moves elements to the pixel, as one block that does not leave the frame
+    (:func:`_moved_together`); consecutive arrows on the same element merge into a single undo
+    step.
     """
     menu = doc.require_menu(menu_id)
-    rects: dict[str, Rect] = {}
+    moving: dict[str, Rect] = {}
     for element_id in element_ids:
         element = menu.get_element(element_id)
         if element is not None and not element.locked:
-            rects[element_id] = element.rect.moved(dx, dy).clamped_into(menu.bounds)
+            moving[element_id] = element.rect
+    rects = dict(
+        zip(moving, _moved_together(list(moving.values()), (dx, dy), menu.bounds), strict=True)
+    )
     return set_geometries(doc, menu_id, rects, text=tr("Déplacer"), mergeable=True)
 
 
