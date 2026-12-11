@@ -1685,7 +1685,7 @@ msgstr ""
 msgid "Ouverture par libbluray…"
 msgstr ""
 
-#: bdstyler/core/diagnosis.py
+#: bdstyler/core/diagnosis.py bdstyler/core/pipeline.py
 #, python-brace-format
 msgid "« {path} » est introuvable."
 msgstr ""
@@ -2968,6 +2968,11 @@ msgstr ""
 
 #: bdstyler/core/user_templates.py
 msgid "Ce projet utilise des fichiers qu'un modèle ne peut pas contenir."
+msgstr ""
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Un modèle ne peut pas contenir plus de {count} images et musiques."
 msgstr ""
 
 #: bdstyler/core/user_templates.py

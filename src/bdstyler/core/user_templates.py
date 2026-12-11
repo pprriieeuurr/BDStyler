@@ -289,6 +289,9 @@ def _replacing(path: Path) -> Iterator[Path]:
 def write_template(path: Path, project: Project, name: str, description: str = "") -> None:
     """Writes ``project``, as :func:`template_project` keeps it, as the template ``path``, with
     a copy of the pictures and musics of its menus; :class:`TemplateError`.
+
+    The template is written beside ``path`` and read back before it takes its place: when it
+    cannot be written, or would not be read, what ``path`` held stays as it was.
     """
     name = _checked_name(name)
     description = description.strip()[:MAX_DESCRIPTION]
@@ -324,13 +327,23 @@ def write_template(path: Path, project: Project, name: str, description: str = "
     _map_files(kept, entry)
     if any(not _ASSET.fullmatch(file.as_posix()) for file in project_paths(kept)):
         raise TemplateError(tr("Ce projet utilise des fichiers qu'un modèle ne peut pas contenir."))
+    if 1 + len(sources) > MAX_ENTRIES:  # with its JSON: what :func:`read_template` would refuse
+        raise TemplateError(
+            tr("Un modèle ne peut pas contenir plus de {count} images et musiques.").format(
+                count=MAX_ENTRIES - 1
+            )
+        )
     try:
-        with _replacing(path) as temporary, zipfile.ZipFile(temporary, "w") as archive:
-            archive.writestr(JSON_NAME, _json_of(kept, name, description), zipfile.ZIP_DEFLATED)
-            for inside, file in sources.items():
-                stored = inside.rpartition(".")[2] in _COMPRESSED
-                method = zipfile.ZIP_STORED if stored else zipfile.ZIP_DEFLATED
-                archive.write(file, inside, method)
+        with _replacing(path) as temporary:
+            with zipfile.ZipFile(temporary, "w") as archive:
+                archive.writestr(JSON_NAME, _json_of(kept, name, description), zipfile.ZIP_DEFLATED)
+                for inside, file in sources.items():
+                    stored = inside.rpartition(".")[2] in _COMPRESSED
+                    method = zipfile.ZIP_STORED if stored else zipfile.ZIP_DEFLATED
+                    archive.write(file, inside, method)
+            # Read back before it takes the place of ``path``: a template that would not be read
+            # (one of the limits of :func:`read_template`) must not replace one that is.
+            read_template(temporary)
     except OSError as exc:
         raise TemplateError(f"{path.name}\n\n{exc}") from exc
 

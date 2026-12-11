@@ -1861,7 +1861,7 @@ msgstr "«{path}» non è leggibile: {error}"
 msgid "Ouverture par libbluray…"
 msgstr "Apertura con libbluray…"
 
-#: bdstyler/core/diagnosis.py
+#: bdstyler/core/diagnosis.py bdstyler/core/pipeline.py
 #, python-brace-format
 msgid "« {path} » est introuvable."
 msgstr "«{path}» non trovato."
@@ -3210,6 +3210,11 @@ msgstr "Il modello è troppo grande."
 #: bdstyler/core/user_templates.py
 msgid "Ce projet utilise des fichiers qu'un modèle ne peut pas contenir."
 msgstr "Questo progetto usa file che un modello non può contenere."
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Un modèle ne peut pas contenir plus de {count} images et musiques."
+msgstr "Un modello non può contenere più di {count} immagini e musiche."
 
 #: bdstyler/core/user_templates.py
 #, python-brace-format
