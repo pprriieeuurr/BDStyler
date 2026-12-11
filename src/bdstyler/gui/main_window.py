@@ -409,6 +409,10 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         doc.menuRemoved.connect(self._discard_tab)
         doc.menuChanged.connect(self._on_menu_changed)
         doc.elementChanged.connect(self._props.on_element_changed)
+        # an element that comes or goes without the selection changing (an undo, a redo): the
+        # inspector still lists the buttons of the menu
+        doc.elementAdded.connect(self._props.on_elements_listed)
+        doc.elementRemoved.connect(self._props.on_elements_listed)
         doc.elementChanged.connect(self._on_arrangement_changed)  # Group, Ungroup
         doc.guidesChanged.connect(self._on_guides_changed)  # Clear the guides
         doc.menuChanged.connect(self._props.on_menu_changed)
@@ -416,6 +420,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         doc.titleRemoved.connect(self._title_panel.on_title_removed)
         for signal in (
             doc.titleAdded,
+            doc.titleRemoved,  # another title than the one shown: it leaves the ends of playback
             doc.menuAdded,
             doc.menuRemoved,
             doc.menuChanged,  # a renamed menu changes the label of the end-of-playback actions
@@ -511,7 +516,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
             view.customContextMenuRequested.connect(self._on_context_menu_requested)
             self._scenes[menu_id] = scene
             self._views[menu_id] = view
-            self._tabs.addTab(view, menu.name)
+            self._tabs.addTab(view, _tab_text(menu.name))
         self._tabs.setCurrentWidget(view)
         return view
 
@@ -547,7 +552,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         view, doc = self._views.get(menu_id), self._doc
         menu = doc.project.get_menu(menu_id) if doc is not None else None
         if view is not None and menu is not None:
-            self._tabs.setTabText(self._tabs.indexOf(view), menu.name)
+            self._tabs.setTabText(self._tabs.indexOf(view), _tab_text(menu.name))
 
     # ------------------------------------------------------------ synchronization
     def _sync_panels(self) -> None:
@@ -1085,6 +1090,8 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
             self.add_element(ElementKind.IMAGE, Path(chosen))
 
     def _on_files_dropped(self, paths: list[Path], position: QPointF) -> None:
+        if self._view_settings.simulation:
+            return  # the menu is being played: nothing is added to it, as with the commands
         for index, path in enumerate(paths):
             self.add_element(ElementKind.IMAGE, path, at=position + QPointF(30, 30) * index)
 
@@ -1339,7 +1346,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
 
     def set_main_menu(self, menu_id: str | None = None) -> None:
         target = self._menu_id_or_current(menu_id)
-        if target is not None:
+        if target is not None and target != self.document.project.top_menu_id:
             self.document.undo_stack.push(
                 SetFieldCommand.for_project(
                     self.document, "top_menu_id", target, tr("Menu principal")
@@ -1769,6 +1776,12 @@ def about_text() -> str:
         "aucune garantie."
     )
     return f"{description}<br><br>{licence}"
+
+
+def _tab_text(name: str) -> str:
+    """The text of the tab of a menu named ``name``: a tab reads "&" as the mark of an access
+    key, so "Films & bonus" would be shown as "Films _bonus"."""
+    return name.replace("&", "&&")
 
 
 def _undo_label(action: str) -> str:

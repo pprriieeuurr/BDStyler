@@ -160,3 +160,69 @@ class TestLookOfTheProject:
         bottoms = [picture.y + picture.height for picture in pictures]
         assert max(bottoms) - min(bottoms) <= 4  # the same bottom margin, outline aside
         assert normal == render(Block(2, lines("Texte"))).height  # the look of every earlier disc
+
+
+class TestReadFromTheRight:
+    """Arabic and Hebrew: the line was drawn word by word from the left, so its words were in
+    the reverse order of the one they are read in."""
+
+    SHORT, LONG = "אב", "גדהוזחטיכל"
+
+    @staticmethod
+    def words(picture: Picture) -> list[int]:
+        """Widths of the two words of a line, left then right: the widest run of columns
+        without white ink is the space between them."""
+        inked = [
+            any(
+                picture.rgba[(y * picture.width + x) * 4] > 128
+                and picture.rgba[(y * picture.width + x) * 4 + 3] > 128
+                for y in range(picture.height)
+            )
+            for x in range(picture.width)
+        ]
+        first, last = inked.index(True), len(inked) - 1 - inked[::-1].index(True)
+        gap, gap_start, start = 0, first, None
+        for x in range(first, last + 1):
+            if inked[x]:
+                start = None
+                continue
+            start = x if start is None else start
+            if x - start + 1 > gap:
+                gap, gap_start = x - start + 1, start
+        return [gap_start - first, last - (gap_start + gap) + 1]
+
+    def test_the_first_word_of_a_hebrew_line_is_at_the_right(self) -> None:
+        left, right = self.words(render(Block(2, lines(f"{self.SHORT} {self.LONG}"))))
+        assert left > 2 * right  # the long word, written second, is read second: at the left
+        left, right = self.words(render(Block(2, lines(f"{self.LONG} {self.SHORT}"))))
+        assert right > 2 * left
+
+    def test_a_line_read_from_the_left_is_drawn_as_before(self) -> None:
+        left, right = self.words(render(Block(2, lines("ab cdefghijkl"))))
+        assert right > 2 * left
+
+    @pytest.mark.parametrize(
+        ("written", "from_right", "seen"),
+        [
+            pytest.param("אב גדה", True, "גדה אב", id="two words"),
+            pytest.param("שנת 2024 הגיעה", True, "הגיעה 2024 שנת", id="a number among them"),
+            pytest.param(
+                "אני Hello World כן", True, "כן Hello World אני", id="latin words keep their order"
+            ),
+            pytest.param(
+                "He said שלום עולם today", False, "He said עולם שלום today", id="a quotation"
+            ),
+            pytest.param("Call דוד 123", False, "Call 123 דוד", id="a number after the quotation"),
+            pytest.param("Room 12 is free", False, "Room 12 is free", id="nothing from the right"),
+            pytest.param("12 אב", True, "אב 12", id="a number first"),
+        ],
+    )
+    def test_the_words_are_in_the_order_of_the_unicode_algorithm(
+        self, written: str, from_right: bool, seen: str
+    ) -> None:
+        from bdstyler.gui.subtitle_raster import _reads_from_right, _tokens, visual_order
+
+        tokens = _tokens(written)
+        expected = None if written == seen and not from_right else from_right
+        assert _reads_from_right(tokens) is expected
+        assert "".join(tokens[rank] for rank in visual_order(tokens, from_right)) == seen

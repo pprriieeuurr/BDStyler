@@ -86,6 +86,23 @@ def video_graph(stream: int, before: Sequence[str], fit: str, after: Sequence[st
     return f"[0:{stream}]{','.join([*before, fit, *after])}[v]"
 
 
+def square_pixels(frame: tuple[int, int]) -> str:
+    """The filter that gives a picture whose pixels are not square the shape it is shown with.
+
+    A 16:9 DVD is 720 × 576 pixels 64:45 wide, HDV 1440 × 1080 pixels 4:3 wide: the picture is
+    scaled, in one step, to the size its *display* aspect takes in a frame of ``frame`` pixels
+    (1920 × 1080, or 1280 × 720 for a 720 disc), with square pixels, so that the fit filter finds it
+    fitted and only pads it. Without it the fit keeps the shape of the pixel grid and declares its
+    pixels square. A picture with square pixels, or pixels of an unknown shape (``sar`` is then 1),
+    keeps its size: the filter does nothing.
+    """
+    width, height = frame
+    return (
+        f"scale=w='if(eq(sar,1),iw,min({width},max(2,2*round({height}*dar/2))))'"
+        f":h='if(eq(sar,1),ih,min({height},max(2,2*round({width}/dar/2))))',setsar=1"
+    )
+
+
 def picture_graph(
     stream: int,
     title: TitlePlan,

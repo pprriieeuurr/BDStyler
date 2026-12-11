@@ -13,6 +13,8 @@ from types import ModuleType
 import pytest
 
 from bdstyler.bdmv import compile_project
+from bdstyler.bdmv.bdmvkit_writer import _SUPPORTED_RATES
+from bdstyler.core.disc_choices import DISC_RATES
 from bdstyler.core.media_import import Analysis, disc_frame_rate
 from bdstyler.core.slots import empty_slots
 from bdstyler.core.video_format import rates_of
@@ -208,6 +210,15 @@ def test_a_disc_of_the_videos_of_a_phone_is_a_1080_disc_at_a_rate_it_can_have(
 def test_the_disc_frame_rate_is_the_one_of_the_core(films_disc: ModuleType) -> None:
     # moved to the core (the desktop suggests with it): the application keeps the name
     assert films_disc.disc_frame_rate is disc_frame_rate
+
+
+def test_every_frame_rate_offered_is_one_the_writer_accepts() -> None:
+    """The **Disc** tab of the editor lists the rates of the core and the quick disc chooses among
+    them: one that the writer refuses (24, up to 1.2.0) made a project that could not be
+    compiled."""
+    offered = {(rate.numerator, rate.denominator) for rate in DISC_RATES}
+    assert offered == _SUPPORTED_RATES
+    assert (FPS_24.numerator, FPS_24.denominator) not in offered
 
 
 def test_the_frame_rate_of_most_of_the_length_wins(films_disc: ModuleType) -> None:

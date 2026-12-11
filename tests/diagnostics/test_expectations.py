@@ -48,10 +48,29 @@ def test_stream_settings_and_a_lone_setting(sample_project: Project, sample_medi
 def test_every_kind_of_destination(sample_project: Project, sample_media: Path) -> None:
     plan = compile_project(sample_project)
     film = replace(plan.titles[0], end=Destination.to_chapter(1, 2))
-    plan = replace(plan, titles=(film, *plan.titles[1:]), first_play=STOP, top_menu=None)
+    plan = replace(plan, titles=(film, *plan.titles[1:]), first_play=STOP)
     expected = expectations_from_plan(plan)
     assert expected.titles[0].end == "chapter:1:2"
-    assert (expected.first_play, expected.top_menu) == ("stop", None)
+    assert (expected.first_play, expected.top_menu) == ("stop", "menu:m1")
+
+
+def test_without_a_menu_the_top_menu_key_plays_the_first_movie(
+    sample_project: Project, sample_media: Path
+) -> None:
+    """The plan of such a project names no menu for the key; the disc plays its first movie
+    (docs/advanced-guide/01-how-a-disc-is-built.md), and a judge that expected no jump found a
+    fault on every disc without a menu.
+    """
+    film, bonus = sample_project.titles
+    sample_project.menus.clear()
+    sample_project.top_menu_id = None
+    sample_project.first_play = Action(kind=ActionKind.JUMP_TITLE, title_id=bonus.id)
+    film.end_action = bonus.end_action = Action(kind=ActionKind.NONE)
+    plan = compile_project(sample_project)
+    assert plan.top_menu is None
+    expected = expectations_from_plan(plan)
+    assert (expected.menus, expected.first_play, expected.top_menu) == ((), "title:2", "title:1")
+    assert [title.end for title in expected.titles] == ["stop", "stop"]
 
 
 def test_menus_are_read_in_the_order_of_their_numbers(

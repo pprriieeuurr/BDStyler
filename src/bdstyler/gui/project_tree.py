@@ -19,6 +19,7 @@ from bdstyler.core.slots import empty_slots, is_slot
 from bdstyler.i18n import tr, trn
 
 from .document import ProjectDocument
+from .qt_utils import plain_tooltip
 
 _ROLE = Qt.ItemDataRole.UserRole
 
@@ -120,7 +121,7 @@ class ProjectTree(QTreeWidget):
             child = QTreeWidgetItem([f"{symbol} {title.name}{suffix}"])
             child.setData(0, _ROLE, ("title", title.id))
             report = describe_title(title, project.disc.frame_rate, project.disc.video_format)
-            child.setToolTip(0, "\n".join([f"{title.name} — {status}", *report]))
+            child.setToolTip(0, plain_tooltip(f"{title.name} — {status}", *report))
             if is_slot(title):
                 child.setFont(0, italic)
             titles_root.addChild(child)

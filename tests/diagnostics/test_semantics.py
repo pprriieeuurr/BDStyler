@@ -691,6 +691,64 @@ def test_a_destination_that_is_not_there_fails_without_a_crash() -> None:
     assert "title 2: PlayList None present" in found
 
 
+class TestDamagedFiles:
+    """What the reader makes of a damaged file that it can still read is a fault that the judge
+    names, not one that stops it.
+    """
+
+    def test_a_title_of_a_type_that_the_index_does_not_know(self) -> None:
+        """A zeroed entry of the index: neither HDMV nor BD-J, with no playback type nor
+        object.
+        """
+        disc = coherent_disc()
+        disc["index"]["titles"][1] = {"object_type": "?0", "access_type": 0}
+        assert judged(disc) == [
+            "title 2 (menu Main): 'interactive' playback",
+            "title 2: object -1 plays a PlayList",
+            "title 2: PlayList None present",
+        ]
+        disc = coherent_disc()
+        disc["index"]["titles"][0] = {"object_type": "?0", "access_type": 0}
+        assert "title 1 (Film): 'movie' playback" in judged(disc)
+
+    def test_a_movie_whose_playlist_has_no_item(self) -> None:
+        disc = coherent_disc()
+        disc["playlists"]["00001"]["items"] = []
+        assert judged(disc) == [
+            "title 1: PlayList 1 has no item",  # and no track for the subtitles that are kept
+            "menu Main / 'Play': subtitle track 1 kept by the movies (wrong in title 1)",
+        ]
+
+    def test_a_menu_whose_playlist_has_no_item(self) -> None:
+        disc = coherent_disc()
+        disc["playlists"]["00002"]["items"] = []
+        assert judged(disc) == ["title 2: PlayList 2 has no item"]
+
+    def test_a_menu_whose_composition_has_no_page(self) -> None:
+        disc = coherent_disc()
+        disc["streams"]["00002"]["ig"]["ics"]["pages"] = []
+        assert judged(disc) == ["menu Main: no page in its composition"]
+
+
+def test_a_disc_without_a_menu_whose_top_menu_key_plays_its_first_movie() -> None:
+    """What BDStyler writes for a project without a menu, and what its plan is read as."""
+    film = dataclasses.replace(EXPECTED.titles[0], end="stop")
+    expected = ExpectedDisc(titles=(film,), menus=(), first_play="title:1", top_menu="title:1")
+    disc = coherent_disc()
+    disc["index"]["titles"].pop()
+    disc["mobj"]["objects"] = [
+        {"commands": [*START, play_pl(1)]},
+        {"commands": [jump_title(1)]},
+        {"commands": [jump_title(1)]},
+    ]
+    disc["index"]["first_playback"]["movie_object"] = 1
+    disc["index"]["top_menu"]["movie_object"] = 2
+    for part in ("playlists", "clips", "streams"):
+        del disc[part]["00002"]
+    assert judged(disc, expected) == []
+    assert judged(disc, dataclasses.replace(expected, top_menu=None)) == ["Top Menu: no jump"]
+
+
 class TestFiles:
     """The checks that need no expectation: a disc made elsewhere can have them too."""
 

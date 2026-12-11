@@ -86,6 +86,14 @@ _MIN_TIMES = 30
 #: leave holes just below the last time: a stream never reorders more than 16 pictures (the
 #: deepest an H.264 or HEVC stream can ask for), so the holes are among the last 16 times.
 _REORDER = 16
+#: The latest chapter kept: ``99:59:59.999``, the last instant that a timecode of BDStyler names
+#: (``core.chapters.MAX_TIMECODE_MS``). A damaged file can give a chapter at any instant (the
+#: largest 64-bit number of microseconds, for one), and no video is that long.
+_MAX_CHAPTER_MS = 100 * 3_600_000 - 1
+#: From it on, a number of the answer is no quantity: a duration that long, in milliseconds, is
+#: more than the largest integer that a project file holds (2**53, ``models.serialization``), and
+#: the project saved with it could not be opened again. About 285,000 years, or 8 TiB.
+_QUANTITY_LIMIT = 2**53 // 1000
 
 
 class ProbeError(ToolError):
@@ -333,7 +341,7 @@ def _chapters(raw: Any) -> list[SourceChapter]:
         if not isinstance(entry, Mapping):
             continue
         start = _float(entry.get("start_time"))
-        if start is None or start < 0:
+        if start is None or start < 0 or round(start * 1000) > _MAX_CHAPTER_MS:
             continue
         chapters.append(
             SourceChapter(time_ms=round(start * 1000), title=_tags(entry).get("title", ""))
@@ -359,15 +367,16 @@ def _int(value: Any) -> int | None:
     if isinstance(value, bool):
         return None
     if isinstance(value, int):
-        return value
+        return value if abs(value) < _QUANTITY_LIMIT else None
     number = _float(value)
     return round(number) if number is not None else None
 
 
 def _float(value: Any) -> float | None:
     """A number of the answer, or ``None``: "N/A", a text that is no number, and the values
-    that are no quantity ("nan", "inf", a number too large for a float), which ffprobe can write
-    for a damaged file and which would otherwise be rounded — an error.
+    that are no quantity ("nan", "inf", a number too large for a float or for a project file:
+    :data:`_QUANTITY_LIMIT`), which ffprobe can write for a damaged file and which would
+    otherwise be rounded — an error — or kept, in a project that could not be opened again.
     """
     if isinstance(value, bool):
         return None
@@ -375,7 +384,9 @@ def _float(value: Any) -> float | None:
         number = float(value) if isinstance(value, (int, float, str)) else None
     except (ValueError, OverflowError):  # OverflowError: an integer of hundreds of digits
         return None
-    return number if number is not None and math.isfinite(number) else None
+    if number is None or not math.isfinite(number) or abs(number) >= _QUANTITY_LIMIT:
+        return None
+    return number
 
 
 def _flag(stream: Mapping[str, Any], name: str) -> bool:
@@ -460,7 +471,7 @@ def _stream_duration_ms(stream: Mapping[str, Any]) -> int | None:
         match = _TAG_DURATION.match(_tags(stream).get("duration", "").strip())
         if match is not None:
             hours, minutes, rest = match.groups()
-            seconds = int(hours) * 3600 + int(minutes) * 60 + float(rest)
+            seconds = _float(float(hours) * 3600 + int(minutes) * 60 + float(rest))
     return round(seconds * 1000) if seconds is not None and seconds > 0 else None
 
 

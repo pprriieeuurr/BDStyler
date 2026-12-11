@@ -1640,8 +1640,12 @@ class TestRealRebuild:
         done = subprocess.run(
             command, capture_output=True, text=True, check=True, encoding="utf-8", timeout=60
         )
+        # one line per graph gives the picture it was configured for; ffmpeg 9 adds a second one
+        # under the same name ("video frame properties congruent with link…"), not counted
         configured = [
-            line for line in done.stderr.splitlines() if line.startswith("[graph 0 input from")
+            line
+            for line in done.stderr.splitlines()
+            if line.startswith("[graph 0 input from") and " pixfmt:" in line
         ]
         assert len(configured) == 2, configured
 

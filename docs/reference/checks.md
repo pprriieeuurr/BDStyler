@@ -25,7 +25,9 @@ The checks of a finished disc (**Diagnose a disc…**, `bdstyler-cli inspect`) a
 | The video of title “*name*” cannot be found (*path*): reopen the project to look for it in a folder. | The video was moved, renamed or deleted, or its drive is not plugged in. Reopen the project: BDStyler offers to look for it in a folder. |
 | The designated main menu no longer exists. | **Set as main menu** on one of the menus. It can happen in a project file edited by hand. |
 | “*name*” has two chapters at the same time. | In the **Title** pane, delete one of them. |
-| A chapter of “*name*” goes past the end of the title. | Delete that chapter, or move it before the end. |
+| “*name*” has two chapters less than two pictures apart (*time* and *time*): the disc would keep only one, and the chapter buttons would go to the wrong place. Move them apart or remove one. | On the disc a chapter starts on a picture: two chapters on the same picture are one. Two pictures are 83 ms at 23.976 frames per second, 80 ms at 25 and 67 ms at 29.97. |
+| The first chapter of “*name*” (*time*) is less than two pictures after the start of the video, where the disc always starts a chapter: only one of the two would remain, and the chapter buttons would go to the wrong place. Put it at 0 or remove it. | The disc always has a chapter at the very start of a title, whether the project has one there or not. |
+| A chapter of “*name*” goes past the end of the title. | Delete that chapter, or move it before the end. A title whose duration is not known (0) is not checked here: the build checks it against the video itself. |
 | “*name*”: subtitle file “*path*” cannot be found. | Put the file back, or remove the track and add the file again from where it is now. |
 | “*name*”: stream *number* is not an audio track of the analyzed file. | The file has changed since it was analyzed: **Analyze again**, then choose its audio tracks again. |
 

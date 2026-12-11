@@ -22,11 +22,11 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QStyle, QStyleOptionComboBox
 
 from bdstyler import i18n
+from bdstyler.core.chapters import MAX_TIMECODE_MS
 from bdstyler.core.frames import FrameSource, extract_frame, frame_source, frame_time_ms
 from bdstyler.encoders.ffprobe import probe_media
 from bdstyler.gui import frame_loader
 from bdstyler.gui.chapter_editor import ChapterEditor
-from bdstyler.gui.chapter_slider import MAX_MS
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.frame_preview import PREVIEW_WIDTH, FramePreview, PreviewState
 from bdstyler.gui.title_panel import TitlePanel
@@ -577,8 +577,10 @@ class TestWithoutPicture:
         editor = make_panel(slot).chapters
         heard: list[int] = []
         editor.preview.timeChanged.connect(heard.append)
-        editor.time_input.setText("99999999999:00:00")  # a slot has no video to hold it to
-        assert heard == [MAX_MS] and editor.preview.time_ms == MAX_MS
+        editor.time_input.setText("99999999999:00:00")  # no timecode: the last is 99:59:59.999
+        assert heard == [] and editor.preview.time_ms == 0
+        editor.time_input.setText("99:59:59.999")  # a slot has no video to hold it to
+        assert heard == [MAX_TIMECODE_MS] and editor.preview.time_ms == MAX_TIMECODE_MS
 
     def test_a_failing_ffmpeg_leaves_the_chapters_to_be_placed(
         self, make_panel: MakePanel, film: Title, fake_frames: FakeFrames, pump: Pump

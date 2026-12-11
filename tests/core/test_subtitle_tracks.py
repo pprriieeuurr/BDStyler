@@ -49,6 +49,70 @@ class TestLanguages:
         assert guess_language(Path(name)) == code
 
     @pytest.mark.parametrize(
+        "name",
+        [
+            "La.Vie.en.Rose.srt",
+            "Le.Diner.de.Cons.srt",
+            "Jules.et.Jim.srt",
+            "Le.Pere.Noel.est.une.ordure.srt",
+            "Life.Is.Beautiful.1997.srt",
+            "Star.Wars.Episode.VI.Return.of.the.Jedi.srt",
+            "Harry.Potter.Pt.1.srt",
+            "Stephen.Kings.It.2017.1080p.srt",
+            "Tout-en-un.srt",
+            "Vol-de-nuit.srt",
+            "Film.fr.2019.srt",  # the language is the last word, or it is not read
+        ],
+    )
+    def test_a_word_of_the_title_is_no_language(self, name: str) -> None:
+        assert guess_language(Path(name)) == "und"
+
+    @pytest.mark.parametrize(
+        ("name", "code"),
+        [
+            ("Film.en.hi.srt", "eng"),  # for the hearing impaired, not in Hindi
+            ("Movie (2020).en.hi.srt", "eng"),
+            ("Movie.2020.1080p.BluRay.en.HI.srt", "eng"),
+            ("Film.eng.forced.srt", "eng"),
+            ("Film.fr.SDH.srt", "fre"),
+            ("Film.de.cc.default.srt", "ger"),
+            ("Film_es_full.srt", "spa"),
+            ("Film.hi.srt", "hin"),  # no language before it: Hindi
+            ("Film.hi.forced.srt", "hin"),
+            ("Film.forced.srt", "und"),
+            ("La.Vie.en.Rose.forced.srt", "und"),
+            ("forced.srt", "und"),
+        ],
+    )
+    def test_what_may_follow_the_language_is_passed_over(self, name: str, code: str) -> None:
+        assert guess_language(Path(name)) == code
+
+    @pytest.mark.parametrize(
+        ("name", "code"),
+        [
+            ("Film.pt-BR.srt", "por"),
+            ("Film.pt_br.srt", "por"),
+            ("Film.es-419.srt", "spa"),
+            ("Film.zh-Hant.forced.srt", "chi"),
+            ("Film.en-US.sdh.srt", "eng"),
+            ("Film.fr-CA.srt", "fre"),  # the French of Canada, not Catalan
+            ("Film.es-AR.forced.srt", "spa"),  # nor Arabic
+            ("Film.French-CA.srt", "fre"),
+            ("Film.xx-BR.srt", "und"),
+            ("Mon-film-en-fr.srt", "fre"),  # no tag there: words that hyphens separate
+        ],
+    )
+    def test_the_region_of_a_language_tag_is_passed_over(self, name: str, code: str) -> None:
+        assert guess_language(Path(name)) == code
+
+    @pytest.mark.parametrize(
+        ("name", "code"),
+        [("Film_en.srt", "eng"), ("film-fr.srt", "fre"), ("Film [Deutsch].srt", "ger")],
+    )
+    def test_whatever_separates_the_words(self, name: str, code: str) -> None:
+        assert guess_language(Path(name)) == code
+
+    @pytest.mark.parametrize(
         ("text", "code"),
         [("fr", "fre"), (" ENG ", "eng"), ("deu", "ger"), ("und", "und"), ("xx", None), ("", None)],
     )

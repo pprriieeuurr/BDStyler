@@ -439,31 +439,45 @@ class MenuScene(QGraphicsScene):
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         super().mousePressEvent(event)
         if event.button() == Qt.MouseButton.LeftButton and not self.simulation:
-            # the selection and the element grabbed: a Ctrl press on one that is not selected
-            # yet selects it at the first move, and it is dragged with the others
-            held = self._selected_items()
-            grabbed = self._grabbed()
-            if grabbed is not None and grabbed not in held:
-                held.append(grabbed)
+            held = self._held()
             self._press_positions = {item.element_id: QPointF(item.pos()) for item in held}
-            self._drag = self._begin_drag(event.scenePos())
+            self._drag = self._begin_drag(event.scenePos(), held)
 
     def _grabbed(self) -> ElementItem | None:
         """The element that has the mouse (not one of its handles)."""
         grabber = self.mouseGrabberItem()
         return grabber if isinstance(grabber, ElementItem) else None
 
-    def _begin_drag(self, press: QPointF) -> DragSession | None:
+    def _held(self) -> list[ElementItem]:
+        """The elements that a drag from this press takes along: the selection and the element
+        grabbed. A Ctrl press on an element that is not selected yet selects it at the first
+        move only, and its group then joins the selection with it: both are held from the press,
+        or they would have no place to start from.
+        """
+        held = self._selected_items()
+        grabbed = self._grabbed()
+        if grabbed is None or grabbed in held:
+            return held
+        held.append(grabbed)
+        menu = self.menu()
+        if menu is None:
+            return held
+        now = {item.element_id for item in held}
+        for element_id in selection_with_groups(menu.elements, self._chosen, now) - now:
+            item = self._items.get(element_id)
+            if item is not None and item.isVisible():  # a hidden member is not selected
+                held.append(item)
+        return held
+
+    def _begin_drag(self, press: QPointF, held: Iterable[ElementItem]) -> DragSession | None:
         """The drag that a press on an element starts: of that element and of the movable ones
-        of the selection, which Qt moves with it. A handle, or a locked element, starts none.
+        among ``held``, which Qt moves with it. A handle, or a locked element, starts none.
         """
         grabber = self._grabbed()
         movable = QGraphicsItem.GraphicsItemFlag.ItemIsMovable
         if grabber is None or not grabber.flags() & movable:
             return None
-        movers = {
-            item.element_id: item for item in self._selected_items() if item.flags() & movable
-        }
+        movers = {item.element_id: item for item in held if item.flags() & movable}
         movers[grabber.element_id] = grabber
         starts = {element_id: item.scene_rect() for element_id, item in movers.items()}
         return DragSession(starts, press, self.snapper(movers))
@@ -483,6 +497,13 @@ class MenuScene(QGraphicsScene):
         finally:
             self._toggling = False
         if left:
+            if self._drag is not None:
+                # every element of the drag ends where the drag puts it. Qt moves the ones that
+                # are selected when the mouse moves: the group of an element grabbed with Ctrl
+                # joins the selection at the first move, and is moved from the second one only
+                for item in self._items.values():
+                    if item.element_id in self._drag:
+                        item.setPos(self._drag.position(item.element_id))
             self._drag = None
             self.set_hit_lines(())
         if not left or not self._press_positions:

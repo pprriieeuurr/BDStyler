@@ -317,6 +317,21 @@ class TestMenusAndTabs:
         assert len(window.open_menu_ids()) == 1
         assert len(window.document.project.menus) == 3  # main + Chapitres + new
 
+    def test_the_tab_of_a_menu_shows_the_ampersand_of_its_name(self, window: MainWindow) -> None:
+        """A tab takes "&" for the mark of an access key: "Films & bonus" lost its "&", and
+        Alt+Space (the "key" it had made) went to that tab."""
+        from PySide6.QtGui import QKeySequence
+
+        menu = window.document.project.menus[0]
+        window.document.apply_menu_field(menu.id, "name", "Films & bonus")
+        assert window._tabs.tabText(0) == "Films && bonus"  # "&&" is how a tab writes "&"
+        assert QKeySequence.mnemonic(window._tabs.tabText(0)).isEmpty()
+        other = window.document.project.menus[1]  # not open yet: its tab is made with its name
+        window.document.apply_menu_field(other.id, "name", "R&D")
+        view = window.open_menu(other.id)
+        assert view is not None
+        assert window._tabs.tabText(window._tabs.indexOf(view)) == "R&&D"
+
     def test_renaming_updates_tab_and_tree(self, window: MainWindow) -> None:
         menu = window.document.project.menus[0]
         window.document.apply_menu_field(menu.id, "name", "Accueil")
@@ -928,6 +943,37 @@ class TestActionsEditor:
             qapp, sample_project, [Action(kind=ActionKind.JUMP_TITLE, title_id="disparu")]
         )
         assert editor._target.currentText() == "(introuvable)"
+
+    def test_choosing_the_same_kind_again_changes_nothing(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        """Clicking in the list of kinds the entry it already shows used to make a new action of
+        that kind: the title chosen went back to the first one, the chapter to 1, and an undo
+        step said so."""
+        second = sample_project.titles[-1].id
+        action = Action(kind=ActionKind.PLAY_CHAPTER, title_id=second, chapter_number=3)
+        editor = self.make(qapp, sample_project, [action])
+        emitted: list[list[Action]] = []
+        editor.changed.connect(emitted.append)
+        editor._kind.activated.emit(editor._kind.currentIndex())
+        assert emitted == []
+        assert editor.current_actions() == [action]
+        assert editor._number.value() == 3
+
+    def test_an_action_without_a_title_does_not_show_the_first_title(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        """An action made while the project had no title has none; the form showed the first
+        title of the project, as if the button went there."""
+        editor = self.make(qapp, sample_project, [Action(kind=ActionKind.JUMP_TITLE)])
+        assert editor._target.currentText() == "(aucun)"
+        emitted: list[list[Action]] = []
+        editor.changed.connect(emitted.append)
+        editor._target.activated.emit(1)  # the first title, chosen for good
+        assert emitted[-1][0].title_id == sample_project.titles[0].id
+        editor.set_data(emitted[-1], sample_project)  # what the inspector does with a change
+        assert editor._target.currentText() == sample_project.titles[0].name
+        assert editor._target.findText("(aucun)") == -1
 
 
 def _line_edit():  # type: ignore[no-untyped-def]

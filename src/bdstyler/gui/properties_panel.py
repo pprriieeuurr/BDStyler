@@ -341,6 +341,8 @@ class ActionsEditor(QWidget):
             self._target_label.setText(tr("Titre"))
             options = [(t.id, t.name) for t in project.titles]
             current = action.title_id
+            if current is None:  # an action made when the project had no title: say so
+                options.insert(0, (None, tr("(aucun)")))
         if current is not None and all(value != current for value, _ in options):
             options.append((current, tr("(introuvable)")))  # broken reference: show it
         self._target.set_options(options)
@@ -411,7 +413,10 @@ class ActionsEditor(QWidget):
         row = self._list.currentRow()
         if self._loading or not 0 <= row < len(self._actions):
             return
-        self._actions[row] = self._default_action(self._kind.value_at(index))
+        kind = self._kind.value_at(index)
+        if kind is self._actions[row].kind:
+            return  # the same entry chosen again: the action keeps its target and its number
+        self._actions[row] = self._default_action(kind)
         self._refresh_list(select=row)
         self._emit()
 
@@ -504,6 +509,12 @@ class PropertiesPanel(QScrollArea):
         elif not self._pushing and menu_id == self._menu_id and self._doc is not None:
             self._refresh_menu_lists()
 
+    def on_elements_listed(self, menu_id: str, _element_id: str = "") -> None:
+        """An element joined or left the menu while the form stays (an undo, a redo, a change
+        from the layers): the lists of buttons and the count of the form follow."""
+        if not self._pushing and menu_id == self._menu_id and self._doc is not None:
+            self._refresh_menu_lists()
+
     def on_menu_changed(self, menu_id: str) -> None:
         if self._pushing or menu_id != self._menu_id:
             return
@@ -524,7 +535,9 @@ class PropertiesPanel(QScrollArea):
                 self._primary_field.selectAll()
 
     def _refresh_menu_lists(self) -> None:
-        if self._ids and self._element() is not None:
+        if not self._ids:  # menu form: its default button and its count are read when built
+            self.set_context(self._doc, self._menu_id, [])
+        elif self._element() is not None:
             self.refresh()  # the labels of other buttons appear in the neighbors
 
     # ------------------------------------------------------------------- access
@@ -566,6 +579,8 @@ class PropertiesPanel(QScrollArea):
 
     def _push(self, command: SetFieldCommand) -> None:
         assert self._doc is not None
+        if command.changes_nothing:
+            return  # the entry a list already shows, chosen again: not an undo step
         self._pushing = True
         try:
             self._doc.undo_stack.push(command)
@@ -578,6 +593,10 @@ class PropertiesPanel(QScrollArea):
             item = self._layout.takeAt(0)
             widget = item.widget() if item is not None else None
             if widget is not None:
+                # Hidden first: a form replaced in the turn of the event loop that built it (an
+                # element added, then selected) still has its "show" to come, and would be shown
+                # without a parent — as a window of its own — until it is deleted.
+                widget.hide()
                 widget.setParent(None)
                 widget.deleteLater()
         self._refreshers.clear()

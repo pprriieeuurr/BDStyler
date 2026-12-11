@@ -22,10 +22,13 @@ Step 2 does not call ``bdmvkit.encode.encode_clip`` (a blocking ``subprocess.run
 progress): :func:`_clip_command` builds **the same command** — same filters, x264 settings and
 PIDs, from the functions of ``bdmvkit.encode``; a test checks this on the pinned version —
 and :func:`~bdstyler.encoders.ffmpeg.run_ffmpeg` runs it: real progress for each movie and
-immediate stop of ffmpeg on cancellation. Only intended differences: the streams are designated
+immediate stop of ffmpeg on cancellation. Intended differences: the streams are designated
 by their absolute index (``0:2``, the one from the analysis) and not by their rank (``0:a:1``),
-which rules out cover images; and the filters that the plan asks for before the fit filter, the
-deinterlacer of an interlaced source (:mod:`bdstyler.bdmv.video_chain`).
+which rules out cover images; the filters that the plan asks for before the fit filter, the
+deinterlacer of an interlaced source (:mod:`bdstyler.bdmv.video_chain`); and a picture whose
+pixels are not square (a copy of a DVD, HDV), first given the shape it is shown with
+(:data:`_SQUARE_PIXELS`), which ``fit_filter`` alone does not do: it fits the pixels it counts,
+then declares them square.
 
 Encoding of the movies (``DiscPlan.video_quality``): the standard one is bdmvkit's, at constant
 quality (CRF 19); "high" lowers the CRF to 17 and changes nothing else (preset, x264 Blu-ray
@@ -117,7 +120,7 @@ from bdstyler.bdmv.plan import (
     TitlePlan,
 )
 from bdstyler.bdmv.stream_memory import remembered_streams
-from bdstyler.bdmv.video_chain import coding_args, picture_graph
+from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
 from bdstyler.bdmv.video_copy import VideoCopyError, align_chapters, copy_problems, scan_video
 from bdstyler.encoders.ffmpeg import FfmpegError, pgs_extraction_command, run_ffmpeg
 from bdstyler.encoders.ffprobe import ProbeError, probe_media
@@ -182,6 +185,15 @@ _COPY_COST = 0.1
 _COPY_MUX_SHARE = 0.5
 #: Smallest move of a chapter worth a word to the user (s).
 _SHIFT_NOTED = 0.001
+#: Filter put before ``encode.fit_filter``: a picture whose pixels are not square (a 16:9 DVD is
+#: 720 × 576 pixels 64:45 wide, HDV 1440 × 1080 pixels 4:3 wide) is scaled, in one step, to the
+#: size its *display* aspect takes in the frame, with square pixels; ``fit_filter`` then finds it
+#: fitted and only pads it. Without it, the fit keeps the shape of the pixel grid and declares
+#: its pixels square: a 16:9 DVD filled 1350 × 1080 of the frame. A picture with square pixels,
+#: or pixels of an unknown shape (``sar`` is then 1), keeps its size: the filter does nothing.
+#: This one is for the 1920 × 1080 frame; a 720 disc has its own in the frame of 1280 × 720
+#: (:func:`~bdstyler.bdmv.video_chain.square_pixels`, which makes both).
+_SQUARE_PIXELS = square_pixels((1920, 1080))
 #: Silence source: track requested for a file without sound (as ``encode_clip`` does).
 _SILENCE = ("-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000")
 _DRAFT_WARNING = tr_noop(
@@ -288,7 +300,9 @@ def _clip_command(
 
     The picture is fitted to the 1920×1080 frame (1280×720 for a 720 disc, EXPERIMENTAL: its fit
     and its x264 settings come from :mod:`bdstyler.bdmv.disc_720`, ``bdmvkit.encode`` having only
-    the 1080 ones), after the filters that the plan asks for
+    the 1080 ones), by its display aspect when its pixels are not square
+    (:func:`~bdstyler.bdmv.video_chain.square_pixels`, which bdmvkit does not have), after the
+    filters that the plan asks for
     (:func:`~bdstyler.bdmv.video_chain.picture_graph`: the deinterlacer, which must come first;
     the pictures woven into fields, which come last);
     the encoded audio is padded with silence so that the video alone decides the end (``-t``:
@@ -304,7 +318,16 @@ def _clip_command(
     """
     title = job.title
     hd_720 = video_format is VideoFormat.HD_720
-    fit = partial(disc_720.fit_filter, formats) if hd_720 else encode.fit_filter
+    fitted = partial(disc_720.fit_filter, formats) if hd_720 else encode.fit_filter
+    if hd_720:
+        width, height = formats.FRAMES[disc_720.VIDEO]
+        square = square_pixels((width, height))
+    else:
+        square = _SQUARE_PIXELS
+
+    def fit(rate: tuple[int, int]) -> str:
+        return f"{square},{fitted(rate)}"
+
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(title.source)]
     graph = [] if job.copy else [picture_graph(job.video_stream, title, fps, fit)]
     sound: list[str] = []

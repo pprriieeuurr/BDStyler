@@ -114,7 +114,7 @@ from .burn import Burner
 from .burn_dialog import BurnDialog
 from .disc_combos import FormatChoice, RateChoice, option_combo
 from .menu_raster import render_menu_assets
-from .qt_utils import picture_readable, tone
+from .qt_utils import picture_readable, plain_tooltip, tone
 from .subtitle_raster import render_screen
 
 __all__ = [
@@ -578,7 +578,7 @@ class CompileDialog(QDialog):
 
     def _add_check(self, symbol: str, text: str, color: str | None) -> None:
         item = QListWidgetItem(f"{symbol}  {text}")
-        item.setToolTip(text)
+        item.setToolTip(plain_tooltip(text))
         if color is not None:
             item.setForeground(QBrush(QColor(color)))
         self.checks_list.addItem(item)

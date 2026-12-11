@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import os
 from pathlib import Path
 
@@ -77,6 +78,17 @@ def tone(kind: str) -> str:
     background)."""
     dark = QGuiApplication.palette().window().color().lightness() < 128
     return TONES[kind][int(dark)]
+
+
+def plain_tooltip(*lines: str) -> str:
+    """A tooltip that shows ``lines`` as they are written.
+
+    Qt guesses whether a tooltip is rich text, and a line that holds the name of a title, of a
+    menu or of a file may look like it: "<b>Film</b>" was shown in bold and "Film <1>" lost its
+    end. Everything is escaped, and said to be rich text.
+    """
+    escaped = (html.escape(line, quote=False).replace("\n", "<br>") for line in lines)
+    return f"<qt>{'<br>'.join(escaped)}</qt>"
 
 
 def to_qcolor(value: str) -> QColor:

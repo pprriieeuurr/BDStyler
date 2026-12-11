@@ -38,7 +38,16 @@ from bdstyler.models import (
 from bdstyler.tasks import UnsupportedPlanError
 
 from . import disc_720_support
-from .clip_support import FPS, FPS_720, command_for, fit_filter, graph_of, x264_params
+from .clip_support import (
+    FPS,
+    FPS_720,
+    SQUARE_720,
+    SQUARE_1080,
+    command_for,
+    fit_filter,
+    graph_of,
+    x264_params,
+)
 from .writer_support import FakeDisc, Prepared, disc_720_of, media, option
 
 HD_720 = VideoFormat.HD_720
@@ -178,7 +187,8 @@ class TestTheClipCommand720:
             "pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,"
             f"fps={fps[0]}/{fps[1]}"
         )
-        assert graph == f"[0:0]{fit}[v];[0:1]apad[a0]"
+        # the picture whose pixels are not square is given its shape in the 1280×720 frame first
+        assert graph == f"[0:0]{SQUARE_720},{fit}[v];[0:1]apad[a0]"
         assert "1920" not in graph and "1080" not in graph
 
     @pytest.mark.parametrize("rate", FPS_720)
@@ -223,7 +233,7 @@ class TestTheClipCommand720:
     def test_the_deinterlacer_comes_first_for_an_interlaced_source(self) -> None:
         fps = FPS_720["50"]
         graph = graph_of(command_for(deinterlace=True, fps=fps, video_format=HD_720))
-        assert graph.startswith(f"[0:0]{DEINTERLACE_FILTER},scale=1280:720:")
+        assert graph.startswith(f"[0:0]{DEINTERLACE_FILTER},{SQUARE_720},scale=1280:720:")
         assert "fps=50/1[v]" in graph
 
     def test_the_choice_of_the_pictures_comes_before_the_fit(self) -> None:
@@ -306,8 +316,9 @@ class TestThousandEightyUnchanged:
 
     def test_the_command_of_a_1080_clip_is_the_one_it_always_was(self) -> None:
         command = command_for(fps=FPS["25"])
+        # since release 1.2.1 the picture whose pixels are not square is shaped first
         graph = (
-            "[0:0]scale=1920:1080:force_original_aspect_ratio=decrease,"
+            f"[0:0]{SQUARE_1080},scale=1920:1080:force_original_aspect_ratio=decrease,"
             "pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=25/1[v];[0:1]apad[a0]"
         )
         assert graph_of(command) == graph

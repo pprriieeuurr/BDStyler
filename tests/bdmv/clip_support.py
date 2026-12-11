@@ -15,6 +15,17 @@ from bdstyler.bdmv.plan import TitlePlan
 from bdstyler.models import FieldOrder, VideoFormat
 
 FPS = {"23.976": (24000, 1001), "25": (25, 1), "29.97": (30000, 1001)}
+#: The filter that gives a picture whose pixels are not square the shape it is shown with, put
+#: before the fit (release 1.2.1), in the frame of a 1080 disc and in the one of a 720 disc. Spelled
+#: out here, not made by ``bdstyler.bdmv.video_chain.square_pixels``, which it checks.
+SQUARE_1080 = (
+    "scale=w='if(eq(sar,1),iw,min(1920,max(2,2*round(1080*dar/2))))'"
+    ":h='if(eq(sar,1),ih,min(1080,max(2,2*round(1920/dar/2))))',setsar=1"
+)
+SQUARE_720 = (
+    "scale=w='if(eq(sar,1),iw,min(1280,max(2,2*round(720*dar/2))))'"
+    ":h='if(eq(sar,1),ih,min(720,max(2,2*round(1280/dar/2))))',setsar=1"
+)
 #: The rates of a 720 disc: 25 and 29.97 are written at twice their rate there.
 FPS_720 = {"23.976": (24000, 1001), "50": (50, 1), "59.94": (60000, 1001)}
 
@@ -75,8 +86,10 @@ def graph_of(command: list[str]) -> str:
 
 
 def fit_filter(fps: tuple[int, int]) -> str:
+    """What a 1080 clip puts after the filters of the plan: the square pixels, then the fit of
+    ``bdmvkit.encode``."""
     encode: Any = pytest.importorskip("bdmvkit.encode")
-    return str(encode.fit_filter(fps))
+    return f"{SQUARE_1080},{encode.fit_filter(fps)}"
 
 
 def x264_params(command: list[str]) -> str:

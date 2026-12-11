@@ -105,7 +105,7 @@ class TestValidate:
             ("50", "50"),
             ("59.94", "59.94"),
             ("60000/1001", "59.94"),
-            ("1e-3", "0.001"),
+            ("5e-3", "0.005"),  # slow, yet the chapters of the project stay two pictures apart
         ],
     )
     def test_a_rate_that_the_writer_refuses_is_refused_with_its_sentence(

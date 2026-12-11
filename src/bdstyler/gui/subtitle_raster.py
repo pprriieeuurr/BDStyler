@@ -22,11 +22,16 @@ Layout: each line is centered (or aligned left or right, depending on ``{\\anN}`
 too long for the safe area is split between two words; the bottom blocks rest on the bottom
 margin, the top ones on the top margin. Plain text uses the regular face of the font, ``<b>``
 its bold face.
+
+A line is drawn word by word, so the words are put in the order in which they are read on
+screen (:func:`visual_order`): from the right for Arabic or Hebrew, the Latin words and the
+numbers among them from the left. Qt shapes and orders the letters inside each word.
 """
 
 from __future__ import annotations
 
 import math
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -46,7 +51,7 @@ from bdstyler.subtitles import Block, Line, Picture, Span, SubtitleStyle
 
 from .qt_utils import RASTER_FORMAT
 
-__all__ = ["RasterError", "render_screen"]
+__all__ = ["RasterError", "render_screen", "visual_order"]
 
 #: Fonts tried in order when the style does not impose one (all sans serif).
 _FAMILIES = ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans", "Segoe UI"]
@@ -197,7 +202,83 @@ def _wrapped(line: Line, style: SubtitleStyle, max_width: float) -> list[list[_P
     for row in rows:
         while row and row[-1].text.isspace():
             row.pop()
-    return [row for row in rows if row]
+    from_right = _reads_from_right([word.text for word in words])
+    if from_right is None:
+        return [row for row in rows if row]  # no word is read from the right: as written
+    return [
+        [row[index] for index in visual_order([piece.text for piece in row], from_right)]
+        for row in rows
+        if row
+    ]
+
+
+def _direction(token: str) -> str:
+    """How a word takes part in the order of its line: ``"R"`` read from the right (Arabic,
+    Hebrew), ``"L"`` from the left, ``"N"`` a number, ``""`` neither (spaces, punctuation).
+    """
+    classes = {unicodedata.bidirectional(char) for char in token}
+    if classes & {"R", "AL"}:
+        return "R"
+    if "L" in classes:
+        return "L"
+    return "N" if classes & {"EN", "AN"} else ""
+
+
+def _reads_from_right(tokens: Sequence[str]) -> bool | None:
+    """Whether the line is read from the right: its first word that has a direction says so.
+    ``None`` when no word of it is read from the right, the case of nearly every line.
+    """
+    directions = [direction for direction in map(_direction, tokens) if direction in ("L", "R")]
+    if "R" not in directions:
+        return None
+    return directions[0] == "R"
+
+
+def visual_order(tokens: Sequence[str], from_right: bool) -> list[int]:
+    """The ranks of ``tokens`` (the words and the spaces of a row, as they are written) from
+    the left of the screen to the right, for a line read ``from_right`` or not.
+
+    This is the Unicode bidirectional algorithm, word by word: a word has the direction of its
+    letters; a number among words read from the right stays written from the left; spaces and
+    punctuation between two words of the same direction go with them, otherwise with the line.
+    """
+    base = "R" if from_right else "L"
+    kinds = [_direction(token) for token in tokens]
+    # a number is a number after a word read from the right; after one read from the left, or
+    # at the start of a line read from the left, it is one more word read from the left
+    strong = base
+    for index, kind in enumerate(kinds):
+        if kind in ("L", "R"):
+            strong = kind
+        elif kind == "N" and strong == "L":
+            kinds[index] = "L"
+    # what has no direction takes that of its two neighbors when they agree (a number counts
+    # as read from the right here), else that of the line
+    resolved = list(kinds)
+    for index, kind in enumerate(kinds):
+        if kind:
+            continue
+        before = next((k for k in reversed(kinds[:index]) if k), base)
+        after = next((k for k in kinds[index + 1 :] if k), base)
+        sides = {"R" if side == "N" else side for side in (before, after)}
+        resolved[index] = sides.pop() if len(sides) == 1 else base
+    if from_right:
+        levels = [1 if kind == "R" else 2 for kind in resolved]
+    else:
+        levels = [{"L": 0, "R": 1, "N": 2}[kind] for kind in resolved]
+    order = list(range(len(tokens)))
+    for level in range(max(levels, default=0), 0, -1):
+        start = 0
+        while start < len(order):
+            if levels[order[start]] < level:
+                start += 1
+                continue
+            end = start
+            while end < len(order) and levels[order[end]] >= level:
+                end += 1
+            order[start:end] = reversed(order[start:end])
+            start = end
+    return order
 
 
 def _tokens(text: str) -> list[str]:

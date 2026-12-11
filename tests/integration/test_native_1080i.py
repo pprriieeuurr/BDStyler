@@ -133,8 +133,8 @@ class TestTheDisc:
         )
         clips = [check for check in checks if check.text.startswith("clip ")]
         assert len(clips) >= 15 and all(check.ok for check in clips), semantics.failures(checks)
-        # the disc has no menu: the one thing it cannot pass is the jump to the top menu
-        assert semantics.failures(checks) == ["Top Menu: no jump"]
+        # the disc has no menu: its Top Menu key plays the first movie, which is not a fault
+        assert semantics.failures(checks) == []
 
 
 class TestACopyStillRefusesThem:

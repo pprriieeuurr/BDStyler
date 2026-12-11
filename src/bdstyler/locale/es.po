@@ -1511,6 +1511,15 @@ msgid ""
 msgstr ""
 "La imagen ha cambiado durante la grabación: termina en el sector {sector}."
 
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
+"{failure} Le disque est gravé, mais il n'a pas pu être comparé à l'image : "
+"il n'a pas été vérifié."
+msgstr ""
+"{failure} El disco está grabado, pero no se pudo comparar con la imagen: no "
+"se ha comprobado."
+
 #: bdstyler/burn/engine.py bdstyler/burn/readback.py
 #, python-brace-format
 msgid "Le graveur « {drive} » ne répond pas : {detail}"
@@ -1715,8 +1724,20 @@ msgstr "Grabación con hdiutil…"
 
 #: bdstyler/burn/readback.py
 #, python-brace-format
+msgid "L'image ne se lit plus au secteur {sector} : {detail}."
+msgstr "La imagen ya no se puede leer en el sector {sector}: {detail}."
+
+#: bdstyler/burn/readback.py
+#, python-brace-format
 msgid "L'image « {path} » est vide."
 msgstr "La imagen «{path}» está vacía."
+
+#: bdstyler/burn/readback.py
+#, python-brace-format
+msgid ""
+"L'image a changé pendant la vérification : elle s'arrête au secteur {sector}."
+msgstr ""
+"La imagen cambió durante la comprobación: termina en el sector {sector}."
 
 #: bdstyler/burn/readback.py
 msgid "Vérification du disque…"
@@ -1771,13 +1792,6 @@ msgstr ""
 #: bdstyler/burn/readback.py bdstyler/gui/burn_dialog.py
 msgid "Le disque du graveur est vierge : il n'y a rien à vérifier."
 msgstr "El disco de la grabadora está virgen: no hay nada que comprobar."
-
-#: bdstyler/burn/readback.py
-#, python-brace-format
-msgid ""
-"L'image a changé pendant la vérification : elle s'arrête au secteur {sector}."
-msgstr ""
-"La imagen cambió durante la comprobación: termina en el sector {sector}."
 
 #: bdstyler/burn/readback.py
 #, python-brace-format
@@ -2522,7 +2536,7 @@ msgstr "«{path}» no se puede leer: {error}"
 msgid "Ouverture par libbluray…"
 msgstr "Apertura con libbluray…"
 
-#: bdstyler/core/diagnosis.py
+#: bdstyler/core/diagnosis.py bdstyler/core/pipeline.py
 #, python-brace-format
 msgid "« {path} » est introuvable."
 msgstr "No se encuentra «{path}»."
@@ -4216,6 +4230,11 @@ msgstr "La plantilla es demasiado grande."
 #: bdstyler/core/user_templates.py
 msgid "Ce projet utilise des fichiers qu'un modèle ne peut pas contenir."
 msgstr "Este proyecto usa archivos que una plantilla no puede contener."
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Un modèle ne peut pas contenir plus de {count} images et musiques."
+msgstr "Una plantilla no puede contener más de {count} imágenes y músicas."
 
 #: bdstyler/core/user_templates.py
 #, python-brace-format
@@ -7558,6 +7577,10 @@ msgid "(menu principal)"
 msgstr "(menú principal)"
 
 #: bdstyler/gui/properties_panel.py
+msgid "(aucun)"
+msgstr "(ninguno)"
+
+#: bdstyler/gui/properties_panel.py
 msgid "(introuvable)"
 msgstr "(no encontrado)"
 
@@ -7839,10 +7862,6 @@ msgstr "Abre la imagen del vídeo para elegir el momento de la miniatura."
 #: bdstyler/gui/properties_panel.py
 msgid "Vignette"
 msgstr "Miniatura"
-
-#: bdstyler/gui/properties_panel.py
-msgid "(aucun)"
-msgstr "(ninguno)"
 
 #: bdstyler/gui/properties_panel.py
 msgid "(bouton introuvable)"
@@ -8682,6 +8701,30 @@ msgstr "«{name}» tiene dos capítulos en el mismo momento."
 #, python-brace-format
 msgid "Un chapitre de « {name} » dépasse la durée du titre."
 msgstr "Un capítulo de «{name}» supera la duración del título."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"Le premier chapitre de « {name} » ({time}) est à moins de deux images du "
+"début de la vidéo, où le disque commence toujours un chapitre : il n'en "
+"resterait qu'un, et les boutons de chapitre viseraient à côté. Placez-le à 0 "
+"ou retirez-le."
+msgstr ""
+"El primer capítulo de «{name}» ({time}) está a menos de dos imágenes del "
+"principio del vídeo, donde el disco siempre empieza un capítulo: solo "
+"quedaría uno, y los botones de capítulo irían al lugar equivocado. Ponlo en "
+"0 o quítalo."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"« {name} » a deux chapitres à moins de deux images l'un de l'autre ({first} "
+"et {second}) : le disque n'en garderait qu'un, et les boutons de chapitre "
+"viseraient à côté. Écartez-les ou retirez-en un."
+msgstr ""
+"«{name}» tiene dos capítulos a menos de dos imágenes uno de otro ({first} y "
+"{second}): el disco solo conservaría uno, y los botones de capítulo irían al "
+"lugar equivocado. Sepáralos o quita uno."
 
 #: bdstyler/models/validation.py
 #, python-brace-format

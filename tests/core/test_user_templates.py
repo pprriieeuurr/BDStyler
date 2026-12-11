@@ -541,6 +541,58 @@ def test_a_second_template_of_the_same_name_has_its_own_file(store: TemplateStor
     assert len(store.templates()) == 2
 
 
+def test_a_project_of_too_many_files_leaves_the_template_it_would_replace(
+    store: TemplateStore, files: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = store.add(get_template("movie").build(), "Album", "Deux menus")
+    before = first.path.read_bytes()
+    monkeypatch.setattr(user_templates, "MAX_ENTRIES", 3)  # the JSON and two files: it has three
+    with pytest.raises(TemplateError, match="plus de 2 images et musiques"):
+        store.add(holiday(files), "Album", replacing=first)
+    assert sorted(path.name for path in first.path.parent.iterdir()) == [first.path.name]
+    assert first.path.read_bytes() == before
+    assert read_template(first.path).description == "Deux menus"
+    assert [template.name for template in store.templates()] == ["Album"]
+    with pytest.raises(TemplateError, match="plus de 2 images et musiques"):
+        store.add(holiday(files), "Autre")  # and a new one is not written at all
+    assert sorted(path.name for path in first.path.parent.iterdir()) == [first.path.name]
+
+
+@pytest.mark.parametrize(("limit", "value"), [("MAX_JSON", 200), ("MAX_TOTAL", 200)])
+def test_a_template_that_would_not_be_read_back_never_takes_the_place_of_another(
+    store: TemplateStore,
+    files: dict[str, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    limit: str,
+    value: int,
+) -> None:
+    """What only the reading counts: the size of the JSON, alone and with that of the files."""
+    first = store.add(get_template("movie").build(), "Album", "Deux menus")
+    before = first.path.read_bytes()
+    assert sum(path.stat().st_size for path in files.values()) < value
+    with monkeypatch.context() as patch:
+        patch.setattr(user_templates, limit, value)
+        with pytest.raises(TemplateError, match="volumineux"):
+            store.add(holiday(files), "Album", replacing=first)
+    assert sorted(path.name for path in first.path.parent.iterdir()) == [first.path.name]
+    assert first.path.read_bytes() == before
+    assert store.named("album") == first
+
+
+def test_a_template_saved_leaves_no_other_file_in_the_folder(
+    store: TemplateStore, files: dict[str, Path]
+) -> None:
+    first = store.add(holiday(files), "Album")
+    second = store.add(holiday(files), "Album 2")
+    replaced = store.add(get_template("series").build(), "Album", replacing=first)
+    assert {path.name for path in first.path.parent.iterdir()} == {
+        first.path.name,
+        second.path.name,
+    }
+    assert replaced.path == first.path and replaced.build().menus[0].music is None
+    assert second.build().menus[0].music is not None
+
+
 def test_a_template_is_renamed_and_deleted(
     store: TemplateStore, files: dict[str, Path], tmp_path: Path
 ) -> None:
