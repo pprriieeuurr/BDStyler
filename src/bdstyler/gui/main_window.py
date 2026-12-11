@@ -358,11 +358,16 @@ class MainWindow(TemplateFiles):
         doc.menuRemoved.connect(self._discard_tab)
         doc.menuChanged.connect(self._on_menu_changed)
         doc.elementChanged.connect(self._props.on_element_changed)
+        # an element that comes or goes without the selection changing (an undo, a redo): the
+        # inspector still lists the buttons of the menu
+        doc.elementAdded.connect(self._props.on_elements_listed)
+        doc.elementRemoved.connect(self._props.on_elements_listed)
         doc.menuChanged.connect(self._props.on_menu_changed)
         doc.titleChanged.connect(self._title_panel.on_title_changed)
         doc.titleRemoved.connect(self._title_panel.on_title_removed)
         for signal in (
             doc.titleAdded,
+            doc.titleRemoved,  # another title than the one shown: it leaves the ends of playback
             doc.menuAdded,
             doc.menuRemoved,
             doc.menuChanged,  # a renamed menu changes the label of the end-of-playback actions
