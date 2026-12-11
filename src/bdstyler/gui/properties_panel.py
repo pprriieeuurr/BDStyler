@@ -342,6 +342,8 @@ class ActionsEditor(QWidget):
             self._target_label.setText(tr("Titre"))
             options = [(t.id, t.name) for t in project.titles]
             current = action.title_id
+            if current is None:  # an action made when the project had no title: say so
+                options.insert(0, (None, tr("(aucun)")))
         if current is not None and all(value != current for value, _ in options):
             options.append((current, tr("(introuvable)")))  # broken reference: show it
         self._target.set_options(options)
@@ -412,7 +414,10 @@ class ActionsEditor(QWidget):
         row = self._list.currentRow()
         if self._loading or not 0 <= row < len(self._actions):
             return
-        self._actions[row] = self._default_action(self._kind.value_at(index))
+        kind = self._kind.value_at(index)
+        if kind is self._actions[row].kind:
+            return  # the same entry chosen again: the action keeps its target and its number
+        self._actions[row] = self._default_action(kind)
         self._refresh_list(select=row)
         self._emit()
 
