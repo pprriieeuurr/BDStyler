@@ -179,3 +179,22 @@ class TestEndsOfPlayback:
         QApplication.processEvents()
         assert "Coulisses" in combo.currentText()
         assert film.end_action.title_id == extra
+
+
+def windows_shown() -> set[int]:
+    """The windows that the application shows."""
+    return {id(widget) for widget in QApplication.topLevelWidgets() if widget.isVisible()}
+
+
+def test_a_form_replaced_at_once_is_not_shown_as_windows(window: MainWindow) -> None:
+    """An element added is selected at once: the form of the menu, built again for its lists
+    when the element came, is replaced in the same turn of the event loop. Its boxes, taken
+    out before they were ever shown, appeared as windows of their own."""
+    scene = window.current_scene()
+    assert scene is not None
+    scene.clearSelection()
+    QApplication.processEvents()
+    before = windows_shown()
+    assert window.add_element(ElementKind.TEXT) is not None
+    QApplication.processEvents()
+    assert windows_shown() == before
