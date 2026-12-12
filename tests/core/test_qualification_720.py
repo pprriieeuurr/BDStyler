@@ -179,7 +179,8 @@ class TestDisc:
     ) -> None:
         plan = compile_project(at_720(sources))
         (note,) = [w for w in plan.warnings if w.code == VIDEO_FORMAT_EXPERIMENTAL]
-        assert "expérimental" in note.message and "non essayé sur une platine" in note.message
+        assert "expérimental" in note.message
+        assert "essayé en partie sur une seule platine" in note.message
         assert VIDEO_FORMAT_EXPERIMENTAL not in {
             w.code for w in compile_project(at_1080(sources)).warnings
         }

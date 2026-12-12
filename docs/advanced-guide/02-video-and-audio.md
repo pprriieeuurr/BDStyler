@@ -164,10 +164,11 @@ A disc has **one** frame rate, for all its movies and menus. `bdmvkit` 0.8.0 wri
 
 A Blu-ray allows 25 and 29.97 frames per second at 1080 lines only in an interlaced format. BDStyler
 encodes whole pictures all the same and marks them for that format (x264 `fake-interlaced`, a usual
-technique): the pictures are not cut into fields. No player has been tried with such a disc yet, so the
-checks say it once for the disc, as an experimental warning (“Disc at 29.97 fps: the format declares it as
-1080i (whole pictures are flagged as interlaced); experimental, not tried on a player yet.”), and not
-for a disc at 23.976, which is progressive. A title can ask for real fields instead, on these two
+technique): the pictures are not cut into fields. Such discs, at 25 and at 29.97, were played in part on
+one player (a Panasonic DP-UB150, 2026-12-11: the disc started and the movie played with its subtitles,
+with no delay; the checklist has not been run), so the checks say it once for the disc, as an experimental
+warning (“Disc at 29.97 fps: the format declares it as 1080i (whole pictures are flagged as interlaced);
+experimental, tried in part on a single player.”), and not for a disc at 23.976, which is progressive. A title can ask for real fields instead, on these two
 rates only (experimental: [Real 1080i](#real-1080i-native-fields-experimental)).
 
 A video at another frame rate is converted by repeating or dropping pictures (the `fps` filter), without
@@ -323,8 +324,9 @@ sets what is done:
 * **Native 1080i (experimental)** (`fields`): the video is written as real 1080i, on a disc at 25 or 29.97
   frames per second: the fields of an interlaced source are kept, and a progressive source at twice the rate
   of the disc has its fields built from its pictures, under conditions that
-  [follow](#real-1080i-native-fields-experimental). Never chosen by *Automatic*, and **not tried on a player
-  yet**.
+  [follow](#real-1080i-native-fields-experimental). Never chosen by *Automatic*. The fields kept from an
+  interlaced source were played in part on one player, at 25 fps; the fields built from a video at twice the
+  rate were **not tried on a player yet**.
 
 The filter is `bwdif=mode=send_frame:parity=auto:deint=all` (the `bwdif` of ffmpeg). `send_frame` makes
 one picture of each pair of fields, at the frame rate of the video: a 25i video becomes 25 pictures per
@@ -360,14 +362,19 @@ What it does not do:
 
 The report of the analysis of a video (its tooltip in the project tree, **Titles › Analysis report**) has
 a **Deinterlacing** line that says which case the title is in, and the
-[checks](08-checks-and-diagnosis.md) list it among the warnings of the plan. The qualification disc has a title for it (`--interlaced`, [QUALIFICATION.md](../QUALIFICATION.md)); it has not
-been tried on a player yet.
+[checks](08-checks-and-diagnosis.md) list it among the warnings of the plan. The qualification disc has a
+title for it (`--interlaced`, [QUALIFICATION.md](../QUALIFICATION.md)); an interlaced source, deinterlaced onto
+a disc at 23.976, was played in part on one player (a Panasonic DP-UB150, 2026-12-11: the disc started and the
+movie played with its subtitles, with no delay; the checklist has not been run).
 
 ### Real 1080i: native fields (experimental)
 
 **Native 1080i (experimental)** (`"deinterlace": "fields"`) writes the video as real 1080i, made of fields of
-different times, so the motion keeps its 50 or 59.94 steps a second. It is **experimental and has not been
-tried on a player yet**: the qualification disc has a checklist for it (`--fields`, section J of
+different times, so the motion keeps its 50 or 59.94 steps a second. It is **experimental**. The fields kept from an
+interlaced source were played in part on one player, at 25 fps (a Panasonic DP-UB150, 2026-12-11: the disc
+started and the movie played with its subtitles, with no delay; the checklist has not been run); native 1080i
+at 29.97 and the fields built from a video at twice the rate were **not tried on a player yet**. The
+qualification disc has a checklist for it (`--fields`, section J of
 [QUALIFICATION.md](../QUALIFICATION.md)), and one for the fields built from a video at twice the rate, next
 to the picture dropped in two that the other choices make (`--cadence 25` and `--cadence 29.97`, section K).
 *Automatic* never chooses it; you pick it for a title. It needs a disc
@@ -456,8 +463,10 @@ What it does not do:
   motion would shake. `idet` (`ffmpeg -i file -vf idet -f null -`) says which order the pictures really have.
 * **No proof of playback.** The software checks of the qualification disc read the clip back with `ffprobe`
   (`field_order`), `idet` and the SPS of the stream, and judge that the fields are those of the source; whether
-  a given player shows them in the right order, smoothly, is what the checklist asks. No player has shown a
-  1080i disc of BDStyler yet, with its fields kept or built.
+  a given player shows them in the right order, smoothly, is what the checklist asks, and it has not been run.
+  One player played a disc with the fields of its source kept, at 25 fps, in part (it started and the movie
+  played with its subtitles, with no delay); no player has shown fields built from a video at twice the rate,
+  or native 1080i at 29.97.
 
 ## 720p discs (experimental)
 
@@ -466,11 +475,13 @@ everything above) or **720p** (1280 × 720), the `video_format` of its settings 
 [the project file](../reference/project-file.md): the **Video format** list of the **Compile disc** dialog
 of the windows (above **Frame rate**; the **Disc** tab of the Android editor has it too), or `--video-format 720` of the
 [command line](07-command-line.md#another-video-format-for-one-command-experimental) for one command. The
-720p format is **experimental**: no disc of it has been tried on a player. BDStyler **plans, writes and
+720p format is **experimental**: a 720p disc at 50 fps was played in part on one player (a Panasonic
+DP-UB150, 2026-12-11: the disc started and the movie played with its subtitles, with no delay; the checklist
+has not been run); 720p at 23.976 and at 59.94 was not tried on a player. BDStyler **plans, writes and
 judges** such a disc: the clips are 1280 × 720 at 23.976, 50 or 59.94
 pictures a second, progressive at every rate, with no fields; the menus have a 1280 × 720 picture plane; the
 video format 5 and the rate code of the disc are what `index.bdmv`, the clip information files and the
-PlayLists declare. Written to the format and read back by BDStyler's own judges, **not tried on any device**.
+PlayLists declare. Written to the format and read back by BDStyler's own judges, and played in part at 50 fps on that one player only.
 A 1080 disc is written exactly as before. What a 720p disc does, and what it does not do yet:
 
 * **Frame rates.** A 720p disc is progressive, at **23.976**, **50** or **59.94** frames a second. It has no 25
@@ -497,7 +508,7 @@ A 1080 disc is written exactly as before. What a 720p disc does, and what it doe
   as it is; every other video is encoded, and the reason names what the disc takes (“copy limited for now to
   H.264 in 1280×720 progressive at 23.976, 50 or 59.94 fps”). A disc has one format: a 1080 video on a 720p
   disc, or a 720p video on a 1080 disc, is encoded, never mixed in. Experimental, like the disc: no 720p
-  video was copied onto a disc that a player has played.
+  video was copied onto a disc that a player has played (the 720p disc that was played had its video encoded).
 * **An interlaced source does not become 50p.** The deinterlacer works picture by picture (one picture out for
   each picture in, `bwdif` in `send_frame` mode): an interlaced video keeps the rate of its own pictures, 25
   or 29.97 a second, and each picture is shown twice at 50 or 59.94. The motion of each field, which a
@@ -519,7 +530,8 @@ A 1080 disc is written exactly as before. What a 720p disc does, and what it doe
   1280 × 720 and 50 pictures a second, with a white bar that crosses the movie at a steady speed. Software
   checks read it back (the size and rate of each clip, the bar at a new place in each picture, the size of the
   pictures of the subtitles, what the index, the clip information files, the PlayLists and the menus
-  declare); the rows of the checklist are all **not tried on a player yet**.
+  declare). That disc was played in part on one player (2026-12-11, as above); the rows of the checklist
+  are all **not run**, so they stay “not tried on a player yet”.
 * **A library that does not know it.** The disc is written by `bdmvkit`'s lower layer, which holds the
   format 5, while its `Disc` helpers (`add_title`, `add_menu`, the encoding of a menu) stay 1080 only:
   BDStyler fills them at a placeholder rate and drives the lower layer itself. If the installed `bdmvkit`

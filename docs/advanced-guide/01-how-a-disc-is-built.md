@@ -92,8 +92,8 @@ of a title is the *n*-th row of the **On disc** column of its **Title** pane.
 A disc has one video format, and the files of the disc say it where a player reads it: `index.bdmv`, every
 clip information file and every PlayList declare it in one byte of a video attribute, the **video format** in
 its high half and the **frame rate code** in its low half. A 1080 disc says 6 (1080p) at 23.976 (code 1), or 4
-(1080i) at 25 and 29.97 (codes 3 and 4): `0x61`, `0x43`, `0x44`. A **720p** disc (experimental, not tried on a
-player yet: [720p discs](02-video-and-audio.md#720p-discs-experimental)) says 5, with the code 1 at 23.976,
+(1080i) at 25 and 29.97 (codes 3 and 4): `0x61`, `0x43`, `0x44`. A **720p** disc (experimental, played in part on
+one player at 50 fps only, the checklist not run: [720p discs](02-video-and-audio.md#720p-discs-experimental)) says 5, with the code 1 at 23.976,
 6 at 50 or 7 at 59.94: `0x51`, `0x56`, `0x57`. The IG stream of each menu declares the size of its plane,
 1280 × 720 on such a disc, and the clip of a menu has the size and the rate of the movies. On a 720p disc,
 BDStyler's own checks read these places back with a reader that shares no code with the writer, and name

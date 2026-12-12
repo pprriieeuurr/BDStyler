@@ -34,6 +34,19 @@ video, were not shown. Up to 1.1.0 such a track went onto the disc as the video 
 file, a whole display set in each packet and no decoding time. Since 1.1.1 it is written like the tracks
 that BDStyler draws ([Subtitles](03-subtitles.md)); **that fix has not been played on this player yet**.
 
+On the same **Panasonic DP-UB150**, five discs made with the qualification tool from the work in progress of
+release 1.3.0 (before its audio, loudness and copy work) were **played in part** on 2026-12-11: each disc started
+and its movie played with its subtitles (French; German on one), with no delay, and nothing odd was noticed.
+**The checklists were not run**: menus, chapters, audio switching and every row of the sheets stay unchecked.
+All these features remain experimental.
+
+| Disc | What was played |
+|---|---|
+| `--video-format 720` | a 720p disc at **50** frames a second: menus 1280 × 720, titles at 720p50 (720p at 23.976 and at 59.94: not tried) |
+| `--cadence 25` and `--cadence 29.97` | discs at 25 and at 29.97 frames a second, written as 1080i with whole pictures |
+| `--interlaced` | an interlaced source, deinterlaced, on a disc at 23.976 |
+| `--fields` | native 1080i on a disc at 25 frames a second: the fields of the source kept (native 1080i at 29.97, and fields built from a source at twice the rate of the disc: not tried) |
+
 No player has played a **kept sound** (a DTS track copied, a lossless track written as LPCM: BDStyler
 1.3.0, experimental) either: the tests read the packets of the disc they write with a reader that
 shares nothing with the encoder, which says nothing about a player.
@@ -74,8 +87,9 @@ used on a phone yet ([Android in depth](11-android.md)).
 
 **The disc**
 
-* High definition in 1080 lines, and, **experimental and never tried on a player**, in 720 lines: a 720p
-  disc (1280 × 720, progressive at 23.976, 50 or 59.94 frames a second) is written by the command line with
+* High definition in 1080 lines, and, **experimental and played in part on one player at 50 frames a second
+  only** (the checklist has not been run; 720p at 23.976 and at 59.94 was never tried on a player), in 720
+  lines: a 720p disc (1280 × 720, progressive at 23.976, 50 or 59.94 frames a second) is written by the command line with
   `--video-format 720`, from a project whose `video_format` is `"720"`, or with **Video format** in the
   **Compile disc** dialog of the windows (and the **Disc** tab of the Android editor), and
   such a disc has no pop-up menu, no video background and no native 1080i, and it copies a video without
@@ -88,12 +102,14 @@ used on a phone yet ([Android in depth](11-android.md)).
   analysis report give the numbers. A video that is not at the rate of the disc cannot be copied as it is.
   **Not offered, on purpose:** a disc that mixes rates (23.976 films next to 25 or 29.97 fps videos): the
   library that writes the disc could declare a rate for each title among those three, but nothing says that a
-  player changes its HDMI mode between a menu and a title without a black screen, and no player has been tried
-  above 23.976; a **change of speed** (a 25 fps video slowed to 23.976, about 4 % longer, its sound with it),
+  player changes its HDMI mode between a menu and a title without a black screen, and the one player that
+  was tried above 23.976 played its discs only in part, without the checklist; a **change of speed** (a 25 fps video slowed to 23.976, about 4 % longer, its sound with it),
   which would have to move every chapter, subtitle and duration of the title with it; and the interpolation
   of pictures (`minterpolate`), which took 12 times the length of the video to compute in a measurement and
-  leaves visible artefacts. Nothing at 25 or 29.97 frames per second, the dropping of a picture in two or the
-  real fields built from a video at twice the rate has been **tried on a player**: the qualification disc has a
+  leaves visible artefacts. A disc at 25 and a disc at 29.97 frames per second (1080i with whole pictures) were
+  **played in part on one player** (a Panasonic DP-UB150, 2026-12-11: each disc started and its movie played
+  with its subtitles, with no delay; the checklist has not been run). The dropping of a picture in two and the
+  real fields built from a video at twice the rate were **not tried on a player**: the qualification disc has a
   variant for each rate for that (`--cadence 25` and `--cadence 29.97`, checklist K of
   [QUALIFICATION.md](../QUALIFICATION.md)).
 * One disc per project, BD-25 or BD-50: no splitting over several discs.
@@ -117,8 +133,11 @@ used on a phone yet ([Android in depth](11-android.md)).
   for nothing (choose *Do not deinterlace*), and a file whose field order is wrong or missing can come out
   with the wrong order
   ([Video and audio](02-video-and-audio.md#interlaced-videos)).
-* **Real 1080i is experimental and not tried on a player yet.** The choice **Native 1080i (experimental)** of
-  a title writes real fields, but only on a disc at 25 or 29.97 frames per second (the **Frame rate**
+* **Real 1080i is experimental and was played only in part.** The fields kept from an interlaced source, on a
+  disc at 25 frames per second, were played in part on one player (a Panasonic DP-UB150, 2026-12-11: the disc
+  started and the movie played with its subtitles, with no delay; the checklist has not been run). Native 1080i
+  at 29.97 and the fields built from a video at twice the rate were not tried on a player. The choice
+  **Native 1080i (experimental)** of a title writes real fields, but only on a disc at 25 or 29.97 frames per second (the **Frame rate**
   setting of the compile window). Their source is either an interlaced 1920 × 1080 video in 4:2:0 that runs at the
   rate of the disc, whose fields are kept, or a progressive video at twice the rate of the disc (50 on 25,
   59.94 or 60 on 29.97), whose pictures become the fields, the top one first; any other video is treated as
@@ -197,8 +216,8 @@ used on a phone yet ([Android in depth](11-android.md)).
 
 **The menus**
 
-* 1920 × 1080 (1280 × 720 on a 720p disc, an experiment that has not been tried on a player: all the
-  menus of a disc have the size of its video format); one page per menu; no time-out.
+* 1920 × 1080 (1280 × 720 on a 720p disc, an experiment that was played in part on one player at 50 frames a
+  second, the checklist not run: all the menus of a disc have the size of its video format); one page per menu; no time-out.
 * No video background yet: the background color is used.
 * No real thumbnail on a button yet: a play sign holds its place.
 * No sound on the buttons, no animated buttons.

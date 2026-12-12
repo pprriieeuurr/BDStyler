@@ -101,7 +101,7 @@ class TestTheFormatInThePlan:
         (text,) = notes(plan, VIDEO_FORMAT_EXPERIMENTAL)
         assert VIDEO_FORMAT_EXPERIMENTAL == "disc.video_format_experimental"
         assert "720p" in text and "expérimental" in text
-        assert "non essayé sur une platine" in text and "1280×720" in text
+        assert "essayé en partie sur une seule platine, à 50 i/s" in text and "1280×720" in text
         warning = next(w for w in plan.warnings if w.code == VIDEO_FORMAT_EXPERIMENTAL)
         assert warning.severity.value == "warning"
         assert warning.title_id is None and warning.element_id is None

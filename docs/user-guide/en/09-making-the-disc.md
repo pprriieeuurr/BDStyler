@@ -35,7 +35,7 @@ These settings are saved with the project.
     when the videos are long: three hours of video on a BD-25, for example. The checks warn you if the
     quality would become too low for high definition.
 * **Video format**: **1080 (1920 × 1080)**, the format of Blu-ray discs, or **720p (1280 × 720),
-  experimental**. **Nobody has tried a 720p disc on a player yet**: keep 1080 for a disc you depend on.
+  experimental**. **One player has played a 720p disc in part, at 50 pictures a second only** (the disc started and the movie played; nothing else was checked): 23.976 and 59.94 are **not tried on a player yet**, so keep 1080 for a disc you depend on.
   On a 720p disc the movies and the menus are 1280 × 720 and progressive, at 23.976, 50 or 59.94 pictures
   a second; there is no native 1080i (the **Deinterlacing** choice of the title still works), and a video is
   copied without re-encoding only if it is already 1280 × 720, progressive, at the rate of the disc
@@ -51,7 +51,7 @@ These settings are saved with the project.
   that suits your videos when it is not the one chosen (a video at 50 or 60 pictures per second counts as
   one at 25 or 30), with a button to use it. BDStyler never changes the rate by itself, except when you
   change the video format of the disc: then it takes the rate of the same cadence. A disc at 25 or 29.97
-  is written as 1080i, **not tried on a player yet**; keep 23.976 for a disc you depend on unless your
+  is written as 1080i, **played in part on one player** (the disc started and the movie played; nothing else was checked); keep 23.976 for a disc you depend on unless your
   videos are at 25 or 30. The choice is one step for **Ctrl+Z** (close the dialog first). A project that
   holds a rate that BDStyler cannot write on its format (24, for instance, or 25 on a 720p disc) shows it
   as **not supported** and cannot be compiled until you choose one of the list. See also

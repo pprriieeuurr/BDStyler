@@ -5,7 +5,7 @@
 * **16:9**: the shape of a widescreen picture, 16 units wide for 9 high. Blu-ray menus and videos are
   16:9 (1920 × 1080 pixels).
 * **720p**: a picture of 1280 × 720 pixels, shown whole (not in half-pictures). BDStyler can make a disc
-  in that format, as an experiment: **no 720p disc has been tried on a player yet**. See
+  in that format, as an experiment: a 720p disc was **played in part on one player**, at 50 pictures a second only. See
   [Making the disc](09-making-the-disc.md#encoding).
 * **AC-3** (Dolby Digital): the sound format that BDStyler gives the soundtracks that it converts, read by
   every Blu-ray player, in stereo or 5.1.
@@ -51,7 +51,7 @@
   edges show thin stripes (a "comb") when the half-pictures are shown as whole ones. BDStyler
   **deinterlaces** such a video when it converts it: see [Videos and titles](05-videos-and-titles.md#play).
   An experimental choice writes real 1080i instead, made of half-pictures (kept from the video, or built
-  from a progressive video at twice the rate of the disc; not tried on a player yet).
+  from a progressive video at twice the rate of the disc; played in part on one player for the kept ones, not tried on a player yet for the built ones).
 * **ISO image**: a single file that holds a whole disc, ready to burn.
 * **libbluray**: a free library that reads Blu-ray discs, used by VLC and by BDStyler's diagnosis.
 * **Lossless**: a sound that keeps every detail of the recording, as opposed to a **lossy** one such as
@@ -176,9 +176,9 @@ search a folder for it.
 
 ### Should I choose 1080 or 720p for the video format?
 
-1080, unless you have a reason. It is the format of the discs that have been tried, and every Blu-ray
+1080, unless you have a reason. It is the format of almost all the discs that have been tried, and every Blu-ray
 player reads it. **720p is experimental**: BDStyler writes such a disc and the checks read it back, but
-**no 720p disc has been tried on a player yet**, so nobody can say that yours will play. Choose it to
+**a 720p disc was played on one player, in part, at 50 pictures a second only** (it started and the movie played; nothing else was checked), so nobody can say that yours will play. Choose it to
 experiment, or if a source or a player asks for it, and try the disc on your player before burning
 many. Changing the format in the **Compile disc** dialog converts the menus and moves the frame rate to the
 rate of the same kind (25 becomes 50, 29.97 becomes 59.94) in one step that **Ctrl+Z** takes back. See
@@ -223,8 +223,8 @@ Yes: they are converted to full HD at the frame rate of the disc, 23.976 frames 
 choose another. The picture stays sharp; fast movements may look a little less smooth than in the
 original. For videos at 30 or 60 frames per second (or 25 or 50), choose **Frame rate** 29.97 (or 25) in
 the **Compile disc** dialog, which suggests the rate that suits your videos: a video at 60 then keeps one
-picture in two on a 29.97 disc, evenly, where it keeps only two in five, unevenly, on a 23.976 disc. A disc at 25 or 29.97 is written as 1080i, which has not been tried
-on a player yet; the experimental **Native 1080i** choice of a title can keep all the motion of a
+picture in two on a 29.97 disc, evenly, where it keeps only two in five, unevenly, on a 23.976 disc. A disc at 25 or 29.97 is written as 1080i, which was played in part on one player
+(it started and the movie played; nothing else was checked); the experimental **Native 1080i** choice of a title can keep all the motion of a
 video at 50 or 60 pictures a second there (see [Videos and titles](05-videos-and-titles.md#play)).
 
 Back to the [contents](README.md).

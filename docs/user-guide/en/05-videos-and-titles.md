@@ -106,7 +106,9 @@ with **Ctrl+Z**.
   * **Always deinterlace**: for a file that the analysis calls progressive but whose pictures show those
     stripes. On a truly progressive video, the picture loses a little vertical sharpness.
   * **Native 1080i (experimental)**: the video is written as real 1080i, made of half-pictures (fields).
-    **Not tried on a player yet**, so use it for a trial disc, not for a disc you depend on. It works only
+    **Played in part on one player** (at 25 pictures a second, with the half-pictures of an interlaced video kept: the
+    disc started and the movie played, nothing else was checked), and **not tried on a player yet** at 29.97 or for
+    half-pictures made from a progressive video, so use it for a trial disc, not for a disc you depend on. It works only
     on a **1080** disc at **25 or 29.97 frames per second** (a new project is a 1080 disc at 23.976:
     change it with **Frame rate** in the **Compile disc** dialog, see
     [Making the disc](09-making-the-disc.md#encoding)), and in one of two cases. An **interlaced** video
@@ -384,7 +386,8 @@ subtitles made for another picture size. The table marks them **Not burned**.
   [advanced guide](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) has the details.
 * **720p discs (experimental)**: **Video format** in the **Compile disc** dialog
   ([Making the disc](09-making-the-disc.md#encoding)) can make the disc 1280 × 720, progressive, at
-  23.976, 50 or 59.94 pictures per second. **Nobody has tried such a disc on a player yet**: keep 1080 for
+  23.976, 50 or 59.94 pictures per second. **One player has played such a disc in part, at 50 pictures a second only** (the disc started and
+  the movie played with its subtitles, nothing else was checked); 23.976 and 59.94 are **not tried on a player yet**: keep 1080 for
   a disc you depend on. Your videos are scaled to 1280 × 720, and a video at 25 or 29.97 goes at 50 or
   59.94 with each picture shown twice, so that nothing is dropped. There is no native 1080i on such a
   disc, and a video can be copied without re-encoding only if it is already 1280 × 720, progressive, at the

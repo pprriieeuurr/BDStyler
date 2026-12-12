@@ -84,11 +84,12 @@ DEINTERLACE_OPTIONS: tuple[VideoOption, ...] = (
         Deinterlace.FIELDS,
         tr_noop("1080i natif (expérimental)"),
         tr_noop(
-            "EXPÉRIMENTAL, non essayé sur une platine. Écrit un vrai 1080i, fait de trames : "
-            "celles d'une source entrelacée, gardées au lieu d'être désentrelacées, ou, pour une "
-            "source "
-            "progressive deux fois plus rapide que le disque (50 i/s sur 25, 59.94 ou 60 sur "
-            "29.97), des trames faites de ses images, qui gardent tout le mouvement. Il faut un "
+            "EXPÉRIMENTAL. Les trames gardées d'une source entrelacée ont été essayées en partie "
+            "sur une seule platine, à 25 i/s ; les trames faites d'images, pas encore. Écrit un "
+            "vrai 1080i, fait de trames : celles d'une source entrelacée, gardées au lieu d'être "
+            "désentrelacées, ou, pour une source progressive deux fois plus rapide que le disque "
+            "(50 i/s sur 25, 59.94 ou 60 sur 29.97), des trames faites de ses images, qui gardent "
+            "tout le mouvement. Il faut un "
             "disque 1080 à 25 ou 29.97 i/s (réglages « Format vidéo » et « Cadence » de la "
             "fenêtre de compilation) : un disque 720p n'a pas de 1080i. Une source entrelacée "
             "doit être en 1920×1080, de même cadence que le disque, en 4:2:0, avec l'ordre des "

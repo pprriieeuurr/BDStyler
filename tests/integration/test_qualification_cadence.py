@@ -188,7 +188,8 @@ def test_the_quick_disc_at_each_rate_is_built_checked_and_documented(
     assert (
         f"« {q.CADENCE_FIELDS_NAME} » : " in done.stdout and "vraies trames, 1080i" in done.stdout
     )
-    assert "non essayé sur une platine" in done.stdout
+    assert "non essayé sur une platine" in done.stdout  # the fields made of pictures
+    assert "essayé en partie sur une seule platine" in done.stdout  # the disc at that rate
     assert f"Encodage du film 3/4 : {q.CADENCE_DROPPED_NAME}" in done.stdout
     assert f"Encodage du film 4/4 : {q.CADENCE_FIELDS_NAME}" in done.stdout
     sheet = (out / "fiche-de-test.md").read_text(encoding="utf-8")

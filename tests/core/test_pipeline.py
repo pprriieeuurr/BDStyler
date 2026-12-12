@@ -360,7 +360,8 @@ class TestAssess:
         assert writer.unsupported(result.plan) == []
         assert all(error.startswith("Il manque") for error in result.errors)
         assert not any("720p n'est pas encore gérée" in error for error in result.errors)
-        assert any("expérimental, non essayé sur une platine" in w for w in result.warnings)
+        said = "expérimental, essayé en partie sur une seule platine"
+        assert any(said in w for w in result.warnings)
 
     def test_a_missing_iso_tool_only_blocks_the_image(self, sample_project: Project) -> None:
         iso = FakeIso(missing=["la bibliothèque Python « udfkit »"])

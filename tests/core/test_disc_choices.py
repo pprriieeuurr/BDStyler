@@ -341,7 +341,8 @@ class TestTheVideoFormat:
     def test_720p_says_that_it_is_experimental_and_what_it_cannot_do(self) -> None:
         full = VIDEO_FORMAT.option(VideoFormat.HD_720)
         assert "expérimental" in full.label
-        assert "Expérimental" in full.hint and "pas encore essayé sur une platine" in full.hint
+        assert "Expérimental" in full.hint
+        assert "essayé en partie sur une seule platine, à 50 i/s" in full.hint
         # what it does not do is said, so that nobody is surprised at the end of a compilation
         assert "Pas de 1080i natif ; la copie sans ré-encodage n'accepte qu'une vidéo déjà en " in (
             full.hint
@@ -395,9 +396,12 @@ class TestTheVideoFormat:
         assert not FRAME_RATE_720.affects_size
         assert setting("frame_rate") is FRAME_RATE  # the 1080 one stays the table's entry
 
-    def test_every_rate_of_a_720_disc_says_that_it_was_not_tried(self) -> None:
+    def test_every_rate_of_a_720_disc_says_what_was_tried_on_a_player(self) -> None:
+        # 720p at 50 was played in part (a Panasonic DP-UB150, 2026-12-11); the two others were not
         for option in FRAME_RATE_720.options:
-            assert "pas encore essayé sur une platine" in option.hint, option.key
+            tried = option.value == FPS_50
+            needle = "essayé en partie" if tried else "pas encore essayé"
+            assert needle in option.hint, option.key
 
     def test_the_rates_of_both_formats_are_named(self) -> None:
         assert [frame_rate_name(rate) for rate in (FPS_23_976, FPS_50, FPS_59_94)] == [

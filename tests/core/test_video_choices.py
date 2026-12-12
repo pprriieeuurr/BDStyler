@@ -68,7 +68,8 @@ class TestTexts:
         assert "peigne" in off
         assert "progressive" in on and "netteté" in on
         # the experimental choice says so, what it needs, and what happens when it cannot
-        assert "EXPÉRIMENTAL" in fields and "non essayé sur une platine" in fields
+        assert "EXPÉRIMENTAL" in fields and "essayées en partie sur une seule platine" in fields
+        assert "à 25 i/s ; les trames faites d'images, pas encore" in fields
         assert "25 ou 29.97 i/s" in fields and "1920×1080" in fields and "4:2:0" in fields
         assert "mode automatique" in fields
         # the two ways to the fields, and where the rate of the disc is chosen (the compile window)

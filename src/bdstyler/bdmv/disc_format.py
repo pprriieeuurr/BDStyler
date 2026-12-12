@@ -37,7 +37,8 @@ def format_note(video_format: VideoFormat) -> tuple[str, str] | None:
     if video_format is not VideoFormat.HD_720:
         return None
     return VIDEO_FORMAT_EXPERIMENTAL, tr(
-        "Disque 720p : expérimental, non essayé sur une platine (1280×720 progressif à 23.976, "
-        "50 ou 59.94 i/s, menus en 1280×720). Une source entrelacée est désentrelacée image par "
-        "image : son mouvement garde sa cadence d'origine, il ne devient pas du 50p."
+        "Disque 720p : expérimental, essayé en partie sur une seule platine, à 50 i/s (1280×720 "
+        "progressif à 23.976, 50 ou 59.94 i/s, menus en 1280×720). Une source entrelacée est "
+        "désentrelacée image par image : son mouvement garde sa cadence d'origine, il ne devient "
+        "pas du 50p."
     )

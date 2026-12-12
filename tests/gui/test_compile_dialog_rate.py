@@ -134,7 +134,7 @@ class TestTheDiscThatIs1080i:
         assert self.declared(reading, dialog) == []  # 23.976
         dialog.rate_combo.setCurrentIndex(1)  # 25 i/s
         (line,) = self.declared(reading, dialog)
-        assert "Disque à 25 i/s" in line and "non essayé sur une platine" in line
+        assert "Disque à 25 i/s" in line and "essayé en partie sur une seule platine" in line
         dialog.rate_combo.setCurrentIndex(2)  # 29.97 i/s
         (line,) = self.declared(reading, dialog)
         assert "Disque à 29.97 i/s" in line

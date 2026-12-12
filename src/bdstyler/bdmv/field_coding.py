@@ -89,7 +89,7 @@ def disc_note(
         return None
     return DISC_INTERLACED, tr(
         "Disque à {rate} i/s : le format le déclare en 1080i (les images entières sont signalées "
-        "comme entrelacées) ; expérimental, non essayé sur une platine."
+        "comme entrelacées) ; expérimental, essayé en partie sur une seule platine."
     ).format(rate=disc_rate.label)
 
 

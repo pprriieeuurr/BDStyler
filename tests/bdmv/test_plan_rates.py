@@ -284,7 +284,7 @@ class TestTheDiscDeclaredAs1080i:
         assert note.title_id is None
         assert note.message == (
             f"Disque à {disc.label} i/s : le format le déclare en 1080i (les images entières sont "
-            "signalées comme entrelacées) ; expérimental, non essayé sur une platine."
+            "signalées comme entrelacées) ; expérimental, essayé en partie sur une seule platine."
         )
 
     @pytest.mark.parametrize("disc", [FPS_25, FPS_29_97], ids=lambda rate: rate.label)
@@ -305,10 +305,10 @@ class TestTheDiscDeclaredAs1080i:
     @pytest.mark.parametrize(
         ("name", "words"),
         [
-            ("en", "not tried on a player yet"),
-            ("de", "noch nicht auf einem Player ausprobiert"),
-            ("es", "aún no probado en un reproductor"),
-            ("it", "non ancora provato su un lettore"),
+            ("en", "tried in part on a single player"),
+            ("de", "nur teilweise auf einem einzigen Player ausprobiert"),
+            ("es", "probado solo en parte en un único reproductor"),
+            ("it", "provato solo in parte su un unico lettore"),
         ],
     )
     def test_it_is_said_in_the_language_of_the_interface(

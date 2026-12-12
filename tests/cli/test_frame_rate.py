@@ -51,14 +51,15 @@ class TestValidate:
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         # the film was filmed at 25: on the disc of the project (23.976) it is converted, on a
-        # disc at 25 it is not; the disc itself is told to be 1080i, not tried on a player
+        # disc at 25 it is not; the disc itself is told to be 1080i, tried in part on one player
         own = warnings_of(project_file, run_cli, capsys)
         at_25 = warnings_of(project_file, run_cli, capsys, "--frame-rate", "25")
         assert writer.rates == [FPS_23_976, FPS_25]
         (gone,) = set(own) - set(at_25)
         assert "Film" in gone and "25" in gone and "23.976" in gone
         (declared,) = set(at_25) - set(own)
-        assert "Disque à 25 i/s" in declared and "1080i" in declared and "non essayé" in declared
+        assert "Disque à 25 i/s" in declared and "1080i" in declared
+        assert "essayé en partie" in declared
         # and the other way: a disc at 29.97 converts it too, in its own words
         at_30 = warnings_of(project_file, run_cli, capsys, "--frame-rate", "29.97")
         changed = set(at_30) - set(own)

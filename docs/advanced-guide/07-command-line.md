@@ -143,7 +143,7 @@ without the option is back at the rate of the file.
 
 ```text
 > bdstyler-cli validate --frame-rate 25 "Summer Holiday.bdstyler"
-Warning: Disc at 25 fps: the format declares it as 1080i (whole pictures are flagged as interlaced); experimental, not tried on a player yet.
+Warning: Disc at 25 fps: the format declares it as 1080i (whole pictures are flagged as interlaced); experimental, tried in part on a single player.
 Video: standard quality, constant (CRF 19); the size depends on the pictures.
 Size: 249 MB at most, enough to fit on a BD-25.
 The project can be compiled.
@@ -151,8 +151,8 @@ The project can be compiled.
 
 The same project judged at 25 no longer warns that its 25 fps movie is converted, since the movie is at the
 rate of the disc. It warns about the disc instead: a disc at 25 or 29.97 fps is written as 1080i (whole
-pictures flagged as interlaced), which is experimental and **not tried on a player yet**, for every title
-of the project, and a disc at 23.976 does not carry that warning
+pictures flagged as interlaced), which is experimental and **tried in part on a single player** (the
+checklist has not been run), for every title of the project, and a disc at 23.976 does not carry that warning
 ([the frame rate of the disc](02-video-and-audio.md#the-frame-rate-of-the-disc)).
 
 * A disc has three frame rates: **23.976**, **25** and **29.97**. `RATE` is a number of frames per second
@@ -174,11 +174,11 @@ of the project, and a disc at 23.976 does not carry that warning
 
 `validate` and `compile` take `--video-format FORMAT`, `FORMAT` being `1080` or `720` (`1080p` and `720p` are
 the same, in any case): the checks, or the disc, are those of a disc of that format, for this command only.
-The project file is never written. **A 720p disc is experimental: nothing of it has been tried on a player.**
+The project file is never written. **A 720p disc is experimental: one disc at 50 fps was played in part on one player (the checklist has not been run), and nothing else of it has been tried on a player.**
 
 ```text
 > bdstyler-cli compile --video-format 720 --frame-rate 50 --draft --out disc "Summer Holiday.bdstyler"
-Warning: 720p disc: experimental, not tried on a player yet (1280×720 progressive at 23.976, 50 or 59.94 fps, menus in 1280×720). …
+Warning: 720p disc: experimental, tried in part on a single player, at 50 fps (1280×720 progressive at 23.976, 50 or 59.94 fps, menus in 1280×720). …
 ```
 
 * The option is applied **in memory, before `--frame-rate`**, as the choice of the format changes a project in

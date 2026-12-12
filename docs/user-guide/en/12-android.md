@@ -54,7 +54,7 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     sound (experimental)**, and says what the track becomes on the disc (see
     [Videos and titles](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original)).
   * **Disc**: the name of the project, the **Volume label** (the name of the disc), the disc type, the video
-    quality, the **Video format** (1080, or 720p, experimental: not tried on a player yet; choosing it
+    quality, the **Video format** (1080, or 720p, experimental: played in part on one player, at 50 pictures a second only; choosing it
     converts the menus and moves the frame rate, as on the computer), the frame rate (the list is the one of
     the format), the size and color of the subtitles, the **AC-3 bit rate** (the rate of the sound that is
     converted to AC-3: [Making the disc](09-making-the-disc.md#encoding)), **Normalize the volume** (since

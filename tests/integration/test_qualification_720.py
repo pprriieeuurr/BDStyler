@@ -157,7 +157,7 @@ def test_the_quick_720p_disc_is_built_checked_and_documented(tmp_path: Path) -> 
     done = make(out, "--video-format", "720")  # not --draft: the draft encoding is not High 4.1
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-2000:]
     assert "RESULT: all passed" in done.stdout
-    assert "non essayé sur une platine" in done.stdout  # the plan says that it is experimental
+    assert "essayé en partie sur une seule platine" in done.stdout  # the plan says what was tried
     sheet = (out / "fiche-de-test.md").read_text(encoding="utf-8")
     assert "✗" not in sheet.split("## Player")[0]  # no software check failed
     for line in (

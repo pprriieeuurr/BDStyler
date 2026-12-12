@@ -37,7 +37,7 @@ from .disc_support import Writer, digest, warnings_of
 UNREADABLE = (
     "bdstyler-cli: format vidéo « {text} » incompris : 1080 ou 720 (1080p et 720p sont acceptés)"
 )
-EXPERIMENTAL = "Disque 720p : expérimental, non essayé sur une platine"
+EXPERIMENTAL = "Disque 720p : expérimental, essayé en partie sur une seule platine"
 
 
 def formats_of(writer: Writer) -> list[VideoFormat]:
@@ -366,7 +366,7 @@ class TestHelp:
         assert run_cli(command, "--help") == cli.SUCCESS
         text = " ".join(capsys.readouterr().out.split())
         assert "pour cette commande seulement, le projet n'est pas modifié" in text
-        assert "EXPÉRIMENTAL, non essayé sur une platine" in text
+        assert "EXPÉRIMENTAL, essayé en partie sur une seule platine, à 50 i/s" in text
         assert "1280×720" in text and "23.976, 50 ou 59.94" in text
 
     @pytest.mark.parametrize("command", ["validate", "compile"])

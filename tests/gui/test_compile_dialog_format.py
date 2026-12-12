@@ -95,7 +95,7 @@ class TestTheList:
     ) -> None:
         combo = make_dialog().format_combo
         tip = combo.itemData(1, Qt.ItemDataRole.ToolTipRole)
-        assert tip.startswith("Expérimental, pas encore essayé sur une platine")
+        assert tip.startswith("Expérimental, essayé en partie sur une seule platine, à 50 i/s")
         assert (
             "Pas de 1080i natif" in tip and "copie sans ré-encodage n'accepte qu'une vidéo" in tip
         )
@@ -117,7 +117,7 @@ class TestTheList:
         note = dialog.format_choice.note
         assert not note.isVisible()  # a 1080 disc has nothing to be warned of
         pick(dialog, VideoFormat.HD_720)
-        assert note.isVisible() and note.text().startswith("Expérimental, pas encore essayé")
+        assert note.isVisible() and note.text().startswith("Expérimental, essayé en partie")
         pick(dialog, VideoFormat.HD_1080)
         assert not note.isVisible()
         sample_project.disc.video_format = VideoFormat.HD_720
@@ -135,9 +135,9 @@ class TestTheList:
         )
         assert row.text().rstrip(" :") == i18n.tr("Format vidéo :").rstrip(" :")
         assert dialog.format_choice.note.text() == i18n.tr(
-            "Expérimental, pas encore essayé sur une platine. Films et menus en 1280 × 720 "
-            "progressif ; pas de 1080i natif, et la copie sans ré-encodage n'accepte qu'une vidéo "
-            "déjà en 1280 × 720 progressif au rythme du disque."
+            "Expérimental, essayé en partie sur une seule platine, à 50 i/s. Films et menus en "
+            "1280 × 720 progressif ; pas de 1080i natif, et la copie sans ré-encodage n'accepte "
+            "qu'une vidéo déjà en 1280 × 720 progressif au rythme du disque."
         )
         if name != "fr":  # translated, not left in French
             assert "Expérimental" not in dialog.format_choice.note.text()
@@ -283,7 +283,7 @@ class TestWhatTheDialogSays:
         assert said(dialog) == []
         pick(dialog, VideoFormat.HD_720)
         (line,) = said(dialog)
-        assert "expérimental, non essayé sur une platine" in line
+        assert "expérimental, essayé en partie sur une seule platine" in line
         assert dialog.compile_button.isEnabled()  # a warning: the user is told, not stopped
         pick(dialog, VideoFormat.HD_1080)
         assert said(dialog) == []

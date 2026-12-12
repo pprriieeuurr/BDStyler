@@ -93,7 +93,8 @@ class TestWhenTheFieldsAreKept:
         plan = compile_project(sample_project)
         text = message(plan, "title.fields_native")
         assert "1080i natif" in text and "expérimental" in text
-        assert "non essayé sur une platine" in text and "la trame du bas en premier" in text
+        assert "essayé en partie sur une seule platine" in text
+        assert "la trame du bas en premier" in text
         top = interlaced_film(sample_project, order=FieldOrder.TFF)
         plan = compile_project(sample_project)
         assert "la trame du haut en premier" in message(plan, "title.fields_native")

@@ -293,11 +293,11 @@ VIDEO_FORMAT = DiscSetting(
             VideoFormat.HD_720,
             tr_noop("720p (1280 × 720), expérimental"),
             tr_noop(
-                "Expérimental, pas encore essayé sur une platine : films et menus en 1280 × 720 "
-                "progressif, à 23.976, 50 ou 59.94 i/s. Les menus sont convertis, une vidéo à 25 "
-                "ou 29.97 i/s passe à 50 ou 59.94 i/s (chaque image deux fois). Pas de 1080i "
-                "natif ; la copie sans ré-encodage n'accepte qu'une vidéo déjà en 1280 × 720 "
-                "progressif au rythme du disque"
+                "Expérimental, essayé en partie sur une seule platine, à 50 i/s : films et menus "
+                "en 1280 × 720 progressif, à 23.976, 50 ou 59.94 i/s. Les menus sont convertis, "
+                "une vidéo à 25 ou 29.97 i/s passe à 50 ou 59.94 i/s (chaque image deux fois). Pas "
+                "de 1080i natif ; la copie sans ré-encodage n'accepte qu'une vidéo déjà en "
+                "1280 × 720 progressif au rythme du disque"
             ),
         ),
     ),
@@ -318,7 +318,7 @@ FRAME_RATE = DiscSetting(
             tr_noop("25 i/s"),
             tr_noop(
                 "Télévision européenne, caméscopes, vidéos à 25 ou 50 i/s : le disque est en "
-                "1080i, pas encore essayé sur une platine"
+                "1080i, essayé en partie sur une platine"
             ),
         ),
         DiscOption(
@@ -326,7 +326,7 @@ FRAME_RATE = DiscSetting(
             tr_noop("29.97 i/s"),
             tr_noop(
                 "Téléphones et caméras d'Amérique et du Japon, vidéos à 30 ou 60 i/s : le disque "
-                "est en 1080i, pas encore essayé sur une platine"
+                "est en 1080i, essayé en partie sur une platine"
             ),
         ),
     ),
@@ -346,7 +346,7 @@ FRAME_RATE_720 = DiscSetting(
             tr_noop("50 i/s"),
             tr_noop(
                 "Caméscopes, télévision européenne, sport, vidéos à 25 ou 50 i/s : le disque est "
-                "en 720p50, pas encore essayé sur une platine"
+                "en 720p50, essayé en partie sur une platine"
             ),
         ),
         DiscOption(

@@ -2,7 +2,14 @@
 
 Two set-top players have played test discs so far: an LG BD350, then, on 2026-12-10, a Panasonic DP-UB150,
 which passed the whole checklist but C11 — it did not show the PGS subtitle track taken from the video, as
-BDStyler copied it up to 1.1.0; fixed in 1.1.1 and not played there since (§5). What follows is the story
+BDStyler copied it up to 1.1.0; fixed in 1.1.1 and not played there since (§5). On 2026-12-11 that Panasonic
+also played, **in part**, five discs that the project owner made from the work in progress of release 1.3.0
+(before its audio, loudness and copy work): a 720p disc at 50 pictures a second (`--video-format 720`), two discs
+at 25 and at 29.97 pictures a second written as 1080i of whole pictures (`--cadence 25` and `--cadence 29.97`), a
+deinterlaced interlaced source on a disc at 23.976 (`--interlaced`) and native 1080i at 25 with the fields of the
+source kept (`--fields`). Each disc started and its movie played with its subtitles, with no delay and nothing odd
+noticed; **the checklists I, J, K and L were not run** (menus, chapters, audio switching and every row of those
+sheets stay unchecked), and all these features stay experimental. What follows is the story
 of the LG BD350, reported at first as "a fairly old Panasonic" (corrected on 2026-12-06). Discs 1 and 2 (trials reported on 2026-12-03): most tests pass,
 three fail — results, causes and fixes in §5. A third disc never reached that player (new BD-R discs were
 needed), though VLC and VideoByte play it without fault, like the previous ones; a fourth, made with
@@ -100,7 +107,8 @@ that the function is experimental. The disc sets the audio track chosen again wh
 on a disc whose clip held the music once (§5).
 
 `--interlaced` makes a disc with **a third title, an interlaced source** that BDStyler deinterlaces
-(experimental: **not tried on a player yet**). The tool makes a 1080 movie coded with fields, at the rate
+(experimental: **played in part on one player** — a Panasonic DP-UB150, 2026-12-11: the disc started and the movie
+played with its subtitles, with no delay; the checklist I has not been run). The tool makes a 1080 movie coded with fields, at the rate
 of the disc — 23.976 pictures a second, each of two fields 1/47.95 s apart, the top one first, the way a
 camcorder or a TV capture codes its own at 25 or 29.97 pictures — in which a white bar crosses the picture at
 a steady speed (720 px a second, 15 px between two fields), with a 550 Hz tone (AC-3 2.0); 3 min 05 s more
@@ -113,7 +121,10 @@ detector of interlaced pictures) finds that the source made by the tool does com
 prove nothing — and that its clip on the disc no longer does; libbluray lists the third title. The sheet adds
 checklist I (§3). Make it a disc of its own too (`--out out\qualification-entrelace`).
 
-`--fields` makes a disc with **a third title in real 1080i** (experimental: **not tried on a player yet**):
+`--fields` makes a disc with **a third title in real 1080i** (experimental: **played in part on one player** — a
+Panasonic DP-UB150, 2026-12-11, native 1080i at 25 with the fields of the source kept: the disc started and the movie
+played with its subtitles, with no delay; the checklist J has not been run; native 1080i at 29.97 is not tried on a
+player):
 the same interlaced source, but its fields are **kept** instead of being deinterlaced, and the title is
 written as 1080i with the top field first (the "Désentrelacement" setting of the title is "1080i natif
 (expérimental)"). 1080i exists on a Blu-ray at 25 or 29.97 pictures a second only, so this disc is **at 25
@@ -130,8 +141,10 @@ third title. The sheet adds checklist J (§3) instead of checklist I. `--fields`
 [Interlaced videos](advanced-guide/02-video-and-audio.md#interlaced-videos).
 
 `--cadence 25` or `--cadence 29.97` makes a disc **at 25 or at 29.97 frames per second, with two more titles
-made from a source at twice that rate** (experimental: **not tried on a player yet**; the discs that a player has
-played are all at 23.976). The movie and the bonus are made at the rate of the disc, so nothing of them is
+made from a source at twice that rate** (experimental: the discs at 25 and at 29.97, written as 1080i of whole pictures,
+were **played in part on one player** — a Panasonic DP-UB150, 2026-12-11: each disc started and the movie played with
+its subtitles, with no delay; the checklist K has not been run; the fields built from a source at twice the rate are **not
+tried on a player yet**; before that day the discs that a player had played were all at 23.976). The movie and the bonus are made at the rate of the disc, so nothing of them is
 converted: they are written as every BDStyler disc at those rates is, as whole pictures that the index, the
 playlists and the clips declare 1080i. The source of the two new titles is a progressive 1080 movie at **50**
 (59.94 with `--cadence 29.97`) pictures a second, "TITRE 3 · CADENCE DOUBLE", in which a white bar crosses a
@@ -152,8 +165,10 @@ last menu holds six buttons, and the disc is one experiment at a time): the tool
 its own, one per rate (`--out out\qualification-25`, `--out out\qualification-2997`). Run it without `--draft`: the draft encoding
 is not High 4.1, and each of the four clips then fails the check that says so, as on any `--draft` disc.
 
-`--video-format 720` makes **the same disc as a 720p disc at 50 pictures a second** (experimental: **not tried on
-a player yet**; the discs that a player has played are all 1080p at 23.976). The project is the usual one — the
+`--video-format 720` makes **the same disc as a 720p disc at 50 pictures a second** (experimental: **played in part on one
+player** — a Panasonic DP-UB150, 2026-12-11, at 50 pictures a second only: the disc started and the movie played with
+its subtitles, with no delay; the checklist L has not been run; 720p at 23.976 and at 59.94 are not tried on a player;
+before that day the discs that a player had played were all 1080p at 23.976). The project is the usual one — the
 movie, the bonus, three menus, the same buttons, tracks, chapters and subtitles — with its menus converted to
 1280×720 the way the editor converts them (the disc format of the project is 720p and its rate is 50), and the
 tool makes its media at that size and rate: the movie and the bonus are 1280×720 progressive videos at 50 pictures
@@ -168,8 +183,8 @@ code 6, an IG plane of 1280×720); the others are those of every disc, the judge
 included. The sheet adds checklist L (§3). `--video-format 720` does not go with `--copy` (a copied 720p video is
 `--copy 720p50`, a disc of its own), `--music`, `--interlaced`, `--fields` nor `--cadence` (a 720p disc has no
 1080i and no 25 or 29.97 frames per second): the tool refuses them. Make it a disc of its own
-(`--out out\qualification-720`), and run it without `--draft`. The checks cannot say that a player plays it:
-nothing has been tried on one.
+(`--out out\qualification-720`), and run it without `--draft`. The checks cannot say that a player plays it: one
+player played it in part, as said above, and no row of checklist L has been checked on one.
 
 `--keep-audio` makes **the same disc, whose movie has two more sound tracks that BDStyler keeps as they are instead
 of converting them to AC-3** (experimental: **not tried on a player yet**; the discs that a player has played carry
@@ -316,7 +331,7 @@ from carrying on: move on to the next one.
 
 Then send the sheet back: through the "What it tests" column, each **KO** points to a specific part of the
 pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
-after the grid, G to N: **L** is the one of a 720p disc (`--video-format 720`, not tried on a player yet), **M** the one
+after the grid, G to N: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
 of a disc whose movie keeps a DTS and an LPCM sound track (`--keep-audio`, not tried on a player yet), **N** the one of a
 disc whose sounds were brought to one level (`--loudness`, not tried on a player yet).
 

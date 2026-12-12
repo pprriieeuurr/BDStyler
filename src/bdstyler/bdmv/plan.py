@@ -773,7 +773,7 @@ def _title_notes(
                 "title.fields_native",
                 tr(
                     "1080i natif, les trames de la source sont gardées ({first} en premier) : "
-                    "expérimental, non essayé sur une platine."
+                    "expérimental, essayé en partie sur une seule platine."
                 ).format(first=first_field_name(fields)),
             )
     elif title.deinterlace is Deinterlace.FIELDS:  # asked for, and the video says no

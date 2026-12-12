@@ -423,8 +423,9 @@ def _add_video_format(group: argparse._ArgumentGroup, *, inspecting: bool = Fals
     else:
         help_text = tr(
             "format vidéo du disque pour cette commande seulement, le projet n'est pas modifié : "
-            "1080 ou 720 (1280×720 en 23.976, 50 ou 59.94 i/s ; EXPÉRIMENTAL, non essayé sur une "
-            "platine) ; la cadence et les menus suivent le format, avant --frame-rate"
+            "1080 ou 720 (1280×720 en 23.976, 50 ou 59.94 i/s ; EXPÉRIMENTAL, essayé en partie sur "
+            "une seule platine, à 50 i/s) ; la cadence et les menus suivent le format, avant "
+            "--frame-rate"
         )
     group.add_argument("--video-format", metavar=tr("FORMAT"), help=help_text)
 

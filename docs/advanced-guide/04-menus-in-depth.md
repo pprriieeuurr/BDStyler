@@ -25,7 +25,7 @@ its fills, its borders) what must change when it is selected.
 Other things to know:
 
 * a menu has **the size of the video format of the disc**: 1920 × 1080 on a 1080 disc, 1280 × 720 on a
-  720p disc (experimental, not tried on a player yet; see
+  720p disc (experimental, tried in part on one player at 50 fps, the checklist not run; see
   [720p discs](02-video-and-audio.md#720p-discs-experimental)). The **Resolution** of the properties is
   shown but cannot be edited; a menu of the other size (an old project, or a disc whose format changed
   by hand) is refused by the checks until you convert it, see

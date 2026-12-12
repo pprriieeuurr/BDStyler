@@ -22,7 +22,7 @@ Click an empty part of the menu (or press **Esc**): the **Properties** pane show
 
 * **Name**: the name of the menu in BDStyler. The viewer does not see it.
 * **Resolution**: the size of the menu, which is **the size of the disc**: 1920 × 1080 on a normal disc,
-  1280 × 720 on a **720p disc** (an experimental format, never tried on a player: see
+  1280 × 720 on a **720p disc** (an experimental format, played in part on one player at 50 pictures a second only: see
   [Making the disc](09-making-the-disc.md)). It is shown, not chosen. A menu of the other size (a
   project made for another disc, or with an old version of BDStyler) says so in red under the size,
   and cannot be burned until it is converted: press **Convert to the disc format**. The menu takes the

@@ -76,7 +76,8 @@ alone, one operation each, and undone by going back to a copy made before.
   row, above the **Frame rate** one, whose list is the one of the format chosen (23.976, 25 and 29.97 on
   1080; 23.976, 50 and 59.94 on 720): choosing 720p moves the rate and converts the menus in one step, as
   on the computer, and the entry of the list says that the format is experimental. Nothing of 720p has been
-  tried on a phone or on a player.
+  tried on a phone; a 720p disc at 50 fps, made on a computer, was played in part on one player (the checklist
+  has not been run).
 * **The Titles tab** has the same **Deinterlacing** choice as the computer (automatic, never, always, and the
   experimental **Native 1080i**), in the same words. The deinterlacer is the `bwdif` filter of the ffmpeg of
   the application, and the interlacer that builds the fields of a progressive video at twice the rate of the

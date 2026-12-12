@@ -17,6 +17,13 @@
 > **Update of 2026-12-06**: the same player drew no button of the menus made by releases 0.4.0 to
 > 0.10.0, whose palette defined entry 255 — transparent by definition of the format, which the
 > statements below did not know. Fixed in 0.11.0: step 2 of the table of §5, and QUALIFICATION §5.
+>
+> **Update of 2026-12-11**: a second set-top player, a Panasonic DP-UB150, played in part five discs of the work in
+> progress of release 1.3.0 (a 720p disc at 50 images a second, discs at 25 and at 29.97 written as 1080i of whole
+> pictures, a deinterlaced source on a disc at 23.976, native 1080i at 25 with the fields kept): each started and its
+> movie played with its subtitles, with no delay; **the qualification checklists were not run**. What is said below
+> of 720p, of the rates and of real 1080i says what was played and what was not, and everything stays
+> experimental ([QUALIFICATION.md](QUALIFICATION.md)).
 
 ## 0. Short answer
 
@@ -256,13 +263,13 @@ backend. **The compiler's default output remains the `BDMV/` folder**, which can
 > **unless the track asks for its original sound** (below). **The 1280×720 row (2026-12-11)** is still not
 > confirmed against the specification: what BDStyler writes for it was checked against what the files of a real
 > disc declare (the video format 5 and the rate codes 1, 6 and 7 of `bdmvkit`'s table, read back by the
-> independent parser of `bdstyler.diagnostics`), and **no player has played such a disc**.
+> independent parser of `bdstyler.diagnostics`), and **one player played such a disc in part, at 50 images a second only** (a Panasonic DP-UB150, 2026-12-11: the disc started and the movie played with its subtitles; the checklist has not been run).
 
 | H.264 video (High, level ≤ 4.1) | Frame rates |
 | --- | --- |
 | 1920×1080 progressive | 23.976, 24 |
 | 1920×1080 interlaced | 50i, 59.94i (25p / 29.97p are coded as interlaced there) |
-| 1280×720 progressive | 23.976, 24, 50, 59.94 (**experimental**: BDStyler writes 23.976, 50 and 59.94, `bdmvkit` having no 24 at 720) |
+| 1280×720 progressive | 23.976, 24, 50, 59.94 (**experimental**: BDStyler writes 23.976, 50 and 59.94, `bdmvkit` having no 24 at 720; played in part on one player at 50 only) |
 | SD 720×480 / 720×576 | 59.94i / 50i |
 
 Audio: AC-3, LPCM, DTS, DTS-HD (HR/MA), TrueHD, E-AC3 (secondary). Subtitles: **PGS** (graphics); text
@@ -310,8 +317,11 @@ Interlaced sources (2026-12-10): a source that is itself interlaced (a 1080i cam
 **deinterlaced** by the encoding (`bwdif`, one picture out for each picture in, before the picture is scaled or
 its rate changed) unless its title asks otherwise (`Title.deinterlace`: `auto`, `off`, `on`, `fields`), and BDStyler
 then writes whole pictures: those of a 25 or 29.97 disc are coded as interlaced (`fake-interlaced`) only because the
-format allows no other coding at those rates, which `bdmvkit` declares from the frame rate alone. **Real 1080i** is
-written only on request (`fields`, **experimental, not tried on a player yet**), by one of two routes that the
+format allows no other coding at those rates, which `bdmvkit` declares from the frame rate alone (discs at 25 and at
+29.97 written so, as 1080i of whole pictures, were played in part on one player, 2026-12-11; so was the deinterlaced
+interlaced source of a disc at 23.976; the checklists were not run). **Real 1080i** is
+written only on request (`fields`, **experimental**: the *kept* route was played in part on one player at 25, 2026-12-11,
+the checklist not run; the *built* route is **not tried on a player yet**; native 1080i at 29.97 neither), by one of two routes that the
 analysis of the video tells apart (`bdmv/field_coding.py`). *Kept*: an interlaced 1920×1080 4:2:0 source at the rate of
 a 25 or 29.97 disc keeps its fields, in the order of the source. *Built*: a progressive source at exactly twice the
 rate of the disc (50 on 25, 59.94 or 60 on 29.97), of any size and colour format, whose pictures really come at that
@@ -324,7 +334,8 @@ that asks for it is treated as in the automatic mode. An interlaced video that i
 through no filter and keeps its fields as the source has them, which is what `fields` asks for: a title of the
 `auto`, `off` and `fields` choices copies it, `on` (deinterlace) refuses the copy.
 
-On a 1280×720 disc (**experimental, not tried on a player yet**) there is no 1080i and no `fake-interlaced`: the format has
+On a 1280×720 disc (**experimental**, played in part on one player at 50 only: the disc started and the movie played with its
+subtitles, the checklist not run; not tried at 23.976 and 59.94) there is no 1080i and no `fake-interlaced`: the format has
 only progressive rates, 23.976, 50 and 59.94, and the clips are coded as whole pictures at every one of them (the key
 interval is the rate rounded: 50 at 50, 60 at 59.94). An interlaced source is deinterlaced picture by picture (`bwdif`,
 `mode=send_frame`) as on a 1080 disc, so it keeps the cadence of its own pictures: a 25 or 29.97 video goes onto the disc at
@@ -385,6 +396,8 @@ specification**):
 * **Nothing but 1080p at 23.976 has been played by a player**, in a copy. Every other row is **experimental**: it was
   checked on real x264 streams copied onto discs written by the real writer and read back (the pictures of the clip are
   those of the source, the files declare the codes above), never tried on a set-top player.
+  (These rows are about copies: a disc at 720p50 or at 25 and 29.97 whose movie is encoded, not copied, was played in
+  part on one player on 2026-12-11, as said above.)
 
 ## 9. Validation plan
 
