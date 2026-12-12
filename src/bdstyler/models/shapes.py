@@ -124,6 +124,10 @@ def box_outline(
 ) -> list[Point]:
     """The edge of a box with round corners (an ellipse if ``radius`` is infinite), moved
     ``outwards``.
+
+    A box given the wrong way round, its right side before its left one or its bottom above its
+    top, is rounded by half of the side that is negative, as the painter of Qt rounds it: the
+    sign of a video, in a button too small for its margins, is such a box.
     """
     rx, ry = min(radius, (right - left) / 2), min(radius, (bottom - top) / 2)
     return _round_box(left, top, right, bottom, rx, ry, outwards)
@@ -172,8 +176,13 @@ def _round_box(
 
 
 def _steps(rx: float, ry: float) -> int:
-    """How many chords make a quarter of an ellipse of these radii."""
-    return math.ceil(2.5 * math.sqrt(max(rx, ry))) or 1  # square corners: as Qt, 1 cuts a border's
+    """How many chords make a quarter of an ellipse of these radii, both negative in a box given
+    the wrong way round both ways.
+    """
+    longest = max(rx, ry)
+    if longest < 0:
+        longest = max(-rx, -ry)
+    return math.ceil(2.5 * math.sqrt(longest)) or 1  # square corners: as Qt, 1 cuts a border's
 
 
 def _share_turned(way: float, first: float, second: float) -> float:

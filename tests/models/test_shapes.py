@@ -182,6 +182,35 @@ def test_the_edge_of_a_box_with_square_or_round_corners() -> None:
     assert all(((x - 50) / 50) ** 2 + ((y - 40) / 40) ** 2 == pytest.approx(1) for x, y in ellipse)
 
 
+def test_a_box_the_wrong_way_round_one_way_only_keeps_the_chords_that_it_had() -> None:
+    """The sign of a video with room one way only is such a box: its picture is not to change."""
+    for reversed_box in ((40, 0, 0, 12), (0, 12, 40, 0), (300, 0, 0, 12), (0, 12, 300, 0)):
+        assert len(box_outline(*reversed_box, 6)) == len(box_outline(0, 0, 40, 12, 6))
+
+
+def test_a_box_the_wrong_way_round_is_rounded_by_its_negative_sides() -> None:
+    """As the painter of Qt rounds it, whatever radius was asked for: wrong both ways, the box is
+    the ellipse that it would hold the right way round; wrong one way, it has the tips of that
+    ellipse along that way.
+    """
+
+    def in_order(points: list[Point]) -> list[Point]:
+        return sorted(points, key=lambda point: (round(point[0], 6), round(point[1], 6)))
+
+    ellipse = in_order(box_outline(2, 2, 10, 8, math.inf))
+    for radius in (0, 6, math.inf):
+        both = in_order(box_outline(10, 8, 2, 2, radius))
+        assert len(both) == len(ellipse)
+        for point, where in zip(both, ellipse, strict=True):
+            assert point == pytest.approx(where)
+    across = box_outline(10, 0, 2, 40, 6)  # its right side before its left one: 8 wide, 40 high
+    assert bounds(across) == pytest.approx((2, 0, 10, 40))
+    tip = [(x, y) for x, y in across if y < 6]
+    assert all(((x - 6) / 4) ** 2 + ((y - 6) / 6) ** 2 == pytest.approx(1) for x, y in tip)
+    down = box_outline(0, 10, 40, 2, 6)  # its bottom above its top
+    assert bounds(down) == pytest.approx((0, 2, 40, 10))
+
+
 def test_a_stroke_wider_than_a_box_comes_out_of_it() -> None:
     """The pen follows the middle of the stroke: on a band 4 pixels high, the middles of a stroke
     of 10 are 6 pixels apart the other way round, and the stroke covers 16 rows, 6 above the band
