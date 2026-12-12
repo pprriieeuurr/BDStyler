@@ -11,7 +11,8 @@
   JSON (`.bdstyler`), without any dependency on Qt.
 * WYSIWYG menu editor (PySide6, `QGraphicsScene` / `QGraphicsView`) at 1920×1080 (a 1280×720 menu of
   an existing project still opens, flagged as impossible to burn): adding (text, images, buttons, and
-  fifteen **shapes** turned by quarter turns, `models/shapes.py`),
+  fifteen **shapes** turned by any angle, `models/shapes.py`), their **effects** (the outline and the
+  shadow of a text, the opacity of an image, the gradient and the shadow of a shape: `core/effects.py`),
   moving, resizing with handles, snapping, **alignment and distribution**, zoom, stacking, duplication,
   **copy / cut / paste** (between menus, projects and windows; right-click menu), unlimited undo/redo,
   preview of the **three button states**, **directional navigation** (manual or computed), button
@@ -61,7 +62,10 @@
   for each color of the template, what it is in each variant and the fields it paints), which offers the
   variants again afterwards: a field follows its color from one variant to the next, one painted by hand in
   another color keeps it. A project of an earlier release gets its coloring when its menus still have,
-  field after field, the colors of a variant (`infer_coloring`). One undo step.
+  field after field, the colors of a variant (`infer_coloring`). One undo step. The color of an effect
+  (the outline or the shadow of a text, the end of a gradient or the shadow of a shape) is a color of the
+  menus only while that effect is on: switched off, it is not listed, not replaced, and follows a variant
+  only if the template itself built the effect switched on.
 * **Templates of the user** (`core/user_templates.py`, `gui/template_files.py`, `gui/template_form.py`):
   "Save as template" keeps the menus of the project with their pictures and musics, its titles as empty
   video slots (their names can be changed), what they play when they end, what the disc starts with, its
@@ -79,7 +83,9 @@
   dialog refuses a missing video *before* any encoding and reports menu images missing or unreadable.
 * **A project file that says anything is refused, not fatal** (`models/base.py`,
   `models/serialization.py`): positions and sizes (a million pixels), font sizes (2000), outlines and
-  borders (1000), corner radii and the numbers of a sound stream are bounded where the objects are built,
+  borders (1000), corner radii, the numbers of an effect (the outline of a text and a blur: 100 pixels;
+  the offset of a shadow: 500 either way; an angle: 0 to 359; an opacity: 0 to 100) and the numbers of a
+  sound stream are bounded where the objects are built,
   and an integer beyond 2⁵³ — what JSON keeps exact — is refused where it is read, with its place
   (`menus[0].elements[1].font.size`). A file corrected by hand, or damaged, used to open and then crash
   the editor, whose Qt counts in 32 bits.
@@ -164,9 +170,11 @@
 * **Android application** (`android/`; the core through Chaquopy, `raster/` instead of Qt): a disc of the
   videos of the phone (a template and its texts), and an **editor of `.bdstyler` projects**
   (`bdstyler_android/editor.py`): it opens a project of the desktop application or makes one from a
-  template, and changes its menus (elements, buttons, actions, navigation), titles (videos, chapters,
-  audio tracks, subtitles), disc settings and colors, with undo and redo; the menus are shown with the
-  drawing of the disc (`preview.py`). A file saved back keeps the paths it had, those of a computer
+  template, and changes its menus (elements and their effects, buttons, actions, navigation), titles
+  (videos, chapters, audio tracks, subtitles), disc settings and colors, with undo and redo; the menus are
+  shown with the drawing of the disc (`preview.py`: each picture as large as what its element draws, its
+  shadow included). A shape turned by another angle than a quarter turn keeps there the frame of its box
+  before it turns. A file saved back keeps the paths it had, those of a computer
   included, and a file found elsewhere on the phone is only remembered by the application; unsaved changes
   are kept in its storage. The disc is compiled on the phone. One element at a time: no selection of
   several, no copy and paste between menus, no change of the menu resolution, no simulation, no templates
@@ -489,8 +497,10 @@ BDStyler/
 │  │  ├─ action.py                     Action / ActionKind (JUMP_TITLE, JUMP_MENU, PLAY_CHAPTER, SET_AUDIO, SET_SUBTITLE)
 │  │  ├─ media.py                      FrameRate (exact fraction), MediaInfo, video/audio/subtitle streams
 │  │  ├─ title.py                      Title, Chapter, TrackSelection
-│  │  ├─ elements.py                   ElementBase (with `group_id`), TextElement, ImageElement, ShapeElement, FontStyle
-│  │  ├─ shapes.py                     outlines of the shapes as polygons, their stroke inside (pure geometry)
+│  │  ├─ elements.py                   ElementBase (with `group_id`, and the box that places it: `extent`), TextElement,
+│  │  │                                 ImageElement, ShapeElement, FontStyle; the fields of their effects
+│  │  ├─ shapes.py                     outlines of the shapes as polygons, their stroke inside, turned by any angle about
+│  │  │                                 the centre of their box; the box a quarter turn fills (pure geometry)
 │  │  ├─ button.py                     Button, ButtonStyle (3 states), Navigation
 │  │  ├─ menu.py                       Menu, Background, MenuElement
 │  │  ├─ project.py                    Project, DiscSettings
@@ -518,6 +528,9 @@ BDStyler/
 │  │  │                                 with the editor's elements
 │  │  ├─ slots.py                    ✅ video slots: a video for a slot, chapters for its buttons, removal
 │  │  ├─ palette.py                  ✅ colors of the menus: what paints them, replacing one, a variant
+│  │  ├─ effects.py                  ✅ what the effects of an element add to it, for both renderers: masks spread and
+│  │  │                                 blurred, shadow and outline layers, the bands of a gradient, how far they reach
+│  │  │                                 (pure Python, no Qt)
 │  │  ├─ user_templates.py           ✅ templates of the user: .bdtemplate files, written, checked, kept
 │  │  ├─ qualification.py            ✅ qualification disc project (content that describes itself)
 │  │  ├─ pipeline.py                 ✅ compilation: check, prepare (Qt), execute (worker thread), clean up;
@@ -583,10 +596,12 @@ BDStyler/
 │  │  └─ udfcheck.py                 ✅ UDF structures of an image: revision, metadata partition, tags
 │  │
 │  ├─ raster/                        menus and subtitles drawn in pure Python, for Android — NO Qt
-│  │  ├─ menus.py                    ✅ the pictures of gui/menu_raster.py (ffmpeg reads the images of the menus)
+│  │  ├─ menus.py                    ✅ the pictures of gui/menu_raster.py (ffmpeg reads the images of the menus), the
+│  │  │                                 effects of core/effects.py with them
 │  │  ├─ subtitles.py                ✅ the pictures of gui/subtitle_raster.py
 │  │  ├─ fonts.py                    ✅ Liberation Sans: outlines, widths and kerning of its letters
-│  │  └─ canvas.py                   ✅ outlines filled with smooth edges, pictures laid over them, PNG
+│  │  └─ canvas.py                   ✅ outlines filled with smooth edges (in one color or the bands of a gradient),
+│  │                                    their masks, pictures laid over them, PNG
 │  │
 │  └─ gui/                           PySide6 — the only package that imports Qt
 │     ├─ app.py                      ✅ QApplication, Fusion style, icon, preferences, journal, project or
@@ -641,7 +656,8 @@ BDStyler/
 │     ├─ guide_ops.py                ✅ make, move, remove and clear the guides of a menu as undo steps (testable without widgets)
 │     ├─ guide_actions.py            ✅ the rulers, Clear guides and the grid step with its four choices (`GuideActions`, mixin of the window)
 │     ├─ clipboard.py                ✅ menu elements on the clipboard (JSON under a private MIME type)
-│     ├─ painting.py                 ✅ element painters (shared by the editor and the rasterization)
+│     ├─ painting.py                 ✅ element painters (shared by the editor and the rasterization), the effects of
+│     │                                 core/effects.py with them
 │     ├─ menu_raster.py              ✅ rasterization: background + 3 states per button → PNG (reads a DiscPlan), previews
 │     ├─ subtitle_raster.py          ✅ subtitles rendered to images (QImage: usable in a worker thread)
 │     ├─ layer_rows.py               ✅ the rows of the layers list from a menu, and where a drop puts the stack (pure: no
@@ -651,7 +667,7 @@ BDStyler/
 │     ├─ layer_delegate.py           ✅ how a row is painted and a name edited: the colors of the interface or of the palette
 │     ├─ layers_panel.py             ✅ the layers list (`LayersPanel`): follows the document and the scene of a tab,
 │     │                                 selection in step with the canvas, clicks, rename, drag and drop
-│     ├─ properties_panel.py         ✅ inspector: menu, text, image, shape, button, action editor
+│     ├─ properties_panel.py         ✅ inspector: menu, text, image, shape (their effects included), button, action editor
 │     ├─ project_tree.py             ✅ titles / menus tree of the legacy interface; the right-click menu
 │     ├─ descriptions.py · qt_utils.py   ✅
 │     ├─ menu_editor/
@@ -707,7 +723,8 @@ BDStyler/
    ├─ burn/                            the burn on a simulated drive and on the recorded answers of a real one
    │                                   (data/), the structures of each system, hdiutil as a stand-in; burning
    │                                   tools found and started as stand-ins (no test reaches a real drive)
-   ├─ raster/                          the drawing without Qt against that of Qt: places, sizes, colors
+   ├─ raster/                          the drawing without Qt against that of Qt: places, sizes, colors, the effects
+   │                                   of the elements; the menus of earlier projects, byte for byte
    ├─ gui/                             document, commands, scene (real mouse events), both windows and the
    │                                   switch between them, rasterization, background tasks, compilation, burn
    │                                   and diagnosis dialogs, recovery (a session killed for real), unexpected
@@ -772,7 +789,7 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **A single `QUndoStack` per project**, every change through a `QUndoCommand` | Consistent undo/redo across menus, titles and structure; the "modified" flag comes for free from `isClean()`. Repeated changes to the same field (typing, arrow keys) **merge** into one step. |
 | **The document is the only one to mutate the model**, it emits signals; scene and panels listen | No duplicated state: a graphics item reflects the element, it does not own it. Dragging or resizing only writes to the model (undoable command) when the mouse is **released**. |
 | **The palette of each menu chosen by BDStyler** (`bdmv/menu_palette.py`), not left to the writer | An IG stream gives a menu one palette for all the states of all its buttons. `bdmvkit` makes the pictures fit by dropping low bits of every channel, alpha included: the templates' menus fell to 4 or 3 bits — an opaque button 94 % opaque, a faint fill gone, up to 31/255 off on the disc (`ig_reconstruct.py`), where a menu with the default style stays at 5 bits. BDStyler now chooses the palette among the colors of the pictures (the most frequent first, then the color worst served, weighted by the square root of its pixel count), before writing the PNGs: flat areas exact, an antialiasing shade takes the nearest entry; `bdmvkit`, given 254 colors, keeps them. **254, not 255** (2026-12-06, release 0.11.0): a palette has 256 entries, `bdmvkit` keeps entry 0 for what is transparent and numbers the colors from 1, and entry 255 is transparent by definition of the format — a palette does not define it. Releases 0.4.0 to 0.10.0 chose 255 colors, and the last one took entry 255: libbluray shows such a palette as it is written, and a set-top player drew no button at all, though the buttons answered the remote (QUALIFICATION §5). The judge of a finished disc (`diagnostics/semantics.py`) now refuses a palette that defines entry 255. Measured against the editor's rendering, over the menu's background: mean error 0.01 to 0.08 level instead of 2 to 17, pixels more than 8 levels off 0.2 % at most instead of 33 to 99 %; 0.1 to 0.4 s per menu. |
-| **Shapes as polygons, in the models** (`models/shapes.py`) | The editor (Qt) and the pictures made without Qt for Android (`raster/`) draw the very same outlines: a shape is a list of points in its box, and its stroke a ring inside it rather than the pen of one toolkit, so that both agree and the stroke never leaves the element. Rectangles and ellipses keep their earlier painting, so existing menus look exactly as before. |
+| **Shapes as polygons, in the models** (`models/shapes.py`) | The editor (Qt) and the pictures made without Qt for Android (`raster/`) draw the very same outlines: a shape is a list of points in its box, and its stroke a ring inside it rather than the pen of one toolkit, so that both agree and the stroke never leaves the shape. Rectangles and ellipses keep their earlier painting, so existing menus look exactly as before: the pen of Qt, half of the stroke on each side of the edge, which comes out of the box once the stroke is wider than a side. The polygons say that too (`box_drawing`), for the renderer without Qt, which used to fail there. A shape turns by any angle about the centre of its box, rectangles and ellipses with the others (`figure`): the same points, turned, so that a turned shape may go beyond its box. |
 | **A variant is the same builder with other colors** (`core/templates.py`) | Texts, positions, navigation and slots are written once per template; a variant only changes the theme given to it, which the tests check (same content, different colors). |
 | **A palette read from the menus; the variants recorded in the project** (`core/palette.py`) | The colors are not names that the elements refer to: every element keeps its own colors, as before, and the palette is what the menus show at that moment. Colors are compared without opacity, so that a faded shade follows the color it fades. The variants cannot be read back from the menus, since two colors of one variant may be the same one in another: `Template.build` records them (`coloring_of_variants`, fields grouped when they agree in every variant), and a field follows its group only while it has its color. An earlier release ignores the record. |
 | **A template of the user is a ZIP of a project and its files, read as a file from a stranger** (`core/user_templates.py`) | Sharing is the purpose, so a template may come from anyone. Nothing in it is run; only `template.json` and `assets/imageN.ext` / `assets/musicN.ext` are accepted, stored or deflated, within size limits; each file must start as its extension says (a "music" that is a playlist would let ffmpeg read other files of the machine); the project goes through the same reading as a project file, then through `template_project`, which keeps no video. Extracted files are named after their content, in a folder that BDStyler chooses. An imported template is written again rather than copied. A template of a later format or project schema is refused. |
@@ -791,7 +808,12 @@ diagnostics ─▶ bdmv.plan (expectations only), standard library otherwise: ne
 | **The other interface takes over the document** (`gui/switching.py`) | Changing the interface at once, without losing anything: the new window receives the same `ProjectDocument` — its undo stack and unsaved changes, which the recovery copy keeps throughout — with the open menus, view options and geometry; the old window then deletes itself, from the event loop rather than inside the code that asked. Refused while a compilation or a burn runs, whose dialog belongs to the window. |
 | **Versioned JSON project file, atomic write** | Readable in a diff, migratable (`_MIGRATIONS`), never a half-written project. |
 | **Paths stored with `/`, relative to the project folder when they are inside it** (`core/locations.py`) | Windows / Linux portability, and a project that moves along with its videos. The other files keep their full path (a project moved alone finds them again); the folder it was saved in (`saved_in`) makes it possible to find those that followed the project (`../videos`, another drive, another system). In memory, all paths are full; a generic walk over the dataclasses (`map_paths`) handles every `Path` field, present or future. |
-| **One bump of the project schema for guides and groups** (`Project.SCHEMA_VERSION` 4, `core/project_io.py`) | `Menu.guides` and `ElementBase.group_id` are optional fields, so the reader would load a schema 3 file without any migration — and so would BDStyler 1.0 load a file that has them — its reader ignores the fields it does not know — then save it again **without them**: guides and groups silently lost. Bumping to 4, with an identity migration, makes 1.0 refuse the file with the "more recent version" message instead. One bump serves both fields (and the whole release: no second bump for what is added later in it). Guides and groups are helps of the editor: no module that writes the disc (`bdmv/plan.py`, `raster/menus.py`, `gui/menu_raster.py`) reads them, and `tests/raster/test_disc_ignores_guides_and_groups.py` proves it (same plan, same pictures byte for byte, by both ways of drawing). |
+| **One bump of the project schema for guides and groups** (schema 4, `core/project_io.py`) | `Menu.guides` and `ElementBase.group_id` are optional fields, so the reader would load a schema 3 file without any migration — and so would BDStyler 1.0 load a file that has them — its reader ignores the fields it does not know — then save it again **without them**: guides and groups silently lost. Bumping to 4, with an identity migration, makes 1.0 refuse the file with the "more recent version" message instead. One bump serves both fields (and the whole release: no second bump for what is added later in it). Guides and groups are helps of the editor: no module that writes the disc (`bdmv/plan.py`, `raster/menus.py`, `gui/menu_raster.py`) reads them, and `tests/raster/test_disc_ignores_guides_and_groups.py` proves it (same plan, same pictures byte for byte, by both ways of drawing). |
+| **Schema 5 for the effects, with a migration that keeps every picture** (`Project.SCHEMA_VERSION` 5, `core/project_io.py`) | The fields of the effects are optional, like guides and groups: without a bump, BDStyler 1.2 would open a file that has them and save it again without them. And `rotation` changes its meaning. Up to schema 4 a shape turned by 90 or 270 degrees was made in the turned box and laid in its `rect`, which it filled, and a rectangle or an ellipse ignored its rotation; a shape now turns about the centre of its `rect`, so that a quarter turn fills that `rect` turned. The migration gives each shape turned by a quarter the `rect` whose turned box is the one it had (the sides exchanged, the corner moved by the whole-pixel offsets of `shapes.quarter_box`), and a rectangle or an ellipse a rotation of 0: the same pixels, which `tests/raster/test_menu_effects.py` holds against the very drawing instructions of 1.2, by both renderers. The clipboard has the same history: its format is at version 2, what 1.2 copied (version 1) is read through the same conversion (`turned_as_in_schema_4`), and 1.2 ignores what this version copies rather than paste shapes turned another way. |
+| **The effects worked out once, on plain bytes, for both renderers** (`core/effects.py`; drawn by `gui/painting.py` and `raster/menus.py`) | The menus are drawn twice, by Qt on the computer and in pure Python on Android, and the phone must show what the computer burns. A blur, a widened outline and a gradient are where two painters differ most: nothing in pure Python gives the pixels of Qt's own blur, stroker or gradient. So each renderer draws by its own means only the silhouette of the element — its letters, the outer outline of its shape — as a mask of one byte a pixel, and one module without Qt makes the rest of it: the mask spread (the outline of a text), blurred by three box means whose radii add up to the blur, tinted, and laid under the element as layers, the shadow first; a gradient as bands of one color each, never more than a level apart, which each renderer fills as it fills any color. The two then differ only where they already did, on the smooth edge of a silhouette, and `tests/raster/test_menu_effects.py` holds them together. The arithmetic takes a row of pixels as one large integer, or through `bytes.translate`, never pixel by pixel: it must run on a phone, in Python. `effects.reach` tells how far the layers go beyond the box, for the editor to repaint and for the phone to size its pictures. An element far larger than any menu gets no layer rather than hours of arithmetic. |
+| **An element without effect is drawn by the code of before** (`gui/painting.py`, `raster/menus.py`) | A shape that is upright or turned by quarter turns, without a gradient, goes through the very calls of 1.2 in both renderers (the polygons of `shapes.drawing`; for a rectangle or an ellipse, the pen); so do a text without outline and an image at 100 %. A shadow and an outline are layers added under the element, never another way of drawing it. So no existing menu changes by a byte, in the pictures of Qt as in those of Android, whatever the fields of the effects that are off say, which a test holds on the files of 1.2. The price is two paths for a shape: the plain one, and `shapes.figure` for another angle or a gradient; `tests/models/test_shapes.py` holds them to the same points where they meet. |
+| **A quarter turn keeps its own arithmetic** (`shapes.quarter_box`) | Turned by 90 degrees through sines and cosines about a centre that may lie on half a pixel, a shape would land between pixels: its straight edges would spread over two, and every arrow of every template would be redrawn a little softer. A quarter turn is made as an upright shape is, in the box turned with it, on whole pixels (when the sides differ by an odd number, the centre moves by half a pixel rather than every edge): what 1.2 drew, once the migration has exchanged the sides of the box. |
+| **An element is placed by its `extent`, not by what it draws** (`ElementBase.extent`, `kept_inside`; read by `core/snapping.py`, `gui/operations.py`, `gui/menu_editor/` and the editor of the Android application) | Keeping an element inside the menu, snapping, alignment, distribution, the selection frame and the check of the frame all need one box per element. Up to 1.2 a shape turned by a quarter filled its `rect`, which was that box; it now fills its `rect` turned, and that is its `extent`: for those shapes the editor behaves as it did, and a project brought up to date passes the checks that it passed. At any other angle no such box exists on whole pixels: the bounding box of a shape turned by 45 degrees changes with every degree, would push the shape about when it is turned near an edge, and would forbid a star tilted in a corner of the screen. There the `extent` is the `rect` itself, and the shape may go beyond it and beyond the menu, where it is cut. Shadows and outlines never count, for the same reason: a shadow must be free to fall off the edge. The check of the frame takes either box (the `extent` or the `rect` inside the menu), so that turning a shape never makes a project that can no longer be burned. |
 | **Flat groups: a `group_id` on each element, no tree** (`models/elements.py`, `core/groups.py`, `gui/group_ops.py`, `gui/menu_editor/scene.py`) | A group is the elements of a menu that share a `group_id`; there are no nested groups and no container element, so the stacking order stays the single list that the disc, the Android editor and every older reader already understand, and a group is a rule about that list: its members are next to each other (`gathered` brings them together when they are grouped, `reordered` moves them as one unit, placed where the topmost member is). A `group_id` that only one element has (the others were deleted) is no group and is cleared by "Ungroup". **The selection of a group is settled by the scene after Qt has changed it** (`MenuScene._on_selection_changed`, with `core.groups.selection_with_groups` for the rule, applied once with the signals of the scene blocked): there is no hook on the mouse press, because Qt toggles a Ctrl+click at the *release* and narrows a click on a selected item at the release too, and a plain click is two emissions of `selectionChanged` at most, both showing the whole group, never half of it. Members that joined the selection bring their group; members that left take their group with them only for a Ctrl+click; a double-click on one member (`narrow_to`) leaves a selection narrowed to it until the selection changes. A hidden item cannot be selected (a hidden item deselects itself), so a hidden member **follows** (`with_followers`) when every visible, unlocked member of its group moves by the same shift (a drag, the arrow keys): moving one member, or resizing, never drags it along. A locked member stays where it is while the others move. **Known limit:** Qt moves what the item under the mouse can move, so grabbing the locked member of a group moves nothing (documented in the user guide, pinned by a test); a drag moves the whole selection as one box (`DragSession`, see the snapping row below), so the spacing of a group is kept whatever the grid. The Android editor keeps `group_id` and the guides, shows neither, and uses the same `_copies` rule for fresh group ids; its stacking command moves one element, which can cut the run of a group, and the desktop `reordered` gathers it again at the next change. |
 | **The layers list: one panel, two places, and the document as its only door** (`gui/layers_panel.py`, `gui/layer_rows.py`, `gui/layer_ops.py`, `gui/layer_delegate.py`) | **Placement.** The legacy window holds it in a dock of its own (`dock-layers`, left, split under the project dock; a saved dock layout from before has no such dock, and Qt then shows it where it was added: probed, and hiding it is kept). The modern window makes it a third section of the splitter of the left pane (stretch 3 · 2 · 3), under the menus and the titles, with its own toggle in the ribbon group of the panes, kept under `modern/layers_pane` apart from the legacy layout. A window of its own, or a tab of the right pane, would take the editor's room or hide the list when the properties are needed. **The window owns `setEnabled`**: the panel is disabled in the simulation and while the File view hides the menu, and the empty-state text depends only on whether a menu is open. **Reading and writing.** The rows are computed by a pure function from the `Menu` (`layer_rows.layer_rows`, with `drop_order` for where a drop lands; no Qt, tested without a widget), the panel only shows them and keeps what the user sees (expansion, scroll, current row) across a rebuild. Every change goes through the document (`layer_ops`: `SetFieldCommand` for the eye, the lock and the name, `ReorderElementsCommand` for a drop, a macro for several elements), never through the scene: **a hidden element cannot be selected on the canvas, so the panel must reach it by the document**, and a click on its eye is the way back. **Synchronisation.** The panel listens to the signals of the document and to the selection of the scene, and writes to the scene only the *visible* ids, with `whole_groups=False`; a `_syncing` guard keeps the two selections from calling each other. A click on a group row selects its visible members on the canvas; the panel keeps only the group row (the echo is ignored), and when the canvas selects every visible member of a group the group row is selected too. The scene announces only a change of its own selection, so a project change that leaves it as it is (Ungroup, Group of selected rows, a hidden row shown again, an Undo) could leave the rows apart from it: the end of every refresh, and a change of the eye of a row, put them back in line (`_align_with_scene`: the elements that the selected rows stand for are those the scene selects, and a group row is selected when all it shows is); a hidden row that stays hidden keeps the highlight the user gave it. **Refreshes are coalesced**: grouping twenty elements of a menu of 500 emitted twenty `elementChanged` and cost 0.5 s with a rebuild for each (9-24 ms for 500 rows); a single-shot 0-ms timer now makes one rebuild after the burst, `flush()` applies a waiting one before any read (a click, a drag move, a lookup, a selection coming from the scene), and a change of one element that does not change the structure updates its row in place. **Drag and drop** runs in `DragDrop` mode with the move refused or applied by `drop_order` (a drop only reorders: loose rows and whole groups go among themselves, the members of a group stay in it, a drop between the members of a group, or one that takes a member out of it, is refused with no indicator); the drop is applied from the event loop (`QTimer.singleShot(0)`) because the view still holds the drag state when `dropEvent` returns. **Limit**: the real `QDrag` loop cannot run in an offscreen test, so the drag is tested with the events the viewport receives (`QDragEnterEvent`, `QDragMoveEvent`, `QDragLeaveEvent`, `QDropEvent`), not with the drag that starts from a mouse press. **Colors.** The modern window's style sheet leaves the panel a palette that is not the window's (Highlight is the default blue, Base transparent), so it receives the theme's colors through `set_colors` and the delegate paints the selection itself, with `initViewItemOption` giving the strip under the branch arrow the same Highlight. `gui/layers_panel.py` does not import `gui.modern.icons` (the modern package imports the panel): its symbols are drawn in `layer_glyphs.py`. |
 | **ffmpeg folder put at the head of the process's PATH** (`encoders/tools.py`) | `bdmvkit` looks for ffmpeg and ffprobe itself (`shutil.which`, and a fragile name substitution): passing a path to our own calls only would not be enough. The chosen folder is therefore put at the head of the PATH — our calls, the library's and the programs they launch use the same executable — then removed or replaced cleanly (`BDSTYLER_TOOLS_DIR` marker). |
@@ -931,8 +953,9 @@ the others (SPIKE_BDMVKIT §7).
 ## 7. Quality and tests
 
 * `pytest`: **7315 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
-  bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
-  the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
+  bounds of what they hold; the outlines of every shape, upright and at each quarter turn: filling its
+  box, clockwise, the stroke inside; turned by any other angle: the same points, turned), serialization
+  (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
   interactions** (moving and resizing by handle through `QTest`), simulation (the player on its own:
   menus, chapters, end actions, the tracks after a button, Top Menu, slots; then in the window: the movie
@@ -1136,6 +1159,22 @@ the others (SPIKE_BDMVKIT §7).
   without elision, and a failure message with no space in it (a Windows or a network path, the text of a
   filter graph) leaves the width of the panel as it was: the label takes the width it is given, breaks the
   long words at invisible places (U+200B) and holds the whole text as its tooltip.
+* **Menu effects** (schema 5): the fields on their own (defaults, round trip, limits, what a file that is wrong says:
+  `tests/models/test_effect_fields.py`); the shapes turned by any angle, the box that a quarter turn fills and the strokes wider
+  than their box (`tests/models/test_shapes.py`); the migration from schema 4 — the box of each quarter turn, the rotation that a
+  rectangle or an ellipse loses — the refusal of a later schema, user templates of schemas 4 and 6
+  (`tests/core/test_schema_effects.py`); the quick arithmetic of the effects held to plain loops that take the pixels one by
+  one — a mask spread, blurred, tinted, a picture faded, the bands of a gradient — and how far an element reaches
+  (`tests/core/test_effects.py`);
+  the two renderers held together on gradients, shadows, outlines and turned shapes, and **the menus of 1.2 drawn again, byte for
+  byte, by both** — its quarter turns against its very drawing instructions, and effects that are off whatever their fields say
+  (`tests/raster/test_menu_effects.py`, `tests/raster/test_box_strokes.py`, `tests/raster/test_canvas.py`,
+  `tests/gui/test_menu_raster.py`); the clipboard of version 1 read as it looked (`tests/gui/test_clipboard.py`); the inspector, one
+  undo step per change (`tests/gui/test_properties_effects.py`), the scene (`tests/gui/editor/`), the placement by the extent
+  (`tests/core/test_snapping.py`, `tests/gui/test_document_operations.py`, `tests/models/test_validation.py`), the palette that
+  leaves alone the colors of effects that are off (`tests/core/test_palette.py`), the Android editor and its pictures
+  (`tests/test_android_editor.py`, `tests/test_android_preview.py`), and the star and the word of the qualification disc
+  (`tests/core/test_qualification.py`).
 * **Guides and groups** (schema 4): the fields on their own (defaults, round trip, the limits of a guide, what a file that is wrong
   says), the migration from schemas 1 to 3 and the refusal of a later one, user templates of schemas 3 and 5, the pure logic of
   groups (members, copies with fresh ids, the stacking commands against an independent reading of what they always did, on
@@ -1421,7 +1460,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
 10. ✅ **The editor and the tools around the disc** (2026-12-10, release 1.1.0): a gauge of the size of
    the disc, the picture of a title and the detection of chapters in the chapter editor, copies, disc
    folders and the verification of a disc in the burning, and, in the menu editor, a list of layers, rulers
-   with guides, smart snapping and groups (the project file is at schema 4 since). Nothing written on the
+   with guides, smart snapping and groups (the project file went to schema 4 with them). Nothing written on the
    disc changes: a test shows that guides and groups reach neither the plan nor the pictures. **Left**:
    burning copies, a folder and the verification of a disc ran on the simulated burner only; the detection
    of chapters ran with ffmpeg 6.1 only (the log of 8.1 and later is read as its sources show); the drag
@@ -1456,3 +1495,12 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-121) names
    (a video whose sound starts before its picture, the size by which a PGS track is judged). The 1.1 and 1.0 lines have the
    same fixes in 1.1.3 and 1.0.2.
+15. ✅ **Graphic effects for the menu elements** (not released yet,
+   [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)): an outline around a text, a shadow under
+   a text or a shape, a gradient in a shape, a shape turned by any angle, the opacity of an image, in the
+   editor of the computer and in the one of the Android application; worked out once for both renderers
+   (`core/effects.py`) and flattened into the background picture of the menu. The project file is at
+   schema 5, and the menus of earlier projects are drawn as they were, byte for byte. **Left**: a player
+   that shows such a menu (test A4 of the qualification disc); the Android screens run on a phone, where a
+   shape turned by another angle than a quarter turn keeps the frame of its box; the new texts reviewed by
+   native speakers; no effect on a button, and no rotation of a text or of an image.

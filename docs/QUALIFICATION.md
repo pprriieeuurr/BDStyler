@@ -226,6 +226,13 @@ button per chapter and "Retour au menu" (back to the menu). Languages menu: "Sou
 audio 2 seul" (movie, audio 2 only), "Retour au menu". Selected button: blue background, yellow frame;
 activated: orange.
 
+Under the buttons of the main menu, in its middle, two items show the graphic effects of the menu elements
+(discs made with a version of BDStyler later than 1.2.1; the earlier discs, those of §5 included, do not
+have them): a star tilted to the right (turned by 15 degrees), filled with a gradient that goes from gold
+at its top to orange at its bottom, over a pale blue shadow with soft edges, shifted down and to the right;
+and under it the word "EFFETS" (effects), in white letters with an orange outline. They belong to the
+picture of the menu: no arrow reaches them, and they are the same whatever button is selected.
+
 ### A. Recognition and startup
 
 | No. | Do | Expected result | What it tests | OK / KO | Notes |
@@ -233,6 +240,7 @@ activated: orange.
 | A1 | Insert the disc | Recognized as a Blu-ray video disc, without an error message | UDF 2.50 file system, `index.bdmv` | | |
 | A2 | Wait | The main menu shows up by itself: title, help, 6 buttons; "Lire le film" selected | startup (First Play), navigation objects, IG stream of the menus | | |
 | A3 | Watch the menu for 10 s | Stable picture: no flicker, no missing or distorted button, correct colors | IG stream (timestamps, palette) | | |
+| A4 | Look closely at the star and at the word "EFFETS" under the buttons (discs made after 1.2.1 only) | The star is tilted, its edges straight and clean, without steps; its gradient goes from gold to orange smoothly, without bands or blocks; its pale blue shadow fades out softly, without a visible edge or square; the outline of "EFFETS" is orange, of the same width all round each letter, and the letters stay white. Note what differs, with a photo if you can | the graphic effects of the menu elements (rotation, gradient, shadow, outline of a text), drawn into the picture of the menu; the encoding of that picture as the video of the menu clip (H.264) | | |
 
 ### B. Navigating the main menu
 
@@ -344,6 +352,12 @@ note what you hear and see, even where it is not what the table expects.
   DTS) — fix considered: write these packets ourselves instead of letting ffmpeg do it (SPIKE §7); **C8 to
   C11** (subtitles): the timestamps of the PG streams (DTS of the decoder model since disc 3) and the length
   of their PES packets (cause of C9 on disc 1, §5).
+* **A4** (bands or blocks in the gradient or in the shadow, stepped edges, an uneven outline): open
+  `essai.bdstyler` in BDStyler and compare the player with the editor, which draws the menu with the code
+  that drew the disc. The same fault in the editor: the drawing of the effects (`core/effects.py`,
+  `gui/painting.py`). A clean editor and a faulty player: the encoding of the picture as the video of the
+  menu clip, which `bdmvkit` does (a clip of one second whose last picture is held), or the player's own
+  scaling of the picture. No player has shown these effects yet.
 * **C1** (stutters, freezes): ATS fix (`bdmv/ats.py`).
 * **B1 to B4, C13, C14, D1 to D5**: navigation commands (HDMV objects written by `bdmvkit`).
 * **E1 to E3**: the registers that keep the tracks chosen, and the commands that each title adds to apply

@@ -294,6 +294,9 @@ The properties of a text:
 * **Color**: click the swatch to choose a color, with its opacity.
 * **Alignment**: **Left**, **Centered** or **Right**, within the frame of the text. The text starts at
   the top of its frame.
+* **Outline** and **Outline thickness**: a line of the chosen color around each letter, from 0 to 50
+  pixels wide; at 0 there is no outline. A dark outline keeps a light text readable on any photo.
+* **Shadow**: tick it to lay a [shadow](#shadows) under the text.
 
 The fonts are those of your computer. The menu is drawn into pictures when the disc is made, so the
 player needs no font; but a project opened on another computer that lacks the font shows another one.
@@ -302,15 +305,58 @@ player needs no font; but a project opened on another computer that lacks the fo
 
 * **File**: the picture, with **Browse**. Pictures with transparency (PNG) keep it.
 * **Scaling**: **Fill (crop)**, **Fit inside** or **Stretch**, as for the background.
+* **Opacity**: from 0 to 100 %. At 100 % the picture is shown as it is; lower, what is under it shows
+  through, for a watermark or a photo that must not draw the eye; at 0 % it is not drawn at all.
 
 ## Shapes
 
 * **Shape**: one of the fifteen shapes.
+* **Rotation**: any angle from 0 to 359 degrees, clockwise, to point an arrow another way or to tilt a
+  star. See [Turning a shape](#turning-a-shape).
 * **Fill**: the color inside, with its opacity: a half-transparent dark rectangle behind a text makes it
   readable on any photo.
 * **Outline** and **Thickness**: the border.
 * **Corner radius**: rounded corners, for rectangles and speech bubbles.
-* **Rotation**: 0, 90, 180 or 270 degrees, to point an arrow or a chevron another way.
+* **Gradient**: tick it to make the inside of the shape go from the **Fill** color to the **End color**,
+  opacity included (a gradient to a transparent color fades out). **Gradient angle** gives its direction,
+  from 0 to 359 degrees: at 0° it runs from left to right, at 90° from top to bottom, at 180° from right to
+  left. The gradient turns with the shape, and the border keeps its own color.
+* **Shadow**: tick it to lay a [shadow](#shadows) under the shape.
+
+### Turning a shape
+
+A shape turns about the centre of its box, the rectangle that **Geometry** gives. The box itself does not
+turn, so a turned shape may go beyond it; what goes beyond the menu is cut off, in the editor as on the
+disc. The frame and the handles of the selection turn with the shape: drag a handle to resize the shape
+along its own sides.
+
+A **quarter turn** (90 or 270 degrees) is handled by the box that the shape then fills, a wide box turned
+into a tall one: that box is the one that stays inside the menu, that snaps, and that **Align** and
+**Distribute** go by. At any other angle these go by the box of the shape before it turns, and a resize is
+not attracted by the lines of the menu.
+
+Rectangles and ellipses turn like the other shapes. In a project made with BDStyler 1.2 or earlier, the
+shapes look as they did: one that was turned by a quarter is in the same place, and a rectangle or an
+ellipse, which did not turn then, has its rotation back at 0.
+
+## Shadows
+
+A text or a shape can cast a shadow: its own outline in one color, moved and blurred, drawn under it.
+Tick **Shadow** in its properties, then set:
+
+* **Shadow color**: the color of the shadow, with its opacity. A new shadow is black, at 60 %.
+* **Horizontal offset** and **Vertical offset**: how far the shadow is moved to the right and down, from
+  −200 to 200 pixels. A negative number moves it to the left or up; 0 and 0 leave it right under the item,
+  where a blur makes it a halo.
+* **Blur**: over how many pixels the edge of the shadow fades, from 0 to 50; at 0 the edge is sharp.
+
+The shadow of a text follows its letters, with their outline if they have one; the shadow of a shape
+follows the shape as it is turned, border included. A shadow shows through an item that is not opaque.
+
+A shadow and an outline are drawn around their item: they may go beyond its frame, and beyond the menu,
+where they are cut. They do not count when the item is moved, snapped or aligned, and a click on them does
+not select it. Like the rest of the menu they are part of its background picture, in full color; the
+buttons have no such effects ([Menus in depth](../../advanced-guide/04-menus-in-depth.md)).
 
 ## Colors of the whole project
 
@@ -323,6 +369,9 @@ of a menu.
   its opacity.
 * For a project made from a template, the **Color schemes** of the template are offered too: one click
   repaints every menu in another scheme. An item that you painted yourself in another color keeps it.
+* The color of an outline, of a shadow or of the end of a gradient is one of the colors of the menus only
+  while that effect is on. Switched off (an outline of 0 pixels, **Shadow** or **Gradient** unticked), it is
+  not listed, and neither a change of color nor a color scheme touches it.
 
 The whole change is one step of **Ctrl+Z**.
 

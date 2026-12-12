@@ -51,7 +51,10 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     Sie seine Ecke, um die Größe zu ändern. Fügen Sie Texte, Bilder, Formen und Schaltflächen hinzu;
     legen Sie ihre Farben, die Aktionen der Schaltflächen und ihre Navigation fest; den Hintergrund und
     die Musik des Menüs; fügen Sie Menüs hinzu, duplizieren oder löschen Sie sie und wählen Sie das
-    Hauptmenü.
+    Hauptmenü. Auch die Effekte eines Textes, eines Bildes und einer Form werden hier eingestellt, mit
+    denselben Feldern und denselben Grenzen wie auf einem Computer: **Kontur**, **Schatten**,
+    **Deckkraft**, **Drehung** und **Farbverlauf** (siehe [Menüs](06-menus.md#texte)). Das Menü wird mit
+    ihnen gezeichnet.
   * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels, legen Sie seine Kapitel fest
     (auch automatische Kapitel oder die der Datei), seine Tonspuren und Untertitel und was an seinem Ende
     geschieht.
@@ -65,7 +68,9 @@ oder ein Bild des Projekts nicht auf dem Telefon, listet die App es unter **Fehl
 Sie sie auf das Telefon, dann **Auf diesem Telefon suchen**; sie werden anhand ihrer Namen gefunden.
 
 Was das Telefon nicht kann: mehrere Elemente gleichzeitig auswählen, zwischen Menüs kopieren und
-einfügen, die Simulation, eigene Vorlagen und das Brennen.
+einfügen, die Simulation, eigene Vorlagen und das Brennen. Eine Form, die um einen anderen Winkel als
+eine Vierteldrehung gedreht ist, wird gedreht gezeichnet, aber der Rahmen um sie, den Sie ziehen und in
+der Größe ändern, ist der ihres Kastens, bevor sie gedreht wird.
 
 ## Die Testdisc
 

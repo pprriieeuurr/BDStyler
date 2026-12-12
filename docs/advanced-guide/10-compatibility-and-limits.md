@@ -34,6 +34,11 @@ video, were not shown. Up to 1.1.0 such a track went onto the disc as the video 
 file, a whole display set in each packet and no decoding time. Since 1.1.1 it is written like the tracks
 that BDStyler draws ([Subtitles](03-subtitles.md)); **that fix has not been played on this player yet**.
 
+The **graphic effects of the menu elements** (an outline, a shadow, a gradient, a shape turned by any
+angle, a translucent image) came after these trials: **no player has shown a menu that has one**. They are
+part of the background picture of the menu, which both players showed, but no disc played there held such
+an element. The qualification disc now carries two, with a line of its checklist for them (A4).
+
 Other players were not tried: if you try yours, tell the project how it went
 ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
 
@@ -105,13 +110,18 @@ used on a phone yet ([Android in depth](11-android.md)).
 * No real thumbnail on a button yet: a play sign holds its place.
 * No sound on the buttons, no animated buttons.
 * Music is experimental.
+* The graphic effects — outline, shadow, gradient, rotation by any angle, opacity — are for texts, images
+  and shapes: a button has none. A gradient is linear, between two colors; a shadow is one color, blurred;
+  an image does not turn, and neither does a text
+  ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)).
 
 **The interface**
 
 * On a computer, the name of the disc, its frame rate and what it does when it is put in have no field yet
   ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)).
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
-  copy and paste between menus.
+  copy and paste between menus; a shape turned by another angle than a quarter turn keeps the frame of
+  its box before it turns.
 
 ## Known problems of 1.2.1
 

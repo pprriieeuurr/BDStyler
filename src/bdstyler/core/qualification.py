@@ -8,6 +8,8 @@ has an expected result that can be seen or heard with no other tool than the rem
 * each audio track has its own tone (440 Hz continuous, 880 Hz with beeps, 660 Hz);
 * the music of the main menu, on the discs that have one, is three rising notes then a silence:
   the moment it starts again can be heard;
+* the main menu shows a star and a word drawn with the graphic effects of the menu elements
+  (a turn, a gradient, a blurred shadow, an outline), to look at closely;
 * each subtitle announces the instant it must appear at ("FR n° 3 — prévu à 0:25"): comparing
   it with the burned-in time is enough to judge the synchronization.
 
@@ -41,6 +43,7 @@ from bdstyler.models import (
     Project,
     Rect,
     ShapeElement,
+    ShapeKind,
     TextAlign,
     TextElement,
     Title,
@@ -108,6 +111,8 @@ BONUS_TONE = 660
 MUSIC_NOTES = (262, 330, 392)
 #: Button of the "Langues (essais)" menu that only a disc with music has (test H7).
 AUDIO_THEN_MENU = "Audio 2, puis menu"
+#: Word of the main menu that is drawn with an outline, under the star (test A4).
+EFFECTS_WORD = "EFFETS"
 
 
 @dataclass(frozen=True, slots=True)
@@ -308,6 +313,7 @@ def build_project(
                 align=TextAlign.RIGHT,
             )
         )
+    main.elements.extend(_effects())
     _fill_menu(
         chapters,
         "Chapitres du film",
@@ -354,6 +360,41 @@ def _title(path: Path, info: MediaInfo | None, name: str, chapter_times: Sequenc
         for number, start in enumerate(chapter_times, 1)
     ]
     return title
+
+
+def _effects() -> list[ShapeElement | TextElement]:
+    """What the main menu shows of the graphic effects of the menu elements (test A4): a star
+    turned by 15 degrees, filled with a gradient from gold to orange, over a blurred shadow; under
+    it, a word with an outline.
+
+    They stand below the buttons, in the middle of the menu, away from the stamp. The shadow is
+    pale: a dark one would not show on the dark background of the menu.
+    """
+    star = ShapeElement(
+        name="étoile",
+        rect=Rect(880, 752, 160, 160),
+        shape=ShapeKind.STAR,
+        rotation=15,
+        fill="#FFD700FF",
+        gradient=True,
+        gradient_color="#FF8C00FF",
+        gradient_angle=90,
+        shadow=True,
+        shadow_color="#93C5FD99",
+        shadow_dx=8,
+        shadow_dy=8,
+        shadow_blur=10,
+    )
+    word = TextElement(
+        name="effets",
+        rect=Rect(760, 960, 400, 56),
+        text=EFFECTS_WORD,
+        font=FontStyle(size=44, bold=True),
+        align=TextAlign.CENTER,
+        outline_color="#C2410CFF",
+        outline_width=4,
+    )
+    return [star, word]
 
 
 #: Button layout: two columns of three (left/right and up/down arrows).

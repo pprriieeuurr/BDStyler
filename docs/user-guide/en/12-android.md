@@ -48,6 +48,9 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
   * **Menus**: touch an item to select it, drag it to move it, drag its corner to resize it. Add texts,
     images, shapes and buttons; set their colors, the actions of the buttons and their navigation; the
     background and the music of the menu; add, duplicate or delete menus, and choose the main menu.
+    The effects of a text, an image and a shape are set here too, with the same fields and the same
+    limits as on a computer: **Outline**, **Shadow**, **Opacity**, **Rotation** and **Gradient** (see
+    [Menus](06-menus.md#texts)). The menu is drawn with them.
   * **Titles**: add videos, choose the video of a title, set its chapters (also automatic chapters, or
     those of the file), its audio tracks and subtitles, and what happens at its end.
   * **Disc**: the name of the project, the **Volume label** (the name of the disc), the disc type, the video
@@ -60,7 +63,8 @@ project is not on the phone, the application lists the **Missing files**: copy t
 **Find them on this phone**; they are found by their names.
 
 What the phone does not do: select several items at once, copy and paste between menus, the simulation,
-your own templates, and burning.
+your own templates, and burning. A shape turned by another angle than a quarter turn is drawn turned, but
+the frame around it, the one that you drag and resize, is that of its box before it turns.
 
 ## The sample disc
 

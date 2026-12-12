@@ -9,7 +9,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 ```text
 {
   "format": "bdstyler-project",
-  "schema_version": 4,
+  "schema_version": 5,
   "app_version": "1.2.1",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
@@ -30,13 +30,18 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 4 is the current one. An older project is brought up to date when it
+* **Versions**: `schema_version` 5 is the current one. An older project is brought up to date when it
   opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and
   the video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the
-  guides of the menus and the groups of their elements (a project that had none has none). A project
-  from a later version of BDStyler is refused, with a message that says so: BDStyler 1.0, which writes
-  schema 3, refuses a schema 4 file the same way, rather than open it and drop its guides and groups when
-  it saves it again.
+  guides of the menus and the groups of their elements (a project that had none has none), schema 4 to 5
+  adds the effects of the elements (none of them is on) and changes what the rotation of a shape means: a
+  shape now turns about the centre of its box, so a shape that was turned by a quarter gets the box that
+  draws the same picture, and a rectangle or an ellipse, which ignored its rotation, loses it
+  ([the project file](../reference/project-file.md#a-turned-shape)). The menus of an older project are
+  drawn as they were, to the pixel. A project from a later version of BDStyler is refused, with a message
+  that says so: BDStyler 1.0, which writes schema 3, refuses a schema 4 file the same way, rather than open
+  it and drop its guides and groups when it saves it again; BDStyler 1.2, which writes schema 4, refuses a
+  schema 5 file, rather than draw its turned shapes another way and drop their effects.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
 

@@ -311,6 +311,9 @@ Las propiedades de un texto:
 * **Color**: haz clic en la muestra para elegir un color, con su opacidad.
 * **Alineación**: **Izquierda**, **Centrado** o **Derecha**, dentro del marco del texto. El texto empieza
   en la parte superior de su marco.
+* **Contorno** y **Grosor del contorno**: un trazo del color elegido alrededor de cada letra, de 0 a 50
+  píxeles; con 0 no hay contorno. Un contorno oscuro mantiene legible un texto claro sobre cualquier foto.
+* **Sombra**: márcala para poner una [sombra](#las-sombras) bajo el texto.
 
 Las fuentes son las de tu ordenador. El menú se dibuja como imágenes al crear el disco, así que el
 reproductor no necesita ninguna fuente; pero un proyecto abierto en otro ordenador que no tiene la fuente
@@ -320,15 +323,62 @@ muestra otra.
 
 * **Archivo**: la imagen, con **Examinar**. Las imágenes con transparencia (PNG) la conservan.
 * **Ajuste**: **Rellenar (recortar)**, **Ajustar dentro** o **Estirar**, como en el fondo.
+* **Opacidad**: de 0 a 100 %. Al 100 % la imagen se muestra tal cual; por debajo, lo que hay bajo ella se
+  ve a través, para una marca de agua o una foto que no debe llamar la atención; al 0 % no se dibuja en
+  absoluto.
 
 ## Las formas
 
 * **Forma**: una de las quince formas.
+* **Rotación**: cualquier ángulo de 0 a 359 grados, en el sentido de las agujas del reloj, para apuntar
+  una flecha en otra dirección o inclinar una estrella. Consulta [Girar una forma](#girar-una-forma).
 * **Relleno**: el color del interior, con su opacidad: un rectángulo oscuro semitransparente detrás de un
   texto lo hace legible sobre cualquier foto.
 * **Contorno** y **Grosor**: el borde.
 * **Radio de las esquinas**: esquinas redondeadas, para rectángulos y bocadillos.
-* **Rotación**: 0, 90, 180 o 270 grados, para apuntar una flecha o un galón en otra dirección.
+* **Degradado**: márcalo para que el interior de la forma vaya del color de **Relleno** al **Color
+  final**, opacidad incluida (un degradado hacia un color transparente se desvanece). **Ángulo del
+  degradado** da su dirección, de 0 a 359 grados: con 0° va de izquierda a derecha, con 90° de arriba
+  abajo, con 180° de derecha a izquierda. El degradado gira con la forma, y el borde conserva su propio
+  color.
+* **Sombra**: márcala para poner una [sombra](#las-sombras) bajo la forma.
+
+### Girar una forma
+
+Una forma gira alrededor del centro de su caja, el rectángulo que da **Geometría**. La caja en sí no
+gira, así que una forma girada puede salirse de ella; lo que se sale del menú se recorta, en el editor
+como en el disco. El marco y los tiradores de la selección giran con la forma: arrastra un tirador para
+cambiar el tamaño de la forma a lo largo de sus propios lados.
+
+Un **cuarto de vuelta** (90 o 270 grados) se trata por la caja que la forma llena entonces, una caja
+ancha convertida en alta: esa caja es la que se queda dentro del menú, la que se atrae, y por la que se
+guían **Alinear** y **Distribuir**. Con cualquier otro ángulo se guían por la caja de la forma antes de
+girar, y un cambio de tamaño no es atraído por las líneas del menú.
+
+Los rectángulos y las elipses giran como las demás formas. En un proyecto hecho con BDStyler 1.2 o una
+versión anterior, las formas se ven como se veían: la que estaba girada un cuarto de vuelta está en el
+mismo sitio, y un rectángulo o una elipse, que entonces no giraban, vuelve a tener su rotación en 0.
+
+## Las sombras
+
+Un texto o una forma puede proyectar una sombra: su propia silueta en un solo color, desplazada y
+desenfocada, dibujada debajo. Marca **Sombra** en sus propiedades y luego ajusta:
+
+* **Color de la sombra**: el color de la sombra, con su opacidad. Al principio una sombra es negra, al
+  60 %.
+* **Desplazamiento horizontal** y **Desplazamiento vertical**: cuánto se mueve la sombra hacia la derecha
+  y hacia abajo, de −200 a 200 píxeles. Un número negativo la mueve hacia la izquierda o hacia arriba; 0 y
+  0 la dejan justo debajo del elemento, donde un desenfoque la convierte en un halo.
+* **Desenfoque**: a lo largo de cuántos píxeles se difumina el borde de la sombra, de 0 a 50; con 0 el
+  borde es nítido.
+
+La sombra de un texto sigue sus letras, con su contorno si lo tienen; la sombra de una forma sigue la
+forma tal como está girada, borde incluido. Una sombra se ve a través de un elemento que no es opaco.
+
+Una sombra y un contorno se dibujan alrededor de su elemento: pueden salirse de su marco, y del menú,
+donde se recortan. No cuentan cuando el elemento se mueve, se atrae o se alinea, y un clic sobre ellos no
+lo selecciona. Como el resto del menú, forman parte de su imagen de fondo, a todo color; los botones no
+tienen efectos así ([Menus in depth](../../advanced-guide/04-menus-in-depth.md), en inglés).
 
 ## Los colores de todo el proyecto
 
@@ -342,6 +392,9 @@ vista previa de un menú.
 * En un proyecto hecho a partir de una plantilla también se ofrecen las **Combinaciones de colores** de
   la plantilla: un clic vuelve a pintar todos los menús con otra combinación. Un elemento que hayas
   pintado tú de otro color lo conserva.
+* El color de un contorno, de una sombra o del final de un degradado solo es uno de los colores de los
+  menús mientras ese efecto está activo. Desactivado (un contorno de 0 píxeles, **Sombra** o **Degradado**
+  sin marcar), no aparece en la lista, y ni un cambio de color ni una combinación de colores lo tocan.
 
 Todo el cambio se deshace con un solo **Ctrl+Z**.
 

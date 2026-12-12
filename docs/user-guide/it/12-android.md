@@ -50,7 +50,10 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
   * **Menu**: tocca un elemento per selezionarlo, trascinalo per spostarlo, trascina il suo angolo per
     ridimensionarlo. Aggiungi testi, immagini, forme e pulsanti; regola i loro colori, le azioni dei
     pulsanti e la loro navigazione; lo sfondo e la musica del menu; aggiungi, duplica o elimina menu, e
-    scegli il menu principale.
+    scegli il menu principale. Anche gli effetti di un testo, di un'immagine e di una forma si regolano
+    qui, con gli stessi campi e gli stessi limiti che su un computer: **Contorno**, **Ombra**,
+    **Opacità**, **Rotazione** e **Sfumatura** (vedi [I menu](06-menus.md#i-testi)). Il menu viene
+    disegnato con essi.
   * **Titoli**: aggiungi video, scegli il video di un titolo, regola i suoi capitoli (anche capitoli
     automatici, o quelli del file), le sue tracce audio e i suoi sottotitoli, e che cosa succede alla
     fine.
@@ -64,7 +67,9 @@ progetto non è sul telefono, l'app lo elenca in **File mancanti**: copiali sul 
 su questo telefono**; vengono ritrovati per nome.
 
 Ciò che il telefono non fa: selezionare più elementi insieme, copiare e incollare da un menu all'altro, la
-simulazione, i tuoi modelli e la masterizzazione.
+simulazione, i tuoi modelli e la masterizzazione. Una forma ruotata di un angolo diverso da un quarto di
+giro viene disegnata ruotata, ma la cornice intorno a essa, quella che trascini e ridimensioni, è quella
+del suo riquadro prima che ruoti.
 
 ## Il disco di prova
 

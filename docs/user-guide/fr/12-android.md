@@ -51,7 +51,10 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
   * **Menus** : touchez un élément pour le sélectionner, faites-le glisser pour le déplacer, faites
     glisser son coin pour le redimensionner. Ajoutez des textes, des images, des formes et des boutons ;
     réglez leurs couleurs, les actions des boutons et leur navigation ; le fond et la musique du menu ;
-    ajoutez, dupliquez ou supprimez des menus, et choisissez le menu principal.
+    ajoutez, dupliquez ou supprimez des menus, et choisissez le menu principal. Les effets d'un texte,
+    d'une image et d'une forme se règlent ici aussi, avec les mêmes champs et les mêmes limites que sur
+    un ordinateur : **Contour**, **Ombre**, **Opacité**, **Rotation** et **Dégradé** (voir
+    [Les menus](06-menus.md#les-textes)). Le menu est dessiné avec eux.
   * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre, réglez ses chapitres (aussi des
     chapitres automatiques, ou ceux du fichier), ses pistes audio et ses sous-titres, et ce qui se passe à
     sa fin.
@@ -65,7 +68,9 @@ image du projet n'est pas sur le téléphone, l'application liste les **Fichiers
 sur le téléphone, puis **Les retrouver sur ce téléphone** ; ils sont retrouvés par leur nom.
 
 Ce que le téléphone ne fait pas : sélectionner plusieurs éléments à la fois, copier et coller d'un menu à
-l'autre, la simulation, vos propres modèles, et la gravure.
+l'autre, la simulation, vos propres modèles, et la gravure. Une forme tournée d'un autre angle qu'un quart
+de tour est dessinée tournée, mais le cadre autour d'elle, celui que vous faites glisser et que vous
+redimensionnez, est celui de sa boîte avant qu'elle tourne.
 
 ## Le disque d'essai
 

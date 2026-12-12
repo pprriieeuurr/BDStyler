@@ -51,7 +51,10 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
   * **Menús**: toca un elemento para seleccionarlo, arrástralo para moverlo, arrastra su esquina para
     cambiar su tamaño. Añade textos, imágenes, formas y botones; ajusta sus colores, las acciones de los
     botones y su navegación; el fondo y la música del menú; añade, duplica o elimina menús, y elige el
-    menú principal.
+    menú principal. Los efectos de un texto, de una imagen y de una forma también se ajustan aquí, con
+    los mismos campos y los mismos límites que en un ordenador: **Contorno**, **Sombra**, **Opacidad**,
+    **Rotación** y **Degradado** (consulta [Los menús](06-menus.md#los-textos)). El menú se dibuja con
+    ellos.
   * **Títulos**: añade vídeos, elige el vídeo de un título, ajusta sus capítulos (también capítulos
     automáticos, o los del archivo), sus pistas de audio y sus subtítulos, y lo que ocurre al final.
   * **Disco**: el nombre del proyecto, la **Etiqueta del volumen** (el nombre del disco), el tipo de disco,
@@ -64,7 +67,9 @@ proyecto no está en el teléfono, la aplicación lo enumera en **Archivos no en
 teléfono y luego **Buscarlos en este teléfono**; se encuentran por su nombre.
 
 Lo que el teléfono no hace: seleccionar varios elementos a la vez, copiar y pegar de un menú a otro, la
-simulación, tus propias plantillas y la grabación.
+simulación, tus propias plantillas y la grabación. Una forma girada con otro ángulo que un cuarto de
+vuelta se dibuja girada, pero el marco que la rodea, el que arrastras y cambias de tamaño, es el de su
+caja antes de girar.
 
 ## El disco de prueba
 

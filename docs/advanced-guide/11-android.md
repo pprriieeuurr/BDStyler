@@ -74,6 +74,20 @@ of its own and the same guides; **Bring to front** and the other stacking comman
 can take it out of the run of its group in the stack. The computer puts the group back together the next
 time you use a stacking command on it.
 
+**The effects of the elements** ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)) are
+set on the phone with the same fields and the same limits as on the computer: the outline and the shadow
+of a text, the opacity of an image, the rotation, the gradient and the shadow of a shape. They are worked
+out by the same code as on the computer (`bdstyler.core.effects`, which needs no Qt), so the editor of the
+phone and the menus of a disc made on it show them as the computer does, the font aside. In the editor:
+
+* the picture of an element is as large as what it draws — its box and, around it, a shadow, an outline
+  or what a turn takes out of the box —, and is laid where it belongs; the opacity of an image is applied
+  when its picture is shown;
+* the box that you drag and resize is the one by which the element is placed: for a shape turned by a
+  quarter turn, the box that it fills, as on the computer;
+* **a shape turned by another angle** is drawn turned, but its frame and its handle are those of its box
+  before it turns. On the computer they turn with the shape.
+
 > [!WARNING]
 > The editor has not been used on a phone yet: keep a copy of a project before you save over it on the
 > phone.

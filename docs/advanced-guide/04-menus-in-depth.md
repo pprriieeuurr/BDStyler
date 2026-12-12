@@ -34,6 +34,45 @@ Other things to know:
 * the text is antialiased in gray, never with ClearType (whose colored edges are made for a computer
   screen), on every system.
 
+## The effects of the elements
+
+A text can have an **Outline** and a **Shadow**, an image an **Opacity**, a shape a **Rotation** by any
+angle, a **Gradient** and a **Shadow** ([Menus](../user-guide/en/06-menus.md#texts) in the user guide; the
+fields are in [The project file](../reference/project-file.md#elements)). All of them are **flattened into
+the background picture** with the element that has them:
+
+* they are in **full color**: a blurred shadow or a gradient uses as many colors as it needs, and none of
+  the [254 entries](#the-palette-of-the-buttons) of the buttons;
+* they **never change on screen**: like the element, they are the same whatever button is selected;
+* **the buttons have none**. For a shadow under a button, put a shape with a shadow under it: it belongs to
+  the background, and stays when the button changes state.
+
+How they are drawn:
+
+* **Under the element**, first its shadow, then the outline of its text; the element is drawn over them as
+  it is without them. An element that is not opaque shows them through.
+* **The outline of a text** is its letters made wider by the thickness, all round, in one color. **A
+  shadow** is the silhouette of the element — the letters with their outline, a shape with its border, as
+  it is turned — in one color, blurred, then moved by whole pixels.
+* **A gradient** runs across the whole box of the shape, along its angle, and turns with the shape. The
+  two colors are mixed with their opacity. It is cut into bands of one color each, never more than one
+  level of red, green, blue or opacity apart: no band can be told from its neighbor.
+* **A turned shape** is made in its box and turned as a whole about the centre of the box, border and
+  rounded corners with it. A quarter turn is drawn exactly, on whole pixels, as before the effects.
+* **What goes beyond the menu is cut.** Nothing checks it: the [check of the frame](../reference/checks.md#menus)
+  reads the box of the element, never its shadow, its outline or the points of a shape turned by another
+  angle than a quarter turn.
+* A shadow or an outline in a wholly transparent color is not drawn.
+
+The editor and the disc show the same thing: the effects are worked out once, by the same code, for the
+painter of the computer and for the one of the Android application
+([ARCHITECTURE](../ARCHITECTURE.md)). A menu without any effect is drawn exactly as before them, to the
+pixel.
+
+The background picture is then encoded as video like any other. **No player has shown a menu with these
+effects yet**: how a set-top player shows a soft shadow or a gradient once encoded is what test A4 of
+[QUALIFICATION.md](../QUALIFICATION.md) looks at.
+
 ## The palette of the buttons
 
 An IG stream gives a menu **one palette of 256 entries**, shared by the three pictures of all its buttons.

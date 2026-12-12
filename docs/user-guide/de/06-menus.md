@@ -325,6 +325,9 @@ Die Eigenschaften eines Textes:
 * **Farbe**: Klicken Sie auf das Farbfeld, um eine Farbe mit ihrer Deckkraft zu wählen.
 * **Ausrichtung**: **Links**, **Zentriert** oder **Rechts**, innerhalb des Textrahmens. Der Text beginnt
   oben in seinem Rahmen.
+* **Kontur** und **Konturstärke**: eine Linie in der gewählten Farbe um jeden Buchstaben, 0 bis 50 Pixel
+  breit; bei 0 gibt es keine Kontur. Eine dunkle Kontur hält einen hellen Text auf jedem Foto lesbar.
+* **Schatten**: Setzen Sie das Häkchen, um einen [Schatten](#schatten) unter den Text zu legen.
 
 Die Schriftarten sind die Ihres Computers. Das Menü wird beim Erstellen der Disc in Bilder gezeichnet,
 der Player braucht also keine Schriftart; ein Projekt, das auf einem anderen Computer ohne diese
@@ -334,16 +337,66 @@ Schriftart geöffnet wird, zeigt jedoch eine andere.
 
 * **Datei**: das Bild, mit **Durchsuchen**. Bilder mit Transparenz (PNG) behalten sie.
 * **Skalierung**: **Füllen (beschneiden)**, **Einpassen** oder **Strecken**, wie beim Hintergrund.
+* **Deckkraft**: von 0 bis 100 %. Bei 100 % wird das Bild gezeigt, wie es ist; darunter scheint durch, was
+  unter ihm liegt, für ein Wasserzeichen oder ein Foto, das den Blick nicht auf sich ziehen soll; bei 0 %
+  wird es gar nicht gezeichnet.
 
 ## Formen
 
 * **Form**: eine der fünfzehn Formen.
+* **Drehung**: ein beliebiger Winkel von 0 bis 359 Grad, im Uhrzeigersinn, um einen Pfeil in eine andere
+  Richtung zu drehen oder einen Stern zu neigen. Siehe [Eine Form drehen](#eine-form-drehen).
 * **Füllung**: die Farbe innen, mit ihrer Deckkraft: Ein halbtransparentes dunkles Rechteck hinter einem
   Text macht ihn auf jedem Foto lesbar.
 * **Kontur** und **Stärke**: der Rand.
 * **Eckenradius**: abgerundete Ecken, für Rechtecke und Sprechblasen.
-* **Drehung**: 0, 90, 180 oder 270 Grad, um einen Pfeil oder einen Winkel in eine andere Richtung zu
-  drehen.
+* **Farbverlauf**: Setzen Sie das Häkchen, damit das Innere der Form von der Farbe der **Füllung** zur
+  **Endfarbe** verläuft, die Deckkraft eingeschlossen (ein Verlauf zu einer transparenten Farbe blendet
+  aus). **Verlaufswinkel** gibt seine Richtung an, von 0 bis 359 Grad: Bei 0° verläuft er von links nach
+  rechts, bei 90° von oben nach unten, bei 180° von rechts nach links. Der Verlauf dreht sich mit der
+  Form, und der Rand behält seine eigene Farbe.
+* **Schatten**: Setzen Sie das Häkchen, um einen [Schatten](#schatten) unter die Form zu legen.
+
+### Eine Form drehen
+
+Eine Form dreht sich um die Mitte ihres Kastens, des Rechtecks, das **Geometrie** angibt. Der Kasten
+selbst dreht sich nicht, eine gedrehte Form kann also über ihn hinausragen; was über das Menü hinausragt,
+wird abgeschnitten, im Editor wie auf der Disc. Der Rahmen und die Griffe der Auswahl drehen sich mit der
+Form: Ziehen Sie einen Griff, um die Größe der Form entlang ihrer eigenen Seiten zu ändern.
+
+Eine **Vierteldrehung** (90 oder 270 Grad) wird nach dem Kasten behandelt, den die Form dann ausfüllt, ein
+breiter Kasten, der zu einem hohen geworden ist: Dieser Kasten bleibt im Menü, rastet ein, und nach ihm
+richten sich **Ausrichten** und **Verteilen**. Bei jedem anderen Winkel richten sie sich nach dem Kasten
+der Form, bevor sie gedreht wird, und eine Größenänderung wird nicht von den Linien des Menüs angezogen.
+
+Rechtecke und Ellipsen drehen sich wie die anderen Formen. In einem Projekt, das mit BDStyler 1.2 oder
+einer früheren Version erstellt wurde, sehen die Formen aus wie zuvor: Eine Form, die um eine
+Vierteldrehung gedreht war, ist an derselben Stelle, und ein Rechteck oder eine Ellipse, die sich damals
+nicht drehten, hat wieder die Drehung 0.
+
+## Schatten
+
+Ein Text oder eine Form kann einen Schatten werfen: den eigenen Umriss in einer einzigen Farbe, versetzt
+und unscharf, unter dem Element gezeichnet. Setzen Sie in seinen Eigenschaften das Häkchen bei
+**Schatten**, und stellen Sie dann ein:
+
+* **Schattenfarbe**: die Farbe des Schattens, mit ihrer Deckkraft. Anfangs ist ein Schatten schwarz, mit
+  60 %.
+* **Horizontaler Versatz** und **Vertikaler Versatz**: wie weit der Schatten nach rechts und nach unten
+  verschoben ist, von −200 bis 200 Pixel. Eine negative Zahl verschiebt ihn nach links oder nach oben; 0
+  und 0 lassen ihn genau unter dem Element, wo eine Unschärfe ihn zu einem Lichthof macht.
+* **Unschärfe**: über wie viele Pixel der Rand des Schattens ausläuft, von 0 bis 50; bei 0 ist der Rand
+  scharf.
+
+Der Schatten eines Textes folgt seinen Buchstaben, mit ihrer Kontur, wenn sie eine haben; der Schatten
+einer Form folgt der Form, so wie sie gedreht ist, mit ihrem Rand. Ein Schatten scheint durch ein Element
+hindurch, das nicht deckend ist.
+
+Ein Schatten und eine Kontur werden um ihr Element herum gezeichnet: Sie können über seinen Rahmen
+hinausragen, und über das Menü, wo sie abgeschnitten werden. Sie zählen nicht, wenn das Element
+verschoben, eingerastet oder ausgerichtet wird, und ein Klick auf sie wählt es nicht aus. Wie der Rest des
+Menüs gehören sie zu seinem Hintergrundbild, in voller Farbe; die Schaltflächen haben keine solchen
+Effekte ([Menus in depth](../../advanced-guide/04-menus-in-depth.md), auf Englisch).
 
 ## Die Farben des ganzen Projekts
 
@@ -357,6 +410,10 @@ eine Vorschau eines Menüs.
 * Bei einem Projekt aus einer Vorlage stehen auch die **Farbvarianten** der Vorlage zur Wahl: Ein Klick
   färbt alle Menüs in einer anderen Variante neu. Ein Element, das Sie selbst in einer anderen Farbe
   gefärbt haben, behält sie.
+* Die Farbe einer Kontur, eines Schattens oder des Endes eines Farbverlaufs gehört nur zu den Farben der
+  Menüs, solange dieser Effekt an ist. Ist er aus (eine Kontur von 0 Pixeln, kein Häkchen bei **Schatten**
+  oder **Farbverlauf**), wird sie nicht aufgelistet, und weder eine Farbänderung noch eine Farbvariante
+  rührt sie an.
 
 Die ganze Änderung ist ein einziger Schritt von **Strg+Z**.
 

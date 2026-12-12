@@ -318,6 +318,10 @@ Les propriétés d'un texte :
 * **Couleur** : cliquez sur la pastille pour choisir une couleur, avec son opacité.
 * **Alignement** : **Gauche**, **Centré** ou **Droite**, dans le cadre du texte. Le texte commence en
   haut de son cadre.
+* **Contour** et **Épaisseur du contour** : un trait de la couleur choisie autour de chaque lettre, de 0 à
+  50 pixels ; à 0, pas de contour. Un contour sombre garde un texte clair lisible sur n'importe quelle
+  photo.
+* **Ombre** : cochez-la pour poser une [ombre](#les-ombres) sous le texte.
 
 Les polices sont celles de votre ordinateur. Le menu est dessiné en images à la fabrication du disque :
 le lecteur n'a donc besoin d'aucune police ; mais un projet ouvert sur un autre ordinateur qui n'a pas la
@@ -327,15 +331,64 @@ police en montre une autre.
 
 * **Fichier** : l'image, avec **Parcourir**. Les images avec transparence (PNG) la gardent.
 * **Ajustement** : **Remplir (rogner)**, **Contenir** ou **Étirer**, comme pour le fond.
+* **Opacité** : de 0 à 100 %. À 100 %, l'image est montrée telle quelle ; en dessous, ce qui est sous elle
+  se voit au travers, pour un filigrane ou une photo qui ne doit pas attirer l'œil ; à 0 %, elle n'est pas
+  dessinée du tout.
 
 ## Les formes
 
 * **Forme** : l'une des quinze formes.
+* **Rotation** : n'importe quel angle de 0 à 359 degrés, dans le sens des aiguilles d'une montre, pour
+  pointer une flèche dans un autre sens ou pencher une étoile. Voir [Tourner une
+  forme](#tourner-une-forme).
 * **Remplissage** : la couleur de l'intérieur, avec son opacité : un rectangle sombre à demi transparent
   derrière un texte le rend lisible sur n'importe quelle photo.
 * **Contour** et **Épaisseur** : la bordure.
 * **Rayon des coins** : des coins arrondis, pour les rectangles et les bulles de dialogue.
-* **Rotation** : 0, 90, 180 ou 270 degrés, pour pointer une flèche ou un chevron dans un autre sens.
+* **Dégradé** : cochez-le pour que l'intérieur de la forme aille de la couleur de **Remplissage** à la
+  **Couleur de fin**, opacité comprise (un dégradé vers une couleur transparente s'efface). **Angle du
+  dégradé** donne son sens, de 0 à 359 degrés : à 0°, il va de gauche à droite, à 90° de haut en bas, à
+  180° de droite à gauche. Le dégradé tourne avec la forme, et la bordure garde sa propre couleur.
+* **Ombre** : cochez-la pour poser une [ombre](#les-ombres) sous la forme.
+
+### Tourner une forme
+
+Une forme tourne autour du centre de sa boîte, le rectangle que donne **Géométrie**. La boîte, elle, ne
+tourne pas : une forme tournée peut donc en dépasser ; ce qui dépasse du menu est coupé, dans l'éditeur
+comme sur le disque. Le cadre et les poignées de la sélection tournent avec la forme : faites glisser une
+poignée pour redimensionner la forme le long de ses propres côtés.
+
+Un **quart de tour** (90 ou 270 degrés) est traité par la boîte que la forme remplit alors, une boîte
+large devenue haute : c'est cette boîte qui reste dans le menu, qui s'accroche, et sur laquelle
+**Aligner** et **Répartir** se règlent. À tout autre angle, ils se règlent sur la boîte de la forme avant
+qu'elle tourne, et un redimensionnement n'est pas attiré par les lignes du menu.
+
+Les rectangles et les ellipses tournent comme les autres formes. Dans un projet fait avec BDStyler 1.2 ou
+une version antérieure, les formes ont l'allure qu'elles avaient : celle qui était tournée d'un quart de
+tour est à la même place, et un rectangle ou une ellipse, qui ne tournait pas alors, a sa rotation remise
+à 0.
+
+## Les ombres
+
+Un texte ou une forme peut porter une ombre : son propre contour, d'une seule couleur, décalé et flouté,
+dessiné sous lui. Cochez **Ombre** dans ses propriétés, puis réglez :
+
+* **Couleur de l'ombre** : la couleur de l'ombre, avec son opacité. Au départ, une ombre est noire, à
+  60 %.
+* **Décalage horizontal** et **Décalage vertical** : de combien l'ombre est déplacée vers la droite et
+  vers le bas, de −200 à 200 pixels. Un nombre négatif la déplace vers la gauche ou vers le haut ; 0 et 0
+  la laissent juste sous l'élément, où un flou en fait un halo.
+* **Flou** : sur combien de pixels le bord de l'ombre s'estompe, de 0 à 50 ; à 0, le bord est net.
+
+L'ombre d'un texte suit ses lettres, avec leur contour si elles en ont un ; l'ombre d'une forme suit la
+forme telle qu'elle est tournée, bordure comprise. Une ombre se voit au travers d'un élément qui n'est pas
+opaque.
+
+Une ombre et un contour sont dessinés autour de leur élément : ils peuvent dépasser de son cadre, et du
+menu, où ils sont coupés. Ils ne comptent pas quand l'élément est déplacé, accroché ou aligné, et un clic
+sur eux ne le sélectionne pas. Comme le reste du menu, ils font partie de son image de fond, en pleines
+couleurs ; les boutons n'ont pas de tels effets
+([Menus in depth](../../advanced-guide/04-menus-in-depth.md), en anglais).
 
 ## Les couleurs de tout le projet
 
@@ -349,6 +402,9 @@ peint, et un aperçu d'un menu.
 * Pour un projet fait à partir d'un modèle, les **Coloris** du modèle sont proposés aussi : un clic
   repeint tous les menus dans un autre coloris. Un élément que vous avez peint vous-même d'une autre
   couleur la garde.
+* La couleur d'un contour, d'une ombre ou de la fin d'un dégradé ne fait partie des couleurs des menus que
+  tant que cet effet est actif. Désactivé (un contour de 0 pixel, **Ombre** ou **Dégradé** décoché), elle
+  n'est pas listée, et ni un changement de couleur ni un coloris n'y touche.
 
 Tout le changement s'annule d'un seul **Ctrl+Z**.
 

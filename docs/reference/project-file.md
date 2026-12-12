@@ -1,7 +1,7 @@
 # The project file
 
 A `.bdstyler` file is JSON in UTF-8. This page describes each of its fields, as BDStyler writes them
-(schema 4). How the file is saved, read, brought up to date and moved is in
+(schema 5). How the file is saved, read, brought up to date and moved is in
 [Files and settings](../advanced-guide/06-files-and-settings.md).
 
 Conventions:
@@ -22,7 +22,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `4`. An older file is brought up to date when it opens; a newer one is refused |
+| `schema_version` | integer | `5`. An older file is brought up to date when it opens; a newer one is refused |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -167,6 +167,13 @@ Every element has a `kind` — `"text"`, `"image"`, `"shape"` or `"button"` — 
 | `font` | [font](#font) | Arial, 48 | |
 | `color` | color | `"#FFFFFFFF"` | |
 | `align` | `"left"`, `"center"`, `"right"` | `"left"` | |
+| `outline_color` | color | `"#000000FF"` | the color of the outline around its letters (schema 5) |
+| `outline_width` | integer | `0` | how wide that outline is around each letter, in pixels, from 0 to 100; `0`: no outline (schema 5) |
+| `shadow` | true / false | `false` | `true`: a [shadow](#shadow) is drawn under the text (schema 5) |
+| `shadow_color`, `shadow_dx`, `shadow_dy`, `shadow_blur` | | | the [shadow](#shadow) (schema 5) |
+
+The outline is drawn under the letters, which are drawn over it as without it: a text whose `color` is not
+opaque shows its outline through.
 
 ### image
 
@@ -174,6 +181,7 @@ Every element has a `kind` — `"text"`, `"image"`, `"shape"` or `"button"` — 
 |---|---|---|---|
 | `path` | path or `null` | `null` | the picture |
 | `fit` | `"stretch"`, `"cover"`, `"contain"` | `"contain"` | as for the background |
+| `opacity` | integer | `100` | how opaque the picture is, in percent, from 0 to 100: `100` as the file is, `0` not drawn at all (schema 5). The marker drawn in place of a picture that cannot be found is always opaque |
 
 ### shape
 
@@ -184,7 +192,57 @@ Every element has a `kind` — `"text"`, `"image"`, `"shape"` or `"button"` — 
 | `stroke_color` | color | `"#00000000"` | the color of its outline |
 | `stroke_width` | integer | `0` | the thickness of its outline; `0`: none |
 | `corner_radius` | integer | `0` | rounded corners, for `"rectangle"` and `"speech_bubble"` |
-| `rotation` | `0`, `90`, `180`, `270` | `0` | degrees, clockwise |
+| `rotation` | integer | `0` | how far the shape is turned about the centre of its `rect`, in degrees, clockwise, from 0 to 359 (schema 5; before: `0`, `90`, `180` or `270`). See [below](#a-turned-shape) |
+| `gradient` | true / false | `false` | `true`: the inside of the shape goes from `fill` to `gradient_color` (schema 5) |
+| `gradient_color` | color | `"#1E3A8ACC"` | the color at the end of the gradient (schema 5) |
+| `gradient_angle` | integer | `90` | the direction of the gradient, in degrees, clockwise, from 0 to 359: `0` from left to right, `90` from top to bottom (schema 5). It is counted from the shape: the gradient turns with it |
+| `shadow` | true / false | `false` | `true`: a [shadow](#shadow) is drawn under the shape (schema 5) |
+| `shadow_color`, `shadow_dx`, `shadow_dy`, `shadow_blur` | | | the [shadow](#shadow) (schema 5) |
+
+The gradient fills the inside of the shape only: its outline keeps `stroke_color`. It runs across the whole
+box of the shape, from the corner where it starts to the opposite one, and the two colors are mixed with
+their opacity: a gradient to a transparent color fades out.
+
+#### a turned shape
+
+A shape is made in its `rect`, as if it were not turned, then turned as a whole about the centre of that
+`rect`. The `rect` itself does not turn: a turned shape may go beyond it, and what goes beyond the menu is
+not drawn.
+
+A shape turned by `90` or `270` covers the box that its `rect` becomes when it is turned with it: `width`
+and `height` exchanged, its corner at `x + (width - height) // 2` and `y + (height - width) // 2` (`//`
+rounds down: the box stays on whole pixels, and its centre moves by half a pixel when the two sides differ
+by an odd number). **That box is the one by which the shape is placed**: the editor keeps it inside the
+menu, snaps it, aligns it and shows its frame. At any other angle, and for every other element, the box
+that places an element is its `rect`. A shadow, the outline of a text and the points of a shape turned by
+another angle never count: they are cut at the edge of the menu. The
+[check of the frame](checks.md#menus) passes a shape turned by a quarter when that box is inside the menu,
+and also when its `rect` is.
+
+Up to schema 4, a shape turned by `90` or `270` was made in the turned box and laid in its `rect`, and a
+rectangle or an ellipse ignored its `rotation`. When such a file opens, each shape turned by a quarter
+gets the `rect` that draws the same picture (the box above, worked out the other way), and a rectangle or
+an ellipse a `rotation` of `0`.
+
+#### shadow
+
+The same fields for a text and for a shape, all of schema 5:
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `shadow` | true / false | `false` | `true`: the shadow is drawn |
+| `shadow_color` | color | `"#00000099"` | its color; its opacity makes it lighter |
+| `shadow_dx` | integer | `4` | how far it is moved to the right, in pixels, from -500 to 500; negative: to the left |
+| `shadow_dy` | integer | `4` | how far it is moved down, from -500 to 500; negative: up |
+| `shadow_blur` | integer | `6` | over how many pixels its edge is blurred, from 0 to 100; `0`: a sharp edge |
+
+The shadow has the outline of what casts it: the letters of a text, with their outline when it has one; a
+shape, its stroke included, as it is turned. It is drawn under the element, and shows through an element
+that is not opaque.
+
+The fields of an effect that is switched off (`shadow` or `gradient` at `false`, an `outline_width` of `0`)
+are kept as they are and draw nothing. The interface offers narrower ranges than the file accepts: an
+outline of 50 pixels, offsets of 200, a blur of 50.
 
 ### button
 
@@ -246,7 +304,7 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
 ```json
 {
   "format": "bdstyler-project",
-  "schema_version": 4,
+  "schema_version": 5,
   "app_version": "1.2.1",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
