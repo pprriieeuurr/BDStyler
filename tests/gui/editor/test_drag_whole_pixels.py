@@ -10,7 +10,7 @@ a resize, and the hidden member of its group stayed behind.
 from __future__ import annotations
 
 import pytest
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtTest import QTest
 
 from bdstyler.gui.document import ProjectDocument
@@ -189,3 +189,26 @@ def test_an_arrow_key_while_the_button_is_held_leaves_the_element_drawn_where_it
     mouse.release()
     assert rect_of(doc, PLAY) == odd.moved(1, 0)
     assert play.pos() == QPointF(odd.x + 1, odd.y)  # not back where the press found it
+
+
+@pytest.mark.parametrize("snap", [False, True], ids=["snapping-off", "snapping-on"])
+@pytest.mark.parametrize("zoom", [2.0, 0.8])
+def test_an_element_left_at_another_size_by_a_resize_is_moved_at_its_own(
+    doc: ProjectDocument, scene: MenuScene, mouse: Mouse, odd: Rect, snap: bool
+) -> None:
+    # A resize whose release was lost (the context menu takes it) leaves the element drawn at
+    # the size of the preview, which the model never had: a drag moves it at its own size.
+    play = scene.item_for(PLAY)
+    assert play is not None
+    play.apply_scene_rect(QRectF(odd.x - 0.5, odd.y, odd.width + 0.5, odd.height - 0.25))
+    scene.set_snap(snap)
+    steps = doc.undo_stack.count()
+    mouse.press(PLAY)
+    mouse.move(41, 0)
+    mouse.release()
+    moved = rect_of(doc, PLAY)
+    assert (moved.width, moved.height) == (odd.width, odd.height) and moved.x > odd.x
+    assert play.pos() == QPointF(moved.x, moved.y)
+    assert (play.size().width(), play.size().height()) == (odd.width, odd.height)
+    assert doc.undo_stack.count() == steps + 1
+    assert doc.undo_stack.undoText() == "Déplacer"
