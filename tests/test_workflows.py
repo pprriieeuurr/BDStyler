@@ -1,6 +1,6 @@
 """The steps of the workflows whose failure nothing else would show: a command chained to another
-one, and the two steps of the release job, which only a tag runs — run here by bash, with a
-stand-in for ``gh``.
+one, the checks of the packages, and the two steps of the release job, which only a tag runs —
+run here by bash, with a stand-in for ``gh``.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import textwrap
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -22,17 +23,25 @@ BASH = "bash"
 #: The release job runs on Linux, and its steps are written for the bash and the tools of Linux.
 on_linux = pytest.mark.skipif(sys.platform != "linux", reason="steps of a Linux job")
 
-#: ``gh``, for the step that attaches the packages: it notes what it is asked and answers a lookup
-#: as ``GH_ANSWER`` says — a release, none, or the API out of order.
+#: What the APK must hold for the application to encode, and to say what it embeds.
+IN_THE_APK = {
+    "lib/arm64-v8a/libffmpeg.so",
+    "lib/arm64-v8a/libffprobe.so",
+    "assets/ffmpeg/README.txt",
+    "assets/licences/README.txt",
+}
+
+#: ``gh``, for the step that attaches the packages: it notes what it is asked, and answers the
+#: list of the releases as ``GH_RELEASES`` says — their tags, or the API out of order.
 FAKE_GH = """\
 #!/usr/bin/env bash
 echo "$*" >> "$GH_CALLS"
-if [ "$1 $2" = "release view" ]; then
-  case "$GH_ANSWER" in
-    found) echo '{"tagName":"v9.9.9"}' ;;
-    none) echo "release not found" >&2; exit 1 ;;
-    *) echo "HTTP 502: Bad Gateway (https://api.github.com/graphql)" >&2; exit 1 ;;
-  esac
+if [ "$1" = "api" ]; then
+  if [ "$GH_RELEASES" = "out of order" ]; then
+    echo "gh: Bad Gateway (HTTP 502)" >&2
+    exit 1
+  fi
+  printf '%s' "$GH_RELEASES"
 fi
 """
 
@@ -63,49 +72,80 @@ def run_step(script: str, folder: Path, **variables: str) -> subprocess.Complete
     )
 
 
-@pytest.mark.parametrize("workflow", ["ci.yml", "latest.yml"])
+@pytest.mark.parametrize("workflow", sorted(path.name for path in WORKFLOWS.glob("*.yml")))
 def test_no_command_of_a_workflow_is_chained_to_another(workflow: str) -> None:
     """Under errexit the first half of ``a && b`` may fail without stopping its step, unless the
     chain is the last line of it: no step is written that way.
     """
-    text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
-    commands = [
-        re.sub(r"\$\{\{.*?\}\}", "", line).strip()  # an expression of GitHub is not a command
-        for line in text.splitlines()
-        if not line.lstrip().startswith("#")
-    ]
-    assert [line for line in commands if "&&" in line] == []
+    chained = []
+    for line in (WORKFLOWS / workflow).read_text(encoding="utf-8").splitlines():
+        if re.match(r"\s*(#|(- )?(if|name):)", line):  # a comment, a condition or a name of GitHub
+            continue
+        command = re.sub(r"\$\{\{.*?\}\}|\[\[.*?\]\]", "", line)  # an expression, a test of bash
+        if "&&" in command:
+            chained.append(line.strip())
+    assert not chained, 'two commands go on two lines, not "a && b": the failure of "a" is lost'
 
 
-def test_the_checks_of_the_packages_can_fail() -> None:
+def test_the_check_of_the_portable_zip_fails_for_a_damaged_file(tmp_path: Path) -> None:
+    """``python -m zipfile -t`` names a damaged file, then ends with code 0. The line of the
+    workflow is run here as its step runs it: the code that it gives is what the step looks at.
+    """
     text = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
-    # "python -m zipfile -t" names a damaged file, then ends with code 0.
-    assert "zipfile -t" not in text.replace('"python -m zipfile -t"', "")
-    assert ".testzip()" in text
-    # "unzip -l" with several names is content with one of them; "unzip -t" is not.
-    listed = re.search(r'unzip -l "\$package" ((?:.|\\\n)*?[^\\])\n', text)
-    tested = re.search(r'unzip -tq "\$package" ((?:.|\\\n)*?[^\\])\n', text)
-    assert listed and tested and tested[1] == listed[1]
-    assert {name.rsplit("/", 1)[-1] for name in tested[1].replace("\\\n", " ").split()} >= {
-        "libffmpeg.so",
-        "libffprobe.so",
-    }
+    assert "zipfile -t" not in text.replace('"python -m zipfile -t"', "")  # but in the comment
+    line = re.search(
+        r'^ +python -c "([^"\n]+)" \(Get-Item packages\\\*-portable\.zip\)\.FullName\n +(.+)$',
+        text,
+        re.MULTILINE,
+    )
+    assert line, "the check of the portable zip is no longer the line that this test runs"
+    # PowerShell goes on after a program that failed: the next line is what stops the step.
+    assert line[2] == "if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }"
+    sound, damaged = tmp_path / "sound.zip", tmp_path / "damaged.zip"
+    with zipfile.ZipFile(sound, "w") as archive:
+        archive.writestr("BDStyler/BDStyler.exe", b"an application " * 64)
+    content = bytearray(sound.read_bytes())
+    content[content.index(b"an application") + 5] ^= 0xFF
+    damaged.write_bytes(content)
+
+    def code(*archives: Path) -> int:
+        asked = [sys.executable, "-c", line[1], *map(str, archives)]
+        return subprocess.run(asked, capture_output=True, check=False).returncode
+
+    assert code(sound) == 0
+    assert code(damaged) == 1
+    assert code() == 1  # no zip at all
+    assert code(sound, damaged) == 1  # more than the one that is expected
+    assert code(sound, sound) == 1
+
+
+def test_the_check_of_the_apk_wants_each_of_its_files() -> None:
+    """``unzip -l`` with several names is content with one of them: an APK without ffprobe
+    passed. ``unzip -t`` fails for each name that is missing.
+    """
+    text = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+    tested = re.search(r'^ +unzip -tq? "\$package" ((?:.|\\\n)*?[^\\])\n', text, re.MULTILINE)
+    assert tested, 'no "unzip -t" of the APK on a line of its own'
+    assert set(tested[1].replace("\\\n", " ").split()) == IN_THE_APK
 
 
 @on_linux
 @pytest.mark.parametrize(
-    ("answer", "code", "asked"),
+    ("releases", "code", "asked"),
     [
-        ("found", 0, ["release view", "release upload"]),
-        ("none", 0, ["release view", "release create", "release upload"]),
-        ("out of order", 1, ["release view"]),
+        ("v9.9.8\nv9.9.9\nv9.9.7\n", 0, ["api", "release upload"]),
+        # No release yet; neither a longer tag nor a shorter one is taken for this one.
+        ("v9.9.90\nv9.9.9rc1\nv9.9\n", 0, ["api", "release create", "release upload"]),
+        ("", 0, ["api", "release create", "release upload"]),
+        ("out of order", 1, ["api"]),
     ],
 )
 def test_a_draft_is_made_for_the_tag_only_when_it_has_no_release(
-    tmp_path: Path, answer: str, code: int, asked: list[str]
+    tmp_path: Path, releases: str, code: int, asked: list[str]
 ) -> None:
-    """A lookup that fails for another reason than "release not found" (the API, the network) was
-    read as "no release yet": a second draft was made for the tag, and the packages went to it.
+    """A lookup that failed (the API, the network) was read as "no release yet": a second draft
+    was made for the tag, and the packages went to it. The list of the releases decides, and a
+    list that cannot be had stops the step.
     """
     tools = tmp_path / "tools"
     tools.mkdir()
@@ -113,22 +153,28 @@ def test_a_draft_is_made_for_the_tag_only_when_it_has_no_release(
     (tools / "gh").chmod(0o755)
     (tmp_path / "packages").mkdir()
     (tmp_path / "packages" / "BDStyler-9.9.9-android-arm64.apk").write_bytes(b"apk")
-    calls = tmp_path / "calls.txt"
+    noted = tmp_path / "calls.txt"
     done = run_step(
         step_script("ci.yml", "Attach the packages to the release of the tag"),
         tmp_path,
         PATH=f"{tools}{os.pathsep}{os.environ['PATH']}",
-        GH_CALLS=str(calls),
-        GH_ANSWER=answer,
+        GH_CALLS=str(noted),
+        GH_RELEASES=releases,
         TAG="v9.9.9",
         GITHUB_REPOSITORY="someone/BDStyler",
     )
     assert done.returncode == code, done.stdout + done.stderr
-    assert [" ".join(line.split()[:2]) for line in calls.read_text().splitlines()] == asked
+    calls = noted.read_text().splitlines()
+    assert calls[0] == "api repos/someone/BDStyler/releases --paginate --jq .[].tag_name"
+    assert [" ".join(call.split()[:2]) for call in calls[1:]] == asked[1:]
     if code:
-        assert "HTTP 502" in done.stdout  # the reason is shown, not thrown away
-    else:
-        assert "v9.9.9 packages/BDStyler-9.9.9-android-arm64.apk" in calls.read_text()
+        assert "HTTP 502" in done.stderr  # the reason is shown
+        return
+    assert calls[-1].startswith("release upload v9.9.9 packages/BDStyler-9.9.9-android-arm64.apk ")
+    for call in calls:
+        if call.startswith("release create"):  # a draft, of a tag that exists: never published here
+            assert call.startswith("release create v9.9.9 ")
+            assert {"--draft", "--verify-tag"} <= set(call.split())
 
 
 @on_linux

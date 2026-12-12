@@ -60,8 +60,7 @@ concurrency:
 defaults:
   run:
     # bash ("-eo pipefail"): a failing command stops the step, even in the middle of a block.
-    # Not the first half of "a && b", though, nor a command in the condition of an "if": no
-    # command is chained to another one, and a condition says what each of its failures means.
+    # Not the first half of "a && b", though: no command is chained to another one with "&&".
     # An "apt-get update" fails as a whole when one source of the machine does, and the images of
     # GitHub list sources that BDStyler does not use: its failure is a warning, and the
     # installation, on the next line, succeeds from the lists that were fetched or fails where it
@@ -239,7 +238,7 @@ jobs:
         shell: pwsh
         run: |
           # Not "python -m zipfile -t", which names a damaged file and ends with code 0.
-          python -c "import sys, zipfile; bad = zipfile.ZipFile(sys.argv[1]).testzip(); print('portable zip, damaged file:', bad); sys.exit(bad is not None)" (Get-Item packages\*-portable.zip).FullName
+          python -c "import sys, zipfile; bad = [zipfile.ZipFile(path).testzip() for path in sys.argv[1:]]; print('portable zip, damaged files:', bad); sys.exit(bad != [None])" (Get-Item packages\*-portable.zip).FullName
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $folder = Join-Path $env:RUNNER_TEMP 'BDStyler'
           $setup = (Get-Item packages\*-setup.exe).FullName
@@ -472,15 +471,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          # "release not found" is the one answer that says there is none yet. Any other failure
-          # of the lookup (the API, the network) stops here: read as "none", it made a second
-          # draft for the tag, and the packages went to that one.
-          if ! found=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName 2>&1); then
-            if [[ "$found" != *"release not found"* ]]; then
-              echo "::error::gh release view $TAG failed, and not for want of a release"
-              echo "$found"
-              exit 1
-            fi
+          # The list of the releases names the drafts too, and a list that cannot be had stops the
+          # step. Not "gh release view": it also says "release not found" when its lookup of a
+          # draft fails (the API, the network), and a second draft was then made for the tag, where
+          # the packages went.
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name')
+          if ! grep -qxF -- "$TAG" <<< "$tags"; then
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
               --title "BDStyler ${TAG#v}" --notes "Packages of $TAG; release notes to come."
           fi
