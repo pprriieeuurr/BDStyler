@@ -212,8 +212,9 @@ andere). Bei der Umwandlung geht ein Teil der Qualität eines verlustfreien Tons
 
 Um den Ton zu behalten, wählen Sie die Spur in der Tabelle **Tonspuren** des Titels aus und wählen Sie
 bei **Ton der ausgewählten Spur** **Originalton (experimentell)**. Eine DTS-Spur wird dann kopiert, eine
-verlustfreie als LPCM geschrieben. Das ist **experimentell: noch keine so erstellte Disc wurde auf einem
-Player ausprobiert**, und DTS-HD Master Audio ließ sich dort, wo BDStyler gebaut wird, nicht einmal
+verlustfreie als LPCM geschrieben. Das ist **experimentell: erst ein Player hat eine so erstellte Disc
+abgespielt** (ein Panasonic DP-UB150, mit einer DTS-5.1- und einer LPCM-5.1-Spur, der Ton ging an einen
+Fernseher), und DTS-HD Master Audio ließ sich dort, wo BDStyler gebaut wird, nicht einmal
 ausprobieren. Diese Töne brauchen viel Platz, der dem Bild dann fehlt, und die Größenanzeige kann
 **passt nicht** sagen, weil der Platz einer DTS-HD-Master-Audio-Spur nach oben geschätzt wird. Kann das
 Blu-ray-Format einen Ton nicht unverändert tragen (Mono, 44,1 kHz, E-AC-3 …), wird er trotzdem umgewandelt,

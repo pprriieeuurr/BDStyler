@@ -275,7 +275,7 @@ backend. **The compiler's default output remains the `BDMV/` folder**, which can
 Audio: AC-3, LPCM, DTS, DTS-HD (HR/MA), TrueHD, E-AC3 (secondary). Subtitles: **PGS** (graphics); text
 (SRT) must be converted (tsMuxeR or in-house rendering).
 
-The sound of a title (2026-12-11; the original sound is **experimental: no player has played a disc made with it**).
+The sound of a title (2026-12-11; the original sound is **experimental: one player only has played a disc made with it**, QUALIFICATION §5).
 By default every compliant AC-3 track is copied and any other sound is encoded as AC-3, at 192 kb/s in stereo and
 448 kb/s from 6 channels, or at the rate chosen for the disc (192 to 640 kb/s, the maximum of an AC-3 track). A track
 that asks for **its original sound** (`TrackSelection.audio_mode = keep`) is written as the Blu-ray format allows,

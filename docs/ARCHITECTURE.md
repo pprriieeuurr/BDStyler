@@ -335,7 +335,7 @@
   The plan uses it: **compliant AC-3 is
   copied** as is, the rest is encoded to AC-3 (5.1 or stereo, at the **AC-3 bit rate** of the disc: 192 kb/s in
   stereo and 448 kb/s from 6 channels unless another is chosen) — unless a track asks for **its original
-  sound** (an **experimental** choice, no player has tried it: a DTS or DTS-HD is copied, a lossless sound is
+  sound** (an **experimental** choice, tried on one player only: a DTS or DTS-HD is copied, a lossless sound is
   written as LPCM, see the decision row on the sound of a track) — and it warns about frame-rate conversions,
   losses (TrueHD, DTS-HD MA, PCM → AC-3, only when such a sound is really converted), a kept sound, an original
   sound that was asked for and is converted anyway (with its reason) and compliant videos that get re-encoded. A video the analysis
@@ -451,7 +451,8 @@ burned (2026-12-06) and drew none of their buttons: the palette of the menus, as
 buttons of the discs made since. On 2026-12-08, it followed the subtitle and audio tracks chosen in
 menus, on discs that list the chosen track first (0.16.1, 0.17.1), then the discs of release candidate
 1.0.0rc1: the whole checklist passed there — the video copy and the music of a menu included — but the
-music starting again (H2), fixed in 1.0.0 and not played since.
+music starting again (H2), fixed in 1.0.0 and not played since. On 2026-12-12, the second player, a
+Panasonic DP-UB150, passed the checklist of a disc of 1.3.0 that keeps a DTS and an LPCM sound track.
 
 ## 2. Source tree
 
@@ -504,7 +505,7 @@ BDStyler/
 │                                    and 50, the bar that crosses the movie, the judges (size and rate, the SPS, the position of the
 │                                    bar at every picture, the size of the PGS pictures, what the index, the CLPI, the PlayLists and
 │                                    the menus declare), the banner of the sheet
-├─ tools/qualification_audio.py      its `--keep-audio` variant (experimental, not tried on a player yet): two more sound tracks in the
+├─ tools/qualification_audio.py      its `--keep-audio` variant (experimental, tried on one player): two more sound tracks in the
 │                                    movie, a DTS 5.1 and a lossless 5.1 kept as LPCM, each carrying six tones one after the other;
 │                                    the judges (the four tracks of the clip, each tone heard in its own channel, libbluray, the
 │                                    coding types read by the judge of `diagnostics/`), the banner of the sheet

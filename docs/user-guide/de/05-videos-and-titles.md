@@ -327,8 +327,9 @@ Die Liste **Ton der ausgewählten Spur** hat zwei Einträge:
   7.1-LPCM-Spur mit 24 Bit, eine DTS-Express- oder DTS-96/24-Spur …), wird trotzdem in AC-3 umgewandelt.
   Der Grund steht in Orange unter der Liste und im Tooltip der Zelle **Auf der Disc** der Spur.
 
-**Diese Wahl ist experimentell.** Noch niemand hat eine damit erstellte Disc auf einem Blu-ray-Player
-abgespielt, und DTS-HD Master Audio ließ sich dort, wo BDStyler gebaut wird, nicht einmal ausprobieren.
+**Diese Wahl ist experimentell.** Erst ein Blu-ray-Player hat eine damit erstellte Disc abgespielt (ein
+Panasonic DP-UB150, mit einer DTS-5.1- und einer LPCM-5.1-Spur, der Ton ging an einen Fernseher), und
+DTS-HD Master Audio ließ sich dort, wo BDStyler gebaut wird, nicht einmal ausprobieren.
 Erstellen Sie zuerst eine **wiederbeschreibbare Disc** oder einen Ordner und spielen Sie sie auf Ihrem
 eigenen Player ab, bevor Sie eine Disc brennen, die Sie behalten wollen. Drei Dinge sind zu wissen:
 

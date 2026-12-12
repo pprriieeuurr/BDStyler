@@ -300,8 +300,9 @@ The list **Sound of the selected track** has two entries:
   24 bits, a DTS Express or DTS 96/24 track…) is converted to AC-3 anyway. The reason is written in orange
   under the list, and in the tip of the track's **On disc** cell.
 
-**This choice is experimental.** Nobody has played a disc made with it on a Blu-ray player, and DTS-HD
-Master Audio could not even be tried where BDStyler is built. Make a **rewritable disc** or a folder first,
+**This choice is experimental.** Only one Blu-ray player has played a disc made with it (a Panasonic
+DP-UB150, with a DTS 5.1 and an LPCM 5.1 track, its sound going to a television), and DTS-HD Master Audio
+could not even be tried where BDStyler is built. Make a **rewritable disc** or a folder first,
 and play it on your own player before you burn a disc you want to keep. Three things to know:
 
 * **These tracks take a lot of room.** A DTS track takes 1.5 Mbit/s, a 5.1 LPCM track at 24 bits and 48 kHz

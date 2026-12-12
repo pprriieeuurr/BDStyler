@@ -106,7 +106,7 @@ Here an AC-3 5.1, a DTS 5.1 and an LPCM 5.1 at 96 kHz: coding types 0x81, 0x82 a
 rate, a missing or an extra track makes the check of that place fail and only that one, and the line
 says what was found and what was expected. These checks only judge what a disc *declares*: that a
 player plays a DTS or an LPCM track is not something they can say (the sound of a kept track is
-experimental and has not been tried on a player). A disc whose sound tracks are all AC-3, which is
+experimental and has been tried on one player only). A disc whose sound tracks are all AC-3, which is
 every disc made without that choice, gets none of these checks: its report is the one it always was.
 
 ### The tracks a movie starts with

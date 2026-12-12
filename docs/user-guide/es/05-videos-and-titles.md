@@ -317,7 +317,8 @@ La lista **Sonido de la pista seleccionada** tiene dos entradas:
   7.1 a 24 bits, una pista DTS Express o DTS 96/24…) se convierte a AC-3 de todos modos. El motivo se
   escribe en naranja bajo la lista, y en la información emergente de la celda **En el disco** de la pista.
 
-**Esta opción es experimental.** Nadie ha reproducido en un reproductor Blu-ray un disco hecho con ella, y
+**Esta opción es experimental.** Solo un reproductor Blu-ray ha reproducido un disco hecho con ella (un
+Panasonic DP-UB150, con una pista DTS 5.1 y otra LPCM 5.1, con el sonido enviado a un televisor), y
 ni siquiera se ha podido probar DTS-HD Master Audio donde se construye BDStyler. Haz primero un **disco
 regrabable** o una carpeta, y reprodúcelo en tu propio reproductor antes de grabar un disco que quieras
 conservar. Tres cosas que conviene saber:

@@ -796,7 +796,8 @@ one.
 #### Keeping the original sound (experimental)
 
 With **Original sound**, BDStyler keeps the sound of a track when the Blu-ray format can carry it as the
-file has it. **Nobody has tried a disc made so on a player**, and what DTS-HD Master Audio does could not be
+file has it. **Only one player has tried a disc made so** (a Panasonic DP-UB150, 2026-12-12: a DTS 5.1 and a
+24-bit LPCM 5.1 track, its sound going to a television), and what DTS-HD Master Audio does could not be
 tried at all where BDStyler is built (no sample of that format is available there, so the tests of that
 case check the arithmetic and the plan, not a stream). Every kept track is announced by a warning in the
 checks and in the import report, and the track says in the **On disc** column what it became.
@@ -844,8 +845,8 @@ checks and in the import report, and the track says in the **On disc** column wh
   disc that writes LPCM, with ffmpeg's own message; the copy of a DTS needs no encoder. The `dca` encoder that
   makes the DTS track of the qualification disc is an experimental one in ffmpeg 6.1.1 (`-strict -2`).
 * **Not proven**: whether a player takes the way ffmpeg writes a DTS-HD stream copied from a Matroska file,
-  or an LPCM track of more than two channels. Only the discs of the qualification sheet M can say
-  ([the qualification disc](../QUALIFICATION.md)).
+  and, beyond the one trial above, how other players take a DTS or a multichannel LPCM track. Only the discs
+  of the qualification sheet M can say ([the qualification disc](../QUALIFICATION.md)).
 
 #### What a kept sound takes of the disc
 

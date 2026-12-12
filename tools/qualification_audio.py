@@ -3,11 +3,11 @@
 ``tools/make_qualification_disc.py`` builds a disc whose movie has two sound tracks, both AC-3 on
 the disc (one copied, one converted). With ``--keep-audio`` the movie has **two more**, 5.1 both:
 a **DTS** that the disc copies and a lossless track that the disc writes as **LPCM** (24 bits,
-48 kHz) instead of converting it to AC-3 (experimental, **not tried on a player yet**: no disc that
-a player has played holds either). The two tracks carry the same six tones, one in each channel,
-one after the other (``SLOT`` seconds each: front left, front right, center, LFE, rear left, rear
-right), so that a channel that moves, a missing one or a mute track is heard — and found by the
-checks, which decode the clip and listen to each slot.
+48 kHz) instead of converting it to AC-3 (experimental: one player has played such a disc). The
+two tracks carry the same six tones, one in each channel, one after the other (``SLOT`` seconds
+each: front left, front right, center, LFE, rear left, rear right), so that a channel that moves,
+a missing one or a mute track is heard — and found by the checks, which decode the clip and listen
+to each slot.
 
 The software judges read the written disc back with readers that share no code with the writing:
 ffprobe (the codecs, the channels, the rates and the depth of the four sound tracks of the movie),
@@ -77,7 +77,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         "--keep-audio",
         action="store_true",
         help="two more sound tracks in the movie, a DTS 5.1 and a lossless 5.1 that the disc"
-        " keeps (DTS copied, LPCM written; experimental, not tried on a player); not with"
+        " keeps (DTS copied, LPCM written; experimental, tried on one player); not with"
         " --copy, --music, --interlaced, --fields, --cadence or --video-format 720",
     )
 
@@ -337,7 +337,7 @@ def checks(film_clip: Path) -> list[Check]:
 def banner() -> list[str]:
     """What the test sheet says before the checks, for a disc made with ``--keep-audio``."""
     return [
-        "> **Original sound kept** (`--keep-audio`, experimental, not tried on a player yet): the"
+        "> **Original sound kept** (`--keep-audio`, experimental, tried on one player): the"
         " movie has two more sound tracks, a DTS 5.1 that the disc copies and a lossless 5.1 that"
         " it writes as LPCM (24 bits, 48 kHz), each carrying six tones, one in each channel —"
         " checklist M at the end.",

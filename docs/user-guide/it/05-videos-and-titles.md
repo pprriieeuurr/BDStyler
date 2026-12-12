@@ -316,7 +316,8 @@ L'elenco **Audio della traccia selezionata** ha due voci:
   LPCM 7.1 a 24 bit, una traccia DTS Express o DTS 96/24…) viene comunque convertito in AC-3. Il motivo è
   scritto in arancione sotto l'elenco, e nel suggerimento della cella **Sul disco** della traccia.
 
-**Questa scelta è sperimentale.** Nessuno ha riprodotto su un lettore Blu-ray un disco fatto con essa, e
+**Questa scelta è sperimentale.** Un solo lettore Blu-ray ha riprodotto un disco fatto con essa (un
+Panasonic DP-UB150, con una traccia DTS 5.1 e una LPCM 5.1, con l'audio inviato a un televisore), e
 il DTS-HD Master Audio non si è potuto nemmeno provare dove viene costruito BDStyler. Fai prima un
 **disco riscrivibile** o una cartella, e riproducilo sul tuo lettore prima di masterizzare un disco che
 vuoi conservare. Tre cose da sapere:
