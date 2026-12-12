@@ -5,8 +5,8 @@
 * **16:9**: la forma de una imagen panorámica, 16 unidades de ancho por 9 de alto. Los menús y los vídeos
   Blu-ray son 16:9 (1920 × 1080 píxeles).
 * **720p**: una imagen de 1280 × 720 píxeles, mostrada entera (no en medias imágenes). BDStyler puede crear
-  un disco en ese formato, como experimento: **ningún disco 720p se ha probado todavía en un
-  reproductor**. Consulta [Crear el disco](09-making-the-disc.md#codificación).
+  un disco en ese formato, como experimento: un disco 720p se **ha probado solo en parte en un
+  único reproductor**, a 50 imágenes por segundo únicamente. Consulta [Crear el disco](09-making-the-disc.md#codificación).
 * **AC-3** (Dolby Digital): el formato de sonido que BDStyler da a las pistas de sonido que convierte, que
   leen todos los reproductores Blu-ray, en estéreo o en 5.1.
 * **Acción**: lo que hace un botón cuando el espectador lo valida: reproducir un título, mostrar un menú,
@@ -41,7 +41,7 @@
   se muestran como imágenes completas. BDStyler **desentrelaza** un vídeo así cuando lo convierte:
   consulta [Vídeos y títulos](05-videos-and-titles.md#reproducir). Una opción experimental escribe en
   cambio 1080i real, hecho de medias imágenes (conservadas del vídeo, o construidas a partir de un vídeo
-  progresivo al doble de la velocidad del disco; todavía no probado en un reproductor).
+  progresivo al doble de la velocidad del disco; probado solo en parte en un único reproductor para las conservadas, todavía no probado en un reproductor para las construidas).
 * **ffmpeg**, **ffprobe**: los programas libres que BDStyler usa para leer y convertir los vídeos.
 * **Formato de vídeo**: el tamaño de las imágenes del disco, de sus películas y de sus menús: 1080 (Full
   HD, el predeterminado) o 720p (experimental). Se elige en la ventana **Compilar el disco** y se guarda
@@ -189,9 +189,10 @@ ofrece buscarlo en una carpeta.
 
 ### ¿Debo elegir 1080 o 720p como formato de vídeo?
 
-1080, salvo que tengas una razón. Es el formato de los discos que se han probado, y todo reproductor
+1080, salvo que tengas una razón. Es el formato de casi todos los discos que se han probado, y todo reproductor
 Blu-ray lo lee. **720p es experimental**: BDStyler escribe un disco así y las comprobaciones lo releen,
-pero **ningún disco 720p se ha probado todavía en un reproductor**, así que nadie puede decir que el tuyo
+pero **un disco 720p se ha reproducido en un reproductor, solo en parte, a 50 imágenes por segundo únicamente**
+(arrancó y la película se reprodujo; nada más se comprobó), así que nadie puede decir que el tuyo
 se reproducirá. Elígelo para experimentar, o si una fuente o un reproductor lo pide, y prueba el disco en
 tu reproductor antes de grabar muchos. Cambiar el formato en la ventana **Compilar el disco** convierte los
 menús y pasa la velocidad de imagen a la del mismo tipo (25 pasa a 50, 29,97 pasa a 59,94), en un solo
@@ -240,7 +241,8 @@ en el original. Para vídeos a 30 o 60 imágenes por segundo (o 25 o 50), elige 
 en la ventana **Compilar el disco**, que sugiere la velocidad que conviene a tus vídeos: un vídeo a 60
 conserva entonces una imagen de cada dos en un disco a 29,97, de forma regular, mientras que solo
 conserva dos de cada cinco, de forma desigual, en un disco a 23,976. Un disco a 25 o 29,97 se escribe como
-1080i, que todavía no se ha probado en un reproductor; la opción experimental **1080i nativo** de un
+1080i, que se ha probado solo en parte en un único reproductor
+(arrancó y la película se reprodujo; nada más se comprobó); la opción experimental **1080i nativo** de un
 título puede conservar allí todo el movimiento de un vídeo a 50 o 60 imágenes por segundo (consulta
 [Vídeos y títulos](05-videos-and-titles.md#reproducir)).
 

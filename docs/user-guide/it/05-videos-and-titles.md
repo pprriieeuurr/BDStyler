@@ -96,7 +96,7 @@ modifica si annulla con **Ctrl+Z**.
     interlacciate, non viene riconosciuto nemmeno come copiabile. Un file di una videocamera o della
     televisione può non rispettare ogni regola della copia: le verifiche di un titolo dicono quale gli
     manca. **Ogni formato è sperimentale**: un video 1080p a 23,976 copiato è stato riprodotto da due
-    lettori da salotto, e **nessun altro formato è stato ancora provato su alcun lettore**: prova un disco
+    lettori da salotto, e **nessun altro formato copiato è stato ancora provato su alcun lettore**: prova un disco
     così sul tuo.
 * **Deinterlacciamento**: che cosa si fa di un video filmato in mezze immagini (vecchie videocamere,
   registrazioni televisive, DVD) quando viene convertito.
@@ -110,8 +110,10 @@ modifica si annulla con **Ctrl+Z**.
   * **Deinterlacciare sempre**: per un file che l'analisi dice progressivo ma le cui immagini mostrano
     quelle righe. Su un video davvero progressivo, l'immagine perde un po' di nitidezza verticale.
   * **1080i nativo (sperimentale)**: il video viene scritto come vero 1080i, fatto di mezze immagini
-    (campi). **Non ancora provato su un lettore**, quindi usalo per un disco di prova, non per un disco da
-    cui dipendi. Funziona solo su un disco **1080** a **25 o 29,97 fotogrammi al secondo** (un nuovo
+    (campi). **Riprodotto in parte su un solo lettore** (a 25 immagini al secondo, con le mezze immagini di
+    un video interlacciato mantenute: il disco è partito e il film è stato riprodotto, nient'altro è stato
+    verificato), e **non ancora provato su un lettore** a 29,97 né per mezze immagini ricavate da un video
+    progressivo, quindi usalo per un disco di prova, non per un disco da cui dipendi. Funziona solo su un disco **1080** a **25 o 29,97 fotogrammi al secondo** (un nuovo
     progetto è un disco 1080 a 23,976: cambialo con **Fotogrammi** nella finestra **Compila il disco**,
     vedi [Creare il disco](09-making-the-disc.md#codifica)), e in uno di due casi. Un video
     **interlacciato** che è già in 1920 × 1080, nei soliti colori 4:2:0, alla stessa frequenza del disco
@@ -414,7 +416,9 @@ segna come **Non masterizzata**.
   dà i dettagli.
 * **Dischi 720p (sperimentali)**: **Formato video** nella finestra **Compila il disco**
   ([Creare il disco](09-making-the-disc.md#codifica)) può rendere il disco 1280 × 720, progressivo, a
-  23,976, 50 o 59,94 immagini al secondo. **Nessuno ha ancora provato un disco così su un lettore**: lascia
+  23,976, 50 o 59,94 immagini al secondo. **Un solo lettore ha riprodotto in parte un disco così, solo a 50 immagini al
+  secondo** (il disco è partito e il film è stato riprodotto con i suoi sottotitoli, nient'altro è stato
+  verificato); 23,976 e 59,94 **non sono ancora stati provati su un lettore**: lascia
   1080 per un disco da cui dipendi. I tuoi video vengono scalati a 1280 × 720, e un video a 25 o 29,97
   passa a 50 o 59,94 con ogni immagine mostrata due volte, così che nulla viene scartato. Su un disco così
   non c'è il 1080i nativo, e un video si può copiare senza ricodifica solo se è già 1280 × 720,

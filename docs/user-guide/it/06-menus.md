@@ -23,7 +23,7 @@ Fai clic su una parte vuota del menu (o premi **Esc**): il riquadro **Proprietà
 
 * **Nome**: il nome del menu in BDStyler. Lo spettatore non lo vede.
 * **Risoluzione**: la dimensione del menu, che è **la dimensione del disco**: 1920 × 1080 su un disco
-  normale, 1280 × 720 su un **disco 720p** (un formato sperimentale, mai provato su un lettore: vedi
+  normale, 1280 × 720 su un **disco 720p** (un formato sperimentale, riprodotto in parte su un solo lettore, solo a 50 immagini al secondo: vedi
   [Creare il disco](09-making-the-disc.md)). Viene mostrata, non scelta. Un menu dell'altra dimensione (un
   progetto fatto per un altro disco, o con una vecchia versione di BDStyler) lo dice in rosso sotto la
   dimensione, e non si può masterizzare finché non è convertito: premi **Converti al formato del disco**.

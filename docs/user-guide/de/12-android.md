@@ -58,8 +58,8 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     AC-3 umgewandelt** und **Originalton (experimentell)** und sagt, was die Spur auf der Disc wird (siehe
     [Videos und Titel](05-videos-and-titles.md#der-ton-einer-spur-umgewandelt-oder-das-original)).
   * **Disc**: der Name des Projekts, die **Datenträgerbezeichnung** (der Name der Disc), der Disc-Typ, die
-    Videoqualität, das **Videoformat** (1080 oder 720p, experimentell: noch auf keinem Player
-    ausprobiert; seine Wahl wandelt die Menüs um und verschiebt die Bildrate, wie auf dem Computer), die
+    Videoqualität, das **Videoformat** (1080 oder 720p, experimentell: teilweise auf einem Player abgespielt,
+    nur mit 50 Bildern pro Sekunde; seine Wahl wandelt die Menüs um und verschiebt die Bildrate, wie auf dem Computer), die
     Bildrate (die Liste ist die des Formats), Größe und Farbe der Untertitel, die **AC-3-Bitrate** (die
     Rate des Tons, der in AC-3 umgewandelt wird: [Die Disc erstellen](09-making-the-disc.md#kodierung)),
     **Lautstärke normalisieren** (seit 1.3.0: Jeder Ton, der kodiert wird, wird auf -23 LUFS gebracht,

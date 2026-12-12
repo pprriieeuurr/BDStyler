@@ -98,7 +98,8 @@ deshace con **Ctrl+Z**.
     tampoco se reconoce como copiable. Un archivo de una cámara o de la televisión puede no cumplir todas
     las reglas de la copia: las comprobaciones de un título dicen cuál le falta. **Todos los formatos son
     experimentales**: un vídeo 1080p a 23,976 copiado ha sido reproducido por dos reproductores de salón,
-    y **ningún otro formato se ha probado todavía en ningún reproductor**: prueba un disco así en el tuyo.
+    y **ningún otro formato copiado se ha probado todavía en ningún reproductor**: prueba un disco así
+    en el tuyo.
 * **Desentrelazado**: lo que se hace con un vídeo grabado en medias imágenes (videocámaras antiguas,
   grabaciones de televisión, DVD) cuando se convierte.
   * **Automático (según el análisis)**: el vídeo se desentrelaza si el análisis dice que está entrelazado,
@@ -111,8 +112,10 @@ deshace con **Ctrl+Z**.
   * **Desentrelazar siempre**: para un archivo que el análisis llama progresivo pero cuyas imágenes
     muestran esas rayas. En un vídeo realmente progresivo, la imagen pierde un poco de nitidez vertical.
   * **1080i nativo (experimental)**: el vídeo se escribe como 1080i real, hecho de medias imágenes
-    (campos). **Todavía no probado en un reproductor**, así que úsalo para un disco de prueba, no para un
-    disco del que dependes. Solo funciona en un disco **1080** a **25 o 29,97 imágenes por segundo** (un
+    (campos). **Probado solo en parte en un único reproductor** (a 25 imágenes por segundo, con las medias
+    imágenes de un vídeo entrelazado conservadas: el disco arrancó y la película se reprodujo, nada más se
+    comprobó), y **todavía no probado en un reproductor** a 29,97 ni con medias imágenes construidas a partir de
+    un vídeo progresivo, así que úsalo para un disco de prueba, no para un disco del que dependes. Solo funciona en un disco **1080** a **25 o 29,97 imágenes por segundo** (un
     proyecto nuevo es un disco 1080 a 23,976: cámbialo con **Fotogramas** en la ventana **Compilar el
     disco**, consulta [Crear el disco](09-making-the-disc.md#codificación)), y en uno de dos casos. Un
     vídeo **entrelazado** que ya es de 1920 × 1080, en los colores 4:2:0 habituales, a la misma velocidad
@@ -411,8 +414,9 @@ como **No grabada**.
   (en inglés) da los detalles.
 * **Discos 720p (experimental)**: **Formato de vídeo** en la ventana **Compilar el disco**
   ([Crear el disco](09-making-the-disc.md#codificación)) puede hacer que el disco sea de 1280 × 720,
-  progresivo, a 23,976, 50 o 59,94 imágenes por segundo. **Nadie ha probado todavía un disco así en un
-  reproductor**: quédate con 1080 para un disco del que dependes. Tus vídeos se escalan a 1280 × 720, y un
+  progresivo, a 23,976, 50 o 59,94 imágenes por segundo. **Un reproductor ha reproducido un disco así solo en parte, a 50 imágenes por segundo únicamente** (el disco
+  arrancó y la película se reprodujo con sus subtítulos, nada más se comprobó); 23,976 y 59,94 **todavía no se han
+  probado en un reproductor**: quédate con 1080 para un disco del que dependes. Tus vídeos se escalan a 1280 × 720, y un
   vídeo a 25 o 29,97 pasa a 50 o 59,94 con cada imagen mostrada dos veces, de modo que no se descarta
   nada. En un disco así no hay 1080i nativo, y un vídeo solo se puede copiar sin recodificar si ya es de
   1280 × 720, progresivo, a la velocidad del disco ([Copiar sin recodificar](#reproducir), también

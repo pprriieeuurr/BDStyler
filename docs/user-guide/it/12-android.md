@@ -57,7 +57,7 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     se serve** e **Audio originale (sperimentale)**, e dice che cosa diventa la traccia sul disco (vedi
     [Video e titoli](05-videos-and-titles.md#laudio-di-una-traccia-convertito-oppure-loriginale)).
   * **Disco**: il nome del progetto, l'**Etichetta del volume** (il nome del disco), il tipo di disco, la
-    qualità video, il **Formato video** (1080, oppure 720p, sperimentale: non ancora provato su un lettore;
+    qualità video, il **Formato video** (1080, oppure 720p, sperimentale: riprodotto in parte su un solo lettore, solo a 50 immagini al secondo;
     sceglierlo converte i menu e sposta la frequenza dei fotogrammi, come sul computer), la frequenza dei
     fotogrammi (l'elenco è quello del formato), la dimensione e il colore dei sottotitoli, il **Bitrate
     AC-3** (il bitrate dell'audio convertito in AC-3: [Creare il disco](09-making-the-disc.md#codifica)),

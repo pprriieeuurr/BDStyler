@@ -58,8 +58,8 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     **Sonido original (experimental)**, y dice en qué se convierte la pista en el disco (consulta [Vídeos y
     títulos](05-videos-and-titles.md#el-sonido-de-una-pista-convertido-o-el-original)).
   * **Disco**: el nombre del proyecto, la **Etiqueta del volumen** (el nombre del disco), el tipo de disco,
-    la calidad del vídeo, el **Formato de vídeo** (1080, o 720p, experimental: todavía no probado en un
-    reproductor; elegirlo convierte los menús y cambia la velocidad de imagen, como en el ordenador), los
+    la calidad del vídeo, el **Formato de vídeo** (1080, o 720p, experimental: probado solo en parte en un
+    único reproductor, a 50 imágenes por segundo únicamente; elegirlo convierte los menús y cambia la velocidad de imagen, como en el ordenador), los
     fotogramas por segundo (la lista es la del formato), el tamaño y el color de los subtítulos, la **Tasa
     de bits AC-3** (la tasa del sonido que se convierte a AC-3: [Crear el
     disco](09-making-the-disc.md#codificación)), **Normalizar el volumen** (desde la 1.3.0: todo sonido

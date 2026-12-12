@@ -5,8 +5,8 @@
 * **16:9**: das Format eines Breitbilds, 16 Einheiten breit und 9 hoch. Blu-ray-Menüs und -Videos sind
   16:9 (1920 × 1080 Pixel).
 * **720p**: ein Bild mit 1280 × 720 Pixeln, ganz gezeigt (nicht in Halbbildern). BDStyler kann eine Disc
-  in diesem Format erstellen, als Experiment: **Noch keine 720p-Disc wurde auf einem Player
-  ausprobiert.** Siehe [Die Disc erstellen](09-making-the-disc.md#kodierung).
+  in diesem Format erstellen, als Experiment: Eine 720p-Disc wurde **teilweise auf einem Player abgespielt**,
+  nur mit 50 Bildern pro Sekunde. Siehe [Die Disc erstellen](09-making-the-disc.md#kodierung).
 * **AC-3** (Dolby Digital): das Tonformat, das BDStyler den umgewandelten Tonspuren gibt, von jedem
   Blu-ray-Player gelesen, in Stereo oder 5.1.
 * **AC-3-Bitrate**: wie viel Platz eine umgewandelte Tonspur auf der Disc einnimmt, in Kilobit pro
@@ -54,8 +54,8 @@
   ganze Bilder gezeigt werden. BDStyler führt bei einem solchen Video beim Umwandeln ein
   **Deinterlacing** durch: siehe [Videos und Titel](05-videos-and-titles.md#abspielen). Eine
   experimentelle Wahl schreibt stattdessen echtes 1080i, aus Halbbildern (aus dem Video behalten oder aus
-  einem progressiven Video mit doppelt so hoher Bildrate wie die Disc gebildet; noch auf keinem Player
-  ausprobiert).
+  einem progressiven Video mit doppelt so hoher Bildrate wie die Disc gebildet; für die behaltenen
+  teilweise auf einem Player abgespielt, für die gebildeten noch auf keinem Player ausprobiert).
 * **ISO-Abbild**: eine einzige Datei, die eine ganze Disc enthält, bereit zum Brennen.
 * **Kapitel**: eine Stelle in einem Titel, zu der der Zuschauer springen kann.
 * **Kompilieren**: die Disc auf der Festplatte erstellen: die Videos umwandeln, die Menüs und Untertitel
@@ -193,10 +193,11 @@ nicht gefunden, bietet BDStyler an, in einem Ordner danach zu suchen.
 
 ### Soll ich für das Videoformat 1080 oder 720p wählen?
 
-1080, wenn Sie keinen Grund haben. Es ist das Format der Discs, die ausprobiert wurden, und jeder
+1080, wenn Sie keinen Grund haben. Es ist das Format fast aller Discs, die ausprobiert wurden, und jeder
 Blu-ray-Player liest es. **720p ist experimentell**: BDStyler schreibt eine solche Disc und die Prüfungen
-lesen sie zurück, aber **noch keine 720p-Disc wurde auf einem Player ausprobiert**, also kann niemand
-sagen, dass Ihre abgespielt wird. Wählen Sie es zum Experimentieren oder wenn eine Quelle oder ein Player
+lesen sie zurück, aber **eine 720p-Disc wurde auf einem Player teilweise abgespielt, nur mit 50 Bildern pro Sekunde**
+(sie startete und der Film lief; mehr wurde nicht geprüft), also kann niemand sagen, dass Ihre abgespielt
+wird. Wählen Sie es zum Experimentieren oder wenn eine Quelle oder ein Player
 es verlangt, und probieren Sie die Disc auf Ihrem Player aus, bevor Sie viele brennen. Die Änderung des
 Formats im Fenster **Disc kompilieren** wandelt die Menüs um und verschiebt die Bildrate auf die
 Bildrate gleicher Taktung (25 wird 50, 29,97 wird 59,94), in einem Schritt, den **Strg+Z** zurücknimmt. Siehe
@@ -245,7 +246,8 @@ als im Original. Bei Videos mit 30 oder 60 Bildern pro Sekunde (oder 25 oder 50)
 **Disc kompilieren** bei **Bildrate** 29.97 (oder 25); das Fenster schlägt die Bildrate vor, die zu Ihren
 Videos passt: Ein Video mit 60 behält dann auf einer 29,97-Disc jedes zweite Bild, gleichmäßig, wo es auf
 einer 23,976-Disc nur zwei von fünf behält, ungleichmäßig. Eine Disc mit 25 oder 29,97 wird als 1080i
-geschrieben, was noch auf keinem Player ausprobiert wurde; die experimentelle Wahl **Natives 1080i** eines
+geschrieben, was teilweise auf einem Player abgespielt wurde (sie startete und der Film lief; mehr wurde
+nicht geprüft); die experimentelle Wahl **Natives 1080i** eines
 Titels kann dort die ganze Bewegung eines Videos mit 50 oder 60 Bildern pro Sekunde behalten (siehe
 [Videos und Titel](05-videos-and-titles.md#abspielen)).
 

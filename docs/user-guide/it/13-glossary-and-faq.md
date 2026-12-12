@@ -5,7 +5,7 @@
 * **16:9**: la forma di un'immagine panoramica, 16 unità di larghezza per 9 di altezza. I menu e i video
   Blu-ray sono 16:9 (1920 × 1080 pixel).
 * **720p**: un'immagine di 1280 × 720 pixel, mostrata intera (non in mezze immagini). BDStyler può fare un
-  disco in quel formato, come esperimento: **nessun disco 720p è ancora stato provato su un lettore**.
+  disco in quel formato, come esperimento: un disco 720p è stato **riprodotto in parte su un solo lettore**, solo a 50 immagini al secondo.
   Vedi [Creare il disco](09-making-the-disc.md#codifica).
 * **AC-3** (Dolby Digital): il formato audio che BDStyler dà alle tracce audio che converte, letto da
   tutti i lettori Blu-ray, in stereo o in 5.1.
@@ -56,7 +56,7 @@
   vengono mostrate come immagini intere. BDStyler **deinterlaccia** un video così quando lo converte:
   vedi [Video e titoli](05-videos-and-titles.md#riproduci). Una scelta sperimentale scrive invece un vero
   1080i, fatto di mezze immagini (mantenute dal video, o costruite a partire da un video progressivo al
-  doppio della frequenza del disco; non ancora provato su un lettore).
+  doppio della frequenza del disco; riprodotto in parte su un solo lettore per quelle mantenute, non ancora provato su un lettore per quelle costruite).
 * **libbluray**: una libreria libera che legge i dischi Blu-ray, usata da VLC e dalla diagnostica di
   BDStyler.
 * **Lossless** (senza perdita): un audio che conserva ogni dettaglio della registrazione, al contrario di
@@ -193,9 +193,10 @@ propone di cercarlo in una cartella.
 
 ### Devo scegliere 1080 o 720p per il formato video?
 
-1080, a meno che tu non abbia un motivo. È il formato dei dischi che sono stati provati, e qualsiasi lettore
+1080, a meno che tu non abbia un motivo. È il formato di quasi tutti i dischi che sono stati provati, e qualsiasi lettore
 Blu-ray lo legge. **Il 720p è sperimentale**: BDStyler scrive un disco così e le verifiche lo rileggono, ma
-**nessun disco 720p è ancora stato provato su un lettore**, quindi nessuno può dire che il tuo si
+**un disco 720p è stato riprodotto su un solo lettore, in parte, solo a 50 immagini al secondo** (è
+partito e il film è stato riprodotto; nient'altro è stato verificato), quindi nessuno può dire che il tuo si
 riprodurrà. Sceglilo per sperimentare, o se una sorgente o un lettore lo richiede, e prova il disco sul
 tuo lettore prima di masterizzarne molti. Cambiare il formato nella finestra **Compila il disco** converte
 i menu e porta la frequenza dei fotogrammi a quella dello stesso tipo (25 diventa 50, 29,97 diventa 59,94)
@@ -243,7 +244,8 @@ meno fluidi rispetto all'originale. Per i video a 30 o 60 fotogrammi al secondo 
 **Fotogrammi** 29,97 (o 25) nella finestra **Compila il disco**, che propone la frequenza che si adatta ai
 tuoi video: un video a 60 mantiene allora un'immagine su due su un disco a 29,97, in modo regolare, dove ne
 mantiene solo due su cinque, in modo irregolare, su un disco a 23,976. Un disco a 25 o 29,97 viene scritto
-come 1080i, che non è ancora stato provato su un lettore; la scelta sperimentale **1080i nativo** di un
+come 1080i, che è stato riprodotto in parte su un solo lettore
+(è partito e il film è stato riprodotto; nient'altro è stato verificato); la scelta sperimentale **1080i nativo** di un
 titolo può mantenere lì tutto il movimento di un video a 50 o 60 immagini al secondo (vedi [Video e
 titoli](05-videos-and-titles.md#riproduci)).
 

@@ -44,8 +44,8 @@ anderen Programm.
 * **DVDs**: BDStyler erstellt nur Blu-rays und brennt weder DVDs noch CDs.
 * **4K, HDR oder 3D**: Die Discs sind in Full HD (1920 × 1080 Pixel), dem verbreitetsten Blu-ray-Format,
   das jeder Blu-ray-Player abspielt. Ein 4K-Video wird auf Full HD verkleinert. Als **Experiment** kann
-  eine Disc stattdessen 720p sein (1280 × 720 Pixel), ein Format, das BDStyler schreibt, das aber **noch
-  niemand auf einem Player ausprobiert hat**: siehe [Die Disc erstellen](09-making-the-disc.md#kodierung).
+  eine Disc stattdessen 720p sein (1280 × 720 Pixel), ein Format, das BDStyler schreibt, das aber **nur teilweise auf einem
+  einzigen Player abgespielt wurde**, mit 50 Bildern pro Sekunde: siehe [Die Disc erstellen](09-making-the-disc.md#kodierung).
 * **Gekaufte Discs kopieren**: BDStyler liest nie eine Disc, um sie zu kopieren.
 * **Videos schneiden**: Es schneidet, kürzt oder bearbeitet kein Video. Bereiten Sie Ihre Videos zuerst
   in einem Schnittprogramm vor; BDStyler legt nur fest, wo die **Kapitel** liegen.

@@ -97,8 +97,8 @@ changement s'annule avec **Ctrl+Z**.
     signalées entrelacées, n'est pas reconnue non plus comme copiable. Un fichier de caméra ou de
     télévision peut ne pas suivre toutes les règles de la copie : les vérifications d'un titre disent
     laquelle lui manque. **Chaque format est expérimental** : une vidéo 1080p à 23,976 copiée a été lue
-    par deux lecteurs de salon, et **aucun autre format n'a encore été essayé sur un lecteur** : essayez
-    un tel disque sur le vôtre.
+    par deux lecteurs de salon, et **aucun autre format copié n'a encore été essayé sur un lecteur** :
+    essayez un tel disque sur le vôtre.
 * **Désentrelacement** : ce qui est fait d'une vidéo filmée en demi-images (anciens caméscopes,
   enregistrements de télévision, DVD) quand elle est convertie.
   * **Automatique (selon l'analyse)** : la vidéo est désentrelacée si l'analyse dit qu'elle est
@@ -111,7 +111,10 @@ changement s'annule avec **Ctrl+Z**.
   * **Toujours désentrelacer** : pour un fichier que l'analyse dit progressif mais dont les images
     montrent ces rayures. Sur une vidéo vraiment progressive, l'image perd un peu de netteté verticale.
   * **1080i natif (expérimental)** : la vidéo est écrite en vrai 1080i, fait de demi-images (des trames).
-    **Pas encore essayé sur un lecteur** : employez-le pour un disque d'essai, non pour un disque dont
+    **Lu en partie sur un seul lecteur** (à 25 images par seconde, avec les demi-images d'une vidéo
+    entrelacée gardées : le disque a démarré et le film a été lu, rien d'autre n'a été vérifié), et **pas
+    encore essayé sur un lecteur** à 29,97 ni pour des demi-images fabriquées à partir d'une vidéo
+    progressive : employez-le pour un disque d'essai, non pour un disque dont
     vous dépendez. Il ne marche que sur un disque **1080** à **25 ou 29,97 images par seconde** (un
     nouveau projet est un disque 1080 à 23,976 : changez-le avec **Cadence** dans la boîte **Compiler le
     disque**, voir [Fabriquer le disque](09-making-the-disc.md#encodage)), et dans l'un de deux cas. Une
@@ -411,8 +414,10 @@ les marque **Non gravée**.
   les détails.
 * **Disques 720p (expérimental)** : **Format vidéo** dans la boîte **Compiler le disque**
   ([Fabriquer le disque](09-making-the-disc.md#encodage)) peut faire du disque un disque en 1280 × 720,
-  progressif, à 23,976, 50 ou 59,94 images par seconde. **Personne n'a encore essayé un tel disque sur un
-  lecteur** : gardez le 1080 pour un disque dont vous dépendez. Vos vidéos sont mises à l'échelle en
+  progressif, à 23,976, 50 ou 59,94 images par seconde. **Un lecteur a lu un tel disque en partie, à 50 images
+  par seconde seulement** (le disque a démarré et le film a été lu avec ses sous-titres, rien d'autre n'a
+  été vérifié) ; le 23,976 et le 59,94 ne sont **pas encore essayés sur un lecteur** : gardez le 1080 pour
+  un disque dont vous dépendez. Vos vidéos sont mises à l'échelle en
   1280 × 720, et une vidéo à 25 ou 29,97 passe à 50 ou 59,94 avec chaque image montrée deux fois, pour que
   rien ne soit sauté. Il n'y a pas de 1080i natif sur un tel disque, et une vidéo ne peut être copiée sans
   ré-encodage que si elle est déjà en 1280 × 720, progressive, à la cadence du disque ([Copier sans

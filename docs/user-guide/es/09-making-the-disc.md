@@ -37,8 +37,9 @@ Estos ajustes se guardan con el proyecto.
     cuando los vídeos son largos: tres horas de vídeo en un BD-25, por ejemplo. Las comprobaciones te
     avisan si la calidad se volviera demasiado baja para la alta definición.
 * **Formato de vídeo**: **1080 (1920 × 1080)**, el formato de los discos Blu-ray, o **720p (1280 × 720),
-  experimental**. **Nadie ha probado todavía un disco 720p en un reproductor**: quédate con 1080 para un
-  disco del que dependes. En un disco 720p las películas y los menús son de 1280 × 720 y progresivos, a
+  experimental**. **Un reproductor ha reproducido un disco 720p solo en parte, a 50 imágenes por segundo únicamente** (el disco
+  arrancó y la película se reprodujo; nada más se comprobó): 23,976 y 59,94 **todavía no se han probado en un
+  reproductor**, así que quédate con 1080 para un disco del que dependes. En un disco 720p las películas y los menús son de 1280 × 720 y progresivos, a
   23,976, 50 o 59,94 imágenes por segundo; no hay 1080i nativo (la opción **Desentrelazado** del título
   sigue funcionando), y un vídeo solo se copia sin recodificar si ya es de 1280 × 720, progresivo, a la
   velocidad del disco (también experimental). Elegir el formato cambia tres cosas **en un solo paso** para
@@ -53,7 +54,8 @@ Estos ajustes se guardan con el proyecto.
   BDStyler indica la velocidad que conviene a tus vídeos cuando no es la elegida (un vídeo a 50 o 60
   imágenes por segundo cuenta como uno a 25 o 30), con un botón para usarla. BDStyler nunca cambia la
   velocidad por sí solo, salvo cuando cambias el formato de vídeo del disco: entonces toma la de la misma
-  cadencia. Un disco a 25 o 29,97 se escribe como 1080i, **todavía no probado en un reproductor**; quédate
+  cadencia. Un disco a 25 o 29,97 se escribe como 1080i, **probado solo en parte en un único reproductor** (el disco arrancó y la película se
+  reprodujo; nada más se comprobó); quédate
   con 23,976 para un disco del que dependes, a menos que tus vídeos sean de 25 o 30. La elección es un
   paso de **Ctrl+Z** (cierra antes la ventana). Un proyecto que contiene una velocidad que BDStyler no
   puede escribir en su formato (24, por ejemplo, o 25 en un disco 720p) la muestra como **no admitida** y

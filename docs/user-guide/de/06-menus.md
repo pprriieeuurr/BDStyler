@@ -24,8 +24,8 @@ zeigt das Menü selbst.
 
 * **Name**: der Name des Menüs in BDStyler. Der Zuschauer sieht ihn nicht.
 * **Auflösung**: die Größe des Menüs, die **die Größe der Disc** ist: 1920 × 1080 bei einer normalen Disc,
-  1280 × 720 bei einer **720p-Disc** (einem experimentellen Format, noch auf keinem Player ausprobiert:
-  siehe [Die Disc erstellen](09-making-the-disc.md)). Sie wird angezeigt, nicht gewählt. Ein Menü in
+  1280 × 720 bei einer **720p-Disc** (einem experimentellen Format, nur teilweise auf einem Player mit 50 Bildern pro Sekunde
+  abgespielt: siehe [Die Disc erstellen](09-making-the-disc.md)). Sie wird angezeigt, nicht gewählt. Ein Menü in
   der anderen Größe (ein Projekt für eine andere Disc oder aus einer alten BDStyler-Version) sagt das in
   Rot unter der Größe und lässt sich nicht brennen, bis es umgewandelt ist: Klicken Sie auf **In das
   Disc-Format umwandeln**. Das Menü nimmt die Größe der Disc an, und seine Elemente, ihre Texte, ihre

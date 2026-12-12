@@ -37,8 +37,9 @@ Queste impostazioni vengono salvate con il progetto.
     Utile quando i video sono lunghi: tre ore di video su un BD-25, per esempio. Le verifiche ti avvisano
     se la qualità diventasse troppo bassa per l'alta definizione.
 * **Formato video**: **1080 (1920 × 1080)**, il formato dei dischi Blu-ray, oppure **720p (1280 × 720),
-  sperimentale**. **Nessuno ha ancora provato un disco 720p su un lettore**: lascia 1080 per un disco da cui
-  dipendi. Su un disco 720p i film e i menu sono in 1280 × 720 e progressivi, a 23,976, 50 o 59,94
+  sperimentale**. **Un solo lettore ha riprodotto in parte un disco 720p, solo a 50 immagini al secondo** (il
+  disco è partito e il film è stato riprodotto; nient'altro è stato verificato): 23,976 e 59,94 **non sono
+  ancora stati provati su un lettore**, quindi lascia 1080 per un disco da cui dipendi. Su un disco 720p i film e i menu sono in 1280 × 720 e progressivi, a 23,976, 50 o 59,94
   fotogrammi al secondo; non c'è il 1080i nativo (la scelta **Deinterlacciamento** del titolo funziona
   comunque), e un video viene copiato senza ricodifica solo se è già in 1280 × 720, progressivo, alla
   frequenza del disco (anche questo è sperimentale). Scegliere il formato cambia tre cose **in un solo
@@ -54,8 +55,8 @@ Queste impostazioni vengono salvate con il progetto.
   BDStyler indica la frequenza che si adatta ai tuoi video quando non è quella scelta (un video a 50 o 60
   fotogrammi al secondo conta come uno a 25 o 30), con un pulsante per usarla. BDStyler non cambia mai la
   frequenza da solo, tranne quando cambi il formato video del disco: allora prende la frequenza della
-  stessa cadenza. Un disco a 25 o 29,97 viene scritto come 1080i, **non ancora provato su un lettore**:
-  tieni 23,976 per un disco da cui dipendi, a meno che i tuoi video non siano a 25 o 30. La scelta è un
+  stessa cadenza. Un disco a 25 o 29,97 viene scritto come 1080i, **riprodotto in parte su un solo lettore** (il disco è partito e il film è
+  stato riprodotto; nient'altro è stato verificato): tieni 23,976 per un disco da cui dipendi, a meno che i tuoi video non siano a 25 o 30. La scelta è un
   passo per **Ctrl+Z** (chiudi prima la finestra). Un progetto che contiene una frequenza che BDStyler non
   può scrivere nel suo formato (24, per esempio, o 25 su un disco 720p) la mostra come **non supportato** e
   non si può compilare finché non ne scegli una dell'elenco. Vedi anche

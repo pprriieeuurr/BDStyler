@@ -169,7 +169,7 @@ Legen Sie die Disc in Ihren Blu-ray-Player. Das Hauptmenü sollte von selbst ers
 jede Schaltfläche, die Kapitel und während des Films die Taste **Top Menu** aus.
 
 Funktioniert etwas nicht wie erwartet? [Wenn etwas schiefgeht](11-troubleshooting.md) listet die
-üblichen Ursachen, und eine Rückmeldung hilft BDStyler sehr: Bisher hat nur ein Player seine Discs
+üblichen Ursachen, und eine Rückmeldung hilft BDStyler sehr: Bisher haben erst zwei Player seine Discs
 abgespielt.
 
 Weiter: [Das Fenster](04-the-window.md), ein Rundgang durch alles, was die Oberfläche bietet.

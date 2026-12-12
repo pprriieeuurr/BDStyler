@@ -36,8 +36,9 @@ Ces réglages sont enregistrés avec le projet.
     quand les vidéos sont longues : trois heures de vidéo sur un BD-25, par exemple. Les vérifications
     vous préviennent si la qualité devenait trop basse pour de la haute définition.
 * **Format vidéo** : **1080 (1920 × 1080)**, le format des disques Blu-ray, ou **720p (1280 × 720),
-  expérimental**. **Personne n'a encore essayé un disque 720p sur un lecteur** : gardez le 1080 pour un
-  disque dont vous dépendez. Sur un disque 720p, les films et les menus sont en 1280 × 720 et progressifs,
+  expérimental**. **Un lecteur a lu un disque 720p en partie, à 50 images par seconde seulement** (le disque a
+  démarré et le film a été lu ; rien d'autre n'a été vérifié) : le 23,976 et le 59,94 ne sont **pas encore
+  essayés sur un lecteur**, gardez donc le 1080 pour un disque dont vous dépendez. Sur un disque 720p, les films et les menus sont en 1280 × 720 et progressifs,
   à 23,976, 50 ou 59,94 images par seconde ; il n'y a pas de 1080i natif (le choix **Désentrelacement** du
   titre marche toujours), et une vidéo n'est copiée sans ré-encodage que si elle est déjà en 1280 × 720,
   progressive, à la cadence du disque (expérimental aussi). Choisir le format change trois choses **en une
@@ -52,8 +53,8 @@ Ces réglages sont enregistrés avec le projet.
   BDStyler nomme la cadence qui convient à vos vidéos quand ce n'est pas celle qui est choisie (une vidéo
   à 50 ou 60 images par seconde compte comme une vidéo à 25 ou 30), avec un bouton pour l'employer.
   BDStyler ne change jamais la cadence tout seul, sauf quand vous changez le format vidéo du disque : il
-  prend alors la cadence de même rythme. Un disque à 25 ou 29,97 est écrit en 1080i, **pas encore essayé
-  sur un lecteur** ; gardez 23,976 pour un disque dont vous dépendez, sauf si vos vidéos sont à 25 ou 30.
+  prend alors la cadence de même rythme. Un disque à 25 ou 29,97 est écrit en 1080i, **lu en partie sur un seul
+  lecteur** (le disque a démarré et le film a été lu ; rien d'autre n'a été vérifié) ; gardez 23,976 pour un disque dont vous dépendez, sauf si vos vidéos sont à 25 ou 30.
   Le choix est une étape pour **Ctrl+Z** (fermez d'abord la boîte). Un projet qui contient une cadence que
   BDStyler ne peut pas écrire dans son format (24, par exemple, ou 25 sur un disque 720p) la montre comme
   **non prise en charge** et ne peut pas être compilé tant que vous n'avez pas choisi une cadence de la

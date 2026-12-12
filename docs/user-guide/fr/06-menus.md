@@ -24,7 +24,7 @@ lui-même.
 
 * **Nom** : le nom du menu dans BDStyler. Le spectateur ne le voit pas.
 * **Résolution** : la taille du menu, qui est **la taille du disque** : 1920 × 1080 sur un disque normal,
-  1280 × 720 sur un **disque 720p** (un format expérimental, jamais essayé sur un lecteur : voir
+  1280 × 720 sur un **disque 720p** (un format expérimental, lu en partie sur un seul lecteur à 50 images par seconde seulement : voir
   [Fabriquer le disque](09-making-the-disc.md)). Elle est affichée, non choisie. Un menu d'une autre
   taille (un projet fait pour un autre disque, ou avec une ancienne version de BDStyler) le dit en rouge
   sous la taille, et ne peut pas être gravé tant qu'il n'est pas converti : cliquez sur **Convertir au

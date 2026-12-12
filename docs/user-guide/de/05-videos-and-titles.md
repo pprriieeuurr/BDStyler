@@ -99,8 +99,8 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
     gekennzeichnet, wird ebenfalls nicht als kopierbar erkannt. Eine Datei aus einer Kamera oder aus dem
     Fernsehen hält vielleicht nicht jede Regel der Kopie ein: Die Prüfungen eines Titels sagen, welche ihr
     fehlt. **Jedes Format ist experimentell**: Ein kopiertes 1080p-Video mit 23,976 wurde von zwei Playern
-    abgespielt, und **kein anderes Format wurde bisher auf irgendeinem Player ausprobiert**: Probieren Sie
-    eine solche Disc auf Ihrem aus.
+    abgespielt, und **kein anderes kopiertes Format wurde bisher auf irgendeinem Player ausprobiert**:
+    Probieren Sie eine solche Disc auf Ihrem aus.
 * **Deinterlacing**: was mit einem Video geschieht, das in Halbbildern gefilmt wurde (alte Camcorder,
   Fernsehaufnahmen, DVDs), wenn es umgewandelt wird.
   * **Automatisch (nach der Analyse)**: Das Video wird deinterlaced, wenn die Analyse sagt, dass es
@@ -114,7 +114,10 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
     diese Streifen zeigen. Bei einem wirklich progressiven Video verliert das Bild etwas vertikale
     Schärfe.
   * **Natives 1080i (experimentell)**: Das Video wird als echtes 1080i geschrieben, aus Halbbildern
-    (Fields). **Noch auf keinem Player ausprobiert**: Verwenden Sie es also für eine Testdisc, nicht für
+    (Fields). **Teilweise auf einem Player abgespielt** (mit 25 Bildern pro Sekunde, mit den Halbbildern
+    eines interlaced Videos: Die Disc startete und der Film lief, mehr wurde nicht geprüft), und **noch auf
+    keinem Player ausprobiert** bei 29,97 oder für Halbbilder, die aus einem progressiven Video gebildet
+    werden. Verwenden Sie es also für eine Testdisc, nicht für
     eine Disc, auf die es ankommt. Es funktioniert nur auf einer **1080**-Disc mit **25 oder 29,97 Bildern
     pro Sekunde** (ein neues Projekt ist eine 1080-Disc mit 23,976: Ändern Sie das mit **Bildrate** im
     Fenster **Disc kompilieren**, siehe [Die Disc erstellen](09-making-the-disc.md#kodierung)) und in
@@ -423,8 +426,10 @@ Blu-ray-Untertitel für eine andere Bildgröße. Die Tabelle markiert sie mit **
   (auf Englisch) hat die Einzelheiten.
 * **720p-Discs (experimentell)**: **Videoformat** im Fenster **Disc kompilieren**
   ([Die Disc erstellen](09-making-the-disc.md#kodierung)) kann die Disc zu 1280 × 720 machen, progressiv,
-  mit 23,976, 50 oder 59,94 Bildern pro Sekunde. **Noch niemand hat eine solche Disc auf einem Player
-  ausprobiert**: Behalten Sie 1080 für eine Disc, auf die es ankommt. Ihre Videos werden auf 1280 × 720
+  mit 23,976, 50 oder 59,94 Bildern pro Sekunde. **Ein Player hat eine solche Disc teilweise abgespielt, nur mit 50 Bildern pro
+  Sekunde** (die Disc startete und der Film lief mit seinen Untertiteln, mehr wurde nicht geprüft); 23,976
+  und 59,94 sind **noch auf keinem Player ausprobiert**: Behalten Sie 1080 für eine Disc, auf die es
+  ankommt. Ihre Videos werden auf 1280 × 720
   skaliert, und ein Video mit 25 oder 29,97 läuft mit 50 oder 59,94, wobei jedes Bild doppelt gezeigt
   wird, sodass nichts ausgelassen wird. Auf einer solchen Disc gibt es kein natives 1080i, und ein Video
   lässt sich nur dann ohne Neukodierung kopieren, wenn es schon 1280 × 720 hat, progressiv, mit der

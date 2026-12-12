@@ -59,7 +59,7 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     le disque (voir
     [Vidéos et titres](05-videos-and-titles.md#le-son-dune-piste--converti-ou-loriginal)).
   * **Disque** : le nom du projet, le **Nom du volume** (le nom du disque), le type de disque, la qualité
-    vidéo, le **Format vidéo** (1080, ou 720p, expérimental : pas encore essayé sur un lecteur ; le
+    vidéo, le **Format vidéo** (1080, ou 720p, expérimental : lu en partie sur un seul lecteur, à 50 images par seconde seulement ; le
     choisir convertit les menus et déplace la cadence, comme sur l'ordinateur), la cadence (la liste est
     celle du format), la taille et la couleur des sous-titres, le **Débit AC-3** (le débit du son converti
     en AC-3 : [Fabriquer le disque](09-making-the-disc.md#encodage)), **Normaliser le volume** (depuis la

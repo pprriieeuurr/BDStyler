@@ -5,8 +5,8 @@
 * **16:9** : la forme d'une image large, 16 unités de largeur pour 9 de hauteur. Les menus et les vidéos
   Blu-ray sont en 16:9 (1920 × 1080 pixels).
 * **720p** : une image de 1280 × 720 pixels, montrée en entier (non en demi-images). BDStyler peut faire un
-  disque dans ce format, à titre d'expérience : **aucun disque 720p n'a encore été essayé sur un lecteur**.
-  Voir [Fabriquer le disque](09-making-the-disc.md#encodage).
+  disque dans ce format, à titre d'expérience : un disque 720p a été **lu en partie sur un seul lecteur**, à 50
+  images par seconde seulement. Voir [Fabriquer le disque](09-making-the-disc.md#encodage).
 * **AC-3** (Dolby Digital) : le format de son que BDStyler donne aux bandes-son qu'il convertit, lu par
   tous les lecteurs Blu-ray, en stéréo ou en 5.1.
 * **Action** : ce que fait un bouton quand le spectateur le valide : lire un titre, afficher un menu,
@@ -48,7 +48,7 @@
   demi-images sont montrées comme des images entières. BDStyler **désentrelace** une telle vidéo quand il
   la convertit : voir [Vidéos et titres](05-videos-and-titles.md#lecture). Un choix expérimental écrit à
   la place du vrai 1080i, fait de demi-images (gardées de la vidéo, ou fabriquées à partir d'une vidéo
-  progressive à deux fois la cadence du disque ; pas encore essayé sur un lecteur).
+  progressive à deux fois la cadence du disque ; lu en partie sur un seul lecteur pour les premières, pas encore essayé sur un lecteur pour les secondes).
 * **ffmpeg**, **ffprobe** : les logiciels libres dont BDStyler se sert pour lire et convertir les vidéos.
 * **Format vidéo** : la taille des images du disque, de ses films et de ses menus : 1080 (Full HD, le
   choix par défaut) ou 720p (expérimental). Il se choisit dans la boîte **Compiler le disque**, et il est
@@ -194,9 +194,9 @@ BDStyler propose de le chercher dans un dossier.
 
 ### Dois-je choisir 1080 ou 720p pour le format vidéo ?
 
-1080, sauf raison contraire. C'est le format des disques qui ont été essayés, et tout lecteur Blu-ray le
+1080, sauf raison contraire. C'est le format de presque tous les disques qui ont été essayés, et tout lecteur Blu-ray le
 lit. **Le 720p est expérimental** : BDStyler écrit un tel disque et les vérifications le relisent, mais
-**aucun disque 720p n'a encore été essayé sur un lecteur**, et personne ne peut donc dire que le vôtre
+**un disque 720p a été lu sur un lecteur, en partie, à 50 images par seconde seulement** (il a démarré et le film a été lu ; rien d'autre n'a été vérifié), et personne ne peut donc dire que le vôtre
 sera lu. Choisissez-le pour expérimenter, ou si une source ou un lecteur le demande, et essayez le disque
 sur votre lecteur avant d'en graver beaucoup. Changer le format dans la boîte **Compiler le disque**
 convertit les menus et déplace la cadence vers la cadence de même rythme (25 devient 50, 29,97 devient
@@ -246,7 +246,7 @@ que dans l'original. Pour des vidéos à 30 ou 60 images par seconde (ou 25 ou 5
 29,97 (ou 25) dans la boîte **Compiler le disque**, qui propose la cadence qui convient à vos vidéos :
 une vidéo à 60 garde alors une image sur deux sur un disque à 29,97, régulièrement, là où elle n'en garde
 que deux sur cinq, irrégulièrement, sur un disque à 23,976. Un disque à 25 ou 29,97 est écrit en 1080i,
-ce qui n'a pas encore été essayé sur un lecteur ; le choix expérimental **1080i natif** d'un titre peut
+un format lu en partie sur un seul lecteur (le disque a démarré et le film a été lu ; rien d'autre n'a été vérifié) ; le choix expérimental **1080i natif** d'un titre peut
 y garder tout le mouvement d'une vidéo à 50 ou 60 images par seconde (voir
 [Vidéos et titres](05-videos-and-titles.md#lecture)).
 

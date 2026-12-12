@@ -23,7 +23,7 @@ Haz clic en una parte vacía del menú (o pulsa **Esc**): el panel **Propiedades
 
 * **Nombre**: el nombre del menú en BDStyler. El espectador no lo ve.
 * **Resolución**: el tamaño del menú, que es **el tamaño del disco**: 1920 × 1080 en un disco normal,
-  1280 × 720 en un **disco 720p** (un formato experimental, nunca probado en un reproductor: consulta
+  1280 × 720 en un **disco 720p** (un formato experimental, probado solo en parte en un único reproductor, a 50 imágenes por segundo únicamente: consulta
   [Crear el disco](09-making-the-disc.md)). Se muestra, no se elige. Un menú de otro tamaño (un proyecto
   hecho para otro disco, o con una versión antigua de BDStyler) lo dice en rojo bajo el tamaño, y no se
   puede grabar hasta que se convierta: pulsa **Convertir al formato del disco**. El menú toma el tamaño

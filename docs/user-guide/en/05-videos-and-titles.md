@@ -93,7 +93,7 @@ with **Ctrl+Z**.
     flagged interlaced, is not recognized as copyable either. A file from a camera or from television may
     not follow every rule of the copy: the checks of a title say which one it misses. **Every format is
     experimental**: a copied 1080p video at 23.976 has been played by two set-top players, and **no other
-    format has been tried on any player yet**: try such a disc on yours.
+    copied format has been tried on any player yet**: try such a disc on yours.
 * **Deinterlacing**: what is done with a video that is filmed in half-pictures (old camcorders, television
   recordings, DVDs) when it is converted.
   * **Automatic (from the analysis)**: the video is deinterlaced if the analysis says that it is

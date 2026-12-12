@@ -43,8 +43,8 @@ qui contient tout le disque) : gravez-la plus tard, sur un autre ordinateur, ou 
 * **Des DVD** : BDStyler ne fabrique que des Blu-ray, et ne grave ni DVD ni CD.
 * **De la 4K, du HDR ou de la 3D** : les disques sont en Full HD (1920 × 1080 pixels), le format Blu-ray
   le plus courant, que tout lecteur Blu-ray lit. Une vidéo 4K est ramenée en Full HD. À titre d'**expérience**, un disque peut être en
-  720p (1280 × 720 pixels) à la place, un format que BDStyler écrit mais que **personne n'a encore essayé sur un
-  lecteur** : voir [Fabriquer le disque](09-making-the-disc.md#encodage).
+  720p (1280 × 720 pixels) à la place, un format que BDStyler écrit mais qui n'a été **lu qu'en partie sur un seul lecteur**, à 50 images par
+  seconde : voir [Fabriquer le disque](09-making-the-disc.md#encodage).
 * **Copier des disques du commerce** : BDStyler ne lit jamais un disque pour le copier.
 * **Monter des vidéos** : il ne coupe, ne raccourcit ni ne retouche une vidéo. Préparez d'abord vos
   vidéos dans un logiciel de montage ; BDStyler fixe seulement où sont les **chapitres**.

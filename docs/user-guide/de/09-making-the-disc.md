@@ -37,8 +37,9 @@ Diese Einstellungen werden mit dem Projekt gespeichert.
     Nützlich bei langen Videos: drei Stunden Video auf einer BD-25 zum Beispiel. Die Prüfungen warnen
     Sie, wenn die Qualität für hohe Auflösung zu niedrig würde.
 * **Videoformat**: **1080 (1920 × 1080)**, das Format der Blu-ray-Discs, oder **720p (1280 × 720),
-  experimentell**. **Noch niemand hat eine 720p-Disc auf einem Player ausprobiert**: Behalten Sie 1080
-  für eine Disc, auf die es ankommt. Auf einer 720p-Disc sind die Filme und die Menüs 1280 × 720 und
+  experimentell**. **Ein Player hat eine 720p-Disc teilweise abgespielt, nur mit 50 Bildern pro Sekunde**
+  (die Disc startete und der Film lief; mehr wurde nicht geprüft): 23,976 und 59,94 sind **noch auf keinem
+  Player ausprobiert**, behalten Sie also 1080 für eine Disc, auf die es ankommt. Auf einer 720p-Disc sind die Filme und die Menüs 1280 × 720 und
   progressiv, mit 23,976, 50 oder 59,94 Bildern pro Sekunde; es gibt kein natives 1080i (die Wahl
   **Deinterlacing** des Titels funktioniert weiterhin), und ein Video wird nur dann ohne Neukodierung
   kopiert, wenn es schon 1280 × 720 hat, progressiv, mit der Bildrate der Disc (ebenfalls experimentell).
@@ -55,7 +56,8 @@ Diese Einstellungen werden mit dem Projekt gespeichert.
   passt, wenn sie nicht die gewählte ist (ein Video mit 50 oder 60 Bildern pro Sekunde zählt als eines
   mit 25 oder 30), mit einer Schaltfläche, sie zu verwenden. BDStyler ändert die Bildrate nie von selbst,
   außer wenn Sie das Videoformat der Disc ändern: Dann nimmt es die Bildrate derselben Taktung. Eine Disc
-  mit 25 oder 29,97 wird als 1080i geschrieben, **noch auf keinem Player ausprobiert**; behalten Sie
+  mit 25 oder 29,97 wird als 1080i geschrieben, **teilweise auf einem Player abgespielt** (die Disc startete und der Film lief;
+  mehr wurde nicht geprüft); behalten Sie
   23,976 für eine Disc, auf die es ankommt, es sei denn, Ihre Videos haben 25 oder 30. Die Wahl ist ein
   Schritt für **Strg+Z** (schließen Sie zuerst das Fenster). Ein Projekt, das eine Bildrate enthält,
   die BDStyler in seinem Format nicht schreiben kann (zum Beispiel 24 oder, auf einer 720p-Disc, 25), zeigt
