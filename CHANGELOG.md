@@ -7,6 +7,43 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.0.3 — 2026-12-12
+
+The fixes of 1.2.2, for those who stay on 1.0: the line receives the fixes of the later versions until
+2027-01-10 ([SECURITY](SECURITY.md)). Both were made in 1.2.2 and were in 1.0.2 too. They are for the Android
+application: the menus it draws while they are edited, and for the discs it compiles. The desktop
+application and the command line draw the menus with Qt: nothing changes there, and a disc compiled on a
+computer is written as 1.0.2 wrote it. The application of 1.0.3 has not been started on a phone: the fixes
+are held by the tests that draw the same menus with and without Qt.
+
+### Fixed
+
+On Android:
+
+* **A rectangle, an ellipse or a button whose border is wider than both its sides stopped the drawing of
+  its menu**: its pictures could not be made, so the editor reported an error instead of drawing the menu
+  again, and the compilation was refused ("menu rendering failed: expected a nonnegative input"). One
+  pixel more than the larger side was enough: a border of 41 around a shape of 40 × 40. The properties
+  offer borders up to 100 for a shape and up to 50 for a button.
+* **A button that shows a video and is too small for the sign of the video did the same**: narrower than
+  its two margins and lower than one of them, a margin being the border plus 4 pixels, 8 at least. That is
+  15 × 7 without a border, 107 × 53 with a border of 50.
+* **A border too wide for its box was not drawn as on the computer**, even where the menu was drawn: a
+  border as wide as the smaller side of its box or wider (a band of 120 × 16 with a border of 16 lost its
+  flat ends); square corners under a border so wide that its inner edges cross, three times the border
+  being more than the two sides together (a hole in the shape of a diamond in a square of 40 with a
+  border of 27 to 39); round corners or an ellipse under a border wide for them (pointed ends on a flat
+  ellipse). Such a border is now drawn as the computer draws it. Where its corners are square, it is
+  within one level of color (but for a translucent border of 1 pixel around a box 1 pixel thin, which
+  keeps the difference that it had). Where they are round, its two ends are still not the computer's to
+  the pixel: a few pixels differ as a rule, some 150 on a long flat shape whose border is nearly as wide
+  as it is high (640 × 99 under a border of 100, where 1.0.2 had 2,600). A border that fits its box is
+  drawn exactly as before, to the byte, and so are the menus of the built-in templates in every color
+  variant.
+
+**Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
+shown; the compiled disc has it.
+
 ## 1.0.2 — 2026-12-11
 
 The fixes of 1.2.1 that concern the 1.0 line, for those who stay on 1.0: it receives the fixes of

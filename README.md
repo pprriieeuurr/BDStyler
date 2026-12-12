@@ -9,7 +9,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 1.0.2, of the 1.0 line**, which only receives the fixes of the later versions, until
+> **Version 1.0.3, of the 1.0 line**, which only receives the fixes of the later versions, until
 > 2027-01-10 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
 > The whole pipeline works and its output is read back by independent software (libbluray, VLC), but
