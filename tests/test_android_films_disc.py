@@ -14,8 +14,10 @@ import pytest
 
 from bdstyler.bdmv import compile_project
 from bdstyler.bdmv.bdmvkit_writer import _SUPPORTED_RATES
-from bdstyler.core.media_import import Analysis
+from bdstyler.core.disc_choices import DISC_RATES
+from bdstyler.core.media_import import Analysis, disc_frame_rate
 from bdstyler.core.slots import empty_slots
+from bdstyler.core.video_format import rates_of
 from bdstyler.models import (
     FPS_23_976,
     FPS_24,
@@ -26,9 +28,11 @@ from bdstyler.models import (
     Button,
     FrameRate,
     MediaInfo,
+    MenuResolution,
     Project,
     SourceChapter,
     TextElement,
+    VideoFormat,
     VideoStreamInfo,
 )
 
@@ -179,7 +183,8 @@ def test_more_videos_than_slots_or_none_are_refused(films_disc: ModuleType) -> N
         pytest.param([FrameRate(60)], FPS_29_97, id="60: one image out of two"),
         pytest.param([FrameRate(50)], FPS_25, id="50: one image out of two"),
         pytest.param([FPS_25], FPS_25, id="25"),
-        pytest.param([FPS_24], FPS_23_976, id="24: no disc of BDStyler is at 24"),
+        pytest.param([FPS_24], FPS_23_976, id="24: the writer has no 24"),
+        pytest.param([FrameRate(100)], FPS_25, id="100: halved twice, not once"),
         pytest.param([FPS_23_976], FPS_23_976, id="a film"),
         pytest.param([None], FPS_23_976, id="unknown: as on the desktop"),
     ],
@@ -192,10 +197,26 @@ def test_the_frame_rate_of_the_disc_follows_the_videos(
     assert films_disc.build_project("memories", analyses).disc.frame_rate == expected
 
 
-def test_every_frame_rate_offered_is_one_the_writer_accepts(films_disc: ModuleType) -> None:
-    """The **Disc** tab of the editor lists these rates and the quick disc chooses among them:
-    one that the writer refuses (24, up to 1.2.0) made a project that could not be compiled."""
-    offered = {(rate.numerator, rate.denominator) for rate in films_disc.DISC_RATES}
+def test_a_disc_of_the_videos_of_a_phone_is_a_1080_disc_at_a_rate_it_can_have(
+    films_disc: ModuleType,
+) -> None:
+    # the phone makes no 720p disc: the rate is chosen among those of the format of the project
+    project = films_disc.build_project("memories", [video("a.mp4", FPS_25)])
+    assert project.disc.video_format is VideoFormat.HD_1080
+    assert project.disc.frame_rate in rates_of(project.disc.video_format)
+    assert {menu.resolution for menu in project.menus} == {MenuResolution.HD_1080}
+
+
+def test_the_disc_frame_rate_is_the_one_of_the_core(films_disc: ModuleType) -> None:
+    # moved to the core (the desktop suggests with it): the application keeps the name
+    assert films_disc.disc_frame_rate is disc_frame_rate
+
+
+def test_every_frame_rate_offered_is_one_the_writer_accepts() -> None:
+    """The **Disc** tab of the editor lists the rates of the core and the quick disc chooses among
+    them: one that the writer refuses (24, up to 1.2.0) made a project that could not be
+    compiled."""
+    offered = {(rate.numerator, rate.denominator) for rate in DISC_RATES}
     assert offered == _SUPPORTED_RATES
     assert (FPS_24.numerator, FPS_24.denominator) not in offered
 

@@ -1,5 +1,6 @@
 """The video of a clip judged for a copy onto the disc, and its chapters moved onto its IDR
-pictures — on clips written picture by picture (``avc``, tests/bdmv/conftest.py).
+pictures — on clips written picture by picture (``avc``, tests/bdmv/conftest.py). The formats of
+the table of the copy have their own file, ``test_video_copy_formats.py``.
 """
 
 from __future__ import annotations
@@ -21,44 +22,7 @@ from bdstyler.bdmv.video_copy import (
 from bdstyler.models import FPS_23_976, FPS_25
 from bdstyler.tasks import OperationCancelled, TaskContext
 
-START = 126_000  # PTS of the first picture, as ffmpeg starts a clip (1.4 s)
-#: One second of a Blu-ray stream from x264 (keyint 24): an IDR picture, then B and P pictures.
-GOP = "D" + "BBP" * 7 + "BP"
-
-
-def pts(number: int) -> int:
-    """PTS of picture ``number`` at 23.976 fps."""
-    return START + round(number * 90_000 * 1001 / 24_000)
-
-
-def write_clip(
-    avc: SimpleNamespace,
-    path: Path,
-    letters: str,
-    *,
-    slices: int = 4,
-    aud: bool = True,
-    sps: bytes | None = None,
-    extra: dict[int, bytes] | None = None,
-) -> Path:
-    """A clip of pictures in decode order: D an IDR picture (with the SPS), I another key picture,
-    P and B the others, timed one after the other; ``extra``: bytes added to a picture.
-    """
-    parameters = sps if sps is not None else avc.Sps().nal()
-    units = []
-    for number, letter in enumerate(letters):
-        if letter == "D":
-            unit = avc.access_unit("I", idr=True, slices=slices, aud=aud, sps=parameters)
-        else:
-            unit = avc.access_unit("I" if letter == "I" else letter, slices=slices, aud=aud)
-        units.append((unit + (extra or {}).get(number, b""), pts(number), letter in "DI"))
-    return avc.clip(path, units, audio_every=5)
-
-
-def scan_of(
-    avc: SimpleNamespace, tmp_path: Path, letters: str = GOP * 3, **options: object
-) -> VideoScan:
-    return scan_video(write_clip(avc, tmp_path / "clip.m2ts", letters, **options))  # type: ignore[arg-type]
+from .copy_support import GOP, START, pts, scan_of, write_clip
 
 
 class TestScan:
@@ -133,7 +97,10 @@ class TestProblems:
             ({"profile_idc": 110, "bit_depth": 10}, "profil High 10 non admis"),
             ({"level_idc": 42}, "niveau 4.2 (4.1 au plus)"),
             ({"chroma_format_idc": 2, "crop": (0, 0, 0, 8)}, "échantillonnage 4:2:2 en 8 bits"),
-            ({"width_mbs": 80, "height_map_units": 45, "crop": None}, "image de 1280×720"),
+            (
+                {"width_mbs": 80, "height_map_units": 45, "crop": None},
+                "image de 1280×720 (1920×1080 ou 1440×1080 attendu)",
+            ),
             ({"sar_idc": 14}, "pixels de rapport 4:3 (carrés attendus)"),
             (
                 {"frame_mbs_only": False, "height_map_units": 34, "crop": (0, 0, 0, 2)},
@@ -152,12 +119,36 @@ class TestProblems:
         problems = copy_problems(scan_of(avc, tmp_path, sps=avc.Sps(**changes).nal()), FPS_23_976)
         assert any(expected in problem for problem in problems), problems
 
+    def test_the_peak_rate_is_held_to_40_mbit_unless_a_kept_sound_takes_room(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """A peak of 38 Mbit/s is within the 40 of a default disc and not within the 36.6 that is
+        left beside a kept 27.648 Mbit/s LPCM track; the text says which limit it is held to.
+        """
+        scan = scan_of(avc, tmp_path, sps=avc.Sps(nal_hrd=((38_000_000, 30_000_000, False),)).nal())
+        assert copy_problems(scan, FPS_23_976) == []
+        assert copy_problems(scan, FPS_23_976, 40_000_000) == []
+        assert copy_problems(scan, FPS_23_976, 36_600_000) == [
+            "débit de crête de 38.0 Mbit/s annoncé (36.6 au plus avec le son gardé tel quel)"
+        ]
+
+    def test_a_peak_above_40_mbit_keeps_its_own_words_whatever_the_limit_says(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        scan = scan_of(avc, tmp_path, sps=avc.Sps(nal_hrd=((48_000_000, 30_000_000, False),)).nal())
+        assert copy_problems(scan, FPS_23_976) == [
+            "débit de crête de 48.0 Mbit/s annoncé (40 au plus)"
+        ]
+        assert copy_problems(scan, FPS_23_976, 40_000_000) == copy_problems(scan, FPS_23_976)
+
     def test_the_frame_rate_of_the_disc_is_the_one_expected(
         self, avc: SimpleNamespace, tmp_path: Path
     ) -> None:
+        # a 25 disc is 1080i: a progressive stream is no match for it either; the second of
+        # 24 pictures (1.001 s) is within the 25 pictures that a second of that disc may hold
         assert copy_problems(scan_of(avc, tmp_path), FPS_25) == [
+            "codage progressif (images entrelacées attendues)",
             "cadence de 23.976 i/s annoncée par le flux (25 attendus)",
-            "1.001 s entre deux images clés (1 s au plus)",
         ]
 
     def test_a_stream_without_timing_is_taken_at_the_rate_of_the_disc(

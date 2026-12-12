@@ -182,6 +182,7 @@
     <string name="titles_none">Aucun titre : ajoutez des vidéos.</string>
     <string name="title_choose_video">Choisir la vidéo…</string>
     <string name="title_encoding">Encodage</string>
+    <string name="title_deinterlace">Désentrelacement</string>
     <string name="title_end">À la fin</string>
     <string name="end_main_menu">Retour au menu principal</string>
     <string name="end_menu">Menu « %1$s »</string>
@@ -199,6 +200,9 @@
     <string name="title_subtitles">Sous-titres</string>
     <string name="track_number">Piste %1$d</string>
     <string name="track_language">Langue</string>
+    <string name="track_sound">Son sur le disque</string>
+    <string name="track_sound_on_disc">Sur le disque : %1$s</string>
+    <string name="track_sound_experimental">Expérimental, pas encore essayé sur une platine. Le son d’origine laisse moins de place à l’image, et un son copié n’est pas complété par du silence.</string>
     <string name="language_undetermined">Indéterminée</string>
     <string name="subtitles_at_start">Au lancement</string>
     <string name="subtitles_off">Désactivés</string>
@@ -209,9 +213,13 @@
     <string name="disc_volume_label">Nom du volume</string>
     <string name="disc_type">Type de disque</string>
     <string name="disc_quality">Qualité vidéo</string>
+    <string name="disc_video_format">Format vidéo</string>
     <string name="disc_rate">Cadence</string>
     <string name="disc_subtitle_size">Taille des sous-titres</string>
     <string name="disc_subtitle_color">Couleur des sous-titres</string>
+    <string name="disc_ac3_bit_rate">Débit AC-3</string>
+    <string name="disc_normalize_loudness">Normaliser le volume (-23 LUFS)</string>
+    <string name="disc_normalize_loudness_hint">Amène tout son encodé au même niveau, -23 LUFS (EBU R128). Un son gardé tel quel n’est jamais touché, et une piste AC-3 qui serait copiée est ré-encodée. Vérifié par une mesure logicielle (environ 1 LU), pas encore essayé sur une platine. La compilation est plus longue.</string>
     <string name="disc_first_play">Au démarrage du disque</string>
     <string name="disc_colors">Couleurs</string>
     <string name="disc_colors_hint">Touchez une couleur pour la remplacer partout dans les menus.</string>

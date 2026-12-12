@@ -32,8 +32,12 @@ from bdstyler.core.user_templates import (
     write_template,
 )
 from bdstyler.models import (
+    FPS_23_976,
+    FPS_25,
+    Ac3BitRate,
     Action,
     ActionKind,
+    AudioMode,
     Background,
     BackgroundKind,
     Chapter,
@@ -46,6 +50,7 @@ from bdstyler.models import (
     SubtitleTrack,
     Title,
     TrackSelection,
+    VideoFormat,
     VideoQuality,
 )
 
@@ -139,6 +144,61 @@ def test_a_template_keeps_the_menus_and_empty_slots(files: dict[str, Path]) -> N
     assert project.menus[1].background.kind is BackgroundKind.VIDEO
 
 
+class TestTheVideoFormat:
+    """A template keeps the format of its disc: the size of its menus. One written before there
+    was a choice has none, and is a 1080 one.
+    """
+
+    def test_a_720_project_gives_a_720_template(self) -> None:
+        project = get_template("movie").build("gold", VideoFormat.HD_720)
+        kept = template_project(project)
+        assert kept.disc.video_format is VideoFormat.HD_720
+        assert [menu.size for menu in kept.menus] == [(1280, 720)] * 2
+        assert kept.menus == project.menus  # the menus are not touched
+        assert template_project(get_template("movie").build()).disc.video_format is (
+            VideoFormat.HD_1080
+        )
+
+    def test_it_is_written_and_read_back(self, tmp_path: Path) -> None:
+        project = get_template("series").build(None, VideoFormat.HD_720)
+        path = tmp_path / "t.bdtemplate"
+        write_template(path, project, "Série")
+        saved = json.loads(contents(path)["template.json"])["project"]
+        assert saved["disc"]["video_format"] == "720"
+        made = extract_template(path, tmp_path / "copies")
+        assert made.disc.video_format is VideoFormat.HD_720
+        assert [menu.size for menu in made.menus] == [(1280, 720)] * len(made.menus)
+        assert made.menus == project.menus
+
+    def test_a_template_without_the_key_is_a_1080_one(self, tmp_path: Path) -> None:
+        path = tmp_path / "t.bdtemplate"
+        write_template(path, get_template("movie").build(), "Film")
+        data = json.loads(contents(path)["template.json"])["project"]
+        del data["disc"]["video_format"]
+        data["disc"]["menu_resolution"] = "1280x720"  # what an earlier version wrote: ignored
+        made = extract_template(rewritten(path, project=data), tmp_path / "copies")
+        assert made.disc.video_format is VideoFormat.HD_1080
+        assert [menu.size for menu in made.menus] == [(1920, 1080)] * 2
+
+    def test_the_templates_of_the_user_build_projects_of_their_own_format(
+        self, store: TemplateStore
+    ) -> None:
+        small = store.add(get_template("movie").build(None, VideoFormat.HD_720), "Petit")
+        usual = store.add(get_template("movie").build(), "Grand")
+        assert small.build().disc.video_format is VideoFormat.HD_720
+        assert [menu.size for menu in small.build().menus] == [(1280, 720)] * 2
+        assert usual.build().disc.video_format is VideoFormat.HD_1080
+
+    def test_or_of_the_one_that_is_asked_for(self, store: TemplateStore) -> None:
+        small = store.add(get_template("movie").build(None, VideoFormat.HD_720), "Petit")
+        converted = small.build(video_format=VideoFormat.HD_1080)
+        assert converted.disc.video_format is VideoFormat.HD_1080
+        assert [menu.size for menu in converted.menus] == [(1920, 1080)] * 2
+        assert small.build().disc.video_format is VideoFormat.HD_720  # the template is as it was
+        same = small.build(video_format=VideoFormat.HD_720)
+        assert same == small.build()
+
+
 def test_every_file_of_the_model_is_handled() -> None:
     """A new path field must be taught to the templates (or left out of them)."""
     found = set()
@@ -209,6 +269,55 @@ def test_what_a_template_holds_beyond_that_is_ignored(tmp_path: Path) -> None:
     data["project"]["disc"]["volume_label"] = "OTHER"
     made = extract_template(rewritten(path, project=data["project"]), tmp_path / "copies")
     assert made.titles[0].source_path is None and made.disc.volume_label == "BDSTYLER"
+
+
+def test_the_rate_of_the_disc_is_not_a_part_of_a_template(
+    files: dict[str, Path], tmp_path: Path
+) -> None:
+    """A template is a look, not a disc: the rate depends on the films that a project gets, so
+    it is neither written in a template nor read from one.
+    """
+    project = holiday(files)
+    project.disc.frame_rate = FPS_25
+    assert template_project(project).disc.frame_rate == FPS_23_976
+    path = tmp_path / "t.bdtemplate"
+    write_template(path, project, "Vacances")
+    saved = json.loads(contents(path)["template.json"])["project"]["disc"]
+    assert saved["frame_rate"] == {"numerator": 24000, "denominator": 1001}
+    # a file that claims another rate does not change that of the project made from it
+    data = json.loads(contents(path)["template.json"])["project"]
+    data["disc"]["frame_rate"] = {"numerator": 30000, "denominator": 1001}
+    made = extract_template(rewritten(path, project=data), tmp_path / "copies")
+    assert made.disc.frame_rate == FPS_23_976
+
+
+def test_the_sound_of_the_disc_is_not_a_part_of_a_template(
+    files: dict[str, Path], tmp_path: Path
+) -> None:
+    """The bit rate of the AC-3 sound, the loudness of the disc and the sound that a track keeps
+    depend on the films that a project gets: none is written in a template, nor read from one.
+    """
+    project = holiday(files)
+    project.disc.ac3_bit_rate = Ac3BitRate.K384
+    project.disc.normalize_loudness = True
+    project.titles[0].audio_tracks = [TrackSelection(stream_index=1, audio_mode=AudioMode.KEEP)]
+    kept = template_project(project)
+    assert kept.disc.ac3_bit_rate is Ac3BitRate.AUTO
+    assert kept.disc.normalize_loudness is False
+    assert kept.titles[0].audio_tracks == []  # a slot has no track, so no sound to keep
+    path = tmp_path / "t.bdtemplate"
+    write_template(path, project, "Vacances")
+    saved = json.loads(contents(path)["template.json"])["project"]
+    assert saved["disc"]["ac3_bit_rate"] == "auto"
+    assert saved["disc"].get("normalize_loudness", False) is False
+    assert all(title["audio_tracks"] == [] for title in saved["titles"])
+    # a file that claims another rate does not change that of the project made from it
+    data = json.loads(contents(path)["template.json"])["project"]
+    data["disc"]["ac3_bit_rate"] = "640"
+    data["disc"]["normalize_loudness"] = True
+    made = extract_template(rewritten(path, project=data), tmp_path / "copies")
+    assert made.disc.ac3_bit_rate is Ac3BitRate.AUTO
+    assert made.disc.normalize_loudness is False
 
 
 def test_missing_files_are_named(files: dict[str, Path], tmp_path: Path) -> None:

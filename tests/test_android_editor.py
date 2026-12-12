@@ -15,8 +15,18 @@ from typing import Any
 import pytest
 
 from bdstyler import i18n
+from bdstyler.bdmv.plan import compile_project
 from bdstyler.core import media_import
-from bdstyler.core.disc_choices import DISC_TYPE, SUBTITLE_COLOR, SUBTITLE_SIZE, VIDEO_QUALITY
+from bdstyler.core.audio_choices import AUDIO_MODE_OPTIONS
+from bdstyler.core.disc_choices import (
+    AC3_BIT_RATE,
+    DISC_TYPE,
+    FRAME_RATE,
+    NORMALIZE_LOUDNESS,
+    SUBTITLE_COLOR,
+    SUBTITLE_SIZE,
+    VIDEO_QUALITY,
+)
 from bdstyler.core.project_io import (
     ProjectFormatError,
     load_project,
@@ -24,30 +34,40 @@ from bdstyler.core.project_io import (
     save_project,
 )
 from bdstyler.core.templates import build_template, templates
+from bdstyler.core.video_choices import DEINTERLACE_OPTIONS
 from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.i18n import parse_po, tr
 from bdstyler.models import (
+    FPS_25,
+    Ac3BitRate,
     ActionKind,
+    AudioMode,
     AudioStreamInfo,
     BackgroundKind,
     ButtonState,
+    Deinterlace,
     Direction,
     EncodingMode,
+    FieldOrder,
     FitMode,
+    FrameRate,
     Guide,
     GuideOrientation,
     ImageElement,
     MediaInfo,
+    MenuResolution,
     Project,
     Rect,
+    ScanType,
     ShapeElement,
     ShapeKind,
     SourceChapter,
     SubtitleStreamInfo,
     TextAlign,
     TextElement,
+    VideoFormat,
     VideoStreamInfo,
     normalize_color,
 )
@@ -1111,6 +1131,62 @@ def test_the_titles(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None:
     assert [each["id"] for each in session.state()["titles"]] == [a]
 
 
+def test_the_deinterlacing_of_a_title(editor: ModuleType, sample_project: Project) -> None:
+    session = editor.Editor(sample_project)
+    film, bonus = (title.id for title in sample_project.titles[:2])
+
+    def shown(title_id: str) -> str:
+        return next(each for each in session.state()["titles"] if each["id"] == title_id)[
+            "deinterlace"
+        ]
+
+    assert [shown(film), shown(bonus)] == ["auto", "auto"]  # what a title has before a choice
+    session.apply("set_title", {"title_id": film, "field": "deinterlace", "value": "off"})
+    assert [shown(film), shown(bonus)] == ["off", "auto"]
+    assert session.project.titles[0].deinterlace is Deinterlace.OFF  # the model's own field
+    session.apply("set_title", {"title_id": bonus, "field": "deinterlace", "value": "on"})
+    assert [shown(film), shown(bonus)] == ["off", "on"]
+    session.undo()  # one step each, as on the desktop
+    assert [shown(film), shown(bonus)] == ["off", "auto"]
+    session.undo()
+    assert shown(film) == "auto"
+    session.redo()
+    assert shown(film) == "off"
+
+
+def test_a_wrong_deinterlacing_is_refused_as_a_wrong_encoding_is(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(sample_project)
+    film = sample_project.titles[0].id
+    session.apply("set_title", {"title_id": film, "field": "deinterlace", "value": "off"})
+    for field in ("deinterlace", "encoding"):
+        with pytest.raises(ValueError, match="yadif"):
+            session.apply("set_title", {"title_id": film, "field": field, "value": "yadif"})
+    assert session.project.titles[0].deinterlace is Deinterlace.OFF  # nothing was changed
+    assert session.state()["can_undo"]
+    session.undo()
+    assert session.project.titles[0].deinterlace is Deinterlace.AUTO  # one step: the choice
+
+
+def test_the_deinterlacing_is_saved_in_the_schema_of_this_release_and_comes_back(
+    editor: ModuleType, tmp_path: Path, sample_project: Project
+) -> None:
+    file = disc(tmp_path / "disc", sample_project)
+    session = opened(editor, file, file.parent)
+    film = sample_project.titles[0].id
+    session.apply("set_title", {"title_id": film, "field": "deinterlace", "value": "off"})
+    copy = tmp_path / "out.bdstyler"
+    session.export(copy, file.parent)
+    saved = read(copy)
+    assert saved["schema_version"] == Project.SCHEMA_VERSION  # an older release refuses the file
+    assert [title["deinterlace"] for title in saved["project"]["titles"]] == ["off", "auto"]
+    assert load_project(copy).titles[0].deinterlace is Deinterlace.OFF
+    reopened = opened(editor, copy, file.parent)
+    state = {each["id"]: each for each in reopened.state()["titles"]}
+    assert state[film]["deinterlace"] == "off"
+
+
 def test_the_empty_slots_are_removed(editor: ModuleType) -> None:
     session = editor.Editor.new("series")
     session.apply("remove_empty_slots", {})
@@ -1179,6 +1255,338 @@ def test_the_audio_tracks(editor: ModuleType, tmp_path: Path, ffprobe: None) -> 
         session.apply("set_audio", {"title_id": film, "stream_index": 1, "enabled": False})
 
 
+def with_sounds(project: Project) -> Any:
+    """The film of ``project`` was analysed: a DTS 5.1, and a mono FLAC that a disc cannot keep."""
+    film = project.titles[0]
+    film.media = MediaInfo(
+        path=Path("films/demo.mkv"),
+        duration_ms=3_600_000,
+        video=VideoStreamInfo(index=0, codec="h264", width=1920, height=1080),
+        audio=[
+            AudioStreamInfo(
+                index=1, codec="dts", channels=6, bit_rate=1_509_000, language="fre", profile="DTS"
+            ),
+            AudioStreamInfo(
+                index=2,
+                codec="flac",
+                channels=1,
+                language="eng",
+                bit_depth=16,
+                channel_layout="mono",
+            ),
+        ],
+    )
+    film.audio_tracks = media_import.audio_tracks_for(film.media)
+    return film
+
+
+def sounds(session: Any) -> list[tuple[int, str, str, str]]:
+    """What the state says of the sound of each track of the film: its stream, the choice, what it
+    becomes on the disc, and why the original cannot be kept.
+    """
+    [film, *_] = session.state()["titles"]
+    return [(t["stream_index"], t["mode"], t["becomes"], t["why"]) for t in film["audio"]]
+
+
+def test_the_sound_of_an_audio_track_is_one_step_and_says_what_it_becomes(
+    editor: ModuleType, sample_project: Project, language: None
+) -> None:
+    i18n.install("fr")
+    film = with_sounds(sample_project)
+    session = editor.Editor(sample_project)
+    assert sounds(session) == [(1, "auto", "AC-3 5.1", ""), (2, "auto", "AC-3 stéréo", "")]
+    session.apply("set_audio", {"title_id": film.id, "stream_index": 1, "audio_mode": "keep"})
+    assert sounds(session)[0] == (1, "keep", "DTS 5.1 copiée", "")
+    assert session.state()["can_undo"]
+    session.apply("set_audio", {"title_id": film.id, "stream_index": 2, "audio_mode": "keep"})
+    assert sounds(session)[1] == (
+        2,
+        "keep",
+        "AC-3 stéréo",  # the wish stays, and the disc converts
+        "piste mono : le disque la déclarerait en stéréo",
+    )
+    session.undo()
+    assert sounds(session) == [(1, "keep", "DTS 5.1 copiée", ""), (2, "auto", "AC-3 stéréo", "")]
+    session.undo()
+    assert sounds(session)[0][1] == "auto" and not session.state()["can_undo"]
+    session.redo()
+    assert sounds(session)[0][1] == "keep"
+    session.apply("set_audio", {"title_id": film.id, "stream_index": 1, "audio_mode": "auto"})
+    assert sounds(session)[0] == (1, "auto", "AC-3 5.1", "")
+
+
+def test_the_sound_of_a_track_that_is_not_burned_says_nothing(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    film = with_sounds(sample_project)
+    session = editor.Editor(sample_project)
+    session.apply("set_audio", {"title_id": film.id, "stream_index": 2, "audio_mode": "keep"})
+    session.apply("set_audio", {"title_id": film.id, "stream_index": 2, "enabled": False})
+    assert sounds(session)[1] == (2, "keep", "", "")  # the wish stays, nothing is said of it
+
+
+def test_a_wrong_sound_is_refused_and_changes_nothing(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    film = with_sounds(sample_project)
+    session = editor.Editor(sample_project)
+    before = sounds(session)
+    for mode in ("loud", "", "KEEP", "lpcm"):
+        with pytest.raises(editor.EditError, match="unknown audio mode"):
+            session.apply("set_audio", {"title_id": film.id, "stream_index": 1, "audio_mode": mode})
+    with pytest.raises(KeyError):  # a stream that the title does not list
+        session.apply("set_audio", {"title_id": film.id, "stream_index": 9, "audio_mode": "keep"})
+    with pytest.raises(KeyError):
+        session.apply("set_audio", {"title_id": "nowhere", "stream_index": 1, "audio_mode": "keep"})
+    assert sounds(session) == before
+    assert session.dirty is False and session.state()["can_undo"] is False
+    session.apply("set_audio", {"title_id": film.id, "stream_index": 1, "audio_mode": "auto"})
+    assert session.state()["can_undo"] is False  # nothing changes: no step
+
+
+def test_the_sound_is_asked_with_the_language_and_the_check_of_a_track(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    film = with_sounds(sample_project)
+    session = editor.Editor(sample_project)
+    session.apply(
+        "set_audio",
+        {"title_id": film.id, "stream_index": 1, "language": "spa", "audio_mode": "keep"},
+    )
+    track = film.audio_tracks[0]
+    assert (track.language, track.audio_mode) == ("spa", AudioMode.KEEP)
+    assert track.enabled and film.audio_tracks[1].audio_mode is AudioMode.AUTO
+
+
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+def test_the_sounds_offered_are_the_words_of_the_desktop_panel(
+    editor: ModuleType, sample_project: Project, name: str, language: None
+) -> None:
+    assert i18n.install(name) == name
+    offered = editor.choices()["audio_modes"]
+    assert [(each["key"], each["name"], each["hint"]) for each in offered] == [
+        (option.value.value, option.name, option.tooltip) for option in AUDIO_MODE_OPTIONS
+    ]
+    assert [each["key"] for each in offered] == [mode.value for mode in AudioMode]
+    film = with_sounds(sample_project)
+    session = editor.Editor(sample_project)
+    for each in reversed(offered):  # what Kotlin sends back is accepted
+        session.apply(
+            "set_audio", {"title_id": film.id, "stream_index": 1, "audio_mode": each["key"]}
+        )
+        assert sounds(session)[0][1] == each["key"]
+
+
+def test_the_ac3_bit_rate_is_one_undo_step_and_the_plan_carries_it(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    film = with_sounds(sample_project)
+    session = editor.Editor(sample_project)
+    assert session.state()["disc"]["ac3_bit_rate"] == "auto"
+    session.apply("set_disc", {"field": "ac3_bit_rate", "value": "384"})
+    assert session.state()["disc"]["ac3_bit_rate"] == "384"
+    assert sample_project.disc.ac3_bit_rate is Ac3BitRate.K384
+    (converted, other) = compile_project(sample_project).titles[0].audio
+    assert (converted.bit_rate, other.bit_rate) == (384_000, 384_000)
+    session.undo()  # the project is another object after an undo
+    assert session.project.disc.ac3_bit_rate is Ac3BitRate.AUTO
+    assert compile_project(session.project).titles[0].audio[0].bit_rate is None
+    assert film.audio_tracks  # the tracks are not touched by the rate
+    assert not session.state()["can_undo"]
+
+
+def test_the_phone_asks_for_the_original_sound_and_a_rate_and_the_plan_has_both(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    """The two choices of the sound of #7, made as the application makes them (EXPERIMENTAL
+    original sound): the DTS is kept as it is and takes no rate; the track that is converted takes
+    the rate of the disc; undoing the rate leaves the kept sound.
+    """
+    film = with_sounds(sample_project)
+    session = editor.Editor(sample_project)
+    session.apply("set_disc", {"field": "ac3_bit_rate", "value": "384"})
+    session.apply("set_audio", {"title_id": film.id, "stream_index": 1, "audio_mode": "keep"})
+    (kept, converted) = compile_project(session.project).titles[0].audio
+    assert (kept.codec, kept.copy, kept.bit_rate, kept.channels) == ("dts", True, None, 6)
+    assert (converted.codec, converted.copy, converted.bit_rate) == ("ac3", False, 384_000)
+    session.undo()  # the sound
+    session.undo()  # the rate
+    for track in compile_project(session.project).titles[0].audio:
+        assert (track.codec, track.copy, track.bit_rate) == ("ac3", False, None)
+    assert not session.state()["can_undo"]
+
+
+@pytest.mark.parametrize("value", ["999", "", "AUTO", "384k", "0"])
+def test_a_bit_rate_that_is_not_offered_is_refused(editor: ModuleType, value: str) -> None:
+    session = editor.Editor.new("movie")
+    with pytest.raises(ValueError):
+        session.apply("set_disc", {"field": "ac3_bit_rate", "value": value})
+    assert session.state()["disc"]["ac3_bit_rate"] == "auto"
+    assert session.state()["can_undo"] is False
+
+
+def with_ac3_and_dts(project: Project) -> Any:
+    """The film of ``project`` was analysed: an AC-3 5.1 that a disc copies, and a DTS 5.1 that the
+    user keeps (a sound that the loudness of the disc never touches).
+    """
+    film = with_sounds(project)
+    assert film.media is not None
+    film.media.audio[1] = AudioStreamInfo(
+        index=2, codec="ac3", channels=6, bit_rate=448_000, language="eng"
+    )
+    film.audio_tracks = media_import.audio_tracks_for(film.media)
+    film.audio_tracks[0].audio_mode = AudioMode.KEEP
+    return film
+
+
+def test_the_loudness_is_one_undo_step_and_the_plan_carries_it(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    with_ac3_and_dts(sample_project)
+    session = editor.Editor(sample_project)
+    assert session.state()["disc"]["normalize_loudness"] == "off"
+    assert not compile_project(sample_project).normalize_loudness
+    session.apply("set_disc", {"field": "normalize_loudness", "value": "on"})
+    assert session.state()["disc"]["normalize_loudness"] == "on"
+    assert sample_project.disc.normalize_loudness is True
+    plan = compile_project(sample_project)
+    assert plan.normalize_loudness is True
+    assert [issue.code for issue in plan.warnings if "loudness" in issue.code] == [
+        "title.audio_reencoded_loudness"
+    ]
+    assert session.state()["can_undo"]
+    session.undo()  # the project is another object after an undo
+    assert session.project.disc.normalize_loudness is False
+    assert session.state()["disc"]["normalize_loudness"] == "off"
+    assert not compile_project(session.project).normalize_loudness
+    assert not session.state()["can_undo"]
+    session.redo()
+    assert session.state()["disc"]["normalize_loudness"] == "on"
+    assert session.project.disc.normalize_loudness is True
+
+
+def test_the_loudness_changes_nothing_else_of_the_disc(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(sample_project)
+    before = session.state()["disc"]
+    session.apply("set_disc", {"field": "normalize_loudness", "value": "on"})
+    assert session.state()["disc"] == {**before, "normalize_loudness": "on"}
+
+
+@pytest.mark.parametrize("value", ["maybe", "", "ON", "true", "1", "yes", "True", "on "])
+def test_a_loudness_that_is_not_on_or_off_is_refused(editor: ModuleType, value: str) -> None:
+    session = editor.Editor.new("movie")
+    with pytest.raises(editor.EditError, match="not on or off"):
+        session.apply("set_disc", {"field": "normalize_loudness", "value": value})
+    assert session.state()["disc"]["normalize_loudness"] == "off"
+    assert session.state()["can_undo"] is False
+
+
+def test_the_loudness_options_are_the_words_of_the_desktop_box_in_each_language(
+    editor: ModuleType, language: None
+) -> None:
+    session = editor.Editor.new("movie")
+    for name in ("fr", "en", "de", "es", "it"):
+        i18n.install(name)
+        offered = editor.choices()["normalize_loudness_options"]
+        assert offered == [{"key": key, "name": text} for key, text in NORMALIZE_LOUDNESS.options()]
+        assert [each["key"] for each in offered] == ["off", "on"]
+        assert all(each["name"] for each in offered)
+        for each in offered:  # every key that is offered is one that the editor accepts
+            session.apply("set_disc", {"field": "normalize_loudness", "value": each["key"]})
+            assert session.state()["disc"]["normalize_loudness"] == each["key"]
+    i18n.install("fr")
+    assert [each["name"] for each in editor.choices()["normalize_loudness_options"]] == [
+        "Non",
+        "Oui",
+    ]
+
+
+def test_the_sound_says_what_it_becomes_with_the_loudness_set(
+    editor: ModuleType, sample_project: Project, language: None
+) -> None:
+    i18n.install("fr")
+    with_ac3_and_dts(sample_project)
+    session = editor.Editor(sample_project)
+    assert [sound[2] for sound in sounds(session)] == ["DTS 5.1 copiée", "copiée"]
+    session.apply("set_disc", {"field": "normalize_loudness", "value": "on"})
+    assert [sound[2] for sound in sounds(session)] == [
+        "DTS 5.1 copiée",  # a sound that is kept is never touched
+        "AC-3 5.1, ré-encodée pour en régler le volume",
+    ]
+    i18n.install("en")
+    assert sounds(session)[1][2] == "AC-3 5.1, encoded again to set the volume"
+    session.undo()
+    assert [sound[2] for sound in sounds(session)] == ["DTS 5.1 copied", "copied"]
+
+
+def test_the_lines_of_a_title_say_that_its_ac3_is_encoded_again_with_the_loudness_set(
+    editor: ModuleType, sample_project: Project, language: None
+) -> None:
+    """The Titles tab prints these lines: they must follow the switch like the rows of the sound."""
+    i18n.install("fr")
+    with_ac3_and_dts(sample_project)
+    session = editor.Editor(sample_project)
+
+    def details() -> str:
+        [film, *_] = session.state()["titles"]
+        return "\n".join(film["details"])
+
+    assert "ré-encodée pour en régler le volume" not in details()
+    session.apply("set_disc", {"field": "normalize_loudness", "value": "on"})
+    assert "ré-encodée pour en régler le volume, avec une petite perte" in details()
+    i18n.install("en")
+    assert "encoded again to set its volume, with a small loss" in details()
+    session.undo()
+    assert "to set its volume" not in details()
+
+
+def test_the_details_of_a_copied_interlaced_title_say_that_its_fields_are_copied(
+    editor: ModuleType, sample_project: Project, language: None
+) -> None:
+    """The Titles tab prints the lines of the report: the format of the copy and its fields."""
+    i18n.install("fr")
+    sample_project.disc.frame_rate = FPS_25
+    film = sample_project.titles[0]
+    film.media = MediaInfo(
+        path=Path("films/demo.mkv"),
+        duration_ms=3_600_000,
+        video=VideoStreamInfo(
+            index=0,
+            codec="h264",
+            profile="High",
+            level="4.1",
+            width=1920,
+            height=1080,
+            frame_rate=FPS_25,
+            average_frame_rate=FPS_25,
+            scan_type=ScanType.INTERLACED,
+            field_order=FieldOrder.TFF,
+            pixel_format="yuv420p",
+        ),
+        audio=[AudioStreamInfo(index=1, codec="ac3", channels=6, bit_rate=448_000)],
+    )
+    film.encoding = EncodingMode.REMUX
+    session = editor.Editor(sample_project)
+
+    def details() -> str:
+        [film, *_] = session.state()["titles"]
+        return "\n".join(film["details"])
+
+    assert "copiée sans ré-encodage (1920×1080 entrelacé à 25 i/s) si son examen" in details()
+    assert "Désentrelacement : aucun : les trames de la source entrelacée sont copiées" in details()
+    i18n.install("en")
+    assert "copied without re-encoding (1920×1080 interlaced at 25 fps) if its check" in details()
+    assert "Deinterlacing: none: the fields of the interlaced source are copied" in details()
+    # asking for the deinterlacing refuses the copy, and the lines say what is done instead
+    session.apply("set_title", {"title_id": film.id, "field": "deinterlace", "value": "on"})
+    assert "re-encoded, cannot be copied: deinterlacing requested" in details()
+    assert "Deinterlacing: deinterlaced when encoding (bwdif)" in details()
+    session.undo()
+    assert "copied without re-encoding (1920×1080 interlaced at 25 fps)" in details()
+
+
 def test_the_subtitles(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None:
     session = editor.Editor.new("blank")
     video = touch(tmp_path / "a.mkv").as_posix()
@@ -1224,6 +1632,9 @@ def test_the_disc_settings(editor: ModuleType) -> None:
         "video_quality": choices["video_qualities"],
         "subtitle_size": choices["subtitle_sizes"],
         "subtitle_color": choices["subtitle_colors"],
+        "ac3_bit_rate": choices["ac3_bit_rates"],
+        "normalize_loudness": choices["normalize_loudness_options"],
+        "video_format": choices["video_formats"],  # last: it takes the rate and the menus along
     }
     for field, values in offered.items():
         for value in values:
@@ -1241,6 +1652,222 @@ def test_the_disc_settings(editor: ModuleType) -> None:
     assert session.state()["first_play"]["kind"] == "jump_title"
 
 
+def test_a_menu_can_be_burned_when_it_is_the_size_of_the_disc(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    def burnable() -> list[bool]:
+        return [menu["burnable"] for menu in editor.Editor(sample_project).state()["menus"]]
+
+    assert burnable() == [True] * len(sample_project.menus)
+    sample_project.menus[0].resolution = MenuResolution.HD_720  # a menu of 1.1, on a 1080 disc
+    state = editor.Editor(sample_project).state()["menus"][0]
+    assert (state["width"], state["height"], state["burnable"]) == (1280, 720, False)
+    assert burnable()[1:] == [True] * (len(sample_project.menus) - 1)
+    sample_project.disc.video_format = VideoFormat.HD_720  # the disc follows: it is the other way
+    assert burnable()[0] is True
+    assert not any(burnable()[1:])
+
+
+def test_the_frame_rates_are_the_three_that_a_disc_can_have(
+    editor: ModuleType, language: None
+) -> None:
+    for name, labels in (
+        ("fr", ["23.976 i/s", "25 i/s", "29.97 i/s"]),
+        ("en", ["23.976 fps", "25 fps", "29.97 fps"]),
+    ):
+        i18n.install(name)
+        rates = editor.choices()["frame_rates"]
+        assert [rate["key"] for rate in rates] == ["24000/1001", "25/1", "30000/1001"]  # no 24
+        assert [rate["name"] for rate in rates] == labels
+        assert all(set(rate) == {"key", "name"} for rate in rates)  # what Kotlin reads
+    session = editor.Editor.new("movie")
+    assert session.state()["disc"]["frame_rate"] == "24000/1001"
+
+
+def test_the_frame_rate_is_one_undo_step(editor: ModuleType) -> None:
+    session = editor.Editor.new("movie")
+    session.apply("set_disc", {"field": "frame_rate", "value": "25/1"})
+    assert session.state()["disc"]["frame_rate"] == "25/1"
+    assert session.project.disc.frame_rate == FrameRate(25)
+    assert session.state()["can_undo"] and session.dirty
+    session.undo()
+    assert session.state()["disc"]["frame_rate"] == "24000/1001"
+    assert not session.state()["can_undo"] and not session.dirty
+    session.redo()
+    assert session.state()["disc"]["frame_rate"] == "25/1"
+    session.apply("set_disc", {"field": "frame_rate", "value": "25/1"})  # already so: no step
+    session.undo()
+    assert session.state()["disc"]["frame_rate"] == "24000/1001"
+
+
+def at_25(editor: ModuleType) -> Any:
+    """A 1080 disc at 25 pictures a second, whose menus are of the size of the disc."""
+    session = editor.Editor.new("movie")
+    session.apply("set_disc", {"field": "frame_rate", "value": "25/1"})
+    return session
+
+
+def disc_state(session: Any) -> tuple[str, str, list[tuple[int, int, bool]]]:
+    """The format, the rate, and the size and ``burnable`` of each menu, as the phone reads them."""
+    state = session.state()
+    return (
+        state["disc"]["video_format"],
+        state["disc"]["frame_rate"],
+        [(menu["width"], menu["height"], menu["burnable"]) for menu in state["menus"]],
+    )
+
+
+def test_the_video_formats_have_their_own_frame_rates(editor: ModuleType, language: None) -> None:
+    for name, unit in (("fr", "i/s"), ("en", "fps")):
+        i18n.install(name)
+        choices = editor.choices()
+        assert [each["key"] for each in choices["video_formats"]] == ["1080", "720"]
+        assert all(
+            set(each) == {"key", "name"} and each["name"] for each in choices["video_formats"]
+        )
+        assert [each["key"] for each in choices["frame_rates_1080"]] == [
+            "24000/1001",
+            "25/1",
+            "30000/1001",
+        ]
+        assert [(each["key"], each["name"]) for each in choices["frame_rates_720"]] == [
+            ("24000/1001", f"23.976 {unit}"),
+            ("50/1", f"50 {unit}"),
+            ("60000/1001", f"59.94 {unit}"),
+        ]
+        assert choices["frame_rates"] == choices["frame_rates_1080"]  # what the lists read today
+    assert editor.choices()["video_formats"][1]["name"].startswith("720p")  # 720p, experimental
+
+
+def test_a_new_disc_is_a_1080_disc(editor: ModuleType) -> None:
+    session = editor.Editor.new("movie")
+    video_format, rate, menus = disc_state(session)
+    assert (video_format, rate) == ("1080", "24000/1001")
+    assert menus and all(menu == (1920, 1080, True) for menu in menus)
+
+
+def test_the_video_format_takes_the_rate_and_the_menus_in_one_undo_step(
+    editor: ModuleType,
+) -> None:
+    session = at_25(editor)
+    before = disc_state(session)
+    count = len(session.project.menus)
+    session.apply("set_disc", {"field": "video_format", "value": "720"})
+    video_format, rate, menus = disc_state(session)
+    assert (video_format, rate) == ("720", "50/1")  # 25 became 50
+    assert menus == [(1280, 720, True)] * count
+    for menu in session.project.menus:  # what it holds went with it
+        assert all(
+            element.rect.x + element.rect.width <= 1280
+            and element.rect.y + element.rect.height <= 720
+            for element in menu.elements
+        )
+    assert session.dirty
+    session.undo()  # one step: the format, the rate and every menu
+    assert disc_state(session) == before
+    session.redo()
+    assert disc_state(session) == (video_format, rate, menus)
+    session.apply("set_disc", {"field": "video_format", "value": "720"})  # already so: no step
+    session.undo()
+    assert disc_state(session) == before  # one undo, as if the format had never been chosen
+    session.undo()
+    assert disc_state(session)[:2] == ("1080", "24000/1001")  # the step before: the rate, alone
+    assert not session.state()["can_undo"]
+
+
+def test_the_other_way_gives_the_rate_of_the_same_cadence_back(editor: ModuleType) -> None:
+    session = at_25(editor)
+    session.apply("set_disc", {"field": "video_format", "value": "720"})
+    session.apply("set_disc", {"field": "frame_rate", "value": "60000/1001"})
+    session.apply("set_disc", {"field": "video_format", "value": "1080"})
+    video_format, rate, menus = disc_state(session)
+    assert (video_format, rate) == ("1080", "30000/1001")  # 59.94 -> 29.97
+    assert all(menu == (1920, 1080, True) for menu in menus)
+
+
+def test_a_rate_is_chosen_among_those_of_the_format_of_the_disc(editor: ModuleType) -> None:
+    session = at_25(editor)
+    for value in ("50/1", "60000/1001"):  # a 720 rate on a 1080 disc
+        with pytest.raises(editor.EditError, match=f"unsupported frame rate: {value}"):
+            session.apply("set_disc", {"field": "frame_rate", "value": value})
+    assert disc_state(session)[:2] == ("1080", "25/1")
+    session.apply("set_disc", {"field": "video_format", "value": "720"})
+    before = disc_state(session)
+    for value in ("25/1", "30000/1001", "24/1"):  # the 1080 rates, and one no disc has
+        with pytest.raises(ValueError, match="frame rate"):
+            session.apply("set_disc", {"field": "frame_rate", "value": value})
+    assert disc_state(session) == before  # refused: nothing changed, nothing to undo
+    session.apply("set_disc", {"field": "frame_rate", "value": "60000/1001"})
+    assert disc_state(session)[:2] == ("720", "60000/1001")
+    session.apply("set_disc", {"field": "frame_rate", "value": "24000/1001"})  # on both
+    assert disc_state(session)[:2] == ("720", "24000/1001")
+
+
+def test_an_unknown_video_format_is_refused_and_changes_nothing(editor: ModuleType) -> None:
+    session = at_25(editor)
+    before = session.state()
+    for value in ("480", "1080p", "", "720p"):
+        with pytest.raises(ValueError):
+            session.apply("set_disc", {"field": "video_format", "value": value})
+    assert session.state() == before
+
+
+def test_a_menu_follows_the_disc_and_cannot_be_given_another_size(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(sample_project)  # a 1080 disc
+    menu = session.project.menus[0].id
+    with pytest.raises(editor.EditError, match="follows the disc format"):
+        session.apply("set_menu", {"menu_id": menu, "field": "resolution", "value": "1280x720"})
+    assert session.project.menus[0].resolution is MenuResolution.HD_1080
+    assert not session.state()["can_undo"]
+    session.project.disc.video_format = VideoFormat.HD_720  # a project of another disc
+    assert [m["burnable"] for m in session.state()["menus"]] == [False, False]
+    session.apply("set_menu", {"menu_id": menu, "field": "resolution", "value": "1280x720"})
+    first, second = session.state()["menus"]
+    assert (first["burnable"], first["width"]) == (True, 1280)
+    assert not second["burnable"]  # the others: not asked
+    session.undo()
+    assert not session.state()["menus"][0]["burnable"]
+
+
+def test_the_size_of_the_menus_is_not_a_setting_of_the_disc(editor: ModuleType) -> None:
+    session = editor.Editor.new("movie")
+    with pytest.raises(editor.EditError):  # it follows the video format
+        session.apply("set_disc", {"field": "menu_resolution", "value": "1280x720"})
+    assert not session.state()["can_undo"]
+
+
+@pytest.mark.parametrize(
+    "value", ["24/1", "50/1", "60000/1001", "30/1", "abc", "", "0", "1/0", "1e400"]
+)
+def test_a_frame_rate_that_a_disc_cannot_have_is_refused(editor: ModuleType, value: str) -> None:
+    # the disc writer refuses these: the editor does not let the project hold one
+    session = editor.Editor.new("movie")
+    before = session.state()
+    with pytest.raises(ValueError):
+        session.apply("set_disc", {"field": "frame_rate", "value": value})
+    assert session.state() == before
+    assert not session.state()["can_undo"] and not session.dirty
+
+
+def test_a_project_saved_at_24_fps_is_shown_and_can_be_changed(
+    editor: ModuleType, tmp_path: Path
+) -> None:
+    # written by the application before the table was the writer's: it opens, says 24, and
+    # one of the three can be chosen (the disc is refused only when it is compiled)
+    project = build_template("movie")
+    project.disc.frame_rate = FrameRate(24)
+    file = disc(tmp_path, project)
+    session = editor.Editor.open(
+        file, file_name="disc.bdstyler", uri="content://x", folder=tmp_path
+    )
+    assert session.state()["disc"]["frame_rate"] == "24/1"
+    assert "24/1" not in [rate["key"] for rate in editor.choices()["frame_rates"]]
+    session.apply("set_disc", {"field": "frame_rate", "value": "24000/1001"})
+    assert session.project.disc.frame_rate == FrameRate(24000, 1001)
+
+
 @pytest.mark.parametrize("language", ["fr", "en", "de"])
 def test_the_choices_come_from_the_core_table(editor: ModuleType, language: str) -> None:
     before = i18n.current_language()
@@ -1252,6 +1879,8 @@ def test_the_choices_come_from_the_core_table(editor: ModuleType, language: str)
             "video_qualities": VIDEO_QUALITY,
             "subtitle_sizes": SUBTITLE_SIZE,
             "subtitle_colors": SUBTITLE_COLOR,
+            "frame_rates": FRAME_RATE,
+            "ac3_bit_rates": AC3_BIT_RATE,
         }.items():
             assert [(c["key"], c["name"]) for c in choices[name]] == [
                 (option.key, tr(option.label)) for option in each.options
@@ -1337,6 +1966,7 @@ def test_the_choices_of_the_properties_are_those_of_the_model(editor: ModuleType
     choices = editor.choices()
     expected = {
         "encodings": EncodingMode,
+        "deinterlaces": Deinterlace,
         "action_kinds": ActionKind,
         "background_kinds": BackgroundKind,
         "fits": FitMode,
@@ -1359,6 +1989,25 @@ def test_the_choices_of_the_properties_are_those_of_the_model(editor: ModuleType
     for alignment in choices["alignments"]:
         where = {"menu_id": menu_id, "element_id": "a"}
         session.apply("align_element", {**where, "mode": alignment["key"]})
+
+
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+def test_the_deinterlacing_is_offered_in_the_order_and_the_words_of_the_desktop_table(
+    editor: ModuleType, name: str, language: None
+) -> None:
+    assert i18n.install(name) == name
+    offered = editor.choices()["deinterlaces"]
+    assert offered == [
+        {"key": option.value.value, "name": option.name} for option in DEINTERLACE_OPTIONS
+    ]
+    assert [each["key"] for each in offered] == [value.value for value in Deinterlace]
+    i18n.install("en")
+    assert [each["name"] for each in editor.choices()["deinterlaces"]] == [
+        "Automatic (from the analysis)",
+        "Do not deinterlace",
+        "Always deinterlace",
+        "Native 1080i (experimental)",
+    ]
 
 
 # --------------------------------------------------------------------------- #
@@ -1520,6 +2169,30 @@ def test_the_bridge_compiles_the_copy(
     assert json.loads(result) == {"ok": True}
     assert (asked["folder"], asked["output_dir"]) == (tmp_path / "w", tmp_path / "o")
     assert (asked["draft"], asked["cancel"], asked["report"]) == (True, None, None)
+
+
+def test_the_loudness_chosen_on_the_phone_reaches_the_compilation_of_the_phone(
+    editor: ModuleType, sample_project: Project, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The phone compiles the copy that the editor wrote, with the settings of the project: the
+    switch is saved and read back as it was set, and the compilation of the core gets it.
+    """
+    from bdstyler_android import films_disc
+
+    seen: list[bool] = []
+
+    def compile_and_check(project: Project, *_: Any, **__: Any) -> Any:
+        seen.append(project.disc.normalize_loudness)
+        return {"ok": True}
+
+    monkeypatch.setattr(films_disc, "compile_and_check", compile_and_check)
+    session = editor.Editor(sample_project)
+    for value, expected in (("on", True), ("off", False)):
+        session.apply("set_disc", {"field": "normalize_loudness", "value": value})
+        session.write_copy(tmp_path / "work")
+        films_disc.compile_project(tmp_path / "work", tmp_path / "out")
+        assert seen[-1] is expected
+    assert seen == [True, False]
 
 
 def test_every_text_of_the_android_python_is_translated() -> None:

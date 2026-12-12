@@ -60,9 +60,17 @@ Tieni i tuoi file nella cartella del progetto (o in cartelle al suo interno) per
 
 ### I movimenti sono a scatti sul disco
 
-Un video registrato a 25, 30, 50 o 60 fotogrammi al secondo viene convertito ai 23,976 fotogrammi al
-secondo del disco, il che ripete o salta dei fotogrammi. Le verifiche della finestra **Compila il disco**
-lo segnalano per ogni titolo. Vedi [Video e titoli](05-videos-and-titles.md#buono-a-sapersi).
+Un video registrato a 25, 30, 50 o 60 fotogrammi al secondo viene convertito alla frequenza dei
+fotogrammi del disco (23,976 a meno che tu non ne abbia scelta un'altra), il che ripete o salta dei
+fotogrammi. Le verifiche della finestra **Compila il disco** lo segnalano per ogni titolo, con quanti
+fotogrammi si perdono. Su un disco a 23,976 un video a 25 fotogrammi al secondo ne perde uno al secondo e
+uno a 30 ne perde sei; un video a 59,94 o 60 su un disco a 25 perde fotogrammi in modo irregolare, cosa
+che si vede come uno scatto in una panoramica. Un video a 24 su un disco a 23,976, o a 30 su un disco a
+29,97, perde un fotogramma ogni 40 secondi circa, cosa che nessuno vede. Se la maggior parte dei tuoi
+video è a 25 o 30 fotogrammi al secondo, apri quella finestra e scegli **Fotogrammi** 25 o 29,97 (la
+finestra propone la frequenza che si adatta ai tuoi video): vengono allora riprodotti come sono stati
+registrati. Vedi [Creare il disco](09-making-the-disc.md#codifica) e
+[Video e titoli](05-videos-and-titles.md#buono-a-sapersi).
 
 ## Creare il disco
 

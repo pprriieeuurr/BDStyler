@@ -165,6 +165,6 @@ Mettez le disque dans votre lecteur Blu-ray. Le menu principal doit apparaître 
 bouton, les chapitres, et la touche **Top Menu** pendant le film.
 
 Quelque chose ne marche pas comme prévu ? [Quand quelque chose ne va pas](11-troubleshooting.md) liste les
-causes habituelles, et un retour aide beaucoup BDStyler : un seul lecteur a lu ses disques jusqu'ici.
+causes habituelles, et un retour aide beaucoup BDStyler : deux lecteurs seulement ont lu ses disques jusqu'ici.
 
 Suite : [La fenêtre](04-the-window.md), pour faire le tour de tout ce que l'interface propose.

@@ -264,7 +264,8 @@ Consequences to handle in BDStyler:
    cancellation, errors).
 5. ✅ `ffprobe` analysis (`encoders/ffprobe.py`) and compliance (`bdmv/compliance.py` rather than `core/`: the
    plan uses it); real import of videos in the interface; compliant AC-3 copied. Video copy without
-   re-encoding: ✅ experimental (2026-12-04, ARCHITECTURE §9, step 8); DTS copy: 🔜.
+   re-encoding: ✅ experimental (2026-12-04, ARCHITECTURE §9, step 8); DTS copy: ✅ experimental (release 1.3, with
+   a lossless sound written as LPCM; no player has played either).
 6. ✅ Chapter editor and track choice (the interface's "Title" panel).
 7. ✅ Compilation pipeline with progress and cancellation, connected to the interface (ARCHITECTURE §9,
    step 5).
@@ -274,7 +275,11 @@ Consequences to handle in BDStyler:
 ## 10. Limits of this spike
 
 * **A single disc**: 1080p 23.976 fps, stereo AC-3, 2 titles, still menus. Not tried: animated or looping
-  menus, 12 buttons, thumbnails, PGS subtitles, DTS-HD / TrueHD, 1080i / 720p / PAL, BD-J.
+  menus, 12 buttons, thumbnails, PGS subtitles, DTS-HD / TrueHD, 1080i / 720p / PAL, BD-J. (Later, outside this
+  spike: PGS subtitles, 1080i at 25 and 29.97, DTS and LPCM tracks kept as they are (experimental, tried by no player), and **720p**, which `bdmvkit` 0.8.0 writes through its lower layer
+  — `formats.FORMATS_720`, `Program.video`, `nav.write_program`, `igs.ig_stream(size=…)` — while its `Disc` facade
+  and `encode` helpers stay 1080 only; BDStyler drives it from `bdmv/disc_720.py`, experimental and never tried on a
+  player. PAL and BD-J remain untried.)
 * **A single environment**: Windows 11 ARM64, Python 3.15, one ffmpeg build. To be redone on x64 and with
   Python 3.11 – 3.13 (versions targeted by `pyproject.toml`).
 * **Delegated readings of sources**: cdrkit, tsMuxeR, `udfkit`, `oscdimg`, `pycdlib`, `mkudffs` were read by

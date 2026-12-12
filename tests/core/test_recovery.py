@@ -95,15 +95,16 @@ def test_a_copy_without_a_date_or_a_name_is_still_offered(
     assert recovery.read(found).name == "Démo"
 
 
+@pytest.mark.parametrize("schema", [4, 5])
 def test_a_copy_left_by_an_earlier_version_shows_the_menus_it_held(
-    tmp_path: Path, sample_project: Project
+    tmp_path: Path, sample_project: Project, schema: int
 ) -> None:
     """A copy holds a project file, of the schema of the version that wrote it: an arrow that
-    version 1.2 turned a quarter turn comes back where it was drawn.
+    version 1.2 (schema 4) or 1.3 (schema 5) turned a quarter turn comes back where it was drawn.
     """
     drawn = Rect(100, 100, 301, 100)
     document = project_to_dict(sample_project)
-    document["schema_version"] = 4
+    document["schema_version"] = schema
     arrow = {"kind": "shape", "shape": "arrow", "rotation": 90, "rect": to_jsonable(drawn)}
     document["project"]["menus"][0]["elements"].append(arrow)
     data = {"format": recovery.FORMAT_ID, "name": "Démo", "document": document}

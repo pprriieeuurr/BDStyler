@@ -58,13 +58,13 @@ from bdstyler.models import (
     Menu,
     MenuElement,
     MenuMusic,
-    MenuResolution,
     Project,
     ShapeElement,
     TextAlign,
     TextElement,
     Title,
 )
+from bdstyler.models.base import BLUR_OFFERED, OUTLINE_OFFERED, SHADOW_OFFSET_OFFERED
 from bdstyler.models.shapes import ROUNDED
 from bdstyler.tasks import ToolError
 
@@ -834,42 +834,69 @@ class PropertiesPanel(QScrollArea):
         self._primary_field = name
         form.addRow(tr("Nom"), name)
 
-        resolution = ValueCombo()
-        unburnable = QLabel(
+        # The size of a menu is the one of the disc: it is shown, not chosen. A menu of the other
+        # size (a project of another disc, a menu of an older version) says so and is converted,
+        # with its elements, in one step.
+        size = QLabel()
+        size.setObjectName("menu-size")  # what the tests (and a stylesheet) call these widgets
+        size.setWordWrap(True)
+        mismatch = QWidget()
+        mismatch.setObjectName("menu-mismatch")
+        mismatch_layout = QVBoxLayout(mismatch)
+        mismatch_layout.setContentsMargins(0, 0, 0, 0)
+        note = QLabel()
+        note.setObjectName("menu-size-note")
+        note.setWordWrap(True)
+        note.setStyleSheet(_ERROR_STYLE)
+        convert = QPushButton(tr("Convertir au format du disque"))
+        convert.setObjectName("menu-convert")
+        convert.setToolTip(
             tr(
-                "Ce menu ne pourra pas être gravé : seuls les menus 1920 × 1080 peuvent l'être. "
-                "Choisissez 1920 × 1080, puis replacez ses éléments."
+                "Le menu prend la taille du disque : ses éléments sont déplacés et "
+                "redimensionnés dans la même proportion, en une seule étape d'annulation"
             )
         )
-        unburnable.setWordWrap(True)
-        unburnable.setStyleSheet(_ERROR_STYLE)
+        mismatch_layout.addWidget(note)
+        mismatch_layout.addWidget(convert, 0, Qt.AlignmentFlag.AlignLeft)
 
         def show_resolution() -> None:
-            current = self._menu()
-            if current is None:
+            current, doc = self._menu(), self._doc
+            if current is None or doc is None:
                 return
-            options = [(MenuResolution.HD_1080, "1920 × 1080")]
-            if not current.resolution.burnable:  # an existing project: shown, no longer offered
-                width, height = current.size
-                options.append(
-                    (
-                        current.resolution,
-                        tr("{width} × {height} (non gravable)").format(width=width, height=height),
-                    )
+            disc = doc.project.disc.menu_resolution
+            width, height = current.size
+            fits = current.resolution is disc
+            if fits:
+                size.setText(
+                    tr("{width} × {height} (celle du disque)").format(width=width, height=height)
                 )
-            resolution.set_options(options)
-            resolution.select_value(current.resolution)
-            unburnable.setVisible(not current.resolution.burnable)
+            else:
+                size.setText(f"{width} × {height}")
+            note.setText(
+                tr(
+                    "Ce menu fait {width} × {height} et le disque {disc_width} × {disc_height} : "
+                    "il ne pourra pas être gravé tant qu'il n'est pas converti."
+                ).format(
+                    width=width, height=height, disc_width=disc.size[0], disc_height=disc.size[1]
+                )
+            )
+            mismatch.setVisible(not fits)
 
-        def choose_resolution(index: int) -> None:
-            self._push_menu("resolution", resolution.value_at(index), tr("Résolution du menu"))
-            show_resolution()  # the panel ignores its own changes: update the list and the note
+        def convert_to_the_disc() -> None:
+            if self._doc is None or self._menu_id is None:
+                return
+            self._pushing = True
+            try:
+                ops.convert_menu(self._doc, self._menu_id)
+            finally:
+                self._pushing = False
+            show_resolution()  # the panel ignores its own changes: update the size and the note
 
-        form.addRow(tr("Résolution"), resolution)
-        form.addRow(unburnable)  # placed before being shown: never a window of its own
+        form.addRow(tr("Résolution"), size)
+        form.addRow(mismatch)  # placed before being shown: never a window of its own
         show_resolution()
         self._refreshers.append(show_resolution)
-        resolution.activated.connect(choose_resolution)
+        convert.clicked.connect(convert_to_the_disc)
 
         buttons = menu.buttons()
         default = ValueCombo()
@@ -1087,7 +1114,7 @@ class PropertiesPanel(QScrollArea):
         )
         outline = self._group(tr("Contour"))
         self._add_color(outline, tr("Contour"), "outline_color")
-        self._add_spin(outline, tr("Épaisseur du contour"), "outline_width", 0, 50)
+        self._add_spin(outline, tr("Épaisseur du contour"), "outline_width", 0, OUTLINE_OFFERED)
         self._build_shadow()
 
     def _build_image(self) -> None:
@@ -1151,9 +1178,21 @@ class PropertiesPanel(QScrollArea):
             "shadow",
             [
                 self._add_color(form, tr("Couleur de l'ombre"), "shadow_color"),
-                self._add_spin(form, tr("Décalage horizontal"), "shadow_dx", -200, 200),
-                self._add_spin(form, tr("Décalage vertical"), "shadow_dy", -200, 200),
-                self._add_spin(form, tr("Flou"), "shadow_blur", 0, 50),
+                self._add_spin(
+                    form,
+                    tr("Décalage horizontal"),
+                    "shadow_dx",
+                    -SHADOW_OFFSET_OFFERED,
+                    SHADOW_OFFSET_OFFERED,
+                ),
+                self._add_spin(
+                    form,
+                    tr("Décalage vertical"),
+                    "shadow_dy",
+                    -SHADOW_OFFSET_OFFERED,
+                    SHADOW_OFFSET_OFFERED,
+                ),
+                self._add_spin(form, tr("Flou"), "shadow_blur", 0, BLUR_OFFERED),
             ],
         )
 

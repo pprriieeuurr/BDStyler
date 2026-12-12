@@ -11,6 +11,7 @@ import pytest
 
 from bdstyler.bdmv.plan import compile_project
 from bdstyler.core.media_import import Analysis
+from bdstyler.core.palette import color_uses
 from bdstyler.core.project_io import project_from_dict, project_to_dict
 from bdstyler.core.slots import chapters_needed, empty_slots, video_fields
 from bdstyler.core.templates import BLANK, build_template, get_template, templates
@@ -23,6 +24,7 @@ from bdstyler.models import (
     Project,
     ShapeElement,
     TextElement,
+    VideoFormat,
     VideoStreamInfo,
     validate_project,
 )
@@ -235,3 +237,78 @@ def test_after_a_bonus_comes_the_menu_of_the_bonuses() -> None:
     bonuses = project.menus[2]
     assert [title.end_action.menu_id for title in project.titles[1:]] == [bonuses.id] * 3
     assert project.titles[0].end_action.kind is ActionKind.JUMP_MENU
+
+
+@pytest.mark.parametrize(("key", "variant"), VARIANTS)
+class TestOnA720Disc:
+    """The templates are drawn in 1080 coordinates and come out right on a 720 disc."""
+
+    def test_the_disc_and_every_menu_are_720(self, key: str, variant: str) -> None:
+        project = build_template(key, variant, VideoFormat.HD_720)
+        assert project.disc.video_format is VideoFormat.HD_720
+        assert [menu.size for menu in project.menus] == [(1280, 720)] * len(project.menus)
+
+    def test_valid_as_it_is_only_the_videos_are_missing(self, key: str, variant: str) -> None:
+        project = build_template(key, variant, VideoFormat.HD_720)
+        assert {issue.code for issue in validate_project(project)} == {"title.no_source"}
+
+    def test_the_same_content_as_the_1080_build(self, key: str, variant: str) -> None:
+        small = build_template(key, variant, VideoFormat.HD_720)
+        usual = build_template(key, variant)
+        assert [len(menu.elements) for menu in small.menus] == [
+            len(menu.elements) for menu in usual.menus
+        ]
+        assert [len(menu.buttons()) for menu in small.menus] == [
+            len(menu.buttons()) for menu in usual.menus
+        ]
+        assert [[type(e) for e in m.elements] for m in small.menus] == [
+            [type(e) for e in m.elements] for m in usual.menus
+        ]
+        assert [[e.name for e in m.elements] for m in small.menus] == [
+            [e.name for e in m.elements] for m in usual.menus
+        ]
+        assert len(small.titles) == len(usual.titles)
+
+    def test_the_colors_and_how_they_follow_the_variants_are_the_same(
+        self, key: str, variant: str
+    ) -> None:
+        small = build_template(key, variant, VideoFormat.HD_720)
+        usual = build_template(key, variant)
+        assert [(use.kind, use.color) for use in color_uses(small)] == [
+            (use.kind, use.color) for use in color_uses(usual)
+        ]
+        assert small.coloring is not None and usual.coloring is not None
+        assert [(slot.colors, slot.current, len(slot.uses)) for slot in small.coloring.slots] == [
+            (slot.colors, slot.current, len(slot.uses)) for slot in usual.coloring.slots
+        ]
+
+    def test_burnable_once_the_videos_are_chosen(self, key: str, variant: str) -> None:
+        project = fill(build_template(key, variant, VideoFormat.HD_720))
+        assert validate_project(project) == []
+
+
+@pytest.mark.parametrize(("key", "variant"), VARIANTS)
+def test_the_format_1080_is_the_build_without_a_format(key: str, variant: str) -> None:
+    """Nothing changes for what was built before: the default is the 1080 disc."""
+    without = build_template(key, variant)
+    explicit = build_template(key, variant, VideoFormat.HD_1080)
+    assert without.disc == explicit.disc and without.disc.video_format is VideoFormat.HD_1080
+    assert content(without) == content(explicit) and colors(without) == colors(explicit)
+    assert [menu.size for menu in without.menus] == [(1920, 1080)] * len(without.menus)
+
+
+def test_a_build_for_720_does_not_change_the_catalog() -> None:
+    build_template("movie", None, VideoFormat.HD_720)
+    assert [menu.size for menu in build_template("movie").menus] == [(1920, 1080)] * 2
+
+
+def test_the_empty_project_on_a_720_disc_has_a_720_menu() -> None:
+    project = build_template(BLANK, None, VideoFormat.HD_720)
+    assert project.disc.video_format is VideoFormat.HD_720
+    assert [menu.size for menu in project.menus] == [(1280, 720)]
+    assert project.menus[0].elements == []
+
+
+def test_a_variant_that_does_not_exist_is_refused_on_a_720_disc_too() -> None:
+    with pytest.raises(KeyError):
+        build_template("movie", "nope", VideoFormat.HD_720)

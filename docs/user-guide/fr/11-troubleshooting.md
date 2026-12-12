@@ -62,9 +62,17 @@ dossiers à l'intérieur) pour tout déplacer ensemble.
 
 ### Les mouvements sont saccadés sur le disque
 
-Une vidéo filmée à 25, 30, 50 ou 60 images par seconde est convertie aux 23,976 images par seconde du
-disque, ce qui répète ou saute des images. Les vérifications de la boîte **Compiler le disque** le disent
-pour chaque titre. Voir [Vidéos et titres](05-videos-and-titles.md#bon-à-savoir).
+Une vidéo filmée à 25, 30, 50 ou 60 images par seconde est convertie à la cadence du disque (23,976 sauf
+si vous en avez choisi une autre), ce qui répète ou saute des images. Les vérifications de la boîte
+**Compiler le disque** le disent pour chaque titre, avec le nombre d'images perdues. Sur un disque à
+23,976, une vidéo à 25 images par seconde perd une image par seconde et une vidéo à 30 en perd six ; une
+vidéo à 59,94 ou 60 sur un disque à 25 perd des images de façon irrégulière, ce qui se voit comme une
+saccade dans un panoramique. Une vidéo à 24 sur un disque à 23,976, ou à 30 sur un disque à 29,97, perd
+une image toutes les 40 secondes environ, ce que personne ne voit. Si la plupart de vos vidéos sont à 25
+ou 30 images par seconde, ouvrez cette boîte et choisissez **Cadence** 25 ou 29,97 (la boîte propose la
+cadence qui convient à vos vidéos) : elles sont alors lues comme elles ont été filmées. Voir
+[Fabriquer le disque](09-making-the-disc.md#encodage) et
+[Vidéos et titres](05-videos-and-titles.md#bon-à-savoir).
 
 ## Fabriquer le disque
 

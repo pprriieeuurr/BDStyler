@@ -4,8 +4,8 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 5,
-      "app_version": "1.2.1",
+      "schema_version": 6,
+      "app_version": "1.3.1",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
     }
@@ -25,13 +25,37 @@ Schema 4 adds the guides of a menu (``menus[].guides``) and the group of an elem
 (``elements[].group_id``); a schema 3 project has none. An earlier version of BDStyler refuses a
 schema 4 file, as it would drop both when it saved it again.
 
-Schema 5 adds the graphic effects of the menu elements: the outline and the shadow of a text
+Schema 5 adds the deinterlacing of a title (``titles[].deinterlace``: ``"auto"``, ``"off"``,
+``"on"`` or ``"fields"``, the experimental native 1080i) and the order of the fields that the
+analysis of a video keeps (``titles[].media.video.field_order``: ``"tff"`` or ``"bff"``, absent
+when unknown); a schema 4 project has none of them and gets ``"auto"`` and no order, what a title
+does without the fields. Versions 1.1 and 1.2 refuse a schema 5 file, as they would drop both when
+they saved it again: a title set to ``"off"`` would be back to ``"auto"`` in the next version that
+opens it.
+It is the one bump of release 1.3: the other fields it adds have a default too and reuse it (the
+average frame rate of a video, ``titles[].media.video.average_frame_rate``, absent when the
+file does not say or was analyzed before; the frame rate of the disc is bounded to 0.001..1000000
+a second; the video format of the disc, ``disc.video_format``, ``"1080"`` or ``"720"``, 1080
+without it). The size of the menus of the disc, which version 1.1 kept as ``disc.menu_resolution``,
+is that of its video format now: an older file's key is ignored when read and not written back.
+The sound has four more, with a default that is what every disc had until then: the AC-3 bit
+rate of the disc (``disc.ac3_bit_rate``, ``"auto"`` or ``"192"`` to ``"640"`` kb/s), whether the
+disc brings every sound that it encodes to the same loudness (``disc.normalize_loudness``, ``true``
+or ``false``: a boolean, ``false`` without it), what the disc does with the sound of each audio
+track (``titles[].audio_tracks[].audio_mode``, ``"auto"``, or ``"keep"`` for the original sound,
+experimental) and what the analysis reads of an audio stream
+(``titles[].media.audio[].bit_depth`` and ``channel_layout``, absent in a file analyzed before). An
+old file loads unchanged, and a value that is not in a list, or not a boolean, is refused with its
+place.
+
+Schema 6 adds the graphic effects of the menu elements: the outline and the shadow of a text
 (``outline_…``, ``shadow…``), the opacity of an image (``opacity``), the gradient and the shadow
 of a shape (``gradient…``, ``shadow…``), whose ``rotation`` is now any angle, about the centre of
-its box. A schema 4 project has none of them and looks the same: its shapes turned a quarter turn
-filled their box, so the migration gives each of them the box turned with it, and a rectangle or
-an ellipse, which ignored its rotation, is no longer turned, were it by a half turn (a gradient
-turns with its shape). An earlier version of BDStyler refuses a schema 5 file.
+its box. A project of schema 5 or before has none of them and looks the same: its shapes turned a
+quarter turn filled their box, so the migration gives each of them the box turned with it, and a
+rectangle or an ellipse, which ignored its rotation, is no longer turned, were it by a half turn (a
+gradient turns with its shape). Versions 1.0 to 1.3 refuse a schema 6 file, as they would drop the
+effects when they saved it again.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
@@ -79,8 +103,9 @@ def _unchanged(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _quarter_turns(payload: dict[str, Any]) -> dict[str, Any]:
-    """4 → 5: a shape is turned about the centre of its box, while a quarter turn of schema 4 made
-    it fill the box. Each shape keeps its picture: see :func:`turned_as_in_schema_4`.
+    """5 → 6: a shape is turned about the centre of its box, while a quarter turn of schema 5 (and
+    of those before it) made it fill the box. Each shape keeps its picture: see
+    :func:`turned_as_in_schema_5`.
     """
     menus = payload.get("menus")
     if not isinstance(menus, list):  # absent: nothing to turn; invalid: reported later
@@ -92,17 +117,18 @@ def _with_shapes_turned_as_before(menu: Any) -> Any:
     elements = menu.get("elements") if isinstance(menu, dict) else None
     if not isinstance(elements, list):
         return menu
-    return {**menu, "elements": [turned_as_in_schema_4(element) for element in elements]}
+    return {**menu, "elements": [turned_as_in_schema_5(element) for element in elements]}
 
 
-def turned_as_in_schema_4(element: Any) -> Any:
-    """The JSON of a menu element written before schema 5, as schema 5 writes what it showed:
-    schema 4 only turned shapes by quarter turns, and not about the centre of their box.
+def turned_as_in_schema_5(element: Any) -> Any:
+    """The JSON of a menu element written before schema 6, as schema 6 writes what it showed:
+    schema 5 and those before it only turned shapes by quarter turns, and not about the centre of
+    their box.
 
     A rectangle or an ellipse ignored its rotation: it has none any more, were it a half turn,
-    which shows on no picture of schema 4 but would turn a gradient given later. Any other shape
+    which shows on no picture of schema 5 but would turn a gradient given later. Any other shape
     turned by 90° or 270° was made in the box turned with it, then laid in its own: it gets that
-    turned box, at the whole pixels where schema 5 draws it, and the picture is the same to the
+    turned box, at the whole pixels where schema 6 draws it, and the picture is the same to the
     last bit. What is not such a shape, or is too damaged to tell, is returned as it is, and
     ``element`` is never changed.
 
@@ -122,7 +148,7 @@ def turned_as_in_schema_4(element: Any) -> Any:
 
 
 def _turned_box(rect: dict[str, Any]) -> dict[str, int] | None:
-    """The box of a schema 5 shape that covers, turned a quarter turn, what ``rect`` covered;
+    """The box of a schema 6 shape that covers, turned a quarter turn, what ``rect`` covered;
     ``None`` unless ``rect`` and that box are rectangles a project may hold.
     """
     sides = [rect.get(name) for name in ("x", "y", "width", "height")]
@@ -159,8 +185,10 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     2: _disc_choices,
     # 3 → 4: no guides, no group; the fields are read with their defaults.
     3: _unchanged,
-    # 4 → 5: no effect, read with their defaults; the quarter turns of the shapes are rewritten.
-    4: _quarter_turns,
+    # 4 → 5: no deinterlacing choice; the field is read with its default.
+    4: _unchanged,
+    # 5 → 6: no effect, read with their defaults; the quarter turns of the shapes are rewritten.
+    5: _quarter_turns,
 }
 
 

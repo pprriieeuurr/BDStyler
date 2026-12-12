@@ -180,6 +180,7 @@
     <string name="titles_none">Noch kein Titel: Fügen Sie Videos hinzu.</string>
     <string name="title_choose_video">Video auswählen…</string>
     <string name="title_encoding">Kodierung</string>
+    <string name="title_deinterlace">Deinterlacing</string>
     <string name="title_end">Am Ende</string>
     <string name="end_main_menu">Zurück zum Hauptmenü</string>
     <string name="end_menu">Menü „%1$s“</string>
@@ -197,6 +198,9 @@
     <string name="title_subtitles">Untertitel</string>
     <string name="track_number">Spur %1$d</string>
     <string name="track_language">Sprache</string>
+    <string name="track_sound">Ton auf der Disc</string>
+    <string name="track_sound_on_disc">Auf der Disc: %1$s</string>
+    <string name="track_sound_experimental">Experimentell, noch nicht auf einem Player ausprobiert. Der Originalton lässt dem Bild weniger Platz, und ein kopierter Ton wird nicht mit Stille aufgefüllt.</string>
     <string name="language_undetermined">Unbestimmt</string>
     <string name="subtitles_at_start">Beim Start</string>
     <string name="subtitles_off">Aus</string>
@@ -207,9 +211,13 @@
     <string name="disc_volume_label">Datenträgerbezeichnung</string>
     <string name="disc_type">Disc-Typ</string>
     <string name="disc_quality">Videoqualität</string>
+    <string name="disc_video_format">Videoformat</string>
     <string name="disc_rate">Bildrate</string>
     <string name="disc_subtitle_size">Untertitelgröße</string>
     <string name="disc_subtitle_color">Untertitelfarbe</string>
+    <string name="disc_ac3_bit_rate">AC-3-Bitrate</string>
+    <string name="disc_normalize_loudness">Lautstärke normalisieren (-23 LUFS)</string>
+    <string name="disc_normalize_loudness_hint">Bringt jeden codierten Ton auf denselben Pegel, -23 LUFS (EBU R128). Ein unverändert behaltener Ton wird nie angefasst, und eine AC-3-Spur, die kopiert würde, wird neu codiert. Per Softwaremessung geprüft (etwa 1 LU), noch nicht auf einem Player ausprobiert. Das Kompilieren dauert länger.</string>
     <string name="disc_first_play">Beim Start der Disc</string>
     <string name="disc_colors">Farben</string>
     <string name="disc_colors_hint">Tippen Sie eine Farbe an, um sie überall in den Menüs zu ersetzen.</string>

@@ -22,9 +22,16 @@ los extras… Los botones llevan de uno a otro.
 Haz clic en una parte vacía del menú (o pulsa **Esc**): el panel **Propiedades** muestra el propio menú.
 
 * **Nombre**: el nombre del menú en BDStyler. El espectador no lo ve.
-* **Resolución**: **1920 × 1080**, el tamaño de todo menú Blu-ray que graba BDStyler. Un proyecto hecho
-  con una versión antigua de BDStyler puede tener menús de 1280 × 720: se abren, pero no se pueden
-  grabar. Elige 1920 × 1080 para ellos y luego vuelve a colocar sus elementos.
+* **Resolución**: el tamaño del menú, que es **el tamaño del disco**: 1920 × 1080 en un disco normal,
+  1280 × 720 en un **disco 720p** (un formato experimental, probado solo en parte en un único reproductor, a 50 imágenes por segundo únicamente: consulta
+  [Crear el disco](09-making-the-disc.md)). Se muestra, no se elige. Un menú de otro tamaño (un proyecto
+  hecho para otro disco, o con una versión antigua de BDStyler) lo dice en rojo bajo el tamaño, y no se
+  puede grabar hasta que se convierta: pulsa **Convertir al formato del disco**. El menú toma el tamaño
+  del disco, y sus elementos, sus textos, sus bordes, los contornos y las sombras de sus efectos, y tus
+  guías se mueven y se redimensionan en la misma proporción, en un solo paso para **Ctrl+Z**. Un menú de
+  1280 × 720 convertido a 1920 × 1080 y de vuelta puede acabar con un píxel de diferencia aquí y allá;
+  **Ctrl+Z** es la vuelta exacta. Cambiar el formato de vídeo del disco convierte todos sus menús a la
+  vez.
 * **Botón predeterminado**: el botón resaltado cuando aparece el menú; **(primer botón)** significa el
   primer botón del menú.
 * **Fondo** y **Música**: ver más abajo.
@@ -88,9 +95,11 @@ la derecha.
 
 ### Posiciones exactas
 
-El grupo **Geometría** de las propiedades da la posición (**X**, **Y**: la esquina superior izquierda, en
-píxeles, desde la esquina superior izquierda del menú) y el tamaño (**Ancho**, **Alto**) del elemento.
-Escribe los números para una composición exacta. El menú mide 1920 × 1080 píxeles.
+El primer grupo de las propiedades, que lleva el nombre de la clase de elemento (**Texto**, **Imagen**,
+**Forma** o **Botón**), da la posición (**X**, **Y**: la esquina superior izquierda, en píxeles, desde la
+esquina superior izquierda del menú) y el tamaño (**Ancho**, **Alto**) del elemento. Escribe los números
+para una composición exacta. El menú mide 1920 × 1080 píxeles (1280 × 720 en un disco 720p: el tamaño
+del menú es el del disco).
 
 ### Visible y bloqueado
 
@@ -162,12 +171,12 @@ Los grupos se guardan en el archivo del proyecto y no hacen nada en el disco: no
 
 ### Cuadrícula, magnetismo y zonas seguras
 
-En la pestaña **Ver**:
+En la pestaña **Vista**:
 
 * **Cuadrícula** (**Ctrl+'**) dibuja una cuadrícula sobre el menú, para alinear a ojo. Cuando alejas el
   zoom tanto que sus líneas quedarían a menos de 6 píxeles de la pantalla, no se dibujan, pero la
   cuadrícula sigue funcionando.
-* **Paso de la cuadrícula** (**Ver › Paso de la cuadrícula** en la interfaz clásica, **Ver › Guías y
+* **Paso de la cuadrícula** (**Ver › Paso de la cuadrícula** en la interfaz clásica, **Vista › Guías y
   cuadrícula** en la moderna) es la separación entre dos líneas de la cuadrícula, y el paso del
   magnetismo: **5**, **10** (el valor inicial), **20** o **40** píxeles del menú. Se aplica a todos los
   menús abiertos y se recuerda para los siguientes y para las próximas sesiones (es una preferencia, no
@@ -212,7 +221,7 @@ Nada de esto se graba: solo te ayudan en el editor.
 ### Reglas y guías
 
 **Ver › Reglas y guías** (**Ctrl+R**; en la interfaz moderna, una casilla del grupo **Mostrar** de la
-pestaña **Ver**) muestra una **regla** a lo largo de la parte de arriba y otra a la izquierda del menú.
+pestaña **Vista**) muestra una **regla** a lo largo de la parte de arriba y otra a la izquierda del menú.
 Están graduadas en píxeles del menú, con un número de vez en cuando que depende del zoom (cada 100
 píxeles al 50 %, cada 50 al 100 %…), y una marca en cada una sigue al ratón. La parte más clara de una
 regla es el menú. Las reglas se aplican a todos los menús abiertos, también a los que abras después; no
@@ -237,9 +246,9 @@ como quieras en cada menú.
   excepción es el **tirador de tamaño** de un elemento seleccionado: conserva el ratón, para que una guía
   a lo largo del borde de un elemento no le quite sus tiradores.
 * **Quitar una guía**: arrástrala de vuelta a una regla, o fuera del menú, y suéltala.
-* **Borrar guías** (**Ver › Borrar guías**) quita todas las guías del menú en que estás. Está atenuado
-  mientras ese menú no tiene guías, durante la simulación y mientras está abierta la vista **Archivo** de
-  la interfaz moderna.
+* **Borrar guías** (**Ver › Borrar guías** en la interfaz clásica, **Vista › Guías y cuadrícula** en la
+  moderna) quita todas las guías del menú en que estás. Está atenuado mientras ese menú no tiene guías,
+  durante la simulación y mientras está abierta la vista **Archivo** de la interfaz moderna.
 
 Cada guía hecha, movida, quitada o borrada es un paso de **Deshacer** propio. Mientras las reglas están
 ocultas, las guías ni se dibujan ni se manejan y no atraen nada; al mostrar de nuevo las reglas, vuelven.
@@ -254,7 +263,7 @@ Android](../../advanced-guide/11-android.md) las conserva en el proyecto, sin mo
 
 La **lista de capas** muestra los elementos del menú abierto en una sola lista, el que está delante
 arriba: se lee como la pila de elementos del menú, de delante hacia atrás. En la interfaz moderna está
-bajo los menús y los títulos; muéstrala u ocúltala en **Ver › Paneles › Capas**. En la interfaz clásica
+bajo los menús y los títulos; muéstrala u ocúltala en **Vista › Paneles › Capas**. En la interfaz clásica
 es el panel **Capas** bajo el árbol del proyecto (**Ver › Capas**). Sigue el menú de la pestaña en que
 estás.
 
@@ -329,7 +338,7 @@ muestra otra.
 
 ## Las formas
 
-* **Forma**: una de las quince formas.
+* **Tipo**: una de las quince formas.
 * **Rotación**: cualquier ángulo de 0 a 359 grados, en el sentido de las agujas del reloj, para apuntar
   una flecha en otra dirección o inclinar una estrella. Consulta [Girar una forma](#girar-una-forma).
 * **Relleno**: el color del interior, con su opacidad: un rectángulo oscuro semitransparente detrás de un
@@ -345,16 +354,17 @@ muestra otra.
 
 ### Girar una forma
 
-Una forma gira alrededor del centro de su caja, el rectángulo que da **Geometría**. La caja en sí no
-gira, así que una forma girada puede salirse de ella; lo que se sale del menú se recorta en el disco,
-aunque el editor lo muestra alrededor del menú. El marco y los tiradores de la selección giran con la
-forma: arrastra un tirador para cambiar el tamaño de la forma a lo largo de sus propios lados.
+Una forma gira alrededor del centro de su caja, el rectángulo que dan **X**, **Y**, **Ancho** y **Alto**.
+La caja en sí no gira, así que una forma girada puede salirse de ella; lo que se sale del menú se recorta
+en el disco, aunque el editor lo muestra alrededor del menú. El marco y los tiradores de la selección
+giran con la forma: arrastra un tirador para cambiar el tamaño de la forma a lo largo de sus propios
+lados.
 
 Un **cuarto de vuelta** (90 o 270 grados) se trata por la caja que la forma llena entonces, una caja
-ancha convertida en alta: esa caja es la que muestra entonces **Geometría**, la que se queda dentro del
-menú (contra su borde superior o izquierdo cuando es más grande que el menú), la que se atrae, y por la
-que se guían los comandos de **Alinear**. Con cualquier otro ángulo todo eso se guía por la caja de la
-forma antes de girar, y un cambio de tamaño no es atraído por las líneas del menú.
+ancha convertida en alta: esa caja es la que muestran entonces **X**, **Y**, **Ancho** y **Alto**, la que
+se queda dentro del menú (contra su borde superior o izquierdo cuando es más grande que el menú), la que
+se atrae, y por la que se guían los comandos de **Alinear**. Con cualquier otro ángulo todo eso se guía
+por la caja de la forma antes de girar, y un cambio de tamaño no es atraído por las líneas del menú.
 
 Con un ángulo así, una forma larga no siempre puede llevarse hasta un borde del menú: un rectángulo largo
 y fino girado 80 grados se detiene mucho antes de los bordes izquierdo y derecho, porque la caja que se
@@ -363,7 +373,7 @@ algunos tiradores no agrandan la forma, ni siquiera en el lado opuesto: aleja pr
 Cambiar el ángulo nunca mueve una forma: si entonces se sale del menú, se recorta ahí, y el disco se puede
 crear igualmente.
 
-Los rectángulos y las elipses giran como las demás formas. En un proyecto hecho con BDStyler 1.2 o una
+Los rectángulos y las elipses giran como las demás formas. En un proyecto hecho con BDStyler 1.3 o una
 versión anterior, las formas se ven como se veían: la que estaba girada un cuarto de vuelta está en el
 mismo sitio, y un rectángulo o una elipse, que entonces no giraban, vuelve a tener su rotación en 0.
 

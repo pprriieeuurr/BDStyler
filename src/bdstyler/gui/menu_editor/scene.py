@@ -444,6 +444,10 @@ class MenuScene(QGraphicsScene):
         super().mousePressEvent(event)
         if event.button() == Qt.MouseButton.LeftButton and not self.simulation:
             held = self._held()
+            if self._grabbed() is not None:  # a drag (not a handle), which never resizes:
+                for item in held:  # from the sizes of the model, which a resize whose release
+                    if not _at_its_size(item):  # was lost may have left the items without
+                        item.sync_from_model()
             self._press_positions = {item.element_id: QPointF(item.pos()) for item in held}
             self._drag = self._begin_drag(event.scenePos(), held)
 
@@ -502,6 +506,7 @@ class MenuScene(QGraphicsScene):
             self._toggling = False
         if left:
             if self._drag is not None:
+                self._drag.released()  # whole pixels: a drag moves, it never resizes
                 # every element of the drag ends where the drag puts it. Qt moves the ones that
                 # are selected when the mouse moves: the group of an element grabbed with Ctrl
                 # joins the selection at the first move, and is moved from the second one only
@@ -516,6 +521,9 @@ class MenuScene(QGraphicsScene):
         dragged = [item for item in self._items.values() if item.element_id in start]
         if any(item.pos() != start[item.element_id] for item in dragged):
             self.commit_geometries(dragged)  # all of them: the others tell who moves whole
+        else:  # nothing moved: each is drawn where the model has it (an arrow key may have
+            for item in dragged:  # moved it while the button was held, the drag put it back)
+                item.sync_from_model()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         key = event.key()
@@ -829,6 +837,12 @@ class MenuScene(QGraphicsScene):
                 painter.setBrush(color)
                 painter.drawLine(start, end)
                 painter.drawPolygon(_arrow_head(start, end, 12.0 / scale))
+
+
+def _at_its_size(item: ElementItem) -> bool:
+    """Whether ``item`` is drawn at the size of its element (not at that of a resize preview)."""
+    size, rect = item.size(), item.element.rect
+    return (size.width(), size.height()) == (rect.width, rect.height)
 
 
 def _playback_keys(state: Playback) -> str:

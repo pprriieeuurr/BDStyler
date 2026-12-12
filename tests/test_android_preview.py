@@ -363,16 +363,18 @@ def test_the_picture_of_a_turned_shape_is_no_larger_than_what_is_drawn_of_it(
     assert place == (element.rect.x + drawn.left, element.rect.y + drawn.top)
 
 
-def test_the_picture_of_a_quarter_turn_of_version_1_2_is_the_one_that_it_drew(
-    preview: ModuleType,
+@pytest.mark.parametrize("schema", [4, 5])
+def test_the_picture_of_a_quarter_turn_of_version_1_2_or_1_3_is_the_one_that_it_drew(
+    preview: ModuleType, schema: int
 ) -> None:
-    """Version 1.2 made an arrow turned a quarter turn in its box, 60 wide and 800 high, and its
-    picture was that box. Its file read again, the arrow has the box turned with it, 800 wide and
-    60 high, and the picture that it had, to the byte: not a square that holds both boxes.
+    """Versions 1.2 (schema 4) and 1.3 (schema 5) made an arrow turned a quarter turn in its box,
+    60 wide and 800 high, and its picture was that box. Its file read again, the arrow has the box
+    turned with it, 800 wide and 60 high, and the picture that it had, to the byte: not a square
+    that holds both boxes.
     """
-    written_by_1_2 = project_to_dict(Project.new("Film"))
-    written_by_1_2["schema_version"] = 4
-    written_by_1_2["project"]["menus"][0]["elements"] = [
+    written_before = project_to_dict(Project.new("Film"))
+    written_before["schema_version"] = schema
+    written_before["project"]["menus"][0]["elements"] = [
         {
             "kind": "shape",
             "id": "arrow",
@@ -389,7 +391,7 @@ def test_the_picture_of_a_quarter_turn_of_version_1_2_is_the_one_that_it_drew(
             "rotation": 90,
         }
     ]
-    menu = project_from_dict(written_by_1_2).menus[0]
+    menu = project_from_dict(written_before).menus[0]
     (arrow,) = menu.elements
     assert isinstance(arrow, ShapeElement)
     assert (arrow.rect, arrow.rotation) == (Rect(-270, 510, 800, 60), 90)

@@ -12,7 +12,16 @@ import pytest
 
 from bdstyler.bdmv.compliance import Verdict, check_media
 from bdstyler.encoders.ffprobe import ProbeError, parse_probe, probe_command, probe_media
-from bdstyler.models import FPS_23_976, FPS_25, MediaInfo, ScanType, from_jsonable, to_jsonable
+from bdstyler.models import (
+    FPS_23_976,
+    FPS_25,
+    FieldOrder,
+    FrameRate,
+    MediaInfo,
+    ScanType,
+    from_jsonable,
+    to_jsonable,
+)
 from bdstyler.tasks import BackendUnavailableError
 
 #: Typical ffprobe answer for an MKV made from a Blu-ray (abridged, real fields).
@@ -139,6 +148,111 @@ class TestParse:
         assert audio[1].bit_rate == 3_500_000  # "BPS-eng"
         assert audio[2].profile == "DTS-HD MA"
 
+    @pytest.mark.parametrize(
+        ("fields", "depth", "layout"),
+        [
+            # What ffprobe 6.1 answers for a file of each kind (the fields it gives, as it gives
+            # them: numbers and strings mixed, 0 for what it does not know).
+            ({"codec_name": "pcm_s16le", "sample_fmt": "s16", "bits_per_sample": 16}, 16, None),
+            (
+                {
+                    "codec_name": "pcm_s24le",
+                    "sample_fmt": "s32",
+                    "bits_per_sample": 24,
+                    "bits_per_raw_sample": "24",
+                },
+                24,
+                None,
+            ),
+            (
+                {
+                    "codec_name": "pcm_s32le",
+                    "sample_fmt": "s32",
+                    "bits_per_sample": 32,
+                    "bits_per_raw_sample": "32",
+                },
+                32,
+                None,
+            ),
+            (
+                {
+                    "codec_name": "flac",
+                    "sample_fmt": "s16",
+                    "bits_per_sample": 0,
+                    "bits_per_raw_sample": "16",
+                    "channel_layout": "stereo",
+                },
+                16,
+                "stereo",
+            ),
+            (
+                {
+                    "codec_name": "flac",
+                    "sample_fmt": "s32",
+                    "bits_per_sample": 0,
+                    "bits_per_raw_sample": "24",
+                    "channel_layout": "5.1",
+                },
+                24,
+                "5.1",
+            ),
+            (
+                {
+                    "codec_name": "alac",
+                    "sample_fmt": "s16p",
+                    "bits_per_sample": 0,
+                    "bits_per_raw_sample": "16",
+                    "channel_layout": "stereo",
+                },
+                16,
+                "stereo",
+            ),
+            (
+                {
+                    "codec_name": "truehd",
+                    "sample_fmt": "s32",
+                    "bits_per_sample": 0,
+                    "bits_per_raw_sample": "24",
+                    "channel_layout": "5.1(side)",
+                },
+                24,
+                "5.1(side)",
+            ),
+            (
+                {
+                    "codec_name": "mlp",
+                    "sample_fmt": "s16",
+                    "bits_per_sample": 0,
+                    "bits_per_raw_sample": "16",
+                    "channel_layout": "5.1",
+                },
+                16,
+                "5.1",
+            ),
+            # no depth: a compressed sound has none, a 16-bit format says it by its samples
+            (
+                {"codec_name": "dts", "sample_fmt": "fltp", "channel_layout": "5.1(side)"},
+                None,
+                "5.1(side)",
+            ),
+            ({"codec_name": "ac3", "sample_fmt": "fltp", "bits_per_sample": 0}, None, None),
+            ({"codec_name": "flac", "sample_fmt": "s16p", "bits_per_sample": 0}, 16, None),
+            ({"codec_name": "flac", "sample_fmt": "s32", "bits_per_raw_sample": "N/A"}, None, None),
+            ({"codec_name": "dts", "channel_layout": "unknown"}, None, None),
+            ({"codec_name": "dts", "channel_layout": "N/A"}, None, None),
+        ],
+    )
+    def test_the_depth_and_the_layout_of_a_sound(
+        self, fields: dict[str, Any], depth: int | None, layout: str | None
+    ) -> None:
+        answer = {"streams": [{"index": 1, "codec_type": "audio", "channels": 2, **fields}]}
+        (audio,) = parse_probe(answer, Path("son.mka")).audio
+        assert (audio.bit_depth, audio.channel_layout) == (depth, layout)
+
+    def test_an_analysis_that_says_neither_gives_none_of_them(self) -> None:
+        for audio in parse_probe(MKV, Path("film.mkv")).audio:
+            assert audio.bit_depth is None and audio.channel_layout is None
+
     def test_subtitles_and_chapters(self) -> None:
         info = parse_probe(MKV, Path("film.mkv"))
         assert [(s.index, s.codec, s.language, s.forced) for s in info.subtitles] == [
@@ -181,6 +295,69 @@ class TestParse:
         video = parse_probe(data, Path("x")).video
         assert video is not None
         assert video.scan_type is ScanType.INTERLACED and video.frame_rate == FPS_25
+
+    @pytest.mark.parametrize(
+        ("field_order", "base", "average", "expected"),
+        [
+            # hand-written, not taken from a real PAFF file: ffprobe is said to count the fields
+            # of an interlaced broadcast stream in its base rate (50) and the pictures in the
+            # average (25); a stream that does so is a 25 pictures a second video
+            ("tt", "50/1", "25/1", FPS_25),
+            ("bb", "60000/1001", "30000/1001", FrameRate(30000, 1001)),
+            # a progressive video keeps its base rate, whatever the average says
+            ("progressive", "50/1", "25/1", FrameRate(50)),
+            (None, "50/1", "25/1", FrameRate(50)),
+            # an interlaced one whose average is not half of the base keeps the base rate
+            ("tt", "25/1", "25/1", FPS_25),
+            ("tt", "50/1", "24/1", FrameRate(50)),
+            ("tt", "50/1", "0/0", FrameRate(50)),
+            ("tt", "50/1", "N/A", FrameRate(50)),
+            ("tt", "0/0", "25/1", FPS_25),
+        ],
+    )
+    def test_the_rate_of_an_interlaced_video_counts_its_pictures_not_its_fields(
+        self, field_order: Any, base: str, average: str, expected: FrameRate
+    ) -> None:
+        stream = {
+            "codec_type": "video",
+            "codec_name": "h264",
+            "field_order": field_order,
+            "r_frame_rate": base,
+            "avg_frame_rate": average,
+        }
+        video = parse_probe({"streams": [stream]}, Path("x")).video
+        assert video is not None and video.frame_rate == expected
+
+    @pytest.mark.parametrize(
+        ("field_order", "scan", "first"),
+        [
+            # the field that comes first is the first letter, whichever way the fields are stored
+            # (measured on x264 and MPEG-2 sources: ``idet`` agrees, and a stream that x264 codes
+            # top field first without a flag in each picture is read as ``tb``)
+            ("tt", ScanType.INTERLACED, FieldOrder.TFF),
+            ("tb", ScanType.INTERLACED, FieldOrder.TFF),
+            ("bb", ScanType.INTERLACED, FieldOrder.BFF),
+            ("bt", ScanType.INTERLACED, FieldOrder.BFF),
+            ("progressive", ScanType.PROGRESSIVE, None),
+            ("unknown", ScanType.PROGRESSIVE, None),
+            ("TT", ScanType.PROGRESSIVE, None),
+            ("", ScanType.PROGRESSIVE, None),
+            (None, ScanType.PROGRESSIVE, None),
+            (["tt"], ScanType.PROGRESSIVE, None),  # not a text: no answer, no crash
+        ],
+    )
+    def test_the_order_of_the_fields_is_the_first_letter_of_ffprobes(
+        self, field_order: Any, scan: ScanType, first: FieldOrder | None
+    ) -> None:
+        stream = {"codec_type": "video", "codec_name": "h264", "field_order": field_order}
+        video = parse_probe({"streams": [stream]}, Path("x")).video
+        assert video is not None
+        assert (video.scan_type, video.field_order) == (scan, first)
+
+    def test_a_stream_that_says_nothing_of_its_fields_is_progressive(self) -> None:
+        video = parse_probe({"streams": [{"codec_type": "video"}]}, Path("x")).video
+        assert video is not None
+        assert video.scan_type is ScanType.PROGRESSIVE and video.field_order is None
 
     def test_missing_and_na_fields_do_not_break_the_analysis(self) -> None:
         data = {

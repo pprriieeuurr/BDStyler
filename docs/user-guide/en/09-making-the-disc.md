@@ -34,8 +34,60 @@ These settings are saved with the project.
   * **Fitted to the disc**: BDStyler computes the quality that fills the chosen disc, no more. Useful
     when the videos are long: three hours of video on a BD-25, for example. The checks warn you if the
     quality would become too low for high definition.
+* **Video format**: **1080 (1920 × 1080)**, the format of Blu-ray discs, or **720p (1280 × 720),
+  experimental**. **One player has played a 720p disc in part, at 50 pictures a second only** (the disc started and the movie played; nothing else was checked): 23.976 and 59.94 are **not tried on a player yet**, so keep 1080 for a disc you depend on.
+  On a 720p disc the movies and the menus are 1280 × 720 and progressive, at 23.976, 50 or 59.94 pictures
+  a second; there is no native 1080i (the **Deinterlacing** choice of the title still works), and a video is
+  copied without re-encoding only if it is already 1280 × 720, progressive, at the rate of the disc
+  (experimental too). Choosing the format changes three things **in one step** for **Ctrl+Z**
+  (close the dialog first): the format, the frame rate (to the rate of the same cadence in the new
+  format: 25 becomes 50, 29.97 becomes 59.94, 23.976 stays, and back) and **every menu**, converted to
+  the size of the disc with its items. The status bar says what was done.
+* **Frame rate**: the number of pictures per second of the whole disc. On a 1080 disc, **23.976** (the
+  rate of cinema), **25** or **29.97**; on a 720p disc, **23.976**, **50** or **59.94**. The list
+  follows the video format. Choose the rate of most of your videos: a video at another rate is converted,
+  which repeats or leaves out pictures, and the checks say how many for each title (on a 720p disc, a
+  video at 25 or 29.97 goes at 50 or 59.94, each picture twice). Under the list, BDStyler names the rate
+  that suits your videos when it is not the one chosen (a video at 50 or 60 pictures per second counts as
+  one at 25 or 30), with a button to use it. BDStyler never changes the rate by itself, except when you
+  change the video format of the disc: then it takes the rate of the same cadence. A disc at 25 or 29.97
+  is written as 1080i, **played in part on one player** (the disc started and the movie played; nothing else was checked); keep 23.976 for a disc you depend on unless your
+  videos are at 25 or 30. The choice is one step for **Ctrl+Z** (close the dialog first). A project that
+  holds a rate that BDStyler cannot write on its format (24, for instance, or 25 on a 720p disc) shows it
+  as **not supported** and cannot be compiled until you choose one of the list. See also
+  [the frame rate of the disc](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) and
+  [720p discs](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental).
 * **Subtitles**: the size (**Small**, **Normal**, **Large**) and the color (**White**, **Yellow**) of
   all the subtitles drawn from text. Subtitles copied from a Blu-ray video keep their own look.
+* **AC-3 bit rate**: how much room each sound that BDStyler **converts** to Dolby Digital (AC-3) takes.
+  **Automatic (192 / 448 kb/s)**, the default, writes what BDStyler has always written: 192 kb/s for a
+  stereo track and 448 kb/s for a 5.1 track. The other entries, from **192 kb/s** to **640 kb/s** (the most
+  a Blu-ray allows), set the rate of every converted track. A higher rate keeps more of the sound and takes
+  more room from the picture; a rate above 448 kb/s gains nothing on a stereo track. Only converted tracks
+  follow it: an AC-3 track that is copied as it is keeps its own rate, and the music of the menus stays at
+  192 kb/s. The size gauge follows the choice. It is one step for **Ctrl+Z** (close the dialog first). To
+  keep the original sound of a track instead of converting it, see
+  [the sound of a track](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original)
+  (experimental).
+* **Normalize the volume (EBU R128, -23 LUFS)** (since 1.3.0): when you ticked it, every sound that BDStyler
+  **encodes** is brought to the same level, so that going from one title to another, or from a menu to its
+  movie, does not take a hand to the volume. BDStyler measures each sound first, then raises or lowers it by
+  one fixed amount, never more than what keeps its peaks from clipping (a track that cannot reach the level,
+  or that cannot be measured, says so in the log of the compilation, among its warnings, once the sound is
+  measured: the checks before it cannot know). It is **off by default**: a disc made without it is written exactly as it always
+  was. Three things to know:
+  * **A sound that is kept as it is is never touched**: a DTS or LPCM track kept as the original, or a
+    Dolby Digital track you chose to keep, stays at its own level, and the checks name each of them.
+  * **A Dolby Digital (AC-3) track that would be copied is encoded again**, with a small loss of quality,
+    because a copy cannot be adjusted. The checks name each track, with the rate it is encoded at.
+  * **The compilation takes longer**: each sound is read once more to be measured (about 25 seconds for an
+    hour of stereo, 2.5 minutes for two hours of 5.1).
+
+  The level was **verified by software measurement** (ffmpeg's `ebur128` meter, within about 1 LU of the
+  target) and the result was **not tried on a player yet**: make a rewritable disc or a folder first if you
+  depend on it. The size gauge and the checks follow the choice. It is one step for **Ctrl+Z** (close the
+  dialog first). See also
+  [the volume of the disc](05-videos-and-titles.md#the-volume-of-the-disc).
 * **Draft mode: fast encoding, NOT compliant (for tests)**: converts much faster, but not to the Blu-ray
   rules. Useful to check a project quickly on a computer; **never burn a draft**: BDStyler does not offer
   it for burning.
@@ -44,7 +96,11 @@ You do not have to open this dialog to see what the **Disc** and **Video** setti
 change them: the **size gauge** of the main window shows, as you edit, the most room the disc may take, and
 its menu chooses the disc and the video quality, in the same project settings. It counts every video at
 its highest rate, so it is an upper bound, never a promise, and it turns amber past 90 % of the disc
-([The size gauge](04-the-window.md#the-size-gauge)). It is greyed out while this dialog is open.
+([The size gauge](04-the-window.md#the-size-gauge)). It is greyed out while this dialog is open. The
+gauge also counts the sound at the rate it will have on the disc: choose a higher **AC-3 bit rate**, or
+keep the original sound of a DTS track, and the number rises. The room of a DTS-HD Master Audio track is
+estimated from above (see [the sound of a track](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original)),
+so the gauge may say that a disc does not fit when it would.
 
 ## The checks
 
@@ -66,8 +122,8 @@ The errors you are most likely to meet, and what to do:
 |---|---|
 | A title has no video | fill the slot, or **Titles › Remove the empty slots** |
 | A menu has no button | add a button: a disc menu needs at least one |
-| An item goes beyond the frame of the menu | move it back inside the 1920 × 1080 frame |
-| A menu is 1280 × 720 | set its **Resolution** to 1920 × 1080 |
+| An item goes beyond the frame of the menu | move it back inside the frame of the menu (the size of the disc) |
+| A menu is not the size of the disc | select the menu, then **Convert to the disc format** in the Properties pane (or change the video format in the Compile window, which converts every menu) |
 | A file is missing (video, subtitles, music) | put it back, or choose it again |
 | ffmpeg cannot be found | see [Installing ffmpeg](02-installing.md#installing-ffmpeg) |
 

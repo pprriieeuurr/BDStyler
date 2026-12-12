@@ -62,9 +62,16 @@ para moverlo todo junto.
 
 ### Los movimientos se ven entrecortados en el disco
 
-Un vídeo grabado a 25, 30, 50 o 60 imágenes por segundo se convierte a las 23,976 imágenes por segundo
-del disco, lo que repite o salta imágenes. Las comprobaciones de la ventana **Compilar el disco** lo
-indican para cada título. Consulta [Vídeos y títulos](05-videos-and-titles.md#conviene-saber).
+Un vídeo grabado a 25, 30, 50 o 60 imágenes por segundo se convierte a la velocidad de imagen del disco
+(23,976 salvo que hayas elegido otra), lo que repite o salta imágenes. Las comprobaciones de la ventana
+**Compilar el disco** lo indican para cada título, con cuántas imágenes se pierden. En un disco a 23,976, un
+vídeo a 25 imágenes por segundo pierde una imagen por segundo y uno a 30 pierde seis; un vídeo a 59,94 o
+60 en un disco a 25 pierde imágenes de forma desigual, lo que se nota como un tirón en un barrido. Un
+vídeo a 24 en un disco a 23,976, o a 30 en un disco a 29,97, pierde una imagen cada 40 segundos más o
+menos, algo que nadie ve. Si la mayoría de tus vídeos están a 25 o 30 imágenes por segundo, abre esa
+ventana y elige **Fotogramas** 25 o 29,97 (la ventana sugiere la velocidad que conviene a tus vídeos):
+así se reproducen como se grabaron. Consulta [Crear el disco](09-making-the-disc.md#codificación) y
+[Vídeos y títulos](05-videos-and-titles.md#conviene-saber).
 
 ## Crear el disco
 

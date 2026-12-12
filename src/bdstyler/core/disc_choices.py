@@ -3,7 +3,8 @@ Compile dialog, by the text of the undo steps and by the size gauge of the main 
 desktop, and by the editor of the Android application.
 
 A *setting* is a field of :class:`~bdstyler.models.DiscSettings` that the user picks from a
-short list (the disc, the quality of the video, the size and the color of the subtitles): a
+short list (the disc, the quality of the video, the size and the color of the subtitles, the video
+format, the frame rate, the bit rate of the AC-3 sound): a
 :class:`DiscSetting` holds its field, its title and its ordered :class:`DiscOption` values; an
 option holds the value, its name and, if it has one, the sentence that says what it does. The
 texts are French, marked with :func:`~bdstyler.i18n.tr_noop` here and translated where they
@@ -18,11 +19,27 @@ Adding a setting (a new field of ``DiscSettings`` taken from a short list) is:
 1. one member in :data:`DiscValue`, for the type of its values;
 2. one :class:`DiscSetting` constant here, put in :data:`DISC_SETTINGS` (``affects_size=True``
    if it changes the size: the gauge then offers it and nothing else has to change);
-3. one ``_combo`` call in the Compile dialog, and one list in ``choices()`` of the Android editor.
+3. one ``option_combo`` call in the Compile dialog, and one list in ``choices()`` of the Android
+   editor.
 
 The undo text of its change, ``MainWindow._set_disc_field``, is already the title of the
-setting. A value that is not an enumeration needs an explicit ``key`` (what the dialog and the
-Android editor keep of it) in place of ``value.value``.
+setting. A value that is not an enumeration has its own ``key`` (what the dialog and the Android
+editor keep of it) in place of ``value.value``: that of a frame rate is its fraction.
+
+A field that is on or off (``DiscSettings.normalize_loudness``, since 1.3.0) is not a setting but
+a :class:`DiscToggle`: a box in the dialog, a Yes or No in the information page of the modern
+window, a two-value list in the Android editor, and the title of its undo step, all from the one
+description, in :data:`DISC_TOGGLES`. It stays out of :data:`DISC_SETTINGS`, which holds the
+lists (the tests of the dialog, of the size gauge and of the Android parity walk that table and
+expect an enumeration in each of its entries). Adding a toggle is one :class:`DiscToggle` constant,
+put in :data:`DISC_TOGGLES`, one box in the dialog and one list in ``choices()`` of the Android
+editor; ``MainWindow._set_disc_field`` already finds its undo text with :func:`field_heading`.
+
+:data:`DISC_RATES` is the one list of the frame rates that a 1080 disc can have, read by the dialog,
+by the command line (``--frame-rate``), by the Android editor and by the suggestion of
+:func:`~bdstyler.core.media_import.suggest_disc_frame_rate`; a test pins it to what the disc
+writer and ``bdmvkit`` accept. A 720 disc has its own (:data:`~bdstyler.core.video_format.RATES`,
+:func:`frame_rate_setting` gives the choice of each format).
 
 No Qt here: the Android application imports this module.
 """
@@ -31,23 +48,68 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from bdstyler.bdmv import loudness
 from bdstyler.i18n import tr, tr_noop
-from bdstyler.models import DiscType, SubtitleColor, SubtitleSize, VideoQuality
+from bdstyler.models import (
+    FPS_23_976,
+    FPS_25,
+    FPS_29_97,
+    FPS_50,
+    FPS_59_94,
+    Ac3BitRate,
+    DiscType,
+    FrameRate,
+    SubtitleColor,
+    SubtitleSize,
+    VideoFormat,
+    VideoQuality,
+)
+
+from .video_format import RATES
 
 __all__ = [
+    "AC3_BIT_RATE",
+    "DISC_RATES",
     "DISC_SETTINGS",
+    "DISC_TOGGLES",
     "DISC_TYPE",
+    "FRAME_RATE",
+    "FRAME_RATE_720",
+    "KEY_OFF",
+    "KEY_ON",
+    "NORMALIZE_LOUDNESS",
     "SUBTITLE_COLOR",
     "SUBTITLE_SIZE",
+    "VIDEO_FORMAT",
     "VIDEO_QUALITY",
     "DiscOption",
     "DiscSetting",
+    "DiscToggle",
     "DiscValue",
+    "field_heading",
+    "frame_rate_key",
+    "frame_rate_name",
+    "frame_rate_setting",
     "setting",
+    "toggle",
 ]
 
 #: A value of one of the settings of the disc.
-DiscValue = DiscType | VideoQuality | SubtitleSize | SubtitleColor
+DiscValue = (
+    DiscType | VideoQuality | SubtitleSize | SubtitleColor | FrameRate | VideoFormat | Ac3BitRate
+)
+
+#: The frame rates of a 1080 disc: 1080p at 23.976, 1080i at 25 and 29.97 (the only 1080 formats
+#: that the disc writer and ``bdmvkit`` have). A video at another rate is converted to one of
+#: them.
+DISC_RATES = RATES[VideoFormat.HD_1080]
+
+
+def frame_rate_key(rate: FrameRate) -> str:
+    """The fraction of a frame rate as the lists and the Android editor keep it: ``"24000/1001"``,
+    ``"25/1"`` (what :meth:`FrameRate.parse` reads back).
+    """
+    return f"{rate.numerator}/{rate.denominator}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,8 +125,11 @@ class DiscOption:
 
     @property
     def key(self) -> str:
-        """What the lists keep of the value: the text of the project file."""
-        return self.value.value
+        """What the lists keep of the value: the text of the project file, or for a frame rate
+        its fraction (:func:`frame_rate_key`).
+        """
+        value = self.value
+        return frame_rate_key(value) if isinstance(value, FrameRate) else value.value
 
     @property
     def name(self) -> str:
@@ -100,6 +165,76 @@ class DiscSetting:
             if option.value == value:
                 return option
         raise KeyError(value)
+
+
+#: The two values of a toggle, as the Android editor keeps them.
+KEY_ON = "on"
+KEY_OFF = "off"
+
+
+@dataclass(frozen=True, slots=True)
+class DiscToggle:
+    """A field of the disc settings that is on or off, with its texts: its title (the heading of
+    the information page of the modern window, the text of the undo step of its change), the
+    label of its box in the Compile dialog, and what it does, for the tooltip of the box and the
+    note of the Android editor. The Android editor keeps its value as :data:`KEY_ON` and
+    :data:`KEY_OFF` (its lists hold strings).
+
+    The numbers of the loudness are not written in the texts, but filled in when they are shown
+    (``{target}``, ``{peak}``, from :mod:`bdstyler.bdmv.loudness`): a text cannot say another
+    level than the one the writer reaches.
+    """
+
+    #: The field of ``DiscSettings`` (and the name given to ``MainWindow._set_disc_field``).
+    field: str
+    #: Heading of its row, and text of the undo step of its change (translated when displayed).
+    title: str
+    #: Label of its box (translated when displayed).
+    label: str
+    #: What it does, for the tooltip of its box (translated when displayed).
+    hint: str
+    #: What its two values are called in a list and in a row of the information page.
+    on: str = tr_noop("Oui")
+    off: str = tr_noop("Non")
+
+    @property
+    def heading(self) -> str:
+        """Its title, in the language of the interface."""
+        return tr(self.title)
+
+    @property
+    def name(self) -> str:
+        """The label of its box, in the language of the interface."""
+        return self._filled(self.label)
+
+    @property
+    def tooltip(self) -> str:
+        """What it does, in the language of the interface."""
+        return self._filled(self.hint)
+
+    def value_name(self, value: bool) -> str:
+        """The name of one of its two values, in the language of the interface."""
+        return tr(self.on) if value else tr(self.off)
+
+    @staticmethod
+    def key(value: bool) -> str:
+        """What the Android editor keeps of ``value``."""
+        return KEY_ON if value else KEY_OFF
+
+    @staticmethod
+    def value(key: str) -> bool:
+        """The value that ``key`` stands for; ``ValueError`` if it is neither key."""
+        if key not in (KEY_ON, KEY_OFF):
+            raise ValueError(key)
+        return key == KEY_ON
+
+    def options(self) -> list[tuple[str, str]]:
+        """Its two values for a list: ``(key, name)``, off first (what a disc has by default)."""
+        return [(self.key(value), self.value_name(value)) for value in (False, True)]
+
+    @staticmethod
+    def _filled(text: str) -> str:
+        return tr(text).format(target=loudness.TARGET_I, peak=loudness.TARGET_TP)
 
 
 #: Disc it is burned on: what the size is compared with, and what the fitted video fills.
@@ -141,6 +276,135 @@ VIDEO_QUALITY = DiscSetting(
     ),
     affects_size=True,
 )
+#: Size of the pictures of the disc: of its movies, of its menus and of its subtitles. 720p is
+#: EXPERIMENTAL: the text of its entry says so, and what it cannot do.
+VIDEO_FORMAT = DiscSetting(
+    "video_format",
+    tr_noop("Format vidéo"),
+    (
+        DiscOption(
+            VideoFormat.HD_1080,
+            tr_noop("1080 (1920 × 1080)"),
+            tr_noop(
+                "Le format des disques Blu-ray : 23.976 i/s en 1080p, 25 et 29.97 i/s en 1080i"
+            ),
+        ),
+        DiscOption(
+            VideoFormat.HD_720,
+            tr_noop("720p (1280 × 720), expérimental"),
+            tr_noop(
+                "Expérimental, essayé en partie sur une seule platine, à 50 i/s : films et menus "
+                "en 1280 × 720 progressif, à 23.976, 50 ou 59.94 i/s. Les menus sont convertis, "
+                "une vidéo à 25 ou 29.97 i/s passe à 50 ou 59.94 i/s (chaque image deux fois). Pas "
+                "de 1080i natif ; la copie sans ré-encodage n'accepte qu'une vidéo déjà en "
+                "1280 × 720 progressif au rythme du disque"
+            ),
+        ),
+    ),
+)
+#: Frame rate of a 1080 disc: the one of the menus and of the video that is encoded. Its names
+#: are the rates, said in the unit of the interface (frames per second).
+FRAME_RATE = DiscSetting(
+    "frame_rate",
+    tr_noop("Cadence du disque"),
+    (
+        DiscOption(
+            FPS_23_976,
+            tr_noop("23.976 i/s"),
+            tr_noop("Films et séries : 1080p, la cadence du cinéma"),
+        ),
+        DiscOption(
+            FPS_25,
+            tr_noop("25 i/s"),
+            tr_noop(
+                "Télévision européenne, caméscopes, vidéos à 25 ou 50 i/s : le disque est en "
+                "1080i, essayé en partie sur une platine"
+            ),
+        ),
+        DiscOption(
+            FPS_29_97,
+            tr_noop("29.97 i/s"),
+            tr_noop(
+                "Téléphones et caméras d'Amérique et du Japon, vidéos à 30 ou 60 i/s : le disque "
+                "est en 1080i, essayé en partie sur une platine"
+            ),
+        ),
+    ),
+)
+#: Frame rate of a 720 disc: progressive, and only these three (``bdmvkit`` has no 720p24).
+FRAME_RATE_720 = DiscSetting(
+    "frame_rate",
+    tr_noop("Cadence du disque"),
+    (
+        DiscOption(
+            FPS_23_976,
+            tr_noop("23.976 i/s"),
+            tr_noop("Films et séries : 720p, pas encore essayé sur une platine"),
+        ),
+        DiscOption(
+            FPS_50,
+            tr_noop("50 i/s"),
+            tr_noop(
+                "Caméscopes, télévision européenne, sport, vidéos à 25 ou 50 i/s : le disque est "
+                "en 720p50, essayé en partie sur une platine"
+            ),
+        ),
+        DiscOption(
+            FPS_59_94,
+            tr_noop("59.94 i/s"),
+            tr_noop(
+                "Téléphones, caméras d'Amérique et du Japon, vidéos à 30 ou 60 i/s : le disque "
+                "est en 720p59.94, pas encore essayé sur une platine"
+            ),
+        ),
+    ),
+)
+_AC3_CONVERTED = tr_noop(
+    "Débit demandé à l'encodeur AC-3 pour chaque piste convertie. Une piste AC-3 copiée garde son "
+    "débit ; la musique des menus reste à 192 kb/s"
+)
+_AC3_STEREO_NOTHING = tr_noop(
+    "Pour un 5.1 exigeant : une piste stéréo n'y gagne rien au-delà de 448 kb/s et prend de la "
+    "place pour rien. Ne concerne que les pistes converties ; une piste AC-3 copiée garde son "
+    "débit"
+)
+#: What the encoder is asked for each track that the disc gets by conversion to AC-3: the rates of
+#: the standard, up to the 640 kb/s that a Blu-ray allows. The first, ``AUTO``, is the 192 / 448
+#: kb/s that every disc always had. Not offered by the size gauge (``affects_size`` stays false,
+#: as for the video format and the rate): the gauge computes the size of the disc again after any
+#: change of the project, and so takes this one into account.
+AC3_BIT_RATE = DiscSetting(
+    "ac3_bit_rate",
+    tr_noop("Débit AC-3"),
+    (
+        DiscOption(
+            Ac3BitRate.AUTO,
+            tr_noop("Automatique (192 / 448 kb/s)"),
+            tr_noop(
+                "192 kb/s pour une piste stéréo, 448 kb/s à partir de 6 canaux : ce que BDStyler "
+                "a toujours écrit. Ne concerne que les pistes converties en AC-3 ; une piste "
+                "AC-3 copiée garde son débit, la musique des menus reste à 192 kb/s"
+            ),
+        ),
+        DiscOption(Ac3BitRate.K192, tr_noop("192 kb/s"), _AC3_CONVERTED),
+        DiscOption(Ac3BitRate.K224, tr_noop("224 kb/s"), _AC3_CONVERTED),
+        DiscOption(Ac3BitRate.K256, tr_noop("256 kb/s"), _AC3_CONVERTED),
+        DiscOption(Ac3BitRate.K320, tr_noop("320 kb/s"), _AC3_CONVERTED),
+        DiscOption(Ac3BitRate.K384, tr_noop("384 kb/s"), _AC3_CONVERTED),
+        DiscOption(Ac3BitRate.K448, tr_noop("448 kb/s"), _AC3_CONVERTED),
+        DiscOption(Ac3BitRate.K512, tr_noop("512 kb/s"), _AC3_STEREO_NOTHING),
+        DiscOption(Ac3BitRate.K576, tr_noop("576 kb/s"), _AC3_STEREO_NOTHING),
+        DiscOption(
+            Ac3BitRate.K640,
+            tr_noop("640 kb/s"),
+            tr_noop(
+                "Le maximum d'un AC-3 sur Blu-ray, pour un 5.1 exigeant : une piste stéréo n'y "
+                "gagne rien au-delà de 448 kb/s et prend de la place pour rien. Ne concerne que "
+                "les pistes converties ; une piste AC-3 copiée garde son débit"
+            ),
+        ),
+    ),
+)
 SUBTITLE_SIZE = DiscSetting(
     "subtitle_size",
     tr_noop("Taille des sous-titres"),
@@ -159,8 +423,41 @@ SUBTITLE_COLOR = DiscSetting(
     ),
 )
 
-#: Every setting, in the order of the Compile dialog.
-DISC_SETTINGS = (DISC_TYPE, VIDEO_QUALITY, SUBTITLE_SIZE, SUBTITLE_COLOR)
+#: Every sound that BDStyler encodes brought to the same level (since 1.3.0): a box of the Compile
+#: dialog. Its text says what it does to the sounds that are copied or kept, that the level is
+#: measured by the software and that no player has been tried, the three things that the user
+#: cannot see from the box.
+NORMALIZE_LOUDNESS = DiscToggle(
+    "normalize_loudness",
+    tr_noop("Normalisation du volume"),
+    tr_noop("Normaliser le volume (EBU R128, {target:g} LUFS)"),
+    tr_noop(
+        "Amène au même niveau, {target:g} LUFS (EBU R128), chaque son que BDStyler encode (l'AC-3 "
+        "des films, la musique des menus), avec des crêtes sous {peak:g} dBTP : le son est d'abord "
+        "mesuré en entier, puis écrit avec un gain constant, sans toucher à sa dynamique. Une "
+        "piste AC-3 qui serait copiée est ré-encodée, avec une petite perte ; un son dont vous "
+        "gardez l'original (DTS, LPCM, AC-3 gardé) n'est jamais touché, et le disque n'est alors "
+        "pas uniforme pour lui. La compilation est plus longue. Niveau vérifié par une mesure "
+        "logicielle (ebur128, environ 1 LU), jamais essayé sur une platine : ce qu'on entend "
+        "dépend du mixage stéréo, du contrôle de dynamique et du volume de la platine."
+    ),
+)
+
+#: Every setting of the disc. The video format comes before the frame rate: it decides which rates
+#: the disc can have, and choosing it moves the rate (and the menus) in the same step.
+DISC_SETTINGS = (
+    DISC_TYPE,
+    VIDEO_QUALITY,
+    SUBTITLE_SIZE,
+    SUBTITLE_COLOR,
+    VIDEO_FORMAT,
+    FRAME_RATE,
+    AC3_BIT_RATE,
+)
+
+
+#: Every field of the disc that is on or off.
+DISC_TOGGLES = (NORMALIZE_LOUDNESS,)
 
 
 def setting(field: str) -> DiscSetting:
@@ -169,3 +466,38 @@ def setting(field: str) -> DiscSetting:
         if each.field == field:
             return each
     raise KeyError(field)
+
+
+def toggle(field: str) -> DiscToggle:
+    """The toggle of the field ``field`` of the disc settings; ``KeyError`` if it has none."""
+    for each in DISC_TOGGLES:
+        if each.field == field:
+            return each
+    raise KeyError(field)
+
+
+def field_heading(field: str) -> str:
+    """The title of a field of the disc that the user chooses, a setting or a toggle, in the
+    language of the interface: the text of the undo step of its change. ``KeyError`` if the
+    field is neither.
+    """
+    try:
+        return setting(field).heading
+    except KeyError:
+        return toggle(field).heading
+
+
+def frame_rate_setting(video_format: VideoFormat) -> DiscSetting:
+    """The choice of the frame rate of a disc of ``video_format``: the rates that it can have."""
+    return FRAME_RATE_720 if video_format is VideoFormat.HD_720 else FRAME_RATE
+
+
+def frame_rate_name(rate: FrameRate) -> str:
+    """A frame rate as the lists say it, in the language of the interface ("25 i/s"); one that
+    a disc cannot have (24, 30...) is said with the same unit, as it is, which is how the list of
+    a 720 disc says 50 and 59.94 (its options are named alike).
+    """
+    for option in FRAME_RATE.options:
+        if option.value == rate:
+            return option.name
+    return tr("{rate} i/s").format(rate=rate.label)

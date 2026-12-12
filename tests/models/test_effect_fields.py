@@ -36,7 +36,7 @@ SHADOW_DEFAULTS = {
     "shadow_dy": 4,
     "shadow_blur": 6,
 }
-#: What schema 5 adds to each kind of element, with the value that draws nothing new.
+#: What schema 6 adds to each kind of element, with the value that draws nothing new.
 DEFAULTS: dict[type, dict[str, Any]] = {
     TextElement: {"outline_color": "#000000FF", "outline_width": 0, **SHADOW_DEFAULTS},
     ImageElement: {"opacity": 100},

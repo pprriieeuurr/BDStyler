@@ -23,9 +23,16 @@ Cliquez sur une partie vide du menu (ou appuyez sur **Échap**) : le volet **Pro
 lui-même.
 
 * **Nom** : le nom du menu dans BDStyler. Le spectateur ne le voit pas.
-* **Résolution** : **1920 × 1080**, la taille de tout menu Blu-ray que grave BDStyler. Un projet fait
-  avec une ancienne version de BDStyler peut avoir des menus en 1280 × 720 : ils s'ouvrent, mais ne
-  peuvent pas être gravés. Choisissez 1920 × 1080 pour eux, puis réarrangez leurs éléments.
+* **Résolution** : la taille du menu, qui est **la taille du disque** : 1920 × 1080 sur un disque normal,
+  1280 × 720 sur un **disque 720p** (un format expérimental, lu en partie sur un seul lecteur à 50 images par seconde seulement : voir
+  [Fabriquer le disque](09-making-the-disc.md)). Elle est affichée, non choisie. Un menu d'une autre
+  taille (un projet fait pour un autre disque, ou avec une ancienne version de BDStyler) le dit en rouge
+  sous la taille, et ne peut pas être gravé tant qu'il n'est pas converti : cliquez sur **Convertir au
+  format du disque**. Le menu prend la taille du disque, et ses éléments, leur texte, leurs bordures, les
+  contours et les ombres de leurs effets, et vos repères sont déplacés et redimensionnés dans la même
+  proportion, en une seule étape pour **Ctrl+Z**. Un menu de 1280 × 720 converti en 1920 × 1080 puis
+  ramené en 1280 × 720 peut se retrouver à un pixel près par endroits ; **Ctrl+Z** est le retour exact.
+  Changer le format vidéo du disque convertit tous ses menus d'un coup.
 * **Bouton par défaut** : le bouton en surbrillance quand le menu apparaît ; **(premier bouton)** veut
   dire le premier bouton du menu.
 * **Fond** et **Musique** : voir ci-dessous.
@@ -88,9 +95,11 @@ sont à droite.
 
 ### Positions exactes
 
-Le groupe **Géométrie** des propriétés donne la position (**X**, **Y** : le coin supérieur gauche, en
-pixels, depuis le coin supérieur gauche du menu) et la taille (**Largeur**, **Hauteur**) de l'élément.
-Tapez les nombres pour une mise en page exacte. Le menu mesure 1920 × 1080 pixels.
+Le premier groupe des propriétés, qui porte le nom de la sorte d'élément (**Texte**, **Image**,
+**Forme** ou **Bouton**), donne la position (**X**, **Y** : le coin supérieur gauche, en pixels, depuis
+le coin supérieur gauche du menu) et la taille (**Largeur**, **Hauteur**) de l'élément. Tapez les
+nombres pour une mise en page exacte. Le menu mesure 1920 × 1080 pixels (1280 × 720 sur un disque 720p :
+la taille du menu est celle du disque).
 
 ### Visible et verrouillé
 
@@ -337,7 +346,7 @@ police en montre une autre.
 
 ## Les formes
 
-* **Forme** : l'une des quinze formes.
+* **Type** : l'une des quinze formes.
 * **Rotation** : n'importe quel angle de 0 à 359 degrés, dans le sens des aiguilles d'une montre, pour
   pointer une flèche dans un autre sens ou pencher une étoile. Voir [Tourner une
   forme](#tourner-une-forme).
@@ -353,16 +362,18 @@ police en montre une autre.
 
 ### Tourner une forme
 
-Une forme tourne autour du centre de sa boîte, le rectangle que donne **Géométrie**. La boîte, elle, ne
-tourne pas : une forme tournée peut donc en dépasser ; ce qui dépasse du menu est coupé sur le disque,
-même si l'éditeur le montre autour du menu. Le cadre et les poignées de la sélection tournent avec la
-forme : faites glisser une poignée pour redimensionner la forme le long de ses propres côtés.
+Une forme tourne autour du centre de sa boîte, le rectangle que donnent **X**, **Y**, **Largeur** et
+**Hauteur**. La boîte, elle, ne tourne pas : une forme tournée peut donc en dépasser ; ce qui dépasse du
+menu est coupé sur le disque, même si l'éditeur le montre autour du menu. Le cadre et les poignées de la
+sélection tournent avec la forme : faites glisser une poignée pour redimensionner la forme le long de ses
+propres côtés.
 
 Un **quart de tour** (90 ou 270 degrés) est traité par la boîte que la forme remplit alors, une boîte
-large devenue haute : c'est cette boîte que **Géométrie** montre alors, qui reste dans le menu (contre son
-bord du haut ou de gauche quand elle est plus grande que lui), qui s'accroche, et sur laquelle les
-commandes d'**Aligner** se règlent. À tout autre angle, tout cela se règle sur la boîte de la forme avant
-qu'elle tourne, et un redimensionnement n'est pas attiré par les lignes du menu.
+large devenue haute : c'est cette boîte que **X**, **Y**, **Largeur** et **Hauteur** montrent alors, qui
+reste dans le menu (contre son bord du haut ou de gauche quand elle est plus grande que lui), qui
+s'accroche, et sur laquelle les commandes d'**Aligner** se règlent. À tout autre angle, tout cela se
+règle sur la boîte de la forme avant qu'elle tourne, et un redimensionnement n'est pas attiré par les
+lignes du menu.
 
 À un tel angle, une forme longue ne peut pas toujours être amenée contre un bord du menu : un rectangle
 long et fin tourné de 80 degrés s'arrête bien avant les bords gauche et droit, car la boîte qui reste dans
@@ -371,7 +382,7 @@ certaines poignées n'agrandissent pas la forme, même du côté opposé à ce b
 du bord. Changer l'angle ne déplace jamais une forme : si elle dépasse alors du menu, elle y est coupée,
 et le disque peut toujours être fabriqué.
 
-Les rectangles et les ellipses tournent comme les autres formes. Dans un projet fait avec BDStyler 1.2 ou
+Les rectangles et les ellipses tournent comme les autres formes. Dans un projet fait avec BDStyler 1.3 ou
 une version antérieure, les formes ont l'allure qu'elles avaient : celle qui était tournée d'un quart de
 tour est à la même place, et un rectangle ou une ellipse, qui ne tournait pas alors, a sa rotation remise
 à 0.

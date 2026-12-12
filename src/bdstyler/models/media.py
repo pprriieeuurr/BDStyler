@@ -14,7 +14,7 @@ from pathlib import Path
 
 from bdstyler.i18n import tr
 
-from .enums import ScanType
+from .enums import FieldOrder, ScanType
 
 #: ISO 639-2 codes in their "terminological" form → "bibliographic", the one of the discs: two
 #: codes for one language (:mod:`bdstyler.core.languages` brings what it reads to the second).
@@ -23,6 +23,12 @@ TERMINOLOGIC_LANGUAGES = {
     "ron": "rum", "slk": "slo", "eus": "baq", "fas": "per", "isl": "ice", "msa": "may",
     "hye": "arm", "kat": "geo", "mkd": "mac", "sqi": "alb", "cym": "wel", "bod": "tib",
 }  # fmt: skip
+
+
+#: The slowest and the fastest frame rate (pictures a second) that is a rate at all: a still
+#: picture gives 1 and a time base 90000; what lies outside has no float to divide by.
+MIN_RATE = 0.001
+MAX_RATE = 1_000_000.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +45,12 @@ class FrameRate:
         if divisor > 1:  # canonical form: 48000/2002 == 24000/1001
             object.__setattr__(self, "numerator", self.numerator // divisor)
             object.__setattr__(self, "denominator", self.denominator // divisor)
+        try:
+            plausible = MIN_RATE <= self.value <= MAX_RATE
+        except OverflowError:  # a numerator that no float holds
+            plausible = False
+        if not plausible:  # what no float divides by, or rounds to a whole number of pictures
+            raise ValueError(tr("FrameRate : la cadence doit être entre 0.001 et 1000000 i/s"))
 
     @property
     def value(self) -> float:
@@ -58,7 +70,10 @@ class FrameRate:
             raise ValueError(tr("Cadence invalide : {text!r}").format(text=text)) from exc
         if fraction <= 0:
             raise ValueError(tr("Cadence invalide : {text!r}").format(text=text))
-        return cls(fraction.numerator, fraction.denominator).snapped()
+        try:
+            return cls(fraction.numerator, fraction.denominator).snapped()
+        except (OverflowError, ValueError) as exc:  # "1e400", "1e-400": no float holds it
+            raise ValueError(tr("Cadence invalide : {text!r}").format(text=text)) from exc
 
     def snapped(self, tolerance: float = 0.01) -> FrameRate:
         """Closest standard frame rate within ``tolerance`` fps, otherwise ``self``."""
@@ -102,7 +117,17 @@ class VideoStreamInfo:
     width: int = 0
     height: int = 0
     frame_rate: FrameRate | None = None
+    #: The pictures a second that the stream has on average, as the file counts them (ffprobe's
+    #: ``avg_frame_rate``) or, above 40 a second, as the times of its first packets say (the
+    #: lower of the two). It equals ``frame_rate`` when the pictures come at regular times and
+    #: is far below it for a variable-rate video (a screen recording, a phone video): ``frame_rate``
+    #: is then the finest grid of their times (60, 600, 2000), not a rate at which pictures come.
+    #: ``None``: unknown (the file does not say, or it was analysed before this was kept).
+    average_frame_rate: FrameRate | None = None
     scan_type: ScanType = ScanType.PROGRESSIVE
+    #: Which field comes first, for an interlaced stream whose file says so (ffprobe's
+    #: ``field_order``); ``None``: progressive, not told, or analysed before it was kept.
+    field_order: FieldOrder | None = None
     bit_rate: int | None = None  # bits/s
     pixel_format: str | None = None
     display_aspect_ratio: str | None = None  # "16:9"
@@ -122,6 +147,13 @@ class AudioStreamInfo:
     title: str = ""
     #: Codec variant according to ffprobe: "DTS-HD MA", "DTS-HD HRA", "DTS", "LC" (AAC)…
     profile: str | None = None
+    #: Bits of a sample of the original sound (16, 24…), when the file says it: what keeping a
+    #: lossless track as LPCM needs. ``None``: not said, or the analysis predates it (schema 5,
+    #: optional: analyze the file again).
+    bit_depth: int | None = None
+    #: Name that ffprobe gives the arrangement of the channels ("stereo", "5.1(side)", "7.1"…);
+    #: ``None``: it says none ("unknown"), or the analysis predates it.
+    channel_layout: str | None = None
 
     def __post_init__(self) -> None:
         # The analysis never gives less (encoders/ffprobe.py); a project file could.

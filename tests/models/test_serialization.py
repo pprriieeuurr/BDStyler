@@ -4,16 +4,24 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from bdstyler.models import (
+    FPS_25,
     Button,
+    Deinterlace,
     ElementKind,
+    FieldOrder,
+    FrameRate,
+    MediaInfo,
     Project,
+    ScanType,
     SerializationError,
     TextElement,
+    VideoStreamInfo,
     from_jsonable,
     to_jsonable,
 )
@@ -61,6 +69,78 @@ def test_unknown_fields_are_ignored_and_missing_fields_default(sample_project: P
     text = loaded.menus[0].elements[1]
     assert isinstance(text, TextElement)
     assert text.align == TextElement().align
+
+
+@pytest.mark.parametrize("mode", list(Deinterlace))
+def test_the_deinterlacing_of_a_title_is_written_by_value_and_read_back(
+    sample_project: Project, mode: Deinterlace
+) -> None:
+    sample_project.titles[0].deinterlace = mode
+    data = to_jsonable(sample_project)
+    assert data["titles"][0]["deinterlace"] == mode.value
+    assert data["titles"][1]["deinterlace"] == "auto"  # the other title kept the default
+    loaded = roundtrip(sample_project)
+    assert loaded.titles[0].deinterlace is mode
+    assert loaded.titles[1].deinterlace is Deinterlace.AUTO
+
+
+def test_a_title_without_the_deinterlacing_is_automatic(sample_project: Project) -> None:
+    """What a file of schema 4 holds: no key, and the analysis alone decides, as it did."""
+    data = to_jsonable(sample_project)
+    for title in data["titles"]:
+        del title["deinterlace"]
+    loaded: Project = from_jsonable(Project, data)
+    assert [title.deinterlace for title in loaded.titles] == [Deinterlace.AUTO] * 2
+    assert loaded == sample_project
+
+
+def test_an_unknown_deinterlacing_is_refused_where_it_is(sample_project: Project) -> None:
+    data = to_jsonable(sample_project)
+    data["titles"][1]["deinterlace"] = "yadif"
+    with pytest.raises(SerializationError, match="'yadif'") as refused:
+        from_jsonable(Project, data)
+    assert refused.value.path == "titles[1].deinterlace"
+    assert "'auto', 'off', 'on', 'fields'" in str(refused.value)
+
+
+def with_video(project: Project, order: FieldOrder | None) -> None:
+    """Gives the first title the analysis of an interlaced video whose fields come ``order``."""
+    video = VideoStreamInfo(scan_type=ScanType.INTERLACED, field_order=order)
+    project.titles[0].media = MediaInfo(path=Path("film.mkv"), video=video)
+
+
+@pytest.mark.parametrize("order", [FieldOrder.TFF, FieldOrder.BFF, None])
+def test_the_order_of_the_fields_of_a_video_is_written_by_value_and_read_back(
+    sample_project: Project, order: FieldOrder | None
+) -> None:
+    with_video(sample_project, order)
+    written = to_jsonable(sample_project)["titles"][0]["media"]["video"]
+    assert written["field_order"] == (order.value if order is not None else None)
+    loaded = roundtrip(sample_project).titles[0].media
+    assert loaded is not None and loaded.video is not None
+    assert loaded.video.field_order is order
+
+
+def test_an_analysis_kept_before_the_order_of_the_fields_loads_without_it(
+    sample_project: Project,
+) -> None:
+    """What a file saved by release 1.1 holds: an interlaced video with no order."""
+    with_video(sample_project, FieldOrder.BFF)
+    data = to_jsonable(sample_project)
+    del data["titles"][0]["media"]["video"]["field_order"]
+    loaded: Project = from_jsonable(Project, data)
+    old = loaded.titles[0].media
+    assert old is not None and old.video is not None
+    assert old.video.scan_type is ScanType.INTERLACED and old.video.field_order is None
+
+
+def test_an_unknown_order_of_the_fields_is_refused_where_it_is(sample_project: Project) -> None:
+    with_video(sample_project, FieldOrder.TFF)
+    data = to_jsonable(sample_project)
+    data["titles"][0]["media"]["video"]["field_order"] = "tb"
+    with pytest.raises(SerializationError) as refused:
+        from_jsonable(Project, data)
+    assert refused.value.path == "titles[0].media.video.field_order"
 
 
 def _mutated(sample_project: Project, mutate: Any) -> dict[str, Any]:
@@ -263,3 +343,50 @@ def test_tuple_errors_name_the_faulty_item() -> None:
 def test_heterogeneous_tuples_are_a_programming_error() -> None:
     with pytest.raises(TypeError, match="Unsupported annotation"):
         from_jsonable(tuple[int, str], [1, "a"])
+
+
+def with_average(project: Project, average: FrameRate | None) -> None:
+    video = VideoStreamInfo(frame_rate=FrameRate(600), average_frame_rate=average)
+    project.titles[0].media = MediaInfo(path=Path("film.mp4"), video=video)
+
+
+@pytest.mark.parametrize("average", [FrameRate(271800, 7199), FrameRate(30), None])
+def test_the_average_rate_of_a_video_is_written_and_read_back(
+    sample_project: Project, average: FrameRate | None
+) -> None:
+    with_average(sample_project, average)
+    written = to_jsonable(sample_project)["titles"][0]["media"]["video"]
+    assert written["frame_rate"] == {"numerator": 600, "denominator": 1}
+    assert written["average_frame_rate"] == (
+        None
+        if average is None
+        else {"numerator": average.numerator, "denominator": average.denominator}
+    )
+    loaded = roundtrip(sample_project).titles[0].media
+    assert loaded is not None and loaded.video is not None
+    assert loaded.video.average_frame_rate == average
+
+
+def test_an_analysis_kept_before_the_average_rate_loads_without_it(sample_project: Project) -> None:
+    """What a file saved by release 1.1 holds: a rate, and no average (schema 5 adds it)."""
+    with_average(sample_project, FrameRate(30))
+    data = to_jsonable(sample_project)
+    del data["titles"][0]["media"]["video"]["average_frame_rate"]
+    loaded: Project = from_jsonable(Project, data)
+    old = loaded.titles[0].media
+    assert old is not None and old.video is not None
+    assert old.video.frame_rate == FrameRate(600) and old.video.average_frame_rate is None
+
+
+@pytest.mark.parametrize(
+    ("numerator", "denominator"), [(1, 2**53), (1, 10**6), (2**53, 1), (10**7, 1)]
+)
+def test_a_rate_that_is_none_is_refused_where_it_is(
+    sample_project: Project, numerator: int, denominator: int
+) -> None:
+    sample_project.disc.frame_rate = FPS_25
+    data = to_jsonable(sample_project)
+    data["disc"]["frame_rate"] = {"numerator": numerator, "denominator": denominator}
+    with pytest.raises(SerializationError, match=r"entre 0\.001 et 1000000") as refused:
+        from_jsonable(Project, data)
+    assert refused.value.path == "disc.frame_rate"

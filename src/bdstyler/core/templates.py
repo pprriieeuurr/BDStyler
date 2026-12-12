@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.palette import color_uses, coloring_of_variants
+from bdstyler.core.video_format import apply_video_format
 from bdstyler.i18n import tr, tr_noop, trc
 from bdstyler.models import (
     TRANSPARENT,
@@ -41,6 +42,7 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
     Title,
+    VideoFormat,
 )
 
 __all__ = [
@@ -105,20 +107,25 @@ class Template:
         """Its looks, the usual one first; none for the empty project."""
         return [Variant(look.key, tr(look.name)) for look in self.looks]
 
-    def build(self, variant: str | None = None) -> Project:
+    def build(self, variant: str | None = None, video_format: VideoFormat | None = None) -> Project:
         """A new project with the colors of ``variant`` (the usual ones by default), and how
         they follow the other variants (:attr:`~bdstyler.models.project.Project.coloring`);
-        ``KeyError`` if the template has no such variant.
+        ``KeyError`` if the template has no such variant. ``video_format``: the format of the
+        disc (1080 by default): the menus are drawn in 1080 coordinates and taken to 1280 × 720
+        for a 720 disc (:mod:`bdstyler.core.menu_scaling`).
         """
         keys = [look.key for look in self.looks]
         if variant is not None and variant not in keys:
             raise KeyError(variant)
         if not self.looks:
-            return self.builder()
-        chosen = 0 if variant is None else keys.index(variant)
-        builds = [self.builder(look.theme) for look in self.looks]
-        project = builds[chosen]
-        project.coloring = coloring_of_variants(self.key, keys, builds, chosen)
+            project = self.builder()
+        else:
+            chosen = 0 if variant is None else keys.index(variant)
+            builds = [self.builder(look.theme) for look in self.looks]
+            project = builds[chosen]
+            project.coloring = coloring_of_variants(self.key, keys, builds, chosen)
+        if video_format is not None:
+            apply_video_format(project, video_format)
         return project
 
 
@@ -1386,11 +1393,14 @@ def get_template(key: str) -> Template:
     raise KeyError(key)
 
 
-def build_template(key: str, variant: str | None = None) -> Project:
+def build_template(
+    key: str, variant: str | None = None, video_format: VideoFormat | None = None
+) -> Project:
     """New project made from the template ``key``, in the colors of ``variant`` (the usual ones
-    by default); ``KeyError`` if the template or the variant does not exist.
+    by default) and for a disc of ``video_format`` (1080 by default); ``KeyError`` if the
+    template or the variant does not exist.
     """
-    return get_template(key).build(variant)
+    return get_template(key).build(variant, video_format)
 
 
 def infer_coloring(project: Project) -> Coloring | None:

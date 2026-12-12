@@ -21,9 +21,15 @@ extras… Buttons lead from one to the other.
 Click an empty part of the menu (or press **Esc**): the **Properties** pane shows the menu itself.
 
 * **Name**: the name of the menu in BDStyler. The viewer does not see it.
-* **Resolution**: **1920 × 1080**, the size of every Blu-ray menu that BDStyler burns. A project made
-  with an old version of BDStyler may have 1280 × 720 menus: they open, but cannot be burned. Choose
-  1920 × 1080 for them, then rearrange their items.
+* **Resolution**: the size of the menu, which is **the size of the disc**: 1920 × 1080 on a normal disc,
+  1280 × 720 on a **720p disc** (an experimental format, played in part on one player at 50 pictures a second only: see
+  [Making the disc](09-making-the-disc.md)). It is shown, not chosen. A menu of the other size (a
+  project made for another disc, or with an old version of BDStyler) says so in red under the size,
+  and cannot be burned until it is converted: press **Convert to the disc format**. The menu takes the
+  size of the disc, and its items, their text, their borders, the outlines and the shadows of their
+  effects, and your guides are moved and resized in the same proportion, in one step for **Ctrl+Z**. A
+  1280 × 720 menu converted to 1920 × 1080 and back can end up a pixel off here and there; **Ctrl+Z** is
+  the exact way back. Changing the video format of the disc converts all its menus at once.
 * **Default button**: the button highlighted when the menu appears; **(first button)** means the first
   button of the menu.
 * **Background** and **Music**: see below.
@@ -86,9 +92,11 @@ the right.
 
 ### Exact positions
 
-The **Geometry** group of the properties gives the position (**X**, **Y**: the top left corner, in
-pixels, from the top left corner of the menu) and the size (**Width**, **Height**) of the item. Type the
-numbers for an exact layout. The menu measures 1920 × 1080 pixels.
+The first group of the properties, named after the kind of item (**Text**, **Image**, **Shape** or
+**Button**), gives the position (**X**, **Y**: the top left corner, in pixels, from the top left corner
+of the menu) and the size (**Width**, **Height**) of the item. Type the numbers for an exact layout. The
+menu measures 1920 × 1080 pixels (1280 × 720 on a 720p disc: the size of the menu is the size of the
+disc).
 
 ### Visible and locked
 
@@ -310,7 +318,7 @@ player needs no font; but a project opened on another computer that lacks the fo
 
 ## Shapes
 
-* **Shape**: one of the fifteen shapes.
+* **Type**: one of the fifteen shapes.
 * **Rotation**: any angle from 0 to 359 degrees, clockwise, to point an arrow another way or to tilt a
   star. See [Turning a shape](#turning-a-shape).
 * **Fill**: the color inside, with its opacity: a half-transparent dark rectangle behind a text makes it
@@ -325,16 +333,16 @@ player needs no font; but a project opened on another computer that lacks the fo
 
 ### Turning a shape
 
-A shape turns about the centre of its box, the rectangle that **Geometry** gives. The box itself does not
-turn, so a turned shape may go beyond it; what goes beyond the menu is cut off on the disc, though the
-editor shows it around the menu. The frame and the handles of the selection turn with the shape: drag a
-handle to resize the shape along its own sides.
+A shape turns about the centre of its box, the rectangle that **X**, **Y**, **Width** and **Height**
+give. The box itself does not turn, so a turned shape may go beyond it; what goes beyond the menu is cut
+off on the disc, though the editor shows it around the menu. The frame and the handles of the selection
+turn with the shape: drag a handle to resize the shape along its own sides.
 
 A **quarter turn** (90 or 270 degrees) is handled by the box that the shape then fills, a wide box turned
-into a tall one: that box is the one that **Geometry** then shows, that stays inside the menu (against its
-top or left edge when it is larger than the menu), that snaps, and that the commands of **Align** go by.
-At any other angle these go by the box of the shape before it turns, and a resize is not attracted by the
-lines of the menu.
+into a tall one: that box is the one that **X**, **Y**, **Width** and **Height** then show, that stays
+inside the menu (against its top or left edge when it is larger than the menu), that snaps, and that the
+commands of **Align** go by. At any other angle these go by the box of the shape before it turns, and a
+resize is not attracted by the lines of the menu.
 
 At such an angle a long shape cannot always be brought against an edge of the menu: a long, thin rectangle
 turned by 80 degrees stops well short of the left and right sides, because the box that stays inside the
@@ -343,7 +351,7 @@ handles do not enlarge the shape, even on the side away from that edge: move the
 first. Changing the angle never moves a shape: if it then goes beyond the menu, it is cut off there, and
 the disc can still be made.
 
-Rectangles and ellipses turn like the other shapes. In a project made with BDStyler 1.2 or earlier, the
+Rectangles and ellipses turn like the other shapes. In a project made with BDStyler 1.3 or earlier, the
 shapes look as they did: one that was turned by a quarter is in the same place, and a rectangle or an
 ellipse, which did not turn then, has its rotation back at 0.
 

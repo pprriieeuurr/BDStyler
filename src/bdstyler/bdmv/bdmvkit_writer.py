@@ -1,8 +1,9 @@
 """BDMV folder writer based on the optional ``bdmvkit`` library.
 
 ``bdmvkit`` (LGPL-3.0-or-later, pure Python, no dependency) is young and its API is declared
-experimental: this module is the **only** place that knows it, and it imports it *on demand*
-(the rest of the application runs without it). The results of the spike that validated this
+experimental: this module (and :mod:`bdstyler.bdmv.disc_720`, for what a 720 disc needs that
+``bdmvkit`` hides) is the **only** place that knows it, and it imports it *on demand* (the rest
+of the application runs without it). The results of the spike that validated this
 choice, its limits and the hardware risks are in docs/SPIKE_BDMVKIT.md.
 
 Steps of :meth:`BdmvkitWriter.write`:
@@ -23,9 +24,11 @@ PIDs, from the functions of ``bdmvkit.encode``; a test checks this on the pinned
 and :func:`~bdstyler.encoders.ffmpeg.run_ffmpeg` runs it: real progress for each movie and
 immediate stop of ffmpeg on cancellation. Intended differences: the streams are designated
 by their absolute index (``0:2``, the one from the analysis) and not by their rank (``0:a:1``),
-which rules out cover images; and a picture whose pixels are not square (a copy of a DVD, HDV)
-is first given the shape it is shown with (:data:`_SQUARE_PIXELS`), which ``fit_filter`` alone
-does not do: it fits the pixels it counts, then declares them square.
+which rules out cover images; the filters that the plan asks for before the fit filter, the
+deinterlacer of an interlaced source (:mod:`bdstyler.bdmv.video_chain`); and a picture whose
+pixels are not square (a copy of a DVD, HDV), first given the shape it is shown with
+(:data:`_SQUARE_PIXELS`), which ``fit_filter`` alone does not do: it fits the pixels it counts,
+then declares them square.
 
 Encoding of the movies (``DiscPlan.video_quality``): the standard one is bdmvkit's, at constant
 quality (CRF 19); "high" lowers the CRF to 17 and changes nothing else (preset, x264 Blu-ray
@@ -39,7 +42,8 @@ Copy of the video (``TitlePlan.copy_video``, **experimental**): the clip is made
 command, the picture copied as it is (``-c:v copy``) instead of fitted and encoded, its sound and
 its subtitles as for an encoding. The clip made, :func:`~bdstyler.bdmv.video_copy.scan_video`
 reads its video stream: if :func:`~bdstyler.bdmv.video_copy.copy_problems` finds what keeps it
-off the disc, or if two chapters would fall on the same IDR picture
+off the disc, judged by the row of :mod:`bdstyler.bdmv.copy_rules` that is the format and the
+rate of the disc, or if two chapters would fall on the same IDR picture
 (:func:`~bdstyler.bdmv.video_copy.align_chapters`), the clip is deleted and the video encoded
 after all, with a warning. The copies are made first: "fit to disc" then shares among the movies
 to encode what the copies leave, as measured. A draft copies too (a copy is quicker than any
@@ -73,10 +77,20 @@ in step 3, without progress: about a quarter of its length on the development ma
 5 minutes), which the message of that step announces.
 
 Writing the folder (step 3: encoding the menus, reading the clips) remains a blocking call of
-``bdmvkit``: a cancellation requested during this step takes effect at its end.
+``bdmvkit`` for a 1080 disc: a cancellation requested during this step takes effect at its end.
 
-Known limits of ``bdmvkit`` 0.8.0, reported by :meth:`BdmvkitWriter.unsupported`: 1080 disc
-only (frame rates 23.976, 25 and 29.97; 1920×1080 menus).
+A 720 disc (``DiscPlan.video_format``, **experimental**, never tried on a player): ``bdmvkit``
+0.8.0 writes it only below its ``Disc`` façade, which is 1080 only. This module fills the façade
+as it does for any disc (the movies come from :func:`_clip_command`, which fits and codes them
+for 1280×720), and :mod:`bdstyler.bdmv.disc_720` — the other module that knows ``bdmvkit``, and
+the only one that knows its 720 side — writes the folder from there: the menus (cancelable, with
+progress, unlike the façade) and the files. Everything else, the hooks and the correction of the
+arrival times included, is what a 1080 disc goes through.
+
+Known limits of ``bdmvkit`` 0.8.0, reported by :meth:`BdmvkitWriter.unsupported`: a 1080 disc has
+the frame rates 23.976, 25 and 29.97 and 1920×1080 menus; a 720 disc has 23.976, 50 and 59.94 and
+1280×720 menus, no pop-up menu and no video background (it copies a 1280×720 video as a 1080 disc
+copies its own formats, :mod:`bdstyler.bdmv.copy_rules`).
 """
 
 from __future__ import annotations
@@ -87,13 +101,22 @@ import shutil
 import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 
+from bdstyler.bdmv import disc_720
 from bdstyler.bdmv.ats import AtsError, rewrite_ats
+from bdstyler.bdmv.audio_chain import (
+    AC3_STEREO_BPS,
+    audio_bps,
+    changed_sound,
+    declared_track,
+    lpcm_args,
+)
 from bdstyler.bdmv.backend import WriteOptions, WriteResult
-from bdstyler.bdmv.compliance import MAX_AC3_BIT_RATE
 from bdstyler.bdmv.kept_selection import kept_selection
+from bdstyler.bdmv.loudness import volume_filter
 from bdstyler.bdmv.pgs import PgsError, rewrite_pgs
 from bdstyler.bdmv.plan import (
     AudioPlan,
@@ -106,13 +129,15 @@ from bdstyler.bdmv.plan import (
     TitlePlan,
 )
 from bdstyler.bdmv.stream_memory import remembered_streams
+from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
 from bdstyler.bdmv.video_copy import VideoCopyError, align_chapters, copy_problems, scan_video
+from bdstyler.bdmv.writer_loudness import measure_all
 from bdstyler.encoders.ffmpeg import FfmpegError, pgs_extraction_command, run_ffmpeg
 from bdstyler.encoders.ffprobe import ProbeError, probe_media
 from bdstyler.encoders.tools import TOOL_HINT
 from bdstyler.files import remove_tree
 from bdstyler.i18n import join_list, tr, tr_noop, trn
-from bdstyler.models import DiscType, MediaInfo, VideoQuality
+from bdstyler.models import DiscType, MediaInfo, VideoFormat, VideoQuality
 from bdstyler.tasks import (
     BackendError,
     BackendUnavailableError,
@@ -128,14 +153,14 @@ __all__ = ["MUSIC_AT_LEAST_S", "BdmvkitWriter", "music_plays"]
 _SUPPORTED_RATES = frozenset({(24000, 1001), (25, 1), (30000, 1001)})
 _MENU_SIZE = (1920, 1080)
 #: What bounds the size of a clip (bdmvkit 0.8.0, checked by a test): video at most 40 Mbit/s
-#: with a 30 Mbit buffer (``formats.MAX_VIDEO_BPS``, ``VBV_BUFFER``); AC-3 encoded at 192 or
-#: 448 kbit/s (stereo, more channels) by ``encode.audio_args``; LPCM in 16-bit stereo; the
-#: transport stream's share (``plan.MUX_OVERHEAD``).
+#: with a 30 Mbit buffer (``formats.MAX_VIDEO_BPS``, ``VBV_BUFFER``); the transport stream's
+#: share (``plan.MUX_OVERHEAD``). What the sound takes: ``audio_chain.audio_bps``.
 _MAX_VIDEO_BPS = 40_000_000
 _VBV_BITS = 30_000_000
-_AC3_BPS = (192_000, 448_000)
-_LPCM_BPS = 1_536_000
 _MUX_OVERHEAD = 1.08
+#: Least peak rate that the sound of a movie may leave to its picture: with less, the movie is not
+#: written (it would be a picture of a few Mbit/s a second, however long the disc is).
+_MIN_VIDEO_PEAK_BPS = 4_000_000
 #: Room allowed for what has no rate of its own: a subtitle stream (real ones stay far below),
 #: a menu clip (one second of picture and its buttons), the navigation files of a movie, and
 #: those of the disc with its file system.
@@ -176,10 +201,9 @@ _SHIFT_NOTED = 0.001
 #: fitted and only pads it. Without it, the fit keeps the shape of the pixel grid and declares
 #: its pixels square: a 16:9 DVD filled 1350 × 1080 of the frame. A picture with square pixels,
 #: or pixels of an unknown shape (``sar`` is then 1), keeps its size: the filter does nothing.
-_SQUARE_PIXELS = (
-    "scale=w='if(eq(sar,1),iw,min(1920,max(2,2*round(1080*dar/2))))'"
-    ":h='if(eq(sar,1),ih,min(1080,max(2,2*round(1920/dar/2))))',setsar=1"
-)
+#: This one is for the 1920 × 1080 frame; a 720 disc has its own in the frame of 1280 × 720
+#: (:func:`~bdstyler.bdmv.video_chain.square_pixels`, which makes both).
+_SQUARE_PIXELS = square_pixels((1920, 1080))
 #: Silence source: track requested for a file without sound (as ``encode_clip`` does).
 _SILENCE = ("-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000")
 _DRAFT_WARNING = tr_noop(
@@ -231,11 +255,19 @@ def _navigation(button: ButtonPlan) -> dict[str, str]:
 
 @dataclass(frozen=True, slots=True)
 class _ClipTrack:
-    """Clip audio track: source stream (absolute index; ``None``: silence), codec, channels."""
+    """Clip audio track: source stream (absolute index; ``None``: silence), codec, channels, the
+    rate asked of the AC-3 encoder (bit/s; ``None``: its own), the rate and the depth of an LPCM
+    track, and the gain (dB) that brings an encoded sound to the loudness of the disc, from its
+    measure (:mod:`bdstyler.bdmv.writer_loudness`; ``None``: none).
+    """
 
     stream: int | None
-    codec: str  # "ac3", "lpcm" or "copy" (stream copied as is)
+    codec: str  # "ac3", "lpcm" or "copy" (stream copied as is: AC-3 or DTS)
     channels: int
+    bit_rate: int | None = None
+    sample_rate: int = 48_000
+    bit_depth: int = 16
+    gain_db: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -280,24 +312,48 @@ def _clip_command(
     fps: tuple[int, int],
     draft: bool,
     high: bool = False,
+    video_format: VideoFormat = VideoFormat.HD_1080,
 ) -> list[str]:
     """ffmpeg command for a movie's clip: the one of ``bdmvkit.encode.encode_clip`` (0.8.0).
 
-    The picture is fitted to the 1920×1080 frame, by its display aspect when its pixels are not
-    square (:data:`_SQUARE_PIXELS`, which bdmvkit does not have); the encoded audio is padded
-    with silence so that the video alone decides the end (``-t``: its duration); a track without
-    a source stream becomes silence; chapter starts become key frames; each stream gets the PID
-    that the playlists cite. The video is encoded at the job's average rate if it has one
-    (``bitrate`` of ``encode_clip``), otherwise at constant quality: CRF 17 rather than 19 if
-    ``high``.
+    The picture is fitted to the 1920×1080 frame (1280×720 for a 720 disc, EXPERIMENTAL: its fit
+    and its x264 settings come from :mod:`bdstyler.bdmv.disc_720`, ``bdmvkit.encode`` having only
+    the 1080 ones), by its display aspect when its pixels are not square
+    (:func:`~bdstyler.bdmv.video_chain.square_pixels`, which bdmvkit does not have), after the
+    filters that the plan asks for
+    (:func:`~bdstyler.bdmv.video_chain.picture_graph`: the deinterlacer, which must come first;
+    the pictures woven into fields, which come last);
+    the encoded audio (AC-3 at the bit rate of its plan, else bdmvkit's; LPCM with the channels,
+    the rate and the depth of its source, :func:`~bdstyler.bdmv.audio_chain.lpcm_args`) is padded
+    with silence so that the video alone decides the end (``-t``: its duration), a track copied
+    (AC-3, DTS) is not; the gain that the measure of an encoded track gave it
+    (:attr:`_ClipTrack.gain_db`, since 1.3.0) is applied before the padding, with nothing else
+    changed; a track without a source stream becomes silence; chapter starts become
+    key frames; each stream gets the PID that the playlists cite. The video is encoded at the
+    job's average rate if it has one (``bitrate`` of ``encode_clip``), otherwise at constant
+    quality: CRF 17 rather than 19 if ``high``; its peak rate is 40 Mbit/s, less with a sound that
+    is kept and heavy (:func:`_max_video_bps`); its x264 settings code the fields of the source
+    instead of flagging whole pictures interlaced when the plan keeps them (EXPERIMENTAL,
+    :func:`~bdstyler.bdmv.video_chain.coding_args`).
 
     A video copied as it is (``job.copy``) is taken without a filter and copied (``-c:v copy``):
     no chapter becomes a key frame, the writing moves them onto the copy's IDR pictures.
     """
     title = job.title
+    hd_720 = video_format is VideoFormat.HD_720
+    max_bps = _max_video_bps(title)
+    fitted = partial(disc_720.fit_filter, formats) if hd_720 else encode.fit_filter
+    if hd_720:
+        width, height = formats.FRAMES[disc_720.VIDEO]
+        square = square_pixels((width, height))
+    else:
+        square = _SQUARE_PIXELS
+
+    def fit(rate: tuple[int, int]) -> str:
+        return f"{square},{fitted(rate)}"
+
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(title.source)]
-    fit = f"{_SQUARE_PIXELS},{encode.fit_filter(fps)}"
-    graph = [] if job.copy else [f"[0:{job.video_stream}]{fit}[v]"]
+    graph = [] if job.copy else [picture_graph(job.video_stream, title, fps, fit)]
     sound: list[str] = []
     codecs: list[str] = []
     silence: int | None = None  # number of the "silence" input, added only once
@@ -310,9 +366,10 @@ def _clip_command(
         elif track.codec == "copy":
             sound += ["-map", f"0:{track.stream}"]
         else:
-            graph.append(f"[0:{track.stream}]apad[a{k}]")
+            gain = "" if track.gain_db is None else f"{volume_filter(track.gain_db)},"
+            graph.append(f"[0:{track.stream}]{gain}apad[a{k}]")
             sound += ["-map", f"[a{k}]"]
-        codecs += encode.audio_args(track.codec, track.channels, k)
+        codecs += _audio_args(encode, track, k)
     subtitles: list[str] = []
     for subtitle in job.subtitles:  # produced .sup: inputs after the audio (as in bdmvkit)
         if subtitle.sup is not None:
@@ -329,9 +386,13 @@ def _clip_command(
     else:
         keys = [time for time in title.chapters if time > 0]
         rate = None if draft else job.video_bps
-        video = encode.video_args(fps, formats.MAX_VIDEO_BPS, draft, keys, bitrate=rate)
+        if hd_720:
+            video = disc_720.video_args(formats, fps, max_bps, draft, keys, rate)
+        else:
+            video = encode.video_args(fps, max_bps, draft, keys, bitrate=rate)
         if high and not draft and rate is None:
             video = _with_crf(video, _HIGH_CRF)
+        video = coding_args(video, title)
     command += [*video, *codecs]
     if job.subtitles:
         command += ["-c:s", "copy"]
@@ -351,6 +412,16 @@ def _with_crf(video: list[str], crf: str) -> list[str]:
     """Options of ``encode.video_args`` at another constant quality, nothing else changed."""
     index = video.index("-crf")  # always there without an average rate (bdmvkit 0.8.0, tested)
     return [*video[: index + 1], crf, *video[index + 2 :]]
+
+
+def _audio_args(encode: Any, track: _ClipTrack, k: int) -> list[str]:
+    """ffmpeg options of the output audio stream ``k``: ``bdmvkit``'s for AC-3 and a copy, ours
+    for LPCM (``bdmvkit``'s are 16-bit stereo at 48 kHz, whatever the source is).
+    """
+    if track.codec == "lpcm":
+        return lpcm_args(k, track.bit_depth, track.sample_rate)
+    args: list[str] = encode.audio_args(track.codec, track.channels, k, bitrate=track.bit_rate)
+    return args
 
 
 def _clip_track(title: TitlePlan, audio: AudioPlan, audio_streams: Sequence[int]) -> _ClipTrack:
@@ -374,22 +445,30 @@ def _clip_track(title: TitlePlan, audio: AudioPlan, audio_streams: Sequence[int]
                 title=title.name, file=title.source.name
             )
         )
-    return _ClipTrack(stream=stream, codec=codec, channels=audio.channels)
-
-
-def _audio_bps(audio: AudioPlan) -> int:
-    """Rate of an audio track on the disc: copied AC-3 at most at the Blu-ray maximum."""
-    if audio.copy:
-        return MAX_AC3_BIT_RATE
-    if audio.codec == "lpcm":
-        return _LPCM_BPS
-    stereo, surround = _AC3_BPS
-    return surround if audio.channels > 2 else stereo
+    return _ClipTrack(
+        stream=stream,
+        codec=codec,
+        channels=audio.channels,
+        bit_rate=audio.bit_rate,
+        sample_rate=audio.sample_rate,
+        bit_depth=audio.bit_depth,
+    )
 
 
 def _other_bps(title: TitlePlan) -> int:
     """Rate of what goes with a movie's picture: its sound, and room for its subtitles."""
-    return sum(_audio_bps(audio) for audio in title.audio) + _SUBTITLE_BPS * len(title.subtitles)
+    return sum(audio_bps(audio) for audio in title.audio) + _SUBTITLE_BPS * len(title.subtitles)
+
+
+def _max_video_bps(title: TitlePlan) -> int:
+    """The highest rate that the picture of a movie may have: 40 Mbit/s, and no more than what its
+    sound and subtitles leave of the transport stream (as :func:`_fit_rates` bounds it) when it
+    keeps a sound that is not AC-3 — LPCM or DTS, which can take tens of Mbit/s. The sound of a
+    default disc never reaches that, and its limit is the constant it always was.
+    """
+    if all(audio.codec == "ac3" for audio in title.audio):
+        return _MAX_VIDEO_BPS
+    return min(_MAX_VIDEO_BPS, int(_MAX_TS_BPS / _MUX_OVERHEAD) - _other_bps(title))
 
 
 def music_plays(length_s: float) -> int:
@@ -401,6 +480,13 @@ def music_plays(length_s: float) -> int:
     return max(1, math.ceil(MUSIC_AT_LEAST_S / length_s))
 
 
+def _encode_cost(jobs: Sequence[_ClipJob]) -> float:
+    """What making the clips costs the progress, in seconds of picture encoded: a copy of the
+    video counts :data:`_COPY_COST` of an encoding of the same length.
+    """
+    return sum(job.duration_s * (_COPY_COST if job.copy else 1.0) for job in jobs)
+
+
 def _menu_bytes(menu: MenuPlan) -> int:
     """Room allowed for the clip of a menu: with music, its picture and its sound (AC-3 stereo)
     for as long as the clip lasts, its music played as many times as it takes — a length still
@@ -409,7 +495,7 @@ def _menu_bytes(menu: MenuPlan) -> int:
     if menu.music is None or menu.music_s is None:
         return _MENU_BYTES
     seconds = menu.music_s * music_plays(menu.music_s)
-    bits = (_MENU_PICTURE_BPS + _AC3_BPS[0]) * seconds
+    bits = (_MENU_PICTURE_BPS + AC3_STEREO_BPS) * seconds
     return _MENU_BYTES + math.ceil(bits / 8 * _MUX_OVERHEAD)
 
 
@@ -507,6 +593,31 @@ def _check_chapters(title: TitlePlan, duration_s: float) -> None:
         )
 
 
+def _check_sound(title: TitlePlan, info: MediaInfo) -> None:
+    """Every sound that the plan keeps (a DTS copied, an LPCM track) must still be what the plan
+    made it, as the file reads now.
+
+    The analysis of the project may be out of date (file replaced since): a DTS track declared
+    wrongly would only be refused when the disc is written, after hours of encoding, and an LPCM
+    track would be written with the wrong channels or depth without any error at all.
+    """
+    streams = {stream.index: stream for stream in info.audio}
+    for number, audio in enumerate(title.audio, 1):
+        if audio.codec == "ac3":
+            continue
+        index = audio.stream_index
+        if index is None and info.audio:
+            index = info.audio[0].index
+        reason = changed_sound(audio, streams.get(index) if index is not None else None)
+        if reason is not None:
+            raise BackendError(
+                tr(
+                    "« {title} » : la piste audio {number} de {file} ne peut plus être gardée "
+                    "telle quelle ({reason}). Analysez à nouveau le titre."
+                ).format(title=title.name, number=number, file=title.source.name, reason=reason)
+            )
+
+
 def _timecode(seconds: float) -> str:
     """``HH:MM:SS.mmm``, as the chapter list shows times."""
     minutes, millis = divmod(round(seconds * 1000), 60_000)
@@ -589,19 +700,34 @@ class BdmvkitWriter:
         problems: list[str] = []
         if not plan.titles:
             problems.append(tr("au moins un titre est nécessaire"))
-        rate = (plan.frame_rate.numerator, plan.frame_rate.denominator)
-        if rate not in _SUPPORTED_RATES:
-            problems.append(
-                tr(
-                    "cadence de {label} i/s non prise en charge (23.976, 25 ou 29.97 seulement)"
-                ).format(label=plan.frame_rate.label)
+        if plan.video_format is VideoFormat.HD_720:
+            problems += disc_720.unsupported(plan)
+        else:
+            rate = (plan.frame_rate.numerator, plan.frame_rate.denominator)
+            if rate not in _SUPPORTED_RATES:
+                problems.append(
+                    tr(
+                        "cadence de {label} i/s non prise en charge (23.976, 25 ou 29.97 seulement)"
+                    ).format(label=plan.frame_rate.label)
+                )
+            problems.extend(
+                tr("menu « {name} » en {width}×{height} : seul 1920×1080 est géré").format(
+                    name=menu.name, width=menu.width, height=menu.height
+                )
+                for menu in plan.menus
+                if (menu.width, menu.height) != _MENU_SIZE
             )
         problems.extend(
-            tr("menu « {name} » en {width}×{height} : seul 1920×1080 est géré").format(
-                name=menu.name, width=menu.width, height=menu.height
+            tr(
+                "« {name} » : le son gardé laisse moins de {rate:g} Mbit/s à l'image (le flux "
+                "d'un disque en porte {total:g})"
+            ).format(
+                name=title.name,
+                rate=_MIN_VIDEO_PEAK_BPS / 1_000_000,
+                total=_MAX_TS_BPS / 1_000_000,
             )
-            for menu in plan.menus
-            if (menu.width, menu.height) != _MENU_SIZE
+            for title in plan.titles
+            if _max_video_bps(title) < _MIN_VIDEO_PEAK_BPS
         )
         if plan.video_quality is VideoQuality.FIT and plan.titles:
             durations = _durations(plan)
@@ -623,7 +749,7 @@ class BdmvkitWriter:
         for number, title in enumerate(plan.titles):
             if title.duration_s is None:
                 return None
-            video = _MAX_VIDEO_BPS if rates is None else rates[number]
+            video = _max_video_bps(title) if rates is None else rates[number]
             bits = (video + _other_bps(title)) * title.duration_s + _VBV_BITS
             total += math.ceil(bits / 8 * _MUX_OVERHEAD) + _TITLE_FILES_BYTES
         return total
@@ -662,6 +788,15 @@ class BdmvkitWriter:
         context.report(tr("Analyse des sources"), 0.0)
         jobs = self._clip_jobs(plan, assets_dir, context)  # before writing anything
         plan = self._measured_music(plan, context)
+        lead = 0.0  # the part of the bar that the measure of the loudness takes
+        levels: list[str] = []  # what it could not do
+        if plan.normalize_loudness:
+            measured = measure_all(
+                shutil.which("ffmpeg"), plan, jobs, context,
+                encode_share=_ENCODE_SHARE, encode_cost=_encode_cost(jobs),
+            )  # fmt: skip
+            jobs, plan = measured.jobs, replace(plan, menus=measured.menus)
+            lead, levels = measured.share, measured.notices
         if plan.video_quality is VideoQuality.FIT and not options.draft:
             jobs = _fitted(plan, jobs)  # the copies as estimated: measured once made
 
@@ -672,8 +807,9 @@ class BdmvkitWriter:
         work_left = False
         try:
             disc, notes = self._build_disc(
-                kit, encode, formats, plan, jobs, assets_dir.resolve(), work_dir, options, context
-            )
+                kit, encode, formats, plan, jobs, assets_dir.resolve(), work_dir, options, context,
+                lead,
+            )  # fmt: skip
             # bdmvkit encodes the menus here, without progress: a music takes its time
             writing = (
                 tr(
@@ -687,7 +823,15 @@ class BdmvkitWriter:
             try:
                 # bdmvkit's navigation, completed; the PlayLists it adds come after it
                 with kept_selection(), remembered_streams(out_dir):
-                    disc.write(str(out_dir), move=True, play_all=False, fast=options.draft)
+                    disc_720.write_disc(
+                        disc,
+                        plan,
+                        out_dir,
+                        draft=options.draft,
+                        work_dir=work_dir,
+                        context=context.scaled(_ENCODE_SHARE, _DISC_SHARE),
+                        message=writing,
+                    )
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
             clips = self._fix_ats(out_dir, context)
@@ -699,7 +843,7 @@ class BdmvkitWriter:
                     work_left = True  # on failure, the caller tries again and says what stays
         context.report(tr("Dossier BDMV terminé"), 1.0)
         warnings = [tr(_DRAFT_WARNING)] if options.draft else []
-        warnings += notes
+        warnings += [*notes, *levels]
         if work_left:
             warnings.append(
                 tr(
@@ -774,6 +918,7 @@ class BdmvkitWriter:
                     )
                 )
             _check_chapters(title, duration_ms / 1000)
+            _check_sound(title, info)
             audio_streams = [stream.index for stream in info.audio]
             jobs.append(
                 _ClipJob(
@@ -832,19 +977,28 @@ class BdmvkitWriter:
         work_dir: Path,
         options: WriteOptions,
         context: TaskContext,
+        lead: float,
     ) -> tuple[Any, list[str]]:
         """Makes the clips of the movies — the copies first, then the encodings, refused copies
         included —, then fills a ``bdmvkit.Disc`` (movies first, in the order of the plan: their
-        numbers); also returns what the user must know about the copies.
+        numbers); also returns what the user must know about the copies. ``lead``: the part of
+        the progress that the measure of the loudness has taken (:mod:`bdstyler.bdmv.
+        writer_loudness`), before the clips: they share what is left of their own share.
         """
         ffmpeg = shutil.which("ffmpeg")
         if ffmpeg is None:  # already checked by missing_requirements; safeguard
             raise BackendUnavailableError(
                 tr("« ffmpeg » est introuvable : {hint}.").format(hint=tr(TOOL_HINT))
             )
-        fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
+        # The façade of bdmvkit knows the 1080 rates only: a 720 disc is filled at the one rate it
+        # shares with them, and takes its own back when written (the clips are made at their own)
+        fps = (
+            disc_720.FACADE_RATE
+            if plan.video_format is VideoFormat.HD_720
+            else (plan.frame_rate.numerator, plan.frame_rate.denominator)
+        )
         slugs = {menu.number: menu.slug for menu in plan.menus}
-        jobs = [self._own_subtitles(ffmpeg, plan, job, work_dir, context) for job in jobs]
+        jobs = [self._own_subtitles(ffmpeg, plan, job, work_dir, context, lead) for job in jobs]
         disc = kit.Disc(
             first_play=_action(plan.first_play, slugs),
             title_key=_action(plan.top_menu, slugs) if plan.top_menu is not None else None,
@@ -860,12 +1014,12 @@ class BdmvkitWriter:
 
         # each movie takes a share of the progress proportional to its duration, a copy less
         copies = [job for job in jobs if job.copy]
-        cost = sum(job.duration_s * (_COPY_COST if job.copy else 1.0) for job in jobs)
-        position = 0.0
+        cost = _encode_cost(jobs)
+        position = lead
         measured: dict[int, int] = {}  # number → average rate of a copied video
         notes: list[str] = []
         for job in copies:
-            end = position + _ENCODE_SHARE * _COPY_COST * job.duration_s / cost
+            end = position + (_ENCODE_SHARE - lead) * _COPY_COST * job.duration_s / cost
             clip = work_dir / f"title{job.title.number:02d}.m2ts"
             outcome = self._copy_clip(
                 encode, formats, ffmpeg, plan, job, clip, context, position, end
@@ -948,12 +1102,20 @@ class BdmvkitWriter:
         return disc, notes
 
     def _own_subtitles(
-        self, ffmpeg: str, plan: DiscPlan, job: _ClipJob, work_dir: Path, context: TaskContext
+        self,
+        ffmpeg: str,
+        plan: DiscPlan,
+        job: _ClipJob,
+        work_dir: Path,
+        context: TaskContext,
+        at: float,
     ) -> _ClipJob:
         """``job`` with each PGS track of its source as a ``.sup`` file of the working folder,
         written the way BDStyler writes the tracks it draws (see the module): ffmpeg extracts
         them all in one read of the video, :func:`~bdstyler.bdmv.pgs.rewrite_pgs` gives them
-        their timestamps. A job without such a track comes back as it is.
+        their timestamps. A job without such a track comes back as it is. ``at``: the progress
+        where the clips begin (what the measure of the loudness has taken, 0 without it), so that
+        the bar never goes back.
         """
         streams = list(dict.fromkeys(s.stream for s in job.subtitles if s.stream is not None))
         if not streams:
@@ -963,7 +1125,7 @@ class BdmvkitWriter:
             tr("Préparation des sous-titres PGS du film {number}/{count} : {name}").format(
                 number=title.number, count=len(plan.titles), name=title.name
             ),
-            0.0,
+            at,
         )
         stem = f"title{title.number:02d}-pgs"
         extracted = {stream: work_dir / f"{stem}{stream}-source.sup" for stream in streams}
@@ -984,7 +1146,7 @@ class BdmvkitWriter:
         for stream in streams:
             context.check()
             try:
-                rewrite_pgs(extracted[stream], ready[stream])
+                rewrite_pgs(extracted[stream], ready[stream], plan.frame_size)
             except PgsError as exc:
                 raise BackendError(
                     tr(
@@ -1004,21 +1166,26 @@ class BdmvkitWriter:
     ) -> Path:
         """The sound file of the clip of ``menu``: its ``music`` played as many times in a row as
         it takes to last :data:`MUSIC_AT_LEAST_S`, written into the working folder (its first
-        audio track, in FLAC: without loss); the music itself when once is enough.
+        audio track, in FLAC: without loss); the music itself when once is enough — unless the
+        disc brings its loudness to a level (:attr:`MenuPlan.music_gain_db`, since 1.3.0): the
+        gain is written into the file, which is then made even for one play, ``bdmvkit`` having
+        no gain of its own to give.
         """
         length = menu.music_s  # measured by _measured_music
         plays = 1 if length is None else music_plays(length)
-        if length is None or plays == 1:
+        gain = menu.music_gain_db
+        if gain is None and plays == 1:
             return music
         looped = work_dir / f"menu{menu.number:02d}-music.flac"
+        level = [] if gain is None else ["-af", volume_filter(gain)]
         try:
             run_ffmpeg(
                 [
                     ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y",
                     "-stream_loop", str(plays - 1), "-i", str(music),
-                    "-map", "0:a:0", "-c:a", "flac", str(looped),
+                    "-map", "0:a:0", *level, "-c:a", "flac", str(looped),
                 ],
-                duration_s=length * plays,
+                duration_s=(length or 0.0) * plays,
                 cancel=context.cancel,
             )  # fmt: skip
         except FfmpegError as exc:
@@ -1051,7 +1218,9 @@ class BdmvkitWriter:
         context.report(message, start)
         middle = start + (end - start) * _COPY_MUX_SHARE
         fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
-        command = _clip_command(encode, formats, ffmpeg, job, clip, fps=fps, draft=False)
+        command = _clip_command(
+            encode, formats, ffmpeg, job, clip, fps=fps, draft=False, video_format=plan.video_format
+        )
         try:
             run_ffmpeg(
                 command,
@@ -1069,7 +1238,7 @@ class BdmvkitWriter:
         except BaseException:
             clip.unlink(missing_ok=True)  # partial clip of a canceled copy
             raise
-        problems = copy_problems(scan, plan.frame_rate)
+        problems = copy_problems(scan, plan.frame_rate, _max_video_bps(title), plan.video_format)
         aligned = align_chapters(title.chapters, scan)
         if aligned.merged is not None:
             first, second = aligned.merged
@@ -1105,7 +1274,7 @@ class BdmvkitWriter:
         fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
         command = _clip_command(
             encode, formats, ffmpeg, job, clip, fps=fps, draft=options.draft,
-            high=plan.video_quality is VideoQuality.HIGH,
+            high=plan.video_quality is VideoQuality.HIGH, video_format=plan.video_format,
         )  # fmt: skip
         try:
             run_ffmpeg(
@@ -1139,7 +1308,7 @@ class BdmvkitWriter:
                 str(clip),
                 fps=fps,
                 chapters=list(chapters),
-                audio=[(a.codec, a.channels, a.language) for a in title.audio],
+                audio=[declared_track(a) for a in title.audio],
                 subtitles=[subtitle.language for subtitle in title.subtitles],
                 default_subtitle=title.default_subtitle,
                 end=_action(title.end, slugs),

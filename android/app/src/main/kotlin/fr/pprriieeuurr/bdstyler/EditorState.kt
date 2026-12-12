@@ -27,11 +27,14 @@ data class ProjectState(
 
 data class DiscState(
     val volumeLabel: String,
+    val videoFormat: String,
     val frameRate: String,
     val discType: String,
     val videoQuality: String,
     val subtitleSize: String,
     val subtitleColor: String,
+    val ac3BitRate: String,
+    val normalizeLoudness: String,
 )
 
 /** An action of a button, of the end of a title or of the start of the disc. */
@@ -149,6 +152,7 @@ data class TitleState(
     val details: List<String>,
     val durationMs: Long,
     val encoding: String,
+    val deinterlace: String,
     val endAction: ActionState,
     val chapters: List<ChapterState>,
     val sourceChapters: Int,
@@ -164,6 +168,12 @@ data class AudioState(
     val language: String,
     val label: String,
     val number: Int?,
+    /** What the disc does with the sound: `auto` (AC-3 as always) or `keep` (the original sound). */
+    val mode: String,
+    /** What the track becomes on the disc, in the language of the phone (empty if it is not burned). */
+    val becomes: String,
+    /** Why the original sound asked for cannot be kept (empty if it can, or was not asked). */
+    val why: String,
 )
 
 data class SubtitleState(
@@ -242,11 +252,14 @@ fun parseProject(state: JSONObject): ProjectState {
         canRedo = state.getBoolean("can_redo"),
         disc = DiscState(
             volumeLabel = disc.getString("volume_label"),
+            videoFormat = disc.getString("video_format"),
             frameRate = disc.getString("frame_rate"),
             discType = disc.getString("disc_type"),
             videoQuality = disc.getString("video_quality"),
             subtitleSize = disc.getString("subtitle_size"),
             subtitleColor = disc.getString("subtitle_color"),
+            ac3BitRate = disc.getString("ac3_bit_rate"),
+            normalizeLoudness = disc.getString("normalize_loudness"),
         ),
         firstPlay = parseAction(state.getJSONObject("first_play")),
         topMenuId = state.stringOrNull("top_menu_id"),
@@ -399,6 +412,7 @@ private fun parseTitle(title: JSONObject) = TitleState(
     details = title.getJSONArray("details").strings(),
     durationMs = title.getLong("duration_ms"),
     encoding = title.getString("encoding"),
+    deinterlace = title.getString("deinterlace"),
     endAction = parseAction(title.getJSONObject("end_action")),
     chapters = title.list("chapters") { ChapterState(it.getString("time"), it.getString("name")) },
     sourceChapters = title.getInt("source_chapters"),
@@ -409,6 +423,9 @@ private fun parseTitle(title: JSONObject) = TitleState(
             it.getString("language"),
             it.getString("label"),
             it.intOrNull("number"),
+            it.getString("mode"),
+            it.getString("becomes"),
+            it.getString("why"),
         )
     },
     subtitles = title.list("subtitles") {

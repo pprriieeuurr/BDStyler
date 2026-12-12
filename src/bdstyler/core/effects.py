@@ -61,19 +61,19 @@ __all__ = [
 #: a menu is far below it: a shape, turned an eighth of a turn, takes 4,946,176 pixels under the
 #: largest blur that the editors offer (5,400,976 under the largest that a file may hold), and a
 #: text 3,831,604 in the largest font, with the widest outline and the largest blur that they
-#: offer. The largest shape that the editors make is 1920 × 1920, which the fields of the place
-#: give it (a handle of the desktop editor never makes a box wider or taller than the menu, or
-#: than that box was when it was pressed, and the phone cuts to the menu a side that it changes):
-#: it stays just under the limit, with 7,941,124 pixels near an eighth of a turn under the
-#: largest blur that they offer. Only a file written by hand goes beyond it. What counts for a
-#: shape is the length of its two sides together, not its area: near an eighth of a turn its
-#: mask is about half the square of that length, so a long, thin shape loses its shadow before a
-#: square one of the same area. Under that blur, both lose it near an eighth of a turn once
-#: their two sides add up to about 3,860 pixels: a square of 1927 × 1927, and a band of
-#: 3760 × 100, a tenth of its area. So does, in such a file, a text as large as a menu whose
-#: font is about 1900 px or more under the widest outline and the largest blur that a file may
-#: hold, for the mask of a text also grows by a quarter of the size of its font on each side
-#: (:func:`_mask_box`).
+#: offer. The largest shape that the editors make is 1920 × 1920 (1280 × 1280 in the menu of a 720
+#: disc), which the fields of the place give it (a handle of the desktop editor never makes a box
+#: wider or taller than the menu, or than that box was when it was pressed, and the phone cuts to
+#: the menu a side that it changes): it stays just under the limit, with 7,941,124 pixels near an
+#: eighth of a turn under the largest blur that they offer. Only a file written by hand goes
+#: beyond it. What counts for a shape is the length of its two sides together, not its area: near
+#: an eighth of a turn its mask is about half the square of that length, so a long, thin shape
+#: loses its shadow before a square one of the same area. Under that blur, both lose it near an
+#: eighth of a turn once their two sides add up to about 3,860 pixels: a square of 1927 × 1927,
+#: and a band of 3760 × 100, a tenth of its area. So does, in such a file, a text as large as a
+#: menu whose font is about 1900 px or more under the widest outline and the largest blur that a
+#: file may hold, for the mask of a text also grows by a quarter of the size of its font on each
+#: side (:func:`_mask_box`).
 _MOST_PIXELS = 8_000_000
 #: The longest side of a mask, many times that of a menu. A mask is worked a row at a time: one
 #: that is endless and a few pixels wide stays under the limit above, and would take as long as

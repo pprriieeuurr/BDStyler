@@ -84,9 +84,9 @@ class TestEncoding:
 
 
 class TestEarlierVersion:
-    """Version 1.2 copied the elements as its project files held them (version 1 of the content):
-    a shape turned a quarter turn filled its box, a rectangle ignored its rotation. A window of
-    this version pastes them as they were drawn.
+    """Versions 1.0 to 1.3 copied the elements as their project files held them (version 1 of
+    the content): a shape turned a quarter turn filled its box, a rectangle ignored its rotation.
+    A window of this version pastes them as they were drawn.
     """
 
     DRAWN = Rect(100, 100, 301, 100)

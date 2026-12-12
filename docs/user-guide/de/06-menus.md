@@ -23,9 +23,17 @@ Klicken Sie auf einen leeren Teil des Menüs (oder drücken Sie **Esc**): Der Be
 zeigt das Menü selbst.
 
 * **Name**: der Name des Menüs in BDStyler. Der Zuschauer sieht ihn nicht.
-* **Auflösung**: **1920 × 1080**, die Größe jedes Blu-ray-Menüs, das BDStyler brennt. Ein Projekt aus
-  einer alten BDStyler-Version kann Menüs in 1280 × 720 haben: Sie lassen sich öffnen, aber nicht
-  brennen. Wählen Sie für sie 1920 × 1080 und ordnen Sie dann ihre Elemente neu an.
+* **Auflösung**: die Größe des Menüs, die **die Größe der Disc** ist: 1920 × 1080 bei einer normalen Disc,
+  1280 × 720 bei einer **720p-Disc** (einem experimentellen Format, nur teilweise auf einem Player mit 50 Bildern pro Sekunde
+  abgespielt: siehe [Die Disc erstellen](09-making-the-disc.md)). Sie wird angezeigt, nicht gewählt. Ein Menü in
+  der anderen Größe (ein Projekt für eine andere Disc oder aus einer alten BDStyler-Version) sagt das in
+  Rot unter der Größe und lässt sich nicht brennen, bis es umgewandelt ist: Klicken Sie auf **In das
+  Disc-Format umwandeln**. Das Menü nimmt die Größe der Disc an, und seine Elemente, ihre Texte, ihre
+  Ränder, die Konturen und Schatten ihrer Effekte und Ihre Hilfslinien werden im selben Verhältnis
+  verschoben und in der Größe geändert, in einem Schritt für **Strg+Z**. Ein Menü in 1280 × 720, das in
+  1920 × 1080 umgewandelt und zurückgewandelt wird, kann hier und da um ein Pixel abweichen; **Strg+Z**
+  ist der genaue Weg zurück. Wenn Sie das Videoformat der Disc ändern, werden alle ihre Menüs auf einmal
+  umgewandelt.
 * **Standardschaltfläche**: die Schaltfläche, die hervorgehoben ist, wenn das Menü erscheint; **(erste
   Schaltfläche)** bedeutet die erste Schaltfläche des Menüs.
 * **Hintergrund** und **Musik**: siehe unten.
@@ -91,9 +99,11 @@ stehen rechts.
 
 ### Genaue Positionen
 
-Die Gruppe **Geometrie** der Eigenschaften gibt die Position (**X**, **Y**: die linke obere Ecke, in
-Pixeln, von der linken oberen Ecke des Menüs aus) und die Größe (**Breite**, **Höhe**) des Elements an.
-Geben Sie Zahlen für ein genaues Layout ein. Das Menü misst 1920 × 1080 Pixel.
+Die erste Gruppe der Eigenschaften, die nach der Art des Elements benannt ist (**Text**, **Bild**,
+**Form** oder **Schaltfläche**), gibt die Position (**X**, **Y**: die linke obere Ecke, in Pixeln, von
+der linken oberen Ecke des Menüs aus) und die Größe (**Breite**, **Höhe**) des Elements an. Geben Sie
+Zahlen für ein genaues Layout ein. Das Menü misst 1920 × 1080 Pixel (1280 × 720 bei einer 720p-Disc: Die
+Größe des Menüs ist die Größe der Disc).
 
 ### Sichtbar und gesperrt
 
@@ -246,7 +256,7 @@ auszurichten: Sie wird in Cyan über das Menü gezeichnet und zieht die Elemente
   Sie los.
 * **Hilfslinien löschen** (**Ansicht › Hilfslinien löschen**) entfernt jede Hilfslinie des Menüs, in dem
   Sie sind. Es ist ausgegraut, solange dieses Menü keine Hilfslinie hat, während der Simulation und
-  solange die **Ansicht Datei** der modernen Oberfläche geöffnet ist.
+  solange die Ansicht **Datei** der modernen Oberfläche geöffnet ist.
 
 Jede erzeugte, verschobene, entfernte oder gelöschte Hilfslinie ist ein eigener Schritt von
 **Rückgängig**. Solange die Lineale ausgeblendet sind, werden die Hilfslinien weder gezeichnet noch
@@ -303,8 +313,8 @@ die Elemente einer Gruppe zu legen oder ein Element einer Gruppe außerhalb von 
 Linie erscheint nicht). **Gruppieren** und **Gruppierung aufheben** sind die Wege, zu ändern, wer in
 einer Gruppe ist.
 
-Die Liste ist während der Simulation nicht verfügbar (sie ist ausgegraut), ebenso solange die **Ansicht
-Datei** der modernen Oberfläche geöffnet ist. Ebenen sind nur eine Hilfe des Editors: Gebrannt wird das
+Die Liste ist während der Simulation nicht verfügbar (sie ist ausgegraut), ebenso solange die Ansicht
+**Datei** der modernen Oberfläche geöffnet ist. Ebenen sind nur eine Hilfe des Editors: Gebrannt wird das
 Menü so, wie die Liste es angibt.
 
 ## Kopieren, einfügen, duplizieren
@@ -343,7 +353,7 @@ Schriftart geöffnet wird, zeigt jedoch eine andere.
 
 ## Formen
 
-* **Form**: eine der fünfzehn Formen.
+* **Typ**: eine der fünfzehn Formen.
 * **Drehung**: ein beliebiger Winkel von 0 bis 359 Grad, im Uhrzeigersinn, um einen Pfeil in eine andere
   Richtung zu drehen oder einen Stern zu neigen. Siehe [Eine Form drehen](#eine-form-drehen).
 * **Füllung**: die Farbe innen, mit ihrer Deckkraft: Ein halbtransparentes dunkles Rechteck hinter einem
@@ -359,17 +369,18 @@ Schriftart geöffnet wird, zeigt jedoch eine andere.
 
 ### Eine Form drehen
 
-Eine Form dreht sich um die Mitte ihres Kastens, des Rechtecks, das **Geometrie** angibt. Der Kasten
-selbst dreht sich nicht, eine gedrehte Form kann also über ihn hinausragen; was über das Menü hinausragt,
-wird auf der Disc abgeschnitten, auch wenn der Editor es um das Menü herum zeigt. Der Rahmen und die
-Griffe der Auswahl drehen sich mit der Form: Ziehen Sie einen Griff, um die Größe der Form entlang ihrer
-eigenen Seiten zu ändern.
+Eine Form dreht sich um die Mitte ihres Kastens, des Rechtecks, das **X**, **Y**, **Breite** und **Höhe**
+angeben. Der Kasten selbst dreht sich nicht, eine gedrehte Form kann also über ihn hinausragen; was über
+das Menü hinausragt, wird auf der Disc abgeschnitten, auch wenn der Editor es um das Menü herum zeigt.
+Der Rahmen und die Griffe der Auswahl drehen sich mit der Form: Ziehen Sie einen Griff, um die Größe der
+Form entlang ihrer eigenen Seiten zu ändern.
 
-Eine **Vierteldrehung** (90 oder 270 Grad) wird nach dem Kasten behandelt, den die Form dann ausfüllt, ein
-breiter Kasten, der zu einem hohen geworden ist: Diesen Kasten zeigt dann **Geometrie**; er bleibt im
-Menü (an dessen oberem oder linkem Rand, wenn er größer als das Menü ist), rastet ein, und nach ihm
-richten sich die Befehle von **Ausrichten**. Bei jedem anderen Winkel gilt all das für den Kasten der
-Form, bevor sie gedreht wird, und eine Größenänderung wird nicht von den Linien des Menüs angezogen.
+Eine **Vierteldrehung** (90 oder 270 Grad) wird nach dem Kasten behandelt, den die Form dann ausfüllt,
+ein breiter Kasten, der zu einem hohen geworden ist: Diesen Kasten zeigen dann **X**, **Y**, **Breite**
+und **Höhe**; er bleibt im Menü (an dessen oberem oder linkem Rand, wenn er größer als das Menü ist),
+rastet ein, und nach ihm richten sich die Befehle von **Ausrichten**. Bei jedem anderen Winkel gilt all
+das für den Kasten der Form, bevor sie gedreht wird, und eine Größenänderung wird nicht von den Linien
+des Menüs angezogen.
 
 Bei einem solchen Winkel lässt sich eine lange Form nicht immer an einen Rand des Menüs bringen: Ein
 langes, schmales Rechteck, das um 80 Grad gedreht ist, bleibt weit vor dem linken und dem rechten Rand
@@ -379,7 +390,7 @@ Menüs berührt: Schieben Sie die Form zuerst vom Rand weg. Eine Änderung des W
 nie: Ragt sie danach über das Menü hinaus, wird sie dort abgeschnitten, und die Disc kann trotzdem
 erstellt werden.
 
-Rechtecke und Ellipsen drehen sich wie die anderen Formen. In einem Projekt, das mit BDStyler 1.2 oder
+Rechtecke und Ellipsen drehen sich wie die anderen Formen. In einem Projekt, das mit BDStyler 1.3 oder
 einer früheren Version erstellt wurde, sehen die Formen aus wie zuvor: Eine Form, die um eine
 Vierteldrehung gedreht war, ist an derselben Stelle, und ein Rechteck oder eine Ellipse, die sich damals
 nicht drehten, hat wieder die Drehung 0.

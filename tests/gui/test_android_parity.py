@@ -15,14 +15,25 @@ from typing import Any
 
 import pytest
 import shiboken6
-from PySide6.QtWidgets import QGridLayout, QLabel, QSpinBox
+from PySide6.QtWidgets import QApplication, QGridLayout, QLabel, QSpinBox
 
+from bdstyler import i18n
+from bdstyler.core.disc_choices import DISC_SETTINGS, DISC_TOGGLES, NORMALIZE_LOUDNESS
 from bdstyler.gui import operations as ops
+from bdstyler.gui.commands import SetFieldCommand
+from bdstyler.gui.disc_combos import RateChoice
 from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.loudness_box import LoudnessBox
 from bdstyler.gui.properties_panel import PropertiesPanel
+from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.i18n import tr
 from bdstyler.models import (
+    FPS_23_976,
+    FPS_25,
+    Deinterlace,
     ElementKind,
+    Guide,
+    GuideOrientation,
     Menu,
     MenuElement,
     Project,
@@ -30,6 +41,7 @@ from bdstyler.models import (
     ShapeElement,
     ShapeKind,
     TextElement,
+    VideoFormat,
     to_jsonable,
 )
 
@@ -413,3 +425,150 @@ def test_the_groups_of_a_duplicated_menu_are_those_of_a_duplicated_selection(
     ]
     assert shape[0] == shape[1]
     assert sorted(group for group in set(shape[0]) if group) == ["group 0", "group 1"]
+
+
+# --------------------------------------------------------------------------- #
+# The choices of a title: the list of the panel and the one of the phone are one table
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("language_name", ["fr", "en", "de", "es", "it"])
+def test_the_deinterlacing_list_of_the_panel_is_the_one_of_the_phone(
+    qapp: QApplication, editor: ModuleType, language_name: str, language: None
+) -> None:
+    assert i18n.install(language_name) == language_name
+    combo = TitlePanel().deinterlace_combo
+    desktop = [
+        (combo.value_at(index).value, combo.itemText(index)) for index in range(combo.count())
+    ]
+    phone = [(each["key"], each["name"]) for each in editor.choices()["deinterlaces"]]
+    assert desktop == phone
+    assert [key for key, _ in desktop] == [choice.value for choice in Deinterlace]
+
+
+def test_the_choice_made_on_the_phone_is_the_one_the_panel_shows(
+    qapp: QApplication, editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(copy.deepcopy(sample_project))
+    film = sample_project.titles[0].id
+    session.apply("set_title", {"title_id": film, "field": "deinterlace", "value": "on"})
+    panel = TitlePanel()
+    panel.set_context(ProjectDocument(session.project), film)
+    assert panel.deinterlace_combo.value_at(panel.deinterlace_combo.currentIndex()) is (
+        Deinterlace.ON
+    )
+
+
+# --------------------------------------------------------------------------- #
+# The disc: its settings, its video format and what the format takes along
+# --------------------------------------------------------------------------- #
+#: The list of the phone that offers each setting of the table of the desktop.
+OFFERED_BY = {
+    "disc_type": "disc_types",
+    "video_quality": "video_qualities",
+    "subtitle_size": "subtitle_sizes",
+    "subtitle_color": "subtitle_colors",
+    "video_format": "video_formats",
+    "frame_rate": "frame_rates",
+    "ac3_bit_rate": "ac3_bit_rates",
+}
+
+
+@pytest.mark.parametrize("setting", DISC_SETTINGS, ids=lambda each: each.field)
+def test_every_setting_of_the_disc_is_offered_and_accepted_by_the_phone(
+    editor: ModuleType, setting: Any
+) -> None:
+    assert set(OFFERED_BY) == {each.field for each in DISC_SETTINGS}  # none left out
+    offered = editor.choices()[OFFERED_BY[setting.field]]
+    assert [each["key"] for each in offered] == [option.key for option in setting.options]
+    session = editor.Editor.new("movie")
+    for each in offered:
+        session.apply("set_disc", {"field": setting.field, "value": each["key"]})
+        assert session.state()["disc"][setting.field] == each["key"]
+
+
+@pytest.mark.parametrize("toggle", DISC_TOGGLES, ids=lambda each: each.field)
+def test_every_switch_of_the_disc_is_offered_and_accepted_by_the_phone(
+    editor: ModuleType, toggle: Any
+) -> None:
+    assert [each.field for each in DISC_TOGGLES] == ["normalize_loudness"]  # none left out
+    offered = editor.choices()[f"{toggle.field}_options"]
+    assert [each["key"] for each in offered] == [key for key, _ in toggle.options()]
+    session = editor.Editor.new("movie")
+    for each in offered:
+        session.apply("set_disc", {"field": toggle.field, "value": each["key"]})
+        assert session.state()["disc"][toggle.field] == each["key"]
+        assert getattr(session.project.disc, toggle.field) is toggle.value(each["key"])
+
+
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+def test_the_switch_of_the_phone_says_what_the_box_of_the_dialog_says(
+    qapp: QApplication, editor: ModuleType, language: None, name: str
+) -> None:
+    assert i18n.install(name) == name
+    box = LoudnessBox()
+    phone = editor.choices()["normalize_loudness_options"]
+    assert [each["name"] for each in phone] == [
+        NORMALIZE_LOUDNESS.value_name(False),
+        NORMALIZE_LOUDNESS.value_name(True),
+    ]
+    assert box.text() == NORMALIZE_LOUDNESS.name
+    assert box.isChecked() is (
+        editor.Editor.new("movie").state()["disc"]["normalize_loudness"] == "on"
+    )
+
+
+def test_the_loudness_is_set_on_the_phone_as_on_the_desktop(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    doc.undo_stack.push(SetFieldCommand.for_project(doc, "disc.normalize_loudness", True, "Volume"))
+    session.apply("set_disc", {"field": "normalize_loudness", "value": "on"})
+    assert session.project == doc.project  # the same project, the same file
+    doc.undo_stack.undo()
+    session.undo()
+    assert session.project == doc.project
+
+
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("video_format", list(VideoFormat), ids=lambda each: each.name)
+def test_the_rates_of_the_phone_are_the_list_of_the_dialog(
+    qapp: QApplication, editor: ModuleType, language: None, name: str, video_format: VideoFormat
+) -> None:
+    assert i18n.install(name) == name
+    choice = RateChoice(FPS_23_976, None, video_format)  # a rate that both formats have
+    combo = choice.combo
+    shown = [(combo.itemData(i), combo.itemText(i)) for i in range(combo.count())]
+    phone = [
+        (each["key"], each["name"]) for each in editor.choices()[f"frame_rates_{video_format}"]
+    ]
+    assert shown == phone
+
+
+def at_25_with_rulers(project: Project) -> Project:
+    project.disc.frame_rate = FPS_25
+    project.menus[0].guides[:] = [Guide(GuideOrientation.VERTICAL, 961)]
+    return project
+
+
+def test_the_video_format_changes_the_project_as_on_the_desktop(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    at_25_with_rulers(sample_project)
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    ops.set_video_format(doc, VideoFormat.HD_720)
+    session.apply("set_disc", {"field": "video_format", "value": "720"})
+    assert session.project == doc.project  # the format, the rate, every menu, the rulers
+    ops.set_video_format(doc, VideoFormat.HD_1080)
+    session.apply("set_disc", {"field": "video_format", "value": "1080"})
+    assert session.project == doc.project
+
+
+def test_a_menu_is_converted_as_on_the_desktop(editor: ModuleType, sample_project: Project) -> None:
+    sample_project.disc.video_format = VideoFormat.HD_720  # a project of another disc
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    menu_id = sample_project.menus[0].id
+    assert ops.convert_menu(doc, menu_id)
+    session.apply("set_menu", {"menu_id": menu_id, "field": "resolution", "value": "1280x720"})
+    assert session.project == doc.project

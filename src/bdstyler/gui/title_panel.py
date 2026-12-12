@@ -8,7 +8,8 @@ without a modal dialog.
 Audio tracks: only the **checked** ones are burned, in the **order** of the table — track 1
 of the disc is the one a player usually starts with, and it is this number that the
 buttons' "Choose audio track n" actions target. The "On the disc" column says what becomes
-of each track (copied as is, or encoded to AC-3).
+of each track (copied as is, encoded to AC-3, or — EXPERIMENTAL — its original sound kept, as DTS
+copied or as LPCM), and the list under the table chooses it for the track selected.
 
 Subtitles: same principle (checked, in order, numbers targeted by "Choose subtitles n");
 separate **SRT files** are added to them. Text tracks are drawn as PGS images at compile
@@ -37,15 +38,18 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
+from bdstyler.bdmv.audio_chain import describe_briefly, sound_name
 from bdstyler.bdmv.compliance import describe_audio, describe_subtitle
-from bdstyler.bdmv.plan import SubtitleSource, audio_plan_for, subtitle_source_for
+from bdstyler.bdmv.plan import AudioDecision, SubtitleSource, audio_decision, subtitle_source_for
 from bdstyler.core.chapters import format_timecode
 from bdstyler.core.media_import import title_status
 from bdstyler.core.tracks import TrackError, disc_numbers
+from bdstyler.core.video_choices import DEINTERLACE_OPTIONS, deinterlace_option
 from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import (
     Action,
     ActionKind,
+    AudioMode,
     EncodingMode,
     SubtitleStreamInfo,
     SubtitleTrack,
@@ -53,6 +57,7 @@ from bdstyler.models import (
 )
 
 from . import operations as ops
+from .audio_mode_box import AudioModeBox
 from .chapter_editor import ChapterEditor
 from .commands import SetFieldCommand
 from .descriptions import describe_action
@@ -69,9 +74,36 @@ _ENCODINGS = [  # labels translated when displayed
 ]
 
 
-def _layout(channels: int) -> str:
-    names = {1: tr("mono"), 2: tr("stéréo"), 6: "5.1", 8: "7.1"}
-    return names.get(channels) or tr("{count} canaux").format(count=channels)
+def _disc_tip(number: int, decision: AudioDecision, normalize: bool = False) -> str:
+    """The tooltip of the "On the disc" cell of an audio track: what the disc does with it, and,
+    when its original sound was asked for and cannot be kept, why it is converted. With
+    ``normalize`` (the volume of the disc is set): that an AC-3 that would be copied is encoded
+    again, or that a sound that is kept as it is is not touched.
+    """
+    plan = decision.plan
+    if plan.codec == "lpcm":
+        tip = tr("Piste {number} du disque : le son d'origine est gardé en {sound} (expérimental)")
+    elif plan.codec == "ac3" and plan.copy:
+        tip = tr("Piste {number} du disque : copiée telle quelle")
+    elif plan.copy:
+        tip = tr("Piste {number} du disque : copiée telle quelle en {sound} (expérimental)")
+    elif decision.reencoded:
+        tip = tr(
+            "Piste {number} du disque : ce son AC-3 serait copié ; pour en régler le volume, il "
+            "est ré-encodé en {sound}, avec une petite perte"
+        )
+    else:
+        tip = tr("Piste {number} du disque : encodée en {sound}")
+    tip = tip.format(number=number, sound=sound_name(plan))
+    if normalize and (plan.copy or plan.codec == "lpcm"):
+        tip += " — " + tr(
+            "gardée telle quelle, elle n'est pas touchée par la normalisation du volume"
+        )
+    if decision.reason:
+        tip += " — " + tr("le son d'origine ne peut pas être gardé : {reason}").format(
+            reason=decision.reason
+        )
+    return tip
 
 
 def _hint(text: str) -> QLabel:
@@ -167,8 +199,19 @@ class TitlePanel(QScrollArea):
         self.encoding_combo = ValueCombo()
         self.encoding_combo.set_options([(mode, tr(text)) for mode, text in _ENCODINGS])
         self.encoding_combo.activated.connect(self._on_encoding_activated)
+        self.deinterlace_combo = ValueCombo()
+        self.deinterlace_combo.set_options(
+            [(option.value, option.name) for option in DEINTERLACE_OPTIONS]
+        )
+        for index, option in enumerate(DEINTERLACE_OPTIONS):  # as the lists of the Compile dialog
+            self.deinterlace_combo.setItemData(index, option.tooltip, Qt.ItemDataRole.ToolTipRole)
+        self.deinterlace_combo.activated.connect(self._on_deinterlace_activated)
         form.addRow(tr("À la fin"), self.end_combo)
         form.addRow(tr("Vidéo"), self.encoding_combo)
+        form.addRow(tr("Désentrelacement"), self.deinterlace_combo)
+        # The name of each row stands above its list: beside it, "Désentrelacement" would widen
+        # the group (measured: up to 73 px, by language and font) in a panel that has no room.
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         return box
 
     def _build_audio(self) -> QGroupBox:
@@ -178,7 +221,11 @@ class TitlePanel(QScrollArea):
         self.audio_tracks.burnToggled.connect(self._on_audio_burn_toggled)
         self.audio_tracks.languageEdited.connect(self._on_audio_language_edited)
         self.audio_tracks.moveRequested.connect(self._move_audio)
+        self.audio_tracks.selectionChanged.connect(self._show_audio_mode)
         layout.addWidget(self.audio_tracks)
+        self.audio_mode_box = AudioModeBox()
+        self.audio_mode_box.chosen.connect(self._on_audio_mode_chosen)
+        layout.addWidget(self.audio_mode_box)
         layout.addWidget(
             _hint(
                 tr(
@@ -256,8 +303,9 @@ class TitlePanel(QScrollArea):
             return
         if self._pushing:
             # The panel's own change is shown by the control that made it, but the chapter
-            # editor's note about a copied video follows the encoding, which this may be.
-            self.chapters.refresh_copy_note()
+            # editor's note about a copied video follows the encoding, and its picture the
+            # deinterlacing, which this may be.
+            self.chapters.refresh_video_handling()
         else:
             self.refresh()
 
@@ -304,6 +352,8 @@ class TitlePanel(QScrollArea):
             self.report_button.setEnabled(source is not None)
             self._fill_end_actions(title)
             self.encoding_combo.select_value(title.encoding)
+            self.deinterlace_combo.select_value(title.deinterlace)
+            self._show_deinterlace_hint()
             self.chapters_box.setTitle(tr("Chapitres ({count})").format(count=len(title.chapters)))
             self._fill_audio(title)
             self._fill_subtitles(title)
@@ -352,6 +402,10 @@ class TitlePanel(QScrollArea):
         self.end_combo.set_options(options)
         self.end_combo.select_value(title.end_action)
 
+    def _normalizing(self) -> bool:
+        """The volume of the disc is set: an AC-3 that would be copied is encoded again."""
+        return self._doc is not None and self._doc.project.disc.normalize_loudness
+
     def _fill_audio(self, title: Title) -> None:
         streams = {s.index: s for s in title.media.audio} if title.media is not None else {}
         numbers = disc_numbers(title.audio_tracks)
@@ -365,15 +419,16 @@ class TitlePanel(QScrollArea):
             )
             disc = disc_tip = ""
             if track.enabled:
-                plan = audio_plan_for(stream, track.language, track.stream_index)
+                decision = audio_decision(
+                    stream,
+                    track.language,
+                    track.stream_index,
+                    track.audio_mode,
+                    normalize=self._normalizing(),
+                )
                 number = numbers[track.stream_index]
-                becomes = tr("copiée") if plan.copy else f"AC-3 {_layout(plan.channels)}"
-                disc = f"{number} · {becomes}"
-                if plan.copy:
-                    tip = tr("Piste {number} du disque : copiée telle quelle")
-                else:
-                    tip = tr("Piste {number} du disque : encodée en {becomes}")
-                disc_tip = tip.format(number=number, becomes=becomes)
+                disc = f"{number} · {describe_briefly(decision.plan)}"
+                disc_tip = _disc_tip(number, decision, self._normalizing())
             burn_tip = tr("Graver le flux #{stream_index}")
             rows.append(
                 TrackRow(
@@ -388,6 +443,7 @@ class TitlePanel(QScrollArea):
             )
         self.audio_tracks.set_rows(rows, select=self._select_audio_after)
         self._select_audio_after = None
+        self._show_audio_mode()
         if not title.audio_tracks:
             self.audio_tracks.show_message(
                 tr("Aucune piste audio : analysez la vidéo pour lister ses pistes.")
@@ -396,13 +452,15 @@ class TitlePanel(QScrollArea):
             )
 
     def _fill_subtitles(self, title: Title) -> None:
+        assert self._doc is not None
+        frame = self._doc.project.disc.video_format.size  # a PGS track is kept at this size only
         streams = {s.index: s for s in title.media.subtitles} if title.media is not None else {}
         tracks = title.subtitle_tracks
         options: list[tuple[int | None, str]] = [(None, tr("Aucun sous-titre"))]
         rows: list[TrackRow] = []
         number = 0
         for position, track in enumerate(tracks):
-            source = subtitle_source_for(track, title.media)
+            source = subtitle_source_for(track, title.media, frame)
             disc = disc_tip = ""
             if track.enabled and source is None:
                 disc = tr("ignorée")
@@ -486,6 +544,20 @@ class TitlePanel(QScrollArea):
         if not self._loading and title is not None and mode is not title.encoding:
             self._push("encoding", mode, tr("Traitement de la vidéo"))
 
+    def _on_deinterlace_activated(self, index: int) -> None:
+        choice = self.deinterlace_combo.value_at(index)
+        title = self._title()
+        if not self._loading and title is not None and choice is not title.deinterlace:
+            self._push("deinterlace", choice, tr("Désentrelacement"))
+        self._show_deinterlace_hint()
+
+    def _show_deinterlace_hint(self) -> None:
+        """The closed list says what the choice made does, as the open list does for each."""
+        choice = self.deinterlace_combo.value_at(self.deinterlace_combo.currentIndex())
+        self.deinterlace_combo.setToolTip(
+            "" if choice is None else deinterlace_option(choice).tooltip
+        )
+
     def _request_video(self) -> None:
         if self._title_id is not None:
             self.chooseVideoRequested.emit(self._title_id)
@@ -505,8 +577,53 @@ class TitlePanel(QScrollArea):
     def _on_audio_language_edited(self, row: int, language: str) -> None:
         self._edit_audio(row, language=language)
 
-    def _edit_audio(self, row: int, *, burned: bool | None = None, language: str = "") -> None:
-        """Burns the track of the row ``row`` or not (``burned``), or changes its language."""
+    def _on_audio_mode_chosen(self, mode: AudioMode) -> None:
+        row = self.audio_tracks.selected_row()
+        if row is not None:
+            self._edit_audio(row, audio_mode=mode)
+
+    def _show_audio_mode(self) -> None:
+        """Shows, under the table, the sound chosen for the audio track selected: its list is
+        disabled when no track is selected or the track is not burned, and says why the original
+        sound cannot be kept when it was asked for and cannot.
+        """
+        title = self._title()
+        row = self.audio_tracks.selected_row()
+        if title is None or row is None or row >= len(title.audio_tracks):
+            self.audio_mode_box.show_track(None)
+            return
+        track = title.audio_tracks[row]
+        if not track.enabled:
+            self.audio_mode_box.show_track(None)
+            return
+        streams = title.media.audio if title.media is not None else []
+        stream = next((s for s in streams if s.index == track.stream_index), None)
+        decision = audio_decision(
+            stream,
+            track.language,
+            track.stream_index,
+            track.audio_mode,
+            normalize=self._normalizing(),
+        )
+        refusal = ""
+        if decision.reason:
+            refusal = tr(
+                "Le son d'origine ne peut pas être gardé ({reason}) : la piste sera convertie "
+                "en {sound}."
+            ).format(reason=decision.reason, sound=sound_name(decision.plan))
+        self.audio_mode_box.show_track(track.audio_mode, refusal)
+
+    def _edit_audio(
+        self,
+        row: int,
+        *,
+        burned: bool | None = None,
+        language: str = "",
+        audio_mode: AudioMode | None = None,
+    ) -> None:
+        """Burns the track of the row ``row`` or not (``burned``), changes what the disc does
+        with its sound (``audio_mode``), or else changes its language.
+        """
         title = self._title()
         if self._loading or self._doc is None or title is None or row >= len(title.audio_tracks):
             return
@@ -515,6 +632,8 @@ class TitlePanel(QScrollArea):
         try:
             if burned is not None:
                 ops.set_audio_track_enabled(self._doc, title.id, stream_index, burned)
+            elif audio_mode is not None:
+                ops.set_audio_track_mode(self._doc, title.id, stream_index, audio_mode)
             else:
                 ops.set_audio_track_language(self._doc, title.id, stream_index, language)
         except ValueError as exc:
@@ -524,8 +643,11 @@ class TitlePanel(QScrollArea):
         finally:
             self._busy = False
         self._select_audio_after = row
-        # Never rebuild the table while it emits ``itemChanged``: deferred refresh.
-        QTimer.singleShot(0, self.refresh)
+        if audio_mode is None:
+            # Never rebuild the table while it emits ``itemChanged``: deferred refresh.
+            QTimer.singleShot(0, self.refresh)
+        else:  # the list of the sound is not the table: the same, at once
+            self.refresh()
 
     def _move_audio(self, row: int, delta: int) -> None:
         title = self._title()

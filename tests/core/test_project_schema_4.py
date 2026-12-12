@@ -1,4 +1,10 @@
-"""Schema 4 of the project file: menu guides and element groups, and what became of the others."""
+"""Schema 4 of the project file: menu guides and element groups, and what became of the others.
+
+Schema 5 (the deinterlacing of a title) has its own file, ``test_project_schema_5.py``, and so has
+the current one (6, the effects of the menu elements), ``test_schema_effects.py``; what follows
+holds for the file of every schema after the 4th too, so it reads the schema from
+``Project.SCHEMA_VERSION``.
+"""
 
 from __future__ import annotations
 

@@ -156,6 +156,6 @@ Put the disc into your Blu-ray player. The main menu should appear by itself. Tr
 chapters, and the **Top Menu** key during the film.
 
 Something does not work as expected? [When something goes wrong](11-troubleshooting.md) lists the usual
-causes, and a report helps BDStyler a lot: only one player has played its discs so far.
+causes, and a report helps BDStyler a lot: only two players have played its discs so far.
 
 Next: [The window](04-the-window.md), for a tour of everything the interface offers.

@@ -93,7 +93,9 @@ rate    = for each movie to encode: the share, at most 40 Mbit/s,
 
 1.08 is the share of the transport stream (packet headers, tables); 48 Mbit/s is the most that a Blu-ray
 transport stream carries. A sound track counts for its rate on the disc: 192 kbit/s for AC-3 stereo,
-448 kbit/s for AC-3 5.1, 640 kbit/s (the maximum) for a copied AC-3 track. The 3 % kept aside covers what
+448 kbit/s for AC-3 5.1 (or the **AC-3 bit rate** of the disc), 640 kbit/s (the maximum) for a copied
+AC-3 track, and, for a sound that was kept ([below](#keeping-the-original-sound-experimental)), the rate
+of its LPCM samples or its DTS bound, which can take tens of Mbit/s. The 3 % kept aside covers what
 the encoder misses of its average: the encoding is made in one pass, and the real sizes differ a little
 from the computed ones.
 
@@ -135,6 +137,10 @@ picture is looked at, so it can follow every edit.
   3 % reserve is kept aside), less when the 40 Mbit/s peak caps the rate (a short film). The bar is solid.
   While a length is not known, the gauge reads "Size unknown"; when nothing is left for the picture after
   the sound, the subtitles and the menus, the bar is red and the tooltip says so.
+* **The sound** counts at the rate it will have: the AC-3 bit rate of the disc for what is converted,
+  the rate of its samples for LPCM, the bound of its kind for a copied DTS. A DTS-HD Master Audio track
+  is an upper bound (up to 24.5 Mbit/s, or 1.5 times the rate of its file), so a disc that holds such a
+  track may read as "does not fit" and fit once written.
 * **A copied video** counts at the peak rate at constant quality (its examination holds it below). With
   **Fitted to the disc** it counts at the rate measured when it was analysed (the peak while that rate is
   not known), and the encoded movies share what it leaves.
@@ -158,21 +164,45 @@ A disc has **one** frame rate, for all its movies and menus. `bdmvkit` 0.8.0 wri
 
 A Blu-ray allows 25 and 29.97 frames per second at 1080 lines only in an interlaced format. BDStyler
 encodes whole pictures all the same and marks them for that format (x264 `fake-interlaced`, a usual
-technique): the pictures are not cut into fields.
+technique): the pictures are not cut into fields. Such discs, at 25 and at 29.97, were played in part on
+one player (a Panasonic DP-UB150, 2026-12-11: the disc started and the movie played with its subtitles,
+with no delay; the checklist has not been run), so the checks say it once for the disc, as an experimental
+warning (“Disc at 29.97 fps: the format declares it as 1080i (whole pictures are flagged as interlaced);
+experimental, tried in part on a single player.”), and not for a disc at 23.976, which is progressive. A title can ask for real fields instead, on these two
+rates only (experimental: [Real 1080i](#real-1080i-native-fields-experimental)).
 
 A video at another frame rate is converted by repeating or dropping pictures (the `fps` filter), without
-any change of speed or pitch, and the checks warn: on a disc at 23.976, a 25 fps video loses about one
-picture in 25, and a 30 fps video one in five, which shows as small jerks in slow pans. Choose the frame rate of
-most of your videos.
+any change of speed or pitch, and the checks say what is lost, with the numbers: on a disc at 23.976, a
+25 fps video loses one picture in 24 (one a second) and a 30 fps video one in five, which shows as small
+jerks in slow pans ([how it is done](#how-a-video-at-another-frame-rate-is-converted)). Choose the frame
+rate of most of your videos.
 
-A new project on a computer is at **23.976**, and the desktop interface of BDStyler 1.0 has no setting for
-it yet. To change it:
+This is the table of a 1080 disc. A [720p disc](#720p-discs-experimental) has its own: 23.976, 50 and
+59.94.
 
-* **on Android**, the **Disc** tab of the editor has one, and the quick disc chooses it from the videos
-  (the frame rate closest to each video, a 50 or 60 fps video counting as 25 or 30, the one of the
-  greater length);
+A new project is at **23.976**. To change it:
+
+* **on a computer**, the **Compile disc** dialog has a **Frame rate** list in its **Encoding** group, with
+  the three rates above. The choice is saved with the project, it is one step for **Ctrl+Z** (the dialog is
+  modal: close it to undo), and the checks of the dialog are made again at once, so that the warnings
+  about the converted videos follow the rate. The **Information** page of the **File** view of the modern
+  interface shows it too. Under the list, BDStyler says which rate suits the videos when it is not the one
+  chosen, with a button to take it: for each analysed video the frame rate of a disc closest to its own
+  (a video above 40 frames per second counting as half its rate as many times as it takes: 50 or 60 fps
+  as 25 or 30, 100 fps as 25), then the rate of most of the length of the videos wins (the first video's on
+  a tie). It only suggests: BDStyler never changes the rate of the disc by itself, since it may be 25 on
+  purpose (the one exception is a change of the video format, which takes the rate of the same cadence,
+  see [720p discs](#720p-discs-experimental)), and a video without a known rate counts for nothing. A project that holds a rate that a disc
+  cannot have, 24 for instance, shows it at the top of the list as **not supported** (it cannot be chosen
+  again), the checks refuse it with the sentence of the writer, and the three rates can be chosen;
+* **for one command**, `bdstyler-cli validate` and `compile` take `--frame-rate` (`--frame-rate 25`): the
+  frame rate of the project is replaced for that command only, and the project file stays as it is
+  ([The command line](07-command-line.md#another-frame-rate-for-one-command));
+* **on Android**, the **Disc** tab of the editor offers the same three frame rates, and the quick disc
+  chooses one from the videos with the same rule as above (23.976 when no video says its rate). A project
+  saved with a rate that a disc cannot have shows it in the **Disc** tab and can be changed there;
 * **in the project file**: close the project, open the `.bdstyler` file in a text editor, and change
-  `frame_rate` in `disc` ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)):
+  `frame_rate` in `disc` ([the project file](../reference/project-file.md)):
 
   ```json
   "frame_rate": {"numerator": 25, "denominator": 1}
@@ -181,39 +211,393 @@ it yet. To change it:
   The values that compile are `24000/1001`, `25/1` and `30000/1001`; any other is refused when the disc
   is compiled.
 
+### How a video at another frame rate is converted
+
+The picture is brought to the frame rate of the disc by the `fps` filter, the last step of the filter that
+fits the picture to the disc: for each picture of the disc it shows the picture of the source that is
+closest in time. A faster source therefore **loses** pictures and a slower one **shows some twice**; the
+duration, the sound, the chapters and the subtitles do not move (a change of speed would move all of
+them, so it is not offered). Nothing is blended and no picture is invented.
+
+The numbers below were measured on a clip whose pictures are numbered, written as a disc by BDStyler
+(draft preset, ffmpeg 6.1) and read back picture by picture. The test
+`tests/integration/test_rate_conversion.py` does it again, so that this table cannot drift from ffmpeg.
+"Step" is the number of pictures of the source from one picture of the disc to the next.
+
+| Video on a disc at | In ten seconds | Steps between the pictures kept |
+|---|---|---|
+| 24 on 23.976, 30 on 29.97 | nothing (one picture every 42 s, every 33 s) | always 1 |
+| 25 on 23.976 | 10 dropped | 1 (229 times), 2 (10 times) |
+| 29.97 on 23.976 | 60 dropped | 1 (179 times), 2 (60 times) |
+| 29.97 on 25 | 50 dropped | 1 and 2 |
+| 23.976 on 25 | 10 shown twice | 1 and 0 |
+| 23.976 on 29.97 | 60 shown twice | 1 and 0 |
+| 25 on 29.97 | 50 shown twice | 1 and 0 |
+| 50 on 25, 59.94 or 60 on 29.97, 47.952 or 48 on 23.976 (twice the rate) | one picture in two | always 2 |
+| 100 on 25, 119.88 on 29.97 (four times the rate) | three pictures in four | always 4 |
+| 50 on 29.97 | about 200 dropped | 1 (99 times), 2 (200 times) |
+| 50 on 23.976 | about 260 dropped | 2 (219 times), 3 (20 times) |
+| 59.94 or 60 on 25 | about 350 dropped | 2 (150 times), 3 (99 times) |
+| 59.94 on 23.976 | about 360 dropped | 2 (120 times), 3 (119 times) |
+
+A single dropped or repeated picture, spread out, is a small jerk each time it happens. When the steps
+alternate between two sizes (the last four rows) the motion moves by uneven steps, which shows as a
+judder in a pan: for such a video, choose the frame rate of the disc that suits it (the **Compile disc**
+dialog suggests it).
+
+**An exact multiple of the rate of the disc** (twice: 50 on 25, 59.94 or 60 on 29.97, 47.952 or 48 on
+23.976; four times: 119.88 on 29.97) is a case of its own. Each picture of the disc falls exactly between
+two pictures of the source, and a container that stores the time of a picture rounded to the millisecond
+(Matroska) leaves it to chance which of the two the `fps` filter takes. Measured on a 59.94 fps MKV on a
+29.97 disc: steps of 1, 2 and 3 (109, 80 and 110 times in ten seconds), a visible judder; the same
+material in an MP4 or a transport stream has steps of 2 only. A 50 fps MKV on a 25 disc happens to be
+regular. Since 1.3.0 the plan therefore chooses the pictures itself, before the `fps` filter: one in two
+(one in four) is kept, with its own time, which falls on a time of the disc, and the steps are all 2 (all 4)
+whatever the container. This is done for a video that the analysis finds progressive; a video found
+interlaced goes through the `fps` filter alone, since the rate that its analysis gives can be that of its
+fields.
+
+On a disc at 25 or 29.97 frames per second, that loss of half of the positions of the motion is not the only
+way out for a progressive video at twice the rate: the **Native 1080i (experimental)** choice of the title
+turns each of its pictures into one field and keeps all of the motion
+([Real 1080i](#real-1080i-native-fields-experimental)). The warning of the conversion points to it. It is
+never chosen by itself.
+
+**A video whose frame rate varies** (a phone, a screen recording, a game capture: it writes a picture only
+when something changes) is a case of its own. The rate that its file announces is then the grid of its times
+(60, 120, 600 or 2000 a second), not the number of pictures it has: one picture in N of such a video would
+leave a slideshow. The analysis therefore also keeps the **average** rate of the video (from `ffprobe`, and
+for a progressive video at 40 fps or more from the times of 240 packets read at three places of the file,
+its start, a third and two thirds of the way in, since Matroska announces a rate that its pictures do not
+follow). The three places are what is sampled, not the whole file: a variable-rate video whose slow parts
+all lie between them is judged on what they show, and the average that the warning gives is the one of
+these places, a good indication and not an exact count. When the two differ by more than 2 %, the plan chooses no picture
+in advance: the `fps` filter alone shows, for each picture of the disc, the picture of the source that is
+closest in time, and the warning says it in its own words: “variable frame rate (37.800 fps on average)
+converted to 29.97 fps for the disc: each picture of the disc shows the picture of the source that is
+closest in time; pictures are repeated or dropped, without a pattern (uneven steps of motion).” The **Native
+1080i (experimental)** choice is refused for such a video (“source frame rate irregular”), since its fields
+would be made of pictures that do not come at the rate of the disc. A project analyzed before 1.3.0 does not
+have the average: such a video is converted as it was in 1.1 (no picture chosen in advance) and the fields
+ask to analyze the file again. For an exact multiple of the rate of the disc that is the case where the `fps`
+filter can leave uneven steps (in an MKV of 59.94 fps on a 29.97 disc, steps of 1, 2 and 3 pictures, 109, 80 and
+110 times in ten seconds, where the average gives 2 every time; an MP4 or a 50 fps MKV on a 25 disc are
+regular all the same), so the warning does not promise regular intervals: “about one picture of the source in
+2 is kept, but the choice is left to the rate filter (the average frame rate of the source is not known) and
+can go by uneven steps, with a possible judder; analyze the file again for a choice at regular intervals.”
+Analyzing the file again gives the average, the one-in-two choice and the sentences above. A video found
+interlaced is not told to be analyzed again, since the average would change nothing for it.
+
+The conversion is told in three places, in the same words (they come from one table,
+`bdmv/rate_conversion.py`): the warning of the plan (the checks of the **Compile disc** dialog, `validate`),
+the report of the analysis of the video (its tooltip in the project tree, **Titles › Analysis report**),
+which has a **Frame rate** line right under the line of the video, and the Android editor, which shows that
+report too. A video at the rate of the disc has none, and neither has a video that is copied as it is (a
+copy is possible only at the rate of the disc).
+
+What is not done:
+
+* **No interpolation.** No picture is computed between two others (motion-compensated interpolation, as a
+  television does), nor blended: the pictures shown are pictures of the source.
+* **A video found interlaced is told at the rate of its analysis.** For a stream coded in field pictures
+  (a broadcast recording) `ffprobe` may announce the rate of the fields, 50, with an average of 25
+  pictures a second; BDStyler then takes the average, when it is exactly half the other. This reading
+  follows what `ffprobe` is known to say of such streams, and has **not been verified on a real file** of
+  that kind.
+
 ## Interlaced videos
 
-A video made of fields — a camcorder in 1080i, a television recording, a DVD — is encoded without
-deinterlacing: each picture keeps its two fields, and moving edges show a "comb". The checks warn. For a
-clean picture, deinterlace the video first, for instance with ffmpeg:
+A video made of fields — a camcorder in 1080i, a television recording, a DVD — shows a "comb" on moving
+edges when its two fields are shown as one picture. Since 1.3.0, BDStyler **deinterlaces** such a video
+while it encodes it: the disc holds whole pictures, as everything else BDStyler makes.
 
-```text
-ffmpeg -i camcorder.mts -vf bwdif=mode=send_frame -c:v libx264 -crf 16 -c:a copy progressive.mkv
-```
+The **Deinterlacing** choice of a title (`"deinterlace"` in the [project file](../reference/project-file.md))
+sets what is done:
 
-`send_frame` makes one picture of each pair of fields: a 50i video becomes 25 pictures per second, which
-suits a disc at 25.
+* **Automatic (from the analysis)**, the default: the video is deinterlaced if the field order that
+  `ffprobe` reports for its stream says that it is interlaced, and left as it is otherwise.
+* **Do not deinterlace** (`off`): the video is encoded as it is. An interlaced one keeps its comb, and
+  the checks say so. This gives the picture that BDStyler made before 1.3.0.
+* **Always deinterlace** (`on`): for a file that the analysis calls progressive but whose pictures show a
+  comb, because the stream does not say that it is interlaced. A truly progressive video loses a little
+  vertical sharpness.
+* **Native 1080i (experimental)** (`fields`): the video is written as real 1080i, on a disc at 25 or 29.97
+  frames per second: the fields of an interlaced source are kept, and a progressive source at twice the rate
+  of the disc has its fields built from its pictures, under conditions that
+  [follow](#real-1080i-native-fields-experimental). Never chosen by *Automatic*. The fields kept from an
+  interlaced source were played in part on one player, at 25 fps; the fields built from a video at twice the
+  rate were **not tried on a player yet**.
+
+The filter is `bwdif=mode=send_frame:parity=auto:deint=all` (the `bwdif` of ffmpeg). `send_frame` makes
+one picture of each pair of fields, at the frame rate of the video: a 25i video becomes 25 pictures per
+second, a 29.97i video 29.97. The filter comes **before** the one that fits the picture to the disc
+(size, frame rate, black bars): on a disc at 23.976, a 59.94i video is first deinterlaced to 29.97 pictures
+per second, then one picture in five is dropped. The picture shown above the chapters, in the chapter
+editor, follows the same choice.
+
+What it does not do:
+
+* **The order of the fields is not a setting.** `parity=auto` follows the flag of each picture and, when
+  there is none, takes the top field first. A video that is flagged wrongly, or not at all, with the
+  bottom field first, may come out with a jerky motion: nothing in BDStyler corrects it.
+* **A telecined film** (24 pictures a second spread over 29.97 fields) is not recognised as such: it is
+  deinterlaced, or not, like any other video, according to its field order: BDStyler does not give it back
+  its 24 whole pictures. Do that first, with the `fieldmatch` and `decimate` filters of ffmpeg.
+* **Progressive pictures stored as fields (PsF)** are not told apart: some cameras and broadcast files
+  record 25 or 29.97 whole pictures a second as pairs of fields, and the flag of the file says
+  interlaced. *Automatic* deinterlaces such a video (`deint=all`) though there is no comb in it, which
+  costs a little vertical sharpness for nothing (measured on a test film: SSIM 0.989 against the source,
+  0.998 left as it is). Choose **Do not deinterlace** for that title; the warning about a possible comb
+  that the plan then gives is only a precaution, there is none in whole pictures.
+* **An interlaced video is copied only if the copy accepts it.** In **Copy without re-encoding** the video goes
+  through no filter: a 1920 × 1080 interlaced video at the rate of a 25 or 29.97 disc, coded the way the
+  examination asks ([the copy](#copy-without-re-encoding-experimental), since 1.3.0), is copied with its
+  fields as the file has them, and neither **Automatic** nor **Do not deinterlace** changes that. Any other
+  interlaced video is encoded, and deinterlaced as the title says; so is one that is copied when the
+  examination of its clip refuses the copy, and **Always deinterlace** makes BDStyler encode it from the
+  start instead of copying it, and say why.
+* **The fields are written only on request.** With the three choices above the picture is deinterlaced, and the
+  disc is marked as interlaced at 25 and 29.97 frames per second only to satisfy the format
+  ([above](#the-frame-rate-of-the-disc)). Real 1080i is the fourth choice, below.
+
+The report of the analysis of a video (its tooltip in the project tree, **Titles › Analysis report**) has
+a **Deinterlacing** line that says which case the title is in, and the
+[checks](08-checks-and-diagnosis.md) list it among the warnings of the plan. The qualification disc has a
+title for it (`--interlaced`, [QUALIFICATION.md](../QUALIFICATION.md)); an interlaced source, deinterlaced onto
+a disc at 23.976, was played in part on one player (a Panasonic DP-UB150, 2026-12-11: the disc started and the
+movie played with its subtitles, with no delay; the checklist has not been run).
+
+### Real 1080i: native fields (experimental)
+
+**Native 1080i (experimental)** (`"deinterlace": "fields"`) writes the video as real 1080i, made of fields of
+different times, so the motion keeps its 50 or 59.94 steps a second. It is **experimental**. The fields kept from an
+interlaced source were played in part on one player, at 25 fps (a Panasonic DP-UB150, 2026-12-11: the disc
+started and the movie played with its subtitles, with no delay; the checklist has not been run); native 1080i
+at 29.97 and the fields built from a video at twice the rate were **not tried on a player yet**. The
+qualification disc has a checklist for it (`--fields`, section J of
+[QUALIFICATION.md](../QUALIFICATION.md)), and one for the fields built from a video at twice the rate, next
+to the picture dropped in two that the other choices make (`--cadence 25` and `--cadence 29.97`, section K).
+*Automatic* never chooses it; you pick it for a title. It needs a disc
+at **25 or 29.97** frames per second, the only 1080i that the format has. A project on a computer is at 23.976:
+use the **Frame rate** setting of the compile window, `--frame-rate 25` on the command line or
+`"frame_rate": {"numerator": 25, "denominator": 1}` in `disc` of the project file, or set it on Android
+([above](#the-frame-rate-of-the-disc)). The fields come from one of two sources, and the plan says which one it
+uses:
+
+**An interlaced source: its fields are kept.** The fields of a 1080i file stay what they are, and nothing is
+softened by a deinterlacer. They can be kept only when the picture goes to the disc **untouched**, because the
+filters that fit a picture to a disc (scaling, black bars, a change of frame rate) work on whole pictures and
+would mix the two fields. BDStyler checks it for each title, and every condition that is not met is named in the
+warnings of the plan (`title.fields_unavailable`, [checks](../reference/checks.md)):
+
+* the video is **1920 × 1080** and runs at **the rate of the disc**: a 1080i50 file on a 25 disc, a
+  1080i59.94 file on a 29.97 disc (`ffprobe` calls them 25 and 29.97 frames per second);
+* its colours are **4:2:0** (a 4:2:2 file, from a professional camera, is not kept as fields);
+* the analysis calls the video interlaced **and** knows which field comes first (`tff` or `bff`, from the
+  field order that `ffprobe` reports). A project analysed before this choice existed has no field order:
+  **Titles › Analyze again**, the plan says so.
+
+When all of that holds, the title is encoded with its fields, the first one being the one the analysis found
+(the plan says which): x264 gets `tff=1:pic-struct=1` or `bff=1:pic-struct=1` in place of the
+`fake-interlaced=1:pic-struct=1` of `bdmvkit`, and the plan warns that the title is experimental
+(`title.fields_native`). The stream then says, picture by picture, that it is made of fields (MBAFF), top or
+bottom first.
+
+**A progressive source at twice the rate of the disc: its fields are built.** A 50 pictures a second file on
+a disc at 25, a 59.94 or 60 one on a disc at 29.97 (within 0.4 %, as for every other conversion of the rate)
+is not thrown away picture by picture, as the other choices do ([above](#the-frame-rate-of-the-disc): one
+picture in two is dropped and half of the positions of the motion are lost). Each of its pictures becomes
+**one field**, in time order, and two of them make a picture of the clip: the video is fitted at **twice the
+rate of the disc**, then goes through `format=yuv420p,interlace=scan=tff`, and x264 codes it with
+`tff=1:pic-struct=1` as above. The result is a 1080i50 (or 1080i59.94) video whose 50 (or 59.94) positions of
+motion a second are all there. The plan says
+so, once, with the warning `title.frame_rate_interlaced` instead of the two others
+(`title.frame_rate_resampled`, `title.fields_native`), and the report of the analysis says "1080i natif,
+trames fabriquées à partir des images de la source (expérimental)" on its **Deinterlacing** line.
+
+* **The top field comes first, always.** A progressive source has no order of its own; BDStyler writes the one
+  that 1080i50 broadcasts use.
+* **No condition on the size, the colours or the order of the fields.** The video is scaled, barred and
+  converted to 4:2:0 as for any title *before* the fields are made, so a 1280 × 720 or a 4:2:2 file at 50 or
+  59.94 pictures a second works too (measured below). The other conditions are the disc (25 or 29.97) and
+  the rate of the source: **twice the rate of the disc**, 50 on 25, 59.94 or 60 on 29.97. A source at
+  50 on a 29.97 disc, or at 25 on a disc at 25, has nothing to build the fields from, and falls back as below.
+* **The interlacer low-passes the picture vertically.** The `interlace` filter of ffmpeg, which BDStyler
+  leaves at its defaults, applies a linear vertical low-pass (`lowpass=linear`) to the fields; its purpose
+  is to avoid the twitter of fine horizontal lines on an interlaced screen, and it softens the picture a
+  little in the vertical direction. How much it softens a real film was **not measured**.
+* **It costs more to encode.** Measured on a synthetic 8 seconds 1080p50 movie (`testsrc2`), on a disc at 25,
+  written twice in each mode: in the normal preset and the *high quality* mode, 9.71 MB with the automatic
+  mode and 9.52 MB with the fields built, and 3.3 to 3.5 s against 4.0 s to write the disc (+14 % and +21 %);
+  in the draft preset, 13.2 MB against 14.5 MB (+10 %) and 1.3 to 1.4 s against 1.5 to 1.6 s. That says
+  nothing of a real film: its size at equal quality was **not measured**.
+
+The measures that stand behind the built fields (4 seconds of a white bar crossing the picture at a constant
+speed, written by the real writer, read back by `ffprobe`, `idet` and the position of the bar in every field of
+the clip: `tests/integration/test_built_fields.py`): a 50p source on a 25 disc gives a bar that moves by the
+same 16 pixels from one field to the next, 100 fields in a row, `field_order` `tt`, the clip at `25/1`, `idet`
+reading 100 pictures top field first and none progressive, the stream coded MBAFF; the same source in the
+automatic mode gives a bar that stays and then jumps by 32 pixels (25 positions a second, whole pictures,
+`progressive`). A 59.94 and a 60 source on a 29.97 disc give 120 fields top field first at `30000/1001`.
+
+When one condition is not met, the title is **treated as in the Automatic mode**: deinterlaced if the
+analysis says that it is interlaced, left as it is otherwise (a progressive file is not softened), and the
+plan names the reasons. That is a deliberate choice: asking for the fields never forces a deinterlacing on a
+file that does not need it. For a progressive source the reason is the one condition that is not met: *source
+at 25 fps: a disc at 25 fps needs a progressive source at 50 fps or an interlaced one at 25 fps*.
+
+What it does not do:
+
+* **No other frame rate.** A video at 23.976, or a disc at 23.976 or 24, falls back as above: 1080i does not
+  exist there. A progressive source at **three or four times** the rate of the disc (a 100 pictures a second
+  file) is not folded into fields either.
+* **A copy keeps fields, it does not make them.** With **Copy without re-encoding**
+  ([below](#copy-without-re-encoding-experimental)), **Native 1080i** copies an interlaced video that the copy
+  accepts, as it keeps the fields of the file; the plan does not say "native 1080i requested" for it. A progressive video at twice the rate of the disc, whose
+  fields only an encoding can build, is not copied: the plan says "native 1080i requested", and the video is
+  encoded with the fields built. A copy that the examination of the clip refuses is encoded with the fields
+  that the title asks for.
+* **One order for the whole video**: for an interlaced source, the one `ffprobe` reports for the stream. A file
+  whose order changes halfway is not corrected, and neither is one whose label is wrong (a container can say
+  `bb` over pictures that are top field first): the clip would then be written in the wrong order and the
+  motion would shake. `idet` (`ffmpeg -i file -vf idet -f null -`) says which order the pictures really have.
+* **No proof of playback.** The software checks of the qualification disc read the clip back with `ffprobe`
+  (`field_order`), `idet` and the SPS of the stream, and judge that the fields are those of the source; whether
+  a given player shows them in the right order, smoothly, is what the checklist asks, and it has not been run.
+  One player played a disc with the fields of its source kept, at 25 fps, in part (it started and the movie
+  played with its subtitles, with no delay); no player has shown fields built from a video at twice the rate,
+  or native 1080i at 29.97.
+
+## 720p discs (experimental)
+
+A disc has **one video format** for its movies, its menus and its subtitles: **1080** (1920 × 1080,
+everything above) or **720p** (1280 × 720), the `video_format` of its settings in
+[the project file](../reference/project-file.md): the **Video format** list of the **Compile disc** dialog
+of the windows (above **Frame rate**; the **Disc** tab of the Android editor has it too), or `--video-format 720` of the
+[command line](07-command-line.md#another-video-format-for-one-command-experimental) for one command. The
+720p format is **experimental**: a 720p disc at 50 fps was played in part on one player (a Panasonic
+DP-UB150, 2026-12-11: the disc started and the movie played with its subtitles, with no delay; the checklist
+has not been run); 720p at 23.976 and at 59.94 was not tried on a player. BDStyler **plans, writes and
+judges** such a disc: the clips are 1280 × 720 at 23.976, 50 or 59.94
+pictures a second, progressive at every rate, with no fields; the menus have a 1280 × 720 picture plane; the
+video format 5 and the rate code of the disc are what `index.bdmv`, the clip information files and the
+PlayLists declare. Written to the format and read back by BDStyler's own judges, and played in part at 50 fps on that one player only.
+A 1080 disc is written exactly as before. What a 720p disc does, and what it does not do yet:
+
+* **Frame rates.** A 720p disc is progressive, at **23.976**, **50** or **59.94** frames a second. It has no 25
+  or 29.97 fps (those are 1080i rates) and no 24 (`bdmvkit` has none). A video at 25 or 29.97 fps goes onto
+  the disc at 50 or 59.94: **each picture is shown twice**, nothing is invented and nothing is dropped, and
+  the plan says so (“25 fps converted to 50 fps for the disc: each picture of the source is shown twice.”).
+  Every other rate is converted by the rules of [the frame rate of the disc](#the-frame-rate-of-the-disc).
+  Changing the format of a project moves the rate of its disc to the one of the new table that has the same
+  cadence (25 becomes 50, 50 becomes 25, 23.976 stays). In the dialog, the list of rates follows the format
+  that is chosen, and so does the rate that the dialog suggests for the videos; a project that holds a rate
+  that its format does not have (25 on a 720p disc) shows it as **not supported** and is refused until
+  another is chosen.
+* **Menus.** They are 1280 × 720 on a 720p disc: changing the format converts the menus of the project, the
+  elements moving and growing with the picture, in the same undo step as the format and the rate (the
+  status bar says how many menus were converted); a menu of the other size is an error until it is
+  converted, which the **Convert to the disc format** button of its properties does
+  ([the conversion](04-menus-in-depth.md#a-menu-in-the-other-format), [the checks](../reference/checks.md#menus)).
+* **No native 1080i.** A 720p disc has no fields, so a title set to **Native 1080i (experimental)** is
+  treated as in the automatic mode, and the plan gives the one reason that matters: “native 1080i
+  impossible (720p disc: native 1080i only exists at 25 or 29.97 fps on a 1080 disc)”, whatever the video
+  is and whatever the rate of the disc.
+* **A copy only of what is already 720p.** The copy ([below](#copy-without-re-encoding-experimental), since
+  1.3.0) takes, on a 720p disc, a 1280 × 720 progressive video at the rate of the disc (23.976, 50 or 59.94),
+  as it is; every other video is encoded, and the reason names what the disc takes (“copy limited for now to
+  H.264 in 1280×720 progressive at 23.976, 50 or 59.94 fps”). A disc has one format: a 1080 video on a 720p
+  disc, or a 720p video on a 1080 disc, is encoded, never mixed in. Experimental, like the disc: no 720p
+  video was copied onto a disc that a player has played (the 720p disc that was played had its video encoded).
+* **An interlaced source does not become 50p.** The deinterlacer works picture by picture (one picture out for
+  each picture in, `bwdif` in `send_frame` mode): an interlaced video keeps the rate of its own pictures, 25
+  or 29.97 a second, and each picture is shown twice at 50 or 59.94. The motion of each field, which a
+  deinterlacer that gives two pictures for one would keep, is not kept. The warning that comes with every
+  720p disc says it.
+* **Subtitles.** A subtitle drawn from a text is drawn for 1280 × 720, with letters at two thirds of the
+  size they have on 1080 (29, 36 and 43 pixels for **Small**, **Normal** and **Large**: the same share of the
+  picture) and margins likewise. Picture subtitles (PGS) are copied only when they were made for the picture
+  of the disc, 1280 × 720 here: the usual ones, made for 1920 × 1080, are not burned, and the plan names the
+  two sizes (“PGS subtitles #3 made for a 1920×1080 picture, the disc is 1280×720: not burned”); use a text
+  version of them.
+* **The checks of a finished disc** look for what a 720p disc declares: format 5 and the rate code of the
+  disc (1 for 23.976, 6 for 50, 7 for 59.94) in `index.bdmv`, in every clip and every PlayList, and the
+  rate code in every menu. A disc at 1080 is checked as it always has been.
+* **Not on a 720p disc yet.** A pop-up menu and the video background of a menu are refused with their reason
+  (they are not written for this format), and nothing is written.
+* **A disc to try it.** The qualification disc has a variant for it, `--video-format 720`
+  ([QUALIFICATION.md](../QUALIFICATION.md), section L): the same disc, its menus, titles and subtitles, at
+  1280 × 720 and 50 pictures a second, with a white bar that crosses the movie at a steady speed. Software
+  checks read it back (the size and rate of each clip, the bar at a new place in each picture, the size of the
+  pictures of the subtitles, what the index, the clip information files, the PlayLists and the menus
+  declare). That disc was played in part on one player (2026-12-11, as above); the rows of the checklist
+  are all **not run**, so they stay “not tried on a player yet”.
+* **A library that does not know it.** The disc is written by `bdmvkit`'s lower layer, which holds the
+  format 5, while its `Disc` helpers (`add_title`, `add_menu`, the encoding of a menu) stay 1080 only:
+  BDStyler fills them at a placeholder rate and drives the lower layer itself. If the installed `bdmvkit`
+  lacks a piece of it, the compilation stops with a message that names it and nothing is written.
 
 ## Copy without re-encoding (experimental)
 
 **Copy without re-encoding (experimental)**, in the **Video** setting of a title (`"encoding": "remux"` in
 the file), puts the video on the disc as it is: no loss at all, and much faster. Only the sound and the
 subtitles are made again. Since x264 no longer makes the stream follow the rules, BDStyler checks them
-itself, twice.
+itself, twice. What it takes is **one table**, a row for each format (`bdmv/copy_rules.py`), that the
+analysis, the examination of the clip, the plan, the report of the analysis and the qualification disc all
+read. Since 1.3.0 it has seven rows:
 
-**Before**, from the analysis: the video must already be compliant and be H.264 at 1920 × 1080,
-progressive, at 23.976 frames per second (the only copy allowed in 1.0), 16:9, at the frame rate of the
-disc. If not, the checks say why, and the video is encoded.
+| Disc | Video copied (H.264, High, level 4.1 at most) | Pixels | What the disc declares | Played by a player |
+|---|---|---|---|---|
+| 1080 | 1920 × 1080 progressive at 23.976 | square | 1080p at 23.976 | **yes**: a copied bonus passed G1 to G3 on the LG BD350, and played on the Panasonic DP-UB150 |
+| 1080 | 1440 × 1080 progressive at 23.976 | 4:3 (shown at 16:9) | 1080p at 23.976 | not tried yet |
+| 1080 at 25 | 1920 × 1080 interlaced at 25 | square | 1080i at 25 | not tried yet |
+| 1080 at 29.97 | 1920 × 1080 interlaced at 29.97 | square | 1080i at 29.97 | not tried yet |
+| 720p | 1280 × 720 progressive at 23.976 | square | 720p at 23.976 | not tried yet |
+| 720p | 1280 × 720 progressive at 50 | square | 720p at 50 | not tried yet |
+| 720p | 1280 × 720 progressive at 59.94 | square | 720p at 59.94 | not tried yet |
+
+A disc has **one** format and **one** rate for every title (its index declares them once), so a video is
+copied only onto the disc of its own format and rate: a 25 fps interlaced video on a 25 disc, a 50 fps 720p
+video on a 720p disc at 50. A 720p video on a 1080 disc, a 1080 video on a 720p disc and a video at another
+rate than the disc's are not mixed in: they are encoded, and the checks say why. The library that writes the
+disc declares the format and the rate from the rate alone, so a 1080 disc at 25 or 29.97 is 1080i whatever its
+clip holds, and the 1440 × 1080 clip is declared 1080 (its pixels, 4:3, make its picture 16:9: 1440 × 4/3 =
+1920). These codes were read back, for each row, from a disc written for real.
+
+**Before**, from the analysis: the video must already be compliant and be H.264, one of the rows above for the
+disc it goes onto, 16:9 as it is shown, at the frame rate of the disc. If not, the checks say why, with the
+formats that the disc takes, and the video is encoded. A video that ffprobe reads as interlaced is the one of
+an interlaced row. One whose pictures are whole but flagged interlaced (what BDStyler itself writes on a disc at
+25 or 29.97, and some camcorders and television files) is read as progressive and refused, as “25 progressive”
+(only the stream tells, and the stream is read once the clip is made).
 
 **After**, once its clip is made, BDStyler reads the video stream picture by picture. It must have:
 
 * the Main or High profile, level 4.1 at most, 4:2:0 in 8 bits;
-* square pixels and whole pictures (no fields);
+* the size and the pixels of its row (square, or 4:3 for 1440 × 1080), as shown after the cropping;
+* for a progressive row, whole pictures (`frame_mbs_only_flag` 1); for an interlaced row, `frame_mbs_only_flag`
+  0 and a `pic_struct` (picture timing SEI) in the stream, with the pictures coded as **frames**: MBAFF (what
+  x264 writes for interlaced video), or whole pictures flagged interlaced. The order of the fields is not
+  judged. **Field pictures** (PAFF: each field a picture of its own) are refused, with a reason that says “field
+  pictures” and counts them: x264 writes none and none was at hand, so their slices, their packets and their
+  key pictures could not be measured; an SPS that allows interlaced coding does not tell how each picture is
+  coded, so the first slice of each picture is read;
 * at most 4 reference pictures, at most 3 B pictures in a row;
 * a NAL HRD that announces at most 40 Mbit/s and a 30 Mbit buffer;
 * at least 4 slices in each picture;
-* an IDR picture first, then a key I picture at least every second, an access unit delimiter before each
-  picture, one SPS for the whole stream, and no other layer or view (SVC, MVC 3D).
+* an IDR picture first, then a key I picture at least every second (every 24, 25, 30, 50 or 60 pictures, the
+  rate rounded: one millisecond of slack is allowed, because a Matroska file writes its times in whole
+  milliseconds), an access unit delimiter before each picture, one SPS for the whole stream, and no other
+  layer or view (SVC, MVC 3D).
+
+None of these numbers comes from the specification: they are what x264 writes in its Blu-ray mode, **measured
+on the encodes of BDStyler itself** (slices, level, key pictures, the picture timing of the interlaced rows), and
+what the decoded picture buffer of level 4.1 holds (4 pictures at 1920 × 1080, which is the limit kept for
+every row, because x264 does not clamp it: a stricter rule costs a re-encode and a looser one could cost a disc
+that does not play). **Left out**: 1080p at **24** frames per second (the library that writes the disc has no
+format for it: it would need a (24, 1) entry that declares video format 6 and rate code 2; a test keeps every row
+of the table to a rate the library declares); 1440 × 1080 interlaced; field pictures; a video that is not the
+format and the rate of the disc.
 
 The chapters cannot become key pictures where the project places them, as an encoding makes them: each one
 moves onto the nearest IDR picture that a player can start from. Two chapters on the same picture would
@@ -223,13 +607,22 @@ instant, so for a copy it can differ from the picture the chapter will start on;
 the picture. Chapters found by [the detection](#detecting-chapters-in-the-picture-and-the-sound) are
 ordinary chapters and move in the same way.
 
-A copy that fails the examination is deleted, and the video is encoded after all, with a warning. Copied
-videos are made first; with **Fitted to the disc**, the other movies share what they leave.
+A copy that fails the examination is deleted, and the video is encoded after all, **as the title would have been
+encoded**: the deinterlacing it asks for (**Automatic** deinterlaces an interlaced video, **Native 1080i**
+writes its fields) and the format of the disc, with a warning that gives the reasons (“copy of the video refused
+after its check (…); it was re-encoded”). A file from a camera or from television may well meet it, since nothing
+makes such a file follow every rule (a buffer model announced, four slices in each picture…): the reasons say which.
+Copied videos are made first; with **Fitted to the disc**, the other movies share what they leave.
 
-One set-top player has played a copied video so far: the bonus of the qualification disc, on the LG
-BD350 (December 2026), smooth to its end, its second chapter found at once, fast forward and rewind
-resuming with the sound. Check such a disc on yours before you burn several. **Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`) in 1.0: the video is
-always encoded.
+**Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`) in 1.0: the video is always encoded.
+
+**Played by a player**: only a copied video in 1080p at 23.976. The bonus of the qualification disc passed G1 to
+G3 on the LG BD350 (December 2026), smooth to its end, its second chapter found at once, fast forward and
+rewind resuming with the sound, and played well on a Panasonic DP-UB150 with a disc of 1.0.0. **No other
+format has been tried on any player**: each is written to the rules above and read back by software (the
+pictures of the clip are those of the source, the files declare the codes above), nothing more. The
+qualification disc makes one for each row (`--copy FORMAT`,
+[QUALIFICATION.md](../QUALIFICATION.md)); check such a disc on yours before you burn several.
 
 ## Detecting chapters in the picture and the sound
 
@@ -385,25 +778,176 @@ application does not offer the detection yet.
 
 ### What becomes of each track
 
+Each audio track of a title has a **sound** setting (**Sound of the selected track** in the title panel,
+`audio_mode` in the project file): **Converted to AC-3 if needed** (`auto`, the default) or **Original
+sound (experimental)** (`keep`). With the default, which is what BDStyler has always done:
+
 | Track of the video | On the disc |
 |---|---|
 | AC-3 (Dolby Digital) at 48 kHz, 5.1 channels at most, 640 kbit/s at most | **copied** as it is |
-| any other track with 6 channels or more (5.1, 7.1) | **encoded** as AC-3 5.1, 448 kbit/s, 48 kHz |
-| any other track (mono, stereo, unknown) | **encoded** as AC-3 stereo, 192 kbit/s, 48 kHz |
+| any other track with 6 channels or more (5.1, 7.1) | **encoded** as AC-3 5.1, 448 kbit/s by default, 48 kHz |
+| any other track (mono, stereo, unknown) | **encoded** as AC-3 stereo, 192 kbit/s by default, 48 kHz |
 
-Only AC-3 is copied. The others are encoded for these reasons:
+The rate of an encoded track is the **AC-3 bit rate** of the disc, `disc.ac3_bit_rate` (see
+[the AC-3 bit rate](#the-ac-3-bit-rate)). A **lossless** track (TrueHD, MLP, FLAC, ALAC, PCM, DTS-HD
+Master Audio) that is encoded is turned into AC-3 with a loss of quality, and the checks say so for each
+one.
 
-* DTS is allowed on a Blu-ray, but BDStyler 1.0 copies AC-3 only;
-* E-AC-3 and DTS Express are allowed only as secondary tracks, which BDStyler does not make;
-* TrueHD without its AC-3 core, as most files carry it, cannot go on a disc as it is;
-* PCM would have to be repacked as Blu-ray LPCM;
-* FLAC, ALAC, AAC, Opus, MP3 and the rest are not Blu-ray formats.
+#### Keeping the original sound (experimental)
 
-A **lossless** track (TrueHD, MLP, FLAC, ALAC, PCM, DTS-HD Master Audio) is turned into AC-3, with a loss
-of quality, and the checks say so for each one.
+With **Original sound**, BDStyler keeps the sound of a track when the Blu-ray format can carry it as the
+file has it. **Nobody has tried a disc made so on a player**, and what DTS-HD Master Audio does could not be
+tried at all where BDStyler is built (no sample of that format is available there, so the tests of that
+case check the arithmetic and the plan, not a stream). Every kept track is announced by a warning in the
+checks and in the import report, and the track says in the **On disc** column what it became.
 
-An encoded sound track shorter than the video is completed with silence: the video alone decides where
-the movie ends.
+| Source of the track | With **Original sound** |
+|---|---|
+| AC-3 that follows the rules | copied (as by default) |
+| DTS, DTS-ES (48 kHz, 8 channels at most) | **copied**, declared as DTS |
+| DTS-HD High Resolution (48, 96 or 192 kHz) | **copied**, declared as DTS-HD |
+| DTS-HD Master Audio, with or without DTS:X (48, 96 or 192 kHz) | **copied**, declared as DTS-HD MA |
+| TrueHD, MLP, FLAC, ALAC, PCM with whole samples | **written as LPCM** (see below) |
+| anything else: mono, 44.1 kHz or another rate, E-AC-3, AAC, Opus, MP3, an AC-3 the disc does not take | **encoded** as AC-3, and the track says why |
+
+* **DTS** is copied by `bdmvkit` as the stream it is. The kind (DTS, DTS-HD High Resolution, DTS-HD
+  Master Audio) is read from the **profile** that ffprobe gives; a DTS track whose profile is missing
+  (analyse the file again), **DTS Express** (reserved for secondary tracks), **DTS 96/24** (neither DTS
+  nor DTS-HD on a disc) or an unknown profile is not copied and is encoded.
+* **LPCM** is written by ffmpeg's `pcm_bluray` encoder with the channels, the rate and the depth of the
+  source, with no remixing:
+  * rates **48, 96 and 192 kHz**; other rates, such as 44.1 kHz, are refused;
+  * depth **16 or 24 bits** (a sample of 17 to 24 bits is written at 24, one of up to 16 at 16); samples of
+    floating point or of more than 24 bits are refused;
+  * at **192 kHz**, no more than 6 channel slots (5.1 at most);
+  * **7.1 at 24 bits is refused**: the `pcm_bluray` encoder of ffmpeg 6.1.1 writes wrong samples for it
+    (7.1 at 16 bits is kept);
+  * **mono is refused**: the disc would declare the track as stereo;
+  * only the arrangements of channels that the encoder writes exactly are kept (stereo, 3.0, 4.0, quad,
+    5.0(side), 5.1, 7.0, 7.1, …); 2.1, 3.1, 4.1, 6.0, 6.1 and the like lose or remix a channel, and are
+    refused. A file that does not say its arrangement is kept only for 2, 6 and 8 channels.
+* **A copied sound is not completed with silence**, and neither is an LPCM one that is shorter than the
+  film: it stops before the end. An *encoded* sound is cut or completed to the length of the video.
+* **E-AC-3 is never copied**, and neither is TrueHD as such: they are allowed on a Blu-ray as secondary
+  tracks or as an addition to an AC-3 core, not as the main track that BDStyler writes. TrueHD becomes
+  LPCM, E-AC-3 becomes AC-3. FLAC, ALAC, AAC, Opus, MP3 and the rest are not Blu-ray formats.
+* A track that cannot be kept keeps the wish in the project (`audio_mode` stays `keep`): the title panel
+  and the import report say why it is encoded. Analysing the file again keeps the wish of every track as
+  long as all the tracks that were chosen are still in the file; if one is gone, the choices are made
+  again from the default.
+* **Which ffmpeg**: the arrangements of channels, rates and depths above were measured with the `pcm_bluray`
+  encoder of **ffmpeg 6.1.1**, the one of the tests on Linux, and with no other. The ffmpeg of the Android
+  application is 9.0.3, which was not measured, and a computer may have any other: the integration tests
+  (`tests/integration/test_audio_keep.py`) read back every combination that BDStyler keeps and fail for an
+  ffmpeg that writes one differently. BDStyler does not look for the version from which that encoder exists,
+  and checks only that ffmpeg has `libx264`: an ffmpeg built without `pcm_bluray` stops the compilation of a
+  disc that writes LPCM, with ffmpeg's own message; the copy of a DTS needs no encoder. The `dca` encoder that
+  makes the DTS track of the qualification disc is an experimental one in ffmpeg 6.1.1 (`-strict -2`).
+* **Not proven**: whether a player takes the way ffmpeg writes a DTS-HD stream copied from a Matroska file,
+  or an LPCM track of more than two channels. Only the discs of the qualification sheet M can say
+  ([the qualification disc](../QUALIFICATION.md)).
+
+#### What a kept sound takes of the disc
+
+The rate of a track on the disc (`audio_chain.audio_bps`) is counted for the size gauge, for **Fitted to
+the disc**, and for the limit of the transport stream:
+
+| Track | Counted at |
+|---|---|
+| AC-3 encoded | its rate: 192 or 448 kbit/s by default, or the **AC-3 bit rate** of the disc |
+| AC-3 copied | 640 kbit/s (the maximum; the real rate of the file is not read) |
+| LPCM | its channel slots × its rate × its depth (a track of 3, 5 or 7 channels has an empty slot): 5.1 at 48 kHz and 24 bits is 6.9 Mbit/s, stereo at 16 bits is 1.5 Mbit/s |
+| DTS | 1.536 Mbit/s |
+| DTS-HD High Resolution | 6 Mbit/s |
+| DTS-HD Master Audio | **at most 24.5 Mbit/s**: 1.5 times the average rate of the file when it gives one, 24.5 Mbit/s when it does not |
+
+The DTS-HD Master Audio rate is an **upper bound**, because that sound is of a variable rate: a disc whose
+estimate does not fit may well fit once written, and the size gauge may say that it **does not fit**.
+Nothing here measures the real stream.
+
+The movie keeps the rest of the transport stream: 48 Mbit/s divided by 1.08 (the share of the packet
+headers and tables), less its sound and 256 kbit/s per subtitle track, at most 40 Mbit/s. A disc whose kept
+sound leaves a movie **less than 4 Mbit/s** is not written: the compilation stops with the title and the
+reason. A disc with only AC-3 tracks keeps the limit it always had, 40 Mbit/s.
+
+When **Fitted to the disc** leaves a picture below 6 Mbit/s on average, the warning of the checks (see
+[the checks](../reference/checks.md)) adds, if the movie that gets the least picture keeps a sound that is
+not AC-3, how much room that sound takes and that its tracks can go back to AC-3 in the title panel.
+
+#### The AC-3 bit rate
+
+The **AC-3 bit rate** of the disc (the **Compile disc** dialog; `disc.ac3_bit_rate` in the project file) is
+the rate of every track that is **encoded** as AC-3:
+
+* **Automatic** (the default) writes what `bdmvkit` always wrote: **192 kbit/s** in stereo and
+  **448 kbit/s** from 6 channels. A disc made with it is byte for byte the disc of the earlier versions.
+* **192, 224, 256, 320, 384, 448, 512, 576 or 640 kbit/s** apply to every encoded track, whatever its
+  channels. 640 kbit/s is the maximum of a Blu-ray AC-3 track. A rate above 448 kbit/s gains nothing on a
+  stereo track.
+* A track that is **copied** keeps the rate of its file; the music of a menu stays at 192 kbit/s.
+* The size gauge, the checks and **Fitted to the disc** count the sound at the rate chosen.
+
+### Loudness normalisation
+
+Since 1.3.0 a disc can bring every sound it **encodes** to the same level, so that going from one title to
+another, or from a menu to its movie, does not take a hand to the volume. It is the `disc.normalize_loudness`
+setting of the project file (`false` by default: a disc without it is written exactly as it always was, with
+the same commands to ffmpeg and to `bdmvkit` and the same progress bar). The target is the one of EBU R128:
+**-23 LUFS** (integrated loudness) with a true peak of **-2 dBTP** at most.
+
+* **What is measured**: each audio track that the disc encodes as AC-3, and the music of each menu (as the
+  stereo it is encoded as), before any clip is made. A track is measured **once**, however many titles carry
+  it: the same stream of the same file, for the same seconds and written with the same channels. A 5.1 track
+  is measured as 5.1 (the weights of ITU-R BS.1770 for each channel), and a source of 3, 4 or 5 channels
+  that the disc writes as stereo is measured as stereo: it is the sound **as written** that is brought to
+  the level, not the downmix that a player may make of it. A track is measured for the seconds that its
+  clip keeps.
+* **How it is done**: two passes, and a constant gain between them. The first reads the whole sound through
+  ffmpeg's `ebur128` meter (the integrated loudness, the true peak and the loudness range, `LRA`). The gain is
+  the smallest of three: what brings the loudness to -23 LUFS, what keeps the true peak at -2 dBTP, and
+  **+30 dB**. The second pass is the encoding that the disc does anyway: the gain is a `volume=<gain>dB` filter
+  placed in front of the padding of the track in the same ffmpeg command, so the sound is not read a third time
+  and nothing is added to its length. A **constant** gain cannot clip, change the dynamics, or push a quiet
+  scene up and a loud one down: the range of the film is **measured, never changed or enforced, and not shown** (`LRA`
+  11 LU is the target of R128 for a program, not a limit that BDStyler applies). The ffmpeg `loudnorm`
+  filter, the usual tool with two passes, was measured and left aside: with a film of a wide range it falls back
+  to its dynamic mode, which lands about 2 LU off the target (-25.1 LUFS for a film measured at -22.2).
+* **The music of a menu**: `bdmvkit` encodes the clip of a menu from a sound file and has no gain of its
+  own, so the gain is written into that file. With the setting, the music is **always** written as a FLAC of
+  the working folder (`menuNN-music.flac`, played as many times as it takes to last 300 s) — also when it is
+  long enough to be played once and would otherwise be used as it is. The file of the user is never touched.
+* **What is left as it is**, each case announced in the warnings of the compilation, naming the title and the
+  track (or the menu): a sound that **cannot be measured** (silent or under -70 LUFS, shorter than about
+  400 ms, a stream that changes its layout in the middle, a file that ffmpeg cannot read) is encoded without a
+  gain, at its own level, and the warning says why (it is still **encoded**: see the AC-3 track below); a sound whose **true peak** would pass -2 dBTP before it reached -23 LUFS
+  (a quiet film with sharp peaks), or that is so quiet that **+30 dB** do not reach it, is given the gain that
+  fits, and the warning says the level it reached (-25.1 LUFS and not -23, for example). A sound that lands
+  within 0.5 LU of the target is not mentioned, and a gain that rounds to 0 dB adds no filter. What cannot be
+  measured never makes the disc fail: only the cancel button stops the writing, and an ffmpeg without the
+  `ebur128` filter, which is said before anything is encoded.
+* **What is not touched**: a track that is not encoded: a **DTS** or **LPCM** track kept
+  ([keeping the original sound](#keeping-the-original-sound-experimental)), an AC-3 track that is set to keep
+  its sound, a silence made for a file without sound. They stay at their own level, and each is announced as
+  not normalized. An AC-3 track that follows the rules is **copied** by a disc without the setting, and
+  **encoded again** by a disc with it (a track is only brought to the level by being encoded): a small loss
+  of quality, announced for each track. The plan decides this **before** any measure, and the writer does not
+  go back to the copy: a track whose level then cannot be measured (silent, too short, unreadable) stays
+  encoded again, with no gain, and its warning says "encoded with no gain", not that it was left alone.
+* **The video does not matter**: a title whose video is copied, a draft, a 720 disc and a title with its fields
+  kept or built are measured and gained like the others. A **draft** follows the setting too.
+* **What it costs**: one reading of each sound, with nothing decoded for the picture: about 25 s for an hour of
+  stereo and 2.5 min for two hours of 5.1 on the machine it was measured on (ffmpeg 6.1). The progress bar
+  says what is measured ("Measuring the loudness of title 1/3: Film", then of each menu music) over a part
+  of the bar that is estimated from the length of what is read against the length of what is encoded: the
+  part is larger on a disc whose videos are copied, which has little else to do. The cancel button stops
+  the pass at once, and nothing has then been written.
+* **`dialnorm`** (the level that an AC-3 stream declares to a decoder) is left at ffmpeg's default of -31:
+  the level is in the samples, whatever a player does with that field.
+
+The result was checked by measuring again the clips that were written (`ebur128`, about 1 LU of precision, the
+AC-3 encoding adding about 0.2 LU): a quiet stereo track measured at -45 LUFS came out at -23.1, a loud 5.1
+track at -12.5 came out at -22.8, and a menu music too quiet to be raised to the target (-55 LUFS) was raised by
+30 dB, which the warning said. **No disc made so has been tried on a player.**
 
 ### Choosing and ordering the tracks
 

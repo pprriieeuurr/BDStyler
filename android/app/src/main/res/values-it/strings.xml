@@ -182,6 +182,7 @@
     <string name="titles_none">Ancora nessun titolo: aggiungi dei video.</string>
     <string name="title_choose_video">Scegli il video…</string>
     <string name="title_encoding">Codifica</string>
+    <string name="title_deinterlace">Deinterlacciamento</string>
     <string name="title_end">Alla fine</string>
     <string name="end_main_menu">Torna al menu principale</string>
     <string name="end_menu">Menu “%1$s”</string>
@@ -199,6 +200,9 @@
     <string name="title_subtitles">Sottotitoli</string>
     <string name="track_number">Traccia %1$d</string>
     <string name="track_language">Lingua</string>
+    <string name="track_sound">Audio sul disco</string>
+    <string name="track_sound_on_disc">Sul disco: %1$s</string>
+    <string name="track_sound_experimental">Sperimentale, non ancora provato su un lettore. L’audio originale lascia meno spazio all’immagine, e un audio copiato non viene completato con il silenzio.</string>
     <string name="language_undetermined">Non determinata</string>
     <string name="subtitles_at_start">All’avvio</string>
     <string name="subtitles_off">Disattivati</string>
@@ -209,9 +213,13 @@
     <string name="disc_volume_label">Etichetta del volume</string>
     <string name="disc_type">Tipo di disco</string>
     <string name="disc_quality">Qualità video</string>
+    <string name="disc_video_format">Formato video</string>
     <string name="disc_rate">Frequenza dei fotogrammi</string>
     <string name="disc_subtitle_size">Dimensione dei sottotitoli</string>
     <string name="disc_subtitle_color">Colore dei sottotitoli</string>
+    <string name="disc_ac3_bit_rate">Bitrate AC-3</string>
+    <string name="disc_normalize_loudness">Normalizza il volume (-23 LUFS)</string>
+    <string name="disc_normalize_loudness_hint">Porta ogni audio codificato allo stesso livello, -23 LUFS (EBU R128). Un audio mantenuto così com’è non viene mai toccato, e una traccia AC-3 che sarebbe copiata viene codificata di nuovo. Verificato con una misura software (circa 1 LU), non ancora provato su un lettore. La compilazione richiede più tempo.</string>
     <string name="disc_first_play">All’avvio del disco</string>
     <string name="disc_colors">Colori</string>
     <string name="disc_colors_hint">Tocca un colore per sostituirlo in tutti i menu.</string>

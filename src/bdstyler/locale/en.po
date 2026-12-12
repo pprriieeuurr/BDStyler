@@ -48,6 +48,207 @@ msgstr "Analyzing PCRs: {name}"
 msgid "Réécriture des ATS : {name}"
 msgstr "Rewriting ATS: {name}"
 
+#: bdstyler/bdmv/audio_chain.py
+msgid "mono"
+msgstr "mono"
+
+#: bdstyler/bdmv/audio_chain.py
+msgid "stéréo"
+msgstr "stereo"
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "{count} canaux"
+msgstr "{count} channels"
+
+#: bdstyler/bdmv/audio_chain.py
+msgid "variante du DTS inconnue : analysez de nouveau le fichier"
+msgstr "unknown DTS variant: analyze the file again"
+
+#: bdstyler/bdmv/audio_chain.py bdstyler/bdmv/compliance.py
+msgid "DTS Express : réservé aux pistes secondaires"
+msgstr "DTS Express: reserved for secondary tracks"
+
+#: bdstyler/bdmv/audio_chain.py
+msgid ""
+"DTS 96/24 : ni DTS ni DTS-HD, un disque Blu-ray ne le prend pas tel quel"
+msgstr ""
+"DTS 96/24: neither DTS nor DTS-HD, a Blu-ray disc does not take it as is"
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "variante du DTS « {profile} » inconnue : elle ne peut pas être déclarée"
+msgstr "unknown DTS variant “{profile}”: it cannot be declared"
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "{channels} canaux (7.1 au plus)"
+msgstr "{channels} channels (7.1 at most)"
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "fréquence de {frequency:g} kHz : le DTS sans extension HD est à 48 kHz"
+msgstr ""
+"sample rate {frequency:g} kHz: DTS without the HD extension is at 48 kHz"
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "fréquence de {frequency:g} kHz : le DTS-HD veut 48, 96 ou 192 kHz"
+msgstr "sample rate {frequency:g} kHz: DTS-HD needs 48, 96 or 192 kHz"
+
+#: bdstyler/bdmv/audio_chain.py
+msgid "piste mono : le disque la déclarerait en stéréo"
+msgstr "mono track: the disc would declare it as stereo"
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "{channels} canaux sans disposition connue : où va chaque canal ?"
+msgstr "{channels} channels with no known layout: where does each channel go?"
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "disposition des canaux « {layout} » : le LPCM Blu-ray ne la porte pas"
+msgstr "channel layout “{layout}”: Blu-ray LPCM cannot carry it"
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "fréquence de {frequency:g} kHz : le LPCM Blu-ray veut 48, 96 ou 192 kHz"
+msgstr "sample rate {frequency:g} kHz: Blu-ray LPCM needs 48, 96 or 192 kHz"
+
+#: bdstyler/bdmv/audio_chain.py
+msgid ""
+"échantillons à virgule flottante : le LPCM Blu-ray a des entiers de 16 ou 24 "
+"bits"
+msgstr "floating-point samples: Blu-ray LPCM has integers of 16 or 24 bits"
+
+#: bdstyler/bdmv/audio_chain.py
+msgid "profondeur des échantillons inconnue : analysez de nouveau le fichier"
+msgstr "sample depth unknown: analyze the file again"
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "échantillons de {bits} bits : le LPCM Blu-ray s'arrête à 24 bits"
+msgstr "{bits}-bit samples: Blu-ray LPCM stops at 24 bits"
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid ""
+"{channels} canaux à 192 kHz : le LPCM Blu-ray n'en porte que 6 au plus à "
+"cette fréquence"
+msgstr ""
+"{channels} channels at 192 kHz: Blu-ray LPCM carries 6 at most at that rate"
+
+#: bdstyler/bdmv/audio_chain.py
+msgid ""
+"7.1 en 24 bits : l'encodeur pcm_bluray de ffmpeg écrit des échantillons faux"
+msgstr "7.1 at 24 bits: ffmpeg's pcm_bluray encoder writes wrong samples"
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "LPCM {layout} {bits} bits {frequency:g} kHz"
+msgstr "LPCM {layout} {bits} bits {frequency:g} kHz"
+
+#: bdstyler/bdmv/audio_chain.py bdstyler/gui/title_panel.py
+msgid "copiée"
+msgstr "copied"
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "{sound} copiée"
+msgstr "{sound} copied"
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "{sound} {rate} kb/s"
+msgstr "{sound} {rate} kb/s"
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "{sound}, ré-encodée pour en régler le volume"
+msgstr "{sound}, encoded again to set the volume"
+
+#: bdstyler/bdmv/audio_chain.py
+msgid "elle n'existe plus dans le fichier"
+msgstr "it no longer exists in the file"
+
+#: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "le fichier a changé depuis l'analyse : la piste est maintenant {found}"
+msgstr "the file has changed since the analysis: the track is now {found}"
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
+"« {name} » : la piste audio {number} est gardée en {sound} — expérimental, "
+"jamais essayé sur une platine."
+msgstr ""
+"“{name}”: audio track {number} is kept as {sound} — experimental, never "
+"tried on a player."
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
+"« {name} » : la piste audio {number} est copiée en {sound} — expérimental, "
+"jamais essayé sur une platine. Une copie n'est pas complétée par du silence "
+": si ce son est plus court que le film, il s'arrête avant la fin."
+msgstr ""
+"“{name}”: audio track {number} is copied as {sound} — experimental, never "
+"tried on a player. A copy is not completed with silence: if this sound is "
+"shorter than the film, it stops before the end."
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
+"« {name} » : la piste audio {number} ({audio}) ne peut pas être gardée "
+"({reason}) ; elle sera convertie en AC-3 {channels} canaux."
+msgstr ""
+"“{name}”: audio track {number} ({audio}) cannot be kept ({reason}); it will "
+"be converted to AC-3 {channels} channels."
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
+"« {name} » : la piste audio {number} ({audio}) sera convertie en AC-3 "
+"{channels} canaux, avec perte."
+msgstr ""
+"“{name}”: audio track {number} ({audio}) will be converted to "
+"{channels}-channel AC-3 (lossy)."
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
+"« {name} » : le volume de la piste audio {number} ({sound}) n'est pas réglé "
+": un son gardé tel quel n'est jamais touché, cette piste garde le niveau de "
+"son fichier et le disque ne sera pas uniforme pour elle."
+msgstr ""
+"“{name}”: the volume of audio track {number} ({sound}) is not set: a sound "
+"kept as it is is never touched, so this track keeps the level of its file "
+"and the disc will not be even for it."
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
+"« {name} » : la piste audio {number} ({audio}) serait copiée telle quelle ; "
+"pour en régler le volume à {target:g} LUFS, elle est encodée de nouveau en "
+"AC-3 {layout} à {rate} kb/s, avec une petite perte."
+msgstr ""
+"“{name}”: audio track {number} ({audio}) would be copied as it is; to set "
+"its volume to {target:g} LUFS, it is encoded again as {layout} AC-3 at "
+"{rate} kb/s, with a small loss."
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
+"« {name} » : la piste audio {number} ({audio}) serait copiée telle quelle ; "
+"pour en régler le volume à {target:g} LUFS, elle est encodée de nouveau en "
+"AC-3 {layout} à {rate} kb/s, avec une petite perte ; la disposition de ses "
+"canaux passe de {source} à {layout}."
+msgstr ""
+"“{name}”: audio track {number} ({audio}) would be copied as it is; to set "
+"its volume to {target:g} LUFS, it is encoded again as {layout} AC-3 at "
+"{rate} kb/s, with a small loss; its channel layout changes from {source} to "
+"{layout}."
+
 #: bdstyler/bdmv/bdmvkit_writer.py
 msgid ""
 "Mode brouillon : vidéo encodée en profil Baseline, NON conforme Blu-ray — ne "
@@ -97,6 +298,15 @@ msgstr ""
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
+"« {title} » : la piste audio {number} de {file} ne peut plus être gardée "
+"telle quelle ({reason}). Analysez à nouveau le titre."
+msgstr ""
+"“{title}”: audio track {number} of {file} can no longer be kept as it is "
+"({reason}). Analyze the title again."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
 "« {title} » : le flux {stream} n'est pas une piste de sous-titres PGS de "
 "{file}"
 msgstr "“{title}”: stream {stream} is not a PGS subtitle track of {file}"
@@ -131,6 +341,15 @@ msgstr "frame rate of {label} fps not supported (23.976, 25 or 29.97 only)"
 #, python-brace-format
 msgid "menu « {name} » en {width}×{height} : seul 1920×1080 est géré"
 msgstr "menu “{name}” at {width}×{height}: only 1920×1080 is supported"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {name} » : le son gardé laisse moins de {rate:g} Mbit/s à l'image (le flux "
+"d'un disque en porte {total:g})"
+msgstr ""
+"“{name}”: the sound that is kept leaves less than {rate:g} Mbit/s for the "
+"picture (a disc's stream carries {total:g})"
 
 #: bdstyler/bdmv/bdmvkit_writer.py bdstyler/encoders/iso.py
 #, python-brace-format
@@ -323,19 +542,6 @@ msgstr "MP4 text"
 msgid "codec inconnu"
 msgstr "unknown codec"
 
-#: bdstyler/bdmv/compliance.py bdstyler/gui/title_panel.py
-msgid "mono"
-msgstr "mono"
-
-#: bdstyler/bdmv/compliance.py bdstyler/gui/title_panel.py
-msgid "stéréo"
-msgstr "stereo"
-
-#: bdstyler/bdmv/compliance.py bdstyler/gui/title_panel.py
-#, python-brace-format
-msgid "{count} canaux"
-msgstr "{count} channels"
-
 #: bdstyler/bdmv/compliance.py
 msgid "forcés"
 msgstr "forced"
@@ -354,7 +560,7 @@ msgstr "profile {profile} not allowed"
 msgid "inconnu"
 msgstr "unknown"
 
-#: bdstyler/bdmv/compliance.py bdstyler/bdmv/video_copy.py
+#: bdstyler/bdmv/compliance.py
 #, python-brace-format
 msgid "niveau {level} (4.1 au plus)"
 msgstr "level {level} (4.1 at most)"
@@ -392,18 +598,29 @@ msgid "débit {rate:.1f} Mb/s (40 Mb/s au plus)"
 msgstr "bit rate {rate:.1f} Mb/s (40 Mb/s at most)"
 
 #: bdstyler/bdmv/compliance.py
-msgid "copie limitée pour l'instant au H.264 1080p à 23.976 i/s"
-msgstr "copy limited for now to H.264 1080p at 23.976 fps"
-
-#: bdstyler/bdmv/compliance.py
-#, python-brace-format
-msgid "image au format {ratio} (16:9 attendu)"
-msgstr "{ratio} picture (16:9 expected)"
-
-#: bdstyler/bdmv/compliance.py
 #, python-brace-format
 msgid "cadence de {rate} i/s, celle du disque est de {disc} i/s"
 msgstr "frame rate of {rate} fps, the disc's is {disc} fps"
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "forme de l'image non indiquée ({expected} attendu)"
+msgstr "picture shape not given ({expected} expected)"
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "image au format {ratio} ({expected} attendu)"
+msgstr "{ratio} picture ({expected} expected)"
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "{rate} images par seconde : le disque ne les déclare pas"
+msgstr "{rate} frames per second: the disc does not declare them"
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "copie limitée pour l'instant au H.264 en {formats}"
+msgstr "copy limited for now to H.264 in {formats}"
 
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
@@ -419,10 +636,6 @@ msgstr "{channels} channels (5.1 at most)"
 #, python-brace-format
 msgid "débit {rate} kb/s (640 kb/s au plus)"
 msgstr "bit rate {rate} kb/s (640 kb/s at most)"
-
-#: bdstyler/bdmv/compliance.py
-msgid "DTS Express : réservé aux pistes secondaires"
-msgstr "DTS Express: reserved for secondary tracks"
 
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
@@ -471,6 +684,207 @@ msgstr "no audio track: silence will be added"
 msgid "durée inconnue"
 msgstr "unknown duration"
 
+#: bdstyler/bdmv/copy_rules.py
+msgid "entrelacé"
+msgstr "interlaced"
+
+#: bdstyler/bdmv/copy_rules.py
+msgid "progressif"
+msgstr "progressive"
+
+#: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "(pixels {ratio})"
+msgstr "(pixels {ratio})"
+
+#: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{shape} à {rates} i/s"
+msgstr "{shape} at {rates} fps"
+
+#: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{head} ou {last}"
+msgstr "{head} or {last}"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid ""
+"cadence de {label} i/s non prise en charge (23.976, 50 ou 59.94 seulement)"
+msgstr "frame rate of {label} fps not supported (23.976, 50 or 59.94 only)"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid "menu « {name} » en {width}×{height} : seul 1280×720 est géré"
+msgstr "menu “{name}” at {width}×{height}: only 1280×720 is supported"
+
+#: bdstyler/bdmv/disc_720.py bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid "« {title} » : {message}"
+msgstr "“{title}”: {message}"
+
+#: bdstyler/bdmv/disc_720.py
+msgid "le 1080i natif n'existe pas sur un disque 720p"
+msgstr "native 1080i does not exist on a 720p disc"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid ""
+"La bibliothèque « bdmvkit » installée ne sait pas écrire un disque 720p : il "
+"lui manque {lacking}."
+msgstr ""
+"The installed “bdmvkit” library cannot write a 720p disc: it lacks {lacking}."
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid "cadence de {label} i/s non prise en charge sur un disque 720p"
+msgstr "frame rate of {label} fps not supported on a 720p disc"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid "un débit vidéo de {rate} bit/s est hors de 1 à {limit} bit/s"
+msgstr "a video bit rate of {rate} bit/s is outside 1 to {limit} bit/s"
+
+#: bdstyler/bdmv/disc_720.py
+msgid "le menu surgissant n'est pas encore géré sur un disque 720p"
+msgstr "the pop-up menu is not supported yet on a 720p disc"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid ""
+"menu « {menu} » : un fond animé n'est pas encore géré sur un disque 720p"
+msgstr ""
+"menu “{menu}”: an animated background is not supported yet on a 720p disc"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid ""
+"film {number} : la piste de son {track} manque dans {clip} (aucun flux de "
+"PID {pid})"
+msgstr ""
+"movie {number}: sound track {track} is missing from {clip} (no stream with "
+"PID {pid})"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid ""
+"film {number} : la piste de sous-titres {track} manque dans {clip} (aucun "
+"flux de PID {pid})"
+msgstr ""
+"movie {number}: subtitle track {track} is missing from {clip} (no stream "
+"with PID {pid})"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid ""
+"menu « {menu} » : le bouton « {button} » ({width}×{height} en {x}, {y}) "
+"n'est pas dans le cadre de {frame_width}×{frame_height}"
+msgstr ""
+"menu “{menu}”: button “{button}” ({width}×{height} at {x}, {y}) is not "
+"inside the {frame_width}×{frame_height} frame"
+
+#: bdstyler/bdmv/disc_720.py
+#, python-brace-format
+msgid "Encodage du menu « {menu} » impossible — {error}"
+msgstr "Cannot encode menu “{menu}” — {error}"
+
+#: bdstyler/bdmv/disc_format.py
+msgid ""
+"Disque 720p : expérimental, essayé en partie sur une seule platine, à 50 i/s "
+"(1280×720 progressif à 23.976, 50 ou 59.94 i/s, menus en 1280×720). Une "
+"source entrelacée est désentrelacée image par image : son mouvement garde sa "
+"cadence d'origine, il ne devient pas du 50p."
+msgstr ""
+"720p disc: experimental, tried in part on a single player, at 50 fps "
+"(1280×720 progressive at 23.976, 50 or 59.94 fps, menus in 1280×720). An "
+"interlaced source is deinterlaced picture by picture: its motion keeps its "
+"original rate, it does not become 50p."
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid ""
+"Disque à {rate} i/s : le format le déclare en 1080i (les images entières "
+"sont signalées comme entrelacées) ; expérimental, essayé en partie sur une "
+"seule platine."
+msgstr ""
+"Disc at {rate} fps: the format declares it as 1080i (whole pictures are "
+"flagged as interlaced); experimental, tried in part on a single player."
+
+#: bdstyler/bdmv/field_coding.py
+msgid "la trame du haut"
+msgstr "the top field"
+
+#: bdstyler/bdmv/field_coding.py
+msgid "la trame du bas"
+msgstr "the bottom field"
+
+#: bdstyler/bdmv/field_coding.py
+msgid ""
+"disque 720p : le 1080i natif n'existe qu'à 25 ou 29.97 i/s sur un disque 1080"
+msgstr "720p disc: native 1080i only exists at 25 or 29.97 fps on a 1080 disc"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "disque à {rate} i/s, il faut 25 ou 29.97 i/s"
+msgstr "disc at {rate} fps, 25 or 29.97 fps needed"
+
+#: bdstyler/bdmv/field_coding.py bdstyler/bdmv/plan.py
+msgid "titre non analysé"
+msgstr "title not analyzed"
+
+#: bdstyler/bdmv/field_coding.py
+msgid "ordre des trames inconnu (analysez de nouveau le fichier)"
+msgstr "order of the fields unknown (analyze the file again)"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "image de {width}×{height}, il faut 1920×1080"
+msgstr "picture of {width}×{height}, 1920×1080 needed"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "source à {source} i/s, le disque est à {disc} i/s"
+msgstr "source at {source} fps, the disc is at {disc} fps"
+
+#: bdstyler/bdmv/field_coding.py
+msgid "format des couleurs inconnu"
+msgstr "color format unknown"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "couleurs en {format}, il faut du 4:2:0"
+msgstr "colors in {format}, 4:2:0 needed"
+
+#: bdstyler/bdmv/field_coding.py
+msgid "disque non précisé"
+msgstr "disc not specified"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid ""
+"cadence de la source irrégulière ({average} i/s en moyenne pour {rate} "
+"annoncées)"
+msgstr ""
+"source frame rate irregular ({average} fps on average for {rate} announced)"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid ""
+"source à {source} i/s : un disque à {disc} i/s demande une source "
+"progressive à {double} i/s ou entrelacée à {disc} i/s"
+msgstr ""
+"source at {source} fps: a disc at {disc} fps needs a progressive source at "
+"{double} fps or an interlaced one at {disc} fps"
+
+#: bdstyler/bdmv/field_coding.py
+msgid "cadence moyenne de la source inconnue (analysez de nouveau le fichier)"
+msgstr "average frame rate of the source unknown (analyze the file again)"
+
+#: bdstyler/bdmv/field_coding.py
+#, python-brace-format
+msgid "cadence de la source inconnue, le disque est à {disc} i/s"
+msgstr "source frame rate unknown, the disc is at {disc} fps"
+
 #: bdstyler/bdmv/h264.py
 msgid "ce n'est pas un jeu de paramètres de séquence (SPS)"
 msgstr "not a sequence parameter set (SPS)"
@@ -491,6 +905,47 @@ msgstr "Exp-Golomb code too long"
 #, python-brace-format
 msgid "{name} = {value}, hors des valeurs permises"
 msgstr "{name} = {value}, outside the allowed values"
+
+#: bdstyler/bdmv/loudness.py
+#, python-brace-format
+msgid "la piste audio {number} de « {name} »"
+msgstr "audio track {number} of “{name}”"
+
+#: bdstyler/bdmv/loudness.py
+#, python-brace-format
+msgid "la musique du menu « {name} »"
+msgstr "the music of menu “{name}”"
+
+#: bdstyler/bdmv/loudness.py
+#, python-brace-format
+msgid ""
+"Le volume de {subject} n'est pas réglé : {why} ; le son est encodé sans "
+"réglage, à son niveau d'origine."
+msgstr ""
+"The volume of {subject} is not set: {why}; the sound is encoded with no "
+"gain, at the level of its source."
+
+#: bdstyler/bdmv/loudness.py
+msgid "elle est muette, ou trop faible ou trop courte pour être mesurée"
+msgstr "it is silent, or too quiet or too short to be measured"
+
+#: bdstyler/bdmv/loudness.py
+#, python-brace-format
+msgid ""
+"Le volume de {subject} est réglé à {reached:.1f} LUFS et non à {target:g} : "
+"un gain plus grand ferait dépasser {peak:g} dBTP à ses crêtes."
+msgstr ""
+"The volume of {subject} is set to {reached:.1f} LUFS and not to {target:g}: "
+"a larger gain would push its peaks above {peak:g} dBTP."
+
+#: bdstyler/bdmv/loudness.py
+#, python-brace-format
+msgid ""
+"Le volume de {subject} est réglé à {reached:.1f} LUFS et non à {target:g} : "
+"ce son est si faible qu'il ne serait relevé que de {boost:g} dB au plus."
+msgstr ""
+"The volume of {subject} is set to {reached:.1f} LUFS and not to {target:g}: "
+"this sound is so quiet that it would be raised by {boost:g} dB at most."
 
 #: bdstyler/bdmv/pes_check.py bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -570,6 +1025,24 @@ msgstr "AudioPlan: at least one channel"
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
+msgid "AudioPlan : codec « {codec} » inconnu"
+msgstr "AudioPlan: unknown codec “{codec}”"
+
+#: bdstyler/bdmv/plan.py
+msgid "AudioPlan : un débit n'existe que pour un AC-3 encodé, de 1 à 640 kb/s"
+msgstr ""
+"AudioPlan: a bit rate only exists for an encoded AC-3, from 1 to 640 kb/s"
+
+#: bdstyler/bdmv/plan.py
+msgid ""
+"AudioPlan : un DTS est toujours copié, un LPCM jamais, à 16 ou 24 bits et à "
+"48, 96 ou 192 kHz"
+msgstr ""
+"AudioPlan: a DTS track is always copied, an LPCM one never, at 16 or 24 bits "
+"and at 48, 96 or 192 kHz"
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
 msgid "Le projet ne peut pas être compilé : {shown}{more}"
 msgstr "The project cannot be compiled: {shown}{more}"
 
@@ -634,17 +1107,33 @@ msgstr ""
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
-msgid "« {title} » : {message}"
-msgstr "“{title}”: {message}"
+msgid ""
+"1080i natif, les trames de la source sont gardées ({first} en premier) : "
+"expérimental, essayé en partie sur une seule platine."
+msgstr ""
+"native 1080i, the fields of the source are kept ({first} first): "
+"experimental, tried in part on a single player."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid ""
-"{source} i/s convertis en {disc} i/s pour le disque (images dupliquées ou "
-"supprimées : mouvement saccadé possible)."
+"1080i natif impossible ({reasons}) : la vidéo est traitée comme en mode "
+"automatique."
 msgstr ""
-"{source} fps converted to {disc} fps for the disc (frames duplicated or "
-"dropped: motion may judder)."
+"native 1080i impossible ({reasons}): the video is treated as in the "
+"automatic mode."
+
+#: bdstyler/bdmv/plan.py
+msgid "source entrelacée, désentrelacée à l'encodage (bwdif)."
+msgstr "interlaced source, deinterlaced when encoding (bwdif)."
+
+#: bdstyler/bdmv/plan.py
+msgid ""
+"désentrelacement forcé : la source n'est pas annoncée entrelacée (légère "
+"perte de netteté verticale)."
+msgstr ""
+"deinterlacing forced: the source is not announced as interlaced (slight loss "
+"of vertical sharpness)."
 
 #: bdstyler/bdmv/plan.py
 msgid ""
@@ -661,8 +1150,12 @@ msgstr ""
 "of the title."
 
 #: bdstyler/bdmv/plan.py
-msgid "titre non analysé"
-msgstr "title not analyzed"
+msgid "désentrelacement demandé"
+msgstr "deinterlacing requested"
+
+#: bdstyler/bdmv/plan.py
+msgid "1080i natif demandé"
+msgstr "native 1080i requested"
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -674,28 +1167,33 @@ msgstr ""
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid ""
-"« {title} » : vidéo copiée sans ré-encodage — expérimental, à vérifier sur "
-"une platine. Ses chapitres iront sur les images IDR les plus proches ; si "
-"l'examen de la copie la refuse, elle sera ré-encodée."
+"« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à "
+"vérifier sur une platine. Les trames de la source sont gardées et ses "
+"chapitres iront sur les images IDR les plus proches ; si l'examen de la "
+"copie la refuse, elle sera ré-encodée comme le désentrelacement du titre le "
+"demande."
 msgstr ""
-"“{title}”: video copied without re-encoding — experimental, to be checked on "
-"a player. Its chapters will go onto the nearest IDR pictures; if the check "
-"of the copy refuses it, it will be re-encoded."
+"“{title}”: video copied without re-encoding ({format}) — experimental, to be "
+"checked on a player. The fields of the source are kept and its chapters will "
+"go onto the nearest IDR pictures; if the check of the copy refuses it, it "
+"will be re-encoded as the deinterlacing choice of the title asks."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à "
+"vérifier sur une platine. Ses chapitres iront sur les images IDR les plus "
+"proches ; si l'examen de la copie la refuse, elle sera ré-encodée."
+msgstr ""
+"“{title}”: video copied without re-encoding ({format}) — experimental, to be "
+"checked on a player. Its chapters will go onto the nearest IDR pictures; if "
+"the check of the copy refuses it, it will be re-encoded."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid "« {name} » n'a pas été analysé : l'audio sera encodé en AC-3 stéréo."
 msgstr ""
 "“{name}” has not been analyzed: the audio will be encoded as stereo AC-3."
-
-#: bdstyler/bdmv/plan.py
-#, python-brace-format
-msgid ""
-"« {name} » : la piste audio {number} ({audio}) sera convertie en AC-3 "
-"{channels} canaux, avec perte."
-msgstr ""
-"“{name}”: audio track {number} ({audio}) will be converted to "
-"{channels}-channel AC-3 (lossy)."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -721,15 +1219,6 @@ msgstr ""
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid ""
-"sous-titres PGS #{index} faits pour une image de {width}×{height} : non "
-"gravés (leur mise à l'échelle n'existe pas encore)."
-msgstr ""
-"PGS subtitles #{index} made for a {width}×{height} picture: not burned "
-"(scaling them is not available yet)."
-
-#: bdstyler/bdmv/plan.py
-#, python-brace-format
-msgid ""
 "sous-titres #{index} ({subtitle}) : ce format n'est pas encore converti en "
 "PGS, piste ignorée."
 msgstr ""
@@ -743,6 +1232,25 @@ msgid ""
 "ignorées."
 msgstr ""
 "more than {max_subtitle_tracks} subtitle tracks: the extra ones are ignored."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"sous-titres PGS #{index} faits pour une image de {width}×{height} : non "
+"gravés (leur mise à l'échelle n'existe pas encore)."
+msgstr ""
+"PGS subtitles #{index} made for a {width}×{height} picture: not burned "
+"(scaling them is not available yet)."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"sous-titres PGS #{index} faits pour une image de {width}×{height}, le disque "
+"est en {disc_width}×{disc_height} : non gravés (leur mise à l'échelle "
+"n'existe pas encore)."
+msgstr ""
+"PGS subtitles #{index} made for a {width}×{height} picture, the disc is "
+"{disc_width}×{disc_height}: not burned (scaling them is not available yet)."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -876,6 +1384,153 @@ msgstr ""
 "Button “{label}”: only the first destination is kept (a disc button makes a "
 "single jump)."
 
+#: bdstyler/bdmv/rate_conversion.py
+msgid ""
+"chaque image du disque montre l'image de la source la plus proche dans le "
+"temps ; des images sont répétées ou supprimées, sans régularité (mouvement "
+"par pas inégaux)."
+msgstr ""
+"each picture of the disc shows the picture of the source that is closest in "
+"time; pictures are repeated or dropped, without a pattern (uneven steps of "
+"motion)."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"une image de la source sur {pick} environ est gardée, mais ce choix est "
+"laissé au filtre de cadence (la cadence moyenne de la source n'est pas "
+"connue) et peut se faire par pas irréguliers, avec une saccade possible ; "
+"analysez de nouveau le fichier pour un choix à intervalles réguliers."
+msgstr ""
+"about one picture of the source in {pick} is kept, but the choice is left to "
+"the rate filter (the average frame rate of the source is not known) and can "
+"go by uneven steps, with a possible judder; analyze the file again for a "
+"choice at regular intervals."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid "une image supprimée toutes les {seconds} s environ, imperceptible."
+msgstr "one picture dropped every {seconds} s or so, imperceptible."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid "une image dupliquée toutes les {seconds} s environ, imperceptible."
+msgstr "one picture repeated every {seconds} s or so, imperceptible."
+
+#: bdstyler/bdmv/rate_conversion.py
+msgid ""
+"une image sur deux supprimée à intervalles réguliers, la moitié des "
+"positions du mouvement est perdue."
+msgstr ""
+"one picture in two dropped at regular intervals, half of the positions of "
+"the motion are lost."
+
+#: bdstyler/bdmv/rate_conversion.py
+msgid ""
+"Le choix « 1080i natif (expérimental) » du titre garde tout le mouvement."
+msgstr ""
+"The “Native 1080i (experimental)” choice of the title keeps all of the "
+"motion."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"une image de la source sur {pick} seulement est gardée, à intervalles "
+"réguliers."
+msgstr ""
+"only one picture of the source in {pick} is kept, at regular intervals."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"images supprimées au rythme de {count} par seconde (une sur {every}), léger "
+"à-coup à chaque fois."
+msgstr ""
+"pictures dropped at a rate of {count} a second (one in {every}), a slight "
+"jerk each time."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"images supprimées au rythme de {count} par seconde, en avançant tantôt de "
+"{low} tantôt de {high} images de la source ; mouvement par pas inégaux, "
+"saccade visible."
+msgstr ""
+"pictures dropped at a rate of {count} a second, moving on by {low} or {high} "
+"pictures of the source in turn; uneven steps of motion, visible judder."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid "chaque image de la source est affichée {times} fois."
+msgstr "each picture of the source is shown {times} times."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"images dupliquées au rythme de {count} par seconde (une sur {every}), léger "
+"à-coup à chaque fois."
+msgstr ""
+"pictures repeated at a rate of {count} a second (one in {every}), a slight "
+"jerk each time."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"images dupliquées au rythme de {count} par seconde, certaines affichées "
+"{low} fois et d'autres {high} fois ; mouvement par pas inégaux, saccade "
+"visible."
+msgstr ""
+"pictures repeated at a rate of {count} a second, some shown {low} times and "
+"others {high} times; uneven steps of motion, visible judder."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"vraies trames, 1080i : {positions} positions de mouvement par seconde, la "
+"trame du haut en premier ; expérimental, non essayé sur une platine."
+msgstr ""
+"real fields, 1080i: {positions} positions of motion a second, the top field "
+"first; experimental, not tried on a player."
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"cadence variable ({source} i/s en moyenne) convertie en {disc} i/s pour le "
+"disque : {sentence}"
+msgstr ""
+"variable frame rate ({source} fps on average) converted to {disc} fps for "
+"the disc: {sentence}"
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid "{source} i/s convertis en {disc} i/s pour le disque : {sentence}"
+msgstr "{source} fps converted to {disc} fps for the disc: {sentence}"
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"Cadence : variable ({source} i/s en moyenne), convertie en {disc} i/s pour "
+"le disque — {sentence}"
+msgstr ""
+"Frame rate: variable ({source} fps on average), converted to {disc} fps for "
+"the disc — {sentence}"
+
+#: bdstyler/bdmv/rate_conversion.py
+#, python-brace-format
+msgid ""
+"Cadence : {source} i/s convertis en {disc} i/s pour le disque — {sentence}"
+msgstr ""
+"Frame rate: {source} fps converted to {disc} fps for the disc — {sentence}"
+
+#: bdstyler/bdmv/video_chain.py
+#, python-brace-format
+msgid ""
+"« {title} » : les réglages x264 de la bibliothèque ne déclarent pas d'images "
+"entrelacées à cette cadence, le 1080i natif ne peut pas y être écrit."
+msgstr ""
+"“{title}”: the x264 settings of the library do not declare interlaced "
+"pictures at this frame rate, native 1080i cannot be written with them."
+
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid "Examen de la vidéo copiée : {name}"
@@ -896,27 +1551,29 @@ msgstr "unreadable sequence parameter set: {error}"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
+msgid "aucun format copiable à {rate} i/s sur ce disque (admis : {formats})"
+msgstr ""
+"no format can be copied at {rate} fps on this disc (accepted: {formats})"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "niveau {level} ({maximum} au plus)"
+msgstr "level {level} ({maximum} at most)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
 msgid "échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)"
 msgstr "{chroma} sampling in {bits} bits (4:2:0 in 8 bits expected)"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
-msgid "image de {width}×{height} (1920×1080 attendu)"
-msgstr "{width}×{height} picture (1920×1080 expected)"
+msgid "image de {width}×{height} ({sizes} attendu)"
+msgstr "{width}×{height} picture ({sizes} expected)"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
-msgid "pixels de rapport {width}:{height} (carrés attendus)"
-msgstr "pixels with a {width}:{height} ratio (square ones expected)"
-
-#: bdstyler/bdmv/video_copy.py
-msgid "codage entrelacé (images progressives attendues)"
-msgstr "interlaced coding (progressive pictures expected)"
-
-#: bdstyler/bdmv/video_copy.py
-#, python-brace-format
-msgid "{count} images de référence (4 au plus)"
-msgstr "{count} reference frames (4 at most)"
+msgid "{count} images de référence ({maximum} au plus)"
+msgstr "{count} reference frames ({maximum} at most)"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -932,8 +1589,45 @@ msgid "couches SVC ou vue MVC (3D) présentes"
 msgstr "SVC layers or an MVC view (3D) present"
 
 #: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "forme des pixels non indiquée ({expected} attendu)"
+msgstr "pixel shape not given ({expected} expected)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "pixels de rapport {width}:{height} (carrés attendus)"
+msgstr "pixels with a {width}:{height} ratio (square ones expected)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "pixels de rapport {width}:{height} ({expected} attendu)"
+msgstr "pixels with a {width}:{height} ratio ({expected} expected)"
+
+#: bdstyler/bdmv/video_copy.py
+msgid "codage entrelacé (images progressives attendues)"
+msgstr "interlaced coding (progressive pictures expected)"
+
+#: bdstyler/bdmv/video_copy.py
+msgid "codage progressif (images entrelacées attendues)"
+msgstr "progressive coding (interlaced pictures expected)"
+
+#: bdstyler/bdmv/video_copy.py
+msgid "structure des images (pic_struct) non annoncée, exigée en entrelacé"
+msgstr ""
+"picture structure (pic_struct) not announced, required for interlaced video"
+
+#: bdstyler/bdmv/video_copy.py
 msgid "aucun débit de crête ni tampon annoncé (HRD)"
 msgstr "no peak rate or buffer announced (HRD)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid ""
+"débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
+"gardé tel quel)"
+msgstr ""
+"peak rate of {rate:.1f} Mbit/s announced ({limit:.1f} at most with the sound "
+"kept as is)"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -951,10 +1645,10 @@ msgstr "does not start with an IDR picture"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
-msgid "{count} image en moins de 4 tranches"
-msgid_plural "{count} images en moins de 4 tranches"
-msgstr[0] "{count} picture in fewer than 4 slices"
-msgstr[1] "{count} pictures in fewer than 4 slices"
+msgid "{count} image en moins de {minimum} tranches"
+msgid_plural "{count} images en moins de {minimum} tranches"
+msgstr[0] "{count} picture in fewer than {minimum} slices"
+msgstr[1] "{count} pictures in fewer than {minimum} slices"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -965,6 +1659,21 @@ msgstr "{count} B pictures in a row (3 at most)"
 #, python-brace-format
 msgid "{seconds:.3f} s entre deux images clés (1 s au plus)"
 msgstr "{seconds:.3f} s between two key pictures (1 s at most)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid ""
+"{count} image codée en trames séparées (« field pictures », PAFF) : seul le "
+"codage en images entières, MBAFF compris, est admis"
+msgid_plural ""
+"{count} images codées en trames séparées (« field pictures », PAFF) : seul "
+"le codage en images entières, MBAFF compris, est admis"
+msgstr[0] ""
+"{count} picture coded as separate fields (“field pictures”, PAFF): only "
+"coding as whole pictures, MBAFF included, is accepted"
+msgstr[1] ""
+"{count} pictures coded as separate fields (“field pictures”, PAFF): only "
+"coding as whole pictures, MBAFF included, is accepted"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -993,6 +1702,16 @@ msgid "{count} tranche illisible"
 msgid_plural "{count} tranches illisibles"
 msgstr[0] "{count} unreadable slice"
 msgstr[1] "{count} unreadable slices"
+
+#: bdstyler/bdmv/writer_loudness.py
+#, python-brace-format
+msgid "Mesure du volume sonore du film {number}/{count} : {name}"
+msgstr "Measuring the loudness of title {number}/{count}: {name}"
+
+#: bdstyler/bdmv/writer_loudness.py
+#, python-brace-format
+msgid "Mesure du volume sonore de la musique du menu « {menu} »"
+msgstr "Measuring the loudness of the music of menu “{menu}”"
 
 #: bdstyler/burn/engine.py bdstyler/burn/readback.py
 msgid "Préparation du graveur…"
@@ -1718,6 +2437,43 @@ msgstr ""
 "writing nothing: only --drive and --no-eject go with it"
 
 #: bdstyler/cli.py
+msgid "CADENCE"
+msgstr "RATE"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"cadence du disque pour cette commande seulement, le projet n'est pas modifié "
+": {rates} ; 29.97 s'écrit 29.97 ou 30000/1001, pas 30"
+msgstr ""
+"frame rate of the disc for this command only, the project is not changed: "
+"{rates}; 29.97 is written 29.97 or 30000/1001, not 30"
+
+#: bdstyler/cli.py
+msgid ""
+"avec --project, le format vidéo du disque que le projet est censé demander "
+"(celui donné à compile) : 1080 ou 720 (expérimental)"
+msgstr ""
+"with --project, the video format of the disc that the project is expected to "
+"ask for (the one given to compile): 1080 or 720 (experimental)"
+
+#: bdstyler/cli.py
+msgid ""
+"format vidéo du disque pour cette commande seulement, le projet n'est pas "
+"modifié : 1080 ou 720 (1280×720 en 23.976, 50 ou 59.94 i/s ; EXPÉRIMENTAL, "
+"essayé en partie sur une seule platine, à 50 i/s) ; la cadence et les menus "
+"suivent le format, avant --frame-rate"
+msgstr ""
+"video format of the disc for this command only, the project is not changed: "
+"1080 or 720 (1280×720 at 23.976, 50 or 59.94 fps; EXPERIMENTAL, tried in "
+"part on a single player, at 50 fps); the frame rate and the menus follow the "
+"format, before --frame-rate"
+
+#: bdstyler/cli.py
+msgid "FORMAT"
+msgstr "FORMAT"
+
+#: bdstyler/cli.py
 #, python-brace-format
 msgid "Erreur : {error}"
 msgstr "Error: {error}"
@@ -1747,6 +2503,24 @@ msgstr[1] "The project cannot be compiled: {count} errors."
 #, python-brace-format
 msgid "impossible d'ouvrir « {path} » : {error}"
 msgstr "cannot open “{path}”: {error}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"format vidéo « {format} » incompris : 1080 ou 720 (1080p et 720p sont "
+"acceptés)"
+msgstr ""
+"video format “{format}” not understood: 1080 or 720 (1080p and 720p are "
+"accepted)"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"cadence « {rate} » incomprise : un nombre d'images par seconde (25, 29.97…) "
+"ou une fraction (30000/1001)"
+msgstr ""
+"frame rate “{rate}” not understood: a number of frames per second (25, "
+"29.97…) or a fraction (30000/1001)"
 
 #: bdstyler/cli.py
 msgid ""
@@ -1935,6 +2709,14 @@ msgstr "no burner “{name}”; those of the machine: {drives}"
 
 #: bdstyler/cli.py
 msgid ""
+"--video-format et --frame-rate disent ce que le projet demande : ils n'ont "
+"de sens qu'avec --project."
+msgstr ""
+"--video-format and --frame-rate say what the project asks for: they only "
+"make sense with --project."
+
+#: bdstyler/cli.py
+msgid ""
 "--project demande un dossier de disque : d'une image ISO, seules les "
 "structures UDF sont lues."
 msgstr ""
@@ -1949,6 +2731,53 @@ msgstr "Reading canceled."
 #, python-brace-format
 msgid "« {path} » ne donne pas de disque : {problems}"
 msgstr "“{path}” does not give a disc: {problems}"
+
+#: bdstyler/core/audio_choices.py
+msgid "Convertie en AC-3 si besoin"
+msgstr "Converted to AC-3 if needed"
+
+#: bdstyler/core/audio_choices.py
+msgid ""
+"Un son AC-3 conforme est copié tel quel ; tout autre son (DTS, TrueHD, FLAC, "
+"AAC…) est converti en AC-3, 5.1 à partir de 6 canaux, stéréo sinon. C'est ce "
+"que BDStyler a toujours fait. Le débit de la conversion se règle dans la "
+"fenêtre de compilation (« Débit AC-3 »). Si le volume y est normalisé, un "
+"son AC-3 qui serait copié est ré-encodé (avec une petite perte) : une copie "
+"ne peut pas être réglée."
+msgstr ""
+"A conforming AC-3 sound is copied as it is; any other sound (DTS, TrueHD, "
+"FLAC, AAC…) is converted to AC-3, 5.1 from 6 channels up, stereo otherwise. "
+"This is what BDStyler has always done. The bit rate of the conversion is set "
+"in the compile window (“AC-3 bit rate”). If the volume is normalized there, "
+"an AC-3 sound that would be copied is encoded again (with a small loss): a "
+"copy cannot be adjusted."
+
+#: bdstyler/core/audio_choices.py
+msgid "Son d'origine (expérimental)"
+msgstr "Original sound (experimental)"
+
+#: bdstyler/core/audio_choices.py
+msgid ""
+"EXPÉRIMENTAL, pas encore essayé sur une platine. Garde le son tel que le "
+"fichier l'a quand le format Blu-ray le permet : un DTS ou un DTS-HD est "
+"copié, un son sans perte (TrueHD, FLAC, ALAC, PCM) est écrit en LPCM, un "
+"AC-3 reste copié. Ces pistes prennent beaucoup de place et en laissent moins "
+"au film ; la place d'un DTS-HD MA est estimée par le haut. Une copie n'est "
+"pas complétée par du silence : si ce son est plus court que le film, il "
+"s'arrête avant la fin. Un son que le format ne porte pas (mono, 44,1 kHz, "
+"E-AC-3, AAC…) est converti en AC-3, et la piste dit pourquoi. La "
+"normalisation du volume (fenêtre de compilation) ne touche pas un son gardé "
+"; un son converti est normalisé comme les autres."
+msgstr ""
+"EXPERIMENTAL, not tried on a player yet. Keeps the sound as the file has it "
+"when the Blu-ray format allows: a DTS or DTS-HD is copied, a lossless sound "
+"(TrueHD, FLAC, ALAC, PCM) is written as LPCM, an AC-3 stays copied. These "
+"tracks take a lot of room and leave less to the film; the room of a DTS-HD "
+"MA is estimated from above. A copy is not completed with silence: if this "
+"sound is shorter than the film, it stops before the end. A sound that the "
+"format does not carry (mono, 44.1 kHz, E-AC-3, AAC…) is converted to AC-3, "
+"and the track says why. Volume normalization (compile window) does not touch "
+"a kept sound; a converted sound is normalized like the others."
 
 #: bdstyler/core/chapter_detection.py
 msgid "Images noires"
@@ -2041,7 +2870,7 @@ msgid "le ffprobe utilisé est construit sans libbluray"
 msgstr "the ffprobe in use is built without libbluray"
 
 #: bdstyler/core/diagnosis.py bdstyler/encoders/ffmpeg.py
-#: bdstyler/encoders/runner.py
+#: bdstyler/encoders/loudness.py bdstyler/encoders/runner.py
 msgid "aucun message"
 msgstr "no message"
 
@@ -2293,6 +3122,14 @@ msgstr "audio {codec}"
 msgid "sous-titres {codec}"
 msgstr "subtitles {codec}"
 
+#: bdstyler/core/disc_choices.py
+msgid "Oui"
+msgstr "Yes"
+
+#: bdstyler/core/disc_choices.py
+msgid "Non"
+msgstr "No"
+
 #: bdstyler/core/disc_choices.py bdstyler/gui/modern/backstage.py
 msgid "Type de disque"
 msgstr "Disc type"
@@ -2343,6 +3180,184 @@ msgstr ""
 "the quality depends on the length"
 
 #: bdstyler/core/disc_choices.py
+msgid "Format vidéo"
+msgstr "Video format"
+
+#: bdstyler/core/disc_choices.py
+msgid "1080 (1920 × 1080)"
+msgstr "1080 (1920 × 1080)"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Le format des disques Blu-ray : 23.976 i/s en 1080p, 25 et 29.97 i/s en 1080i"
+msgstr ""
+"The format of Blu-ray discs: 23.976 fps in 1080p, 25 and 29.97 fps in 1080i"
+
+#: bdstyler/core/disc_choices.py
+msgid "720p (1280 × 720), expérimental"
+msgstr "720p (1280 × 720), experimental"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Expérimental, essayé en partie sur une seule platine, à 50 i/s : films et "
+"menus en 1280 × 720 progressif, à 23.976, 50 ou 59.94 i/s. Les menus sont "
+"convertis, une vidéo à 25 ou 29.97 i/s passe à 50 ou 59.94 i/s (chaque image "
+"deux fois). Pas de 1080i natif ; la copie sans ré-encodage n'accepte qu'une "
+"vidéo déjà en 1280 × 720 progressif au rythme du disque"
+msgstr ""
+"Experimental, tried in part on a single player, at 50 fps: movies and menus "
+"in 1280 × 720 progressive, at 23.976, 50 or 59.94 fps. Menus are converted, "
+"a video at 25 or 29.97 fps goes to 50 or 59.94 fps (each frame twice). No "
+"native 1080i; copying without re-encoding only accepts a video that is "
+"already 1280 × 720 progressive at the rate of the disc"
+
+#: bdstyler/core/disc_choices.py bdstyler/gui/modern/backstage.py
+msgid "Cadence du disque"
+msgstr "Disc frame rate"
+
+#: bdstyler/core/disc_choices.py
+msgid "23.976 i/s"
+msgstr "23.976 fps"
+
+#: bdstyler/core/disc_choices.py
+msgid "Films et séries : 1080p, la cadence du cinéma"
+msgstr "Films and series: 1080p, the frame rate of cinema"
+
+#: bdstyler/core/disc_choices.py
+msgid "25 i/s"
+msgstr "25 fps"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Télévision européenne, caméscopes, vidéos à 25 ou 50 i/s : le disque est en "
+"1080i, essayé en partie sur une platine"
+msgstr ""
+"European television, camcorders, videos at 25 or 50 fps: the disc is 1080i, "
+"tried in part on a player"
+
+#: bdstyler/core/disc_choices.py
+msgid "29.97 i/s"
+msgstr "29.97 fps"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Téléphones et caméras d'Amérique et du Japon, vidéos à 30 ou 60 i/s : le "
+"disque est en 1080i, essayé en partie sur une platine"
+msgstr ""
+"Phones and cameras from America and Japan, videos at 30 or 60 fps: the disc "
+"is 1080i, tried in part on a player"
+
+#: bdstyler/core/disc_choices.py
+msgid "Films et séries : 720p, pas encore essayé sur une platine"
+msgstr "Films and series: 720p, not tried on a player yet"
+
+#: bdstyler/core/disc_choices.py
+msgid "50 i/s"
+msgstr "50 fps"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Caméscopes, télévision européenne, sport, vidéos à 25 ou 50 i/s : le disque "
+"est en 720p50, essayé en partie sur une platine"
+msgstr ""
+"Camcorders, European television, sport, videos at 25 or 50 fps: the disc is "
+"720p50, tried in part on a player"
+
+#: bdstyler/core/disc_choices.py
+msgid "59.94 i/s"
+msgstr "59.94 fps"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Téléphones, caméras d'Amérique et du Japon, vidéos à 30 ou 60 i/s : le "
+"disque est en 720p59.94, pas encore essayé sur une platine"
+msgstr ""
+"Phones and cameras from America and Japan, videos at 30 or 60 fps: the disc "
+"is 720p59.94, not tried on a player yet"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Débit demandé à l'encodeur AC-3 pour chaque piste convertie. Une piste AC-3 "
+"copiée garde son débit ; la musique des menus reste à 192 kb/s"
+msgstr ""
+"Bit rate asked of the AC-3 encoder for each converted track. A copied AC-3 "
+"track keeps its bit rate; the music of the menus stays at 192 kb/s"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Pour un 5.1 exigeant : une piste stéréo n'y gagne rien au-delà de 448 kb/s "
+"et prend de la place pour rien. Ne concerne que les pistes converties ; une "
+"piste AC-3 copiée garde son débit"
+msgstr ""
+"For a demanding 5.1: a stereo track gains nothing above 448 kb/s and takes "
+"room for no reason. Only concerns converted tracks; a copied AC-3 track "
+"keeps its bit rate"
+
+#: bdstyler/core/disc_choices.py
+msgid "Débit AC-3"
+msgstr "AC-3 bit rate"
+
+#: bdstyler/core/disc_choices.py
+msgid "Automatique (192 / 448 kb/s)"
+msgstr "Automatic (192 / 448 kb/s)"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"192 kb/s pour une piste stéréo, 448 kb/s à partir de 6 canaux : ce que "
+"BDStyler a toujours écrit. Ne concerne que les pistes converties en AC-3 ; "
+"une piste AC-3 copiée garde son débit, la musique des menus reste à 192 kb/s"
+msgstr ""
+"192 kb/s for a stereo track, 448 kb/s from 6 channels up: what BDStyler has "
+"always written. Only concerns tracks converted to AC-3; a copied AC-3 track "
+"keeps its bit rate, the music of the menus stays at 192 kb/s"
+
+#: bdstyler/core/disc_choices.py
+msgid "192 kb/s"
+msgstr "192 kb/s"
+
+#: bdstyler/core/disc_choices.py
+msgid "224 kb/s"
+msgstr "224 kb/s"
+
+#: bdstyler/core/disc_choices.py
+msgid "256 kb/s"
+msgstr "256 kb/s"
+
+#: bdstyler/core/disc_choices.py
+msgid "320 kb/s"
+msgstr "320 kb/s"
+
+#: bdstyler/core/disc_choices.py
+msgid "384 kb/s"
+msgstr "384 kb/s"
+
+#: bdstyler/core/disc_choices.py
+msgid "448 kb/s"
+msgstr "448 kb/s"
+
+#: bdstyler/core/disc_choices.py
+msgid "512 kb/s"
+msgstr "512 kb/s"
+
+#: bdstyler/core/disc_choices.py
+msgid "576 kb/s"
+msgstr "576 kb/s"
+
+#: bdstyler/core/disc_choices.py
+msgid "640 kb/s"
+msgstr "640 kb/s"
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"Le maximum d'un AC-3 sur Blu-ray, pour un 5.1 exigeant : une piste stéréo "
+"n'y gagne rien au-delà de 448 kb/s et prend de la place pour rien. Ne "
+"concerne que les pistes converties ; une piste AC-3 copiée garde son débit"
+msgstr ""
+"The most an AC-3 may have on a Blu-ray, for a demanding 5.1: a stereo track "
+"gains nothing above 448 kb/s and takes room for no reason. Only concerns "
+"converted tracks; a copied AC-3 track keeps its bit rate"
+
+#: bdstyler/core/disc_choices.py
 msgid "Taille des sous-titres"
 msgstr "Subtitle size"
 
@@ -2369,6 +3384,44 @@ msgstr "White"
 #: bdstyler/core/disc_choices.py
 msgid "Jaunes"
 msgstr "Yellow"
+
+#: bdstyler/core/disc_choices.py
+msgid "Normalisation du volume"
+msgstr "Volume normalization"
+
+#: bdstyler/core/disc_choices.py
+#, python-brace-format
+msgid "Normaliser le volume (EBU R128, {target:g} LUFS)"
+msgstr "Normalize the volume (EBU R128, {target:g} LUFS)"
+
+#: bdstyler/core/disc_choices.py
+#, python-brace-format
+msgid ""
+"Amène au même niveau, {target:g} LUFS (EBU R128), chaque son que BDStyler "
+"encode (l'AC-3 des films, la musique des menus), avec des crêtes sous "
+"{peak:g} dBTP : le son est d'abord mesuré en entier, puis écrit avec un gain "
+"constant, sans toucher à sa dynamique. Une piste AC-3 qui serait copiée est "
+"ré-encodée, avec une petite perte ; un son dont vous gardez l'original (DTS, "
+"LPCM, AC-3 gardé) n'est jamais touché, et le disque n'est alors pas uniforme "
+"pour lui. La compilation est plus longue. Niveau vérifié par une mesure "
+"logicielle (ebur128, environ 1 LU), jamais essayé sur une platine : ce qu'on "
+"entend dépend du mixage stéréo, du contrôle de dynamique et du volume de la "
+"platine."
+msgstr ""
+"Brings every sound that BDStyler encodes (the AC-3 of the movies, the music "
+"of the menus) to the same level, {target:g} LUFS (EBU R128), with peaks "
+"under {peak:g} dBTP: the sound is first measured in full, then written with "
+"a constant gain, without touching its dynamics. An AC-3 track that would be "
+"copied is encoded again, with a small loss; a sound whose original you keep "
+"(DTS, LPCM, kept AC-3) is never touched, and the disc is then not uniform "
+"for it. Compiling takes longer. Level verified by a software measurement "
+"(ebur128, about 1 LU), never tried on a player: what you hear depends on the "
+"player's stereo downmix, dynamic range control and volume."
+
+#: bdstyler/core/disc_choices.py
+#, python-brace-format
+msgid "{rate} i/s"
+msgstr "{rate} fps"
 
 #: bdstyler/core/folder_image.py bdstyler/encoders/iso.py
 #, python-brace-format
@@ -2517,8 +3570,88 @@ msgid "ré-encodée, copie impossible : {reasons}"
 msgstr "re-encoded, cannot be copied: {reasons}"
 
 #: bdstyler/core/media_import.py
-msgid "copiée sans ré-encodage si son examen le permet (expérimental)"
-msgstr "copied without re-encoding if its check allows it (experimental)"
+#, python-brace-format
+msgid ""
+"copiée sans ré-encodage ({format}) si son examen le permet (expérimental)"
+msgstr ""
+"copied without re-encoding ({format}) if its check allows it (experimental)"
+
+#: bdstyler/core/media_import.py
+msgid ""
+"aucun : les trames de la source entrelacée sont copiées telles quelles "
+"(expérimental)"
+msgstr ""
+"none: the fields of the interlaced source are copied as they are "
+"(experimental)"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "Désentrelacement : {fate}"
+msgstr "Deinterlacing: {fate}"
+
+#: bdstyler/core/media_import.py
+msgid ""
+"1080i natif, trames fabriquées à partir des images de la source "
+"(expérimental)"
+msgstr ""
+"native 1080i, fields built from the pictures of the source (experimental)"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid ""
+"1080i natif, les trames sont gardées ({first} en premier ; expérimental)"
+msgstr "native 1080i, the fields are kept ({first} first; experimental)"
+
+#: bdstyler/core/media_import.py
+msgid "désentrelacée à l'encodage (bwdif)"
+msgstr "deinterlaced when encoding (bwdif)"
+
+#: bdstyler/core/media_import.py
+msgid ""
+"forcé, bien que la source ne soit pas annoncée entrelacée (légère perte de "
+"netteté verticale)"
+msgstr ""
+"forced, although the source is not announced as interlaced (slight loss of "
+"vertical sharpness)"
+
+#: bdstyler/core/media_import.py
+msgid ""
+"aucun, la source entrelacée est encodée telle quelle (effet de peigne "
+"possible)"
+msgstr "none, the interlaced source is encoded as it is (combing possible)"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "1080i natif impossible ({reasons})"
+msgstr "native 1080i impossible ({reasons})"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "écrite en {sound} (son d'origine, expérimental)"
+msgstr "written as {sound} (original sound, experimental)"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "copiée telle quelle en {sound} (expérimental)"
+msgstr "copied as is as {sound} (experimental)"
+
+#: bdstyler/core/media_import.py
+msgid "copiée telle quelle"
+msgstr "copied as is"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "encodée en AC-3 {channels} canaux"
+msgstr "encoded as {channels}-channel AC-3"
+
+#: bdstyler/core/media_import.py
+msgid "ré-encodée pour en régler le volume, avec une petite perte"
+msgstr "encoded again to set its volume, with a small loss"
+
+#: bdstyler/core/media_import.py bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "le son d'origine ne peut pas être gardé : {reason}"
+msgstr "the original sound cannot be kept: {reason}"
 
 #: bdstyler/core/media_import.py
 msgid ""
@@ -2554,15 +3687,6 @@ msgstr "Video: {description} — {verdict}"
 #: bdstyler/core/media_import.py
 msgid "non retenue"
 msgstr "not selected"
-
-#: bdstyler/core/media_import.py
-msgid "copiée telle quelle"
-msgstr "copied as is"
-
-#: bdstyler/core/media_import.py
-#, python-brace-format
-msgid "encodée en AC-3 {channels} canaux"
-msgstr "encoded as {channels}-channel AC-3"
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
@@ -2635,6 +3759,15 @@ msgstr "Cannot compile: {problems}"
 #, python-brace-format
 msgid "Il manque {item}."
 msgstr "Missing: {item}."
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"Le son d'origine gardé de « {name} » en prend {rate} : repassez ces pistes "
+"en AC-3 dans le panneau du titre pour laisser plus de place à l'image."
+msgstr ""
+"The original sound kept from “{name}” takes {rate}: set these tracks back to "
+"AC-3 in the title panel to leave more room for the picture."
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
@@ -3659,6 +4792,82 @@ msgstr "Unreadable template: {error}"
 msgid "Aucun dossier de modèles."
 msgstr "There is no folder for templates."
 
+#: bdstyler/core/video_choices.py
+msgid "Automatique (selon l'analyse)"
+msgstr "Automatic (from the analysis)"
+
+#: bdstyler/core/video_choices.py
+msgid ""
+"Désentrelace les vidéos que l'analyse annonce entrelacées (caméscope, "
+"capture de télévision ou de DVD) et laisse les autres telles quelles. "
+"L'ordre des trames est lu dans le flux ; à défaut, la trame du haut passe "
+"pour la première. Une source télécinée (pull-down) n'est pas reconnue ; une "
+"vidéo progressive enregistrée dans un flux entrelacé (PsF) est désentrelacée "
+"pour rien : « Ne pas désentrelacer » la laisse intacte."
+msgstr ""
+"Deinterlaces the videos that the analysis reports as interlaced (camcorder, "
+"TV or DVD capture) and leaves the others as they are. The order of the "
+"fields is read from the stream; failing that, the top field is taken to come "
+"first. A telecined source (pull-down) is not recognised; a progressive video "
+"recorded in an interlaced stream (PsF) is deinterlaced for nothing: “Do not "
+"deinterlace” leaves it untouched."
+
+#: bdstyler/core/video_choices.py
+msgid "Ne pas désentrelacer"
+msgstr "Do not deinterlace"
+
+#: bdstyler/core/video_choices.py
+msgid ""
+"La vidéo est encodée telle qu'elle est : une source entrelacée garde son "
+"effet de peigne sur les mouvements."
+msgstr ""
+"The video is encoded as it is: an interlaced source keeps its combing on "
+"movement."
+
+#: bdstyler/core/video_choices.py
+msgid "Toujours désentrelacer"
+msgstr "Always deinterlace"
+
+#: bdstyler/core/video_choices.py
+msgid ""
+"Désentrelace aussi une vidéo annoncée progressive, pour un fichier mal "
+"étiqueté qui montre un effet de peigne. Sur une vraie vidéo progressive, "
+"l'image perd un peu de netteté verticale."
+msgstr ""
+"Also deinterlaces a video reported as progressive, for a wrongly labelled "
+"file that shows combing. On a truly progressive video, the picture loses a "
+"little vertical sharpness."
+
+#: bdstyler/core/video_choices.py
+msgid "1080i natif (expérimental)"
+msgstr "Native 1080i (experimental)"
+
+#: bdstyler/core/video_choices.py
+msgid ""
+"EXPÉRIMENTAL. Les trames gardées d'une source entrelacée ont été essayées en "
+"partie sur une seule platine, à 25 i/s ; les trames faites d'images, pas "
+"encore. Écrit un vrai 1080i, fait de trames : celles d'une source "
+"entrelacée, gardées au lieu d'être désentrelacées, ou, pour une source "
+"progressive deux fois plus rapide que le disque (50 i/s sur 25, 59.94 ou 60 "
+"sur 29.97), des trames faites de ses images, qui gardent tout le mouvement. "
+"Il faut un disque 1080 à 25 ou 29.97 i/s (réglages « Format vidéo » et « "
+"Cadence » de la fenêtre de compilation) : un disque 720p n'a pas de 1080i. "
+"Une source entrelacée doit être en 1920×1080, de même cadence que le disque, "
+"en 4:2:0, avec l'ordre des trames lu dans le flux. Sinon, le titre est "
+"traité comme en mode automatique et le plan dit pourquoi."
+msgstr ""
+"EXPERIMENTAL. The fields kept from an interlaced source were tried in part "
+"on a single player, at 25 fps; fields made from pictures, not yet. Writes "
+"real 1080i, made of fields: those of an interlaced source, kept instead of "
+"being deinterlaced, or, for a progressive source running at twice the rate "
+"of the disc (50 fps on 25, 59.94 or 60 on 29.97), fields made from its "
+"pictures, which keep all of the motion. It needs a 1080 disc at 25 or 29.97 "
+"fps (the “Video format” and “Frame rate” settings of the compile window): a "
+"720p disc has no 1080i. An interlaced source must be 1920×1080, at the same "
+"frame rate as the disc, in 4:2:0, with the order of the fields read from the "
+"stream. Otherwise the title is treated as in automatic mode and the plan "
+"says why."
+
 #: bdstyler/encoders/detection.py
 #, python-brace-format
 msgid ""
@@ -3782,6 +4991,27 @@ msgstr "no file, damaged structures"
 #, python-brace-format
 msgid "Relecture de « {path} » impossible : {error}"
 msgstr "Cannot read “{path}” back: {error}"
+
+#: bdstyler/encoders/loudness.py
+#, python-brace-format
+msgid ""
+"Ce « ffmpeg » ne sait pas mesurer le volume sonore : le filtre « {name} » "
+"lui manque."
+msgstr "This “ffmpeg” cannot measure loudness: it lacks the filter “{name}”."
+
+#: bdstyler/encoders/loudness.py
+#, python-brace-format
+msgid "ffmpeg n'a rendu aucune mesure du volume sonore : {detail}"
+msgstr "ffmpeg returned no loudness measurement: {detail}"
+
+#: bdstyler/encoders/loudness.py
+#, python-brace-format
+msgid ""
+"le son change de format en cours de lecture : ffmpeg l'a mesuré en {count} "
+"parties, sans mesure d'ensemble"
+msgstr ""
+"the sound changes format while playing: ffmpeg measured it in {count} parts, "
+"with no measurement of the whole"
 
 #: bdstyler/encoders/runner.py
 #, python-brace-format
@@ -4256,6 +5486,10 @@ msgid "{count} élément dissocié"
 msgid_plural "{count} éléments dissociés"
 msgstr[0] "{count} item ungrouped"
 msgstr[1] "{count} items ungrouped"
+
+#: bdstyler/gui/audio_mode_box.py
+msgid "Son de la piste sélectionnée"
+msgstr "Sound of the selected track"
 
 #: bdstyler/gui/background.py
 msgid "Annuler"
@@ -4917,6 +6151,14 @@ msgid "Vidéo :"
 msgstr "Video:"
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Format vidéo :"
+msgstr "Video format:"
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Cadence :"
+msgstr "Frame rate:"
+
+#: bdstyler/gui/compile_dialog.py
 msgid ""
 "Taille et couleur des sous-titres dessinés à partir d'un texte (fichiers "
 "SRT, pistes texte des vidéos) ; une piste PGS copiée garde les siennes"
@@ -4927,6 +6169,10 @@ msgstr ""
 #: bdstyler/gui/compile_dialog.py
 msgid "Sous-titres :"
 msgstr "Subtitles:"
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Débit AC-3 :"
+msgstr "AC-3 bit rate:"
 
 #: bdstyler/gui/compile_dialog.py
 msgid "Mode brouillon : encodage rapide, NON conforme (essais)"
@@ -5174,6 +6420,51 @@ msgstr "Diagnosis canceled."
 #: bdstyler/gui/diagnosis_dialog.py
 msgid "Dossier du disque à diagnostiquer"
 msgstr "Disc folder to diagnose"
+
+#: bdstyler/gui/disc_combos.py
+msgid ""
+"Expérimental, essayé en partie sur une seule platine, à 50 i/s. Films et "
+"menus en 1280 × 720 progressif ; pas de 1080i natif, et la copie sans "
+"ré-encodage n'accepte qu'une vidéo déjà en 1280 × 720 progressif au rythme "
+"du disque."
+msgstr ""
+"Experimental, tried in part on a single player, at 50 fps. Movies and menus "
+"in progressive 1280 × 720; no native 1080i, and copying without re-encoding "
+"only accepts a video that is already progressive 1280 × 720 at the rate of "
+"the disc."
+
+#: bdstyler/gui/disc_combos.py
+#, python-brace-format
+msgid "{rate} (non prise en charge)"
+msgstr "{rate} (not supported)"
+
+#: bdstyler/gui/disc_combos.py
+msgid ""
+"BDStyler n'écrit pas de disque à cette cadence : choisissez-en une autre "
+"dans la liste"
+msgstr ""
+"BDStyler does not write discs at this frame rate: choose another one in the "
+"list"
+
+#: bdstyler/gui/disc_combos.py
+#, python-brace-format
+msgid "Suggestion pour vos vidéos : {rate}"
+msgstr "Suggestion for your videos: {rate}"
+
+#: bdstyler/gui/disc_combos.py
+#, python-brace-format
+msgid "Utiliser {rate}"
+msgstr "Use {rate}"
+
+#: bdstyler/gui/disc_combos.py
+msgid ""
+"La cadence la plus proche de celle de la plupart de vos vidéos (au prorata "
+"de leur durée) ; BDStyler ne la change jamais tout seul, sauf quand vous "
+"changez le format vidéo du disque"
+msgstr ""
+"The frame rate closest to that of most of your videos (in proportion to "
+"their length); BDStyler never changes it by itself, except when you change "
+"the video format of the disc"
 
 #: bdstyler/gui/document.py
 #, python-brace-format
@@ -6306,6 +7597,27 @@ msgstr "Change colors"
 
 #: bdstyler/gui/operations.py
 #, python-brace-format
+msgid "Disque en {width} × {height}"
+msgstr "Disc at {width} × {height}"
+
+#: bdstyler/gui/operations.py
+#, python-brace-format
+msgid "{count} menu converti"
+msgid_plural "{count} menus convertis"
+msgstr[0] "{count} menu converted"
+msgstr[1] "{count} menus converted"
+
+#: bdstyler/gui/operations.py
+#, python-brace-format
+msgid "cadence {rate}"
+msgstr "frame rate {rate}"
+
+#: bdstyler/gui/operations.py bdstyler/gui/properties_panel.py
+msgid "Convertir au format du disque"
+msgstr "Convert to the disc format"
+
+#: bdstyler/gui/operations.py
+#, python-brace-format
 msgid "Menu {number}"
 msgstr "Menu {number}"
 
@@ -6376,6 +7688,10 @@ msgstr "Reorder audio tracks"
 #: bdstyler/gui/operations.py
 msgid "Langue de la piste audio"
 msgstr "Audio track language"
+
+#: bdstyler/gui/operations.py
+msgid "Son de la piste audio"
+msgstr "Sound of the audio track"
 
 #: bdstyler/gui/operations.py bdstyler/gui/title_panel.py
 msgid "Ajouter des sous-titres"
@@ -6858,20 +8174,25 @@ msgstr "Geometry"
 
 #: bdstyler/gui/properties_panel.py
 msgid ""
-"Ce menu ne pourra pas être gravé : seuls les menus 1920 × 1080 peuvent "
-"l'être. Choisissez 1920 × 1080, puis replacez ses éléments."
+"Le menu prend la taille du disque : ses éléments sont déplacés et "
+"redimensionnés dans la même proportion, en une seule étape d'annulation"
 msgstr ""
-"This menu cannot be burned: only 1920 × 1080 menus can be. Choose 1920 × "
-"1080, then rearrange its elements."
+"The menu takes the size of the disc: its elements are moved and resized in "
+"the same proportion, in a single undo step"
 
 #: bdstyler/gui/properties_panel.py
 #, python-brace-format
-msgid "{width} × {height} (non gravable)"
-msgstr "{width} × {height} (cannot be burned)"
+msgid "{width} × {height} (celle du disque)"
+msgstr "{width} × {height} (the disc's)"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Résolution du menu"
-msgstr "Menu resolution"
+#, python-brace-format
+msgid ""
+"Ce menu fait {width} × {height} et le disque {disc_width} × {disc_height} : "
+"il ne pourra pas être gravé tant qu'il n'est pas converti."
+msgstr ""
+"This menu is {width} × {height} and the disc is {disc_width} × "
+"{disc_height}: it cannot be burned until it is converted."
 
 #: bdstyler/gui/properties_panel.py
 msgid "Résolution"
@@ -7454,6 +8775,44 @@ msgid "Copier sans ré-encoder (expérimental)"
 msgstr "Copy without re-encoding (experimental)"
 
 #: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid ""
+"Piste {number} du disque : le son d'origine est gardé en {sound} "
+"(expérimental)"
+msgstr ""
+"Disc track {number}: the original sound is kept as {sound} (experimental)"
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Piste {number} du disque : copiée telle quelle"
+msgstr "Disc track {number}: copied as is"
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid ""
+"Piste {number} du disque : copiée telle quelle en {sound} (expérimental)"
+msgstr "Disc track {number}: copied as is as {sound} (experimental)"
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid ""
+"Piste {number} du disque : ce son AC-3 serait copié ; pour en régler le "
+"volume, il est ré-encodé en {sound}, avec une petite perte"
+msgstr ""
+"Disc track {number}: this AC-3 sound would be copied; to set its volume, it "
+"is encoded again as {sound}, with a small loss"
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Piste {number} du disque : encodée en {sound}"
+msgstr "Disc track {number}: encoded as {sound}"
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"gardée telle quelle, elle n'est pas touchée par la normalisation du volume"
+msgstr "kept as it is, it is not touched by the volume normalization"
+
+#: bdstyler/gui/title_panel.py
 msgid "Sélectionnez un titre dans l'arbre du projet."
 msgstr "Select a title in the project tree."
 
@@ -7472,6 +8831,10 @@ msgstr "Playback"
 #: bdstyler/gui/title_panel.py
 msgid "À la fin"
 msgstr "At the end"
+
+#: bdstyler/gui/title_panel.py
+msgid "Désentrelacement"
+msgstr "Deinterlacing"
 
 #: bdstyler/gui/title_panel.py
 msgid "Pistes audio"
@@ -7559,20 +8922,6 @@ msgid "Arrêter la lecture"
 msgstr "Stop playback"
 
 #: bdstyler/gui/title_panel.py
-msgid "copiée"
-msgstr "copied"
-
-#: bdstyler/gui/title_panel.py
-#, python-brace-format
-msgid "Piste {number} du disque : copiée telle quelle"
-msgstr "Disc track {number}: copied as is"
-
-#: bdstyler/gui/title_panel.py
-#, python-brace-format
-msgid "Piste {number} du disque : encodée en {becomes}"
-msgstr "Disc track {number}: encoded as {becomes}"
-
-#: bdstyler/gui/title_panel.py
 #, python-brace-format
 msgid "Graver le flux #{stream_index}"
 msgstr "Burn stream #{stream_index}"
@@ -7641,6 +8990,15 @@ msgstr "End of title"
 #: bdstyler/gui/title_panel.py
 msgid "Traitement de la vidéo"
 msgstr "Video processing"
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid ""
+"Le son d'origine ne peut pas être gardé ({reason}) : la piste sera convertie "
+"en {sound}."
+msgstr ""
+"The original sound cannot be kept ({reason}): the track will be converted to "
+"{sound}."
 
 #: bdstyler/gui/title_panel.py
 #, python-brace-format
@@ -7766,6 +9124,10 @@ msgid "FrameRate : numérateur et dénominateur doivent être > 0"
 msgstr "FrameRate: numerator and denominator must be > 0"
 
 #: bdstyler/models/media.py
+msgid "FrameRate : la cadence doit être entre 0.001 et 1000000 i/s"
+msgstr "FrameRate: the rate must be between 0.001 and 1000000 fps"
+
+#: bdstyler/models/media.py
 #, python-brace-format
 msgid "Cadence invalide : {text!r}"
 msgstr "Invalid frame rate: {text!r}"
@@ -7876,12 +9238,13 @@ msgstr "The default button of “{name}” no longer exists."
 #: bdstyler/models/validation.py
 #, python-brace-format
 msgid ""
-"Le menu « {name} » est en {width} × {height} : seuls les menus 1920 × 1080 "
-"peuvent être gravés. Choisissez 1920 × 1080 dans ses propriétés, puis "
-"replacez ses éléments."
+"Le menu « {name} » est en {width} × {height}, le disque en {disc_width} × "
+"{disc_height} : convertissez-le au format du disque (ses éléments sont "
+"déplacés et redimensionnés)."
 msgstr ""
-"The menu “{name}” is {width} × {height}: only 1920 × 1080 menus can be "
-"burned. Choose 1920 × 1080 in its properties, then rearrange its elements."
+"Menu “{name}” is {width} × {height}, the disc is {disc_width} × "
+"{disc_height}: convert it to the disc format (its elements are moved and "
+"resized)."
 
 #: bdstyler/models/validation.py
 #, python-brace-format

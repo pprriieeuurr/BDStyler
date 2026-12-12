@@ -582,14 +582,19 @@ def test_a_stroke_wider_than_its_box_is_whole_in_the_picture(kind: ShapeKind) ->
 # --------------------------------------------------------------------------- #
 # The projects made before the effects
 # --------------------------------------------------------------------------- #
-def saved_by_1_2(project: Project, path: Path) -> Path:
-    """The file that version 1.2 wrote for ``project``: schema 4, nothing about the effects."""
+def saved_before_the_effects(project: Project, path: Path, schema: int = 5) -> Path:
+    """The file that version 1.3 (schema 5), or 1.2 (schema 4), wrote for ``project``: nothing
+    about the effects.
+    """
     data = project_to_dict(project)
-    data["schema_version"] = 4
+    data["schema_version"] = schema
     for menu in data["project"]["menus"]:
         for element in menu["elements"]:
             for key in NEW_KEYS & set(element):
                 del element[key]
+    if schema == 4:  # nor the deinterlacing of a title, which came with 1.3
+        for title in data["project"]["titles"]:
+            del title["deinterlace"]
     path.write_text(json.dumps(data), encoding="utf-8")
     return path
 
@@ -604,9 +609,9 @@ def drawn_without_qt(project: Project, folder: Path, fonts: Path) -> bytes:
     return written[0].read_bytes()
 
 
-#: Shapes turned by a quarter as version 1.2 had them: in their box, not turned with it. Sides
-#: that differ by an even number and by an odd one, a square, with a stroke and without. The last
-#: two stand along an edge of the menu: the box that is now turned with them sticks out of it.
+#: Shapes turned by a quarter as versions 1.2 and 1.3 had them: in their box, not turned with it.
+#: Sides that differ by an even number and by an odd one, a square, with a stroke and without. The
+#: last two stand along an edge of the menu: the box that is now turned with them sticks out of it.
 QUARTER_TURNS = [
     (ShapeKind.ARROW, Rect(100, 50, 300, 260), 90, 0),
     (ShapeKind.STAR, Rect(500, 140, 301, 100), 270, 18),
@@ -622,12 +627,14 @@ QUARTER_TURNS = [
 ]
 
 
-def test_the_quarter_turns_of_version_1_2_are_drawn_as_it_drew_them(
-    tmp_path: Path, fonts: Path
+@pytest.mark.parametrize("schema", [4, 5])
+def test_the_quarter_turns_of_versions_1_2_and_1_3_are_drawn_as_they_drew_them(
+    tmp_path: Path, fonts: Path, schema: int
 ) -> None:
     """A shape turned by a quarter was drawn in its own box; its file read again, it is turned
     with its box, and still drawn at the same pixels: here against the very instructions of
-    version 1.2.
+    versions 1.2 and 1.3 (a file of 1.3 goes through the migration 5 → 6 alone, one of 1.2
+    through 4 → 5 first).
     """
     old = [
         ShapeElement(
@@ -636,7 +643,8 @@ def test_the_quarter_turns_of_version_1_2_are_drawn_as_it_drew_them(
         )
         for kind, rect, rotation, stroke in QUARTER_TURNS
     ]  # fmt: skip
-    project = load_project(saved_by_1_2(project_with(*old), tmp_path / "1.2.bdstyler"))
+    before = saved_before_the_effects(project_with(*old), tmp_path / "old.bdstyler", schema)
+    project = load_project(before)
     read = project.menus[0].elements[: len(old)]
     assert [element.rotation for element in read] == [element.rotation for element in old]
     moved = [was.rect != now.rect for was, now in zip(old, read, strict=True)]
@@ -682,7 +690,7 @@ def test_the_quarter_turns_of_version_1_2_are_drawn_as_it_drew_them(
 
 def test_effects_that_are_off_change_no_byte(tmp_path: Path, fonts: Path) -> None:
     """Upright or upside down, with every effect off: the same pictures from a file that holds
-    the fields of the effects, whatever they say, as from the file of version 1.2, without them.
+    the fields of the effects, whatever they say, as from the file of version 1.3, without them.
     """
     off = {
         "gradient_color": "#FF0000", "gradient_angle": 45, "shadow_color": "#FFFFFF",
@@ -707,9 +715,9 @@ def test_effects_that_are_off_change_no_byte(tmp_path: Path, fonts: Path) -> Non
         ImageElement(rect=Rect(1500, 60, 360, 200), path=tmp_path / "absente.png", opacity=30),
     ]  # fmt: skip
     project = project_with(*elements)
-    save_project(project, tmp_path / "1.3.bdstyler")
-    new = load_project(tmp_path / "1.3.bdstyler")
-    old = load_project(saved_by_1_2(project, tmp_path / "1.2.bdstyler"))
+    save_project(project, tmp_path / "effects.bdstyler")
+    new = load_project(tmp_path / "effects.bdstyler")
+    old = load_project(saved_before_the_effects(project, tmp_path / "1.3.bdstyler"))
     kept, lost = new.menus[0].elements[1], old.menus[0].elements[1]
     assert isinstance(kept, ShapeElement) and isinstance(lost, ShapeElement)
     assert (kept.shadow_dx, lost.shadow_dx) == (50, 4)  # the two files do not say the same

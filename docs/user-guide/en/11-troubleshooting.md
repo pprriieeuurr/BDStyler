@@ -60,9 +60,16 @@ in the folder of the project (or in folders inside it) to move everything togeth
 
 ### The movements look jerky on the disc
 
-A video filmed at 25, 30, 50 or 60 frames per second is converted to the 23.976 frames per second of the
-disc, which repeats or leaves out frames. The checks of the **Compile disc** dialog say so for each
-title. See [Videos and titles](05-videos-and-titles.md#good-to-know).
+A video filmed at 25, 30, 50 or 60 frames per second is converted to the frame rate of the disc (23.976
+unless you chose another), which repeats or leaves out frames. The checks of the **Compile disc** dialog
+say so for each title, with how many frames are lost. On a 23.976 disc a video at 25 frames per second
+loses one frame a second and one at 30 loses six; a video at 59.94 or 60 on a 25 disc loses frames
+unevenly, which shows as a judder in a pan. A video at 24 on a 23.976 disc, or at 30 on a 29.97 disc,
+loses one frame every 40 seconds or so, which nobody sees. If most of your videos are at 25 or 30 frames
+per second, open that dialog and
+choose **Frame rate** 25 or 29.97 (the dialog suggests the rate that suits your videos): they are then
+played as they were filmed. See [Making the disc](09-making-the-disc.md#encoding) and
+[Videos and titles](05-videos-and-titles.md#good-to-know).
 
 ## Making the disc
 

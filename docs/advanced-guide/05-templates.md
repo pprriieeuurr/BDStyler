@@ -89,10 +89,10 @@ assets/music1.mp3
 {
   "format": "bdstyler-template",
   "format_version": 1,
-  "app_version": "1.2.1",
+  "app_version": "1.3.1",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
-  "schema_version": 5,
+  "schema_version": 6,
   "project": { … the project, as in a project file … }
 }
 ```
@@ -100,8 +100,8 @@ assets/music1.mp3
 The project inside refers to its pictures and musics as `assets/imageN.ext` and `assets/musicN.ext`. A
 template of a later `format_version` is refused, with a message, and so is one whose `schema_version` is
 later than the one this BDStyler writes: a template saved with the
-[effects of the elements](04-menus-in-depth.md#the-effects-of-the-elements) (schema 5) is not read by
-BDStyler 1.2 or earlier. A template of an earlier schema is brought up to date like a project
+[effects of the elements](04-menus-in-depth.md#the-effects-of-the-elements) (schema 6) is not read by
+BDStyler 1.3 or earlier. A template of an earlier schema is brought up to date like a project
 ([Files and settings](06-files-and-settings.md#the-project-file)).
 
 ### Where they are kept

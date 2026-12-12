@@ -93,7 +93,7 @@ panel izquierdo), haz doble clic en un botón y escribe su nueva etiqueta, como 
 
 ## 6. Prueba el disco
 
-Pulsa **F5** (o **Ver › Simulación**): ahora el editor se comporta como un reproductor. El teclado es el
+Pulsa **F5** (o **Vista › Simulación**): ahora el editor se comporta como un reproductor. El teclado es el
 mando a distancia:
 
 | Tecla | Tecla del mando |
@@ -162,6 +162,6 @@ Pon el disco en tu reproductor Blu-ray. El menú principal debería aparecer sol
 capítulos y la tecla **Top Menu** durante la película.
 
 ¿Algo no funciona como esperabas? [Cuando algo va mal](11-troubleshooting.md) enumera las causas
-habituales, y tu opinión ayuda mucho a BDStyler: hasta ahora solo un reproductor ha leído sus discos.
+habituales, y tu opinión ayuda mucho a BDStyler: hasta ahora solo dos reproductores han leído sus discos.
 
 Siguiente: [La ventana](04-the-window.md), para recorrer todo lo que ofrece la interfaz.

@@ -9,7 +9,7 @@ from bdstyler.i18n import tr
 
 from .action import Action, ActionKind
 from .base import new_id
-from .enums import EncodingMode
+from .enums import AudioMode, Deinterlace, EncodingMode
 from .media import MediaInfo
 
 
@@ -34,6 +34,10 @@ class TrackSelection:
     language: str = "und"  # ISO 639-2
     label: str = ""
     default: bool = False
+    #: What the disc does with the sound of this track: converted to AC-3 unless it already is
+    #: (``AUTO``, what every disc always did), or kept as the source has it when the Blu-ray
+    #: format allows it (``KEEP``, EXPERIMENTAL); schema 5, optional.
+    audio_mode: AudioMode = AudioMode.AUTO
 
 
 @dataclass(kw_only=True)
@@ -71,6 +75,8 @@ class Title:
     audio_tracks: list[TrackSelection] = field(default_factory=list)
     subtitle_tracks: list[SubtitleTrack] = field(default_factory=list)
     encoding: EncodingMode = EncodingMode.AUTO
+    #: Deinterlacing of the encoded video (schema 5): by default, when the source is interlaced.
+    deinterlace: Deinterlace = Deinterlace.AUTO
     #: What to do at the end of the title; by default, back to the main menu.
     end_action: Action = field(default_factory=lambda: Action(kind=ActionKind.JUMP_MENU))
 

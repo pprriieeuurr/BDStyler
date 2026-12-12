@@ -21,8 +21,10 @@ from bdstyler.core.chapters import (
     remove_chapters,
     validate_chapters,
 )
+from bdstyler.core.disc_choices import frame_rate_name, setting
 from bdstyler.core.groups import ReorderMode, fresh_group_ids, group_of, reordered, with_followers
 from bdstyler.core.media_import import Analysis, chapters_for, new_title, refreshed_fields
+from bdstyler.core.menu_scaling import MenuChange, scaling_changes
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.palette import Change
 from bdstyler.core.slots import SlotRemoval, empty_slots, plan_slot_removal, video_fields
@@ -32,13 +34,16 @@ from bdstyler.core.tracks import (
     relabeled_at,
     subtitle_file_track,
     toggled_at,
+    with_audio_mode,
     with_default_at,
     with_enabled,
     with_language,
     without_at,
 )
-from bdstyler.i18n import tr, tr_noop
+from bdstyler.core.video_format import FormatChange, plan_format_change
+from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import (
+    AudioMode,
     Button,
     Chapter,
     Coloring,
@@ -55,6 +60,7 @@ from bdstyler.models import (
     ShapeKind,
     TextElement,
     Title,
+    VideoFormat,
     new_id,
 )
 
@@ -67,6 +73,7 @@ from .commands import (
     RemoveTitleCommand,
     ReorderElementsCommand,
     SetFieldCommand,
+    SetGuidesCommand,
 )
 from .document import ProjectDocument
 
@@ -501,6 +508,83 @@ def recolor(doc: ProjectDocument, changes: Sequence[Change], coloring: Coloring 
     return len(changes)
 
 
+def _push_menu_changes(
+    doc: ProjectDocument, menu_id: str, changes: Sequence[MenuChange], text: str
+) -> None:
+    """One command for each change, in the order given (the order of
+    :func:`~bdstyler.core.menu_scaling.scaling_changes` keeps every element inside the plane at
+    every step); to be called inside a macro.
+    """
+    for change in changes:
+        if change.element_id:
+            doc.undo_stack.push(
+                SetFieldCommand.for_element(
+                    doc, menu_id, change.element_id, change.field, change.value, text
+                )
+            )
+        elif change.field == "guides":  # the rulers follow, nothing else of the menu is told
+            doc.undo_stack.push(SetGuidesCommand(doc, menu_id, change.value, text))
+        else:
+            doc.undo_stack.push(
+                SetFieldCommand.for_menu(doc, menu_id, change.field, change.value, text)
+            )
+
+
+def set_video_format(doc: ProjectDocument, video_format: VideoFormat) -> FormatChange | None:
+    """Changes the video format of the disc, in one undo step: the format, the frame rate that a
+    disc of this format can have (the nearest one, see
+    :func:`~bdstyler.core.video_format.nearest_rate`) and every menu of the other size, converted
+    with all that it holds (:mod:`bdstyler.core.menu_scaling`). Returns what was changed, or
+    ``None`` (nothing is recorded) if the disc already has that format.
+    """
+    change = plan_format_change(doc.project, video_format)
+    if change.empty:
+        return None
+    text = setting("video_format").heading
+    with doc.macro(text):
+        doc.undo_stack.push(
+            SetFieldCommand.for_project(doc, "disc.video_format", video_format, text)
+        )
+        if change.frame_rate is not None:
+            doc.undo_stack.push(
+                SetFieldCommand.for_project(doc, "disc.frame_rate", change.frame_rate, text)
+            )
+        for conversion in change.conversions:
+            _push_menu_changes(doc, conversion.menu_id, conversion.changes, text)
+    return change
+
+
+def describe_format_change(change: FormatChange) -> str:
+    """What changing the video format did, in a sentence for the status bar."""
+    assert change.video_format is not None
+    width, height = change.video_format.size
+    parts = [tr("Disque en {width} × {height}").format(width=width, height=height)]
+    converted = len(change.conversions)
+    if converted:
+        parts.append(
+            trn("{count} menu converti", "{count} menus convertis", converted).format(
+                count=converted
+            )
+        )
+    if change.frame_rate is not None:
+        parts.append(tr("cadence {rate}").format(rate=frame_rate_name(change.frame_rate)))
+    return ", ".join(parts) + "."
+
+
+def convert_menu(doc: ProjectDocument, menu_id: str) -> bool:
+    """Takes a menu to the size of the disc, with its elements, in one undo step. Returns
+    whether anything changed (``False``: the menu already has the size of the disc).
+    """
+    menu = doc.require_menu(menu_id)
+    changes = scaling_changes(menu, doc.project.disc.menu_resolution)
+    if not changes:
+        return False
+    text = tr("Convertir au format du disque")
+    with doc.macro(text):
+        _push_menu_changes(doc, menu_id, changes, text)
+    return True
+
+
 # --------------------------------------------------------------------------- #
 # Menus and titles
 # --------------------------------------------------------------------------- #
@@ -734,6 +818,20 @@ def set_audio_track_language(
     tracks = with_language(current, stream_index, language)
     if tracks != current:
         _push_title(doc, title_id, "audio_tracks", tracks, tr("Langue de la piste audio"))
+
+
+def set_audio_track_mode(
+    doc: ProjectDocument, title_id: str, stream_index: int, mode: AudioMode
+) -> None:
+    """What the disc does with the sound of a track: converted to AC-3 unless it already is, or
+    kept as the file has it (EXPERIMENTAL). ``KeyError`` for a stream that the title does not
+    list, ``ValueError`` for a ``mode`` that is not one; nothing is pushed then. A sound that
+    cannot be kept is not refused here: the plan converts it and says why.
+    """
+    current = doc.require_title(title_id).audio_tracks
+    tracks = with_audio_mode(current, stream_index, AudioMode(mode))
+    if tracks != current:
+        _push_title(doc, title_id, "audio_tracks", tracks, tr("Son de la piste audio"))
 
 
 # -- subtitle tracks (designated by their rank: an SRT file has no stream) ----------

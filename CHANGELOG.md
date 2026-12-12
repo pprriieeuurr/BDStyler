@@ -21,7 +21,7 @@ the shapes that it had turned by a quarter included. **Not tried yet**: **no pla
 these effects** (the qualification disc now has some to look at); the screens of the Android application
 that edit them were compiled, **never run on a phone**; the new texts in English, German, Spanish and
 Italian, in the interface and in the guide, have **not been reviewed by a native speaker**. The project
-file is at **schema 5** (see Changed).
+file is at **schema 6** (see Changed).
 
 ### Added
 
@@ -56,19 +56,25 @@ file is at **schema 5** (see Changed).
 * **Qualification disc: a star and a word on the main menu** — the star turned by 15 degrees, with a
   gradient and a blurred shadow, the word "EFFETS" with an outline — and a line **A4** in the checklist that
   says what to look at ([QUALIFICATION](docs/QUALIFICATION.md)). The discs made before do not have them.
+* **720p discs (experimental, 1.3.0): the effects follow the menu when the video format changes.** The
+  width of an outline, the offsets of a shadow and its blur are scaled with the rest of the menu, by 2/3
+  to 1280 × 720 and by 3/2 back, to the nearest pixel (a shadow moved to the left stays the mirror of one
+  moved as far to the right), and going up no further than the properties offer (50, 200 and 50 pixels);
+  the angles, the opacity of an image and the colors are kept. A shape turned a quarter turn is scaled by
+  the box it fills, as 1.3 scaled it.
 
 ### Changed
 
-* **The project file is now at schema 5**, which holds the effects of the elements and a `rotation` of any
+* **The project file is now at schema 6**, which holds the effects of the elements and a `rotation` of any
   angle. Projects and templates of earlier versions open as before and look the same; a file saved by this
-  version is refused by 1.2.1 and the versions before it ("more recent") instead of being opened without its
+  version is refused by 1.3.1 and the versions before it ("more recent") instead of being opened without its
   effects and with its turned shapes drawn another way.
-* **A shape turns about the centre of its box**, at a quarter turn as at any other angle. Up to 1.2.1 a
+* **A shape turns about the centre of its box**, at a quarter turn as at any other angle. Up to 1.3.1 a
   shape turned by 90 or 270 degrees was made to fill its box. A project of an earlier version gets, when it
   opens, the box that gives the same picture: the one of the shape before it turns (in the file, a width of
   300 and a height of 100 become 100 and 300, around the same centre). Such a shape is still placed by the
-  box that it fills: that box is the one that **Geometry** shows, stays inside the menu, snaps, and is
-  aligned and distributed, as before.
+  box that it fills: that box is the one that **X**, **Y**, **Width** and **Height** show, stays inside the
+  menu, snaps, and is aligned and distributed, as before.
 * **Rectangles and ellipses turn too.** They ignored their rotation: one that an earlier project gave them
   is forgotten when the project opens, so that they look the same.
 * **Color palette, color schemes**: the color of an outline, of a shadow or of the end of a gradient counts
@@ -81,20 +87,299 @@ file is at **schema 5** (see Changed).
 
 ### Fixed
 
-* **On Android, a border wider than its rectangle, its ellipse or its button stopped the drawing of the
-  menu**, or came out crossed: the application draws without Qt, and its painter failed where the one of the
-  computer did not. A wide border is now drawn there as on the computer.
+* **On Android, a border wider than a side of its rectangle or its ellipse was cut at the box of the
+  shape** in the menu shown while it is edited, a known problem of 1.3.1: the picture of a shape is now as
+  large as what it draws, so the phone shows the whole border, as the compiled disc has it. The border of
+  a button too wide for it is still cut there. Never run on a phone.
 
 ### Compatibility
 
-Projects are at schema 5. A project or a template of an earlier version opens as before, with none of the
-effects, and its menus are drawn exactly as that version drew them; saved again, it is a schema 5 file, which
-BDStyler 1.2.1 and earlier refuse to open, the 1.1 and 1.0 lines included. So is a template saved or exported
-by this version. In a project file, a `rotation` that is not a whole number from 0 to 359 is refused when the
-file opens, like an outline, an offset, a blur or an opacity beyond its limits
+Projects are at schema 6. A project or a template of an earlier version opens as before, with none of the
+effects, and its menus are drawn exactly as that version drew them; saved again, it is a schema 6 file, which
+BDStyler 1.3.1 and earlier refuse to open, the 1.2, 1.1 and 1.0 lines included. So is a template saved or
+exported by this version. In a project file, a `rotation` that is not a whole number from 0 to 359 is refused
+when the file opens, like an outline, an offset, a blur or an opacity beyond its limits
 ([the project file](docs/reference/project-file.md)). A shape that goes partly beyond its menu — numbers
 typed in **X**, **Y**, **Width** or **Height** could put it there, as could a project file written by
 hand — was an error of the checks in the earlier versions: it is now drawn, cut at the edge of the menu.
+
+## 1.3.1 — 2026-12-12
+
+Two fixes of the menu editor of the desktop application, and fixes of the documents: the user guide names
+what the window names, and the reference of the project file the size of the menus of a 720 disc. Nothing
+changes in what is written on a disc, nor in the Android application, which has a menu editor of its own.
+The 1.2, 1.1 and 1.0 lines receive the fixes of the editor in releases of their own, 1.2.3, 1.1.5 and
+1.0.4, and the 1.2 and 1.1 lines that of the guide ([SECURITY](SECURITY.md)).
+
+### Fixed
+
+* **A drag with snapping off could make an element a pixel wider, narrower, taller or shorter** at some
+  zooms, such as 80 % (one step out from 100 %), or 160 % and 400 % on the zoom slider of the modern
+  interface, where a small move of the mouse comes to a whole number of pixels of the menu and a half.
+  Each edge of each element was rounded on its own to whole pixels, so an element of an odd width or
+  height came out a pixel smaller or larger. The undo step was then named "Resize" instead of "Move", the
+  hidden members of its group stayed where they were, and two elements dragged together could end a pixel
+  nearer or further apart. The elements now land on whole pixels, each at its place rounded once, halves
+  going up: a drag keeps their sizes and their layout, and an element may land one pixel to the right of
+  or below where 1.3.0 put it, never further.
+* **A drag after a lost release could resize an element.** A right click in the middle of a drag or of a
+  resize opens a menu, which takes the release of the left button: the element stayed drawn between two
+  pixels, or at the size of the preview, and the next drag rounded what was drawn edge by edge and wrote
+  it as a resize; with snapping on, the elements dragged with it could be resized too. A drag now starts
+  from the sizes of the model and lands each element on whole pixels, and a drag that moves nothing, or an
+  arrow key pressed while the button is held, no longer leaves an element drawn away from its place.
+* **The user guide named a group of the properties that the window does not have**: the position and the
+  size of an element are in its first group, named after its kind (**Text**, **Image**, **Shape** or
+  **Button**), not **Geometry**, and the kind of a shape is chosen in **Type**. The Spanish guide called
+  the **View** tab of the ribbon **Ver**, the name of a menu of the classic interface: it is **Vista**;
+  the Italian one called the **Livelli** command of the classic interface **Riquadro dei livelli**.
+* **The reference of the project file gave the positions and the sizes in pixels of a menu of 1920 × 1080
+  only**: on a 720 disc they are in pixels of its menus, of 1280 × 720.
+
+## 1.3.0 — 2026-12-12
+
+The picture and the sound of a disc, set the way the video and the player ask for them. **An interlaced
+video is deinterlaced**, and a title can keep its fields instead; the **frame rate of the disc is chosen**
+(23.976, 25 or 29.97 images a second), and every conversion between the rate of a video and the rate of the
+disc is defined and announced; a disc can be **1280 × 720**; **DTS can be copied as it is and lossless sound
+kept as Blu-ray LPCM**, and the AC-3 bit rate chosen; the **volume of the sounds BDStyler encodes can be
+made the same from one title to the next** (EBU R128); and the video that a disc **copies without
+re-encoding** is no longer only 1080p at 23.976 images a second.
+
+**Played in part, and by one player**: five discs of the work in progress (720p at 50 images a second, the
+rates 25 and 29.97, a deinterlaced video and native 1080i at 25) started on a Panasonic DP-UB150 on
+2026-12-11 and played their movie with its subtitles (French, and German ones that try an earlier fix), with
+no delay; the checklists of those discs were not run. 1.3.0 writes the same files for these five
+configurations, byte for byte. **No disc with DTS or LPCM sound, a normalized volume, a 720p disc at 23.976
+or 59.94, a native 1080i at 29.97, fields built from a source or one of the new copies has been tried on a
+player so far.** Each feature that no player has played is marked **experimental** in the program, in the
+documentation and in the checks, but for two that only change an ordinary AC-3 sound: the volume
+normalization, whose description says that no player has played it, and the AC-3 bit rate, whose rates (192
+to 640 kbit/s) are those of the format.
+
+A project made with 1.2.2 writes the same disc as before, but for the interlaced videos (now deinterlaced)
+and for the titles set to *Copy without re-encoding* whose video is one of the new formats (now copied); a
+video at a whole multiple of the disc rate is thinned at regular steps once its title is analysed again (see
+Changed and Fixed). The project file is at **schema 5** (see Compatibility).
+
+### Added
+
+* **Deinterlacing, per title** (*Deinterlacing* in the *Playback* group of the title panel, below *Video*,
+  in both interfaces and in the Android editor). *Automatic (from the analysis)*, the default, deinterlaces
+  what the analysis says is interlaced (with `bwdif`, one picture per frame, before the picture is fitted to
+  the disc); *Do not deinterlace* and *Always deinterlace* (for a file whose fields are wrongly flagged)
+  override it. *Automatic* does not recognise a telecined source (pull-down), and it deinterlaces for
+  nothing a progressive video that is stored as fields (PsF): *Do not deinterlace* leaves that one as it is.
+  A fourth choice, *Native 1080i (experimental)*, writes real 1080i when nothing has to change in the
+  picture: the fields of an interlaced source are kept as they are, on a disc at 25 or 29.97 images a
+  second, for a source at that rate, exactly 1920 × 1080, in 4:2:0, with its order of fields read from the
+  stream; or the fields are built, one field per image, from a progressive source at twice the rate of the
+  disc (50 images a second on a disc at 25, 59.94 or 60 on a disc at 29.97). When the video does not fit,
+  the title is treated as in *Automatic*, and a warning says why. The preview of the chapter editor shows
+  the picture as the encoding will make it (a title that keeps its fields is shown deinterlaced). A video
+  that is copied is never deinterlaced: *Always deinterlace* refuses the copy and the title is encoded, and
+  an interlaced video that a copy accepts keeps its fields.
+* **The frame rate of the disc is a choice**: *Frame rate* in the Compile dialog (23.976, 25 or 29.97 on a
+  1080 disc; one undo step; the rate that suits the videos is suggested, only when it differs from the
+  current one, and BDStyler never changes the rate by itself, but when the video format changes), a row of
+  the information page of the modern interface (*Disc frame rate*), and `--frame-rate RATE` on `validate`,
+  `compile` and `inspect --project` (in memory: the project file is never written). The Android editor,
+  which already offered the three rates, now takes its list from the video format and refuses a rate that
+  the format does not have. A video at another rate gets one defined conversion
+  (`title.frame_rate_resampled`, which replaces `title.frame_rate_converted`), with one warning that says
+  how many pictures are dropped or repeated each second and whether the steps are even; the analysis report
+  has a matching *Frame rate:* line (*Cadence :* in French), and a copied video, which is never converted,
+  has none. A progressive video at a whole multiple of the disc rate (50 images on 25; 59.94 or 60 on 29.97;
+  47.952 or 48 on 23.976; 100 on 25; 119.88 or 120 on 29.97; and so on) is now thinned at regular steps; a
+  title analysed by an earlier version keeps its old choice until it is analysed again. The format has
+  progressive 1080 at 23.976 only, so a disc at 25 or 29.97 is declared as 1080i (its whole pictures are
+  flagged as interlaced) and carries a warning that says it is experimental.
+* **Discs at 1280 × 720 (720p, experimental)**: *Video format* in the Compile dialog of both interfaces and
+  in the Android Disc tab, and `--video-format FORMAT` (1080 or 720; 1080p and 720p are accepted) on
+  `validate`, `compile` and `inspect --project` (in memory too). A 720 disc has its menus at 1280 × 720 and
+  its titles at 23.976, 50 or 59.94 images a second (a video at 25 or 29.97 images a second goes on a disc
+  at 50 or 59.94, each picture shown twice); the subtitles are drawn for 1280 × 720. Changing the format is
+  **one undo step**: it sets the format, moves the rate to the same cadence (25 to 50, 29.97 to 59.94) and
+  converts every menu. A menu that does not match the disc is an error of the checks
+  (`menu.resolution_mismatch`, which names both sizes), and the desktop application shows a note and a
+  **Convert to the disc format** button for it. Adding the 720 format changes nothing in a disc at 1080: the
+  same files, byte for byte, for a progressive video (the exceptions are those of the introduction). On a
+  720 disc the rates 25 and 29.97 are refused; *Native 1080i (experimental)* is treated as in *Automatic*,
+  and a video that a copy does not take (see below) is encoded instead of copied, each with a warning that
+  says why; a subtitle track that already is a picture (PGS) made for another image size, 1920 × 1080 for
+  instance, is not written, as it is not scaled, and a note names the two sizes.
+* **Sound kept as it is (experimental)**: each audio track of a movie has its own choice, *Converted to AC-3
+  if needed* (the default, as before) or *Original sound (experimental)*. A DTS, DTS-HD High Resolution or
+  DTS-HD Master Audio track is copied and declared by its profile (DTS Express, DTS 96/24 and a track whose
+  profile is not known are converted instead); a lossless sound (TrueHD, MLP, FLAC, ALAC, PCM) is written as
+  Blu-ray LPCM, sample for sample, with its own channels and rate (48, 96 or 192 kHz) and in 16 or 24 bits;
+  an AC-3 that fits is copied. A sound that the format cannot carry (a mono lossless track, 44.1 kHz, 7.1 at
+  24 bits, E-AC-3, AAC…) is converted anyway, and the track says why. A kept sound takes room from the
+  picture (a title whose kept sounds leave it less than 4 Mbit/s is refused), and a copied sound is not
+  completed with silence: if it is shorter than the film, it stops before the end. **The AC-3 bit rate is a
+  setting of the disc** (*AC-3 bit rate*: *Automatic*, which is 192 kbit/s for a stereo track and 448 kbit/s
+  from 6 channels, as before, or one of nine rates from 192 to 640 kbit/s; it concerns the tracks that are
+  converted to AC-3: a copied AC-3 keeps its rate, and the music of the menus stays at 192 kbit/s). The
+  gauge of the disc, *Fitted to the disc* and the limit of the transport stream count a kept sound for what
+  it takes. **Never played**: no DTS or LPCM track has been tried on a player, and ffmpeg cannot make DTS-HD
+  Master Audio, so that path is tested on the plan and on the declaration only.
+* **Volume normalization (EBU R128)**: *Normalize the volume (EBU R128, -23 LUFS)* in the Compile dialog
+  and, as *Normalize the volume (-23 LUFS)*, in the Android Disc tab; the information page of the modern
+  interface shows it (*Volume normalization*). It is `disc.normalize_loudness` in the project file, off by
+  default, which writes exactly the disc of before. Every sound that BDStyler writes by encoding (the AC-3
+  of the movies, whatever becomes of their video, and the music of the menus) is measured on its own, then
+  written with one constant gain that brings it to **-23 LUFS** without letting its true peak pass -2 dBTP
+  or raising it by more than 30 dB, so that the titles of a disc have the same volume. A sound that cannot
+  get there (a quiet one with sharp peaks, a very quiet one) is written at the level it reaches, and a
+  warning says which; a sound that cannot be measured (silent, shorter than about 0.4 s) is encoded as it
+  is, and a warning says so. The compilation takes longer (each sound is read once more) and stops before
+  anything is encoded if ffmpeg has no `ebur128` filter. The measure is one pass of ffmpeg's `ebur128` and
+  the write a constant gain, not `loudnorm`: its linear mode falls back to its dynamic mode, with the gain
+  riding, on a film whose range is wider than the one it is asked for (11 LU in R128), and its own measure
+  reads 0.05 to 0.35 LU under the meter that checks the result (see `docs/ARCHITECTURE.md`). The loudness
+  range is neither enforced nor shown: a constant gain moves the level and leaves the range as it is (11 LU
+  is the figure of R128, which the documents quote, not a limit that BDStyler applies). An AC-3 that
+  BDStyler would copy is encoded again, at the AC-3 bit rate of the disc, with the checks saying so; a sound
+  that is kept as it is (DTS, LPCM, or an AC-3 set to *Original sound*) is never touched, and the checks say
+  that the disc will not be even for it. **Checked by software only**: the sounds of the test discs read
+  back at -22.8 to -23.1 LUFS (the program says about 1 LU); no player has played one, and what a listener
+  hears depends on its downmix and its own volume setting.
+* **Copy without re-encoding, wider (experimental)**: the video of a title that asks to be copied as it is
+  (*Copy without re-encoding (experimental)*) was taken only if it was H.264 at 1920 × 1080, progressive, at
+  23.976 images a second. What a copy takes is now **one table** (`bdmv/copy_rules.py`) of seven rows:
+  **1080p at 23.976** (1920 × 1080, and the anamorphic **1440 × 1080** whose pixels are 4:3, shown as 16:9),
+  **1080i at 25 and at 29.97** on a disc at that rate (the fields of the source are kept as they are), and
+  **720p at 23.976, 50 and 59.94** on a 720 disc of that rate. A disc declares one format and one rate: a
+  video of another format is encoded, never mixed in, and the refusal lists what the disc copies. The clip
+  is still examined picture by picture once it is copied, and a copy that it refuses is encoded again, with
+  a warning that says why. Interlaced videos are judged on their frames (MBAFF, or whole pictures flagged
+  interlaced); **field pictures (PAFF) are refused**, by name. A copied title carries no deinterlacing:
+  *Automatic (from the analysis)* and *Do not deinterlace* copy a video that fits, *Always deinterlace*
+  still asks for an encoding, and *Native 1080i (experimental)* is what the copy of an interlaced video is.
+  **Not copied**: 1080p at 24 images a second (`bdmvkit` has no format that declares it), a 1440 × 1080
+  video that is interlaced, a video that ffprobe reads as progressive although it is coded interlaced (the
+  25 and 29.97 discs of BDStyler are of that kind). **Played**: only the first row, 1920 × 1080 progressive
+  at 23.976, which passed G1 to G3 of the checklist on an LG BD350 (a disc of 1.0.0rc1) and played on a
+  Panasonic DP-UB150 (a disc of 1.0.0); **none of the six other formats has been tried as a copy on any
+  player** (the 720p and 1080i discs of the work in progress that the Panasonic played in part were encoded,
+  not copied). The copy was tried on streams that x264 made for each row, not on files from a camera or from
+  television: how many of those pass the examination is not known.
+* **Qualification discs** (`tools/make_qualification_disc.py`, [QUALIFICATION](docs/QUALIFICATION.md)) for
+  the features above that a player can judge, the AC-3 bit rate excepted, each judged by software and each
+  with its sheet for the day a player plays it: `--interlaced` (I: no comb on a moving picture), `--fields`
+  (J: native 1080i), `--cadence 25|29.97` (K), `--video-format 720` (L), `--keep-audio` (M: a DTS 5.1 and an
+  LPCM 5.1 track, each carrying six tones), `--loudness` (N: four sounds from -35 to -12 LUFS that must come
+  out at the same level), and `--copy FORMAT` (G4 to G9: a bonus copied in each of the six other formats of
+  the table, whose pictures the tool checks to be those of its source, not encoded again; plain `--copy` is
+  the disc it has always made).
+
+### Changed
+
+* **A video that is interlaced is deinterlaced by default**, where it came out with its comb (measured on
+  the written clip of a source with the top field first: interlaced, top field first, on every picture). *Do
+  not deinterlace* gives the old encoding back, with its warning (`title.interlaced_source`); a deinterlaced
+  title carries a note instead (`title.deinterlaced`). Apart from the copy of the new formats (see Added)
+  and the regular steps of a title that is analysed again (see Fixed), this is the only change in the disc
+  that a project made with 1.2.2 gives.
+* **The rate chosen for a video above 40 images a second** (by the Android editor when it builds a disc, and
+  suggested in the Compile dialog) is found by halving it for as long as it is above 40, then taking the
+  nearest rate of the disc; it used to be halved once (100 images a second gave 29.97, and now gives 25; 90
+  gave 29.97, and now gives 23.976).
+* The menu resolution of a disc is no longer a setting of its own: it follows the video format
+  (`menu.resolution_unsupported` is replaced by `menu.resolution_mismatch`, which names both sizes), and in
+  the properties of a menu of the desktop application the *Resolution* list becomes a line of text, with the
+  **Convert to the disc format** button.
+
+### Fixed
+
+* **A video at a whole multiple of the disc rate came out with irregular steps** from a Matroska file (or,
+  at 47.952 images a second on 23.976, from a transport stream): 59.94 or 60 images a second on a disc at
+  29.97, 47.952 or 48 on 23.976, 119.88 or 120 on 29.97, 96 on 23.976. The pictures kept were 1, 2 and 3
+  apart instead of 2, or 3, 4 and 5 apart instead of 4, because Matroska writes the time of each picture in
+  whole milliseconds, which leaves it half-way between two pictures of the disc, and the `fps` filter breaks
+  the tie unevenly. A `select` before the `fps` filter gives regular steps in every container; **a title
+  analysed by an earlier version must be analysed again** for it (its warning says so).
+
+### Compatibility
+
+The project file is at **schema 5** (4 since 1.1.0, in the 1.1 and 1.2 lines alike): it holds the
+deinterlacing of a title, the video format of the disc, the way an audio track is written, the AC-3 bit rate
+and the normalization of the volume. Projects and templates of the earlier versions open as before and are
+saved at schema 5; **a file saved by 1.3.0, a template included, is refused by 1.2.2 and the versions before
+it** ("created by a newer version of BDStyler") instead of being opened without these choices and saved
+again without them. All the new choices are optional and have the value that writes the disc of before; what
+changes the disc of a project made with 1.2.2 is said above (Added, Changed and Fixed). The Windows, Linux
+and Android applications and the macOS ones (macOS 13 and newer, Qt 6.11.3) are those of 1.2.2 with the
+changes above; no macOS 13 or 14 has started them yet ([README](README.md)). The Android application of
+1.3.0 has not been started on a phone either: its new choices are held by the tests of its editor, and its
+APK was built and its ffmpeg checked by the continuous integration only.
+
+## 1.2.3 — 2026-12-12
+
+The fixes of the menu editor of 1.3.1, and its fix of the user guide, for those who stay on 1.2: the line
+receives the fixes of the later versions until 2027-01-12 ([SECURITY](SECURITY.md)). These defects were in
+1.2.2 too. Nothing changes in what is written on a disc, nor in the Android application, which has a menu
+editor of its own.
+
+### Fixed
+
+* **A drag with snapping off could make an element a pixel wider, narrower, taller or shorter** at some
+  zooms, such as 80 % (one step out from 100 %), or 160 % and 400 % on the zoom slider of the modern
+  interface, where a small move of the mouse comes to a whole number of pixels of the menu and a half.
+  Each edge of each element was rounded on its own to whole pixels, so an element of an odd width or
+  height came out a pixel smaller or larger. The undo step was then named "Resize" instead of "Move", the
+  hidden members of its group stayed where they were, and two elements dragged together could end a pixel
+  nearer or further apart. The elements now land on whole pixels, each at its place rounded once, halves
+  going up: a drag keeps their sizes and their layout, and an element may land one pixel to the right of
+  or below where 1.2.2 put it, never further.
+* **A drag after a lost release could resize an element.** A right click in the middle of a drag or of a
+  resize opens a menu, which takes the release of the left button: the element stayed drawn between two
+  pixels, or at the size of the preview, and the next drag rounded what was drawn edge by edge and wrote
+  it as a resize; with snapping on, the elements dragged with it could be resized too. A drag now starts
+  from the sizes of the model and lands each element on whole pixels, and a drag that moves nothing, or an
+  arrow key pressed while the button is held, no longer leaves an element drawn away from its place.
+* **The user guide named a group of the properties that the window does not have**: the position and the
+  size of an element are in its first group, named after its kind (**Text**, **Image**, **Shape** or
+  **Button**), not **Geometry**, and the kind of a shape is chosen in **Type**. The Spanish guide called
+  the **View** tab of the ribbon **Ver**, the name of a menu of the classic interface: it is **Vista**;
+  the Italian one called the **Livelli** command of the classic interface **Riquadro dei livelli**.
+
+## 1.2.2 — 2026-12-12
+
+Two fixes, both for the Android application: the menus it draws while they are edited, and for the discs
+it compiles. The desktop application and the command line draw the menus with Qt: nothing changes there,
+and a disc compiled on a computer is written as 1.2.1 wrote it. The application of 1.2.2 has not been
+started on a phone: the fixes are held by the tests that draw the same menus with and without Qt. The 1.1
+and 1.0 lines receive both fixes in releases of their own, 1.1.4 and 1.0.3 ([SECURITY](SECURITY.md)).
+
+### Fixed
+
+On Android:
+
+* **A rectangle, an ellipse or a button whose border is wider than both its sides stopped the drawing of
+  its menu**: its pictures could not be made, so the editor reported an error instead of drawing the menu
+  again, and the compilation was refused ("menu rendering failed: expected a nonnegative input"). One
+  pixel more than the larger side was enough: a border of 41 around a shape of 40 × 40. The properties
+  offer borders up to 100 for a shape and up to 50 for a button.
+* **A button that shows a video and is too small for the sign of the video did the same**: narrower than
+  its two margins and lower than one of them, a margin being the border plus 4 pixels, 8 at least. That is
+  15 × 7 without a border, 107 × 53 with a border of 50.
+* **A border too wide for its box was not drawn as on the computer**, even where the menu was drawn: a
+  border as wide as the smaller side of its box or wider (a band of 120 × 16 with a border of 16 lost its
+  flat ends); square corners under a border so wide that its inner edges cross, three times the border
+  being more than the two sides together (a hole in the shape of a diamond in a square of 40 with a
+  border of 27 to 39); round corners or an ellipse under a border wide for them (pointed ends on a flat
+  ellipse). Such a border is now drawn as the computer draws it. Where its corners are square, it is
+  within one level of color (but for a translucent border of 1 pixel around a box 1 pixel thin, which
+  keeps the difference that it had). Where they are round, its two ends are still not the computer's to
+  the pixel: a few pixels differ as a rule, some 150 on a long flat shape whose border is nearly as wide
+  as it is high (640 × 99 under a border of 100, where 1.2.1 had 2,600). A border that fits its box is
+  drawn exactly as before, to the byte, and so are the menus of the built-in templates in every color
+  variant.
+
+**Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
+shown; the compiled disc has it
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-131)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -238,6 +523,74 @@ one.
 Projects and discs are unchanged (schema 4, as in 1.1.0). The Windows, Linux and Android applications are
 those of 1.1.1 but for the fix above. On macOS 14 and newer, the application now runs on Qt 6.11.3 instead
 of 6.12.1.
+
+## 1.1.5 — 2026-12-12
+
+The fixes of the menu editor of 1.3.1, and its fix of the user guide, for those who stay on 1.1: the line
+receives the fixes of the later versions until 2027-01-11 ([SECURITY](SECURITY.md)). These defects were in
+1.1.4 too. Nothing changes in what is written on a disc, nor in the Android application, which has a menu
+editor of its own.
+
+### Fixed
+
+* **A drag with snapping off could make an element a pixel wider, narrower, taller or shorter** at some
+  zooms, such as 80 % (one step out from 100 %), or 160 % and 400 % on the zoom slider of the modern
+  interface, where a small move of the mouse comes to a whole number of pixels of the menu and a half.
+  Each edge of each element was rounded on its own to whole pixels, so an element of an odd width or
+  height came out a pixel smaller or larger. The undo step was then named "Resize" instead of "Move", the
+  hidden members of its group stayed where they were, and two elements dragged together could end a pixel
+  nearer or further apart. The elements now land on whole pixels, each at its place rounded once, halves
+  going up: a drag keeps their sizes and their layout, and an element may land one pixel to the right of
+  or below where 1.1.4 put it, never further.
+* **A drag after a lost release could resize an element.** A right click in the middle of a drag or of a
+  resize opens a menu, which takes the release of the left button: the element stayed drawn between two
+  pixels, or at the size of the preview, and the next drag rounded what was drawn edge by edge and wrote
+  it as a resize; with snapping on, the elements dragged with it could be resized too. A drag now starts
+  from the sizes of the model and lands each element on whole pixels, and a drag that moves nothing, or an
+  arrow key pressed while the button is held, no longer leaves an element drawn away from its place.
+* **The user guide named a group of the properties that the window does not have**: the position and the
+  size of an element are in its first group, named after its kind (**Text**, **Image**, **Shape** or
+  **Button**), not **Geometry**, and the kind of a shape is chosen in **Type**. The Spanish guide called
+  the **View** tab of the ribbon **Ver**, the name of a menu of the classic interface: it is **Vista**;
+  the Italian one called the **Livelli** command of the classic interface **Riquadro dei livelli**.
+
+## 1.1.4 — 2026-12-12
+
+The fixes of 1.2.2, for those who stay on 1.1: the line receives the fixes of the later versions until
+2027-01-11 ([SECURITY](SECURITY.md)). Both were made in 1.2.2 and were in 1.1.3 too. They are for the Android
+application: the menus it draws while they are edited, and for the discs it compiles. The desktop
+application and the command line draw the menus with Qt: nothing changes there, and a disc compiled on a
+computer is written as 1.1.3 wrote it. The application of 1.1.4 has not been started on a phone: the fixes
+are held by the tests that draw the same menus with and without Qt.
+
+### Fixed
+
+On Android:
+
+* **A rectangle, an ellipse or a button whose border is wider than both its sides stopped the drawing of
+  its menu**: its pictures could not be made, so the editor reported an error instead of drawing the menu
+  again, and the compilation was refused ("menu rendering failed: expected a nonnegative input"). One
+  pixel more than the larger side was enough: a border of 41 around a shape of 40 × 40. The properties
+  offer borders up to 100 for a shape and up to 50 for a button.
+* **A button that shows a video and is too small for the sign of the video did the same**: narrower than
+  its two margins and lower than one of them, a margin being the border plus 4 pixels, 8 at least. That is
+  15 × 7 without a border, 107 × 53 with a border of 50.
+* **A border too wide for its box was not drawn as on the computer**, even where the menu was drawn: a
+  border as wide as the smaller side of its box or wider (a band of 120 × 16 with a border of 16 lost its
+  flat ends); square corners under a border so wide that its inner edges cross, three times the border
+  being more than the two sides together (a hole in the shape of a diamond in a square of 40 with a
+  border of 27 to 39); round corners or an ellipse under a border wide for them (pointed ends on a flat
+  ellipse). Such a border is now drawn as the computer draws it. Where its corners are square, it is
+  within one level of color (but for a translucent border of 1 pixel around a box 1 pixel thin, which
+  keeps the difference that it had). Where they are round, its two ends are still not the computer's to
+  the pixel: a few pixels differ as a rule, some 150 on a long flat shape whose border is nearly as wide
+  as it is high (640 × 99 under a border of 100, where 1.1.3 had 2,600). A border that fits its box is
+  drawn exactly as before, to the byte, and so are the menus of the built-in templates in every color
+  variant.
+
+**Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
+shown; the compiled disc has it
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-131)).
 
 ## 1.1.3 — 2026-12-11
 
@@ -455,6 +808,67 @@ with simulated events only. The project file is at **schema 4** (see Changed).
 
 * **Menu editor: moving an element with Ctrl pressed, when it was not selected, moved it on the screen but
   did not keep the move**: the element went back to its place when the mouse was released.
+
+## 1.0.4 — 2026-12-12
+
+The fixes of the menu editor of 1.3.1, for those who stay on 1.0: the line receives the fixes of the later
+versions until 2027-01-10 ([SECURITY](SECURITY.md)). These defects were in 1.0.3 too. Nothing changes in
+what is written on a disc, nor in the Android application, which has a menu editor of its own.
+
+### Fixed
+
+* **A drag with snapping off could make an element a pixel wider, narrower, taller or shorter** at some
+  zooms, such as 80 % (one step out from 100 %), or 160 % and 400 % on the zoom slider of the modern
+  interface, where a small move of the mouse comes to a whole number of pixels of the menu and a half.
+  Each edge of each element was rounded on its own to whole pixels, so an element of an odd width or
+  height came out a pixel smaller or larger. The undo step was then named "Resize" instead of "Move", and
+  two elements dragged together could end a pixel nearer or further apart. The elements now land on whole
+  pixels, each at its place rounded once, halves going up: a drag keeps their sizes and their layout, and
+  an element may land one pixel to the right of or below where 1.0.3 put it, never further.
+* **A drag after a lost release or an Escape could resize an element.** A right click in the middle of a
+  drag or of a resize opens a menu, which takes the release of the left button, and Escape in the middle
+  of a drag takes the element out of the selection: the element stayed drawn away from its place, between
+  two pixels or at the size of the preview, and the next drag rounded what was drawn edge by edge and
+  wrote it as a resize. A drag now starts from the sizes of the model and lands each element on whole
+  pixels, and at the release each element that the drag did not write (after Escape, an arrow key pressed
+  while the button is held, or a mere click) is drawn where the model has it.
+
+## 1.0.3 — 2026-12-12
+
+The fixes of 1.2.2, for those who stay on 1.0: the line receives the fixes of the later versions until
+2027-01-10 ([SECURITY](SECURITY.md)). Both were made in 1.2.2 and were in 1.0.2 too. They are for the Android
+application: the menus it draws while they are edited, and for the discs it compiles. The desktop
+application and the command line draw the menus with Qt: nothing changes there, and a disc compiled on a
+computer is written as 1.0.2 wrote it. The application of 1.0.3 has not been started on a phone: the fixes
+are held by the tests that draw the same menus with and without Qt.
+
+### Fixed
+
+On Android:
+
+* **A rectangle, an ellipse or a button whose border is wider than both its sides stopped the drawing of
+  its menu**: its pictures could not be made, so the editor reported an error instead of drawing the menu
+  again, and the compilation was refused ("menu rendering failed: expected a nonnegative input"). One
+  pixel more than the larger side was enough: a border of 41 around a shape of 40 × 40. The properties
+  offer borders up to 100 for a shape and up to 50 for a button.
+* **A button that shows a video and is too small for the sign of the video did the same**: narrower than
+  its two margins and lower than one of them, a margin being the border plus 4 pixels, 8 at least. That is
+  15 × 7 without a border, 107 × 53 with a border of 50.
+* **A border too wide for its box was not drawn as on the computer**, even where the menu was drawn: a
+  border as wide as the smaller side of its box or wider (a band of 120 × 16 with a border of 16 lost its
+  flat ends); square corners under a border so wide that its inner edges cross, three times the border
+  being more than the two sides together (a hole in the shape of a diamond in a square of 40 with a
+  border of 27 to 39); round corners or an ellipse under a border wide for them (pointed ends on a flat
+  ellipse). Such a border is now drawn as the computer draws it. Where its corners are square, it is
+  within one level of color (but for a translucent border of 1 pixel around a box 1 pixel thin, which
+  keeps the difference that it had). Where they are round, its two ends are still not the computer's to
+  the pixel: a few pixels differ as a rule, some 150 on a long flat shape whose border is nearly as wide
+  as it is high (640 × 99 under a border of 100, where 1.0.2 had 2,600). A border that fits its box is
+  drawn exactly as before, to the byte, and so are the menus of the built-in templates in every color
+  variant.
+
+**Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
+shown; the compiled disc has it.
 
 ## 1.0.2 — 2026-12-11
 

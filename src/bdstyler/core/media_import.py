@@ -19,33 +19,48 @@ Default choices on import (can be changed afterwards):
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from bdstyler.bdmv.audio_chain import sound_name
 from bdstyler.bdmv.compliance import (
     ComplianceReport,
     SubtitleFormat,
     Verdict,
-    check_copy,
     check_media,
     describe_audio,
     describe_subtitle,
     subtitle_format,
 )
-from bdstyler.bdmv.plan import audio_plan_for
+from bdstyler.bdmv.copy_rules import describe_copy
+from bdstyler.bdmv.field_coding import (
+    field_coding_for,
+    field_coding_problems,
+    fields_built,
+    first_field_name,
+)
+from bdstyler.bdmv.plan import audio_decision, copy_refusals, deinterlace_for
+from bdstyler.bdmv.rate_conversion import conversion_of, effective_rate, report_line
+from bdstyler.core.video_format import cadence, disc_rate
 from bdstyler.encoders.ffprobe import ProbeError, probe_media
 from bdstyler.i18n import format_size, join_list, tr, trn
 from bdstyler.models import (
+    FPS_23_976,
+    AudioMode,
+    AudioStreamInfo,
     Chapter,
+    Deinterlace,
     EncodingMode,
     FrameRate,
     MediaInfo,
     MenuMusic,
+    ScanType,
     SubtitleTrack,
     Title,
     TrackSelection,
+    VideoFormat,
     VideoStreamInfo,
 )
 from bdstyler.tasks import BackendUnavailableError, TaskContext, ToolError
@@ -57,10 +72,12 @@ __all__ = [
     "audio_tracks_for",
     "chapters_for",
     "describe_title",
+    "disc_frame_rate",
     "menu_music",
     "new_title",
     "refreshed_fields",
     "subtitle_tracks_for",
+    "suggest_disc_frame_rate",
     "summarize",
     "title_status",
 ]
@@ -199,7 +216,9 @@ def refreshed_fields(title: Title, info: MediaInfo) -> dict[str, Any]:
 
     The user's choices are kept as long as they remain valid: a track selection is only redone
     if it is empty or targets a stream that no longer exists, and the file's chapters are only
-    taken over if the title has none.
+    taken over if the title has none. What the disc does with the sound of each audio track
+    (``audio_mode``) is part of its selection: it stays while the selection does, and is
+    automatic again for the tracks of a file whose streams are no longer those of the title.
     """
     fields: dict[str, Any] = {"media": info}
     audio_ids = {stream.index for stream in info.audio}
@@ -219,6 +238,55 @@ def refreshed_fields(title: Title, info: MediaInfo) -> dict[str, Any]:
     if not title.chapters and info.chapters:
         fields["chapters"] = chapters_for(info)
     return fields
+
+
+# --------------------------------------------------------------------------- #
+# The frame rate of the disc
+# --------------------------------------------------------------------------- #
+def disc_frame_rate(
+    analyses: Sequence[Analysis], video_format: VideoFormat = VideoFormat.HD_1080
+) -> FrameRate:
+    """The frame rate of the disc that suits the videos best: for each video, the rate of the
+    cadence (:func:`~bdstyler.core.video_format.cadence`) closest to its own (halved while it is
+    above 40 images per second: 50 and 60 count as 25 and 30, 100 as 25), then the rate that
+    cadence has on a disc of ``video_format`` (on a 720 disc 25 and 29.97 go at 50 and 59.94:
+    a 25 fps video suits a 720p50 disc, not a 720p23.976 one); then the rate of most of the length;
+    on a tie, that of the first video. 23.976 when no video says its rate.
+    """
+    rate = _suited_rate(_video_rates(analysis.info for analysis in analyses), video_format)
+    return FPS_23_976 if rate is None else rate
+
+
+def suggest_disc_frame_rate(
+    titles: Iterable[Title], video_format: VideoFormat = VideoFormat.HD_1080
+) -> FrameRate | None:
+    """What :func:`disc_frame_rate` says of the videos of ``titles`` (the slots without a video,
+    the titles not analyzed and the files without a picture count for nothing); ``None`` when
+    none says its frame rate: there is nothing to suggest.
+    """
+    return _suited_rate(
+        _video_rates(t.media for t in titles if t.source_path is not None), video_format
+    )
+
+
+def _video_rates(infos: Iterable[MediaInfo | None]) -> Iterator[tuple[FrameRate, int]]:
+    """The frame rate and the length (ms) of each analysis that has a video with a known rate."""
+    for info in infos:
+        if info is not None and info.video is not None and info.video.frame_rate is not None:
+            # a variable-rate video counts at the pictures it has, not at the grid of its times
+            yield effective_rate(info.video) or info.video.frame_rate, info.duration_ms
+
+
+def _suited_rate(
+    videos: Iterable[tuple[FrameRate, int]], video_format: VideoFormat
+) -> FrameRate | None:
+    lengths: dict[FrameRate, int] = {}
+    for frame_rate, duration_ms in videos:
+        suited = disc_rate(cadence(frame_rate), video_format)
+        lengths[suited] = lengths.get(suited, 0) + max(duration_ms, 1)
+    if not lengths:
+        return None
+    return max(lengths, key=lambda rate: lengths[rate])  # on a tie, the first video's
 
 
 # --------------------------------------------------------------------------- #
@@ -245,22 +313,133 @@ def _duration(ms: int) -> str:
     return f"{seconds // 3600}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
 
 
-def _video_fate(title: Title, video: VideoStreamInfo, disc_rate: FrameRate | None) -> str:
-    """What becomes of a compliant video, after its verdict: " — …", or nothing."""
+def _video_fate(
+    title: Title, video: VideoStreamInfo, disc_rate: FrameRate | None, video_format: VideoFormat
+) -> str:
+    """What becomes of a compliant video, after its verdict: " — …", or nothing. The copy is only
+    for the title that asks for it (EXPERIMENTAL), whatever the format of the disc is.
+    """
     if title.encoding is EncodingMode.TRANSCODE:
         return ""
     if title.encoding is EncodingMode.AUTO:
         return " — " + tr("ré-encodée quand même (la copie est une option expérimentale)")
-    refused = check_copy(video, disc_rate)
+    refused = copy_refusals(title, disc_rate, video_format)
     if refused:
         reasons = join_list(refused)
         return " — " + tr("ré-encodée, copie impossible : {reasons}").format(reasons=reasons)
-    return " — " + tr("copiée sans ré-encodage si son examen le permet (expérimental)")
+    fate = tr("copiée sans ré-encodage ({format}) si son examen le permet (expérimental)")
+    return " — " + fate.format(format=describe_copy(video, video_format))
 
 
-def describe_title(title: Title, disc_rate: FrameRate | None = None) -> list[str]:
+def _copied(title: Title, disc_rate: FrameRate | None, video_format: VideoFormat) -> bool:
+    """Whether the plan copies the video of ``title`` as it is (:func:`~bdstyler.bdmv.plan.
+    compile_project` does: the title asks for it and nothing stands in the way).
+    """
+    return title.encoding is EncodingMode.REMUX and not copy_refusals(
+        title, disc_rate, video_format
+    )
+
+
+def _rate_conversion(
+    title: Title, video: VideoStreamInfo, disc_rate: FrameRate | None, video_format: VideoFormat
+) -> str | None:
+    """What becomes of the pictures of a video that is not at the rate of the disc, as the plan
+    decides it (:mod:`bdstyler.bdmv.rate_conversion`); ``None``: nothing worth saying, the disc
+    is left out, or the video is copied as it is (a copy is never converted).
+    """
+    if disc_rate is None or _copied(title, disc_rate, video_format):
+        return None
+    return report_line(
+        conversion_of(video, disc_rate),
+        fields=fields_built(title, disc_rate, video_format),
+        fields_possible=not field_coding_problems(title, disc_rate, video_format),
+    )
+
+
+def _deinterlacing(
+    title: Title, video: VideoStreamInfo, disc_rate: FrameRate | None, video_format: VideoFormat
+) -> str | None:
+    """What the encoding does about the fields of the video, as the plan decides it (whatever the
+    verdict on the video and the way it is encoded); ``None``: nothing worth saying. A video that
+    is copied is not filtered nor coded again: an interlaced one keeps its fields as they are.
+    """
+    if _copied(title, disc_rate, video_format):
+        if video.scan_type is not ScanType.INTERLACED:
+            return None
+        kept = tr(
+            "aucun : les trames de la source entrelacée sont copiées telles quelles (expérimental)"
+        )
+        return tr("Désentrelacement : {fate}").format(fate=kept)
+    first = field_coding_for(title, disc_rate, video_format)
+    fate: str | None
+    if fields_built(title, disc_rate, video_format):
+        fate = tr("1080i natif, trames fabriquées à partir des images de la source (expérimental)")
+    elif first is not None:
+        fate = tr("1080i natif, les trames sont gardées ({first} en premier ; expérimental)")
+        fate = fate.format(first=first_field_name(first))
+    else:
+        interlaced = video.scan_type is ScanType.INTERLACED
+        if deinterlace_for(title):
+            fate = (
+                tr("désentrelacée à l'encodage (bwdif)")
+                if interlaced
+                else tr(
+                    "forcé, bien que la source ne soit pas annoncée entrelacée (légère perte de "
+                    "netteté verticale)"
+                )
+            )
+        elif interlaced:
+            fate = tr(
+                "aucun, la source entrelacée est encodée telle quelle (effet de peigne possible)"
+            )
+        else:
+            fate = None
+        if title.deinterlace is Deinterlace.FIELDS:  # treated as in the automatic mode, then
+            reasons = join_list(field_coding_problems(title, disc_rate, video_format))
+            impossible = tr("1080i natif impossible ({reasons})").format(reasons=reasons)
+            fate = join_list([fate, impossible]) if fate else impossible
+    return tr("Désentrelacement : {fate}").format(fate=fate) if fate else None
+
+
+def _audio_fate(
+    stream: AudioStreamInfo, mode: AudioMode, because: Sequence[str], normalize: bool = False
+) -> tuple[str, str]:
+    """What becomes of the audio track ``stream`` that the disc takes, and what to say after it:
+    the reasons (``because``, as the analysis gives them) that a sound is converted, for a sound
+    that is. A sound that the user asked to keep (EXPERIMENTAL) and that the format cannot take
+    is converted too, and the line says why, unless that is what ``because`` says. With
+    ``normalize`` (the loudness of the disc is set), an AC-3 that would be copied is encoded
+    again, and the line says it is for the volume.
+    """
+    decision = audio_decision(stream, stream.language, stream.index, mode, normalize=normalize)
+    plan = decision.plan
+    if plan.codec == "lpcm":
+        action = tr("écrite en {sound} (son d'origine, expérimental)")
+        return action.format(sound=sound_name(plan)), ""
+    if plan.copy and plan.codec != "ac3":
+        action = tr("copiée telle quelle en {sound} (expérimental)")
+        return action.format(sound=sound_name(plan)), ""
+    reasons = f" ({join_list(because)})" if because else ""
+    if plan.copy:
+        return tr("copiée telle quelle"), reasons
+    action = tr("encodée en AC-3 {channels} canaux").format(channels=plan.channels)
+    if decision.reencoded:  # no reason of the analysis: this one is the disc's
+        reasons = " (" + tr("ré-encodée pour en régler le volume, avec une petite perte") + ")"
+    if decision.reason and decision.reason != join_list(because):
+        reason = tr("le son d'origine ne peut pas être gardé : {reason}")
+        reasons += " — " + reason.format(reason=decision.reason)
+    return action, reasons
+
+
+def describe_title(
+    title: Title,
+    disc_rate: FrameRate | None = None,
+    video_format: VideoFormat = VideoFormat.HD_1080,
+    normalize: bool = False,
+) -> list[str]:
     """Lines of an analysis report: file, streams, verdicts and what will be done (on a disc at
-    ``disc_rate``; ``None``: left out).
+    ``disc_rate`` of ``video_format``; ``None``: left out; with ``normalize``, a disc whose
+    sounds are brought to one level, which encodes again an AC-3 that it would copy).
     """
     if title.source_path is None:
         return [
@@ -286,26 +465,28 @@ def describe_title(title: Title, disc_rate: FrameRate | None = None) -> list[str
         if check.verdict is not Verdict.KEEP:
             verdict = tr("à convertir : {reasons}").format(reasons=join_list(check.reasons))
         else:
-            verdict = tr("conforme") + _video_fate(title, info.video, disc_rate)
+            verdict = tr("conforme") + _video_fate(title, info.video, disc_rate, video_format)
         lines.append(
             tr("Vidéo : {description} — {verdict}").format(
                 description=check.description, verdict=verdict
             )
         )
+        if rate := _rate_conversion(title, info.video, disc_rate, video_format):
+            lines.append(rate)
+        if deinterlacing := _deinterlacing(title, info.video, disc_rate, video_format):
+            lines.append(deinterlacing)
     selected = {t.stream_index for t in title.audio_tracks if t.enabled}
+    modes = {t.stream_index: t.audio_mode for t in title.audio_tracks}
     for stream in info.audio:
         audio_check = report.audio_check(stream.index)
         assert audio_check is not None
         if title.audio_tracks and stream.index not in selected:
             action = tr("non retenue")
+            reasons = f" ({join_list(audio_check.reasons)})" if audio_check.reasons else ""
         else:
-            plan = audio_plan_for(stream, stream.language, stream.index)
-            action = (
-                tr("copiée telle quelle")
-                if plan.copy
-                else tr("encodée en AC-3 {channels} canaux").format(channels=plan.channels)
+            action, reasons = _audio_fate(
+                stream, modes.get(stream.index, AudioMode.AUTO), audio_check.reasons, normalize
             )
-        reasons = f" ({join_list(audio_check.reasons)})" if audio_check.reasons else ""
         lines.append(
             tr("Audio #{index} : {description} — {action}{reasons}").format(
                 index=stream.index,

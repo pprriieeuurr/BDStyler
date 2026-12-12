@@ -34,7 +34,9 @@ class Direction(StrEnum):
 class MenuResolution(StrEnum):
     """Menu resolutions (size of the IG graphics plane).
 
-    Only 1920×1080 can be burned for now; 1280×720 remains readable in existing projects.
+    A disc has one video format and every menu of it has its size
+    (:class:`VideoFormat`): a menu of the other size is converted with its elements
+    (:mod:`bdstyler.core.menu_scaling`) before the disc can be written.
     """
 
     HD_1080 = "1920x1080"
@@ -47,9 +49,31 @@ class MenuResolution(StrEnum):
         return int(width), int(height)
 
     @property
-    def burnable(self) -> bool:
-        """The disc writer handles it (bdmvkit 0.8.0 writes 1920×1080 menus only)."""
-        return self is MenuResolution.HD_1080
+    def video_format(self) -> VideoFormat:
+        """The video format of the discs whose menus have this size."""
+        return VideoFormat.HD_720 if self is MenuResolution.HD_720 else VideoFormat.HD_1080
+
+
+class VideoFormat(StrEnum):
+    """Size of the pictures of a disc: its titles, its menus and its subtitles.
+
+    One format for the whole disc (``bdmvkit`` writes one per disc): 1080 is the default,
+    720 (1280 × 720 progressive, 23.976, 50 or 59.94 pictures a second) is EXPERIMENTAL and has
+    never been tried on a player.
+    """
+
+    HD_1080 = "1080"
+    HD_720 = "720"
+
+    @property
+    def size(self) -> tuple[int, int]:
+        """Width and height in pixels of the pictures of the disc."""
+        return self.menu_resolution.size
+
+    @property
+    def menu_resolution(self) -> MenuResolution:
+        """The size of the menus of a disc of this format."""
+        return MenuResolution.HD_720 if self is VideoFormat.HD_720 else MenuResolution.HD_1080
 
 
 class BackgroundKind(StrEnum):
@@ -111,9 +135,34 @@ class ElementKind(StrEnum):
 class EncodingMode(StrEnum):
     """Video/audio processing of an imported title."""
 
-    AUTO = "auto"  # the video encoded, compliant AC-3 sound copied (the rest encoded)
+    AUTO = "auto"  # the video encoded, the sound as each track's ``AudioMode`` says
     REMUX = "remux"  # the video copied as is if it can go onto the disc (experimental)
     TRANSCODE = "transcode"  # the video always encoded, even compliant (sound as AUTO)
+
+
+class AudioMode(StrEnum):
+    """What a title does with one of its audio tracks (``TrackSelection.audio_mode``)."""
+
+    #: Compliant AC-3 copied as it is, any other sound converted to AC-3: what a disc always did.
+    AUTO = "auto"
+    #: EXPERIMENTAL, never chosen by ``AUTO``, not tried on a player: keep the original sound when
+    #: the Blu-ray format allows it. AC-3 stays copied, DTS and DTS-HD are copied, lossless sound
+    #: (TrueHD, FLAC, ALAC, PCM) is written as LPCM; any other sound, or a track that does not fit
+    #: the LPCM or DTS rules, is converted as in ``AUTO`` and the plan says why.
+    KEEP = "keep"
+
+
+class Deinterlace(StrEnum):
+    """What an encoded title does against interlaced video (the picture made of two fields)."""
+
+    AUTO = "auto"  # deinterlaced when the analysis of the source says it is interlaced
+    OFF = "off"  # never: the fields are encoded as they come, a comb shows on the motion
+    ON = "on"  # always, whatever the analysis says: for a file that is wrongly flagged
+    #: EXPERIMENTAL, never chosen by ``AUTO``: write real 1080i, on a disc at 25 or 29.97 pictures
+    #: a second only: keep the fields of an interlaced source of the same rate that needs no
+    #: scaling, or build them from the pictures of a progressive source at twice that rate; a
+    #: title that cannot be written that way is treated as ``AUTO`` and the plan says why.
+    FIELDS = "fields"
 
 
 class DiscType(StrEnum):
@@ -136,6 +185,31 @@ class VideoQuality(StrEnum):
     FIT = "fit"  # average rate that fills the disc (bdmvkit.plan): the size is known in advance
 
 
+class Ac3BitRate(StrEnum):
+    """Bit rate asked of the AC-3 encoder for the sound that a title gets by conversion (the
+    value is in kbit/s): the standard AC-3 rates from 192 up to the 640 of the Blu-ray maximum
+    (``compliance.MAX_AC3_BIT_RATE``, checked by a test: a model does not import the disc layer).
+    """
+
+    #: What bdmvkit's encoder writes, and what a disc always had: 192 kbit/s in stereo, 448 kbit/s
+    #: from 6 channels.
+    AUTO = "auto"
+    K192 = "192"
+    K224 = "224"
+    K256 = "256"
+    K320 = "320"
+    K384 = "384"
+    K448 = "448"
+    K512 = "512"
+    K576 = "576"
+    K640 = "640"
+
+    @property
+    def bits_per_second(self) -> int | None:
+        """The rate in bit/s; ``None`` for ``AUTO`` (the encoder's own)."""
+        return None if self is Ac3BitRate.AUTO else int(self.value) * 1000
+
+
 class SubtitleSize(StrEnum):
     """Height of the letters of the subtitles drawn from a text, against the picture's."""
 
@@ -154,3 +228,10 @@ class SubtitleColor(StrEnum):
 class ScanType(StrEnum):
     PROGRESSIVE = "progressive"
     INTERLACED = "interlaced"
+
+
+class FieldOrder(StrEnum):
+    """Which field of an interlaced picture is shown first (the one that comes first in time)."""
+
+    TFF = "tff"  # the top field first
+    BFF = "bff"  # the bottom field first

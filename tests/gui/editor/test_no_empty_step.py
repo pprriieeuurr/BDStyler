@@ -43,7 +43,8 @@ def test_the_same_entry_chosen_again_in_the_lists_of_a_menu_is_no_step(
     scene.clearSelection()
     QApplication.processEvents()
     doc.mark_saved()
-    assert choose_again_every_list(window) >= 3  # resolution, default button, background
+    # default button, background (the size of a menu is the disc's: a row, no list to choose in)
+    assert choose_again_every_list(window) >= 2
     assert doc.undo_stack.index() == 0
     assert not doc.is_modified
 

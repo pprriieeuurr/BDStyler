@@ -1,7 +1,7 @@
 # The project file
 
 A `.bdstyler` file is JSON in UTF-8. This page describes each of its fields, as BDStyler writes them
-(schema 5). How the file is saved, read, brought up to date and moved is in
+(schema 6). How the file is saved, read, brought up to date and moved is in
 [Files and settings](../advanced-guide/06-files-and-settings.md).
 
 Conventions:
@@ -11,7 +11,8 @@ Conventions:
 * **Identifiers** (`id`, and the fields that end in `_id`) are 32 hexadecimal characters, unique in the
   project. **Colors** are `#RRGGBBAA` strings: red, green, blue and opacity (`FF` opaque, `00`
   transparent). **Times** are in milliseconds. **Positions and sizes** are in pixels of the menu
-  (1920 × 1080). **Languages** are ISO 639-2 codes (`fre`, `eng`, `ger`…; `und` when unknown).
+  (1920 × 1080, or 1280 × 720 on a 720 disc). **Languages** are ISO 639-2 codes (`fre`, `eng`, `ger`…;
+  `und` when unknown).
 * **Paths** are written with `/`, relative to the folder of the project when the file is in it or below
   it, full otherwise.
 
@@ -22,7 +23,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `5`. An older file is brought up to date when it opens; a newer one is refused |
+| `schema_version` | integer | `6`. An older file is brought up to date when it opens; a newer one is refused |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -44,10 +45,12 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `volume_label` | text | `"BDSTYLER"` | the name a computer shows for the disc; A–Z, 0–9 and `_`, 32 characters at most (other characters are replaced when compiling) |
-| `frame_rate` | `{"numerator", "denominator"}` | `24000/1001` | the frame rate of the disc: `24000/1001` (23.976), `25/1` or `30000/1001` (29.97) |
-| `menu_resolution` | `"1920x1080"`, `"1280x720"` | `"1920x1080"` | the size of new menus; only `"1920x1080"` can be burned |
+| `frame_rate` | `{"numerator", "denominator"}` | `24000/1001` | the frame rate of the disc, chosen in the Compile disc dialog: `24000/1001` (23.976), `25/1` or `30000/1001` (29.97); on a 720 disc: `24000/1001`, `50/1` or `60000/1001` (59.94) |
+| `video_format` | `"1080"`, `"720"` | `"1080"` | the size of the pictures of the disc: its videos, its menus and its subtitles (schema 5, optional: a file without it is a 1080 disc). `"1080"` is 1920 × 1080; `"720"` is 1280 × 720, progressive, at 23.976, 50 or 59.94 a second (experimental: 720p at 50 played in part on one player, the checklist not run; 23.976 and 59.94 not tried on a player). The menus of the disc must have its size (see `resolution` of a [menu](#menu)). A file written by 1.1 holds `menu_resolution` here instead: that key is no longer read, nor written back |
 | `disc_type` | `"bd25"`, `"bd50"` | `"bd25"` | the disc the project is burned on |
 | `video_quality` | `"standard"`, `"high"`, `"fit"` | `"standard"` | constant quality CRF 19, constant quality CRF 17, or the average rate that fills the disc |
+| `ac3_bit_rate` | `"auto"`, `"192"`, `"224"`, `"256"`, `"320"`, `"384"`, `"448"`, `"512"`, `"576"`, `"640"` | `"auto"` | the bit rate, in kb/s, of every audio track that is encoded to AC-3 (schema 5, optional: a file without it is `"auto"`). `"auto"` keeps what the disc has always had: 192 kb/s for a stereo track and 448 kb/s for a 5.1 track. Another value gives that rate to both. An AC-3 track copied as it is keeps its own rate, and the music of a menu stays at 192 kb/s. 640 kb/s is the most an AC-3 stream can hold on a Blu-ray; a value outside the list stops the opening |
+| `normalize_loudness` | `true`, `false` | `false` | whether every sound that BDStyler encodes (the AC-3 of the movies, the music of the menus) is brought to the same loudness, -23 LUFS (EBU R128), since 1.3.0 (schema 5, optional: a file without it is `false`, the disc that was always made). Each sound is measured by a first pass and written with a constant gain, so that its integrated loudness is -23 LUFS and its true peak stays under -2 dBTP; a sound that is too quiet to get there under that peak is raised as far as the peak allows, and the warnings of the compilation say where it landed. An AC-3 track that a disc without the setting copies is encoded again (a small loss, announced for each track). A sound kept as it is (a DTS, an LPCM track, an AC-3 track set to keep the original sound) is never touched, and announced as not normalized; a track set to keep that the format cannot keep is converted as it always was, and then normalized like any sound that is encoded. Checked by measuring the files that are written (`ebur128`, about 1 LU), not tried on a player. A value that is not `true` or `false` stops the opening |
 | `subtitle_size` | `"small"`, `"normal"`, `"large"` | `"normal"` | the height of the letters of subtitles drawn from a text: 4, 5 or 6 % of the picture |
 | `subtitle_color` | `"white"`, `"yellow"` | `"white"` | their color; the outline stays black |
 
@@ -62,7 +65,8 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | `chapters` | list of [chapters](#chapter) | `[]` | the chapters; the disc always has one at 0 |
 | `audio_tracks` | list of [audio tracks](#audio-track) | `[]` | the audio tracks of the video, in their order on the disc |
 | `subtitle_tracks` | list of [subtitle tracks](#subtitle-track) | `[]` | the subtitle tracks, in their order on the disc |
-| `encoding` | `"auto"`, `"remux"`, `"transcode"` | `"auto"` | `auto`: the video encoded, a compliant AC-3 sound copied, the rest encoded; `remux`: the video copied as is when it can go onto the disc (experimental); `transcode`: the video always encoded, even when compliant |
+| `encoding` | `"auto"`, `"remux"`, `"transcode"` | `"auto"` | `auto`: the video encoded, a compliant AC-3 sound copied, the rest encoded; `remux`: the video copied as is when it can go onto the disc (experimental; since 1.3.0 a row of one table: 1080p at 23.976, in 1920×1080 or in 1440×1080 with 4:3 pixels, 1080i at 25 or 29.97 on a disc at that rate, 1280×720 at 23.976, 50 or 59.94 on a 720p disc at that rate; `title.copy_refused` says why a video is not copied and [the copy](../advanced-guide/02-video-and-audio.md#copy-without-re-encoding-experimental) lists the rules); `transcode`: the video always encoded, even when compliant |
+| `deinterlace` | `"auto"`, `"off"`, `"on"`, `"fields"` | `"auto"` | what an encoded title does against interlaced video (schema 5): `auto`: the video is deinterlaced when the analysis says it is interlaced; `off`: never, the two fields of each picture are encoded as they come, and a comb shows on the motion; `on`: always, even when the video is flagged progressive, for a file whose flag is wrong; `fields` (experimental, shown as **Native 1080i**: the fields kept from a source, at 25 frames per second, were played in part on one player, the checklist not run; native 1080i at 29.97 and the fields built from the pictures were not tried on a player): the video is written as 1080i, only on a disc at 25 or 29.97 frames per second, either with the fields kept, for a 1920×1080 4:2:0 video of the disc's rate whose analysis says it is interlaced with a known `field_order`, or with the fields built from the pictures, top field first, for a progressive video at twice the rate of the disc (50 on 25, 59.94 or 60 on 29.97); otherwise the title is treated as `auto` and the plan says why. A title asked to be copied as is (`remux`) goes through no filter: with `on` it is encoded instead; with `auto` or `off` an interlaced video that the copy accepts (1920×1080 at 25 or 29.97 on a disc at that rate) is copied with its fields as they are; with `fields` it is copied too when its video is interlaced (a copy keeps the fields, which is what `fields` asks for) and encoded when it is progressive. A copy that the examination of the clip refuses is encoded as the choice says |
 | `end_action` | [action](#action) | `{"kind": "jump_menu"}` | what happens at the end of the title: back to the main menu by default |
 
 ### chapter
@@ -81,6 +85,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | `language` | text | `"und"` | its language, ISO 639-2 |
 | `label` | text | `""` | its description in BDStyler |
 | `default` | true / false | `false` | the track played at the start |
+| `audio_mode` | `"auto"`, `"keep"` | `"auto"` | what the disc does with the sound of this track (schema 5, optional: a file without it is `"auto"`). `"auto"`: a compliant AC-3 track is copied and any other sound is encoded to AC-3, as it has always been. `"keep"` (experimental, never tried on a player): a DTS track is copied as it is and declared as DTS, DTS-HD High Resolution or DTS-HD Master Audio according to its profile; a lossless sound (TrueHD, FLAC, ALAC, PCM) is written as Blu-ray LPCM at its own rate (48, 96 or 192 kHz) and depth (16 or 24 bits), with the channels it has. A sound that cannot be kept (mono, 7.1 in 24 bits, 44.1 kHz, DTS Express, an arrangement of the channels the format does not carry…) is converted to AC-3 as in `"auto"`, and the plan says why. Any other value stops the opening. See [the checks of the sound](checks.md#the-sound-of-a-title) |
 
 ### subtitle track
 
@@ -104,8 +109,8 @@ The analysis of the video by ffprobe, kept so that the project opens without ana
 |---|---|
 | `path` | the file analyzed |
 | `container`, `duration_ms`, `size_bytes` | its format, its length, its size in bytes |
-| `video` | `index`, `codec`, `profile`, `level`, `width`, `height`, `frame_rate`, `scan_type` (`"progressive"` or `"interlaced"`), `bit_rate`, `pixel_format`, `display_aspect_ratio`, `duration_ms` |
-| `audio` | for each audio stream: `index`, `codec`, `channels`, `sample_rate`, `bit_rate`, `language`, `title`, `profile` |
+| `video` | `index`, `codec`, `profile`, `level`, `width`, `height`, `frame_rate`, `average_frame_rate` (a `{"numerator", "denominator"}` pair or `null`: how many pictures a second the video really has on average, which is not `frame_rate` for a variable-rate one such as a phone or screen recording; measured, above 40 fps, from the times of the pictures at three places of the file; `null` when the file does not say, or analyzed before 1.3.0; schema 5), `scan_type` (`"progressive"` or `"interlaced"`), `field_order` (`"tff"`, `"bff"` or `null`: which field comes first, for an interlaced video whose file says it; `null` when progressive, not told, or analyzed before 1.3.0), `bit_rate`, `pixel_format`, `display_aspect_ratio`, `duration_ms` |
+| `audio` | for each audio stream: `index`, `codec`, `channels`, `sample_rate`, `bit_rate`, `language`, `title`, `profile`, `bit_depth` (the bits of a sample of the original sound, 16 or 24 for most; `null` when the file does not say, as for a compressed sound, or when analyzed before 1.3.0), `channel_layout` (ffprobe's name for the arrangement of the channels, such as `"stereo"`, `"5.1(side)"` or `"7.1"`; `null` when the file says none or analyzed before 1.3.0). The last two are optional (schema 5): a track whose sound cannot be kept for want of them says so, and **Analyze again** gives them |
 | `subtitles` | for each subtitle stream: `index`, `codec`, `language`, `title`, `forced` |
 | `chapters` | the chapters of the file: `time_ms`, `title` |
 
@@ -115,7 +120,7 @@ The analysis of the video by ffprobe, kept so that the project opens without ana
 |---|---|---|---|
 | `id` | id | | |
 | `name` | text | `"Menu"` | its name in BDStyler; the disc does not show it |
-| `resolution` | `"1920x1080"`, `"1280x720"` | `"1920x1080"` | only `"1920x1080"` can be burned |
+| `resolution` | `"1920x1080"`, `"1280x720"` | `"1920x1080"` | the size of the menu, in pixels: it must be that of the disc (`disc.video_format`: `"1920x1080"` for `"1080"`, `"1280x720"` for `"720"`), or the project is refused with the check `menu.resolution_mismatch` until the menu is converted (its elements are then moved and resized with it, and the lengths of their effects scaled: the width of an outline, the offsets and the blur of a shadow) |
 | `background` | [background](#background) | a dark color | |
 | `music` | `{"path", "duration_ms"}` or `null` | `null` | a sound file played again and again while the menu is shown (experimental); `duration_ms`: its length, from its analysis |
 | `elements` | list of [elements](#elements) | `[]` | what the menu holds, from the back to the front: the last one is drawn over the others |
@@ -167,10 +172,10 @@ Every element has a `kind` — `"text"`, `"image"`, `"shape"` or `"button"` — 
 | `font` | [font](#font) | Arial, 48 | |
 | `color` | color | `"#FFFFFFFF"` | |
 | `align` | `"left"`, `"center"`, `"right"` | `"left"` | |
-| `outline_color` | color | `"#000000FF"` | the color of the outline around its letters (schema 5) |
-| `outline_width` | integer | `0` | how wide that outline is around each letter, in pixels, from 0 to 100; `0`: no outline (schema 5) |
-| `shadow` | true / false | `false` | `true`: a [shadow](#shadow) is drawn under the text (schema 5) |
-| `shadow_color`, `shadow_dx`, `shadow_dy`, `shadow_blur` | | | the [shadow](#shadow) (schema 5) |
+| `outline_color` | color | `"#000000FF"` | the color of the outline around its letters (schema 6) |
+| `outline_width` | integer | `0` | how wide that outline is around each letter, in pixels, from 0 to 100; `0`: no outline (schema 6) |
+| `shadow` | true / false | `false` | `true`: a [shadow](#shadow) is drawn under the text (schema 6) |
+| `shadow_color`, `shadow_dx`, `shadow_dy`, `shadow_blur` | | | the [shadow](#shadow) (schema 6) |
 
 The outline is drawn under the letters, which are drawn over it as without it: a text whose `color` is not
 opaque shows its outline through.
@@ -181,7 +186,7 @@ opaque shows its outline through.
 |---|---|---|---|
 | `path` | path or `null` | `null` | the picture |
 | `fit` | `"stretch"`, `"cover"`, `"contain"` | `"contain"` | as for the background |
-| `opacity` | integer | `100` | how opaque the picture is, in percent, from 0 to 100: `100` as the file is, `0` not drawn at all (schema 5). The marker drawn in place of a picture that cannot be found is always opaque |
+| `opacity` | integer | `100` | how opaque the picture is, in percent, from 0 to 100: `100` as the file is, `0` not drawn at all (schema 6). The marker drawn in place of a picture that cannot be found is always opaque |
 
 ### shape
 
@@ -192,12 +197,12 @@ opaque shows its outline through.
 | `stroke_color` | color | `"#00000000"` | the color of its outline |
 | `stroke_width` | integer | `0` | the thickness of its outline; `0`: none |
 | `corner_radius` | integer | `0` | rounded corners, for `"rectangle"` and `"speech_bubble"` |
-| `rotation` | integer | `0` | how far the shape is turned about the centre of its `rect`, in degrees, clockwise, from 0 to 359 (schema 5; before: `0`, `90`, `180` or `270`). See [below](#a-turned-shape) |
-| `gradient` | true / false | `false` | `true`: the inside of the shape goes from `fill` to `gradient_color` (schema 5) |
-| `gradient_color` | color | `"#1E3A8ACC"` | the color at the end of the gradient (schema 5) |
-| `gradient_angle` | integer | `90` | the direction of the gradient, in degrees, clockwise, from 0 to 359: `0` from left to right, `90` from top to bottom (schema 5). It is counted from the shape: the gradient turns with it |
-| `shadow` | true / false | `false` | `true`: a [shadow](#shadow) is drawn under the shape (schema 5) |
-| `shadow_color`, `shadow_dx`, `shadow_dy`, `shadow_blur` | | | the [shadow](#shadow) (schema 5) |
+| `rotation` | integer | `0` | how far the shape is turned about the centre of its `rect`, in degrees, clockwise, from 0 to 359 (schema 6; before: `0`, `90`, `180` or `270`). See [below](#a-turned-shape) |
+| `gradient` | true / false | `false` | `true`: the inside of the shape goes from `fill` to `gradient_color` (schema 6) |
+| `gradient_color` | color | `"#1E3A8ACC"` | the color at the end of the gradient (schema 6) |
+| `gradient_angle` | integer | `90` | the direction of the gradient, in degrees, clockwise, from 0 to 359: `0` from left to right, `90` from top to bottom (schema 6). It is counted from the shape: the gradient turns with it |
+| `shadow` | true / false | `false` | `true`: a [shadow](#shadow) is drawn under the shape (schema 6) |
+| `shadow_color`, `shadow_dx`, `shadow_dy`, `shadow_blur` | | | the [shadow](#shadow) (schema 6) |
 
 The gradient fills the inside of the shape only: its outline keeps `stroke_color`. It runs across the whole
 box of the shape, from the corner where it starts to the opposite one, and the two colors are mixed with
@@ -226,14 +231,14 @@ turning it never changes the answer. A shape that passes may therefore show noth
 drawn where its `rotation` puts it, which may be wholly beyond the menu while one of the two boxes still
 has a pixel in it.
 
-Up to schema 4, a shape turned by `90` or `270` was made in the turned box and laid in its `rect`, and a
+Up to schema 5, a shape turned by `90` or `270` was made in the turned box and laid in its `rect`, and a
 rectangle or an ellipse ignored its `rotation`. When such a file opens, each shape turned by a quarter
 gets the `rect` that draws the same picture (the box above, worked out the other way), and a rectangle or
 an ellipse a `rotation` of `0`.
 
 #### shadow
 
-The same fields for a text and for a shape, all of schema 5:
+The same fields for a text and for a shape, all of schema 6:
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
@@ -311,17 +316,19 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
 ```json
 {
   "format": "bdstyler-project",
-  "schema_version": 5,
-  "app_version": "1.2.1",
+  "schema_version": 6,
+  "app_version": "1.3.1",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
     "disc": {
       "volume_label": "SUMMER_HOLIDAY",
       "frame_rate": { "numerator": 24000, "denominator": 1001 },
-      "menu_resolution": "1920x1080",
+      "video_format": "1080",
       "disc_type": "bd25",
       "video_quality": "standard",
+      "ac3_bit_rate": "auto",
+      "normalize_loudness": false,
       "subtitle_size": "normal",
       "subtitle_color": "white"
     },
@@ -335,10 +342,11 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
           { "time_ms": 5000, "name": "Chapter 2" }
         ],
         "audio_tracks": [
-          { "stream_index": 1, "enabled": true, "language": "eng", "label": "AAC stereo", "default": true }
+          { "stream_index": 1, "enabled": true, "language": "eng", "label": "AAC stereo", "default": true, "audio_mode": "auto" }
         ],
         "subtitle_tracks": [],
         "encoding": "auto",
+        "deinterlace": "auto",
         "end_action": { "kind": "jump_menu", "title_id": null, "menu_id": null, "chapter_number": 1, "stream_number": null }
       }
     ],

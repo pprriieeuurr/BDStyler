@@ -502,12 +502,16 @@ def _retimed(segments: Sequence[tuple[int, int, bytes]]) -> list[_Segment]:
     return out
 
 
-def rewrite_pgs(source: Path, out: Path) -> PgsStats:
+def rewrite_pgs(source: Path, out: Path, size: tuple[int, int] = (1920, 1080)) -> PgsStats:
     """Writes into ``out`` the PGS stream of the ``.sup`` file ``source`` the way
     :func:`write_pgs` writes its own: every composition, window, palette and object kept as it
     is and shown at the same instant, each segment with the PTS and DTS of the decoder model,
     each object in segments short enough for a bounded PES packet, and an empty composition at
     0 s if the stream starts later (see the module). ``source`` and ``out`` may be the same file.
+
+    The picture size of a composition is the one it has (the plan only keeps a stream made for the
+    picture of the disc); ``size``, that of the disc, is the one of the empty composition that
+    opens a stream with no composition at all.
 
     Sets too close for the model (a composition less than its decoding time after the previous
     one) keep their order: their DTS follow one another, one tick apart. Raises
@@ -516,7 +520,7 @@ def rewrite_pgs(source: Path, out: Path) -> PgsStats:
     sets = _read(source.read_bytes())
     segments: list[_Segment] = []
     if not sets:
-        segments += _opening((1920, 1080))
+        segments += _opening(size)
     elif sets[0][0][1] > 0:
         width, height = struct.unpack_from(">HH", sets[0][0][2])
         segments += _opening((width, height))

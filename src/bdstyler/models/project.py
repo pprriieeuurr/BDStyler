@@ -9,7 +9,15 @@ from bdstyler.i18n import tr
 
 from .action import Action, ActionKind
 from .coloring import Coloring
-from .enums import DiscType, MenuResolution, SubtitleColor, SubtitleSize, VideoQuality
+from .enums import (
+    Ac3BitRate,
+    DiscType,
+    MenuResolution,
+    SubtitleColor,
+    SubtitleSize,
+    VideoFormat,
+    VideoQuality,
+)
 from .media import FPS_23_976, FrameRate
 from .menu import Menu
 from .title import Title
@@ -22,15 +30,33 @@ class DiscSettings:
     volume_label: str = "BDSTYLER"
     #: Frame rate of the menu clips and of the transcoded video.
     frame_rate: FrameRate = FPS_23_976
-    #: Resolution proposed for new menus.
-    menu_resolution: MenuResolution = MenuResolution.HD_1080
+    #: Size of the pictures of the disc: its titles, its menus and its subtitles. 1080 unless the
+    #: user chooses 720 (EXPERIMENTAL, never tried on a player); schema 5, optional.
+    video_format: VideoFormat = VideoFormat.HD_1080
     #: Disc it is burned on: what "fit to disc" fills, what the size is compared with.
     disc_type: DiscType = DiscType.BD25
     #: Encoding of the movies.
     video_quality: VideoQuality = VideoQuality.STANDARD
+    #: Bit rate of the AC-3 sound that the movies get by conversion (a copied AC-3 track keeps its
+    #: own, the music of a menu stays at 192 kbit/s): automatic is what a disc always had, 192
+    #: kbit/s in stereo and 448 kbit/s from 6 channels; schema 5, optional.
+    ac3_bit_rate: Ac3BitRate = Ac3BitRate.AUTO
+    #: Every sound that BDStyler writes by encoding (the AC-3 of the movies, the music of the menus)
+    #: is brought to the same level, -23 LUFS (EBU R128): measured by a first pass and written with
+    #: a constant gain. Off by default, which is the disc that was always made; a sound that the
+    #: user keeps as it is (a DTS or LPCM track) is never touched, and an AC-3 track that would be
+    #: copied is encoded again for it. Never tried on a player; schema 5, optional.
+    normalize_loudness: bool = False
     #: Look of the subtitles drawn from a text (a PGS track copied from a video keeps its own).
     subtitle_size: SubtitleSize = SubtitleSize.NORMAL
     subtitle_color: SubtitleColor = SubtitleColor.WHITE
+
+    @property
+    def menu_resolution(self) -> MenuResolution:
+        """Resolution of the menus of the disc: that of its video format (read only: older
+        projects held it as a field of its own, which is no longer read).
+        """
+        return self.video_format.menu_resolution
 
 
 @dataclass(kw_only=True)
@@ -39,10 +65,13 @@ class Project:
 
     #: JSON schema version; to be incremented (with a migration) at each incompatible change.
     #: 2: paths relative to the project folder; 3: disc type and video quality; 4: menu guides and
-    #: element groups; 5: the graphic effects of the menu elements (outline and shadow of a text,
-    #: opacity of an image, gradient and shadow of a shape) and shapes turned by any angle, about
-    #: the centre of their box.
-    SCHEMA_VERSION: ClassVar[int] = 5
+    #: element groups; 5: the deinterlacing of a title and the field order of its video (the one
+    #: bump of release 1.3.0: the other fields it adds, all with a default, reuse it, such as
+    #: the video format of the disc, the AC-3 bit rate of the disc, the loudness normalisation of
+    #: the disc and the sound of each track); 6: the graphic effects of the menu elements (outline
+    #: and shadow of a text, opacity of an image, gradient and shadow of a shape) and shapes turned
+    #: by any angle, about the centre of their box.
+    SCHEMA_VERSION: ClassVar[int] = 6
 
     name: str = "Nouveau projet"
     disc: DiscSettings = field(default_factory=DiscSettings)

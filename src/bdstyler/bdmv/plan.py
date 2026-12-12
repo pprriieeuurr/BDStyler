@@ -25,28 +25,49 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from bdstyler.bdmv.audio_chain import (
+    CODECS,
+    DTS_CODECS,
+    LPCM_RATES,
+    MAX_AC3_BIT_RATE,
+    DtsChoice,
+    LpcmChoice,
+    keep_choice,
+)
+from bdstyler.bdmv.audio_notes import audio_notes
 from bdstyler.bdmv.compliance import (
     SubtitleFormat,
     Verdict,
     check_audio,
     check_copy,
     check_video,
-    describe_audio,
     describe_subtitle,
-    is_lossless,
     subtitle_format,
 )
+from bdstyler.bdmv.copy_rules import describe_copy
+from bdstyler.bdmv.disc_format import format_note
+from bdstyler.bdmv.field_coding import (
+    disc_note,
+    field_coding_for,
+    field_coding_problems,
+    fields_built,
+    first_field_name,
+)
+from bdstyler.bdmv.rate_conversion import Conversion, conversion_of, frame_pick, resample_note
 from bdstyler.i18n import join_list, tr, trn
 from bdstyler.models import (
     TERMINOLOGIC_LANGUAGES,
     Action,
     ActionKind,
+    AudioMode,
     AudioStreamInfo,
     BackgroundKind,
     Button,
     ButtonState,
+    Deinterlace,
     DiscType,
     EncodingMode,
+    FieldOrder,
     FrameRate,
     Issue,
     MediaInfo,
@@ -57,7 +78,9 @@ from bdstyler.models import (
     Severity,
     SubtitleTrack,
     Title,
+    VideoFormat,
     VideoQuality,
+    VideoStreamInfo,
     from_jsonable,
     to_jsonable,
     validate_project,
@@ -80,6 +103,8 @@ __all__ = [
     "TitlePlan",
     "audio_plan_for",
     "compile_project",
+    "copy_refusals",
+    "deinterlace_for",
     "normalize_volume_label",
     "plan_from_json",
     "plan_to_json",
@@ -90,8 +115,8 @@ __all__ = [
 _AC3_SURROUND = 6
 #: Maximum number of subtitle tracks written per title (commercial discs rarely have more).
 MAX_SUBTITLE_TRACKS = 32
-#: Picture size a source PGS stream is made for, the only one that can be copied as is.
-_PGS_FRAME = (1920, 1080)
+#: Picture size of a 1080 disc, what a source PGS stream is made for on most discs.
+_FRAME_1080 = VideoFormat.HD_1080.size
 _STYLED_TEXT = frozenset({"ass", "ssa"})
 
 
@@ -145,8 +170,17 @@ class AudioPlan:
 
     ``stream_index`` is the *absolute* ffprobe index of the stream in the source file (the one of
     ``TrackSelection.stream_index``); ``None`` = first audio stream of the file. ``codec`` is the
-    codec *on the disc* (always AC-3 for now); ``copy`` says whether the source stream is kept as
-    is (AC-3 already compliant, see :mod:`bdstyler.bdmv.compliance`) or encoded.
+    codec *on the disc*: ``"ac3"``, ``"lpcm"`` (a lossless source kept, EXPERIMENTAL), or ``"dts"``,
+    ``"dtshd"`` (DTS-HD High Resolution) and ``"dtshd_ma"`` (DTS-HD Master Audio), always copied
+    (EXPERIMENTAL). ``copy`` says whether the source stream is kept as is (an AC-3 already
+    compliant, see :mod:`bdstyler.bdmv.compliance`, or a DTS) or encoded. ``bit_rate`` is what the
+    AC-3 encoder is asked for (bit/s, the ``ac3_bit_rate`` setting of the disc); ``None``: the
+    encoder's own rate (192 kbit/s in stereo, 448 kbit/s from 6 channels), always for a copy.
+    ``sample_rate`` and ``bit_depth`` are the rate and the depth of an LPCM track (what its source
+    has) and the rate of a DTS-HD one; ``source_bps``, the rate that the source file gives of a DTS
+    track (DTS-HD Master Audio: what the room it takes is counted from, see
+    :func:`~bdstyler.bdmv.audio_chain.dts_bps`). A plan that predates a field loads with its
+    default.
     """
 
     codec: str = "ac3"
@@ -154,10 +188,32 @@ class AudioPlan:
     language: str = "und"  # ISO 639-2
     stream_index: int | None = None
     copy: bool = False
+    bit_rate: int | None = None
+    sample_rate: int = 48_000
+    bit_depth: int = 16
+    source_bps: int | None = None
 
     def __post_init__(self) -> None:
         if self.channels < 1:
             raise ValueError(tr("AudioPlan : au moins un canal"))
+        if self.codec not in CODECS:
+            raise ValueError(tr("AudioPlan : codec « {codec} » inconnu").format(codec=self.codec))
+        if self.bit_rate is not None and (
+            self.copy or self.codec != "ac3" or not 0 < self.bit_rate <= MAX_AC3_BIT_RATE
+        ):
+            raise ValueError(
+                tr("AudioPlan : un débit n'existe que pour un AC-3 encodé, de 1 à 640 kb/s")
+            )
+        if (self.codec in DTS_CODECS and not self.copy) or (
+            self.codec == "lpcm"
+            and (self.copy or self.bit_depth not in (16, 24) or self.sample_rate not in LPCM_RATES)
+        ):
+            raise ValueError(
+                tr(
+                    "AudioPlan : un DTS est toujours copié, un LPCM jamais, à 16 ou 24 bits et "
+                    "à 48, 96 ou 192 kHz"
+                )
+            )
 
 
 class SubtitleSource(StrEnum):
@@ -214,6 +270,28 @@ class TitlePlan:
     #: Average rate of the copied video according to the analysis (bit/s; ``None``: unknown, or
     #: not copied): what it takes of the disc.
     copy_bps: int | None = None
+    #: The video is deinterlaced (``bwdif``) before it is fitted to the disc frame, whatever it
+    #: is made of (see :func:`deinterlace_for`). Never together with ``field_coding``. A copied
+    #: video goes through no filter: with ``copy_video`` this, ``field_coding`` and
+    #: ``fields_built`` are what the encoding that replaces the copy does when the examination of
+    #: the clip refuses it (the writer ignores them while it copies), the encoding that the title
+    #: would have had without the copy.
+    deinterlace: bool = False
+    #: EXPERIMENTAL: the video is coded as 1080i, ``field_coding`` field first, instead of being
+    #: deinterlaced (see :mod:`bdstyler.bdmv.field_coding`). Never together with ``deinterlace``;
+    #: with ``copy_video``, the fields that the copy keeps are those of the source and this is what
+    #: the encoding that replaces it would code. ``None``: coded as the other titles of the disc.
+    field_coding: FieldOrder | None = None
+    #: EXPERIMENTAL: the fields of ``field_coding`` are not those of the source but are built
+    #: from its pictures, a progressive video at twice the rate of the disc (see
+    #: :func:`~bdstyler.bdmv.field_coding.fields_built`). Only with ``field_coding``, and never
+    #: with ``copy_video`` (a copy takes the rate of the disc, not twice it).
+    fields_built: bool = False
+    #: One picture in ``frame_pick`` of the video is kept, before the picture is brought to the
+    #: rate of the disc (2: a progressive video at twice that rate, see
+    #: :func:`~bdstyler.bdmv.rate_conversion.frame_pick`). Never above 1 for a copied video, nor
+    #: for one whose fields are built (it keeps them all).
+    frame_pick: int = 1
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -279,6 +357,10 @@ class MenuPlan:
     music: Path | None = None
     #: Length of the music (s) from its analysis; ``None``: unknown, or no music.
     music_s: float | None = None
+    #: Gain (dB) that the writer gives the music to bring it to the loudness of the disc (since
+    #: 1.3.0, :mod:`bdstyler.bdmv.loudness`), from its measure; ``None``: none, which the plan
+    #: leaves it as: it is the writer that measures.
+    music_gain_db: float | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -298,6 +380,17 @@ class DiscPlan:
     #: Disc it is burned on, and how the movies are encoded: the writer's affair (``VideoQuality``).
     disc_type: DiscType = DiscType.BD25
     video_quality: VideoQuality = VideoQuality.STANDARD
+    #: Size of the pictures of the disc, menus and subtitles included (720 is EXPERIMENTAL): the
+    #: writer reads it, and so do the judges. A plan that predates it loads as a 1080 disc.
+    video_format: VideoFormat = VideoFormat.HD_1080
+    #: Every sound that the writer encodes is brought to the same loudness (since 1.3.0, to the
+    #: level of :mod:`bdstyler.bdmv.loudness`); a plan that predates it loads as a disc that is not.
+    normalize_loudness: bool = False
+
+    @property
+    def frame_size(self) -> tuple[int, int]:
+        """Width and height of the pictures of the disc."""
+        return self.video_format.size
 
     def menu_title_number(self, menu_number: int) -> int:
         """*BD title* number of menu ``menu_number``: the movies first, then the menus."""
@@ -381,6 +474,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         main_id=main.id if main is not None else None,
     )
 
+    video_format = project.disc.video_format
     title_plans: list[TitlePlan] = []
     voiced: dict[int, tuple[str, tuple[_Burned, ...]]] = {}
     subtitled: dict[int, tuple[str, tuple[_Burned, ...]]] = {}
@@ -388,9 +482,13 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         source = title.source_path
         if source is None:  # a slot, planned for the simulation (``slots``): never read
             source = Path(f"{title.id}.mkv")
-        audio, audio_notes = _audio_plans(title)
+        audio, audio_notes = _audio_plans(
+            title, project.disc.ac3_bit_rate.bits_per_second, project.disc.normalize_loudness
+        )
         voiced[films[title.id]] = (title.name, _sound_tracks(title, audio))
-        subtitles, default_subtitle, subtitle_notes, kept = _subtitle_plans(title, films[title.id])
+        subtitles, default_subtitle, subtitle_notes, kept = _subtitle_plans(
+            title, films[title.id], video_format.size
+        )
         subtitled[films[title.id]] = (title.name, kept)
         end, end_notes = _follow_up(
             numbering,
@@ -399,8 +497,28 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
             title.id,
         )
         warnings += audio_notes + subtitle_notes + end_notes
-        copy, copy_notes = _video_copy(title, project.disc.frame_rate)
-        warnings += _title_notes(title, project.disc.frame_rate) + copy_notes
+        copy, copy_notes = _video_copy(title, project.disc.frame_rate, video_format)
+        # what encodes the title if its copy is refused when the clip is examined: the encoding
+        # that it would have had without the copy (the writer ignores these while it copies)
+        fields = field_coding_for(title, project.disc.frame_rate, video_format)
+        built = fields_built(title, project.disc.frame_rate, video_format)
+        deinterlaced = deinterlace_for(title) and fields is None
+        video = title.media.video if title.media is not None else None
+        # a copied video is never converted (the copy check refuses another rate than the disc's)
+        resampling = None if copy else conversion_of(video, project.disc.frame_rate)
+        warnings += (
+            _title_notes(
+                title,
+                project.disc.frame_rate,
+                video_format,
+                deinterlaced,
+                fields,
+                resampling,
+                built,
+                copy,
+            )
+            + copy_notes
+        )
         title_plans.append(
             TitlePlan(
                 number=films[title.id],
@@ -415,6 +533,10 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
                 duration_s=_duration_s(title),
                 copy_video=copy,
                 copy_bps=_copy_bps(title) if copy else None,
+                deinterlace=deinterlaced,
+                field_coding=fields,
+                fields_built=built,
+                frame_pick=1 if copy or built else frame_pick(video, project.disc.frame_rate),
             )
         )
 
@@ -439,6 +561,10 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
                 ).format(volume_label=project.disc.volume_label, label=label),
             )
         )
+    if (declared := disc_note(project.disc.frame_rate, video_format)) is not None:
+        warnings.append(Issue(Severity.WARNING, *declared))
+    if (experimental := format_note(video_format)) is not None:
+        warnings.append(Issue(Severity.WARNING, *experimental))
     return DiscPlan(
         name=project.name,
         volume_label=label,
@@ -450,6 +576,8 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         warnings=tuple(warnings),
         disc_type=project.disc.disc_type,
         video_quality=project.disc.video_quality,
+        video_format=video_format,
+        normalize_loudness=project.disc.normalize_loudness,
     )
 
 
@@ -590,7 +718,40 @@ def _follow_up(
     return STOP, []
 
 
-def _title_notes(title: Title, disc_rate: FrameRate) -> list[Issue]:
+def deinterlace_for(title: Title) -> bool:
+    """Whether the encoding of ``title`` deinterlaces its video: ``ON``, always; ``OFF``, never;
+    ``AUTO``, when the analysis says the video is interlaced (a title that is not analysed is
+    not: nothing says that it is). ``FIELDS`` is the same as ``AUTO`` here, what the plan falls
+    back on when the fields cannot be kept (the plan then cancels it for the title that keeps
+    them: :func:`~bdstyler.bdmv.field_coding.field_coding_for`).
+
+    A copy goes through no filter: ``ON`` makes :func:`copy_refusals` refuse the copy, and a
+    copied interlaced video (``AUTO`` or ``OFF``) is the one that keeps its fields as they are. What
+    this says of a copied title is what its encoding does if the examination of the clip refuses
+    the copy (:attr:`TitlePlan.deinterlace`).
+    """
+    if title.deinterlace in (Deinterlace.OFF, Deinterlace.ON):
+        return title.deinterlace is Deinterlace.ON
+    video = title.media.video if title.media is not None else None
+    return video is not None and video.scan_type is ScanType.INTERLACED
+
+
+def _title_notes(
+    title: Title,
+    disc_rate: FrameRate,
+    video_format: VideoFormat,
+    deinterlaced: bool,
+    fields: FieldOrder | None,
+    resampling: Conversion | None,
+    built: bool,
+    copied: bool,
+) -> list[Issue]:
+    """The notes about how the video of ``title`` is handled: its rate (``resampling``), its
+    fields (``fields``: kept from the source or ``built`` from its pictures), its deinterlacing
+    and its encoding. A video that is ``copied`` is not encoded, nor deinterlaced, nor coded again
+    with fields: nothing is said of what it would have been (the note of its copy says that the
+    fields of the source are kept).
+    """
     notes: list[Issue] = []
 
     def note(code: str, message: str) -> None:
@@ -598,53 +759,127 @@ def _title_notes(title: Title, disc_rate: FrameRate) -> list[Issue]:
         notes.append(Issue(Severity.WARNING, code, text, title_id=title.id))
 
     video = title.media.video if title.media is not None else None
-    if video is not None:
-        if video.frame_rate is not None and video.frame_rate != disc_rate:
+    interlaced = video is not None and video.scan_type is ScanType.INTERLACED
+    # the fields built from the pictures of a title are told in the note about its rate (it is
+    # the one thing that is done to them); a title that could have them says so there
+    possible = not field_coding_problems(title, disc_rate, video_format)
+    if (resampled := resample_note(resampling, fields=built, fields_possible=possible)) is not None:
+        note(*resampled)
+    if copied:
+        return notes
+    if fields is not None:
+        if not built:
             note(
-                "title.frame_rate_converted",
+                "title.fields_native",
                 tr(
-                    "{source} i/s convertis en {disc} i/s pour le disque (images dupliquées "
-                    "ou supprimées : mouvement saccadé possible)."
-                ).format(source=video.frame_rate.label, disc=disc_rate.label),
+                    "1080i natif, les trames de la source sont gardées ({first} en premier) : "
+                    "expérimental, essayé en partie sur une seule platine."
+                ).format(first=first_field_name(fields)),
             )
-        if video.scan_type is ScanType.INTERLACED:
-            note(
-                "title.interlaced_source",
-                tr("source entrelacée, encodée sans désentrelacement (effet de peigne possible)."),
-            )
-        if title.encoding is EncodingMode.AUTO and check_video(video).verdict is Verdict.KEEP:
-            note(
-                "title.video_reencoded",
-                tr(
-                    "vidéo conforme, mais ré-encodée : sa copie telle quelle est une option "
-                    "expérimentale du titre."
-                ),
-            )
+    elif title.deinterlace is Deinterlace.FIELDS:  # asked for, and the video says no
+        reasons = join_list(field_coding_problems(title, disc_rate, video_format))
+        note(
+            "title.fields_unavailable",
+            tr(
+                "1080i natif impossible ({reasons}) : la vidéo est traitée comme en mode "
+                "automatique."
+            ).format(reasons=reasons),
+        )
+    if deinterlaced and interlaced:
+        note("title.deinterlaced", tr("source entrelacée, désentrelacée à l'encodage (bwdif)."))
+    elif deinterlaced:  # asked for a source that is not announced as interlaced (or not analysed)
+        note(
+            "title.deinterlaced",
+            tr(
+                "désentrelacement forcé : la source n'est pas annoncée entrelacée (légère perte "
+                "de netteté verticale)."
+            ),
+        )
+    elif interlaced and fields is None:
+        note(
+            "title.interlaced_source",
+            tr("source entrelacée, encodée sans désentrelacement (effet de peigne possible)."),
+        )
+    if (
+        video is not None
+        and title.encoding is EncodingMode.AUTO
+        # a 720 disc has a copy to hint at only for a video that the copy would take
+        and (
+            video_format is VideoFormat.HD_1080 or not copy_refusals(title, disc_rate, video_format)
+        )
+        and check_video(video).verdict is Verdict.KEEP
+    ):
+        note(
+            "title.video_reencoded",
+            tr(
+                "vidéo conforme, mais ré-encodée : sa copie telle quelle est une option "
+                "expérimentale du titre."
+            ),
+        )
     return notes
 
 
-def _video_copy(title: Title, disc_rate: FrameRate) -> tuple[bool, list[Issue]]:
+def copy_refusals(
+    title: Title, disc_rate: FrameRate | None, video_format: VideoFormat = VideoFormat.HD_1080
+) -> list[str]:
+    """Why the video of ``title`` cannot be copied as it is, whatever its encoding says: what the
+    analysis finds against a copy onto a disc at ``disc_rate`` (``None``: left out) of
+    ``video_format`` (:func:`~bdstyler.bdmv.compliance.check_copy`: the formats of the table of
+    :mod:`bdstyler.bdmv.copy_rules`), and an explicit deinterlacing or 1080i coding, which a copy
+    cannot do. Empty: nothing stands in the way, as far as the analysis sees. The plan and the
+    report of the analysis tell the same story through this.
+
+    ``Deinterlace.FIELDS`` is no objection for an interlaced video: a copy keeps its fields as
+    they are, which is the native 1080i that the choice asks for. It is one for a progressive
+    video, whose fields only an encoding can make (:func:`~bdstyler.bdmv.field_coding.
+    fields_built`), and for a title that is not analysed.
+    """
+    video = title.media.video if title.media is not None else None
+    reasons = (
+        [tr("titre non analysé")]
+        if video is None
+        else list(check_copy(video, disc_rate, video_format))
+    )
+    if title.deinterlace is Deinterlace.ON:  # asked for, and a copy goes through no filter
+        reasons.append(tr("désentrelacement demandé"))
+    elif title.deinterlace is Deinterlace.FIELDS and (
+        video is None or video.scan_type is not ScanType.INTERLACED
+    ):  # asked for, and only an encoding makes the fields of a video that has none
+        reasons.append(tr("1080i natif demandé"))
+    return reasons
+
+
+def _video_copy(
+    title: Title, disc_rate: FrameRate, video_format: VideoFormat
+) -> tuple[bool, list[Issue]]:
     """Whether the video of ``title`` is copied as is (asked, and possible as far as the analysis
     sees), and what the user must know about it.
     """
     if title.encoding is not EncodingMode.REMUX or title.source_path is None:
         return False, []
-    video = title.media.video if title.media is not None else None
-    if video is None:
-        reasons: Sequence[str] = [tr("titre non analysé")]
-    else:
-        reasons = check_copy(video, disc_rate)
+    reasons = copy_refusals(title, disc_rate, video_format)
     if reasons:
         message = tr(
             "« {title} » : copie de la vidéo impossible ({reasons}), elle sera ré-encodée."
         )
         text = message.format(title=title.name, reasons=join_list(reasons))
         return False, [Issue(Severity.WARNING, "title.copy_refused", text, title_id=title.id)]
-    text = tr(
-        "« {title} » : vidéo copiée sans ré-encodage — expérimental, à vérifier sur une platine. "
-        "Ses chapitres iront sur les images IDR les plus proches ; si l'examen de la copie la "
-        "refuse, elle sera ré-encodée."
-    ).format(title=title.name)
+    video = title.media.video if title.media is not None else None
+    assert video is not None  # an analysis that finds nothing against the copy has the video
+    if video.scan_type is ScanType.INTERLACED:
+        message = tr(
+            "« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à vérifier sur "
+            "une platine. Les trames de la source sont gardées et ses chapitres iront sur les "
+            "images IDR les plus proches ; si l'examen de la copie la refuse, elle sera ré-encodée "
+            "comme le désentrelacement du titre le demande."
+        )
+    else:
+        message = tr(
+            "« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à vérifier sur "
+            "une platine. Ses chapitres iront sur les images IDR les plus proches ; si l'examen "
+            "de la copie la refuse, elle sera ré-encodée."
+        )
+    text = message.format(title=title.name, format=describe_copy(video, video_format))
     return True, [Issue(Severity.WARNING, "title.video_copied", text, title_id=title.id)]
 
 
@@ -665,8 +900,14 @@ def _copy_bps(title: Title) -> int | None:
     return max(1, round(media.size_bytes * 8 / seconds) - sound)
 
 
-def _audio_plans(title: Title) -> tuple[tuple[AudioPlan, ...], list[Issue]]:
-    """Audio tracks to burn: those the user checked, else the first one of the file."""
+def _audio_plans(
+    title: Title, bit_rate: int | None, normalize: bool = False
+) -> tuple[tuple[AudioPlan, ...], list[Issue]]:
+    """Audio tracks to burn: those the user checked, else the first one of the file; the ones
+    that are converted to AC-3 at ``bit_rate`` (bit/s, ``None``: the encoder's own), the ones the
+    user asked to keep as they are kept if the format allows it. With ``normalize`` (the loudness
+    of the disc is set), what is encoded is normalized, so no AC-3 is copied unless it is kept.
+    """
     media_audio: dict[int, AudioStreamInfo] = (
         {stream.index: stream for stream in title.media.audio} if title.media is not None else {}
     )
@@ -683,10 +924,15 @@ def _audio_plans(title: Title) -> tuple[tuple[AudioPlan, ...], list[Issue]]:
             )
         )
     selected = [track for track in title.audio_tracks if track.enabled]
-    chosen: list[tuple[AudioStreamInfo | None, str, int | None]]
+    chosen: list[tuple[AudioStreamInfo | None, str, int | None, AudioMode]]
     if selected:
         chosen = [
-            (media_audio.get(track.stream_index), track.language, track.stream_index)
+            (
+                media_audio.get(track.stream_index),
+                track.language,
+                track.stream_index,
+                track.audio_mode,
+            )
             for track in selected
         ]
     else:  # nothing checked: the first audio track of the file (or silence, if it has none)
@@ -696,41 +942,116 @@ def _audio_plans(title: Title) -> tuple[tuple[AudioPlan, ...], list[Issue]]:
                 first,
                 first.language if first is not None else "und",
                 first.index if first is not None else None,
+                AudioMode.AUTO,
             )
         ]
     plans = []
-    for number, (stream, language, index) in enumerate(chosen, 1):
-        plan = audio_plan_for(stream, language, index)
-        plans.append(plan)
-        if stream is not None and not plan.copy and is_lossless(stream):
-            notes.append(
-                Issue(
-                    Severity.WARNING,
-                    "title.audio_lossy",
-                    tr(
-                        "« {name} » : la piste audio {number} ({audio}) sera convertie en AC-3 "
-                        "{channels} canaux, avec perte."
-                    ).format(
-                        name=title.name,
-                        number=number,
-                        audio=describe_audio(stream),
-                        channels=plan.channels,
-                    ),
-                    title_id=title.id,
-                )
-            )
+    for number, (stream, language, index, mode) in enumerate(chosen, 1):
+        decision = audio_decision(stream, language, index, mode, bit_rate, normalize)
+        plans.append(decision.plan)
+        notes += audio_notes(
+            title.id,
+            title.name,
+            number,
+            stream,
+            decision.plan,
+            decision.reason,
+            normalize=normalize,
+            reencoded=decision.reencoded,
+        )
     return tuple(plans), notes
 
 
-def audio_plan_for(stream: AudioStreamInfo | None, language: str, index: int | None) -> AudioPlan:
-    """What becomes of a source audio stream: compliant AC-3 copied as is, the rest encoded to
-    AC-3 (5.1 for a source with 6 channels or more, stereo otherwise — unknown source included).
+@dataclass(frozen=True, slots=True)
+class AudioDecision:
+    """What becomes of a source audio track (:func:`audio_decision`), and, when its sound was to
+    be kept and cannot be, why not (a sentence for the user; ``None``: nothing was refused);
+    ``reencoded``: an AC-3 that would be copied is encoded again, to be normalized.
     """
+
+    plan: AudioPlan
+    reason: str | None = None
+    reencoded: bool = False
+
+
+def audio_decision(
+    stream: AudioStreamInfo | None,
+    language: str,
+    index: int | None,
+    mode: AudioMode = AudioMode.AUTO,
+    bit_rate: int | None = None,
+    normalize: bool = False,
+) -> AudioDecision:
+    """What becomes of a source audio stream: compliant AC-3 copied as is; with ``KEEP``
+    (EXPERIMENTAL), a DTS copied, a lossless sound written as LPCM when the format allows it
+    (:func:`~bdstyler.bdmv.audio_chain.keep_choice`); the rest encoded to AC-3 (5.1 for a source
+    with 6 channels or more, stereo otherwise — unknown source included) at ``bit_rate`` (bit/s;
+    ``None``: the encoder's own, which a copy never has). Asked to keep a sound that is converted,
+    the decision says why.
+
+    With ``normalize`` (the loudness of the disc is set, :mod:`bdstyler.bdmv.loudness`) a sound
+    that is encoded is normalized, which a copy cannot be: a compliant AC-3 that was copied is
+    encoded again (``reencoded``) — unless the user keeps the original sound (``KEEP``), which is
+    never touched.
+    """
+    reencoded = False
     if stream is not None and stream.codec == "ac3" and check_audio(stream).verdict is Verdict.KEEP:
-        return AudioPlan(
-            codec="ac3", channels=stream.channels, language=language, stream_index=index, copy=True
-        )
-    return AudioPlan(channels=_ac3_channels(stream), language=language, stream_index=index)
+        if not (normalize and mode is AudioMode.AUTO):
+            return AudioDecision(
+                AudioPlan(
+                    codec="ac3",
+                    channels=stream.channels,
+                    language=language,
+                    stream_index=index,
+                    copy=True,
+                )
+            )
+        reencoded = True  # a copy, but for the loudness: encoded below, like any AC-3 that is not
+    reason = None
+    if mode is AudioMode.KEEP and stream is not None:
+        choice = keep_choice(stream)
+        if isinstance(choice, LpcmChoice):
+            return AudioDecision(
+                AudioPlan(
+                    codec="lpcm",
+                    channels=choice.channels,
+                    language=language,
+                    stream_index=index,
+                    sample_rate=choice.rate,
+                    bit_depth=choice.depth,
+                )
+            )
+        if isinstance(choice, DtsChoice):
+            return AudioDecision(
+                AudioPlan(
+                    codec=choice.codec,
+                    channels=choice.channels,
+                    language=language,
+                    stream_index=index,
+                    copy=True,
+                    sample_rate=choice.rate,
+                    source_bps=stream.bit_rate,
+                )
+            )
+        # a sound with no kept form (AAC, E-AC-3, an AC-3 the disc does not take): the analysis
+        # says what is wrong with it
+        reason = choice.reason if choice is not None else join_list(check_audio(stream).reasons)
+    plan = AudioPlan(
+        channels=_ac3_channels(stream), language=language, stream_index=index, bit_rate=bit_rate
+    )
+    return AudioDecision(plan, reason, reencoded)
+
+
+def audio_plan_for(
+    stream: AudioStreamInfo | None,
+    language: str,
+    index: int | None,
+    bit_rate: int | None = None,
+    mode: AudioMode = AudioMode.AUTO,
+    normalize: bool = False,
+) -> AudioPlan:
+    """What becomes of a source audio stream, as :func:`audio_decision` decides it."""
+    return audio_decision(stream, language, index, mode, bit_rate, normalize).plan
 
 
 def _ac3_channels(stream: AudioStreamInfo | None) -> int:
@@ -747,9 +1068,11 @@ def _duration_s(title: Title) -> float | None:
     return millis / 1000 if millis else None
 
 
-def subtitle_source_for(track: SubtitleTrack, media: MediaInfo | None) -> SubtitleSource | None:
+def subtitle_source_for(
+    track: SubtitleTrack, media: MediaInfo | None, frame: tuple[int, int] = _FRAME_1080
+) -> SubtitleSource | None:
     """What a subtitle track becomes on the disc; ``None``: it cannot be burned (unsupported
-    format, unknown track, PGS made for another picture size).
+    format, unknown track, PGS made for another picture size than the ``frame`` of the disc).
 
     Rule shared by the plan and the interface (the "On the disc" column of the "Title" panel).
     """
@@ -769,9 +1092,7 @@ def subtitle_source_for(track: SubtitleTrack, media: MediaInfo | None) -> Subtit
     if family is SubtitleFormat.TEXT:
         return SubtitleSource.TEXT
     video = media.video if media is not None else None
-    if family is SubtitleFormat.PGS and (
-        video is None or (video.width, video.height) == _PGS_FRAME
-    ):
+    if family is SubtitleFormat.PGS and (video is None or (video.width, video.height) == frame):
         return SubtitleSource.PGS
     return None
 
@@ -805,14 +1126,15 @@ def _sound_tracks(title: Title, plans: Sequence[AudioPlan]) -> tuple[_Burned, ..
 
 
 def _subtitle_plans(
-    title: Title, number: int
+    title: Title, number: int, frame: tuple[int, int]
 ) -> tuple[tuple[SubtitlePlan, ...], int | None, list[Issue], tuple[_Burned, ...]]:
     """Checked subtitle tracks → disc tracks, numbered in order; then the one at start, the
     warnings, and what each track says of itself.
 
     SRT file and text stream of the source: rendered as PGS images; PGS stream of the source:
-    copied if it is made for a 1920×1080 picture (otherwise its positions would be wrong). The
-    rest (DVD/DVB images, unknown tracks of an unanalyzed title) is discarded and reported.
+    copied if it is made for a picture of the size of the disc, ``frame`` (otherwise its
+    positions would be wrong). The rest (DVD/DVB images, unknown tracks of an unanalyzed title)
+    is discarded and reported.
     """
     notes: list[Issue] = []
 
@@ -864,14 +1186,8 @@ def _subtitle_plans(
                         ).format(index=stream.index, subtitle=describe_subtitle(stream)),
                     )
             elif family is SubtitleFormat.PGS:
-                if video is not None and (video.width, video.height) != _PGS_FRAME:
-                    note(
-                        "title.subtitle_pgs_resized",
-                        tr(
-                            "sous-titres PGS #{index} faits pour une image de {width}×{height} : "
-                            "non gravés (leur mise à l'échelle n'existe pas encore)."
-                        ).format(index=stream.index, width=video.width, height=video.height),
-                    )
+                if video is not None and (video.width, video.height) != frame:
+                    note("title.subtitle_pgs_resized", _resized_text(stream.index, video, frame))
                     continue
                 source = SubtitleSource.PGS
             else:
@@ -910,6 +1226,27 @@ def _subtitle_plans(
         if track.default and default is None:
             default = k
     return tuple(plans), default, notes, tuple(kept)
+
+
+def _resized_text(index: int, video: VideoStreamInfo, frame: tuple[int, int]) -> str:
+    """The note of a PGS track made for another picture size than the disc's: on a 1080 disc the
+    sentence that has always been (the disc's size is not named), on another one the two sizes.
+    """
+    if frame == _FRAME_1080:
+        return tr(
+            "sous-titres PGS #{index} faits pour une image de {width}×{height} : non gravés (leur "
+            "mise à l'échelle n'existe pas encore)."
+        ).format(index=index, width=video.width, height=video.height)
+    return tr(
+        "sous-titres PGS #{index} faits pour une image de {width}×{height}, le disque est en "
+        "{disc_width}×{disc_height} : non gravés (leur mise à l'échelle n'existe pas encore)."
+    ).format(
+        index=index,
+        width=video.width,
+        height=video.height,
+        disc_width=frame[0],
+        disc_height=frame[1],
+    )
 
 
 def _menu_plan(

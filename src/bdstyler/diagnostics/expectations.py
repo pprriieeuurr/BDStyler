@@ -8,12 +8,14 @@ by the judge.
 from __future__ import annotations
 
 from bdstyler.bdmv.plan import ButtonPlan, Destination, DestinationKind, DiscPlan, MenuPlan
+from bdstyler.diagnostics.audio_types import expected_sounds
 from bdstyler.diagnostics.semantics import (
     ExpectedButton,
     ExpectedDisc,
     ExpectedMenu,
     ExpectedTitle,
 )
+from bdstyler.diagnostics.video_format import expected_video
 
 
 def expectations_from_plan(plan: DiscPlan) -> ExpectedDisc:
@@ -72,6 +74,7 @@ def expectations_from_plan(plan: DiscPlan) -> ExpectedDisc:
                 subtitles=len(title.subtitles),
                 default_subtitle=title.default_subtitle,
                 end=destination(title.end),
+                sounds=expected_sounds(title.audio),
             )
             for title in sorted(plan.titles, key=lambda title: title.number)
         ),
@@ -80,4 +83,7 @@ def expectations_from_plan(plan: DiscPlan) -> ExpectedDisc:
         # a plan without a menu names none: the key then plays the first movie, as the guide
         # promises ("How a disc is built")
         top_menu="title:1" if plan.top_menu is None else destination(plan.top_menu),
+        video=expected_video(
+            plan.frame_size, (plan.frame_rate.numerator, plan.frame_rate.denominator)
+        ),
     )

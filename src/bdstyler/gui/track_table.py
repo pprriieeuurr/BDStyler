@@ -5,6 +5,10 @@ the panel computed from the model (:class:`TrackRow`) and tells, through its sig
 user asks for: burn a track or not, change its language, move it. It never changes the project
 itself; the panel does, then gives it its rows again. The panel adds its own buttons before the
 arrows (the subtitles' "Add SRT…" and "Remove") and its own rows below them ("At startup").
+
+The "Track" column takes the room that the others leave; the "On the disc" column asks for the
+width of its longest text, and no more than leaves the "Track" column its minimum: the table
+never scrolls sideways because of it (a text that is cut is whole in the tooltip of its cell).
 """
 
 from __future__ import annotations
@@ -12,7 +16,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QEvent, QObject, Qt, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
@@ -72,6 +76,7 @@ class TrackTable(QWidget):
         self.table.setMinimumHeight(110)
         self.table.itemChanged.connect(self._on_item_changed)
         self.table.itemSelectionChanged.connect(self._on_selection_changed)
+        self.table.viewport().installEventFilter(self)  # the width that the columns share
         self.up_button = QToolButton()
         self.up_button.setText("↑")
         self.up_button.setToolTip(
@@ -119,13 +124,38 @@ class TrackTable(QWidget):
             for number, row in enumerate(rows):
                 for column, item in enumerate(self._items(row)):
                     self.table.setItem(number, column, item)
-            for column in (CHECK, LANGUAGE, DISC):  # even if the table is not displayed yet
-                self.table.resizeColumnToContents(column)
+            self._fit_columns()
             if select is not None and rows:
                 self.table.selectRow(min(select, len(rows) - 1))
         finally:
             self.table.blockSignals(blocked)
         self._update_arrows()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """The columns are fitted again when the room they share changes (the panel is resized,
+        a vertical scroll bar comes or goes)."""
+        if watched is self.table.viewport() and event.type() == QEvent.Type.Resize:
+            self._fit_columns()
+        return False
+
+    def _fit_columns(self) -> None:
+        """Gives each column but "Track" the width of its contents, and the "On the disc" one no
+        more than leaves the "Track" column its minimum width. The table is then never wider
+        than its room, whatever the language, the font or the text of a cell.
+        """
+        header = self.table.horizontalHeader()
+        header.setMaximumSectionSize(-1)  # Qt's default: the limit of the last time no longer holds
+        for column in (CHECK, LANGUAGE, DISC):  # even if the table is not displayed yet
+            self.table.resizeColumnToContents(column)
+        room = (
+            self.table.viewport().width()
+            - header.sectionSize(CHECK)
+            - header.sectionSize(LANGUAGE)
+            - header.minimumSectionSize()
+        )
+        if header.sectionSize(DISC) > room:
+            header.setMaximumSectionSize(max(room, header.minimumSectionSize()))
+            self.table.resizeColumnToContents(DISC)
 
     @staticmethod
     def _items(row: TrackRow) -> tuple[QTableWidgetItem, ...]:

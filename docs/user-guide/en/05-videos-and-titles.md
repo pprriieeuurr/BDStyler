@@ -45,8 +45,10 @@ chapters. The title then shows one of these symbols, in the left pane:
   the same, and the status bar says what went wrong.
 
 Hover over the title to read the detail, or use **Titles › Analysis report** for the full report of
-each track. **Titles › Analyze again** reads the file once more, after you replaced it or fixed
-ffmpeg.
+each track. For a video that is not at the frame rate of the disc, the report also says what is done to
+its frames (**Frame rate: …**, right under the line of the video), and for a video made of half-pictures
+whether it will be deinterlaced (**Deinterlacing: …**). **Titles › Analyze again** reads the file once
+more, after you replaced it or fixed ffmpeg.
 
 ## The Title pane
 
@@ -72,10 +74,60 @@ with **Ctrl+Z**.
 * **Video**: how the picture is handled.
   * **Automatic (convert if needed)**: the video is converted to the Blu-ray format. Keep this.
   * **Always re-encode**: today the same as **Automatic**: the picture is always converted.
-  * **Copy without re-encoding (experimental)**: a video already in the Blu-ray format (H.264, 1920 ×
-    1080, 23.976 frames per second) is copied as it is, without any loss and much faster. BDStyler checks
-    it picture by picture; if it does not fit, it is converted after all, with a warning. So far, a copied
-    video has been played by one set-top player only: try such a disc on yours.
+  * **Copy without re-encoding (experimental)**: a video that is already in the Blu-ray format of the disc
+    is copied as it is, without any loss and much faster. BDStyler checks it picture by picture; if it
+    does not fit, it is converted after all, with a warning that says why. Since BDStyler 1.3.0, the formats
+    that can be copied are H.264 videos that are:
+    * **1920 × 1080, progressive, at 23.976** frames per second;
+    * **1440 × 1080, progressive, at 23.976**, with pixels flagged 4:3 (the picture is shown at 16:9: this
+      is how some camcorders record);
+    * **1920 × 1080, interlaced, at 25 or 29.97** frames per second, on a disc at the same rate (a
+      real interlaced video: its half-pictures are kept as the file has them);
+    * on a **720p disc** ([below](#good-to-know)), **1280 × 720, progressive**, at the rate of the disc
+      (23.976, 50 or 59.94).
+
+    A video of another size, of another rate than the disc's, or of another format than the disc's (a
+    720p video on a 1080 disc, or the reverse) is converted; so is a video at 24 frames per second, a rate
+    that the library that writes the disc cannot declare. A video coded in separate half-pictures (field
+    pictures, a coding that some cameras and television recordings use), or whose pictures are whole but
+    flagged interlaced, is not recognized as copyable either. A file from a camera or from television may
+    not follow every rule of the copy: the checks of a title say which one it misses. **Every format is
+    experimental**: a copied 1080p video at 23.976 has been played by two set-top players, and **no other
+    copied format has been tried on any player yet**: try such a disc on yours.
+* **Deinterlacing**: what is done with a video that is filmed in half-pictures (old camcorders, television
+  recordings, DVDs) when it is converted.
+  * **Automatic (from the analysis)**: the video is deinterlaced if the analysis says that it is
+    interlaced, and left as it is otherwise. Keep this. A film that was telecined (24 pictures a second
+    spread over 29.97) is not recognised. A video made of whole pictures that was recorded as if it were
+    interlaced (some camcorders and television files do this, "PsF") is deinterlaced too, for nothing:
+    choose **Do not deinterlace** for it.
+  * **Do not deinterlace**: the video is converted as it is; an interlaced one keeps thin horizontal
+    stripes on movement.
+  * **Always deinterlace**: for a file that the analysis calls progressive but whose pictures show those
+    stripes. On a truly progressive video, the picture loses a little vertical sharpness.
+  * **Native 1080i (experimental)**: the video is written as real 1080i, made of half-pictures (fields).
+    **Played in part on one player** (at 25 pictures a second, with the half-pictures of an interlaced video kept: the
+    disc started and the movie played, nothing else was checked), and **not tried on a player yet** at 29.97 or for
+    half-pictures made from a progressive video, so use it for a trial disc, not for a disc you depend on. It works only
+    on a **1080** disc at **25 or 29.97 frames per second** (a new project is a 1080 disc at 23.976:
+    change it with **Frame rate** in the **Compile disc** dialog, see
+    [Making the disc](09-making-the-disc.md#encoding)), and in one of two cases. An **interlaced** video
+    that is already 1920 × 1080, in the usual 4:2:0 colors, at the same rate as the disc (1080i at 25 on
+    a 25 disc, at 29.97 on a 29.97 disc) has its half-pictures kept instead of being deinterlaced. A
+    **progressive** video at twice the rate of the disc (50 pictures a second on a 25 disc, 59.94 or 60
+    on a 29.97 disc) has each of its pictures turned into one half-picture, so that all of its motion is
+    kept; without this choice, half of its pictures would be dropped. Otherwise BDStyler does as in
+    **Automatic** and the checks tell you why (so does a 720p disc, which has no half-pictures at all).
+    With **Copy without re-encoding**, an interlaced video that the copy accepts (above) is copied with its
+    half-pictures, which is what this choice asks for; a progressive video that would have to be woven
+    into half-pictures cannot be copied, and is converted.
+    The [advanced guide](../../advanced-guide/02-video-and-audio.md#real-1080i-native-fields-experimental)
+    has the details.
+
+  The picture shown above the chapters is deinterlaced, or not, as an encoding of the title would do it.
+  A video copied without re-encoding goes through no filter, so it is not deinterlaced and an interlaced
+  one keeps its half-pictures, whatever the picture above the chapters shows. With **Always deinterlace**,
+  BDStyler converts the video instead of copying it, and says so.
 
 ### Chapters
 
@@ -221,8 +273,76 @@ them all:
   stereo.
 * The arrows move a track up or down: the first track is the one the player plays by default, and the
   numbers are those that the buttons "Choose audio track 2" use.
+* **Sound of the selected track**, under the table: what the disc does with the sound of the track you
+  selected (see below).
 
 A video without sound gets a silent track: every Blu-ray title must have one.
+
+#### The sound of a track: converted, or the original
+
+By default BDStyler does what it has always done: a Dolby Digital (AC-3) track that follows the rules is
+copied as it is, and every other sound (DTS, TrueHD, FLAC, AAC…) is **converted to AC-3**, in 5.1 from
+six channels and in stereo below. The setting **AC-3 bit rate** of the
+[Compile disc dialog](09-making-the-disc.md#encoding) sets how much room that conversion
+takes. Nothing changes on a disc you already made.
+
+The list **Sound of the selected track** has two entries:
+
+* **Converted to AC-3 if needed** (the default): what is described above.
+* **Original sound (experimental)**: BDStyler keeps the sound as the file has it, when the Blu-ray format
+  allows it:
+  * a **DTS** track (DTS, DTS-ES, DTS-HD High Resolution, DTS-HD Master Audio) is **copied** as it is;
+  * a **lossless** track (TrueHD, FLAC, ALAC, PCM) is written as **LPCM**, the uncompressed sound of
+    Blu-ray, with the channels, the sampling rate and the depth (16 or 24 bits) of the file;
+  * a Dolby Digital track stays copied, as it is by default.
+
+  A sound that the Blu-ray format cannot carry as it is (mono, 44.1 kHz, E-AC-3, AAC, a 7.1 LPCM track at
+  24 bits, a DTS Express or DTS 96/24 track…) is converted to AC-3 anyway. The reason is written in orange
+  under the list, and in the tip of the track's **On disc** cell.
+
+**This choice is experimental.** Nobody has played a disc made with it on a Blu-ray player, and DTS-HD
+Master Audio could not even be tried where BDStyler is built. Make a **rewritable disc** or a folder first,
+and play it on your own player before you burn a disc you want to keep. Three things to know:
+
+* **These tracks take a lot of room.** A DTS track takes 1.5 Mbit/s, a 5.1 LPCM track at 24 bits and 48 kHz
+  about 7 Mbit/s, and a DTS-HD Master Audio track up to 24.5 Mbit/s. What a sound takes, the picture does not
+  have: the movie is encoded at a lower rate, and BDStyler warns you when the picture falls under the floor
+  for a good result. The room of a DTS-HD Master Audio track is estimated from above, so the size gauge
+  can say **does not fit** for a disc that would.
+* **A copied sound is not completed with silence.** An encoded sound is cut or completed to the length of
+  the movie; a copy is not touched. If the sound is shorter than the picture, it stops before the end.
+* The **On disc** column says it in a few words, because the pane is narrow: *1 · DTS-HD MA* for a DTS
+  copy, *3 · LPCM 5.1* for a lossless sound written as LPCM. What the cell leaves out (the arrangement of a
+  DTS track, the depth and the rate of an LPCM track) is in its **tip**: point at the cell.
+
+The choice is made track by track, and it is one step of the undo list (**Edit** menu). It is remembered
+in the project, and **Analyze again** keeps it as long as the tracks of the title are still in the file.
+
+#### The volume of the disc
+
+Since 1.3.0, the [Compile disc dialog](09-making-the-disc.md#encoding) has a box, **Normalize the volume
+(EBU R128, -23 LUFS)**, off by default. Ticked, every sound that BDStyler **encodes** (the converted
+tracks of your movies and the music of the menus) is brought to the same level, -23 LUFS, the level that
+EBU R128 recommends for a program. **LUFS** is a unit of loudness: how loud a sound seems, which a peak
+meter does not say. What the box does to the table of tracks:
+
+* A track that is **converted** to AC-3 is normalized like the music of the menus: nothing changes for it
+  in the table.
+* A Dolby Digital (AC-3) track that follows the rules would be **copied** as it is, and a copy cannot be
+  adjusted: with the box ticked it is **encoded again**, and its **On disc** cell says the sound it becomes
+  ("AC-3 5.1") where it said "copied". The tip of the cell says why, and the checks name the track, the rate
+  it is encoded at and the small loss of quality.
+* A sound that is **kept as it is** (the original sound of a track, experimental: a DTS track, or a lossless
+  one written as LPCM; a Dolby Digital track you chose to keep) is **never touched**: it stays at the level
+  of its file, so the disc is not uniform for it. The tip of its cell and the checks say so.
+
+What BDStyler can only know once it has measured a sound (too quiet or with peaks too sharp to reach the
+level, or silent and impossible to measure) is told **during the compilation**, among the warnings in its
+log, not in the checks before it; a sound that cannot be measured gets no gain, and an AC-3 track that the box
+encodes again stays encoded again.
+
+The level was verified by software measurement, within about 1 LU, and has **not been tried on a player
+yet**. [Details](../../advanced-guide/02-video-and-audio.md#loudness-normalisation).
 
 ### Subtitles
 
@@ -246,15 +366,39 @@ subtitles made for another picture size. The table marks them **Not burned**.
 
 ## Good to know
 
-* **Picture size**: every title is in full HD, 1920 × 1080. A smaller video is enlarged, a larger one
-  (4K) reduced, and a video that is not in the 16:9 shape gets black bars, without being distorted.
-* **Frame rate**: a BDStyler disc plays at 23.976 frames per second, the rate of cinema. Videos filmed
-  at 25, 30, 50 or 60 frames per second (most phones and cameras) are converted: frames are repeated or
-  left out, which can make some movements slightly jerky. The checks of the **Compile disc** dialog say
-  so for each title. The [advanced guide](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc)
-  explains how to make a disc at 25 or 29.97 frames per second.
-* **Interlaced videos** (old camcorders, TV recordings) are converted without removing the interlacing:
-  thin horizontal stripes may show on movement. Deinterlace them first in a video editor.
+* **Picture size**: every title is in full HD, 1920 × 1080, unless you choose a **720p** disc with
+  **Video format** in the **Compile disc** dialog (1280 × 720, see below). A smaller video is enlarged,
+  a larger one (4K) reduced, and a video that is not in the 16:9 shape gets black bars, without being
+  distorted.
+* **Frame rate**: a BDStyler disc has one frame rate for all its titles, 23.976 frames per second (the
+  rate of cinema) unless you choose 25 or 29.97 with **Frame rate** in the **Compile disc** dialog
+  ([Making the disc](09-making-the-disc.md#encoding)), which also suggests the rate that suits your
+  videos. On a **720p** disc the rates are 23.976, 50 and 59.94 instead (see below). Videos filmed at
+  another rate (most phones and cameras shoot at 25, 30, 50 or 60 frames per second) are converted:
+  frames are repeated or left out, which can make some movements slightly jerky. The speed does not
+  change, and the sound, the chapters and the subtitles stay in place. The checks of the dialog say so
+  for each title, with what is lost (for instance "pictures dropped at a rate of 1 a second (one in 24)"
+  for a 25 frames per second video on a 23.976 disc), and so does the report of the title (**Frame
+  rate: …**, right under the line of the video). A video at exactly twice the rate of the disc (50 on a
+  25 disc, 60 on a 29.97 disc) simply loses every other frame, evenly (if its analysis was made by a
+  release before 1.3.0, the checks say instead that the choice is left to the converter and can be
+  uneven, and ask you to use **Titles › Analyze again**). The
+  [advanced guide](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) has the details.
+* **720p discs (experimental)**: **Video format** in the **Compile disc** dialog
+  ([Making the disc](09-making-the-disc.md#encoding)) can make the disc 1280 × 720, progressive, at
+  23.976, 50 or 59.94 pictures per second. **One player has played such a disc in part, at 50 pictures a second only** (the disc started and
+  the movie played with its subtitles, nothing else was checked); 23.976 and 59.94 are **not tried on a player yet**: keep 1080 for
+  a disc you depend on. Your videos are scaled to 1280 × 720, and a video at 25 or 29.97 goes at 50 or
+  59.94 with each picture shown twice, so that nothing is dropped. There is no native 1080i on such a
+  disc, and a video can be copied without re-encoding only if it is already 1280 × 720, progressive, at the
+  rate of the disc ([Copy without re-encoding](#play), experimental too). Choosing the format also converts
+  the **menus** (see [Menus](06-menus.md)). The
+  [advanced guide](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental) has the details.
+* **Interlaced videos** (old camcorders, TV recordings) are deinterlaced while they are converted, when
+  the analysis recognizes them; the **Deinterlacing** choice of the title ([above](#play)) can turn this
+  off or force it. A project made before BDStyler 1.3.0 that holds such a video comes out
+  differently now (without the combs): choose **Do not deinterlace** to get the old picture back. The
+  [advanced guide](../../advanced-guide/02-video-and-audio.md#interlaced-videos) gives the details.
 * **Quality**: the conversion keeps the quality of the video as well as possible; it cannot add any.
 
 Next: [Menus](06-menus.md).

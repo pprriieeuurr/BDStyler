@@ -169,6 +169,7 @@ def test_a_button_whose_border_is_wider_than_it(
     style = ButtonStyle(normal=thick, selected=thick, activated=thick, corner_radius=radius)
     button = Button(label="", rect=Rect(300, 300, 240, 60), style=style)
     _background, *states = draw(project_with(button), tmp_path, fonts)
+    assert len(states) == 3
     for state in states:
         assert difference(state, 1) < 0.1
         assert difference(state, 128) == 0  # round corners under so wide a pen: see above

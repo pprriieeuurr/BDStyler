@@ -140,6 +140,12 @@ private fun TitleDetails(editor: EditorContext, title: TitleState) {
         title.encoding,
         { set("encoding", it) },
     )
+    ChoiceField(
+        stringResource(R.string.title_deinterlace),
+        editor.choices.list("deinterlaces"),
+        title.deinterlace,
+        { set("deinterlace", it) },
+    )
     EndAction(editor, title)
     Chapters(editor, title)
     Audio(editor, title)
@@ -299,6 +305,22 @@ private fun Audio(editor: EditorContext, title: TitleState) {
                 )
                 LanguageField(editor, track.language) {
                     model.edit("set_audio", "title_id" to title.id, "stream_index" to track.streamIndex, "language" to it)
+                }
+                ChoiceField(
+                    stringResource(R.string.track_sound),
+                    editor.choices.list("audio_modes"),
+                    track.mode,
+                    { model.edit("set_audio", "title_id" to title.id, "stream_index" to track.streamIndex, "audio_mode" to it) },
+                    enabled = track.enabled,
+                )
+                if (track.becomes.isNotEmpty()) {
+                    Text(stringResource(R.string.track_sound_on_disc, track.becomes), style = MaterialTheme.typography.bodySmall)
+                }
+                if (track.why.isNotEmpty()) {
+                    Text(track.why, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+                if (track.mode == "keep") {
+                    Text(stringResource(R.string.track_sound_experimental), style = MaterialTheme.typography.bodySmall)
                 }
             }
             SymbolButton("↑", stringResource(R.string.editor_move_up), enabled = position > 0) {

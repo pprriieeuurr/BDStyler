@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from bdstyler import i18n
 from bdstyler.core import media_import
 from bdstyler.core.media_import import (
     Analysis,
@@ -25,12 +26,16 @@ from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
+    FPS_29_97,
     AudioStreamInfo,
     Chapter,
+    Deinterlace,
     EncodingMode,
+    FieldOrder,
     FrameRate,
     MediaInfo,
     MenuMusic,
+    ScanType,
     SourceChapter,
     SubtitleStreamInfo,
     SubtitleTrack,
@@ -275,12 +280,14 @@ class TestPresentation:
             (
                 EncodingMode.REMUX,
                 None,
-                "conforme — copiée sans ré-encodage si son examen le permet (expérimental)",
+                "conforme — copiée sans ré-encodage (1920×1080 progressif à 23.976 i/s) "
+                "si son examen le permet (expérimental)",
             ),
             (
                 EncodingMode.REMUX,
                 FPS_23_976,
-                "conforme — copiée sans ré-encodage si son examen le permet (expérimental)",
+                "conforme — copiée sans ré-encodage (1920×1080 progressif à 23.976 i/s) "
+                "si son examen le permet (expérimental)",
             ),
             (
                 EncodingMode.REMUX,
@@ -337,6 +344,468 @@ class TestPresentation:
         slot = Title(name="Épisode 1")
         assert title_status(slot) == ("○", "vidéo à choisir")
         assert describe_title(slot)[0].startswith("Emplacement libre : choisissez sa vidéo")
+
+
+def at_rate(rate: FrameRate | None, **video: object) -> MediaInfo:
+    """The compliant movie of :func:`media` at ``rate`` (``video``: other changes of its video)."""
+    info = media(audio=[media().audio[0]])
+    assert info.video is not None
+    info.video.frame_rate = rate
+    info.video.average_frame_rate = rate  # its pictures come at that rate
+    for name, value in video.items():
+        setattr(info.video, name, value)
+    return info
+
+
+def cadence_line(lines: list[str]) -> str | None:
+    """The line of a report about the rate of the video, if it has one."""
+    found = [line for line in lines if line.startswith("Cadence :")]
+    assert len(found) <= 1
+    return found[0] if found else None
+
+
+FROM_25 = (
+    "Cadence : 25 i/s convertis en 23.976 i/s pour le disque — images supprimées au rythme de "
+    "1 par seconde (une sur 24), léger à-coup à chaque fois."
+)
+
+
+class TestTheRateOfTheVideo:
+    """The report says what becomes of a video that is not at the rate of the disc, with the
+    numbers of the plan's warning.
+    """
+
+    @pytest.mark.parametrize(
+        ("source", "disc", "expected"),
+        [
+            (FPS_25, FPS_23_976, FROM_25),
+            (
+                FPS_23_976,
+                FPS_25,
+                "Cadence : 23.976 i/s convertis en 25 i/s pour le disque — images dupliquées au "
+                "rythme de 1 par seconde (une sur 23), léger à-coup à chaque fois.",
+            ),
+            (
+                FrameRate(50),
+                FPS_25,
+                "Cadence : 50 i/s convertis en 25 i/s pour le disque — une image sur deux "
+                "supprimée à intervalles réguliers, la moitié des positions du mouvement est "
+                "perdue. Le choix « 1080i natif (expérimental) » du titre garde tout le "
+                "mouvement.",
+            ),
+            (
+                FrameRate(48000, 1001),
+                FPS_23_976,
+                "Cadence : 47.952 i/s convertis en 23.976 i/s pour le disque — une image sur "
+                "deux supprimée à intervalles réguliers, la moitié des positions du mouvement "
+                "est perdue.",  # no fields on a disc at 23.976: the choice is not pointed to
+            ),
+            (
+                FrameRate(60),
+                FPS_25,
+                "Cadence : 60.000 i/s convertis en 25 i/s pour le disque — images supprimées au "
+                "rythme de 35 par seconde, en avançant tantôt de 2 tantôt de 3 images de la "
+                "source ; mouvement par pas inégaux, saccade visible.",
+            ),
+            (
+                FrameRate(24),
+                FPS_23_976,
+                "Cadence : 24 i/s convertis en 23.976 i/s pour le disque — une image supprimée "
+                "toutes les 42 s environ, imperceptible.",
+            ),
+        ],
+    )
+    def test_what_is_done_is_said_with_the_numbers(
+        self, source: FrameRate, disc: FrameRate, expected: str
+    ) -> None:
+        assert cadence_line(report_of(at_rate(source), disc)) == expected
+
+    def test_a_title_analysed_before_the_average_was_kept_is_told_to_be_analysed_again(
+        self,
+    ) -> None:
+        # twice the rate of the disc: the plan chooses nothing without the average rate (the
+        # filter alone does, with possibly uneven steps), so the line promises no regular intervals
+        info = at_rate(FrameRate(60), average_frame_rate=None)
+        line = cadence_line(report_of(info, FPS_29_97))
+        assert line is not None
+        assert line.startswith(
+            "Cadence : 60.000 i/s convertis en 29.97 i/s pour le disque — une image de la "
+            "source sur 2 environ est gardée"
+        )
+        assert line.endswith(
+            "analysez de nouveau le fichier pour un choix à intervalles réguliers."
+        )
+        assert "1080i natif" not in line  # the choice refuses a title without the average
+        steady = cadence_line(report_of(at_rate(FrameRate(60)), FPS_29_97))
+        assert (
+            steady is not None and "une image sur deux supprimée à intervalles réguliers" in steady
+        )
+
+    def test_the_line_comes_after_the_video_and_before_the_fields(self) -> None:
+        info = interlaced_media()  # 25 i/s interlaced, on a disc at 23.976
+        lines = report_of(info, FPS_23_976)
+        video = next(i for i, line in enumerate(lines) if line.startswith("Vidéo :"))
+        assert lines[video + 1] == FROM_25
+        assert lines[video + 2] == DEINTERLACED
+
+    @pytest.mark.parametrize("mode", list(EncodingMode))
+    @pytest.mark.parametrize("compliant", [True, False], ids=["compliant", "to convert"])
+    def test_it_is_said_whatever_the_verdict_and_the_way_the_video_is_encoded(
+        self, mode: EncodingMode, compliant: bool
+    ) -> None:
+        info = at_rate(FPS_25) if compliant else at_rate(FPS_25, codec="hevc")
+        # a copy is refused for the rate, so the video is encoded and converted in every case
+        assert cadence_line(report_of(info, FPS_23_976, encoding=mode)) == FROM_25
+
+    def test_a_video_at_the_rate_of_the_disc_is_not_said_converted(self) -> None:
+        assert cadence_line(report_of(at_rate(FPS_25), FPS_25)) is None
+        assert cadence_line(report_of(at_rate(FPS_23_976), FPS_23_976)) is None
+
+    def test_a_rate_that_the_file_does_not_tell_is_not_said(self) -> None:
+        assert cadence_line(report_of(at_rate(None), FPS_25)) is None
+
+    def test_a_disc_that_is_left_out_says_nothing(self) -> None:
+        assert cadence_line(report_of(at_rate(FPS_25), None)) is None
+
+    def test_a_title_that_is_not_analysed_or_without_a_video_or_a_slot_says_nothing(self) -> None:
+        assert cadence_line(describe_title(new_title(FILM), FPS_23_976)) is None
+        assert cadence_line(report_of(media(video=None), FPS_23_976)) is None
+        assert cadence_line(describe_title(Title(name="Épisode 1"), FPS_23_976)) is None
+
+    def test_a_video_that_is_copied_as_it_is_is_not_converted(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # a copy is refused for a rate that is not the disc's, so this does not arise today; if a
+        # later release lets one through, the report does not say that the copy is converted
+        monkeypatch.setattr(
+            "bdstyler.bdmv.plan.check_copy", lambda video, disc_rate=None, video_format=None: ()
+        )
+        lines = report_of(interlaced_media(), FPS_23_976, encoding=EncodingMode.REMUX)
+        assert "copiée sans ré-encodage" in "\n".join(lines)
+        assert cadence_line(lines) is None
+
+    def test_a_copy_that_the_rate_refuses_is_encoded_and_converted(self) -> None:
+        lines = report_of(interlaced_media(), FPS_23_976, encoding=EncodingMode.REMUX)
+        assert "ré-encodée, copie impossible : " in "\n".join(lines)
+        assert "cadence de 25 i/s, celle du disque est de 23.976 i/s" in "\n".join(lines)
+        assert cadence_line(lines) == FROM_25
+
+    @pytest.mark.usefixtures("language")
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    def test_the_line_is_translated(self, name: str) -> None:
+        def line() -> str:
+            # file, container, video, then the rate
+            return report_of(at_rate(FPS_25, scan_type=ScanType.INTERLACED), FPS_23_976)[3]
+
+        assert i18n.install("fr") == "fr"
+        french = line()
+        assert french == FROM_25
+        assert i18n.install(name) == name
+        translated = line()
+        assert translated != french and "{" not in translated and "i/s" not in translated
+        assert "25" in translated and "23.976" in translated and "24" in translated
+        assert not translated.startswith("Cadence")  # the name of the row too
+
+
+def interlaced_media(**video: object) -> MediaInfo:
+    """The compliant movie of :func:`media`, as a 25 i/s interlaced source (``video``: changes of
+    its video stream).
+    """
+    info = media(audio=[media().audio[0]])
+    assert info.video is not None
+    info.video.frame_rate, info.video.scan_type = FPS_25, ScanType.INTERLACED
+    for name, value in video.items():
+        setattr(info.video, name, value)
+    return info
+
+
+def report_of(info: MediaInfo, rate: FrameRate | None = None, **fields: object) -> list[str]:
+    title = new_title(FILM, Analysis(FILM, info=info))
+    for name, value in fields.items():
+        setattr(title, name, value)
+    return describe_title(title, rate)
+
+
+def fields_line(lines: list[str]) -> str | None:
+    """The line of a report about the fields of the video, if it has one."""
+    found = [line for line in lines if line.startswith("Désentrelacement")]
+    assert len(found) <= 1
+    return found[0] if found else None
+
+
+DEINTERLACED = "Désentrelacement : désentrelacée à l'encodage (bwdif)"
+LEFT_INTERLACED = (
+    "Désentrelacement : aucun, la source entrelacée est encodée telle quelle "
+    "(effet de peigne possible)"
+)
+FORCED = (
+    "Désentrelacement : forcé, bien que la source ne soit pas annoncée entrelacée "
+    "(légère perte de netteté verticale)"
+)
+COPIED_INTERLACED = (
+    "Désentrelacement : aucun : les trames de la source entrelacée sont copiées telles quelles "
+    "(expérimental)"
+)
+
+
+class TestTheFieldsOfTheVideo:
+    """The report says what the encoding does about an interlaced video, as the plan decides it."""
+
+    @pytest.mark.parametrize(
+        ("mode", "interlaced", "line"),
+        [
+            (Deinterlace.AUTO, True, DEINTERLACED),
+            (Deinterlace.ON, True, DEINTERLACED),
+            (Deinterlace.OFF, True, LEFT_INTERLACED),
+            (Deinterlace.ON, False, FORCED),
+            (Deinterlace.AUTO, False, None),
+            (Deinterlace.OFF, False, None),
+        ],
+    )
+    def test_the_choice_and_the_analysis_decide_what_is_said(
+        self, mode: Deinterlace, interlaced: bool, line: str | None
+    ) -> None:
+        info = interlaced_media() if interlaced else media(audio=[media().audio[0]])
+        assert fields_line(report_of(info, FPS_25, deinterlace=mode)) == line
+
+    def test_the_line_comes_right_after_the_video(self) -> None:
+        lines = report_of(interlaced_media(), FPS_25)
+        video = next(i for i, line in enumerate(lines) if line.startswith("Vidéo :"))
+        assert lines[video + 1] == DEINTERLACED
+        assert "25i — conforme" in lines[video]
+
+    @pytest.mark.parametrize("mode", list(EncodingMode))
+    @pytest.mark.parametrize("compliant", [True, False], ids=["compliant", "to convert"])
+    def test_it_is_said_whatever_the_verdict_and_the_way_the_video_is_encoded(
+        self, mode: EncodingMode, compliant: bool
+    ) -> None:
+        info = interlaced_media() if compliant else interlaced_media(codec="hevc")
+        lines = report_of(info, FPS_25, encoding=mode)
+        # a compliant video that is copied keeps its fields; any other is deinterlaced
+        copied = compliant and mode is EncodingMode.REMUX
+        assert fields_line(lines) == (COPIED_INTERLACED if copied else DEINTERLACED)
+        assert ("à convertir" in lines[2]) is (not compliant)
+
+    def test_a_1080i_video_is_copied_with_its_format_and_its_fields_said(self) -> None:
+        lines = report_of(interlaced_media(), FPS_25, encoding=EncodingMode.REMUX)
+        assert lines[2].endswith(
+            "25i — conforme — copiée sans ré-encodage (1920×1080 entrelacé à 25 i/s) "
+            "si son examen le permet (expérimental)"
+        )
+        assert fields_line(lines) == COPIED_INTERLACED
+        assert not any("copie impossible" in line or "bwdif" in line for line in lines)
+
+    def test_a_copy_that_the_rate_refuses_is_deinterlaced_with_the_refusal_said(self) -> None:
+        lines = report_of(interlaced_media(), FPS_23_976, encoding=EncodingMode.REMUX)
+        assert "ré-encodée, copie impossible : cadence de 25 i/s" in "\n".join(lines)
+        assert fields_line(lines) == DEINTERLACED
+
+    def test_asking_for_deinterlacing_refuses_the_copy_of_a_1080i_video(self) -> None:
+        lines = report_of(
+            interlaced_media(),
+            FPS_25,
+            encoding=EncodingMode.REMUX,
+            deinterlace=Deinterlace.ON,
+        )
+        assert "ré-encodée, copie impossible : désentrelacement demandé" in "\n".join(lines)
+        assert fields_line(lines) == DEINTERLACED
+
+    def test_a_1080i_video_with_deinterlacing_off_is_copied_too(self) -> None:
+        lines = report_of(
+            interlaced_media(),
+            FPS_25,
+            encoding=EncodingMode.REMUX,
+            deinterlace=Deinterlace.OFF,
+        )
+        assert fields_line(lines) == COPIED_INTERLACED
+
+    def test_a_progressive_video_is_still_reported_as_before(self) -> None:
+        for mode in EncodingMode:
+            lines = report_of(media(audio=[media().audio[0]]), FPS_23_976, encoding=mode)
+            assert fields_line(lines) is None
+            assert not any("entrel" in line for line in lines)
+
+    @pytest.mark.parametrize("mode", list(Deinterlace))
+    def test_a_title_that_is_not_analysed_or_without_a_video_has_no_line(
+        self, mode: Deinterlace
+    ) -> None:
+        unanalysed = new_title(FILM)
+        unanalysed.deinterlace = mode
+        assert fields_line(describe_title(unanalysed)) is None
+        assert fields_line(report_of(media(video=None), None, deinterlace=mode)) is None
+
+    @pytest.mark.parametrize("rate", [None, FPS_23_976])
+    def test_asking_for_deinterlacing_makes_the_copy_impossible_as_the_plan_does(
+        self, rate: FrameRate | None
+    ) -> None:
+        title = new_title(FILM, Analysis(FILM, info=media(audio=[media().audio[0]])))
+        title.encoding = EncodingMode.REMUX
+        title.deinterlace = Deinterlace.ON
+        lines = describe_title(title, rate)
+        assert "ré-encodée, copie impossible : désentrelacement demandé" in "\n".join(lines)
+        assert "copiée sans" not in "\n".join(lines)
+        assert fields_line(lines) == FORCED
+
+    def test_the_copy_of_a_progressive_video_is_still_possible_without_that_choice(self) -> None:
+        for mode in (Deinterlace.AUTO, Deinterlace.OFF):
+            lines = report_of(
+                media(audio=[media().audio[0]]),
+                FPS_23_976,
+                encoding=EncodingMode.REMUX,
+                deinterlace=mode,
+            )
+            assert "copiée sans ré-encodage (1920×1080 progressif à 23.976 i/s) " in "\n".join(
+                lines
+            )
+
+    @pytest.mark.usefixtures("language")
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    def test_the_lines_are_translated(self, name: str) -> None:
+        def three_lines() -> list[str]:
+            reports = [
+                report_of(interlaced_media(), FPS_25),
+                report_of(interlaced_media(), FPS_25, deinterlace=Deinterlace.OFF),
+                # the rate of the source is the disc's: no line about the rate between
+                report_of(media(audio=[media().audio[0]]), FPS_23_976, deinterlace=Deinterlace.ON),
+            ]
+            return [lines[3] for lines in reports]  # file, container, video, then the fields
+
+        assert i18n.install("fr") == "fr"
+        french = three_lines()
+        assert french == [DEINTERLACED, LEFT_INTERLACED, FORCED]
+        assert i18n.install(name) == name
+        for line, original in zip(three_lines(), french, strict=True):
+            assert line != original and "{" not in line
+            assert line.split(":")[0] != original.split(":")[0]  # the name of the row too
+
+
+NATIVE_TFF = (
+    "Désentrelacement : 1080i natif, les trames sont gardées "
+    "(la trame du haut en premier ; expérimental)"
+)
+NATIVE_BFF = NATIVE_TFF.replace("du haut", "du bas")
+
+
+def native_media(**video: object) -> MediaInfo:
+    """A 1920x1080 25 i/s interlaced 4:2:0 source whose fields come top first (what the plan can
+    keep as fields on a disc at 25 or 29.97 i/s)."""
+    return interlaced_media(**{"field_order": FieldOrder.TFF, **video})
+
+
+class TestTheFieldsKeptAsTheyAre:
+    """The report of a title that asks for its fields (EXPERIMENTAL): kept when the plan keeps
+    them, else what the plan does instead and why not.
+    """
+
+    def test_a_source_that_can_be_kept_is_said_to_be_kept(self) -> None:
+        lines = report_of(native_media(), FPS_25, deinterlace=Deinterlace.FIELDS)
+        assert fields_line(lines) == NATIVE_TFF
+
+    def test_the_order_of_the_fields_is_the_one_of_the_analysis(self) -> None:
+        info = native_media(field_order=FieldOrder.BFF)
+        assert fields_line(report_of(info, FPS_25, deinterlace=Deinterlace.FIELDS)) == NATIVE_BFF
+
+    def test_the_other_disc_rate_of_1080i_keeps_them_too(self) -> None:
+        info = native_media(frame_rate=FPS_29_97)
+        lines = report_of(info, FPS_29_97, deinterlace=Deinterlace.FIELDS)
+        assert fields_line(lines) == NATIVE_TFF
+
+    @pytest.mark.parametrize("mode", [Deinterlace.AUTO, Deinterlace.ON, Deinterlace.OFF])
+    def test_only_the_choice_of_the_fields_keeps_them(self, mode: Deinterlace) -> None:
+        assert "natif" not in (fields_line(report_of(native_media(), FPS_25, deinterlace=mode)))
+
+    def test_the_fields_are_kept_whatever_the_verdict_and_the_way_the_video_is_encoded(
+        self,
+    ) -> None:
+        for mode in EncodingMode:
+            for info, compliant in ((native_media(), True), (native_media(codec="hevc"), False)):
+                lines = report_of(info, FPS_25, encoding=mode, deinterlace=Deinterlace.FIELDS)
+                # a copy keeps the fields as they are, said as a copy; an encoding says its own
+                copied = compliant and mode is EncodingMode.REMUX
+                assert fields_line(lines) == (COPIED_INTERLACED if copied else NATIVE_TFF)
+                assert ("copiée sans" in "\n".join(lines)) is copied
+
+    def test_a_copy_asked_with_the_fields_of_an_interlaced_video_is_possible_as_the_plan_does(
+        self,
+    ) -> None:
+        lines = report_of(
+            native_media(), FPS_25, encoding=EncodingMode.REMUX, deinterlace=Deinterlace.FIELDS
+        )
+        text = "\n".join(lines)
+        assert "copiée sans ré-encodage (1920×1080 entrelacé à 25 i/s)" in text
+        assert "copie impossible" not in text and "1080i natif" not in text
+
+    def test_a_copy_asked_with_the_fields_of_a_progressive_video_says_it_is_impossible(
+        self,
+    ) -> None:
+        # nothing interlaced to keep: only an encoding can build the fields of this video
+        lines = report_of(
+            media(audio=[media().audio[0]]),
+            FPS_23_976,
+            encoding=EncodingMode.REMUX,
+            deinterlace=Deinterlace.FIELDS,
+        )
+        text = "\n".join(lines)
+        assert "ré-encodée, copie impossible : 1080i natif demandé" in text
+        assert "copiée sans" not in text
+
+    @pytest.mark.parametrize(
+        ("rate", "video", "reason"),
+        [
+            (FPS_23_976, {}, "disque à 23.976 i/s, il faut 25 ou 29.97 i/s"),
+            (FPS_29_97, {}, "source à 25 i/s, le disque est à 29.97 i/s"),
+            (FPS_25, {"width": 1440}, "image de 1440×1080, il faut 1920×1080"),
+            (FPS_25, {"pixel_format": "yuv422p"}, "couleurs en yuv422p, il faut du 4:2:0"),
+            (FPS_25, {"field_order": None}, "ordre des trames inconnu (analysez de nouveau"),
+        ],
+    )
+    def test_what_prevents_them_is_said_after_what_is_done_instead(
+        self, rate: FrameRate, video: dict[str, object], reason: str
+    ) -> None:
+        lines = report_of(native_media(**video), rate, deinterlace=Deinterlace.FIELDS)
+        # treated as in the automatic mode: the source is announced interlaced, so deinterlaced
+        assert fields_line(lines) is not None
+        assert fields_line(lines).startswith(f"{DEINTERLACED} ; 1080i natif impossible (")  # type: ignore[union-attr]
+        assert reason in fields_line(lines)  # type: ignore[operator]
+
+    def test_a_progressive_source_is_left_as_it_is_and_the_reason_is_the_only_thing_said(
+        self,
+    ) -> None:
+        info = media(audio=[media().audio[0]])
+        line = fields_line(report_of(info, FPS_23_976, deinterlace=Deinterlace.FIELDS))
+        assert line is not None and line.startswith("Désentrelacement : 1080i natif impossible (")
+        # the disc has no fields at all: that is the reason, and nothing is deinterlaced
+        assert "disque à 23.976 i/s, il faut 25 ou 29.97 i/s" in line and "bwdif" not in line
+        line = fields_line(report_of(at_rate(FPS_25), FPS_25, deinterlace=Deinterlace.FIELDS))
+        assert line is not None and "demande une source progressive à 50 i/s ou entrelacée" in line
+        assert "bwdif" not in line
+
+    def test_a_disc_that_is_left_out_leaves_out_the_conditions_that_only_it_decides(self) -> None:
+        lines = report_of(native_media(), None, deinterlace=Deinterlace.FIELDS)
+        assert fields_line(lines) == NATIVE_TFF
+
+    def test_a_title_that_is_not_analysed_says_nothing(self) -> None:
+        title = new_title(FILM)
+        title.deinterlace = Deinterlace.FIELDS
+        assert fields_line(describe_title(title, FPS_25)) is None
+
+    @pytest.mark.usefixtures("language")
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    def test_the_lines_are_translated(self, name: str) -> None:
+        def lines() -> list[str]:
+            kept = report_of(native_media(), FPS_25, deinterlace=Deinterlace.FIELDS)
+            refused = report_of(native_media(), FPS_23_976, deinterlace=Deinterlace.FIELDS)
+            # file, container, video, then the fields (after the rate, for a disc at 23.976)
+            return [kept[3], refused[4]]
+
+        assert i18n.install("fr") == "fr"
+        french = lines()
+        assert french[0] == NATIVE_TFF and "1080i natif impossible" in french[1]
+        assert i18n.install(name) == name
+        for line, original in zip(lines(), french, strict=True):
+            assert line != original and "{" not in line
+            assert line.split(":")[0] != original.split(":")[0]  # the name of the row too
+            assert "1080i" in line  # the figure survives the translation
 
 
 class TestMenuMusic:

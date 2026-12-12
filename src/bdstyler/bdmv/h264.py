@@ -148,6 +148,8 @@ class Sps:
     pic_struct_present: bool = False
     max_num_reorder_frames: int | None = None
     max_dec_frame_buffering: int | None = None
+    #: The three colour planes of a 4:4:4 picture are coded apart (each slice says which one).
+    separate_colour_plane: bool = False
 
     @property
     def profile(self) -> str:
@@ -178,6 +180,9 @@ class SliceStart:
     first_mb: int  # 0: the slice starts a picture
     slice_type: SliceType
     pps_id: int
+    #: The slice is a field of its picture, not a whole frame (``field_pic_flag``); ``None``: it is
+    #: not known, because no SPS was given or the header ends before the flag.
+    field_pic: bool | None = None
 
 
 def profile_name(profile_idc: int) -> str:
@@ -275,12 +280,18 @@ def parse_sps(nal: bytes | bytearray) -> Sps:
         pic_struct_present=vui.pic_struct_present,
         max_num_reorder_frames=vui.max_num_reorder_frames,
         max_dec_frame_buffering=vui.max_dec_frame_buffering,
+        separate_colour_plane=separate_planes,
     )
 
 
-def parse_slice_start(nal: bytes | bytearray) -> SliceStart:
+def parse_slice_start(nal: bytes | bytearray, sps: Sps | None = None) -> SliceStart:
     """The first fields of the header of the slice NAL unit ``nal`` (type 1 or 5, its header
     byte included): enough to tell where a picture starts and which kind of picture it is.
+
+    With the SPS the slice refers to, the header is read two fields further (§ 7.3.3) to say
+    whether the slice is a field of its picture: ``frame_num``, then ``field_pic_flag``, which a
+    stream coded in frames only (``frame_mbs_only``) does not carry. A header that ends before
+    them leaves ``field_pic`` at ``None``.
     """
     if not nal or nal[0] & 0x1F not in (NalType.SLICE, NalType.IDR):
         raise H264Error(tr("ce n'est pas une tranche d'image"))
@@ -288,7 +299,8 @@ def parse_slice_start(nal: bytes | bytearray) -> SliceStart:
     first_mb = bits.ue()
     slice_type = _at_most(bits.ue(), 9, "slice_type")
     pps_id = _at_most(bits.ue(), 255, "pic_parameter_set_id")
-    return SliceStart(first_mb, SliceType(slice_type % 5), pps_id)
+    field_pic = None if sps is None else _field_pic(bits, sps)
+    return SliceStart(first_mb, SliceType(slice_type % 5), pps_id, field_pic)
 
 
 # --------------------------------------------------------------------------- #
@@ -328,6 +340,21 @@ class _Bits:
         """``se(v)``: a signed Exp-Golomb code (§ 9.1.1)."""
         code = self.ue()
         return (code + 1) // 2 if code % 2 else -(code // 2)
+
+
+def _field_pic(bits: _Bits, sps: Sps) -> bool | None:
+    """``field_pic_flag`` of a slice header whose first three fields are read; ``None`` if the
+    header is too short to hold it.
+    """
+    if sps.frame_mbs_only:  # only frames are coded: the flag is not there
+        return False
+    try:
+        if sps.separate_colour_plane:
+            bits.u(2)  # colour_plane_id
+        bits.u(sps.log2_max_frame_num)  # frame_num
+        return bits.flag()
+    except H264Error:
+        return None
 
 
 def _at_most(value: int, limit: int, name: str) -> int:

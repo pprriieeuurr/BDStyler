@@ -27,7 +27,9 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from bdstyler.diagnostics.audio_types import ExpectedSound, check_sounds
 from bdstyler.diagnostics.bdparse import Command, Instruction, immediate_operands, stream_setting
+from bdstyler.diagnostics.video_format import Video, check_video_format
 
 DIRECTIONS = ("up", "down", "left", "right")
 IG_PID = "0x1400"
@@ -84,7 +86,10 @@ class ExpectedTitle:
     """A movie: its chapters, audio and subtitle tracks, and where its end leads.
 
     ``end``: a destination as for :class:`ExpectedButton`, or ``"stop"``. ``default_subtitle``:
-    the subtitle track shown when the movie starts (``None``: subtitles off).
+    the subtitle track shown when the movie starts (``None``: subtitles off). ``audio`` is the
+    number of sound tracks; ``sounds`` says what each one is, as the PMT, the clip information
+    and the PlayList must declare it (:mod:`.audio_types`), for a movie that keeps a DTS track
+    or writes LPCM (EXPERIMENTAL) and for no other: empty, its sound is not judged further.
     """
 
     name: str
@@ -93,6 +98,7 @@ class ExpectedTitle:
     subtitles: int = 0
     default_subtitle: int | None = None
     end: str | None = None
+    sounds: tuple[ExpectedSound, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -101,6 +107,10 @@ class ExpectedDisc:
     menus: tuple[ExpectedMenu, ...]
     first_play: str | None  # destination of the disc insertion
     top_menu: str | None  # destination of the remote's "Menu" key
+    #: The video format code and the frame rate code that the index, the clips, the PlayLists and
+    #: the menus must declare (:mod:`.video_format`); ``None``: the format is not judged, as for a
+    #: 1920 x 1080 disc, and no check of it is made.
+    video: Video | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -299,6 +309,7 @@ class _Judge(_Files):
     def run(self) -> list[Check]:
         self.check_structure()
         self.check_index()
+        self.check_video()
         self.check_titles()
         for menu in self.expected.menus:
             self.check_menu(menu)
@@ -398,6 +409,11 @@ class _Judge(_Files):
             commands = self.commands_of(index[key].get("movie_object", -1))
             self.check_destination(label, destination, commands)
 
+    def check_video(self) -> None:
+        if self.expected.video is not None:
+            for ok, text in check_video_format(self.expected.video, self.disc):
+                self.check(ok, text)
+
     def playback(self, number: int) -> str | None:
         """Playback type of BD title ``number`` (from 1); ``None`` if the index has no such
         title, or one of a type it does not know, which has none.
@@ -440,6 +456,9 @@ class _Judge(_Files):
                 f"title {number}: {kinds.count('pg')} subtitle track(s) in the MPLS "
                 f"(expected {title.subtitles})",
             )
+            if title.sounds:
+                for ok, text in check_sounds(number, title.sounds, self.disc, playlist):
+                    self.check(ok, text)
 
     def check_start(self, number: int, title: ExpectedTitle) -> None:
         """The subtitles a movie starts with before any choice: its object, run up to its

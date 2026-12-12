@@ -23,9 +23,13 @@ burn was asked before the compilation. Where BDStyler burns nothing itself, the 
 to the burning tool of the system instead (:mod:`.burn`). A draft is not burned: it is not a
 compliant disc.
 
-The disc to burn on and the encoding of the movies are chosen here too: they belong to the
-project (``DiscSettings``), which the dialog changes through ``set_disc_field`` — in the main
-window, a command that can be undone — before checking everything again.
+The disc to burn on, the video format of the disc (720p is EXPERIMENTAL), its frame rate, the
+encoding of the movies, the bit rate of their AC-3 sound and whether every sound that is encoded
+is brought to one level (:mod:`bdstyler.gui.loudness_box`) are chosen here too: they belong to
+the project (``DiscSettings``), which
+the dialog changes through ``set_disc_field`` — in the main window, a command that can be undone,
+which for the video format also converts the menus and moves the rate — before checking
+everything again.
 """
 
 from __future__ import annotations
@@ -42,7 +46,6 @@ from PySide6.QtCore import QStandardPaths, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtGui import QBrush, QCloseEvent, QColor, QGuiApplication
 from PySide6.QtWidgets import (
     QCheckBox,
-    QComboBox,
     QDialog,
     QFileDialog,
     QFormLayout,
@@ -66,13 +69,14 @@ from bdstyler.burn import Backend, BurnReport
 from bdstyler.burn.system_tool import handed_over
 from bdstyler.core import pipeline
 from bdstyler.core.disc_choices import (
+    AC3_BIT_RATE,
     DISC_TYPE,
     SUBTITLE_COLOR,
     SUBTITLE_SIZE,
     VIDEO_QUALITY,
-    DiscSetting,
     DiscValue,
 )
+from bdstyler.core.media_import import suggest_disc_frame_rate
 from bdstyler.core.pipeline import (
     BdmvWriter,
     CompileJob,
@@ -96,12 +100,24 @@ from bdstyler.core.pipeline import (
     video_outlook,
 )
 from bdstyler.core.settings import SettingsStore
+from bdstyler.core.video_format import apply_video_format
 from bdstyler.i18n import format_decimal, tr, tr_noop, trn
-from bdstyler.models import DiscType, Project, SubtitleColor, SubtitleSize, VideoQuality
+from bdstyler.models import (
+    Ac3BitRate,
+    DiscType,
+    FrameRate,
+    Project,
+    SubtitleColor,
+    SubtitleSize,
+    VideoFormat,
+    VideoQuality,
+)
 
 from . import links
 from .burn import Burner
 from .burn_dialog import BurnDialog
+from .disc_combos import FormatChoice, RateChoice, option_combo
+from .loudness_box import LoudnessBox
 from .menu_raster import render_menu_assets
 from .qt_utils import picture_readable, plain_tooltip, tone
 from .subtitle_raster import render_screen
@@ -120,25 +136,13 @@ _STEPS = 1000
 _DRAFT_NOTE = tr_noop(  # translated when displayed
     "Mode brouillon : vidéo encodée en profil Baseline, NON conforme Blu-ray — à ne pas graver."
 )
-#: A choice of the dialog kept in the project's disc settings.
-DiscChoice = DiscValue
+#: A choice of the dialog kept in the project's disc settings: a value of a list, or that of a box.
+DiscChoice = DiscValue | bool
 #: Changes a field of the project's disc settings (``"disc_type"``, ``"video_quality"``,
-#: ``"subtitle_size"``, ``"subtitle_color"``): the main window makes it a command that can be
+#: ``"subtitle_size"``, ``"subtitle_color"``, ``"video_format"``, ``"frame_rate"``,
+#: ``"ac3_bit_rate"``, ``"normalize_loudness"``): the main window makes it a command that can be
 #: undone.
 SetDiscField = Callable[[str, DiscChoice], None]
-
-
-def _combo(setting: DiscSetting, current: DiscValue) -> QComboBox:
-    """The list of the options of ``setting``, with ``current`` chosen: each item has the name
-    of its option, its key as data and, if the option says what it does, that as its tooltip.
-    """
-    combo = QComboBox()
-    for option in setting.options:
-        combo.addItem(option.name, option.key)
-        if option.hint:
-            combo.setItemData(combo.count() - 1, option.tooltip, Qt.ItemDataRole.ToolTipRole)
-    combo.setCurrentIndex(combo.findData(setting.option(current).key))
-    return combo
 
 
 def default_output_base(project_path: Path | None) -> Path:
@@ -329,7 +333,7 @@ class CompileDialog(QDialog):
         encoding = QGroupBox(tr("Encodage"))
         form = QFormLayout(encoding)
         disc = self._project.disc
-        self.disc_combo = _combo(DISC_TYPE, disc.disc_type)
+        self.disc_combo = option_combo(DISC_TYPE, disc.disc_type)
         self.disc_combo.setToolTip(
             tr(
                 "Le disque à graver : la taille du disque compilé lui est comparée, et la vidéo "
@@ -337,11 +341,21 @@ class CompileDialog(QDialog):
             )
         )
         form.addRow(tr("Disque :"), self.disc_combo)
-        self.quality_combo = _combo(VIDEO_QUALITY, disc.video_quality)
+        self.quality_combo = option_combo(VIDEO_QUALITY, disc.video_quality)
         self._show_quality()
         form.addRow(tr("Vidéo :"), self.quality_combo)
-        self.subtitle_size_combo = _combo(SUBTITLE_SIZE, disc.subtitle_size)
-        self.subtitle_color_combo = _combo(SUBTITLE_COLOR, disc.subtitle_color)
+        self.format_choice = FormatChoice(disc.video_format)
+        self.format_combo = self.format_choice.combo
+        form.addRow(tr("Format vidéo :"), self.format_choice)
+        self.rate_choice = RateChoice(
+            disc.frame_rate,
+            suggest_disc_frame_rate(self._project.titles, disc.video_format),
+            disc.video_format,
+        )
+        self.rate_combo = self.rate_choice.combo
+        form.addRow(tr("Cadence :"), self.rate_choice)
+        self.subtitle_size_combo = option_combo(SUBTITLE_SIZE, disc.subtitle_size)
+        self.subtitle_color_combo = option_combo(SUBTITLE_COLOR, disc.subtitle_color)
         for combo in (self.subtitle_size_combo, self.subtitle_color_combo):
             combo.setToolTip(
                 tr(
@@ -355,6 +369,11 @@ class CompileDialog(QDialog):
         subtitle_row.addWidget(self.subtitle_size_combo, 1)
         subtitle_row.addWidget(self.subtitle_color_combo, 1)
         form.addRow(tr("Sous-titres :"), subtitles)
+        self.ac3_combo = option_combo(AC3_BIT_RATE, disc.ac3_bit_rate)
+        self._show_ac3()
+        form.addRow(tr("Débit AC-3 :"), self.ac3_combo)
+        self.loudness_box = LoudnessBox(disc.normalize_loudness)
+        form.addRow("", self.loudness_box)
         self.draft_check = QCheckBox(tr("Mode brouillon : encodage rapide, NON conforme (essais)"))
         self.draft_check.setToolTip(tr(_DRAFT_NOTE))
         form.addRow("", self.draft_check)
@@ -429,8 +448,12 @@ class CompileDialog(QDialog):
         self.draft_check.toggled.connect(self._refresh)
         self.disc_combo.currentIndexChanged.connect(self._disc_chosen)
         self.quality_combo.currentIndexChanged.connect(self._quality_chosen)
+        self.format_choice.chosen.connect(self._format_chosen)
+        self.rate_choice.chosen.connect(self._rate_chosen)
         self.subtitle_size_combo.currentIndexChanged.connect(self._subtitles_chosen)
         self.subtitle_color_combo.currentIndexChanged.connect(self._subtitles_chosen)
+        self.ac3_combo.currentIndexChanged.connect(self._ac3_chosen)
+        self.loudness_box.chosen.connect(self._loudness_chosen)
         self.folder_button.clicked.connect(self._browse_folder)
         self.iso_button.clicked.connect(self._browse_iso)
         self.compile_button.clicked.connect(self.start)
@@ -467,6 +490,30 @@ class CompileDialog(QDialog):
         self._show_quality()
         self._choose("video_quality", VideoQuality(self.quality_combo.currentData()))
 
+    def _format_chosen(self, video_format: VideoFormat) -> None:
+        """The video format of the disc: into the project, with the frame rate and the menus that
+        go with it (one step), the list of the rates changed to those of the format, and
+        everything checked again.
+        """
+        self._choose("video_format", video_format)
+        disc = self._project.disc
+        self.format_choice.show_format(disc.video_format)  # the note, whatever the window did
+        self.rate_choice.show_format(
+            disc.video_format,
+            disc.frame_rate,
+            suggest_disc_frame_rate(self._project.titles, disc.video_format),
+        )
+
+    def _rate_chosen(self, rate: FrameRate) -> None:
+        """The frame rate of the disc: into the project, everything checked again (the videos at
+        another rate are converted, or refused), and the suggestion shown or not.
+        """
+        self._choose("frame_rate", rate)
+        disc = self._project.disc
+        self.rate_choice.show_rate(
+            disc.frame_rate, suggest_disc_frame_rate(self._project.titles, disc.video_format)
+        )
+
     def _subtitles_chosen(self) -> None:
         """The look of the subtitles: into the project; it changes none of the checks."""
         choices: tuple[tuple[str, DiscChoice], ...] = (
@@ -477,9 +524,27 @@ class CompileDialog(QDialog):
             if getattr(self._project.disc, name) != value:
                 self._set_disc_field(name, value)
 
+    def _ac3_chosen(self) -> None:
+        """The bit rate of the AC-3 sound of the converted tracks: into the project, everything
+        checked again (the sound is part of the size of the disc and of what the picture gets).
+        """
+        self._show_ac3()
+        self._choose("ac3_bit_rate", Ac3BitRate(self.ac3_combo.currentData()))
+
+    def _loudness_chosen(self, normalize: bool) -> None:
+        """Every sound that is encoded brought to one level, or not: into the project, everything
+        checked again (an AC-3 that would be copied is encoded again, which changes the size of the
+        disc and what it announces).
+        """
+        self._choose("normalize_loudness", normalize)
+
     def _show_quality(self) -> None:
         """The closed list says what the encoding chosen does, as the open list does for each."""
         self.quality_combo.setToolTip(self.quality_combo.currentData(Qt.ItemDataRole.ToolTipRole))
+
+    def _show_ac3(self) -> None:
+        """The same for the bit rate of the AC-3 sound: what it applies to, and what it does not."""
+        self.ac3_combo.setToolTip(self.ac3_combo.currentData(Qt.ItemDataRole.ToolTipRole))
 
     def _choose(self, name: str, value: DiscChoice) -> None:
         """A choice of disc or of encoding: into the project, then everything checked again."""
@@ -495,7 +560,11 @@ class CompileDialog(QDialog):
         self._refresh()
 
     def _set_directly(self, name: str, value: DiscChoice) -> None:
-        setattr(self._project.disc, name, value)
+        if name == "video_format":
+            assert isinstance(value, VideoFormat)
+            apply_video_format(self._project, value)  # the rate and the menus go with it
+        else:
+            setattr(self._project.disc, name, value)
 
     def _fill_checks(self) -> None:
         """List of checks: errors, announced degradations, draft mode, room, encoding of the
@@ -554,8 +623,12 @@ class CompileDialog(QDialog):
             self.folder_button,
             self.disc_combo,
             self.quality_combo,
+            self.format_choice,
+            self.rate_choice,
             self.subtitle_size_combo,
             self.subtitle_color_combo,
+            self.ac3_combo,
+            self.loudness_box,
             self.draft_check,
         ):
             widget.setEnabled(setup)

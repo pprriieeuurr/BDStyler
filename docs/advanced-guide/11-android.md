@@ -37,8 +37,10 @@ a template and the empty slots removed:
 2. the slots left empty are removed, with the buttons that led to them, and so are the buttons that ask a
    video for a chapter it does not have;
 3. the frame rate of the disc is chosen from the videos: each one gets the closest frame rate of a disc
-   (a video above 40 frames per second counts at half its rate), and the frame rate that covers most of
-   the length wins;
+   (a video above 40 frames per second counts at half its rate, as many times as it takes), and the frame
+   rate that covers most of the length wins; a video filmed at exactly 24 frames per second gets 23.976,
+   the only one a disc has near it ([the frame rate of the disc](02-video-and-audio.md#the-frame-rate-of-the-disc));
+   the quick disc is a 1080 disc, as a new project is;
 4. the project is saved in a working folder, and the phone shows what the disc will hold, what prevents
    it and what degrades it, with the texts of its menus to change;
 5. the disc and its ISO image are compiled, then checked by the judges against the plan; only the image
@@ -59,9 +61,56 @@ alone, one operation each, and undone by going back to a copy made before.
   on this phone** looks for them by their names.
 * **Recovery**: while a project has unsaved changes, a copy is kept in the storage of the application, from
   which they come back (**Resume**) if Android stops the application.
-* **The Disc tab** shows three settings that the desktop interface does not show yet: the **Volume label**,
-  the frame rate, and **When the disc starts**
-  ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)).
+* **The Disc tab** shows two settings that the desktop interface does not show yet: the **Volume label** and
+  **When the disc starts**
+  ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)). The frame rate,
+  the video format and the **AC-3 bit rate** are in the **Compile disc** dialog of the computer too.
+* **Video format (720p, experimental)**: the Python engine of the editor already does what the **Compile
+  disc** dialog of the computer does ([720p discs](02-video-and-audio.md#720p-discs-experimental)):
+  `set_disc` takes a `video_format` (`1080` or `720`), moves the frame rate to the rate of the same
+  cadence in the new format (25 becomes 50, 29.97 becomes 59.94) and converts every menu, all in one
+  undo step; `set_disc` refuses a frame rate that the format of the disc does not have; `set_menu`
+  takes a `resolution` only to convert a menu to the size of the disc, and refuses any other size.
+  `choices` lists the formats (`video_formats`) and the rates of each (`frame_rates_1080`,
+  `frame_rates_720`; `frame_rates` stays the 1080 list). The **Disc** tab shows it as a **Video format**
+  row, above the **Frame rate** one, whose list is the one of the format chosen (23.976, 25 and 29.97 on
+  1080; 23.976, 50 and 59.94 on 720): choosing 720p moves the rate and converts the menus in one step, as
+  on the computer, and the entry of the list says that the format is experimental. Nothing of 720p has been
+  tried on a phone; a 720p disc at 50 fps, made on a computer, was played in part on one player (the checklist
+  has not been run).
+* **The Titles tab** has the same **Deinterlacing** choice as the computer (automatic, never, always, and the
+  experimental **Native 1080i**), in the same words. The deinterlacer is the `bwdif` filter of the ffmpeg of
+  the application, and the interlacer that builds the fields of a progressive video at twice the rate of the
+  disc is its `interlace` filter; the ffmpeg is built with the GPL filters (`--enable-gpl`, no filter turned
+  off): the CI checks that the build lists both, through qemu. No phone has run them yet, so the choice is as
+  untried there as the rest of the editor.
+* **The sound of each audio track and the AC-3 bit rate (#7, experimental)**: under the language of each audio
+  track, the **Titles** tab has a **Sound on the disc** choice with the two values of the computer, in the
+  same words (**Converted to AC-3 if needed**, **Original sound (experimental)**), what the track becomes on
+  the disc (the text of the **On disc** column, in full: the desktop pane is narrow and abbreviates it), the reason when the original sound cannot be kept, and, when
+  it is asked for, a note that nothing of it has been tried on a player. The choice is not offered for a track
+  that is not ticked. `set_audio` takes an `audio_mode` (`auto` or `keep`; another value is refused and changes
+  nothing) next to `enabled` and `language`, and `choices` lists the modes (`audio_modes`) and the rates
+  (`ac3_bit_rates`); the **Disc** tab has an **AC-3 bit rate** row, `set_disc` taking an `ac3_bit_rate`. The
+  plan and the writer are those of the computer, so a disc made on a phone keeps a DTS or an LPCM sound as a
+  computer does ([Keeping the original sound](02-video-and-audio.md#keeping-the-original-sound-experimental)).
+  The build script of the ffmpeg of the application turns no encoder, decoder or parser off
+  (`android/ffmpeg/build.sh`), so the `pcm_bluray` encoder and the decoders of the sounds that are kept are
+  in it, and the CI lists them through qemu next to the filters above; the refusal of 7.1 at 24 bits does not
+  depend on the ffmpeg of the phone. No phone has compiled a disc that keeps its sound.
+* **The loudness of the disc (#11, since 1.3.0)**: the **Disc** tab has a **Normalize the volume (-23 LUFS)**
+  row after the **AC-3 bit rate** one, with the two choices of the computer (`choices` lists them as
+  `normalize_loudness_options`, `off` and `on`, in the words of the interface), and a note under the
+  settings that says what the setting does, since a phone has no tooltip. `set_disc` takes a
+  `normalize_loudness` of `on` or `off`; any other value is refused (`EditError`) and changes nothing, and
+  the state carries it as `disc.normalize_loudness`, with the same two values (the project file keeps a
+  boolean, [Project file](../reference/project-file.md)). It is one undo step. The **Sound on the disc**
+  text of an AC-3 track that would be copied says that it is **encoded again to set the volume** once the
+  setting is on, as the plan does. The plan and the writer are those of the computer, so a phone that
+  compiles a project with the setting measures each sound with `ebur128`, the filter of its own ffmpeg, then
+  applies a constant gain, as a computer does ([Loudness normalisation](02-video-and-audio.md#loudness-normalisation)).
+  **No phone has measured or compiled a sound this way**: the CI of the application lists neither the
+  `ebur128` filter nor the `volume` one of the ffmpeg it builds, as it does the filters above.
 
 What the editor does not do, compared with the computer: select several items at once, copy and paste
 between menus, the simulation, templates of your own, burning.

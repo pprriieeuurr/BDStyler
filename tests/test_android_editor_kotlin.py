@@ -42,6 +42,7 @@ from bdstyler.models import (
     TextElement,
     VideoStreamInfo,
 )
+from bdstyler.models.base import BLUR_OFFERED, OUTLINE_OFFERED, SHADOW_OFFSET_OFFERED
 
 ANDROID = Path(__file__).resolve().parents[1] / "android" / "app" / "src" / "main"
 KOTLIN = ANDROID / "kotlin" / "fr" / "pprriieeuurr" / "bdstyler"
@@ -211,7 +212,11 @@ def test_each_field_set_is_a_field_that_the_editor_takes(editor: ModuleType) -> 
             assert each in fields | editor._MENU_FIELDS, each
     for field in re.findall(r'"(background\.\w+)"', text["Editor.kt"]):
         assert field in editor._MENU_FIELDS, field
-    assert set(re.findall(r'(?<![\w.])set\("(\w+)"', text["TitlesTab.kt"])) == {"name", "encoding"}
+    assert set(re.findall(r'(?<![\w.])set\("(\w+)"', text["TitlesTab.kt"])) == {
+        "name",
+        "encoding",
+        "deinterlace",
+    }
     disc = set(re.findall(r'"(\w+)" to disc\.', text["DiscTab.kt"]))
     disc |= set(re.findall(r'(?<![\w.])set\("(\w+)"', text["DiscTab.kt"]))
     assert disc == set(editor._DISC_FIELDS)
@@ -256,10 +261,10 @@ def test_the_rows_of_each_kind_of_element_set_every_field_that_the_editor_takes(
 
 #: What the properties of the desktop editor offer of each number of an effect.
 RANGES = {
-    "outline_width": (0, 50),
-    "shadow_dx": (-200, 200),
-    "shadow_dy": (-200, 200),
-    "shadow_blur": (0, 50),
+    "outline_width": (0, OUTLINE_OFFERED),
+    "shadow_dx": (-SHADOW_OFFSET_OFFERED, SHADOW_OFFSET_OFFERED),
+    "shadow_dy": (-SHADOW_OFFSET_OFFERED, SHADOW_OFFSET_OFFERED),
+    "shadow_blur": (0, BLUR_OFFERED),
     "opacity": (0, 100),
     "rotation": (0, 359),
     "gradient_angle": (0, 359),
@@ -1594,6 +1599,109 @@ def test_each_list_of_choices_asked_exists(editor: ModuleType) -> None:
     asked.discard("languages")
     assert len(asked) > 10
     assert asked <= set(editor.choices())
+
+
+def test_the_disc_screen_offers_the_video_format_and_the_rates_of_that_format(
+    editor: ModuleType,
+) -> None:
+    """EXPERIMENTAL 720p: the rate list that the screen shows is the one of the format it shows."""
+    text = dict(sources())
+    assert '"video_format" to disc.videoFormat' in text["DiscTab.kt"]
+    assert 'disc.getString("video_format")' in text["EditorState.kt"]
+    # the rate row reads the list named after the format, not the 1080 list that it always was
+    assert re.search(
+        r'Triple\(R\.string\.disc_rate, "frame_rates_\$\{disc\.videoFormat\}", "frame_rate" to ',
+        text["DiscTab.kt"],
+    )
+    assert 'Triple(R.string.disc_rate, "frame_rates"' not in text["DiscTab.kt"]
+    offered = editor.choices()
+    assert [each["key"] for each in offered["video_formats"]] == ["1080", "720"]
+    for each in offered["video_formats"]:
+        assert offered[f"frame_rates_{each['key']}"], (
+            each
+        )  # a list for every format that is offered
+    # the screen reads the format of the disc from the state, in the same order as the settings
+    assert editor.Editor.new("movie").state()["disc"]["video_format"] == "1080"
+
+
+def test_the_disc_screen_offers_the_loudness_switch_and_says_what_it_does(
+    editor: ModuleType,
+) -> None:
+    """The volume of the disc (#11): a row of the settings, read from the state under the key that
+    the core writes, whose two choices are those of the core, with a note under the settings (a
+    phone has no tooltip).
+    """
+    text = dict(sources())
+    assert re.search(
+        r'Triple\(R\.string\.disc_normalize_loudness, "normalize_loudness_options", '
+        r'"normalize_loudness" to disc\.normalizeLoudness\)',
+        text["DiscTab.kt"],
+    )
+    assert 'disc.getString("normalize_loudness")' in text["EditorState.kt"]
+    assert "stringResource(R.string.disc_normalize_loudness_hint)" in text["DiscTab.kt"]
+    assert [each["key"] for each in editor.choices()["normalize_loudness_options"]] == ["off", "on"]
+    assert editor.Editor.new("movie").state()["disc"]["normalize_loudness"] == "off"
+
+
+@pytest.mark.parametrize("folder", ["values", *LANGUAGES])
+def test_the_loudness_texts_say_the_level_of_the_core_and_that_it_is_not_tried_on_a_player(
+    folder: str,
+) -> None:
+    from bdstyler.bdmv import loudness
+
+    level = f"{loudness.TARGET_I:g} LUFS"
+    [label] = texts(folder)["disc_normalize_loudness"]
+    [hint] = texts(folder)["disc_normalize_loudness_hint"]
+    assert label.endswith(f"({level})")
+    assert level in hint and "EBU R128" in hint and "1 LU" in hint
+    assert "{" not in label + hint and "EXPERIMENTAL" not in hint.upper()
+    if folder != "values-fr":  # no French left in a language that is not French
+        assert not re.search(r"[çâêîôûëïÿœæ]| :", label + hint)
+    needle = {
+        "values": "not tried on a player",
+        "values-fr": "pas encore essayé sur une platine",
+        "values-de": "noch nicht auf einem Player ausprobiert",
+        "values-es": "aún no probado en un reproductor",
+        "values-it": "non ancora provato su un lettore",
+    }[folder]
+    assert needle in hint
+
+
+def test_the_audio_row_offers_the_sound_of_the_track(
+    editor: ModuleType, bridge: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """EXPERIMENTAL original sound (#7): the row of an audio track asks for the choice of the
+    sound with the keys that the core lists, shows what the track becomes and why the original
+    cannot be kept, and the choice is not offered for a track that is not burned.
+    """
+    row = dict(sources())["TitlesTab.kt"]
+    assert 'editor.choices.list("audio_modes")' in row
+    asks = r'"set_audio",[^\n]*"stream_index" to track\.streamIndex, "audio_mode" to it'
+    assert re.search(asks, row)
+    assert "enabled = track.enabled" in row  # a track that is not burned has no sound to choose
+    assert "stringResource(R.string.track_sound_on_disc, track.becomes)" in row  # what it becomes
+    assert "Text(track.why," in row  # and why the original sound is not kept
+    # the screen shows the note of the experiment for the value that the core calls "keep"
+    assert 'track.mode == "keep"' in row
+    keys = [each["key"] for each in editor.choices()["audio_modes"]]
+    assert keys == ["auto", "keep"]
+    # and the state that it reads says it for each track, whatever the language
+    monkeypatch.setattr(media_import, "probe_media", probe)
+    video = tmp_path / "film.mkv"
+    video.write_bytes(b"x")
+    bridge.editor_new("movie", "")
+    done = json.loads(bridge.editor_edit("add_videos", json.dumps({"paths": [str(video)]}), ""))
+    [title] = [each for each in done["state"]["titles"] if each["audio"]]
+    [track] = title["audio"]
+    assert (track["mode"], track["why"]) == ("auto", "")
+    assert track["becomes"]  # AC-3 sound of the film, copied
+    edited = json.dumps(
+        {"title_id": title["id"], "stream_index": track["stream_index"], "audio_mode": "keep"}
+    )
+    done = json.loads(bridge.editor_edit("set_audio", edited, ""))
+    assert done["error"] is None
+    [kept] = next(each for each in done["state"]["titles"] if each["id"] == title["id"])["audio"]
+    assert kept["mode"] == "keep"
 
 
 # --------------------------------------------------------------------------- #

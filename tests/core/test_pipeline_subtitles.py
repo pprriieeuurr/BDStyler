@@ -8,6 +8,7 @@ tests.
 from __future__ import annotations
 
 import dataclasses
+import struct
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,7 @@ import pytest
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
 from bdstyler.core import pipeline
 from bdstyler.core.pipeline import CompileSettings, Outcome, PipelineError, execute, prepare
+from bdstyler.core.video_format import apply_video_format
 from bdstyler.models import (
     DiscSettings,
     MediaInfo,
@@ -25,6 +27,7 @@ from bdstyler.models import (
     SubtitleSize,
     SubtitleStreamInfo,
     SubtitleTrack,
+    VideoFormat,
     VideoStreamInfo,
 )
 from bdstyler.subtitles import Block, Picture, SubtitleStyle
@@ -251,6 +254,41 @@ class TestSubtitleLook:
         assert style.outline_px == pytest.approx(pixels / 18)
         assert (style.fill, style.outline) == ("#FFFFFF", "#000000")
 
+    @pytest.mark.parametrize(
+        ("size", "pixels"),
+        [(SubtitleSize.SMALL, 29), (SubtitleSize.NORMAL, 36), (SubtitleSize.LARGE, 43)],
+    )
+    def test_a_720_disc_has_letters_of_the_same_share_of_the_picture(
+        self, size: SubtitleSize, pixels: int
+    ) -> None:
+        style = pipeline.subtitle_style(
+            DiscSettings(video_format=VideoFormat.HD_720, subtitle_size=size)
+        )
+        assert (style.frame_width, style.frame_height) == (1280, 720)
+        assert style.size_px == pixels  # 4, 5 and 6 % of the 720 lines
+        assert style.outline_px == pytest.approx(pixels / 18)
+        assert (style.margin_bottom, style.margin_top, style.margin_side) == (48, 48, 64)
+        wide = pipeline.subtitle_style(DiscSettings(subtitle_size=size))
+        # two thirds of what the 1080 disc has, give or take the pixel of the rounding
+        assert style.size_px == pytest.approx(wide.size_px * 2 / 3, abs=1)
+        assert style.margin_bottom == wide.margin_bottom * 2 // 3
+        assert style.margin_side == wide.margin_side * 2 // 3
+
+    def test_a_720_disc_keeps_the_color_that_the_project_asks_for(self) -> None:
+        settings = DiscSettings(
+            video_format=VideoFormat.HD_720, subtitle_color=SubtitleColor.YELLOW
+        )
+        style = pipeline.subtitle_style(settings)
+        assert (style.fill, style.outline) == ("#FFE600", "#000000")
+
+    def test_a_1080_disc_is_drawn_for_1920_by_1080_whatever_it_asks(self) -> None:
+        for size in SubtitleSize:
+            style = pipeline.subtitle_style(
+                DiscSettings(video_format=VideoFormat.HD_1080, subtitle_size=size)
+            )
+            assert (style.frame_width, style.frame_height) == (1920, 1080)
+            assert style == pipeline.subtitle_style(DiscSettings(subtitle_size=size))
+
     def test_yellow_letters_keep_their_black_outline(self) -> None:
         style = pipeline.subtitle_style(DiscSettings(subtitle_color=SubtitleColor.YELLOW))
         assert (style.fill, style.outline, style.size_px) == ("#FFE600", "#000000", 54)
@@ -294,3 +332,26 @@ class TestSubtitleLook:
         )
         assert {(style.size_px, style.fill) for style in styles} == {(65, "#FFE600")}
         assert min(cb for _, cb in self.chroma(yellow.streams["t01_s01.sup"])) < 60  # yellow
+
+    @pytest.mark.parametrize("video_format", list(VideoFormat), ids=lambda each: each.value)
+    def test_the_picture_of_the_disc_reaches_the_renderer_and_the_stream(
+        self, sample_project: Project, srt: Path, tmp_path: Path, video_format: VideoFormat
+    ) -> None:
+        if video_format is VideoFormat.HD_720:
+            apply_video_format(sample_project, VideoFormat.HD_720)
+        sample_project.titles[0].subtitle_tracks = [SubtitleTrack(path=srt, language="fre")]
+        width, height = video_format.size
+        styles: list[SubtitleStyle] = []
+
+        def render(blocks: Sequence[Block], style: SubtitleStyle) -> Picture | None:
+            styles.append(style)
+            rgba = bytes([255, 255, 255, 255]) * 800
+            return Picture(rgba=rgba, width=40, height=20, x=width // 2, y=height - 100)
+
+        writer = Writer()
+        report = compile_with(sample_project, tmp_path, writer, render=render)
+        assert report.outcome is Outcome.SUCCEEDED, report.message
+        assert {(style.frame_width, style.frame_height) for style in styles} == {(width, height)}
+        data = writer.streams["t01_s01.sup"]
+        # the first composition of the stream (after the 13 bytes of a segment) has the size
+        assert data[10] == 0x16 and struct.unpack_from(">HH", data, 13) == (width, height)

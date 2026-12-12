@@ -14,18 +14,19 @@ from collections.abc import Sequence
 from PySide6.QtCore import QByteArray, QMimeData
 from PySide6.QtGui import QGuiApplication
 
-from bdstyler.core.project_io import turned_as_in_schema_4
+from bdstyler.core.project_io import turned_as_in_schema_5
 from bdstyler.models import MenuElement
 from bdstyler.models.serialization import from_jsonable, to_jsonable
 
 #: MIME type of the copied elements.
 ELEMENTS_MIME = "application/x-bdstyler-elements"
 FORMAT_ID = "bdstyler-elements"
-#: 2: the elements of schema 5 of the project files, whose shapes turn about the centre of their
+#: 2: the elements of schema 6 of the project files, whose shapes turn about the centre of their
 #: box. A window of an earlier version ignores them rather than draw them its own way.
 FORMAT_VERSION = 2
-#: What the versions before schema 5 copied: elements as their project files held them.
-_SCHEMA_4_VERSION = 1
+#: What the versions before schema 6 copied (1.0 to 1.3): elements as their project files held
+#: them.
+_SCHEMA_5_VERSION = 1
 
 
 def encode_elements(elements: Sequence[MenuElement]) -> bytes:
@@ -41,7 +42,7 @@ def encode_elements(elements: Sequence[MenuElement]) -> bytes:
 def decode_elements(data: bytes) -> list[MenuElement]:
     """Elements carried by a clipboard content; empty if it cannot be read as such.
 
-    What a window of an earlier version copied is read as a project of schema 4 is: a shape
+    What a window of an earlier version copied is read as a project of schema 5 is: a shape
     turned a quarter turn is pasted where that version drew it.
     """
     try:
@@ -53,8 +54,8 @@ def decode_elements(data: bytes) -> list[MenuElement]:
     version, written = payload.get("version"), payload.get("elements")
     if isinstance(version, bool):  # ``true`` is no version, though it equals 1
         return []
-    if version == _SCHEMA_4_VERSION and isinstance(written, list):
-        written = [turned_as_in_schema_4(element) for element in written]
+    if version == _SCHEMA_5_VERSION and isinstance(written, list):
+        written = [turned_as_in_schema_5(element) for element in written]
     elif version != FORMAT_VERSION:
         return []
     try:

@@ -2,7 +2,14 @@
 
 Two set-top players have played test discs so far: an LG BD350, then, on 2026-12-10, a Panasonic DP-UB150,
 which passed the whole checklist but C11 — it did not show the PGS subtitle track taken from the video, as
-BDStyler copied it up to 1.1.0; fixed in 1.1.1 and not played there since (§5). What follows is the story
+BDStyler copied it up to 1.1.0; fixed in 1.1.1 and not played there since (§5). On 2026-12-11 that Panasonic
+also played, **in part**, five discs that the project owner made from the work in progress of release 1.3.0
+(before its audio, loudness and copy work): a 720p disc at 50 pictures a second (`--video-format 720`), two discs
+at 25 and at 29.97 pictures a second written as 1080i of whole pictures (`--cadence 25` and `--cadence 29.97`), a
+deinterlaced interlaced source on a disc at 23.976 (`--interlaced`) and native 1080i at 25 with the fields of the
+source kept (`--fields`). Each disc started and its movie played with its subtitles, with no delay and nothing odd
+noticed; **the checklists I, J, K and L were not run** (menus, chapters, audio switching and every row of those
+sheets stay unchecked), and all these features stay experimental. What follows is the story
 of the LG BD350, reported at first as "a fairly old Panasonic" (corrected on 2026-12-06). Discs 1 and 2 (trials reported on 2026-12-03): most tests pass,
 three fail — results, causes and fixes in §5. A third disc never reached that player (new BD-R discs were
 needed), though VLC and VideoByte play it without fault, like the previous ones; a fourth, made with
@@ -63,12 +70,29 @@ by the player).
 `--draft` (fast encoding, **not compliant**) and `--quick` (short titles) only serve to check the tool:
 **never burn those versions**.
 
-`--copy` makes a disc whose **bonus video is copied without re-encoding** (experimental): the tool encodes
-the bonus the way a Blu-ray wants it (bdmvkit's settings, a key picture on its second chapter) and asks for
-its copy ("Copier sans ré-encoder (expérimental)"); the writing examines the copied clip picture by picture
-(`bdmv/video_copy.py`) and moves its chapters onto its IDR pictures. Three more software checks make sure
-the video was copied rather than re-encoded and judge its clip, and the sheet adds checklist G (§3). Make it
-a disc of its own (`--out out\qualification-copie`): one player has played such a copy (§5).
+`--copy [FORMAT]` makes a disc whose **bonus video is copied without re-encoding** (experimental): the tool
+encodes the bonus the way a Blu-ray wants it (bdmvkit's settings, a key picture on its second chapter) and asks
+for its copy ("Copier sans ré-encoder (expérimental)"); the writing examines the copied clip picture by picture
+(`bdmv/video_copy.py`) and moves its chapters onto its IDR pictures. `--copy` alone is the disc that it has
+always made, a bonus in **1080p at 23.976** (`1080p23.976`): a player has played such a copy (§5). **Since
+1.3.0**, `--copy FORMAT` makes the same disc in another format that the copy accepts, one for each row of the
+table of `bdmv/copy_rules.py`: `1440x1080p23.976` (anamorphic: 1440×1080 pixels flagged 4:3, a 16:9 picture on a
+disc declared 1080p), `1080i25` and `1080i29.97` (a real interlaced video, its fields coded as MBAFF with their
+picture timing, top field first, on a disc at that rate, declared 1080i; a white bar crosses the picture of the
+bonus at every field, so that the order of the fields can be seen), `720p23.976`, `720p50` and `720p59.94` (the
+disc, its menus and its movie are 1280×720 as `--video-format 720` makes them, at that rate). **None of those
+six formats has been tried on a player yet**: the sheet of each says so. Eight more software checks make sure
+the video was copied rather than re-encoded and judge its clip, by readers that share no code with the writing:
+the plan asks for the copy and names the format, the writing copied (it re-encodes a copy that its examination
+refuses, and says so), the examination of the clip finds nothing, ffprobe and the SPS read the size, the shape of
+the pixels, the rate and the scan of the format, **the decoded pictures of the clip are those of the source**
+(`framemd5`: a video that was encoded again does not have them), and `index.bdmv`, the clip information files,
+the PlayLists and the menus declare the video format and the rate of the format. The sheet adds checklist G (§3),
+which holds G1 to G3 and, for a format other than the default, the row of that format. A format other than the
+default is tried **alone**: `--copy FORMAT` does not go with `--music`, `--interlaced`, `--fields`, `--cadence`,
+`--keep-audio`, `--loudness` nor `--video-format 720` (the disc is that format from end to end), and the tool refuses
+them, naming the first, with status 2; an unknown format is refused too. Make it a disc of its own, one for each
+format (`--out out\qualification-copie`, `--out out\qualification-copie-1080i25`…).
 
 `--music` makes a disc whose **main menu plays a music** again and again (experimental): three rising notes
 of 5 s each (262, 330 and 392 Hz), then 5 s of silence — 20 s in all, so that the moment the music starts
@@ -81,6 +105,124 @@ that the function is experimental. The disc sets the audio track chosen again wh
 0.17.1): H6 and H7 check that playing the music of a menu does not lose it. Make it a disc of its own too
 (`--out out\qualification-musique`): one player has played the music of a menu, checklist H included,
 on a disc whose clip held the music once (§5).
+
+`--interlaced` makes a disc with **a third title, an interlaced source** that BDStyler deinterlaces
+(experimental: **played in part on one player** — a Panasonic DP-UB150, 2026-12-11: the disc started and the movie
+played with its subtitles, with no delay; the checklist I has not been run). The tool makes a 1080 movie coded with fields, at the rate
+of the disc — 23.976 pictures a second, each of two fields 1/47.95 s apart, the top one first, the way a
+camcorder or a TV capture codes its own at 25 or 29.97 pictures — in which a white bar crosses the picture at
+a steady speed (720 px a second, 15 px between two fields), with a 550 Hz tone (AC-3 2.0); 3 min 05 s more
+video are encoded (20 s with `--quick`). The title keeps the default choice of its "Désentrelacement"
+setting, "Automatique (selon l'analyse)": the analysis says the video is interlaced, so the encoding
+deinterlaces it (bwdif, before any scaling), and the compilation warns of it. Its button, "Source
+entrelacée", is the last one of "Langues (essais)" (a sixth with `--music`), and the title ends back in that
+menu. Six more software checks judge its clip: its streams as for the others, then `idet` (ffmpeg's
+detector of interlaced pictures) finds that the source made by the tool does comb — or the next check would
+prove nothing — and that its clip on the disc no longer does; libbluray lists the third title. The sheet adds
+checklist I (§3). Make it a disc of its own too (`--out out\qualification-entrelace`).
+
+`--fields` makes a disc with **a third title in real 1080i** (experimental: **played in part on one player** — a
+Panasonic DP-UB150, 2026-12-11, native 1080i at 25 with the fields of the source kept: the disc started and the movie
+played with its subtitles, with no delay; the checklist J has not been run; native 1080i at 29.97 is not tried on a
+player):
+the same interlaced source, but its fields are **kept** instead of being deinterlaced, and the title is
+written as 1080i with the top field first (the "Désentrelacement" setting of the title is "1080i natif
+(expérimental)"). 1080i exists on a Blu-ray at 25 or 29.97 pictures a second only, so this disc is **at 25
+frames per second**: the three videos of the tool are made at 25 pictures a second (the interlaced one: 50
+fields a second, the bar moving 14.4 px at each field), and the compilation converts none of them. The
+"Source entrelacée" title and its button are the same as with `--interlaced`. Four more software checks judge
+its clip, by three readers that share no code with the writing: `idet` finds that the source made by the tool
+does comb and that its clip still does — fields of different times, the top one first —, ffprobe reads
+`field_order` `tt` in the clip, and its SPS says that the fields are coded as MBAFF; libbluray lists the
+third title. The sheet adds checklist J (§3) instead of checklist I. `--fields` does not go with `--copy`
+(the copied bonus is at 23.976, or in a format of its own, tried alone), with `--music` nor with
+`--interlaced` (the third title is one or the other): the tool refuses them. Make it a disc of its own
+(`--out out\qualification-1080i`). To make *your own* disc at 25 frames per second, see
+[Interlaced videos](advanced-guide/02-video-and-audio.md#interlaced-videos).
+
+`--cadence 25` or `--cadence 29.97` makes a disc **at 25 or at 29.97 frames per second, with two more titles
+made from a source at twice that rate** (experimental: the discs at 25 and at 29.97, written as 1080i of whole pictures,
+were **played in part on one player** — a Panasonic DP-UB150, 2026-12-11: each disc started and the movie played with
+its subtitles, with no delay; the checklist K has not been run; the fields built from a source at twice the rate are **not
+tried on a player yet**; before that day the discs that a player had played were all at 23.976). The movie and the bonus are made at the rate of the disc, so nothing of them is
+converted: they are written as every BDStyler disc at those rates is, as whole pictures that the index, the
+playlists and the clips declare 1080i. The source of the two new titles is a progressive 1080 movie at **50**
+(59.94 with `--cadence 29.97`) pictures a second, "TITRE 3 · CADENCE DOUBLE", in which a white bar crosses a
+black lane at a steady speed (720 px a second: 14.4 px between two pictures at 50, 12 at 59.94), with a 770 Hz
+tone (AC-3 2.0); 3 min 05 s more video are encoded **twice** (20 s with `--quick`). The two titles play that
+same source and differ by one setting, "Désentrelacement": "Cadence double : images supprimées" (the automatic
+choice: one picture in two is dropped, as every 50 or 59.94 fps video is on such a disc, so the bar has 25
+positions a second, 30 at 29.97) and "Cadence double : trames (1080i)" ("1080i natif (expérimental)": real
+fields are built from the pictures, top field first, so the bar has 50 positions a second, 60 at 29.97). Their
+buttons are the last two of "Langues (essais)", which then holds its six, and each title ends back in that
+menu. The software checks read the rate of the source and of the four clips (ffprobe), the format and rate
+that `index.bdmv` and the CLPI of the four clips declare (`bdstyler.diagnostics`), and judge both new clips
+the way the `--fields` one is judged — ffprobe, `idet`, the SPS — and by the position of the bar in **each
+field**: a new place at every second field in the first clip (two fields of one picture), at every field in
+the second, never going back. The sheet adds checklist K (§3). `--cadence` does not go with `--copy` (the
+copied bonus is at 23.976, or in a format of its own, tried alone), `--music`, `--interlaced` nor `--fields` (the
+last menu holds six buttons, and the disc is one experiment at a time): the tool refuses them. Make it a disc of
+its own, one per rate (`--out out\qualification-25`, `--out out\qualification-2997`). Run it without `--draft`: the draft encoding
+is not High 4.1, and each of the four clips then fails the check that says so, as on any `--draft` disc.
+
+`--video-format 720` makes **the same disc as a 720p disc at 50 pictures a second** (experimental: **played in part on one
+player** — a Panasonic DP-UB150, 2026-12-11, at 50 pictures a second only: the disc started and the movie played with
+its subtitles, with no delay; the checklist L has not been run; 720p at 23.976 and at 59.94 are not tried on a player;
+before that day the discs that a player had played were all 1080p at 23.976). The project is the usual one — the
+movie, the bonus, three menus, the same buttons, tracks, chapters and subtitles — with its menus converted to
+1280×720 the way the editor converts them (the disc format of the project is 720p and its rate is 50), and the
+tool makes its media at that size and rate: the movie and the bonus are 1280×720 progressive videos at 50 pictures
+a second, the subtitles that BDStyler draws are drawn for a 1280×720 picture, and the German track (a PGS track of
+the video, kept as it is) is one of 1280×720. The movie also carries, in the lower part of its picture, a black
+lane that a white bar crosses at a steady speed (480 px a second: 9.6 px between two pictures), the test that
+each of the 50 pictures a second is a new one. The software checks read every clip back with ffprobe and the SPS
+(1280×720, 50 pictures a second, whole pictures, High 4.1), find the bar at a new place at every picture and never
+going back, read the size of the picture of the French subtitles, and read what `index.bdmv`, the CLPI, the
+PlayLists and the IG stream of each menu declare with the parsers of `bdstyler.diagnostics` (video format 5, rate
+code 6, an IG plane of 1280×720); the others are those of every disc, the judges of `bdstyler.diagnostics`
+included. The sheet adds checklist L (§3). `--video-format 720` does not go with `--copy` (a copied 720p video is
+`--copy 720p50`, a disc of its own), `--music`, `--interlaced`, `--fields` nor `--cadence` (a 720p disc has no
+1080i and no 25 or 29.97 frames per second): the tool refuses them. Make it a disc of its own
+(`--out out\qualification-720`), and run it without `--draft`. The checks cannot say that a player plays it: one
+player played it in part, as said above, and no row of checklist L has been checked on one.
+
+`--keep-audio` makes **the same disc, whose movie has two more sound tracks that BDStyler keeps as they are instead
+of converting them to AC-3** (experimental: **not tried on a player yet**; the discs that a player has played carry
+AC-3 only). Both are 5.1 and carry the same six tones, one in each channel, one after the other, 2 s each, then
+again every 12 s (front left 400 Hz, front right 500 Hz, center 600 Hz, LFE 60 Hz, rear left 700 Hz, rear right
+800 Hz): track 3, "Français DTS 5.1 · six tons", is a **DTS** that the disc copies, and track 4, "English lossless
+5.1 · six tones", a lossless track at 24 bits and 48 kHz that the disc writes as **LPCM** (about 6.9 Mbit/s); the
+setting "Son d'origine (expérimental)" of those two tracks in the project asks for it. The tool needs an ffmpeg
+that has a DTS encoder (`dca`): many builds have none, and it then stops with a sentence that says so. The software
+checks read the four sound tracks of the movie's clip back with ffprobe (codec, channels, PID, rate and depth),
+decode the DTS and the LPCM track and **listen to each of the six slots** (the tone in its own channel, at its own
+frequency, the five other channels silent), check that libbluray lists both tracks, and read the coding type and the
+attributes of each track in the PlayList, in the clip information and in the PMT with the judge of
+`bdstyler.diagnostics`. The sheet adds checklist M (§3). `--keep-audio` does not go with `--copy`, `--music`,
+`--interlaced`, `--fields`, `--cadence` nor `--video-format 720` (one experiment at a time): the tool refuses them.
+Make it a disc of its own (`--out out\qualification-audio`), and run it without `--draft`. The checks cannot say that
+a player plays it: nothing has been tried on one.
+
+`--loudness` makes **the same disc, whose sounds sit at very different levels and which BDStyler brings to one level**
+(since 1.3.0, **not tried on a player yet**). The tool makes each sound at a
+level of its own, which it measures and sets (the same tone, a different gain): the French track of the movie about
+-35 LUFS, its English 5.1 track about -30, the bonus about -20, and the main menu plays a music of three notes (as with
+`--music`, but at about -12 LUFS, the loudest sound of the disc). LUFS is the unit that says how loud a sound seems: a
+quiet film is around -30 and a loud one around -12; -23 is the level that European broadcasters aim for, and the one that
+BDStyler brings every sound it encodes to with the setting "Normaliser le volume (EBU R128, -23 LUFS)", which the
+project has on. That setting also encodes **again** the two AC-3 tracks that BDStyler copies on every other disc (the
+French track of the movie and the bonus's), and says so in a warning of the compilation. The software checks read the
+written disc back with a meter that shares no code with the writing, ffmpeg's `ebur128` filter called by the tool
+itself against a target that it writes out itself: the sources really are at least 10 LU apart (or the next checks would
+prove nothing), **every sound of every clip** — the movie's two, the bonus's and the music of the main menu — is within
+1 LU of -23 LUFS with its true peak under -1 dBFS, the plan announces the AC-3 tracks that are encoded again (one for
+the movie, one for the bonus), and no sound ends before the picture of its clip. The sheet adds checklist N (§3). It
+needs an ffmpeg that has the `ebur128` filter, as BDStyler does. `--loudness` does not go with `--copy`, `--music` (the
+disc makes its own), `--interlaced`, `--fields`, `--cadence`, `--keep-audio` nor `--video-format 720` (one experiment at
+a time): the tool refuses them. Make it a disc of its own (`--out out\qualification-volume`), and run it without
+`--draft`. The checks measure the files that BDStyler writes, **not what a player plays**: the level that a listener
+hears also depends on the player's downmix, its dynamic range control and the volume of the amplifier, and nothing has
+been tried on one.
 
 ## 2. Burning
 
@@ -188,7 +330,10 @@ disc), fill in "Player, disc and burning", then each test: **OK**, **KO** or
 from carrying on: move on to the next one.
 
 Then send the sheet back: through the "What it tests" column, each **KO** points to a specific part of the
-pipeline (and therefore to a fix).
+pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
+after the grid, G to N: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
+of a disc whose movie keeps a DTS and an LPCM sound track (`--keep-audio`, not tried on a player yet), **N** the one of a
+disc whose sounds were brought to one level (`--loudness`, not tried on a player yet).
 
 <!-- grille -->
 ## Test checklist
@@ -224,16 +369,26 @@ language, with subtitles), "Chapitres" (chapters) in the left column; "Bonus", "
 button per chapter and "Retour au menu" (back to the menu). Languages menu: "Sous-titres FR, puis menu"
 (French subtitles, then the menu), "Sous-titres coupés, puis menu" (subtitles off, then the menu), "Film,
 audio 2 seul" (movie, audio 2 only), "Retour au menu". Selected button: blue background, yellow frame;
-activated: orange.
+activated: orange. On a disc made with `--interlaced` or `--fields`, "Langues (essais)" also has
+"Source entrelacée" (interlaced source), the title of section I or J; on a disc made with `--cadence`, it also
+has "Cadence double : images supprimées" and "Cadence double : trames (1080i)", the titles of section K. On a
+disc made with `--video-format 720`, everything above stands, the whole disc is 1280×720 at 50 pictures a
+second, and the movie also shows a white bar crossing a black lane in the lower part of the picture (section L). On a
+disc made with `--keep-audio`, everything above stands and the movie has two more sound tracks, 3 and 4, a DTS 5.1 and
+an LPCM 5.1 that carry six tones, one in each channel (section M). On a disc made with `--loudness`, everything above
+stands (the tones, the titles, the subtitles) but the sounds are at very different levels in the sources and the main
+menu plays a music, three rising notes (262, 330 and 392 Hz, 5 s each) then 5 s of silence, again and again; BDStyler
+brought all these sounds to the same level (section N).
 
 Under the buttons of the main menu, in its middle, two items show the graphic effects of the menu elements
-(discs made with a version of BDStyler later than 1.2.1; the earlier discs, those of §5 included, do not
+(discs made with a version of BDStyler later than 1.3.1; the earlier discs, those of §5 included, do not
 have them): a star tilted to the right (turned by 15 degrees), filled with a gradient that goes from gold
 at its top to orange at its bottom, over a pale blue shadow with soft edges, shifted down and to the right;
 and under it the word "EFFETS" (effects), in white letters with an orange outline. They belong to the
 picture of the menu: no arrow reaches them, and they are the same whatever button is selected. An image
 made less opaque is not on the disc, which holds no picture file: it would be flattened into the same
-background picture, which a player shows as it shows the star.
+background picture, which a player shows as it shows the star. On a disc made with `--video-format 720`
+they are two thirds as large, their outline and their shadow with them.
 
 ### A. Recognition and startup
 
@@ -242,7 +397,7 @@ background picture, which a player shows as it shows the star.
 | A1 | Insert the disc | Recognized as a Blu-ray video disc, without an error message | UDF 2.50 file system, `index.bdmv` | | |
 | A2 | Wait | The main menu shows up by itself: title, help, 6 buttons; "Lire le film" selected | startup (First Play), navigation objects, IG stream of the menus | | |
 | A3 | Watch the menu for 10 s | Stable picture: no flicker, no missing or distorted button, correct colors | IG stream (timestamps, palette) | | |
-| A4 | Look closely at the star and at the word "EFFETS" under the buttons (discs made after 1.2.1 only) | The star is tilted, its edges straight and clean, without steps; its gradient goes from gold to orange smoothly, without bands or blocks; its pale blue shadow fades out softly, without a visible edge or square; the outline of "EFFETS" is orange, of the same width all round each letter, and the letters stay white. Note what differs, with a photo if you can | the graphic effects of the menu elements (rotation, gradient, shadow, outline of a text), drawn into the picture of the menu; the encoding of that picture as the video of the menu clip (H.264) | | |
+| A4 | Look closely at the star and at the word "EFFETS" under the buttons (discs made after 1.3.1 only) | The star is tilted, its edges straight and clean, without steps; its gradient goes from gold to orange smoothly, without bands or blocks; its pale blue shadow fades out softly, without a visible edge or square; the outline of "EFFETS" is orange, of the same width all round each letter, and the letters stay white. Note what differs, with a photo if you can | the graphic effects of the menu elements (rotation, gradient, shadow, outline of a text), drawn into the picture of the menu; the encoding of that picture as the video of the menu clip (H.264) | | |
 
 ### B. Navigating the main menu
 
@@ -263,7 +418,7 @@ background picture, which a player shows as it shows the star.
 | C4 | ⏭ ⏭ then ⏮ | Chapter 4 (≈ 3:00), then the start of chapter 4 or chapter 3 depending on the player | same | | |
 | C5 | Fast forward and rewind | They work; the picture resumes correctly | entry point map | | |
 | C6 | Audio key | Track 2 "English": 880 Hz with beeps (center speaker in 5.1) | stream table, converted AC-3 5.1 | | |
-| C7 | Audio key | Back to track 1, continuous 440 Hz | same | | |
+| C7 | Audio key | Back to track 1, continuous 440 Hz. On a disc made with `--keep-audio`, the Audio key goes through two more tracks, 3 (DTS) and 4 (LPCM), before track 1: section M | same | | |
 | C8 | Subtitle key → track 1 "French"; ⏮ to the start of the chapter | Each "FR n° k — prévu à m:ss" appears when the burned-in time shows m:ss (± ½ s) and disappears 4 s later | **PG streams** rendered by BDStyler, timestamps | | |
 | C9 | Let it run from 0:15 to 1:20 | No. 2 in italics; no. 3 at the top; no. 4 on two centered lines; no. 5, then "5 bis" in bold above it; no. 6 "Été, à côté, œuvre" without a wrong character; nos. 7 and 8 plain. Each one stays 4 s. If anything differs, note for each number the burned-in time at which it appears and disappears | rendering, palette, positions, timestamps (DTS) | | |
 | C10 | Subtitles → track 2 "English" | "EN #k — due at m:ss" on time | text track extracted then rendered | | |
@@ -313,13 +468,24 @@ choose such a track. libbluray does as the table says; note what *your* player d
 ### G. Copied bonus (discs made with `--copy` only)
 
 On these discs the bonus's video is the file's, copied without re-encoding (experimental): the trials C1,
-C3 and C5 again, on the copy.
+C3 and C5 again, on the copy. G1 to G3 are the same for every format. Each other row belongs to one format
+(`--copy FORMAT`, since 1.3.0), and the sheet of a disc keeps the row of its own format only.
+
+**What has been played.** A copied video in **1080p at 23.976** — G1 to G3 — passed on the LG BD350 (a disc of
+1.0.0rc1, 2026-12-08) and played on the Panasonic DP-UB150 (a disc of 1.0.0, 2026-12-10): §5. **No other format has
+been tried on any player**: the row of each other format says so, and the copy stays experimental.
 
 | No. | Do | Expected result | What it tests | OK / KO | Notes |
 | --- | --- | --- | --- | --- | --- |
 | G1 | "Bonus", watch it to the end (3:05) | Smooth picture all along, as in the movie: no stutter, freeze or blocks; the burned-in time runs without jumps | the copied stream decoded by the player (H.264 High 4.1, HRD and slices as its SPS/VUI announce them) | | |
 | G2 | "Bonus", then ⏭ | At once "CHAPITRE 2 / 2", time ≈ 00:02:50 (to within a second) | a chapter mark on an IDR picture of the copy | | |
 | G3 | During the bonus: fast forward and rewind | They work; the picture resumes correctly, with its sound | entry point map of the copied clip | | |
+| G4 | (disc made with `--copy 1440x1080p23.976`) "Bonus", watch it for 30 s | The picture fills the 16:9 screen as the movie does: the bars go from edge to edge, and the letters of the title and of the time are neither stretched nor squeezed. Smooth, without blocks | an **anamorphic** copy: a picture of 1440×1080 pixels, pixels flagged 4:3 in the SPS (SAR), that the player must widen to 16:9 on a disc declared 1080p. Not tried on a player yet | | |
+| G5 | (disc made with `--copy 1080i25`) "Bonus", watch the white bar cross the picture for 30 s | The bonus **plays**: no error message, no black screen, no freeze. If the player or the TV shows the video format, it says 1080i (50 Hz). The bar moves **smoothly**, at a steady speed, 50 steps a second; it never goes back and forth or shakes | a copied 1080i video at 25 (real fields, MBAFF, picture timing SEI, top field first) on a disc whose three kinds of file declare 1080i at 25. A shaking bar means the fields come in the wrong order. Not tried on a player yet | | |
+| G6 | (disc made with `--copy 1080i29.97`) "Bonus", watch the white bar cross the picture for 30 s | The bonus **plays**: no error message, no black screen, no freeze. If the player or the TV shows the video format, it says 1080i (60 Hz). The bar moves **smoothly**, at a steady speed, 59.94 steps a second; it never goes back and forth or shakes | a copied 1080i video at 29.97 (real fields, MBAFF, picture timing SEI, top field first) on a disc whose three kinds of file declare 1080i at 29.97. A shaking bar means the fields come in the wrong order. Not tried on a player yet | | |
+| G7 | (disc made with `--copy 720p23.976`) "Bonus", watch it for 30 s | Smooth picture, without stutter, freeze or blocks; the burned-in time runs without jumps. If the player or the TV shows the video format, it says 720p (24 Hz) | a copied 720p video (1280×720, H.264 High 4.1) on a disc whose three kinds of file declare 720p at 23.976. Not tried on a player yet | | |
+| G8 | (disc made with `--copy 720p50`) "Bonus", watch it for 30 s | Smooth picture, without stutter, freeze or blocks; the burned-in time runs without jumps. If the player or the TV shows the video format, it says 720p (50 Hz) | a copied 720p video at 50 pictures a second (1280×720, H.264 High 4.1) on a disc whose three kinds of file declare 720p at 50. Not tried on a player yet | | |
+| G9 | (disc made with `--copy 720p59.94`) "Bonus", watch it for 30 s | Smooth picture, without stutter, freeze or blocks; the burned-in time runs without jumps. If the player or the TV shows the video format, it says 720p (60 Hz) | a copied 720p video at 59.94 pictures a second (1280×720, H.264 High 4.1) on a disc whose three kinds of file declare 720p at 59.94. Not tried on a player yet | | |
 <!-- /copie -->
 
 <!-- musique -->
@@ -343,6 +509,141 @@ note what you hear and see, even where it is not what the table expects.
 | H7 | Top Menu, "Langues (essais)" → "Audio 2, puis menu"; let the music play 10 s, then "Lire le film" | 880 Hz with beeps: the disc sets the track chosen in the silent menu again when the movie starts, after the music. **440 Hz** would mean that it was lost: note the sound heard | an audio track chosen in a silent menu, then a menu with music before the movie | | |
 <!-- /musique -->
 
+<!-- entrelace -->
+### I. Interlaced source (discs made with `--interlaced` only)
+
+On these discs a third title, "Source entrelacée" (interlaced source), is a movie coded with fields:
+23.976 pictures a second, each made of two fields 1/47.95 s apart, the top one first. A white bar crosses
+the picture from left to right at a steady speed (about 720 px a second: 15 px between two fields), under
+"TITRE 3 · SOURCE ENTRELACÉE" at the top left and "Temps hh:mm:ss" at the top right. Audio "fre" AC-3 2.0
+at 550 Hz; 3 min 05 s, no chapter, no subtitles. BDStyler deinterlaces it when it encodes it (bwdif, the
+"Automatique" choice of the "Désentrelacement" setting): a title that was left interlaced would show a comb
+of teeth 15 px wide on the edges of the bar. It is the last button of "Langues (essais)"; at its end, the
+player is back in that menu. The line to judge is **interlaced source: no combing on motion**. This title is
+**not tried on a player yet** (experimental): note what you see, even where it is not what the table
+expects.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| I1 | "Langues (essais)" → "Source entrelacée", watch the bar cross the picture for 30 s | Smooth motion; the edges of the bar stay **straight**, never toothed, whatever its position; no flicker of the fine horizontal lines of the test pattern | an interlaced source deinterlaced by the encoding (bwdif before the fit filter), written as whole pictures | | |
+| I2 | Pause while the bar is in the middle of the picture (then, if the player can, step picture by picture) | The still picture is whole: no horizontal teeth on the bar, none on the burned-in text | one picture of the clip without two fields of different times | | |
+| I3 | Let the title end (3:05) | The "Langues (essais)" menu shows up, "Source entrelacée" is still there | end of title → another menu, a third title next to the others | | |
+<!-- /entrelace -->
+
+<!-- champs -->
+### J. 1080i title (discs made with `--fields` only)
+
+On these discs, at **25 frames per second**, the third title, "Source entrelacée" (interlaced source), keeps
+the fields of its source and is written as real 1080i, top field first (experimental): 25 pictures a second,
+each made of two fields 1/50 s apart. The same white bar crosses the picture from left to right at a steady
+speed (about 720 px a second: 14.4 px between two fields), under "TITRE 3 · SOURCE ENTRELACÉE" at the top left
+and "Temps hh:mm:ss" at the top right. Audio "fre" AC-3 2.0 at 550 Hz; 3 min 05 s, no chapter, no subtitles.
+The other two titles of the disc are progressive 25 pictures a second videos, written as every BDStyler title
+is. It is the last button of "Langues (essais)"; at its end, the player is back in that menu. The line to judge
+is **1080i title plays, smooth motion, correct field order**. This title is **not tried on a player yet**
+(experimental): note what you see, even where it is not what the table expects.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| J1 | "Langues (essais)" → "Source entrelacée", watch the bar cross the picture for 30 s | The title **plays**: no error message, no black screen, no freeze, the 550 Hz tone from the start. If the player or the TV shows the video format, it says 1080i (50 Hz) | a 1080i clip on a disc whose playlists say 1080i at 25: a stream of fields (MBAFF) where the player expects it | | |
+| J2 | Same viewing, then play "Film d'essai" for 20 s and come back | The bar moves **smoothly**, at 50 steps a second, **smoother** than the progressive movie's motion; it never goes back and forth or shakes | fields shown one after the other, at the right time | | |
+| J3 | Pause while the bar is in the middle of the picture | Either a still picture with teeth on the edges of the bar (the two fields of the picture, as the player draws them) or a whole picture (the player deinterlaces for the pause): note which. Then, if the player can, step: the bar must move **forward** at each step, never back and forth | the **field order**: the top field first. A shaking bar means the fields come in the wrong order | | |
+| J4 | Let the title end (3:05) | The "Langues (essais)" menu shows up, "Source entrelacée" is still there. Then "Lire le film": the movie starts and plays as on any other disc | end of title → another menu; a 1080i title next to progressive titles declared the same way | | |
+<!-- /champs -->
+
+<!-- cadence -->
+### K. Source at twice the rate (discs made with `--cadence` only)
+
+On these discs, **at 25 frames per second** (`--cadence 25`) **or at 29.97** (`--cadence 29.97`), the movie and
+the bonus are progressive videos at the rate of the disc, and the two last buttons of "Langues (essais)" play
+the same source at twice that rate (50 or 59.94 pictures a second), "TITRE 3 · CADENCE DOUBLE" at the top left
+and "Temps hh:mm:ss" at the top right: a white bar crosses a black lane in the middle of the picture, from left
+to right, at a steady speed (about 720 px a second), with a 770 Hz tone (AC-3 2.0); 3 min 05 s, no chapter, no
+subtitles. "Cadence double : images supprimées" drops one picture in two (the bar has 25 positions a second, 30
+at 29.97); "Cadence double : trames (1080i)" builds real fields from the pictures, the top one first (50
+positions a second, 60 at 29.97). The line to judge is **smooth horizontal pan, no combing, no field-order
+judder**. These two titles are **not tried on a player yet** (experimental): note what you see, even where it
+is not what the table expects.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| K1 | Insert the disc, wait for the main menu, "Lire le film" for 20 s | The disc plays as any other: menu, movie, no error message, no black screen. If the player or the TV shows the video format, it says 1080i50 (25) or 1080i59.94 (29.97) | a disc whose index, playlists and clips declare 1080i at 25 or 29.97, the movie as whole pictures flagged interlaced. Not tried on a player yet | | |
+| K2 | "Langues (essais)" → "Cadence double : images supprimées", watch the bar cross the picture for 30 s | The **title plays** (the 770 Hz tone from the start) and the pan is **smooth** at 25 (30) positions a second: a slight judder is expected, half of the positions of the source being gone — say how strong. The edges of the bar stay **straight**, never toothed | one picture in two of a source at twice the rate dropped before the rate filter (`bdmv/rate_conversion.py`, `select` of `bdmv/video_chain.py`), written as whole pictures. Not tried on a player yet | | |
+| K3 | "Langues (essais)" → "Cadence double : trames (1080i)", the same viewing | The title plays and the bar moves at **50 (60) steps a second**: **smoother than K2**, never going back and forth or shaking | real fields built from the pictures (`interlace` after the fit at twice the rate, x264 `tff=1:pic-struct=1`; `bdmv/field_coding.py`), written as 1080i. Not tried on a player yet | | |
+| K4 | Pause on each of the two titles while the bar is in the middle of the picture | First title: a whole picture, **no teeth** on the bar. Second title: either teeth on the edges of the bar (the two fields of the picture, as the player draws them) or a whole picture (the player deinterlaces for the pause): note which | whole pictures on one side, two fields of different times on the other. Not tried on a player yet | | |
+| K5 | On the second title, if the player can, step picture by picture | The bar moves **forward** at each step, never back and forth: no field-order judder | the field order, top field first. A shaking bar means the fields come in the wrong order. Not tried on a player yet | | |
+| K6 | For each of the two titles, count the seconds between OK on its button and the first picture | Note the seconds and any black screen. The disc has one rate, so no change of the HDMI mode is expected between the menu and a title: a long black would be the player's, say which player it is | the transition from a menu to a title at 25 or 29.97. Not tried on a player yet | | |
+| K7 | Let each title end (3:05) | The "Langues (essais)" menu shows up, after about the same delay as K6; both buttons are still there. Then "Lire le film": the movie starts and plays as on any other disc at that rate | end of title → another menu; titles at twice the source rate next to titles at the rate of the disc. Not tried on a player yet | | |
+<!-- /cadence -->
+
+<!-- 720p -->
+### L. 720p disc (discs made with `--video-format 720` only)
+
+On these discs the whole disc is **1280×720 at 50 pictures a second** (experimental: **not tried on a player yet**;
+the discs that a player has played are all 1080p at 23.976): the menus, the movie, the bonus and the subtitles that
+BDStyler draws are 1280×720, and the index, the PlayLists and the clips declare 720p at 50 (video format 5, rate
+code 6). The titles, tracks, chapters and subtitles are those of the landmarks above, so sections A to F apply as
+they are; this section adds what is specific to 720p. In the lower part of the movie's picture a white bar crosses a
+black lane from left to right at a steady speed (about 480 px a second: 9.6 px, a new position, at each of the 50
+pictures a second). The line to judge is **a menu that shows and navigates as the 1080 disc's does, a bar that
+crosses smoothly, subtitles in the right place**. Note what you see even where it is not what the table expects:
+nothing of this has been tried on a player.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| L1 | Insert the disc, wait for the main menu, "Lire le film" for 20 s | The disc starts like any other: menu, movie, no error message, no black screen. If the player or the TV shows the video format, it says 720p50 | the index, the PlayLists and the clips declare video format 5 (1280×720 progressive) at rate code 6 (50 pictures a second). Not tried on a player yet | | |
+| L2 | Look at the main menu for 10 s | The menu fills the screen, with no border and no zoom: buttons sharp and where they are drawn, "Lire le film" selected, the text readable, nothing cut at the edges | an IG plane of 1280×720 holding the buttons of the converted menu; whether the player draws a 720p menu. Not tried on a player yet | | |
+| L3 | "Lire le film", watch the bar cross the picture for 30 s | The bar crosses the lane **smoothly**, at 50 pictures a second: straight edges, no judder, no doubling, no teeth, no freeze; the 440 Hz tone is continuous | a progressive 1280×720 clip at 50 (H.264 High 4.1, bluray-compat, the recipe of the 1080 discs); each picture is a new one, as the software check measures. Not tried on a player yet | | |
+| L4 | Compare with the 1080 qualification disc on the same player and TV | The movie fills the screen as much as the 1080 one does (no zoom, no black border); say how the TV or the player scales the 720p picture, and whether the picture is as sharp | whether the player or the TV scales a 720p picture itself, and the output setting of the player (auto, 720p, 1080p). Not tried on a player yet | | |
+| L5 | Subtitle key → track 1 "French", then C8 and C9 on the first minute of the movie | Each "FR n° k — prévu à m:ss" appears at the time burned in and in the lower part of the picture, at the same relative height and size as on the 1080 disc, the outline visible; the special cases (italics, top of the picture, two lines, overlap, accents) are as in C9 | PGS compositions of 1280×720 drawn by BDStyler for that frame (letters 29, 36 or 43 px, 2/3 of the 1080 ones), on a 720p clip. Not tried on a player yet | | |
+| L6 | Subtitles → track 3 "German" | "DE Nr. k — erwartet um m:ss" on time, in the same place as the French ones | a PGS track of the video of 1280×720, the size of the disc, kept as it is and written again with the timestamps of the decoder model (`bdmv/pgs.py`). Not tried on a player yet | | |
+| L7 | B1 to B4, "Chapitres" → "Chapitre 3 · 2:00", then let the movie run to its end (C14) | The buttons move as in section B, the movie starts at about 2:00, and at 4:00 the main menu is back | navigation commands, chapter marks and end action of a 720p disc. Not tried on a player yet | | |
+| L8 | Say which player, which TV and which output setting (auto, 720p, 1080p) you used and what the screen reported; note any change of the screen mode between a menu and a title, and how many seconds the screen stays black | free text | the whole disc is one format, so no change of mode is expected between the menu and a title: a long black would be the player's, say which player it is; a TV that cannot show 50 Hz is another answer. Not tried on a player yet | | |
+<!-- /720p -->
+
+<!-- keep-audio -->
+### M. Original sound kept (discs made with `--keep-audio` only)
+
+On these discs the movie has **two more sound tracks**, 5.1 both, that BDStyler keeps as they are instead of converting
+them to AC-3 (experimental: **not tried on a player yet**; the discs that a player has played carry AC-3 only). Track 3,
+"Français DTS 5.1 · six tons", is a **DTS** that the disc copies; track 4, "English lossless 5.1 · six tones", is a
+lossless track at 24 bits and 48 kHz that the disc writes as **LPCM**, about 6.9 Mbit/s. Tracks 1 and 2 are those of the
+landmarks above (440 Hz; 880 Hz with beeps in the center). Tracks 3 and 4 carry the same six tones, one in each channel,
+one after the other, 2 s each, then again every 12 s: **400 Hz front left, 500 Hz front right, 600 Hz center, 60 Hz LFE
+(a deep rumble, from the subwoofer), 700 Hz rear left, 800 Hz rear right**. The line to judge is **each tone in its own
+speaker, in that order, on both tracks, without a click**. A player or an amplifier that cannot decode DTS or LPCM may
+play nothing, a stereo mix or noise: note which, and what the amplifier shows (it often shows the format it receives).
+Sections A to F apply as they are.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| M1 | Insert the disc, wait for the main menu, "Lire le film", then press the Audio key several times, slowly, and note what the player says each time | The movie starts as on any other disc. The player lists **four** sound tracks, in this order: AC-3 2.0 (the continuous 440 Hz), AC-3 5.1 (880 Hz with beeps), **DTS** 5.1 and **LPCM** 5.1 at 48 kHz (24 bits if it says so); the names depend on the player: write down what it says for each | the stream table of the PlayList and the PMT of the clip: coding types AC-3, AC-3, DTS (0x82) and LPCM (0x80), with their channels and rates. Not tried on a player yet | | |
+| M2 | Audio key → track 3 (DTS), listen for 24 s | The six tones one after the other, 2 s each, then again: 400 Hz front left, 500 Hz front right, 600 Hz center, 60 Hz LFE, 700 Hz rear left, 800 Hz rear right. Note any tone in the wrong speaker, any one that is missing or in two speakers, any crackle at the start or the end of a tone | a DTS track copied as it is (`bdmv/audio_chain.py`), declared DTS by the three files of the disc, and the channels in the order that the stream announces. Not tried on a player yet | | |
+| M3 | Audio key → track 4 (LPCM), listen for 24 s | The same six tones, in the same order and the same speakers, **clean**: no crackle, no hiss, no click between two tones, no channel delayed or doubled | the LPCM that BDStyler writes (`pcm_bluray`, 24 bits, 48 kHz): the header of its packets, the order of its channels (the LFE comes last in a packet of a 5.1 sound). Not tried on a player yet | | |
+| M4 | Go through the tracks 1 → 3 → 4 → 2 → 1 with the Audio key, 10 s on each | Each change gives the right sound at once or within a second or two: 440 Hz, the six tones (DTS), the six tones (LPCM), 880 Hz with beeps, 440 Hz. No silence that stays, no noise, no freeze of the picture | the change of a sound track between AC-3, DTS and LPCM (the player sets its decoder and its output again). Not tried on a player yet | | |
+| M5 | On track 4 (LPCM), watch the movie for 30 s | Smooth picture, without stutter, freeze or blocks, and no dropout in the sound: the LPCM track alone carries about 6.9 Mbit/s, the heaviest stream of the disc next to the picture | the rhythm at which the packets arrive (ATS) with an LPCM track beside the video. Not tried on a player yet | | |
+| M6 | On track 3, then on track 4: pause then resume; fast forward then rewind (C5); ⏭ and ⏮ (C3, C4) | As C3 to C5: chapters at about 1:00, 2:00 and 3:00; after each jump the sound is back **on the same track**, with the tone slot that the burned-in time says (the tones start again every 12 s from 0:00), and in step with the picture | the entry point map and the sound packets after a jump, the track chosen kept. Not tried on a player yet | | |
+| M7 | Say which player, which amplifier or TV, and which sound output setting (bitstream, PCM, HDMI, optical) you used, and what the amplifier shows for each of the four tracks | free text | whether the DTS goes out as it is (bitstream) or is decoded by the player, and what the player does with an LPCM 5.1: an optical output cannot carry it (it carries stereo PCM), so a player may send stereo there — say which. Not tried on a player yet | | |
+<!-- /keep-audio -->
+
+<!-- loudness -->
+### N. Normalised volume (discs made with `--loudness` only)
+
+On these discs the sources were made at very different levels (film French track about -35 LUFS, film English 5.1 about
+-30, menu music about -12, bonus about -20) and the disc was built with the setting "Normaliser le volume" on: BDStyler
+measured every sound it encodes and wrote it at -23 LUFS with a peak below -2 dBTP, the two AC-3 tracks that a normal
+disc copies (film French, bonus) were re-encoded and announced as such. Verified by software measurement (ebur128, about
+1 LU) on the written clips; **not tried on a player yet**. Sections A to F apply as they are.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| N1 | Insert the disc, wait for the main menu and listen to its music for 20 s without touching the volume, then press "Lire le film" and listen to the first 20 s | No jump in loudness between the music of the menu and the sound of the film (neither a blast nor a near silence) | the menu music and the first film track written at the same level. Not tried on a player yet | | |
+| N2 | Play the film for 20 s on track 1 (French, stereo), then Audio key to track 2 (English, 5.1), 20 s each | The two tracks are about equally loud, and the tone of each is clean (no pumping, no distortion, no clipping) | the stereo and the 5.1 track brought to the same level by a constant gain. Not tried on a player yet | | |
+| N3 | Go back to the menu, play the bonus for 20 s | No audible jump between the film and the bonus at the same volume setting | the bonus and the film written at the same level. Not tried on a player yet | | |
+| N4 | Before burning, in the BDStyler compile window or in the report of the build, read the warnings | There is one warning per AC-3 track that was copied before and is re-encoded now (film French track, bonus), naming the title, the track and the rate; none for the other tracks | a copied AC-3 is announced as re-encoded (title.audio_reencoded_loudness). Not tried on a player yet | | |
+| N5 | Say which player, amplifier or TV, and whether it applies dialnorm, night mode or its own downmix; note whether the three levels (music, film, bonus) still sound equal with those settings | free text | whether a player-side dynamic setting changes the result: BDStyler leaves dialnorm at -31 dB and fixes the level in the samples. Not tried on a player yet | | |
+<!-- /loudness -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -365,8 +666,19 @@ note what you hear and see, even where it is not what the table expects.
 * **E1 to E3**: the registers that keep the tracks chosen, and the commands that each title adds to apply
   them (`bdmv/stream_memory.py`, completing those of `bdmvkit`).
 * **A1**: file system (`udfkit`) or burning — burn again with verification before concluding.
-* **G1 to G3** (`--copy` disc): the copied stream, as `bdmv/h264.py` reads it and `bdmv/video_copy.py`
-  judges it, or its chapters moved onto IDR pictures — until they pass, the copy stays experimental.
+* **G1 to G3** (`--copy` disc, in every format): the copied stream, as `bdmv/h264.py` reads it and
+  `bdmv/video_copy.py` judges it, or its chapters moved onto IDR pictures. They passed for 1080p at 23.976 on the
+  LG BD350 (§5); the copy stays experimental.
+* **G4 to G9** (`--copy FORMAT` disc, one row for each other format, **none tried on a player yet**): a disc that does
+  not start, or a bonus that shows no picture, points at what the disc declares (`index.bdmv`, the CLPI and the
+  PlayLists say the video format and the rate of the row: 6 and 1 for 1440×1080 at 23.976, 4 and 3 or 4 for 1080i at
+  25 or 29.97, 5 and 1, 6 or 7 for 720p at 23.976, 50 or 59.94 — the software check reads them back) before the
+  stream, which is the one that the row of `bdmv/copy_rules.py` accepts. **G4**: a picture that is not 16:9 (a movie
+  4:3 instead of 16:9) points at the shape of the pixels, 4:3 in the SPS of a 1440×1080 picture, that the player
+  does not widen: say which player it is. **G5, G6**: a bar that shakes back and forth is the order of the fields
+  (the bonus of this disc is top field first, its SPS and its picture timing say so); a smooth bar on a player that
+  deinterlaces everything proves little: say which player it is. **G7 to G9**: as for L1 and L3 (what a 720p disc
+  declares, the 720p stream), on a copied clip. Until a row passes on a player, its format stays experimental.
 * **H1 to H5** (`--music` disc): the menu clip that `bdmvkit` encodes with its sound, and the object that
   plays it again. **H2**: a black when the clip starts again is the player's own (the clip lasts 5 minutes
   so that it comes rarely); a selection that moves points at the page of the menu, which must name no
@@ -374,6 +686,64 @@ note what you hear and see, even where it is not what the table expects.
   experimental. **H6, H7**: since release 0.17.1 the audio
   track chosen is kept by the disc and set again when the movie starts, as the subtitles are; a 440 Hz there
   would point at the copies of PlayLists that list it first (`bdmv/stream_memory.py`).
+* **J1 to J4** (`--fields` disc): a title that does not start, freezes or shows blocks points at the
+  stream (`bdmv/video_chain.py` `coding_args`: x264 `tff=1:pic-struct=1` in place of bdmvkit's
+  `fake-interlaced`; the SPS and the picture timing SEI, `bdmv/video_copy.py` reads them back) before the
+  playlists, which declare 1080i at 25 for every title of a disc at 25 frames per second. A bar that shakes
+  back and forth (**J2**, **J3**) is the field order: the source of this disc is top field first, and the
+  title says so (`Title`'s analysis, `media.field_order`). A smooth bar on a player that deinterlaces
+  everything proves little: say which player it is. Until J1 to J4 pass on a player, the choice stays
+  experimental.
+* **K1 to K7** (`--cadence` disc): a disc that does not start, or a title that freezes or shows blocks, points at
+  the declaration (`index.bdmv` and the CLPI say 1080i at 25 or 29.97 for every clip of such a disc; the software
+  check reads them back) before the streams. The streams are `bdmv/video_chain.py` (the order: `select` for the
+  title that drops a picture in two, then the fit at the rate of the source, `format`, `interlace`, and
+  `coding_args`'s x264 `tff=1:pic-struct=1` for the fields), what a source at another rate gets is
+  `bdmv/rate_conversion.py`, and when fields are built `bdmv/field_coding.py`. **K2**: a pan that judders as much
+  as K3's means the player does what it likes with 1080i (it deinterlaces and shows 25 or 30 pictures a
+  second whatever the stream says): say which player it is; a bar that shakes back and forth (**K3**, **K5**)
+  is the field order. **K6**: the disc has one rate, so a long black between menu and title is not a change of
+  the HDMI mode of BDStyler's making — a disc that mixes rates (23.976 films with 25 or 29.97 videos) is not
+  offered: nothing says a player changes mode between a menu and a title without a black screen. Until
+  K1 to K7 pass on a player, 25 and 29.97 frames per second, the dropping of a picture in two and the fields
+  built stay experimental.
+* **L1 to L8** (`--video-format 720` disc): a disc that does not start, shows no picture or no menu points at what
+  it declares (`index.bdmv`, the CLPI and the PlayLists say 720p at 50, video format 5 and rate code 6 — the
+  software check reads them back) before the streams. The streams are `bdmv/disc_720.py` (the x264 arguments, the
+  fit to 1280×720 and the clips of the menus, written as the 1080 ones are but at that size), the plane of the
+  menus is the IG stream's size (`igs.ig_stream(size=...)`), and when a rate is converted `bdmv/rate_conversion.py`.
+  **L2**: a menu that is cut or shifted points at the size of the IG plane and at the conversion of the menu
+  (`core/menu_scaling.py`) before the player. **L3**: a bar that judders as at 25 pictures a second means the player
+  or the TV shows 25 or 30 pictures a second whatever the stream says: say which one. **L5**, **L6**: the
+  subtitles are drawn for 1280×720 (`core/pipeline.py`, `subtitle_style`). **L8** is the one that says what a
+  player does with a 720p disc. Until L1 to L8 pass on a player, 720p discs stay experimental.
+* **M1 to M7** (`--keep-audio` disc): a track that is not listed, or listed under another name, points at what the
+  disc declares (the stream table of the PlayList, the clip information and the PMT say AC-3, AC-3, DTS 0x82 and LPCM
+  0x80; the software check reads them back with `bdstyler.diagnostics`, which shares no code with the writing) before
+  the streams. **M2** with a tone in the wrong speaker or none at all: the order of the
+  channels of the DTS, which BDStyler does not touch — say which speaker plays which tone. **M3**: the same, then the
+  header and the order of the channels of the LPCM packets (`bdmv/audio_chain.py`, the software check decodes them
+  and finds each tone in its channel); a crackle points at the 24-bit samples. **M4**: a change that leaves the
+  player silent for long is the player's decoder. **M5**: the ATS fix of **C1** (`bdmv/ats.py`) with the rate of an
+  LPCM track in mind. **M7** is the one that says what a player and an amplifier do with a DTS and with an LPCM 5.1.
+  Until M1 to M7 pass on a player, a kept sound stays experimental.
+* **N1 to N5** (`--loudness` disc): a jump in loudness between two sounds of the disc points first at the player
+  (its downmix of the 5.1 track, its night mode, a volume that its menu and its movie do not share): say which player it
+  is and what it is set to (**N5**) before the writing. The software check has read each written sound with `ebur128`
+  (`bdmv/loudness.py` holds the level, -23 LUFS, and the rule of the gain, `bdmv/writer_loudness.py` the measure and
+  `bdmv/bdmvkit_writer.py: _clip_command` the `volume` filter that applies it, `_looped_music` the file of the menu's
+  music): a sound within 1 LU of -23 there and far from it on the player is the player's. A sound that is distorted or
+  pumps (**N2**) points at the gain (a boost of more than a few dB on a sound with sharp peaks; a constant gain cannot
+  pump, so suspect the player's dynamic range control first). **N4** is the plan: the warning of an AC-3 that is
+  encoded again. Until N1 to N5 pass on a player, the setting stays "not tried on a player yet" in every text that
+  describes it.
+* **I1, I2** (`--interlaced` disc): teeth on the edges of the bar mean that the picture holds two fields
+  of different times. The software check on the clip (`idet`) says before burning that it does not, so
+  suspect what the player does with the picture (compare with the other titles of the disc, which are
+  progressive too) before the encoding (`Title.deinterlace`, `bdmv/video_chain.py`: bwdif runs before the fit
+  filter). The source of this disc announces its field order; for a file that does not,
+  see [Interlaced videos](advanced-guide/02-video-and-audio.md#interlaced-videos). **I3**: the end action of
+  the title.
 
 ## 5. Results
 

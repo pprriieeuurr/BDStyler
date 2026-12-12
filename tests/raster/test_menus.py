@@ -7,12 +7,13 @@ import sys
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QBitmap, QColor, QImage, QLinearGradient, QPainter, QRegion
 
 from bdstyler.bdmv.menu_palette import MAX_COLORS, color_count
 from bdstyler.bdmv.plan import compile_project
 from bdstyler.core.templates import build_template
+from bdstyler.core.video_format import apply_video_format
 from bdstyler.gui import menu_raster
 from bdstyler.models import (
     RGBA,
@@ -35,6 +36,7 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
     Title,
+    VideoFormat,
 )
 from bdstyler.raster import RasterError, menus
 from bdstyler.tasks import BackendUnavailableError
@@ -107,6 +109,30 @@ def test_shapes_borders_and_colors(tmp_path: Path, fonts: Path) -> None:
     project.menus[0].buttons()[-1].thumbnail_title_id = project.titles[0].id
     for number, pair in enumerate(draw(project, tmp_path, fonts)):
         assert difference(pair, 1) < 0.02, number
+
+
+@pytest.mark.parametrize(
+    ("width", "height", "border"),
+    [(15, 7, 0), (47, 23, 20), (30, 20, 40), (28, 33, 47), (100, 50, 50), (107, 53, 50)],
+)
+def test_a_button_too_small_for_the_sign_of_its_video(
+    tmp_path: Path, fonts: Path, width: int, height: int, border: int
+) -> None:
+    """Narrower than its two margins and lower than one of them: the sign that plays the video is
+    asked for in a box whose right side is before its left one and whose bottom is above its top.
+    Qt draws there the ellipse that the box would hold the right way round, and so do we.
+    """
+    normal, selected, activated = (
+        StateStyle(fill="#1F2937CC", border_color="#4B5563", border_width=border) for _ in range(3)
+    )
+    style = ButtonStyle(normal=normal, selected=selected, activated=activated, corner_radius=0)
+    project = project_with(Button(label="", rect=Rect(300, 300, width, height), style=style))
+    project.menus[0].buttons()[0].thumbnail_title_id = project.titles[0].id
+    _background, *states = draw(project, tmp_path, fonts)
+    assert len(states) == 3
+    for state in states:
+        assert difference(state, 1) < 0.03
+        assert difference(state, 12) == 0
 
 
 @pytest.mark.parametrize("rotation", [0, 90, 180, 270, 30, 135])
@@ -247,5 +273,36 @@ def test_a_project_changed_after_compilation_is_refused(tmp_path: Path, fonts: P
     with pytest.raises(RasterError, match="Le bouton « Lire » a changé"):
         menus.render_menu_assets(project, plan, tmp_path, fonts)
     project.menus.clear()
+    with pytest.raises(RasterError, match="Le menu « Menu principal » a changé"):
+        menus.render_menu_assets(project, plan, tmp_path, fonts)
+
+
+def test_the_menus_of_a_720_disc_are_drawn_at_1280x720(tmp_path: Path, fonts: Path) -> None:
+    """EXPERIMENTAL format: the background of a menu is as large as the picture of the disc, and
+    the pictures of a button are the size of the button (as scaled by the change of format), with
+    and without Qt.
+    """
+    project = project_with(Button(label="Lire", rect=Rect(240, 360, 480, 90)))
+    apply_video_format(project, VideoFormat.HD_720)
+    plan = compile_project(project)
+    assert plan.frame_size == (1280, 720)
+    pairs = draw(project, tmp_path, fonts)
+    assert len(pairs) == 1 + 3
+    for image in pairs[0]:  # the background, drawn by Qt then without it
+        assert image.size() == QSize(1280, 720)
+    (button,) = plan.menus[0].buttons
+    assert button.rect == Rect(160, 240, 320, 60)  # 1920×1080 scaled by 2/3
+    for pair in pairs[1:]:
+        for image in pair:
+            assert image.size() == QSize(320, 60)
+
+
+def test_a_plan_of_a_1080_menu_is_refused_once_the_project_is_720(
+    tmp_path: Path, fonts: Path
+) -> None:
+    project = project_with()
+    plan = compile_project(project)
+    assert plan.menus[0].width == 1920
+    apply_video_format(project, VideoFormat.HD_720)
     with pytest.raises(RasterError, match="Le menu « Menu principal » a changé"):
         menus.render_menu_assets(project, plan, tmp_path, fonts)
