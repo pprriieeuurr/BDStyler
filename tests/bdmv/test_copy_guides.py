@@ -160,7 +160,7 @@ class TestTheUserGuide:
         said = copy_bullet()
         assert "Every format is experimental" in said
         assert "1080p video at 23.976 has been played by two set-top players" in said
-        assert "no other format has been tried on any player yet" in said
+        assert "no other copied format has been tried on any player yet" in said
 
     def test_a_720p_disc_says_which_video_it_copies(self) -> None:
         for path in (USER_VIDEOS, USER_DISC):

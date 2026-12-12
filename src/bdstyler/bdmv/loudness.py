@@ -9,7 +9,7 @@ them from here), the rule that turns a measure into a gain (:func:`gain_for`), t
 applies it (:func:`volume_filter`) and the sentences that say what could not be done.
 
 **A constant gain, not a compressor.** :data:`TARGET_LRA`, the loudness range that EBU R128
-allows, is reported and never enforced: a constant gain moves a track up or down without changing
+allows, is measured and never enforced: a constant gain moves a track up or down without changing
 its range, so a film with a wide range keeps its quiet and loud passages as far apart as they
 were, and only its average level moves. Reaching a range would take dynamic compression, which
 pumps and shifts the level (measured: ``loudnorm`` in dynamic mode landed 2 LU off).

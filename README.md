@@ -14,15 +14,21 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 1.2.2.** The whole pipeline works and its output is read back by independent software
+> **Version 1.3.0.** The whole pipeline works and its output is read back by independent software
 > (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
 > again — fixed in 1.0.0, which the Panasonic played without that fault and the LG has not played since.
 > On a disc of 1.0.0, the Panasonic passed the checklist but one line too: it did not show a PGS subtitle
-> track taken from the video — fixed in 1.1.1, not played there since
-> ([QUALIFICATION §5](docs/QUALIFICATION.md)). **No compatibility is promised** with other
-> players: do not burn anything counting on it. Burning has been tried on Windows only, with one drive —
+> track taken from the video — fixed in 1.1.1, and not played again with its checklist since
+> ([QUALIFICATION §5](docs/QUALIFICATION.md)). What 1.3.0 adds to the picture and the sound is
+> **experimental** (but for the normalized volume and the AC-3 bit rate, which only change an ordinary
+> AC-3 sound, and which no player has played either): five discs of the work in progress (720p at 50
+> images a second, the rates 25 and 29.97, a deinterlaced video, native 1080i at 25) started on the
+> Panasonic and played their movie with its subtitles — the German ones, that PGS track, included — with
+> no delay, **but no checklist was run**, and no disc with DTS or LPCM sound, a normalized volume or one
+> of the new copies has been played. **No compatibility is promised** with other players: do not burn
+> anything counting on it. Burning has been tried on Windows only, with one drive —
 > and what 1.1.0 adds to it (copies, a disc folder, checking a disc) on the simulated burner of the tests
 > only. The applications for Windows, macOS and Linux have only been started by the CI (BDStyler was
 > tried from its sources, on Windows): its Macs run macOS 15, and **no macOS 13 or 14 has started the
@@ -93,7 +99,8 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   placed on the picture of the video, with a slider and steps of one picture), **deinterlacing** of an
   interlaced video (automatic from the analysis, or chosen for each title; an experimental choice
   writes real 1080i on a disc at 25 or 29.97 frames per second, from the fields of an interlaced video or
-  from a progressive video at twice that rate, not tried on a player yet), choice, order and
+  from a progressive video at twice that rate; the fields kept were played in part on one player at 25
+  frames per second, the others not tried), choice, order and
   language of the audio tracks, and what the disc does with the sound of each one: a compliant AC-3 track
   is copied and any other is converted to AC-3 (the default, as always), or, as an **experimental** choice
   that no player has tried yet, **the original sound is kept** when the Blu-ray format allows it — a DTS or
@@ -112,9 +119,10 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   folder (`bdmvkit`), UDF 2.50 ISO image read back and verified (`udfkit`). Progress bar, estimated time
   left, log and immediate cancellation. The disc to burn on (BD-25 or BD-50), the **frame rate of the disc**
   (23.976, 25 or 29.97, with the rate that suits the videos suggested; 25 and 29.97 are written as
-  1080i, not tried on a player yet, and the [qualification disc](docs/QUALIFICATION.md) has a variant at
-  each rate to try them; also `--frame-rate` on `validate` and `compile`), the **video format** of the
-  disc (1080, the default, or **720p, experimental and not tried on a player yet**: movies and menus at
+  1080i, played in part on one player, and the [qualification disc](docs/QUALIFICATION.md) has a variant
+  at each rate to try them; also `--frame-rate` on `validate` and `compile`), the **video format** of the
+  disc (1080, the default, or **720p, experimental, played in part on one player at 50 frames per second
+  only**: movies and menus at
   1280×720, progressive, at 23.976, 50 or 59.94 frames per second, the menus converted with the format in
   one undo step; also `--video-format` on `validate`, `compile` and `inspect`, and a variant of the
   qualification disc, `--video-format 720`), the **AC-3 bit rate** of the sound that is converted

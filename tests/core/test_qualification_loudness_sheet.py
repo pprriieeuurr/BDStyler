@@ -195,7 +195,7 @@ class TestGrid:
         for wanted in (
             "├─ tools/qualification_loudness.py its `--loudness` variant",
             "qualification_loudness.py ✅", "Loudness: two passes, constant gain",
-            "Deviation from the issue", "`loudnorm`", "reported and never enforced", "192 kHz",
+            "Deviation from the issue", "`loudnorm`", "measured and never enforced", "192 kHz",
             "nothing has been tried on a player",
         ):  # fmt: skip
             assert wanted in text, wanted

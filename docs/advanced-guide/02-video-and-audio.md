@@ -908,7 +908,7 @@ the same commands to ffmpeg and to `bdmvkit` and the same progress bar). The tar
   **+30 dB**. The second pass is the encoding that the disc does anyway: the gain is a `volume=<gain>dB` filter
   placed in front of the padding of the track in the same ffmpeg command, so the sound is not read a third time
   and nothing is added to its length. A **constant** gain cannot clip, change the dynamics, or push a quiet
-  scene up and a loud one down: the range of the film is **reported, never changed or enforced** (`LRA`
+  scene up and a loud one down: the range of the film is **measured, never changed or enforced, and not shown** (`LRA`
   11 LU is the target of R128 for a program, not a limit that BDStyler applies). The ffmpeg `loudnorm`
   filter, the usual tool with two passes, was measured and left aside: with a film of a wide range it falls back
   to its dynamic mode, which lands about 2 LU off the target (-25.1 LUFS for a film measured at -22.2).

@@ -10,7 +10,7 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 Two players: an **LG BD350** and a **Panasonic DP-UB150**.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.2.2 writes them in the same way, but for the menus with music (last line) and the PGS tracks
+BDStyler 1.3.0 writes them in the same way, but for the menus with music (last line) and the PGS tracks
 that come from a video (see the Panasonic):
 
 | What | Result |
@@ -32,13 +32,14 @@ on 2026-12-10 ([issue 28](https://github.com/pprriieeuurr/BDStyler/issues/28)): 
 passes, the menu with music included, **except one**: the German subtitles, the PGS track taken from the
 video, were not shown. Up to 1.1.0 such a track went onto the disc as the video kept it: from a Matroska
 file, a whole display set in each packet and no decoding time. Since 1.1.1 it is written like the tracks
-that BDStyler draws ([Subtitles](03-subtitles.md)); **that fix has not been played on this player yet**.
+that BDStyler draws ([Subtitles](03-subtitles.md)); **its line of the checklist, C11, has not been played
+again on this player**, but the German subtitles were shown on the discs of the trial below.
 
 On the same **Panasonic DP-UB150**, five discs made with the qualification tool from the work in progress of
-release 1.3.0 (before its audio, loudness and copy work) were **played in part** on 2026-12-11: each disc started
-and its movie played with its subtitles (French; German on one), with no delay, and nothing odd was noticed.
-**The checklists were not run**: menus, chapters, audio switching and every row of the sheets stay unchecked.
-All these features remain experimental.
+release 1.3.0 (before its audio, loudness and copy work) were **played in part** on 2026-12-11: each disc
+started and its movie played with its subtitles (the French ones, and the German ones to try the fix of
+1.1.1), with no delay, and nothing odd was noticed. **The checklists were not run**: menus, chapters, audio
+switching and every row of the sheets stay unchecked. All these features remain experimental.
 
 | Disc | What was played |
 |---|---|
@@ -174,7 +175,7 @@ used on a phone yet ([Android in depth](11-android.md)).
   -23 LUFS within about 1 LU, and no more than that. It was **verified by software measurement** (`ebur128`,
   about 1 LU of precision, on the clips of discs written for the tests) and **not tried on a player**. Its limits:
   * **One gain for the whole track.** The gain is constant: the loud and the quiet scenes of a film keep their
-    distance, the loudness range is reported and never changed, and a film with a wide range can be
+    distance, the loudness range is left as it is, and a film with a wide range can be
     comfortable on average and still need the volume key in a scene. It is not a compressor, and not a night
     mode.
   * **The peak limits the gain.** A track whose true peak would pass -2 dBTP before the loudness reached
@@ -231,12 +232,13 @@ used on a phone yet ([Android in depth](11-android.md)).
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 
-## Known problems of 1.2.2
+## Known problems of 1.3.0
 
 * **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection was played without
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
-* **PGS tracks taken from a video**: the fix of 1.1.1 waits to be played on the Panasonic DP-UB150, the
-  player that did not show them.
+* **PGS tracks taken from a video**: the fix of 1.1.1 was tried in passing on the Panasonic DP-UB150, the
+  player that did not show them (the German subtitles were shown on the discs of 2026-12-11), and its
+  line of the checklist, C11, waits to be played again.
 * **macOS 13 and 14**: the macOS applications are built for them since 1.2.0, and no Mac that old has
   started them yet ([Systems](#systems)).
 * **A video whose sound starts before its picture** (seen with an MPEG-TS file, as a television capture
