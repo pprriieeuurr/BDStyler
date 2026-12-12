@@ -1,0 +1,342 @@
+"""The toolbar under the title bar, as in the concept drawing: what to add to the menu, the
+videos and menus, the arrangement of the selection, then how full the disc may get, "Compile" and
+"Burn".
+
+It takes the room there is: a narrow window shows the arrangement as icons alone, then the other
+commands too.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import NamedTuple
+
+from PySide6.QtCore import QEvent, QRectF, QSize, Qt
+from PySide6.QtGui import (
+    QAction,
+    QActionEvent,
+    QBrush,
+    QColor,
+    QFont,
+    QFontMetricsF,
+    QPainter,
+    QPaintEvent,
+    QResizeEvent,
+)
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QMenu,
+    QPushButton,
+    QSizePolicy,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from bdstyler.core.pipeline import DiscUsage
+from bdstyler.i18n import format_size, tr
+
+from ..design import icons
+from ..design.tokens import Metrics, current
+from ..design.widgets import label, separator
+from ..size_gauge import SizeGauge
+from .commands import plain_text, tool_tip
+
+__all__ = ["DiscGauge", "Tool", "ToolButton", "Toolbar"]
+
+
+class Tool(NamedTuple):
+    """A command of the toolbar: its action, its icon and the short label under it."""
+
+    action: QAction
+    icon: str
+    label: str
+
+
+class ToolButton(QToolButton):
+    """An icon over its label, that follows an action."""
+
+    def __init__(self, tool: Tool) -> None:
+        super().__init__()
+        self._tool = tool
+        self.setProperty("variant", "tool")
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.setIconSize(QSize(20, 20))
+        self.setDefaultAction(tool.action)
+        self.set_labelled(True)
+        if tool.action.menu() is not None:
+            self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self._restore_look()
+
+    def set_labelled(self, labelled: bool) -> None:
+        self.setToolButtonStyle(
+            Qt.ToolButtonStyle.ToolButtonTextUnderIcon
+            if labelled
+            else Qt.ToolButtonStyle.ToolButtonIconOnly
+        )
+        self._labelled = labelled
+
+    def actionEvent(self, event: QActionEvent) -> None:
+        super().actionEvent(event)  # Qt copies the text and the icon of the action again
+        if event.type() == QEvent.Type.ActionChanged:
+            self._restore_look()
+
+    def _restore_look(self) -> None:
+        self.setText(self._tool.label)
+        self.setIcon(icons.themed_icon(self._tool.icon, current()))
+        action = self.defaultAction()
+        if action is not None:
+            self.setToolTip(tool_tip(action))
+            self.setAccessibleName(plain_text(action.text()).rstrip("…"))
+
+
+class ActionPushButton(QPushButton):
+    """A push button that follows an action: its state and what it says it does."""
+
+    def __init__(self, action: QAction, text: str, icon_name: str, *, primary: bool) -> None:
+        super().__init__(text)
+        self._action = action
+        self._icon = icon_name
+        self.setProperty("variant", "primary" if primary else "secondary")
+        self.setAutoDefault(False)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setIconSize(QSize(16, 16))
+        self.clicked.connect(self._trigger)
+        action.changed.connect(self._follow)
+        self._follow()
+
+    def _trigger(self) -> None:
+        self._action.trigger()
+
+    def _follow(self) -> None:
+        colors = current()
+        primary = self.property("variant") == "primary"
+        draw = icons.primary_icon if primary else icons.themed_icon
+        self.setIcon(draw(self._icon, colors))
+        self.setEnabled(self._action.isEnabled())
+        self.setToolTip(tool_tip(self._action))
+
+
+class DiscGauge(SizeGauge):
+    """The size gauge as the concept drawing shows it: the disc and the format of the video,
+    the size against the room of the disc, and a bar under them. Clicked, it offers the disc and
+    the quality, as the gauge it derives from.
+    """
+
+    def __init__(self, *, parent: QWidget | None = None) -> None:
+        super().__init__(parent=parent)
+        self._format = ""
+        self._usage_shown: DiscUsage | None = None
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self._width = 230
+
+    def set_compact(self, compact: bool) -> None:
+        self._width = 184 if compact else 230
+        self.updateGeometry()
+
+    def set_format(self, text: str) -> None:
+        """The format of the video of the disc, such as "1080p"."""
+        self._format = text
+        self.update()
+
+    def set_usage(self, usage: DiscUsage | None) -> None:
+        self._usage_shown = usage
+        super().set_usage(usage)
+
+    def title(self) -> str:
+        """The first words: the disc, and the format of the video."""
+        usage = self._usage_shown
+        if usage is None:
+            return tr("Disque")
+        disc = usage.disc_type.label
+        if self._format:
+            return tr("Disque : {disc} ({format})").format(disc=disc, format=self._format)
+        return tr("Disque : {disc}").format(disc=disc)
+
+    def amounts(self) -> str:
+        """The size the disc may take, against what it holds."""
+        usage = self._usage_shown
+        if usage is None:
+            return ""
+        room = format_size(usage.room, 1)
+        if usage.size_bound is None:
+            return tr("— / {room}").format(room=room)
+        return tr("≤ {size} / {room}").format(size=format_size(usage.size_bound, 1), room=room)
+
+    def sizeHint(self) -> QSize:
+        return QSize(self._width, 40)
+
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        colors = current()
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if (self.underMouse() and self.isEnabled()) or self.hasFocus():
+            painter.setPen(QColor(colors.accent) if self.hasFocus() else Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(colors.hover) if self.underMouse() else Qt.BrushStyle.NoBrush)
+            painter.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 7, 7)
+        area = QRectF(self.rect()).adjusted(8, 4, -8, -6)
+        font = QFont(self.font())
+        font.setPixelSize(11)
+        painter.setFont(font)
+        metrics = QFontMetricsF(font)
+        amounts = self.amounts()
+        amounts_width = metrics.horizontalAdvance(amounts)
+        line = QRectF(area.left(), area.top(), area.width(), metrics.height())
+        painter.setPen(QColor(colors.text_soft if self.isEnabled() else colors.disabled))
+        title = metrics.elidedText(
+            self.title(), Qt.TextElideMode.ElideRight, max(0.0, line.width() - amounts_width - 8)
+        )
+        painter.drawText(line, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, title)
+        painter.setPen(QColor(colors.subtle))
+        painter.drawText(line, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, amounts)
+        self._paint_track(painter, QRectF(area.left(), area.bottom() - 6, area.width(), 6))
+        painter.end()
+
+    def _paint_track(self, painter: QPainter, bar: QRectF) -> None:
+        colors = current()
+        look = self.look()
+        radius = bar.height() / 2
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(colors.control))
+        painter.drawRoundedRect(bar, radius, radius)
+        if look.tone is None or look.fraction <= 0:
+            return
+        color = QColor(
+            {"success": colors.accent, "warning": colors.warning, "error": colors.danger}[look.tone]
+        )
+        filled = QRectF(bar)
+        filled.setWidth(max(bar.height(), bar.width() * look.fraction))
+        if look.hatched:
+            faded = QColor(color)
+            faded.setAlpha(110)
+            painter.setBrush(faded)
+            painter.drawRoundedRect(filled, radius, radius)
+            painter.setBrush(QBrush(color, Qt.BrushStyle.BDiagPattern))
+        else:
+            painter.setBrush(color)
+        painter.drawRoundedRect(filled, radius, radius)
+
+
+class _Group(QWidget):
+    """Buttons side by side over their caption."""
+
+    def __init__(self, caption: str, buttons: Sequence[QWidget]) -> None:
+        super().__init__()
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 2, 0, 3)
+        column.setSpacing(0)
+        row = QHBoxLayout()
+        row.setSpacing(2)
+        for button in buttons:
+            row.addWidget(button)
+        column.addLayout(row, 1)
+        self.caption = label(caption)
+        self.caption.setObjectName("toolbarCaption")
+        self.caption.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        column.addWidget(self.caption)
+
+
+class Toolbar(QWidget):
+    """The commands under the title bar: see the module."""
+
+    def __init__(
+        self,
+        *,
+        add: Sequence[Tool],
+        media: Sequence[Tool],
+        organise: Sequence[Tool],
+        compile_action: QAction,
+        burn_actions: Sequence[QAction],
+        metrics: Metrics,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.setObjectName("toolbar")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(8, 0, 12, 0)
+        row.setSpacing(6)
+        #: The buttons of the commands, by the label they show.
+        self.buttons: dict[str, ToolButton] = {}
+        groups = (
+            (tr("AJOUTER"), add),
+            (tr("MÉDIAS & MENUS"), media),
+            (tr("ORGANISER"), organise),
+        )
+        self._groups: list[tuple[_Group, list[ToolButton]]] = []
+        for index, (caption, tools) in enumerate(groups):
+            buttons = [ToolButton(tool) for tool in tools]
+            for tool, button in zip(tools, buttons, strict=True):
+                self.buttons[tool.label] = button
+            group = _Group(caption, buttons)
+            if index:
+                row.addWidget(separator(Qt.Orientation.Vertical))
+            row.addWidget(group)
+            self._groups.append((group, buttons))
+        row.addStretch(1)
+        self.gauge = DiscGauge()
+        row.addWidget(self.gauge)
+        self.compile_button = ActionPushButton(compile_action, tr("Compiler"), "bolt", primary=True)
+        self.compile_button.setProperty("variant", "primary")
+        self.burn_button = QPushButton(tr("Graver"))
+        self.burn_button.setIcon(icons.themed_icon("disc_burn", current()))
+        self.burn_button.setIconSize(QSize(16, 16))
+        self.burn_button.setAutoDefault(False)
+        self.burn_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        burn_menu = QMenu(self.burn_button)
+        burn_menu.addActions(list(burn_actions))
+        self.burn_button.setMenu(burn_menu)
+        self.burn_button.setToolTip(tr("Graver une image ISO ou un dossier de disque"))
+        for button in (self.compile_button, self.burn_button):
+            button.setMinimumHeight(36)
+            button.setStyleSheet("font-weight: 600; padding: 6px 16px;")
+            row.addWidget(button)
+        self._level = 0
+        self.set_metrics(metrics)
+
+    def set_metrics(self, metrics: Metrics) -> None:
+        self.setFixedHeight(metrics.toolbar_height)
+        self.gauge.set_compact(metrics.compact)
+        self._fit()
+
+    def level(self) -> int:
+        """How much the toolbar gives up to fit: 0 every label, 3 icons alone."""
+        return self._level
+
+    def minimumSizeHint(self) -> QSize:
+        return QSize(200, self.height())
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._fit()
+
+    def _fit(self) -> None:
+        if not self.width():
+            return
+        for level in range(4):
+            self._apply(level)
+            layout = self.layout()
+            assert layout is not None
+            if layout.minimumSize().width() <= self.width():
+                return
+
+    def _apply(self, level: int) -> None:
+        """0: every label; 1: the arrangement as icons; 2: every command as an icon, no captions;
+        3: "Burn" as an icon too.
+        """
+        self._level = level
+        for index, (group, buttons) in enumerate(self._groups):
+            labelled = level < 1 or (level < 2 and index < 2)
+            for button in buttons:
+                button.set_labelled(labelled)
+            group.caption.setVisible(level < 2)
+        self.burn_button.setText("" if level >= 3 else tr("Graver"))
+        self.compile_button.setText(tr("Compiler"))
+        layout = self.layout()
+        assert layout is not None
+        layout.invalidate()
+        layout.activate()

@@ -1,0 +1,375 @@
+"""The palette and the style sheet of the interface, made from :mod:`.tokens`.
+
+:func:`apply` gives them to the whole application, dialogs included. Widgets ask for a look by
+their object name or by a dynamic property:
+
+* ``QPushButton[variant="primary"]`` (the accent gradient), ``="secondary"``, ``="ghost"``,
+  ``="danger"``; ``QPushButton:default`` of a dialog looks primary.
+* ``QToolButton[variant="tool"]``: an icon over its name (the toolbar), ``="icon"``: an icon alone,
+  ``="row"``: a command of a list.
+* ``QLabel[role="caption"]`` (small capitals), ``="muted"``, ``="subtle"``, ``="title"``,
+  ``="heading"``, ``="section"``.
+* ``QFrame[card="true"]``, ``QFrame[separator="true"]``.
+
+Fonts are those of the system; sizes are in pixels, so that they follow the screen's scaling.
+"""
+
+from __future__ import annotations
+
+import atexit
+import shutil
+import tempfile
+from dataclasses import asdict
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QFont, QGuiApplication, QPalette
+from PySide6.QtWidgets import QApplication
+
+from . import icons
+from .tokens import Theme, set_current
+
+__all__ = ["apply", "palette", "stylesheet", "system_font"]
+
+_FONT_FAMILIES = ["Segoe UI Variable Text", "Segoe UI", "Inter", "Noto Sans", "DejaVu Sans"]
+
+
+def system_font(pixel_size: int = 13) -> QFont:
+    """The font of the interface."""
+    font = QFont()
+    font.setFamilies(_FONT_FAMILIES)
+    font.setPixelSize(pixel_size)
+    return font
+
+
+def palette(colors: Theme) -> QPalette:
+    """The colors for the widgets that Fusion draws."""
+    result = QPalette()
+    roles = {
+        QPalette.ColorRole.Window: colors.dialog,
+        QPalette.ColorRole.WindowText: colors.text,
+        QPalette.ColorRole.Base: colors.field,
+        QPalette.ColorRole.AlternateBase: colors.card,
+        QPalette.ColorRole.Text: colors.text,
+        QPalette.ColorRole.Button: colors.control,
+        QPalette.ColorRole.ButtonText: colors.text,
+        QPalette.ColorRole.Highlight: colors.accent_strong,
+        QPalette.ColorRole.HighlightedText: colors.accent_text,
+        QPalette.ColorRole.PlaceholderText: colors.faint,
+        QPalette.ColorRole.ToolTipBase: colors.control,
+        QPalette.ColorRole.ToolTipText: colors.text,
+        QPalette.ColorRole.Link: colors.link,
+        QPalette.ColorRole.LinkVisited: colors.link,
+        QPalette.ColorRole.Light: colors.hover,
+        QPalette.ColorRole.Midlight: colors.control,
+        QPalette.ColorRole.Mid: colors.field_border,
+        QPalette.ColorRole.Dark: colors.border,
+        QPalette.ColorRole.Shadow: "#000000",
+    }
+    for role, color in roles.items():
+        result.setColor(role, QColor(color))
+    for role in (
+        QPalette.ColorRole.WindowText,
+        QPalette.ColorRole.Text,
+        QPalette.ColorRole.ButtonText,
+        QPalette.ColorRole.HighlightedText,
+    ):
+        result.setColor(QPalette.ColorGroup.Disabled, role, QColor(colors.disabled))
+    result.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Base, QColor(colors.panel))
+    result.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Button, QColor(colors.panel))
+    return result
+
+
+# The marks that a style sheet can only show as pictures: (name, icon, color of the theme).
+_MARKS = (
+    ("check", "check", "accent_text"),
+    ("check-disabled", "check", "disabled"),
+    ("down", "chevron_down", "muted"),
+    ("down-disabled", "chevron_down", "disabled"),
+    ("up", "chevron_up", "muted"),
+    ("up-disabled", "chevron_up", "disabled"),
+    ("right", "chevron_right", "muted"),
+)
+_MARK_SIZE = 14
+#: Folders of the pictures already drawn, by the colors they were drawn in.
+_drawn: dict[tuple[str, ...], Path] = {}
+
+
+def _marks(colors: Theme) -> dict[str, str]:
+    """The paths of the pictures of the marks, drawn once per set of colors into a folder of this
+    run, which is removed at its end.
+    """
+    key = tuple(getattr(colors, color) for _name, _icon, color in _MARKS)
+    folder = _drawn.get(key)
+    if folder is None:
+        folder = Path(tempfile.mkdtemp(prefix="bdstyler-theme-"))
+        atexit.register(shutil.rmtree, folder, ignore_errors=True)
+        for name, icon_name, color in _MARKS:
+            for suffix, ratio in (("", 1.0), ("@2x", 2.0)):
+                picture = icons.pixmap(icon_name, getattr(colors, color), _MARK_SIZE, ratio)
+                picture.save(str(folder / f"{name}{suffix}.png"))
+        _drawn[key] = folder
+    return {
+        name.replace("-", "_"): (folder / f"{name}.png").as_posix()
+        for name, _icon, _color in _MARKS
+    }
+
+
+def stylesheet(colors: Theme) -> str:
+    """The style sheet of the interface (a running application is needed: it draws pictures)."""
+    return _TEMPLATE.format(**asdict(colors), **_marks(colors))
+
+
+def apply(app: QApplication, colors: Theme) -> None:
+    """Gives ``colors`` to the whole application: Fusion, palette, style sheet and font."""
+    set_current(colors)
+    app.setStyle("Fusion")
+    # The dialogs of the system (files, colors) are dark too.
+    QGuiApplication.styleHints().setColorScheme(Qt.ColorScheme.Dark)
+    app.setFont(system_font())
+    app.setPalette(palette(colors))
+    app.setStyleSheet(stylesheet(colors))
+
+
+_TEMPLATE = """
+/* ==== base ================================================================= */
+QWidget {{ color: {text}; }}
+QMainWindow, QDialog {{ background: {dialog}; }}
+QToolTip {{
+    background: {control}; color: {text}; border: 1px solid {field_border}; padding: 5px 8px;
+    border-radius: 6px;
+}}
+QLabel {{ background: transparent; }}
+QLabel:disabled {{ color: {disabled}; }}
+QLabel[role="caption"] {{ color: {subtle}; font-size: 11px; font-weight: 700; }}
+QLabel[role="section"] {{ color: {text}; font-size: 12px; font-weight: 700; }}
+QLabel[role="muted"] {{ color: {muted}; }}
+QLabel[role="subtle"] {{ color: {subtle}; }}
+QLabel[role="title"] {{ color: {text}; font-size: 28px; font-weight: 700; }}
+QLabel[role="heading"] {{ color: {text}; font-size: 18px; font-weight: 700; }}
+QLabel[role="name"] {{ color: {text}; font-weight: 600; }}
+QLabel:link {{ color: {link}; }}
+QFrame[separator="true"] {{ background: {border}; border: none; }}
+QFrame[card="true"] {{ background: {card}; border: 1px solid {border}; border-radius: 10px; }}
+
+/* ==== push buttons ========================================================= */
+QPushButton {{
+    background: {control}; color: {text}; border: 1px solid {field_border}; border-radius: 7px;
+    padding: 5px 14px; min-height: 18px;
+}}
+QPushButton:hover {{ background: {hover}; }}
+QPushButton:pressed {{ background: {pressed}; }}
+QPushButton:checked {{ background: {accent_soft}; border-color: {accent}; }}
+QPushButton:disabled {{ color: {disabled}; border-color: {border}; background: {panel}; }}
+QPushButton:focus {{ border-color: {accent}; }}
+QPushButton:default, QPushButton[variant="primary"] {{
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {accent}, stop:1 {accent_strong});
+    color: {accent_text}; border: 1px solid {accent_strong}; font-weight: 600;
+}}
+QPushButton:default:hover, QPushButton[variant="primary"]:hover {{ background: {accent}; }}
+QPushButton:default:pressed, QPushButton[variant="primary"]:pressed {{
+    background: {accent_pressed};
+}}
+QPushButton:default:disabled, QPushButton[variant="primary"]:disabled {{
+    background: {control}; color: {disabled}; border-color: {border};
+}}
+QPushButton[variant="ghost"] {{ background: transparent; border-color: transparent; }}
+QPushButton[variant="ghost"]:hover {{ background: {hover}; }}
+QPushButton[variant="link"] {{
+    background: transparent; border: none; color: {link}; padding: 2px 4px;
+}}
+QPushButton[variant="link"]:hover {{ color: {text}; }}
+QPushButton[variant="danger"] {{ color: {danger}; }}
+QPushButton[variant="large"] {{
+    font-size: 14px; font-weight: 700; padding: 9px 20px; min-height: 22px; border-radius: 10px;
+}}
+
+/* ==== tool buttons ========================================================= */
+QToolButton {{
+    background: transparent; color: {text_soft}; border: 1px solid transparent;
+    border-radius: 7px; padding: 4px;
+}}
+QToolButton:hover {{ background: {hover}; }}
+QToolButton:pressed {{ background: {pressed}; }}
+QToolButton:checked {{ background: {accent_soft}; border-color: {accent}; }}
+QToolButton:disabled {{ color: {disabled}; }}
+QToolButton:focus {{ border-color: {accent}; }}
+QToolButton::menu-indicator {{ image: none; width: 0; }}
+QToolButton[popupMode="1"] {{ padding-right: 16px; }}
+QToolButton[popupMode="1"]::menu-button {{
+    border: none; width: 14px; border-top-right-radius: 7px; border-bottom-right-radius: 7px;
+}}
+QToolButton[variant="tool"] {{ padding: 6px 6px 4px 6px; font-size: 12px; }}
+QToolButton[variant="row"] {{ padding: 4px 8px; text-align: left; }}
+QToolButton[variant="box"] {{ background: {control}; border-color: {field_border}; }}
+QToolButton[variant="box"]:hover {{ background: {hover}; }}
+
+/* ==== fields =============================================================== */
+QLineEdit, QSpinBox, QDoubleSpinBox, QTimeEdit, QComboBox, QPlainTextEdit, QTextEdit,
+QTextBrowser {{
+    background: {field}; color: {text}; border: 1px solid {field_border}; border-radius: 7px;
+    padding: 4px 8px; selection-background-color: {accent_strong};
+    selection-color: {accent_text};
+}}
+QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QTimeEdit:focus, QComboBox:focus,
+QPlainTextEdit:focus, QTextEdit:focus, QTextBrowser:focus {{ border-color: {accent}; }}
+QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QTimeEdit:disabled,
+QComboBox:disabled, QPlainTextEdit:disabled {{
+    color: {disabled}; border-color: {border}; background: {panel};
+}}
+QLineEdit[readOnly="true"] {{ color: {muted}; }}
+QComboBox {{ padding-right: 24px; min-height: 18px; }}
+QComboBox::drop-down {{
+    subcontrol-origin: padding; subcontrol-position: center right; border: none; width: 22px;
+}}
+QComboBox::down-arrow {{ image: url("{down}"); width: 14px; height: 14px; }}
+QComboBox::down-arrow:disabled {{ image: url("{down_disabled}"); }}
+QComboBox QAbstractItemView {{
+    background: {control}; border: 1px solid {field_border}; border-radius: 8px; padding: 4px;
+    selection-background-color: {accent_soft}; selection-color: {text}; outline: none;
+}}
+QSpinBox, QDoubleSpinBox, QTimeEdit {{ padding-right: 18px; }}
+QSpinBox::up-button, QDoubleSpinBox::up-button, QTimeEdit::up-button {{
+    subcontrol-origin: border; subcontrol-position: top right; background: transparent;
+    border: none; width: 18px;
+}}
+QSpinBox::down-button, QDoubleSpinBox::down-button, QTimeEdit::down-button {{
+    subcontrol-origin: border; subcontrol-position: bottom right; background: transparent;
+    border: none; width: 18px;
+}}
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow, QTimeEdit::up-arrow {{
+    image: url("{up}"); width: 10px; height: 10px;
+}}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow, QTimeEdit::down-arrow {{
+    image: url("{down}"); width: 10px; height: 10px;
+}}
+QSpinBox::up-arrow:disabled, QDoubleSpinBox::up-arrow:disabled, QTimeEdit::up-arrow:disabled {{
+    image: url("{up_disabled}");
+}}
+QSpinBox::down-arrow:disabled, QDoubleSpinBox::down-arrow:disabled,
+QTimeEdit::down-arrow:disabled {{ image: url("{down_disabled}"); }}
+
+/* ==== check boxes, radios, sliders, progress =============================== */
+QCheckBox, QRadioButton {{ background: transparent; spacing: 8px; }}
+QCheckBox:disabled, QRadioButton:disabled {{ color: {disabled}; }}
+QCheckBox::indicator, QRadioButton::indicator, QListView::indicator, QTreeView::indicator {{
+    width: 16px; height: 16px;
+}}
+QCheckBox::indicator, QListView::indicator, QTreeView::indicator {{
+    background: {field}; border: 1px solid {field_border}; border-radius: 4px;
+}}
+QCheckBox::indicator:hover, QListView::indicator:hover, QTreeView::indicator:hover {{
+    border-color: {accent};
+}}
+QCheckBox::indicator:checked, QListView::indicator:checked, QTreeView::indicator:checked {{
+    background: {accent_strong}; border-color: {accent_strong}; image: url("{check}");
+}}
+QCheckBox::indicator:disabled, QListView::indicator:disabled, QTreeView::indicator:disabled {{
+    border-color: {border}; background: {panel};
+}}
+QCheckBox::indicator:checked:disabled {{ image: url("{check_disabled}"); }}
+QRadioButton::indicator {{
+    background: {field}; border: 1px solid {field_border}; border-radius: 8px;
+}}
+QRadioButton::indicator:checked {{
+    background: {field}; border: 5px solid {accent_strong};
+}}
+QSlider::groove:horizontal {{ height: 4px; background: {control}; border-radius: 2px; }}
+QSlider::sub-page:horizontal {{ background: {accent}; border-radius: 2px; }}
+QSlider::handle:horizontal {{
+    width: 12px; height: 12px; margin: -5px 0; border-radius: 7px; background: {text};
+    border: 1px solid {accent};
+}}
+QSlider::handle:horizontal:hover {{ background: #ffffff; }}
+QProgressBar {{
+    background: {control}; border: none; border-radius: 4px; max-height: 8px; min-height: 8px;
+    text-align: center; color: transparent;
+}}
+QProgressBar::chunk {{ background: {accent}; border-radius: 4px; }}
+
+/* ==== lists, trees, tables ================================================= */
+QListView, QTreeView, QTableView {{
+    background: {field}; border: 1px solid {border}; border-radius: 8px; outline: none;
+    alternate-background-color: {card};
+}}
+QListView::item, QTreeView::item {{ padding: 3px 4px; border-radius: 5px; }}
+QListView::item:hover, QTreeView::item:hover, QTableView::item:hover {{ background: {hover}; }}
+QListView::item:selected, QTreeView::item:selected, QTableView::item:selected {{
+    background: {accent_soft}; color: {text};
+}}
+QHeaderView::section {{
+    background: {dialog_header}; color: {muted}; border: none; border-bottom: 1px solid {border};
+    padding: 5px 8px; font-weight: 600;
+}}
+QTableView {{ gridline-color: {border}; }}
+
+/* ==== menus ================================================================ */
+QMenu {{
+    background: {control}; border: 1px solid {field_border}; border-radius: 10px; padding: 6px;
+}}
+QMenu::item {{ padding: 6px 28px 6px 26px; border-radius: 6px; }}
+QMenu::item:selected {{ background: {accent_soft}; }}
+QMenu::item:disabled {{ color: {disabled}; }}
+QMenu::separator {{ height: 1px; background: {border}; margin: 5px 8px; }}
+QMenu::icon {{ left: 7px; }}
+QMenuBar {{ background: {header}; }}
+QMenuBar::item:selected {{ background: {hover}; }}
+
+/* ==== tabs, groups, splitters ============================================== */
+QTabBar::tab {{
+    background: transparent; color: {muted}; border: none; border-bottom: 2px solid transparent;
+    padding: 7px 12px; margin: 0 2px;
+}}
+QTabBar::tab:hover {{ color: {text}; }}
+QTabBar::tab:selected {{ color: {text}; font-weight: 600; border-bottom: 2px solid {accent}; }}
+QTabWidget::pane {{ border: none; }}
+QGroupBox {{
+    border: 1px solid transparent; border-top-color: {border}; margin-top: 22px; padding-top: 6px;
+    font-weight: 700;
+}}
+QGroupBox::title {{
+    subcontrol-origin: margin; subcontrol-position: top left; left: 0; top: 4px; color: {text};
+}}
+QSplitter::handle {{ background: {border}; }}
+QSplitter::handle:horizontal {{ width: 1px; }}
+QSplitter::handle:vertical {{ height: 1px; }}
+QScrollArea {{ background: transparent; border: none; }}
+
+/* ==== scroll bars ========================================================== */
+QScrollBar:vertical {{ background: transparent; width: 10px; margin: 0; }}
+QScrollBar:horizontal {{ background: transparent; height: 10px; margin: 0; }}
+QScrollBar::handle {{ background: {scrollbar}; border-radius: 3px; margin: 2px; }}
+QScrollBar::handle:vertical {{ min-height: 28px; }}
+QScrollBar::handle:horizontal {{ min-width: 28px; }}
+QScrollBar::handle:hover {{ background: {scrollbar_hover}; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
+QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
+
+/* ==== the parts of the window ============================================== */
+#titleBar {{ background: {header}; border-bottom: 1px solid {border}; }}
+#titleName {{ font-weight: 700; font-size: 13px; }}
+#titleState {{ color: {subtle}; font-size: 11px; }}
+#windowButton {{
+    background: transparent; border: none; border-radius: 0; padding: 0; min-height: 0;
+}}
+#windowButton:hover, #windowButton[hovered="true"] {{ background: {hover}; }}
+#windowButton:pressed {{ background: {pressed}; }}
+#windowButton[close="true"]:hover {{ background: {danger_strong}; }}
+#commandSearch {{ background: {canvas}; border-color: {border}; padding: 6px 10px; }}
+#toolbar {{ background: {toolbar}; border-bottom: 1px solid {border}; }}
+#toolbarCaption {{ color: {faint}; font-size: 9px; font-weight: 700; }}
+#sidebar, #inspector, #fileRail {{ background: {panel}; }}
+#sidebar {{ border-right: 1px solid {border}; }}
+#inspector {{ border-left: 1px solid {border}; }}
+#fileRail {{ border-right: 1px solid {border}; }}
+#inspector QScrollArea, #inspector QScrollArea > QWidget > QWidget,
+#sidebar QScrollArea, #sidebar QScrollArea > QWidget > QWidget {{ background: {panel}; }}
+#sidebar QListView, #sidebar QTreeView {{ background: transparent; border: none; }}
+#canvasArea, #fileView {{ background: {canvas}; }}
+#statusBar {{ background: {status}; border-top: 1px solid {border}; color: {muted}; }}
+#statusBar QLabel {{ color: {muted}; font-size: 12px; }}
+#statusBar QToolButton {{ padding: 2px 6px; color: {muted}; }}
+#statusBar QToolButton:checked {{ color: {text}; }}
+#dialogHeader {{ background: {dialog_header}; border-bottom: 1px solid {border}; }}
+#dialogFooter {{ background: {dialog_header}; border-top: 1px solid {border}; }}
+"""

@@ -1,0 +1,656 @@
+"""The panel on the left, as in the concept drawing: the menus as numbered thumbnails, the
+titles and their videos, then the layers of the menu shown.
+
+A click shows a menu in the editor or a title in the inspector; a right click offers the
+commands of the item, and the panel emits the same requests. Del removes the chosen item and F2
+renames it. The thumbnails are drawn again shortly after their menu changes. The layers are the
+one part of the panel that changes the project itself, through the undo stack.
+"""
+
+from __future__ import annotations
+
+from PySide6.QtCore import (
+    QEvent,
+    QModelIndex,
+    QPersistentModelIndex,
+    QPoint,
+    QRect,
+    QRectF,
+    QSignalBlocker,
+    QSize,
+    Qt,
+    QTimer,
+    Signal,
+)
+from PySide6.QtGui import QColor, QFont, QKeyEvent, QPainter, QPen, QPixmap
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QHBoxLayout,
+    QListView,
+    QListWidget,
+    QListWidgetItem,
+    QMenu,
+    QSplitter,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from bdstyler.core.media_import import describe_title, title_status
+from bdstyler.core.slots import empty_slots, is_slot
+from bdstyler.i18n import tr, trn
+from bdstyler.models import Menu, Title
+
+from ..design import icons
+from ..design.tokens import Metrics, current
+from ..design.widgets import icon_button, label
+from ..document import ProjectDocument
+from ..layer_delegate import LayerColors
+from ..layers_panel import LayersPanel
+from ..menu_raster import render_menu_preview
+from ..project_tree import fill_context_menu
+from ..qt_utils import plain_tooltip
+
+__all__ = ["Sidebar"]
+
+_ID = Qt.ItemDataRole.UserRole
+_PICTURE = Qt.ItemDataRole.UserRole + 1
+_DETAIL = Qt.ItemDataRole.UserRole + 2
+_SYMBOL = Qt.ItemDataRole.UserRole + 3
+_SLOT = Qt.ItemDataRole.UserRole + 4
+#: Id of the card that adds a menu, after the thumbnails.
+NEW_MENU = "+"
+#: Delay (ms) before the thumbnails of changed menus are drawn again.
+_REFRESH_DELAY = 120
+#: Margin of a card of a thumbnail around its picture.
+_CARD = 4
+
+
+def _item_id(item: QListWidgetItem | None) -> str:
+    """The identifier of what the item shows ("" without an item)."""
+    data = item.data(_ID) if item is not None else None
+    return data if isinstance(data, str) else ""
+
+
+def _clock(milliseconds: int) -> str:
+    """ "1:42:07" for the duration of a title."""
+    seconds = round(milliseconds / 1000)
+    return f"{seconds // 3600}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
+
+
+def _title_detail(title: Title, status: str) -> str:
+    """What follows the name of a title: its duration and chapters, or what it needs."""
+    if is_slot(title):
+        return tr("(à choisir)")
+    facts = []
+    if title.duration_ms:
+        facts.append(_clock(title.duration_ms))
+    chapters = len(title.chapters)
+    if chapters:
+        facts.append(trn("{count} chapitre", "{count} chapitres", chapters).format(count=chapters))
+    return " · ".join(facts) if facts else status
+
+
+class _ProjectList(QListWidget):
+    """A list of the panel: Del and F2 act on its current item."""
+
+    deleteRequested = Signal(str)
+    renameRequested = Signal(str)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setMouseTracking(True)
+
+    def current_id(self) -> str:
+        identifier = _item_id(self.currentItem())
+        return "" if identifier == NEW_MENU else identifier
+
+    def row_of(self, identifier: str) -> int:
+        for row in range(self.count()):
+            if _item_id(self.item(row)) == identifier:
+                return row
+        return -1
+
+    def event(self, event: QEvent) -> bool:
+        # Del is also the shortcut that removes the selected elements: in this list, it means
+        # the item of the list.
+        if (
+            event.type() == QEvent.Type.ShortcutOverride
+            and isinstance(event, QKeyEvent)
+            and event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace)
+            and self.current_id()
+        ):
+            event.accept()
+            return True
+        return super().event(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        identifier = self.current_id()
+        if identifier and event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
+            self.deleteRequested.emit(identifier)
+        elif identifier and event.key() == Qt.Key.Key_F2:
+            self.renameRequested.emit(identifier)
+        elif _item_id(self.currentItem()) == NEW_MENU and event.key() in (
+            Qt.Key.Key_Return,
+            Qt.Key.Key_Enter,
+            Qt.Key.Key_Space,
+        ):
+            self.itemClicked.emit(self.currentItem())
+        else:
+            super().keyPressEvent(event)
+
+
+class _MenuDelegate(QStyledItemDelegate):
+    """A card: the thumbnail framed (in the main color when chosen), its number on it, and the
+    name below; the last card adds a menu.
+    """
+
+    def __init__(self, width: int, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.width = width
+
+    def _height(self, index: QModelIndex | QPersistentModelIndex) -> int:
+        picture = index.data(_PICTURE)
+        if isinstance(picture, QPixmap):
+            return picture.deviceIndependentSize().toSize().height()
+        return self.width * 9 // 16
+
+    def sizeHint(
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> QSize:
+        height = self._height(index) + 2 * _CARD + option.fontMetrics.lineSpacing() + 6
+        return QSize(self.width + 2 * _CARD, height)
+
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        colors = current()
+        selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        hovered = bool(option.state & QStyle.StateFlag.State_MouseOver)
+        rect = option.rect
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        picture = index.data(_PICTURE)
+        size = (
+            picture.deviceIndependentSize().toSize()
+            if isinstance(picture, QPixmap)
+            else QSize(self.width, self.width * 9 // 16)
+        )
+        frame = QRectF(rect.left() + _CARD, rect.top() + _CARD, size.width(), size.height())
+        if str(index.data(_ID)) == NEW_MENU:
+            pen = QPen(QColor(colors.accent if hovered else colors.field_border), 1)
+            pen.setStyle(Qt.PenStyle.DashLine)
+            painter.setPen(pen)
+            painter.setBrush(QColor(colors.hover if hovered else colors.card))
+            painter.drawRoundedRect(frame, 7, 7)
+            plus = icons.pixmap("plus", colors.muted, 18, painter.device().devicePixelRatioF())
+            center = frame.center()
+            painter.drawPixmap(int(center.x()) - 9, int(center.y()) - 18, plus)
+            painter.setPen(QColor(colors.muted))
+            painter.drawText(
+                QRectF(frame.left(), center.y() + 4, frame.width(), 20),
+                Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
+                option.fontMetrics.elidedText(
+                    str(index.data(Qt.ItemDataRole.DisplayRole)),
+                    Qt.TextElideMode.ElideRight,
+                    int(frame.width()) - 8,
+                ),
+            )
+            painter.restore()
+            return
+        if isinstance(picture, QPixmap):
+            painter.drawPixmap(frame.toRect(), picture)
+        if selected:
+            painter.setPen(QPen(QColor(colors.accent), 2))
+        else:
+            painter.setPen(QPen(QColor(colors.scrollbar if hovered else colors.border), 1))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(frame.adjusted(-1, -1, 1, 1), 6, 6)
+        badge = QRectF(frame.left() + 4, frame.top() + 4, 17, 17)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(colors.header))
+        painter.drawEllipse(badge)
+        number = QFont(option.font)
+        number.setPixelSize(10)
+        number.setBold(True)
+        painter.setFont(number)
+        painter.setPen(QColor(colors.text))
+        painter.drawText(badge, Qt.AlignmentFlag.AlignCenter, str(index.row() + 1))
+        painter.setFont(option.font)
+        painter.setPen(QColor(colors.text if selected else colors.muted))
+        label_rect = QRect(
+            int(frame.left()),
+            int(frame.bottom()) + 5,
+            int(frame.width()),
+            option.fontMetrics.height(),
+        )
+        text = option.fontMetrics.elidedText(
+            str(index.data(Qt.ItemDataRole.DisplayRole)),
+            Qt.TextElideMode.ElideRight,
+            label_rect.width(),
+        )
+        painter.drawText(label_rect, Qt.AlignmentFlag.AlignHCenter, text)
+        painter.restore()
+
+
+class _TitleDelegate(QStyledItemDelegate):
+    """One line: the icon of a video, the state of the title, its name, its details."""
+
+    def sizeHint(
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> QSize:
+        return QSize(160, max(28, option.fontMetrics.height() + 12))
+
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        colors = current()
+        selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        hovered = bool(option.state & QStyle.StateFlag.State_MouseOver)
+        rect = QRectF(option.rect).adjusted(0, 1, 0, -1)
+        metrics = option.fontMetrics
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if selected or hovered:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(colors.accent_soft if selected else colors.hover))
+            painter.drawRoundedRect(rect, 6, 6)
+        slot = bool(index.data(_SLOT))
+        ratio = painter.device().devicePixelRatioF()
+        film = icons.pixmap("video", colors.muted, 15, ratio)
+        painter.drawPixmap(int(rect.left()) + 8, int(rect.center().y()) - 7, film)
+        symbol = str(index.data(_SYMBOL))
+        dot = {"✓": colors.success, "↻": colors.warning, "✗": colors.danger}.get(symbol)
+        if slot:
+            dot = colors.warning if index.data(Qt.ItemDataRole.UserRole + 5) else colors.faint
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(dot or colors.faint))
+        painter.drawEllipse(QRectF(rect.left() + 29, rect.center().y() - 3, 6, 6))
+        left = int(rect.left()) + 42
+        width = int(rect.right()) - left - 6
+        name = str(index.data(Qt.ItemDataRole.DisplayRole))
+        detail = str(index.data(_DETAIL))
+        painter.setPen(QColor(colors.text if selected else colors.text_soft))
+        shown = metrics.elidedText(name, Qt.TextElideMode.ElideRight, width)
+        baseline = QRect(left, int(rect.top()), width, int(rect.height()))
+        painter.drawText(
+            baseline, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, shown
+        )
+        used = metrics.horizontalAdvance(shown) + 10
+        if width - used > 30:
+            painter.setPen(QColor(colors.faint))
+            painter.drawText(
+                baseline.adjusted(used, 0, 0, 0),
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                metrics.elidedText(detail, Qt.TextElideMode.ElideRight, width - used),
+            )
+        painter.restore()
+
+
+class _Heading(QWidget):
+    """The title of a part of the panel, with its buttons at the right."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        row = QHBoxLayout(self)
+        row.setContentsMargins(6, 4, 2, 0)
+        row.setSpacing(2)
+        self.label = label("", "caption")
+        row.addWidget(self.label, 1)
+        self.tools = row
+
+    def add_button(self, button: QToolButton) -> None:
+        self.tools.addWidget(button)
+
+
+class Sidebar(QWidget):
+    """Reflects the project; changes nothing itself: it emits requests."""
+
+    menuActivated = Signal(str)
+    addMenuRequested = Signal()
+    addTitleRequested = Signal()
+    renameRequested = Signal(str, str)  # "menu" | "title", identifier
+    deleteRequested = Signal(str, str)
+    setMainMenuRequested = Signal(str)
+    analyzeRequested = Signal(str)
+    reportRequested = Signal(str)
+    chooseVideoRequested = Signal(str)
+    removeSlotsRequested = Signal()
+    titleSelected = Signal(str)
+
+    def __init__(self, metrics: Metrics, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("sidebar")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        self._doc: ProjectDocument | None = None
+        self._changed: set[str] = set()  # menus whose thumbnail is out of date
+        self._thumbnail = metrics.thumbnail_width
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(_REFRESH_DELAY)
+        self._timer.timeout.connect(self.refresh_thumbnails)
+
+        # -- the menus ---------------------------------------------------------
+        self.menu_list = _ProjectList()
+        self.menu_list.setObjectName("menuList")
+        self.menu_list.setViewMode(QListView.ViewMode.IconMode)
+        self.menu_list.setFlow(QListView.Flow.LeftToRight)
+        self.menu_list.setWrapping(True)
+        self.menu_list.setResizeMode(QListView.ResizeMode.Adjust)
+        self.menu_list.setMovement(QListView.Movement.Static)
+        self.menu_list.setSpacing(2)
+        self._menu_delegate = _MenuDelegate(self._thumbnail, self.menu_list)
+        self.menu_list.setItemDelegate(self._menu_delegate)
+        menus_heading = _Heading()
+        self.menus_label = menus_heading.label
+        self.add_menu_button = icon_button("plus", tr("Nouveau menu"), size=15)
+        self.add_menu_button.clicked.connect(self.addMenuRequested)
+        menus_heading.add_button(self.add_menu_button)
+
+        # -- the titles --------------------------------------------------------
+        self.video_list = _ProjectList()
+        self.video_list.setObjectName("videoList")
+        self.video_list.setItemDelegate(_TitleDelegate(self.video_list))
+        self.video_list.setUniformItemSizes(True)
+        titles_heading = _Heading()
+        self.titles_label = titles_heading.label
+        self.remove_slots_button = icon_button(
+            "slots_remove", tr("Retirer les emplacements vides"), size=15
+        )
+        self.remove_slots_button.clicked.connect(self.removeSlotsRequested)
+        titles_heading.add_button(self.remove_slots_button)
+        self.add_title_button = icon_button("video_add", tr("Ajouter des vidéos…"), size=16)
+        self.add_title_button.clicked.connect(self.addTitleRequested)
+        titles_heading.add_button(self.add_title_button)
+        self.slots_label = label("", "subtle")
+        self.slots_label.setContentsMargins(6, 0, 0, 0)
+        self.empty_titles = label(
+            tr("Glissez des vidéos dans la fenêtre pour les ajouter."), "subtle"
+        )
+        self.empty_titles.setWordWrap(True)
+        self.empty_titles.setContentsMargins(6, 0, 6, 0)
+
+        # -- the layers --------------------------------------------------------
+        #: The elements of the menu shown, front first; the window feeds it (``follow``).
+        self.layers_panel = LayersPanel()
+        layers_heading = _Heading()
+        self.layers_label = layers_heading.label
+        self.layers_label.setText(tr("CALQUES"))
+        self._color_layers()
+
+        sections = []
+        for heading, widgets in (
+            (menus_heading, [self.menu_list]),
+            (titles_heading, [self.slots_label, self.video_list, self.empty_titles]),
+            (layers_heading, [self.layers_panel]),
+        ):
+            section = QWidget()
+            column = QVBoxLayout(section)
+            column.setContentsMargins(6, 6, 6, 6)
+            column.setSpacing(4)
+            column.addWidget(heading)
+            for widget in widgets:
+                column.addWidget(widget, 1 if isinstance(widget, (QListWidget, LayersPanel)) else 0)
+            sections.append(section)
+        splitter = QSplitter(Qt.Orientation.Vertical)
+        splitter.setObjectName("sidebarSplitter")
+        splitter.setChildrenCollapsible(False)
+        for section in sections:
+            splitter.addWidget(section)
+        splitter.setStretchFactor(0, 2)
+        splitter.setStretchFactor(1, 3)
+        splitter.setStretchFactor(2, 4)
+        splitter.setSizes([170, 260, 330])
+        #: The sections of the panel, which the window may show or hide.
+        self.menus_section, self.titles_section, self.layers_section = sections
+        self.splitter = splitter
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(splitter)
+        self.set_metrics(metrics)
+
+        self.menu_list.itemClicked.connect(self._on_menu_clicked)
+        self.menu_list.currentItemChanged.connect(self._on_menu_current)
+        self.menu_list.deleteRequested.connect(self._delete_menu)
+        self.menu_list.renameRequested.connect(self._rename_menu)
+        self.menu_list.customContextMenuRequested.connect(self._show_menu_context)
+        self.video_list.currentItemChanged.connect(self._on_title_current)
+        self.video_list.itemClicked.connect(self._on_title_clicked)
+        self.video_list.itemDoubleClicked.connect(self._on_title_double_clicked)
+        self.video_list.deleteRequested.connect(self._delete_title)
+        self.video_list.renameRequested.connect(self._rename_title)
+        self.video_list.customContextMenuRequested.connect(self._show_title_context)
+
+    def set_metrics(self, metrics: Metrics) -> None:
+        self.setMinimumWidth(metrics.sidebar_width - 40)
+        if metrics.thumbnail_width != self._thumbnail:
+            self._thumbnail = metrics.thumbnail_width
+            self._menu_delegate.width = self._thumbnail
+            self._rebuild_menus()
+
+    def _color_layers(self) -> None:
+        """The rows of the layers as those of the lists above."""
+        colors = current()
+        self.layers_panel.set_colors(
+            LayerColors(QColor(colors.text_soft), QColor(colors.accent_soft), QColor(colors.text))
+        )
+
+    # ------------------------------------------------------------------ project
+    def set_document(self, doc: ProjectDocument | None) -> None:
+        self._doc = doc
+        self._changed.clear()
+        if doc is not None:
+            # Bound methods of this widget: Qt cuts the connections when it is destroyed.
+            doc.menuAdded.connect(self._rebuild_menus)
+            doc.menuRemoved.connect(self._rebuild_menus)
+            doc.projectChanged.connect(self._rebuild_menus)
+            doc.menuChanged.connect(self._on_menu_changed)
+            for signal in (doc.elementAdded, doc.elementRemoved, doc.elementChanged):
+                signal.connect(self._on_element_changed)
+            for signal in (doc.titleAdded, doc.titleRemoved, doc.titleChanged, doc.projectChanged):
+                signal.connect(self._rebuild_titles)
+        self._rebuild_menus()
+        self._rebuild_titles()
+
+    def _picture(self, menu: Menu) -> QPixmap:
+        ratio = self.devicePixelRatioF()
+        width = self._thumbnail
+        pixmap = QPixmap.fromImage(render_menu_preview(menu, round(width * ratio)))
+        pixmap.setDevicePixelRatio(pixmap.width() / width)
+        return pixmap
+
+    def _describe_menu(self, item: QListWidgetItem, menu: Menu) -> None:
+        doc = self._doc
+        main = doc.project.main_menu() if doc is not None else None
+        is_main = main is not None and main.id == menu.id
+        item.setText(f"★ {menu.name}" if is_main else menu.name)
+        count = len(menu.buttons())
+        item.setToolTip(
+            f"{menu.name} — {menu.resolution.value} — "
+            + trn("{count} bouton", "{count} boutons", count).format(count=count)
+            + (" — " + tr("menu principal") if is_main else "")
+        )
+
+    def _rebuild_menus(self, *_args: object) -> None:
+        current_id = self.menu_list.current_id()
+        blocker = QSignalBlocker(self.menu_list)
+        try:
+            self.menu_list.clear()
+            menus = self._doc.project.menus if self._doc is not None else []
+            for menu in menus:
+                item = QListWidgetItem()
+                item.setData(_ID, menu.id)
+                item.setData(_PICTURE, self._picture(menu))
+                self._describe_menu(item, menu)
+                self.menu_list.addItem(item)
+            card = QListWidgetItem(tr("Nouveau menu"))
+            card.setData(_ID, NEW_MENU)
+            card.setToolTip(tr("Nouveau menu"))
+            self.menu_list.addItem(card)
+            self.menus_label.setText(tr("MENUS ({count})").format(count=len(menus)))
+            row = self.menu_list.row_of(current_id) if current_id else -1
+            if row >= 0:
+                self.menu_list.setCurrentRow(row)
+        finally:
+            blocker.unblock()
+        self._changed.clear()
+
+    def _on_menu_changed(self, menu_id: str) -> None:
+        menu = self._doc.project.get_menu(menu_id) if self._doc is not None else None
+        row = self.menu_list.row_of(menu_id)
+        if menu is not None and row >= 0:
+            self._describe_menu(self.menu_list.item(row), menu)
+            self._on_element_changed(menu_id)
+
+    def _on_element_changed(self, menu_id: str, *_args: object) -> None:
+        self._changed.add(menu_id)
+        self._timer.start()
+
+    def refresh_thumbnails(self) -> None:
+        """Draws again the thumbnails of the menus that changed."""
+        doc = self._doc
+        changed, self._changed = self._changed, set()
+        for menu_id in changed:
+            menu = doc.project.get_menu(menu_id) if doc is not None else None
+            row = self.menu_list.row_of(menu_id)
+            if menu is not None and row >= 0:
+                item = self.menu_list.item(row)
+                item.setData(_PICTURE, self._picture(menu))
+                self._describe_menu(item, menu)
+
+    def set_current_menu(self, menu_id: str | None) -> None:
+        """Marks the menu shown in the editor, without asking to open it again."""
+        blocker = QSignalBlocker(self.menu_list)
+        try:
+            row = self.menu_list.row_of(menu_id) if menu_id else -1
+            self.menu_list.setCurrentRow(row)
+            if row >= 0:
+                self.menu_list.scrollToItem(self.menu_list.item(row))
+            else:
+                self.menu_list.clearSelection()
+        finally:
+            blocker.unblock()
+
+    def _rebuild_titles(self, *_args: object) -> None:
+        current_id = self.video_list.current_id()
+        blocker = QSignalBlocker(self.video_list)
+        try:
+            self.video_list.clear()
+            project = self._doc.project if self._doc is not None else None
+            titles = project.titles if project is not None else []
+            first_slot = True
+            for title in titles:
+                symbol, status = title_status(title)
+                item = QListWidgetItem(title.name)
+                item.setData(_ID, title.id)
+                item.setData(_SYMBOL, symbol)
+                item.setData(_DETAIL, _title_detail(title, status))
+                slot = is_slot(title)
+                item.setData(_SLOT, slot)
+                if slot:
+                    item.setData(Qt.ItemDataRole.UserRole + 5, first_slot)  # the next to fill
+                    first_slot = False
+                assert project is not None
+                disc = project.disc
+                report = describe_title(
+                    title, disc.frame_rate, disc.video_format, disc.normalize_loudness
+                )
+                item.setToolTip(plain_tooltip(f"{title.name} — {status}", *report))
+                self.video_list.addItem(item)
+            self.titles_label.setText(tr("TITRES & VIDÉOS ({count})").format(count=len(titles)))
+            free = len(empty_slots(project)) if project is not None else 0
+            self.slots_label.setText(
+                trn("{count} emplacement libre", "{count} emplacements libres", free).format(
+                    count=free
+                )
+            )
+            self.slots_label.setVisible(free > 0)
+            self.remove_slots_button.setVisible(free > 0)
+            self.empty_titles.setVisible(not titles)
+            self.video_list.setVisible(bool(titles))
+            row = self.video_list.row_of(current_id)
+            if row >= 0:
+                self.video_list.setCurrentRow(row)
+        finally:
+            blocker.unblock()
+
+    def select_title(self, title_id: str) -> None:
+        """Makes the title current in the panel (and emits ``titleSelected``)."""
+        row = self.video_list.row_of(title_id)
+        if row >= 0:
+            self.video_list.setCurrentRow(row)
+
+    # ----------------------------------------------------------------- requests
+    def _on_menu_clicked(self, item: QListWidgetItem) -> None:
+        identifier = _item_id(item)
+        if identifier == NEW_MENU:
+            self.addMenuRequested.emit()
+        elif identifier:
+            self.menuActivated.emit(identifier)
+
+    def _on_menu_current(self, item: QListWidgetItem | None, _previous: object) -> None:
+        identifier = _item_id(item)
+        if identifier and identifier != NEW_MENU:
+            self.menuActivated.emit(identifier)
+
+    def _delete_menu(self, menu_id: str) -> None:
+        self.deleteRequested.emit("menu", menu_id)
+
+    def _rename_menu(self, menu_id: str) -> None:
+        self.renameRequested.emit("menu", menu_id)
+
+    def _on_title_current(self, item: QListWidgetItem | None, _previous: object) -> None:
+        identifier = _item_id(item)
+        if identifier:
+            self.titleSelected.emit(identifier)
+
+    def _on_title_clicked(self, item: QListWidgetItem) -> None:
+        self.titleSelected.emit(_item_id(item))  # shown again even if it was already current
+
+    def _on_title_double_clicked(self, item: QListWidgetItem) -> None:
+        if item.data(_SLOT):
+            self.chooseVideoRequested.emit(_item_id(item))
+
+    def _delete_title(self, title_id: str) -> None:
+        self.deleteRequested.emit("title", title_id)
+
+    def _rename_title(self, title_id: str) -> None:
+        self.renameRequested.emit("title", title_id)
+
+    def context_menu(self, view: QListWidget, position: QPoint) -> QMenu:
+        """The menu of a right click at ``position`` in one of the two lists."""
+        identifier = _item_id(view.itemAt(position))
+        if identifier == NEW_MENU:
+            identifier = ""
+        if view is self.menu_list:
+            kind = "menu" if identifier else "menus"
+        else:
+            kind = "title" if identifier else "titles"
+        menu = QMenu(self)
+        fill_context_menu(menu, self, self._doc, kind, identifier)
+        return menu
+
+    def _show_context(self, view: QListWidget, position: QPoint) -> None:
+        menu = self.context_menu(view, position)
+        menu.exec(view.viewport().mapToGlobal(position))
+        menu.deleteLater()
+
+    def _show_menu_context(self, position: QPoint) -> None:
+        self._show_context(self.menu_list, position)
+
+    def _show_title_context(self, position: QPoint) -> None:
+        self._show_context(self.video_list, position)
