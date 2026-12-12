@@ -121,6 +121,30 @@ def linux_qt_packages(workflow: str) -> list[str]:
     return match[2].split()
 
 
+@pytest.mark.parametrize("workflow", ["ci.yml", "latest.yml"])
+def test_a_failed_update_of_the_package_lists_never_skips_an_installation(workflow: str) -> None:
+    """Under errexit the first half of ``a && b`` may fail without stopping the step: written
+    ``apt-get update && apt-get install``, the installation of the Qt libraries was skipped
+    without a word on the day a source of the machine that BDStyler does not use refused the
+    update (2026-12-12), and the tests failed further on, for want of ``libEGL``.
+    """
+    text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+    commands = [line.strip() for line in text.splitlines() if not line.lstrip().startswith("#")]
+    updates = [line for line in commands if "apt-get update" in line]
+    assert updates, workflow
+    for line in updates:
+        assert "&&" not in line, line
+    # On a machine of GitHub, whose sources are not all ours, a failed update is a warning; the
+    # installation that follows it is what succeeds or fails.
+    hosted = [line for line in updates if line.startswith("sudo ")]
+    assert hosted, workflow
+    for line in hosted:
+        assert re.fullmatch(r'sudo apt-get update -qq \|\| echo "::warning::[^"]+"', line), line
+    for line in commands:
+        if "apt-get install" in line:
+            assert "||" not in line and not line.startswith("run:"), line
+
+
 def test_extras_are_pinned_to_exact_versions() -> None:
     extras = pyproject()["project"]["optional-dependencies"]
     assert set(extras) >= {"bdmvkit", "udfkit", "disc", "package", "dev"}
