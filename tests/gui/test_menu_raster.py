@@ -26,6 +26,7 @@ from bdstyler.gui.qt_utils import RASTER_FORMAT
 from bdstyler.models import (
     ButtonState,
     FitMode,
+    FontStyle,
     ImageElement,
     Menu,
     MenuElement,
@@ -116,6 +117,20 @@ def kept(monkeypatch: pytest.MonkeyPatch) -> list[MenuElement]:
         return make(element, silhouette)
 
     monkeypatch.setattr(effects, "underlays", counted)
+    return made
+
+
+@pytest.fixture
+def textured(monkeypatch: pytest.MonkeyPatch) -> list[effects.Gradient]:
+    """The gradients of which a texture is made from now on, one for each time."""
+    made: list[effects.Gradient] = []
+    make = effects.Gradient.texture
+
+    def counted(colors: effects.Gradient, left: int, top: int, width: int, height: int) -> bytes:
+        made.append(colors)
+        return make(colors, left, top, width, height)
+
+    monkeypatch.setattr(effects.Gradient, "texture", counted)
     return made
 
 
@@ -533,6 +548,48 @@ class TestEffects:
         assert kept == []
         text.outline_width, shape.shadow = 0, False
         assert render_background(menu_of(text, shape)) == image
+
+    def test_a_menu_of_many_decorated_elements_is_painted_again_without_making_their_layers_again(
+        self, qapp: QApplication, kept: list[MenuElement], textured: list[effects.Gradient]
+    ) -> None:
+        """A hundred shapes of a hundred sizes, each over its shadow and filled with a gradient:
+        two hundred pictures to keep. A menu is painted in the same order every time: a store
+        that kept fewer would find none of them again.
+        """
+        shapes = [
+            ShapeElement(
+                rect=Rect(10 + 190 * (n % 10), 10 + 100 * (n // 10), 20 + n, 30),
+                gradient=True,
+                shadow=True,
+            )
+            for n in range(100)
+        ]
+        menu = menu_of(*shapes, color="#FFFFFF")
+        first = render_background(menu)
+        assert kept == shapes and len(textured) == 100
+        assert render_background(menu) == first
+        assert kept == shapes
+        assert len(textured) == 100
+
+    def test_a_menu_of_a_hundred_shadowed_texts_makes_no_layer_again_when_it_is_painted_again(
+        self, qapp: QApplication, kept: list[MenuElement]
+    ) -> None:
+        texts = [
+            TextElement(
+                rect=Rect(10 + 190 * (n % 10), 10 + 100 * (n // 10), 180, 40),
+                text=f"Mot {n}",
+                font=FontStyle(size=24),
+                shadow=True,
+            )
+            for n in range(100)
+        ]
+        menu = menu_of(*texts, color="#FFFFFF")
+        first = render_background(menu)
+        assert render_background(menu) == first
+        made = len(kept)
+        assert render_background(menu) == first
+        assert len(kept) == made  # none during the third painting
+        assert kept == texts  # nor during the second one
 
     def test_the_pictures_kept_are_few_the_ones_used_last(self, qapp: QApplication) -> None:
         recent = painting._Recent(count=2)

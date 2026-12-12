@@ -171,8 +171,9 @@ class Canvas:
     def __init__(self, width: int, height: int) -> None:
         self.width = width
         self.height = height
-        #: Where its corner is from the corner of what it is the picture of: 0, or negative when
-        #: the picture holds more than that (see :func:`bdstyler.raster.menus.draw_element`).
+        #: Where its corner is from the corner of the box of what it is the picture of: 0, negative
+        #: when the picture starts before that box, positive when it starts after it (a turned
+        #: shape; see :func:`bdstyler.raster.menus.draw_element`).
         self.left = 0
         self.top = 0
         #: Red, green and blue, multiplied by the opacity, then the opacity itself.

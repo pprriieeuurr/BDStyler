@@ -56,9 +56,16 @@ __all__ = [
     "underlays",
 ]
 
-#: The most pixels of a mask. A whole menu turned an eighth of a turn, with the widest outline
-#: and the largest blur around it, takes fewer; an element that would take more is far larger
-#: than any menu, and gets no shadow and no outline rather than hours of arithmetic.
+#: The most pixels of a mask: beyond it an element gets no outline and no shadow, from both
+#: renderers alike (:func:`underlays`), rather than hours of arithmetic. Every element that the
+#: editors can make is far below it: a shape as large as a menu, turned an eighth of a turn,
+#: takes 4,946,176 pixels under the largest blur that they offer (5,400,976 under the largest
+#: that a file may hold), and a text as large as a menu 3,831,604 in the largest font, with the
+#: widest outline and the largest blur that they offer. Only a file written by hand goes beyond
+#: it: by an element far larger than any menu, or by a text as large as a menu whose font is
+#: about 1900 px or more under the widest outline and the largest blur that a file may hold, for
+#: the mask of a text also grows by a quarter of the size of its font on each side
+#: (:func:`_mask_box`).
 _MOST_PIXELS = 8_000_000
 #: The longest side of a mask, many times that of a menu. A mask is worked a row at a time: one
 #: that is endless and a few pixels wide stays under the limit above, and would take as long as

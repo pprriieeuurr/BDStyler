@@ -6,6 +6,7 @@ from __future__ import annotations
 import copy
 import itertools
 import re
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -20,10 +21,11 @@ from bdstyler.core.palette import (
     use_variant,
 )
 from bdstyler.core.project_io import project_from_dict, project_to_dict
-from bdstyler.core.templates import BLANK, Template, infer_coloring, templates
+from bdstyler.core.templates import BLANK, Template, _Look, _Theme, infer_coloring, templates
 from bdstyler.models import (
     Background,
     Button,
+    ButtonStyle,
     Coloring,
     ColorSlot,
     ImageElement,
@@ -39,6 +41,8 @@ TEMPLATES = [template for template in templates() if template.key != BLANK]
 COLOR = re.compile(r"#[0-9A-F]{8}")
 #: The fields that hold the color of an effect, which may be switched off.
 EFFECT_COLORS = ("outline_color", "shadow_color", "gradient_color")
+#: A color that no template has, without its opacity.
+OWN = "#12FE56"
 
 
 def painted(project: Project) -> list[tuple[str, str]]:
@@ -92,6 +96,19 @@ def glowing(background: str, accent: str) -> Project:
     text = TextElement(outline_color=accent, outline_width=2, shadow_color=accent)
     shape = ShapeElement(gradient_color=accent, gradient=True, shadow_color=accent)
     return Project(menus=[Menu(background=Background(color=background), elements=[text, shape])])
+
+
+def made_up(key: str, builder: Callable[[str, str], Project]) -> Template:
+    """A template that the catalog does not have, in two variants: what ``builder`` makes of a
+    background and of an accent.
+    """
+
+    def look(name: str, background: str, accent: str) -> _Look:
+        theme = _Theme(background, "Arial", "Arial", "#FFFFFF", "#808080", accent, ButtonStyle())
+        return _Look(name, name, theme)
+
+    looks = (look("red", "#101010", "#AA0000"), look("green", "#F0F0F0", "#00BB00"))
+    return Template(key, "", "", lambda theme: builder(theme.background, theme.accent), looks)
 
 
 def test_every_color_field_of_a_menu_is_found() -> None:
@@ -433,6 +450,104 @@ def test_the_coloring_of_a_project_made_before_it_was_recorded_is_found(
         changes, _ = use_variant(project, found, other)
         apply_changes(project, changes)
         assert painted(project) == painted(template.build(other))
+
+
+@pytest.mark.parametrize("template", TEMPLATES, ids=lambda template: template.key)
+def test_the_coloring_is_found_whatever_the_colors_of_the_effects_that_the_template_leaves_off(
+    template: Template,
+) -> None:
+    """A project made before its coloring was recorded, and decorated since: an outline color
+    chosen before any thickness, the end of a gradient that is unchecked, a shadow switched on in
+    a color of the user's. The template gives these fields no color: the menus still have its own.
+    """
+    for variant in template.variants:
+        project = template.build(variant.key)
+        recorded, project.coloring = project.coloring, None
+        assert recorded is not None
+        assert not any(OWN in color for slot in recorded.slots for color in slot.colors)
+        text = next(e for e in project.menus[0].elements if isinstance(e, TextElement))
+        shape = next(e for e in project.menus[0].elements if isinstance(e, ShapeElement))
+        assert text.outline_width == 0 and not text.shadow and not shape.gradient
+        text.outline_color = shape.gradient_color = OWN + "FF"  # both still switched off
+        text.shadow, text.shadow_color = True, OWN + "80"  # switched on, in a color of no slot
+        assert infer_coloring(project) == recorded, variant.key
+        text.color = OWN + "FF"  # painted by hand: a color of the menus, and not the template's
+        assert infer_coloring(project) is None, variant.key
+
+
+@pytest.mark.parametrize("template", TEMPLATES, ids=lambda template: template.key)
+def test_no_coloring_is_found_once_a_color_of_the_menus_is_not_that_of_the_template(
+    template: Template,
+) -> None:
+    """Only the color of an effect that is off counts for nothing. A fill counts, and so does the
+    border of 0 px of a shape: it shows no more than the effect does, and is a color like any
+    other.
+    """
+    project = template.build()
+    project.coloring = None
+    uses = color_uses(project)
+    fill = next(use for use in uses if use.kind == "shape.fill" and use.shown)
+    border = next(use for use in uses if use.kind == "shape.stroke" and not use.shown)
+    assert not fill.idle and not border.idle
+    for use in (fill, border):
+        apply_changes(project, [(use, OWN + "FF")])
+        assert infer_coloring(project) is None, use.kind
+        apply_changes(project, [(use, use.color)])
+    assert infer_coloring(project) is not None  # as the template built it again
+
+
+def test_an_effect_that_a_template_switches_on_is_compared_while_the_project_has_it_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """No template of the catalog builds an effect switched on: one that would."""
+    template = made_up("made-up", glowing)
+    monkeypatch.setattr("bdstyler.core.templates.templates", lambda: [template])
+    project = template.build("red")
+    recorded, project.coloring = project.coloring, None
+    assert recorded is not None and infer_coloring(project) == recorded
+    text, shape = project.menus[0].elements
+    assert isinstance(text, TextElement) and isinstance(shape, ShapeElement)
+    # switched off since, then given another color: the project shows no color there
+    text.outline_width, text.outline_color = 0, OWN + "FF"
+    found = infer_coloring(project)
+    assert found is not None and (found.template, found.variants) == ("made-up", ["red", "green"])
+    # still on, in another color than the one of the template: a color of the menus
+    shape.gradient_color = OWN + "FF"
+    assert infer_coloring(project) is None
+
+
+def test_a_template_with_the_same_colors_in_other_fields_does_not_hide_the_right_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The colors are compared field after field: as many fields, of the same kinds."""
+
+    def plain(background: str, accent: str, more: int = 0, order: int = 1) -> Project:
+        elements = [TextElement(color=accent), ShapeElement(fill=accent, stroke_color=accent)]
+        elements += [TextElement(color=accent) for _ in range(more)]
+        menu = Menu(background=Background(color=background), elements=elements[::order])
+        return Project(menus=[menu])
+
+    longer = made_up("longer", lambda background, accent: plain(background, accent, more=1))
+    swapped = made_up("swapped", lambda background, accent: plain(background, accent, order=-1))
+    right = made_up("right", plain)
+    monkeypatch.setattr("bdstyler.core.templates.templates", lambda: [longer, swapped, right])
+    project = right.build("green")
+    recorded, project.coloring = project.coloring, None
+    assert recorded is not None and recorded.template == "right"
+    assert infer_coloring(project) == recorded
+
+
+def test_no_coloring_is_found_for_a_template_with_an_element_fewer_or_one_more() -> None:
+    project = templates()[1].build()
+    project.coloring = None
+    count = len(color_uses(project))
+    last = project.menus[-1].elements.pop()  # the last colors of the project
+    assert len(color_uses(project)) < count
+    assert infer_coloring(project) is None
+    project.menus[-1].elements += [last, TextElement()]
+    assert infer_coloring(project) is None
+    project.menus[-1].elements.pop()
+    assert infer_coloring(project) is not None
 
 
 def test_no_coloring_is_guessed_for_other_colors() -> None:

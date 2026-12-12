@@ -198,9 +198,14 @@ class _Recent:
     draws an element again and again while it is moved, and its shadow does not change.
 
     The ones used least recently are forgotten beyond ``count`` of them, or ``room`` bytes.
+    ``room`` bounds the memory, which a few pictures of large elements can fill. ``count`` bounds
+    how many small ones pile up, and is far above what a menu needs (two for a shape over a
+    shadow and filled with a gradient): a menu is painted in the same order every time, so a
+    count smaller than what one menu needs would always have dropped the picture wanted next,
+    and nothing would ever be found again.
     """
 
-    def __init__(self, count: int = 64, room: int = 96 * 1024 * 1024) -> None:
+    def __init__(self, count: int = 1024, room: int = 96 * 1024 * 1024) -> None:
         self._count = count
         self._room = room
         self._size = 0
