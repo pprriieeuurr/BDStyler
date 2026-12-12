@@ -10,6 +10,7 @@ them, and the whole box is snapped and kept in the frame once.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
@@ -127,6 +128,14 @@ class DragSession:
         placed = self._snapper.place(Box(box.x(), box.y(), box.width(), box.height()))
         self.delta = QPointF(placed.x - self._box.x(), placed.y - self._box.y())
         self.hit_lines = placed.lines
+
+    def released(self) -> None:
+        """The mouse is released: the offset goes to whole pixels, halves going up as in
+        :mod:`bdstyler.core.snapping`, once for all the members. Each lands on whole pixels with
+        its size and its place among the others, which rounding each of its edges on its own
+        could change by a pixel.
+        """
+        self.delta = QPointF(math.floor(self.delta.x() + 0.5), math.floor(self.delta.y() + 0.5))
 
     def position(self, element_id: str) -> QPointF:
         """Where the element goes: where it started, moved by the offset of the box."""
