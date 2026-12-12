@@ -28,11 +28,10 @@ to run in front of the player. The form “A disc on a player” of the page abo
 and model of the player, what works, what does not. A disc that plays perfectly is worth reporting too: it
 is a player that BDStyler can then name.
 
-**Burning a disc with BDStyler** is worth a report too: **Burn the disc…** has burned BD-R discs with
-one burner, on Windows, and never on Linux nor on macOS. Saying how it went with your burner and your
+**Burning a disc with BDStyler** is worth a report too: **Burn the disc…** has burned BD-R and BD-RE discs
+with one burner, on Windows, and never on Linux nor on macOS. Saying how it went with your burner and your
 system — the make and model of the burner, the disc, what the dialog and its log said — is useful, above
-all when it fails. A rewritable disc (BD-RE), which other software burns again and again, is not burned
-by BDStyler itself.
+all when it fails.
 
 ## Translating
 

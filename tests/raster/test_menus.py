@@ -111,6 +111,30 @@ def test_shapes_borders_and_colors(tmp_path: Path, fonts: Path) -> None:
         assert difference(pair, 1) < 0.02, number
 
 
+@pytest.mark.parametrize(
+    ("width", "height", "border"),
+    [(15, 7, 0), (47, 23, 20), (30, 20, 40), (28, 33, 47), (100, 50, 50), (107, 53, 50)],
+)
+def test_a_button_too_small_for_the_sign_of_its_video(
+    tmp_path: Path, fonts: Path, width: int, height: int, border: int
+) -> None:
+    """Narrower than its two margins and lower than one of them: the sign that plays the video is
+    asked for in a box whose right side is before its left one and whose bottom is above its top.
+    Qt draws there the ellipse that the box would hold the right way round, and so do we.
+    """
+    normal, selected, activated = (
+        StateStyle(fill="#1F2937CC", border_color="#4B5563", border_width=border) for _ in range(3)
+    )
+    style = ButtonStyle(normal=normal, selected=selected, activated=activated, corner_radius=0)
+    project = project_with(Button(label="", rect=Rect(300, 300, width, height), style=style))
+    project.menus[0].buttons()[0].thumbnail_title_id = project.titles[0].id
+    _background, *states = draw(project, tmp_path, fonts)
+    assert len(states) == 3
+    for state in states:
+        assert difference(state, 1) < 0.03
+        assert difference(state, 12) == 0
+
+
 @pytest.mark.parametrize("rotation", [0, 90, 180, 270])
 def test_every_shape(tmp_path: Path, fonts: Path, rotation: int) -> None:
     """The polygonal shapes, with a translucent color and a stroke, turned every way."""

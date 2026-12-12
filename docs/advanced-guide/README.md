@@ -6,7 +6,7 @@ files that BDStyler reads and writes, the command line, and the limits of versio
 [user guide](../user-guide/en/README.md), which walks through the interface step by step, and does not
 repeat it.
 
-Everything here describes **BDStyler 1.2.1**. When a behavior comes from a trial on real hardware, the
+Everything here describes **BDStyler 1.2.2**. When a behavior comes from a trial on real hardware, the
 guide says so and names the hardware; when nothing was tried, it says that too.
 
 ## Contents

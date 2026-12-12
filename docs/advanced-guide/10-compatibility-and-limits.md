@@ -10,7 +10,7 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 Two players: an **LG BD350** and a **Panasonic DP-UB150**.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.2.1 writes them in the same way, but for the menus with music (last line) and the PGS tracks
+BDStyler 1.2.2 writes them in the same way, but for the menus with music (last line) and the PGS tracks
 that come from a video (see the Panasonic):
 
 | What | Result |
@@ -212,7 +212,7 @@ used on a phone yet ([Android in depth](11-android.md)).
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 
-## Known problems of 1.2.1
+## Known problems of 1.2.2
 
 * **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection was played without
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
@@ -231,6 +231,8 @@ used on a phone yet ([Android in depth](11-android.md)).
   ([Subtitles](03-subtitles.md)).
 * **`bdstyler-cli inspect` of a disc folder whose path is longer than about 245 characters** (Windows)
   reports what libbluray could not open as a fault of the disc.
+* **Android: a border wider than a side of its element is cut at the box of the element** in the menu
+  shown while it is edited. The compiled disc has the whole border, as the computer shows it.
 
 The [CHANGELOG](../../CHANGELOG.md) lists what each release changed, and the
 [issues](https://github.com/pprriieeuurr/BDStyler/issues) of the project what is known since.

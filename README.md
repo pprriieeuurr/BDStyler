@@ -1,5 +1,10 @@
 # BDStyler
 
+### ⬇️ [Download the latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest)
+
+Installers for Windows, macOS and Linux, and the Android application: the files are under **Assets** on
+that page, and [Download](#download) says which one to take.
+
 [![CI](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml/badge.svg)](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml)
 
 **Make Blu-ray discs with real interactive menus**, the way DVDStyler does for DVDs: import your videos,
@@ -9,7 +14,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 1.2.1.** The whole pipeline works and its output is read back by independent software
+> **Version 1.2.2.** The whole pipeline works and its output is read back by independent software
 > (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started

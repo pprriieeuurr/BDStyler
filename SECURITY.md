@@ -16,9 +16,9 @@ the 1.2 line). Since 1.0.0:
 
 | Line | Latest release | Fixes until |
 |---|---|---|
-| 1.2 | 1.2.1 | one month after the publication of 1.3.0 |
-| 1.1 | 1.1.3 | 2027-01-11 (1.2.0 was published on 2026-12-11) |
-| 1.0 | 1.0.2 | 2027-01-10 (1.1.0 was published on 2026-12-10) |
+| 1.2 | 1.2.2 | one month after the publication of 1.3.0 |
+| 1.1 | 1.1.4 | 2027-01-11 (1.2.0 was published on 2026-12-11) |
+| 1.0 | 1.0.3 | 2027-01-10 (1.1.0 was published on 2026-12-10) |
 | 0.x | | not maintained |
 
 One month is to the same day of the next month. After its date a line receives nothing more: move to
