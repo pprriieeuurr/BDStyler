@@ -91,7 +91,7 @@ the area first (`Menu editor: the view shows the background of the menu and the 
 Each minor version since 1.0 is a **line** with a branch of its own, `1.0.x`, `1.1.x`, `1.2.x`…, made
 from the tag of its latest release when the first fix is due (`git switch -c 1.2.x v1.2.0`); the warning
 of its `README.md` and its `SECURITY.md` then say that it is a line that only receives fixes, and until
-when. [SECURITY](SECURITY.md#supported-versions)
+when. The [policy](https://github.com/pprriieeuurr/BDStyler/blob/main/SECURITY.md#supported-versions) of the project
 promises that a line receives the fixes of the later versions for one month after the publication of the
 version that follows it, and lists the lines with their dates. What keeps that promise:
 

@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version (1.2.2)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version with later fixes (1.2.3)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -930,7 +930,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **7387 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **7405 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -1350,7 +1350,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.2.0, 1.2.1 and 1.2.2,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.2.0, 1.2.1, 1.2.2 and 1.2.3,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -1453,9 +1453,14 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    `opened_image`), numbers that a project file cannot hold (`core/chapters.py`: `MAX_TIMECODE_MS`,
    `encoders/ffprobe.py`: `_QUANTITY_LIMIT`), a template read back before it replaces another
    (`core/user_templates.py`), and the smaller ones that the [CHANGELOG](../CHANGELOG.md) lists. **Left**: what
-   [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-122) names
+   [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-123) names
    (a video whose sound starts before its picture, the size by which a PGS track is judged). The 1.1 and 1.0 lines have the
    same fixes in 1.1.3 and 1.0.2. Release 1.2.2 (2026-12-12) fixes two faults of the pictures made
    without Qt, met while the next version was being written: a border too wide for its box
    (`models/shapes.py`: `box_drawing`, `box_stroke_fits`) and the sign of a video in a button too small
-   for it (`box_outline`); the 1.1 and 1.0 lines have them in 1.1.4 and 1.0.3.
+   for it (`box_outline`); the 1.1 and 1.0 lines have them in 1.1.4 and 1.0.3. Release 1.2.3
+   (2026-12-12) brings the fix of 1.3.1 for a drag at a zoom where the mouse moves by a whole number
+   of pixels of the menu and a half, which changed the size of an element by rounding each of its
+   edges on its own: at the release each element's place is rounded once
+   (`gui/menu_editor/drag.py`: `DragSession.released`); the 1.1 and 1.0 lines have it in 1.1.5 and
+   1.0.4.

@@ -14,7 +14,10 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 1.2.2.** The whole pipeline works and its output is read back by independent software
+> **Version 1.2.3, of the 1.2 line**, which only receives the fixes of the later versions, until
+> 2027-01-12 ([SECURITY](SECURITY.md)): the
+> [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> The whole pipeline works and its output is read back by independent software
 > (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
@@ -191,8 +194,9 @@ Python and Qt included:
 
 **Earlier versions keep receiving fixes for a while.** Since 1.0, each minor version (1.0, 1.1, 1.2…)
 receives the fixes of the later ones that apply to it, in patch releases (1.0.1, 1.1.2), for one month
-after the publication of the version that follows it: [SECURITY](SECURITY.md#supported-versions) lists
-the lines and their dates. New features only come with the latest release.
+after the publication of the version that follows it: the
+[policy](https://github.com/pprriieeuurr/BDStyler/blob/main/SECURITY.md#supported-versions) of the project
+lists the lines and their dates. New features only come with the latest release.
 
 * **Windows**: the installer works without administrator rights (for you alone) or for all users, and can
   open `.bdstyler` projects and `.bdtemplate` templates with BDStyler. The portable version is a folder to
