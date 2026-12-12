@@ -359,9 +359,17 @@ comme sur le disque. Le cadre et les poignées de la sélection tournent avec la
 poignée pour redimensionner la forme le long de ses propres côtés.
 
 Un **quart de tour** (90 ou 270 degrés) est traité par la boîte que la forme remplit alors, une boîte
-large devenue haute : c'est cette boîte qui reste dans le menu, qui s'accroche, et sur laquelle
-**Aligner** et **Répartir** se règlent. À tout autre angle, ils se règlent sur la boîte de la forme avant
-qu'elle tourne, et un redimensionnement n'est pas attiré par les lignes du menu.
+large devenue haute : c'est cette boîte que **Géométrie** montre alors, qui reste dans le menu, qui
+s'accroche, et sur laquelle les commandes d'**Aligner** se règlent. À tout autre angle, tout cela se règle
+sur la boîte de la forme avant qu'elle tourne, et un redimensionnement n'est pas attiré par les lignes du
+menu.
+
+À un tel angle, une forme longue ne peut pas toujours être amenée contre un bord du menu : un rectangle
+long et fin tourné de 80 degrés s'arrête bien avant les bords gauche et droit, car la boîte qui reste dans
+le menu est celle d'avant la rotation. Pour la même raison, quand cette boîte touche un bord du menu,
+certaines poignées n'agrandissent pas la forme, même du côté opposé à ce bord : éloignez d'abord la forme
+du bord. Changer l'angle ne déplace jamais une forme : si elle dépasse alors du menu, elle y est coupée,
+et le disque peut toujours être fabriqué.
 
 Les rectangles et les ellipses tournent comme les autres formes. Dans un projet fait avec BDStyler 1.2 ou
 une version antérieure, les formes ont l'allure qu'elles avaient : celle qui était tournée d'un quart de

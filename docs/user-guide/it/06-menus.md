@@ -351,9 +351,17 @@ come sul disco. La cornice e le maniglie della selezione ruotano con la forma: t
 ridimensionare la forma lungo i suoi stessi lati.
 
 Un **quarto di giro** (90 o 270 gradi) è trattato secondo il riquadro che la forma allora riempie, un
-riquadro largo diventato alto: è quel riquadro che resta dentro il menu, che si aggancia, e su cui si
-regolano **Allinea** e **Distribuisci**. A qualsiasi altro angolo si regolano sul riquadro della forma
-prima che ruoti, e un ridimensionamento non viene attirato dalle linee del menu.
+riquadro largo diventato alto: è quel riquadro che **Geometria** allora mostra, che resta dentro il menu,
+che si aggancia, e su cui si regolano i comandi di **Allinea**. A qualsiasi altro angolo tutto questo si
+regola sul riquadro della forma prima che ruoti, e un ridimensionamento non viene attirato dalle linee del
+menu.
+
+A un angolo simile, una forma lunga non sempre può essere portata contro un bordo del menu: un rettangolo
+lungo e sottile ruotato di 80 gradi si ferma molto prima dei bordi sinistro e destro, perché il riquadro
+che resta dentro il menu è quello di prima della rotazione. Per la stessa ragione, quando quel riquadro
+tocca un bordo del menu, alcune maniglie non ingrandiscono la forma, nemmeno sul lato opposto: allontana
+prima la forma dal bordo. Cambiare l'angolo non sposta mai una forma: se allora esce dal menu, lì viene
+tagliata, e il disco si può creare lo stesso.
 
 I rettangoli e le ellissi ruotano come le altre forme. In un progetto creato con BDStyler 1.2 o una
 versione precedente, le forme hanno l'aspetto che avevano: quella che era ruotata di un quarto di giro è
@@ -365,9 +373,9 @@ Un testo o una forma può proiettare un'ombra: la propria sagoma in un solo colo
 disegnata sotto. Seleziona **Ombra** nelle sue proprietà, poi regola:
 
 * **Colore dell'ombra**: il colore dell'ombra, con la sua opacità. All'inizio un'ombra è nera, al 60 %.
-* **Scostamento orizzontale** e **Scostamento verticale**: di quanto l'ombra è spostata verso destra e
-  verso il basso, da −200 a 200 pixel. Un numero negativo la sposta verso sinistra o verso l'alto; 0 e 0
-  la lasciano proprio sotto l'elemento, dove una sfocatura ne fa un alone.
+* **Scostamento X** e **Scostamento Y**: di quanto l'ombra è spostata verso destra e verso il basso, da
+  −200 a 200 pixel. Un numero negativo la sposta verso sinistra o verso l'alto; 0 e 0 la lasciano proprio
+  sotto l'elemento, dove una sfocatura ne fa un alone.
 * **Sfocatura**: su quanti pixel il bordo dell'ombra sfuma, da 0 a 50; a 0 il bordo è netto.
 
 L'ombra di un testo segue le sue lettere, con il loro contorno se ne hanno uno; l'ombra di una forma

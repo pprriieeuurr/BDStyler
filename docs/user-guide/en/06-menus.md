@@ -331,9 +331,16 @@ disc. The frame and the handles of the selection turn with the shape: drag a han
 along its own sides.
 
 A **quarter turn** (90 or 270 degrees) is handled by the box that the shape then fills, a wide box turned
-into a tall one: that box is the one that stays inside the menu, that snaps, and that **Align** and
-**Distribute** go by. At any other angle these go by the box of the shape before it turns, and a resize is
-not attracted by the lines of the menu.
+into a tall one: that box is the one that **Geometry** then shows, that stays inside the menu, that snaps,
+and that the commands of **Align** go by. At any other angle these go by the box of the shape before it
+turns, and a resize is not attracted by the lines of the menu.
+
+At such an angle a long shape cannot always be brought against an edge of the menu: a long, thin rectangle
+turned by 80 degrees stops well short of the left and right sides, because the box that stays inside the
+menu is the one before it turns. For the same reason, when that box touches an edge of the menu, some
+handles do not enlarge the shape, even on the side away from that edge: move the shape away from the edge
+first. Changing the angle never moves a shape: if it then goes beyond the menu, it is cut off there, and
+the disc can still be made.
 
 Rectangles and ellipses turn like the other shapes. In a project made with BDStyler 1.2 or earlier, the
 shapes look as they did: one that was turned by a quarter is in the same place, and a rectangle or an

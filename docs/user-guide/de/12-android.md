@@ -54,7 +54,10 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     Hauptmenü. Auch die Effekte eines Textes, eines Bildes und einer Form werden hier eingestellt, mit
     denselben Feldern und denselben Grenzen wie auf einem Computer: **Kontur**, **Schatten**,
     **Deckkraft**, **Drehung** und **Farbverlauf** (siehe [Menüs](06-menus.md#texte)). Das Menü wird mit
-    ihnen gezeichnet.
+    ihnen gezeichnet. Die Schaltflächen **−** und **+** eines Winkels laufen im Kreis: von 345 auf 0 und
+    von 0 zurück auf 345. Die beiden Versätze eines Schattens können negativ sein: Ihre Felder öffnen
+    deshalb die Buchstabentastatur, auf der das Minuszeichen bei den Symbolen steht (die Zifferntastatur
+    mancher Telefone hat keines); auch die Schaltfläche **−** geht unter null.
   * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels, legen Sie seine Kapitel fest
     (auch automatische Kapitel oder die der Datei), seine Tonspuren und Untertitel und was an seinem Ende
     geschieht.

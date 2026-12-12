@@ -53,7 +53,10 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     scegli il menu principale. Anche gli effetti di un testo, di un'immagine e di una forma si regolano
     qui, con gli stessi campi e gli stessi limiti che su un computer: **Contorno**, **Ombra**,
     **Opacità**, **Rotazione** e **Sfumatura** (vedi [I menu](06-menus.md#i-testi)). Il menu viene
-    disegnato con essi.
+    disegnato con essi. I pulsanti **−** e **+** di un angolo fanno il giro: da 345 a 0, e da 0 a 345. I
+    due scostamenti di un'ombra possono essere negativi: per questo i loro campi aprono la tastiera delle
+    lettere, dove il segno meno si trova tra i simboli (la tastiera numerica di alcuni telefoni non lo
+    ha); anche il pulsante **−** scende sotto lo zero.
   * **Titoli**: aggiungi video, scegli il video di un titolo, regola i suoi capitoli (anche capitoli
     automatici, o quelli del file), le sue tracce audio e i suoi sottotitoli, e che cosa succede alla
     fine.

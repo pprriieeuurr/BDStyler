@@ -231,7 +231,9 @@ Under the buttons of the main menu, in its middle, two items show the graphic ef
 have them): a star tilted to the right (turned by 15 degrees), filled with a gradient that goes from gold
 at its top to orange at its bottom, over a pale blue shadow with soft edges, shifted down and to the right;
 and under it the word "EFFETS" (effects), in white letters with an orange outline. They belong to the
-picture of the menu: no arrow reaches them, and they are the same whatever button is selected.
+picture of the menu: no arrow reaches them, and they are the same whatever button is selected. An image
+made less opaque is not on the disc, which holds no picture file: it would be flattened into the same
+background picture, which a player shows as it shows the star.
 
 ### A. Recognition and startup
 

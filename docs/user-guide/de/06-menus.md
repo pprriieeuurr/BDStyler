@@ -365,9 +365,18 @@ wird abgeschnitten, im Editor wie auf der Disc. Der Rahmen und die Griffe der Au
 Form: Ziehen Sie einen Griff, um die Größe der Form entlang ihrer eigenen Seiten zu ändern.
 
 Eine **Vierteldrehung** (90 oder 270 Grad) wird nach dem Kasten behandelt, den die Form dann ausfüllt, ein
-breiter Kasten, der zu einem hohen geworden ist: Dieser Kasten bleibt im Menü, rastet ein, und nach ihm
-richten sich **Ausrichten** und **Verteilen**. Bei jedem anderen Winkel richten sie sich nach dem Kasten
-der Form, bevor sie gedreht wird, und eine Größenänderung wird nicht von den Linien des Menüs angezogen.
+breiter Kasten, der zu einem hohen geworden ist: Diesen Kasten zeigt dann **Geometrie**; er bleibt im
+Menü, rastet ein, und nach ihm richten sich die Befehle von **Ausrichten**. Bei jedem anderen Winkel gilt
+all das für den Kasten der Form, bevor sie gedreht wird, und eine Größenänderung wird nicht von den Linien
+des Menüs angezogen.
+
+Bei einem solchen Winkel lässt sich eine lange Form nicht immer an einen Rand des Menüs bringen: Ein
+langes, schmales Rechteck, das um 80 Grad gedreht ist, bleibt weit vor dem linken und dem rechten Rand
+stehen, denn im Menü bleibt der Kasten, den die Form vor der Drehung hat. Aus demselben Grund vergrößern
+manche Griffe die Form nicht, selbst auf der gegenüberliegenden Seite, wenn dieser Kasten einen Rand des
+Menüs berührt: Schieben Sie die Form zuerst vom Rand weg. Eine Änderung des Winkels verschiebt eine Form
+nie: Ragt sie danach über das Menü hinaus, wird sie dort abgeschnitten, und die Disc kann trotzdem
+erstellt werden.
 
 Rechtecke und Ellipsen drehen sich wie die anderen Formen. In einem Projekt, das mit BDStyler 1.2 oder
 einer früheren Version erstellt wurde, sehen die Formen aus wie zuvor: Eine Form, die um eine

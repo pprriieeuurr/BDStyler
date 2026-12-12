@@ -351,9 +351,17 @@ como en el disco. El marco y los tiradores de la selección giran con la forma: 
 cambiar el tamaño de la forma a lo largo de sus propios lados.
 
 Un **cuarto de vuelta** (90 o 270 grados) se trata por la caja que la forma llena entonces, una caja
-ancha convertida en alta: esa caja es la que se queda dentro del menú, la que se atrae, y por la que se
-guían **Alinear** y **Distribuir**. Con cualquier otro ángulo se guían por la caja de la forma antes de
-girar, y un cambio de tamaño no es atraído por las líneas del menú.
+ancha convertida en alta: esa caja es la que muestra entonces **Geometría**, la que se queda dentro del
+menú, la que se atrae, y por la que se guían los comandos de **Alinear**. Con cualquier otro ángulo todo
+eso se guía por la caja de la forma antes de girar, y un cambio de tamaño no es atraído por las líneas del
+menú.
+
+Con un ángulo así, una forma larga no siempre puede llevarse hasta un borde del menú: un rectángulo largo
+y fino girado 80 grados se detiene mucho antes de los bordes izquierdo y derecho, porque la caja que se
+queda dentro del menú es la de antes de girar. Por la misma razón, cuando esa caja toca un borde del menú,
+algunos tiradores no agrandan la forma, ni siquiera en el lado opuesto: aleja primero la forma del borde.
+Cambiar el ángulo nunca mueve una forma: si entonces se sale del menú, se recorta ahí, y el disco se puede
+crear igualmente.
 
 Los rectángulos y las elipses giran como las demás formas. En un proyecto hecho con BDStyler 1.2 o una
 versión anterior, las formas se ven como se veían: la que estaba girada un cuarto de vuelta está en el
@@ -366,9 +374,9 @@ desenfocada, dibujada debajo. Marca **Sombra** en sus propiedades y luego ajusta
 
 * **Color de la sombra**: el color de la sombra, con su opacidad. Al principio una sombra es negra, al
   60 %.
-* **Desplazamiento horizontal** y **Desplazamiento vertical**: cuánto se mueve la sombra hacia la derecha
-  y hacia abajo, de −200 a 200 píxeles. Un número negativo la mueve hacia la izquierda o hacia arriba; 0 y
-  0 la dejan justo debajo del elemento, donde un desenfoque la convierte en un halo.
+* **Desplazamiento X** y **Desplazamiento Y**: cuánto se mueve la sombra hacia la derecha y hacia abajo,
+  de −200 a 200 píxeles. Un número negativo la mueve hacia la izquierda o hacia arriba; 0 y 0 la dejan
+  justo debajo del elemento, donde un desenfoque la convierte en un halo.
 * **Desenfoque**: a lo largo de cuántos píxeles se difumina el borde de la sombra, de 0 a 50; con 0 el
   borde es nítido.
 

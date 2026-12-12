@@ -55,13 +55,15 @@ How they are drawn:
   shadow** is the silhouette of the element — the letters with their outline, a shape with its border, as
   it is turned — in one color, blurred, then moved by whole pixels.
 * **A gradient** runs across the whole box of the shape, along its angle, and turns with the shape. The
-  two colors are mixed with their opacity. It is cut into bands of one color each, never more than one
-  level of red, green, blue or opacity apart: no band can be told from its neighbor.
+  two colors are mixed with their opacity. It is cut into bands of one color each, one level of red,
+  green, blue or opacity apart, or a pixel wide where the shape is too short for that: no finer gradient
+  fits in the picture.
 * **A turned shape** is made in its box and turned as a whole about the centre of the box, border and
   rounded corners with it. A quarter turn is drawn exactly, on whole pixels, as before the effects.
 * **What goes beyond the menu is cut.** Nothing checks it: the [check of the frame](../reference/checks.md#menus)
-  reads the box of the element, never its shadow, its outline or the points of a shape turned by another
-  angle than a quarter turn.
+  reads the box of the element — for a shape, at any angle, its box or the one that it fills at a quarter
+  turn: either one inside the menu is enough —, never its shadow, its outline or the points of a turned
+  shape.
 * A shadow or an outline in a wholly transparent color is not drawn.
 
 The editor and the disc show the same thing: the effects are worked out once, by the same code, for the

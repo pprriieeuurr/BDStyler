@@ -7131,11 +7131,11 @@ msgstr "Colore dell'ombra"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Décalage horizontal"
-msgstr "Scostamento orizzontale"
+msgstr "Scostamento X"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Décalage vertical"
-msgstr "Scostamento verticale"
+msgstr "Scostamento Y"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Flou"

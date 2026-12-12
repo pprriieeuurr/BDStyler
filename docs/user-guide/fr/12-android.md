@@ -54,7 +54,11 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     ajoutez, dupliquez ou supprimez des menus, et choisissez le menu principal. Les effets d'un texte,
     d'une image et d'une forme se règlent ici aussi, avec les mêmes champs et les mêmes limites que sur
     un ordinateur : **Contour**, **Ombre**, **Opacité**, **Rotation** et **Dégradé** (voir
-    [Les menus](06-menus.md#les-textes)). Le menu est dessiné avec eux.
+    [Les menus](06-menus.md#les-textes)). Le menu est dessiné avec eux. Les boutons **−** et **+** d'un
+    angle font le tour : de 345 à 0, et de 0 à 345. Les deux décalages d'une ombre peuvent être
+    négatifs : leurs champs ouvrent donc le clavier des lettres, où le signe moins se trouve parmi les
+    symboles (le clavier des chiffres de certains téléphones n'en a pas) ; le bouton **−** descend lui
+    aussi sous zéro.
   * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre, réglez ses chapitres (aussi des
     chapitres automatiques, ou ceux du fichier), ses pistes audio et ses sous-titres, et ce qui se passe à
     sa fin.

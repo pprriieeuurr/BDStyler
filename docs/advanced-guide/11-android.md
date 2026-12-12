@@ -80,11 +80,21 @@ of a text, the opacity of an image, the rotation, the gradient and the shadow of
 out by the same code as on the computer (`bdstyler.core.effects`, which needs no Qt), so the editor of the
 phone and the menus of a disc made on it show them as the computer does, the font aside. In the editor:
 
-* the picture of an element is as large as what it draws — its box and, around it, a shadow, an outline
-  or what a turn takes out of the box —, and is laid where it belongs; the opacity of an image is applied
-  when its picture is shown;
+* the picture of an element is as large as what it draws and no larger — the box that it fills, which is
+  not its own once a shape is turned, and what goes beyond it: a shadow, an outline, a border too wide —,
+  and is laid where it belongs; the opacity of an image is applied when its picture is shown;
 * the box that you drag and resize is the one by which the element is placed: for a shape turned by a
   quarter turn, the box that it fills, as on the computer;
+* a drag of that box moves the element and never resizes it, as on the computer: a band turned by a
+  quarter turn that is longer than the menu is high keeps its length;
+* while a box is resized, only the box is stretched: a shadow or an outline around it keeps its size,
+  until the element is drawn again at its new size;
+* the **−** and **+** buttons of **Rotation** and of **Gradient angle** move by 15 degrees and go round,
+  as the arrows of the computer do past 359 (345 + 15 is 0, 0 − 15 is 345); a number typed must be from 0
+  to 359;
+* the two offsets of a shadow, which may be negative, are typed on the keyboard of texts, asked without
+  corrections nor capitals: the keyboard of numbers, as Compose asks Android for it, promises no minus
+  sign. Every other number keeps the keyboard of numbers;
 * **a shape turned by another angle** is drawn turned, but its frame and its handle are those of its box
   before it turns. On the computer they turn with the shape.
 

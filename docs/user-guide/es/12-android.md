@@ -54,7 +54,10 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     menú principal. Los efectos de un texto, de una imagen y de una forma también se ajustan aquí, con
     los mismos campos y los mismos límites que en un ordenador: **Contorno**, **Sombra**, **Opacidad**,
     **Rotación** y **Degradado** (consulta [Los menús](06-menus.md#los-textos)). El menú se dibuja con
-    ellos.
+    ellos. Los botones **−** y **+** de un ángulo dan la vuelta: de 345 a 0, y de 0 a 345. Los dos
+    desplazamientos de una sombra pueden ser negativos: por eso sus campos abren el teclado de letras,
+    donde el signo menos está entre los símbolos (el teclado numérico de algunos teléfonos no lo tiene);
+    el botón **−** también baja de cero.
   * **Títulos**: añade vídeos, elige el vídeo de un título, ajusta sus capítulos (también capítulos
     automáticos, o los del archivo), sus pistas de audio y sus subtítulos, y lo que ocurre al final.
   * **Disco**: el nombre del proyecto, la **Etiqueta del volumen** (el nombre del disco), el tipo de disco,

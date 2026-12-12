@@ -40,15 +40,17 @@ file is at **schema 5** (see Changed).
 * **Menu editor: a shape turned by any angle** (**Rotation**, 0 to 359 degrees, in place of the four
   quarter turns), about the centre of its box, rectangles and ellipses included. A turned shape may go
   beyond its box, and what goes beyond the menu is cut off; its selection frame and its handles turn with
-  it.
+  it. Turning a shape never stops a disc from being made: the check of the frame passes a shape, at any
+  angle, when its box or the box that it fills at a quarter turn is inside the menu.
 * **Menu editor: the opacity of an image** (**Opacity**, 0 to 100 %): the picture is blended with what is
   under it; at 0 % it is not drawn.
 * Each of these is one step of **Undo**, in both interfaces. What the editor shows is what is burned: the
   effects are worked out once (`core/effects.py`) for the painter of the computer and for the one of the
   Android application, which draws without Qt.
 * **Android editor: the same effects**, with the same fields and the same limits in the properties of a
-  text, an image and a shape, and the menu drawn with them. A shape turned by another angle than a quarter
-  turn keeps, on the phone, the frame of its box before it turns. Never run on a phone.
+  text, an image and a shape, and the menu drawn with them; the **−** and **+** buttons of an angle go
+  round, from 345 on to 0 and back. A shape turned by another angle than a quarter turn keeps, on the
+  phone, the frame of its box before it turns. Never run on a phone.
 * **Qualification disc: a star and a word on the main menu** — the star turned by 15 degrees, with a
   gradient and a blurred shadow, the word "EFFETS" with an outline — and a line **A4** in the checklist that
   says what to look at ([QUALIFICATION](docs/QUALIFICATION.md)). The discs made before do not have them.
@@ -61,9 +63,10 @@ file is at **schema 5** (see Changed).
   effects and with its turned shapes drawn another way.
 * **A shape turns about the centre of its box**, at a quarter turn as at any other angle. Up to 1.2.1 a
   shape turned by 90 or 270 degrees was made to fill its box. A project of an earlier version gets, when it
-  opens, the box that gives the same picture: the one of the shape before it turns (a width of 300 and a
-  height of 100 become 100 and 300, around the same centre). Such a shape is still placed by the box that it
-  fills: that box stays inside the menu, snaps, and is aligned and distributed, as before.
+  opens, the box that gives the same picture: the one of the shape before it turns (in the file, a width of
+  300 and a height of 100 become 100 and 300, around the same centre). Such a shape is still placed by the
+  box that it fills: that box is the one that **Geometry** shows, stays inside the menu, snaps, and is
+  aligned and distributed, as before.
 * **Rectangles and ellipses turn too.** They ignored their rotation: one that an earlier project gave them
   is forgotten when the project opens, so that they look the same.
 * **Color palette, color schemes**: the color of an outline, of a shadow or of the end of a gradient counts

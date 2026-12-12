@@ -50,7 +50,10 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     background and the music of the menu; add, duplicate or delete menus, and choose the main menu.
     The effects of a text, an image and a shape are set here too, with the same fields and the same
     limits as on a computer: **Outline**, **Shadow**, **Opacity**, **Rotation** and **Gradient** (see
-    [Menus](06-menus.md#texts)). The menu is drawn with them.
+    [Menus](06-menus.md#texts)). The menu is drawn with them. The **−** and **+** buttons of an angle go
+    round: from 345 on to 0, and from 0 back to 345. The two offsets of a shadow can be negative, so their
+    fields open the keyboard of letters, where the minus sign is among the symbols (the keyboard of
+    numbers of some phones has none); the **−** button goes below zero too.
   * **Titles**: add videos, choose the video of a title, set its chapters (also automatic chapters, or
     those of the file), its audio tracks and subtitles, and what happens at its end.
   * **Disc**: the name of the project, the **Volume label** (the name of the disc), the disc type, the video
