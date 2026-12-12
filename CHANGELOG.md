@@ -42,12 +42,13 @@ file is at **schema 5** (see Changed).
   beyond its box, and what goes beyond the menu is cut off; its selection frame and its handles turn with
   it. Turning a shape never stops a disc from being made: the check of the frame does not read the angle
   of a shape, and refuses only a shape that is wholly outside the menu, when neither its box nor the box
-  that it fills at a quarter turn has a part in it.
+  that it fills at a quarter turn has a part in it. Only these two boxes are read, so a shape that passes
+  may show nothing on the disc, and one with a corner in the menu may be refused.
 * **Menu editor: the opacity of an image** (**Opacity**, 0 to 100 %): the picture is blended with what is
   under it; at 0 % it is not drawn.
-* Each of these is one step of **Undo**, in both interfaces. What the editor shows is what is burned: the
-  effects are worked out once (`core/effects.py`) for the painter of the computer and for the one of the
-  Android application, which draws without Qt.
+* Each of these is one step of **Undo**, in both interfaces. What the editor shows inside the menu is what
+  is burned: the effects are worked out once (`core/effects.py`) for the painter of the computer and for
+  the one of the Android application, which draws without Qt.
 * **Android editor: the same effects**, with the same fields and the same limits in the properties of a
   text, an image and a shape, and the menu drawn with them; the **−** and **+** buttons of an angle go
   round, from 345 on to 0 and back. A shape turned by another angle than a quarter turn keeps, on the
@@ -83,9 +84,6 @@ file is at **schema 5** (see Changed).
 * **On Android, a border wider than its rectangle, its ellipse or its button stopped the drawing of the
   menu**, or came out crossed: the application draws without Qt, and its painter failed where the one of the
   computer did not. A wide border is now drawn there as on the computer.
-* The painter of the Android application no longer fails on an image laid wholly beyond the right edge of
-  the menu. No project could ask that of it: the checks refuse an image that goes beyond the menu before
-  anything is drawn.
 
 ### Compatibility
 
@@ -95,8 +93,8 @@ BDStyler 1.2.1 and earlier refuse to open, the 1.1 and 1.0 lines included. So is
 by this version. In a project file, a `rotation` that is not a whole number from 0 to 359 is refused when the
 file opens, like an outline, an offset, a blur or an opacity beyond its limits
 ([the project file](docs/reference/project-file.md)). A shape that goes partly beyond its menu — numbers
-typed in **Geometry** could put it there, as could a project file written by hand — was an error of the
-checks in the earlier versions: it is now drawn, cut at the edge of the menu.
+typed in **X**, **Y**, **Width** or **Height** could put it there, as could a project file written by
+hand — was an error of the checks in the earlier versions: it is now drawn, cut at the edge of the menu.
 
 ## 1.2.1 — 2026-12-11
 

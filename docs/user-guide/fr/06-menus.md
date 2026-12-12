@@ -359,10 +359,10 @@ même si l'éditeur le montre autour du menu. Le cadre et les poignées de la s�
 forme : faites glisser une poignée pour redimensionner la forme le long de ses propres côtés.
 
 Un **quart de tour** (90 ou 270 degrés) est traité par la boîte que la forme remplit alors, une boîte
-large devenue haute : c'est cette boîte que **Géométrie** montre alors, qui reste dans le menu, qui
-s'accroche, et sur laquelle les commandes d'**Aligner** se règlent. À tout autre angle, tout cela se règle
-sur la boîte de la forme avant qu'elle tourne, et un redimensionnement n'est pas attiré par les lignes du
-menu.
+large devenue haute : c'est cette boîte que **Géométrie** montre alors, qui reste dans le menu (contre son
+bord du haut ou de gauche quand elle est plus grande que lui), qui s'accroche, et sur laquelle les
+commandes d'**Aligner** se règlent. À tout autre angle, tout cela se règle sur la boîte de la forme avant
+qu'elle tourne, et un redimensionnement n'est pas attiré par les lignes du menu.
 
 À un tel angle, une forme longue ne peut pas toujours être amenée contre un bord du menu : un rectangle
 long et fin tourné de 80 degrés s'arrête bien avant les bords gauche et droit, car la boîte qui reste dans

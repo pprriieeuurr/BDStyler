@@ -351,10 +351,10 @@ se l'editor lo mostra intorno al menu. La cornice e le maniglie della selezione 
 trascina una maniglia per ridimensionare la forma lungo i suoi stessi lati.
 
 Un **quarto di giro** (90 o 270 gradi) è trattato secondo il riquadro che la forma allora riempie, un
-riquadro largo diventato alto: è quel riquadro che **Geometria** allora mostra, che resta dentro il menu,
-che si aggancia, e su cui si regolano i comandi di **Allinea**. A qualsiasi altro angolo tutto questo si
-regola sul riquadro della forma prima che ruoti, e un ridimensionamento non viene attirato dalle linee del
-menu.
+riquadro largo diventato alto: è quel riquadro che **Geometria** allora mostra, che resta dentro il menu
+(contro il suo bordo superiore o sinistro quando è più grande del menu), che si aggancia, e su cui si
+regolano i comandi di **Allinea**. A qualsiasi altro angolo tutto questo si regola sul riquadro della
+forma prima che ruoti, e un ridimensionamento non viene attirato dalle linee del menu.
 
 A un angolo simile, una forma lunga non sempre può essere portata contro un bordo del menu: un rettangolo
 lungo e sottile ruotato di 80 gradi si ferma molto prima dei bordi sinistro e destro, perché il riquadro

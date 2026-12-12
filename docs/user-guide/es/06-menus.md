@@ -352,9 +352,9 @@ forma: arrastra un tirador para cambiar el tamaño de la forma a lo largo de sus
 
 Un **cuarto de vuelta** (90 o 270 grados) se trata por la caja que la forma llena entonces, una caja
 ancha convertida en alta: esa caja es la que muestra entonces **Geometría**, la que se queda dentro del
-menú, la que se atrae, y por la que se guían los comandos de **Alinear**. Con cualquier otro ángulo todo
-eso se guía por la caja de la forma antes de girar, y un cambio de tamaño no es atraído por las líneas del
-menú.
+menú (contra su borde superior o izquierdo cuando es más grande que el menú), la que se atrae, y por la
+que se guían los comandos de **Alinear**. Con cualquier otro ángulo todo eso se guía por la caja de la
+forma antes de girar, y un cambio de tamaño no es atraído por las líneas del menú.
 
 Con un ángulo así, una forma larga no siempre puede llevarse hasta un borde del menú: un rectángulo largo
 y fino girado 80 grados se detiene mucho antes de los bordes izquierdo y derecho, porque la caja que se

@@ -331,9 +331,10 @@ editor shows it around the menu. The frame and the handles of the selection turn
 handle to resize the shape along its own sides.
 
 A **quarter turn** (90 or 270 degrees) is handled by the box that the shape then fills, a wide box turned
-into a tall one: that box is the one that **Geometry** then shows, that stays inside the menu, that snaps,
-and that the commands of **Align** go by. At any other angle these go by the box of the shape before it
-turns, and a resize is not attracted by the lines of the menu.
+into a tall one: that box is the one that **Geometry** then shows, that stays inside the menu (against its
+top or left edge when it is larger than the menu), that snaps, and that the commands of **Align** go by.
+At any other angle these go by the box of the shape before it turns, and a resize is not attracted by the
+lines of the menu.
 
 At such an angle a long shape cannot always be brought against an edge of the menu: a long, thin rectangle
 turned by 80 degrees stops well short of the left and right sides, because the box that stays inside the

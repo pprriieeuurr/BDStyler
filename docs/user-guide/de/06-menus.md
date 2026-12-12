@@ -367,9 +367,9 @@ eigenen Seiten zu ändern.
 
 Eine **Vierteldrehung** (90 oder 270 Grad) wird nach dem Kasten behandelt, den die Form dann ausfüllt, ein
 breiter Kasten, der zu einem hohen geworden ist: Diesen Kasten zeigt dann **Geometrie**; er bleibt im
-Menü, rastet ein, und nach ihm richten sich die Befehle von **Ausrichten**. Bei jedem anderen Winkel gilt
-all das für den Kasten der Form, bevor sie gedreht wird, und eine Größenänderung wird nicht von den Linien
-des Menüs angezogen.
+Menü (an dessen oberem oder linkem Rand, wenn er größer als das Menü ist), rastet ein, und nach ihm
+richten sich die Befehle von **Ausrichten**. Bei jedem anderen Winkel gilt all das für den Kasten der
+Form, bevor sie gedreht wird, und eine Größenänderung wird nicht von den Linien des Menüs angezogen.
 
 Bei einem solchen Winkel lässt sich eine lange Form nicht immer an einen Rand des Menüs bringen: Ein
 langes, schmales Rechteck, das um 80 Grad gedreht ist, bleibt weit vor dem linken und dem rechten Rand

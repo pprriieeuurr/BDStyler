@@ -65,13 +65,19 @@ How they are drawn:
   [check of the frame](../reference/checks.md#menus) reads the box of the element. For a text, an image or
   a button, that box must be inside the menu. A shape may go beyond the menu: it is refused only when it
   is wholly outside, when neither its box nor the box that it fills at a quarter turn has a part in the
-  menu, and its angle is not read. In the editor, a shape gets beyond the menu when it is turned next to
-  an edge, or when numbers typed in **Geometry** put it there; a move still brings its box back inside
-  (at a quarter turn, the box that it then fills), unless a handle has made that box larger than the menu.
+  menu, and its angle is not read. Only these two boxes are read, so a shape that passes may show nothing
+  on the disc (a thin bar whose box stands across the bottom edge lies below the menu once turned a
+  quarter turn), and one with a corner in the menu may be refused (a square whose box is just beyond the
+  right edge, turned by 45 degrees). In the editor, a shape gets beyond the menu when it is turned next to
+  an edge, or when numbers typed in **X**, **Y**, **Width** or **Height** put it there. A move by the
+  arrow keys, an alignment, a distribution or a copy brings its box back inside (at a quarter turn, the
+  box that it then fills), unless that box is larger than the menu — as the box of a shape longer than
+  the menu is high can be once the shape is turned to or from a quarter turn —, which such a move puts
+  against the top or left edge of the menu.
 * A shadow or an outline in a wholly transparent color is not drawn.
 
-The editor and the disc show the same thing: the effects are worked out once, by the same code, for the
-painter of the computer and for the one of the Android application
+The editor and the disc show the same thing inside the menu: the effects are worked out once, by the same
+code, for the painter of the computer and for the one of the Android application
 ([ARCHITECTURE](../ARCHITECTURE.md)). A menu without any effect is drawn exactly as before them, to the
 pixel.
 
