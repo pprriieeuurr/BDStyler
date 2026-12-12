@@ -302,6 +302,15 @@ class TestDragSession:
         assert drag.delta.x() == pytest.approx(3.4) and drag.delta.y() == pytest.approx(7.7)
         assert drag.hit_lines == ()
 
+    def test_released_the_offset_goes_to_whole_pixels_halves_going_up(self) -> None:
+        drag = session(
+            {"a": QRectF(101, 101, 101, 51), "b": QRectF(400, 300, 100, 100)}, enabled=False
+        )
+        drag.moved(QPointF(1.5, -2.5))
+        drag.released()
+        assert drag.delta == QPointF(2, -2)  # once for all: the same for both, whatever their edges
+        assert drag.position("a") == QPointF(103, 99) and drag.position("b") == QPointF(402, 298)
+
 
 # --------------------------------------------------------------------------- #
 # The edges of a resize

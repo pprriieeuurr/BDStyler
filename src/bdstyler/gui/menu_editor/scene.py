@@ -498,6 +498,7 @@ class MenuScene(QGraphicsScene):
             self._toggling = False
         if left:
             if self._drag is not None:
+                self._drag.released()  # whole pixels: a drag moves, it never resizes
                 # every element of the drag ends where the drag puts it. Qt moves the ones that
                 # are selected when the mouse moves: the group of an element grabbed with Ctrl
                 # joins the selection at the first move, and is moved from the second one only
