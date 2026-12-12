@@ -34,7 +34,7 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
 )
-from bdstyler.models.shapes import drawing
+from bdstyler.models.shapes import box_drawing, box_outline, box_stroke_fits, drawing
 from bdstyler.tasks import BackendUnavailableError
 
 from . import RasterError
@@ -202,12 +202,23 @@ class _Painter(Canvas):
         border: str = TRANSPARENT,
         thickness: int = 0,
     ) -> None:
-        """A rectangle, or an ellipse if ``radius`` is infinite, its border inside the area."""
+        """A rectangle, or an ellipse if ``radius`` is infinite, and its border as the pen of Qt
+        draws it: inside the area, unless it is wider than a side of it.
+
+        A border that fits well, as nearly all do, is what its two edges leave between them,
+        each one the middle of the border moved by half of it; any other one takes more.
+        """
+        if thickness and not box_stroke_fits(area.width, area.height, radius, thickness):
+            inside, ring = box_drawing(*area, radius, thickness)
+            self.fill([inside], RGBA.from_hex(color))
+            if ring:
+                self.fill(ring, RGBA.from_hex(border))
+            return
         half = thickness / 2
         edge = area.inset(half, half)  # the middle of the border: the color goes that far
-        self.fill([_outline(edge, radius)], RGBA.from_hex(color))
+        self.fill([box_outline(*edge, radius)], RGBA.from_hex(color))
         if thickness:
-            ring = [_outline(edge, radius, half), _outline(edge, radius, -half)[::-1]]
+            ring = [box_outline(*edge, radius, half), box_outline(*edge, radius, -half)[::-1]]
             self.fill(ring, RGBA.from_hex(border))
 
     def shape(self, area: _Area, element: ShapeElement) -> None:
@@ -300,26 +311,3 @@ class _Painter(Canvas):
         message = tr("Image introuvable\n{name}").format(name=name)
         font = FontStyle(size=max(12, min(28, round(area.height / 6))))
         self.text(area, message, font, "#FFFFFFC8", 0.5, 0.5)
-
-
-def _outline(area: _Area, radius: float, outwards: float = 0) -> Polygon:
-    """The edge of an area with round corners (an ellipse if ``radius`` is infinite), moved
-    ``outwards``.
-    """
-    rx, ry = min(radius, area.width / 2), min(radius, area.height / 2)
-    steps = math.ceil(2.5 * math.sqrt(max(rx, ry))) or 1  # square corners: as Qt, 1 cuts a border's
-    corners = [
-        (area.right - rx, area.bottom - ry),
-        (area.left + rx, area.bottom - ry),
-        (area.left + rx, area.top + ry),
-        (area.right - rx, area.top + ry),
-    ]
-    points = []
-    for quarter, (x, y) in enumerate(corners):
-        for step in range(steps + 1):
-            angle = (quarter + step / steps) * math.pi / 2
-            cos, sin = math.cos(angle), math.sin(angle)
-            across, down = (ry or 1) * cos, (rx or 1) * sin  # at right angles to the edge
-            shift = outwards / math.hypot(across, down)
-            points.append((x + rx * cos + shift * across, y + ry * sin + shift * down))
-    return points
