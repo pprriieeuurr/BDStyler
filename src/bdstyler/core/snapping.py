@@ -117,18 +117,19 @@ def element_lines(elements: Iterable[ElementBase], exclude_ids: Iterable[str] = 
     """The lines of the visible elements except ``exclude_ids`` (those that move): left, centre
     and right for ``"x"``, top, centre and bottom for ``"y"``.
 
-    A locked element counts, a hidden one does not. A line that several elements share is given
-    once.
+    They are those of the box by which the element is placed (``extent``): its rectangle, but the
+    box it fills for a shape turned a quarter turn. A locked element counts, a hidden one does
+    not. A line that several elements share is given once.
     """
     excluded = set(exclude_ids)
     lines: dict[Line, None] = {}
     for element in elements:
         if not element.visible or element.id in excluded:
             continue
-        rect = element.rect
-        for position in (rect.x, rect.x + rect.width / 2, rect.right):
+        box = element.extent
+        for position in (box.x, box.x + box.width / 2, box.right):
             lines[Line("x", position, LineSource.ELEMENT)] = None
-        for position in (rect.y, rect.y + rect.height / 2, rect.bottom):
+        for position in (box.y, box.y + box.height / 2, box.bottom):
             lines[Line("y", position, LineSource.ELEMENT)] = None
     return list(lines)
 

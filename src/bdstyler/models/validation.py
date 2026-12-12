@@ -111,9 +111,11 @@ def _check_menu(project: Project, menu: Menu) -> list[Issue]:
     bounds = menu.bounds
     for element in menu.elements:
         label = element.name or type(element).__name__
-        if not bounds.contains(element.extent):
+        if not (bounds.contains(element.extent) or bounds.contains(element.rect)):
             # The objects of an IG stream must fit in the graphics plane. A shape turned a quarter
-            # turn is judged by the box it fills, not by the one it is made in.
+            # turn is in the frame by the box it fills, where an earlier version drew it, or by
+            # the one it is made in, as at any other angle: what it then draws beyond the frame is
+            # cut, and turning a shape never makes a project that can no longer be burned.
             issues.append(
                 Issue(
                     Severity.ERROR,

@@ -238,8 +238,10 @@ def with_followers(
 
     The hidden members that follow (:func:`followers`) move by the shift of the first moved
     member of their group, in stacking order, whose rectangle really changed, and are kept
-    inside ``bounds``. Only a translation drags anything along: if one rectangle has another
-    size than its element, the change is a resize and nothing follows.
+    inside ``bounds``: by the box that places them there (``ElementBase.kept_inside``), which
+    for a shape turned a quarter turn is the box it fills. Only a translation drags anything
+    along: if one rectangle has another size than its element, the change is a resize and
+    nothing follows.
     """
     by_id = {element.id: element for element in elements}
     result = dict(rects)
@@ -262,5 +264,6 @@ def with_followers(
     for follower in followers(elements, rects):
         moved_by = shifts.get(membership[follower])
         if moved_by is not None:
-            result[follower] = by_id[follower].rect.moved(*moved_by).clamped_into(bounds)
+            member = by_id[follower]
+            result[follower] = member.kept_inside(member.rect.moved(*moved_by), bounds)
     return result

@@ -145,9 +145,10 @@ def test_detects_errors(
 
 
 class TestTurnedShapes:
-    """The frame of a menu holds what is drawn: a shape turned a quarter turn is judged by the
-    box it fills, not by the one it is made in. At any other angle its box does not turn with it,
-    and what goes beyond the frame is cut.
+    """A shape turned a quarter turn is in the frame of its menu when the box it fills is, or the
+    one it is made in: the first is where an earlier version drew it, the second where turning it
+    in the editor leaves it. At any other angle its box does not turn with it. What a shape draws
+    beyond the frame is cut.
     """
 
     def outside(self, project: Project) -> list[str | None]:
@@ -182,22 +183,75 @@ class TestTurnedShapes:
         assert self.outside(project) == []
         assert compile_project(project).menus
 
-    @pytest.mark.parametrize("rotation", [90, 270])
-    def test_a_shape_that_fills_a_box_beyond_the_frame_is_refused(
-        self, sample_project: Project, rotation: int
+    @pytest.mark.parametrize(
+        ("lying", "standing"),
+        [
+            (Rect(-100, 100, 300, 100), Rect(0, 0, 100, 300)),
+            (Rect(-100, 101, 301, 100), Rect(0, 0, 100, 301)),
+            (Rect(1720, 880, 300, 100), Rect(1820, 780, 100, 300)),
+            (Rect(1720, 880, 301, 100), Rect(1820, 779, 100, 301)),
+        ],
+    )
+    def test_a_shape_that_stands_in_the_frame_is_inside_though_its_box_is_not(
+        self, sample_project: Project, lying: Rect, standing: Rect
     ) -> None:
-        """Lying in its box, it is inside; standing, it leaves the frame at the top."""
-        shape = ShapeElement(id="standing", shape=ShapeKind.ARROW, rect=Rect(100, 10, 300, 100))
+        """Its box lies across an edge of the frame; turned a quarter turn, the shape stands in a
+        corner of it. Turned by any other angle, it is where its box is: outside.
+        """
+        shape = ShapeElement(id="arrow", shape=ShapeKind.ARROW, rect=lying)
         menu = sample_project.menus[0]
         menu.elements.append(shape)
-        assert self.outside(sample_project) == []
+        assert menu.bounds.contains(standing) and not menu.bounds.contains(lying)
+        for rotation in (90, 270):
+            shape.rotation = rotation
+            assert shape.extent == standing
+            assert self.outside(sample_project) == []
+            assert compile_project(sample_project).menus
+        for rotation in (0, 30, 180):
+            shape.rotation = rotation
+            assert self.outside(sample_project) == ["arrow"]
+
+    @pytest.mark.parametrize(
+        ("lying", "standing"),
+        [
+            (Rect(100, 10, 300, 100), Rect(200, -90, 100, 300)),
+            (Rect(100, 10, 301, 100), Rect(200, -91, 100, 301)),
+        ],
+    )
+    @pytest.mark.parametrize("rotation", [90, 270])
+    def test_a_shape_turned_in_the_editor_next_to_an_edge_still_makes_a_disc(
+        self, sample_project: Project, rotation: int, lying: Rect, standing: Rect
+    ) -> None:
+        """Lying near the top of the menu, it is inside. The editor turns it and leaves its box
+        where it was: standing, it goes beyond the top edge, which cuts it as it would one
+        degree earlier, and the project is burned all the same.
+        """
+        shape = ShapeElement(id="turned", shape=ShapeKind.ARROW, rect=lying)
+        menu = sample_project.menus[0]
+        menu.elements.append(shape)
+        for angle in (0, rotation - 1, rotation, rotation + 1, 180):
+            shape.rotation = angle
+            assert self.outside(sample_project) == []
         shape.rotation = rotation
-        assert menu.bounds.contains(shape.rect) and shape.extent == Rect(200, -90, 100, 300)
-        assert self.outside(sample_project) == ["standing"]
+        assert shape.rect == lying and shape.extent == standing
+        assert menu.bounds.contains(lying) and not menu.bounds.contains(standing)
+        assert compile_project(sample_project).menus
+
+    @pytest.mark.parametrize("width", [300, 301])
+    @pytest.mark.parametrize("rotation", [0, 30, 90, 180, 270])
+    def test_a_shape_that_neither_box_holds_in_the_frame_is_refused(
+        self, sample_project: Project, rotation: int, width: int
+    ) -> None:
+        """Across the right edge whether it lies or stands."""
+        box = Rect(1750, 400, width, 100)
+        shape = ShapeElement(id="astray", shape=ShapeKind.ARROW, rect=box, rotation=rotation)
+        menu = sample_project.menus[0]
+        menu.elements.append(shape)
+        assert not menu.bounds.contains(shape.rect) and not menu.bounds.contains(shape.extent)
+        assert (shape.extent != box) is (rotation in (90, 270))
+        assert self.outside(sample_project) == ["astray"]
         with pytest.raises(PlanError, match="dépasse du cadre 1920×1080"):
             compile_project(sample_project)
-        shape.rotation = 180
-        assert self.outside(sample_project) == []
 
     def test_at_any_other_angle_only_the_box_counts(self, sample_project: Project) -> None:
         """A band as wide as the menu may lean: its ends are cut. A shape whose box sticks out is

@@ -10,7 +10,7 @@ from bdstyler.gui import clipboard
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.group_ops import can_group, can_ungroup, group_elements, ungroup_elements
-from bdstyler.models import Menu, Project, Rect, ShapeElement
+from bdstyler.models import Menu, Project, Rect, ShapeElement, ShapeKind
 
 from .conftest import BUTTONS, GROUP
 
@@ -430,6 +430,37 @@ class TestNudge:
         assert ghost.rect == Rect(810, 400, 100, 100)
         assert doc.undo_stack.count() == steps + 1
 
+    @pytest.mark.parametrize(
+        ("rotation", "stopped"),
+        [
+            (90, Rect(1720, 500, 300, 100)),
+            (270, Rect(1720, 500, 300, 100)),
+            (0, Rect(1620, 500, 300, 100)),
+            (30, Rect(1620, 500, 300, 100)),
+            (180, Rect(1620, 500, 300, 100)),
+        ],
+    )
+    def test_a_hidden_mate_that_is_turned_stops_at_the_edge_where_it_would_be_seen(
+        self, doc: ProjectDocument, menu: Menu, rotation: int, stopped: Rect
+    ) -> None:
+        """A hidden arrow made lying, 300 × 100: turned a quarter turn it stands, 100 pixels
+        wide in the middle of its box, and goes on until what stands touches the edge; turned
+        otherwise, it stops when its box does.
+        """
+        lying = Rect(1500, 500, 300, 100)
+        ghost = ShapeElement(
+            id="ghost", shape=ShapeKind.ARROW, rect=lying, rotation=rotation, visible=False
+        )
+        ghost.group_id = GROUP
+        menu.elements.append(ghost)
+        ops.nudge_elements(doc, menu.id, list(BUTTONS), 500, 0)
+        assert [e.rect.x for e in menu.elements if e.id in BUTTONS] == [660, 660, 660]
+        assert ghost.rect == stopped and ghost.extent.right == menu.bounds.right
+        doc.undo_stack.undo()
+        assert ghost.rect == lying
+        doc.undo_stack.redo()
+        assert ghost.rect == stopped
+
 
 def layout(menu: Menu, ids: list[str]) -> list[tuple[int, int]]:
     """Where each of ``ids`` is from the first of them: what a block keeps when it moves."""
@@ -501,3 +532,86 @@ class TestABlockStopsAtTheEdgeAsABlock:
         again = ops.paste_elements(doc, menu.id, [band, caption])
         assert layout(menu, again) == [(0, 0), (100, 20)]
         assert all(menu.bounds.contains(e.rect) for e in menu.elements if e.id in again)
+
+    @pytest.mark.parametrize(
+        ("rotation", "arrow_stops", "caption_stops"),
+        [
+            (90, Rect(-100, 100, 300, 100), Rect(200, 120, 300, 80)),
+            (270, Rect(-100, 100, 300, 100), Rect(200, 120, 300, 80)),
+            (0, Rect(0, 0, 300, 100), Rect(300, 20, 300, 80)),
+            (30, Rect(0, 0, 300, 100), Rect(300, 20, 300, 80)),
+            (180, Rect(0, 0, 300, 100), Rect(300, 20, 300, 80)),
+        ],
+    )
+    def test_a_block_with_a_turned_shape_stops_where_the_shape_is_seen(
+        self,
+        doc: ProjectDocument,
+        menu: Menu,
+        rotation: int,
+        arrow_stops: Rect,
+        caption_stops: Rect,
+    ) -> None:
+        """An arrow made lying, 300 × 100, and its caption on its right. Turned a quarter turn,
+        the arrow stands from 200 to 300 across and from 400 to 700 down: it is what the left and
+        the top edges stop, its box already across the first and still far from the second.
+        Turned otherwise, its box is what they stop.
+        """
+        arrow = ShapeElement(
+            id="arrow", shape=ShapeKind.ARROW, rect=Rect(100, 500, 300, 100), rotation=rotation
+        )
+        caption = ShapeElement(id="caption", rect=Rect(400, 520, 300, 80))
+        menu.elements += [arrow, caption]
+        ids, steps = ["arrow", "caption"], doc.undo_stack.count()
+        for _ in range(25):  # ten pixels each: no edge is further than 200
+            ops.nudge_elements(doc, menu.id, ids, -10, 0)
+        assert ops.nudge_elements(doc, menu.id, ids, -10, 0) == 0  # against the edge: no step
+        ops.nudge_elements(doc, menu.id, ids, 0, -5000)
+        assert (arrow.rect, caption.rect) == (arrow_stops, caption_stops)
+        assert (arrow.extent.x, arrow.extent.y) == (0, 0)
+        assert layout(menu, ids) == [(0, 0), (300, 20)]
+        doc.undo_stack.setIndex(steps)
+        assert (arrow.rect, caption.rect) == (Rect(100, 500, 300, 100), Rect(400, 520, 300, 80))
+        doc.undo_stack.setIndex(doc.undo_stack.count())
+        assert (arrow.rect, caption.rect) == (arrow_stops, caption_stops)
+
+    @pytest.mark.parametrize("rotation", [90, 270])
+    def test_the_copies_of_a_block_stop_where_its_turned_shape_is_seen(
+        self, doc: ProjectDocument, menu: Menu, rotation: int
+    ) -> None:
+        """The arrow stands against the right edge, its box across it, and its caption is on its
+        left: their copies cannot go right, and go down together.
+        """
+        arrow = ShapeElement(
+            id="arrow", shape=ShapeKind.ARROW, rect=Rect(1720, 500, 300, 100), rotation=rotation
+        )
+        caption = ShapeElement(id="caption", rect=Rect(1400, 520, 300, 80))
+        menu.elements += [arrow, caption]
+        assert arrow.extent == Rect(1820, 400, 100, 300)
+        copies = ops.duplicate_elements(doc, menu.id, ["arrow", "caption"])
+        assert [doc.require_element(menu.id, copy).rect for copy in copies] == [
+            Rect(1720, 524, 300, 100),
+            Rect(1400, 544, 300, 80),
+        ]
+        pasted = ops.paste_elements(doc, menu.id, [arrow, caption])  # two steps: one is taken
+        assert [doc.require_element(menu.id, copy).rect for copy in pasted] == [
+            Rect(1720, 548, 300, 100),
+            Rect(1400, 568, 300, 80),
+        ]
+
+    @pytest.mark.parametrize("rotation", [90, 270])
+    def test_in_a_block_wider_than_the_frame_a_turned_shape_comes_back_by_what_is_seen(
+        self, doc: ProjectDocument, menu: Menu, rotation: int
+    ) -> None:
+        """A band as wide as the menu and an arrow that stands across the right edge, 80 pixels
+        beyond it: the block cannot be put inside as one, the arrow is on its own, and it is what
+        stands that comes back against the edge.
+        """
+        band = ShapeElement(id="band", rect=Rect(0, 900, menu.bounds.width, 120))
+        arrow = ShapeElement(
+            id="arrow", shape=ShapeKind.ARROW, rect=Rect(1800, 500, 300, 100), rotation=rotation
+        )
+        menu.elements += [band, arrow]
+        assert arrow.extent == Rect(1900, 400, 100, 300)
+        ops.nudge_elements(doc, menu.id, ["band", "arrow"], 0, 10)
+        assert band.rect == Rect(0, 910, menu.bounds.width, 120)
+        assert (arrow.rect, arrow.extent) == (Rect(1720, 510, 300, 100), Rect(1820, 410, 100, 300))
