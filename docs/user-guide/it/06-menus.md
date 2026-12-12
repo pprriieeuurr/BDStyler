@@ -22,9 +22,16 @@ pulsanti portano dall'uno all'altro.
 Fai clic su una parte vuota del menu (o premi **Esc**): il riquadro **Proprietà** mostra il menu stesso.
 
 * **Nome**: il nome del menu in BDStyler. Lo spettatore non lo vede.
-* **Risoluzione**: **1920 × 1080**, la dimensione di ogni menu Blu-ray che BDStyler masterizza. Un
-  progetto fatto con una vecchia versione di BDStyler può avere menu da 1280 × 720: si aprono, ma non si
-  possono masterizzare. Scegli 1920 × 1080 per loro e poi risistema i loro elementi.
+* **Risoluzione**: la dimensione del menu, che è **la dimensione del disco**: 1920 × 1080 su un disco
+  normale, 1280 × 720 su un **disco 720p** (un formato sperimentale, mai provato su un lettore: vedi
+  [Creare il disco](09-making-the-disc.md)). Viene mostrata, non scelta. Un menu dell'altra dimensione (un
+  progetto fatto per un altro disco, o con una vecchia versione di BDStyler) lo dice in rosso sotto la
+  dimensione, e non si può masterizzare finché non è convertito: premi **Converti al formato del disco**.
+  Il menu prende la dimensione del disco, e i suoi elementi, il loro testo, i loro bordi e le tue guide
+  vengono spostati e ridimensionati nella stessa proporzione, in un solo passo per **Ctrl+Z**. Un menu
+  1280 × 720 convertito in 1920 × 1080 e di nuovo indietro può ritrovarsi con un pixel di scarto qua e là;
+  **Ctrl+Z** è la via di ritorno esatta. Cambiare il formato video del disco converte tutti i suoi menu in
+  una volta.
 * **Pulsante predefinito**: il pulsante evidenziato quando compare il menu; **(primo pulsante)**
   significa il primo pulsante del menu.
 * **Sfondo** e **Musica**: vedi sotto.
@@ -91,7 +98,8 @@ destra.
 
 Il gruppo **Geometria** delle proprietà dà la posizione (**X**, **Y**: l'angolo in alto a sinistra, in
 pixel, a partire dall'angolo in alto a sinistra del menu) e la dimensione (**Larghezza**, **Altezza**)
-dell'elemento. Digita i numeri per una composizione esatta. Il menu misura 1920 × 1080 pixel.
+dell'elemento. Digita i numeri per una composizione esatta. Il menu misura 1920 × 1080 pixel (1280 × 720 su un
+disco 720p: la dimensione del menu è la dimensione del disco).
 
 ### Visibile e bloccato
 

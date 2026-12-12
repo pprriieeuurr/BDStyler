@@ -62,9 +62,17 @@ Projekts (oder in Ordnern darin) auf, um alles zusammen zu verschieben.
 
 ### Die Bewegungen ruckeln auf der Disc
 
-Ein Video mit 25, 30, 50 oder 60 Bildern pro Sekunde wird in die 23,976 Bilder pro Sekunde der Disc
-umgewandelt, wobei Bilder wiederholt oder ausgelassen werden. Die Prüfungen im Fenster **Disc
-kompilieren** sagen das für jeden Titel. Siehe [Videos und Titel](05-videos-and-titles.md#gut-zu-wissen).
+Ein Video mit 25, 30, 50 oder 60 Bildern pro Sekunde wird in die Bildrate der Disc umgewandelt (23,976,
+es sei denn, Sie haben eine andere gewählt), wobei Bilder wiederholt oder ausgelassen werden. Die
+Prüfungen im Fenster **Disc kompilieren** sagen das für jeden Titel, mit der Zahl der verlorenen Bilder.
+Auf einer 23,976-Disc verliert ein Video mit 25 Bildern pro Sekunde ein Bild pro Sekunde und eines mit
+30 sechs; ein Video mit 59,94 oder 60 auf einer 25-Disc verliert Bilder ungleichmäßig, was sich bei einem
+Schwenk als Ruckeln zeigt. Ein Video mit 24 auf einer 23,976-Disc oder mit 30 auf einer 29,97-Disc
+verliert etwa alle 40 Sekunden ein Bild, was niemand sieht. Wenn die meisten Ihrer Videos 25 oder 30
+Bilder pro Sekunde haben, öffnen Sie dieses Fenster und wählen Sie bei **Bildrate** 25 oder 29.97 (das
+Fenster schlägt die Bildrate vor, die zu Ihren Videos passt): Sie werden dann so abgespielt, wie sie
+gefilmt wurden. Siehe [Die Disc erstellen](09-making-the-disc.md#kodierung) und
+[Videos und Titel](05-videos-and-titles.md#gut-zu-wissen).
 
 ## Die Disc erstellen
 

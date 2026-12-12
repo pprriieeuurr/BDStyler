@@ -46,8 +46,10 @@ capitoli. Il titolo mostra allora uno di questi simboli nel riquadro di sinistra
   titolo viene aggiunto comunque, e la barra di stato dice che cosa non ha funzionato.
 
 Passa il mouse sul titolo per leggere il dettaglio, oppure usa **Titoli › Rapporto di analisi** per il
-rapporto completo di ogni traccia. **Titoli › Analizza di nuovo** rilegge il file, dopo averlo sostituito
-o dopo aver sistemato ffmpeg.
+rapporto completo di ogni traccia. Per un video che non ha la frequenza dei fotogrammi del disco, il
+rapporto dice anche che cosa viene fatto dei suoi fotogrammi (**Fotogrammi: …**, subito sotto la riga del
+video), e per un video fatto di mezze immagini se verrà deinterlacciato (**Deinterlacciamento: …**).
+**Titoli › Analizza di nuovo** rilegge il file, dopo averlo sostituito o dopo aver sistemato ffmpeg.
 
 ## Il riquadro Titolo
 
@@ -74,11 +76,61 @@ modifica si annulla con **Ctrl+Z**.
   * **Automatico (converti se necessario)**: il video viene convertito nel formato Blu-ray. Lascia questa
     opzione.
   * **Ricodifica sempre**: oggi è uguale ad **Automatico**: l'immagine viene sempre convertita.
-  * **Copia senza ricodificare (sperimentale)**: un video che è già nel formato Blu-ray (H.264,
-    1920 × 1080, 23,976 fotogrammi al secondo) viene copiato così com'è, senza alcuna perdita e molto più
-    in fretta. BDStyler lo verifica fotogramma per fotogramma; se non va bene, viene convertito comunque,
-    con un avviso. Finora un video copiato è stato riprodotto da un solo lettore da salotto: prova
-    un disco così sul tuo.
+  * **Copia senza ricodificare (sperimentale)**: un video che è già nel formato Blu-ray del disco viene
+    copiato così com'è, senza alcuna perdita e molto più in fretta. BDStyler lo verifica fotogramma per
+    fotogramma; se non va bene, viene convertito comunque, con un avviso che dice perché. Dalla versione 1.3.0 di
+    BDStyler, i formati che si possono copiare sono i video H.264 che sono:
+    * **1920 × 1080, progressivi, a 23,976** fotogrammi al secondo;
+    * **1440 × 1080, progressivi, a 23,976**, con pixel segnalati 4:3 (l'immagine viene mostrata in 16:9:
+      è così che registrano alcune videocamere);
+    * **1920 × 1080, interlacciati, a 25 o 29,97** fotogrammi al secondo, su un disco alla stessa
+      frequenza (un vero video interlacciato: le sue mezze immagini vengono mantenute come le ha il file);
+    * su un **disco 720p** ([qui sotto](#buono-a-sapersi)), **1280 × 720, progressivi**, alla frequenza del
+      disco (23,976, 50 o 59,94).
+
+    Un video di un'altra dimensione, di un'altra frequenza rispetto a quella del disco, o di un altro
+    formato rispetto a quello del disco (un video 720p su un disco 1080, o il contrario) viene convertito;
+    lo è anche un video a 24 fotogrammi al secondo, una frequenza che la libreria che scrive il disco non
+    può dichiarare. Un video codificato in mezze immagini separate (field pictures, una codifica che
+    usano alcune videocamere e registrazioni televisive), o le cui immagini sono intere ma segnalate come
+    interlacciate, non viene riconosciuto nemmeno come copiabile. Un file di una videocamera o della
+    televisione può non rispettare ogni regola della copia: le verifiche di un titolo dicono quale gli
+    manca. **Ogni formato è sperimentale**: un video 1080p a 23,976 copiato è stato riprodotto da due
+    lettori da salotto, e **nessun altro formato è stato ancora provato su alcun lettore**: prova un disco
+    così sul tuo.
+* **Deinterlacciamento**: che cosa si fa di un video filmato in mezze immagini (vecchie videocamere,
+  registrazioni televisive, DVD) quando viene convertito.
+  * **Automatico (in base all'analisi)**: il video viene deinterlacciato se l'analisi dice che è
+    interlacciato, e lasciato com'è altrimenti. Lascia questa opzione. Un film che è stato telecinato (24
+    immagini al secondo distribuite su 29,97) non viene riconosciuto. Un video fatto di immagini intere
+    che è stato registrato come se fosse interlacciato (alcune videocamere e file televisivi lo fanno,
+    «PsF») viene deinterlacciato anch'esso, inutilmente: scegli **Non deinterlacciare** per esso.
+  * **Non deinterlacciare**: il video viene convertito com'è; uno interlacciato conserva sottili righe
+    orizzontali nei movimenti.
+  * **Deinterlacciare sempre**: per un file che l'analisi dice progressivo ma le cui immagini mostrano
+    quelle righe. Su un video davvero progressivo, l'immagine perde un po' di nitidezza verticale.
+  * **1080i nativo (sperimentale)**: il video viene scritto come vero 1080i, fatto di mezze immagini
+    (campi). **Non ancora provato su un lettore**, quindi usalo per un disco di prova, non per un disco da
+    cui dipendi. Funziona solo su un disco **1080** a **25 o 29,97 fotogrammi al secondo** (un nuovo
+    progetto è un disco 1080 a 23,976: cambialo con **Fotogrammi** nella finestra **Compila il disco**,
+    vedi [Creare il disco](09-making-the-disc.md#codifica)), e in uno di due casi. Un video
+    **interlacciato** che è già in 1920 × 1080, nei soliti colori 4:2:0, alla stessa frequenza del disco
+    (1080i a 25 su un disco a 25, a 29,97 su un disco a 29,97) vede le sue mezze immagini mantenute invece
+    di essere deinterlacciate. Un video **progressivo** al doppio della frequenza del disco (50 immagini al
+    secondo su un disco a 25, 59,94 o 60 su uno a 29,97) vede ciascuna delle sue immagini trasformata in
+    una mezza immagine, così che tutto il suo movimento viene mantenuto; senza questa scelta, metà delle
+    sue immagini verrebbe scartata. Altrimenti BDStyler fa come in **Automatico** e le verifiche dicono
+    perché (lo stesso vale per un disco 720p, che non ha affatto mezze immagini). Con **Copia senza
+    ricodificare**, un video interlacciato che la copia accetta (sopra) viene copiato con le sue mezze
+    immagini, che è ciò che questa scelta chiede; un video progressivo che dovrebbe essere intrecciato in
+    mezze immagini non si può copiare, e viene convertito.
+    La [guida avanzata](../../advanced-guide/02-video-and-audio.md#real-1080i-native-fields-experimental)
+    ne dà i dettagli.
+
+  L'immagine mostrata sopra i capitoli è deinterlacciata, o no, come farebbe una codifica del titolo. Un
+  video copiato senza ricodifica non passa per nessun filtro, quindi non è deinterlacciato e uno
+  interlacciato conserva le sue mezze immagini, qualunque cosa mostri l'immagine sopra i capitoli. Con
+  **Deinterlacciare sempre**, BDStyler converte il video invece di copiarlo, e lo dice.
 
 ### Capitoli
 
@@ -233,8 +285,86 @@ tutte:
   stereo.
 * Le frecce spostano una traccia su o giù: la prima traccia è quella che il lettore riproduce per
   impostazione predefinita, e i numeri sono quelli usati dai pulsanti «Scegli la traccia audio 2».
+* **Audio della traccia selezionata**, sotto la tabella: che cosa fa il disco dell'audio della traccia che
+  hai selezionato (vedi sotto).
 
 Un video senza audio riceve una traccia muta: ogni titolo Blu-ray deve averne una.
+
+#### L'audio di una traccia: convertito, oppure l'originale
+
+Per impostazione predefinita BDStyler fa ciò che ha sempre fatto: una traccia Dolby Digital (AC-3) che
+segue le regole viene copiata così com'è, e ogni altro audio (DTS, TrueHD, FLAC, AAC…) viene **convertito
+in AC-3**, in 5.1 da sei canali in su e in stereo sotto. L'impostazione **Bitrate AC-3** della
+[finestra Compila il disco](09-making-the-disc.md#codifica) fissa quanto spazio occupa quella
+conversione. Non cambia nulla su un disco che hai già fatto.
+
+L'elenco **Audio della traccia selezionata** ha due voci:
+
+* **Convertito in AC-3 se serve** (il valore predefinito): ciò che è descritto sopra.
+* **Audio originale (sperimentale)**: BDStyler mantiene l'audio com'è nel file, quando il formato Blu-ray
+  lo permette:
+  * una traccia **DTS** (DTS, DTS-ES, DTS-HD High Resolution, DTS-HD Master Audio) viene **copiata** così
+    com'è;
+  * una traccia **senza perdita** (TrueHD, FLAC, ALAC, PCM) viene scritta come **LPCM**, l'audio non
+    compresso del Blu-ray, con i canali, la frequenza di campionamento e la profondità (16 o 24 bit) del
+    file;
+  * una traccia Dolby Digital resta copiata, come per impostazione predefinita.
+
+  Un audio che il formato Blu-ray non può portare così com'è (mono, 44,1 kHz, E-AC-3, AAC, una traccia
+  LPCM 7.1 a 24 bit, una traccia DTS Express o DTS 96/24…) viene comunque convertito in AC-3. Il motivo è
+  scritto in arancione sotto l'elenco, e nel suggerimento della cella **Sul disco** della traccia.
+
+**Questa scelta è sperimentale.** Nessuno ha riprodotto su un lettore Blu-ray un disco fatto con essa, e
+il DTS-HD Master Audio non si è potuto nemmeno provare dove viene costruito BDStyler. Fai prima un
+**disco riscrivibile** o una cartella, e riproducilo sul tuo lettore prima di masterizzare un disco che
+vuoi conservare. Tre cose da sapere:
+
+* **Queste tracce occupano molto spazio.** Una traccia DTS occupa 1,5 Mbit/s, una traccia LPCM 5.1 a 24
+  bit e 48 kHz circa 7 Mbit/s, e una traccia DTS-HD Master Audio fino a 24,5 Mbit/s. Ciò che occupa l'audio,
+  l'immagine non lo ha: il film viene codificato a un bitrate più basso, e BDStyler ti avvisa quando
+  l'immagine scende sotto la soglia per un buon risultato. Lo spazio di una traccia DTS-HD Master Audio è
+  stimato per eccesso, quindi l'indicatore delle dimensioni può dire **non entra** per un disco che
+  entrerebbe.
+* **Un audio copiato non viene completato con il silenzio.** Un audio codificato viene tagliato o
+  completato alla lunghezza del film; una copia non viene toccata. Se l'audio è più corto dell'immagine, si
+  interrompe prima della fine.
+* La colonna **Sul disco** lo dice in poche parole, perché il riquadro è stretto: *1 · DTS-HD MA* per una
+  copia DTS, *3 · LPCM 5.1* per un audio senza perdita scritto come LPCM. Ciò che la cella omette (la
+  disposizione di una traccia DTS, la profondità e la frequenza di una traccia LPCM) è nel suo
+  **suggerimento**: punta la cella.
+
+La scelta si fa traccia per traccia, ed è un passo dell'elenco di annullamento (menu **Modifica**). Viene
+ricordata nel progetto, e **Analizza di nuovo** la mantiene finché le tracce del titolo sono ancora nel
+file.
+
+#### Il volume del disco
+
+Dalla 1.3.0, la [finestra Compila il disco](09-making-the-disc.md#codifica) ha una casella, **Normalizza
+il volume (EBU R128, -23 LUFS)**, disattivata per impostazione predefinita. Selezionata, ogni audio che
+BDStyler **codifica** (le tracce convertite dei tuoi film e la musica dei menu) viene portato allo stesso
+livello, -23 LUFS, il livello che EBU R128 raccomanda per un programma. **LUFS** è un'unità di sonorità:
+quanto forte sembra un audio, cosa che un misuratore di picchi non dice. Che cosa fa la casella alla
+tabella delle tracce:
+
+* Una traccia che viene **convertita** in AC-3 è normalizzata come la musica dei menu: per essa nella
+  tabella non cambia nulla.
+* Una traccia Dolby Digital (AC-3) che segue le regole verrebbe **copiata** così com'è, e una copia non si
+  può regolare: con la casella selezionata viene **codificata di nuovo**, e la sua cella **Sul disco** dice
+  l'audio che diventa («AC-3 5.1») dove prima diceva «copiata». Il suggerimento della cella dice perché, e
+  le verifiche nominano la traccia, il bitrate a cui viene codificata e la piccola perdita di qualità.
+* Un audio che viene **mantenuto com'è** (l'audio originale di una traccia, sperimentale: una traccia DTS,
+  o una senza perdita scritta come LPCM; una traccia Dolby Digital che hai scelto di mantenere) non viene
+  **mai toccato**: resta al livello del suo file, quindi il disco non è uniforme per esso. Lo dicono il
+  suggerimento della sua cella e le verifiche.
+
+Ciò che BDStyler può sapere solo dopo aver misurato un audio (troppo basso o con picchi troppo netti per
+raggiungere il livello, oppure silenzioso e impossibile da misurare) viene detto **durante la
+compilazione**, tra gli avvisi del suo registro, non nelle verifiche che la precedono; un audio che non si
+può misurare non riceve nessun guadagno, e una traccia AC-3 che la casella codifica di nuovo resta
+codificata di nuovo.
+
+Il livello è stato verificato con una misura software, entro circa 1 LU, e **non è ancora stato provato su
+un lettore**. [Dettagli](../../advanced-guide/02-video-and-audio.md#loudness-normalisation).
 
 ### Sottotitoli
 
@@ -261,19 +391,44 @@ segna come **Non masterizzata**.
 
 ## Buono a sapersi
 
-* **Dimensione dell'immagine**: ogni titolo è in Full HD, 1920 × 1080. Un video più piccolo viene
-  ingrandito, uno più grande (4K) viene ridotto, e un video che non ha la forma 16:9 riceve delle bande
-  nere, senza essere deformato.
-* **Fotogrammi al secondo**: un disco di BDStyler viene riprodotto a 23,976 fotogrammi al secondo, la
-  cadenza del cinema. I video registrati a 25, 30, 50 o 60 fotogrammi al secondo (la maggior parte dei
-  telefoni e delle videocamere) vengono convertiti: alcuni fotogrammi vengono ripetuti o saltati, il che
-  può rendere certi movimenti un po' a scatti. Le verifiche della finestra **Compila il disco** lo
-  segnalano per ogni titolo. La
-  [guida avanzata](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) (in inglese)
-  spiega come fare un disco a 25 o 29,97 fotogrammi al secondo.
-* **Video interlacciati** (vecchie videocamere, registrazioni televisive): vengono convertiti senza
-  togliere l'interlacciamento: sottili righe orizzontali possono comparire nei movimenti. Deinterlacciali
-  prima in un programma di montaggio.
+* **Dimensione dell'immagine**: ogni titolo è in Full HD, 1920 × 1080, a meno che tu non scelga un disco
+  **720p** con **Formato video** nella finestra **Compila il disco** (1280 × 720, vedi sotto). Un video
+  più piccolo viene ingrandito, uno più grande (4K) viene ridotto, e un video che non ha la forma 16:9
+  riceve delle bande nere, senza essere deformato.
+* **Fotogrammi al secondo**: un disco di BDStyler ha una sola frequenza per tutti i suoi titoli, 23,976
+  fotogrammi al secondo (la cadenza del cinema), a meno che tu non scelga 25 o 29,97 con **Fotogrammi**
+  nella finestra **Compila il disco** ([Creare il disco](09-making-the-disc.md#codifica)), che propone
+  anche la frequenza che si adatta ai tuoi video. Su un disco **720p** le frequenze sono invece 23,976, 50
+  e 59,94 (vedi sotto). I video registrati a un'altra frequenza (la maggior parte dei telefoni e delle
+  videocamere gira a 25, 30, 50 o 60 fotogrammi al secondo) vengono convertiti: alcuni fotogrammi vengono
+  ripetuti o saltati, il che può rendere certi movimenti un po' a scatti. La velocità non cambia, e
+  l'audio, i capitoli e i sottotitoli restano al loro posto. Le verifiche della finestra lo dicono per
+  ogni titolo, con ciò che si perde (per esempio «immagini scartate al ritmo di 1 al secondo (una su 24)»
+  per un video a 25 fotogrammi al secondo su un disco a 23,976), e lo dice anche il rapporto del titolo
+  (**Fotogrammi: …**, subito sotto la riga del video). Un video esattamente al doppio della frequenza del
+  disco (50 su un disco a 25, 60 su uno a 29,97) perde semplicemente un fotogramma su due, in modo
+  regolare (se la sua analisi è stata fatta da una versione precedente alla 1.3.0, le verifiche dicono
+  invece che la scelta è lasciata al convertitore e può essere irregolare, e chiedono di usare **Titoli ›
+  Analizza di nuovo**). La
+  [guida avanzata](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) (in inglese) ne
+  dà i dettagli.
+* **Dischi 720p (sperimentali)**: **Formato video** nella finestra **Compila il disco**
+  ([Creare il disco](09-making-the-disc.md#codifica)) può rendere il disco 1280 × 720, progressivo, a
+  23,976, 50 o 59,94 immagini al secondo. **Nessuno ha ancora provato un disco così su un lettore**: lascia
+  1080 per un disco da cui dipendi. I tuoi video vengono scalati a 1280 × 720, e un video a 25 o 29,97
+  passa a 50 o 59,94 con ogni immagine mostrata due volte, così che nulla viene scartato. Su un disco così
+  non c'è il 1080i nativo, e un video si può copiare senza ricodifica solo se è già 1280 × 720,
+  progressivo, alla frequenza del disco ([Copia senza ricodificare](#riproduci), anch'essa sperimentale).
+  Scegliere il formato converte anche i **menu** (vedi [I menu](06-menus.md)). La
+  [guida avanzata](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental) (in inglese) ne dà i
+  dettagli.
+* **Video interlacciati** (vecchie videocamere, registrazioni televisive): vengono deinterlacciati mentre
+  vengono convertiti, quando l'analisi li riconosce; la scelta **Deinterlacciamento** del titolo
+  ([sopra](#riproduci)) può disattivarlo o forzarlo. Un progetto fatto prima di BDStyler 1.3.0 che
+  contiene un video così esce ora diverso (senza le righe a pettine): scegli **Non deinterlacciare** per
+  riavere la vecchia immagine. La
+  [guida avanzata](../../advanced-guide/02-video-and-audio.md#interlaced-videos) (in inglese) ne dà i
+  dettagli.
 * **Qualità**: la conversione conserva al meglio la qualità del video; non può aggiungerne.
 
 Avanti: [I menu](06-menus.md).

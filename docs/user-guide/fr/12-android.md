@@ -54,11 +54,25 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     ajoutez, dupliquez ou supprimez des menus, et choisissez le menu principal.
   * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre, réglez ses chapitres (aussi des
     chapitres automatiques, ou ceux du fichier), ses pistes audio et ses sous-titres, et ce qui se passe à
-    sa fin.
+    sa fin. Sous chaque piste audio, **Son sur le disque** choisit, comme sur l'ordinateur, entre
+    **Convertie en AC-3 si besoin** et **Son d'origine (expérimental)**, et dit ce que la piste devient sur
+    le disque (voir
+    [Vidéos et titres](05-videos-and-titles.md#le-son-dune-piste--converti-ou-loriginal)).
   * **Disque** : le nom du projet, le **Nom du volume** (le nom du disque), le type de disque, la qualité
-    vidéo, la cadence, la taille et la couleur des sous-titres, **Au démarrage du disque**, les couleurs
-    du projet, et **Vérifier**, qui liste les problèmes.
+    vidéo, le **Format vidéo** (1080, ou 720p, expérimental : pas encore essayé sur un lecteur ; le
+    choisir convertit les menus et déplace la cadence, comme sur l'ordinateur), la cadence (la liste est
+    celle du format), la taille et la couleur des sous-titres, le **Débit AC-3** (le débit du son converti
+    en AC-3 : [Fabriquer le disque](09-making-the-disc.md#encodage)), **Normaliser le volume** (depuis la
+    1.3.0 : tout son encodé est amené à -23 LUFS, décoché par défaut, avec une note sous les réglages qui
+    dit ce qu'il fait), **Au démarrage du disque**, les couleurs du projet, et **Vérifier**, qui liste les
+    problèmes.
 * **Annuler** et **Rétablir**, **Enregistrer** et **Enregistrer sous…**.
+
+Quand vous compilez un projet sur le téléphone, il est compilé avec les réglages qu'il contient, y compris
+**Normaliser le volume** : le téléphone mesure alors chaque son avec son propre ffmpeg, et une piste AC-3
+qui serait copiée est encodée à nouveau, ce que **Son sur le disque** dit. Le niveau a été vérifié par une
+mesure logicielle sur un ordinateur (voir [Fabriquer le disque](09-making-the-disc.md#encodage)) ; **la
+mesure n'a pas encore été essayée sur un téléphone**, et la compilation est plus longue avec elle.
 
 Un projet enregistré sur le téléphone garde les chemins qu'utilise l'ordinateur. Si une vidéo ou une
 image du projet n'est pas sur le téléphone, l'application liste les **Fichiers introuvables** : copiez-les

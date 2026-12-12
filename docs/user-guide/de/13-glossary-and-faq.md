@@ -4,8 +4,14 @@
 
 * **16:9**: das Format eines Breitbilds, 16 Einheiten breit und 9 hoch. Blu-ray-Menüs und -Videos sind
   16:9 (1920 × 1080 Pixel).
+* **720p**: ein Bild mit 1280 × 720 Pixeln, ganz gezeigt (nicht in Halbbildern). BDStyler kann eine Disc
+  in diesem Format erstellen, als Experiment: **Noch keine 720p-Disc wurde auf einem Player
+  ausprobiert.** Siehe [Die Disc erstellen](09-making-the-disc.md#kodierung).
 * **AC-3** (Dolby Digital): das Tonformat, das BDStyler den umgewandelten Tonspuren gibt, von jedem
   Blu-ray-Player gelesen, in Stereo oder 5.1.
+* **AC-3-Bitrate**: wie viel Platz eine umgewandelte Tonspur auf der Disc einnimmt, in Kilobit pro
+  Sekunde (kbit/s). **Automatisch** sind 192 kbit/s in Stereo und 448 kbit/s in 5.1; im Fenster **Disc
+  kompilieren** können Sie 192 bis 640 kbit/s wählen. Siehe [Die Disc erstellen](09-making-the-disc.md#kodierung).
 * **Aktion**: was eine Schaltfläche tut, wenn der Zuschauer sie bestätigt: einen Titel abspielen, ein
   Menü zeigen, eine Tonspur wählen …
 * **Aktiviert**: das Aussehen einer Schaltfläche in dem Moment, in dem **OK** gedrückt wird.
@@ -16,7 +22,9 @@
 * **BD-R**: eine einmal beschreibbare Blu-ray. **BD-RE**: eine, die gelöscht und neu beschrieben werden
   kann.
 * **BDMV**: der Ordner, der eine Blu-ray-Disc enthält: ihre Videos, Menüs und Wiedergabelisten.
-* **Bildrate**: die Zahl der Bilder pro Sekunde eines Videos. Eine BDStyler-Disc läuft mit 23,976.
+* **Bildrate**: die Zahl der Bilder pro Sekunde eines Videos. Eine BDStyler-Disc hat eine Bildrate, 23,976,
+  es sei denn, Sie wählen im Fenster **Disc kompilieren** 25 oder 29,97; ein Video mit einer anderen
+  Bildrate wird umgewandelt. Siehe [Die Disc erstellen](09-making-the-disc.md#kodierung).
 * **Brennen**: ein ISO-Abbild auf eine leere Disc schreiben. **Brenner**: das Laufwerk, das das tut.
 * **CRF**: die Einstellung der Videoqualität: 19 für **Standardqualität**, 17 für **Hohe Qualität**.
   Niedriger ist feiner und größer.
@@ -25,6 +33,11 @@
 * **Disc überprüfen**: eine früher gebrannte Disc lesen und mit ihrem Abbild vergleichen, ohne etwas zu
   schreiben (siehe [Eine Disc überprüfen](10-burning.md#eine-disc-überprüfen)).
 * **Disc-Ordner**: der Ordner, in den die Kompilierung die Disc schreibt (`BDMV` und `CERTIFICATE`).
+* **DTS**: ein Tonformat der Kinos und der Blu-ray-Discs, in Videodateien oft in 5.1 zu finden. BDStyler
+  wandelt es in AC-3 um, es sei denn, Sie bitten es, es zu kopieren ([Videos und
+  Titel](05-videos-and-titles.md#der-ton-einer-spur-umgewandelt-oder-das-original), experimentell).
+  **DTS-HD High Resolution** und **DTS-HD Master Audio** sind reichere Formen davon, die zweite
+  verlustfrei.
 * **Entwurfsmodus**: eine schnelle Kompilierung, die nicht den Blu-ray-Regeln folgt, nur für Versuche.
 * **Farbvariante**: einer der drei Farbsätze einer Vorlage.
 * **ffmpeg**, **ffprobe**: die freien Programme, mit denen BDStyler Videos liest und umwandelt.
@@ -37,15 +50,30 @@
   Sie rasten daran ein. Sie ist nur eine Hilfe des Editors und wird nicht gebrannt. Siehe [Lineale und
   Hilfslinien](06-menus.md#lineale-und-hilfslinien).
 * **Interlaced** (Zeilensprung): eine alte Art zu filmen, in Halbbildern, von alten Camcordern und im
-  Fernsehen verwendet.
+  Fernsehen verwendet. Bewegte Kanten zeigen feine Streifen (einen „Kamm“), wenn die Halbbilder als
+  ganze Bilder gezeigt werden. BDStyler führt bei einem solchen Video beim Umwandeln ein
+  **Deinterlacing** durch: siehe [Videos und Titel](05-videos-and-titles.md#abspielen). Eine
+  experimentelle Wahl schreibt stattdessen echtes 1080i, aus Halbbildern (aus dem Video behalten oder aus
+  einem progressiven Video mit doppelt so hoher Bildrate wie die Disc gebildet; noch auf keinem Player
+  ausprobiert).
 * **ISO-Abbild**: eine einzige Datei, die eine ganze Disc enthält, bereit zum Brennen.
 * **Kapitel**: eine Stelle in einem Titel, zu der der Zuschauer springen kann.
 * **Kompilieren**: die Disc auf der Festplatte erstellen: die Videos umwandeln, die Menüs und Untertitel
   zeichnen, den Disc-Ordner und das ISO-Abbild schreiben.
 * **Kopien**: die Zahl der Discs, die nacheinander von einem Abbild gebrannt werden, im Fenster **Disc
   brennen** (siehe [Mehrere Kopien brennen](10-burning.md#mehrere-kopien-brennen)).
+* **Lautstärke normalisieren**: jeden Ton, den BDStyler kodiert, auf denselben Pegel bringen (-23 LUFS),
+  damit die Lautstärke nicht von einem Titel oder Menü zum nächsten springt. Standardmäßig aus, seit
+  1.3.0. Siehe [die Lautstärke der Disc](05-videos-and-titles.md#die-lautstärke-der-disc).
 * **libbluray**: eine freie Bibliothek, die Blu-ray-Discs liest, verwendet von VLC und von der Diagnose
   von BDStyler.
+* **LPCM**: der unkomprimierte Ton der Blu-ray. BDStyler kann einen verlustfreien Ton als LPCM schreiben,
+  wenn Sie den Originalton einer Spur behalten (experimentell). Eine 5.1-LPCM-Spur mit 48 kHz und 24 Bit
+  braucht etwa 7 Mbit/s.
+* **LUFS**: die Einheit der Lautheit: wie laut ein Ton wirkt, so wie das Ohr ihn hört, was die Höhe seiner
+  Spitzen nicht sagt. Das Kästchen **Lautstärke normalisieren** im Fenster **Disc kompilieren** bringt
+  jeden Ton, den BDStyler kodiert, auf -23 LUFS (den Pegel, den EBU R128 für eine Sendung empfiehlt).
+  Siehe [Die Disc erstellen](09-making-the-disc.md#kodierung).
 * **Menü**: ein Bildschirm der Disc mit Schaltflächen.
 * **Navigation**: zu welcher Schaltfläche jede Pfeiltaste der Fernbedienung führt.
 * **PGS**: das Bildformat der Blu-ray-Untertitel. BDStyler zeichnet Text-Untertitel in PGS.
@@ -63,6 +91,11 @@
 * **Top Menu**: die Taste der Fernbedienung, die das Hauptmenü zurückholt.
 * **UDF**: das Dateisystem von Blu-ray-Discs (Version 2.50), das im ISO-Abbild steckt.
 * **Untertitelspur**: ein Satz Untertitel eines Titels.
+* **Verlustfrei**: ein Ton, der jedes Detail der Aufnahme behält, im Gegensatz zu einem **verlustbehafteten**
+  wie AC-3 oder AAC, der weglässt, was das Ohr kaum bemerkt, um weniger Platz zu brauchen. TrueHD, FLAC und
+  DTS-HD Master Audio sind verlustfrei. Ein verlustfreier Ton braucht viel mehr Platz.
+* **Videoformat**: die Größe der Bilder der Disc, ihrer Filme und ihrer Menüs: 1080 (Full HD, die Vorgabe)
+  oder 720p (experimentell). Es wird im Fenster **Disc kompilieren** gewählt und im Projekt gespeichert.
 * **Volumename**: der Name der Disc, den ein Computer anzeigt, wenn die Disc eingelegt wird.
 * **Vorlage**: ein fertiges Projekt: bereits gestaltete Menüs, Schaltflächen, die schon mit
   Platzhaltern verknüpft sind.
@@ -158,13 +191,62 @@ Ja. Kopieren Sie den Ordner des Projekts mit seinen Videos (bewahren Sie die Vid
 Projekts oder in Ordnern darin auf). Öffnen Sie das Projekt auf dem anderen Computer: Wird eine Datei
 nicht gefunden, bietet BDStyler an, in einem Ordner danach zu suchen.
 
+### Soll ich für das Videoformat 1080 oder 720p wählen?
+
+1080, wenn Sie keinen Grund haben. Es ist das Format der Discs, die ausprobiert wurden, und jeder
+Blu-ray-Player liest es. **720p ist experimentell**: BDStyler schreibt eine solche Disc und die Prüfungen
+lesen sie zurück, aber **noch keine 720p-Disc wurde auf einem Player ausprobiert**, also kann niemand
+sagen, dass Ihre abgespielt wird. Wählen Sie es zum Experimentieren oder wenn eine Quelle oder ein Player
+es verlangt, und probieren Sie die Disc auf Ihrem Player aus, bevor Sie viele brennen. Die Änderung des
+Formats im Fenster **Disc kompilieren** wandelt die Menüs um und verschiebt die Bildrate auf die
+Bildrate gleicher Taktung (25 wird 50, 29,97 wird 59,94), in einem Schritt, den **Strg+Z** zurücknimmt. Siehe
+[Die Disc erstellen](09-making-the-disc.md#kodierung).
+
+### Warum wird mein DTS-Ton (oder TrueHD oder FLAC) in Dolby Digital umgewandelt?
+
+Weil BDStyler das schon immer so gemacht hat und jeder Blu-ray-Player Dolby Digital (AC-3) liest. Eine
+DTS- oder verlustfreie Spur wird in AC-3 umgewandelt, ab sechs Kanälen in 5.1, darunter in Stereo, mit der
+**AC-3-Bitrate** der Disc (192 kbit/s in Stereo und 448 kbit/s in 5.1, es sei denn, Sie wählen eine
+andere). Bei der Umwandlung geht ein Teil der Qualität eines verlustfreien Tons verloren.
+
+Um den Ton zu behalten, wählen Sie die Spur in der Tabelle **Tonspuren** des Titels aus und wählen Sie
+bei **Ton der ausgewählten Spur** **Originalton (experimentell)**. Eine DTS-Spur wird dann kopiert, eine
+verlustfreie als LPCM geschrieben. Das ist **experimentell: noch keine so erstellte Disc wurde auf einem
+Player ausprobiert**, und DTS-HD Master Audio ließ sich dort, wo BDStyler gebaut wird, nicht einmal
+ausprobieren. Diese Töne brauchen viel Platz, der dem Bild dann fehlt, und die Größenanzeige kann
+**passt nicht** sagen, weil der Platz einer DTS-HD-Master-Audio-Spur nach oben geschätzt wird. Kann das
+Blu-ray-Format einen Ton nicht unverändert tragen (Mono, 44,1 kHz, E-AC-3 …), wird er trotzdem umgewandelt,
+und die Spur sagt, warum. Siehe
+[Videos und Titel](05-videos-and-titles.md#der-ton-einer-spur-umgewandelt-oder-das-original).
+
+### Warum wird mein Dolby-Digital-Ton erneut kodiert, wenn ich die Lautstärke normalisiere?
+
+Weil ein **kopierter** Ton sich nicht anpassen lässt: Seine Samples werden genau so auf die Disc
+geschrieben, wie die Datei sie hat. Bei angehaktem **Lautstärke normalisieren** im Fenster **Disc
+kompilieren** (seit 1.3.0) wird eine Dolby-Digital-Spur (AC-3), die den Regeln folgt und die BDStyler
+kopieren würde, dekodiert, auf -23 LUFS gebracht und erneut als AC-3 kodiert, mit einem **geringen
+Qualitätsverlust**. Die Prüfungen nennen jede dieser Spuren und die Rate, mit der sie kodiert wird. Nehmen
+Sie das Häkchen weg, und die Spur wird wieder kopiert, wie es immer war.
+
+Ein Ton, den Sie **unverändert behalten** (der Originalton einer Spur: DTS, LPCM oder eine
+Dolby-Digital-Spur, die Sie behalten wollten), wird nie angefasst, und die Prüfungen sagen, dass die Disc
+für ihn nicht einheitlich ist. Der Pegel wurde per Softwaremessung geprüft, auf etwa 1 LU genau; er wurde
+noch nicht auf einem Player ausprobiert. Siehe [die Lautstärke der Disc](05-videos-and-titles.md#die-lautstärke-der-disc).
+
 ### Braucht BDStyler eine Internetverbindung?
 
 Nein. Die Befehle der Registerkarte **Hilfe** öffnen Seiten in Ihrem Browser, das ist alles.
 
 ### Meine Videos sind in 4K oder haben 60 Bilder pro Sekunde: Kann ich sie verwenden?
 
-Ja: Sie werden in Full HD mit 23,976 Bildern pro Sekunde umgewandelt. Das Bild bleibt scharf; schnelle
-Bewegungen können etwas weniger flüssig wirken als im Original.
+Ja: Sie werden in Full HD mit der Bildrate der Disc umgewandelt, 23,976 Bilder pro Sekunde, es sei denn,
+Sie wählen eine andere. Das Bild bleibt scharf; schnelle Bewegungen können etwas weniger flüssig wirken
+als im Original. Bei Videos mit 30 oder 60 Bildern pro Sekunde (oder 25 oder 50) wählen Sie im Fenster
+**Disc kompilieren** bei **Bildrate** 29.97 (oder 25); das Fenster schlägt die Bildrate vor, die zu Ihren
+Videos passt: Ein Video mit 60 behält dann auf einer 29,97-Disc jedes zweite Bild, gleichmäßig, wo es auf
+einer 23,976-Disc nur zwei von fünf behält, ungleichmäßig. Eine Disc mit 25 oder 29,97 wird als 1080i
+geschrieben, was noch auf keinem Player ausprobiert wurde; die experimentelle Wahl **Natives 1080i** eines
+Titels kann dort die ganze Bewegung eines Videos mit 50 oder 60 Bildern pro Sekunde behalten (siehe
+[Videos und Titel](05-videos-and-titles.md#abspielen)).
 
 Zurück zum [Inhalt](README.md).

@@ -53,11 +53,26 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     botones y su navegación; el fondo y la música del menú; añade, duplica o elimina menús, y elige el
     menú principal.
   * **Títulos**: añade vídeos, elige el vídeo de un título, ajusta sus capítulos (también capítulos
-    automáticos, o los del archivo), sus pistas de audio y sus subtítulos, y lo que ocurre al final.
+    automáticos, o los del archivo), sus pistas de audio y sus subtítulos, y lo que ocurre al final. Bajo cada pista de audio,
+    **Sonido en el disco** elige, como en el ordenador, entre **Convertido a AC-3 si hace falta** y
+    **Sonido original (experimental)**, y dice en qué se convierte la pista en el disco (consulta [Vídeos y
+    títulos](05-videos-and-titles.md#el-sonido-de-una-pista-convertido-o-el-original)).
   * **Disco**: el nombre del proyecto, la **Etiqueta del volumen** (el nombre del disco), el tipo de disco,
-    la calidad del vídeo, los fotogramas por segundo, el tamaño y el color de los subtítulos, **Al iniciar
-    el disco**, los colores del proyecto y **Comprobar**, que enumera los problemas.
+    la calidad del vídeo, el **Formato de vídeo** (1080, o 720p, experimental: todavía no probado en un
+    reproductor; elegirlo convierte los menús y cambia la velocidad de imagen, como en el ordenador), los
+    fotogramas por segundo (la lista es la del formato), el tamaño y el color de los subtítulos, la **Tasa
+    de bits AC-3** (la tasa del sonido que se convierte a AC-3: [Crear el
+    disco](09-making-the-disc.md#codificación)), **Normalizar el volumen** (desde la 1.3.0: todo sonido
+    que se codifica se lleva a -23 LUFS, desactivado por defecto, con una nota bajo los ajustes que dice lo
+    que hace), **Al iniciar el disco**, los colores del proyecto y **Comprobar**, que enumera los
+    problemas.
 * **Deshacer** y **Rehacer**, **Guardar** y **Guardar como…**.
+
+Cuando compilas un proyecto en el teléfono, se compila con los ajustes que contiene, **Normalizar el
+volumen** incluido: el teléfono mide entonces cada sonido con su propio ffmpeg, y una pista AC-3 que se
+copiaría se codifica de nuevo, lo que dice **Sonido en el disco**. El nivel se verificó con una medición
+por software en un ordenador (consulta [Crear el disco](09-making-the-disc.md#codificación)); **la
+medición todavía no se ha probado en un teléfono**, y la compilación tarda más con ella.
 
 Un proyecto guardado en el teléfono conserva las rutas que usa el ordenador. Si un vídeo o una imagen del
 proyecto no está en el teléfono, la aplicación lo enumera en **Archivos no encontrados**: cópialos al

@@ -53,11 +53,24 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     scegli il menu principale.
   * **Titoli**: aggiungi video, scegli il video di un titolo, regola i suoi capitoli (anche capitoli
     automatici, o quelli del file), le sue tracce audio e i suoi sottotitoli, e che cosa succede alla
-    fine.
+    fine. Sotto ogni traccia audio, **Audio sul disco** sceglie, come sul computer, tra **Convertito in AC-3
+    se serve** e **Audio originale (sperimentale)**, e dice che cosa diventa la traccia sul disco (vedi
+    [Video e titoli](05-videos-and-titles.md#laudio-di-una-traccia-convertito-oppure-loriginale)).
   * **Disco**: il nome del progetto, l'**Etichetta del volume** (il nome del disco), il tipo di disco, la
-    qualità video, i fotogrammi al secondo, la dimensione e il colore dei sottotitoli, **All'avvio del
+    qualità video, il **Formato video** (1080, oppure 720p, sperimentale: non ancora provato su un lettore;
+    sceglierlo converte i menu e sposta la frequenza dei fotogrammi, come sul computer), la frequenza dei
+    fotogrammi (l'elenco è quello del formato), la dimensione e il colore dei sottotitoli, il **Bitrate
+    AC-3** (il bitrate dell'audio convertito in AC-3: [Creare il disco](09-making-the-disc.md#codifica)),
+    **Normalizza il volume** (dalla 1.3.0: ogni audio codificato viene portato a -23 LUFS, disattivato per
+    impostazione predefinita, con una nota sotto le impostazioni che dice che cosa fa), **All'avvio del
     disco**, i colori del progetto e **Controlla**, che elenca i problemi.
 * **Annulla** e **Ripeti**, **Salva** e **Salva con nome…**.
+
+Quando compili un progetto sul telefono, viene compilato con le impostazioni che contiene, **Normalizza il
+volume** compresa: il telefono misura allora ogni audio con il proprio ffmpeg, e una traccia AC-3 che
+sarebbe copiata viene codificata di nuovo, cosa che **Audio sul disco** dice. Il livello è stato verificato
+con una misura software su un computer (vedi [Creare il disco](09-making-the-disc.md#codifica)); **la
+misura non è ancora stata provata su un telefono**, e la compilazione richiede più tempo con essa.
 
 Un progetto salvato sul telefono mantiene i percorsi usati dal computer. Se un video o un'immagine del
 progetto non è sul telefono, l'app lo elenca in **File mancanti**: copiali sul telefono e poi **Cercali

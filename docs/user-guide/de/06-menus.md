@@ -23,9 +23,16 @@ Klicken Sie auf einen leeren Teil des Menüs (oder drücken Sie **Esc**): Der Be
 zeigt das Menü selbst.
 
 * **Name**: der Name des Menüs in BDStyler. Der Zuschauer sieht ihn nicht.
-* **Auflösung**: **1920 × 1080**, die Größe jedes Blu-ray-Menüs, das BDStyler brennt. Ein Projekt aus
-  einer alten BDStyler-Version kann Menüs in 1280 × 720 haben: Sie lassen sich öffnen, aber nicht
-  brennen. Wählen Sie für sie 1920 × 1080 und ordnen Sie dann ihre Elemente neu an.
+* **Auflösung**: die Größe des Menüs, die **die Größe der Disc** ist: 1920 × 1080 bei einer normalen Disc,
+  1280 × 720 bei einer **720p-Disc** (einem experimentellen Format, noch auf keinem Player ausprobiert:
+  siehe [Die Disc erstellen](09-making-the-disc.md)). Sie wird angezeigt, nicht gewählt. Ein Menü in
+  der anderen Größe (ein Projekt für eine andere Disc oder aus einer alten BDStyler-Version) sagt das in
+  Rot unter der Größe und lässt sich nicht brennen, bis es umgewandelt ist: Klicken Sie auf **In das
+  Disc-Format umwandeln**. Das Menü nimmt die Größe der Disc an, und seine Elemente, ihre Texte, ihre
+  Ränder und Ihre Hilfslinien werden im selben Verhältnis verschoben und in der Größe geändert, in einem
+  Schritt für **Strg+Z**. Ein Menü in 1280 × 720, das in 1920 × 1080 umgewandelt und zurückgewandelt
+  wird, kann hier und da um ein Pixel abweichen; **Strg+Z** ist der genaue Weg zurück. Wenn Sie das
+  Videoformat der Disc ändern, werden alle ihre Menüs auf einmal umgewandelt.
 * **Standardschaltfläche**: die Schaltfläche, die hervorgehoben ist, wenn das Menü erscheint; **(erste
   Schaltfläche)** bedeutet die erste Schaltfläche des Menüs.
 * **Hintergrund** und **Musik**: siehe unten.
@@ -93,7 +100,8 @@ stehen rechts.
 
 Die Gruppe **Geometrie** der Eigenschaften gibt die Position (**X**, **Y**: die linke obere Ecke, in
 Pixeln, von der linken oberen Ecke des Menüs aus) und die Größe (**Breite**, **Höhe**) des Elements an.
-Geben Sie Zahlen für ein genaues Layout ein. Das Menü misst 1920 × 1080 Pixel.
+Geben Sie Zahlen für ein genaues Layout ein. Das Menü misst 1920 × 1080 Pixel (1280 × 720 bei einer
+720p-Disc: Die Größe des Menüs ist die Größe der Disc).
 
 ### Sichtbar und gesperrt
 

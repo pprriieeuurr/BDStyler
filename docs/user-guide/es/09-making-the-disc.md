@@ -36,9 +36,64 @@ Estos ajustes se guardan con el proyecto.
   * **Ajustado al disco**: BDStyler calcula la calidad que llena el disco elegido, sin pasarse. Útil
     cuando los vídeos son largos: tres horas de vídeo en un BD-25, por ejemplo. Las comprobaciones te
     avisan si la calidad se volviera demasiado baja para la alta definición.
+* **Formato de vídeo**: **1080 (1920 × 1080)**, el formato de los discos Blu-ray, o **720p (1280 × 720),
+  experimental**. **Nadie ha probado todavía un disco 720p en un reproductor**: quédate con 1080 para un
+  disco del que dependes. En un disco 720p las películas y los menús son de 1280 × 720 y progresivos, a
+  23,976, 50 o 59,94 imágenes por segundo; no hay 1080i nativo (la opción **Desentrelazado** del título
+  sigue funcionando), y un vídeo solo se copia sin recodificar si ya es de 1280 × 720, progresivo, a la
+  velocidad del disco (también experimental). Elegir el formato cambia tres cosas **en un solo paso** para
+  **Ctrl+Z** (cierra antes la ventana): el formato, la velocidad de imagen (a la de la misma cadencia en el
+  formato nuevo: 25 pasa a 50, 29,97 pasa a 59,94, 23,976 se queda igual, y a la inversa) y **todos los
+  menús**, convertidos al tamaño del disco con sus elementos. La barra de estado dice lo que se ha hecho.
+* **Fotogramas**: el número de imágenes por segundo de todo el disco. En un disco 1080, **23,976** (la
+  cadencia del cine), **25** o **29,97**; en un disco 720p, **23,976**, **50** o **59,94**. La lista
+  sigue al formato de vídeo. Elige la velocidad de la mayoría de tus vídeos: un vídeo a otra velocidad se
+  convierte, lo que repite o se salta imágenes, y las comprobaciones dicen cuántas para cada título (en un
+  disco 720p, un vídeo a 25 o 29,97 pasa a 50 o 59,94, con cada imagen dos veces). Bajo la lista,
+  BDStyler indica la velocidad que conviene a tus vídeos cuando no es la elegida (un vídeo a 50 o 60
+  imágenes por segundo cuenta como uno a 25 o 30), con un botón para usarla. BDStyler nunca cambia la
+  velocidad por sí solo, salvo cuando cambias el formato de vídeo del disco: entonces toma la de la misma
+  cadencia. Un disco a 25 o 29,97 se escribe como 1080i, **todavía no probado en un reproductor**; quédate
+  con 23,976 para un disco del que dependes, a menos que tus vídeos sean de 25 o 30. La elección es un
+  paso de **Ctrl+Z** (cierra antes la ventana). Un proyecto que contiene una velocidad que BDStyler no
+  puede escribir en su formato (24, por ejemplo, o 25 en un disco 720p) la muestra como **no admitida** y
+  no se puede compilar hasta que elijas una de la lista. Consulta también [la velocidad de imagen del
+  disco](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) y [los discos
+  720p](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental) (en inglés).
 * **Subtítulos**: el tamaño (**Pequeños**, **Normales**, **Grandes**) y el color (**Blancos**,
   **Amarillos**) de todos los subtítulos dibujados a partir de texto. Los subtítulos copiados de un vídeo
   Blu-ray conservan su propio aspecto.
+* **Tasa de bits AC-3**: cuánto espacio ocupa cada sonido que BDStyler **convierte** a Dolby Digital
+  (AC-3). **Automática (192 / 448 kb/s)**, la opción por defecto, escribe lo que BDStyler siempre ha
+  escrito: 192 kb/s para una pista estéreo y 448 kb/s para una 5.1. Las demás opciones, de **192 kb/s** a
+  **640 kb/s** (el máximo que permite un Blu-ray), fijan la tasa de todas las pistas convertidas. Una tasa
+  más alta conserva más del sonido y quita más espacio a la imagen; una tasa por encima de 448 kb/s no
+  aporta nada en una pista estéreo. Solo la siguen las pistas convertidas: una pista AC-3 que se copia tal
+  cual conserva su propia tasa, y la música de los menús se queda en 192 kb/s. El medidor de tamaño sigue
+  la elección. Es un paso de **Ctrl+Z** (cierra antes la ventana). Para conservar el sonido original de una
+  pista en lugar de convertirlo, consulta [el sonido de una
+  pista](05-videos-and-titles.md#el-sonido-de-una-pista-convertido-o-el-original) (experimental).
+* **Normalizar el volumen (EBU R128, -23 LUFS)** (desde la 1.3.0): si la has marcado, todo sonido que
+  BDStyler **codifica** se lleva al mismo nivel, de modo que pasar de un título a otro, o de un menú a su
+  película, no obligue a tocar el volumen. BDStyler mide primero cada sonido y luego lo sube o lo baja en
+  una cantidad fija, nunca más de lo que evita que sus picos saturen (una pista que no puede llegar al
+  nivel, o que no se puede medir, lo dice en el registro de la compilación, entre sus avisos, una vez
+  medido el sonido: las comprobaciones previas no pueden saberlo). Está **desactivada por defecto**: un
+  disco hecho sin ella se escribe exactamente como siempre. Tres cosas que conviene saber:
+  * **Un sonido que se conserva tal cual nunca se toca**: una pista DTS o LPCM conservada como original,
+    o una pista Dolby Digital que has elegido conservar, se queda en su propio nivel, y las comprobaciones
+    nombran cada una.
+  * **Una pista Dolby Digital (AC-3) que se copiaría se codifica de nuevo**, con una pequeña pérdida de
+    calidad, porque una copia no se puede ajustar. Las comprobaciones nombran cada pista, con la tasa a la
+    que se codifica.
+  * **La compilación tarda más**: cada sonido se lee una vez más para medirlo (unos 25 segundos para una
+    hora de estéreo, 2,5 minutos para dos horas de 5.1).
+
+  El nivel se **verificó con una medición por software** (el medidor `ebur128` de ffmpeg, a unos 1 LU del
+  objetivo) y el resultado **todavía no se ha probado en un reproductor**: haz primero un disco regrabable
+  o una carpeta si dependes de él. El medidor de tamaño y las comprobaciones siguen la elección. Es un
+  paso de **Ctrl+Z** (cierra antes la ventana). Consulta también [el volumen del
+  disco](05-videos-and-titles.md#el-volumen-del-disco).
 * **Modo borrador: codificación rápida, NO conforme (para pruebas)**: convierte mucho más rápido, pero sin
   seguir las reglas del Blu-ray. Útil para comprobar un proyecto rápidamente en un ordenador; **no grabes
   nunca un borrador**: BDStyler no lo ofrece para grabar.
@@ -48,7 +103,11 @@ ni para cambiarlos: el **medidor de tamaño** de la ventana principal muestra, m
 que puede ocupar el disco, y su menú elige el disco y la calidad del vídeo, en los mismos ajustes del
 proyecto. Cuenta cada vídeo a su velocidad más alta, así que es un máximo, nunca una promesa, y se vuelve
 ámbar a partir del 90 % del disco ([El medidor de tamaño](04-the-window.md#el-medidor-de-tamaño)). Está
-atenuado mientras esta ventana está abierta.
+atenuado mientras esta ventana está abierta. El medidor también cuenta el sonido a la tasa que tendrá en
+el disco: elige una **Tasa de bits AC-3** más alta, o conserva el sonido original de una pista DTS, y la
+cifra sube. El espacio de una pista DTS-HD Master Audio se estima por arriba (consulta [el sonido de una
+pista](05-videos-and-titles.md#el-sonido-de-una-pista-convertido-o-el-original)), así que el medidor puede
+decir que un disco no cabe cuando sí cabría.
 
 ## Las comprobaciones
 
@@ -72,8 +131,8 @@ Los errores que más probablemente encontrarás, y qué hacer:
 |---|---|
 | Un título no tiene vídeo | llena el hueco, o **Títulos › Quitar los huecos vacíos** |
 | Un menú no tiene ningún botón | añade un botón: un menú de disco necesita al menos uno |
-| Un elemento se sale del marco del menú | vuelve a meterlo en el marco de 1920 × 1080 |
-| Un menú es de 1280 × 720 | pon su **Resolución** en 1920 × 1080 |
+| Un elemento se sale del marco del menú | vuelve a meterlo en el marco del menú (el tamaño del disco) |
+| Un menú no tiene el tamaño del disco | selecciona el menú y haz clic en **Convertir al formato del disco** en el panel **Propiedades** (o cambia el formato de vídeo en la ventana Compilar, que convierte todos los menús) |
 | Falta un archivo (vídeo, subtítulos, música) | vuelve a ponerlo en su sitio, o elígelo de nuevo |
 | No se encuentra ffmpeg | consulta [Instalar ffmpeg](02-installing.md#instalar-ffmpeg) |
 

@@ -48,8 +48,10 @@ subtítulos y sus capítulos. Entonces el título muestra uno de estos símbolos
   igualmente, y la barra de estado dice qué ha fallado.
 
 Pasa el ratón por encima del título para leer el detalle, o usa **Títulos › Informe de análisis** para el
-informe completo de cada pista. **Títulos › Volver a analizar** vuelve a leer el archivo, después de
-sustituirlo o de reparar ffmpeg.
+informe completo de cada pista. Para un vídeo que no está a la velocidad de imagen del disco, el informe
+dice además qué se hace con sus imágenes (**Fotogramas: …**, justo bajo la línea del vídeo), y para un
+vídeo hecho de medias imágenes (campos), si se desentrelazará (**Desentrelazado: …**). **Títulos › Volver
+a analizar** vuelve a leer el archivo, después de sustituirlo o de reparar ffmpeg.
 
 ## El panel Título
 
@@ -76,10 +78,60 @@ deshace con **Ctrl+Z**.
   * **Automático (convertir si es necesario)**: el vídeo se convierte al formato Blu-ray. Deja esta
     opción.
   * **Recodificar siempre**: hoy es igual que **Automático**: la imagen siempre se convierte.
-  * **Copiar sin recodificar (experimental)**: un vídeo que ya está en formato Blu-ray (H.264,
-    1920 × 1080, 23,976 imágenes por segundo) se copia tal cual, sin ninguna pérdida y mucho más rápido.
-    BDStyler lo comprueba imagen por imagen; si no sirve, se convierte igualmente, con un aviso. Por
-    ahora, solo un reproductor de salón ha reproducido un vídeo copiado: prueba un disco así en el tuyo.
+  * **Copiar sin recodificar (experimental)**: un vídeo que ya está en el formato Blu-ray del disco se
+    copia tal cual, sin ninguna pérdida y mucho más rápido. BDStyler lo comprueba imagen por imagen; si no
+    sirve, se convierte igualmente, con un aviso que dice por qué. Desde BDStyler 1.3.0, los formatos que
+    se pueden copiar son los vídeos H.264 que son:
+    * **1920 × 1080, progresivos, a 23,976** imágenes por segundo;
+    * **1440 × 1080, progresivos, a 23,976**, con píxeles marcados 4:3 (la imagen se muestra en 16:9: así
+      graban algunas videocámaras);
+    * **1920 × 1080, entrelazados, a 25 o 29,97** imágenes por segundo, en un disco a la misma velocidad
+      (un vídeo entrelazado de verdad: sus medias imágenes se conservan tal como las tiene el archivo);
+    * en un **disco 720p** ([más abajo](#conviene-saber)), **1280 × 720, progresivos**, a la velocidad del
+      disco (23,976, 50 o 59,94).
+
+    Un vídeo de otro tamaño, de otra velocidad que la del disco, o de otro formato que el del disco (un
+    vídeo 720p en un disco 1080, o a la inversa) se convierte; también se convierte un vídeo a 24 imágenes
+    por segundo, una velocidad que la biblioteca que escribe el disco no puede declarar. Un vídeo
+    codificado en medias imágenes separadas (field pictures, una codificación que usan algunas cámaras y
+    grabaciones de televisión), o cuyas imágenes son completas pero están marcadas como entrelazadas,
+    tampoco se reconoce como copiable. Un archivo de una cámara o de la televisión puede no cumplir todas
+    las reglas de la copia: las comprobaciones de un título dicen cuál le falta. **Todos los formatos son
+    experimentales**: un vídeo 1080p a 23,976 copiado ha sido reproducido por dos reproductores de salón,
+    y **ningún otro formato se ha probado todavía en ningún reproductor**: prueba un disco así en el tuyo.
+* **Desentrelazado**: lo que se hace con un vídeo grabado en medias imágenes (videocámaras antiguas,
+  grabaciones de televisión, DVD) cuando se convierte.
+  * **Automático (según el análisis)**: el vídeo se desentrelaza si el análisis dice que está entrelazado,
+    y se deja tal cual en caso contrario. Deja esta opción. Una película telecinada (24 imágenes por
+    segundo repartidas en 29,97) no se reconoce. Un vídeo hecho de imágenes completas que se grabó como
+    si fuera entrelazado (algunas videocámaras y archivos de televisión lo hacen, «PsF») también se
+    desentrelaza, para nada: elige **No desentrelazar** para él.
+  * **No desentrelazar**: el vídeo se convierte tal cual; uno entrelazado conserva finas rayas
+    horizontales en los movimientos.
+  * **Desentrelazar siempre**: para un archivo que el análisis llama progresivo pero cuyas imágenes
+    muestran esas rayas. En un vídeo realmente progresivo, la imagen pierde un poco de nitidez vertical.
+  * **1080i nativo (experimental)**: el vídeo se escribe como 1080i real, hecho de medias imágenes
+    (campos). **Todavía no probado en un reproductor**, así que úsalo para un disco de prueba, no para un
+    disco del que dependes. Solo funciona en un disco **1080** a **25 o 29,97 imágenes por segundo** (un
+    proyecto nuevo es un disco 1080 a 23,976: cámbialo con **Fotogramas** en la ventana **Compilar el
+    disco**, consulta [Crear el disco](09-making-the-disc.md#codificación)), y en uno de dos casos. Un
+    vídeo **entrelazado** que ya es de 1920 × 1080, en los colores 4:2:0 habituales, a la misma velocidad
+    que el disco (1080i a 25 en un disco a 25, a 29,97 en un disco a 29,97) conserva sus medias imágenes
+    en lugar de desentrelazarse. Un vídeo **progresivo** al doble de la velocidad del disco (50 imágenes
+    por segundo en un disco a 25, 59,94 o 60 en un disco a 29,97) tiene cada una de sus imágenes
+    convertida en una media imagen, de modo que se conserva todo su movimiento; sin esta opción, se
+    descartaría la mitad de sus imágenes. En los demás casos BDStyler actúa como en **Automático** y las
+    comprobaciones dicen por qué (lo mismo ocurre con un disco 720p, que no tiene medias imágenes en
+    absoluto). Con **Copiar sin recodificar**, un vídeo entrelazado que la copia acepta (arriba) se copia
+    con sus medias imágenes, que es lo que pide esta opción; un vídeo progresivo que habría que tejer en
+    medias imágenes no se puede copiar, y se convierte. La [guía
+    avanzada](../../advanced-guide/02-video-and-audio.md#real-1080i-native-fields-experimental) (en
+    inglés) da los detalles.
+
+  La imagen mostrada sobre los capítulos está desentrelazada, o no, como lo haría una codificación del
+  título. Un vídeo copiado sin recodificar no pasa por ningún filtro, así que no se desentrelaza y uno
+  entrelazado conserva sus medias imágenes, sea cual sea la imagen que muestre sobre los capítulos. Con
+  **Desentrelazar siempre**, BDStyler convierte el vídeo en lugar de copiarlo, y lo dice.
 
 ### Capítulos
 
@@ -235,8 +287,82 @@ enumera todas:
   estéreo.
 * Las flechas suben o bajan una pista: la primera pista es la que el reproductor reproduce por defecto, y
   los números son los que usan los botones «Elegir la pista de audio 2».
+* **Sonido de la pista seleccionada**, bajo la tabla: lo que hace el disco con el sonido de la pista que
+  has seleccionado (ver más abajo).
 
 Un vídeo sin sonido recibe una pista silenciosa: todo título Blu-ray debe tener una.
+
+#### El sonido de una pista: convertido, o el original
+
+Por defecto BDStyler hace lo que siempre ha hecho: una pista Dolby Digital (AC-3) que sigue las reglas se
+copia tal cual, y cualquier otro sonido (DTS, TrueHD, FLAC, AAC…) se **convierte a AC-3**, en 5.1 a partir
+de seis canales y en estéreo por debajo. El ajuste **Tasa de bits AC-3** de la [ventana Compilar el
+disco](09-making-the-disc.md#codificación) fija cuánto espacio ocupa esa conversión. Nada cambia en un
+disco que ya hiciste.
+
+La lista **Sonido de la pista seleccionada** tiene dos entradas:
+
+* **Convertido a AC-3 si hace falta** (la opción por defecto): lo descrito arriba.
+* **Sonido original (experimental)**: BDStyler conserva el sonido como lo tiene el archivo, cuando el
+  formato Blu-ray lo permite:
+  * una pista **DTS** (DTS, DTS-ES, DTS-HD High Resolution, DTS-HD Master Audio) se **copia** tal cual;
+  * una pista **sin pérdida** (TrueHD, FLAC, ALAC, PCM) se escribe como **LPCM**, el sonido sin comprimir
+    del Blu-ray, con los canales, la frecuencia de muestreo y la profundidad (16 o 24 bits) del archivo;
+  * una pista Dolby Digital sigue copiada, como por defecto.
+
+  Un sonido que el formato Blu-ray no puede llevar tal cual (mono, 44,1 kHz, E-AC-3, AAC, una pista LPCM
+  7.1 a 24 bits, una pista DTS Express o DTS 96/24…) se convierte a AC-3 de todos modos. El motivo se
+  escribe en naranja bajo la lista, y en la información emergente de la celda **En el disco** de la pista.
+
+**Esta opción es experimental.** Nadie ha reproducido en un reproductor Blu-ray un disco hecho con ella, y
+ni siquiera se ha podido probar DTS-HD Master Audio donde se construye BDStyler. Haz primero un **disco
+regrabable** o una carpeta, y reprodúcelo en tu propio reproductor antes de grabar un disco que quieras
+conservar. Tres cosas que conviene saber:
+
+* **Estas pistas ocupan mucho espacio.** Una pista DTS ocupa 1,5 Mbit/s, una pista LPCM 5.1 a 24 bits y
+  48 kHz unos 7 Mbit/s, y una pista DTS-HD Master Audio hasta 24,5 Mbit/s. Lo que ocupa el sonido, no lo
+  tiene la imagen: la película se codifica a una tasa más baja, y BDStyler te avisa cuando la imagen cae
+  por debajo del mínimo para un buen resultado. El espacio de una pista DTS-HD Master Audio se estima por
+  arriba, así que el medidor de tamaño puede decir **no cabe** para un disco que sí cabría.
+* **Un sonido copiado no se completa con silencio.** Un sonido codificado se corta o se completa hasta la
+  duración de la película; una copia no se toca. Si el sonido es más corto que la imagen, se detiene
+  antes del final.
+* La columna **En el disco** lo dice en pocas palabras, porque el panel es estrecho: *1 · DTS-HD MA* para
+  una copia DTS, *3 · LPCM 5.1* para un sonido sin pérdida escrito como LPCM. Lo que la celda omite (la
+  disposición de una pista DTS, la profundidad y la frecuencia de una pista LPCM) está en su **información
+  emergente**: señala la celda.
+
+La elección se hace pista por pista, y es un paso de la lista de deshacer (menú **Edición**). Se recuerda
+en el proyecto, y **Volver a analizar** la conserva mientras las pistas del título sigan estando en el
+archivo.
+
+#### El volumen del disco
+
+Desde la 1.3.0, la [ventana Compilar el disco](09-making-the-disc.md#codificación) tiene una casilla,
+**Normalizar el volumen (EBU R128, -23 LUFS)**, desactivada por defecto. Marcada, todo sonido que
+BDStyler **codifica** (las pistas convertidas de tus películas y la música de los menús) se lleva al mismo
+nivel, -23 LUFS, el nivel que EBU R128 recomienda para un programa. **LUFS** es una unidad de sonoridad:
+lo fuerte que parece un sonido, lo que no dice un medidor de picos. Lo que hace la casilla en la tabla de
+pistas:
+
+* Una pista que se **convierte** a AC-3 se normaliza como la música de los menús: no cambia nada para ella
+  en la tabla.
+* Una pista Dolby Digital (AC-3) que sigue las reglas se **copiaría** tal cual, y una copia no se puede
+  ajustar: con la casilla marcada se **codifica de nuevo**, y su celda **En el disco** dice el sonido en
+  que se convierte («AC-3 5.1») donde decía «copiada». La información emergente de la celda dice por qué,
+  y las comprobaciones nombran la pista, la tasa a la que se codifica y la pequeña pérdida de calidad.
+* Un sonido que se **conserva tal cual** (el sonido original de una pista, experimental: una pista DTS, o
+  una sin pérdida escrita como LPCM; una pista Dolby Digital que has elegido conservar) **nunca se toca**:
+  se queda en el nivel de su archivo, así que el disco no es uniforme para él. La información emergente de
+  su celda y las comprobaciones lo dicen.
+
+Lo que BDStyler solo puede saber una vez medido un sonido (demasiado bajo, o con picos demasiado agudos
+para llegar al nivel, o silencioso e imposible de medir) se dice **durante la compilación**, entre los
+avisos de su registro, no en las comprobaciones previas; un sonido que no se puede medir no recibe ninguna
+ganancia, y una pista AC-3 que la casilla codifica de nuevo sigue codificada de nuevo.
+
+El nivel se verificó con una medición por software, a unos 1 LU, y **todavía no se ha probado en un
+reproductor**. [Detalles](../../advanced-guide/02-video-and-audio.md#loudness-normalisation) (en inglés).
 
 ### Subtítulos
 
@@ -263,18 +389,42 @@ como **No grabada**.
 
 ## Conviene saber
 
-* **Tamaño de la imagen**: cada título está en Full HD, 1920 × 1080. Un vídeo más pequeño se amplía, uno
-  más grande (4K) se reduce, y un vídeo que no tiene la forma 16:9 recibe bandas negras, sin deformarse.
-* **Fotogramas por segundo**: un disco de BDStyler se reproduce a 23,976 imágenes por segundo, la
-  cadencia del cine. Los vídeos grabados a 25, 30, 50 o 60 imágenes por segundo (la mayoría de los
-  teléfonos y cámaras) se convierten: se repiten o se saltan imágenes, lo que puede hacer que algunos
-  movimientos se vean un poco entrecortados. Las comprobaciones de la ventana **Compilar el disco** lo
-  indican para cada título. La
-  [guía avanzada](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) (en inglés)
-  explica cómo hacer un disco a 25 o 29,97 imágenes por segundo.
-* **Vídeos entrelazados** (videocámaras antiguas, grabaciones de televisión): se convierten sin quitar el
-  entrelazado: pueden aparecer finas rayas horizontales en los movimientos. Desentrelázalos primero en un
-  programa de edición.
+* **Tamaño de la imagen**: cada título está en Full HD, 1920 × 1080, salvo que elijas un disco **720p** con
+  **Formato de vídeo** en la ventana **Compilar el disco** (1280 × 720, ver más abajo). Un vídeo más
+  pequeño se amplía, uno más grande (4K) se reduce, y un vídeo que no tiene la forma 16:9 recibe bandas
+  negras, sin deformarse.
+* **Fotogramas por segundo**: un disco de BDStyler tiene una sola velocidad de imagen para todos sus
+  títulos, 23,976 imágenes por segundo (la cadencia del cine), salvo que elijas 25 o 29,97 con
+  **Fotogramas** en la ventana **Compilar el disco** ([Crear el disco](09-making-the-disc.md#codificación)),
+  que también sugiere la velocidad que conviene a tus vídeos. En un disco **720p** las velocidades son
+  23,976, 50 y 59,94 (ver más abajo). Los vídeos grabados a otra velocidad (la mayoría de los teléfonos y
+  cámaras graban a 25, 30, 50 o 60 imágenes por segundo) se convierten: se repiten o se saltan imágenes, lo
+  que puede hacer que algunos movimientos se vean un poco entrecortados. La velocidad no cambia, y el
+  sonido, los capítulos y los subtítulos se quedan en su sitio. Las comprobaciones de la ventana lo
+  indican para cada título, con lo que se pierde (por ejemplo «imágenes suprimidas a razón de 1 por
+  segundo (una de cada 24)» para un vídeo a 25 imágenes por segundo en un disco a 23,976), y el informe
+  del título también (**Fotogramas: …**, justo bajo la línea del vídeo). Un vídeo exactamente al doble de
+  la velocidad del disco (50 en un disco a 25, 60 en un disco a 29,97) pierde simplemente una imagen de
+  cada dos, de forma regular (si su análisis lo hizo una versión anterior a la 1.3.0, las comprobaciones
+  dicen en cambio que la elección queda en manos del conversor y puede ser desigual, y te piden usar
+  **Títulos › Volver a analizar**). La [guía avanzada](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc)
+  (en inglés) da los detalles.
+* **Discos 720p (experimental)**: **Formato de vídeo** en la ventana **Compilar el disco**
+  ([Crear el disco](09-making-the-disc.md#codificación)) puede hacer que el disco sea de 1280 × 720,
+  progresivo, a 23,976, 50 o 59,94 imágenes por segundo. **Nadie ha probado todavía un disco así en un
+  reproductor**: quédate con 1080 para un disco del que dependes. Tus vídeos se escalan a 1280 × 720, y un
+  vídeo a 25 o 29,97 pasa a 50 o 59,94 con cada imagen mostrada dos veces, de modo que no se descarta
+  nada. En un disco así no hay 1080i nativo, y un vídeo solo se puede copiar sin recodificar si ya es de
+  1280 × 720, progresivo, a la velocidad del disco ([Copiar sin recodificar](#reproducir), también
+  experimental). Elegir el formato también convierte los **menús** (consulta [Los menús](06-menus.md)).
+  La [guía avanzada](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental) (en inglés) da los
+  detalles.
+* **Vídeos entrelazados** (videocámaras antiguas, grabaciones de televisión): se desentrelazan al
+  convertirse, cuando el análisis los reconoce; la opción **Desentrelazado** del título
+  ([arriba](#reproducir)) puede desactivarlo o forzarlo. Un proyecto hecho antes de BDStyler 1.3.0 que
+  contiene un vídeo así sale ahora de otra forma (sin las rayas): elige **No desentrelazar** para recuperar
+  la imagen antigua. La [guía avanzada](../../advanced-guide/02-video-and-audio.md#interlaced-videos) (en
+  inglés) da los detalles.
 * **Calidad**: la conversión conserva lo mejor posible la calidad del vídeo; no puede añadirla.
 
 Siguiente: [Los menús](06-menus.md).

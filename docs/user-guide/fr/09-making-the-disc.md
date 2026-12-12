@@ -35,9 +35,66 @@ Ces réglages sont enregistrés avec le projet.
   * **Ajustée au disque** : BDStyler calcule la qualité qui remplit le disque choisi, sans plus. Utile
     quand les vidéos sont longues : trois heures de vidéo sur un BD-25, par exemple. Les vérifications
     vous préviennent si la qualité devenait trop basse pour de la haute définition.
+* **Format vidéo** : **1080 (1920 × 1080)**, le format des disques Blu-ray, ou **720p (1280 × 720),
+  expérimental**. **Personne n'a encore essayé un disque 720p sur un lecteur** : gardez le 1080 pour un
+  disque dont vous dépendez. Sur un disque 720p, les films et les menus sont en 1280 × 720 et progressifs,
+  à 23,976, 50 ou 59,94 images par seconde ; il n'y a pas de 1080i natif (le choix **Désentrelacement** du
+  titre marche toujours), et une vidéo n'est copiée sans ré-encodage que si elle est déjà en 1280 × 720,
+  progressive, à la cadence du disque (expérimental aussi). Choisir le format change trois choses **en une
+  seule étape** pour **Ctrl+Z** (fermez d'abord la boîte) : le format, la cadence (vers la cadence de même
+  rythme dans le nouveau format : 25 devient 50, 29,97 devient 59,94, 23,976 reste, et inversement) et
+  **chaque menu**, converti à la taille du disque avec ses éléments. La barre d'état dit ce qui a été fait.
+* **Cadence** : le nombre d'images par seconde de tout le disque. Sur un disque 1080, **23,976** (la cadence
+  du cinéma), **25** ou **29,97** ; sur un disque 720p, **23,976**, **50** ou **59,94**. La liste suit le
+  format vidéo. Choisissez la cadence de la plupart de vos vidéos : une vidéo à une autre cadence est
+  convertie, ce qui répète ou saute des images, et les vérifications disent combien pour chaque titre (sur
+  un disque 720p, une vidéo à 25 ou 29,97 passe à 50 ou 59,94, chaque image deux fois). Sous la liste,
+  BDStyler nomme la cadence qui convient à vos vidéos quand ce n'est pas celle qui est choisie (une vidéo
+  à 50 ou 60 images par seconde compte comme une vidéo à 25 ou 30), avec un bouton pour l'employer.
+  BDStyler ne change jamais la cadence tout seul, sauf quand vous changez le format vidéo du disque : il
+  prend alors la cadence de même rythme. Un disque à 25 ou 29,97 est écrit en 1080i, **pas encore essayé
+  sur un lecteur** ; gardez 23,976 pour un disque dont vous dépendez, sauf si vos vidéos sont à 25 ou 30.
+  Le choix est une étape pour **Ctrl+Z** (fermez d'abord la boîte). Un projet qui contient une cadence que
+  BDStyler ne peut pas écrire dans son format (24, par exemple, ou 25 sur un disque 720p) la montre comme
+  **non prise en charge** et ne peut pas être compilé tant que vous n'avez pas choisi une cadence de la
+  liste. Voir aussi
+  [la cadence du disque](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) et
+  [les disques 720p](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental) (en anglais).
 * **Sous-titres** : la taille (**Petits**, **Normaux**, **Grands**) et la couleur (**Blancs**, **Jaunes**)
   de tous les sous-titres dessinés à partir de texte. Les sous-titres copiés d'une vidéo Blu-ray gardent
   leur propre allure.
+* **Débit AC-3** : la place que prend chaque son que BDStyler **convertit** en Dolby Digital (AC-3).
+  **Automatique (192 / 448 kb/s)**, le choix par défaut, écrit ce que BDStyler a toujours écrit : 192 kb/s
+  pour une piste stéréo et 448 kb/s pour une piste 5.1. Les autres entrées, de **192 kb/s** à **640 kb/s**
+  (le maximum qu'un Blu-ray permet), fixent le débit de chaque piste convertie. Un débit plus élevé garde
+  plus du son et prend plus de place à l'image ; un débit au-dessus de 448 kb/s ne gagne rien sur une
+  piste stéréo. Seules les pistes converties le suivent : une piste AC-3 copiée telle quelle garde son
+  propre débit, et la musique des menus reste à 192 kb/s. La jauge de taille suit le choix. C'est une
+  étape pour **Ctrl+Z** (fermez d'abord la boîte). Pour garder le son d'origine d'une piste au lieu de le
+  convertir, voir [le son d'une piste](05-videos-and-titles.md#le-son-dune-piste--converti-ou-loriginal)
+  (expérimental).
+* **Normaliser le volume (EBU R128, -23 LUFS)** (depuis la 1.3.0) : quand vous l'avez cochée, tout son que
+  BDStyler **encode** est amené au même niveau, pour que passer d'un titre à un autre, ou d'un menu à son
+  film, ne demande pas un coup de main au volume. BDStyler mesure d'abord chaque son, puis l'augmente ou le
+  baisse d'une quantité fixe, jamais plus que ce qui évite à ses crêtes d'écrêter (une piste qui ne peut
+  pas atteindre le niveau, ou qui ne peut pas être mesurée, le dit dans le journal de la compilation,
+  parmi ses avertissements, une fois le son mesuré : les vérifications qui la précèdent ne peuvent pas le
+  savoir). Elle est **décochée par défaut** : un disque fait sans elle est écrit exactement comme il l'a
+  toujours été. Trois choses à savoir :
+  * **Un son gardé tel quel n'est jamais touché** : une piste DTS ou LPCM gardée comme original, ou une
+    piste Dolby Digital que vous avez choisi de garder, reste à son propre niveau, et les vérifications
+    nomment chacune d'elles.
+  * **Une piste Dolby Digital (AC-3) qui serait copiée est encodée à nouveau**, avec une petite perte de
+    qualité, parce qu'une copie ne peut pas être réglée. Les vérifications nomment chaque piste, avec le
+    débit auquel elle est encodée.
+  * **La compilation est plus longue** : chaque son est relu une fois de plus pour être mesuré (environ
+    25 secondes pour une heure de stéréo, 2,5 minutes pour deux heures de 5.1).
+
+  Le niveau a été **vérifié par une mesure logicielle** (l'indicateur `ebur128` de ffmpeg, à environ 1 LU
+  de la cible) et le résultat **n'a pas encore été essayé sur un lecteur** : faites d'abord un disque
+  réinscriptible ou un dossier si vous en dépendez. La jauge de taille et les vérifications suivent le
+  choix. C'est une étape pour **Ctrl+Z** (fermez d'abord la boîte). Voir aussi
+  [le volume du disque](05-videos-and-titles.md#le-volume-du-disque).
 * **Mode brouillon : encodage rapide, NON conforme (essais)** : convertit bien plus vite, mais pas selon
   les règles du Blu-ray. Utile pour vérifier rapidement un projet sur un ordinateur ; **ne gravez jamais
   un brouillon** : BDStyler ne le propose pas à la gravure.
@@ -48,7 +105,11 @@ la taille, ni pour les changer : la **jauge de taille** de la fenêtre principal
 vidéo, dans les mêmes réglages du projet. Elle compte chaque vidéo à son débit le plus élevé : c'est donc
 une borne supérieure, jamais une promesse, et elle passe à l'ambre au-delà de 90 % du disque
 ([La jauge de taille](04-the-window.md#la-jauge-de-taille)). Elle est grisée tant que cette boîte est
-ouverte.
+ouverte. La jauge compte aussi le son au débit qu'il aura sur le disque : choisissez un **Débit AC-3**
+plus élevé, ou gardez le son d'origine d'une piste DTS, et le nombre monte. La place d'une piste DTS-HD
+Master Audio est estimée par le haut (voir
+[le son d'une piste](05-videos-and-titles.md#le-son-dune-piste--converti-ou-loriginal)), si bien que la
+jauge peut dire qu'un disque ne tient pas alors qu'il tiendrait.
 
 ## Les vérifications
 
@@ -72,8 +133,8 @@ Les erreurs que vous rencontrerez le plus souvent, et que faire :
 |---|---|
 | Un titre n'a pas de vidéo | remplissez l'emplacement, ou **Titres › Retirer les emplacements vides** |
 | Un menu n'a pas de bouton | ajoutez un bouton : un menu de disque en demande au moins un |
-| Un élément dépasse du cadre du menu | ramenez-le dans le cadre de 1920 × 1080 |
-| Un menu est en 1280 × 720 | réglez sa **Résolution** sur 1920 × 1080 |
+| Un élément dépasse du cadre du menu | ramenez-le dans le cadre du menu (la taille du disque) |
+| Un menu n'est pas à la taille du disque | sélectionnez le menu, puis **Convertir au format du disque** dans le volet **Propriétés** (ou changez le format vidéo dans la boîte **Compiler le disque**, ce qui convertit tous les menus) |
 | Un fichier manque (vidéo, sous-titres, musique) | remettez-le en place, ou choisissez-le à nouveau |
 | ffmpeg est introuvable | voir [Installer ffmpeg](02-installing.md#installer-ffmpeg) |
 

@@ -54,11 +54,25 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     Hauptmenü.
   * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels, legen Sie seine Kapitel fest
     (auch automatische Kapitel oder die der Datei), seine Tonspuren und Untertitel und was an seinem Ende
-    geschieht.
+    geschieht. Unter jeder Tonspur wählt **Ton auf der Disc** wie auf dem Computer zwischen **Bei Bedarf in
+    AC-3 umgewandelt** und **Originalton (experimentell)** und sagt, was die Spur auf der Disc wird (siehe
+    [Videos und Titel](05-videos-and-titles.md#der-ton-einer-spur-umgewandelt-oder-das-original)).
   * **Disc**: der Name des Projekts, die **Datenträgerbezeichnung** (der Name der Disc), der Disc-Typ, die
-    Videoqualität, die Bildrate, Größe und Farbe der Untertitel, **Beim Start der Disc**, die Farben des
-    Projekts und **Prüfen**, das die Probleme auflistet.
+    Videoqualität, das **Videoformat** (1080 oder 720p, experimentell: noch auf keinem Player
+    ausprobiert; seine Wahl wandelt die Menüs um und verschiebt die Bildrate, wie auf dem Computer), die
+    Bildrate (die Liste ist die des Formats), Größe und Farbe der Untertitel, die **AC-3-Bitrate** (die
+    Rate des Tons, der in AC-3 umgewandelt wird: [Die Disc erstellen](09-making-the-disc.md#kodierung)),
+    **Lautstärke normalisieren** (seit 1.3.0: Jeder Ton, der kodiert wird, wird auf -23 LUFS gebracht,
+    standardmäßig aus, mit einem Hinweis unter den Einstellungen, der sagt, was es tut), **Beim Start der
+    Disc**, die Farben des Projekts und **Prüfen**, das die Probleme auflistet.
 * **Rückgängig** und **Wiederholen**, **Speichern** und **Speichern unter…**.
+
+Wenn Sie ein Projekt auf dem Telefon kompilieren, wird es mit den Einstellungen kompiliert, die es enthält,
+**Lautstärke normalisieren** eingeschlossen: Das Telefon misst dann jeden Ton mit seinem eigenen ffmpeg,
+und eine AC-3-Spur, die kopiert würde, wird erneut kodiert, was **Ton auf der Disc** sagt. Der Pegel wurde
+per Softwaremessung auf einem Computer geprüft (siehe
+[Die Disc erstellen](09-making-the-disc.md#kodierung)); **die Messung wurde noch nicht auf einem Telefon
+ausprobiert**, und das Kompilieren dauert damit länger.
 
 Ein auf dem Telefon gespeichertes Projekt behält die Pfade, die der Computer verwendet. Liegt ein Video
 oder ein Bild des Projekts nicht auf dem Telefon, listet die App es unter **Fehlende Dateien** auf: Kopieren

@@ -128,8 +128,9 @@ se font glisser.
 
 ## L'éditeur
 
-Le menu est montré à la taille d'un menu Blu-ray, 1920 × 1080 pixels, réduit ou agrandi pour tenir dans
-la fenêtre : le zoom change la vue, jamais le menu. Cliquez sur un élément pour le sélectionner ;
+Le menu est montré à la taille d'un menu Blu-ray, 1920 × 1080 pixels (1280 × 720 sur un disque 720p, un
+format expérimental), réduit ou agrandi pour tenir dans la fenêtre : le zoom change la vue, jamais le
+menu. Cliquez sur un élément pour le sélectionner ;
 **Ctrl**+clic en sélectionne plusieurs ; faites glisser sur une partie vide du menu pour sélectionner tout
 ce qui est dans un rectangle. Un clic droit ouvre les commandes qui s'appliquent à ce qui est sous la
 souris. [Les menus](06-menus.md) expliquent tout ce que vous pouvez faire ici.

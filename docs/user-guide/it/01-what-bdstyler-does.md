@@ -42,7 +42,9 @@ contiene tutto il disco): masterizzala più tardi, su un altro computer o con un
 
 * **DVD**: BDStyler crea solo Blu-ray, e non masterizza né DVD né CD.
 * **4K, HDR o 3D**: i dischi sono in Full HD (1920 × 1080 pixel), il formato Blu-ray più diffuso, che
-  qualsiasi lettore Blu-ray legge. Un video 4K viene ridotto a Full HD.
+  qualsiasi lettore Blu-ray legge. Un video 4K viene ridotto a Full HD. Come **esperimento**, un disco può
+  essere invece 720p (1280 × 720 pixel), un formato che BDStyler scrive ma che **nessuno ha ancora provato
+  su un lettore**: vedi [Creare il disco](09-making-the-disc.md#codifica).
 * **Copiare dischi commerciali**: BDStyler non legge mai un disco per copiarlo.
 * **Montare video**: non taglia, non accorcia e non ritocca nessun video. Prepara prima i tuoi video in un
   programma di montaggio; BDStyler stabilisce solo dove sono i **capitoli**.

@@ -36,8 +36,67 @@ Diese Einstellungen werden mit dem Projekt gespeichert.
   * **An die Disc angepasst**: BDStyler berechnet die Qualität, die die gewählte Disc füllt, nicht mehr.
     Nützlich bei langen Videos: drei Stunden Video auf einer BD-25 zum Beispiel. Die Prüfungen warnen
     Sie, wenn die Qualität für hohe Auflösung zu niedrig würde.
+* **Videoformat**: **1080 (1920 × 1080)**, das Format der Blu-ray-Discs, oder **720p (1280 × 720),
+  experimentell**. **Noch niemand hat eine 720p-Disc auf einem Player ausprobiert**: Behalten Sie 1080
+  für eine Disc, auf die es ankommt. Auf einer 720p-Disc sind die Filme und die Menüs 1280 × 720 und
+  progressiv, mit 23,976, 50 oder 59,94 Bildern pro Sekunde; es gibt kein natives 1080i (die Wahl
+  **Deinterlacing** des Titels funktioniert weiterhin), und ein Video wird nur dann ohne Neukodierung
+  kopiert, wenn es schon 1280 × 720 hat, progressiv, mit der Bildrate der Disc (ebenfalls experimentell).
+  Die Wahl des Formats ändert drei Dinge **in einem Schritt** für **Strg+Z** (schließen Sie zuerst das
+  Fenster): das Format, die Bildrate (auf die Bildrate derselben Taktung im neuen Format: 25 wird 50,
+  29,97 wird 59,94, 23,976 bleibt, und zurück) und **jedes Menü**, das mit seinen Elementen auf die Größe
+  der Disc umgewandelt wird. Die Statusleiste sagt, was gemacht wurde.
+* **Bildrate**: die Zahl der Bilder pro Sekunde der ganzen Disc. Auf einer 1080-Disc **23.976** (die
+  Bildrate des Kinos), **25** oder **29.97**; auf einer 720p-Disc **23.976**, **50** oder **59.94**. Die
+  Liste folgt dem Videoformat. Wählen Sie die Bildrate der meisten Ihrer Videos: Ein Video mit einer
+  anderen Bildrate wird umgewandelt, wobei Bilder wiederholt oder ausgelassen werden, und die Prüfungen
+  sagen, wie viele es bei jedem Titel sind (auf einer 720p-Disc läuft ein Video mit 25 oder 29,97 mit 50
+  oder 59,94, jedes Bild doppelt). Unter der Liste nennt BDStyler die Bildrate, die zu Ihren Videos
+  passt, wenn sie nicht die gewählte ist (ein Video mit 50 oder 60 Bildern pro Sekunde zählt als eines
+  mit 25 oder 30), mit einer Schaltfläche, sie zu verwenden. BDStyler ändert die Bildrate nie von selbst,
+  außer wenn Sie das Videoformat der Disc ändern: Dann nimmt es die Bildrate derselben Taktung. Eine Disc
+  mit 25 oder 29,97 wird als 1080i geschrieben, **noch auf keinem Player ausprobiert**; behalten Sie
+  23,976 für eine Disc, auf die es ankommt, es sei denn, Ihre Videos haben 25 oder 30. Die Wahl ist ein
+  Schritt für **Strg+Z** (schließen Sie zuerst das Fenster). Ein Projekt, das eine Bildrate enthält,
+  die BDStyler in seinem Format nicht schreiben kann (zum Beispiel 24 oder, auf einer 720p-Disc, 25), zeigt
+  sie als **nicht unterstützt** und lässt sich nicht kompilieren, bis Sie eine aus der Liste wählen. Siehe
+  auch [die Bildrate der Disc](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) und
+  [720p-Discs](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental) (beide auf Englisch).
 * **Untertitel**: die Größe (**Klein**, **Normal**, **Groß**) und die Farbe (**Weiß**, **Gelb**) aller aus
   Text gezeichneten Untertitel. Aus einem Blu-ray-Video kopierte Untertitel behalten ihr eigenes Aussehen.
+* **AC-3-Bitrate**: wie viel Platz jeder Ton einnimmt, den BDStyler in Dolby Digital (AC-3)
+  **umwandelt**. **Automatisch (192 / 448 kbit/s)**, die Vorgabe, schreibt, was BDStyler immer
+  geschrieben hat: 192 kbit/s für eine Stereospur und 448 kbit/s für eine 5.1-Spur. Die anderen
+  Einträge, von **192 kbit/s** bis **640 kbit/s** (das Höchste, was eine Blu-ray erlaubt), legen die Rate
+  jeder umgewandelten Spur fest. Eine höhere Rate bewahrt mehr vom Ton und nimmt dem Bild mehr Platz; eine
+  Rate über 448 kbit/s bringt bei einer Stereospur nichts. Nur umgewandelte Spuren folgen ihr: Eine
+  AC-3-Spur, die unverändert kopiert wird, behält ihre eigene Rate, und die Musik der Menüs bleibt bei
+  192 kbit/s. Die Größenanzeige folgt der Wahl. Sie ist ein Schritt für **Strg+Z** (schließen Sie zuerst
+  das Fenster). Um den Originalton einer Spur zu behalten, statt ihn umzuwandeln, siehe
+  [den Ton einer Spur](05-videos-and-titles.md#der-ton-einer-spur-umgewandelt-oder-das-original)
+  (experimentell).
+* **Lautstärke normalisieren (EBU R128, -23 LUFS)** (seit 1.3.0): Ist es angehakt, wird jeder Ton, den
+  BDStyler **kodiert**, auf denselben Pegel gebracht, sodass beim Wechsel von einem Titel zum anderen oder
+  von einem Menü zu seinem Film niemand an der Lautstärke drehen muss. BDStyler misst jeden Ton zuerst und
+  hebt oder senkt ihn dann um einen festen Betrag, nie mehr, als nötig ist, damit seine Spitzen nicht
+  übersteuern (eine Spur, die den Pegel nicht erreichen kann oder sich nicht messen lässt, sagt das im
+  Protokoll der Kompilierung, unter ihren Warnungen, sobald der Ton gemessen ist: Die Prüfungen davor
+  können es nicht wissen). Es ist **standardmäßig aus**: Eine ohne es erstellte Disc wird genau so
+  geschrieben wie immer. Drei Dinge sind zu wissen:
+  * **Ein Ton, der unverändert behalten wird, wird nie angefasst**: eine DTS- oder LPCM-Spur, die als
+    Original behalten wird, oder eine Dolby-Digital-Spur, die Sie behalten wollten, bleibt auf ihrem
+    eigenen Pegel, und die Prüfungen nennen jede von ihnen.
+  * **Eine Dolby-Digital-Spur (AC-3), die kopiert würde, wird erneut kodiert**, mit einem geringen
+    Qualitätsverlust, weil sich eine Kopie nicht anpassen lässt. Die Prüfungen nennen jede Spur, mit der
+    Rate, mit der sie kodiert wird.
+  * **Die Kompilierung dauert länger**: Jeder Ton wird noch einmal gelesen, um gemessen zu werden (etwa
+    25 Sekunden bei einer Stunde Stereo, 2,5 Minuten bei zwei Stunden 5.1).
+
+  Der Pegel wurde **per Softwaremessung geprüft** (das Messgerät `ebur128` von ffmpeg, auf etwa 1 LU
+  genau am Ziel), und das Ergebnis wurde **noch nicht auf einem Player ausprobiert**: Erstellen Sie
+  zuerst eine wiederbeschreibbare Disc oder einen Ordner, wenn es auf sie ankommt. Die Größenanzeige und
+  die Prüfungen folgen der Wahl. Sie ist ein Schritt für **Strg+Z** (schließen Sie zuerst das Fenster).
+  Siehe auch [die Lautstärke der Disc](05-videos-and-titles.md#die-lautstärke-der-disc).
 * **Entwurfsmodus: schnelle Kodierung, NICHT konform (für Tests)**: wandelt viel schneller um, aber nicht
   nach den Blu-ray-Regeln. Nützlich, um ein Projekt schnell am Computer zu prüfen; **brennen Sie nie einen
   Entwurf**: BDStyler bietet ihn nicht zum Brennen an.
@@ -48,7 +107,11 @@ der Bearbeitung, wie viel Platz die Disc höchstens belegen darf, und ihr Menü 
 Videoqualität, in denselben Projekteinstellungen. Sie rechnet jedes Video mit seiner höchsten Rate, ist
 also eine Obergrenze, nie ein Versprechen, und wird ab 90 % der Disc bernsteinfarben ([Die
 Größenanzeige](04-the-window.md#die-größenanzeige)). Solange dieses Fenster geöffnet ist, ist sie
-ausgegraut.
+ausgegraut. Die Anzeige zählt auch den Ton mit der Rate, die er auf der Disc haben wird: Wählen Sie eine
+höhere **AC-3-Bitrate** oder behalten Sie den Originalton einer DTS-Spur, und die Zahl steigt. Der Platz
+einer DTS-HD-Master-Audio-Spur wird nach oben geschätzt (siehe
+[den Ton einer Spur](05-videos-and-titles.md#der-ton-einer-spur-umgewandelt-oder-das-original)), sodass die
+Anzeige sagen kann, dass eine Disc nicht passt, obwohl sie passen würde.
 
 ## Die Prüfungen
 
@@ -72,8 +135,8 @@ Die Fehler, denen Sie am ehesten begegnen, und was zu tun ist:
 |---|---|
 | Ein Titel hat kein Video | den Platzhalter füllen, oder **Titel › Leere Platzhalter entfernen** |
 | Ein Menü hat keine Schaltfläche | eine Schaltfläche hinzufügen: Ein Disc-Menü braucht mindestens eine |
-| Ein Element ragt über den Rahmen des Menüs hinaus | es in den Rahmen von 1920 × 1080 zurückschieben |
-| Ein Menü hat 1280 × 720 | seine **Auflösung** auf 1920 × 1080 stellen |
+| Ein Element ragt über den Rahmen des Menüs hinaus | es in den Rahmen des Menüs zurückschieben (die Größe der Disc) |
+| Ein Menü hat nicht die Größe der Disc | das Menü auswählen, dann im Bereich **Eigenschaften** **In das Disc-Format umwandeln** (oder das Videoformat im Fenster **Disc kompilieren** ändern, was jedes Menü umwandelt) |
 | Eine Datei fehlt (Video, Untertitel, Musik) | sie zurücklegen oder erneut auswählen |
 | ffmpeg wird nicht gefunden | siehe [ffmpeg installieren](02-installing.md#ffmpeg-installieren) |
 

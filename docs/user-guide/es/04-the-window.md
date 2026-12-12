@@ -127,8 +127,8 @@ pueden arrastrar.
 
 ## El editor
 
-El menú se muestra al tamaño de un menú Blu-ray, 1920 × 1080 píxeles, reducido o ampliado para caber en
-la ventana: el zoom cambia la vista, nunca el menú. Haz clic en un elemento para seleccionarlo;
+El menú se muestra al tamaño de un menú Blu-ray, 1920 × 1080 píxeles (1280 × 720 en un disco 720p, un
+formato experimental), reducido o ampliado para caber en la ventana: el zoom cambia la vista, nunca el menú. Haz clic en un elemento para seleccionarlo;
 **Ctrl**+clic selecciona varios; arrastra sobre una parte vacía del menú para seleccionar todo lo que
 quede dentro de un rectángulo. Un clic derecho abre los comandos que se aplican a lo que hay bajo el
 ratón. [Los menús](06-menus.md) explican todo lo que puedes hacer aquí.

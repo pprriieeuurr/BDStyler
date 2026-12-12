@@ -22,9 +22,15 @@ los extras… Los botones llevan de uno a otro.
 Haz clic en una parte vacía del menú (o pulsa **Esc**): el panel **Propiedades** muestra el propio menú.
 
 * **Nombre**: el nombre del menú en BDStyler. El espectador no lo ve.
-* **Resolución**: **1920 × 1080**, el tamaño de todo menú Blu-ray que graba BDStyler. Un proyecto hecho
-  con una versión antigua de BDStyler puede tener menús de 1280 × 720: se abren, pero no se pueden
-  grabar. Elige 1920 × 1080 para ellos y luego vuelve a colocar sus elementos.
+* **Resolución**: el tamaño del menú, que es **el tamaño del disco**: 1920 × 1080 en un disco normal,
+  1280 × 720 en un **disco 720p** (un formato experimental, nunca probado en un reproductor: consulta
+  [Crear el disco](09-making-the-disc.md)). Se muestra, no se elige. Un menú de otro tamaño (un proyecto
+  hecho para otro disco, o con una versión antigua de BDStyler) lo dice en rojo bajo el tamaño, y no se
+  puede grabar hasta que se convierta: pulsa **Convertir al formato del disco**. El menú toma el tamaño
+  del disco, y sus elementos, sus textos, sus bordes y tus guías se mueven y se redimensionan en la misma
+  proporción, en un solo paso para **Ctrl+Z**. Un menú de 1280 × 720 convertido a 1920 × 1080 y de vuelta
+  puede acabar con un píxel de diferencia aquí y allá; **Ctrl+Z** es la vuelta exacta. Cambiar el formato
+  de vídeo del disco convierte todos sus menús a la vez.
 * **Botón predeterminado**: el botón resaltado cuando aparece el menú; **(primer botón)** significa el
   primer botón del menú.
 * **Fondo** y **Música**: ver más abajo.
@@ -90,7 +96,8 @@ la derecha.
 
 El grupo **Geometría** de las propiedades da la posición (**X**, **Y**: la esquina superior izquierda, en
 píxeles, desde la esquina superior izquierda del menú) y el tamaño (**Ancho**, **Alto**) del elemento.
-Escribe los números para una composición exacta. El menú mide 1920 × 1080 píxeles.
+Escribe los números para una composición exacta. El menú mide 1920 × 1080 píxeles (1280 × 720 en un disco 720p: el
+tamaño del menú es el del disco).
 
 ### Visible y bloqueado
 

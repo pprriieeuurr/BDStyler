@@ -48,8 +48,11 @@ Untertitel und seine Kapitel. Der Titel zeigt dann im linken Bereich eines diese
   Titel wird trotzdem hinzugefügt, und die Statusleiste sagt, was schiefging.
 
 Fahren Sie mit der Maus über den Titel, um Einzelheiten zu lesen, oder verwenden Sie **Titel ›
-Analysebericht** für den vollständigen Bericht über jede Spur. **Titel › Erneut analysieren** liest die
-Datei noch einmal, nachdem Sie sie ersetzt oder ffmpeg repariert haben.
+Analysebericht** für den vollständigen Bericht über jede Spur. Bei einem Video, das nicht die Bildrate der
+Disc hat, sagt der Bericht auch, was mit seinen Bildern geschieht (**Bildrate: …**, direkt unter der Zeile
+des Videos), und bei einem Video aus Halbbildern, ob es deinterlaced wird (**Deinterlacing: …**).
+**Titel › Erneut analysieren** liest die Datei noch einmal, nachdem Sie sie ersetzt oder ffmpeg repariert
+haben.
 
 ## Der Bereich Titel
 
@@ -76,11 +79,62 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
   * **Automatisch (bei Bedarf konvertieren)**: Das Video wird ins Blu-ray-Format umgewandelt. Behalten
     Sie diese Wahl.
   * **Immer neu kodieren**: heute dasselbe wie **Automatisch**: Das Bild wird immer umgewandelt.
-  * **Ohne Neukodierung kopieren (experimentell)**: Ein Video, das schon im Blu-ray-Format vorliegt
-    (H.264, 1920 × 1080, 23,976 Bilder pro Sekunde), wird unverändert kopiert, ohne jeden Verlust und
-    viel schneller. BDStyler prüft es Bild für Bild; passt es nicht, wird es trotzdem umgewandelt, mit
-    einer Warnung. Bisher hat erst ein einziger Player ein kopiertes Video abgespielt: Probieren Sie
+  * **Ohne Neukodierung kopieren (experimentell)**: Ein Video, das schon im Blu-ray-Format der Disc
+    vorliegt, wird unverändert kopiert, ohne jeden Verlust und viel schneller. BDStyler prüft es Bild für
+    Bild; passt es nicht, wird es trotzdem umgewandelt, mit einer Warnung, die sagt, warum. Seit
+    BDStyler 1.3.0 lassen sich H.264-Videos in diesen Formaten kopieren:
+    * **1920 × 1080, progressiv, mit 23,976** Bildern pro Sekunde;
+    * **1440 × 1080, progressiv, mit 23,976**, mit Pixeln, die als 4:3 gekennzeichnet sind (das Bild wird
+      in 16:9 gezeigt: So zeichnen manche Camcorder auf);
+    * **1920 × 1080, interlaced, mit 25 oder 29,97** Bildern pro Sekunde, auf einer Disc mit derselben
+      Bildrate (ein echtes Interlaced-Video: Seine Halbbilder bleiben so, wie die Datei sie hat);
+    * auf einer **720p-Disc** ([weiter unten](#gut-zu-wissen)) **1280 × 720, progressiv**, mit der
+      Bildrate der Disc (23,976, 50 oder 59,94).
+
+    Ein Video mit einer anderen Größe, einer anderen Bildrate als der der Disc oder einem anderen Format
+    als dem der Disc (ein 720p-Video auf einer 1080-Disc oder umgekehrt) wird umgewandelt; ebenso ein
+    Video mit 24 Bildern pro Sekunde, einer Bildrate, die die Bibliothek, die die Disc schreibt, nicht
+    deklarieren kann. Ein Video, das in getrennten Halbbildern kodiert ist (Field Pictures, eine Kodierung,
+    die manche Kameras und Fernsehaufnahmen verwenden), oder dessen Bilder ganz sind, aber als interlaced
+    gekennzeichnet, wird ebenfalls nicht als kopierbar erkannt. Eine Datei aus einer Kamera oder aus dem
+    Fernsehen hält vielleicht nicht jede Regel der Kopie ein: Die Prüfungen eines Titels sagen, welche ihr
+    fehlt. **Jedes Format ist experimentell**: Ein kopiertes 1080p-Video mit 23,976 wurde von zwei Playern
+    abgespielt, und **kein anderes Format wurde bisher auf irgendeinem Player ausprobiert**: Probieren Sie
     eine solche Disc auf Ihrem aus.
+* **Deinterlacing**: was mit einem Video geschieht, das in Halbbildern gefilmt wurde (alte Camcorder,
+  Fernsehaufnahmen, DVDs), wenn es umgewandelt wird.
+  * **Automatisch (nach der Analyse)**: Das Video wird deinterlaced, wenn die Analyse sagt, dass es
+    interlaced ist, und sonst unverändert gelassen. Behalten Sie diese Wahl. Ein Film, der telecined
+    wurde (24 Bilder pro Sekunde, auf 29,97 verteilt), wird nicht erkannt. Ein Video aus ganzen Bildern,
+    das so aufgezeichnet wurde, als wäre es interlaced (manche Camcorder und Fernsehdateien tun das,
+    „PsF“), wird ebenfalls umsonst deinterlaced: Wählen Sie dafür **Kein Deinterlacing**.
+  * **Kein Deinterlacing**: Das Video wird unverändert umgewandelt; ein Interlaced-Video behält feine
+    waagerechte Streifen bei Bewegung.
+  * **Immer Deinterlacing**: für eine Datei, die die Analyse als progressiv bezeichnet, deren Bilder aber
+    diese Streifen zeigen. Bei einem wirklich progressiven Video verliert das Bild etwas vertikale
+    Schärfe.
+  * **Natives 1080i (experimentell)**: Das Video wird als echtes 1080i geschrieben, aus Halbbildern
+    (Fields). **Noch auf keinem Player ausprobiert**: Verwenden Sie es also für eine Testdisc, nicht für
+    eine Disc, auf die es ankommt. Es funktioniert nur auf einer **1080**-Disc mit **25 oder 29,97 Bildern
+    pro Sekunde** (ein neues Projekt ist eine 1080-Disc mit 23,976: Ändern Sie das mit **Bildrate** im
+    Fenster **Disc kompilieren**, siehe [Die Disc erstellen](09-making-the-disc.md#kodierung)) und in
+    einem von zwei Fällen. Ein **interlaced** Video, das schon 1920 × 1080 hat, in den üblichen 4:2:0-Farben,
+    mit derselben Bildrate wie die Disc (1080i mit 25 auf einer 25-Disc, mit 29,97 auf einer 29,97-Disc),
+    behält seine Halbbilder, statt deinterlaced zu werden. Bei einem **progressiven** Video mit doppelt so
+    hoher Bildrate wie die Disc (50 Bilder pro Sekunde auf einer 25-Disc, 59,94 oder 60 auf einer
+    29,97-Disc) wird jedes seiner Bilder zu einem Halbbild, sodass seine ganze Bewegung erhalten bleibt;
+    ohne diese Wahl würde die Hälfte seiner Bilder weggelassen. Sonst verfährt BDStyler wie bei
+    **Automatisch**, und die Prüfungen sagen Ihnen, warum (ebenso bei einer 720p-Disc, die überhaupt keine
+    Halbbilder hat). Bei **Ohne Neukodierung kopieren** wird ein Interlaced-Video, das die Kopie annimmt
+    (oben), mit seinen Halbbildern kopiert, was diese Wahl verlangt; ein progressives Video, das zu
+    Halbbildern verwoben werden müsste, lässt sich nicht kopieren und wird umgewandelt.
+    Das [Handbuch für Fortgeschrittene](../../advanced-guide/02-video-and-audio.md#real-1080i-native-fields-experimental)
+    (auf Englisch) hat die Einzelheiten.
+
+  Das Bild über den Kapiteln ist deinterlaced oder nicht, so wie es eine Kodierung des Titels täte. Ein
+  ohne Neukodierung kopiertes Video durchläuft keinen Filter, wird also nicht deinterlaced, und ein
+  Interlaced-Video behält seine Halbbilder, was auch immer das Bild über den Kapiteln zeigt. Bei **Immer
+  Deinterlacing** wandelt BDStyler das Video um, statt es zu kopieren, und sagt das.
 
 ### Kapitel
 
@@ -241,8 +295,86 @@ listet sie alle:
   in 5.1 oder Stereo.
 * Die Pfeile verschieben eine Spur nach oben oder unten: Die erste Spur spielt der Player standardmäßig,
   und die Nummern sind die, die Schaltflächen wie „Tonspur 2 wählen“ verwenden.
+* **Ton der ausgewählten Spur**, unter der Tabelle: was die Disc mit dem Ton der ausgewählten Spur
+  macht (siehe unten).
 
 Ein Video ohne Ton erhält eine stumme Spur: Jeder Blu-ray-Titel braucht eine.
+
+#### Der Ton einer Spur: umgewandelt oder das Original
+
+Standardmäßig tut BDStyler, was es immer getan hat: Eine Dolby-Digital-Spur (AC-3), die den Regeln
+folgt, wird unverändert kopiert, und jeder andere Ton (DTS, TrueHD, FLAC, AAC …) wird **in AC-3
+umgewandelt**, ab sechs Kanälen in 5.1, darunter in Stereo. Die Einstellung **AC-3-Bitrate** im
+[Fenster Disc kompilieren](09-making-the-disc.md#kodierung) legt fest, wie viel Platz diese Umwandlung
+braucht. Bei einer Disc, die Sie schon erstellt haben, ändert sich nichts.
+
+Die Liste **Ton der ausgewählten Spur** hat zwei Einträge:
+
+* **Bei Bedarf in AC-3 umgewandelt** (die Vorgabe): das oben Beschriebene.
+* **Originalton (experimentell)**: BDStyler behält den Ton so, wie ihn die Datei hat, soweit das
+  Blu-ray-Format es erlaubt:
+  * eine **DTS**-Spur (DTS, DTS-ES, DTS-HD High Resolution, DTS-HD Master Audio) wird unverändert
+    **kopiert**;
+  * eine **verlustfreie** Spur (TrueHD, FLAC, ALAC, PCM) wird als **LPCM** geschrieben, der
+    unkomprimierte Ton der Blu-ray, mit den Kanälen, der Abtastrate und der Tiefe (16 oder 24 Bit) der
+    Datei;
+  * eine Dolby-Digital-Spur bleibt kopiert, wie es standardmäßig der Fall ist.
+
+  Ein Ton, den das Blu-ray-Format nicht unverändert tragen kann (Mono, 44,1 kHz, E-AC-3, AAC, eine
+  7.1-LPCM-Spur mit 24 Bit, eine DTS-Express- oder DTS-96/24-Spur …), wird trotzdem in AC-3 umgewandelt.
+  Der Grund steht in Orange unter der Liste und im Tooltip der Zelle **Auf der Disc** der Spur.
+
+**Diese Wahl ist experimentell.** Noch niemand hat eine damit erstellte Disc auf einem Blu-ray-Player
+abgespielt, und DTS-HD Master Audio ließ sich dort, wo BDStyler gebaut wird, nicht einmal ausprobieren.
+Erstellen Sie zuerst eine **wiederbeschreibbare Disc** oder einen Ordner und spielen Sie sie auf Ihrem
+eigenen Player ab, bevor Sie eine Disc brennen, die Sie behalten wollen. Drei Dinge sind zu wissen:
+
+* **Diese Spuren brauchen viel Platz.** Eine DTS-Spur braucht 1,5 Mbit/s, eine 5.1-LPCM-Spur mit 24 Bit
+  und 48 kHz etwa 7 Mbit/s und eine DTS-HD-Master-Audio-Spur bis zu 24,5 Mbit/s. Was ein Ton braucht,
+  hat das Bild nicht: Der Film wird mit einer niedrigeren Rate kodiert, und BDStyler warnt Sie, wenn das
+  Bild unter die Untergrenze für ein gutes Ergebnis fällt. Der Platz einer DTS-HD-Master-Audio-Spur wird
+  nach oben geschätzt, sodass die Größenanzeige bei einer Disc, die passen würde, **passt nicht** sagen
+  kann.
+* **Ein kopierter Ton wird nicht mit Stille aufgefüllt.** Ein kodierter Ton wird auf die Länge des Films
+  gekürzt oder aufgefüllt; eine Kopie wird nicht angefasst. Ist der Ton kürzer als das Bild, endet er
+  vor dem Ende.
+* Die Spalte **Auf der Disc** sagt es in wenigen Worten, weil der Bereich schmal ist: *1 · DTS-HD MA* bei
+  einer DTS-Kopie, *3 · LPCM 5.1* bei einem verlustfreien Ton, der als LPCM geschrieben wird. Was die
+  Zelle weglässt (die Anordnung einer DTS-Spur, die Tiefe und die Rate einer LPCM-Spur), steht in ihrem
+  **Tooltip**: Zeigen Sie mit der Maus auf die Zelle.
+
+Die Wahl gilt Spur für Spur und ist ein Schritt der Rückgängig-Liste (Menü **Bearbeiten**). Sie wird im
+Projekt gespeichert, und **Erneut analysieren** behält sie, solange die Spuren des Titels noch in der
+Datei sind.
+
+#### Die Lautstärke der Disc
+
+Seit 1.3.0 hat das [Fenster Disc kompilieren](09-making-the-disc.md#kodierung) ein Kästchen, **Lautstärke
+normalisieren (EBU R128, -23 LUFS)**, standardmäßig aus. Ist es angehakt, wird jeder Ton, den BDStyler
+**kodiert** (die umgewandelten Spuren Ihrer Filme und die Musik der Menüs), auf denselben Pegel gebracht,
+-23 LUFS, den Pegel, den EBU R128 für eine Sendung empfiehlt. **LUFS** ist eine Einheit der Lautheit: wie
+laut ein Ton wirkt, was ein Spitzenpegelmesser nicht sagt. Was das Kästchen mit der Tabelle der Spuren
+macht:
+
+* Eine Spur, die in AC-3 **umgewandelt** wird, wird wie die Musik der Menüs normalisiert: In der Tabelle
+  ändert sich für sie nichts.
+* Eine Dolby-Digital-Spur (AC-3), die den Regeln folgt, würde unverändert **kopiert**, und eine Kopie lässt
+  sich nicht anpassen: Bei angehaktem Kästchen wird sie **erneut kodiert**, und ihre Zelle **Auf der Disc**
+  nennt den Ton, der sie wird („AC-3 5.1“), wo „kopiert“ stand. Der Tooltip der Zelle sagt, warum, und die
+  Prüfungen nennen die Spur, die Rate, mit der sie kodiert wird, und den geringen Qualitätsverlust.
+* Ein Ton, der **unverändert behalten** wird (der Originalton einer Spur, experimentell: eine DTS-Spur oder
+  eine verlustfreie, die als LPCM geschrieben wird; eine Dolby-Digital-Spur, die Sie behalten wollten),
+  wird **nie angefasst**: Er bleibt auf dem Pegel seiner Datei, die Disc ist für ihn also nicht
+  einheitlich. Der Tooltip seiner Zelle und die Prüfungen sagen das.
+
+Was BDStyler erst wissen kann, wenn es einen Ton gemessen hat (zu leise oder mit zu scharfen Spitzen, um den
+Pegel zu erreichen, oder stumm und nicht messbar), wird **während der Kompilierung** gemeldet, unter den
+Warnungen in ihrem Protokoll, nicht in den Prüfungen davor; ein Ton, der sich nicht messen lässt,
+bekommt keine Verstärkung, und eine AC-3-Spur, die das Kästchen erneut kodiert, bleibt erneut kodiert.
+
+Der Pegel wurde per Softwaremessung geprüft, auf etwa 1 LU genau, und wurde **noch nicht auf einem Player
+ausprobiert**. [Einzelheiten](../../advanced-guide/02-video-and-audio.md#loudness-normalisation) (auf
+Englisch).
 
 ### Untertitel
 
@@ -268,18 +400,45 @@ Blu-ray-Untertitel für eine andere Bildgröße. Die Tabelle markiert sie mit **
 
 ## Gut zu wissen
 
-* **Bildgröße**: Jeder Titel ist in Full HD, 1920 × 1080. Ein kleineres Video wird vergrößert, ein
-  größeres (4K) verkleinert, und ein Video, das nicht das Format 16:9 hat, erhält schwarze Balken, ohne
-  verzerrt zu werden.
-* **Bildrate**: Eine BDStyler-Disc läuft mit 23,976 Bildern pro Sekunde, der Bildrate des Kinos. Videos
-  mit 25, 30, 50 oder 60 Bildern pro Sekunde (die meisten Telefone und Kameras) werden umgewandelt: Bilder
-  werden wiederholt oder ausgelassen, was manche Bewegungen etwas ruckeln lassen kann. Die Prüfungen im
-  Fenster **Disc kompilieren** melden das für jeden Titel. Das
+* **Bildgröße**: Jeder Titel ist in Full HD, 1920 × 1080, es sei denn, Sie wählen mit **Videoformat** im
+  Fenster **Disc kompilieren** eine **720p**-Disc (1280 × 720, siehe unten). Ein kleineres Video wird
+  vergrößert, ein größeres (4K) verkleinert, und ein Video, das nicht das Format 16:9 hat, erhält
+  schwarze Balken, ohne verzerrt zu werden.
+* **Bildrate**: Eine BDStyler-Disc hat eine Bildrate für alle ihre Titel, 23,976 Bilder pro Sekunde (die
+  Bildrate des Kinos), es sei denn, Sie wählen mit **Bildrate** im Fenster **Disc kompilieren** 25 oder
+  29,97 ([Die Disc erstellen](09-making-the-disc.md#kodierung)); das Fenster schlägt auch die Bildrate
+  vor, die zu Ihren Videos passt. Auf einer **720p**-Disc sind die Bildraten stattdessen 23,976, 50 und
+  59,94 (siehe unten). Videos mit einer anderen Bildrate (die meisten Telefone und Kameras filmen mit 25,
+  30, 50 oder 60 Bildern pro Sekunde) werden umgewandelt: Bilder werden wiederholt oder ausgelassen, was
+  manche Bewegungen etwas ruckeln lassen kann. Die Geschwindigkeit ändert sich nicht, und der Ton, die
+  Kapitel und die Untertitel bleiben an ihrem Platz. Die Prüfungen des Fensters melden das für jeden
+  Titel, mit dem, was verloren geht (zum Beispiel „Bilder werden mit 1 pro Sekunde weggelassen
+  (jedes 24.)“ bei einem Video mit 25 Bildern pro Sekunde auf einer 23,976-Disc), ebenso
+  der Bericht des Titels (**Bildrate: …**, direkt unter der Zeile des Videos). Ein Video mit genau
+  doppelter Bildrate wie die Disc (50 auf einer 25-Disc, 60 auf einer 29,97-Disc) verliert einfach jedes
+  zweite Bild, gleichmäßig (wurde seine Analyse von einer Version vor 1.3.0 gemacht, sagen die Prüfungen
+  stattdessen, dass die Wahl dem Konverter überlassen bleibt und ungleichmäßig sein kann, und bitten Sie,
+  **Titel › Erneut analysieren** zu verwenden). Das
   [Handbuch für Fortgeschrittene](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc)
-  (auf Englisch) erklärt, wie Sie eine Disc mit 25 oder 29,97 Bildern pro Sekunde erstellen.
-* **Interlaced-Videos** (Zeilensprung: alte Camcorder, Fernsehaufnahmen): Sie werden umgewandelt, ohne
-  den Zeilensprung zu entfernen: In Bewegungen können feine waagerechte Streifen erscheinen. Wandeln Sie
-  sie zuerst in einem Schnittprogramm um (Deinterlacing).
+  (auf Englisch) hat die Einzelheiten.
+* **720p-Discs (experimentell)**: **Videoformat** im Fenster **Disc kompilieren**
+  ([Die Disc erstellen](09-making-the-disc.md#kodierung)) kann die Disc zu 1280 × 720 machen, progressiv,
+  mit 23,976, 50 oder 59,94 Bildern pro Sekunde. **Noch niemand hat eine solche Disc auf einem Player
+  ausprobiert**: Behalten Sie 1080 für eine Disc, auf die es ankommt. Ihre Videos werden auf 1280 × 720
+  skaliert, und ein Video mit 25 oder 29,97 läuft mit 50 oder 59,94, wobei jedes Bild doppelt gezeigt
+  wird, sodass nichts ausgelassen wird. Auf einer solchen Disc gibt es kein natives 1080i, und ein Video
+  lässt sich nur dann ohne Neukodierung kopieren, wenn es schon 1280 × 720 hat, progressiv, mit der
+  Bildrate der Disc ([Ohne Neukodierung kopieren](#abspielen), ebenfalls experimentell). Die Wahl des
+  Formats wandelt auch die **Menüs** um (siehe [Menüs](06-menus.md)). Das
+  [Handbuch für Fortgeschrittene](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental)
+  (auf Englisch) hat die Einzelheiten.
+* **Interlaced-Videos** (Zeilensprung: alte Camcorder, Fernsehaufnahmen): Sie werden beim Umwandeln
+  deinterlaced, wenn die Analyse sie erkennt; die Wahl **Deinterlacing** des Titels ([oben](#abspielen))
+  kann das ausschalten oder erzwingen. Ein Projekt, das vor BDStyler 1.3.0 erstellt wurde und ein solches
+  Video enthält, sieht jetzt anders aus (ohne die Kämme): Wählen Sie **Kein Deinterlacing**, um das alte
+  Bild zurückzubekommen. Das
+  [Handbuch für Fortgeschrittene](../../advanced-guide/02-video-and-audio.md#interlaced-videos)
+  (auf Englisch) nennt die Einzelheiten.
 * **Qualität**: Die Umwandlung erhält die Qualität des Videos so gut wie möglich; hinzufügen kann sie
   keine.
 
