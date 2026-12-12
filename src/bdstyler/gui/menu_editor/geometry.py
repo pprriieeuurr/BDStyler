@@ -14,7 +14,7 @@ import math
 from collections.abc import Iterable
 from enum import Enum
 
-from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtCore import QPointF, QRectF, QSizeF, Qt
 
 from bdstyler.core.snapping import Line, snap_axis, touching_edges
 from bdstyler.models import shapes
@@ -86,13 +86,14 @@ def resized_rect(
     grid: float | None = None,
     lines: Iterable[Line] = (),
     tolerance: float = 0.0,
+    largest: QSizeF | None = None,
 ) -> QRectF:
     """Rectangle obtained by dragging the ``anchor`` handle by ``delta`` from ``start``.
 
     Only the edges carried by the handle move. Each of them snaps to the nearest of the ``lines``
     that is at most ``tolerance`` (in pixels of the menu) away and, where there is none, to the
-    grid (if ``grid``); the result keeps a minimum size (the moving edge stops) and stays within
-    ``bounds``.
+    grid (if ``grid``); the result keeps a minimum size (the moving edge stops), stays within
+    ``bounds`` and is no wider and no taller than ``largest`` (the moving edge stops there).
     """
     left, top, right, bottom = start.left(), start.top(), start.right(), start.bottom()
     if anchor.moves_left:
@@ -131,6 +132,17 @@ def resized_rect(
     top = max(top, bounds.top())
     right = min(right, bounds.right())
     bottom = min(bottom, bounds.bottom())
+    if largest is not None:
+        if right - left > largest.width():
+            if anchor.moves_left:
+                left = right - largest.width()
+            else:
+                right = left + largest.width()
+        if bottom - top > largest.height():
+            if anchor.moves_top:
+                top = bottom - largest.height()
+            else:
+                bottom = top + largest.height()
     return QRectF(QPointF(left, top), QPointF(right, bottom))
 
 
@@ -208,6 +220,7 @@ def resized_turned(
     *,
     bounds: QRectF,
     min_size: float = 16.0,
+    largest: QSizeF | None = None,
 ) -> QRectF | None:
     """The box obtained by dragging the ``anchor`` handle by ``delta`` when the box ``start`` is
     shown turned ``rotation`` degrees clockwise about its centre; ``None`` if that box would not
@@ -215,8 +228,9 @@ def resized_turned(
 
     The handle follows the mouse along the axes of the turned box, and what is opposite it (a
     corner, or the middle of a side) stays where it is on the screen. The box is in whole
-    pixels, so that place is kept to the nearest pixel; it keeps a minimum size (the moving edge
-    stops). Nothing snaps: the edges of a turned box lie on no line of the menu.
+    pixels, so that place is kept to the nearest pixel; it keeps a minimum size, and is no wider
+    and no taller along its own axes than ``largest`` (the moving edge stops). Nothing snaps:
+    the edges of a turned box lie on no line of the menu.
     """
     angle = math.radians(rotation)
     cos, sin = math.cos(angle), math.sin(angle)
@@ -236,6 +250,9 @@ def resized_turned(
         bottom += down
     width = max(min_size, round(right - left))
     height = max(min_size, round(bottom - top))
+    if largest is not None:  # in whole pixels, as the box is
+        width = min(width, math.floor(largest.width()))
+        height = min(height, math.floor(largest.height()))
     if anchor.moves_left:
         left = right - width
     else:

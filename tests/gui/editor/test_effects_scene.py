@@ -23,7 +23,7 @@ from collections.abc import Callable, Sequence
 from functools import partial
 
 import pytest
-from PySide6.QtCore import QPointF, QRect, QRectF, Qt
+from PySide6.QtCore import QPointF, QRect, QRectF, QSizeF, Qt
 from PySide6.QtGui import QImage, QPainter, QPainterPath
 
 from bdstyler.core import effects
@@ -815,7 +815,8 @@ class TestResizingATurnedShape:
     ) -> None:
         """An arrow that stood against the left edge, one degree off the quarter turn: its box
         lies 370 pixels beyond that edge, and its bottom side is the one on the left. A step
-        is refused only when it takes the box further out than it was.
+        is refused when it takes the box further out than it was, or when the check would
+        refuse the shape after it.
         """
         box = Rect(-370, 470, 800, 60)
         put(doc, ARROW, rect=box, rotation=91)
@@ -883,23 +884,30 @@ def pulled(
     moves: Sequence[tuple[int, int]],
     bounds: QRectF,
     accepted: Callable[[Rect], bool] = lambda rect: True,
+    largest: QSizeF | None = None,
 ) -> Rect:
     """The rectangle that :func:`pull` leaves a shape made in ``start`` and turned ``rotation``
     degrees, by the arithmetic of ``geometry.py`` alone and without snapping: each step is worked
-    out from the box as it was pressed, within ``bounds``, and counts only if ``accepted`` says
-    so of the rectangle that it gives.
+    out from the box as it was pressed, within ``bounds`` and no larger than ``largest``, and
+    counts only if ``accepted`` says so of the rectangle that it gives.
     """
     pressed = exact(shapes.extent(start, rotation))
     box, mouse = pressed, QPointF()
     for dx, dy in moves:
         mouse += QPointF(dx / ZOOM, dy / ZOOM)
         if rotation % 90:
-            step = resized_turned(pressed, anchor, mouse, rotation, bounds=bounds)
+            step = resized_turned(pressed, anchor, mouse, rotation, bounds=bounds, largest=largest)
         else:
-            step = resized_rect(pressed, anchor, mouse, bounds=bounds)
+            step = resized_rect(pressed, anchor, mouse, bounds=bounds, largest=largest)
         if step is not None and accepted(shapes.unturned(to_rect(step), rotation)):
             box = step
     return shapes.unturned(to_rect(box), rotation)
+
+
+def largest_for(box: Rect) -> QSizeF:
+    """How wide and tall a handle may make a box pressed as ``box``: as the menu, or as the box
+    itself where it is larger."""
+    return QSizeF(max(MENU.width, box.width), max(MENU.height, box.height))
 
 
 def beyond_the_menu(rng: random.Random) -> tuple[Rect, int]:
@@ -1106,15 +1114,15 @@ class TestHandlesAndTheFrame:
         """Three hundred shapes that go beyond the menu (:func:`beyond_the_menu`), a handle of
         each pulled any way, near or far, in one or two steps: the check of the project has
         nothing to say after any of them. The handle went where its arithmetic takes it between
-        the menu and the box as it was pressed, less the steps that would have left nothing of
-        the shape in the menu.
+        the menu and the box as it was pressed, no wider and no taller than the menu or than
+        that box, less the steps after which the check would refuse it.
         """
         rng = random.Random(1912)
         scene.set_snap(False)
         alone(doc, ARROW)
         arrow = shape_of(doc, ARROW)
         in_the_frame = partial(arrow.in_frame, bounds=MENU)
-        changed = refused = 0
+        changed = refused = stopped = 0
         for _ in range(300):
             box, rotation = beyond_the_menu(rng)
             put(doc, ARROW, rect=box, rotation=rotation)
@@ -1125,12 +1133,18 @@ class TestHandlesAndTheFrame:
             pull(scene, mouse, ARROW, anchor, *moves)
             case = (box, rotation, anchor, moves)
             assert out_of_the_frame(doc) == [], case
-            room = FRAME.united(exact(shapes.extent(box, rotation)))
-            assert arrow.rect == pulled(box, rotation, anchor, moves, room, in_the_frame), case
+            pressed = shapes.extent(box, rotation)
+            room, largest = FRAME.united(exact(pressed)), largest_for(pressed)
+            resized = pulled(box, rotation, anchor, moves, room, in_the_frame, largest)
+            assert arrow.rect == resized, case
+            now = shapes.extent(arrow.rect, rotation)  # the box that the handle resized
+            assert now.width <= largest.width() and now.height <= largest.height(), case
             changed += arrow.rect != box
-            refused += arrow.rect != pulled(box, rotation, anchor, moves, room)
+            refused += arrow.rect != pulled(box, rotation, anchor, moves, room, largest=largest)
+            stopped += resized != pulled(box, rotation, anchor, moves, room, in_the_frame)
         assert changed > 150
         assert refused > 10  # steps out of the frame were met, and refused
+        assert stopped > 10  # and edges that would have made the box larger than the menu
 
     def test_a_box_inside_the_menu_is_resized_as_it_always_was(
         self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
@@ -1171,6 +1185,129 @@ class TestHandlesAndTheFrame:
         assert changed > 120
 
 
+class TestHandlesAndTheSizeOfTheMenu:
+    """A handle never makes the box that it resizes wider or taller than the menu, or than that
+    box was when the handle was pressed if it was larger: the edge that moves stops there. The
+    bounds of a handle reach beyond the menu where the box does when it is pressed: without that
+    stop, the fields of the place and a handle, one after the other, would make a shape as long
+    as one likes.
+    """
+
+    def test_the_fields_of_the_place_and_a_handle_make_a_shape_no_wider_than_the_menu(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        """X typed 1919 puts the arrow one column into the menu. Its west handle pulled past the
+        left edge of the menu would make it 2219 pixels wide, then 4138 at the next round: it
+        stops at the width of the menu, snapping on as it is by default, and the next round
+        makes it no wider.
+        """
+        alone(doc, ARROW)
+        arrow = shape_of(doc, ARROW)
+        put(doc, ARROW, rect=Rect(1919, 400, 300, 100))  # as the X field writes it
+        assert out_of_the_frame(doc) == []
+        pull(scene, mouse, ARROW, HandleAnchor.W, (-600, 0), (-400, 0))  # 2000 pixels of the menu
+        assert arrow.rect == Rect(299, 400, 1920, 100)
+        assert out_of_the_frame(doc) == []
+        put(doc, ARROW, rect=Rect(1919, 400, 1920, 100))
+        steps = doc.undo_stack.count()
+        pull(scene, mouse, ARROW, HandleAnchor.W, (-600, 0), (-400, 0))
+        assert arrow.rect == Rect(1919, 400, 1920, 100)
+        assert doc.undo_stack.count() == steps
+        assert out_of_the_frame(doc) == []
+
+    def test_at_a_quarter_turn_the_box_that_a_shape_fills_grows_no_taller_than_the_menu(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        """Turned a quarter turn, the arrow fills a box 300 pixels tall, which Y typed 1079 puts
+        on the last row of the menu. Its north handle pulled past the top of the menu stops
+        when that box is as tall as the menu, and the next round makes it no taller.
+        """
+        alone(doc, ARROW)
+        put(doc, ARROW, rect=shapes.unturned(Rect(600, 1079, 100, 300), 90), rotation=90)
+        arrow = shape_of(doc, ARROW)
+        assert arrow.extent == Rect(600, 1079, 100, 300)
+        assert out_of_the_frame(doc) == []
+        scene.set_snap(False)
+        pull(scene, mouse, ARROW, HandleAnchor.N, (0, -400), (0, -400))
+        assert arrow.extent == Rect(600, 299, 100, 1080)
+        assert out_of_the_frame(doc) == []
+        put(doc, ARROW, rect=shapes.unturned(Rect(600, 1079, 100, 1080), 90))
+        steps = doc.undo_stack.count()
+        pull(scene, mouse, ARROW, HandleAnchor.N, (0, -400), (0, -400))
+        assert arrow.extent == Rect(600, 1079, 100, 1080)
+        assert doc.undo_stack.count() == steps
+        assert out_of_the_frame(doc) == []
+
+    def test_at_another_angle_the_turned_box_grows_no_taller_than_the_menu(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        """Turned 30 degrees, a box 900 pixels tall that ends 420 pixels below the menu. Its
+        north-west corner pulled up would make it 1470 pixels tall along its own axis: it stops
+        at 1080, while its width follows the mouse, and the opposite corner stays where it is.
+        """
+        alone(doc, ARROW)
+        put(doc, ARROW, rect=Rect(200, 600, 400, 900), rotation=30)
+        arrow = shape_of(doc, ARROW)
+        assert out_of_the_frame(doc) == []
+        _, _, bottom_right, _ = corners_of(arrow)
+        pull(scene, mouse, ARROW, HandleAnchor.NW, (50, -300))
+        assert arrow.rect == Rect(46, 379, 613, 1080)
+        _, _, now_bottom_right, _ = corners_of(arrow)
+        assert apart(now_bottom_right, bottom_right) <= 1
+        assert out_of_the_frame(doc) == []
+
+    @pytest.mark.parametrize(
+        ("box", "rotation", "anchor", "outwards", "held", "inwards", "shrunk"),
+        [
+            # A band as wide as the menu turned a quarter turn: it fills (850, -850, 220, 1920),
+            # and its bottom is 10 pixels above that of the menu.
+            (
+                Rect(0, 0, 1920, 220), 90, HandleAnchor.S,
+                (0, 30), (220, 1920), (0, -50), (220, 1820),
+            ),
+            # A shape wider than the menu, as an earlier version made it.
+            (
+                Rect(500, 400, 2219, 100), 0, HandleAnchor.W,
+                (-200, 0), (2219, 100), (100, 0), (2019, 100),
+            ),
+            # Taller than the menu along its own axis, turned 30 degrees: pulled up, its corner
+            # would make it 1287 pixels tall. Its height is held while its width follows.
+            (
+                Rect(200, 100, 400, 1200), 30, HandleAnchor.NW,
+                (0, -50), (450, 1200), (-25, 43), (450, 1101),
+            ),
+        ],
+    )  # fmt: skip
+    def test_a_box_larger_than_the_menu_when_pressed_grows_no_larger_and_still_shrinks(
+        self,
+        doc: ProjectDocument,
+        scene: MenuScene,
+        mouse: Mouse,
+        box: Rect,
+        rotation: int,
+        anchor: HandleAnchor,
+        outwards: tuple[int, int],
+        held: tuple[int, int],
+        inwards: tuple[int, int],
+        shrunk: tuple[int, int],
+    ) -> None:
+        alone(doc, ARROW)
+        put(doc, ARROW, rect=box, rotation=rotation)
+        arrow = shape_of(doc, ARROW)
+        pressed = arrow.extent
+        assert out_of_the_frame(doc) == []
+        scene.set_snap(False)
+        steps = doc.undo_stack.count()
+        pull(scene, mouse, ARROW, anchor, outwards)
+        assert (arrow.extent.width, arrow.extent.height) == held
+        if held == (pressed.width, pressed.height):  # nothing moved: no step to undo
+            assert arrow.rect == box and doc.undo_stack.count() == steps
+        assert out_of_the_frame(doc) == []
+        pull(scene, mouse, ARROW, anchor, inwards)
+        assert (arrow.extent.width, arrow.extent.height) == shrunk
+        assert out_of_the_frame(doc) == []
+
+
 class TestResizedTurned:
     """``resized_turned``, on a box of 200 × 100 whose centre is (200, 150), turned by the angle
     of a 3-4-5 triangle: its axes are (0.8, 0.6) and (-0.6, 0.8)."""
@@ -1178,9 +1315,16 @@ class TestResizedTurned:
     START = QRectF(100, 100, 200, 100)
 
     def resize(
-        self, anchor: HandleAnchor, dx: float, dy: float, rotation: float = THREE_FOUR_FIVE
+        self,
+        anchor: HandleAnchor,
+        dx: float,
+        dy: float,
+        rotation: float = THREE_FOUR_FIVE,
+        largest: QSizeF | None = None,
     ) -> QRectF | None:
-        return resized_turned(self.START, anchor, QPointF(dx, dy), rotation, bounds=FRAME)
+        return resized_turned(
+            self.START, anchor, QPointF(dx, dy), rotation, bounds=FRAME, largest=largest
+        )
 
     def test_a_handle_of_a_side_moves_along_the_axis_of_the_box(self) -> None:
         # 50 along the first axis: the middle of the left side, (120, 90), stays
@@ -1238,10 +1382,57 @@ class TestResizedTurned:
         )
         assert rect == QRectF(95, 115, 250, 100)
 
+    def test_the_largest_size_stops_the_edge_that_moves(self) -> None:
+        # 50 along the first axis would make it 250 wide: it stops at 230, and the middle of the
+        # left side, (120, 90), stays where it is
+        rect = self.resize(HandleAnchor.E, 40, 30, largest=QSizeF(230, 120))
+        assert rect is not None and rect == QRectF(97, 109, 230, 100)
+        left = rect.center() - QPointF(115 * 0.8, 115 * 0.6)
+        assert apart(left, QPointF(120, 90)) < 1e-9
+        # 50 along the second one would make it 150 tall: it stops at 130
+        assert self.resize(HandleAnchor.S, -30, 40, largest=QSizeF(230, 130)) == QRectF(
+            91, 97, 200, 130
+        )
+
+    def test_a_box_stopped_at_the_largest_size_is_not_refused_for_the_larger_one(self) -> None:
+        bounds = QRectF(0, 0, 330, 1080)  # the box 250 wide would end at 345, beyond them
+        start, delta = self.START, QPointF(40, 30)
+        assert resized_turned(start, HandleAnchor.E, delta, THREE_FOUR_FIVE, bounds=bounds) is None
+        stopped = resized_turned(
+            start, HandleAnchor.E, delta, THREE_FOUR_FIVE, bounds=bounds, largest=QSizeF(230, 120)
+        )
+        assert stopped == QRectF(97, 109, 230, 100)
+
     def test_not_turned_it_is_the_resize_of_a_box_without_snapping(self) -> None:
         for anchor in HandleAnchor:
             plain = resized_rect(self.START, anchor, QPointF(51, -30), bounds=FRAME)
             assert self.resize(anchor, 51, -30, rotation=0) == plain
+
+    @pytest.mark.parametrize(("dx", "dy"), [(61, -40), (-61, 40)])
+    def test_not_turned_the_largest_size_stops_it_as_it_stops_a_box(
+        self, dx: float, dy: float
+    ) -> None:
+        largest = QSizeF(230, 120)
+        for anchor in HandleAnchor:
+            plain = resized_rect(self.START, anchor, QPointF(dx, dy), bounds=FRAME, largest=largest)
+            assert self.resize(anchor, dx, dy, rotation=0, largest=largest) == plain
+            assert plain.width() <= 230 and plain.height() <= 120
+            # the edges that the handle does not carry stay where they are
+            assert anchor.moves_left or plain.left() == self.START.left()
+            assert anchor.moves_right or plain.right() == self.START.right()
+            assert anchor.moves_top or plain.top() == self.START.top()
+            assert anchor.moves_bottom or plain.bottom() == self.START.bottom()
+
+    def test_a_box_that_is_not_turned_stops_at_the_largest_size_within_its_bounds(self) -> None:
+        start, bounds = QRectF(1500, 400, 300, 100), QRectF(0, 0, 2000, 1080)
+        west = resized_rect(
+            start, HandleAnchor.W, QPointF(-1600, 0), bounds=bounds, largest=QSizeF(1000, 1080)
+        )
+        assert west == QRectF(800, 400, 1000, 100)
+        south_east = resized_rect(
+            start, HandleAnchor.SE, QPointF(400, 2000), bounds=bounds, largest=QSizeF(500, 600)
+        )
+        assert south_east == QRectF(1500, 400, 500, 600)  # 500 wide at the bounds, 600 tall
 
 
 class TestTurnedBoxes:

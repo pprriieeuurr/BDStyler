@@ -79,11 +79,14 @@ class _ResizeHandle(QGraphicsRectItem):
 
     The frame of the menu stops an edge that moves, and a handle never takes out of the frame an
     element that is in it (``ElementBase.in_frame``). The box of a shape may go beyond the frame:
-    an edge that stands there, and that the handle does not carry, stays where it is; a step that
-    would leave nothing of the shape in the menu is refused, and the box stays as the last step
-    left it. An element that is not in the frame when the handle is pressed (a text placed beyond
-    the menu, a shape wholly outside it) is resized within the frame alone, as it always was: its
-    box is cut at the edges of the menu, and a handle pulled into the menu brings it back.
+    an edge that stands there, and that the handle does not carry, stays where it is; a step
+    after which the check of the frame would refuse the shape (neither of its two boxes has a
+    pixel in the menu) is refused, and the box stays as the last step left it. Nor does a handle
+    make the box that it resizes wider or taller than the menu, or than that box was when the
+    handle was pressed if it was larger: the edge that moves stops there. An element that is not
+    in the frame when the handle is pressed (a text placed beyond the menu, a shape wholly
+    outside it) is resized within the frame alone, as it always was: its box is cut at the edges
+    of the menu, and a handle pulled into the menu brings it back.
     """
 
     SIZE = 9.0
@@ -97,6 +100,8 @@ class _ResizeHandle(QGraphicsRectItem):
         self._bounds = QRectF()  # how far an edge of it may go, as of the press
         #: The frame that the element was in at the press, and stays in; ``None``: it was not.
         self._kept_in: Rect | None = None
+        #: How wide and tall the box may grow, as of the press; ``None``: the frame holds it.
+        self._largest: QSizeF | None = None
         self._press_pos = QPointF()
         self._snapper: Snapper | None = None  # what the edges snap to, as of the press
         # ItemIgnoresTransformations: the handle keeps 9 px on screen at any zoom level.
@@ -126,12 +131,19 @@ class _ResizeHandle(QGraphicsRectItem):
             # that has come into the frame meanwhile may still go back to where it started.
             frame = scene.sceneRect()
             element = self._owner.element
+            start = self._start_rect
             if element.in_frame(element.rect, to_rect(frame)):
                 self._kept_in = to_rect(frame)
-                self._bounds = frame.united(self._start_rect)
+                self._bounds = frame.united(start)
+                # The bounds reach beyond the frame where the box does: they would let it grow
+                # past the size of the menu, one press after the other.
+                self._largest = QSizeF(
+                    max(frame.width(), start.width()), max(frame.height(), start.height())
+                )
             else:
                 self._kept_in = None
                 self._bounds = frame
+                self._largest = None
         event.accept()
 
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
@@ -141,9 +153,11 @@ class _ResizeHandle(QGraphicsRectItem):
             return
         delta = event.scenePos() - self._press_pos
         rotation = self._owner.turn
-        bounds = self._bounds
+        bounds, largest = self._bounds, self._largest
         if rotation % 90:
-            turned = resized_turned(self._start_rect, self._anchor, delta, rotation, bounds=bounds)
+            turned = resized_turned(
+                self._start_rect, self._anchor, delta, rotation, bounds=bounds, largest=largest
+            )
             # ``None``: the box would leave these bounds, and it stays as it was.
             if turned is not None and self._stays_in_frame(turned):
                 self._owner.apply_scene_rect(turned)
@@ -156,6 +170,7 @@ class _ResizeHandle(QGraphicsRectItem):
                 grid=snapper.grid,
                 lines=snapper.lines,
                 tolerance=snapper.tolerance,
+                largest=largest,
             )
             if self._stays_in_frame(unturned_box(rect, rotation)):
                 self._owner.apply_placed_rect(rect)
