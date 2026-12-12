@@ -3,6 +3,7 @@ variant of the template."""
 
 from __future__ import annotations
 
+import copy
 import itertools
 import re
 from typing import Any
@@ -12,6 +13,7 @@ import pytest
 from bdstyler.core.palette import (
     apply_changes,
     color_uses,
+    coloring_of_variants,
     palette_of,
     replace_colors,
     replaced_coloring,
@@ -35,6 +37,8 @@ from bdstyler.models import (
 
 TEMPLATES = [template for template in templates() if template.key != BLANK]
 COLOR = re.compile(r"#[0-9A-F]{8}")
+#: The fields that hold the color of an effect, which may be switched off.
+EFFECT_COLORS = ("outline_color", "shadow_color", "gradient_color")
 
 
 def painted(project: Project) -> list[tuple[str, str]]:
@@ -53,18 +57,94 @@ def found_colors(data: Any) -> list[str]:
 def menu_of_everything() -> Menu:
     return Menu(
         elements=[
-            TextElement(color="#010101"),
+            TextElement(color="#010101", outline_color="#040404", shadow_color="#050505"),
             ImageElement(),
-            ShapeElement(fill="#020202", stroke_color="#030303", stroke_width=2),
+            ShapeElement(
+                fill="#020202",
+                stroke_color="#030303",
+                stroke_width=2,
+                gradient_color="#060606",
+                shadow_color="#070707",
+            ),
             Button(),
         ]
     )
+
+
+def left_off(project: Project) -> list[tuple[str, str]]:
+    """The colors of the effects that are switched off, each with its field."""
+    return [(use.key, use.color) for use in color_uses(project) if use.idle]
+
+
+def recorded_before_the_effects(coloring: Coloring) -> Coloring:
+    """``coloring`` as a version that knew no effect saved it: no slot names their colors."""
+    result = copy.deepcopy(coloring)
+    for slot in result.slots:
+        slot.uses = [key for key in slot.uses if key.partition(":")[2] not in EFFECT_COLORS]
+    result.slots = [slot for slot in result.slots if slot.uses]
+    return result
+
+
+def glowing(background: str, accent: str) -> Project:
+    """A project as a template with effects would build it: an outlined text whose shadow is
+    off, a shape with a gradient whose shadow is off, all in ``accent``.
+    """
+    text = TextElement(outline_color=accent, outline_width=2, shadow_color=accent)
+    shape = ShapeElement(gradient_color=accent, gradient=True, shadow_color=accent)
+    return Project(menus=[Menu(background=Background(color=background), elements=[text, shape])])
 
 
 def test_every_color_field_of_a_menu_is_found() -> None:
     project = Project(menus=[menu_of_everything()])
     written = found_colors(to_jsonable(project.menus[0]))
     assert sorted(use.color for use in color_uses(project)) == sorted(written)
+
+
+def test_the_colors_of_the_effects_come_after_the_others_of_their_element() -> None:
+    project = Project(menus=[menu_of_everything()])
+    assert [(use.field, use.kind, use.color[:7]) for use in color_uses(project)][1:8] == [
+        ("color", "text", "#010101"),
+        ("outline_color", "text.outline", "#040404"),
+        ("shadow_color", "text.shadow", "#050505"),
+        ("fill", "shape.fill", "#020202"),
+        ("stroke_color", "shape.stroke", "#030303"),
+        ("gradient_color", "shape.gradient", "#060606"),
+        ("shadow_color", "shape.shadow", "#070707"),
+    ]
+
+
+def test_a_change_is_written_in_the_field_it_names() -> None:
+    project = Project(menus=[menu_of_everything()])
+    uses = color_uses(project)
+    colors = [f"#{number:06X}FF" for number in range(0x800000, 0x800000 + len(uses))]
+    apply_changes(project, list(zip(uses, colors, strict=True)))
+    after = color_uses(project)
+    assert [use.color for use in after] == colors
+    assert [use.key for use in after] == [use.key for use in uses]
+    assert sorted(found_colors(to_jsonable(project.menus[0]))) == colors
+
+
+def test_the_color_of_an_effect_counts_only_while_the_effect_is_on() -> None:
+    effects = {"text.outline", "text.shadow", "shape.gradient", "shape.shadow"}
+
+    def flags(text: TextElement, shape: ShapeElement) -> dict[str, tuple[bool, bool]]:
+        """Whether each color of the two elements is shown, and whether it is idle, by kind."""
+        uses = color_uses(Project(menus=[Menu(elements=[text, shape])]))
+        return {use.kind: (use.shown, use.idle) for use in uses if use.element_id}
+
+    on = flags(TextElement(outline_width=1, shadow=True), ShapeElement(gradient=True, shadow=True))
+    assert set(on) > effects and {on[kind] for kind in effects} == {(True, False)}
+    off = flags(TextElement(), ShapeElement())
+    assert {off[kind] for kind in effects} == {(False, True)}
+    # hidden with its element, an effect that is on is still a color of the menus, like a fill
+    hidden = flags(
+        TextElement(outline_width=1, shadow=True, visible=False),
+        ShapeElement(gradient=True, shadow=True, visible=False),
+    )
+    assert set(hidden.values()) == {(False, False)}
+    # no other color is ever idle: not even a border of 0 px, which is replaced as it always was
+    assert off["shape.stroke"] == (False, False)
+    assert {kind for kind, (_shown, idle) in off.items() if idle} == effects
 
 
 def test_the_palette_is_what_the_menus_show() -> None:
@@ -85,6 +165,45 @@ def test_the_palette_is_what_the_menus_show() -> None:
     assert colors[1].kinds == ("text", "shape.fill")
 
 
+def test_the_palette_shows_the_colors_of_the_effects_that_are_on() -> None:
+    menu = Menu(
+        background=Background(color="#101010"),
+        elements=[
+            TextElement(
+                color="#AA0000",
+                outline_color="#00BB00",
+                outline_width=3,
+                shadow_color="#0000CC",
+                shadow=True,
+            ),
+            ShapeElement(
+                fill="#AA0000",
+                gradient_color="#00BB0080",
+                gradient=True,
+                shadow_color="#DD00DD",
+                shadow=True,
+            ),
+            # switched off: an outline of 0 px, shadows and a gradient that are unchecked
+            TextElement(color="#AA0000", outline_color="#111111", shadow_color="#222222"),
+            ShapeElement(fill="#AA0000", gradient_color="#333333", shadow_color="#444444"),
+            ShapeElement(fill="#AA0000", shadow_color="#555555", shadow=True, visible=False),
+        ],
+    )
+    colors = palette_of(Project(menus=[menu]))
+    assert [(color.rgb, color.count) for color in colors] == [
+        ("#101010", 1),
+        ("#AA0000", 4),
+        ("#00BB00", 2),
+        ("#0000CC", 1),
+        ("#DD00DD", 1),
+    ]
+    assert [color.kinds for color in colors[2:]] == [
+        ("text.outline", "shape.gradient"),
+        ("text.shadow",),
+        ("shape.shadow",),
+    ]
+
+
 def test_a_color_replaced_keeps_each_opacity() -> None:
     menu = Menu(
         elements=[
@@ -100,6 +219,31 @@ def test_a_color_replaced_keeps_each_opacity() -> None:
     assert isinstance(shape, ShapeElement) and shape.fill == "#00FF0040"
     assert shape.stroke_color == "#AA000000"  # transparent: nothing to paint
     assert isinstance(hidden, ShapeElement) and hidden.fill == "#00FF00FF"
+
+
+def test_a_color_replaced_is_replaced_in_the_effects_that_are_on() -> None:
+    text = TextElement(
+        outline_color="#00000080", outline_width=2, shadow_color="#00000040", shadow=True
+    )
+    shape = ShapeElement(
+        gradient_color="#000000C0", gradient=True, shadow_color="#00000020", shadow=True
+    )
+    hidden = ShapeElement(shadow_color="#000000", shadow=True, visible=False)
+    plain_text, plain_shape = TextElement(), ShapeElement(gradient_color="#000000CC")
+    menu = Menu(
+        background=Background(color="#000000"),
+        elements=[text, shape, hidden, plain_text, plain_shape],
+    )
+    project = Project(menus=[menu])
+    apply_changes(project, replace_colors(project, {"#000000": "#FFFFFF"}))
+    assert menu.background.color == "#FFFFFFFF"
+    assert (text.outline_color, text.shadow_color) == ("#FFFFFF80", "#FFFFFF40")
+    assert (shape.gradient_color, shape.shadow_color) == ("#FFFFFFC0", "#FFFFFF20")
+    assert hidden.shadow_color == "#FFFFFFFF"
+    # switched off, they are the colors that the effects would start with: nobody chose them,
+    # and a white shadow on a white background would show nothing once it is switched on
+    assert (plain_text.outline_color, plain_text.shadow_color) == ("#000000FF", "#00000099")
+    assert (plain_shape.gradient_color, plain_shape.shadow_color) == ("#000000CC", "#00000099")
 
 
 @pytest.mark.parametrize("template", TEMPLATES, ids=lambda template: template.key)
@@ -155,6 +299,113 @@ def test_an_element_added_in_a_color_of_the_palette_follows_it() -> None:
     changes, _ = use_variant(project, project.coloring, "amber")
     apply_changes(project, changes)
     assert added.fill == accent.fill[:7] + "80"  # the new accent, its own opacity
+
+
+@pytest.mark.parametrize("template", TEMPLATES, ids=lambda template: template.key)
+def test_a_shadow_switched_on_in_a_color_of_the_palette_follows_it(template: Template) -> None:
+    first, *_others, last = [variant.key for variant in template.variants]
+    project = template.build(first)
+    assert project.coloring is not None
+    background = project.menus[0].background.color
+    shaded = [e for e in project.menus[0].elements if isinstance(e, TextElement | ShapeElement)]
+    assert {type(element) for element in shaded} == {TextElement, ShapeElement}
+    for element in shaded:
+        element.shadow, element.shadow_color = True, background
+    changes, _ = use_variant(project, project.coloring, last)
+    apply_changes(project, changes)
+    expected = template.build(last).menus[0].background.color
+    assert expected != background
+    assert {element.shadow_color for element in shaded} == {expected}
+
+
+def test_an_effect_switched_on_in_a_color_of_the_palette_keeps_its_opacity() -> None:
+    template = templates()[3]
+    project = template.build("teal")
+    assert project.coloring is not None
+    accent = next(
+        e for e in project.menus[0].elements if isinstance(e, ShapeElement) and e.fill[7:] == "FF"
+    )
+    text = next(e for e in project.menus[0].elements if isinstance(e, TextElement))
+    teal = accent.fill
+    text.outline_width, text.outline_color = 3, teal[:7] + "80"
+    accent.gradient, accent.gradient_color = True, teal[:7] + "40"
+    changes, _ = use_variant(project, project.coloring, "amber")
+    apply_changes(project, changes)
+    assert accent.fill != teal
+    assert text.outline_color == accent.fill[:7] + "80"
+    assert accent.gradient_color == accent.fill[:7] + "40"
+
+
+@pytest.mark.parametrize("template", TEMPLATES, ids=lambda template: template.key)
+def test_the_colors_of_effects_left_off_follow_no_variant(template: Template) -> None:
+    keys = [variant.key for variant in template.variants]
+    for start, target in itertools.permutations(keys, 2):
+        fresh = template.build(start)
+        assert fresh.coloring is not None
+        # as the project records it, and as a version that knew no effect saved it
+        for coloring in (fresh.coloring, recorded_before_the_effects(fresh.coloring)):
+            project = copy.deepcopy(fresh)
+            untouched = left_off(project)
+            assert untouched
+            changes, _ = use_variant(project, coloring, target)
+            apply_changes(project, changes)
+            assert left_off(project) == untouched, (start, target)
+            assert painted(project) == painted(template.build(target)), (start, target)
+
+
+@pytest.mark.parametrize("template", TEMPLATES, ids=lambda template: template.key)
+def test_the_coloring_of_a_template_records_no_effect_that_is_off(template: Template) -> None:
+    for variant in template.variants:
+        project = template.build(variant.key)
+        assert project.coloring is not None
+        off = {use.key for use in color_uses(project) if use.idle}
+        recorded = {key for slot in project.coloring.slots for key in slot.uses}
+        assert off and not off & recorded
+
+
+def test_an_effect_that_is_on_has_its_slot_and_follows_the_variants() -> None:
+    builds = [glowing("#101010", "#AA0000"), glowing("#F0F0F0", "#00BB00")]
+    coloring = coloring_of_variants("made-up", ["red", "green"], builds, 0)
+    assert coloring is not None
+    project = builds[0]
+    text, shape = project.menus[0].elements
+    assert isinstance(text, TextElement) and isinstance(shape, ShapeElement)
+    accent = next(slot for slot in coloring.slots if slot.current == "#AA0000FF")
+    assert accent.uses == [f"{text.id}:outline_color", f"{shape.id}:gradient_color"]
+    recorded = {key for slot in coloring.slots for key in slot.uses}
+    assert not {f"{text.id}:shadow_color", f"{shape.id}:shadow_color"} & recorded
+    changes, _ = use_variant(project, coloring, "green")
+    apply_changes(project, changes)
+    assert (text.outline_color, shape.gradient_color) == ("#00BB00FF", "#00BB00FF")
+    # the shadows are off: that they have the color of a slot means nothing
+    assert (text.shadow_color, shape.shadow_color) == ("#AA0000FF", "#AA0000FF")
+
+
+def test_an_effect_switched_on_since_the_template_built_it_gets_no_slot() -> None:
+    builds = [glowing("#101010", "#AA0000"), glowing("#F0F0F0", "#00BB00")]
+    recorded = coloring_of_variants("made-up", ["red", "green"], builds, 0)
+    text, shape = builds[0].menus[0].elements
+    assert isinstance(text, TextElement) and isinstance(shape, ShapeElement)
+    text.shadow = shape.shadow = True
+    # found again from the project as it is now, as for one that an earlier version made: the
+    # template gives these shadows no color, they follow the variants as they do once recorded
+    assert coloring_of_variants("made-up", ["red", "green"], builds, 0) == recorded
+
+
+def test_an_effect_switched_off_afterwards_still_follows_the_slot_that_records_it() -> None:
+    builds = [glowing("#101010", "#AA0000"), glowing("#F0F0F0", "#00BB00")]
+    coloring = coloring_of_variants("made-up", ["red", "green"], builds, 0)
+    assert coloring is not None
+    project = builds[0]
+    text, shape = project.menus[0].elements
+    assert isinstance(text, TextElement) and isinstance(shape, ShapeElement)
+    text.outline_width = 0
+    # given, while it is off, the color of another slot: it is not the one of its own any more
+    shape.gradient, shape.gradient_color = False, "#101010FF"
+    changes, _ = use_variant(project, coloring, "green")
+    apply_changes(project, changes)
+    assert text.outline_color == "#00BB00FF"  # what switching it on again shows
+    assert shape.gradient_color == "#101010FF"
 
 
 def test_an_unknown_variant_is_refused() -> None:
