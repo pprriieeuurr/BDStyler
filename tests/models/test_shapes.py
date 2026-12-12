@@ -18,6 +18,7 @@ from bdstyler.models.shapes import (
     Point,
     box_drawing,
     box_outline,
+    box_stroke_fits,
     corners,
     drawing,
     extent,
@@ -545,29 +546,117 @@ def test_no_stroke_is_too_wide_for_a_box(radius: float) -> None:
 
 
 def test_a_stroke_as_wide_as_a_side_is_a_line_with_flat_ends() -> None:
+    """The pen goes along the line and back: the outline of the line comes twice, the same way
+    round, and what it covers adds up as under Qt.
+    """
     for radius in CORNERS:
         color, ring = box_drawing(0, 0, 60, 24, radius, 24)
         assert area(color) == pytest.approx(0)  # no room for the color
-        assert len(ring) == 1 and bounds(ring[0]) == (12, 0, 48, 24)
-        assert abs(area(ring[0])) == pytest.approx(36 * 24)  # a rectangle
+        there, back = ring
+        assert there == back and bounds(there) == (12, 0, 48, 24)
+        assert area(there) == pytest.approx(36 * 24)  # a rectangle
         # As wide as both: no line to go along, and nothing drawn.
         assert box_drawing(0, 0, 24, 24, radius, 24)[1] == []
+        # As wide as the longer side: the line goes the other way, out of the box.
+        _color, ring = box_drawing(0, 0, 60, 24, radius, 60)
+        there, back = ring
+        assert there == back and bounds(there) == (0, -6, 60, 30)
 
 
-def test_the_inside_of_a_stroke_is_left_as_under_the_pen_of_qt() -> None:
-    """A pen wider than half a side meets itself, and covers what it goes round; with round
-    corners and wider than half of both sides, its inner edge comes out on the far side and leaves
-    an inside again, which Qt does not fill.
+def test_the_inner_edge_of_a_stroke_is_kept_as_under_the_pen_of_qt() -> None:
+    """With square corners, a pen wider than half a side meets itself, and covers what it goes
+    round. With round ones its inner edge comes out on the far side, and its outline is kept:
+    turned over one way, it goes round the way the outer one does, and Qt counts what it holds
+    once more; turned over both ways, it leaves an inside again. Edges that just meet leave
+    nothing.
     """
     for radius in CORNERS:
+        beyond = 1 if radius == 0 else 2
         assert len(box_drawing(0, 0, 200, 40, radius, 19)[1]) == 2  # a ring
-        assert len(box_drawing(0, 0, 200, 40, radius, 25)[1]) == 1  # wider than half the height
-        assert len(box_drawing(0, 0, 200, 40, radius, 50)[1]) == 1  # wider than the height
-        both = 1 if radius == 0 else 2
-        assert len(box_drawing(0, 0, 200, 40, radius, 150)[1]) == both  # than half of both sides
-        assert len(box_drawing(0, 0, 200, 40, radius, 300)[1]) == both  # than both sides
+        assert len(box_drawing(0, 0, 200, 40, radius, 20)[1]) == 1  # half the height: they meet
+        assert len(box_drawing(0, 0, 200, 40, radius, 25)[1]) == beyond  # wider than half of it
+        assert len(box_drawing(0, 0, 200, 40, radius, 50)[1]) == beyond  # wider than the height
+        assert len(box_drawing(0, 0, 200, 40, radius, 150)[1]) == beyond  # than half of both sides
+        assert len(box_drawing(0, 0, 200, 40, radius, 300)[1]) == beyond  # than both sides
+    outer, inner = box_drawing(0, 0, 200, 40, math.inf, 25)[1]
+    assert area(outer) > area(inner) > 0
     outer, inner = box_drawing(0, 0, 200, 40, math.inf, 300)[1]
     assert area(outer) > 0 > area(inner)
+
+
+def test_a_stroke_that_fits_is_told_from_one_that_takes_a_pen() -> None:
+    assert box_stroke_fits(300, 100, 0, 0) and box_stroke_fits(300, 100, 12, 0)
+    for radius in CORNERS:
+        assert box_stroke_fits(300, 100, radius, 20)
+        # As wide as a side, or wider.
+        assert box_stroke_fits(300, 100, radius, 99) == (radius == 0)
+        assert not box_stroke_fits(300, 100, radius, 100)
+        assert not box_stroke_fits(100, 300, radius, 101)
+        assert not box_stroke_fits(1, 1, radius, 1)
+    # Square corners: wider than half of both sides is not enough to leave a hole.
+    assert box_stroke_fits(40, 40, 0, 21) and box_stroke_fits(40, 40, 0, 26)
+    assert not box_stroke_fits(40, 40, 0, 27)
+    assert box_stroke_fits(90, 60, 0, 50) and not box_stroke_fits(90, 60, 0, 51)
+    assert box_stroke_fits(300, 40, 0, 39)  # one way only: the pen covers it, and so do the edges
+    # Round corners: the flatter and the further moved, the sooner.
+    assert box_stroke_fits(300, 40, math.inf, 14) and not box_stroke_fits(300, 40, math.inf, 15)
+    assert box_stroke_fits(40, 300, math.inf, 14) and not box_stroke_fits(40, 300, math.inf, 15)
+    assert box_stroke_fits(300, 100, math.inf, 51) and not box_stroke_fits(300, 100, math.inf, 52)
+    assert box_stroke_fits(400, 90, 1000, 39) and not box_stroke_fits(400, 90, 1000, 40)
+    assert box_stroke_fits(400, 90, 12, 72) and not box_stroke_fits(400, 90, 12, 73)
+    assert box_stroke_fits(200, 200, 2, 26) and not box_stroke_fits(200, 200, 2, 27)
+    assert box_stroke_fits(200, 200, 100, 150)  # a circle: as many points as it takes
+
+
+@pytest.mark.parametrize("radius", CORNERS[1:])
+def test_a_stroke_that_fits_has_the_points_of_its_middle(radius: float) -> None:
+    """Its edges are its middle moved point by point: what a renderer draws by itself, when it
+    does not ask for these outlines.
+    """
+    for width, height in SIZES:
+        for stroke in (1, 4, 9, 14, 19):
+            assert box_stroke_fits(width, height, radius, stroke)
+            half = stroke / 2
+            edge = (half, half, width - half, height - half)
+            color, (outer, inner) = box_drawing(0, 0, width, height, radius, stroke)
+            assert color == box_outline(*edge, radius)
+            assert outer == box_outline(*edge, radius, half)
+            assert inner == box_outline(*edge, radius, -half)[::-1]
+
+
+@pytest.mark.parametrize("radius", CORNERS[1:])
+def test_the_edges_of_a_stroke_are_never_far_from_those_of_the_pen(radius: float) -> None:
+    """Moved far, the edge of a round corner has more points than the corner: with those of the
+    corner alone, the end of a flat ellipse under a wide stroke would be a point, some pixels
+    short of the round end that the pen draws.
+    """
+    for width, height in [(300, 40), (40, 300), (200, 200), (400, 90)]:
+        for stroke in (2, 15, 30, min(width, height) - 1):
+            half = stroke / 2
+            edge = (half, half, width - half, height - half)
+            rx, ry = min(radius, (width - stroke) / 2), min(radius, (height - stroke) / 2)
+            _color, ring = box_drawing(0, 0, width, height, radius, stroke)
+            for part, away in zip(ring, (half, -half), strict=False):
+                outline = [point for point, after in pairwise([*part, part[0]]) if point != after]
+                true = moved_edge(*edge, rx, ry, away)
+                assert max(distance(point, outline) for point in true) < 0.3
+
+
+def moved_edge(
+    left: float, top: float, right: float, bottom: float, rx: float, ry: float, away: float
+) -> list[Point]:
+    """Points of the edge of a box whose corners have these radii, each one moved ``away`` at
+    right angles to the edge: as many where the edge turns fast as where it turns slowly.
+    """
+    points = []
+    centres = [(right - rx, bottom - ry), (left + rx, bottom - ry), (left + rx, top + ry)]
+    for quarter, (x, y) in enumerate([*centres, (right - rx, top + ry)]):
+        for step in range(41):
+            way = (quarter + step / 40) * math.pi / 2  # where the edge faces
+            angle = math.atan2(ry * math.sin(way), rx * math.cos(way))
+            on_edge = x + rx * math.cos(angle), y + ry * math.sin(angle)
+            points.append((on_edge[0] + away * math.cos(way), on_edge[1] + away * math.sin(way)))
+    return points
 
 
 @pytest.mark.parametrize("shape", BOXES)

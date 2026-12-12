@@ -37,7 +37,14 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
 )
-from bdstyler.models.shapes import Point, box_drawing, box_outline, drawing, quarter_box
+from bdstyler.models.shapes import (
+    Point,
+    box_drawing,
+    box_outline,
+    box_stroke_fits,
+    drawing,
+    quarter_box,
+)
 from bdstyler.tasks import BackendUnavailableError
 
 from . import RasterError
@@ -222,10 +229,13 @@ class _Painter(Canvas):
         border: str = TRANSPARENT,
         thickness: int = 0,
     ) -> None:
-        """A rectangle, or an ellipse if ``radius`` is infinite, its border inside the area: unless
-        it is wider than a side of it, and comes out of it as from under the pen of Qt.
+        """A rectangle, or an ellipse if ``radius`` is infinite, and its border as the pen of Qt
+        draws it: inside the area, unless it is wider than a side of it.
+
+        A border that fits well, as nearly all do, is what its two edges leave between them,
+        each one the middle of the border moved by half of it; any other one takes more.
         """
-        if thickness and thickness > min(area.width, area.height):
+        if thickness and not box_stroke_fits(area.width, area.height, radius, thickness):
             inside, ring = box_drawing(*area, radius, thickness)
             self.fill([inside], RGBA.from_hex(color))
             if ring:

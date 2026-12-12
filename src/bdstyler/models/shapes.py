@@ -28,6 +28,7 @@ __all__ = [
     "Point",
     "box_drawing",
     "box_outline",
+    "box_stroke_fits",
     "corners",
     "drawing",
     "extent",
@@ -46,6 +47,9 @@ _Size = TypeVar("_Size", int, float)
 ROUNDED = (ShapeKind.RECTANGLE, ShapeKind.SPEECH_BUBBLE)
 #: The shapes drawn as a box: their stroke is that of a pen, as wide as asked.
 _BOXES = (ShapeKind.RECTANGLE, ShapeKind.ELLIPSE)
+#: The most that the moved edge of a round corner may cut off the true one, in pixels, before it
+#: is given more points: what the smooth edges of the two renderers differ by anyway.
+_MOST_CUT = 0.25
 #: The widest stroke of each polygonal shape, as a share of its smallest side: beyond, opposite
 #: edges of its thinnest part would cross.
 _STROKE_SHARE = {
@@ -160,7 +164,7 @@ def _round_box(
     at once at its tips, and its edge moved far away is a wide arc there: the edge then has points
     where its direction has turned by equal angles as well.
     """
-    steps = math.ceil(2.5 * math.sqrt(max(rx, ry))) or 1  # square corners: as Qt, 1 cuts a border's
+    steps = _steps(rx, ry)
     across_first = down_first = [step / steps for step in range(steps + 1)]  # shares of a quarter
     if far and rx and ry:
         turns = math.ceil(2.5 * math.sqrt(abs(outwards) + max(rx, ry)))
@@ -184,6 +188,11 @@ def _round_box(
     return points
 
 
+def _steps(rx: float, ry: float) -> int:
+    """How many chords make a quarter of an ellipse of these radii."""
+    return math.ceil(2.5 * math.sqrt(max(rx, ry))) or 1  # square corners: as Qt, 1 cuts a border's
+
+
 def _share_turned(way: float, first: float, second: float) -> float:
     """The share of a quarter of an ellipse after which its edge has turned by the angle ``way``,
     ``first`` being the radius along which the quarter starts and ``second`` the other one.
@@ -191,12 +200,48 @@ def _share_turned(way: float, first: float, second: float) -> float:
     return math.atan2(second * math.sin(way), first * math.cos(way)) / (math.pi / 2)
 
 
+def _cut(rx: float, ry: float, distance: float) -> float:
+    """How much the edge of a corner of these radii, moved ``distance`` away with no more points
+    than the corner has, cuts off the true one at most.
+
+    From a point to the next one the corner turns, and its moved edge goes straight where the
+    true one is an arc, ``distance`` away from the corner: it cuts off what that arc bulges by. A
+    corner turns most between the tip of its longer radius and the next point: nearly a quarter
+    turn at once, when it is flat.
+    """
+    turn = math.atan(max(rx, ry) / min(rx, ry) * math.tan(math.pi / 2 / _steps(rx, ry)))
+    return distance * (1 - math.cos(turn / 2))
+
+
+def box_stroke_fits(width: float, height: float, radius: float, stroke: float) -> bool:
+    """Whether the stroke of a ``width`` × ``height`` box is simply what lies between the edges
+    that its middle gives, moved by half of it outwards and inwards point by point: so is one
+    that fits well in its box, which can then be drawn by that arithmetic alone.
+
+    Under the pen of Qt, it is not so for (and :func:`box_drawing` tells what is drawn):
+
+    * a stroke as wide as a side of the box, or wider;
+    * square corners, when the inner edges of the stroke have gone through each other both ways
+      and far enough to leave a hole between them, where the pen leaves none: three times the
+      stroke is then more than the two sides together;
+    * round corners whose edge is moved far for the few points that it has: the moved edge
+      would cut more than a quarter of a pixel off the true one, at the tips of a flat ellipse
+      above all.
+    """
+    if stroke >= min(width, height):
+        return False
+    if radius <= 0:
+        return 3 * stroke <= width + height
+    rx, ry = min(radius, (width - stroke) / 2), min(radius, (height - stroke) / 2)
+    return _cut(rx, ry, stroke / 2) <= _MOST_CUT
+
+
 def box_drawing(
     left: float, top: float, right: float, bottom: float, radius: float, stroke: float
 ) -> tuple[list[Point], list[list[Point]]]:
     """What draws a box with round corners (an ellipse if ``radius`` is infinite) whose stroke is
     ``stroke`` wide, as the pen of Qt draws it: the area of its color, then the outlines of its
-    stroke (the outer one and, where the pen leaves an inside, the inner one reversed).
+    stroke (the outer one and, where the pen has an inner edge, that one reversed).
 
     The pen follows the middle of the stroke, half of it on each side: the color goes that far,
     and the stroke stays inside the box as long as it is no wider than a side. Wider, the middle
@@ -204,13 +249,17 @@ def box_drawing(
     lines make all the same, and the stroke comes out of the box by what it has too much. Qt then
     makes round corners as round as that rectangle allows, the way the pen is too wide.
 
-    A pen wider than what it goes round covers it, but for round corners when it is wider both
-    ways: the inner edge of the stroke then comes out on the far side, and leaves an inside again.
-    As wide as a side exactly, the pen goes along a line and back, and draws it with flat ends;
-    along no line at all, it draws nothing.
+    With square corners, a pen wider than half of what it goes round covers it. With round ones,
+    Qt moves the edge inwards all the same, and it comes out on the far side: one way, the pen
+    still covers everything, but both of its edges count in the pixels that they share; both
+    ways, the edge leaves an inside again. As wide as a side exactly, the pen goes along a line
+    and back: the line, with flat ends, is drawn twice over, and an end that stops half way
+    through a pixel fills it. Along no line at all, the pen draws nothing.
     """
     half = stroke / 2
     wider = stroke > right - left, stroke > bottom - top
+    # An edge moved far has more points than the one it comes from (see ``_round_box``).
+    far = not box_stroke_fits(right - left, bottom - top, radius, stroke)
     left, right = sorted((left + half, right - half))
     top, bottom = sorted((top + half, bottom - half))
     across, down = right - left, bottom - top
@@ -221,13 +270,14 @@ def box_drawing(
         return area, []
     if not (across and down):
         x, y = (0.0, half) if across else (half, 0.0)
-        return area, [box_outline(left - x, top - y, right + x, bottom + y, 0)]
-    outer = _round_box(left, top, right, bottom, rx, ry, half, far=any(wider))
+        line = box_outline(left - x, top - y, right + x, bottom + y, 0)
+        return area, [line, line]
+    outer = _round_box(left, top, right, bottom, rx, ry, half, far=far)
     # What the pen leaves inside it, each way: less than nothing once the two sides of the stroke
     # have gone through each other.
     inside = across - stroke, down - stroke
-    if min(inside) > 0 or (rx > 0 and ry > 0 and max(inside) < 0):
-        inner = _round_box(left, top, right, bottom, rx, ry, -half, far=any(wider))
+    if min(inside) > 0 or (rx > 0 and ry > 0 and min(inside) < 0):
+        inner = _round_box(left, top, right, bottom, rx, ry, -half, far=far)
         return area, [outer, inner[::-1]]
     return area, [outer]
 
@@ -324,7 +374,8 @@ class Figure(NamedTuple):
     #: The outline that holds the color: it goes to the middle of the stroke.
     area: tuple[Point, ...]
     #: The stroke: its outer outline, then its inner one reversed, so that filling both leaves a
-    #: ring; the outer one alone when the stroke of a box leaves no inside; empty without a stroke.
+    #: ring; for a box, what :func:`box_drawing` gives (the outer one alone, or twice the same
+    #: one); empty without a stroke.
     ring: tuple[tuple[Point, ...], ...]
     #: The silhouette: the edge of the shape, its stroke included.
     outer: tuple[Point, ...]
