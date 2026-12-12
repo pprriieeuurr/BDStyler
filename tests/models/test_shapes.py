@@ -1,4 +1,6 @@
-"""The outlines of the shapes: closed, clockwise, in their box, turned, and their stroke inside."""
+"""The outlines of the shapes: closed, clockwise, in their box, turned, and their stroke inside;
+then the stroke of a box, which is as wide as asked.
+"""
 
 from __future__ import annotations
 
@@ -8,8 +10,17 @@ from itertools import pairwise
 import pytest
 
 from bdstyler.models import ShapeElement, ShapeKind
+from bdstyler.models.base import STROKE_LIMIT
 from bdstyler.models.serialization import SerializationError, from_jsonable, to_jsonable
-from bdstyler.models.shapes import ROUNDED, Point, drawing, outline
+from bdstyler.models.shapes import (
+    ROUNDED,
+    Point,
+    box_drawing,
+    box_outline,
+    box_stroke_fits,
+    drawing,
+    outline,
+)
 
 SIZES = [(300, 260), (80, 400), (900, 90), (40, 40)]
 
@@ -127,3 +138,214 @@ def test_only_quarter_turns() -> None:
     data["rotation"] = 360
     with pytest.raises(SerializationError, match="rotation"):
         from_jsonable(ShapeElement, data)
+
+
+# --------------------------------------------------------------------------- #
+# The edge of a rectangle or an ellipse, and its stroke, as wide as asked
+# --------------------------------------------------------------------------- #
+#: Corners: square, round, as round as can be, and the ellipse.
+CORNERS = [0, 7, 1000, math.inf]
+
+
+def bounds(points: tuple[Point, ...] | list[Point]) -> tuple[float, float, float, float]:
+    """The left, the top, the right and the bottom of what holds ``points``."""
+    xs, ys = [x for x, _ in points], [y for _, y in points]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def convex(edge: tuple[Point, ...] | list[Point]) -> bool:
+    """Whether an outline always turns the same way: one that crossed itself would not."""
+    points = [point for point, next_ in pairwise([*edge, edge[0]]) if point != next_]
+    turns = set()
+    for index in range(len(points)):
+        (ax, ay), (bx, by), (cx, cy) = points[index - 2], points[index - 1], points[index]
+        cross = (bx - ax) * (cy - by) - (by - ay) * (cx - bx)
+        if abs(cross) > 1e-9:
+            turns.add(cross > 0)
+    return len(turns) == 1
+
+
+def test_the_edge_of_a_box_with_square_or_round_corners() -> None:
+    square = [(100, 80), (0, 80), (0, 0), (100, 0)]  # clockwise from the bottom right corner
+    assert box_outline(0, 0, 100, 80, 0) == [corner for corner in square for _ in range(2)]
+    # Moved outwards, a square corner is cut, as the pen of Qt cuts it.
+    cut = box_outline(0, 0, 100, 80, 0, 5)
+    expected = [(105, 80), (100, 85), (0, 85), (-5, 80), (-5, 0), (0, -5), (100, -5), (105, 0)]
+    for point, where in zip(cut, expected, strict=True):
+        assert point == pytest.approx(where)
+    for radius in (12, 1000, math.inf):
+        points = box_outline(0, 0, 100, 80, radius)
+        xs, ys = [x for x, _ in points], [y for _, y in points]
+        assert area(points) > 0
+        assert (min(xs), max(xs), min(ys), max(ys)) == pytest.approx((0, 100, 0, 80))
+    ellipse = box_outline(0, 0, 100, 80, math.inf)
+    assert all(((x - 50) / 50) ** 2 + ((y - 40) / 40) ** 2 == pytest.approx(1) for x, y in ellipse)
+
+
+def test_a_stroke_wider_than_a_box_comes_out_of_it() -> None:
+    """The pen follows the middle of the stroke: on a band 4 pixels high, the middles of a stroke
+    of 10 are 6 pixels apart the other way round, and the stroke covers 16 rows, 6 above the band
+    and 6 below.
+    """
+    color, ring = box_drawing(0, 0, 400, 4, 0, 10)
+    assert bounds(color) == (5, -1, 395, 5)
+    assert len(ring) == 1  # nothing is left inside the pen
+    assert bounds(ring[0]) == pytest.approx((0, -6, 400, 10))
+    # Wider than both sides: it comes out all round, by what it has too much.
+    color, ring = box_drawing(0, 0, 30, 20, 0, 100)
+    assert bounds(color) == (-20, -30, 50, 50)
+    assert bounds(ring[0]) == pytest.approx((-70, -80, 100, 100))
+
+
+@pytest.mark.parametrize("radius", CORNERS)
+def test_a_box_drawn_from_another_corner_is_the_same_one_moved(radius: float) -> None:
+    for stroke in (0, 6, 20, 21, 100):
+        color, ring = box_drawing(0, 0, 60, 20, radius, stroke)
+        there, ring_there = box_drawing(128, 64, 188, 84, radius, stroke)
+        assert len(ring_there) == len(ring)
+        for part, was in zip((there, *ring_there), (color, *ring), strict=True):
+            assert part == [pytest.approx((x + 128, y + 64)) for x, y in was]
+
+
+@pytest.mark.parametrize("radius", CORNERS)
+def test_no_stroke_is_too_wide_for_a_box(radius: float) -> None:
+    """From one pixel and up to the widest stroke of the model: outlines that never cross
+    themselves, as far out as the pen goes.
+    """
+    sizes = (1, 2, 3, 4, 7, 20, 60, 301)
+    strokes = (1, 2, 3, 4, 5, 8, 19, 20, 21, 59, 60, 61, 120, 301, 302, 999, STROKE_LIMIT)
+    for width in sizes:
+        for height in sizes:
+            for stroke in strokes:
+                color, ring = box_drawing(0, 0, width, height, radius, stroke)
+                half = stroke / 2
+                left, right = sorted((half, width - half))
+                top, bottom = sorted((half, height - half))
+                assert bounds(color) == pytest.approx((left, top, right, bottom))
+                points = [*color, *(point for part in ring for point in part)]
+                assert all(math.isfinite(x) and math.isfinite(y) for x, y in points)
+                if left == right and top == bottom:
+                    assert ring == []  # the pen goes nowhere
+                    continue
+                # Along a line, the pen has flat ends.
+                across = 0 if top == bottom and left != right else half
+                down = 0 if left == right and top != bottom else half
+                reached = (left - across, top - down, right + across, bottom + down)
+                assert bounds(ring[0]) == pytest.approx(reached)
+                assert convex(ring[0]) and area(ring[0]) > 0
+                if left != right and top != bottom:
+                    assert convex(color) and area(color) > 0
+
+
+def test_a_stroke_as_wide_as_a_side_is_a_line_with_flat_ends() -> None:
+    """The pen goes along the line and back: the outline of the line comes twice, the same way
+    round, and what it covers adds up as under Qt.
+    """
+    for radius in CORNERS:
+        color, ring = box_drawing(0, 0, 60, 24, radius, 24)
+        assert area(color) == pytest.approx(0)  # no room for the color
+        there, back = ring
+        assert there == back and bounds(there) == (12, 0, 48, 24)
+        assert area(there) == pytest.approx(36 * 24)  # a rectangle
+        # As wide as both: no line to go along, and nothing drawn.
+        assert box_drawing(0, 0, 24, 24, radius, 24)[1] == []
+        # As wide as the longer side: the line goes the other way, out of the box.
+        _color, ring = box_drawing(0, 0, 60, 24, radius, 60)
+        there, back = ring
+        assert there == back and bounds(there) == (0, -6, 60, 30)
+
+
+def test_the_inner_edge_of_a_stroke_is_kept_as_under_the_pen_of_qt() -> None:
+    """With square corners, a pen wider than half a side meets itself, and covers what it goes
+    round. With round ones its inner edge comes out on the far side, and its outline is kept:
+    turned over one way, it goes round the way the outer one does, and Qt counts what it holds
+    once more; turned over both ways, it leaves an inside again. Edges that just meet leave
+    nothing.
+    """
+    for radius in CORNERS:
+        beyond = 1 if radius == 0 else 2
+        assert len(box_drawing(0, 0, 200, 40, radius, 19)[1]) == 2  # a ring
+        assert len(box_drawing(0, 0, 200, 40, radius, 20)[1]) == 1  # half the height: they meet
+        assert len(box_drawing(0, 0, 200, 40, radius, 25)[1]) == beyond  # wider than half of it
+        assert len(box_drawing(0, 0, 200, 40, radius, 50)[1]) == beyond  # wider than the height
+        assert len(box_drawing(0, 0, 200, 40, radius, 150)[1]) == beyond  # than half of both sides
+        assert len(box_drawing(0, 0, 200, 40, radius, 300)[1]) == beyond  # than both sides
+    outer, inner = box_drawing(0, 0, 200, 40, math.inf, 25)[1]
+    assert area(outer) > area(inner) > 0
+    outer, inner = box_drawing(0, 0, 200, 40, math.inf, 300)[1]
+    assert area(outer) > 0 > area(inner)
+
+
+def test_a_stroke_that_fits_is_told_from_one_that_takes_a_pen() -> None:
+    assert box_stroke_fits(300, 100, 0, 0) and box_stroke_fits(300, 100, 12, 0)
+    for radius in CORNERS:
+        assert box_stroke_fits(300, 100, radius, 20)
+        # As wide as a side, or wider.
+        assert box_stroke_fits(300, 100, radius, 99) == (radius == 0)
+        assert not box_stroke_fits(300, 100, radius, 100)
+        assert not box_stroke_fits(100, 300, radius, 101)
+        assert not box_stroke_fits(1, 1, radius, 1)
+    # Square corners: wider than half of both sides is not enough to leave a hole.
+    assert box_stroke_fits(40, 40, 0, 21) and box_stroke_fits(40, 40, 0, 26)
+    assert not box_stroke_fits(40, 40, 0, 27)
+    assert box_stroke_fits(90, 60, 0, 50) and not box_stroke_fits(90, 60, 0, 51)
+    assert box_stroke_fits(300, 40, 0, 39)  # one way only: the pen covers it, and so do the edges
+    # Round corners: the flatter and the further moved, the sooner.
+    assert box_stroke_fits(300, 40, math.inf, 14) and not box_stroke_fits(300, 40, math.inf, 15)
+    assert box_stroke_fits(40, 300, math.inf, 14) and not box_stroke_fits(40, 300, math.inf, 15)
+    assert box_stroke_fits(300, 100, math.inf, 51) and not box_stroke_fits(300, 100, math.inf, 52)
+    assert box_stroke_fits(400, 90, 1000, 39) and not box_stroke_fits(400, 90, 1000, 40)
+    assert box_stroke_fits(400, 90, 12, 72) and not box_stroke_fits(400, 90, 12, 73)
+    assert box_stroke_fits(200, 200, 2, 26) and not box_stroke_fits(200, 200, 2, 27)
+    assert box_stroke_fits(200, 200, 100, 150)  # a circle: as many points as it takes
+
+
+@pytest.mark.parametrize("radius", CORNERS[1:])
+def test_a_stroke_that_fits_has_the_points_of_its_middle(radius: float) -> None:
+    """Its edges are its middle moved point by point: what a renderer draws by itself, when it
+    does not ask for these outlines.
+    """
+    for width, height in SIZES:
+        for stroke in (1, 4, 9, 14, 19):
+            assert box_stroke_fits(width, height, radius, stroke)
+            half = stroke / 2
+            edge = (half, half, width - half, height - half)
+            color, (outer, inner) = box_drawing(0, 0, width, height, radius, stroke)
+            assert color == box_outline(*edge, radius)
+            assert outer == box_outline(*edge, radius, half)
+            assert inner == box_outline(*edge, radius, -half)[::-1]
+
+
+@pytest.mark.parametrize("radius", CORNERS[1:])
+def test_the_edges_of_a_stroke_are_never_far_from_those_of_the_pen(radius: float) -> None:
+    """Moved far, the edge of a round corner has more points than the corner: with those of the
+    corner alone, the end of a flat ellipse under a wide stroke would be a point, some pixels
+    short of the round end that the pen draws.
+    """
+    for width, height in [(300, 40), (40, 300), (200, 200), (400, 90)]:
+        for stroke in (2, 15, 30, min(width, height) - 1):
+            half = stroke / 2
+            edge = (half, half, width - half, height - half)
+            rx, ry = min(radius, (width - stroke) / 2), min(radius, (height - stroke) / 2)
+            _color, ring = box_drawing(0, 0, width, height, radius, stroke)
+            for part, away in zip(ring, (half, -half), strict=False):
+                outline = [point for point, after in pairwise([*part, part[0]]) if point != after]
+                true = moved_edge(*edge, rx, ry, away)
+                assert max(distance(point, outline) for point in true) < 0.3
+
+
+def moved_edge(
+    left: float, top: float, right: float, bottom: float, rx: float, ry: float, away: float
+) -> list[Point]:
+    """Points of the edge of a box whose corners have these radii, each one moved ``away`` at
+    right angles to the edge: as many where the edge turns fast as where it turns slowly.
+    """
+    points = []
+    centres = [(right - rx, bottom - ry), (left + rx, bottom - ry), (left + rx, top + ry)]
+    for quarter, (x, y) in enumerate([*centres, (right - rx, top + ry)]):
+        for step in range(41):
+            way = (quarter + step / 40) * math.pi / 2  # where the edge faces
+            angle = math.atan2(ry * math.sin(way), rx * math.cos(way))
+            on_edge = x + rx * math.cos(angle), y + ry * math.sin(angle)
+            points.append((on_edge[0] + away * math.cos(way), on_edge[1] + away * math.sin(way)))
+    return points
