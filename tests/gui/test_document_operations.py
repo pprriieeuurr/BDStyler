@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from functools import partial
 from itertools import pairwise
 from pathlib import Path
 
@@ -25,6 +26,7 @@ from bdstyler.models import (
     ShapeKind,
     TextElement,
     Title,
+    validate_project,
 )
 
 
@@ -681,6 +683,49 @@ class TestTurnedShapes:
         )
         (new,) = ops.paste_elements(doc, chapters.id, [in_the_same_box])
         assert doc.require_element(chapters.id, new).rect == Rect(900, 500, 300, 100)
+
+    #: Bands wider than the menu is high, down to the one that is as wide as the menu: each one
+    #: lies inside the frame and, turned a quarter turn, fills a box taller than the menu.
+    BANDS = (Rect(210, 490, 1500, 100), Rect(210, 480, 1700, 120), Rect(0, 0, 1920, 220))
+
+    #: What the editor does to a band, by name: the arrow keys, the alignments on the menu and
+    #: "Duplicate".
+    MOVES: dict[str, Callable[[ProjectDocument, str], object]] = {
+        "right": lambda doc, menu_id: ops.nudge_elements(doc, menu_id, ["band"], 1, 0),
+        "left": lambda doc, menu_id: ops.nudge_elements(doc, menu_id, ["band"], -1, 0),
+        "down": lambda doc, menu_id: ops.nudge_elements(doc, menu_id, ["band"], 0, 1),
+        "up": lambda doc, menu_id: ops.nudge_elements(doc, menu_id, ["band"], 0, -1),
+        **{
+            f"align-{mode}": partial(ops.align_elements, element_ids=["band"], mode=mode)
+            for mode in MODES
+        },
+        "duplicate": lambda doc, menu_id: ops.duplicate_elements(doc, menu_id, ["band"]),
+    }
+
+    @pytest.mark.parametrize("move", list(MOVES))
+    @pytest.mark.parametrize("rotation", QUARTER_TURNS)
+    @pytest.mark.parametrize("box", BANDS, ids=["1500x100", "1700x120", "1920x220"])
+    def test_moving_a_standing_band_taller_than_the_menu_never_puts_it_out_of_the_frame(
+        self, doc: ProjectDocument, box: Rect, rotation: int, move: str
+    ) -> None:
+        """No place holds what such a band fills: a move puts the top of it at the top of the
+        menu, and its own box may then lie across an edge. The check of the project accepts it
+        where the editor puts it, and its copy as well.
+        """
+        menu = doc.require_menu(main_menu_id(doc))
+        band = ShapeElement(id="band", rect=box, rotation=rotation)
+        menu.elements.append(band)
+        assert menu.bounds.contains(box) and band.extent.height > menu.bounds.height
+
+        def out_of_the_frame() -> list[str | None]:
+            issues = validate_project(doc.project)
+            return [issue.element_id for issue in issues if issue.code == "element.outside"]
+
+        assert out_of_the_frame() == []
+        self.MOVES[move](doc, menu.id)
+        assert out_of_the_frame() == []
+        doc.undo_stack.undo()
+        assert band.rect == box and out_of_the_frame() == []
 
 
 class TestNavigationOps:

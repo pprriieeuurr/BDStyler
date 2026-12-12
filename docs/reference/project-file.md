@@ -215,9 +215,13 @@ rounds down: the box stays on whole pixels, and its centre moves by half a pixel
 by an odd number). **That box is the one by which the shape is placed**: the editor keeps it inside the
 menu, snaps it, aligns it and shows its frame. At any other angle, and for every other element, the box
 that places an element is its `rect`. A shadow, the outline of a text and the points of a shape turned by
-another angle never count: they are cut at the edge of the menu. The
-[check of the frame](checks.md#menus) passes a shape turned by a quarter when that box is inside the menu,
-and also when its `rect` is.
+another angle never count: they are cut at the edge of the menu.
+
+The [check of the frame](checks.md#menus) does not read the `rotation` of a shape: it passes a shape whose
+`rect` is inside the menu, and also one whose box above (the one that its `rect` becomes at a quarter
+turn) is, at any angle. That box may be taller or wider than the menu: it then counts as inside when it
+starts at the top of the menu, or at its left edge, where the editor keeps it. What a shape draws beyond
+the menu is cut.
 
 Up to schema 4, a shape turned by `90` or `270` was made in the turned box and laid in its `rect`, and a
 rectangle or an ellipse ignored its `rotation`. When such a file opens, each shape turned by a quarter

@@ -754,13 +754,23 @@ class PropertiesPanel(QScrollArea):
         form.addRow(label, host)
         return edit
 
-    def _refresh_rect_spin(self, spin: QSpinBox, attr: str) -> None:
-        _quiet(spin, spin.setValue, getattr(self._read("extent"), attr))
+    def _refresh_rect_spin(self, spin: QSpinBox, attr: str, low: int, high: int) -> None:
+        """Makes a field of the place show what the element holds, from ``low`` to ``high`` or
+        as far beyond as that value is: the range follows the value, and comes back with it.
+        """
+        value: int = getattr(self._read("extent"), attr)
+        admitted = (min(low, value), max(high, value))
+        if (spin.minimum(), spin.maximum()) != admitted:
+            _quiet(spin, spin.setRange, *admitted)
+        _quiet(spin, spin.setValue, value)
 
     def _add_rect_spins(self, form: QFormLayout, menu: Menu) -> Callable[[], None]:
         """Adds the place and the size of the element: those of the box by which it is placed in
         its menu (its ``extent``), which the editor frames. Only a shape turned a quarter turn
         has another ``rect`` than that box.
+
+        A field offers what the frame of the menu holds, and always admits the value it shows:
+        the box that places a turned shape may start before the menu, or be taller than it.
 
         Returns what makes the four fields read the element again.
         """
@@ -779,9 +789,10 @@ class PropertiesPanel(QScrollArea):
             spin = QSpinBox()
             spin.setRange(low, high)
             spin.setSuffix(tr(" px"))
-            spin.setValue(getattr(self._read("extent"), attr))
+            read = partial(self._refresh_rect_spin, spin, attr, low, high)
+            read()
             spin.valueChanged.connect(lambda value, a=attr: self._set_rect(a, value))
-            refreshers.append(partial(self._refresh_rect_spin, spin, attr))
+            refreshers.append(read)
             row, column = divmod(index, 2)
             grid.addWidget(QLabel(label), row, column * 2)
             grid.addWidget(spin, row, column * 2 + 1)

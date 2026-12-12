@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from bdstyler.core.settings import SettingsStore
+from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.modern.format_pane import PROPERTIES
@@ -40,6 +41,7 @@ from bdstyler.models import (
     ShapeElement,
     ShapeKind,
     TextElement,
+    validate_project,
 )
 from bdstyler.models.base import BLUR_LIMIT, OUTLINE_LIMIT, SHADOW_OFFSET_LIMIT
 
@@ -523,3 +525,142 @@ def test_at_any_other_angle_the_fields_of_the_place_are_those_of_the_rectangle(
     assert placed(panel) == shape.rect == Rect(900, 560, 300, 120)
     place(panel)["width"].setValue(280)
     assert shape.rect == shape.extent == Rect(900, 560, 280, 120)
+
+
+# --------------------------------------------------------------------------- #
+# A box that goes beyond the menu
+# --------------------------------------------------------------------------- #
+#: What the fields of the place offer for an element that lies inside its menu, of 1920 × 1080.
+ORDINARY = {"x": (0, 1920), "y": (0, 1080), "width": (1, 1920), "height": (1, 1080)}
+
+
+def ranges(panel: PropertiesPanel) -> dict[str, tuple[int, int]]:
+    """What each field of the place admits: its least and its greatest value."""
+    return {name: (spin.minimum(), spin.maximum()) for name, spin in place(panel).items()}
+
+
+def held(window: MainWindow, element_id: str, rect: Rect, rotation: int = 0) -> ShapeElement:
+    """Gives a shape of the main menu its box and its angle as a project file holds them, before
+    any form shows it."""
+    scene = window.current_scene()
+    assert scene is not None
+    shape = scene.menu().get_element(element_id)
+    assert isinstance(shape, ShapeElement)
+    shape.rect, shape.rotation = rect, rotation
+    return shape
+
+
+def out_of_the_frame(window: MainWindow) -> list[str | None]:
+    """The elements that the check of the project finds outside the frame of their menu."""
+    issues = validate_project(window.document.project)
+    return [issue.element_id for issue in issues if issue.code == "element.outside"]
+
+
+@pytest.mark.parametrize("element_id", ["text", "image", "shape", "plain-text", "plain-shape"])
+def test_the_fields_of_the_place_offer_what_the_menu_holds(
+    window: MainWindow, element_id: str
+) -> None:
+    select(window, element_id)
+    assert ranges(window._props) == ORDINARY
+    assert {spin.suffix() for spin in place(window._props).values()} == {" px"}
+
+
+def test_the_place_fields_show_a_box_that_starts_beyond_the_frame(window: MainWindow) -> None:
+    """An arrow that stands against the left edge of the menu, as an earlier version made it. One
+    step of the Rotation field away from the quarter turn, what places it is its own box, which
+    lies 370 pixels before the menu: X shows that, and steps from there.
+    """
+    lying = Rect(-370, 470, 800, 60)
+    shape = held(window, "plain-shape", lying, 90)
+    select(window, "plain-shape")
+    panel, stack = window._props, window.document.undo_stack
+    assert placed(panel) == shape.extent == Rect(0, 100, 60, 800)
+    assert ranges(panel) == ORDINARY
+
+    spin_box(panel, "Rotation").stepUp()  # the panel's own change: the fields still follow
+    assert shape.rotation == 91 and shape.rect == lying
+    assert placed(panel) == lying
+    assert ranges(panel) == {**ORDINARY, "x": (-370, 1920)}
+    assert stack.count() == 1  # reading the shape again changed nothing of it
+
+    select(window, "plain-text")  # another element: nothing is kept of the last one
+    assert ranges(panel) == ORDINARY
+    select(window, "plain-shape")  # its form made again, on what the project holds
+    assert placed(panel) == lying
+    assert ranges(panel) == {**ORDINARY, "x": (-370, 1920)}
+
+    place(panel)["x"].stepUp()
+    assert shape.rect == Rect(-369, 470, 800, 60)
+    stack.undo()
+    assert placed(panel) == shape.rect == lying
+    stack.undo()  # a quarter turn again: the box it fills is inside the menu
+    assert placed(panel) == shape.extent == Rect(0, 100, 60, 800)
+    assert ranges(panel) == ORDINARY
+
+
+def test_the_place_fields_show_a_box_that_starts_above_the_menu(window: MainWindow) -> None:
+    """An arrow that lies near the top of the menu, turned a quarter turn in the editor: the box
+    it fills starts 90 pixels above the menu. Y shows that, and one step is one pixel.
+    """
+    shape = held(window, "plain-shape", Rect(100, 10, 300, 100))
+    select(window, "plain-shape")
+    panel = window._props
+    give(field(panel, "Rotation"), 90)
+    assert placed(panel) == shape.extent == Rect(200, -90, 100, 300)
+    assert ranges(panel) == {**ORDINARY, "y": (-90, 1080)}
+    place(panel)["y"].stepUp()
+    assert shape.extent == Rect(200, -89, 100, 300)
+    assert shape.rect == Rect(100, 11, 300, 100)
+    give(field(panel, "Rotation"), 45)  # the box no longer turns: the fields show it, inside
+    assert placed(panel) == shape.rect == Rect(100, 11, 300, 100)
+    assert ranges(panel) == ORDINARY
+
+
+def test_the_place_fields_show_a_box_taller_than_the_menu(window: MainWindow) -> None:
+    """A band as wide as the menu, turned a quarter turn: the box it fills is 1920 pixels high.
+    Height shows that, and a step down makes the band one pixel shorter, still in the frame.
+    """
+    shape = held(window, "plain-shape", Rect(0, 0, 1920, 220))
+    select(window, "plain-shape")
+    panel, stack = window._props, window.document.undo_stack
+    give(field(panel, "Rotation"), 90)
+    assert placed(panel) == shape.extent == Rect(850, -850, 220, 1920)
+    assert ranges(panel) == {**ORDINARY, "y": (-850, 1080), "height": (1, 1920)}
+    assert out_of_the_frame(window) == []
+
+    place(panel)["height"].stepDown()
+    assert shape.extent == Rect(850, -850, 220, 1919)
+    assert shape.rect == Rect(1, 0, 1919, 220)
+    assert out_of_the_frame(window) == []
+    stack.undo()
+    assert placed(panel) == Rect(850, -850, 220, 1920)
+    stack.undo()  # the band lies again
+    assert placed(panel) == shape.rect == Rect(0, 0, 1920, 220)
+    assert ranges(panel) == ORDINARY
+
+
+def test_a_box_brought_back_into_the_menu_from_elsewhere_is_read_and_nothing_else(
+    window: MainWindow,
+) -> None:
+    """The range of a field comes back with its value, and the field says nothing of it: a value
+    that the narrower range no longer holds is not written to the project in passing.
+    """
+    lying = Rect(-370, 470, 800, 60)
+    shape = held(window, "plain-shape", lying, 91)
+    select(window, "plain-shape")
+    panel, document = window._props, window.document
+    stack = document.undo_stack
+    assert placed(panel) == lying and ranges(panel)["x"] == (-370, 1920)
+
+    inside = Rect(100, 470, 800, 60)
+    menu_id = document.project.menus[0].id
+    stack.push(  # as a drag on the canvas does: not a change of the panel
+        SetFieldCommand.for_element(document, menu_id, "plain-shape", "rect", inside, "Déplacer")
+    )
+    assert shape.rect == inside and placed(panel) == inside
+    assert ranges(panel) == ORDINARY
+    assert stack.count() == 1 and stack.undoText() == "Déplacer"
+    stack.undo()
+    assert shape.rect == lying and placed(panel) == lying
+    assert ranges(panel) == {**ORDINARY, "x": (-370, 1920)}
+    assert stack.count() == 1 and stack.index() == 0

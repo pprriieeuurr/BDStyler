@@ -119,18 +119,19 @@ class _ResizeHandle(QGraphicsRectItem):
             return
         delta = event.scenePos() - self._press_pos
         rotation = self._owner.turn
+        # The frame of the menu stops an edge that moves. A box may start beyond it (a shape that
+        # was turned next to an edge): an edge that stood there stays where it was.
+        bounds = scene.sceneRect().united(self._start_rect)
         if rotation % 90:
-            turned = resized_turned(
-                self._start_rect, self._anchor, delta, rotation, bounds=scene.sceneRect()
-            )
-            if turned is not None:  # else the box would leave the menu: it stays as it was
+            turned = resized_turned(self._start_rect, self._anchor, delta, rotation, bounds=bounds)
+            if turned is not None:  # else the box would leave these bounds: it stays as it was
                 self._owner.apply_scene_rect(turned)
         else:
             rect = resized_rect(
                 self._start_rect,
                 self._anchor,
                 delta,
-                bounds=scene.sceneRect(),
+                bounds=bounds,
                 grid=snapper.grid,
                 lines=snapper.lines,
                 tolerance=snapper.tolerance,

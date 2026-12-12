@@ -49,6 +49,7 @@ from bdstyler.models import (
     ShapeKind,
     TextElement,
     shapes,
+    validate_project,
 )
 
 from .conftest import Mouse
@@ -111,6 +112,12 @@ def item_of(scene: MenuScene, element_id: str) -> ElementItem:
     item = scene.item_for(element_id)
     assert item is not None, element_id
     return item
+
+
+def out_of_the_frame(doc: ProjectDocument) -> list[str | None]:
+    """The elements that the check of the project finds outside the frame of their menu."""
+    issues = validate_project(doc.project)
+    return [issue.element_id for issue in issues if issue.code == "element.outside"]
 
 
 def drawn(item: ElementItem, element: MenuElement | None = None) -> QRectF:
@@ -548,6 +555,26 @@ class TestMoving:
         assert scene.constrain_position(item, QPointF(5000, 5000)) == QPointF(1720, 880)
         assert scene.constrain_position(item, QPointF(663, 404)) == QPointF(663, 400)
 
+    def test_a_standing_band_taller_than_the_menu_is_dragged_without_leaving_the_frame(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        """A band of 1500 × 100 turned a quarter turn fills a box taller than the menu: a drag
+        puts the top of it at the top of the menu, its own box across the left edge. The check of
+        the project says nothing of it, there and when it is dragged back.
+        """
+        put(doc, BLOCK, rect=Rect(210, 490, 1500, 100), rotation=90)
+        band = shape_of(doc, BLOCK)
+        assert band.extent == Rect(910, -210, 100, 1500)
+        assert out_of_the_frame(doc) == []
+        scene.set_snap(False)
+        mouse.drag(BLOCK, -300, 0)  # 600 pixels of the menu to the left
+        assert band.extent == Rect(310, 0, 100, 1500)
+        assert band.rect == Rect(-390, 700, 1500, 100)
+        assert out_of_the_frame(doc) == []
+        mouse.drag(BLOCK, 100, 0)
+        assert band.rect == Rect(-190, 700, 1500, 100)
+        assert out_of_the_frame(doc) == []
+
 
 # --------------------------------------------------------------------------- #
 # Resizing a shape turned a quarter turn
@@ -642,6 +669,55 @@ class TestResizingAQuarterTurn:
         mouse.release()
         assert shape_of(doc, ARROW).rect == Rect(500, 400, 340, 100)
 
+    def test_a_handle_leaves_where_they_are_the_edges_beyond_the_frame_that_it_does_not_carry(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        """Turned near the top of the menu, the arrow fills a box that starts 90 pixels above
+        it: no handle brings that edge back but the one that carries it."""
+        put(doc, ARROW, rect=Rect(100, 10, 300, 100), rotation=90)
+        arrow = shape_of(doc, ARROW)
+        assert arrow.extent == Rect(200, -90, 100, 300)
+        scene.set_snap(False)
+        grab(scene, mouse, ARROW, HandleAnchor.E)
+        mouse.move(20, 0)  # 40 pixels of the menu
+        mouse.release()
+        assert arrow.extent == Rect(200, -90, 140, 300)
+        grab(scene, mouse, ARROW, HandleAnchor.SW)
+        mouse.move(-10, 5)
+        mouse.release()
+        assert arrow.extent == Rect(180, -90, 160, 310)
+
+        steps = doc.undo_stack.count()
+        grab(scene, mouse, ARROW, HandleAnchor.N)
+        mouse.move(0, -30)  # upwards: the top goes no further out
+        mouse.release()
+        assert arrow.extent == Rect(180, -90, 160, 310)
+        assert doc.undo_stack.count() == steps
+        grab(scene, mouse, ARROW, HandleAnchor.N)
+        mouse.move(0, 60)  # and its own handle still brings it into the menu
+        mouse.release()
+        assert arrow.extent == Rect(180, 30, 160, 190)
+
+    def test_a_handle_pulled_past_an_edge_of_the_menu_stops_there(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        """Whether the box starts inside the menu or beyond another edge of it."""
+        scene.set_snap(False)
+        for box, stopped in (
+            (Rect(1500, 400, 300, 100), Rect(1600, 300, 320, 300)),
+            (Rect(1500, 10, 300, 100), Rect(1600, -90, 320, 300)),
+        ):
+            put(doc, ARROW, rect=box, rotation=90)
+            grab(scene, mouse, ARROW, HandleAnchor.E)
+            mouse.move(150, 0)  # 300 pixels of the menu: the right edge of the menu is 220 away
+            mouse.release()
+            assert shape_of(doc, ARROW).extent == stopped
+        put(doc, BLOCK, rect=Rect(1500, 900, 300, 100))  # a shape that is not turned
+        grab(scene, mouse, BLOCK, HandleAnchor.SE)
+        mouse.move(60, 60)  # 120 pixels of the menu: its corner is 120 and 80 from the edges
+        mouse.release()
+        assert shape_of(doc, BLOCK).rect == Rect(1500, 900, 420, 180)
+
 
 # --------------------------------------------------------------------------- #
 # Resizing a shape turned by another angle
@@ -716,6 +792,32 @@ class TestResizingATurnedShape:
         mouse.release()
         assert shape_of(doc, BLOCK).rect == Rect(1600, 600, 300, 100)
         assert doc.undo_stack.count() == steps
+
+    def test_a_handle_resizes_a_turned_shape_whose_box_starts_beyond_the_frame(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        """An arrow that stood against the left edge, one degree off the quarter turn: its box
+        lies 370 pixels beyond that edge, and its bottom side is the one on the left. A step
+        is refused only when it takes the box further out than it was.
+        """
+        box = Rect(-370, 470, 800, 60)
+        put(doc, ARROW, rect=box, rotation=91)
+        arrow = shape_of(doc, ARROW)
+        steps = doc.undo_stack.count()
+        grab(scene, mouse, ARROW, HandleAnchor.S)
+        mouse.move(-20, 0)  # away from the arrow: thicker, its box would start further left
+        mouse.release()
+        assert arrow.rect == box and doc.undo_stack.count() == steps
+        grab(scene, mouse, ARROW, HandleAnchor.S)
+        mouse.move(20, 0)  # 40 pixels of the menu into the arrow: it gets thinner
+        mouse.release()
+        assert arrow.rect == Rect(-350, 490, 800, 20)
+        assert doc.undo_stack.count() == steps + 1
+        assert doc.undo_stack.undoText() == "Redimensionner"
+        grab(scene, mouse, ARROW, HandleAnchor.E)
+        mouse.move(0, -20)  # its tip, at the bottom, pulled 40 pixels of the menu up
+        mouse.release()
+        assert arrow.rect == Rect(-330, 470, 760, 20)
 
     def test_the_smallest_size_stops_the_handle(
         self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
