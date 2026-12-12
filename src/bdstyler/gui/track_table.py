@@ -25,12 +25,13 @@ from PySide6.QtWidgets import (
     QLayout,
     QTableWidget,
     QTableWidgetItem,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
 from bdstyler.i18n import tr
+
+from .design.widgets import icon_button
 
 __all__ = ["CHECK", "DISC", "LANGUAGE", "TRACK", "TrackRow", "TrackTable"]
 
@@ -63,6 +64,7 @@ class TrackTable(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.table = QTableWidget(0, 4)
+        self.table.setObjectName("trackTable")
         self.table.setHorizontalHeaderLabels(
             [tr("Gravée"), tr("Piste"), tr("Langue"), tr("Sur le disque")]
         )
@@ -77,15 +79,16 @@ class TrackTable(QWidget):
         self.table.itemChanged.connect(self._on_item_changed)
         self.table.itemSelectionChanged.connect(self._on_selection_changed)
         self.table.viewport().installEventFilter(self)  # the width that the columns share
-        self.up_button = QToolButton()
-        self.up_button.setText("↑")
-        self.up_button.setToolTip(
-            tr("Monter la piste (elle prend un numéro plus petit sur le disque)")
+        self.up_button = icon_button(
+            "chevron_up",
+            tr("Monter la piste (elle prend un numéro plus petit sur le disque)"),
+            size=14,
+            variant="box",
         )
         self.up_button.clicked.connect(self._move_up)
-        self.down_button = QToolButton()
-        self.down_button.setText("↓")
-        self.down_button.setToolTip(tr("Descendre la piste"))
+        self.down_button = icon_button(
+            "chevron_down", tr("Descendre la piste"), size=14, variant="box"
+        )
         self.down_button.clicked.connect(self._move_down)
         self._buttons = QHBoxLayout()
         self._buttons.addWidget(self.up_button)
@@ -125,6 +128,7 @@ class TrackTable(QWidget):
                 for column, item in enumerate(self._items(row)):
                     self.table.setItem(number, column, item)
             self._fit_columns()
+            self._fit_height()
             if select is not None and rows:
                 self.table.selectRow(min(select, len(rows) - 1))
         finally:
@@ -156,6 +160,13 @@ class TrackTable(QWidget):
         if header.sectionSize(DISC) > room:
             header.setMaximumSectionSize(max(room, header.minimumSectionSize()))
             self.table.resizeColumnToContents(DISC)
+
+    def _fit_height(self) -> None:
+        """No taller than its rows: a short list keeps its minimum, without blank room."""
+        rows = sum(self.table.rowHeight(row) for row in range(self.table.rowCount()))
+        height = self.table.horizontalHeader().sizeHint().height() + rows
+        height += 2 * self.table.frameWidth()
+        self.table.setMaximumHeight(max(self.table.minimumHeight(), height))
 
     @staticmethod
     def _items(row: TrackRow) -> tuple[QTableWidgetItem, ...]:

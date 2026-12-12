@@ -15,6 +15,7 @@ from types import SimpleNamespace
 
 import pytest
 import shiboken6
+from PySide6.QtCore import QPoint
 from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from bdstyler.burn import BurnOptions, BurnReport, Disc, DiscState
@@ -406,8 +407,10 @@ class TestTheBurn:
             needs = [(box, box.layout().totalMinimumHeightForWidth(box.width()))]
             if result.isVisible():
                 needs.append((result, result.heightForWidth(result.width())))
+            row = buttons.mapTo(dialog, QPoint(0, 0)).y()  # the row is in the footer
             return all(
-                widget.height() >= least and widget.geometry().bottom() < buttons.geometry().top()
+                widget.height() >= least
+                and widget.mapTo(dialog, QPoint(0, 0)).y() + widget.height() <= row
                 for widget, least in needs
             )
 

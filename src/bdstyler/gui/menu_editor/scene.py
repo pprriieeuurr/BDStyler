@@ -69,6 +69,12 @@ _NUDGE_KEYS = {
     Qt.Key.Key_Left: (-1, 0),
     Qt.Key.Key_Right: (1, 0),
 }
+#: The editor's own lines: the edge of the menu, in sight on a dark one; the safe areas, gray as
+#: in the concept drawing; the grid, white, or black on a light background.
+_OUTLINE = QColor(255, 255, 255, 36)
+_SAFE_AREA = QColor(156, 163, 175, 150)
+_GRID_ON_DARK = QColor(255, 255, 255, 30)
+_GRID_ON_LIGHT = QColor(0, 0, 0, 30)
 
 
 class MenuScene(QGraphicsScene):
@@ -660,14 +666,19 @@ class MenuScene(QGraphicsScene):
             name = background.video_path.name if background.video_path else tr("aucune vidéo")
             paint_missing(painter, canvas, tr("Vidéo de fond en boucle\n{name}").format(name=name))
         painter.restore()
-        if self.show_grid:
-            self._paint_grid(painter, canvas)
+        if self.show_grid and not self.simulation:
+            self._paint_grid(painter, canvas, menu)
 
-    def _paint_grid(self, painter: QPainter, canvas: QRectF) -> None:
+    def _paint_grid(self, painter: QPainter, canvas: QRectF, menu: Menu) -> None:
         step = self.grid_size
         if step <= 0 or step * painter.worldTransform().m11() < 6:  # too dense: unreadable
             return
-        pen = QPen(QColor(255, 255, 255, 30))
+        background = menu.background
+        light = (
+            background.kind is BackgroundKind.COLOR
+            and to_qcolor(background.color).lightnessF() > 0.6
+        )
+        pen = QPen(_GRID_ON_LIGHT if light else _GRID_ON_DARK)
         pen.setCosmetic(True)
         painter.setPen(pen)
         lines: list[QLineF] = []
@@ -682,8 +693,12 @@ class MenuScene(QGraphicsScene):
         painter.drawLines(lines)
 
     def drawForeground(self, painter: QPainter, rect: QRectF | QRect) -> None:
+        if self.simulation:  # the screen of a player: none of the editor's lines
+            if self._playback is not None:
+                self._paint_playback(painter, self._playback)
+            return
         painter.save()
-        pen = QPen(QColor(255, 255, 255, 90), 1.0)
+        pen = QPen(_OUTLINE, 1.0)
         pen.setCosmetic(True)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -691,14 +706,12 @@ class MenuScene(QGraphicsScene):
         if self.show_safe_area:
             self._paint_safe_areas(painter)
         menu = self.menu()
-        if self.show_guides and not self.simulation and menu is not None:
+        if self.show_guides and menu is not None:
             paint_guides(painter, menu.guides, self.sceneRect(), self._guide_preview, QRectF(rect))
-        if self.show_navigation and not self.simulation:
+        if self.show_navigation:
             self._paint_navigation(painter)
         paint_hit_lines(painter, self._hit_lines, self.sceneRect())
         painter.restore()
-        if self.simulation and self._playback is not None:
-            self._paint_playback(painter, self._playback)
 
     def _paint_playback(self, painter: QPainter, state: Playback) -> None:
         """The movie playing, or the stop, over the menu: what the player shows instead of it.
@@ -773,15 +786,16 @@ class MenuScene(QGraphicsScene):
         canvas = self.sceneRect()
         # Usual broadcast safe areas (SMPTE): action 93 %, title 90 %. These are not constraints of
         # the Blu-ray format, just an aid against the overscan of some screens. The margins are
-        # those that elements snap to (core/snapping.py).
-        for margin, color in zip(SAFE_AREA_MARGINS, ("#22c55e", "#f59e0b"), strict=True):
+        # those that elements snap to (core/snapping.py). Action safe is plain, title safe dashed.
+        styles = (Qt.PenStyle.SolidLine, Qt.PenStyle.DashLine)
+        for margin, style in zip(SAFE_AREA_MARGINS, styles, strict=True):
             inner = canvas.adjusted(
                 canvas.width() * margin,
                 canvas.height() * margin,
                 -canvas.width() * margin,
                 -canvas.height() * margin,
             )
-            pen = QPen(QColor(color), 1.0, Qt.PenStyle.DashLine)
+            pen = QPen(_SAFE_AREA, 1.0, style)
             pen.setCosmetic(True)
             painter.setPen(pen)
             painter.drawRect(inner)

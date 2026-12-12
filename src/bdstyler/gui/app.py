@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 import sys
 from collections.abc import Sequence
-from functools import partial
 from pathlib import Path
 
 from PySide6.QtCore import (
@@ -25,17 +24,16 @@ from PySide6.QtWidgets import QApplication
 
 from bdstyler import __version__, i18n
 from bdstyler.core import logs, recovery
-from bdstyler.core.settings import LEGACY_INTERFACE, SettingsStore, config_dir
+from bdstyler.core.settings import SettingsStore, config_dir
 from bdstyler.core.user_templates import TemplateStore, is_template_file
 
 from .crash import ErrorReporter
+from .design.chrome import use_system_title_bar
 from .icon import app_icon
 from .main_window import MainWindow
-from .modern.window import ModernWindow
 from .project_files import is_project_file
 from .qt_utils import qt_translator
 from .self_test import run_self_test
-from .switching import InterfaceSwitcher
 
 _LOG = logging.getLogger(__name__)
 
@@ -110,10 +108,6 @@ class FileOpener(QObject):
         super().__init__(parent)
         self._window = window
 
-    def set_window(self, window: MainWindow) -> None:
-        """The window that opens them from now on (the interface changed)."""
-        self._window = window
-
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if event.type() == QEvent.Type.FileOpen and isinstance(event, QFileOpenEvent):
             name = event.file()
@@ -135,31 +129,12 @@ def log_qt_message(kind: QtMsgType, _context: QMessageLogContext, message: str) 
     logging.getLogger("bdstyler.qt").log(level, "%s", message)
 
 
-def create_window(
-    interface: str,
-    *,
-    settings: SettingsStore,
-    recovery_dir: Path | None,
-    log_dir: Path | None,
-    template_store: TemplateStore | None = None,
-) -> MainWindow:
-    """A window of the interface ``interface``: the legacy one, or else the modern one."""
-    kind = MainWindow if interface == LEGACY_INTERFACE else ModernWindow
-    return kind(
-        settings=settings,
-        recovery_dir=recovery_dir,
-        log_dir=log_dir,
-        template_store=template_store,
-    )
-
-
-def _environment(language: str, interface: str | None) -> tuple[tuple[str, str], ...]:
+def _environment(language: str) -> tuple[tuple[str, str], ...]:
     """What a journal or an error report says of this run, besides the system."""
-    extra = (("Qt", qVersion()), ("Interface language", language))
-    return extra if interface is None else (*extra, ("Interface", interface))
+    return (("Qt", qVersion()), ("Interface language", language))
 
 
-def start_journal(language: str, interface: str | None = None) -> Path | None:
+def start_journal(language: str) -> Path | None:
     """Starts the journal of this run and writes what runs into it; returns its folder, or
     ``None`` if no journal can be kept.
     """
@@ -167,7 +142,7 @@ def start_journal(language: str, interface: str | None = None) -> Path | None:
     if journal is None:
         return None
     logs.watch_crashes()
-    extra = _environment(language, interface)
+    extra = _environment(language)
     for line in logs.environment(extra):
         _LOG.info("%s", line)
     qInstallMessageHandler(log_qt_message)
@@ -184,8 +159,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     ``.bdtemplate`` template to add to those of the user.
 
     Once the window is shown, the unsaved changes of a session that ended badly are offered
-    for recovery; then, without a project to open, the start dialog offers the templates and
-    the recent projects.
+    for recovery; then, without a project to open, the File view offers the templates and the
+    recent projects.
     """
     args = list(sys.argv if argv is None else argv)
     wanted, report = self_test_target(args)
@@ -197,31 +172,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     # value of one of them is not a project to open. An application made before this call
     # (the tests) took nothing of ``args``.
     remaining = args[1:] if already else app.arguments()[1:]
-    settings = SettingsStore.default()  # recent projects, ffmpeg folder, language, interface
+    settings = SettingsStore.default()  # recent projects, ffmpeg folder, language, colors
     settings.apply()
     language = install_language(app, settings.settings.language)
-    interface = settings.settings.chosen_interface()
-    log_dir = start_journal(language, interface)
-    switcher = InterfaceSwitcher(
-        partial(
-            create_window,
-            settings=settings,
-            recovery_dir=recovery.recovery_dir(),
-            log_dir=log_dir,
-            template_store=TemplateStore(config_dir()),
-        )
-    )
-    window = switcher.open(interface)
-    reporter = ErrorReporter(
-        app,
-        window=lambda: switcher.window,
+    use_system_title_bar(settings.settings.system_title_bar)
+    log_dir = start_journal(language)
+    window = MainWindow(
+        settings=settings,
+        recovery_dir=recovery.recovery_dir(),
         log_dir=log_dir,
-        extra=_environment(language, interface),
+        template_store=TemplateStore(config_dir()),
+    )
+    reporter = ErrorReporter(
+        app, window=lambda: window, log_dir=log_dir, extra=_environment(language)
     )
     reporter.install()
-    switcher.replaced.append(lambda new: reporter.set_extra(_environment(language, new.INTERFACE)))
     opener = FileOpener(window, app)
-    switcher.replaced.append(opener.set_window)
     app.installEventFilter(opener)
     paths = [arg for arg in remaining if not arg.startswith("-")]
     given = Path(paths[0]) if paths else None
@@ -234,8 +200,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     def started() -> None:
         if template is not None:
-            switcher.window.import_template(template)
-        switcher.window.show_startup(start_dialog=given is None or template is not None)
+            window.import_template(template)
+        window.show_startup(start_dialog=given is None or template is not None)
 
     delay = _MACOS_START_DELAY_MS if sys.platform == "darwin" and not paths else 0
     QTimer.singleShot(delay, started)

@@ -36,8 +36,8 @@ def _start(painter: QPainter, center: QPointF, color: QColor, alpha: float) -> Q
 
 
 def paint_kind(painter: QPainter, kind: ElementKind | None, center: QPointF, color: QColor) -> None:
-    """The kind of a row: a letter for a text, a landscape for an image, a triangle for a shape,
-    a rounded plate for a button; ``None``, a group, is two squares one over the other.
+    """The kind of a row: a letter for a text, a landscape for an image, a circle for a shape, a
+    pill for a button; ``None``, a group, is two squares one over the other.
     """
     stroke = _start(painter, center, color, 0.8)
     if kind is ElementKind.TEXT:
@@ -50,9 +50,9 @@ def paint_kind(painter: QPainter, kind: ElementKind | None, center: QPointF, col
         painter.setBrush(stroke)
         painter.drawEllipse(QPointF(3.5, -2.5), 1, 1)
     elif kind is ElementKind.SHAPE:
-        painter.drawPolygon([QPointF(0, -6), QPointF(6.5, 5), QPointF(-6.5, 5)])
+        painter.drawEllipse(QPointF(0, 0), 6, 6)
     elif kind is ElementKind.BUTTON:
-        painter.drawRoundedRect(QRectF(-7, -4.5, 14, 9), 3, 3)
+        painter.drawRoundedRect(QRectF(-7.5, -5, 15, 10), 5, 5)
         painter.drawLine(QPointF(-3, 0), QPointF(3, 0))
     else:
         painter.drawRect(QRectF(-6.5, -6.5, 8.5, 8.5))

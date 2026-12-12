@@ -20,7 +20,6 @@ from pathlib import Path
 
 from PySide6.QtCore import QDate, QDateTime, QLocale, QLockFile, QObject, Qt, QTime, QTimer
 from PySide6.QtWidgets import (
-    QDialog,
     QDialogButtonBox,
     QLabel,
     QListWidget,
@@ -36,6 +35,9 @@ from bdstyler.core import recovery
 from bdstyler.core.recovery import Recovery
 from bdstyler.i18n import tr, trn
 
+from .design.dialog import ShellDialog
+from .design.style_dialogs import add_footer_box, size_to_content
+from .design.widgets import label
 from .document import ProjectDocument
 
 __all__ = ["RecoveryChoice", "RecoveryDialog", "RecoveryKeeper", "describe"]
@@ -224,20 +226,22 @@ def describe(each: Recovery) -> str:
     return f"{text}\n" + tr("Projet jamais enregistré")
 
 
-class RecoveryDialog(QDialog):
+class RecoveryDialog(ShellDialog):
     """At startup: the unsaved changes that a session that ended badly left behind."""
 
     def __init__(self, copies: list[Recovery], parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle(tr("Récupération de projets"))
-        self.setMinimumWidth(560)
+        self.setMinimumWidth(600)
         self._copies = list(copies)
         self._opened: Recovery | None = None
         self._deleted: list[Recovery] = []
         #: Confirms the deletion of a copy (replaced by the tests).
         self.confirm_delete: Callable[[Recovery], bool] = self._confirm_delete_box
 
-        layout = QVBoxLayout(self)
+        layout = self.body_layout
+        layout.setContentsMargins(24, 18, 24, 14)
+        layout.setSpacing(12)
         message = QLabel(
             trn(
                 "BDStyler ne s'est pas fermé normalement. Les modifications non enregistrées "
@@ -250,35 +254,56 @@ class RecoveryDialog(QDialog):
         message.setWordWrap(True)
         layout.addWidget(message)
         self.list = QListWidget()
+        self.list.setObjectName("recoveryList")
+        # the folders of a long path are cut in their middle, not scrolled
+        self.list.setTextElideMode(Qt.TextElideMode.ElideMiddle)
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         for each in copies:
             item = QListWidgetItem(describe(each))
             item.setData(Qt.ItemDataRole.UserRole, each.session)
+            if each.project_path is not None:
+                item.setToolTip(str(each.project_path))
             self.list.addItem(item)
         self.list.setCurrentRow(0)
         self.list.itemDoubleClicked.connect(self._open)
-        layout.addWidget(self.list)
-        note = QLabel(
+        layout.addWidget(self.list, 1)
+        note = label(
             tr(
                 "« Récupérer » rouvre le projet tel qu'il était, sans toucher à son fichier : "
                 "enregistrez-le ensuite si vous voulez le garder. « Plus tard » repose la "
                 "question au prochain démarrage."
-            )
+            ),
+            "muted",
         )
         note.setWordWrap(True)
-        layout.addWidget(note)
+        # A widget of the dialog itself, and the header moved after it: the labels keep the
+        # order in which they are read (the message first, the note last).
+        note_row = QWidget()
+        note_layout = QVBoxLayout(note_row)
+        note_layout.setContentsMargins(24, 0, 24, 16)
+        note_layout.addWidget(note)
+        outer = self.layout()
+        assert isinstance(outer, QVBoxLayout)
+        outer.insertWidget(outer.indexOf(self.footer), note_row)
+        self.header.stackUnder(note_row)
 
         buttons = QDialogButtonBox()
         self.open_button = QPushButton(tr("&Récupérer"))
+        self.open_button.setProperty("variant", "primary")
         self.delete_button = QPushButton(tr("&Supprimer la copie"))
+        self.delete_button.setProperty("variant", "danger")
         self.later_button = QPushButton(tr("&Plus tard"))
+        self.later_button.setProperty("variant", "secondary")
         buttons.addButton(self.open_button, QDialogButtonBox.ButtonRole.AcceptRole)
-        buttons.addButton(self.delete_button, QDialogButtonBox.ButtonRole.DestructiveRole)
+        # An action role puts it at the left, apart from the two buttons that lose nothing.
+        buttons.addButton(self.delete_button, QDialogButtonBox.ButtonRole.ActionRole)
         buttons.addButton(self.later_button, QDialogButtonBox.ButtonRole.RejectRole)
+        add_footer_box(self, buttons)
         self.open_button.setDefault(True)
         self.open_button.clicked.connect(self._open)
         self.delete_button.clicked.connect(self.delete_current)
         self.later_button.clicked.connect(self.reject)
-        layout.addWidget(buttons)
+        size_to_content(self)
 
     def choice(self) -> RecoveryChoice:
         """The copy to open (``None``: none) and those the user deleted."""

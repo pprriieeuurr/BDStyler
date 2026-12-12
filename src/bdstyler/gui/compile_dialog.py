@@ -43,20 +43,19 @@ from enum import Enum, auto
 from pathlib import Path
 
 from PySide6.QtCore import QStandardPaths, Qt, QThread, QTimer, Signal, Slot
-from PySide6.QtGui import QBrush, QCloseEvent, QColor, QGuiApplication
+from PySide6.QtGui import QBrush, QCloseEvent, QColor, QGuiApplication, QShowEvent
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QCheckBox,
-    QDialog,
     QFileDialog,
-    QFormLayout,
-    QGroupBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListView,
     QListWidget,
     QListWidgetItem,
     QMessageBox,
-    QPlainTextEdit,
     QProgressBar,
     QPushButton,
     QVBoxLayout,
@@ -65,6 +64,7 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 from bdstyler import burn as burning
+from bdstyler.bdmv.field_coding import FIELD_RATES
 from bdstyler.burn import Backend, BurnReport
 from bdstyler.burn.system_tool import handed_over
 from bdstyler.core import pipeline
@@ -82,12 +82,14 @@ from bdstyler.core.pipeline import (
     CompileJob,
     CompileReport,
     CompileSettings,
+    DiscUsage,
     IsoBackend,
     Outcome,
     PipelineError,
     ReadablePicture,
     RenderAssets,
     RenderSubtitles,
+    UsageLevel,
     assess,
     capacity_caution,
     check_outputs,
@@ -101,7 +103,7 @@ from bdstyler.core.pipeline import (
 )
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.video_format import apply_video_format
-from bdstyler.i18n import format_decimal, tr, tr_noop, trn
+from bdstyler.i18n import format_decimal, format_size, tr, tr_noop, trn
 from bdstyler.models import (
     Ac3BitRate,
     DiscType,
@@ -116,9 +118,25 @@ from bdstyler.models import (
 from . import links
 from .burn import Burner
 from .burn_dialog import BurnDialog
+from .design.dialog import ShellDialog
+from .design.tokens import current
+from .design.widgets import Pill, separator
 from .disc_combos import FormatChoice, RateChoice, option_combo
 from .loudness_box import LoudnessBox
 from .menu_raster import render_menu_assets
+from .output_parts import (
+    BodyScroll,
+    CheckDelegate,
+    Estimate,
+    HeaderPill,
+    LogView,
+    SectionHeading,
+    align_form_labels,
+    dialog_button,
+    fit_to_screen,
+    repolish,
+    settings_form,
+)
 from .qt_utils import picture_readable, plain_tooltip, tone
 from .subtitle_raster import render_screen
 
@@ -225,7 +243,7 @@ class Phase(Enum):
     FINISHED = auto()  # finished, canceled or failed: only closing is left
 
 
-class CompileDialog(QDialog):
+class CompileDialog(ShellDialog):
     """Compiles the project: open it with ``open()`` (modal for the main window).
 
     ``set_disc_field`` changes the disc and the encoding chosen in the project (by default,
@@ -286,6 +304,7 @@ class CompileDialog(QDialog):
         #: The burn dialog opened last.
         self.burn_dialog: BurnDialog | None = None
 
+        self.setObjectName("compileDialog")
         self.setWindowTitle(tr("Compiler le disque — {name}").format(name=project.name))
         self.setMinimumWidth(720)
         self._build()
@@ -303,18 +322,28 @@ class CompileDialog(QDialog):
 
     # ------------------------------------------------------------------ construction
     def _build(self) -> None:
-        layout = QVBoxLayout(self)
+        self.format_pill = HeaderPill()
+        self.header.extras.addWidget(self.format_pill)
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(24, 10, 24, 12)
+        layout.setSpacing(8)
 
-        outputs = QGroupBox(tr("Sortie"))
-        form = QFormLayout(outputs)
+        # The outputs and the encoding are chosen before the start, then make room for it.
+        self._settings_box = QWidget()
+        settings = QVBoxLayout(self._settings_box)
+        settings.setContentsMargins(0, 0, 0, 0)
+        settings.setSpacing(6)
+        outputs = QWidget()
+        outputs_form = settings_form(outputs)
         self.folder_edit = QLineEdit()
-        self.folder_button = QPushButton(tr("Parcourir…"))
-        form.addRow(tr("Dossier du disque :"), _row(self.folder_edit, self.folder_button))
+        self.folder_button = dialog_button(tr("Parcourir…"), icon="folder")
+        outputs_form.addRow(tr("Dossier du disque :"), _row(self.folder_edit, self.folder_button))
         self.iso_check = QCheckBox(tr("Créer aussi une image ISO (UDF 2.50, relue et vérifiée)"))
-        form.addRow("", self.iso_check)
+        outputs_form.addRow("", self.iso_check)
         self.iso_edit = QLineEdit()
-        self.iso_button = QPushButton(tr("Parcourir…"))
-        form.addRow(tr("Image ISO :"), _row(self.iso_edit, self.iso_button))
+        self.iso_button = dialog_button(tr("Parcourir…"), icon="disc")
+        outputs_form.addRow(tr("Image ISO :"), _row(self.iso_edit, self.iso_button))
         self.burn_check = QCheckBox(tr("Graver le disque à la fin de la compilation"))
         self.burn_check.setToolTip(
             tr(
@@ -323,15 +352,17 @@ class CompileDialog(QDialog):
                 "elle doit l'effacer"
             )
         )
-        form.addRow("", self.burn_check)
+        outputs_form.addRow("", self.burn_check)
         self.output_label = QLabel()
         self.output_label.setWordWrap(True)
         self.output_label.setStyleSheet(f"color: {tone('error')};")
-        form.addRow("", self.output_label)
-        layout.addWidget(outputs)
+        outputs_form.addRow("", self.output_label)
+        settings.addWidget(SectionHeading(tr("Sortie")))
+        settings.addWidget(outputs)
+        settings.addWidget(separator())
 
-        encoding = QGroupBox(tr("Encodage"))
-        form = QFormLayout(encoding)
+        encoding = QWidget()
+        form = settings_form(encoding)
         disc = self._project.disc
         self.disc_combo = option_combo(DISC_TYPE, disc.disc_type)
         self.disc_combo.setToolTip(
@@ -377,46 +408,84 @@ class CompileDialog(QDialog):
         self.draft_check = QCheckBox(tr("Mode brouillon : encodage rapide, NON conforme (essais)"))
         self.draft_check.setToolTip(tr(_DRAFT_NOTE))
         form.addRow("", self.draft_check)
-        layout.addWidget(encoding)
+        settings.addWidget(SectionHeading(tr("Encodage")))
+        settings.addWidget(encoding)
+        settings.addWidget(separator())
+        align_form_labels(outputs_form, form)
+        layout.addWidget(self._settings_box)
 
         # Before the start, the checks take the free space; afterwards, the log does.
         self._layout = layout
-        self._checks_box = QGroupBox(tr("Vérifications"))
+        self._checks_box = QWidget()
         checks_layout = QVBoxLayout(self._checks_box)
+        checks_layout.setContentsMargins(0, 0, 0, 0)
+        checks_layout.setSpacing(8)
+        heading = SectionHeading(tr("Vérifications"), "warning")
+        #: How many lines of the checks report a problem, and a warning.
+        self.errors_pill = Pill(kind="danger")
+        self.warnings_pill = Pill(kind="warning")
+        heading.row.addWidget(self.errors_pill)
+        heading.row.addWidget(self.warnings_pill)
+        checks_layout.addWidget(heading)
         self.checks_list = QListWidget()
+        self.checks_list.setObjectName("checkList")
         self.checks_list.setWordWrap(True)
+        self.checks_list.setItemDelegate(CheckDelegate(self.checks_list))
+        self.checks_list.setResizeMode(QListView.ResizeMode.Adjust)
+        self.checks_list.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.checks_list.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.checks_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.checks_list.setMinimumHeight(96)
         checks_layout.addWidget(self.checks_list)
         layout.addWidget(self._checks_box, 1)
 
-        self.progress_box = QGroupBox(tr("Progression"))
+        self.progress_box = QWidget()
         progress_layout = QVBoxLayout(self.progress_box)
+        progress_layout.setContentsMargins(0, 0, 0, 0)
+        progress_layout.setSpacing(8)
+        progress_layout.addWidget(SectionHeading(tr("Progression")))
+        card = QFrame()
+        card.setObjectName("progressCard")
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(14, 12, 14, 12)
+        card_layout.setSpacing(8)
+        step_row = QHBoxLayout()
         self.step_label = QLabel("")
+        self.step_label.setObjectName("stepLabel")
         self.step_label.setWordWrap(True)
+        self.percent_label = QLabel("")
+        self.percent_label.setObjectName("percentLabel")
+        step_row.addWidget(self.step_label, 1)
+        step_row.addWidget(self.percent_label, 0, Qt.AlignmentFlag.AlignTop)
+        card_layout.addLayout(step_row)
         self.progress_bar = QProgressBar()
         self.progress_bar.setRange(0, _STEPS)
         self.progress_bar.setValue(0)
         self.progress_bar.setFormat("0,0 %")
         self.time_label = QLabel("")
-        self.log_view = QPlainTextEdit()
-        self.log_view.setReadOnly(True)
+        self.time_label.setObjectName("timeLabel")
+        self.log_view = LogView()
         self.log_view.setMinimumHeight(120)
-        self.log_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
-        for widget in (self.step_label, self.progress_bar, self.time_label, self.log_view):
-            progress_layout.addWidget(widget)
+        for widget in (self.progress_bar, self.time_label, self.log_view):
+            card_layout.addWidget(widget)
+        progress_layout.addWidget(card, 1)
         self.progress_box.setVisible(False)
         layout.addWidget(self.progress_box, 1)
 
         self.result_label = QLabel("")
+        self.result_label.setObjectName("resultLabel")
         self.result_label.setWordWrap(True)
         self.result_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.result_label.setVisible(False)
         layout.addWidget(self.result_label)
+        self.body_layout.setContentsMargins(0, 0, 0, 0)
+        self.body_layout.addWidget(BodyScroll(content))
 
-        buttons = QHBoxLayout()
-        self.open_button = QPushButton(tr("Ouvrir le dossier"))
+        #: The most the disc may take, in the footer, before the start.
+        self.estimate = Estimate()
+        self.open_button = dialog_button(tr("Ouvrir le dossier"), icon="folder")
         self.open_button.setVisible(False)
-        buttons.addWidget(self.open_button)
-        self.diagnose_button = QPushButton(tr("Diagnostiquer le disque"))
+        self.diagnose_button = dialog_button(tr("Diagnostiquer le disque"), icon="diagnose")
         self.diagnose_button.setToolTip(
             tr(
                 "Relire le disque écrit et le comparer au projet : juges indépendants, puis "
@@ -424,19 +493,19 @@ class CompileDialog(QDialog):
             )
         )
         self.diagnose_button.setVisible(False)
-        buttons.addWidget(self.diagnose_button)
-        self.burn_button = QPushButton(tr("Graver le disque…"))
-        self.burn_button.setVisible(False)
-        buttons.addWidget(self.burn_button)
-        buttons.addStretch(1)
-        self.compile_button = QPushButton(tr("Compiler"))
-        self.compile_button.setDefault(True)
-        self.cancel_button = QPushButton(tr("Annuler la compilation"))
+        self.cancel_button = dialog_button(tr("Annuler la compilation"), "danger")
         self.cancel_button.setVisible(False)
-        self.close_button = QPushButton(tr("Fermer"))
-        for button in (self.compile_button, self.cancel_button, self.close_button):
-            buttons.addWidget(button)
-        layout.addLayout(buttons)
+        self.close_button = dialog_button(tr("Fermer"))
+        self.compile_button = dialog_button(tr("Compiler"), "primary", "bolt")
+        self.compile_button.setDefault(True)
+        self.burn_button = dialog_button(tr("Graver le disque…"), "primary", "disc_burn")
+        self.burn_button.setVisible(False)
+        for widget in (self.estimate, self.open_button, self.diagnose_button):
+            self.footer_layout.addWidget(widget)
+        self.footer_layout.addStretch(1)
+        self.add_footer(
+            self.cancel_button, self.close_button, self.compile_button, self.burn_button
+        )
 
         self.folder_edit.textChanged.connect(self._refresh)
         self.iso_edit.textChanged.connect(self._refresh)
@@ -606,6 +675,7 @@ class CompileDialog(QDialog):
                 ),
                 tone("success"),
             )
+        self._show_outline(bound, draft)
 
     def _add_check(self, symbol: str, text: str, color: str | None) -> None:
         item = QListWidgetItem(f"{symbol}  {text}")
@@ -613,6 +683,62 @@ class CompileDialog(QDialog):
         if color is not None:
             item.setForeground(QBrush(QColor(color)))
         self.checks_list.addItem(item)
+
+    def _show_outline(self, bound: int | None, draft: bool) -> None:
+        """What sums up the checks: their count above them, the format in the header and the
+        size of the disc in the footer.
+        """
+        marks = [self.checks_list.item(row).text()[0] for row in range(self.checks_list.count())]
+        errors, warnings = marks.count("✗"), marks.count("⚠")
+        self.errors_pill.setText(
+            trn("{count} erreur", "{count} erreurs", errors).format(count=errors)
+        )
+        self.errors_pill.setVisible(errors > 0)
+        self.warnings_pill.setText(
+            trn("{count} avertissement", "{count} avertissements", warnings).format(count=warnings)
+        )
+        self.warnings_pill.setVisible(warnings > 0)
+        self._show_format_pill(draft)
+        self._show_estimate(bound, draft)
+
+    def _show_format_pill(self, draft: bool) -> None:
+        """The disc and its picture, in the header, after a dot: amber for a 720p disc, which is
+        experimental, and for a draft, which is not compliant.
+        """
+        disc = self._project.disc
+        sure = not draft and disc.video_format is not VideoFormat.HD_720
+        if disc.video_format is VideoFormat.HD_720:
+            picture = "720p"
+        else:
+            picture = "1080i" if disc.frame_rate in FIELD_RATES else "1080p"
+        colors = current()
+        self.format_pill.show_state(
+            f"{disc.disc_type.label} · {picture}", colors.success if sure else colors.warning
+        )
+
+    def _show_estimate(self, bound: int | None, draft: bool) -> None:
+        """The most the disc may take, as the size gauge of the window says it."""
+        plan = self._assessment.plan
+        colors = current()
+        if plan is None or bound is None:
+            self.estimate.show_size(tr("Taille inconnue"), 0.0, colors.accent, "")
+            return
+        usage = DiscUsage(
+            plan.disc_type,
+            VideoQuality.STANDARD if draft else plan.video_quality,  # a draft fits nothing
+            size_bound=bound,
+            video_rates=None if draft else self._assessment.video_rates,
+            plan=plan,
+        )
+        color = {
+            UsageLevel.TIGHT: colors.warning,
+            UsageLevel.MAY_EXCEED: colors.warning,
+            UsageLevel.EXCEEDS: colors.danger,
+        }.get(usage.level, colors.accent)
+        text = tr("≤ {size} / {disc}").format(size=format_size(bound, 1), disc=plan.disc_type.label)
+        self.estimate.show_size(
+            text, usage.fraction or 0.0, color, plain_tooltip(size_outlook(bound, plan)[1])
+        )
 
     def _refresh(self) -> None:
         """Enables what must be enabled depending on the phase and the validity of the settings."""
@@ -645,6 +771,9 @@ class CompileDialog(QDialog):
         self.compile_button.setEnabled(setup and ready and not problems)
         self.cancel_button.setVisible(self._phase is Phase.RUNNING)
         self.close_button.setEnabled(self._phase is not Phase.RUNNING)
+        # once started, the settings make room for the progress and the size for the buttons
+        self._settings_box.setVisible(setup)
+        self.estimate.setVisible(setup)
 
     # ------------------------------------------------------------------ compilation
     def start(self) -> bool:
@@ -752,6 +881,8 @@ class CompileDialog(QDialog):
         self._report = report
         if report.outcome is Outcome.SUCCEEDED:
             self._show_fraction(1.0)
+        self.progress_bar.setProperty("outcome", report.outcome.value)
+        repolish(self.progress_bar)
         for warning in report.warnings:
             self._log(tr("Avertissement : {warning}").format(warning=warning))
         self._log(report.message)
@@ -802,6 +933,7 @@ class CompileDialog(QDialog):
         self.progress_bar.setValue(value)
         percent = format_decimal(value / 10, 1)
         self.progress_bar.setFormat(tr("{percent} %").format(percent=percent))
+        self.percent_label.setText(self.progress_bar.format())
         if self._phase is Phase.RUNNING:
             self.setWindowTitle(
                 tr("{percent} % — Compilation de {name}").format(
@@ -949,6 +1081,14 @@ class CompileDialog(QDialog):
             QMessageBox.StandardButton.No,
         )
         return answer == QMessageBox.StandardButton.Yes
+
+    def showEvent(self, event: QShowEvent) -> None:
+        if not self.testAttribute(Qt.WidgetAttribute.WA_Resized):
+            # wide as the concept drawing, tall as its content, both as the screen allows
+            width = 940
+            height = self.layout().totalHeightForWidth(width)
+            fit_to_screen(self, width, max(height, self.sizeHint().height()))
+        super().showEvent(event)
 
     def reject(self) -> None:
         """Esc, close button, "Close": during the compilation, only stopping is offered."""

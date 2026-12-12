@@ -12,6 +12,7 @@ from bdstyler.bdmv.plan import compile_project
 from bdstyler.core.playback import Playback, Player, Screen
 from bdstyler.core.snapping import safe_area_lines
 from bdstyler.gui import operations as ops
+from bdstyler.gui.design.tokens import current
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.menu_editor.geometry import HandleAnchor, resized_rect
 from bdstyler.gui.menu_editor.items import ButtonItem
@@ -239,7 +240,8 @@ class TestRealMouse:
 
 
 class TestViewBackground:
-    """What the view itself paints: the background of the menu, then dark gray around it.
+    """What the view itself paints: the background of the menu, then the canvas of the interface
+    around it.
 
     ``QGraphicsView`` asks its scene for the background only while the view has no brush of its
     own, so rendering the scene (``TestRendering``) cannot tell: the view is looked at here.
@@ -253,7 +255,7 @@ class TestViewBackground:
         qapp.processEvents()
         return view
 
-    def test_the_view_paints_the_background_of_the_menu_and_gray_around_it(
+    def test_the_view_paints_the_background_of_the_menu_and_the_canvas_around_it(
         self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene
     ) -> None:
         doc.require_menu(scene.menu_id).background = Background(color="#336699")
@@ -261,7 +263,7 @@ class TestViewBackground:
         image = view.viewport().grab().toImage()
         free = view.mapFromScene(QPointF(1500, 900))  # no element of the sample menu there
         assert image.pixelColor(free).name() == "#336699"
-        assert image.pixelColor(2, 2).name() == "#1e1e1e"  # beyond the menu: above its frame
+        assert image.pixelColor(2, 2).name() == current().canvas  # beyond the menu and its shadow
         view.close()
 
     def test_the_view_paints_the_grid_on_request(

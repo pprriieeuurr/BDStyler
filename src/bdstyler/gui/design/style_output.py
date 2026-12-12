@@ -1,15 +1,72 @@
 """The style sheet rules of compiling, burning and diagnosing.
 
-Added to those of :mod:`.theme`.
+Added to those of :mod:`.theme`. They are kept to the dialogs of this part (by their object
+names), so that they change nothing elsewhere.
 """
 
 from __future__ import annotations
+
+from dataclasses import asdict
 
 from .tokens import Theme
 
 __all__ = ["rules"]
 
+_DIALOGS = ("#compileDialog", "#burnDialog", "#diagnosisDialog", "#taskDialog")
+
 
 def rules(colors: Theme) -> str:
     """The rules of compiling, burning and diagnosing, in ``colors``."""
-    return ""
+    values = asdict(colors)
+    buttons = "".join(_BUTTONS.format(root=root, **values) for root in _DIALOGS)
+    return buttons + _RULES.format(**values)
+
+
+# A secondary button that Enter would press (the focused one) is marked, not made primary.
+_BUTTONS = """
+{root} #dialogFooter QPushButton {{ min-height: 22px; border-radius: 8px; }}
+{root} QPushButton[variant="secondary"]:default {{
+    background: {control}; color: {text}; border: 1px solid {accent}; font-weight: 400;
+}}
+{root} QPushButton[variant="secondary"]:default:hover {{ background: {hover}; }}
+{root} QPushButton[variant="secondary"]:default:pressed {{ background: {pressed}; }}
+{root} QPushButton[variant="danger"]:default {{
+    background: {control}; color: {danger}; border: 1px solid {accent}; font-weight: 400;
+}}
+{root} QPushButton[variant="danger"]:default:hover {{ background: {hover}; }}
+"""
+
+_RULES = """
+/* ==== compiling, burning, diagnosing ======================================= */
+#headerPill {{ background: {canvas}; border: 1px solid {field_border}; border-radius: 12px; }}
+#headerPill QLabel {{ color: {text_soft}; font-size: 12px; font-weight: 600; }}
+QLabel#sectionHeading {{ color: {link}; }}
+QLabel#sectionHeading[kind="warning"] {{ color: {warning}; }}
+
+#checkList {{ background: {canvas}; border: 1px solid {border}; border-radius: 8px; padding: 4px; }}
+
+#progressCard, #imageCard {{
+    background: {card}; border: 1px solid {border}; border-radius: 10px;
+}}
+QLabel#stepLabel {{ font-size: 14px; font-weight: 600; }}
+QLabel#percentLabel {{ color: {link}; font-size: 14px; font-weight: 700; }}
+QLabel#timeLabel {{ color: {muted}; font-size: 12px; }}
+QPlainTextEdit#runLog {{
+    background: {canvas}; color: {text_soft}; border-color: {border}; font-size: 12px;
+}}
+QProgressBar[outcome="succeeded"]::chunk {{ background: {success}; }}
+QProgressBar[outcome="failed"]::chunk {{ background: {danger}; }}
+QProgressBar[outcome="cancelled"]::chunk {{ background: {subtle}; }}
+QProgressBar[outcome="doubtful"]::chunk {{ background: {warning}; }}
+QLabel#resultLabel, QLabel#verdictLabel {{
+    background: {card}; border: 1px solid {border}; border-radius: 8px; padding: 7px 12px;
+}}
+
+QLabel#formatNote {{
+    background: {warning_soft}; color: {warning_text}; border-radius: 7px; padding: 6px 10px;
+    font-size: 12px;
+}}
+#rateSuggestion {{ background: {accent_soft}; border-radius: 7px; }}
+QLabel#burnNote {{ color: {muted}; font-size: 12px; }}
+QTextBrowser#reportView {{ background: {canvas}; border-color: {border}; }}
+"""

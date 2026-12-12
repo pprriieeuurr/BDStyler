@@ -140,6 +140,7 @@ class ChapterEditor(QWidget):
         self._select_after: int | None = None
 
         self.table = QTableWidget(0, 2)
+        self.table.setObjectName("chapterTable")
         self.table.setHorizontalHeaderLabels([tr("Début"), tr("Nom")])
         header = self.table.horizontalHeader()
         # Fixed width computed from the format: a timecode is never truncated.
@@ -223,7 +224,7 @@ class ChapterEditor(QWidget):
         self.message_label = _Message()
         self.info_label = QLabel()
         self.info_label.setWordWrap(True)
-        self.info_label.setEnabled(False)  # grayed-out text: just information
+        self.info_label.setProperty("role", "subtle")  # quiet: just information
 
         here_row = QHBoxLayout()
         here_row.addWidget(self.here_button, 1)

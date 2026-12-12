@@ -133,7 +133,7 @@ def mouse(editor_view: MenuView) -> Mouse:
 
 @pytest.fixture
 def ruled_view(qapp: QApplication, editor_view: MenuView) -> MenuView:
-    """``editor_view`` with its rulers: the menu is at 59, 69 of the viewport, a pixel of the
+    """``editor_view`` with its rulers: the menu is at 60, 70 of the viewport, a pixel of the
     screen for two of the menu."""
     editor_view.set_rulers_visible(True)
     qapp.processEvents()

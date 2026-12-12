@@ -15,6 +15,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from PySide6.QtCore import QPoint, QRect
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
 from bdstyler import i18n
@@ -78,18 +79,19 @@ def room_missing(dialog: BurnDialog) -> list[str]:
     wanted = dialog.minimumSizeHint().width()
     if wanted > WIDTH:
         missing.append(f"the layout asks for {wanted} px")
-    row: list[QPushButton] = []
+    buttons: list[QPushButton] = []
     for button in dialog.findChildren(QPushButton):
         if not button.isVisible():
             continue
-        row.append(button)
+        buttons.append(button)
         shown = button.fontMetrics().horizontalAdvance(button.text())
         if button.width() < shown or button.width() < button.minimumSizeHint().width():
             missing.append(f"the button « {button.text()} » is cut at {button.width()} px")
-    row.sort(key=lambda button: button.geometry().left())
-    for left, right in itertools.pairwise(row):
-        same_line = abs(left.geometry().top() - right.geometry().top()) < left.height()
-        if same_line and left.geometry().right() >= right.geometry().left():
+    for left, right in itertools.combinations(buttons, 2):
+        # in the dialog's coordinates: the buttons of the body and of the footer
+        first = QRect(left.mapTo(dialog, QPoint(0, 0)), left.size())
+        second = QRect(right.mapTo(dialog, QPoint(0, 0)), right.size())
+        if first.intersects(second):
             missing.append(f"« {left.text()} » overlaps « {right.text()} »")
     for label in dialog.findChildren(QLabel):
         if not label.isVisible() or not label.text():

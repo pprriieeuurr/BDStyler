@@ -17,18 +17,13 @@ from collections.abc import Callable
 from typing import TypeVar, cast
 
 from PySide6.QtCore import QEventLoop, Qt, QThread, Signal
-from PySide6.QtWidgets import (
-    QDialog,
-    QHBoxLayout,
-    QLabel,
-    QProgressBar,
-    QPushButton,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtWidgets import QLabel, QProgressBar, QWidget
 
 from bdstyler.i18n import tr
 from bdstyler.tasks import OperationCancelled, TaskContext
+
+from .design.dialog import ShellDialog
+from .output_parts import dialog_button
 
 __all__ = ["TaskDialog", "run_task"]
 
@@ -37,11 +32,12 @@ T = TypeVar("T")
 _STEPS = 1000  # resolution of the bar
 
 
-class TaskDialog(QDialog):
+class TaskDialog(ShellDialog):
     """Progress of a task run by :func:`run_task`; its Cancel button asks the task to stop."""
 
     def __init__(self, text: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self.setObjectName("taskDialog")
         self.setWindowTitle("BDStyler")
         self.setWindowModality(Qt.WindowModality.WindowModal)
         self.setMinimumWidth(420)
@@ -50,16 +46,15 @@ class TaskDialog(QDialog):
         self.bar = QProgressBar()
         self.bar.setRange(0, 0)  # busy, until the task says how far it is
         self.bar.setTextVisible(False)
-        self.cancel_button = QPushButton(tr("Annuler"))
+        self.cancel_button = dialog_button(tr("Annuler"))
         self.cancel_button.setAutoDefault(False)  # Enter does not cancel
         self.cancel_button.clicked.connect(self.reject)
-        buttons = QHBoxLayout()
-        buttons.addStretch(1)
-        buttons.addWidget(self.cancel_button)
-        layout = QVBoxLayout(self)
-        layout.addWidget(self.label)
-        layout.addWidget(self.bar)
-        layout.addLayout(buttons)
+        self.body_layout.setContentsMargins(24, 18, 24, 18)
+        self.body_layout.setSpacing(12)
+        self.body_layout.addWidget(self.label)
+        self.body_layout.addWidget(self.bar)
+        self.footer_layout.addStretch(1)
+        self.add_footer(self.cancel_button)
         #: Set once a stop is asked for: read by the task's thread.
         self.stop = threading.Event()
 
@@ -70,6 +65,9 @@ class TaskDialog(QDialog):
         if fraction > 0:
             self.bar.setRange(0, _STEPS)
             self.bar.setValue(round(fraction * _STEPS))
+        needed = self.layout().totalHeightForWidth(self.width())
+        if needed > self.height():
+            self.resize(self.width(), needed)  # a long message takes more lines
 
     def reject(self) -> None:
         """Cancel, Escape or the close button: asks for a stop; the dialog waits for it."""

@@ -1,5 +1,10 @@
 """Properties panel: edits the selected element, or the menu when nothing is selected.
 
+The form is made of sections that fold (:class:`FormSection`), each on one of the tabs of the
+inspector (:meth:`PropertiesPanel.set_tab`): "properties" (content, position, actions and video
+thumbnail of an element; the settings of a menu), "navigation" (the neighbors of a button) and
+"style" (fonts, colors, the three looks of a button, the palette of a menu).
+
 Every change goes through an undoable command (:class:`SetFieldCommand`). The panel is never
 the source of truth: it *refreshes* itself from the model (:meth:`refresh`) when the model
 changes elsewhere (drag in the scene, undo/redo), without rebuilding itself — which keeps the
@@ -15,8 +20,8 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QSignalBlocker, Qt, Signal
-from PySide6.QtGui import QFont
+from PySide6.QtCore import QRectF, QSignalBlocker, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPaintEvent, QPen, QUndoCommand
 from PySide6.QtWidgets import (
     QCheckBox,
     QColorDialog,
@@ -35,7 +40,12 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
+    QSlider,
     QSpinBox,
+    QStyle,
+    QStyleOptionComboBox,
+    QStylePainter,
     QTabWidget,
     QToolButton,
     QVBoxLayout,
@@ -45,8 +55,10 @@ from PySide6.QtWidgets import (
 from bdstyler.core import media_import
 from bdstyler.core.chapters import format_timecode, parse_timecode
 from bdstyler.core.frames import availability
+from bdstyler.core.palette import palette_of
 from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import (
+    RGBA,
     Action,
     ActionKind,
     BackgroundKind,
@@ -69,21 +81,25 @@ from bdstyler.models.shapes import ROUNDED
 from bdstyler.tasks import ToolError
 
 from . import operations as ops
-from .commands import SetFieldCommand
+from .commands import SetFieldCommand, Target
 from .descriptions import describe_action
+from .design import icons
+from .design.tokens import current as theme_colors
+from .design.widgets import Dot, clear_layout, separator
 from .document import ProjectDocument, get_by_path
 from .frame_picker import FramePickerDialog
 from .frame_preview import unavailable_text
+from .palette_dialog import describe_color
 from .qt_utils import (
     AUDIO_FILTER,
     IMAGE_FILTER,
     VIDEO_FILTER,
     color_swatch_icon,
     from_qcolor,
+    plain_tooltip,
     to_qcolor,
 )
-
-_ERROR_STYLE = "color: #d32f2f;"
+from .shell.status_bar import template_name
 
 # Labels translated when displayed (tr()), once the interface language is installed.
 _DIRECTION_LABELS = {
@@ -98,6 +114,13 @@ _STATE_LABELS = {
     ButtonState.ACTIVATED: tr_noop("Activé"),
 }
 
+#: Width given to the names of the rows, so that the fields line up from a section to the next; a
+#: longer name widens its column, and past the second width it widens no other.
+_NAME_WIDTH = 104
+_WIDEST_NAME = 128
+#: Property of a label that names a row without being its label in a form.
+_ROW_NAME = "rowName"
+
 
 def _music_label(music: MenuMusic) -> str:
     """Name of the sound file, and how long it lasts when its analysis said so."""
@@ -105,6 +128,11 @@ def _music_label(music: MenuMusic) -> str:
         return music.path.name
     seconds = round(music.duration_ms / 1000)
     return f"{music.path.name} ({seconds // 60}:{seconds % 60:02d})"
+
+
+def _percent(alpha: int) -> int:
+    """An alpha channel (0 to 255) as a percentage."""
+    return round(alpha * 100 / 255)
 
 
 def _quiet(widget: QWidget, setter: Callable[..., Any], *args: Any) -> None:
@@ -116,6 +144,123 @@ def _quiet(widget: QWidget, setter: Callable[..., Any], *args: Any) -> None:
         blocker.unblock()
 
 
+def _restyle(widget: QWidget) -> None:
+    """Applies the style sheet again, after a property that it reads has changed."""
+    widget.style().unpolish(widget)
+    widget.style().polish(widget)
+
+
+def align_names(root: QWidget) -> None:
+    """Gives the names of the rows of the forms under ``root`` one width, so that their fields
+    line up from a section to the next."""
+    names = [label for label in root.findChildren(QLabel) if label.property(_ROW_NAME)]
+    for form in root.findChildren(QFormLayout):
+        for row in range(form.rowCount()):
+            item = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
+            widget = item.widget() if item is not None else None
+            if isinstance(widget, QLabel):
+                names.append(widget)
+    widest = max([_NAME_WIDTH, *(label.sizeHint().width() for label in names)])
+    for label in names:
+        label.setProperty("role", "muted")
+        label.setMinimumWidth(min(widest, _WIDEST_NAME))
+        _restyle(label)
+
+
+# --------------------------------------------------------------------------- #
+# Sections of an inspector
+# --------------------------------------------------------------------------- #
+class _SectionBody(QGroupBox):
+    """The rows of a :class:`FormSection`: a group box with the title of the section, by which
+    what it holds can be found. The header of the section draws the title, not the box."""
+
+    def __init__(self, title: str, header: QToolButton) -> None:
+        super().__init__()
+        self._header = header
+        self.setObjectName("formSectionBox")
+        self.setTitle(title)
+
+    def setTitle(self, title: str) -> None:
+        super().setTitle(title)
+        self._header.setText(title.upper().replace("&", "&&"))
+        self._header.setAccessibleName(title)
+
+
+class FormSection(QWidget):
+    """A part of an inspector that folds: a header with a chevron over the rows of a form.
+
+    :attr:`form` is the layout of :attr:`box`, a group box with the title of the section. Folding
+    hides that box and nothing else: its rows stay shown or hidden as they were.
+    """
+
+    #: Folded (True) or unfolded, by a click on the header.
+    foldedChanged = Signal(bool)
+
+    def __init__(
+        self,
+        title: str,
+        *,
+        tab: str = "properties",
+        folded: bool = False,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        #: The tab of the inspector that shows the section.
+        self.tab = tab
+        self.setObjectName("formSection")
+        header = QToolButton()
+        header.setObjectName("formSectionHeader")
+        header.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        header.setIconSize(QSize(12, 12))
+        header.setCheckable(True)
+        header.setChecked(not folded)
+        header.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        header.setCursor(Qt.CursorShape.PointingHandCursor)
+        font = header.font()
+        font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 0.5)
+        header.setFont(font)
+        self.header = header
+        self.box = _SectionBody(title, header)
+        self.form = QFormLayout(self.box)
+        self.form.setContentsMargins(0, 0, 0, 0)
+        self.form.setHorizontalSpacing(10)
+        self.form.setVerticalSpacing(8)
+        self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        self.form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        self.form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        #: The line under the section; the last one of a tab has none.
+        self.rule = separator()
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(12, 8, 12, 0)
+        layout.setSpacing(6)
+        layout.addWidget(header, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(self.box)
+        layout.addSpacing(6)
+        layout.addWidget(self.rule)
+        header.toggled.connect(self._on_toggled)
+        self._show_fold()
+
+    def is_folded(self) -> bool:
+        return not self.header.isChecked()
+
+    def unfold(self) -> None:
+        self.header.setChecked(True)
+
+    def _on_toggled(self, unfolded: bool) -> None:
+        self._show_fold()
+        self.foldedChanged.emit(not unfolded)
+
+    def _show_fold(self) -> None:
+        unfolded = self.header.isChecked()
+        chevron = "chevron_down" if unfolded else "chevron_right"
+        self.header.setIcon(icons.muted_icon(chevron, theme_colors()))
+        self.box.setVisible(unfolded)
+
+
+# --------------------------------------------------------------------------- #
+# Fields
+# --------------------------------------------------------------------------- #
 class ValueCombo(QComboBox):
     """``QComboBox`` associating an arbitrary Python value with each entry.
 
@@ -126,6 +271,9 @@ class ValueCombo(QComboBox):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._values: list[Any] = []
+        # A long entry (the name of a video) does not widen the panel: the list shows it whole.
+        self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.setMinimumContentsLength(8)
 
     def set_options(self, options: Sequence[tuple[Any, str]]) -> None:
         _quiet(self, self.clear)
@@ -144,16 +292,42 @@ class ValueCombo(QComboBox):
         _quiet(self, self.setCurrentIndex, index)
         return True
 
+    def paintEvent(self, event: QPaintEvent) -> None:
+        # as QComboBox paints, the text of the entry cut short with "…" instead of clipped
+        painter = QStylePainter(self)
+        option = QStyleOptionComboBox()
+        self.initStyleOption(option)
+        painter.drawComplexControl(QStyle.ComplexControl.CC_ComboBox, option)
+        room = self.style().subControlRect(
+            QStyle.ComplexControl.CC_ComboBox,
+            option,
+            QStyle.SubControl.SC_ComboBoxEditField,
+            self,
+        )
+        option.currentText = self.fontMetrics().elidedText(
+            option.currentText, Qt.TextElideMode.ElideRight, room.width() - 2
+        )
+        painter.drawControl(QStyle.ControlElement.CE_ComboBoxLabel, option)
+
 
 class ColorButton(QPushButton):
-    """Button showing a ``#RRGGBBAA`` color; a click opens the color picker (alpha included)."""
+    """A ``#RRGGBBAA`` color, its code in a field and a swatch beside it; a click opens the color
+    picker (alpha included).
+    """
 
     colorChanged = Signal(str)
+
+    #: Width of the swatch beside the code, and the room between them.
+    _SWATCH = 40
+    _GAP = 6
 
     def __init__(self, color: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._color = color
         self.setMinimumWidth(120)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setToolTip(tr("Choisir une couleur"))
         self.clicked.connect(self._choose)
         self._update_look()
 
@@ -168,9 +342,54 @@ class ColorButton(QPushButton):
         if notify:
             self.colorChanged.emit(color)
 
+    def sizeHint(self) -> QSize:
+        code = self.fontMetrics().horizontalAdvance("#FFFFFFFF")
+        return QSize(max(120, code + 20 + self._GAP + self._SWATCH), 30)
+
+    def minimumSizeHint(self) -> QSize:
+        return QSize(120, 30)
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        colors = theme_colors()
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        enabled = self.isEnabled()
+        lit = enabled and (self.hasFocus() or self.underMouse())
+        edge = QPen(QColor(colors.accent if lit else colors.field_border), 1)
+        area = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+
+        field = area.adjusted(0, 0, -(self._SWATCH + self._GAP), 0)
+        painter.setPen(edge)
+        painter.setBrush(QColor(colors.field if enabled else colors.panel))
+        painter.drawRoundedRect(field, 7, 7)
+        painter.setPen(QColor(colors.text if enabled else colors.disabled))
+        painter.drawText(field.adjusted(8, 0, -4, 0), self.text(), Qt.AlignmentFlag.AlignVCenter)
+
+        swatch = QRectF(area.right() - self._SWATCH, area.top(), self._SWATCH, area.height())
+        shape = QPainterPath()
+        shape.addRoundedRect(swatch, 7, 7)
+        painter.save()
+        painter.setClipPath(shape)
+        painter.fillRect(swatch, QColor("#ffffff"))  # a checkerboard shows the transparency
+        step = swatch.height() / 4
+        for row in range(4):
+            for column in range(int(swatch.width() / step) + 1):
+                if (row + column) % 2:
+                    square = QRectF(
+                        swatch.left() + column * step, swatch.top() + row * step, step, step
+                    )
+                    painter.fillRect(square, QColor("#c4c4c4"))
+        painter.fillRect(swatch, to_qcolor(self._color))
+        painter.restore()
+        painter.setPen(edge)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(swatch, 7, 7)
+        painter.end()
+
     def _update_look(self) -> None:
-        self.setIcon(color_swatch_icon(self._color))
         self.setText(self._color)
+        self.setAccessibleName(self._color)
+        self.update()
 
     def _choose(self) -> None:
         chosen = QColorDialog.getColor(
@@ -181,6 +400,30 @@ class ColorButton(QPushButton):
         )
         if chosen.isValid():
             self.set_color(from_qcolor(chosen), notify=True)
+
+
+class _OpacityStep(SetFieldCommand):
+    """The color of the background while its opacity slider moves: the changes of one drag make
+    one undo step, and none when the drag ends where it started."""
+
+    def __init__(self, doc: ProjectDocument, menu_id: str, color: str, drag: int) -> None:
+        super().__init__(
+            doc,
+            Target("menu", menu_id=menu_id),
+            "background.color",
+            color,
+            tr("Opacité du fond"),
+            mergeable=True,
+        )
+        self._drag = drag
+
+    def mergeWith(self, other: QUndoCommand) -> bool:
+        if not isinstance(other, _OpacityStep) or other._drag != self._drag:
+            return False
+        if not super().mergeWith(other):
+            return False
+        self.setObsolete(self.changes_nothing)
+        return True
 
 
 # --------------------------------------------------------------------------- #
@@ -211,15 +454,19 @@ class ActionsEditor(QWidget):
         self._loading = False
 
         self._list = QListWidget()
+        self._list.setObjectName("actionList")
         self._list.setMaximumHeight(96)
         self._list.currentRowChanged.connect(self._on_row_changed)
 
-        self._add_button = self._tool_button("+", tr("Ajouter une action"), self._add)
-        self._remove_button = self._tool_button("−", tr("Supprimer l'action"), self._remove)
-        self._up_button = self._tool_button("↑", tr("Monter"), lambda: self._move(-1))
-        self._down_button = self._tool_button("↓", tr("Descendre"), lambda: self._move(1))
+        self._add_button = self._tool_button("plus", tr("Ajouter une action"), self._add)
+        self._remove_button = self._tool_button("delete", tr("Supprimer l'action"), self._remove)
+        self._up_button = self._tool_button("chevron_up", tr("Monter"), lambda: self._move(-1))
+        self._down_button = self._tool_button(
+            "chevron_down", tr("Descendre"), lambda: self._move(1)
+        )
         buttons = QHBoxLayout()
         buttons.setContentsMargins(0, 0, 0, 0)
+        buttons.setSpacing(4)
         for button in (self._add_button, self._remove_button, self._up_button, self._down_button):
             buttons.addWidget(button)
         buttons.addStretch(1)
@@ -236,22 +483,30 @@ class ActionsEditor(QWidget):
 
         form = QFormLayout()
         form.setContentsMargins(0, 0, 0, 0)
+        form.setHorizontalSpacing(10)
+        form.setVerticalSpacing(8)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         form.addRow(tr("Action"), self._kind)
         form.addRow(self._target_label, self._target)
         form.addRow(self._number_label, self._number)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
         layout.addWidget(self._list)
         layout.addLayout(buttons)
         layout.addLayout(form)
         self._load_current()
 
     @staticmethod
-    def _tool_button(text: str, tip: str, slot: Callable[[], None]) -> QToolButton:
+    def _tool_button(icon: str, tip: str, slot: Callable[[], None]) -> QToolButton:
         button = QToolButton()
-        button.setText(text)
+        button.setIcon(icons.themed_icon(icon, theme_colors()))
+        button.setIconSize(QSize(14, 14))
+        button.setProperty("variant", "box")
         button.setToolTip(tip)
+        button.setAccessibleName(tip)
         button.clicked.connect(lambda _checked=False: slot())
         return button
 
@@ -460,6 +715,8 @@ class PropertiesPanel(QScrollArea):
 
     #: "Details" of the check of the disc was clicked.
     checkDetailsRequested = Signal()
+    #: The palette of the colors of the menus was asked for.
+    paletteRequested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -473,25 +730,38 @@ class PropertiesPanel(QScrollArea):
         self._primary_field: QWidget | None = None
         self._pushing = False  # true while the panel itself pushes a command
         self._tab = "properties"
+        self._sections: list[FormSection] = []
+        self._folded: set[str] = set()  # the sections folded, kept from a form to the next
+        self._nothing: QLabel | None = None  # what a tab with no section says
         self._disc_problem = ""
+        self._show_check: Callable[[], None] | None = None  # the status of the disc, if shown
+        self._background: FormSection | None = None  # of the form of a menu
         #: What several selected elements show: how many, and where to act on them (replaced
         #: by the modern interface, which has no Edit menu).
         self.describe_several: Callable[[int], str] = _several_in_the_edit_menu
         self._host = QWidget()
         self._layout = QVBoxLayout(self._host)
-        self._layout.setContentsMargins(8, 8, 8, 8)
-        self._layout.setSpacing(8)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.setSpacing(0)
         self.setWidget(self._host)
         self._show_message(tr("Aucun menu ouvert."))
 
     # ----------------------------------------------------------------- context
     def set_tab(self, tab: str) -> None:
         """Shows the part of the form of that tab: "properties", "navigation" or "style"."""
+        if tab == self._tab:
+            return
         self._tab = tab
+        if self._sections:
+            self.refresh()  # a tab shown again reads the model again
+        self._show_tab()
+        self.verticalScrollBar().setValue(0)
 
     def set_disc_check(self, problem: str) -> None:
         """What the check of the disc says of the project: "" when the disc can be made."""
         self._disc_problem = problem
+        if self._show_check is not None:
+            self._show_check()
 
     def set_context(
         self, doc: ProjectDocument | None, menu_id: str | None, element_ids: Sequence[str]
@@ -508,6 +778,15 @@ class PropertiesPanel(QScrollArea):
             self._build_element_form(element)
         else:
             self._show_message(self.describe_several(len(self._ids)))
+        if self._sections:
+            align_names(self._host)
+            nothing = QLabel()
+            nothing.setWordWrap(True)
+            nothing.setProperty("role", "muted")
+            nothing.setContentsMargins(16, 16, 16, 16)
+            self._layout.insertWidget(0, nothing)
+            self._nothing = nothing
+            self._show_tab()
 
     def refresh(self) -> None:
         """Reads the model's values again into the existing widgets (without rebuilding)."""
@@ -541,11 +820,25 @@ class PropertiesPanel(QScrollArea):
         if not self._pushing:
             self.refresh()
 
+    def show_background(self) -> None:
+        """Unfolds the settings of the background of the menu shown and brings them into view
+        (they are in the form of the menu: without a selection).
+        """
+        if self._background is not None:
+            self._background.unfold()
+            self._layout.activate()
+            self.ensureWidgetVisible(self._background, 0, 0)
+
     def focus_primary_field(self) -> None:
-        if self._primary_field is not None:
-            self._primary_field.setFocus()
-            if isinstance(self._primary_field, QLineEdit):
-                self._primary_field.selectAll()
+        field = self._primary_field
+        if field is None:
+            return
+        for section in self._sections:
+            if section.isAncestorOf(field):
+                section.unfold()
+        field.setFocus()
+        if isinstance(field, QLineEdit):
+            field.selectAll()
 
     def _refresh_menu_lists(self) -> None:
         if not self._ids:  # menu form: its default button and its count are read when built
@@ -614,22 +907,48 @@ class PropertiesPanel(QScrollArea):
                 widget.deleteLater()
         self._refreshers.clear()
         self._primary_field = None
+        self._sections.clear()
+        self._nothing = None
+        self._show_check = None
+        self._background = None
 
     def _show_message(self, text: str) -> None:
         self._clear()
         label = QLabel(text)
         label.setWordWrap(True)
         label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-        label.setEnabled(False)
+        label.setProperty("role", "muted")
+        label.setContentsMargins(16, 16, 16, 16)
         self._layout.addWidget(label)
         self._layout.addStretch(1)
 
-    def _group(self, title: str, parent_layout: QVBoxLayout | None = None) -> QFormLayout:
-        box = QGroupBox(title)
-        form = QFormLayout(box)
-        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
-        (parent_layout or self._layout).addWidget(box)
-        return form
+    def _section(self, title: str, key: str, tab: str = "properties") -> QFormLayout:
+        """A new section of the form, under the ones there; ``key`` remembers if it is folded."""
+        section = FormSection(title, tab=tab, folded=key in self._folded)
+        section.foldedChanged.connect(partial(self._keep_fold, key))
+        self._layout.addWidget(section)
+        self._sections.append(section)
+        return section.form
+
+    def _keep_fold(self, key: str, folded: bool) -> None:
+        if folded:
+            self._folded.add(key)
+        else:
+            self._folded.discard(key)
+
+    def _show_tab(self) -> None:
+        shown = [section for section in self._sections if section.tab == self._tab]
+        for section in self._sections:
+            section.setVisible(section in shown)
+            section.rule.setVisible(bool(shown) and section is not shown[-1])
+        if self._nothing is not None:
+            self._nothing.setText("" if shown else self._nothing_on_the_tab())
+            self._nothing.setVisible(not shown)
+
+    def _nothing_on_the_tab(self) -> str:
+        if self._tab == "navigation":
+            return tr("Cet élément n'a pas de navigation : seuls les boutons en ont.")
+        return tr("Cet élément n'a pas de réglages de style.")
 
     # -- widgets bound to an element field ---------------------------------------
     def _add_line(
@@ -661,15 +980,31 @@ class PropertiesPanel(QScrollArea):
         form.addRow(label, spin)
         return spin
 
-    def _add_check(self, form: QFormLayout, label: str, path: str) -> QCheckBox:
-        box = QCheckBox()
-        box.setChecked(bool(self._read(path)))
-        box.toggled.connect(
-            lambda checked, p=path, t=label: self._push_element(p, checked, t, mergeable=False)
-        )
-        self._refreshers.append(lambda: _quiet(box, box.setChecked, bool(self._read(path))))
-        form.addRow(label, box)
-        return box
+    def _add_checks(
+        self, form: QFormLayout, checks: Sequence[tuple[str, str]], *, across: bool = False
+    ) -> None:
+        """Check boxes of boolean fields, ``(label, path)``, side by side: under the fields, or
+        across the whole width."""
+        host = QWidget()
+        row = QHBoxLayout(host)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(16)
+        for label, path in checks:
+            box = QCheckBox(label)
+            box.setChecked(bool(self._read(path)))
+            box.toggled.connect(
+                lambda checked, p=path, t=label: self._push_element(p, checked, t, mergeable=False)
+            )
+            self._refreshers.append(partial(self._refresh_check, box, path))
+            row.addWidget(box)
+        row.addStretch(1)
+        if across:
+            form.addRow(host)
+        else:
+            form.addRow("", host)
+
+    def _refresh_check(self, box: QCheckBox, path: str) -> None:
+        _quiet(box, box.setChecked, bool(self._read(path)))
 
     def _add_combo(
         self, form: QFormLayout, label: str, path: str, options: Sequence[tuple[Any, str]]
@@ -701,6 +1036,8 @@ class PropertiesPanel(QScrollArea):
 
     def _add_font_controls(self, form: QFormLayout, base: str) -> None:
         family = QFontComboBox()
+        family.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        family.setMinimumContentsLength(8)
         family.setCurrentFont(QFont(self._read(f"{base}.family")))
         family.activated.connect(
             lambda _i, c=family: self._push_element(
@@ -712,17 +1049,18 @@ class PropertiesPanel(QScrollArea):
         )
         form.addRow(tr("Police"), family)
         self._add_spin(form, tr("Taille"), f"{base}.size", 1, 600)
-        self._add_check(form, tr("Gras"), f"{base}.bold")
-        self._add_check(form, tr("Italique"), f"{base}.italic")
+        self._add_checks(form, ((tr("Gras"), f"{base}.bold"), (tr("Italique"), f"{base}.italic")))
 
     def _add_path(self, form: QFormLayout, label: str, path: str, file_filter: str) -> QLineEdit:
         host = QWidget()
         row = QHBoxLayout(host)
         row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(6)
         edit = QLineEdit(str(self._read(path) or ""))
         browse = QToolButton()
         browse.setText("…")
         browse.setToolTip(tr("Parcourir"))
+        browse.setProperty("variant", "box")
         row.addWidget(edit, 1)
         row.addWidget(browse)
 
@@ -750,28 +1088,25 @@ class PropertiesPanel(QScrollArea):
     def _refresh_rect_spin(self, spin: QSpinBox, attr: str) -> None:
         _quiet(spin, spin.setValue, getattr(self._read("rect"), attr))
 
-    def _add_rect_spins(self, form: QFormLayout, menu: Menu) -> None:
-        width, height = menu.size
+    def _geometry_row(self, fields: Sequence[tuple[str, str, str, int, int]]) -> QWidget:
+        """Spin boxes of the rectangle of the element, side by side; each field is
+        ``(attribute, mark, name, low, high)``."""
         host = QWidget()
-        grid = QGridLayout(host)
-        grid.setContentsMargins(0, 0, 0, 0)
-        fields = (
-            ("X", "x", 0, width),
-            ("Y", "y", 0, height),
-            (tr("Largeur"), "width", 1, width),
-            (tr("Hauteur"), "height", 1, height),
-        )
-        for index, (label, attr, low, high) in enumerate(fields):
+        row = QHBoxLayout(host)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(8)
+        for attr, mark, name, low, high in fields:
             spin = QSpinBox()
             spin.setRange(low, high)
+            spin.setPrefix(mark)
             spin.setSuffix(tr(" px"))
+            spin.setToolTip(name)
+            spin.setAccessibleName(name)
             spin.setValue(getattr(self._read("rect"), attr))
             spin.valueChanged.connect(lambda value, a=attr: self._set_rect(a, value))
             self._refreshers.append(partial(self._refresh_rect_spin, spin, attr))
-            row, column = divmod(index, 2)
-            grid.addWidget(QLabel(label), row, column * 2)
-            grid.addWidget(spin, row, column * 2 + 1)
-        form.addRow(host)
+            row.addWidget(spin, 1)
+        return host
 
     def _set_rect(self, attr: str, value: int) -> None:
         element = self._element()
@@ -782,7 +1117,16 @@ class PropertiesPanel(QScrollArea):
 
     # -------------------------------------------------------------- form: menu
     def _build_menu_form(self, menu: Menu) -> None:
-        form = self._group(tr("Menu"))
+        self._build_menu_identity(menu)
+        self._build_menu_background(menu)
+        self._build_menu_music()
+        self._build_menu_information()
+        self._build_menu_navigation(menu)
+        self._build_menu_palette()
+        self._layout.addStretch(1)
+
+    def _build_menu_identity(self, menu: Menu) -> None:
+        form = self._section(tr("Menu"), "menu")
         name = QLineEdit(menu.name)
         name.textEdited.connect(
             lambda text: self._push_menu("name", text, tr("Renommer le menu"), mergeable=True)
@@ -803,7 +1147,7 @@ class PropertiesPanel(QScrollArea):
         note = QLabel()
         note.setObjectName("menu-size-note")
         note.setWordWrap(True)
-        note.setStyleSheet(_ERROR_STYLE)
+        note.setStyleSheet(f"color: {theme_colors().danger};")
         convert = QPushButton(tr("Convertir au format du disque"))
         convert.setObjectName("menu-convert")
         convert.setToolTip(
@@ -864,7 +1208,9 @@ class PropertiesPanel(QScrollArea):
         default.activated.connect(lambda i: self._set_default_button(default.value_at(i)))
         form.addRow(tr("Bouton par défaut"), default)
 
-        background = self._group(tr("Fond"))
+    def _build_menu_background(self, menu: Menu) -> None:
+        form = self._section(tr("Fond"), "background")
+        self._background = self._sections[-1]
         kind = ValueCombo()
         kind.set_options(
             [
@@ -873,15 +1219,12 @@ class PropertiesPanel(QScrollArea):
                 (BackgroundKind.VIDEO, tr("Vidéo en boucle")),
             ]
         )
-        background.addRow(tr("Type"), kind)
+        form.addRow(tr("Type"), kind)
         color = ColorButton(menu.background.color)
-        color.colorChanged.connect(
-            lambda c: self._push_menu("background.color", c, tr("Couleur de fond"))
-        )
-        background.addRow(tr("Couleur"), color)
-        image = self._menu_path_row(
-            background, tr("Image"), "background.image_path", tr(IMAGE_FILTER)
-        )
+        form.addRow(tr("Couleur"), color)
+        opacity, show_opacity = self._opacity_row(color)
+        form.addRow(opacity)
+        image = self._menu_path_row(form, tr("Image"), "background.image_path", tr(IMAGE_FILTER))
         fit = ValueCombo()
         fit.set_options(
             [
@@ -894,56 +1237,108 @@ class PropertiesPanel(QScrollArea):
         fit.activated.connect(
             lambda i: self._push_menu("background.fit", fit.value_at(i), tr("Ajustement du fond"))
         )
-        background.addRow(tr("Ajustement"), fit)
-        video = self._menu_path_row(
-            background, tr("Vidéo"), "background.video_path", tr(VIDEO_FILTER)
-        )
+        form.addRow(tr("Ajustement"), fit)
+        video = self._menu_path_row(form, tr("Vidéo"), "background.video_path", tr(VIDEO_FILTER))
         # Rows of one type only: all built, those of the other types hidden.
         kind_rows: list[tuple[QWidget, BackgroundKind]] = [
+            (opacity, BackgroundKind.COLOR),
             (image, BackgroundKind.IMAGE),
             (fit, BackgroundKind.IMAGE),
             (video, BackgroundKind.VIDEO),
         ]
+
+        def choose_color(value: str) -> None:
+            self._push_menu("background.color", value, tr("Couleur de fond"))
+            show_opacity()
 
         def show_background() -> None:
             current = self._menu()
             if current is None:
                 return
             kind.select_value(current.background.kind)
+            color.set_color(current.background.color)
+            show_opacity()
             for field, row_kind in kind_rows:
-                background.setRowVisible(field, current.background.kind is row_kind)
+                form.setRowVisible(field, current.background.kind is row_kind)
 
         def choose_kind(index: int) -> None:
             self._push_menu("background.kind", kind.value_at(index), tr("Type de fond"))
             show_background()  # the panel ignores its own changes: show the rows of the new type
 
+        color.colorChanged.connect(choose_color)
         show_background()
         self._refreshers.append(show_background)
         kind.activated.connect(choose_kind)
-        self._build_menu_music()
 
-        info = QLabel(
-            tr("{elements} dont {buttons}").format(
-                elements=trn("{count} élément", "{count} éléments", len(menu.elements)).format(
-                    count=len(menu.elements)
-                ),
-                buttons=trn("{count} bouton", "{count} boutons", len(buttons)).format(
-                    count=len(buttons)
-                ),
-            )
-        )
-        info.setEnabled(False)
-        self._layout.addWidget(info)
-        self._layout.addStretch(1)
+    def _opacity_row(self, swatch: ColorButton) -> tuple[QWidget, Callable[[], None]]:
+        """The opacity of the color of the background, and what reads it again from the model."""
+        host = QWidget()
+        row = QHBoxLayout(host)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(10)  # that of the form: the slider lines up with the fields
+        name = QLabel(tr("Opacité"))
+        name.setProperty(_ROW_NAME, True)
+        slider = QSlider(Qt.Orientation.Horizontal)
+        slider.setRange(0, 100)
+        slider.setPageStep(10)
+        slider.setMinimumWidth(60)
+        slider.setAccessibleName(tr("Opacité"))
+        name.setBuddy(slider)
+        percent = QLabel()
+        percent.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        widest = tr("{percent} %").format(percent=100)
+        percent.setMinimumWidth(percent.fontMetrics().horizontalAdvance(widest) + 2)
+        row.addWidget(name)
+        row.addWidget(slider, 1)
+        row.addWidget(percent)
+        # The alpha the slider left: back to its percentage, it gives that alpha back exactly.
+        start = [255]
+        drag = [0]
+
+        def alpha_of_the_menu() -> int | None:
+            menu = self._menu()
+            return None if menu is None else RGBA.from_hex(menu.background.color).a
+
+        def show() -> None:
+            alpha = alpha_of_the_menu()
+            if alpha is None:
+                return
+            if not slider.isSliderDown():
+                start[0] = alpha
+            _quiet(slider, slider.setValue, _percent(alpha))
+            percent.setText(tr("{percent} %").format(percent=_percent(alpha)))
+
+        def new_drag() -> None:
+            drag[0] += 1
+            if (alpha := alpha_of_the_menu()) is not None:
+                start[0] = alpha
+
+        def move(value: int) -> None:
+            menu = self._menu()
+            if menu is None or self._doc is None or self._menu_id is None:
+                return
+            red, green, blue, _alpha = RGBA.from_hex(menu.background.color)
+            alpha = start[0] if value == _percent(start[0]) else round(value * 255 / 100)
+            color = RGBA(red, green, blue, alpha).to_hex()
+            percent.setText(tr("{percent} %").format(percent=value))
+            swatch.set_color(color)
+            self._push(_OpacityStep(self._doc, self._menu_id, color, drag[0]))
+
+        slider.sliderPressed.connect(new_drag)
+        slider.sliderReleased.connect(new_drag)
+        slider.valueChanged.connect(move)
+        show()
+        return host, show
 
     def _build_menu_music(self) -> None:
         """The music of the menu: a sound file played again and again while the menu is shown."""
-        form = self._group(tr("Musique"))
+        form = self._section(tr("Musique"), "music")
         name = QLabel()
         name.setWordWrap(True)
         host = QWidget()
         row = QHBoxLayout(host)
         row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(8)
         choose = QPushButton(tr("Choisir…"))
         remove = QPushButton(tr("Retirer"))
         row.addWidget(choose)
@@ -990,14 +1385,125 @@ class PropertiesPanel(QScrollArea):
         choose.clicked.connect(lambda _checked=False: choose_music())
         remove.clicked.connect(lambda _checked=False: remove_music())
 
+    def _build_menu_information(self) -> None:
+        """What the menu holds, the template of the project and what the check of the disc says."""
+        form = self._section(tr("Informations"), "information")
+        counts = QLabel()
+        counts.setWordWrap(True)
+        template = QLabel()
+        template.setWordWrap(True)
+        template.setProperty("role", "muted")
+
+        card = QFrame()
+        card.setObjectName("discCheck")
+        card_row = QHBoxLayout(card)
+        card_row.setContentsMargins(12, 6, 6, 6)
+        card_row.setSpacing(9)
+        dot = Dot(theme_colors().success, 9)
+        status = QLabel()
+        status.setObjectName("discCheckText")
+        status.setWordWrap(True)
+        details = QPushButton(tr("Détails ›"))
+        details.setProperty("variant", "link")
+        details.setCursor(Qt.CursorShape.PointingHandCursor)
+        details.clicked.connect(lambda _checked=False: self.checkDetailsRequested.emit())
+        card_row.addWidget(dot)
+        card_row.addWidget(status, 1)
+        card_row.addWidget(details)
+
+        form.addRow(counts)
+        form.addRow(template)
+        form.addRow(card)
+
+        def show_information() -> None:
+            menu, doc = self._menu(), self._doc
+            if menu is None or doc is None:
+                return
+            elements, buttons = len(menu.elements), len(menu.buttons())
+            counts.setText(
+                tr("{elements} dont {buttons}").format(
+                    elements=trn("{count} élément", "{count} éléments", elements).format(
+                        count=elements
+                    ),
+                    buttons=trn("{count} bouton", "{count} boutons", buttons).format(count=buttons),
+                )
+            )
+            name = template_name(doc.project)
+            template.setText(tr("Modèle « {name} »").format(name=name) if name else "")
+            form.setRowVisible(template, bool(name))
+
+        def show_check() -> None:
+            problem = self._disc_problem
+            colors = theme_colors()
+            dot.set_color(colors.warning if problem else colors.success)
+            status.setText(
+                tr("Vérification Blu-ray : à corriger")
+                if problem
+                else tr("Vérification Blu-ray : prêt")
+            )
+            card.setProperty("state", "warning" if problem else "ready")
+            _restyle(card)
+            _restyle(status)
+            tip = plain_tooltip(problem) if problem else ""
+            card.setToolTip(tip)
+            status.setToolTip(tip)
+
+        show_information()
+        show_check()
+        self._refreshers.append(show_information)
+        self._show_check = show_check
+
+    def _build_menu_navigation(self, menu: Menu) -> None:
+        form = self._section(tr("Navigation"), "menu-navigation", "navigation")
+        hint = QLabel(tr("Les flèches de la télécommande passent d'un bouton à l'autre."))
+        hint.setWordWrap(True)
+        hint.setProperty("role", "muted")
+        form.addRow(hint)
+        auto = self._auto_navigation_button()
+        auto.setEnabled(len(menu.buttons()) > 1)
+        form.addRow(auto)
+
+    def _build_menu_palette(self) -> None:
+        form = self._section(tr("Palette de couleurs"), "palette", "style")
+        swatches = QWidget()
+        grid = QGridLayout(swatches)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setSpacing(4)
+        grid.setColumnStretch(8, 1)
+        edit = QPushButton(tr("Palette de &couleurs…").replace("&", ""))
+        edit.clicked.connect(lambda _checked=False: self.paletteRequested.emit())
+        form.addRow(swatches)
+        form.addRow(edit)
+
+        def show_palette() -> None:
+            if self._doc is None:
+                return
+            clear_layout(grid)
+            for index, color in enumerate(palette_of(self._doc.project)):
+                swatch = QToolButton()
+                swatch.setObjectName("paletteSwatch")
+                swatch.setIcon(color_swatch_icon(color.rgb, 20))
+                swatch.setIconSize(QSize(20, 20))
+                swatch.setToolTip(plain_tooltip(color.rgb, describe_color(color)))
+                swatch.setAccessibleName(f"{color.rgb}, {describe_color(color)}")
+                swatch.setCursor(Qt.CursorShape.PointingHandCursor)
+                swatch.clicked.connect(lambda _checked=False: self.paletteRequested.emit())
+                grid.addWidget(swatch, index // 8, index % 8)
+
+        show_palette()
+        self._refreshers.append(show_palette)
+
     def _menu_path_row(self, form: QFormLayout, label: str, path: str, file_filter: str) -> QWidget:
         """Adds a "path + browse" row bound to a menu field; returns its field widget."""
         host = QWidget()
         row = QHBoxLayout(host)
         row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(6)
         edit = QLineEdit(str(self._read_menu(path) or ""))
         browse = QToolButton()
         browse.setText("…")
+        browse.setToolTip(tr("Parcourir"))
+        browse.setProperty("variant", "box")
         row.addWidget(edit, 1)
         row.addWidget(browse)
 
@@ -1020,29 +1526,55 @@ class PropertiesPanel(QScrollArea):
     def _build_element_form(self, element: MenuElement) -> None:
         menu = self._menu()
         assert menu is not None
-        titles = {
-            TextElement: tr("Texte"),
-            ImageElement: tr("Image"),
-            ShapeElement: tr("Forme"),
-            Button: tr("Bouton"),
-        }
-        form = self._group(titles[type(element)])
-        self._add_line(form, tr("Nom"), "name")
-        self._add_rect_spins(form, menu)
-        self._add_check(form, tr("Visible"), "visible")
-        self._add_check(form, tr("Verrouillé"), "locked")
         if isinstance(element, TextElement):
-            self._build_text(element)
+            form = self._section(tr("Texte"), "text")
+            self._add_line(form, tr("Nom"), "name")
+            self._add_text_content(form, element)
+            self._build_position(menu)
+            self._build_text_style()
         elif isinstance(element, ImageElement):
-            self._build_image()
+            form = self._section(tr("Image"), "image")
+            self._add_line(form, tr("Nom"), "name")
+            self._add_image_content(form)
+            self._build_position(menu)
         elif isinstance(element, ShapeElement):
-            self._build_shape()
+            form = self._section(tr("Forme"), "shape")
+            self._add_line(form, tr("Nom"), "name")
+            kind, rotation = self._add_shape_content(form)
+            self._build_position(menu)
+            self._build_shape_style(kind, rotation)
         elif isinstance(element, Button):
+            form = self._section(tr("Bouton"), "button")
+            self._add_line(form, tr("Nom"), "name")
+            self._add_line(form, tr("Libellé"), "label", primary=True)
+            self._build_position(menu)
             self._build_button(element, menu)
         self._layout.addStretch(1)
 
-    def _build_text(self, element: TextElement) -> None:
-        form = self._group(tr("Texte"))
+    def _build_position(self, menu: Menu) -> None:
+        width, height = menu.size
+        form = self._section(tr("Position"), "position")
+        form.addRow(
+            self._geometry_row(
+                (
+                    ("x", "X ", tr("Position horizontale"), 0, width),
+                    ("y", "Y ", tr("Position verticale"), 0, height),
+                )
+            )
+        )
+        form.addRow(
+            self._geometry_row(
+                (
+                    ("width", "↔ ", tr("Largeur"), 1, width),
+                    ("height", "↕ ", tr("Hauteur"), 1, height),
+                )
+            )
+        )
+        self._add_checks(
+            form, ((tr("Visible"), "visible"), (tr("Verrouillé"), "locked")), across=True
+        )
+
+    def _add_text_content(self, form: QFormLayout, element: TextElement) -> None:
         editor = QPlainTextEdit(element.text)
         editor.setFixedHeight(76)
         editor.textChanged.connect(
@@ -1056,6 +1588,9 @@ class PropertiesPanel(QScrollArea):
         self._refreshers.append(refresh_text)
         self._primary_field = editor
         form.addRow(tr("Contenu"), editor)
+
+    def _build_text_style(self) -> None:
+        form = self._section(tr("Police"), "font", "style")
         self._add_font_controls(form, "font")
         self._add_color(form, tr("Couleur"), "color")
         self._add_combo(
@@ -1069,8 +1604,7 @@ class PropertiesPanel(QScrollArea):
             ],
         )
 
-    def _build_image(self) -> None:
-        form = self._group(tr("Image"))
+    def _add_image_content(self, form: QFormLayout) -> None:
         self._add_path(form, tr("Fichier"), "path", tr(IMAGE_FILTER))
         self._add_combo(
             form,
@@ -1083,8 +1617,8 @@ class PropertiesPanel(QScrollArea):
             ],
         )
 
-    def _build_shape(self) -> None:
-        form = self._group(tr("Forme"))
+    def _add_shape_content(self, form: QFormLayout) -> tuple[ValueCombo, ValueCombo]:
+        """The type and the rotation of a shape."""
         kind = self._add_combo(
             form,
             tr("Type"),
@@ -1093,6 +1627,10 @@ class PropertiesPanel(QScrollArea):
         )
         turns = [(0, tr("Aucune")), (90, "90°"), (180, "180°"), (270, "270°")]
         rotation = self._add_combo(form, tr("Rotation"), "rotation", turns)
+        return kind, rotation
+
+    def _build_shape_style(self, kind: ValueCombo, rotation: ValueCombo) -> None:
+        form = self._section(tr("Remplissage et contour"), "fill", "style")
         self._add_color(form, tr("Remplissage"), "fill")
         self._add_color(form, tr("Contour"), "stroke_color")
         self._add_spin(form, tr("Épaisseur"), "stroke_width", 0, 100)
@@ -1108,35 +1646,42 @@ class PropertiesPanel(QScrollArea):
         follow_kind()
 
     def _build_button(self, button: Button, menu: Menu) -> None:
-        assert self._doc is not None
-        doc = self._doc
-        form = self._group(tr("Contenu"))
-        self._add_line(form, tr("Libellé"), "label", primary=True)
-        self._add_font_controls(form, "font")
+        self._build_actions(button)
+        self._build_thumbnail(button)
+        self._build_button_style()
+        self._build_button_navigation(button, menu)
+
+    def _build_button_style(self) -> None:
+        font = self._section(tr("Police"), "font", "style")
+        self._add_font_controls(font, "font")
 
         # -- the three visual states of a Blu-ray button
         states = QTabWidget()
+        states.setObjectName("buttonStates")
         for state in ButtonState:
             page = QWidget()
             sub = QFormLayout(page)
+            sub.setContentsMargins(0, 10, 0, 0)
+            sub.setHorizontalSpacing(10)
+            sub.setVerticalSpacing(8)
+            sub.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+            sub.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
             base = f"style.{state.value}"
             self._add_color(sub, tr("Fond"), f"{base}.fill")
             self._add_color(sub, tr("Bordure"), f"{base}.border_color")
             self._add_spin(sub, tr("Épaisseur"), f"{base}.border_width", 0, 50)
             self._add_color(sub, tr("Texte"), f"{base}.text_color")
             states.addTab(page, tr(_STATE_LABELS[state]))
-        look = self._group(tr("Apparence (3 états)"))
+        look = self._section(tr("Apparence (3 états)"), "appearance", "style")
         look.addRow(states)
         self._add_spin(look, tr("Rayon des coins"), "style.corner_radius", 0, 200)
 
-        # -- directional navigation
-        navigation = self._group(tr("Navigation"))
+    def _build_button_navigation(self, button: Button, menu: Menu) -> None:
+        """The neighbors of the button, for the arrows of the remote control."""
+        form = self._section(tr("Navigation"), "navigation", "navigation")
         for direction in Direction:
-            self._add_navigation_combo(navigation, direction)
-        auto = QPushButton(tr("Calculer la navigation du menu"))
-        auto.setToolTip(tr("Recalcule les voisins de tous les boutons d'après leur position"))
-        auto.clicked.connect(lambda _checked=False: self._auto_navigation())
-        navigation.addRow(auto)
+            self._add_navigation_combo(form, direction)
+        form.addRow(self._auto_navigation_button())
         is_default = QCheckBox(tr("Sélectionné à l'ouverture du menu"))
         default = menu.default_button()
         is_default.setChecked(default is not None and default.id == button.id)
@@ -1150,10 +1695,12 @@ class PropertiesPanel(QScrollArea):
                 and d.id == button.id,
             )
         )
-        navigation.addRow(is_default)
+        form.addRow(is_default)
 
-        # -- actions
-        actions_box = self._group(tr("Actions à la validation"))
+    def _build_actions(self, button: Button) -> None:
+        assert self._doc is not None
+        doc = self._doc
+        form = self._section(tr("Actions à la validation"), "actions")
         editor = ActionsEditor()
         editor.set_data(button.actions, doc.project)
         editor.changed.connect(
@@ -1162,10 +1709,12 @@ class PropertiesPanel(QScrollArea):
             )
         )
         self._refreshers.append(lambda: editor.set_data(self._read("actions"), doc.project))
-        actions_box.addRow(editor)
+        form.addRow(editor)
 
-        # -- video thumbnail
-        thumb = self._group(tr("Vignette vidéo"))
+    def _build_thumbnail(self, button: Button) -> None:
+        assert self._doc is not None
+        doc = self._doc
+        form = self._section(tr("Vignette vidéo"), "thumbnail")
         title_combo = ValueCombo()
 
         def fill_titles() -> None:
@@ -1179,7 +1728,7 @@ class PropertiesPanel(QScrollArea):
 
         fill_titles()
         self._refreshers.append(fill_titles)
-        thumb.addRow(tr("Titre source"), title_combo)
+        form.addRow(tr("Titre source"), title_combo)
         moment = QLineEdit(format_timecode(button.thumbnail_time_ms))
         moment.setPlaceholderText(tr("HH:MM:SS.mmm"))
 
@@ -1245,10 +1794,10 @@ class PropertiesPanel(QScrollArea):
         choose.clicked.connect(lambda _checked=False: choose_on_picture())
         refresh_choose()
         self._refreshers.append(refresh_choose)
-        thumb.addRow(tr("Instant"), moment)
+        form.addRow(tr("Instant"), moment)
         # on a line of its own: beside the field it would leave it narrower than its timecode
         # at the narrowest width of the panel (the field is 43 px wide in English, 60 in French)
-        thumb.addRow(choose)
+        form.addRow(choose)
 
     def _add_navigation_combo(self, form: QFormLayout, direction: Direction) -> None:
         path = f"navigation.{direction.value}"
@@ -1280,6 +1829,12 @@ class PropertiesPanel(QScrollArea):
         )
         self._refreshers.append(populate)
         form.addRow(label, combo)
+
+    def _auto_navigation_button(self) -> QPushButton:
+        button = QPushButton(tr("Calculer la navigation du menu"))
+        button.setToolTip(tr("Recalcule les voisins de tous les boutons d'après leur position"))
+        button.clicked.connect(lambda _checked=False: self._auto_navigation())
+        return button
 
     def _auto_navigation(self) -> None:
         if self._doc is None or self._menu_id is None:

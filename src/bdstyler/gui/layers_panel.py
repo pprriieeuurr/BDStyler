@@ -4,7 +4,8 @@ Each row has the kind of the element, its name (what it shows when it has none),
 lock. The members of a group are under a row of the group. A click selects the element in the
 editor and the selection of the editor selects the rows; the eye and the lock, a rename and a
 drop that reorders go through the document, so a hidden element, which the canvas cannot select,
-stays reachable: this is the way back to "visible".
+stays reachable: this is the way back to "visible". A filter can show only the rows whose kind or
+name contain a text.
 
 The panel changes the project only through :mod:`bdstyler.gui.layer_ops` (one undo step each),
 and follows the project through the signals of the document.
@@ -17,16 +18,24 @@ import html
 from collections.abc import Callable
 
 from PySide6.QtCore import (
+    QEvent,
     QItemSelectionModel,
+    QModelIndex,
     QObject,
+    QPersistentModelIndex,
+    QPoint,
+    QRect,
     QSize,
     Qt,
     QTimer,
+    Signal,
 )
 from PySide6.QtGui import (
+    QColor,
     QDragLeaveEvent,
     QDragMoveEvent,
     QDropEvent,
+    QHoverEvent,
     QKeyEvent,
     QMouseEvent,
     QPainter,
@@ -43,7 +52,7 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 from bdstyler.i18n import tr, tr_noop
-from bdstyler.models import Menu
+from bdstyler.models import ElementKind, Menu
 
 from . import layer_ops
 from .document import ProjectDocument
@@ -60,6 +69,8 @@ from .layer_delegate import (
     STATE,
     LayerColors,
     LayerDelegate,
+    paint_row,
+    row_text,
 )
 from .layer_rows import (
     LayerRow,
@@ -95,10 +106,16 @@ def _tip(*lines: str) -> str:
 class LayersPanel(QTreeWidget):
     """The rows of the menu that a scene shows; ``follow`` chooses the scene."""
 
+    #: The rows were made or read again (another menu, other elements, names or states), or
+    #: the filter changed those shown.
+    rowsChanged = Signal()
+
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("layersPanel")
         self.setAccessibleName(tr("Calques"))
+        self._filter = ""  # the text that the rows shown contain, in lower case
+        self._pointer: QPoint | None = None  # where the mouse is in the viewport
         self._doc: ProjectDocument | None = None
         self._scene: MenuScene | None = None
         self._connections: list[tuple[object, Callable[..., object]]] = []
@@ -159,9 +176,55 @@ class LayersPanel(QTreeWidget):
         super().initViewItemOption(option)
         colors = self._delegate.colors
         if colors is not None:
-            # What the view paints under the rows (the room of the arrow of a group) as well.
+            # What the view itself paints behind a selected row, and its focus frame.
             option.palette.setColor(QPalette.ColorRole.Highlight, colors.selected)
             option.palette.setColor(QPalette.ColorRole.HighlightedText, colors.selected_text)
+
+    def drawRow(
+        self,
+        painter: QPainter,
+        options: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        colors = self._delegate.colors
+        if colors is not None and colors.selected_border is not None:
+            # A rounded background of the rows' own: none of the view's under its corners.
+            options = QStyleOptionViewItem(options)
+            options.palette.setColor(QPalette.ColorRole.Highlight, QColor(0, 0, 0, 0))
+        super().drawRow(painter, options, index)
+
+    def drawBranches(
+        self,
+        painter: QPainter,
+        rect: QRect,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        colors = self._delegate.colors
+        if colors is not None:
+            # The background of the row under the arrow of a group; the cells paint the rest.
+            paint_row(
+                painter,
+                rect,
+                self.viewport().width(),
+                colors,
+                selected=self.selectionModel().isSelected(index),
+                hovered=self._under_mouse(index),
+                enabled=self.isEnabled(),
+            )
+        super().drawBranches(painter, rect, index)
+
+    def viewportEvent(self, event: QEvent) -> bool:
+        if isinstance(event, QHoverEvent):
+            left = event.type() == QEvent.Type.HoverLeave
+            self._pointer = None if left else event.position().toPoint()
+        return super().viewportEvent(event)
+
+    def _under_mouse(self, index: QModelIndex | QPersistentModelIndex) -> bool:
+        """Whether the mouse is over the row of ``index``."""
+        if self._pointer is None:
+            return False
+        at = self.indexAt(self._pointer)
+        return at.isValid() and at.row() == index.row() and at.parent() == index.parent()
 
     def sizeHint(self) -> QSize:
         return QSize(220, 160)
@@ -223,6 +286,49 @@ class LayersPanel(QTreeWidget):
         return (
             doc.project.get_menu(scene.menu_id) if scene is not None and doc is not None else None
         )
+
+    def menu(self) -> Menu | None:
+        """The menu whose elements the rows are (``None``: none is shown)."""
+        return self._menu()
+
+    # -------------------------------------------------------------------------- filter
+    def set_filter(self, text: str) -> None:
+        """Shows only the rows whose kind or name contain ``text`` (all of them for "")."""
+        self._filter = text.strip().casefold()
+        self._apply_filter()
+        self.viewport().update()
+        self.rowsChanged.emit()
+
+    def content_height(self) -> int:
+        """The height that all the rows shown take (0 without one)."""
+        count = 0
+        for position in range(self.topLevelItemCount()):
+            item = self.topLevelItem(position)
+            if item is None or item.isHidden():
+                continue
+            count += 1
+            if item.isExpanded():
+                count += sum(1 for child in self._children(item) if not child.isHidden())
+        return count * self.sizeHintForRow(0) + 2 * self.frameWidth() if count else 0
+
+    def _matches(self, item: QTreeWidgetItem) -> bool:
+        kind = item.data(NAME, KIND)
+        shown = row_text(ElementKind(kind) if kind else None, item.text(NAME))
+        return self._filter in shown.casefold()
+
+    def _apply_filter(self) -> None:
+        """A group is shown when it or one of its members matches; all the members of a group
+        that matches are.
+        """
+        for position in range(self.topLevelItemCount()):
+            item = self.topLevelItem(position)
+            assert item is not None
+            found = own = self._matches(item)
+            for child in self._children(item):
+                shown = own or self._matches(child)
+                child.setHidden(not shown)
+                found = found or shown
+            item.setHidden(not found)
 
     # ------------------------------------------------------------------------ the rows
     @staticmethod
@@ -324,12 +430,14 @@ class LayersPanel(QTreeWidget):
                 )
                 if found is not None:
                     self.setCurrentItem(found, NAME, QItemSelectionModel.SelectionFlag.NoUpdate)
+            self._apply_filter()
             self.doItemsLayout()
             self.verticalScrollBar().setValue(scroll)
         finally:
             self._syncing -= 1
         self._signature = signature(rows)
         self.viewport().update()
+        self.rowsChanged.emit()
 
     def _refresh(self) -> None:
         """The project changed: the rows are made again once the events that follow have run."""
@@ -345,6 +453,8 @@ class LayersPanel(QTreeWidget):
             self._rebuild(rows)
         else:
             self._update_in_place(rows)
+            self._apply_filter()  # a new name may match, or no longer
+            self.rowsChanged.emit()
         self._align_with_scene()
 
     def _update_in_place(self, rows: list[LayerRow]) -> None:
@@ -597,11 +707,14 @@ class LayersPanel(QTreeWidget):
     # ---------------------------------------------------------------------- painting
     def empty_text(self) -> str:
         """What the panel says in the place of the rows: that no menu is open, that the menu
-        has no element, or nothing (``""``) while there are rows.
+        has no element, that the filter hides them all, or nothing (``""``) while rows are shown.
         """
         self.flush()
-        if self.topLevelItemCount():
+        rows = [self.topLevelItem(n) for n in range(self.topLevelItemCount())]
+        if any(item is not None and not item.isHidden() for item in rows):
             return ""
+        if rows:
+            return tr("Aucun calque ne correspond.")
         if self._menu() is None:
             return tr("Aucun menu ouvert.")
         return tr("Aucun élément dans ce menu.")

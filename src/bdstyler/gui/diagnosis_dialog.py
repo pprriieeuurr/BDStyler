@@ -19,17 +19,14 @@ from html import escape
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPainter, QPaintEvent, QShowEvent
 from PySide6.QtWidgets import (
     QCheckBox,
-    QDialog,
     QFileDialog,
-    QFormLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QPushButton,
     QTextBrowser,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -40,6 +37,15 @@ from bdstyler.models import Project
 from bdstyler.tasks import OperationCancelled
 
 from .background import run_task
+from .design.dialog import ShellDialog
+from .design.widgets import separator
+from .output_parts import (
+    SectionHeading,
+    align_form_labels,
+    dialog_button,
+    fit_to_screen,
+    settings_form,
+)
 from .qt_utils import tone
 
 __all__ = ["DiagnosisDialog"]
@@ -52,7 +58,7 @@ _MARKS: dict[bool | None, tuple[str, str | None]] = {
 }
 
 
-class DiagnosisDialog(QDialog):
+class DiagnosisDialog(ShellDialog):
     """Diagnoses a disc folder or an ISO image: open it with ``open()`` (modal for the window).
 
     ``project``: the open project, which a disc folder can be compared with. ``base_dir``: where
@@ -78,6 +84,7 @@ class DiagnosisDialog(QDialog):
         self.choose_folder: Callable[[Path], Path | None] = self._choose_folder_box
         self.choose_image: Callable[[Path], Path | None] = self._choose_image_box
 
+        self.setObjectName("diagnosisDialog")
         self.setWindowTitle(tr("Diagnostiquer un disque"))
         self.setMinimumSize(720, 540)
         self._build()
@@ -88,18 +95,23 @@ class DiagnosisDialog(QDialog):
 
     # ------------------------------------------------------------------ construction
     def _build(self) -> None:
-        layout = QVBoxLayout(self)
-        form = QFormLayout()
+        layout = self.body_layout
+        layout.setContentsMargins(24, 14, 24, 16)
+        layout.setSpacing(8)
+        holder = QWidget()
+        form = settings_form(holder)
         self.path_edit = QLineEdit()
         self.path_edit.setPlaceholderText(
             tr("Dossier du disque (celui qui contient BDMV) ou image ISO")
         )
-        self.folder_button = QPushButton(tr("Dossier…"))
-        self.image_button = QPushButton(tr("Image ISO…"))
-        row = QHBoxLayout()
-        row.addWidget(self.path_edit, 1)
-        row.addWidget(self.folder_button)
-        row.addWidget(self.image_button)
+        self.folder_button = dialog_button(tr("Dossier…"), icon="folder")
+        self.image_button = dialog_button(tr("Image ISO…"), icon="disc")
+        row = QWidget()
+        row_layout = QHBoxLayout(row)
+        row_layout.setContentsMargins(0, 0, 0, 0)
+        row_layout.addWidget(self.path_edit, 1)
+        row_layout.addWidget(self.folder_button)
+        row_layout.addWidget(self.image_button)
         form.addRow(tr("Disque :"), row)
         self.compare_check = QCheckBox(tr("Comparer au projet ouvert"))
         self.compare_check.setToolTip(
@@ -109,15 +121,20 @@ class DiagnosisDialog(QDialog):
             )
         )
         form.addRow("", self.compare_check)
-        layout.addLayout(form)
+        align_form_labels(form)
+        layout.addWidget(holder)
+        layout.addWidget(separator())
+        layout.addWidget(SectionHeading(tr("Vérifications")))
 
         self.verdict_label = QLabel("")
+        self.verdict_label.setObjectName("verdictLabel")
         self.verdict_label.setWordWrap(True)
         self.verdict_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.verdict_label.setVisible(False)
         layout.addWidget(self.verdict_label)
 
-        self.report_view = QTextBrowser()
+        self.report_view = _ReportView()
+        self.report_view.setObjectName("reportView")
         self.report_view.setPlaceholderText(
             tr(
                 "Le disque est relu par les juges indépendants de BDStyler, puis ouvert par "
@@ -126,14 +143,11 @@ class DiagnosisDialog(QDialog):
         )
         layout.addWidget(self.report_view, 1)
 
-        buttons = QHBoxLayout()
-        buttons.addStretch(1)
-        self.diagnose_button = QPushButton(tr("Diagnostiquer"))
+        self.close_button = dialog_button(tr("Fermer"))
+        self.diagnose_button = dialog_button(tr("Diagnostiquer"), "primary", "diagnose")
         self.diagnose_button.setDefault(True)
-        self.close_button = QPushButton(tr("Fermer"))
-        buttons.addWidget(self.diagnose_button)
-        buttons.addWidget(self.close_button)
-        layout.addLayout(buttons)
+        self.footer_layout.addStretch(1)
+        self.add_footer(self.close_button, self.diagnose_button)
 
         self.path_edit.textChanged.connect(self._refresh)
         self.folder_button.clicked.connect(self._browse_folder)
@@ -153,6 +167,11 @@ class DiagnosisDialog(QDialog):
         # a project asks things of a disc folder: of an image, only the UDF structures are read
         image = bool(text) and Path(text).is_file()
         self.compare_check.setEnabled(self._project is not None and not image)
+
+    def showEvent(self, event: QShowEvent) -> None:
+        if not self.testAttribute(Qt.WidgetAttribute.WA_Resized):
+            fit_to_screen(self, 880, 660)
+        super().showEvent(event)
 
     # ------------------------------------------------------------------ diagnosis
     def start(self) -> None:
@@ -237,6 +256,21 @@ class DiagnosisDialog(QDialog):
 
 
 # --------------------------------------------------------------------------- #
+class _ReportView(QTextBrowser):
+    """The report; its placeholder is wrapped, which a ``QTextEdit`` does not do."""
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        if not self.document().isEmpty() or not self.placeholderText():
+            super().paintEvent(event)
+            return
+        painter = QPainter(self.viewport())
+        painter.setPen(self.palette().placeholderText().color())
+        margin = int(self.document().documentMargin())
+        area = self.viewport().rect().adjusted(margin, margin, -margin, -margin)
+        flags = Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap
+        painter.drawText(area, int(flags), self.placeholderText())
+
+
 def _html(sections: Sequence[diagnosis.Section]) -> str:
     """The report as rich text: each section under its title, each line after its mark."""
     parts: list[str] = []

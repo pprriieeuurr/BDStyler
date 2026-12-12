@@ -25,6 +25,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QHBoxLayout,
+    QLayout,
     QMenu,
     QPushButton,
     QSizePolicy,
@@ -43,6 +44,17 @@ from ..size_gauge import SizeGauge
 from .commands import plain_text, tool_tip
 
 __all__ = ["DiscGauge", "Tool", "ToolButton", "Toolbar"]
+
+
+def _invalidate(layout: QLayout | None) -> None:
+    """``layout`` and every layout inside it forget the sizes they computed."""
+    if layout is None:
+        return
+    for index in range(layout.count()):
+        item = layout.itemAt(index)
+        if item is not None:
+            _invalidate(item.layout())
+    layout.invalidate()
 
 
 class Tool(NamedTuple):
@@ -131,7 +143,7 @@ class DiscGauge(SizeGauge):
         self._width = 230
 
     def set_compact(self, compact: bool) -> None:
-        self._width = 184 if compact else 230
+        self._width = 212 if compact else 240
         self.updateGeometry()
 
     def set_format(self, text: str) -> None:
@@ -152,6 +164,14 @@ class DiscGauge(SizeGauge):
         if self._format:
             return tr("Disque : {disc} ({format})").format(disc=disc, format=self._format)
         return tr("Disque : {disc}").format(disc=disc)
+
+    def short_title(self) -> str:
+        """The disc and the format alone, shown where the title does not fit."""
+        usage = self._usage_shown
+        if usage is None:
+            return self.title()
+        disc = usage.disc_type.label
+        return f"{disc} ({self._format})" if self._format else disc
 
     def amounts(self) -> str:
         """The size the disc may take, against what it holds."""
@@ -186,9 +206,10 @@ class DiscGauge(SizeGauge):
         amounts_width = metrics.horizontalAdvance(amounts)
         line = QRectF(area.left(), area.top(), area.width(), metrics.height())
         painter.setPen(QColor(colors.text_soft if self.isEnabled() else colors.disabled))
-        title = metrics.elidedText(
-            self.title(), Qt.TextElideMode.ElideRight, max(0.0, line.width() - amounts_width - 8)
-        )
+        room = max(0.0, line.width() - amounts_width - 8)
+        title = self.title()
+        if metrics.horizontalAdvance(title) > room:
+            title = metrics.elidedText(self.short_title(), Qt.TextElideMode.ElideRight, room)
         painter.drawText(line, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, title)
         painter.setPen(QColor(colors.subtle))
         painter.drawText(line, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, amounts)
@@ -225,6 +246,8 @@ class _Group(QWidget):
 
     def __init__(self, caption: str, buttons: Sequence[QWidget]) -> None:
         super().__init__()
+        # As tall as the bar: the captions of the groups line up, with or without labels.
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 2, 0, 3)
         column.setSpacing(0)
@@ -232,7 +255,9 @@ class _Group(QWidget):
         row.setSpacing(2)
         for button in buttons:
             row.addWidget(button)
-        column.addLayout(row, 1)
+        column.addStretch(1)  # the buttons in the middle of the room over the caption
+        column.addLayout(row)
+        column.addStretch(1)
         self.caption = label(caption)
         self.caption.setObjectName("toolbarCaption")
         self.caption.setAlignment(Qt.AlignmentFlag.AlignHCenter)
@@ -260,6 +285,10 @@ class Toolbar(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(8, 0, 12, 0)
         row.setSpacing(6)
+        # Never a minimum width of the widget from its layout: the bar gives up its labels
+        # instead (see _fit), and a layout activated before the bar has a parent would give it
+        # the width of every label, which the window could not then go under.
+        row.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         #: The buttons of the commands, by the label they show.
         self.buttons: dict[str, ToolButton] = {}
         groups = (
@@ -336,6 +365,11 @@ class Toolbar(QWidget):
             group.caption.setVisible(level < 2)
         self.burn_button.setText("" if level >= 3 else tr("Graver"))
         self.compile_button.setText(tr("Compiler"))
+        # Measured at once: the layouts inside the groups keep the sizes of the former level
+        # until they are told, and the bar would give up labels that fit.
+        for group, _buttons in self._groups:
+            _invalidate(group.layout())
+            group.updateGeometry()
         layout = self.layout()
         assert layout is not None
         layout.invalidate()

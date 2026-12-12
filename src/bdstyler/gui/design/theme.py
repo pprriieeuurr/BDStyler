@@ -29,7 +29,7 @@ from PySide6.QtWidgets import QApplication
 from . import icons, style_dialogs, style_editor, style_file_view, style_inspector, style_output
 from .tokens import Theme, set_current
 
-__all__ = ["apply", "palette", "stylesheet", "system_font"]
+__all__ = ["apply", "ensure", "palette", "stylesheet", "system_font"]
 
 _FONT_FAMILIES = ["Segoe UI Variable Text", "Segoe UI", "Inter", "Noto Sans", "DejaVu Sans"]
 
@@ -125,6 +125,10 @@ def stylesheet(colors: Theme) -> str:
     )
 
 
+#: Property of the application: the colors it was last given.
+_GIVEN = "bdstylerTheme"
+
+
 def apply(app: QApplication, colors: Theme) -> None:
     """Gives ``colors`` to the whole application: Fusion, palette, style sheet and font."""
     set_current(colors)
@@ -134,6 +138,16 @@ def apply(app: QApplication, colors: Theme) -> None:
     app.setFont(system_font())
     app.setPalette(palette(colors))
     app.setStyleSheet(stylesheet(colors))
+    app.setProperty(_GIVEN, repr(colors))
+
+
+def ensure(app: QApplication, colors: Theme) -> None:
+    """:func:`apply`, unless the application has these colors already: a new style sheet
+    restyles every widget there is.
+    """
+    set_current(colors)
+    if app.property(_GIVEN) != repr(colors):
+        apply(app, colors)
 
 
 _TEMPLATE = """
@@ -169,8 +183,11 @@ QPushButton:disabled {{ color: {disabled}; border-color: {border}; background: {
 QPushButton:focus {{ border-color: {accent}; }}
 QPushButton:default, QPushButton[variant="primary"] {{
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {accent}, stop:1 {accent_strong});
-    color: {accent_text}; border: 1px solid {accent_strong}; font-weight: 600;
+    color: {accent_text}; border: 1px solid {accent_strong};
 }}
+/* Not on ":default": the size of a button does not count a weight that only a state gives it,
+   and its text would be cut. */
+QPushButton[variant="primary"] {{ font-weight: 600; }}
 QPushButton:default:hover, QPushButton[variant="primary"]:hover {{ background: {accent}; }}
 QPushButton:default:pressed, QPushButton[variant="primary"]:pressed {{
     background: {accent_pressed};

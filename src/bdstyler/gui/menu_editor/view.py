@@ -1,28 +1,51 @@
-"""Editing view: zoom, panning, fit to window, dropping images."""
+"""Editing view: zoom, panning, fit to window, dropping images.
+
+Around the menu, the view paints the canvas color of the interface and the soft shadow that the
+menu casts on it. It does so in :meth:`MenuView.drawBackground`, before the scene draws the
+background of the menu: a background brush on the view, or a style sheet background on its
+viewport, would stop ``QGraphicsView`` from asking the scene at all.
+"""
 
 from __future__ import annotations
 
+import math
+from functools import lru_cache
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QMimeData, QPointF, Qt, Signal
+from PySide6.QtCore import QEvent, QMimeData, QPointF, QRect, QRectF, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QDragEnterEvent,
+    QDragLeaveEvent,
     QDragMoveEvent,
     QDropEvent,
+    QImage,
     QKeyEvent,
     QMouseEvent,
     QPainter,
     QPalette,
+    QPen,
+    QRegion,
     QResizeEvent,
     QWheelEvent,
 )
-from PySide6.QtWidgets import QGraphicsView, QWidget
+from PySide6.QtWidgets import QFrame, QGraphicsView, QWidget
 
+from ..design.tokens import current
 from ..qt_utils import IMAGE_EXTENSIONS
 from .guides import GuideEditor
 from .rulers import Rulers
 from .scene import MenuScene
+
+#: The room left around a menu fitted in the view: this share of the smaller side of the view,
+#: within these bounds, in pixels of the screen.
+_FIT_SHARE = 0.07
+_FIT_BOUNDS = (24, 80)
+#: The shadow under the menu, in pixels of the screen: how far it fades on each side of its edge,
+#: how far down it falls, and how dark it is where it is darkest.
+_SHADOW_BLUR = 32
+_SHADOW_OFFSET = 10
+_SHADOW_ALPHA = 0.55
 
 
 def _image_paths(mime: QMimeData) -> list[Path]:
@@ -32,13 +55,67 @@ def _image_paths(mime: QMimeData) -> list[Path]:
     return [path for path in paths if path.suffix.lower() in IMAGE_EXTENSIONS]
 
 
-class MenuView(QGraphicsView):
-    """Shows a :class:`MenuScene`.
+def _fit_margin(width: int, height: int) -> int:
+    """The room left around a menu fitted in a viewport of ``width`` × ``height`` pixels; none in
+    one too small to give any away.
+    """
+    low, high = _FIT_BOUNDS
+    side = min(width, height)
+    margin = min(max(round(side * _FIT_SHARE), low), high)
+    return margin if side > 4 * margin else 0
 
+
+@lru_cache(maxsize=1)
+def _shadow_tile() -> QImage:
+    """The shadow of a rectangle: its four corners, and a pixel of each of its edges, to be
+    stretched along them. A square of 4 × ``_SHADOW_BLUR`` + 1 pixels.
+    """
+    blur = _SHADOW_BLUR
+    spread = blur / 2.5 * math.sqrt(2)  # a Gaussian blur of the edge, cut off ``blur`` away
+    rise = [(1 + math.erf((step + 0.5 - blur) / spread)) / 2 for step in range(2 * blur)]
+    across = [*rise, 1.0, *reversed(rise)]
+    size = len(across)
+    pixels = bytearray(4 * size * size)  # black, but for the alpha (every fourth byte)
+    pixels[3::4] = bytes(round(255 * _SHADOW_ALPHA * x * y) for y in across for x in across)
+    tile = QImage(bytes(pixels), size, size, 4 * size, QImage.Format.Format_RGBA8888_Premultiplied)
+    return tile.copy()  # its own pixels, not those of the bytes
+
+
+def _slices(start: int, length: int) -> tuple[tuple[int, int, int, int], ...]:
+    """A side of the shadow in three: its two ends, from the corners of the tile, and what lies
+    between them, from its middle; as (start, length, start in the tile, length in the tile).
+    """
+    end = min(2 * _SHADOW_BLUR, length // 2)  # cut short on a side shorter than two corners
+    far = 4 * _SHADOW_BLUR + 1 - end
+    return (
+        (start, end, 0, end),
+        (start + end, length - 2 * end, 2 * _SHADOW_BLUR, 1),
+        (start + length - end, end, far, end),
+    )
+
+
+def _paint_shadow(painter: QPainter, board: QRect) -> None:
+    """The shadow that ``board``, a rectangle of the screen, casts below itself."""
+    blur = _SHADOW_BLUR
+    outer = board.translated(0, _SHADOW_OFFSET).adjusted(-blur, -blur, blur, blur)
+    tile = _shadow_tile()
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)  # no seams between pieces
+    for x, width, from_x, across in _slices(outer.x(), outer.width()):
+        for y, height, from_y, down in _slices(outer.y(), outer.height()):
+            if width > 0 and height > 0:
+                source = QRectF(from_x, from_y, across, down)
+                painter.drawImage(QRectF(x, y, width, height), tile, source)
+
+
+class MenuView(QGraphicsView):
+    """Shows a :class:`MenuScene` on the canvas of the interface.
+
+    * The menu casts a shadow on the canvas, and is outlined while images are dragged over it.
     * Ctrl + wheel: zoom centered on the cursor; wheel: scrolling.
     * Middle button: panning.
-    * As long as the user has not zoomed by hand, the menu is fitted to the window again at
-      each resize.
+    * As long as the user has not zoomed by hand, the menu is fitted to the window again, with
+      room around it, at each resize.
     * The images dropped on the view are reported through ``filesDropped``.
     * The rulers (:meth:`set_rulers_visible`) are along the top and the left; guides are pulled out
       of them, moved and taken off with the mouse (:mod:`.guides`).
@@ -53,17 +130,18 @@ class MenuView(QGraphicsView):
 
     def __init__(self, scene: MenuScene, parent: QWidget | None = None) -> None:
         super().__init__(scene, parent)
+        self.setObjectName("menuCanvas")  # the rules of design/style_editor.py
         self.setRenderHints(
             QPainter.RenderHint.Antialiasing
             | QPainter.RenderHint.SmoothPixmapTransform
             | QPainter.RenderHint.TextAntialiasing
         )
         self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
-        # Dark gray beyond the menu, through the palette: a background brush on the view would
-        # hide the menu's own background (and the grid), which the scene paints, because
-        # QGraphicsView asks its scene for the background only when it has no brush of its own.
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        # The canvas color for whatever of the view is not painted by drawBackground.
         palette = self.palette()
-        palette.setColor(QPalette.ColorRole.Base, QColor("#1e1e1e"))
+        for role in (QPalette.ColorRole.Base, QPalette.ColorRole.Window):
+            palette.setColor(role, QColor(current().canvas))
         self.setPalette(palette)
         # The overlays (navigation arrows, grid) go beyond the items' rectangles: the whole view
         # is repainted rather than partial areas.
@@ -75,12 +153,14 @@ class MenuView(QGraphicsView):
         self._auto_fit = True
         self._panning = False
         self._pan_last = QPointF()
+        self._drop_hint = False  # images are dragged over the view
         self._rulers_wanted = False
         self._guides = GuideEditor(self)
         self._rulers = Rulers(self, self._guides)
         self.zoomChanged.connect(self._rulers.update)
         self.cursorMoved.connect(self._rulers.set_cursor)
         scene.sceneRectChanged.connect(self._rulers.update)
+        scene.sceneRectChanged.connect(self._follow_size)
         scene.simulationChanged.connect(self._apply_rulers)
 
     # ------------------------------------------------------------------- zoom
@@ -117,23 +197,35 @@ class MenuView(QGraphicsView):
         self.zoomChanged.emit(self.zoom)
 
     def fit_in_view(self) -> None:
-        """Fits the whole menu to the window (small margin) and follows the resizes."""
-        # Classic fitInView pitfall: a scroll bar appearing during the computation shrinks the
-        # visible area and skews the result. They are hidden for the duration of the fit.
+        """Fits the whole menu to the window, with room around it, and follows the resizes."""
+        # A scroll bar appearing during the computation shrinks the visible area and skews the
+        # result: they are hidden for the duration of the fit.
         horizontal = self.horizontalScrollBarPolicy()
         vertical = self.verticalScrollBarPolicy()
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         try:
-            self.fitInView(
-                self.menu_scene.sceneRect().adjusted(-24, -24, 24, 24),
-                Qt.AspectRatioMode.KeepAspectRatio,
+            area = self.viewport().size()
+            margin = _fit_margin(area.width(), area.height())
+            board = self.menu_scene.sceneRect()
+            factor = min(
+                (area.width() - 2 * margin) / max(board.width(), 1.0),
+                (area.height() - 2 * margin) / max(board.height(), 1.0),
             )
+            factor = min(max(factor, self.ZOOM_MIN), self.ZOOM_MAX)
+            self.resetTransform()
+            self.scale(factor, factor)
+            self.centerOn(board.center())
         finally:
             self.setHorizontalScrollBarPolicy(horizontal)
             self.setVerticalScrollBarPolicy(vertical)
         self._auto_fit = True
         self.zoomChanged.emit(self.zoom)
+
+    def _follow_size(self, *_args: object) -> None:
+        """The menu changed size (its resolution): fitted again, unless zoomed by hand."""
+        if self._auto_fit:
+            self.fit_in_view()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -146,6 +238,50 @@ class MenuView(QGraphicsView):
         if event.type() == QEvent.Type.Resize:  # the scroll bars came or went: the viewport moved
             self._rulers.place()
         return handled
+
+    # --------------------------------------------------------------- painting
+    def drawBackground(self, painter: QPainter, rect: QRectF | QRect) -> None:
+        """The canvas and the shadow of the menu, then what the scene draws under the elements
+        (the background of the menu and the grid).
+        """
+        painter.fillRect(rect, QColor(current().canvas))
+        scene = self.scene()
+        if scene is not None:  # None once the scene is deleted, before the view
+            transform = painter.worldTransform()
+            board = transform.mapRect(scene.sceneRect()).toRect()
+            exposed = transform.mapRect(QRectF(rect)).toAlignedRect()
+            painter.save()
+            painter.resetTransform()
+            # outside the menu only: a background that lets through shows the canvas, not shadow
+            around = QRegion(exposed).subtracted(QRegion(board))
+            painter.setClipRegion(around, Qt.ClipOperation.IntersectClip)
+            _paint_shadow(painter, board)
+            painter.restore()
+        super().drawBackground(painter, rect)
+
+    def drawForeground(self, painter: QPainter, rect: QRectF | QRect) -> None:
+        super().drawForeground(painter, rect)  # the scene's: safe areas, guides, arrows
+        if self._drop_hint:
+            self._paint_drop_hint(painter)
+
+    def _paint_drop_hint(self, painter: QPainter) -> None:
+        """Images are held over the view: the menu is where they go."""
+        board = painter.worldTransform().mapRect(self.menu_scene.sceneRect())
+        accent = QColor(current().accent)
+        wash = QColor(accent)
+        wash.setAlpha(20)
+        painter.save()
+        painter.resetTransform()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setPen(QPen(accent, 2.0, Qt.PenStyle.DashLine))
+        painter.setBrush(wash)
+        painter.drawRoundedRect(board.adjusted(-6, -6, 6, 6), 6, 6)
+        painter.restore()
+
+    def _set_drop_hint(self, shown: bool) -> None:
+        if shown != self._drop_hint:
+            self._drop_hint = shown
+            self.viewport().update()
 
     # ------------------------------------------------------------------ rulers
     @property
@@ -246,19 +382,27 @@ class MenuView(QGraphicsView):
         played and nothing of it can be changed."""
         return [] if self.menu_scene.simulation else _image_paths(mime)
 
-    def dragEnterEvent(self, event: QDragEnterEvent) -> None:
-        if self._droppable(event.mimeData()):
+    def _consider(self, event: QDragMoveEvent) -> None:
+        """Takes a drag of images, and shows where they would go."""
+        wanted = bool(self._droppable(event.mimeData()))
+        self._set_drop_hint(wanted)
+        if wanted:
             event.acceptProposedAction()
         else:
             event.ignore()
+
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:
+        self._consider(event)
 
     def dragMoveEvent(self, event: QDragMoveEvent) -> None:
-        if self._droppable(event.mimeData()):
-            event.acceptProposedAction()
-        else:
-            event.ignore()
+        self._consider(event)
+
+    def dragLeaveEvent(self, event: QDragLeaveEvent) -> None:
+        self._set_drop_hint(False)  # not to the scene, which was never told of the drag
+        event.accept()
 
     def dropEvent(self, event: QDropEvent) -> None:
+        self._set_drop_hint(False)
         paths = self._droppable(event.mimeData())
         if not paths:
             event.ignore()

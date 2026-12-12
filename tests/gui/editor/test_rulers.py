@@ -249,7 +249,7 @@ def picture(widget: object) -> QImage:
     return image
 
 
-#: Lighter than that, a pixel of a ruler is not its background (HSL lightness of 43 and 61) any
+#: Lighter than that, a pixel of a ruler is not its background (HSL lightness of 31 and 42) any
 #: more: something is written there.
 INK = 90
 

@@ -88,7 +88,8 @@ def test_a_release_is_named_the_same_everywhere() -> None:
     assert re.search(rf"^> \*\*Version {version}[,.]", readme, re.MULTILINE)
     architecture = (ROOT / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
     assert re.search(rf"^> Status: \*\*[\w -]+ \({version}\)\*\*", architecture, re.MULTILINE)
-    earlier = r"(?:\d+\.\d+\.\d+(?:rc\d+)?, )*\d+\.\d+\.\d+(?:rc\d+)?"  # 0.1.0, …, 1.0.0rc2
+    one = r"\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?"
+    earlier = rf"(?:{one}, )*{one}"  # 0.1.0, …, 1.0.0rc2, …, 2.0.0b1
     assert re.search(rf"releases {earlier} and {version},", architecture)
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert re.search(rf"^## {version} — \d{{4}}-\d\d-\d\d$", changelog, re.MULTILINE)
@@ -112,7 +113,10 @@ def test_the_lines_that_receive_fixes_are_the_ones_of_the_releases() -> None:
     for line, latest, _ in rows:
         assert latest.startswith(f"{line}.")
         assert re.search(rf"^## {re.escape(latest)} — ", changelog, re.MULTILINE), latest
-    for _, _, until in rows[1:]:
+    # An alpha, a beta or a release candidate is not the latest version yet: the line before it
+    # has no end either.
+    without_end = 2 if re.search(r"(?:a|b|rc)\d+$", bdstyler.__version__) else 1
+    for _, _, until in rows[without_end:]:
         assert re.match(r"\d{4}-\d\d-\d\d ", until), until
     # The fixes of a line are tested like those of main: the CI runs on the pushes to its branch.
     workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")

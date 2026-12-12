@@ -27,7 +27,6 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QFrame,
-    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -62,7 +61,7 @@ from .chapter_editor import ChapterEditor
 from .commands import SetFieldCommand
 from .descriptions import describe_action
 from .document import ProjectDocument
-from .properties_panel import ValueCombo
+from .properties_panel import FormSection, ValueCombo, align_names
 from .track_table import TrackRow, TrackTable
 
 __all__ = ["TitlePanel"]
@@ -107,10 +106,10 @@ def _disc_tip(number: int, decision: AudioDecision, normalize: bool = False) -> 
 
 
 def _hint(text: str) -> QLabel:
-    """A greyed explanation under a list of tracks."""
+    """A quiet explanation under a list of tracks."""
     label = QLabel(text)
     label.setWordWrap(True)
-    label.setEnabled(False)
+    label.setProperty("role", "subtle")
     return label
 
 
@@ -138,35 +137,39 @@ class TitlePanel(QScrollArea):
 
         host = QWidget()
         outer = QVBoxLayout(host)
-        outer.setContentsMargins(8, 8, 8, 8)
-        outer.setSpacing(8)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
         self.empty_label = QLabel(tr("Sélectionnez un titre dans l'arbre du projet."))
         self.empty_label.setWordWrap(True)
-        self.empty_label.setEnabled(False)
+        self.empty_label.setProperty("role", "muted")
+        self.empty_label.setContentsMargins(16, 16, 16, 16)
         outer.addWidget(self.empty_label)
         self.content = QWidget()
         layout = QVBoxLayout(self.content)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(8)
+        layout.setSpacing(0)
         outer.addWidget(self.content)
         outer.addStretch(1)
         self.setWidget(host)
 
         layout.addWidget(self._build_identity())
         layout.addWidget(self._build_playback())
-        self.chapters_box = QGroupBox(tr("Chapitres"))
-        chapters_layout = QVBoxLayout(self.chapters_box)
+        chapters = FormSection(tr("Chapitres"))
+        self.chapters_box = chapters.box  # its title counts the chapters
         self.chapters = ChapterEditor()
-        chapters_layout.addWidget(self.chapters)
-        layout.addWidget(self.chapters_box)
+        chapters.form.addRow(self.chapters)
+        layout.addWidget(chapters)
         layout.addWidget(self._build_audio())
-        layout.addWidget(self._build_subtitles())
+        subtitles = self._build_subtitles()
+        subtitles.rule.hide()  # the last one of the panel
+        layout.addWidget(subtitles)
+        align_names(host)
         self.refresh()
 
     # -------------------------------------------------------------- construction
-    def _build_identity(self) -> QGroupBox:
-        box = QGroupBox(tr("Titre"))
-        form = QFormLayout(box)
+    def _build_identity(self) -> FormSection:
+        section = FormSection(tr("Titre"))
+        form = section.form
         self.name_edit = QLineEdit()
         self.name_edit.textEdited.connect(self._on_name_edited)
         self.source_label = QLabel()
@@ -181,19 +184,20 @@ class TitlePanel(QScrollArea):
         self.report_button = QPushButton(tr("Rapport…"))
         self.report_button.clicked.connect(self._request_report)
         buttons = QHBoxLayout()
+        buttons.setSpacing(8)
         buttons.addWidget(self.analyze_button)
         buttons.addWidget(self.report_button)
         buttons.addStretch(1)
         form.addRow(tr("Nom"), self.name_edit)
         form.addRow(tr("Fichier"), self.source_label)
-        form.addRow("", self.video_button)
+        form.addRow(self.video_button)
         form.addRow(tr("Analyse"), self.status_label)
-        form.addRow("", buttons)
-        return box
+        form.addRow(buttons)
+        return section
 
-    def _build_playback(self) -> QGroupBox:
-        box = QGroupBox(tr("Lecture"))
-        form = QFormLayout(box)
+    def _build_playback(self) -> FormSection:
+        section = FormSection(tr("Lecture"))
+        form = section.form
         self.end_combo = ValueCombo()
         self.end_combo.activated.connect(self._on_end_activated)
         self.encoding_combo = ValueCombo()
@@ -212,21 +216,21 @@ class TitlePanel(QScrollArea):
         # The name of each row stands above its list: beside it, "Désentrelacement" would widen
         # the group (measured: up to 73 px, by language and font) in a panel that has no room.
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
-        return box
+        return section
 
-    def _build_audio(self) -> QGroupBox:
-        box = QGroupBox(tr("Pistes audio"))
-        layout = QVBoxLayout(box)
+    def _build_audio(self) -> FormSection:
+        section = FormSection(tr("Pistes audio"))
+        form = section.form
         self.audio_tracks = TrackTable()
         self.audio_tracks.burnToggled.connect(self._on_audio_burn_toggled)
         self.audio_tracks.languageEdited.connect(self._on_audio_language_edited)
         self.audio_tracks.moveRequested.connect(self._move_audio)
         self.audio_tracks.selectionChanged.connect(self._show_audio_mode)
-        layout.addWidget(self.audio_tracks)
+        form.addRow(self.audio_tracks)
         self.audio_mode_box = AudioModeBox()
         self.audio_mode_box.chosen.connect(self._on_audio_mode_chosen)
-        layout.addWidget(self.audio_mode_box)
-        layout.addWidget(
+        form.addRow(self.audio_mode_box)
+        form.addRow(
             _hint(
                 tr(
                     "Seules les pistes cochées sont gravées, dans cet ordre : la piste 1 est celle "
@@ -235,11 +239,11 @@ class TitlePanel(QScrollArea):
                 )
             )
         )
-        return box
+        return section
 
-    def _build_subtitles(self) -> QGroupBox:
-        box = QGroupBox(tr("Sous-titres"))
-        layout = QVBoxLayout(box)
+    def _build_subtitles(self) -> FormSection:
+        section = FormSection(tr("Sous-titres"))
+        form = section.form
         self.subtitle_tracks = TrackTable()
         self.subtitle_tracks.burnToggled.connect(self._on_subtitle_burn_toggled)
         self.subtitle_tracks.languageEdited.connect(self._on_subtitle_language_edited)
@@ -266,8 +270,8 @@ class TitlePanel(QScrollArea):
         start_row = QFormLayout()
         start_row.addRow(tr("Au lancement"), self.default_subtitle_combo)
         self.subtitle_tracks.add_row(start_row)
-        layout.addWidget(self.subtitle_tracks)
-        layout.addWidget(
+        form.addRow(self.subtitle_tracks)
+        form.addRow(
             _hint(
                 tr(
                     "Les pistes texte (fichiers SRT, sous-titres texte de la vidéo) sont dessinées "
@@ -278,7 +282,7 @@ class TitlePanel(QScrollArea):
                 )
             )
         )
-        return box
+        return section
 
     # ----------------------------------------------------------------- context
     def set_context(self, doc: ProjectDocument | None, title_id: str | None) -> None:

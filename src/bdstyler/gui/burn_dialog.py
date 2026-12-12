@@ -63,15 +63,12 @@ from PySide6.QtGui import QCloseEvent, QGuiApplication, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QDialog,
-    QFormLayout,
-    QGroupBox,
+    QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QMessageBox,
-    QPlainTextEdit,
     QProgressBar,
-    QPushButton,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -107,6 +104,19 @@ from bdstyler.tasks import BackendError
 from .burn import Burner
 from .burn_series import Series
 from .burn_workers import BurnWorker, Look, Sight, VerifyWorker, look_at
+from .design import icons
+from .design.dialog import ShellDialog
+from .design.tokens import current
+from .design.widgets import separator
+from .output_parts import (
+    LogView,
+    SectionHeading,
+    align_form_labels,
+    dialog_button,
+    fit_to_screen,
+    repolish,
+    settings_form,
+)
 from .qt_utils import tone
 
 __all__ = ["BurnDialog", "BurnWorker", "Look", "Sight", "VerifyWorker", "look_at"]
@@ -144,7 +154,7 @@ def _examine(source: Path, folder: bool) -> tuple[int, str]:
 # --------------------------------------------------------------------------- #
 # Dialog
 # --------------------------------------------------------------------------- #
-class BurnDialog(QDialog):
+class BurnDialog(ShellDialog):
     """Burns a disc image, or a disc folder: open it with ``open()`` (modal for its parent).
 
     ``image`` is the ISO image, or the folder that holds ``BDMV``; ``backend`` burns
@@ -211,6 +221,7 @@ class BurnDialog(QDialog):
         #: Hands the image to the burning tool of the system (its attributes are replaceable).
         self.system_burner = Burner(self)
 
+        self.setObjectName("burnDialog")
         self.setWindowTitle(self._idle_title())
         self.setMinimumWidth(640)
         self._build()
@@ -231,15 +242,28 @@ class BurnDialog(QDialog):
 
     # ------------------------------------------------------------------ construction
     def _build(self) -> None:
-        layout = self._layout = QVBoxLayout(self)
+        # tight: at the end of a burn from a folder, all of it must still fit a 752 px screen
+        layout = self.body_layout
+        layout.setContentsMargins(24, 10, 24, 10)
+        layout.setSpacing(6)
 
+        card = QFrame()
+        card.setObjectName("imageCard")
+        card_row = QHBoxLayout(card)
+        card_row.setContentsMargins(12, 6, 12, 6)
+        card_row.setSpacing(10)
+        picture = QLabel()
+        kind = "folder_disc" if self._folder else "disc"
+        picture.setPixmap(icons.pixmap(kind, current().link, 20, self.devicePixelRatioF()))
+        card_row.addWidget(picture)
         if self._folder:
             text = tr("Dossier : {name} (≈ {size}, image ISO temporaire)")
         else:
             text = tr("Image : {name} ({size})")
         self.image_label = QLabel(text.format(name=self._name, size=format_size(self._size, 2)))
         self.image_label.setToolTip(str(self._source))
-        layout.addWidget(self.image_label)
+        card_row.addWidget(self.image_label, 1)
+        layout.addWidget(card)
         self.folder_note = QLabel(
             tr(
                 "Le dossier est d'abord écrit en image ISO dans un dossier temporaire, effacé à "
@@ -255,24 +279,30 @@ class BurnDialog(QDialog):
             self.folder_note.setStyleSheet(f"color: {tone('error')};")
         layout.addWidget(self.folder_note)
 
-        drive_box = QGroupBox(tr("Graveur"))
-        form = QFormLayout(drive_box)
+        layout.addWidget(SectionHeading(tr("Graveur")))
+        drive_holder = QWidget()
+        drive_form = settings_form(drive_holder)
         self.drive_combo = QComboBox()
-        self.refresh_button = QPushButton(tr("Actualiser"))
+        self.refresh_button = dialog_button(tr("Actualiser"))
         self.refresh_button.setToolTip(tr("Chercher à nouveau les graveurs de la machine"))
         row = QWidget()
         row_layout = QHBoxLayout(row)
         row_layout.setContentsMargins(0, 0, 0, 0)
         row_layout.addWidget(self.drive_combo, 1)
         row_layout.addWidget(self.refresh_button)
-        form.addRow(tr("Graveur :"), row)
+        drive_form.addRow(tr("Graveur :"), row)
         self.disc_label = QLabel(tr("Recherche des graveurs…"))
         self.disc_label.setWordWrap(True)
-        form.addRow(tr("Disque :"), self.disc_label)
-        layout.addWidget(drive_box)
+        drive_form.addRow(tr("Disque :"), self.disc_label)
+        layout.addWidget(drive_holder)
+        layout.addWidget(separator())
 
-        options_box = QGroupBox(tr("Options"))
-        form = QFormLayout(options_box)
+        layout.addWidget(SectionHeading(tr("Options")))
+        options = QWidget()
+        grid = QGridLayout(options)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setHorizontalSpacing(16)
+        grid.setVerticalSpacing(6)
         self.speed_combo = QComboBox()
         self.speed_combo.setToolTip(
             tr(
@@ -280,25 +310,33 @@ class BurnDialog(QDialog):
                 "sont celles que le graveur annonce pour ce disque"
             )
         )
-        form.addRow(tr("Vitesse :"), self.speed_combo)
+        speed_label = QLabel(tr("Vitesse :"))
+        speed_label.setBuddy(self.speed_combo)
         self.copies_spin = QSpinBox()
         self.copies_spin.setRange(1, MAX_COPIES)
-        copies = QWidget()
-        copies_layout = QHBoxLayout(copies)
-        copies_layout.setContentsMargins(0, 0, 0, 0)
-        copies_layout.addWidget(self.copies_spin)
-        copies_layout.addStretch(1)
-        form.addRow(tr("Copies :"), copies)
+        copies_label = QLabel(tr("Copies :"))
+        copies_label.setProperty("role", "muted")
+        copies_label.setBuddy(self.copies_spin)
+        for column, widget in enumerate(
+            (speed_label, self.speed_combo, copies_label, self.copies_spin)
+        ):
+            grid.addWidget(widget, 0, column)
+        grid.setColumnStretch(1, 1)
         self.verify_check = QCheckBox(tr("Vérifier le disque après la gravure"))
         self.verify_check.setChecked(True)
         self.verify_check.setToolTip(
             tr("Le disque gravé est relu en entier et comparé à l'image, octet par octet")
         )
-        form.addRow("", self.verify_check)
         self.eject_check = QCheckBox(tr("Éjecter le disque à la fin"))
         self.eject_check.setChecked(True)
-        form.addRow("", self.eject_check)
-        layout.addWidget(options_box)
+        checks = QHBoxLayout()
+        checks.setSpacing(20)
+        checks.addWidget(self.verify_check)
+        checks.addWidget(self.eject_check)
+        checks.addStretch(1)
+        grid.addLayout(checks, 1, 1, 1, 3)
+        align_form_labels(drive_form, extra=(speed_label,))
+        layout.addWidget(options)
         self._fill_speeds(())
 
         self.note_label = QLabel(
@@ -308,35 +346,53 @@ class BurnDialog(QDialog):
                 "débranchez pas le graveur et laissez l'ordinateur allumé."
             )
         )
+        self.note_label.setObjectName("burnNote")
         self.note_label.setWordWrap(True)
         layout.addWidget(self.note_label)
 
-        self.progress_box = QGroupBox(tr("Progression"))
+        self.progress_box = QWidget()
         progress_layout = QVBoxLayout(self.progress_box)
+        progress_layout.setContentsMargins(0, 0, 0, 0)
+        progress_layout.setSpacing(6)
+        progress_layout.addWidget(SectionHeading(tr("Progression")))
+        progress_card = QFrame()
+        progress_card.setObjectName("progressCard")
+        in_card = QVBoxLayout(progress_card)
+        in_card.setContentsMargins(12, 8, 12, 8)
+        in_card.setSpacing(4)
+        step_row = QHBoxLayout()
         self.step_label = QLabel("")
+        self.step_label.setObjectName("stepLabel")
         self.step_label.setWordWrap(True)
+        self.percent_label = QLabel("")
+        self.percent_label.setObjectName("percentLabel")
+        step_row.addWidget(self.step_label, 1)
+        step_row.addWidget(self.percent_label, 0, Qt.AlignmentFlag.AlignTop)
+        in_card.addLayout(step_row)
         self.progress_bar = QProgressBar()
         self.progress_bar.setRange(0, _STEPS)
         self.progress_bar.setValue(0)
         self.progress_bar.setFormat("0,0 %")
         self.time_label = QLabel("")
-        self.log_view = QPlainTextEdit()
-        self.log_view.setReadOnly(True)
-        self.log_view.setMinimumHeight(110)
-        self.log_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
-        for widget in (self.step_label, self.progress_bar, self.time_label, self.log_view):
-            progress_layout.addWidget(widget)
+        self.time_label.setObjectName("timeLabel")
+        self.log_view = LogView()
+        self.log_view.setMinimumHeight(84)
+        for widget in (self.progress_bar, self.time_label, self.log_view):
+            in_card.addWidget(widget)
+        progress_layout.addWidget(progress_card, 1)
         self.progress_box.setVisible(False)
         layout.addWidget(self.progress_box, 1)
 
         self.result_label = QLabel("")
+        self.result_label.setObjectName("resultLabel")
         self.result_label.setWordWrap(True)
         self.result_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.result_label.setVisible(False)
         layout.addWidget(self.result_label)
+        layout.addStretch(0)  # nothing spreads in a dialog made taller while idle
 
-        buttons = QHBoxLayout()
-        self.system_button = QPushButton(tr("Outil du système…"))
+        self.footer_layout.setContentsMargins(20, 10, 20, 10)
+        self.system_button = dialog_button(tr("Outil du système…"))
         self.system_button.setToolTip(
             tr(
                 "L'outil de gravure du système grave une image ISO : un dossier ne peut pas lui "
@@ -349,18 +405,16 @@ class BurnDialog(QDialog):
                 "ou un graveur que BDStyler ne voit pas"
             )
         )
-        buttons.addWidget(self.system_button)
-        self.verify_button = QPushButton(tr("Vérifier un disque"))
-        buttons.addWidget(self.verify_button)
-        buttons.addStretch(1)
-        self.burn_button = QPushButton(tr("Graver"))
-        self.burn_button.setDefault(True)
-        self.cancel_button = QPushButton(tr("Arrêter la gravure"))
+        self.verify_button = dialog_button(tr("Vérifier un disque"))
+        self.footer_layout.addWidget(self.system_button)
+        self.footer_layout.addWidget(self.verify_button)
+        self.footer_layout.addStretch(1)
+        self.close_button = dialog_button(tr("Fermer"))
+        self.cancel_button = dialog_button(tr("Arrêter la gravure"), "danger")
         self.cancel_button.setVisible(False)  # while it burns, or a series waits for its next disc
-        self.close_button = QPushButton(tr("Fermer"))
-        for button in (self.burn_button, self.cancel_button, self.close_button):
-            buttons.addWidget(button)
-        layout.addLayout(buttons)
+        self.burn_button = dialog_button(tr("Graver"), "primary", "disc_burn")
+        self.burn_button.setDefault(True)
+        self.add_footer(self.close_button, self.cancel_button, self.burn_button)
 
         self.drive_combo.currentIndexChanged.connect(self._drive_chosen)
         self.speed_combo.currentIndexChanged.connect(self._speed_chosen)
@@ -521,20 +575,28 @@ class BurnDialog(QDialog):
         Qt gives a window the smallest size of its layout, which it computes without the lines
         that a wrapped text takes at the width of the window: the progress box, which appears
         with the burn, was given too little room and its bottom was cut. ``roomy``: a part has
-        just appeared, and the dialog grows to the height that its content prefers; it never
+        just appeared, and the dialog grows to the height that its content prefers — no taller
+        than the screen unless its content asks for it, and moved up to stay on it; it never
         shrinks by itself.
         """
-        layout = self._layout
+        layout = self.layout()
         # what has just changed inside a box reaches the layout of the dialog through posted
         # events: they are delivered first, as QWidget.adjustSize does
         QCoreApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest.value)
         layout.activate()
         width = self.width()
-        self.setMinimumHeight(layout.totalMinimumHeightForWidth(width))
+        least = layout.totalMinimumHeightForWidth(width)
+        self.setMinimumHeight(least)
         if roomy:
-            wanted = layout.totalHeightForWidth(width)
+            area = self.screen().availableGeometry()
+            # the log keeps a few lines even then
+            room = max(area.height() - 16, least + 40)
+            wanted = min(layout.totalHeightForWidth(width), room)
             if wanted > self.height():
                 self.resize(width, wanted)
+            over = self.frameGeometry().bottom() - area.bottom()
+            if over > 0 and self.isVisible():
+                self.move(self.x(), max(area.top(), self.y() - over))
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -542,6 +604,8 @@ class BurnDialog(QDialog):
 
     # ------------------------------------------------------------------ the drives
     def showEvent(self, event: QShowEvent) -> None:
+        if not self.testAttribute(Qt.WidgetAttribute.WA_Resized):
+            fit_to_screen(self, 720, self.layout().totalHeightForWidth(720))
         super().showEvent(event)
         if not self._looked and self._look is None:
             self.look(list_drives=True)
@@ -805,6 +869,7 @@ class BurnDialog(QDialog):
         self._step = ""
         self.result_label.setVisible(False)
         self.progress_box.setVisible(True)
+        self._show_outcome("")
         self._show_fraction(0.0)
 
     def _launch(self, worker: BurnWorker | VerifyWorker) -> None:
@@ -976,6 +1041,9 @@ class BurnDialog(QDialog):
         for line in text.splitlines():
             self._log(line)
         self.step_label.setText(step)
+        outcome = {"✓": "succeeded", "■": "cancelled", "✗": "failed"}[symbol]
+        # a burn without the color of success: the drive could not close the disc
+        self._show_outcome("doubtful" if symbol == "✓" and color is None else outcome)
         self.result_label.setText(f"{symbol}  {text}")
         self.result_label.setStyleSheet(f"color: {color};" if color else "")
         self.result_label.setVisible(True)
@@ -1017,6 +1085,7 @@ class BurnDialog(QDialog):
         self.progress_bar.setValue(value)
         percent = format_decimal(value / 10, 1)
         self.progress_bar.setFormat(tr("{percent} %").format(percent=percent))
+        self.percent_label.setText(self.progress_bar.format())
         if self._busy:
             title = (
                 tr("{percent} % — Vérification de {name}")
@@ -1037,6 +1106,11 @@ class BurnDialog(QDialog):
             return title
         copy = tr("copie {number} sur {total}").format(number=series.number, total=series.copies)
         return f"{title} ({copy})"
+
+    def _show_outcome(self, outcome: str) -> None:
+        """The color of the bar: how the burn or the check ended, or empty while it goes on."""
+        self.progress_bar.setProperty("outcome", outcome)
+        repolish(self.progress_bar)
 
     def _say_step(self, text: str) -> None:
         self.step_label.setText(text)

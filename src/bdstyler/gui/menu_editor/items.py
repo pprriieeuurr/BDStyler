@@ -12,7 +12,16 @@ import dataclasses
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QPointF, QRectF, QSizeF, Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QTextOption
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QFont,
+    QFontMetricsF,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QTextOption,
+)
 from PySide6.QtWidgets import (
     QGraphicsItem,
     QGraphicsRectItem,
@@ -31,18 +40,31 @@ from bdstyler.models import (
     TextElement,
 )
 
-from ..painting import paint_button, paint_image, paint_shape, paint_text
+from ..design.tokens import current
+from ..painting import make_font, paint_button, paint_image, paint_shape, paint_text
 from .drag import Snapper
 from .geometry import HandleAnchor, edge_lines, resized_rect
 
 if TYPE_CHECKING:
     from .scene import MenuScene
 
-SELECTION_COLOR = QColor("#2d7ff9")
+#: Beneath the outline of a selected element: it stays in sight on what has the main color (and
+#: does not show on a dark background).
+_OUTLINE_HALO = QColor(0, 0, 0, 40)
+#: Radius of the number of a button, in pixels of the screen, at least and at most: beside the
+#: label of a wide button, and in the corner of any other.
+_BADGE_BESIDE = (7.0, 14.0)
+_BADGE_IN_CORNER = (6.5, 11.0)
+#: The number of the button selected by default: orange, apart from the main color of the others
+#: (which are gray when that main color is orange or red).
+_DEFAULT_BADGE = QColor("#d96b27")
+_PLAIN_BADGE = QColor("#4b5563")
 
 
 class _ResizeHandle(QGraphicsRectItem):
-    """Resize handle: a square of constant size on screen, whatever the zoom."""
+    """Resize handle: a square of constant size on screen, whatever the zoom, white with a border
+    of the main color.
+    """
 
     SIZE = 9.0
 
@@ -59,14 +81,25 @@ class _ResizeHandle(QGraphicsRectItem):
         self.setAcceptedMouseButtons(Qt.MouseButton.LeftButton)
         self.setCursor(anchor.cursor)
         self.setBrush(QBrush(QColor("white")))
-        pen = QPen(SELECTION_COLOR, 1.0)
-        pen.setCosmetic(True)
-        self.setPen(pen)
+        self.setPen(QPen(QColor(current().accent), 1.5))  # counted in the bounding rectangle
         self.setZValue(1_000_000)
 
     @property
     def anchor(self) -> HandleAnchor:
         return self._anchor
+
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionGraphicsItem,
+        widget: QWidget | None = None,
+    ) -> None:
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setPen(QPen(QColor(current().accent), 1.5))  # the main color of now
+        painter.setBrush(self.brush())
+        painter.drawRoundedRect(self.rect().adjusted(0.5, 0.5, -0.5, -0.5), 2.0, 2.0)
+        painter.restore()
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         if event.button() != Qt.MouseButton.LeftButton:
@@ -238,11 +271,27 @@ class ElementItem(QGraphicsItem):
         self.paint_content(painter)
         self.paint_overlays(painter, option)
         if self.isSelected():
-            pen = QPen(SELECTION_COLOR, 1.0, Qt.PenStyle.DashLine)
-            pen.setCosmetic(True)
-            painter.setPen(pen)
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawRect(QRectF(0, 0, self._size.width(), self._size.height()))
+            self._paint_outline(painter)
+
+    def _paint_outline(self, painter: QPainter) -> None:
+        """Around a selected element: a line of the main color, dashed on a locked one, which can
+        be neither moved nor resized.
+        """
+        area = QRectF(0, 0, self._size.width(), self._size.height())
+        locked = self._element.locked
+        painter.save()
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        if not locked:
+            halo = QPen(_OUTLINE_HALO, 3.0)
+            halo.setCosmetic(True)
+            painter.setPen(halo)
+            painter.drawRect(area)
+        style = Qt.PenStyle.DashLine if locked else Qt.PenStyle.SolidLine
+        pen = QPen(QColor(current().accent), 1.5, style)
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        painter.drawRect(area)
+        painter.restore()
 
     # -- events --------------------------------------------------------------
     def itemChange(self, change: QGraphicsItem.GraphicsItemChange, value: Any) -> Any:
@@ -299,20 +348,27 @@ class ButtonItem(ElementItem):
         scene = self.menu_scene()
         if scene is None or scene.simulation or not scene.show_badges:
             return
-        # Numbered badge (gold = button selected by default), of constant size on screen.
+        element = self.display_element()
+        assert isinstance(element, Button)
+        # The number of the button (orange: the one selected by default), of constant size on
+        # screen: drawn in the pixels of the screen.
         lod = max(option.levelOfDetailFromTransform(painter.worldTransform()), 0.01)
-        radius = 11.0 / lod
-        center = QPointF(radius + 3.0 / lod, radius + 3.0 / lod)
+        place, radius = badge_place(element, self._size, lod)
+        center = painter.worldTransform().map(place)
+        default = scene.is_default_button(self.element_id)
         painter.save()
+        painter.resetTransform()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        painter.setPen(QPen(QColor("white"), 1.2 / lod))
-        painter.setBrush(
-            QColor("#d97706") if scene.is_default_button(self.element_id) else QColor("#2563eb")
-        )
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(0, 0, 0, 60))
+        painter.drawEllipse(center + QPointF(0, 1.0), radius + 0.5, radius + 0.5)
+        painter.setPen(QPen(QColor(255, 255, 255, 220), 1.0))
+        painter.setBrush(_badge_color(default))
         painter.drawEllipse(center, radius, radius)
-        font = QFont()
-        font.setPixelSize(max(1, round(13 / lod)))
+        font = painter.font()
+        font.setPixelSize(max(8, round(radius * 1.15)))
         font.setBold(True)
+        font.setStyleStrategy(QFont.StyleStrategy.NoSubpixelAntialias)  # no colored fringes
         painter.setFont(font)
         painter.setPen(QColor("white"))
         area = QRectF(center.x() - radius, center.y() - radius, 2 * radius, 2 * radius)
@@ -330,6 +386,45 @@ class ButtonItem(ElementItem):
             event.accept()
             return
         super().mousePressEvent(event)
+
+
+def _badge_color(default: bool) -> QColor:
+    if default:
+        return _DEFAULT_BADGE
+    color = QColor(current().accent_strong)
+    warm = color.hslSaturation() > 80 and not 45 <= color.hslHue() <= 345
+    return _PLAIN_BADGE if warm else color
+
+
+def badge_place(button: Button, size: QSizeF, zoom: float) -> tuple[QPointF, float]:
+    """Where the number of ``button`` (of ``size`` menu pixels, seen at ``zoom``) goes, in its own
+    coordinates, and its radius in pixels of the screen. At the left of a wide button, half-way
+    up, as long as its label leaves room there; else in its top-left corner, smaller on a button
+    that is small on screen so as to hide less of it.
+    """
+    width, height = size.width() * zoom, size.height() * zoom  # on screen
+    if button.thumbnail_title_id is None and width >= 2 * height:
+        room = _label_start(button, size.width()) * zoom - 2  # left of the label
+        least, most = _BADGE_BESIDE
+        radius = min(max(height * 0.32, 8.0), most, (room - 3) / 2, (height - 2) / 2)
+        if radius >= least:
+            x = min(max(radius + 3, height / 2), room - radius)
+            return QPointF(x / zoom, size.height() / 2), radius
+    least, most = _BADGE_IN_CORNER
+    radius = min(max(height * 0.22, least), most)
+    inset = (radius + (3 if height >= 44 else 1)) / zoom
+    return QPointF(inset, inset), radius
+
+
+def _label_start(button: Button, width: float) -> float:
+    """Where the label of ``button`` begins, from its left edge: centered in the room that
+    ``painting.paint_button`` gives it.
+    """
+    padding = max(8.0, button.style.normal.border_width + 4.0)
+    metrics = QFontMetricsF(make_font(button.font))
+    lines = button.label.split("\n")
+    widest = max(metrics.horizontalAdvance(line) for line in lines)
+    return padding + max(width - 2 * padding - widest, 0.0) / 2
 
 
 def create_item(element: MenuElement) -> ElementItem:

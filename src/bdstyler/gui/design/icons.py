@@ -134,6 +134,7 @@ ICONS: dict[str, str] = {
     "close": '<path d="M6 6l12 12M18 6L6 18"/>',
     "back_arrow": '<circle cx="12" cy="12" r="9.5"/><path d="M16.5 12h-9M11 8.5L7.5 12l3.5 3.5"/>',
     "plus": '<path d="M12 5v14M5 12h14"/>',
+    "minus": '<path d="M5 12h14"/>',
     # -- the 2.0 interface ------------------------------------------------
     "info": '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01" stroke-width="1.9"/>',
     "eye": '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',

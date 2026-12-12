@@ -1,5 +1,5 @@
 """The "Preferences" dialog: state of the tools, nonexistent folder, bin subfolder, application,
-interface (modern or legacy) and its main color, interface language.
+main color, title bar, interface language.
 """
 
 from __future__ import annotations
@@ -14,10 +14,11 @@ from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox
 
 from bdstyler.core.settings import (
     LEGACY_INTERFACE,
-    MODERN_INTERFACE,
+    Settings,
     SettingsStore,
     ToolInfo,
     read_settings,
+    write_settings,
 )
 from bdstyler.gui import preferences_dialog
 from bdstyler.gui.preferences_dialog import PreferencesDialog, describe_tool
@@ -122,39 +123,7 @@ def test_a_write_failure_is_reported(
     assert dialog.result() == QDialog.DialogCode.Accepted
 
 
-def test_the_interface_is_chosen_between_the_two(
-    qapp: QApplication, inspector: FakeInspector, tmp_path: Path
-) -> None:
-    path = tmp_path / "settings.json"
-    store = SettingsStore(path, environ={"PATH": ""})
-    dialog = PreferencesDialog(store, inspect=inspector)
-    names = {key: radio.text() for key, radio in dialog.interface_radios.items()}
-    assert names == {MODERN_INTERFACE: "Moderne", LEGACY_INTERFACE: "Classique (legacy)"}
-    assert dialog.chosen_interface() == MODERN_INTERFACE  # nothing chosen yet
-    dialog.accept()
-    assert read_settings(path).interface is None  # nothing changed: nothing chosen
-
-    again = PreferencesDialog(store, inspect=inspector)
-    again.interface_radios[LEGACY_INTERFACE].setChecked(True)
-    assert not again.interface_radios[MODERN_INTERFACE].isChecked()  # one or the other
-    again.accept()
-    assert read_settings(path).interface == LEGACY_INTERFACE
-    assert PreferencesDialog(store, inspect=inspector).chosen_interface() == LEGACY_INTERFACE
-
-
-def test_cancelling_keeps_the_interface(
-    qapp: QApplication, inspector: FakeInspector, tmp_path: Path
-) -> None:
-    store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
-    dialog = PreferencesDialog(store, inspect=inspector)
-    dialog.interface_radios[LEGACY_INTERFACE].setChecked(True)
-    dialog.reject()
-    assert store.settings.chosen_interface() == MODERN_INTERFACE
-
-
-def test_the_main_color_of_the_modern_interface(
-    qapp: QApplication, inspector: FakeInspector, tmp_path: Path
-) -> None:
+def test_the_main_color(qapp: QApplication, inspector: FakeInspector, tmp_path: Path) -> None:
     path = tmp_path / "settings.json"
     store = SettingsStore(path, environ={"PATH": ""})
     dialog = PreferencesDialog(store, inspect=inspector)
@@ -180,19 +149,31 @@ def test_the_main_color_of_the_modern_interface(
     assert PreferencesDialog(store, inspect=inspector).accent_picker.value() == "#8040c0"
 
 
-def test_the_color_is_for_the_modern_interface_only(
+def test_the_title_bar_is_chosen_for_the_next_start(
+    qapp: QApplication, inspector: FakeInspector, tmp_path: Path
+) -> None:
+    path = tmp_path / "settings.json"
+    write_settings(Settings(interface=LEGACY_INTERFACE), path)  # as 1.x left it
+    store = SettingsStore(path, environ={"PATH": ""})
+    dialog = PreferencesDialog(store, inspect=inspector)
+    assert not dialog.system_title_bar_check.isChecked()
+    dialog.system_title_bar_check.setChecked(True)
+    dialog.accept()
+    settings = read_settings(path)
+    assert settings.system_title_bar is True and settings.interface == LEGACY_INTERFACE
+
+    again = PreferencesDialog(store, inspect=inspector)
+    assert again.system_title_bar_check.isChecked()
+    again.system_title_bar_check.setChecked(False)
+    again.reject()
+    assert store.settings.system_title_bar is True
+
+
+def test_the_title_bar_is_offered_on_windows_only(
     qapp: QApplication, inspector: FakeInspector
 ) -> None:
     dialog = PreferencesDialog(SettingsStore(environ={"PATH": ""}), inspect=inspector)
-    assert dialog.accent_picker.isEnabled()
-    dialog.interface_radios[LEGACY_INTERFACE].setChecked(True)
-    assert not dialog.accent_picker.isEnabled()
-    dialog.interface_radios[MODERN_INTERFACE].setChecked(True)
-    assert dialog.accent_picker.isEnabled()
-
-    store = SettingsStore(environ={"PATH": ""})
-    store.set_interface(LEGACY_INTERFACE)
-    assert not PreferencesDialog(store, inspect=inspector).accent_picker.isEnabled()
+    assert dialog.system_title_bar_check.isHidden() == (sys.platform != "win32")
 
 
 def test_the_language_is_saved_for_the_next_start(

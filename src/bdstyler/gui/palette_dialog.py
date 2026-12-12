@@ -15,7 +15,6 @@ from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QColorDialog,
     QComboBox,
-    QDialog,
     QDialogButtonBox,
     QFrame,
     QGridLayout,
@@ -41,14 +40,24 @@ from bdstyler.core.templates import get_template
 from bdstyler.i18n import join_list, tr, tr_noop
 from bdstyler.models import Coloring, Menu, Project
 
+from .design import icons
+from .design.accent import swatch_icon
+from .design.dialog import ShellDialog
+from .design.style_dialogs import add_footer_box, section_title, size_to_content
+from .design.tokens import current
+from .design.widgets import label, separator
 from .menu_raster import render_menu_preview
-from .qt_utils import color_swatch_icon, to_qcolor
+from .qt_utils import to_qcolor
 from .template_dialog import VARIANT_SIZE, Choice, VariantPicker, preview_icon
 
 __all__ = ["PaletteDialog", "describe_color"]
 
 #: Size of the preview of a menu.
 _PREVIEW = QSize(480, 270)
+#: Height of the line above the colors and above the preview, so that both start level.
+_HEADING = 30
+#: Side of the swatch of a color.
+_SWATCH = 20
 #: The property of a button of a color: that color.
 _RGB = "rgb"
 #: What a color paints, by the start of the kinds of fields of :mod:`bdstyler.core.palette`.
@@ -75,7 +84,7 @@ def describe_color(color: PaletteColor) -> str:
     return text[:1].upper() + text[1:]
 
 
-class PaletteDialog(QDialog):
+class PaletteDialog(ShellDialog):
     """The palette of ``project``, previewed on the menu ``menu_id`` (the main one by default);
     ``coloring``: how its colors follow the variants of its template, if known.
     """
@@ -99,8 +108,10 @@ class PaletteDialog(QDialog):
         #: the color dialog (extension point of the tests).
         self.pick_color: Callable[[str], str | None] | None = None
 
-        layout = QVBoxLayout(self)
-        intro = QLabel(tr("Changez une couleur : elle change partout où elle sert."))
+        layout = self.body_layout
+        layout.setContentsMargins(24, 16, 24, 16)
+        layout.setSpacing(10)
+        intro = label(tr("Changez une couleur : elle change partout où elle sert."), "muted")
         intro.setWordWrap(True)
         layout.addWidget(intro)
 
@@ -108,18 +119,26 @@ class PaletteDialog(QDialog):
         self.variants_label.setTextFormat(Qt.TextFormat.PlainText)
         self.variants = VariantPicker()
         self.variants.itemSelectionChanged.connect(self._variant_selected)
-        layout.addWidget(self.variants_label)
+        variants_title = section_title(self.variants_label)
+        rule = separator()
+        layout.addWidget(variants_title)
         layout.addWidget(self.variants)
-        self.variants_label.setVisible(coloring is not None)
-        self.variants.setVisible(coloring is not None)
-        if coloring is not None:
+        layout.addWidget(rule)
+        if coloring is None:
+            for widget in (variants_title, self.variants_label, self.variants, rule):
+                widget.hide()
+        else:
             self.variants_label.setText(self._variants_title(coloring))
 
         body = QHBoxLayout()
+        body.setSpacing(20)
         layout.addLayout(body, 1)
         self._rows = QWidget()
         rows_layout = QVBoxLayout(self._rows)
+        rows_layout.setContentsMargins(0, 0, 4, 0)
         self._grid = QGridLayout()
+        self._grid.setHorizontalSpacing(12)
+        self._grid.setVerticalSpacing(6)
         self._grid.setColumnStretch(1, 1)
         rows_layout.addLayout(self._grid)
         # from the top; a stretch, not an alignment, which would clip the descriptions that wrap
@@ -134,9 +153,13 @@ class PaletteDialog(QDialog):
         # the rows on the background of the dialog, not on that of a list
         scroll.viewport().setAutoFillBackground(False)
         self._rows.setAutoFillBackground(False)
-        body.addWidget(scroll, 1)
+        colors = QVBoxLayout()
+        heading = section_title(tr("Couleurs"))
+        heading.setFixedHeight(_HEADING)
+        colors.addWidget(heading)
+        colors.addWidget(scroll, 1)
+        body.addLayout(colors, 1)
 
-        side = QVBoxLayout()
         self.menu_combo = QComboBox()
         for menu in self._project.menus:
             self.menu_combo.addItem(menu.name, menu.id)
@@ -144,10 +167,23 @@ class PaletteDialog(QDialog):
         self.menu_combo.setCurrentIndex(max(0, self.menu_combo.findData(shown)))
         self.menu_combo.setVisible(len(self._project.menus) > 1)
         self.menu_combo.currentIndexChanged.connect(self._menu_chosen)
+        heading = QWidget()
+        heading.setFixedHeight(_HEADING)
+        heading_layout = QHBoxLayout(heading)
+        heading_layout.setContentsMargins(0, 0, 0, 0)
+        heading_layout.addWidget(section_title(tr("Aperçu")))
+        heading_layout.addStretch(1)
+        heading_layout.addWidget(self.menu_combo)
+        frame = QFrame()
+        frame.setObjectName("palettePreview")
+        frame_layout = QVBoxLayout(frame)
+        frame_layout.setContentsMargins(8, 8, 8, 8)
         self.preview = QLabel()
         self.preview.setFixedSize(_PREVIEW)
-        side.addWidget(self.menu_combo)
-        side.addWidget(self.preview)
+        frame_layout.addWidget(self.preview)
+        side = QVBoxLayout()
+        side.addWidget(heading)
+        side.addWidget(frame)
         side.addStretch(1)
         body.addLayout(side)
 
@@ -160,8 +196,13 @@ class PaletteDialog(QDialog):
         buttons.rejected.connect(self.reject)
         self.reset_button = buttons.button(QDialogButtonBox.StandardButton.Reset)
         self.reset_button.clicked.connect(self.reset)
-        layout.addWidget(buttons)
+        self.reset_button.setIcon(icons.themed_icon("undo", current()))
+        self.reset_button.setProperty("variant", "secondary")
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setProperty("variant", "secondary")
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setProperty("variant", "primary")
+        add_footer_box(self, buttons)
         self._refresh()
+        size_to_content(self)
 
     # ------------------------------------------------------------------ result
     def changes(self) -> list[Change]:
@@ -292,17 +333,20 @@ class PaletteDialog(QDialog):
         self.color_buttons = {}
         for row, color in enumerate(palette_of(self._project)):
             button = QPushButton(color.rgb)
-            button.setIcon(color_swatch_icon(f"{color.rgb}FF"))
+            button.setObjectName("paletteColor")
+            button.setIcon(swatch_icon(color.rgb, _SWATCH))
+            button.setIconSize(QSize(_SWATCH, _SWATCH))
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setAutoDefault(False)
             description = describe_color(color)
             button.setAccessibleName(f"{description} ({color.rgb})")
             button.setToolTip(tr("Choisir une autre couleur"))
             button.setProperty(_RGB, color.rgb)
             button.clicked.connect(self._color_clicked)
-            label = QLabel(description)
-            label.setWordWrap(True)
+            what = QLabel(description)
+            what.setWordWrap(True)
             self._grid.addWidget(button, row, 0)
-            self._grid.addWidget(label, row, 1)
+            self._grid.addWidget(what, row, 1)
             self.color_buttons[color.rgb] = button
 
 

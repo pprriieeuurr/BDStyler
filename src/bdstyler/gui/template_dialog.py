@@ -9,9 +9,10 @@ there. At startup, the recent projects and "Open a project…" come along, so th
 the way into BDStyler.
 
 The dialog only *chooses* and asks: :class:`StartChoice` says what was chosen, and its signals
-what is to be done with the templates of the user; the main window does it. The modern interface
-offers the same choice in its File view (``modern/backstage.py``), with the widgets of this
-module.
+what is to be done with the templates of the user; the main window does it. The interface offers
+the same choice on the New page of its File view (:mod:`bdstyler.gui.shell.file_view`), with the
+widgets of this module: the cards of the galleries (:class:`CardDelegate`), what the chosen
+template holds (:class:`TemplateDetails`) and its colors (:class:`VariantPicker`).
 """
 
 from __future__ import annotations
@@ -27,15 +28,31 @@ from PySide6.QtCore import (
     QItemSelectionModel,
     QModelIndex,
     QPersistentModelIndex,
+    QPointF,
+    QRectF,
     QSize,
     Qt,
     Signal,
 )
-from PySide6.QtGui import QColor, QFont, QIcon, QImage, QKeyEvent, QPainter, QPixmap
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetrics,
+    QIcon,
+    QImage,
+    QKeyEvent,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPixmap,
+    QPolygonF,
+)
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QBoxLayout,
     QDialog,
     QDialogButtonBox,
+    QFrame,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -43,7 +60,11 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QPushButton,
+    QSizePolicy,
     QStackedWidget,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QVBoxLayout,
     QWidget,
 )
@@ -54,17 +75,22 @@ from bdstyler.core.user_templates import TemplateError, TemplateStore, UserTempl
 from bdstyler.i18n import join_list, tr, trn
 from bdstyler.models import Project
 
+from .design.tokens import contrast, current
+from .design.widgets import Dot, ElidedLabel, separator
 from .menu_raster import render_menu_preview
+from .qt_utils import to_qcolor
 
 __all__ = [
     "PREVIEW_SIZE",
     "VARIANT_SIZE",
+    "CardDelegate",
     "Choice",
     "Offered",
     "StartChoice",
     "TemplateDetails",
     "TemplateDialog",
     "VariantPicker",
+    "caption_label",
     "describe_contents",
     "key_after_refill",
     "offered_templates",
@@ -92,6 +118,9 @@ _KEY = Qt.ItemDataRole.UserRole
 Choice = tuple[str, str, QIcon]
 #: Slots named one by one up to this number; beyond, the first and the last.
 _NAMED_SLOTS = 4
+#: The ground and the "+" of the preview of the empty project.
+_BLANK_GROUND = "#111520"
+_BLANK_MARK = "#8b95a5"
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,22 +218,32 @@ def template_preview(
     """
     pixels = size * ratio
     menu = project.main_menu()
-    if menu is None:  # every template has one; a blank picture otherwise
+    if template is not None and template.key == BLANK:
+        image = _blank_picture(pixels)
+    elif menu is None:  # every template has one; a blank picture otherwise
         image = QImage(pixels, QImage.Format.Format_RGB32)
         image.fill(QColor("black"))
     else:
         image = render_menu_preview(menu, pixels.width())
-    if template is not None and template.key == BLANK:
-        painter = QPainter(image)
-        font = QFont()
-        font.setPixelSize(image.height() // 2)
-        painter.setFont(font)
-        painter.setPen(QColor(255, 255, 255, 140))
-        painter.drawText(image.rect(), Qt.AlignmentFlag.AlignCenter, "+")
-        painter.end()
     pixmap = QPixmap.fromImage(image)
     pixmap.setDevicePixelRatio(ratio)
     return pixmap
+
+
+def _blank_picture(size: QSize) -> QImage:
+    """A dark picture with a thin "+" at its center: the empty project."""
+    image = QImage(size, QImage.Format.Format_RGB32)
+    image.fill(QColor(_BLANK_GROUND))
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    pen = QPen(QColor(_BLANK_MARK), max(1.0, size.height() * 0.016))
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    painter.setPen(pen)
+    x, y, arm = size.width() / 2, size.height() / 2, size.height() * 0.1
+    painter.drawLine(QPointF(x - arm, y), QPointF(x + arm, y))
+    painter.drawLine(QPointF(x, y - arm), QPointF(x, y + arm))
+    painter.end()
+    return image
 
 
 def preview_icon(
@@ -217,6 +256,158 @@ def preview_icon(
     return icon
 
 
+def _name_font(font: QFont, *, chosen: bool) -> QFont:
+    """The font of the name of a card."""
+    result = QFont(font)
+    result.setWeight(QFont.Weight.DemiBold if chosen else QFont.Weight.Medium)
+    return result
+
+
+class CardDelegate(QStyledItemDelegate):
+    """Paints the items of a list as cards: the preview, its corners rounded, above the name. The
+    chosen one has the main color around it, and a check when ``badge``.
+    """
+
+    RADIUS = 11
+    _PREVIEW_RADIUS = 6
+    #: Room left of a card and above it: its glow. The rest of the gap is after it.
+    MARGIN = 3
+
+    def __init__(
+        self, view: QListWidget, *, preview: QSize, gap: int, inset: int = 7, badge: bool = False
+    ) -> None:
+        super().__init__(view)
+        self._view = view
+        #: Size at which the previews are shown.
+        self.preview = QSize(preview)
+        #: Room between two cards.
+        self.gap = gap
+        self.inset = inset
+        self.badge = badge
+        #: Only the card that has the keyboard focus is marked: a list where a click is a command.
+        self.focus_only = False
+
+    def card_size(self) -> QSize:
+        name = QFontMetrics(_name_font(self._view.font(), chosen=True)).height()
+        return QSize(
+            self.preview.width() + 2 * self.inset,
+            self.preview.height() + 2 * self.inset + name + 4,
+        )
+
+    def cell_size(self) -> QSize:
+        """A card and the room around it: the grid of the list."""
+        return self.card_size() + QSize(self.gap, self.gap)
+
+    def sizeHint(
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> QSize:
+        return self.cell_size()
+
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        colors = current()
+        state = option.state
+        if self.focus_only:
+            chosen = bool(state & QStyle.StateFlag.State_HasFocus)
+        else:
+            chosen = bool(state & QStyle.StateFlag.State_Selected)
+        hovered = bool(state & QStyle.StateFlag.State_MouseOver)
+        margin, after = self.MARGIN, self.MARGIN - self.gap
+        card = QRectF(option.rect.adjusted(margin, margin, after, after))
+        preview = QRectF(
+            card.x() + self.inset,
+            card.y() + self.inset,
+            card.width() - 2 * self.inset,
+            self.preview.height(),
+        )
+        painter.save()
+        painter.setRenderHints(
+            QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform
+        )
+        if chosen:  # a glow around the chosen card, stronger while its list has the focus
+            glow = QColor(colors.accent)
+            glow.setAlpha(90 if self._view.hasFocus() else 50)
+            painter.setPen(QPen(glow, 6))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRoundedRect(card, self.RADIUS, self.RADIUS)
+        if chosen:
+            fill, edge = colors.card_selected, QPen(QColor(colors.accent), 2)
+        elif hovered:
+            fill, edge = colors.control, QPen(QColor(colors.field_border), 1)
+        else:
+            fill, edge = colors.card, QPen(QColor(colors.border), 1)
+        painter.setPen(edge)
+        painter.setBrush(QColor(fill))
+        inner = edge.widthF() / 2
+        painter.drawRoundedRect(
+            card.adjusted(inner, inner, -inner, -inner), self.RADIUS, self.RADIUS
+        )
+        icon = index.data(Qt.ItemDataRole.DecorationRole)
+        if isinstance(icon, QIcon):
+            icon.paint(painter, preview.toRect())
+        self._round_corners(painter, preview, QColor(fill))
+        self._draw_name(painter, option.font, card, preview, str(index.data()), chosen)
+        if chosen and self.badge:
+            self._draw_check(painter, QPointF(preview.right() - 14, preview.top() + 14))
+        painter.restore()
+
+    def _round_corners(self, painter: QPainter, preview: QRectF, ground: QColor) -> None:
+        radius = self._PREVIEW_RADIUS
+        corners = QPainterPath()
+        corners.addRect(preview.adjusted(-0.5, -0.5, 0.5, 0.5))
+        rounded = QPainterPath()
+        rounded.addRoundedRect(preview, radius, radius)
+        painter.fillPath(corners.subtracted(rounded), ground)
+        painter.setPen(QPen(QColor(255, 255, 255, 20), 1))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(preview.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
+
+    def _draw_name(
+        self,
+        painter: QPainter,
+        font: QFont,
+        card: QRectF,
+        preview: QRectF,
+        name: str,
+        chosen: bool,
+    ) -> None:
+        font = _name_font(font, chosen=chosen)
+        painter.setFont(font)
+        colors = current()
+        painter.setPen(QColor(colors.text if chosen else colors.text_soft))
+        room = QRectF(
+            card.x() + 6,
+            preview.bottom() + 2,
+            card.width() - 12,
+            card.bottom() - preview.bottom() - 4,
+        )
+        shown = QFontMetrics(font).elidedText(name, Qt.TextElideMode.ElideRight, int(room.width()))
+        painter.drawText(room, Qt.AlignmentFlag.AlignCenter, shown)
+
+    def _draw_check(self, painter: QPainter, center: QPointF) -> None:
+        colors = current()
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(colors.accent))
+        painter.drawEllipse(center, 10, 10)
+        pen = QPen(QColor(colors.accent_text), 2.2)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen)
+        painter.drawPolyline(
+            QPolygonF(
+                [
+                    center + QPointF(-4.5, 0.0),
+                    center + QPointF(-1.5, 3.0),
+                    center + QPointF(4.5, -3.0),
+                ]
+            )
+        )
+
+
 class VariantPicker(QListWidget):
     """The variants of a template side by side, each one as its main menu looks. One of them is
     always chosen, the usual one at first; a double click, or Enter, asks for it (``chosen``).
@@ -224,26 +415,34 @@ class VariantPicker(QListWidget):
 
     chosen = Signal()
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, *, preview_size: QSize = VARIANT_SIZE):
         super().__init__(parent)
         self.setObjectName("variantPicker")
         self.setAccessibleName(tr("Couleurs"))
         self.setViewMode(QListView.ViewMode.IconMode)
         self.setMovement(QListView.Movement.Static)
         self.setWrapping(False)
-        self.setWordWrap(True)
-        self.setIconSize(VARIANT_SIZE)
-        cell = QSize(
-            VARIANT_SIZE.width() + 12, VARIANT_SIZE.height() + 2 * self.fontMetrics().height()
-        )
-        self.setGridSize(cell)
+        self.setUniformItemSizes(True)
+        self.setMouseTracking(True)
+        self.setIconSize(preview_size)
+        #: The size at which the previews are drawn (see :meth:`set_shown_size`).
+        self._drawn = QSize(preview_size)
+        self._cards = CardDelegate(self, preview=preview_size, gap=12, inset=6)
+        self.setItemDelegate(self._cards)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        margin = 2 * self.frameWidth() + 4
-        self.setFixedSize(_VARIANTS_SHOWN * cell.width() + margin, cell.height() + margin)
         #: The previews of each template, drawn when it is first shown.
         self._previews: dict[str, list[Choice]] = {}
+        self.set_shown_size(preview_size)
         self.itemDoubleClicked.connect(self._choose_item)
+
+    def set_shown_size(self, size: QSize) -> None:
+        """Shows the previews at ``size``, at most the size they are drawn at."""
+        self._cards.preview = size.boundedTo(self._drawn)
+        cell = self._cards.cell_size()
+        self.setGridSize(cell)
+        margin = 2 * self.frameWidth() + 2
+        self.setFixedSize(_VARIANTS_SHOWN * cell.width() + margin, cell.height() + margin)
 
     def show_template(self, template: Offered | None) -> None:
         """Offers the variants of ``template``, the usual one chosen; none for ``None``."""
@@ -257,7 +456,7 @@ class VariantPicker(QListWidget):
                 (
                     variant.key,
                     variant.name,
-                    preview_icon(template, template.build(variant.key), ratio, VARIANT_SIZE),
+                    preview_icon(template, template.build(variant.key), ratio, self._drawn),
                 )
                 for variant in template.variants
             ]
@@ -307,9 +506,83 @@ class VariantPicker(QListWidget):
         self.chosen.emit()
 
 
+def caption_label(text: str) -> QLabel:
+    """A small title in capitals (those of the font: the text stays as written)."""
+    label = QLabel(text)
+    label.setProperty("role", "caption")
+    font = label.font()
+    font.setCapitalization(QFont.Capitalization.AllUppercase)
+    label.setFont(font)
+    return label
+
+
+def _one_line(text: str = "") -> ElidedLabel:
+    """A line that takes the width its text needs, and is cut short when there is less."""
+    label = ElidedLabel(text)
+    label.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+    return label
+
+
+class _Description(QWidget):
+    """What a template is and holds: its description, then one chip for each part of it."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._text = ""
+        self.summary = QLabel()
+        self.summary.setObjectName("templateSummary")
+        self.summary.setTextFormat(Qt.TextFormat.PlainText)
+        self.summary.setWordWrap(True)
+        self._chips: list[tuple[QFrame, Dot, ElidedLabel]] = []
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.setSpacing(6)
+        self._layout.addWidget(self.summary)
+
+    def text(self) -> str:
+        """Everything shown, one line for each part."""
+        return self._text
+
+    def set_contents(self, summary: str, lines: Sequence[str]) -> None:
+        self._text = "\n".join(line for line in (summary, *lines) if line)
+        self.summary.setText(summary)
+        self.summary.setVisible(bool(summary))
+        while len(self._chips) < len(lines):
+            self._add_chip()
+        for number, (chip, _dot, shown) in enumerate(self._chips):
+            # The text first: a chip shown is laid out at the width of its text at once.
+            shown.setText(lines[number] if number < len(lines) else "")
+            chip.setVisible(number < len(lines))
+
+    def set_dots(self, first: str, others: str) -> None:
+        for number, (_chip, dot, _shown) in enumerate(self._chips):
+            dot.set_color(first if number == 0 else others)
+
+    def clear(self) -> None:
+        self.set_contents("", [])
+
+    def _add_chip(self) -> None:
+        chip = QFrame()
+        chip.setObjectName("templateChip")
+        layout = QHBoxLayout(chip)
+        layout.setContentsMargins(10, 5, 12, 5)
+        layout.setSpacing(8)
+        dot = Dot(current().accent, 7)
+        layout.addWidget(dot, 0, Qt.AlignmentFlag.AlignVCenter)
+        shown = _one_line()
+        layout.addWidget(shown)
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(chip)
+        row.addStretch(1)
+        self._layout.addLayout(row)
+        self._chips.append((chip, dot, shown))
+
+
 class TemplateDetails(QWidget):
     """What the chosen template holds and, beside it, the choice of its colors; for a template
-    of the user, which has none, what can be done with it.
+    of the user, which has none, what can be done with it. A view can put what creates the
+    project in :attr:`actions`, beside the colors or below them (:meth:`set_wide`).
     """
 
     variantChosen = Signal()  # a variant was double-clicked, or Enter pressed on it
@@ -317,30 +590,38 @@ class TemplateDetails(QWidget):
     renameRequested = Signal(str)
     deleteRequested = Signal(str)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, *, variant_size: QSize = VARIANT_SIZE):
         super().__init__(parent)
+        self._template: Offered | None = None
         self._own = ""  # key of the template of the user shown, "" for one of BDStyler
-        self.title = QLabel()
-        self.title.setTextFormat(Qt.TextFormat.PlainText)
-        self.text = QLabel()
-        self.text.setWordWrap(True)
-        self.text.setTextFormat(Qt.TextFormat.PlainText)
-        self.text.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        self.text.setMinimumHeight(self.text.fontMetrics().lineSpacing() * 4)
-        #: The name and the text of the template; the File view puts its button below them.
+        self.title = _one_line()
+        self.title.setObjectName("templateName")
+        self.badge = QLabel()
+        self.badge.setObjectName("resolutionBadge")
+        self.badge.setTextFormat(Qt.TextFormat.PlainText)
+        title_row = QHBoxLayout()
+        title_row.setSpacing(10)
+        title_row.addWidget(self.title)
+        title_row.addWidget(self.badge, 0, Qt.AlignmentFlag.AlignVCenter)
+        title_row.addStretch(1)
+        self.text = _Description()
+        #: The name and the text of the template.
         self.column = QVBoxLayout()
-        self.column.addWidget(self.title)
-        self.column.addWidget(self.text, 1)
+        self.column.setSpacing(8)
+        self.column.addLayout(title_row)
+        self.column.addWidget(self.text)
+        self.column.addStretch(1)
 
-        self.variants_label = QLabel(tr("Couleurs"))
-        self.variants = VariantPicker()
+        self.variants_label = caption_label(tr("Couleurs"))
+        self.variants = VariantPicker(preview_size=variant_size)
         self.variants.chosen.connect(self.variantChosen)
+        self.variants.currentItemChanged.connect(self._show_dots)
         for widget in (self.variants_label, self.variants):
             policy = widget.sizePolicy()
             policy.setRetainSizeWhenHidden(True)  # the empty project has none: nothing moves
             widget.setSizePolicy(policy)
 
-        self.own_label = QLabel(tr("Votre modèle"))
+        self.own_label = caption_label(tr("Votre modèle"))
         self.export_button = QPushButton(tr("Exporter…"))
         self.export_button.setToolTip(tr("Enregistrer ce modèle dans un fichier, pour le partager"))
         self.export_button.clicked.connect(self._export)
@@ -349,8 +630,10 @@ class TemplateDetails(QWidget):
         self.rename_button.clicked.connect(self._rename)
         self.delete_button = QPushButton(tr("Supprimer…"))
         self.delete_button.setToolTip(tr("Retirer ce modèle de vos modèles"))
+        self.delete_button.setProperty("variant", "danger")
         self.delete_button.clicked.connect(self._delete)
         buttons = QHBoxLayout()
+        buttons.setSpacing(8)
         for button in (self.export_button, self.rename_button, self.delete_button):
             button.setAutoDefault(False)  # Enter creates the project, wherever the focus is
             buttons.addWidget(button)
@@ -360,12 +643,14 @@ class TemplateDetails(QWidget):
         self._colors_page = QWidget()
         colors = QVBoxLayout(self._colors_page)
         colors.setContentsMargins(0, 0, 0, 0)
+        colors.setSpacing(4)
         colors.addWidget(self.variants_label)
         colors.addWidget(self.variants)
         colors.addStretch(1)
         self._own_page = QWidget()
         own = QVBoxLayout(self._own_page)
-        own.setContentsMargins(0, 0, 0, 0)
+        own.setContentsMargins(6, 0, 0, 0)
+        own.setSpacing(10)
         own.addWidget(self.own_label)
         own.addLayout(buttons)
         own.addStretch(1)
@@ -373,26 +658,50 @@ class TemplateDetails(QWidget):
         self.side.addWidget(self._colors_page)
         self.side.addWidget(self._own_page)
 
+        #: What a view does with the template: its buttons. A row below the colors, or a column
+        #: at the bottom beside them.
+        self.actions = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        self.actions.setSpacing(12)
+        self.actions.addStretch(1)
+        self._right = QBoxLayout(QBoxLayout.Direction.TopToBottom)
+        self._right.setSpacing(8)
+        self._right.addWidget(self.side)
+        self._right.addLayout(self.actions)
+
         layout = QHBoxLayout(self)  # (a spacing here would also be that of the columns)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(self.column, 1)
-        layout.addSpacing(18)
-        layout.addWidget(self.side)
+        layout.addSpacing(16)
+        layout.addWidget(separator(Qt.Orientation.Vertical))
+        layout.addSpacing(16)
+        layout.addLayout(self._right)
         self.show_template(None)
+
+    def set_wide(self, wide: bool) -> None:
+        """:attr:`actions` beside the colors (``wide``), or below them."""
+        across, down = QBoxLayout.Direction.LeftToRight, QBoxLayout.Direction.TopToBottom
+        self._right.setDirection(across if wide else down)
+        self._right.setSpacing(24 if wide else 6)
+        self.actions.setDirection(down if wide else across)
 
     def show_template(self, template: Offered | None) -> None:
         """Describes ``template`` and offers its variants; empty for ``None``."""
+        self._template = template
         if template is None:
-            self.title.clear()
+            self.title.setText("")
+            self.badge.clear()
             self.text.clear()
             self.text.setToolTip("")
         else:
+            project = template.build()
             self.title.setText(template.name)
+            width, height = project.disc.video_format.size
+            self.badge.setText(f"{width} × {height}")
             summary = _summary(template.description)
-            lines = [summary, *describe_contents(template.build())]
-            self.text.setText("\n".join(line for line in lines if line))
+            self.text.set_contents(summary, describe_contents(project))
             shortened = summary != " ".join(template.description.split())
             self.text.setToolTip(template_tooltip(template) if shortened else "")
+        self.badge.setVisible(template is not None)
         self._own = template.key if isinstance(template, UserTemplate) else ""
         self.side.setCurrentWidget(self._own_page if self._own else self._colors_page)
         for widget in (self.own_label, self.export_button, self.rename_button):
@@ -402,6 +711,34 @@ class TemplateDetails(QWidget):
         offered = self.variants.count() > 0
         self.variants_label.setVisible(offered)
         self.variants.setVisible(offered)
+        self._show_dots()
+
+    def restyle(self) -> None:
+        """After the main color changed."""
+        self._show_dots()
+        self.variants.viewport().update()
+
+    def _show_dots(self, *_args: object) -> None:
+        """The dots of the chips: the main color, then that of the template as chosen."""
+        colors = current()
+        self.text.set_dots(colors.accent, self._template_color() or colors.accent)
+
+    def _template_color(self) -> str:
+        """The color of the chosen button of the main menu, "" if it can hardly be seen."""
+        if self._template is None:
+            return ""
+        # While the picker is filled again, it can still hold a variant of another template.
+        keys = {variant.key for variant in self._template.variants}
+        key = self.variants.current_variant()
+        menu = self._template.build(key if key in keys else None).main_menu()
+        button = menu.default_button() if menu is not None else None
+        if button is None:
+            return ""
+        for value in (button.style.selected.fill, button.style.selected.border_color):
+            color = to_qcolor(value)
+            if color.alpha() > 100 and contrast(color.name(), current().field) >= 1.6:
+                return color.name()
+        return ""
 
     def _export(self) -> None:
         if self._own:
@@ -513,6 +850,8 @@ class TemplateDialog(QDialog):
         self.create_button = buttons.addButton(
             tr("Créer le projet"), QDialogButtonBox.ButtonRole.AcceptRole
         )
+        # Named primary as well: the bold face of ":default" alone is not counted in its width.
+        self.create_button.setProperty("variant", "primary")
         self.create_button.setDefault(True)
         self.create_button.clicked.connect(self._choose_template)
         self.open_button: QPushButton | None = None

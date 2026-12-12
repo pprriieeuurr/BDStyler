@@ -1,8 +1,10 @@
-"""How the layers panel draws a row and edits a name: the kind, the name, the eye, the lock.
+"""How the layers panel draws a row and edits a name: the kind, the name ("Button: Play"), the
+eye, the lock.
 
 The rows are items of a tree; this module holds what a row carries (the columns and the roles of
 its cells) and the delegate that paints it. The colors are those of the interface when it has
-colors of its own (the modern one), those of the palette otherwise.
+colors of its own, those of the palette otherwise. With colors of its own, the chosen row and
+the one under the mouse have one rounded background across their cells (:func:`paint_row`).
 """
 
 from __future__ import annotations
@@ -14,12 +16,15 @@ from PySide6.QtCore import (
     QObject,
     QPersistentModelIndex,
     QPointF,
+    QRect,
+    QRectF,
     QSize,
     Qt,
     Signal,
 )
-from PySide6.QtGui import QColor, QPainter, QPalette
+from PySide6.QtGui import QColor, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QApplication,
     QLineEdit,
     QStyle,
@@ -28,10 +33,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from bdstyler.i18n import tr
 from bdstyler.models import ElementKind
 
 from .layer_glyphs import paint_eye, paint_kind, paint_lock
-from .layer_rows import Toggle
+from .layer_rows import Toggle, kind_name
 
 __all__ = [
     "CELL",
@@ -47,6 +53,8 @@ __all__ = [
     "STATE",
     "LayerColors",
     "LayerDelegate",
+    "paint_row",
+    "row_text",
 ]
 
 #: The columns: name (with the kind), eye, lock.
@@ -66,12 +74,53 @@ def kind_of(index: QModelIndex | QPersistentModelIndex) -> ElementKind | None:
     return ElementKind(kind) if kind else None
 
 
+def row_text(kind: ElementKind | None, name: str) -> str:
+    """What a row shows: the kind and the name; the name alone for a group, and for an element
+    that has nothing else to show than its kind.
+    """
+    if kind is None or name == kind_name(kind):
+        return name
+    return tr("{kind} : {name}").format(kind=kind_name(kind), name=name)
+
+
 class LayerColors(NamedTuple):
     """The colors of the rows, when the interface has colors of its own."""
 
     text: QColor
     selected: QColor  # the background of the rows chosen
     selected_text: QColor
+    selected_border: QColor | None = None  # around them
+    hovered: QColor | None = None  # the background of the row under the mouse
+    glyph: QColor | None = None  # the kind, the eye and the lock (``None``: that of the text)
+
+
+def paint_row(
+    painter: QPainter,
+    cell: QRect,
+    width: int,
+    colors: LayerColors,
+    *,
+    selected: bool,
+    hovered: bool,
+    enabled: bool,
+) -> None:
+    """The part of the background of a row of ``width`` that falls in ``cell``: of the chosen
+    row, or of the one under the mouse.
+    """
+    if selected:
+        fill, border = colors.selected, colors.selected_border if enabled else None
+    elif hovered and enabled and colors.hovered is not None:
+        fill, border = colors.hovered, None
+    else:
+        return
+    painter.save()
+    painter.setClipRect(cell, Qt.ClipOperation.IntersectClip)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen if border is None else QPen(border, 1))
+    painter.setBrush(fill)
+    row = QRectF(0, cell.top(), width, cell.height()).adjusted(0.5, 1.5, -0.5, -1.5)
+    painter.drawRoundedRect(row, 6, 6)
+    painter.restore()
 
 
 class LayerDelegate(QStyledItemDelegate):
@@ -91,7 +140,7 @@ class LayerDelegate(QStyledItemDelegate):
     def sizeHint(
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
     ) -> QSize:
-        return QSize(0, max(24, option.fontMetrics.height() + 10))
+        return QSize(0, max(30, option.fontMetrics.height() + 14))
 
     def paint(
         self,
@@ -105,32 +154,48 @@ class LayerDelegate(QStyledItemDelegate):
         enabled = bool(shown.state & QStyle.StateFlag.State_Enabled)
         selected = bool(shown.state & QStyle.StateFlag.State_Selected)
         colors = self.colors
-        if colors is not None and selected:
-            # The colors of the interface rather than those that its style sheet leaves the
-            # palette of the view with; the style draws the rest (hover, focus).
-            shown.state &= ~QStyle.StateFlag.State_Selected
-            if enabled:
-                painter.fillRect(shown.rect, colors.selected)
+        if colors is not None:
+            view = shown.widget
+            paint_row(
+                painter,
+                shown.rect,
+                view.viewport().width()
+                if isinstance(view, QAbstractItemView)
+                else shown.rect.right(),
+                colors,
+                selected=selected,
+                hovered=bool(shown.state & QStyle.StateFlag.State_MouseOver),
+                enabled=enabled,
+            )
+            # The style paints no background of its own over it.
+            shown.state &= ~(QStyle.StateFlag.State_Selected | QStyle.StateFlag.State_MouseOver)
         style = shown.widget.style() if shown.widget is not None else QApplication.style()
         style.drawControl(QStyle.ControlElement.CE_ItemViewItem, shown, painter, shown.widget)
         color = self._text_color(shown, enabled, selected)
+        glyph = QColor(colors.glyph) if colors is not None and colors.glyph else QColor(color)
+        if not enabled:
+            glyph.setAlphaF(color.alphaF())
         rect = shown.rect
         centre = QPointF(rect.center())
         if index.column() == EYE:
-            paint_eye(painter, Toggle(index.data(STATE)), centre, color)
+            paint_eye(painter, Toggle(index.data(STATE)), centre, glyph)
         elif index.column() == LOCK:
-            paint_lock(painter, Toggle(index.data(STATE)), centre, color)
+            paint_lock(painter, Toggle(index.data(STATE)), centre, glyph)
         else:
             if index.data(DIMMED):
                 color.setAlphaF(color.alphaF() * 0.5)
+                glyph.setAlphaF(glyph.alphaF() * 0.5)
+            kind = kind_of(index)
             kind_centre = QPointF(rect.left() + KIND_ROOM / 2, rect.center().y())
-            paint_kind(painter, kind_of(index), kind_centre, color)
+            paint_kind(painter, kind, kind_centre, glyph)
             painter.save()
             painter.setFont(shown.font)
             painter.setPen(color)
             width = rect.width() - KIND_ROOM - 4
             text = shown.fontMetrics.elidedText(
-                str(index.data(Qt.ItemDataRole.DisplayRole)), Qt.TextElideMode.ElideRight, width
+                row_text(kind, str(index.data(Qt.ItemDataRole.DisplayRole))),
+                Qt.TextElideMode.ElideRight,
+                width,
             )
             painter.drawText(
                 rect.adjusted(KIND_ROOM, 0, -4, 0),

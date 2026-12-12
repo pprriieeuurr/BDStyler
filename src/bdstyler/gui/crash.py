@@ -30,12 +30,11 @@ from types import TracebackType
 from PySide6.QtCore import QObject, Qt, Signal, Slot
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 from PySide6.QtWidgets import (
-    QDialog,
     QDialogButtonBox,
+    QHBoxLayout,
     QLabel,
     QPlainTextEdit,
     QPushButton,
-    QVBoxLayout,
     QWidget,
 )
 from shiboken6 import isValid
@@ -44,6 +43,10 @@ from bdstyler.core import logs
 from bdstyler.i18n import tr
 
 from . import links
+from .design import icons
+from .design.dialog import ShellDialog
+from .design.style_dialogs import add_footer_box
+from .design.tokens import current
 
 __all__ = ["ErrorDialog", "ErrorReporter", "report_details"]
 
@@ -59,7 +62,7 @@ def report_details(trace: str, extra: tuple[tuple[str, str], ...] = ()) -> str:
     return "\n".join([*logs.environment(extra), "", trace.rstrip()]) + "\n"
 
 
-class ErrorDialog(QDialog):
+class ErrorDialog(ShellDialog):
     """Says that an unexpected error happened, what to do, and shows its details."""
 
     def __init__(
@@ -79,7 +82,11 @@ class ErrorDialog(QDialog):
         self._open_url = open_url
         self._open_folder = open_folder
 
-        layout = QVBoxLayout(self)
+        layout = self.body_layout
+        layout.setContentsMargins(24, 18, 24, 18)
+        layout.setSpacing(14)
+        warning = QLabel()
+        warning.setPixmap(icons.pixmap("warning", current().warning, 32, self.devicePixelRatioF()))
         message = QLabel(
             tr(
                 "<b>BDStyler a rencontré une erreur inattendue.</b><br><br>Votre projet reste "
@@ -92,18 +99,23 @@ class ErrorDialog(QDialog):
         )
         message.setWordWrap(True)
         message.setTextFormat(Qt.TextFormat.RichText)
-        layout.addWidget(message)
+        row = QHBoxLayout()
+        row.setSpacing(16)
+        row.addWidget(warning, 0, Qt.AlignmentFlag.AlignTop)
+        row.addWidget(message, 1)
+        layout.addLayout(row)
 
         self.details_view = QPlainTextEdit(details)
+        self.details_view.setObjectName("errorDetails")
         self.details_view.setReadOnly(True)
         self.details_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.details_view.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
         layout.addWidget(self.details_view, 1)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        self.copy_button = QPushButton(tr("&Copier les détails"))
-        self.report_button = QPushButton(tr("&Signaler le problème…"))
-        self.folder_button = QPushButton(tr("Ouvrir le dossier du &journal"))
+        self.copy_button = self._action_button(tr("&Copier les détails"), "copy")
+        self.report_button = self._action_button(tr("&Signaler le problème…"), "report_problem")
+        self.folder_button = self._action_button(tr("Ouvrir le dossier du &journal"), "log_folder")
         for button in (self.copy_button, self.report_button, self.folder_button):
             buttons.addButton(button, QDialogButtonBox.ButtonRole.ActionRole)
         self.folder_button.setEnabled(log_dir is not None)
@@ -111,10 +123,19 @@ class ErrorDialog(QDialog):
         self.report_button.clicked.connect(self.report_problem)
         self.folder_button.clicked.connect(self.show_log_folder)
         buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
         close = buttons.button(QDialogButtonBox.StandardButton.Close)
         if close is not None:
+            close.setProperty("variant", "primary")
+        add_footer_box(self, buttons)
+        if close is not None:
             close.setDefault(True)
+        self.resize(760, 520)
+
+    @staticmethod
+    def _action_button(text: str, icon_name: str) -> QPushButton:
+        button = QPushButton(icons.themed_icon(icon_name, current()), text)
+        button.setProperty("variant", "secondary")
+        return button
 
     def details(self) -> str:
         return self._details

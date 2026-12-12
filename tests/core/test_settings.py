@@ -1,5 +1,5 @@
 """Preferences: location, tolerant reading, recent projects, ffmpeg folder, language,
-interface and its main color, what the burn window remembers, the step of the grid.
+interface of 1.x, main color, title bar, what the burn window remembers, the step of the grid.
 """
 
 from __future__ import annotations
@@ -193,6 +193,32 @@ class TestAccent:
         with pytest.raises(ValueError):
             store.set_accent("mauve")
         assert store.settings.accent is None and list(tmp_path.iterdir()) == []
+
+
+class TestSystemTitleBar:
+    def test_bdstyler_draws_it_without_a_choice(self, tmp_path: Path) -> None:
+        assert read_settings(tmp_path / "absent.json").system_title_bar is False
+
+    @pytest.mark.parametrize("stored", [True, False])
+    def test_a_choice_is_read_back(self, tmp_path: Path, stored: bool) -> None:
+        path = tmp_path / "settings.json"
+        write_settings(Settings(system_title_bar=stored), path)
+        assert read_settings(path).system_title_bar is stored
+
+    @pytest.mark.parametrize("stored", ["yes", "true", 1, 0, None, [True]])
+    def test_what_is_not_a_boolean_is_ignored(self, tmp_path: Path, stored: object) -> None:
+        path = tmp_path / "settings.json"
+        data = {"format": "bdstyler-settings", "system_title_bar": stored}
+        path.write_text(json.dumps(data), encoding="utf-8")
+        assert read_settings(path) == Settings()
+
+    def test_the_store_writes_the_choice_beside_that_of_1x(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        write_settings(Settings(interface=LEGACY_INTERFACE), path)  # as 1.x left it
+        store = SettingsStore(path, environ={"PATH": ""})
+        assert store.set_system_title_bar(True) is None
+        settings = read_settings(path)
+        assert settings.system_title_bar is True and settings.interface == LEGACY_INTERFACE
 
 
 class TestBurnChoices:

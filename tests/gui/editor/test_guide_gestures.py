@@ -1,7 +1,7 @@
 """The mouse on the guides of a menu: dragging one out of a ruler, moving it, taking it off.
 
 The view of these tests is at ``ZOOM`` (a pixel of the screen for two of the menu) with its
-rulers: the menu is at 59, 69 of its viewport, so that the places of the menu with even coordinates
+rulers: the menu is at 60, 70 of its viewport, so that the places of the menu with even coordinates
 are on a pixel of the screen. The mouse is the real one (``GuideMouse``), sent to the ruler or the
 view where the gesture begins.
 """

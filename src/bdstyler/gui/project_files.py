@@ -1,11 +1,11 @@
-"""New project, opening and saving, recent projects, files a project lost, unsaved changes
-recovered at startup.
+"""Opening and saving, recent projects, files a project lost, unsaved changes recovered at
+startup.
 
 :class:`ProjectFiles` is a base class of :class:`~bdstyler.gui.main_window.MainWindow`, above
 its actions (:mod:`bdstyler.gui.actions`, which create the recent projects menu). The window
 provides the rest, declared below for the type checkers: the document shown, the preferences,
-and the dialogs that the tests replace (``choose_start``, ``ask_missing_folder``,
-``ask_save_changes``, ``ask_recovery``, ``report_error``).
+the File view that offers new projects, and the dialogs that the tests replace
+(``ask_missing_folder``, ``ask_save_changes``, ``ask_recovery``, ``report_error``).
 """
 
 from __future__ import annotations
@@ -61,7 +61,6 @@ class ProjectFiles(WindowActions):
         ask_recovery: Callable[[list[Recovery]], RecoveryChoice]
         ask_save_changes: Callable[[], QMessageBox.StandardButton]
         ask_missing_folder: Callable[[list[Path], str], Path | None]
-        choose_start: Callable[[bool], StartChoice | None]
         _doc: ProjectDocument | None
 
         @property
@@ -74,25 +73,16 @@ class ProjectFiles(WindowActions):
         def new_from_template(self, key: str, variant: str | None = None) -> None:
             raise NotImplementedError
 
-        def _alive(self) -> bool:
+        def show_start_dialog(self) -> None:
             raise NotImplementedError
 
-    def new_project(self) -> None:
-        """File → New project: the templates of the start dialog, the empty project first."""
-        choice = self.choose_start(False)
-        if choice is not None:
-            self._start(choice)
-
-    def show_start_dialog(self) -> None:
-        """At startup without a project to open: the templates, the recent projects, opening."""
-        choice = self.choose_start(True)
-        if choice is not None:
-            self._start(choice)
+        def _alive(self) -> bool:
+            raise NotImplementedError
 
     def show_startup(self, *, start_dialog: bool = True) -> None:
         """Once the window is shown: the unsaved changes that a session that ended badly left,
         if any; then, unless one was recovered or a project is already there (given on the
-        command line, or opened meanwhile by the system), the start dialog.
+        command line, or opened meanwhile by the system), the start page of the File view.
         """
         if self.offer_recovery() or not start_dialog:
             return

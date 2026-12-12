@@ -1,12 +1,10 @@
-"""Actions, menus and toolbars of the main window.
+"""Every action of the main window, their icons, and the menu bar of macOS.
 
 :class:`WindowActions` is the base class of :class:`~bdstyler.gui.main_window.MainWindow`. It
-creates every action (``act_*``, ``align_actions``, ``distribute_actions``, ``state_actions``),
-then places them in the menus and the toolbars; what they do stays in the window, whose slots
-they call. The window enables them as the project, the selection and the undo stack change.
-
-The modern interface (:mod:`bdstyler.gui.modern`) keeps these actions and places them in its
-ribbon instead.
+creates every action (``act_*``, ``align_actions``, ``distribute_actions``, ``shape_actions``,
+``state_actions``, ``accent_actions``); what they do stays in the window, whose slots they call.
+The title bar, the toolbar, the File view, the status bar and the search of commands place them;
+the window enables them as the project, the selection and the undo stack change.
 """
 
 from __future__ import annotations
@@ -17,20 +15,110 @@ from typing import TYPE_CHECKING, cast
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QActionGroup, QKeySequence
-from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QToolBar, QToolButton
+from PySide6.QtWidgets import QApplication, QMainWindow, QMenu
 
 from bdstyler.core.alignment import AlignMode, Axis
-from bdstyler.core.settings import LEGACY_INTERFACE, MODERN_INTERFACE
+from bdstyler.core.settings import ACCENT_COLORS
 from bdstyler.i18n import tr
-from bdstyler.models import ButtonState, ElementKind, ShapeElement, ShapeKind
+from bdstyler.models import ButtonState, ElementKind, ShapeKind
 
 from . import operations as ops
+from .design import icons
+from .design.accent import ACCENT_NAMES, swatch_icon
+from .design.tokens import current
 from .painting import shape_icon
 
 if TYPE_CHECKING:
     from .main_window import MainWindow
 
 __all__ = ["WindowActions", "zoom_text"]
+
+#: Icon of each action of the window.
+_ICONS = {
+    "act_new": "new",
+    "act_open": "open",
+    "act_save": "save",
+    "act_save_as": "save_as",
+    "act_save_template": "template",
+    "act_compile": "compile",
+    "act_diagnose": "diagnose",
+    "act_burn": "burn",
+    "act_burn_folder": "folder_disc",
+    "act_quit": "quit",
+    "act_clear_recent": "delete",
+    "act_undo": "undo",
+    "act_redo": "redo",
+    "act_cut": "cut",
+    "act_copy": "copy",
+    "act_paste": "paste",
+    "act_delete": "delete",
+    "act_duplicate": "duplicate",
+    "act_select_all": "select_all",
+    "act_group": "group",
+    "act_ungroup": "ungroup",
+    "act_front": "front",
+    "act_forward": "forward",
+    "act_backward": "backward",
+    "act_back": "back",
+    "act_preferences": "preferences",
+    "act_choose_accent": "palette",
+    "act_accent": "palette",
+    "act_new_menu": "menu_new",
+    "act_rename_menu": "menu_rename",
+    "act_delete_menu": "menu_delete",
+    "act_set_main": "star",
+    "act_add_text": "text",
+    "act_add_image": "image",
+    "act_add_shape": "shape",
+    "act_add_button": "button",
+    "act_bg_color": "bg_color",
+    "act_bg_image": "bg_image",
+    "act_palette": "swatches",
+    "act_auto_nav": "auto_nav",
+    "act_add_title": "video_add",
+    "act_remove_slots": "slots_remove",
+    "act_title_video": "video_choose",
+    "act_title_analyze": "analyze",
+    "act_title_report": "report",
+    "act_title_rename": "menu_rename",
+    "act_title_delete": "delete",
+    "act_zoom_in": "zoom_in",
+    "act_zoom_out": "zoom_out",
+    "act_zoom_fit": "zoom_fit",
+    "act_zoom_100": "zoom_100",
+    "act_grid_step": "grid_step",
+    "act_clear_guides": "clear_guides",
+    "act_edit_view": "edit_view",
+    "act_simulation": "simulation",
+    "act_navigation_pane": "pane_menus",
+    "act_format_pane": "pane_format",
+    "act_layers": "pane_layers",
+    "act_search": "search",
+    "act_documentation": "documentation",
+    "act_releases": "releases",
+    "act_report_problem": "report_problem",
+    "act_log_folder": "log_folder",
+    "act_about": "about",
+    "act_about_qt": "qt",
+}
+#: Commands without an icon: the check boxes of the view options.
+_PLAIN_COMMANDS = ("act_grid", "act_snap", "act_safe", "act_links", "act_badges", "act_rulers")
+_ALIGN_ICONS: dict[AlignMode, str] = {
+    "left": "align_left",
+    "hcenter": "align_hcenter",
+    "right": "align_right",
+    "top": "align_top",
+    "vcenter": "align_vcenter",
+    "bottom": "align_bottom",
+}
+_DISTRIBUTE_ICONS: dict[Axis, str] = {"horizontal": "distribute_h", "vertical": "distribute_v"}
+_STATE_ICONS = {
+    ButtonState.NORMAL: "state_normal",
+    ButtonState.SELECTED: "state_selected",
+    ButtonState.ACTIVATED: "state_activated",
+}
+#: Actions that are not commands of their own in the search: a list and the search itself.
+_NOT_SEARCHED = ("act_search", "act_accent")
 
 
 def zoom_text(zoom: float) -> str:
@@ -39,7 +127,7 @@ def zoom_text(zoom: float) -> str:
 
 
 class WindowActions(QMainWindow):
-    """Actions of the main window, in its menus and toolbars.
+    """Actions of the main window.
 
     Its construction methods only run on the :class:`MainWindow` that derives from it: they
     see it as such (``window``), so that each action is checked against one of its slots.
@@ -127,7 +215,7 @@ class WindowActions(QMainWindow):
         self.act_copy = a(tr("&Copier"), window.copy_selection, shortcut=SK.Copy)
         self.act_paste = a(tr("C&oller"), window.paste, shortcut=SK.Paste)
         # Their keys only act in the menu editor: in a list, a table or a field, Ctrl+X, Ctrl+C
-        # and Ctrl+V keep handling text. The entries of the Edit menu work from anywhere.
+        # and Ctrl+V keep handling text. The entries of a menu work from anywhere.
         for action in (self.act_cut, self.act_copy, self.act_paste):
             action.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         window._tabs.addActions([self.act_cut, self.act_copy, self.act_paste])
@@ -159,16 +247,9 @@ class WindowActions(QMainWindow):
             tr("&Préférences…"),
             window.edit_preferences,
             shortcut=SK.Preferences,
-            tip=tr("Dossier de ffmpeg et ffprobe, interface et langue"),
+            tip=tr("Dossier de ffmpeg et ffprobe, langue et couleur principale"),
         )
         self.act_preferences.setMenuRole(QAction.MenuRole.PreferencesRole)
-        # The other interface: the window asks the application to replace it.
-        legacy = window.INTERFACE == LEGACY_INTERFACE
-        self.act_switch_interface = a(
-            tr("Interface m&oderne") if legacy else tr("Interface &classique (legacy)"),
-            partial(window.request_interface, MODERN_INTERFACE if legacy else LEGACY_INTERFACE),
-            tip=tr("Changer d'interface sans fermer le projet"),
-        )
         # Menus
         self.act_new_menu = a(tr("&Nouveau menu"), window.new_menu)
         self.act_rename_menu = a(tr("&Renommer le menu…"), window.rename_menu)
@@ -182,14 +263,12 @@ class WindowActions(QMainWindow):
         #: The shapes one by one: the menu of "Shape".
         self.shape_actions: dict[ShapeKind, QAction] = {}
         shapes = QMenu(self)
-        shape_color = ShapeElement().fill  # that of a new shape: it reads in both color schemes
         for shape, label in ops.SHAPE_LABELS.items():
             action = a(
                 tr(label),
                 partial(window.add_element, ElementKind.SHAPE, shape=shape),
                 tip=tr("Ajouter une forme au menu"),
             )
-            action.setIcon(shape_icon(shape, shape_color))
             self.shape_actions[shape] = action
             shapes.addAction(action)
         self.act_add_shape.setMenu(shapes)
@@ -222,6 +301,11 @@ class WindowActions(QMainWindow):
             window.remove_empty_slots,
             tip=tr("Retire les titres sans vidéo et les boutons qui y mènent"),
         )
+        self.act_title_video = a(tr("&Choisir la vidéo…"), window._choose_selected_video)
+        self.act_title_analyze = a(tr("&Analyser à nouveau"), window._analyze_selected_title)
+        self.act_title_report = a(tr("&Rapport d'analyse…"), window._report_selected_title)
+        self.act_title_rename = a(tr("Re&nommer le titre…"), window._rename_selected_title)
+        self.act_title_delete = a(tr("&Supprimer le titre"), window._delete_selected_title)
         # View
         self.act_zoom_in = a(tr("Zoom a&vant"), window.zoom_in, shortcut=SK.ZoomIn)
         self.act_zoom_out = a(tr("Zoom a&rrière"), window.zoom_out, shortcut=SK.ZoomOut)
@@ -276,6 +360,12 @@ class WindowActions(QMainWindow):
             )
             self._state_group.addAction(action)
             self.state_actions[state] = action
+        self.act_edit_view = QAction(tr("Mode é&dition"), self)
+        self.act_edit_view.setIconText(tr("Édition"))
+        self.act_edit_view.setStatusTip(tr("Modifier les menus"))
+        self.act_edit_view.setCheckable(True)
+        self.act_edit_view.setChecked(True)
+        self.act_edit_view.triggered.connect(window._show_editing)
         self.act_simulation = a(
             tr("Mode s&imulation (télécommande)"),
             window.set_simulation,
@@ -285,6 +375,22 @@ class WindowActions(QMainWindow):
                 "Flèches : naviguer · Entrée : valider · Origine : Top Menu · Pg préc. / Pg "
                 "suiv. : chapitres · Fin : fin du titre · F5 : revenir à l'édition"
             ),
+        )
+        self.act_simulation.setIconText(tr("Simulation"))
+        self.act_navigation_pane = a(
+            tr("Volet des &menus et des titres"),
+            window._set_navigation_visible,
+            checkable=True,
+            checked=True,
+        )
+        self.act_format_pane = a(
+            tr("Volet des &propriétés"), window._set_format_visible, checkable=True, checked=True
+        )
+        self.act_layers = a(
+            tr("Volet des &calques"), window._set_layers_visible, checkable=True, checked=True
+        )
+        self.act_search = a(
+            tr("&Rechercher une commande"), window.search_commands, shortcut="Alt+Q"
         )
         # Help
         self.act_documentation = a(
@@ -315,9 +421,80 @@ class WindowActions(QMainWindow):
         )
         self.act_about = a(tr("À &propos de BDStyler"), window.about)
         self.act_about_qt = a(tr("À propos de &Qt"), QApplication.aboutQt)
+        self._build_accent_actions()
+        self._apply_icons()
+        # Without a menu bar, an action's shortcut works once the window holds the action
+        # (cut, copy and paste only act in the editor, which already holds them).
+        clipboard_actions = (self.act_cut, self.act_copy, self.act_paste)
+        self.addActions(
+            [action for action in self._command_actions() if action not in clipboard_actions]
+        )
 
+    def _build_accent_actions(self) -> None:
+        """The main color of the interface: the colors offered, and one of one's own."""
+        window = cast("MainWindow", self)
+        colors = QMenu(self)
+        group = QActionGroup(self)
+        #: The main colors offered, by name.
+        self.accent_actions: dict[str, QAction] = {}
+        for key, color in ACCENT_COLORS.items():
+            action = QAction(swatch_icon(color), tr(ACCENT_NAMES[key]), self)
+            action.setCheckable(True)
+            action.triggered.connect(lambda _checked=False, k=key: window.set_accent(k))
+            group.addAction(action)
+            colors.addAction(action)
+            self.accent_actions[key] = action
+        colors.addSeparator()
+        self.act_choose_accent = self._make_action(
+            tr("Autre c&ouleur principale…"),
+            window.choose_accent,
+            tip=tr("Choisir une couleur à soi pour l'interface"),
+        )
+        colors.addAction(self.act_choose_accent)
+        self.act_accent = QAction(tr("&Couleur principale"), self)
+        self.act_accent.setStatusTip(tr("La couleur de l'interface, bleue à l'origine"))
+        self.act_accent.setMenu(colors)
+
+    def _apply_icons(self) -> None:
+        """The icons of the actions, in the colors of the interface."""
+        theme = current()
+        for name, icon_name in _ICONS.items():
+            getattr(self, name).setIcon(icons.themed_icon(icon_name, theme))
+        for shape, action in self.shape_actions.items():
+            action.setIcon(shape_icon(shape, theme.text_soft))
+        for mode, action in self.align_actions.items():
+            action.setIcon(icons.themed_icon(_ALIGN_ICONS[mode], theme))
+        for axis, action in self.distribute_actions.items():
+            action.setIcon(icons.themed_icon(_DISTRIBUTE_ICONS[axis], theme))
+        for state, action in self.state_actions.items():
+            action.setIcon(icons.themed_icon(_STATE_ICONS[state], theme))
+
+    def _command_actions(self) -> list[QAction]:
+        """Every command of the window, for the shortcuts and the search."""
+        # The grid step comes last, so that a search for "grille" finds the check box first.
+        names = [
+            name
+            for name in (*_ICONS, *_PLAIN_COMMANDS)
+            if name not in ("act_grid_step", "act_accent", "act_clear_recent")
+        ]
+        named: list[QAction] = [getattr(self, name) for name in names]
+        return [
+            *named,
+            *self.shape_actions.values(),
+            *self.align_actions.values(),
+            *self.distribute_actions.values(),
+            *self.state_actions.values(),
+            self.act_grid_step,
+            *self.grid_step_actions.values(),
+        ]
+
+    def _searchable_commands(self) -> list[QAction]:
+        hidden = [getattr(self, name) for name in _NOT_SEARCHED]
+        return [action for action in self._command_actions() if action not in hidden]
+
+    # ================================================================== menus
     def _build_align_menu(self) -> None:
-        """The list of alignments, of the Edit menu, the toolbar and the canvas."""
+        """The list of alignments, of the toolbar, the canvas and the menu bar."""
         self._align_menu = QMenu(tr("Ali&gner"), self)
         aligns = list(self.align_actions.values())
         self._align_menu.addActions(aligns[:3])  # horizontally
@@ -325,25 +502,33 @@ class WindowActions(QMainWindow):
         self._align_menu.addActions(aligns[3:])  # vertically
         self._align_menu.addSeparator()
         self._align_menu.addActions(list(self.distribute_actions.values()))
+        self._align_menu.setIcon(icons.themed_icon("align_left", current()))
 
-    def _panel_actions(self) -> list[QAction]:
-        """The entries of the View menu that show or hide the panels."""
+    def _build_recent_menu(self) -> None:
         window = cast("MainWindow", self)
-        return [
-            window._tree_dock.toggleViewAction(),
-            window._layers_dock.toggleViewAction(),
-            window._props_dock.toggleViewAction(),
-        ]
+        self._recent_menu = QMenu(tr("Projets &récents"), self)
+        self._recent_menu.setIcon(icons.themed_icon("recent", current()))
+        self._recent_menu.triggered.connect(window._on_recent_triggered)
+        window._refresh_recent_menu()
+
+    def _uses_system_menu_bar(self) -> bool:
+        """macOS keeps a menu bar at the top of the screen, which the interface fills."""
+        return QApplication.platformName() == "cocoa"
 
     def _build_menus(self) -> None:
+        """No menu bar in the window: the toolbar, the panels, the File view and the search hold
+        the commands. Only the two lists that they share — or, on macOS, the whole menu bar.
+        """
+        if not self._uses_system_menu_bar():
+            self._build_recent_menu()
+            self._build_align_menu()
+            return
         window = cast("MainWindow", self)
         bar = self.menuBar()
         file_menu = bar.addMenu(tr("&Fichier"))
         file_menu.addActions([self.act_new, self.act_open])
-        self._recent_menu = QMenu(tr("Projets &récents"), self)
-        self._recent_menu.triggered.connect(window._on_recent_triggered)
+        self._build_recent_menu()
         file_menu.addMenu(self._recent_menu)
-        window._refresh_recent_menu()
         file_menu.addActions([self.act_save, self.act_save_as, self.act_save_template])
         file_menu.addSeparator()
         file_menu.addActions(
@@ -390,7 +575,18 @@ class WindowActions(QMainWindow):
         menu_menu.addSeparator()
         menu_menu.addAction(self.act_auto_nav)
 
-        bar.addMenu(tr("&Titres")).addActions([self.act_add_title, self.act_remove_slots])
+        titles_menu = bar.addMenu(tr("&Titres"))
+        titles_menu.addActions([self.act_add_title, self.act_remove_slots])
+        titles_menu.addSeparator()
+        titles_menu.addActions(
+            [
+                self.act_title_video,
+                self.act_title_analyze,
+                self.act_title_report,
+                self.act_title_rename,
+                self.act_title_delete,
+            ]
+        )
 
         view_menu = bar.addMenu(tr("&Affichage"))
         view_menu.addActions(
@@ -404,11 +600,11 @@ class WindowActions(QMainWindow):
         view_menu.addSeparator()
         view_menu.addActions(list(self.state_actions.values()))
         view_menu.addSeparator()
-        view_menu.addAction(self.act_simulation)
+        view_menu.addActions([self.act_edit_view, self.act_simulation])
         view_menu.addSeparator()
-        view_menu.addActions(self._panel_actions())
+        view_menu.addActions([self.act_navigation_pane, self.act_layers, self.act_format_pane])
         view_menu.addSeparator()
-        view_menu.addAction(self.act_switch_interface)
+        view_menu.addActions([self.act_search, self.act_accent])
 
         help_menu = bar.addMenu(tr("A&ide"))
         help_menu.addActions([self.act_documentation, self.act_releases])
@@ -416,56 +612,3 @@ class WindowActions(QMainWindow):
         help_menu.addActions([self.act_report_problem, self.act_log_folder])
         help_menu.addSeparator()
         help_menu.addActions([self.act_about, self.act_about_qt])
-
-    def _build_toolbars(self) -> None:
-        def bar(name: str, title: str, actions: list[QAction | None]) -> QToolBar:
-            toolbar = self.addToolBar(title)
-            toolbar.setObjectName(f"toolbar-{name}")  # stable: finds the saved state again
-            toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-            for action in actions:
-                toolbar.addSeparator() if action is None else toolbar.addAction(action)
-            return toolbar
-
-        bar(
-            "fichier",
-            tr("Fichier"),
-            [
-                self.act_new,
-                self.act_open,
-                self.act_save,
-                None,
-                self.act_add_title,
-                self.act_compile,
-            ],
-        )
-        bar("édition", tr("Édition"), [self.act_undo, self.act_redo])
-        align = self._align_menu.menuAction()
-        items = bar(
-            "éléments",
-            tr("Éléments"),
-            [
-                self.act_add_text,
-                self.act_add_image,
-                self.act_add_shape,
-                self.act_add_button,
-                None,
-                align,
-            ],
-        )
-        for action in (align, self.act_add_shape):  # one click opens their list
-            button = items.widgetForAction(action)
-            if isinstance(button, QToolButton):
-                button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        bar(
-            "affichage",
-            tr("Affichage"),
-            [
-                self.act_zoom_out,
-                self.act_zoom_fit,
-                self.act_zoom_in,
-                None,
-                *self.state_actions.values(),
-                None,
-                self.act_simulation,
-            ],
-        )

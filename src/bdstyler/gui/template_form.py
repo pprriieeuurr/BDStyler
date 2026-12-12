@@ -8,14 +8,10 @@ from __future__ import annotations
 from collections.abc import Collection
 from dataclasses import dataclass
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QDialog,
     QDialogButtonBox,
     QFormLayout,
     QFrame,
-    QGroupBox,
-    QLabel,
     QLineEdit,
     QPlainTextEdit,
     QScrollArea,
@@ -26,6 +22,10 @@ from PySide6.QtWidgets import (
 from bdstyler.core.user_templates import MAX_NAME, name_key
 from bdstyler.i18n import tr
 from bdstyler.models import Project
+
+from .design.dialog import ShellDialog
+from .design.style_dialogs import add_footer_box, section_title, size_to_content
+from .design.widgets import label
 
 __all__ = ["RenameTemplateDialog", "SaveTemplateDialog", "TemplateForm"]
 
@@ -42,7 +42,7 @@ class TemplateForm:
     slot_names: tuple[str, ...]  # one for each title of the project, in their order
 
 
-class _NameDialog(QDialog):
+class _NameDialog(ShellDialog):
     """The name and the description of a template; ``taken``: the names that other templates
     have.
     """
@@ -59,38 +59,47 @@ class _NameDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle(title)
         self._taken = {name_key(other) for other in taken}
-        self.setMinimumWidth(460)
+        self.setMinimumWidth(540)
 
         self.name_edit = QLineEdit(name)
         self.name_edit.setMaxLength(MAX_NAME)
         self.description_edit = QPlainTextEdit(description)
         self.description_edit.setTabChangesFocus(True)
         lines = self.description_edit.fontMetrics().lineSpacing()
-        self.description_edit.setFixedHeight(4 * lines)
-        self.form_layout = QFormLayout()
-        self.form_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        self.description_edit.setFixedHeight(4 * lines + 14)  # and its frame and padding
+        self.form_layout = _form()
         self.form_layout.addRow(tr("&Nom :"), self.name_edit)
         self.form_layout.addRow(tr("&Description :"), self.description_edit)
+        _mute_labels(self.form_layout)
 
         #: Says why the name will not do, or what it will replace.
-        self.warning = QLabel()
+        self.warning = label(role="dialogWarning")
         self.warning.setWordWrap(True)
-        self.warning.setTextFormat(Qt.TextFormat.PlainText)
+        # its line is kept while it is hidden: the dialog does not move as the name is typed
+        self.warning.setMinimumHeight(self.warning.fontMetrics().lineSpacing())
+        policy = self.warning.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)
+        self.warning.setSizePolicy(policy)
 
         self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel)
         self.accept_button = self.buttons.addButton("", QDialogButtonBox.ButtonRole.AcceptRole)
+        self.accept_button.setProperty("variant", "primary")
+        cancel = self.buttons.button(QDialogButtonBox.StandardButton.Cancel)
+        cancel.setProperty("variant", "secondary")
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
 
     def _build(self, *extra: QWidget) -> None:
         """Lays the dialog out, ``extra`` widgets below the name and the description."""
-        layout = QVBoxLayout(self)
+        layout = self.body_layout
+        layout.setContentsMargins(24, 18, 24, 18)
+        layout.setSpacing(12)
         layout.addLayout(self.form_layout)
         for widget in extra:
             layout.addWidget(widget)
         layout.addWidget(self.warning)
         layout.addStretch(1)
-        layout.addWidget(self.buttons)
+        add_footer_box(self, self.buttons)
         # Enter in the name accepts: said once the button is in the dialog, or it would cancel.
         self.accept_button.setDefault(True)
         self.buttons.button(QDialogButtonBox.StandardButton.Cancel).setAutoDefault(False)
@@ -98,6 +107,7 @@ class _NameDialog(QDialog):
         self.name_edit.selectAll()
         self.name_edit.setFocus()
         self._check_name()
+        size_to_content(self)
 
     def values(self) -> tuple[str, str]:
         """The name and the description typed."""
@@ -171,35 +181,44 @@ class SaveTemplateDialog(_NameDialog):
         #: The name of each video slot, in the order of the titles.
         self.slot_edits: list[QLineEdit] = []
         slots = QWidget()
-        slots_layout = QFormLayout(slots)
-        slots_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        slots_layout = _form()
+        slots_layout.setContentsMargins(0, 0, 6, 0)
+        slots.setLayout(slots_layout)
         for number, title in enumerate(project.titles, start=1):
             edit = QLineEdit(title.name)
             self.slot_edits.append(edit)
             slots_layout.addRow(tr("Emplacement {number} :").format(number=number), edit)
-        self.slots_box = QGroupBox(tr("Emplacements vidéo"))
+        _mute_labels(slots_layout)
+        _align_labels(self.form_layout, slots_layout)
+        self.slots_box = QWidget()
         box_layout = QVBoxLayout(self.slots_box)
+        box_layout.setContentsMargins(0, 4, 0, 0)
+        box_layout.setSpacing(10)
+        box_layout.addWidget(section_title(tr("Emplacements vidéo")))
         if len(project.titles) > _SLOTS_SHOWN:
             scroll = QScrollArea()
             scroll.setFrameShape(QFrame.Shape.NoFrame)
             scroll.setWidgetResizable(True)
             scroll.setWidget(slots)
-            row = self.name_edit.sizeHint().height() + 6
+            # the fields on the background of the dialog, not on that of a list
+            scroll.viewport().setAutoFillBackground(False)
+            slots.setAutoFillBackground(False)
+            row = self.name_edit.sizeHint().height() + slots_layout.verticalSpacing()
             scroll.setMinimumHeight(_SLOTS_SHOWN * row)
             box_layout.addWidget(scroll)
         else:
             box_layout.addWidget(slots)
         self.slots_box.setVisible(bool(project.titles))
 
-        note = QLabel(
+        note = label(
             tr(
                 "Le modèle garde les menus, avec leurs images et leur musique. Les vidéos, les "
                 "sous-titres et les chapitres n'en font pas partie : chaque titre devient un "
                 "emplacement à remplir."
-            )
+            ),
+            "muted",
         )
         note.setWordWrap(True)
-        note.setEnabled(False)
         self._build(self.slots_box, note)
 
     def form(self) -> TemplateForm:
@@ -213,3 +232,32 @@ class SaveTemplateDialog(_NameDialog):
         self.warning.setVisible(taken)
         self.accept_button.setText(tr("Remplacer") if taken else tr("Enregistrer le modèle"))
         self.accept_button.setEnabled(bool(self.values()[0]))
+
+
+def _form() -> QFormLayout:
+    """A form of the dialogs: fields that take the width, rows apart."""
+    form = QFormLayout()
+    form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+    form.setHorizontalSpacing(16)
+    form.setVerticalSpacing(10)
+    return form
+
+
+def _labels(form: QFormLayout) -> list[QWidget]:
+    """The names of the fields of ``form``."""
+    items = (form.itemAt(row, QFormLayout.ItemRole.LabelRole) for row in range(form.rowCount()))
+    return [widget for item in items if item is not None and (widget := item.widget())]
+
+
+def _mute_labels(form: QFormLayout) -> None:
+    """The names of the fields quieter than what is typed."""
+    for widget in _labels(form):
+        widget.setProperty("role", "muted")
+
+
+def _align_labels(*forms: QFormLayout) -> None:
+    """The same width for the names of the fields of ``forms``, so that their fields line up."""
+    widgets = [widget for form in forms for widget in _labels(form)]
+    width = max((widget.sizeHint().width() for widget in widgets), default=0)
+    for widget in widgets:
+        widget.setMinimumWidth(width)

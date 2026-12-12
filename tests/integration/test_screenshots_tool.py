@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 TOOL = Path(__file__).resolve().parents[2] / "tools" / "make_screenshots.py"
-QUICK = ("main-window", "title-panel", "start-page", "simulation", "legacy-window")
+QUICK = ("main-window", "title-panel", "start-page", "simulation")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 

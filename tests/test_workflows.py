@@ -178,6 +178,43 @@ def test_a_draft_is_made_for_the_tag_only_when_it_has_no_release(
 
 
 @on_linux
+@pytest.mark.parametrize(
+    ("tag", "prerelease"),
+    [
+        ("v9.9.9", False),
+        ("v10.0.0", False),
+        ("v9.9.9a1", True),
+        ("v9.9.9b1", True),
+        ("v9.9.9rc12", True),
+    ],
+)
+def test_a_beta_or_a_release_candidate_is_made_a_pre_release(
+    tmp_path: Path, tag: str, prerelease: bool
+) -> None:
+    """A pre-release never takes the place of the latest version of the releases page."""
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    (tools / "gh").write_text(FAKE_GH, encoding="utf-8", newline="\n")
+    (tools / "gh").chmod(0o755)
+    (tmp_path / "packages").mkdir()
+    (tmp_path / "packages" / f"BDStyler-{tag[1:]}-android-arm64.apk").write_bytes(b"apk")
+    noted = tmp_path / "calls.txt"
+    done = run_step(
+        step_script("ci.yml", "Attach the packages to the release of the tag"),
+        tmp_path,
+        PATH=f"{tools}{os.pathsep}{os.environ['PATH']}",
+        GH_CALLS=str(noted),
+        GH_RELEASES="v9.9.8\n",
+        TAG=tag,
+        GITHUB_REPOSITORY="someone/BDStyler",
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    (created,) = [c for c in noted.read_text().splitlines() if c.startswith("release create")]
+    assert ("--prerelease" in created.split()) == prerelease
+    assert {"--draft", "--verify-tag"} <= set(created.split())
+
+
+@on_linux
 def test_the_sums_are_those_of_the_packages_of_the_tag(tmp_path: Path) -> None:
     script = step_script("ci.yml", "SHA-256 sums")
     (tmp_path / "BDStyler-9.9.9-android-arm64.apk").write_bytes(b"apk")

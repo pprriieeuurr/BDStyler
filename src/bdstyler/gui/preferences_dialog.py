@@ -1,43 +1,41 @@
 """The "Preferences" dialog: folder of ffmpeg and ffprobe, and what BDStyler finds there; the
-interface (modern or legacy), the main color of the modern one, and the language.
+main color of the interface, its title bar and its language.
 
 The folder is checked by running the tools (version, libx264 encoder): when the dialog opens,
 after "Browse…", when leaving the field and on "Check". Accepting applies it at once to the
 whole of BDStyler (analysis, compilation) and saves it in the user's preferences.
 
-The interface chosen is saved too; the window that opened the dialog switches to it at once
-(:meth:`~bdstyler.gui.main_window.MainWindow.edit_preferences`), and the modern one takes the
-main color at once. The interface language is saved for the next startup: texts are translated
-when the windows are created (:mod:`bdstyler.i18n`).
+The main color and the title bar are saved for the window to take them: the color once the
+dialog is accepted (:meth:`~bdstyler.gui.main_window.MainWindow.edit_preferences`), the title
+bar at the next startup. The interface language is saved for the next startup too: texts are
+translated when the windows are created (:mod:`bdstyler.i18n`).
 """
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtWidgets import (
     QApplication,
-    QButtonGroup,
+    QCheckBox,
     QComboBox,
-    QDialog,
     QDialogButtonBox,
     QFileDialog,
-    QGroupBox,
+    QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QMessageBox,
     QPushButton,
-    QRadioButton,
     QVBoxLayout,
     QWidget,
 )
 
 from bdstyler.core.settings import (
-    LEGACY_INTERFACE,
-    MODERN_INTERFACE,
     SettingsStore,
     ToolInfo,
     inspect_tools,
@@ -51,7 +49,17 @@ from bdstyler.i18n import (
     tr_noop,
 )
 
-from .modern.accent import AccentPicker
+from .design import icons
+from .design.accent import AccentPicker
+from .design.dialog import ShellDialog
+from .design.style_dialogs import (
+    add_footer_box,
+    grow_to_content,
+    section_title,
+    size_to_content,
+)
+from .design.tokens import current
+from .design.widgets import label, separator
 
 __all__ = ["PreferencesDialog", "describe_tool"]
 
@@ -64,21 +72,9 @@ _EXPLANATION = tr_noop(  # translated when displayed
     "suffit : son sous-dossier « bin » est trouvé d'office), ou laissez vide pour employer ceux du "
     "PATH."
 )
-
-
-#: The choices of interface: key, name, what it looks like (translated when displayed).
-_INTERFACES = (
-    (
-        MODERN_INTERFACE,
-        tr_noop("Moderne"),
-        tr_noop("Un ruban à onglets, les menus en vignettes, comme dans une suite bureautique."),
-    ),
-    (
-        LEGACY_INTERFACE,
-        tr_noop("Classique (legacy)"),
-        tr_noop("Une barre de menus, des barres d'outils et des panneaux, comme auparavant."),
-    ),
-)
+_MIN_WIDTH = 660
+#: Width of the box of a check box and of the room after it: its note starts under its text.
+_CHECK_INDENT = 24
 
 
 def describe_tool(info: ToolInfo) -> str:
@@ -96,7 +92,7 @@ def describe_tool(info: ToolInfo) -> str:
     return f"✓ {tool} — {info.path}"
 
 
-class PreferencesDialog(QDialog):
+class PreferencesDialog(ShellDialog):
     """The user's preferences; "OK" applies and saves them."""
 
     def __init__(
@@ -108,26 +104,31 @@ class PreferencesDialog(QDialog):
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(tr("Préférences"))
-        self.setMinimumWidth(620)
+        self.setMinimumWidth(_MIN_WIDTH)
         self._store = store
         self._inspect = inspect
         self.tools: list[ToolInfo] = []
         # Extension points: replaced by the tests to avoid modal dialogs.
         self.report_error: Callable[[str, str], None] = self._show_error_box
         self.choose_folder: Callable[[str], str] = self._choose_folder_box
+        body = self.body_layout
+        body.setContentsMargins(24, 18, 24, 18)
+        body.setSpacing(10)
 
-        explanation = QLabel(tr(_EXPLANATION))
+        # ------------------------------------------------------------ ffmpeg
+        explanation = label(tr(_EXPLANATION), "muted")
         explanation.setWordWrap(True)
-        current = store.settings.tools_dir
-        self.folder_edit = QLineEdit(str(current) if current is not None else "")
+        folder = store.settings.tools_dir
+        self.folder_edit = QLineEdit(str(folder) if folder is not None else "")
         self.folder_edit.setPlaceholderText(tr("Vide : ffmpeg et ffprobe du PATH"))
         self.folder_edit.setClearButtonEnabled(True)
         self.folder_edit.editingFinished.connect(self.refresh)
-        browse = QPushButton(tr("Parcourir…"))
+        browse = self._secondary_button(tr("Parcourir…"), "folder")
         browse.clicked.connect(self.browse)
-        check = QPushButton(tr("Vérifier"))
+        check = self._secondary_button(tr("Vérifier"), "analyze")
         check.clicked.connect(self.refresh)
         row = QHBoxLayout()
+        row.setSpacing(8)
         row.addWidget(self.folder_edit, 1)
         row.addWidget(browse)
         row.addWidget(check)
@@ -135,70 +136,72 @@ class PreferencesDialog(QDialog):
         self.status_label.setTextFormat(Qt.TextFormat.PlainText)
         self.status_label.setWordWrap(True)
         self.status_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        # The box around the status, not a padding of the label: a wrapped label with a
+        # padding of the style sheet would be given too little height.
+        self._status_box = QFrame()
+        self._status_box.setObjectName("toolStatus")
+        status_layout = QVBoxLayout(self._status_box)
+        status_layout.setContentsMargins(12, 9, 12, 9)
+        status_layout.addWidget(self.status_label)
+        body.addWidget(section_title(tr("Dossier de ffmpeg et ffprobe")))
+        body.addWidget(explanation)
+        body.addLayout(row)
+        body.addWidget(self._status_box)
 
-        group = QGroupBox(tr("Dossier de ffmpeg et ffprobe"))
-        inner = QVBoxLayout(group)
-        inner.addWidget(explanation)
-        inner.addLayout(row)
-        inner.addWidget(self.status_label)
-
-        interface_group = QGroupBox(tr("Interface"))
-        interface_layout = QVBoxLayout(interface_group)
-        self.interface_buttons = QButtonGroup(self)
-        self.interface_radios: dict[str, QRadioButton] = {}
-        #: The main color of the modern interface.
+        # --------------------------------------------------------- interface
+        #: The main color of the interface.
         self.accent_picker = AccentPicker(store.settings.chosen_accent())
-        accent_row = QWidget()
-        accent_layout = QHBoxLayout(accent_row)
-        accent_layout.setContentsMargins(24, 0, 0, 4)
-        accent_layout.addWidget(QLabel(tr("Couleur principale :")))
-        accent_layout.addWidget(self.accent_picker, 1)
-        for key, name, description in _INTERFACES:
-            radio = QRadioButton(tr(name))
-            note = QLabel(tr(description))
-            note.setWordWrap(True)
-            note.setEnabled(False)
-            note.setIndent(24)
-            self.interface_buttons.addButton(radio)
-            self.interface_radios[key] = radio
-            interface_layout.addWidget(radio)
-            interface_layout.addWidget(note)
-            if key == MODERN_INTERFACE:
-                interface_layout.addWidget(accent_row)
-        # The color is that of the modern interface only.
-        self.interface_radios[MODERN_INTERFACE].toggled.connect(accent_row.setEnabled)
-        self.interface_radios[store.settings.chosen_interface()].setChecked(True)
-        accent_row.setEnabled(self.interface_radios[MODERN_INTERFACE].isChecked())
+        #: The title bar of the system instead of BDStyler's own.
+        self.system_title_bar_check = QCheckBox(tr("Utiliser la barre de titre du système"))
+        self.system_title_bar_check.setChecked(store.settings.system_title_bar)
+        title_bar_note = label(tr("Prend effet au prochain démarrage."), "subtle")
+        title_bar_note.setIndent(_CHECK_INDENT)
+        if sys.platform != "win32":  # elsewhere, windows always have the system's
+            self.system_title_bar_check.hide()
+            title_bar_note.hide()
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(16)
+        grid.setVerticalSpacing(6)
+        grid.addWidget(label(tr("Couleur principale :"), "muted"), 0, 0)
+        grid.addWidget(self.accent_picker, 0, 1)
+        grid.addWidget(self.system_title_bar_check, 1, 1)
+        grid.addWidget(title_bar_note, 2, 1)
+        grid.setColumnStretch(1, 1)
+        self._add_separator()
+        body.addWidget(section_title(tr("Interface")))
+        body.addLayout(grid)
 
+        # ---------------------------------------------------------- language
         self.language_combo = QComboBox()
         self.language_combo.addItem(tr("Automatique (langue du système)"), None)
         for language in sorted(available_languages(), key=language_name):
             self.language_combo.addItem(language_name(language), language)
         chosen = self.language_combo.findData(store.settings.language)
         self.language_combo.setCurrentIndex(max(chosen, 0))
-        language_note = QLabel(
+        language_note = label(
             tr(
                 "Langue actuelle : {language}. Un changement prend effet au prochain démarrage."
-            ).format(language=language_name(current_language()))
+            ).format(language=language_name(current_language())),
+            "muted",
         )
         language_note.setWordWrap(True)
-        language_group = QGroupBox(tr("Langue de l'interface"))
-        language_layout = QVBoxLayout(language_group)
-        language_layout.addWidget(self.language_combo)
-        language_layout.addWidget(language_note)
+        self._add_separator()
+        body.addWidget(section_title(tr("Langue de l'interface")))
+        body.addWidget(self.language_combo)
+        body.addWidget(language_note)
+        body.addStretch(1)
 
         self.buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
+        self.buttons.button(QDialogButtonBox.StandardButton.Ok).setProperty("variant", "primary")
+        cancel = self.buttons.button(QDialogButtonBox.StandardButton.Cancel)
+        cancel.setProperty("variant", "secondary")
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
-        layout = QVBoxLayout(self)
-        layout.addWidget(group)
-        layout.addWidget(interface_group)
-        layout.addWidget(language_group)
-        layout.addStretch(1)
-        layout.addWidget(self.buttons)
+        add_footer_box(self, self.buttons)
         self.refresh()
+        size_to_content(self)
 
     # ------------------------------------------------------------------ state
     def chosen_dir(self) -> Path | None:
@@ -211,9 +214,9 @@ class PreferencesDialog(QDialog):
         data = self.language_combo.currentData()
         return data if isinstance(data, str) else None
 
-    def chosen_interface(self) -> str:
-        """The interface checked, one of :data:`~bdstyler.core.settings.INTERFACES`."""
-        return next(key for key, radio in self.interface_radios.items() if radio.isChecked())
+    def chosen_system_title_bar(self) -> bool:
+        """Whether the title bar of the system is asked for."""
+        return self.system_title_bar_check.isChecked()
 
     def refresh(self) -> None:
         """Checks the typed folder and shows what BDStyler finds there."""
@@ -221,8 +224,8 @@ class PreferencesDialog(QDialog):
         ok = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
         if folder is not None and not folder.is_dir():
             self.tools = []
-            self.status_label.setText(
-                tr("✗ Ce dossier n'existe pas : {folder}").format(folder=folder)
+            self._show_status(
+                tr("✗ Ce dossier n'existe pas : {folder}").format(folder=folder), problem=True
             )
             ok.setEnabled(False)
             return
@@ -232,7 +235,10 @@ class PreferencesDialog(QDialog):
             self.tools = list(self._inspect(folder))
         finally:
             QApplication.restoreOverrideCursor()
-        self.status_label.setText("\n".join(describe_tool(info) for info in self.tools))
+        self._show_status(
+            "\n".join(describe_tool(info) for info in self.tools),
+            problem=not all(info.usable for info in self.tools),
+        )
 
     def browse(self) -> None:
         start = self.folder_edit.text().strip() or str(Path.home())
@@ -250,13 +256,40 @@ class PreferencesDialog(QDialog):
         error = self._store.set_tools_dir(folder)
         if self.chosen_language() != self._store.settings.language:
             error = self._store.set_language(self.chosen_language()) or error
-        if self.chosen_interface() != self._store.settings.chosen_interface():
-            error = self._store.set_interface(self.chosen_interface()) or error
         if self.accent_picker.value() != self._store.settings.chosen_accent():
             error = self._store.set_accent(self.accent_picker.value()) or error
+        if self.chosen_system_title_bar() != self._store.settings.system_title_bar:
+            error = self._store.set_system_title_bar(self.chosen_system_title_bar()) or error
         if error is not None:  # applied for the session, even if the file could not be written
             self.report_error(tr("Préférences"), error)
         super().accept()
+
+    # ------------------------------------------------------------- layout
+    def _add_separator(self) -> None:
+        self.body_layout.addSpacing(4)
+        self.body_layout.addWidget(separator())
+        self.body_layout.addSpacing(4)
+
+    @staticmethod
+    def _secondary_button(text: str, icon_name: str) -> QPushButton:
+        button = QPushButton(icons.themed_icon(icon_name, current()), text)
+        button.setProperty("variant", "secondary")
+        return button
+
+    def _show_status(self, text: str, *, problem: bool) -> None:
+        """What was found, its box edged in amber when something is missing."""
+        self.status_label.setText(text)
+        self._status_box.setProperty("problem", problem)
+        style = self._status_box.style()
+        style.unpolish(self._status_box)
+        style.polish(self._status_box)
+
+    def event(self, event: QEvent) -> bool:
+        handled = super().event(event)
+        # a longer status (a folder chosen) asks for more room than the dialog opened with
+        if event.type() == QEvent.Type.LayoutRequest and self.isVisible():
+            grow_to_content(self)
+        return handled
 
     # ------------------------------------------------------------- dialogs
     def _choose_folder_box(self, start: str) -> str:

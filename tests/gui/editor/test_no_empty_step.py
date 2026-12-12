@@ -18,6 +18,10 @@ from .conftest import BUTTONS
 PLAY = BUTTONS[0]
 
 
+#: The tabs of the inspector, each of which shows its part of the lists.
+TABS = ("properties", "navigation", "style")
+
+
 def choose_again_every_list(window: MainWindow) -> int:
     """Clicks, in each list of the inspector, the entry it already shows; returns their count.
 
@@ -25,13 +29,16 @@ def choose_again_every_list(window: MainWindow) -> int:
     and choosing the one that is shown is then a change (the test below is about that list).
     """
     count = 0
-    for combo in window._props.findChildren(QComboBox):
-        if isinstance(combo, QFontComboBox):
-            continue
-        if combo.isVisible() and combo.isEnabled() and combo.count():
-            combo.activated.emit(combo.currentIndex())
-            QApplication.processEvents()
-            count += 1
+    for tab in TABS:
+        window._props.set_tab(tab)
+        QApplication.processEvents()
+        for combo in window._props.findChildren(QComboBox):
+            if isinstance(combo, QFontComboBox):
+                continue
+            if combo.isVisible() and combo.isEnabled() and combo.count():
+                combo.activated.emit(combo.currentIndex())
+                QApplication.processEvents()
+                count += 1
     return count
 
 
@@ -66,6 +73,7 @@ def test_the_font_chosen_again_is_no_step(window: MainWindow) -> None:
     scene, doc = window.current_scene(), window.document
     assert scene is not None
     scene.select_ids([PLAY])
+    window._props.set_tab("style")  # where the font is
     QApplication.processEvents()
 
     def choose_the_font_shown() -> None:

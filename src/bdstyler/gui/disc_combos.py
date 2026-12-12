@@ -75,6 +75,7 @@ class FormatChoice(QWidget):
                 "n'accepte qu'une vidéo déjà en 1280 × 720 progressif au rythme du disque."
             )
         )
+        self.note.setObjectName("formatNote")  # a tinted box (design/style_output)
         layout.addWidget(self.note)
         self.show_format(current)
         self.combo.currentIndexChanged.connect(self._picked)
@@ -121,11 +122,14 @@ class RateChoice(QWidget):
         self.setFocusProxy(self.combo)  # the label of the row names the list
 
         self.suggestion = QWidget()
+        self.suggestion.setObjectName("rateSuggestion")  # a tinted box (design/style_output)
+        self.suggestion.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         row = QHBoxLayout(self.suggestion)
-        row.setContentsMargins(0, 0, 0, 0)
+        row.setContentsMargins(10, 4, 4, 4)
         self.suggestion_label = QLabel()
         self.suggestion_label.setWordWrap(True)
         self.suggestion_button = QPushButton()
+        self.suggestion_button.setProperty("variant", "secondary")
         row.addWidget(self.suggestion_label, 1)
         row.addWidget(self.suggestion_button)
         layout.addWidget(self.suggestion)

@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLineEdit,
+    QSizePolicy,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -166,6 +167,10 @@ class TitleBar(QWidget):
         self.name_label.setObjectName("titleName")
         self.state_label = ElidedLabel()
         self.state_label.setObjectName("titleState")
+        # Their own width, given up only when the bar lacks room: an elided label otherwise asks
+        # for none, and the box of the names then has none.
+        for text in (self.name_label, self.state_label):
+            text.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         names.addStretch(1)
         names.addWidget(self.name_label)
         names.addWidget(self.state_label)

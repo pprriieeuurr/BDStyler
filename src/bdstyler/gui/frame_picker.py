@@ -10,12 +10,9 @@ failing) a message stands in its place and a typed instant is still returned.
 from __future__ import annotations
 
 from PySide6.QtWidgets import (
-    QDialog,
     QDialogButtonBox,
     QHBoxLayout,
-    QLabel,
     QLineEdit,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -23,6 +20,9 @@ from bdstyler.core.chapters import format_timecode, parse_timecode
 from bdstyler.i18n import tr
 from bdstyler.models import Title
 
+from .design.dialog import ShellDialog
+from .design.style_dialogs import add_footer_box, size_to_content
+from .design.widgets import ElidedLabel, label
 from .frame_preview import FramePreview
 
 __all__ = ["FramePickerDialog"]
@@ -38,7 +38,7 @@ def _parses(text: str) -> bool:
     return True
 
 
-class FramePickerDialog(QDialog):
+class FramePickerDialog(ShellDialog):
     """The picture of ``title`` to move through, opened at ``time_ms``."""
 
     def __init__(self, title: Title, time_ms: int, parent: QWidget | None = None) -> None:
@@ -53,6 +53,8 @@ class FramePickerDialog(QDialog):
         self.preview.set_source(title)
         self.preview.seek(time_ms, now=True)  # a hidden preview only keeps it: shown, it asks
         self.preview.timeChanged.connect(self._on_time_changed)
+        for button in self.preview.step_buttons:
+            button.setProperty("variant", "box")
 
         self.time_input = QLineEdit(format_timecode(self.preview.time_ms))
         self.time_input.setPlaceholderText(tr("HH:MM:SS.mmm"))
@@ -66,21 +68,28 @@ class FramePickerDialog(QDialog):
         )
         self.ok_button = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
         self.ok_button.setText(tr("Choisir cette image"))
+        self.ok_button.setProperty("variant", "primary")
+        cancel = self.buttons.button(QDialogButtonBox.StandardButton.Cancel)
+        cancel.setProperty("variant", "secondary")
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
 
         row = QHBoxLayout()
-        row.addWidget(QLabel(tr("Instant")))
+        row.setSpacing(12)
+        row.addWidget(label(tr("Instant"), "muted"))
         row.addWidget(self.time_input, 1)
-        layout = QVBoxLayout(self)
+        layout = self.body_layout
+        layout.setContentsMargins(16, 12, 16, 12)
+        layout.setSpacing(10)
+        layout.addWidget(ElidedLabel(title.name, "name"))
         layout.addWidget(self.preview)
         layout.addLayout(row)
-        layout.addWidget(self.buttons)
+        add_footer_box(self, self.buttons)
         # Opened at the size of its content: the dialog's own size hint ignores that the picture
         # is as high as it is wide, and is narrower than the minimum, so the picture would be
-        # drawn small between two empty bars.
-        width = max(self.sizeHint().width(), _MIN_WIDTH)
-        self.resize(width, layout.totalHeightForWidth(width))
+        # drawn small between two empty bars. A square picture, in a dialog taller than the
+        # screen, takes what is left.
+        size_to_content(self)
 
     @property
     def time_ms(self) -> int:

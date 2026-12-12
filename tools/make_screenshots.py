@@ -16,11 +16,10 @@ Steps:
    tracks (it is the one that is Blu-ray compliant, the others have to be converted);
 2. **sample project** ``WORK/Summer Holiday.bdstyler``, made from the "Series" template: its
    videos are added the way the window adds them (ffprobe analysis);
-3. **screenshots** of the project reopened in the modern interface: ``main-window.png``,
+3. **screenshots** of the project reopened in the application: ``main-window.png``,
    ``title-panel.png`` (with the picture of the title, once ffmpeg has extracted it),
    ``color-palette.png`` (its colors and the variants of its template),
-   ``start-page.png`` (the templates, in the File view) and ``simulation.png``; then
-   ``legacy-window.png``, the same project in the legacy interface;
+   ``start-page.png`` (the templates, in the File view) and ``simulation.png``;
 4. a **real compilation** (encoding, ``BDMV/`` folder, ISO image) in the dialog of the
    application, photographed when it ends (``compile-dialog.png``); then the burn of that image
    in the dialog of the application, photographed while it writes (``burn-dialog.png``) — on a
@@ -67,8 +66,7 @@ from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.frame_loader import stop_all_jobs
 from bdstyler.gui.frame_preview import PreviewState
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.modern.format_pane import PROPERTIES
-from bdstyler.gui.modern.window import ModernWindow
+from bdstyler.gui.shell.inspector import PROPERTIES
 from bdstyler.models import Button, Project, TextElement
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -126,7 +124,7 @@ BURNER_DISC = ("CMCMAG", "BA5", 0)
 BURNER_SPEED = 4
 BURN_SHOWN = 0.3
 IMAGES = (
-    "main-window", "title-panel", "color-palette", "start-page", "simulation", "legacy-window",
+    "main-window", "title-panel", "color-palette", "start-page", "simulation",
     "compile-dialog", "burn-dialog", "diagnosis",
 )  # fmt: skip
 
@@ -255,7 +253,7 @@ def sample_project() -> Project:
 def prepare_project(app: QApplication, work: Path, media: list[Path]) -> Path:
     """Adds the videos to the sample project the way the window does, and saves it."""
     path = work / f"{NAME}{FILE_EXTENSION}"
-    window = ModernWindow(
+    window = MainWindow(
         ProjectDocument(sample_project()), restore_state=False, settings=SettingsStore()
     )
     window.resize(*WINDOW)
@@ -336,10 +334,10 @@ def load_fonts(folder: Path) -> int:
     return count
 
 
-def open_window(project: Path, kind: type[MainWindow] = ModernWindow) -> MainWindow:
+def open_window(project: Path) -> MainWindow:
     # a folder of templates, empty, so that the windows offer to save and import templates
     templates = TemplateStore(project.parent / "config")
-    window = kind(restore_state=False, settings=SettingsStore(), template_store=templates)
+    window = MainWindow(restore_state=False, settings=SettingsStore(), template_store=templates)
     window.resize(*WINDOW)
     window.show()
     if not window.open_project_path(project):
@@ -358,7 +356,7 @@ def select_button(window: MainWindow, label: str) -> Button:
     return button
 
 
-def shoot_window(shooter: Shooter, window: ModernWindow, wanted: set[str]) -> None:
+def shoot_window(shooter: Shooter, window: MainWindow, wanted: set[str]) -> None:
     if "main-window" in wanted:
         select_button(window, "Play all")
         window.statusBar().clearMessage()
@@ -396,7 +394,7 @@ def shoot_window(shooter: Shooter, window: ModernWindow, wanted: set[str]) -> No
         window.act_simulation.setChecked(False)
 
 
-def shoot_palette(shooter: Shooter, window: ModernWindow) -> None:
+def shoot_palette(shooter: Shooter, window: MainWindow) -> None:
     """The color palette of the sample project, made from the "Series" template."""
     dialog = window.edit_palette()
     shooter.shoot(dialog, "color-palette")
@@ -404,7 +402,7 @@ def shoot_palette(shooter: Shooter, window: ModernWindow) -> None:
     settle(shooter.app)
 
 
-def shoot_start_page(shooter: Shooter, window: ModernWindow) -> None:
+def shoot_start_page(shooter: Shooter, window: MainWindow) -> None:
     """The templates in the File view, as "New" shows them, the "Series" one chosen."""
     window.new_project()
     backstage = window._backstage
@@ -414,16 +412,6 @@ def shoot_start_page(shooter: Shooter, window: ModernWindow) -> None:
     shooter.shoot(window, "start-page")
     window.resize(*WINDOW)
     window.close_backstage()
-
-
-def shoot_legacy_window(shooter: Shooter, project: Path) -> None:
-    window = open_window(project, MainWindow)
-    select_button(window, "Play all")
-    window.statusBar().clearMessage()
-    shooter.shoot(window, "legacy-window")
-    window.close()
-    window.deleteLater()
-    settle(shooter.app)
 
 
 def fit_report(view: QTextBrowser, heading: str, lines: int) -> None:
@@ -564,11 +552,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Sample project...")
         project = prepare_project(app, work, media)
         shooter = Shooter(app, args.out, args.scale)
-        if "legacy-window" in wanted:
-            print("Screenshot of the legacy interface...")
-            shoot_legacy_window(shooter, project)
         window = open_window(project)
-        assert isinstance(window, ModernWindow)
         print("Screenshots...")
         shoot_window(shooter, window, wanted)
         if "color-palette" in wanted:

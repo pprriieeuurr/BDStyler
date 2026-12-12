@@ -5,8 +5,8 @@ placed in the margins that it leaves around its viewport (``setViewportMargins``
 neither scroll nor cover the menu, and they follow the view's scrolling and zoom. A press on a ruler
 starts a guide (:mod:`bdstyler.gui.menu_editor.guides`).
 
-The colors are fixed: the view paints a dark gray around the menu, in every theme, and the rulers
-are the same gray a little lighter.
+The colors are those of the side panels of the interface (:mod:`bdstyler.gui.design.tokens`):
+the part of a ruler along the menu is a little lighter than the rest.
 """
 
 from __future__ import annotations
@@ -19,6 +19,8 @@ from PySide6.QtGui import QColor, QFont, QMouseEvent, QPainter, QPaintEvent, QPe
 from PySide6.QtWidgets import QWidget
 
 from bdstyler.models import GuideOrientation
+
+from ..design.tokens import DARK, current
 
 if TYPE_CHECKING:
     from .guides import GuideEditor
@@ -40,12 +42,11 @@ RULER_SIZE = 20
 #: Two numbers of a ruler are at least this far apart, in pixels of the screen.
 MIN_LABEL_PX = 50
 
-_BACKGROUND = QColor("#2b2b2b")
-_FRAME_BACKGROUND = QColor("#3a3d41")  # what lies within the menu
-TICK_COLOR = QColor("#8b919a")
-TEXT_COLOR = QColor("#d1d5db")
-MARKER_COLOR = QColor("#22d3ee")
-_BORDER = QColor("#1e1e1e")
+#: The colors of the ticks, of the numbers and of the mark of the mouse in the default theme (the
+#: mark follows the main color of the interface).
+TICK_COLOR = QColor(DARK.faint)
+TEXT_COLOR = QColor(DARK.muted)
+MARKER_COLOR = QColor(DARK.accent)
 _LABEL_PIXELS = 10
 
 
@@ -141,8 +142,9 @@ class Ruler(QWidget):
         scale = transform.m11() if horizontal else transform.m22()
         shift = transform.dx() if horizontal else transform.dy()
         length = self.width() if horizontal else self.height()
+        colors = current()
         painter = QPainter(self)
-        painter.fillRect(self.rect(), _BACKGROUND)
+        painter.fillRect(self.rect(), QColor(colors.panel))
         menu = self._view.menu_scene.menu()
         if menu is not None:  # what lies within the menu is lighter
             start = shift
@@ -152,16 +154,16 @@ class Ruler(QWidget):
                 if horizontal
                 else QRectF(0, start, RULER_SIZE, end - start)
             )
-            painter.fillRect(span, _FRAME_BACKGROUND)
+            painter.fillRect(span, QColor(colors.control))
         self._paint_ticks(painter, scale, shift, length)
         if self._cursor is not None:
             at = shift + self._cursor * scale
-            painter.setPen(QPen(MARKER_COLOR, 1.0))
+            painter.setPen(QPen(QColor(colors.accent), 1.0))
             if horizontal:
                 painter.drawLine(QPointF(at, 0), QPointF(at, RULER_SIZE))
             else:
                 painter.drawLine(QPointF(0, at), QPointF(RULER_SIZE, at))
-        painter.setPen(_BORDER)  # the edge against the menu
+        painter.setPen(QColor(colors.border))  # the edge against the menu
         if horizontal:
             painter.drawLine(0, RULER_SIZE - 1, self.width(), RULER_SIZE - 1)
         else:
@@ -208,9 +210,10 @@ class _Corner(QWidget):
     """The square where the two rulers meet."""
 
     def paintEvent(self, event: QPaintEvent) -> None:
+        colors = current()
         painter = QPainter(self)
-        painter.fillRect(self.rect(), _BACKGROUND)
-        painter.setPen(_BORDER)
+        painter.fillRect(self.rect(), QColor(colors.panel))
+        painter.setPen(QColor(colors.border))
         painter.drawLine(0, RULER_SIZE - 1, RULER_SIZE, RULER_SIZE - 1)
         painter.drawLine(RULER_SIZE - 1, 0, RULER_SIZE - 1, RULER_SIZE)
         painter.end()

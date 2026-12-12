@@ -1,6 +1,6 @@
-"""BDStyler preferences: ffmpeg folder, language, interface and its main color, recent projects,
-the burner, the speed and the ejection of the last burn, the step of the grid of the menu editor
-(JSON file, no Qt).
+"""BDStyler preferences: ffmpeg folder, language, main color and title bar of the interface,
+recent projects, the burner, the speed and the ejection of the last burn, the step of the grid of
+the menu editor, and the interface chosen in BDStyler 1.x (JSON file, no Qt).
 
 The ``settings.json`` file lives in the user's configuration folder (:func:`config_dir`);
 the ``BDSTYLER_CONFIG_DIR`` variable replaces it (portable installation, trials). A missing,
@@ -53,14 +53,15 @@ __all__ = [
 FORMAT_ID = "bdstyler-settings"
 #: Number of recent projects kept.
 RECENT_LIMIT = 10
-#: The interfaces of BDStyler: the modern one (a ribbon, like office suites) and the classic one,
-#: "legacy" (menu bar, toolbars, side panels).
+#: The interfaces of BDStyler 1.x: the modern one (a ribbon, like office suites) and the classic
+#: one, "legacy" (menu bar, toolbars, side panels). BDStyler 2.0 has a single interface, but 1.x
+#: installations share the preferences: their choice is read and written back.
 MODERN_INTERFACE = "modern"
 LEGACY_INTERFACE = "legacy"
 INTERFACES = (MODERN_INTERFACE, LEGACY_INTERFACE)
 DEFAULT_INTERFACE = MODERN_INTERFACE
-#: The main colors of the modern interface offered by name, each with its color; one of one's own
-#: is written as "#rrggbb".
+#: The main colors of the interface offered by name, each with its color; one of one's own is
+#: written as "#rrggbb".
 ACCENT_COLORS = {
     "blue": "#2563eb",
     "teal": "#0f766e",
@@ -90,11 +91,14 @@ class Settings:
     language: str | None = None
     #: Projects recently opened or saved, the most recent first.
     recent_projects: list[Path] = field(default_factory=list)
-    #: Interface, one of :data:`INTERFACES`; ``None``: :data:`DEFAULT_INTERFACE`.
+    #: Interface of BDStyler 1.x, one of :data:`INTERFACES`; ``None``: :data:`DEFAULT_INTERFACE`.
     interface: str | None = None
-    #: Main color of the modern interface, a name of :data:`ACCENT_COLORS` or "#rrggbb";
-    #: ``None``: :data:`DEFAULT_ACCENT`.
+    #: Main color of the interface, a name of :data:`ACCENT_COLORS` or "#rrggbb"; ``None``:
+    #: :data:`DEFAULT_ACCENT`.
     accent: str | None = None
+    #: Keep the title bar of the system instead of the one BDStyler draws (on Windows; other
+    #: systems always keep theirs). Taken into account at startup.
+    system_title_bar: bool = False
     #: The burner of the last burn, as :attr:`bdstyler.burn.Drive.key` names it (its location,
     #: else its name); ``None``: none yet. Only the burn window reads it: the command line never
     #: does, so that a script does the same thing every time.
@@ -115,7 +119,7 @@ class Settings:
         return self.interface or DEFAULT_INTERFACE
 
     def chosen_accent(self) -> str:
-        """The main color of the modern interface: the one chosen, or the default one."""
+        """The main color of the interface: the one chosen, or the default one."""
         return self.accent or DEFAULT_ACCENT
 
 
@@ -172,6 +176,7 @@ def read_settings(path: Path) -> Settings:
     recent = data.get("recent_projects")
     interface = data.get("interface")
     accent = data.get("accent")
+    system_title_bar = data.get("system_title_bar")
     burn_drive = data.get("burn_drive")
     burn_speed = data.get("burn_speed")
     burn_eject = data.get("burn_eject")
@@ -181,6 +186,7 @@ def read_settings(path: Path) -> Settings:
         language=(language.strip() or None) if isinstance(language, str) else None,
         interface=interface if interface in INTERFACES else None,
         accent=accent if _is_accent(accent) else None,
+        system_title_bar=system_title_bar if isinstance(system_title_bar, bool) else False,
         burn_drive=(burn_drive.strip() or None) if isinstance(burn_drive, str) else None,
         burn_speed=burn_speed if _is_speed(burn_speed) else None,
         burn_eject=burn_eject if isinstance(burn_eject, bool) else True,
@@ -203,6 +209,7 @@ def write_settings(settings: Settings, path: Path) -> None:
         "recent_projects": [str(project) for project in settings.recent_projects],
         "interface": settings.interface,
         "accent": settings.accent,
+        "system_title_bar": settings.system_title_bar,
         "burn_drive": settings.burn_drive,
         "burn_speed": settings.burn_speed,
         "burn_eject": settings.burn_eject,
@@ -283,19 +290,24 @@ class SettingsStore:
         return self._save()
 
     def set_interface(self, interface: str | None) -> str | None:
-        """Modern or legacy interface (:data:`INTERFACES`); ``None``: the default one."""
+        """Interface of BDStyler 1.x (:data:`INTERFACES`); ``None``: the default one."""
         if interface is not None and interface not in INTERFACES:
             raise ValueError(f"unknown interface: {interface!r}")
         self.settings.interface = interface
         return self._save()
 
     def set_accent(self, accent: str | None) -> str | None:
-        """Main color of the modern interface (:data:`ACCENT_COLORS` or "#rrggbb"); ``None``:
-        the default one.
+        """Main color of the interface (:data:`ACCENT_COLORS` or "#rrggbb"); ``None``: the
+        default one.
         """
         if accent is not None and not _is_accent(accent):
             raise ValueError(f"unknown accent color: {accent!r}")
         self.settings.accent = accent
+        return self._save()
+
+    def set_system_title_bar(self, system_title_bar: bool) -> str | None:
+        """Whether windows keep the title bar of the system, effective at the next startup."""
+        self.settings.system_title_bar = system_title_bar
         return self._save()
 
     def set_burn_choices(self, drive: str | None, speed: int | None, eject: bool) -> str | None:

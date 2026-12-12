@@ -1,41 +1,42 @@
-"""Main window: menu tabs, side panels, status bar, and what its actions do.
+"""Main window: the title bar, the toolbar, the menus and titles on the left, the menu editor, the
+inspector on the right and the status bar — and the File view over the editor.
 
 The window contains *no* editing logic: it translates the user's actions into calls to
-:mod:`bdstyler.gui.operations` (undoable) and orchestrates the views. The actions themselves,
-their menus and toolbars come from its base class (:mod:`bdstyler.gui.actions`). Dialogs are
-isolated in small replaceable methods (``report_error``, ``ask_save_changes``) so that the tests
-can drive the window without interaction.
-
-This window is the *legacy* interface. The modern one (:mod:`bdstyler.gui.modern`) derives from
-it and only changes what surrounds the editor, through the ``_build_*`` methods and the few
-hooks after them. One interface takes over from the other without restarting
-(:mod:`bdstyler.gui.switching`).
+:mod:`bdstyler.gui.operations` (undoable) and orchestrates the views. The actions themselves come
+from its base class (:mod:`bdstyler.gui.actions`), the parts around the editor from
+:mod:`bdstyler.gui.shell` and their look from :mod:`bdstyler.gui.design`. Dialogs are isolated in
+small replaceable methods (``report_error``, ``ask_save_changes``) so that the tests can drive the
+window without interaction.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
-from typing import Any, Protocol
 
-from PySide6.QtCore import QByteArray, QPoint, QPointF, QSettings, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QByteArray, QPoint, QPointF, QSettings, QSize, Qt, QTimer
 from PySide6.QtGui import (
+    QAction,
     QCloseEvent,
     QDragEnterEvent,
     QDropEvent,
     QImageReader,
+    QKeySequence,
+    QResizeEvent,
 )
 from PySide6.QtWidgets import (
     QApplication,
     QColorDialog,
-    QDockWidget,
     QFileDialog,
     QInputDialog,
     QLabel,
     QMenu,
     QMessageBox,
+    QPushButton,
+    QSplitter,
+    QStackedWidget,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -53,18 +54,22 @@ from bdstyler.core.disc_choices import DiscValue, field_heading
 from bdstyler.core.groups import ReorderMode
 from bdstyler.core.playback import Playback, Player, RemoteKey, Screen
 from bdstyler.core.recovery import Recovery
-from bdstyler.core.settings import DEFAULT_GRID_STEP, LEGACY_INTERFACE, SettingsStore
-from bdstyler.core.slots import chapters_needed, empty_slots, natural_order
+from bdstyler.core.settings import DEFAULT_GRID_STEP, SettingsStore
+from bdstyler.core.slots import chapters_needed, empty_slots, is_slot, natural_order
 from bdstyler.core.templates import infer_coloring
 from bdstyler.core.user_templates import TemplateStore, UserTemplate, is_template_file
 from bdstyler.i18n import tr, trn
 from bdstyler.models import (
+    FPS_25,
+    FPS_29_97,
     ActionKind,
     BackgroundKind,
     ButtonState,
+    DiscSettings,
     ElementKind,
     Project,
     ShapeKind,
+    Title,
     VideoFormat,
 )
 from bdstyler.tasks import OperationCancelled
@@ -79,21 +84,30 @@ from .burn_dialog import BurnDialog
 from .commands import SetFieldCommand
 from .compile_dialog import CompileDialog, default_output_base
 from .descriptions import describe_actions
+from .design import theme as design_theme
+from .design import tokens
+from .design.accent import ask_accent
+from .design.chrome import ChromeMixin
+from .design.widgets import ElidedLabel
 from .diagnosis_dialog import DiagnosisDialog
 from .document import ProjectDocument
 from .guide_actions import GuideActions
-from .layers_panel import LayersPanel
 from .menu_editor.items import ElementItem
 from .menu_editor.scene import MenuScene
 from .menu_editor.view import MenuView
 from .palette_dialog import PaletteDialog
 from .preferences_dialog import PreferencesDialog
 from .project_files import is_project_file
-from .project_tree import ProjectTree
 from .properties_panel import PropertiesPanel
 from .qt_utils import IMAGE_FILTER, VIDEO_EXTENSIONS, VIDEO_FILTER, from_qcolor, to_qcolor
 from .recovery import RecoveryChoice, RecoveryKeeper
-from .size_gauge import SizeGauge, StatusRoom
+from .shell.file_view import HOME, NEW, FileView
+from .shell.inspector import PROPERTIES, TITLE, Inspector
+from .shell.sidebar import Sidebar
+from .shell.status_bar import ViewButton, ZoomControls, editing_hint
+from .shell.title_bar import TitleBar, saved_state
+from .shell.toolbar import Tool, Toolbar
+from .size_gauge import SizeGauge
 from .template_dialog import StartChoice
 from .template_files import TemplateFiles
 from .template_form import TemplateForm
@@ -105,6 +119,8 @@ _FRAME_ROOM = QSize(32, 64)
 #: Pause (ms) after the last change of the project before the size gauges are computed again:
 #: a drag changes an element at the rate of the mouse.
 _GAUGE_DELAY_MS = 200
+#: Keys of the settings of the layout (the geometry of the window is under "window/").
+_SPLITTER_KEY = "editor/splitter"
 
 
 @dataclass
@@ -124,32 +140,8 @@ class ViewSettings:
     rulers: bool = False
 
 
-@dataclass(frozen=True)
-class WorkState:
-    """What a window shows of its project, for the window that takes its place."""
-
-    open_menus: tuple[str, ...]
-    current_menu: str | None
-    title_id: str | None
-    view: ViewSettings
-
-
-class ProjectView(Protocol):
-    """The view of the project beside the editor: :class:`ProjectTree`, or the modern pane."""
-
-    def set_document(self, doc: ProjectDocument | None) -> None: ...
-
-    def select_title(self, title_id: str) -> None: ...
-
-
-class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
-    #: Which interface this window is (:data:`bdstyler.core.settings.INTERFACES`).
-    INTERFACE = LEGACY_INTERFACE
-    #: The user asks for the other interface: the application replaces this window by one of
-    #: it, which takes over the project (:mod:`bdstyler.gui.switching`).
-    interfaceRequested = Signal(str)
-
-    _tree: ProjectView
+class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
+    """The window of BDStyler."""
 
     def __init__(
         self,
@@ -181,14 +173,15 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         self._player_problem = ""
         self._player_made_at: int | None = None
         self._disc_changes = 0
-        # The size gauges (the panes and the status bar make theirs and register it): one pause
-        # after the last change, one computation of the usage of the disc feeds them all.
+        # The size gauges (the toolbar makes one and registers it): one pause after the last
+        # change, one computation of the usage of the disc feeds them all.
         self._size_gauges: list[SizeGauge] = []
         self._disc_usage: pipeline.DiscUsage | None = None
         self._size_timer = QTimer(self)
         self._size_timer.setSingleShot(True)
         self._size_timer.setInterval(_GAUGE_DELAY_MS)
         self._size_timer.timeout.connect(self.update_size_gauge)
+        self._backstage: FileView | None = None
 
         # Extension points: replaced by the tests to avoid modal dialogs.
         self.report_error: Callable[[str, str], None] = self._show_error_box
@@ -200,8 +193,6 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         )
         #: Video of a title (its name is given): file chosen, or ``None``.
         self.choose_video: Callable[[str], Path | None] = self._choose_video_box
-        #: Start dialog (templates; at startup, the projects to open too): choice, or ``None``.
-        self.choose_start: Callable[[bool], StartChoice | None] = self._choose_start_box
         #: Template made from the project: what names it, or ``None``.
         self.ask_new_template: Callable[[Project], TemplateForm | None] = self._ask_new_template_box
         #: A template of the user renamed: its new name and description, or ``None``.
@@ -215,6 +206,8 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         self.choose_template_destination: Callable[[str], Path | None] = (
             self._choose_template_destination_box
         )
+        #: A main color of one's own: the one chosen, or ``None``.
+        self.pick_color: Callable[[str], str | None] = lambda initial: ask_accent(self, initial)
         # … and to compile without really encoding (simulated writer and ISO image).
         self.disc_writer: Callable[[], pipeline.BdmvWriter] = pipeline.default_writer
         self.iso_backend: Callable[[], pipeline.IsoBackend | None] = pipeline.default_iso_backend
@@ -235,19 +228,22 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         self.open_url: Callable[[str], object] = links.open_url
         self.open_folder: Callable[[Path], object] = links.open_folder
 
+        self._use_theme()  # before the widgets, which read the colors as they are built
         self.setAcceptDrops(True)
         self.resize(1440, 900)
+        self._metrics = tokens.metrics_for(self.width())
         self._tabs = QTabWidget()
         self._tabs.setTabsClosable(True)
         self._tabs.setMovable(True)
         self._tabs.setDocumentMode(True)
+        self._tabs.tabBar().hide()  # the panel on the left shows the menus
 
-        self._build_central()
-        self._build_docks()
+        self._build_panels()
         self._build_actions()
         self._build_menus()
-        self._build_toolbars()
+        self._build_window()
         self._build_statusbar()
+        self._show_accent()
         QApplication.clipboard().dataChanged.connect(self._on_clipboard_changed)
 
         self._tabs.currentChanged.connect(self._on_tab_changed)
@@ -257,47 +253,30 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
             self._restore_geometry()
 
     # ================================================================== construction
-    def _build_central(self) -> None:
-        """The menu tabs, in the middle of the window."""
-        self.setCentralWidget(self._tabs)
+    def _build_panels(self) -> None:
+        """The menus, titles and layers on the left; the inspector and the panel of a title on
+        the right.
+        """
+        navigation = Sidebar(self._metrics)
+        self._connect_tree(navigation)
+        #: The menus, titles and layers, on the left.
+        self._navigation = self._tree = navigation
+        self._layers = navigation.layers_panel
+        self._props = PropertiesPanel()
+        self._props.describe_several = _several_selected
+        self._props.checkDetailsRequested.connect(self.show_disc_check)
+        self._props.paletteRequested.connect(self._on_palette_requested)
+        navigation.backgroundRequested.connect(self._show_background)
+        self._title_panel = TitlePanel()
+        self._title_panel.empty_label.setText(tr("Sélectionnez un titre dans le volet de gauche."))
+        self._title_panel.analyzeRequested.connect(self.reanalyze_title)
+        self._title_panel.reportRequested.connect(self.show_title_report)
+        self._title_panel.chooseVideoRequested.connect(self.choose_title_video)
+        self._format_pane = Inspector(self._props, self._title_panel, self._metrics)
+        navigation.menuActivated.connect(self._format_pane.show_selection)
 
-    def _build_docks(self) -> None:
-        tree = ProjectTree()
-        self._connect_tree(tree)
-        self._tree = tree
-        # Above the list of the titles: how full the disc may get.
-        holder = QWidget()
-        layout = QVBoxLayout(holder)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(2)
-        gauge = SizeGauge(expanding=True)
-        self._register_size_gauge(gauge)
-        layout.addWidget(gauge)
-        layout.addWidget(tree, 1)
-        self._tree_dock = self._dock(
-            tr("Projet"), "dock-project", holder, Qt.DockWidgetArea.LeftDockWidgetArea
-        )
-        # Under the project, on the same side: the elements of the menu shown, front first.
-        self._layers = LayersPanel()
-        self._layers_dock = self._dock(
-            tr("Calques"), "dock-layers", self._layers, Qt.DockWidgetArea.LeftDockWidgetArea
-        )
-        self.splitDockWidget(self._tree_dock, self._layers_dock, Qt.Orientation.Vertical)
-
-        self._build_panels()
-        self._props_dock = self._dock(
-            tr("Propriétés"), "dock-properties", self._props, Qt.DockWidgetArea.RightDockWidgetArea
-        )
-        self._title_dock = self._dock(
-            tr("Titre"), "dock-title", self._title_panel, Qt.DockWidgetArea.RightDockWidgetArea
-        )
-        # The two panels share the same space: one tab each, properties in front.
-        self.tabifyDockWidget(self._props_dock, self._title_dock)
-        self.resizeDocks([self._props_dock], [400], Qt.Orientation.Horizontal)
-        self._props_dock.raise_()
-
-    def _connect_tree(self, tree: Any) -> None:
-        """The window answers the requests of the project view (same signals for both)."""
+    def _connect_tree(self, tree: Sidebar) -> None:
+        """The window answers the requests of the panel on the left."""
         tree.menuActivated.connect(self.open_menu)
         tree.addMenuRequested.connect(self.new_menu)
         tree.addTitleRequested.connect(self.add_titles)
@@ -310,34 +289,312 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         tree.chooseVideoRequested.connect(self.choose_title_video)
         tree.removeSlotsRequested.connect(self.remove_empty_slots)
 
-    def _build_panels(self) -> None:
-        """The properties and title panels, which both interfaces show."""
-        self._props = PropertiesPanel()
-        self._title_panel = TitlePanel()
-        self._title_panel.analyzeRequested.connect(self.reanalyze_title)
-        self._title_panel.reportRequested.connect(self.show_title_report)
-        self._title_panel.chooseVideoRequested.connect(self.choose_title_video)
+    def _build_window(self) -> None:
+        """The title bar over the editor — the toolbar, then the panels around the menu — and,
+        when asked for, over the File view.
+        """
+        self._header = TitleBar(
+            self,
+            save=self.act_save,
+            undo=self.act_undo,
+            redo=self.act_redo,
+            edit=self.act_edit_view,
+            simulation=self.act_simulation,
+            commands=self._searchable_commands,
+            metrics=self._metrics,
+        )
+        self._header.fileRequested.connect(self.open_backstage)
+        self._header.backRequested.connect(self.close_backstage)
 
-    def _dock(self, title: str, name: str, widget: QWidget, area: Qt.DockWidgetArea) -> QDockWidget:
-        dock = QDockWidget(title, self)
-        dock.setObjectName(name)  # required for saveState()
-        dock.setWidget(widget)
-        self.addDockWidget(area, dock)
-        return dock
+        self._editor = QWidget()
+        column = QVBoxLayout(self._editor)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        self._toolbar = self._make_toolbar()
+        column.addWidget(self._toolbar)
+        self._canvas = QStackedWidget()
+        self._canvas.setObjectName("canvasArea")
+        self._canvas.addWidget(self._tabs)
+        self._empty_canvas = self._make_empty_canvas()
+        self._canvas.addWidget(self._empty_canvas)
+        self._splitter = QSplitter(Qt.Orientation.Horizontal)
+        self._splitter.setObjectName("editorSplitter")
+        self._splitter.setChildrenCollapsible(False)
+        self._splitter.setHandleWidth(1)
+        for widget in (self._navigation, self._canvas, self._format_pane):
+            self._splitter.addWidget(widget)
+        self._splitter.setStretchFactor(1, 1)
+        sides = self._metrics.sidebar_width, self._metrics.inspector_width
+        self._splitter.setSizes([sides[0], max(self.width() - sum(sides), 400), sides[1]])
+        column.addWidget(self._splitter, 1)
+
+        self._root = QStackedWidget()
+        self._root.addWidget(self._editor)
+        self._backstage = self._make_file_view()
+        self._root.addWidget(self._backstage)
+
+        central = QWidget()
+        central.setObjectName("shell")
+        column = QVBoxLayout(central)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        column.addWidget(self._header)
+        column.addWidget(self._root, 1)
+        self.setCentralWidget(central)
+        self.install_chrome(self._header, self._header.window_buttons.maximize_button)
+        self._header.set_custom_chrome(self.has_custom_chrome())
+
+    def _make_toolbar(self) -> Toolbar:
+        toolbar = Toolbar(
+            add=[
+                Tool(self.act_add_text, "text", tr("Texte")),
+                Tool(self.act_add_image, "image", tr("Image")),
+                Tool(self.act_add_shape, "shape", tr("Forme")),
+                Tool(self.act_add_button, "button", tr("Bouton")),
+            ],
+            media=[
+                Tool(self.act_add_title, "video_add", tr("Ajouter vidéos")),
+                Tool(self.act_new_menu, "menu_new", tr("Nouveau menu")),
+            ],
+            organise=[
+                Tool(self._align_menu.menuAction(), "align_left", tr("Aligner")),
+                Tool(self.act_front, "front", tr("Premier plan")),
+                Tool(self.act_back, "back", tr("Arrière-plan")),
+                Tool(self.act_forward, "forward", tr("Avancer")),
+                Tool(self.act_backward, "backward", tr("Reculer")),
+                Tool(self.act_group, "group", tr("Grouper")),
+                Tool(self.act_ungroup, "ungroup", tr("Dissocier")),
+            ],
+            compile_action=self.act_compile,
+            burn_actions=[self.act_burn, self.act_burn_folder],
+            metrics=self._metrics,
+        )
+        self._register_size_gauge(toolbar.gauge)
+        return toolbar
+
+    def _make_empty_canvas(self) -> QWidget:
+        """What the canvas shows without a menu to show."""
+        empty = QWidget()
+        empty.setObjectName("canvasEmpty")
+        label = QLabel(tr("Aucun menu à afficher."))
+        label.setProperty("role", "muted")
+        button = QPushButton(tr("Nouveau menu"))
+        button.setProperty("variant", "primary")
+        button.clicked.connect(self.new_menu)
+        layout = QVBoxLayout(empty)
+        layout.addStretch(1)
+        layout.addWidget(label, 0, Qt.AlignmentFlag.AlignHCenter)
+        layout.addWidget(button, 0, Qt.AlignmentFlag.AlignHCenter)
+        layout.addStretch(1)
+        return empty
+
+    def _make_file_view(self) -> FileView:
+        view = FileView(
+            commands=[
+                self.act_save,
+                self.act_save_as,
+                self.act_save_template,
+                self.act_compile,
+                self.act_burn,
+                self.act_burn_folder,
+                self.act_diagnose,
+            ],
+            compile_action=self.act_compile,
+            save_action=self.act_save,
+            preferences=self.act_preferences,
+            quit_action=self.act_quit,
+            help_actions=[
+                self.act_documentation,
+                self.act_releases,
+                self.act_report_problem,
+                self.act_log_folder,
+                self.act_about_qt,
+            ],
+            clear_recent=self.act_clear_recent,
+            about=about_text(),
+            store=self.template_store,
+        )
+        view.backRequested.connect(self.close_backstage)
+        view.pageChanged.connect(self._on_file_page_changed)
+        view.templateChosen.connect(self._create_from_backstage)
+        view.importRequested.connect(self.import_template)
+        view.exportRequested.connect(self.export_template)
+        view.renameRequested.connect(self.rename_template)
+        view.deleteRequested.connect(self.delete_template)
+        view.recentChosen.connect(self._open_from_backstage)
+        view.browseRequested.connect(self._browse_from_backstage)
+        view.folderRequested.connect(self._open_project_folder)
+        self._header.templateSearchChanged.connect(view.set_template_filter)
+        return view
 
     def _build_statusbar(self) -> None:
         status = self.statusBar()
-        self._status_gauge = SizeGauge()
-        self._register_size_gauge(self._status_gauge)
-        status.addPermanentWidget(self._status_gauge)
-        # Not where it would squeeze the rest of the bar (a narrow window, long translations).
-        self._status_room = StatusRoom(status, self._status_gauge)
-        self._selection_label = QLabel("")
-        self._cursor_label = QLabel("")
-        self._zoom_label = QLabel("")
-        for label in (self._selection_label, self._cursor_label, self._zoom_label):
-            label.setMinimumWidth(90)
+        status.setObjectName("statusBar")
+        status.setSizeGripEnabled(False)
+        status.setFixedHeight(self._metrics.status_height)
+        #: What to do next (a status message takes its place for a while).
+        self._hint_label = ElidedLabel(role="muted")
+        status.addWidget(self._hint_label, 1)
+        self._menu_label = QLabel()
+        status.addWidget(self._menu_label)
+        self._selection_label = QLabel()
+        self._cursor_label = QLabel()
+        self._cursor_label.setMinimumWidth(70)
+        for label in (self._selection_label, self._cursor_label):
+            label.setProperty("role", "muted")
             status.addPermanentWidget(label)
+        view_button = ViewButton(
+            [
+                [
+                    self.act_grid,
+                    self.act_snap,
+                    self.act_safe,
+                    self.act_links,
+                    self.act_badges,
+                    self.act_rulers,
+                ],
+                [self.act_clear_guides, self.act_grid_step],
+                list(self.state_actions.values()),
+                [self.act_navigation_pane, self.act_layers, self.act_format_pane],
+            ]
+        )
+        status.addPermanentWidget(view_button)
+        self._zoom_controls = ZoomControls(
+            edit=self.act_edit_view,
+            simulation=self.act_simulation,
+            zoom_out=self.act_zoom_out,
+            zoom_in=self.act_zoom_in,
+            fit=self.act_zoom_fit,
+        )
+        self._zoom_label = self._zoom_controls.percent
+        self._zoom_controls.zoomRequested.connect(self._zoom_to)
+        status.addPermanentWidget(self._zoom_controls)
+
+    def _apply_metrics(self, metrics: tokens.Metrics) -> None:
+        """A wider or narrower window: the sizes that go with it."""
+        self._metrics = metrics
+        self._header.set_metrics(metrics)
+        self._toolbar.set_metrics(metrics)
+        self._navigation.set_metrics(metrics)
+        self._format_pane.set_metrics(metrics)
+        self.statusBar().setFixedHeight(metrics.status_height)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        metrics = tokens.metrics_for(event.size().width())
+        if self._backstage is not None and metrics != self._metrics:
+            self._apply_metrics(metrics)
+
+    def toolbar_commands(self) -> list[str]:
+        """The labels of the commands of the toolbar."""
+        return list(self._toolbar.buttons)
+
+    # ====================================================================== theme
+    def _use_theme(self) -> None:
+        """Gives the application the colors of the interface, with the main color chosen."""
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            design_theme.ensure(app, tokens.theme(self.settings_store.settings.chosen_accent()))
+
+    def _show_accent(self) -> None:
+        accent = self.settings_store.settings.chosen_accent()
+        for key, action in self.accent_actions.items():
+            action.setChecked(key == accent)
+
+    def _apply_theme(self) -> None:
+        """The main color changed: everything that shows it is drawn again."""
+        self._use_theme()
+        self._show_accent()
+        self._apply_icons()
+        self._navigation.restyle()
+        if self._backstage is not None:
+            self._backstage.restyle()
+        for view in self._views.values():
+            view.viewport().update()
+
+    def set_accent(self, accent: str) -> None:
+        """Takes ``accent`` as the main color of the interface, and keeps it: a name of
+        :data:`~bdstyler.core.settings.ACCENT_COLORS` or "#rrggbb".
+        """
+        self._settings_saved(self.settings_store.set_accent(accent))
+        self._apply_theme()
+
+    def choose_accent(self) -> None:
+        """A color of one's own, from the dialog of the system."""
+        chosen = self.pick_color(self.settings_store.settings.chosen_accent())
+        if chosen is not None:
+            self.set_accent(chosen)
+
+    # ====================================================================== File view
+    def _backstage_open(self) -> bool:
+        return self._backstage is not None and self._root.currentWidget() is self._backstage
+
+    def _existing_recent(self) -> list[Path]:
+        return [path for path in self.settings_store.settings.recent_projects if path.is_file()]
+
+    def open_backstage(self, page: str = HOME) -> None:
+        """Shows the File view on one of its pages."""
+        backstage = self._backstage
+        assert backstage is not None
+        backstage.set_recent(self._existing_recent())
+        backstage.set_info(self.document)
+        self._root.setCurrentWidget(backstage)
+        backstage.show_page(page)
+        self._header.set_backstage(True, templates=page == NEW)
+        self.statusBar().setVisible(False)
+        self._update_actions()
+        self._update_undo_actions()
+        backstage.setFocus()
+
+    def close_backstage(self) -> None:
+        """Goes back from the File view to the project."""
+        if not self._backstage_open():
+            return
+        self._root.setCurrentWidget(self._editor)
+        self._header.set_backstage(False)
+        self.statusBar().setVisible(True)
+        for action in (self.act_new_menu, self.act_simulation):
+            action.setEnabled(True)
+        self._update_actions()
+        self._update_undo_actions()
+        view = self.current_view()
+        if view is not None:
+            view.setFocus()
+
+    def _on_file_page_changed(self, page: str) -> None:
+        if self._backstage_open():
+            self._header.set_backstage(True, templates=page == NEW)
+
+    def new_project(self) -> None:
+        """File → New: the templates, in the File view."""
+        self.open_backstage(NEW)
+
+    def show_start_dialog(self) -> None:
+        """At startup without a project to open: the Home page of the File view."""
+        self.open_backstage(HOME)
+
+    def _create_from_backstage(self, key: str, variant: str) -> None:
+        self._start(StartChoice(template=key, variant=variant or None))
+
+    def _open_from_backstage(self, path: str) -> None:
+        self._start(StartChoice(path=Path(path)))
+
+    def _browse_from_backstage(self) -> None:
+        self._start(StartChoice(browse=True))
+
+    def _open_project_folder(self, folder: str) -> None:
+        self.open_folder(Path(folder))
+
+    def _refresh_recent_menu(self) -> None:
+        super()._refresh_recent_menu()
+        if self._backstage is not None:
+            self._backstage.set_recent(self._existing_recent())
+
+    def search_commands(self) -> None:
+        """Alt+Q: the search of commands, ready to be typed in."""
+        self.close_backstage()
+        self._header.search.setFocus(Qt.FocusReason.ShortcutFocusReason)
+        self._header.search.selectAll()
 
     # ====================================================================== document
     @property
@@ -347,6 +604,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
 
     def set_document(self, doc: ProjectDocument) -> None:
         """Replaces the displayed project (new project, opening a file)."""
+        self.close_backstage()
         old = self._doc
         for menu_id in list(self._views):
             self._discard_tab(menu_id)
@@ -358,13 +616,17 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         self.recovery.bind(doc)  # the previous project was saved or given up: its copy goes
         self._bind(doc)
         self.update_size_gauge()
-        self._update_title_actions()
         self._tree.set_document(doc)
         self._layers.set_document(doc)
         self._title_panel.set_context(doc, None)
+        # Connected after the panel on the left, which has its new list by then.
+        for signal in (doc.menuAdded, doc.menuRemoved, doc.projectChanged):
+            signal.connect(self._follow_current_menu)
         main = doc.project.main_menu()
         if main is not None:
             self.open_menu(main.id)
+        self._follow_current_menu()
+        self._update_title_actions()
         self._sync_panels()
         self._update_window_title()
         self._update_undo_actions()
@@ -407,6 +669,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
             signal.connect(self._schedule_size_gauge)
         doc.menuAdded.connect(self.open_menu)
         doc.menuRemoved.connect(self._discard_tab)
+        doc.menuRemoved.connect(self._keep_a_menu_shown)  # after its view is gone
         doc.menuChanged.connect(self._on_menu_changed)
         doc.elementChanged.connect(self._props.on_element_changed)
         # an element that comes or goes without the selection changing (an undo, a redo): the
@@ -459,6 +722,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
     def _on_modified_changed(self, modified: bool) -> None:
         if self._alive():
             self.setWindowModified(modified)
+            self._update_header()
 
     def _on_undo_text_changed(self, text: str) -> None:
         if self._alive():
@@ -472,9 +736,6 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         if self._alive():
             self._props.on_project_changed()
             self._update_title_actions()
-
-    def _update_title_actions(self) -> None:
-        self.act_remove_slots.setEnabled(bool(empty_slots(self.document.project)))
 
     # ------------------------------------------------------------------ tabs
     def current_view(self) -> MenuView | None:
@@ -493,7 +754,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         return [w.menu_scene.menu_id for w in widgets if isinstance(w, MenuView)]
 
     def open_menu(self, menu_id: str) -> MenuView | None:
-        """Shows the menu in a tab (creating one if needed) and gives it the focus."""
+        """Shows the menu in the editor (creating its view if needed) and gives it the focus."""
         doc = self._doc
         menu = doc.project.get_menu(menu_id) if doc is not None else None
         if doc is None or menu is None:
@@ -518,6 +779,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
             self._views[menu_id] = view
             self._tabs.addTab(view, _tab_text(menu.name))
         self._tabs.setCurrentWidget(view)
+        self._follow_current_menu()
         return view
 
     def _discard_tab(self, menu_id: str) -> None:
@@ -535,6 +797,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
             scene.deleteLater()
         self._sync_panels()
         self._update_actions()
+        self._follow_current_menu()
 
     def _on_tab_close_requested(self, index: int) -> None:
         widget = self._tabs.widget(index)
@@ -547,12 +810,39 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         view = self.current_view()
         self._show_zoom(view.zoom if view is not None else None)
         self._follow_tab_in_simulation()
+        self._follow_current_menu()
 
     def _on_menu_changed(self, menu_id: str) -> None:
         view, doc = self._views.get(menu_id), self._doc
         menu = doc.project.get_menu(menu_id) if doc is not None else None
         if view is not None and menu is not None:
             self._tabs.setTabText(self._tabs.indexOf(view), _tab_text(menu.name))
+
+    def _keep_a_menu_shown(self, *_args: object) -> None:
+        """Without tabs, nothing else brings back a menu when the one shown is removed."""
+        if not self._alive() or self._doc is None or self.current_view() is not None:
+            return
+        main = self._doc.project.main_menu()
+        if main is not None:
+            self.open_menu(main.id)
+
+    def _follow_current_menu(self, *_args: object) -> None:
+        """The menu shown: its thumbnail chosen, its number in the status bar, and the canvas
+        — or, without a menu to show, the way to make one.
+        """
+        if not self._alive() or self._doc is None or not isValid(self._canvas):
+            return
+        scene = self.current_scene()
+        self._canvas.setCurrentWidget(self._tabs if scene is not None else self._empty_canvas)
+        menu_id = scene.menu_id if scene is not None else None
+        self._navigation.set_current_menu(menu_id)
+        menus = [menu.id for menu in self._doc.project.menus]
+        text = ""
+        if menu_id is not None and menu_id in menus:
+            text = tr("Menu {number} sur {count}").format(
+                number=menus.index(menu_id) + 1, count=len(menus)
+            )
+        self._menu_label.setText(text)
 
     # ------------------------------------------------------------ synchronization
     def _sync_panels(self) -> None:
@@ -579,9 +869,12 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         if self._alive() and isinstance(scene, MenuScene) and scene is self.current_scene():
             self._sync_panels()
             self._update_actions()
+            if scene.selected_ids():
+                self._format_pane.show_selection()
 
     def _on_edit_requested(self, _element_id: str) -> None:
         if self._alive():
+            self._show_format_pane(PROPERTIES)
             self._props.focus_primary_field()
 
     def _on_clipboard_changed(self) -> None:
@@ -596,6 +889,11 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
     def _show_zoom(self, zoom: float | None) -> None:
         """The zoom of the menu shown, in the status bar (``None``: no menu is shown)."""
         self._zoom_label.setText(zoom_text(zoom) if zoom is not None else "")
+        self._zoom_controls.set_zoom(zoom)
+
+    def _zoom_to(self, zoom: float) -> None:
+        if (view := self.current_view()) is not None:
+            view.set_zoom(zoom)
 
     def _on_cursor_moved(self, x: int, y: int) -> None:
         if self._alive():
@@ -607,13 +905,19 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         name = self._doc.display_name() if self._doc is not None else "BDStyler"
         self.setWindowTitle(tr("{name}[*] — BDStyler").format(name=name))
         self.setWindowModified(bool(self._doc is not None and self._doc.is_modified))
+        self._update_header()
+
+    def _update_header(self) -> None:
+        if self._alive() and self._doc is not None:
+            self._header.set_document(self._doc.display_name(), saved_state(self._doc))
 
     def _update_undo_actions(self, *_args: object) -> None:
         if self._doc is None or not self._alive():
             return
         stack = self._doc.undo_stack
-        self.act_undo.setEnabled(stack.canUndo())
-        self.act_redo.setEnabled(stack.canRedo())
+        shown = not self._backstage_open()
+        self.act_undo.setEnabled(shown and stack.canUndo())
+        self.act_redo.setEnabled(shown and stack.canRedo())
         self.act_undo.setText(_undo_label(stack.undoText()))
         self.act_redo.setText(_redo_label(stack.redoText()))
 
@@ -625,6 +929,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         selected = scene.selected_ids() if scene is not None and editing else []
         has_selection = bool(selected)
         self._layers.setEnabled(editing)  # a simulation plays the menu: nothing to arrange
+        self._navigation.background_row.setEnabled(editing)
         for action in (
             self.act_add_text,
             self.act_add_image,
@@ -662,6 +967,80 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
             action.setEnabled(scene is not None)
         for action in (self.act_zoom_in, self.act_zoom_out, self.act_zoom_fit, self.act_zoom_100):
             action.setEnabled(scene is not None)
+        if self._backstage_open():
+            for action in self._editing_actions():
+                action.setEnabled(False)
+            self._layers.setEnabled(False)  # the File view hides the menu: nothing to arrange
+            self._navigation.background_row.setEnabled(False)
+
+    def _editing_actions(self) -> list[QAction]:
+        """What changes the project or the canvas, which the File view hides."""
+        return [
+            self.act_add_text,
+            self.act_add_image,
+            self.act_add_shape,
+            self.act_add_button,
+            *self.shape_actions.values(),
+            self.act_bg_color,
+            self.act_bg_image,
+            self.act_palette,
+            self.act_auto_nav,
+            self.act_select_all,
+            self.act_cut,
+            self.act_copy,
+            self.act_paste,
+            self.act_delete,
+            self.act_duplicate,
+            self.act_group,
+            self.act_ungroup,
+            self.act_clear_guides,
+            self.act_front,
+            self.act_forward,
+            self.act_backward,
+            self.act_back,
+            self._align_menu.menuAction(),
+            *self.align_actions.values(),
+            *self.distribute_actions.values(),
+            self.act_new_menu,
+            self.act_rename_menu,
+            self.act_delete_menu,
+            self.act_set_main,
+            self.act_simulation,
+        ]
+
+    # ------------------------------------------------------------------ the title shown
+    def _selected_title(self) -> Title | None:
+        """The title that the title panel shows."""
+        doc = self._doc
+        return doc.project.get_title(self._title_panel.title_id) if doc is not None else None
+
+    def _update_title_actions(self) -> None:
+        self.act_remove_slots.setEnabled(bool(empty_slots(self.document.project)))
+        title = self._selected_title()
+        for action in (self.act_title_video, self.act_title_rename, self.act_title_delete):
+            action.setEnabled(title is not None)
+        for action in (self.act_title_analyze, self.act_title_report):
+            action.setEnabled(title is not None and not is_slot(title))
+
+    def _choose_selected_video(self) -> None:
+        if (title := self._selected_title()) is not None:
+            self.choose_title_video(title.id)
+
+    def _analyze_selected_title(self) -> None:
+        if (title := self._selected_title()) is not None:
+            self.reanalyze_title(title.id)
+
+    def _report_selected_title(self) -> None:
+        if (title := self._selected_title()) is not None:
+            self.show_title_report(title.id)
+
+    def _rename_selected_title(self) -> None:
+        if (title := self._selected_title()) is not None:
+            self._rename_requested("title", title.id)
+
+    def _delete_selected_title(self) -> None:
+        if (title := self._selected_title()) is not None:
+            self._delete_requested("title", title.id)
 
     # ===================================================================== window
     def edit_preferences(self) -> PreferencesDialog:
@@ -673,82 +1052,8 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         return dialog
 
     def _follow_preferences(self) -> None:
-        """After the Preferences: the interface chosen there, if it is not this one, is asked
-        for.
-        """
-        self.request_interface(self.settings_store.settings.chosen_interface())
-
-    def request_interface(self, interface: str) -> None:
-        """Keeps the choice of ``interface`` and asks for it (``interfaceRequested``)."""
-        if interface == self.INTERFACE:
-            return
-        if self._compiling() or self._burning():
-            self.show_information(
-                tr("Interface"),
-                tr("L'interface ne peut pas changer pendant la vérification d'un disque.")
-                if self._only_checking()
-                else tr("L'interface ne peut pas changer pendant une compilation ou une gravure."),
-            )
-            return
-        self._settings_saved(self.settings_store.set_interface(interface))
-        self.interfaceRequested.emit(interface)
-
-    # --------------------------------------------------------- switching interface
-    def work_state(self) -> WorkState:
-        """What this window shows: the menus open, the title of its panel, the view options."""
-        scene = self.current_scene()
-        return WorkState(
-            open_menus=tuple(self.open_menu_ids()),
-            current_menu=scene.menu_id if scene is not None else None,
-            title_id=self._title_panel.title_id,
-            view=replace(self._view_settings, simulation=False),
-        )
-
-    def release_document(self) -> ProjectDocument:
-        """Ends the work of this window on its project, which another window takes over: no
-        simulation, no menu open. The window is then only good to be retired.
-        """
-        self._size_timer.stop()
-        if self.act_simulation.isChecked():
-            self.act_simulation.setChecked(False)
-        for menu_id in list(self._views):
-            self._discard_tab(menu_id)
-        return self.document
-
-    def take_over(self, doc: ProjectDocument, state: WorkState) -> None:
-        """Shows ``doc`` as the window that gives it up showed it (:meth:`work_state`)."""
-        view = state.view
-        for action, checked in (
-            (self.act_grid, view.grid),
-            (self.act_snap, view.snap),
-            (self.act_safe, view.safe_area),
-            (self.act_links, view.navigation),
-            (self.act_badges, view.badges),
-            (self.act_rulers, view.rulers),
-        ):
-            action.setChecked(checked)
-        self.state_actions[view.preview].setChecked(True)
-        self.grid_step_actions[view.grid_step].setChecked(True)
-        self.set_document(doc)
-        for menu_id in list(self._views):  # the main menu, which set_document opened
-            self._discard_tab(menu_id)
-        for menu_id in state.open_menus:
-            self.open_menu(menu_id)
-        if state.current_menu is not None:
-            self.open_menu(state.current_menu)
-        elif self.current_view() is None and (main := doc.project.main_menu()) is not None:
-            self.open_menu(main.id)
-        if state.title_id is not None and doc.project.get_title(state.title_id) is not None:
-            self._title_panel.set_context(doc, state.title_id)
-
-    def retire(self) -> None:
-        """The window gives way to another one on the same project: it goes without asking about
-        unsaved changes, which the other window has, and deletes itself.
-        """
-        self.recovery.close()  # the other window keeps its own copy from now on
-        self._size_timer.stop()
-        self.hide()
-        self.deleteLater()
+        """After the Preferences: the main color may have changed."""
+        self._apply_theme()
 
     def _show_error_box(self, title: str, text: str) -> None:
         self._show_box(QMessageBox.Icon.Critical, title, text)
@@ -792,24 +1097,36 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         self.recovery.close()  # closed normally: nothing to recover at the next start
         super().closeEvent(event)
 
+    def _layout_toggles(self) -> tuple[tuple[str, QAction], ...]:
+        return (
+            ("editor/navigation_pane", self.act_navigation_pane),
+            ("editor/layers_pane", self.act_layers),
+            ("editor/format_pane", self.act_format_pane),
+        )
+
     def save_window_settings(self) -> None:
-        """Keeps the size and the layout of the window for the next time (see
+        """Keeps the size of the window, the widths of the panels and which are shown (see
         :meth:`_restore_geometry`); nothing for a window made without ``restore_state``.
         """
         if self._restore_state:
             settings = QSettings("BDStyler", "BDStyler")
             settings.setValue("window/geometry", self.saveGeometry())
-            settings.setValue("window/state", self.saveState())
+            settings.setValue(_SPLITTER_KEY, self._splitter.saveState())
+            for key, action in self._layout_toggles():
+                settings.setValue(key, action.isChecked())
 
     def _restore_geometry(self) -> None:
         settings = QSettings("BDStyler", "BDStyler")
-        geometry, state = settings.value("window/geometry"), settings.value("window/state")
+        geometry, sizes = settings.value("window/geometry"), settings.value(_SPLITTER_KEY)
         if isinstance(geometry, QByteArray):
             self.restoreGeometry(geometry)
         else:
             self._fit_the_screen()
-        if isinstance(state, QByteArray):
-            self.restoreState(state)
+        if isinstance(sizes, QByteArray):
+            self._splitter.restoreState(sizes)
+        for key, action in self._layout_toggles():
+            if settings.contains(key):
+                action.setChecked(bool(settings.value(key, False, type=bool)))
 
     def _fit_the_screen(self) -> None:
         """At the first start, a window no larger than the screen, its frame included: a laptop
@@ -884,15 +1201,31 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
             self._size_timer.start()
 
     def update_size_gauge(self) -> None:
-        """Shows in every gauge how full the disc may get, for the project as it is now."""
+        """Shows how full the disc may get and whether it can be made, for the project as it is
+        now.
+        """
         if not self._alive() or self._doc is None:
             return
         self._size_timer.stop()
         usage = pipeline.disc_usage(self._doc.project, writer=self.disc_writer())
         self._disc_usage = usage
+        self._toolbar.gauge.set_format(_video_format_name(self._doc.project.disc))
         for gauge in self._size_gauges:
             if isValid(gauge):
                 gauge.set_usage(usage)
+        self._props.set_disc_check(usage.problem)
+        self._hint_label.setText(editing_hint(self._doc.project))
+
+    def show_disc_check(self) -> None:
+        """Everything that keeps the disc from being made, or that will not be as intended."""
+        try:
+            plan = compile_project(self.document.project)
+        except PlanError as error:
+            lines = [f"✗ {issue.message}" for issue in error.issues]
+        else:
+            lines = [tr("Le disque peut être compilé.")]
+            lines += [f"⚠ {issue.message}" for issue in plan.warnings]
+        self.show_information(tr("Vérification Blu-ray"), "\n\n".join(lines))
 
     def _compile_dialog_open(self) -> bool:
         """The Compile dialog is shown, to choose or to compile (it cannot be closed while
@@ -1250,6 +1583,21 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         if chosen:
             self.set_background(image_path=Path(chosen))
 
+    def _on_palette_requested(self) -> None:
+        """The Style tab asks for the palette: the command, which does nothing when disabled."""
+        self.act_palette.trigger()
+
+    def _show_background(self) -> None:
+        """The row of the background, under the layers: its settings in the inspector, those of
+        the menu, which shows them without a selection.
+        """
+        scene = self.current_scene()
+        if scene is None or self._view_settings.simulation:
+            return
+        scene.clearSelection()
+        self._show_format_pane(PROPERTIES)
+        self._props.show_background()
+
     def edit_palette(self) -> PaletteDialog:
         """Opens the "Color palette" dialog (modal for this window); once accepted, the colors
         change in one undo step.
@@ -1433,7 +1781,8 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
 
     def _with_undo_advice(self, message: str) -> str:
         """``message``, followed by how to undo what it says was done."""
-        return tr("{message} (Édition → Annuler pour revenir en arrière).").format(message=message)
+        keys = self.act_undo.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
+        return tr("{message} ({keys} pour revenir en arrière).").format(message=message, keys=keys)
 
     def _analyze_all(self, paths: list[Path]) -> list[media_import.Analysis] | None:
         """Analyzes ``paths`` with ffprobe, outside the interface thread; None if the user
@@ -1475,12 +1824,8 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
             return
         if self._title_panel.title_id != title_id:
             self._title_panel.set_context(self.document, title_id)
-        self._reveal_title_panel()
-
-    def _reveal_title_panel(self) -> None:
-        """Brings the "Title" panel to the front."""
-        self._title_dock.show()
-        self._title_dock.raise_()
+        self._show_format_pane(TITLE)
+        self._update_title_actions()
 
     def show_title_report(self, title_id: str) -> None:
         title = self.document.project.get_title(title_id)
@@ -1519,6 +1864,19 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
             ops.delete_title(self.document, identifier)
 
     # =================================================================== view
+    def _show_format_pane(self, page: str) -> None:
+        self.act_format_pane.setChecked(True)
+        self._format_pane.show_page(page)
+
+    def _set_navigation_visible(self, visible: bool) -> None:
+        self._navigation.setVisible(visible)
+
+    def _set_layers_visible(self, visible: bool) -> None:
+        self._navigation.layers_section.setVisible(visible)
+
+    def _set_format_visible(self, visible: bool) -> None:
+        self._format_pane.setVisible(visible)
+
     def _apply_view_settings(self, scene: MenuScene) -> None:
         s = self._view_settings
         scene.set_snap(s.snap)
@@ -1561,12 +1919,17 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
                 self.statusBar().showMessage(self._simulation_keys())
         else:
             self.statusBar().clearMessage()
+        self.act_edit_view.setChecked(not self._view_settings.simulation)
+
+    def _show_editing(self) -> None:
+        self.act_simulation.setChecked(False)
+        self.act_edit_view.setChecked(True)  # the click had unchecked it
 
     def _simulation_keys(self) -> str:
         """The keys of the remote, which the status bar says when the simulation starts."""
         return tr(
-            "Simulation : flèches et Entrée dans les menus, Origine pour le Top Menu, Pg préc. "
-            "et Pg suiv. pour les chapitres, Fin pour la fin du titre, F5 pour quitter"
+            "F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : chapitres · "
+            "Fin : fin du titre"
         )
 
     def _simulated_player(self) -> Player | None:
@@ -1695,6 +2058,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
             event.acceptProposedAction()
 
     def dropEvent(self, event: QDropEvent) -> None:
+        self.close_backstage()
         dropped = self._dropped_file(event)
         paths = self._video_paths(event)
         if dropped is not None:
@@ -1779,6 +2143,23 @@ def about_text() -> str:
         "aucune garantie."
     )
     return f"{description}<br><br>{licence}"
+
+
+def _several_selected(count: int) -> str:
+    """The inspector of several elements at once: where their commands are."""
+    return tr(
+        "{count} éléments sélectionnés.\nUtilisez les outils « Organiser » de la barre d'outils "
+        "pour les gérer ensemble."
+    ).format(count=count)
+
+
+def _video_format_name(disc: DiscSettings) -> str:
+    """The pictures of the disc, such as "1080p": 1080 lines at 25 or 29.97 pictures a second are
+    interlaced (1080i).
+    """
+    if disc.video_format is VideoFormat.HD_720:
+        return "720p"
+    return "1080i" if disc.frame_rate in (FPS_25, FPS_29_97) else "1080p"
 
 
 def _tab_text(name: str) -> str:

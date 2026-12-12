@@ -36,7 +36,6 @@ from bdstyler.models import Project
 
 from .document import ProjectDocument
 from .project_files import ProjectFiles
-from .template_dialog import StartChoice, TemplateDialog
 from .template_form import RenameTemplateDialog, SaveTemplateDialog, TemplateForm
 
 __all__ = ["TEMPLATE_FILTER", "TemplateFiles", "template_filter"]
@@ -94,23 +93,6 @@ class TemplateFiles(ProjectFiles):
                 ).format(name=template.name, count=free),
                 30000,
             )
-
-    def _choose_start_box(self, startup: bool) -> StartChoice | None:
-        recent = self.settings_store.settings.recent_projects if startup else []
-        dialog = TemplateDialog(
-            startup=startup,
-            recent=[path for path in recent if path.is_file()],
-            store=self.template_store,
-            parent=self,
-        )
-        dialog.importRequested.connect(self.import_template)
-        dialog.exportRequested.connect(self.export_template)
-        dialog.renameRequested.connect(self.rename_template)
-        dialog.deleteRequested.connect(self.delete_template)
-        accepted = dialog.exec() == QDialog.DialogCode.Accepted
-        choice = dialog.choice() if accepted else None
-        dialog.deleteLater()
-        return choice
 
     # ------------------------------------------------------------------ the templates
     def save_as_template(self) -> None:

@@ -1,10 +1,11 @@
 """The panel on the left, as in the concept drawing: the menus as numbered thumbnails, the
-titles and their videos, then the layers of the menu shown.
+titles and their videos, then the layers of the menu shown, its background last.
 
 A click shows a menu in the editor or a title in the inspector; a right click offers the
 commands of the item, and the panel emits the same requests. Del removes the chosen item and F2
 renames it. The thumbnails are drawn again shortly after their menu changes. The layers are the
-one part of the panel that changes the project itself, through the undo stack.
+one part of the panel that changes the project itself, through the undo stack; a filter shows
+only those whose kind or name contain a text.
 """
 
 from __future__ import annotations
@@ -12,8 +13,10 @@ from __future__ import annotations
 from PySide6.QtCore import (
     QEvent,
     QModelIndex,
+    QObject,
     QPersistentModelIndex,
     QPoint,
+    QPointF,
     QRect,
     QRectF,
     QSignalBlocker,
@@ -22,14 +25,26 @@ from PySide6.QtCore import (
     QTimer,
     Signal,
 )
-from PySide6.QtGui import QColor, QFont, QKeyEvent, QPainter, QPen, QPixmap
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QKeyEvent,
+    QPainter,
+    QPaintEvent,
+    QPen,
+    QPixmap,
+    QResizeEvent,
+)
 from PySide6.QtWidgets import (
+    QAbstractButton,
     QAbstractItemView,
     QHBoxLayout,
+    QLineEdit,
     QListView,
     QListWidget,
     QListWidgetItem,
     QMenu,
+    QSizePolicy,
     QSplitter,
     QStyle,
     QStyledItemDelegate,
@@ -42,17 +57,19 @@ from PySide6.QtWidgets import (
 from bdstyler.core.media_import import describe_title, title_status
 from bdstyler.core.slots import empty_slots, is_slot
 from bdstyler.i18n import tr, trn
-from bdstyler.models import Menu, Title
+from bdstyler.models import Background, BackgroundKind, ElementKind, Menu, Title
 
 from ..design import icons
 from ..design.tokens import Metrics, current
 from ..design.widgets import icon_button, label
 from ..document import ProjectDocument
-from ..layer_delegate import LayerColors
+from ..layer_delegate import CELL, KIND_ROOM, LOCK, LayerColors
+from ..layer_glyphs import paint_kind, paint_lock
+from ..layer_rows import Toggle
 from ..layers_panel import LayersPanel
 from ..menu_raster import render_menu_preview
 from ..project_tree import fill_context_menu
-from ..qt_utils import plain_tooltip
+from ..qt_utils import plain_tooltip, to_qcolor
 
 __all__ = ["Sidebar"]
 
@@ -67,6 +84,13 @@ NEW_MENU = "+"
 _REFRESH_DELAY = 120
 #: Margin of a card of a thumbnail around its picture.
 _CARD = 4
+
+
+def _thumbnail_width(metrics: Metrics, panel: int) -> int:
+    """The width of the thumbnails of the menus in a panel ``panel`` pixels wide: two cards fit
+    side by side, margins of the section and room of a scroll bar included.
+    """
+    return max(40, min(metrics.thumbnail_width, (panel - 48) // 2))
 
 
 def _item_id(item: QListWidgetItem | None) -> str:
@@ -301,6 +325,113 @@ class _TitleDelegate(QStyledItemDelegate):
         painter.restore()
 
 
+class _FilterEdit(QLineEdit):
+    """The text that the layers shown contain; Escape closes the filter."""
+
+    dismissed = Signal()
+
+    def event(self, event: QEvent) -> bool:
+        # Escape may be the shortcut of a command of the window: here it closes the filter.
+        if (
+            event.type() == QEvent.Type.ShortcutOverride
+            and isinstance(event, QKeyEvent)
+            and event.key() == Qt.Key.Key_Escape
+        ):
+            event.accept()
+            return True
+        return super().event(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if event.key() == Qt.Key.Key_Escape:
+            self.dismissed.emit()
+        else:
+            super().keyPressEvent(event)
+
+
+class _BackgroundRow(QAbstractButton):
+    """The background of the menu under its layers, in their columns: it stays behind every
+    element and can neither be moved nor renamed. A click shows its settings.
+    """
+
+    def __init__(self, panel: LayersPanel) -> None:
+        super().__init__()
+        self.setObjectName("backgroundRow")
+        self._panel = panel
+        self._kind = BackgroundKind.COLOR
+        self._color = QColor()
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setAttribute(Qt.WidgetAttribute.WA_Hover)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setToolTip(tr("Le fond reste derrière tous les éléments : cliquez pour le régler."))
+
+    def show_background(self, background: Background) -> None:
+        names = {
+            BackgroundKind.COLOR: tr("Couleur unie"),
+            BackgroundKind.IMAGE: tr("Image fixe"),
+            BackgroundKind.VIDEO: tr("Vidéo en boucle"),
+        }
+        self._kind = background.kind
+        self._color = to_qcolor(background.color)
+        self.setText(tr("Fond : {type}").format(type=names[background.kind]))
+        self.setAccessibleName(self.text())
+        self.update()
+
+    def sizeHint(self) -> QSize:
+        return QSize(80, max(30, self.fontMetrics().height() + 14))
+
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.click()
+        else:
+            super().keyPressEvent(event)
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        colors = current()
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        hovered = self.underMouse() and self.isEnabled()
+        if hovered or self.hasFocus():
+            pen = QPen(QColor(colors.accent), 1) if self.hasFocus() else Qt.PenStyle.NoPen
+            painter.setPen(pen)
+            painter.setBrush(QColor(colors.hover) if hovered else Qt.BrushStyle.NoBrush)
+            painter.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 1.5, -0.5, -1.5), 6, 6)
+        glyph = QColor(colors.muted if self.isEnabled() else colors.disabled)
+        left = self._panel.indentation()  # where the kinds of the rows above are
+        centre = QPointF(left + KIND_ROOM / 2, self.height() / 2)
+        if self._kind is BackgroundKind.IMAGE:
+            paint_kind(painter, ElementKind.IMAGE, centre, glyph)
+        else:
+            frame = QRectF(centre.x() - 6.5, centre.y() - 6, 13, 12)
+            painter.setPen(QPen(glyph, 1.3))
+            solid = self._kind is BackgroundKind.COLOR
+            painter.setBrush(self._color if solid else Qt.BrushStyle.NoBrush)
+            painter.drawRoundedRect(frame, 2.5, 2.5)
+            if not solid:  # a looping video: a play mark
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(glyph)
+                painter.drawPolygon(
+                    [centre + QPointF(-2, -3), centre + QPointF(3.5, 0), centre + QPointF(-2, 3)]
+                )
+        # The lock of the column of the locks: the background never moves.
+        lock = self._panel.columnViewportPosition(LOCK) + CELL / 2
+        faint = QColor(colors.faint if self.isEnabled() else colors.disabled)
+        paint_lock(painter, Toggle.ON, QPointF(lock, centre.y()), faint)
+        room = QRectF(left + KIND_ROOM, 0, lock - CELL / 2 - left - KIND_ROOM - 4, self.height())
+        painter.setPen(QColor(colors.text_soft if self.isEnabled() else colors.disabled))
+        painter.drawText(
+            room,
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            painter.fontMetrics().elidedText(
+                self.text(), Qt.TextElideMode.ElideRight, int(room.width())
+            ),
+        )
+        painter.end()
+
+
 class _Heading(QWidget):
     """The title of a part of the panel, with its buttons at the right."""
 
@@ -331,6 +462,8 @@ class Sidebar(QWidget):
     chooseVideoRequested = Signal(str)
     removeSlotsRequested = Signal()
     titleSelected = Signal(str)
+    #: The settings of the background of the menu shown were asked for.
+    backgroundRequested = Signal()
 
     def __init__(self, metrics: Metrics, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -338,7 +471,8 @@ class Sidebar(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self._doc: ProjectDocument | None = None
         self._changed: set[str] = set()  # menus whose thumbnail is out of date
-        self._thumbnail = metrics.thumbnail_width
+        self._metrics = metrics
+        self._thumbnail = _thumbnail_width(metrics, metrics.sidebar_width)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(_REFRESH_DELAY)
@@ -390,13 +524,32 @@ class Sidebar(QWidget):
         layers_heading = _Heading()
         self.layers_label = layers_heading.label
         self.layers_label.setText(tr("CALQUES"))
+        self.filter_button = icon_button("filter", tr("Filtrer les calques"), size=15)
+        self.filter_button.setCheckable(True)
+        self.filter_button.toggled.connect(self._show_filter)
+        layers_heading.add_button(self.filter_button)
+        self.filter_edit = _FilterEdit()
+        self.filter_edit.setPlaceholderText(tr("Nom ou genre du calque"))
+        self.filter_edit.setAccessibleName(tr("Filtrer les calques"))
+        self.filter_edit.setClearButtonEnabled(True)
+        self.filter_edit.textChanged.connect(self.layers_panel.set_filter)
+        self.filter_edit.dismissed.connect(self._close_filter)
+        self.filter_edit.hide()
+        #: The background of the menu, under its layers.
+        self.background_row = _BackgroundRow(self.layers_panel)
+        self.background_row.hide()
+        self.background_row.clicked.connect(self.backgroundRequested)
+        self.layers_panel.rowsChanged.connect(self._follow_layers)
+        self.layers_panel.itemExpanded.connect(self._fit_layers)
+        self.layers_panel.itemCollapsed.connect(self._fit_layers)
+        self.layers_panel.installEventFilter(self)  # disabled, it takes its background along
         self._color_layers()
 
         sections = []
         for heading, widgets in (
             (menus_heading, [self.menu_list]),
             (titles_heading, [self.slots_label, self.video_list, self.empty_titles]),
-            (layers_heading, [self.layers_panel]),
+            (layers_heading, [self.filter_edit, self.layers_panel, self.background_row]),
         ):
             section = QWidget()
             column = QVBoxLayout(section)
@@ -405,6 +558,8 @@ class Sidebar(QWidget):
             column.addWidget(heading)
             for widget in widgets:
                 column.addWidget(widget, 1 if isinstance(widget, (QListWidget, LayersPanel)) else 0)
+            if self.layers_panel in widgets:
+                column.addStretch()  # the background follows the last row while they all fit
             sections.append(section)
         splitter = QSplitter(Qt.Orientation.Vertical)
         splitter.setObjectName("sidebarSplitter")
@@ -436,18 +591,81 @@ class Sidebar(QWidget):
         self.video_list.customContextMenuRequested.connect(self._show_title_context)
 
     def set_metrics(self, metrics: Metrics) -> None:
+        self._metrics = metrics
         self.setMinimumWidth(metrics.sidebar_width - 40)
-        if metrics.thumbnail_width != self._thumbnail:
-            self._thumbnail = metrics.thumbnail_width
+        self._fit_thumbnails(self.width() if self.isVisible() else metrics.sidebar_width)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._fit_thumbnails(event.size().width())
+
+    def _fit_thumbnails(self, panel: int) -> None:
+        """Two cards side by side in a panel ``panel`` pixels wide."""
+        thumbnail = _thumbnail_width(self._metrics, panel)
+        if abs(thumbnail - self._thumbnail) > 1:  # not for each pixel of a drag of the splitter
+            self._thumbnail = thumbnail
             self._menu_delegate.width = self._thumbnail
             self._rebuild_menus()
+        # A row of cards without a scroll bar.
+        line = self.menu_list.fontMetrics().lineSpacing()
+        self.menu_list.setMinimumHeight(self._thumbnail * 9 // 16 + 2 * _CARD + line + 16)
 
     def _color_layers(self) -> None:
         """The rows of the layers as those of the lists above."""
         colors = current()
         self.layers_panel.set_colors(
-            LayerColors(QColor(colors.text_soft), QColor(colors.accent_soft), QColor(colors.text))
+            LayerColors(
+                QColor(colors.text_soft),
+                QColor(colors.accent_soft),
+                QColor(colors.text),
+                selected_border=QColor(colors.accent),
+                hovered=QColor(colors.hover),
+                glyph=QColor(colors.muted),
+            )
         )
+
+    def restyle(self) -> None:
+        """The main color changed: what shows it is drawn again."""
+        self._color_layers()
+        for view in (self.menu_list, self.video_list):
+            view.viewport().update()
+        self.background_row.update()
+
+    # ------------------------------------------------------------------- layers
+    def _follow_layers(self) -> None:
+        """The number of elements in the header of the layers, and the background under them."""
+        menu = self.layers_panel.menu()
+        if menu is None:
+            self.layers_label.setText(tr("CALQUES"))
+            self.background_row.hide()
+            self.layers_panel.setMaximumHeight(16777215)  # QWIDGETSIZE_MAX
+            return
+        self.layers_label.setText(tr("CALQUES ({count})").format(count=len(menu.elements)))
+        self.background_row.show_background(menu.background)
+        self.background_row.show()
+        self._fit_layers()
+
+    def _fit_layers(self) -> None:
+        """No more height to the layers than their rows take, so that the background comes
+        right after the last one; a short list still has room to say that it is empty.
+        """
+        self.layers_panel.setMaximumHeight(self.layers_panel.content_height() or 60)
+
+    def _show_filter(self, shown: bool) -> None:
+        self.filter_edit.setVisible(shown)
+        if shown:
+            self.filter_edit.setFocus()
+        else:
+            self.filter_edit.clear()
+
+    def _close_filter(self) -> None:
+        self.filter_button.setChecked(False)
+        self.layers_panel.setFocus()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if watched is self.layers_panel and event.type() == QEvent.Type.EnabledChange:
+            self.background_row.setEnabled(self.layers_panel.isEnabled())
+        return super().eventFilter(watched, event)
 
     # ------------------------------------------------------------------ project
     def set_document(self, doc: ProjectDocument | None) -> None:
