@@ -239,6 +239,166 @@ def test_the_numbers_of_the_effects_have_the_ranges_of_the_desktop_editor() -> N
                 assert getattr(kind(**{name: end}), name) == end
 
 
+def number_fields() -> list[dict[str, str]]:
+    """Each number field of the application: its arguments under the names of the parameters of
+    NumberField, those that it leaves out being what the declaration makes of them.
+    """
+    text = dict(sources())["Fields.kt"]
+    declared = "fun NumberField"
+    parameters = arguments(text, text.index(f"{declared}(") + len(declared))
+    names = [parameter.partition(":")[0].strip() for parameter in parameters]
+    defaults = {
+        name: parameter.rpartition(" = ")[2]
+        for name, parameter in zip(names, parameters, strict=True)
+        if " = " in parameter
+    }
+    fields = []
+    for _, given in calls(r"(?<!\w)NumberField\("):
+        field = dict(defaults)
+        for position, argument in enumerate(given):
+            named = re.match(r"(\w+) = (.*)", argument, re.S)
+            if named and named[1] in names:
+                field[named[1]] = named[2]
+            else:
+                field[names[position]] = argument
+        fields.append(field)
+    return fields
+
+
+def set_by(field: dict[str, str]) -> str:
+    """What a number field sets of an element or, when it sets nothing of one, what it does."""
+    found = re.search(r'(?<![\w.])set\("([\w.$]+)"', field["commit"])
+    return found[1] if found else field["commit"]
+
+
+def worth(expression: str, **names: Any) -> Any:
+    """What a Kotlin expression of whole numbers and of booleans is worth, worked out by Python.
+
+    Only what means the same in both languages is taken. ``mod`` is the ``%`` of Python, whose
+    result has the sign of the divisor; the ``%`` of Kotlin has the sign of the dividend (-15 % 360
+    is -15 there), so it is refused, with every other sign that is not listed here.
+    """
+    python = re.sub(r"\brange\.(first|last)\b", r"\1", " ".join(expression.split()))
+    called = re.compile(r"\(([^()]*)\)\.(mod|coerceIn)\(([^()]*)\)")
+    while called.search(python):
+        python = called.sub(r"\2(\1, \3)", python)
+    python = python.replace("&&", " and ").replace("||", " or ")
+    assert re.fullmatch(r"[\w\s+\-<>(),]+", python), f"not understood: {expression}"
+    functions = {
+        "mod": lambda number, size: number % size,
+        "coerceIn": lambda number, low, high: min(max(number, low), high),
+    }
+    return eval(python, {"__builtins__": {}}, {**functions, **names})
+
+
+def test_the_steps_of_an_angle_go_round_its_range_and_those_of_no_other_number() -> None:
+    """As on the desktop, where only the two angles wrap. What is typed is another matter: it is
+    taken once it is a whole number of the range (a minus sign alone is none yet), whether the
+    steps go round or not.
+    """
+    fields = number_fields()
+    assert len(fields) > 15
+    assert {field["wraps"] for field in fields} == {"true", "false"}  # written out, each time
+    around = [(set_by(field), field["range"]) for field in fields if field["wraps"] == "true"]
+    assert sorted(around) == [("gradient_angle", "0..359"), ("rotation", "0..359")]
+    text = dict(sources())["Fields.kt"]
+    body = function(text, "NumberField")
+    box = arguments(body, body.index("OutlinedTextField(") + len("OutlinedTextField"))
+    typed = {name: " ".join(value.split()) for name, _, value in (a.partition(" = ") for a in box)}
+    assert "toIntOrNull()?.takeIf { it in range }?.let(commit)" in typed["onValueChange"]
+    assert typed["isError"] == "text.trim().toIntOrNull()?.let { it !in range } ?: true"
+    assert "wraps" not in typed["onValueChange"] + typed["isError"]
+
+
+def walked(value: int, by: int, first: int, last: int) -> int:
+    """Where as many steps of one as ``by`` counts lead from ``value``, in a range whose two ends
+    are neighbors.
+    """
+    for _ in range(abs(by)):
+        value += 1 if by > 0 else -1
+        value = first if value > last else last if value < first else value
+    return value
+
+
+@pytest.mark.parametrize(
+    ("first", "last", "step"),
+    [(0, 359, 15), (0, 359, 1), (-200, 200, 7), (3, 9, 2)],
+    ids=["an angle", "one degree", "from below zero", "from above zero"],
+)
+def test_a_step_that_goes_round_a_range_lands_where_steps_of_one_would(
+    first: int, last: int, step: int
+) -> None:
+    """The arithmetic of the two buttons of a number field, from every value of the range: with
+    ``wraps``, past an end is the other end and what is left of the step, and neither button is
+    ever taken away; without, the step stops at the end, where its button is taken away.
+    """
+    body = function(dict(sources())["Fields.kt"], "NumberField")
+    stepped = re.search(r"val next = if \(wraps\) \{(.+?)\} else \{(.+?)\}", body, re.S)
+    assert stepped is not None
+    round_the_range, held_at_the_ends = stepped[1], stepped[2]
+    buttons = [arguments(body, match.end() - 1) for match in re.finditer(r"SymbolButton\(", body)]
+    [less, more] = [
+        argument.partition(" = ")[2]
+        for button in buttons
+        for argument in button
+        if argument.startswith("enabled = ")
+    ]
+    ends = {"first": first, "last": last}
+    for value in range(first, last + 1):
+        for by in (step, -step):
+            there = worth(round_the_range, value=value, by=by, **ends)
+            assert there == walked(value, by, first, last), (value, by)
+            held = worth(held_at_the_ends, value=value, by=by, **ends)
+            assert held == min(max(value + by, first), last), (value, by)
+        for wraps in (True, False):
+            offered = {"value": value, "wraps": wraps, "enabled": True, **ends}
+            assert worth(less, **offered) is (wraps or value > first), (value, wraps)
+            assert worth(more, **offered) is (wraps or value < last), (value, wraps)
+            assert worth(less, **{**offered, "enabled": False}) is False
+            assert worth(more, **{**offered, "enabled": False}) is False
+    if (first, last, step) == (0, 359, 15):
+        angle = {"by": 15, **ends}
+        assert worth(round_the_range, value=345, **angle) == 0
+        assert worth(round_the_range, value=359, **angle) == 14
+        assert worth(round_the_range, value=0, **{**angle, "by": -15}) == 345
+        assert worth(held_at_the_ends, value=345, **angle) == 359
+
+
+def test_a_number_that_may_be_negative_is_typed_on_a_keyboard_that_has_a_minus_sign() -> None:
+    """The keyboard of the numbers does not promise a minus sign, and Compose has none for signed
+    numbers: that of the texts is the one that surely has it, asked without the corrections and
+    the capitals of a text. Every other number keeps the keyboard of the numbers.
+    """
+    text = dict(sources())["Fields.kt"]
+    chosen = re.search(
+        r"if \((.+?)\) \{(.+?)\} else \{(.+?)\}", function(text, "keyboardFor"), re.S
+    )
+    assert chosen is not None
+    made = "KeyboardOptions"
+    signed, unsigned = (
+        arguments(keyboard, keyboard.index(f"{made}(") + len(made))
+        for keyboard in chosen.group(2, 3)
+    )
+    assert sorted(signed) == [
+        "autoCorrectEnabled = false",
+        "capitalization = KeyboardCapitalization.None",
+        "keyboardType = KeyboardType.Text",
+    ]
+    assert unsigned == ["keyboardType = KeyboardType.Number"]
+    body = function(text, "NumberField")
+    box = arguments(body, body.index("OutlinedTextField(") + len("OutlinedTextField"))
+    assert "keyboardOptions = keyboardFor(range)" in box
+    with_a_sign = set()
+    for field in number_fields():
+        ends = re.fullmatch(r"(-?\d+)\.\.(.+)", field["range"])
+        assert ends is not None, field["range"]
+        negative = worth(chosen[1], first=int(ends[1]))
+        assert negative is (int(ends[1]) < 0), field["range"]
+        if negative:
+            with_a_sign.add(set_by(field))
+    assert with_a_sign == {"shadow_dx", "shadow_dy"}
+
+
 def bridge_calls() -> Iterator[tuple[str, str, int]]:
     for file, given in calls(r"Core\.call\("):
         if (name := literal(given[1])) is not None:

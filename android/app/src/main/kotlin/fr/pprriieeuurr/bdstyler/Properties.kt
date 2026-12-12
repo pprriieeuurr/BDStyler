@@ -312,6 +312,7 @@ private fun ShapeProperties(
         sync,
         { set("rotation", it, "rotation-$elementId") },
         step = 15,
+        wraps = true,
     )
     SwitchRow(stringResource(R.string.property_gradient), shape.gradient, { set("gradient", it, "") })
     if (shape.gradient) {
@@ -325,6 +326,7 @@ private fun ShapeProperties(
             sync,
             { set("gradient_angle", it, "gradient-angle-$elementId") },
             step = 15,
+            wraps = true,
         )
     }
     ShadowProperties(editor, shape.shadow, sync, elementId, set)

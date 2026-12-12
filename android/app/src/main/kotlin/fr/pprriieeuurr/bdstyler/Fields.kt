@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -119,7 +120,24 @@ fun FinishedTextField(label: String, value: String, syncKey: Any?, apply: (Strin
     )
 }
 
-/** A whole number in `range`, typed or stepped; a text that is no such number changes nothing. */
+/** The keyboard on which a whole number of `range` is typed: that of the numbers, unless the
+ * number may be negative. The keyboard of the numbers does not promise a minus sign (Compose has
+ * none for signed numbers, and that of some makers shows no such key); the keyboard of the texts
+ * always has one, and is asked without the corrections and the capitals of a text. */
+private fun keyboardFor(range: IntRange): KeyboardOptions =
+    if (range.first < 0) {
+        KeyboardOptions(
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+            keyboardType = KeyboardType.Text,
+        )
+    } else {
+        KeyboardOptions(keyboardType = KeyboardType.Number)
+    }
+
+/** A whole number in `range`, typed or stepped; a text that is no such number changes nothing.
+ * A step stops at the ends of the range or, with `wraps`, goes round them as an angle does (from
+ * 359 on to 0); a number typed is judged by the range either way. */
 @Composable
 fun NumberField(
     label: String,
@@ -129,12 +147,17 @@ fun NumberField(
     commit: (Int) -> Unit,
     enabled: Boolean = true,
     step: Int = 1,
+    wraps: Boolean = false,
 ) {
     var text by remember(syncKey) { mutableStateOf(value.toString()) }
     var focused by remember(syncKey) { mutableStateOf(false) }
     if (!focused && text != value.toString()) text = value.toString()
     fun stepped(by: Int) {
-        val next = (value + by).coerceIn(range.first, range.last)
+        val next = if (wraps) {
+            range.first + (value + by - range.first).mod(range.last - range.first + 1)
+        } else {
+            (value + by).coerceIn(range.first, range.last)
+        }
         if (next != value) {
             text = next.toString()
             commit(next)
@@ -151,11 +174,11 @@ fun NumberField(
             singleLine = true,
             enabled = enabled,
             isError = text.trim().toIntOrNull()?.let { it !in range } ?: true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            keyboardOptions = keyboardFor(range),
             modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused },
         )
-        SymbolButton("−", "$label −", enabled = enabled && value > range.first) { stepped(-step) }
-        SymbolButton("+", "$label +", enabled = enabled && value < range.last) { stepped(step) }
+        SymbolButton("−", "$label −", enabled = enabled && (wraps || value > range.first)) { stepped(-step) }
+        SymbolButton("+", "$label +", enabled = enabled && (wraps || value < range.last)) { stepped(step) }
     }
 }
 
