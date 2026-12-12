@@ -292,7 +292,7 @@ private fun MenuCanvas(
                     val picture = pictures[element.id] ?: continue
                     val image = picture.image
                     if (image != null) {
-                        val shown = picture.placed(target)
+                        val shown = picture.placed(target, scale)
                         drawImage(image, dstOffset = shown.topLeft.rounded(), dstSize = shown.size.rounded())
                     } else if (picture.error != null) {
                         drawHatched(target)
@@ -316,14 +316,46 @@ private fun ElementState.bounds(): Rect =
     Rect(x.toFloat(), y.toFloat(), (x + width).toFloat(), (y + height).toFloat())
 
 /**
- * Where a picture goes on the screen when the box of its element is at `box`: at its place from
- * the corner of the box, at its size. A box that is no longer of the size the picture was drawn
- * for (an element being resized, until the core has drawn it again) stretches the picture with it.
+ * Where a picture goes on the screen when the box of its element is at `box`, a pixel of the menu
+ * being `scale` pixels of the screen: at its place from the corner of the box, at its size.
+ *
+ * A box that is no longer of the size the picture was drawn for (an element being resized, or a
+ * shape that a step of its rotation brings to a quarter turn or away from one, until the core has
+ * drawn it again) leaves at its size what the picture draws around the box, each way on its own:
+ * see [along].
  */
-private fun ElementPicture.placed(box: Rect): Rect {
-    val across = box.width / boxWidth
-    val down = box.height / boxHeight
-    return Rect(Offset(box.left + left * across, box.top + top * down), Size(width * across, height * down))
+private fun ElementPicture.placed(box: Rect, scale: Float): Rect {
+    val (x, across) = along(box.left, box.width, left, width, boxWidth, scale)
+    val (y, down) = along(box.top, box.height, top, height, boxHeight, scale)
+    return Rect(Offset(x, y), Size(across, down))
+}
+
+/**
+ * Where a picture starts and how long it is along one axis of the screen, where the box of its
+ * element starts at `start` and is `length` long. In pixels of the menu, each `scale` pixels of
+ * the screen, the picture is `size` long and starts `offset` from its box, which was `drawnFor`
+ * long when it was drawn.
+ *
+ * A picture that covers its box (a shadow, an outline, a quarter turn) takes what the box has
+ * gained since: only the part of it that is the box is stretched. One that does not reach both
+ * ends of its box (a shape turned by another angle) keeps its size, and its middle stays where it
+ * was from the middle of the box. A box that has gained nothing has its picture at its place and
+ * at its size either way, and no length is ever below zero.
+ */
+private fun along(
+    start: Float,
+    length: Float,
+    offset: Int,
+    size: Int,
+    drawnFor: Int,
+    scale: Float,
+): Pair<Float, Float> {
+    val gained = length - drawnFor * scale
+    return if (offset <= 0 && offset + size >= drawnFor) {
+        Pair(start + offset * scale, size * scale + gained)
+    } else {
+        Pair(start + offset * scale + gained / 2, size * scale)
+    }
 }
 
 private fun IntRect.toRect(): Rect = Rect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())

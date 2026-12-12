@@ -2,15 +2,25 @@
 the operations and their arguments, the functions of the bridge, the keys of the states and the
 lists of choices that it reads; and the texts of the application in each of its languages. The
 application is only compiled in the CI: nothing else would notice a name that does not match.
+
+Nothing here runs the application either. So the few lines of it that would compile just as well
+when wrong are read too, and what they do is checked, not that a name appears in them: which
+value a row of the properties shows and which field it sets, which key each value of a state is
+read from, where a picture is drawn (the arithmetic is worked out by Python, :func:`worth`), and
+where a picture is looked for before it is asked of the core.
 """
 
 from __future__ import annotations
 
+import ast
+import copy
 import dataclasses
 import inspect
 import json
+import operator
 import re
-from collections.abc import Iterator
+from collections import OrderedDict
+from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -21,8 +31,11 @@ from bdstyler.core import media_import
 from bdstyler.models import (
     AudioStreamInfo,
     Button,
+    ButtonState,
     ImageElement,
     MediaInfo,
+    Project,
+    Rect,
     ShapeElement,
     SubtitleStreamInfo,
     TextElement,
@@ -101,12 +114,41 @@ def inside(text: str, opening: int) -> str:
     return " ".join(arguments(text, opening))
 
 
+def closing(text: str, opening: int) -> int:
+    """Where the parenthesis or the brace at ``opening`` is closed."""
+    depth = 0
+    token = re.compile(r""""(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|.""", re.S)
+    for match in token.finditer(text, opening):
+        if match[0] in "([{":
+            depth += 1
+        elif match[0] in ")]}":
+            depth -= 1
+            if depth == 0:
+                return match.start()
+    raise AssertionError("never closed")
+
+
+def block(text: str, start: str) -> str:
+    """What the braces that follow ``start`` in ``text`` hold: the body of a method, which
+    :func:`function` cannot cut (it stops at the functions that are not inside a class).
+    """
+    opening = text.index("{", text.index(start))
+    return text[opening + 1 : closing(text, opening)]
+
+
 @pytest.fixture
 def editor(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     monkeypatch.syspath_prepend(str(ANDROID / "python"))
     from bdstyler_android import editor
 
     return editor
+
+
+@pytest.fixture
+def preview(editor: ModuleType) -> ModuleType:
+    from bdstyler_android import preview
+
+    return preview
 
 
 @pytest.fixture
@@ -271,24 +313,74 @@ def set_by(field: dict[str, str]) -> str:
     return found[1] if found else field["commit"]
 
 
-def worth(expression: str, **names: Any) -> Any:
-    """What a Kotlin expression of whole numbers and of booleans is worth, worked out by Python.
+#: The signs that mean the same between two numbers in Kotlin and in Python.
+SIGNS: dict[type, Callable[[Any, Any], Any]] = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Lt: operator.lt,
+    ast.Gt: operator.gt,
+    ast.LtE: operator.le,
+    ast.GtE: operator.ge,
+}
 
-    Only what means the same in both languages is taken. ``mod`` is the ``%`` of Python, whose
-    result has the sign of the divisor; the ``%`` of Kotlin has the sign of the dividend (-15 % 360
-    is -15 there), so it is refused, with every other sign that is not listed here.
+
+def worth(expression: str, **names: Any) -> Any:
+    """What a Kotlin expression of numbers and of booleans is worth, worked out by Python. A
+    whole number of Kotlin (``Int``) is an ``int`` here, another one (``Float``) a ``float``.
+
+    Only what means the same in both languages is taken, and all the rest is refused. ``mod`` is
+    the ``%`` of Python, whose result has the sign of the divisor; the ``%`` of Kotlin has the
+    sign of the dividend (-15 % 360 is -15 there), so it is refused. A quotient is taken when
+    one of its two numbers is not whole: Kotlin cuts the quotient of two whole numbers, Python
+    does not. ``100f`` is the number 100, not whole.
     """
     python = re.sub(r"\brange\.(first|last)\b", r"\1", " ".join(expression.split()))
     called = re.compile(r"\(([^()]*)\)\.(mod|coerceIn)\(([^()]*)\)")
     while called.search(python):
         python = called.sub(r"\2(\1, \3)", python)
     python = python.replace("&&", " and ").replace("||", " or ")
-    assert re.fullmatch(r"[\w\s+\-<>(),]+", python), f"not understood: {expression}"
-    functions = {
-        "mod": lambda number, size: number % size,
-        "coerceIn": lambda number, low, high: min(max(number, low), high),
-    }
-    return eval(python, {"__builtins__": {}}, {**functions, **names})
+    python = re.sub(r"\b(\d+)f\b", r"\1.0", python)
+    assert re.fullmatch(r"[\w\s+\-*/<>=(),.]+", python), f"not understood: {expression}"
+
+    def of(node: ast.expr) -> Any:
+        if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+            return node.value
+        if isinstance(node, ast.Name) and node.id in names:
+            return names[node.id]
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+            return -of(node.operand)
+        if isinstance(node, ast.BoolOp):
+            every = isinstance(node.op, ast.And)
+            for each in node.values:  # as in Kotlin, what follows the answer is not looked at
+                value = of(each)
+                assert isinstance(value, bool), f"neither true nor false: {expression}"
+                if value is not every:
+                    return value
+            return every
+        if isinstance(node, ast.BinOp):
+            left, right = of(node.left), of(node.right)
+            if isinstance(node.op, ast.Div):
+                whole = isinstance(left, int) and isinstance(right, int)
+                assert not whole, f"Kotlin cuts the quotient of two whole numbers: {expression}"
+                return left / right
+            if type(node.op) in SIGNS:
+                return SIGNS[type(node.op)](left, right)
+        if isinstance(node, ast.Compare) and len(node.ops) == 1 and type(node.ops[0]) in SIGNS:
+            return SIGNS[type(node.ops[0])](of(node.left), of(node.comparators[0]))
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and not node.keywords:
+            given = [of(each) for each in node.args]
+            if node.func.id == "mod" and len(given) == 2:
+                return given[0] % given[1]
+            if node.func.id == "coerceIn" and len(given) == 3:
+                return min(max(given[0], given[1]), given[2])
+        raise AssertionError(f"not understood: {expression}")
+
+    try:
+        read = ast.parse(python.strip(), mode="eval")
+    except SyntaxError:
+        raise AssertionError(f"not understood: {expression}") from None
+    return of(read.body)
 
 
 def test_the_steps_of_an_angle_go_round_its_range_and_those_of_no_other_number() -> None:
@@ -397,6 +489,86 @@ def test_a_number_that_may_be_negative_is_typed_on_a_keyboard_that_has_a_minus_s
         if negative:
             with_a_sign.add(set_by(field))
     assert with_a_sign == {"shadow_dx", "shadow_dy"}
+
+
+#: Each row of an effect in the properties, by the field that it sets: the name of its label, the
+#: value that it shows and, for a number, what starts the key under which its steps are undone
+#: as one (a switch and a color have none: each change of theirs is a step).
+EFFECT_ROWS = {
+    "outline_color": ("property_outline", "content.outlineColor", None),
+    "outline_width": ("property_outline_width", "content.outlineWidth", "outline-"),
+    "shadow": ("property_shadow", "shadow.shown", None),
+    "shadow_color": ("property_shadow_color", "shadow.color", None),
+    "shadow_dx": ("property_shadow_dx", "shadow.dx", "shadow-dx-"),
+    "shadow_dy": ("property_shadow_dy", "shadow.dy", "shadow-dy-"),
+    "shadow_blur": ("property_blur", "shadow.blur", "shadow-blur-"),
+    "opacity": ("property_opacity", "content.opacity", "opacity-"),
+    "rotation": ("property_rotation", "shape.rotation", "rotation-"),
+    "gradient": ("property_gradient", "shape.gradient", None),
+    "gradient_color": ("property_gradient_color", "shape.gradientColor", None),
+    "gradient_angle": ("property_gradient_angle", "shape.gradientAngle", "gradient-angle-"),
+}
+
+
+def rows_that_set() -> dict[str, list[tuple[str, str, list[str]]]]:
+    """The numbers, the switches and the colors of Properties.kt that set a field of an element,
+    by that field: for each such row its label, the value that it shows, and what it gives
+    ``set`` after the name of the field (the new value, then the merge key if it has one).
+    """
+    text = dict(sources())["Properties.kt"]
+    found: dict[str, list[tuple[str, str, list[str]]]] = {}
+    for match in re.finditer(r"(?<!\w)(?:NumberField|SwitchRow|ColorField)\(", text):
+        opening = match.end() - 1
+        given = arguments(text, opening)
+        after = re.compile(r"\s*\{").match(text, closing(text, opening) + 1)
+        if after is not None:  # what the row does, written after its parenthesis
+            given.append(inside(text, after.end() - 1))
+        for change in given[2:]:
+            call = re.search(r'(?<![\w.])set\((?=")', change)
+            if call is not None:
+                field, *rest = arguments(change, call.end() - 1)
+                found.setdefault(field.strip('"'), []).append((given[0], given[1], rest))
+    return found
+
+
+def test_each_row_of_an_effect_shows_the_value_of_the_field_that_it_sets() -> None:
+    """A row that shows the value of another field than the one it sets, or whose steps are
+    undone with those of another row, compiles all the same: the offset down showing the offset
+    to the right, the thickness of an outline showing the size of the letters. One row each,
+    under the name that the desktop gives it.
+    """
+    found = rows_that_set()
+    assert {label for label, _, _ in EFFECT_ROWS.values()} == set(LABELS)
+    for field, (label, shown, merge) in EFFECT_ROWS.items():
+        assert len(found.get(field, [])) == 1, f"{field}: {found.get(field)}"
+        [(named, value, given)] = found[field]
+        assert named == f"stringResource(R.string.{label})", field
+        assert value == shown, field
+        assert given[0] == "it" and len(given) <= 2, f"{field}: {given}"
+        key = given[1].removeprefix("merge = ") if len(given) == 2 else '""'
+        key = key.replace("${element.id}", "$elementId")
+        assert key == (f'"{merge}$elementId"' if merge else '""'), field
+
+
+def test_the_details_of_a_shadow_and_of_a_gradient_are_shown_under_their_switch() -> None:
+    """The color, the offsets and the blur of a shadow are rows of an element that has one, the
+    end color and the angle of a gradient those of a shape that has one: each under the value
+    that its switch shows, and the switch outside, or it could never be turned on.
+    """
+    text = dict(sources())["Properties.kt"]
+    for owner, switch, details in (
+        ("ShadowProperties", "shadow", {"shadow_color", "shadow_dx", "shadow_dy", "shadow_blur"}),
+        ("ShapeProperties", "gradient", {"gradient_color", "gradient_angle"}),
+    ):
+        body = function(text, owner)
+        shown = EFFECT_ROWS[switch][1]
+        under = [found for found in re.finditer(r"\bif \((.*?)\) \{", body) if found[1] == shown]
+        assert len(under) == 1, f"{owner}: no rows shown under {shown}"
+        opening = under[0].end() - 1
+        end = closing(body, opening)
+        assert rows(text, body[opening : end + 1]) == details, owner
+        elsewhere = rows(text, body[: under[0].start()] + body[end + 1 :])
+        assert switch in elsewhere and not details & elsewhere, owner
 
 
 def bridge_calls() -> Iterator[tuple[str, str, int]]:
@@ -563,24 +735,554 @@ def test_each_key_of_an_element_and_of_its_picture_is_read(
     assert drawn == set(answers["picture"]) | {"error"}
 
 
-def test_the_menu_is_drawn_with_all_that_is_read_of_a_picture_and_of_an_image() -> None:
-    """Nothing here runs the application. At least, where the menu is drawn, a picture is placed
-    with every number that comes with it (drawn at the corner of its box, a shadow would be
-    shifted and a turned shape squeezed), and an image is drawn at its opacity.
+def declared(text: str, name: str) -> list[str]:
+    """The names of the values of the data class ``name``, in their order."""
+    opening = text.index(f"data class {name}(") + len(f"data class {name}")
+    values = [re.match(r"val (\w+):", value) for value in arguments(text, opening)]
+    assert all(values), name
+    return [value[1] for value in values if value]
+
+
+def made(text: str, piece: str, name: str) -> list[dict[str, str]]:
+    """Each ``name(...)`` made in ``piece``: what it is given, under the names of the values of
+    the data class (those given without their name are taken in its order).
     """
-    text = dict(sources())
-    declared = "data class ElementPicture"
-    values = inside(text["Editor.kt"], text["Editor.kt"].index(f"{declared}(") + len(declared))
+    names = declared(text, name.rpartition(".")[2])
+    found = []
+    for match in re.finditer(rf"(?<![\w.]){re.escape(name)}\(", piece):
+        values = {}
+        for position, argument in enumerate(arguments(piece, match.end() - 1)):
+            named = re.fullmatch(r"(\w+) = (.+)", argument, re.S)
+            values.update([named.groups()] if named else [(names[position], argument)])
+        found.append(values)
+    return found
+
+
+def test_each_value_of_the_state_of_an_element_is_read_from_the_key_of_its_name() -> None:
+    """The values of an element are given to its state in the order of the class, without their
+    names: two keys of the same kind read in each other's place (the two offsets of a shadow,
+    the two angles of a shape) compile, and each field then shows and sets the other.
+    """
+    state = dict(sources())["EditorState.kt"]
+    [shadow] = made(state, function(state, "parseShadow"), "ShadowState")
+    assert shadow == {
+        "shown": 'element.getBoolean("shadow")',
+        "color": 'element.getString("shadow_color")',
+        "dx": 'element.getInt("shadow_dx")',
+        "dy": 'element.getInt("shadow_dy")',
+        "blur": 'element.getInt("shadow_blur")',
+    }
+    parsed = function(state, "parseElement")
+    helpers = {"font": "parseFont(element)", "shadow": "parseShadow(element)"}
+    for kind, count in (("Words", 7), ("Picture", 4), ("Shape", 10)):
+        [content] = made(state, parsed, f"ElementContent.{kind}")
+        assert len(content) == count, kind
+        for name, read in content.items():
+            key = re.sub(r"(?<=[a-z])(?=[A-Z])", "_", name).lower()  # outlineWidth: outline_width
+            if name in helpers:
+                assert read == helpers[name], f"{kind}.{name}"
+            else:
+                assert re.fullmatch(rf'element\.\w+\("{key}"\)', read), f"{kind}.{name}: {read}"
+
+
+def refreshing() -> str:
+    """The body of ``refreshPictures`` of Editor.kt, which asks the core for the pictures of the
+    menu shown.
+    """
+    return block(dict(sources())["Editor.kt"], "fun refreshPictures()")
+
+
+def test_each_number_of_a_picture_is_read_from_its_key() -> None:
+    """A picture comes with its size, its place from the box of its element and the size of that
+    box: six whole numbers, any two of which can be given for each other and compile.
+    """
+    text = dict(sources())["Editor.kt"]
+    assert declared(text, "ElementPicture")[:2] == ["image", "error"]
+    values = inside(
+        text, text.index("data class ElementPicture(") + len("data class ElementPicture")
+    )
     numbers = set(re.findall(r"val (\w+): Int", values))
     assert numbers == {"left", "top", "width", "height", "boxWidth", "boxHeight"}
-    canvas = text["MenuCanvas.kt"]
-    placed = function(canvas, "ElementPicture.placed")
-    own = {name for name in numbers if re.search(rf"(?<![\w.]){name}\b", placed)}  # not the box's
-    assert own == numbers
-    assert ".placed(" in canvas.replace(placed, "")
-    fitted = [given for _, given in calls(r"(?<!DrawScope\.)\bdrawFitted\(")]
-    assert any(len(given) > 3 and "opacity" in given[3] for given in fitted)
-    assert any(len(given) == 3 for given in fitted)  # the background: wholly opaque
+    body = refreshing()
+    read = dict(re.findall(r'val (\w+) = (picture\.\w+\("\w+"\))', body))
+    built = [
+        {name: read.get(value, value) for name, value in picture.items()}
+        for picture in made(text, body, "ElementPicture")
+    ]
+    assert built == [
+        {"image": "null", "error": 'picture.getString("error")'},
+        {
+            "image": "image",
+            "key": 'picture.getString("key")',
+            "left": 'picture.getInt("left")',
+            "top": 'picture.getInt("top")',
+            "width": 'picture.getInt("width")',
+            "height": 'picture.getInt("height")',
+            "boxWidth": 'picture.getInt("box_width")',
+            "boxHeight": 'picture.getInt("box_height")',
+        },
+    ]
+
+
+def lookups() -> list[str]:
+    """Where ``refreshPictures`` looks for the bitmap of a picture, in the order in which it
+    does: each is tried when those before it have nothing (``?:``).
+    """
+    chain = re.search(r"val image = (.+?)\n\s*found\[id\] = ", refreshing(), re.S)
+    assert chain is not None
+    return [" ".join(each.split()) for each in chain[1].split("?:")]
+
+
+SHOWN, KEPT, FETCHED = (
+    "shown[key]",
+    "drawn.get(key)",
+    "bitmap(key, width, height)?.also { drawn.put(key, it) }",
+)
+
+
+def test_a_picture_that_the_menu_shows_is_not_asked_of_the_core_again() -> None:
+    """The bitmaps kept are counted in bytes, and the pictures of one menu may weigh more than
+    is kept: each one fetched then pushes out the one that is asked for next. So a picture is
+    first looked for among those that the menu shows, by the key that each keeps, then among
+    the bitmaps kept, and only then asked of the core.
+    """
+    text = dict(sources())["Editor.kt"]
+    values = arguments(
+        text, text.index("data class ElementPicture(") + len("data class ElementPicture")
+    )
+    assert "val key: String? = null" in values  # null: an error, which has no picture
+    body = refreshing()
+    assert lookups() == [SHOWN, KEPT, FETCHED]
+    shown = re.search(r"val shown = (.+?)\n\s*val found = ", body, re.S)
+    assert shown is not None
+    assert " ".join(shown[1].split()) == (
+        "_pictures.value.values"
+        " .filter { it.key != null && it.image != null }"
+        " .associate { it.key to it.image }"
+    )
+    assert body.index("val shown = ") < body.index("for (id in answer.keys())")
+    assert body.index("for (id in answer.keys())") < body.index("_pictures.value = found")
+    [_, picture] = made(text, body, "ElementPicture")
+    assert (picture["image"], picture["key"]) == ("image", "key")
+    assert 'val key = picture.getString("key")' in body
+
+
+class Kept:
+    """``android.util.LruCache`` counted in bytes, as far as the editor uses it: what it holds,
+    from the one asked for or put longest ago, and the eldest let go of while all of them weigh
+    more than ``room``.
+    """
+
+    def __init__(self, room: int) -> None:
+        self.room = room
+        self.sizes: OrderedDict[str, int] = OrderedDict()
+
+    def get(self, key: str) -> int | None:
+        if key in self.sizes:
+            self.sizes.move_to_end(key)
+        return self.sizes.get(key)
+
+    def put(self, key: str, size: int) -> None:
+        self.sizes[key] = size
+        self.sizes.move_to_end(key)
+        while sum(self.sizes.values()) > self.room:
+            self.sizes.popitem(last=False)
+
+
+def fetched(order: list[str], weights: dict[str, int], room: int, times: int) -> list[int]:
+    """How many pictures are asked of the core at each of ``times`` refreshes of a menu whose
+    pictures weigh ``weights``, a bitmap being looked for in ``order`` and ``room`` bytes of
+    bitmaps being kept. A bitmap is told here by its weight.
+    """
+    kept = Kept(room)
+    shown: dict[str, int] = {}
+    counts = []
+    for _ in range(times):
+        found: dict[str, int] = {}
+        count = 0
+        for key, weight in weights.items():
+            image = None
+            for lookup in order:
+                if lookup == SHOWN:
+                    image = shown.get(key)
+                elif lookup == KEPT:
+                    image = kept.get(key)
+                else:
+                    assert lookup == FETCHED, lookup
+                    count += 1
+                    image = weight
+                    kept.put(key, weight)
+                if image is not None:
+                    break
+            assert image == weight
+            found[key] = weight
+        shown = found
+        counts.append(count)
+    return counts
+
+
+def test_the_pictures_of_a_menu_heavier_than_what_is_kept_are_fetched_once() -> None:
+    """Three full-screen shapes turned by 45°, each with a wide shadow, have pictures of 2373
+    pixels by 2373: 22.5 MB each, 67.6 MB together, against 67.1 MB (64 MiB) of bitmaps kept.
+    Looked for as ``refreshPictures`` does, they are fetched once; looked for among the bitmaps
+    kept only, as they were, all three are fetched again at every change.
+    """
+    text = dict(sources())["Editor.kt"]
+    kept = re.search(
+        r"private val drawn = object : LruCache<String, ImageBitmap>\((.+?)\) \{", text
+    )
+    assert kept is not None
+    room = worth(kept[1])
+    assert room == 64 * 1024 * 1024
+    weighed = block(text, "private val drawn = object")
+    assert "sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4" in weighed
+    weight = 2373 * 2373 * 4
+    three = dict.fromkeys("abc", weight)
+    assert 2 * weight <= room < 3 * weight
+    assert fetched(lookups(), three, room, 4) == [3, 0, 0, 0]
+    assert fetched([KEPT, FETCHED], three, room, 4) == [3, 3, 3, 3]
+    two = dict.fromkeys("ab", weight)  # they fit: fetched once either way
+    assert fetched(lookups(), two, room, 4) == [2, 0, 0, 0]
+    assert fetched([KEPT, FETCHED], two, room, 4) == [2, 0, 0, 0]
+
+
+def drawing() -> tuple[str, str]:
+    """Of the function of MenuCanvas.kt that draws the menu: what it draws inside ``clipRect``,
+    which cuts at the edges of the menu, and all the rest of it.
+    """
+    body = function(dict(sources())["MenuCanvas.kt"], "MenuCanvas")
+    cut = re.search(r"\bclipRect \{", body)
+    assert cut is not None, "nothing cuts what is drawn beyond the menu"
+    end = closing(body, cut.end() - 1)
+    return body[cut.end() : end], body[: cut.start()] + body[end + 1 :]
+
+
+def test_each_element_is_drawn_inside_the_menu_its_picture_where_it_is_placed() -> None:
+    """A shadow or a turned shape goes beyond its box, and may go beyond the menu, where the
+    disc cuts it: every element is drawn where the canvas cuts. A picture is drawn at the place
+    and at the size that ``placed`` says for the box of its element on the screen; drawn in that
+    box, a shadow would be squeezed into it.
+    """
+    cut, rest = drawing()
+    assert "for (element in ordered) {" in cut
+    assert not re.search(r"\bdraw(?:Image|Hatched)\(", rest)
+    assert re.findall(r"\bdrawFitted\((.*?)\)", rest) == ["it, screen, background.fit"]
+    assert "val scale = size.width / menu.width" in rest
+    assert "return Rect(rect.topLeft * scale, rect.size * scale)" in function(rest, "place")
+    for line in (
+        "val target = place(element)",
+        "val picture = pictures[element.id] ?: continue",
+        "val image = picture.image",
+        "val shown = picture.placed(target, scale)",
+    ):
+        assert line in cut, line
+    drawn = [arguments(cut, found.end() - 1) for found in re.finditer(r"\bdrawImage\(", cut)]
+    assert drawn == [
+        ["image", "dstOffset = shown.topLeft.rounded()", "dstSize = shown.size.rounded()"]
+    ]
+
+
+def test_an_image_is_drawn_at_its_opacity_and_a_missing_one_is_crossed_out() -> None:
+    """The opacity of an image is a percentage, and what draws it takes a number from 0 to 1. A
+    file that is missing is crossed out before the opacity is looked at: at 0 as well. The
+    background of the menu, drawn by the same function, is wholly opaque.
+    """
+    cut, _ = drawing()
+    branch = re.search(
+        r"val image = fileImages\[element\.id\]\s+"
+        r"val opacity = element\.content\.opacity\s+"
+        r"if \(image == null\) \{\s*drawHatched\(target\)\s*\}"
+        r" else if \((.+?)\) \{\s*drawFitted\((.+?)\)\s*\}",
+        cut,
+    )
+    assert branch is not None
+    given = arguments(f"({branch[2]})", 0)
+    assert given[:3] == ["image", "target", "element.content.fit"] and len(given) == 4
+    for opacity in range(101):
+        assert worth(branch[1], opacity=opacity) is (opacity > 0), opacity
+        assert worth(given[3], opacity=opacity) == opacity / 100, opacity
+    fitted = function(dict(sources())["MenuCanvas.kt"], "DrawScope.drawFitted")
+    assert arguments(fitted, fitted.index("("))[3] == "alpha: Float = 1f"
+    [drawn] = [
+        arguments(fitted, found.end() - 1) for found in re.finditer(r"\bdrawImage\(", fitted)
+    ]
+    assert "alpha = alpha" in drawn
+
+
+Box = tuple[float, float, float, float]
+
+
+def placed(picture: Mapping[str, Any], box: Box, scale: float) -> Box:
+    """Where MenuCanvas.kt draws a picture (``picture``: what the core says of it) when the box
+    of its element is ``box`` on the screen, a pixel of the menu being ``scale`` pixels there:
+    left, top, width and height. ``ElementPicture.placed`` and ``along``, which it calls for
+    each axis, are read in the Kotlin, and their arithmetic is worked out by :func:`worth`.
+    """
+    canvas = dict(sources())["MenuCanvas.kt"]
+    body = function(canvas, "ElementPicture.placed")
+    assert body.startswith("fun ElementPicture.placed(box: Rect, scale: Float): Rect {")
+    values: dict[str, Any] = {
+        "left": picture["left"],
+        "top": picture["top"],
+        "width": picture["width"],
+        "height": picture["height"],
+        "boxWidth": picture["box_width"],
+        "boxHeight": picture["box_height"],
+        "scale": float(scale),
+    }
+    on_the_screen = ("box_left", "box_top", "box_width", "box_height")
+    values.update(zip(on_the_screen, map(float, box), strict=True))
+    rule = function(canvas, "along")
+    names = [each.partition(":")[0].strip() for each in arguments(rule, rule.index("("))]
+    chosen = re.search(
+        r"return if \((.+?)\) \{\s*Pair\((.+?)\)\s*\} else \{\s*Pair\((.+?)\)\s*\}", rule, re.S
+    )
+    assert chosen is not None
+    axes = re.findall(r"val \((\w+), (\w+)\) = along\(([^()]*)\)", body)
+    assert len(axes) == 2
+    for start, length, given in axes:
+        own = [re.sub(r"\bbox\.(\w+)", r"box_\1", each) for each in arguments(f"({given})", 0)]
+        along = {name: worth(each, **values) for name, each in zip(names, own, strict=True)}
+        for name, expression in re.findall(r"^ *val (\w+) = (.+)$", rule, re.M):
+            along[name] = worth(expression, **along)
+        covers = worth(chosen[1], **along)
+        assert isinstance(covers, bool)
+        pair = arguments(f"({chosen[2 if covers else 3]})", 0)
+        values[start], values[length] = (worth(each, **along) for each in pair)
+    result = re.search(r"return Rect\(Offset\((\w+), (\w+)\), Size\((\w+), (\w+)\)\)", body)
+    assert result is not None
+    x, y, across, down = (values[name] for name in result.groups())
+    return x, y, across, down
+
+
+def handled(session: Any, pictures: Any) -> tuple[tuple[int, int, int, int], dict[str, Any]]:
+    """The box by which the phone handles the only element of the project of ``session``, and
+    what the core says of its picture.
+    """
+    [menu] = session.state()["menus"]
+    [element] = menu["elements"]
+    [picture] = pictures.of_menu(session.project.menus[0], ButtonState.NORMAL).values()
+    return (element["x"], element["y"], element["width"], element["height"]), picture
+
+
+def on_screen(box: tuple[int, int, int, int], scale: float) -> Box:
+    x, y, width, height = (each * scale for each in box)
+    return x, y, width, height
+
+
+def asked(box: tuple[int, int, int, int]) -> dict[str, int]:
+    """``box`` as ``set_rect`` takes it."""
+    return dict(zip(("x", "y", "width", "height"), box, strict=True))
+
+
+def alone(editor: ModuleType, element: TextElement | ShapeElement) -> tuple[Any, dict[str, str]]:
+    """A project whose menu holds ``element`` alone, edited as on the phone, and what names the
+    element in a change.
+    """
+    project = Project.new("Picture")
+    project.menus[0].elements = [copy.deepcopy(element)]  # the editor changes it in place
+    return editor.Editor(project), {"menu_id": project.menus[0].id, "element_id": element.id}
+
+
+@pytest.mark.parametrize("scale", [1.0, 0.5])
+@pytest.mark.parametrize(
+    ("element", "box", "there"),
+    [
+        (
+            ShapeElement(rect=Rect(600, 500, 600, 6), shadow=True),
+            (600, 500, 600, 60),
+            (597, 497, 614, 74),
+        ),
+        (
+            ShapeElement(rect=Rect(600, 500, 600, 6), shadow=True),
+            (600, 500, 100, 10),
+            (597, 497, 114, 24),
+        ),
+        (
+            ShapeElement(
+                rect=Rect(600, 500, 600, 6), shadow=True, shadow_dx=0, shadow_dy=40, shadow_blur=0
+            ),
+            (600, 500, 600, 60),
+            (599, 500, 602, 101),
+        ),
+        (
+            TextElement(
+                text="Été à Noël", rect=Rect(100, 200, 700, 120), outline_width=4, shadow=True
+            ),
+            (100, 200, 1400, 120),
+            (77, 177, 1450, 170),
+        ),
+        (
+            TextElement(text="Été à Noël", rect=Rect(100, 200, 700, 120), outline_width=4),
+            (100, 200, 200, 120),
+            (83, 183, 234, 154),
+        ),
+        (
+            ShapeElement(rect=Rect(600, 500, 600, 60), rotation=90, shadow=True),
+            (870, 230, 60, 300),
+            (867, 227, 74, 314),
+        ),
+        (
+            ShapeElement(rect=Rect(600, 500, 600, 60), rotation=90),
+            (870, 230, 200, 600),
+            (870, 230, 200, 600),
+        ),
+        (
+            ShapeElement(rect=Rect(600, 400, 400, 125)),
+            (600, 400, 800, 250),
+            (600, 400, 800, 250),
+        ),
+    ],
+    ids=[
+        "line with a shadow, made higher",
+        "line with a shadow, made shorter",
+        "line with a sharp shadow below it",
+        "title with an outline and a shadow, made wider",
+        "title with an outline, made narrower",
+        "band turned a quarter turn, with a shadow",
+        "band turned a quarter turn",
+        "shape without an effect",
+    ],
+)
+def test_a_picture_whose_box_is_resized_keeps_at_its_size_what_it_draws_around_it(
+    editor: ModuleType,
+    preview: ModuleType,
+    element: TextElement | ShapeElement,
+    box: tuple[int, int, int, int],
+    there: tuple[int, int, int, int],
+    scale: float,
+) -> None:
+    """While the corner of an element is dragged, its picture is still the one drawn for the
+    box that it had. A picture that covers its box (a shadow, an outline, a quarter turn) is
+    stretched by what the box gains, and no more: it goes where the picture drawn for the new
+    box then goes, at the same size. Stretched as its box is, the picture of a line 6 pixels
+    high with a shadow, made 60 high, would be 200 pixels high, from 30 pixels above the line.
+    """
+    session, where = alone(editor, element)
+    pictures = preview.Pictures()
+    _, before = handled(session, pictures)
+    session.apply("set_rect", {**where, **asked(box)})
+    now, after = handled(session, pictures)
+    assert now == box and after["key"] != before["key"]
+    redrawn = (box[0] + after["left"], box[1] + after["top"], after["width"], after["height"])
+    assert redrawn == there
+    assert placed(before, on_screen(box, scale), scale) == on_screen(there, scale)
+
+
+@pytest.mark.parametrize(
+    ("shadow", "left", "width", "there"),
+    [
+        ({}, 24, 352, (129, 200, 352, 210)),
+        ({"shadow": True, "shadow_dx": 100}, 24, 453, (129, 199, 453, 212)),
+        ({"shadow": True, "shadow_dx": -100}, -77, 453, (28, 199, 453, 212)),
+    ],
+    ids=["inside its box", "beyond the right of its box only", "beyond the left of its box only"],
+)
+def test_a_picture_that_does_not_reach_both_sides_of_its_box_keeps_its_size_about_the_middle(
+    editor: ModuleType,
+    preview: ModuleType,
+    shadow: dict[str, Any],
+    left: int,
+    width: int,
+    there: tuple[int, int, int, int],
+) -> None:
+    """A band 400 wide turned by 30° has a picture 352 wide, 24 pixels inside its box on each
+    side. Its box made 10 wide, the picture keeps its width, its middle in the middle of the box:
+    with what is around the box kept, as for a shadow, it would be 38 pixels wide the wrong way
+    round, and stretched as its box is, 9 pixels wide. With a sharp shadow 100 pixels to one
+    side, the picture goes beyond that side of the box and not the other: it does not cover the
+    box either, and its middle stays as far from the middle of the box as it was.
+    """
+    band = ShapeElement(
+        rect=Rect(300, 300, 400, 10), rotation=30, shadow_dy=0, shadow_blur=0, **shadow
+    )
+    session, where = alone(editor, band)
+    pictures = preview.Pictures()
+    _, before = handled(session, pictures)
+    assert (before["left"], before["width"], before["box_width"]) == (left, width, 400)
+    assert not (left <= 0 and left + width >= 400)
+    session.apply("set_rect", {**where, **asked((300, 300, 10, 10))})
+    box, _ = handled(session, pictures)
+    assert box == (300, 300, 10, 10)
+    from_the_middle = left + width / 2 - 400 / 2  # of the box, when the picture was drawn
+    for scale in (1.0, 0.5):
+        x, y, across, down = placed(before, on_screen(box, scale), scale)
+        assert (x, y, across, down) == on_screen(there, scale)
+        assert across > 0 and down > 0
+        assert x + across / 2 == (300 + 10 / 2 + from_the_middle) * scale
+
+
+def test_the_picture_of_a_shape_turned_to_a_quarter_turn_keeps_its_width_meanwhile(
+    editor: ModuleType, preview: ModuleType
+) -> None:
+    """A step of its rotation brings a band from 75° to 90°: the box by which the phone handles
+    it becomes the one that it fills standing, 60 wide and 600 high, about the same middle, and
+    the picture of 75° is shown until that of 90° is drawn. It was 214 wide and did not reach
+    the sides of its box: it keeps that width about the middle, where stretched as its box is it
+    would be 21 wide. Its height, which covered the box, takes what the box gains.
+    """
+    session, where = alone(editor, ShapeElement(rect=Rect(600, 500, 600, 60), rotation=75))
+    pictures = preview.Pictures()
+    lying, before = handled(session, pictures)
+    assert lying == (600, 500, 600, 60)
+    assert {name: before[name] for name in ("left", "top", "width", "height")} == {
+        "left": 193,
+        "top": -268,
+        "width": 214,
+        "height": 596,
+    }
+    session.apply("set_element", {**where, "field": "rotation", "value": 90})
+    standing, after = handled(session, pictures)
+    assert standing == (870, 230, 60, 600)
+    assert placed(after, on_screen(standing, 1.0), 1.0) == (870, 230, 60, 600)
+    x, y, across, down = placed(before, on_screen(standing, 1.0), 1.0)
+    assert (x, across) == (793, 214) and x + across / 2 == 870 + 60 / 2
+    assert (y, down) == (230 - 268, 596 + (600 - 60))
+
+
+@pytest.mark.parametrize("scale", [1.0, 0.5625, 1.5])
+@pytest.mark.parametrize(
+    "element",
+    [
+        ShapeElement(rect=Rect(600, 400, 400, 125)),
+        ShapeElement(rect=Rect(600, 500, 600, 6), shadow=True),
+        ShapeElement(rect=Rect(40, 40, 360, 220), shadow=True, shadow_dx=-60, shadow_dy=-60),
+        TextElement(text="Été à Noël", rect=Rect(100, 200, 700, 120), outline_width=4),
+        ShapeElement(rect=Rect(900, 300, 301, 200), rotation=270, shadow=True, shadow_dx=-20),
+        ShapeElement(rect=Rect(300, 300, 400, 10), rotation=30),
+        ShapeElement(rect=Rect(300, 300, 10, 400), rotation=60),
+        ShapeElement(rect=Rect(300, 300, 40, 20), rotation=30, shadow=True),
+    ],
+    ids=[
+        "no effect",
+        "shadow",
+        "shadow up and to the left",
+        "outline",
+        "quarter turn and shadow",
+        "free angle, inside its box across",
+        "free angle, inside its box down",
+        "free angle and shadow",
+    ],
+)
+def test_a_picture_whose_box_has_the_size_drawn_is_at_its_place_and_at_its_size(
+    editor: ModuleType, preview: ModuleType, element: TextElement | ShapeElement, scale: float
+) -> None:
+    """An element that is only shown, or moved, has the box that its picture was drawn for: the
+    picture is at its place from the corner of that box, at its own size, on a screen of any
+    size. A place before the box is one before it on the screen, and one after it one after it.
+    """
+    session, where = alone(editor, element)
+    pictures = preview.Pictures()
+    (x, y, width, height), picture = handled(session, pictures)
+    for moved in ((x, y), (x + 130, y - 20)):
+        box = (*moved, width, height)
+        session.apply("set_rect", {**where, **asked(box)})
+        assert handled(session, pictures) == (box, picture)  # moved: the same picture
+        at_its_place = (box[0] + picture["left"], box[1] + picture["top"])
+        own = (picture["width"], picture["height"])
+        assert placed(picture, on_screen(box, scale), scale) == on_screen(
+            (*at_its_place, *own), scale
+        )
 
 
 def test_each_list_of_choices_asked_exists(editor: ModuleType) -> None:
@@ -644,15 +1346,15 @@ LABELS = {
         "Horizontal offset",
         "Décalage horizontal",
         "Horizontaler Versatz",
-        "Desplazamiento horizontal",
-        "Scostamento orizzontale",
+        "Desplazamiento X",
+        "Scostamento X",
     ),
     "property_shadow_dy": (
         "Vertical offset",
         "Décalage vertical",
         "Vertikaler Versatz",
-        "Desplazamiento vertical",
-        "Scostamento verticale",
+        "Desplazamiento Y",
+        "Scostamento Y",
     ),
     "property_blur": ("Blur", "Flou", "Unschärfe", "Desenfoque", "Sfocatura"),
     "property_opacity": ("Opacity", "Opacité", "Deckkraft", "Opacidad", "Opacità"),

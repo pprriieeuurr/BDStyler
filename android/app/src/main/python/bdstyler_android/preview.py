@@ -104,7 +104,9 @@ class Pictures:
         negative for a picture that goes beyond that box, positive for a shape turned by another
         angle than a quarter turn, which may not reach the corner of its box). ``box_width`` and
         ``box_height`` are the size of that box: resized, it takes a picture of another key, and
-        the editor stretches this one with it meanwhile.
+        meanwhile the editor stretches of this one only the part that is the box, what it draws
+        around the box keeping its size (a picture that does not reach both sides of the box
+        keeps its own, about the middle of the box).
         """
         found: dict[str, dict[str, Any]] = {}
         for element in menu.elements:

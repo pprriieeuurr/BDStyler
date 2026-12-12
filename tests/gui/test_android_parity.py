@@ -23,6 +23,7 @@ from bdstyler.models import (
     Rect,
     ShapeElement,
     ShapeKind,
+    TextElement,
     to_jsonable,
 )
 
@@ -155,6 +156,62 @@ def test_the_same_command_places_a_turned_shape_at_the_same_place(
     assert without_ids(got) == without_ids(doc.require_menu(menu.id))
     placed = got.elements[-1]
     assert menu.bounds.contains(placed.extent) and placed.rect != lying
+
+
+@pytest.mark.parametrize(
+    ("element", "shown", "moved"),
+    [
+        (
+            ShapeElement(id="moved", rect=Rect(0, 0, 1920, 220), rotation=90),
+            (850, -850, 220, 1920),
+            Rect(10, 850, 1920, 220),
+        ),
+        (
+            ShapeElement(id="moved", rect=Rect(0, 860, 1920, 220), rotation=270),
+            (850, 10, 220, 1920),
+            Rect(10, 850, 1920, 220),
+        ),
+        (
+            ShapeElement(id="moved", shape=ShapeKind.ARROW, rect=Rect(300, 400, 1200, 120)),
+            (300, 400, 1200, 120),
+            Rect(310, 400, 1200, 120),
+        ),
+        (
+            TextElement(id="moved", text="Film", rect=Rect(1300, 60, 615, 120)),
+            (1300, 60, 615, 120),
+            Rect(1305, 60, 615, 120),
+        ),
+    ],
+    ids=["standing band", "standing band, turned the other way", "ordinary", "at the edge"],
+)
+def test_the_same_move_puts_an_element_at_the_same_place(
+    editor: ModuleType,
+    doc: ProjectDocument,
+    sample_project: Project,
+    element: ShapeElement | TextElement,
+    shown: tuple[int, int, int, int],
+    moved: Rect,
+) -> None:
+    """A move never resizes, on the phone as on the desktop: the phone gives the box that its
+    state shows, 10 pixels to the right, and the desktop moves by an arrow key. A band across
+    the menu, turned a quarter turn, stands taller than the menu: both bring it down to the top
+    and keep its length.
+    """
+    menu = sample_project.menus[0]
+    menu.elements.append(element)
+    session = editor.Editor(copy.deepcopy(sample_project))
+    state = next(each for each in session.state()["menus"] if each["id"] == menu.id)
+    box = next(each for each in state["elements"] if each["id"] == "moved")
+    x, y, width, height = shown
+    assert (box["x"], box["y"], box["width"], box["height"]) == shown
+
+    ops.nudge_elements(doc, menu.id, ["moved"], 10, 0)
+    where = {"menu_id": menu.id, "element_id": "moved"}
+    session.apply("set_rect", {**where, "x": x + 10, "y": y, "width": width, "height": height})
+    got = session.project.get_menu(menu.id)
+    assert got is not None
+    assert without_ids(got) == without_ids(doc.require_menu(menu.id))
+    assert got.elements[-1].rect == moved
 
 
 # --------------------------------------------------------------------------- #

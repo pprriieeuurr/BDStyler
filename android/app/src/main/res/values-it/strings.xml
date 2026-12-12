@@ -149,8 +149,8 @@
     <string name="property_outline_width">Spessore del contorno</string>
     <string name="property_shadow">Ombra</string>
     <string name="property_shadow_color">Colore dell’ombra</string>
-    <string name="property_shadow_dx">Scostamento orizzontale</string>
-    <string name="property_shadow_dy">Scostamento verticale</string>
+    <string name="property_shadow_dx">Scostamento X</string>
+    <string name="property_shadow_dy">Scostamento Y</string>
     <string name="property_blur">Sfocatura</string>
     <string name="property_opacity">Opacità</string>
     <string name="property_position">Posizione e dimensioni</string>

@@ -149,8 +149,8 @@
     <string name="property_outline_width">Grosor del contorno</string>
     <string name="property_shadow">Sombra</string>
     <string name="property_shadow_color">Color de la sombra</string>
-    <string name="property_shadow_dx">Desplazamiento horizontal</string>
-    <string name="property_shadow_dy">Desplazamiento vertical</string>
+    <string name="property_shadow_dx">Desplazamiento X</string>
+    <string name="property_shadow_dy">Desplazamiento Y</string>
     <string name="property_blur">Desenfoque</string>
     <string name="property_opacity">Opacidad</string>
     <string name="property_position">Posición y tamaño</string>

@@ -712,18 +712,27 @@ class Editor:
     ) -> None:
         """Moves or resizes an element, kept inside the menu; a locked one stays. The box given
         is the one that the state gives: the box by which the element is placed (its ``extent``).
+
+        A box of the size that the element has is a move, which never resizes, as on the desktop:
+        a shape turned a quarter turn may stand taller than the menu, and stays so. Another size
+        is cut to the menu.
         """
         menu, element = self._element(menu_id, element_id)
         if element.locked:
             return
         bounds = menu.bounds
-        extent = Rect(
-            int(x),
-            int(y),
-            max(1, min(int(width), bounds.width)),
-            max(1, min(int(height), bounds.height)),
-        )
-        element.rect = element.kept_inside(element.rect_of(extent), bounds)
+        extent = element.extent
+        if (int(width), int(height)) == (extent.width, extent.height):
+            rect = element.rect.moved(int(x) - extent.x, int(y) - extent.y)
+        else:
+            asked = Rect(
+                int(x),
+                int(y),
+                max(1, min(int(width), bounds.width)),
+                max(1, min(int(height), bounds.height)),
+            )
+            rect = element.rect_of(asked)
+        element.rect = element.kept_inside(rect, bounds)
 
     def op_align_element(self, menu_id: str, element_id: str, mode: str) -> None:
         """Aligns an element on the menu, as the desktop does with one element selected."""

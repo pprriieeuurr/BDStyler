@@ -619,6 +619,46 @@ def test_a_shape_turned_a_quarter_turn_is_handled_by_the_box_it_fills(
     assert box("l") == standing  # locked: it stays
 
 
+def test_a_move_of_a_turned_shape_that_is_longer_than_the_menu_keeps_its_size(
+    editor: ModuleType,
+) -> None:
+    """A band across the menu, turned a quarter turn, stands taller than the menu: the phone
+    shows it from 850 pixels above the top. Dragged 10 pixels to the right, it is given the box
+    that the state says, moved: a move, which brings it down to the top and keeps its length, as
+    on the desktop. Only a box of another size is cut to the menu.
+    """
+    project = Project.new("Standing")
+    project.menus[0].elements = [ShapeElement(id="b", rect=Rect(0, 0, 1920, 220), rotation=90)]
+    session = editor.Editor(project)
+    menu_id = project.menus[0].id
+    where = {"menu_id": menu_id, "element_id": "b"}
+
+    def box() -> tuple[int, ...]:
+        element = element_of(session, menu_id, "b")
+        return element["x"], element["y"], element["width"], element["height"]
+
+    def rect() -> Rect:
+        found = session.project.menus[0].get_element("b")
+        assert found is not None
+        return found.rect
+
+    assert box() == (850, -850, 220, 1920)
+    session.apply("set_rect", {**where, "x": 860, "y": 0, "width": 220, "height": 1920})
+    assert box() == (860, 0, 220, 1920)
+    assert rect() == Rect(10, 850, 1920, 220)
+
+    session.apply("set_rect", {**where, "x": 860, "y": 0, "width": 220, "height": 1920})
+    session.undo()  # given back, the box moved nothing: the drag is the only step
+    assert box() == (850, -850, 220, 1920) and session.state()["can_undo"] is False
+    session.redo()
+
+    session.apply("set_rect", {**where, "x": 400, "y": 0, "width": 220, "height": 1920})
+    assert box() == (400, 0, 220, 1920)  # X typed in the properties: a move as well
+    session.apply("set_rect", {**where, "x": 400, "y": 0, "width": 220, "height": 1910})
+    assert box() == (400, 0, 220, 1080)  # a size asked: no taller than the menu
+    assert rect() == Rect(-30, 430, 1080, 220)  # lying about the same middle
+
+
 def test_a_shape_turned_by_another_angle_is_handled_by_its_own_box(editor: ModuleType) -> None:
     project = Project.new("Turned")
     arrow = ShapeElement(id="a", shape=ShapeKind.ARROW, rect=Rect(100, 200, 301, 100), rotation=30)

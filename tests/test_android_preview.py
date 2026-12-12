@@ -321,8 +321,18 @@ def test_a_picture_larger_than_its_box_says_its_size_and_where_it_is(
             ),
             {"width": 54, "height": 48, "left": -3, "top": -19},
         ),
+        (
+            ShapeElement(id="e", rect=Rect(300, 300, 10, 400), rotation=60),
+            {"width": 352, "height": 210, "left": -171, "top": 95},
+        ),
     ],
-    ids=["quarter turn", "quarter turn and shadow", "free angle", "free angle and shadow"],
+    ids=[
+        "quarter turn",
+        "quarter turn and shadow",
+        "free angle",
+        "free angle and shadow",
+        "free angle, standing",
+    ],
 )
 def test_the_picture_of_a_turned_shape_is_no_larger_than_what_is_drawn_of_it(
     preview: ModuleType, element: ShapeElement, picture: dict[str, int]
@@ -333,7 +343,9 @@ def test_the_picture_of_a_turned_shape_is_no_larger_than_what_is_drawn_of_it(
 
     Turned by another angle, a shape keeps on the phone the box it had: a band 400 wide turned by
     30° only reaches 176 pixels each way from its middle, and its picture starts 24 pixels after
-    the left of that box; it goes 105 pixels above and below the middle.
+    the left of that box; it goes 105 pixels above and below the middle. A band that stands, 10
+    wide and 400 high, turned by 60°, has a picture as large, which starts 95 pixels below the
+    top of its box: a ``top`` above zero, as that ``left`` is.
     """
     pictures = preview.Pictures()
     found = pictures.of_menu(Menu(name="Menu", elements=[element]), ButtonState.NORMAL)["e"]
@@ -482,3 +494,30 @@ def test_the_pictures_not_asked_for_are_forgotten_beyond_the_budget(preview: Mod
     pictures.of_menu(two, ButtonState.NORMAL)
     with pytest.raises(KeyError):
         pictures.pixels(first)
+
+
+def test_beyond_the_budget_the_picture_asked_for_longest_ago_is_the_one_forgotten(
+    preview: ModuleType,
+) -> None:
+    """Three pictures of 400 bytes and room for two. The first, asked for again after the second,
+    is the latest of the two when the third comes: the second is forgotten, and only it, for two
+    pictures fit.
+    """
+    pictures = preview.Pictures(budget=800)
+    menus = [
+        Menu(name=fill, elements=[ShapeElement(id="e", rect=Rect(0, 0, 10, 10), fill=fill)])
+        for fill in ("#FF0000", "#00FF00", "#0000FF")
+    ]
+
+    def asked(menu: Menu) -> str:
+        key: str = pictures.of_menu(menu, ButtonState.NORMAL)["e"]["key"]
+        assert len(pictures.pixels(key)) == 400
+        return key
+
+    first, second = asked(menus[0]), asked(menus[1])
+    assert asked(menus[0]) == first
+    third = asked(menus[2])
+    assert len({first, second, third}) == 3
+    assert pictures.pixels(first) and pictures.pixels(third)
+    with pytest.raises(KeyError):
+        pictures.pixels(second)

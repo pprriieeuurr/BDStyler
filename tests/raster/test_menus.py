@@ -208,17 +208,24 @@ def test_pictures(fit: FitMode, tmp_path: Path, fonts: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "content",
-    [None, pytest.param("pas une image", marks=[pytest.mark.integration, NEEDS_FFMPEG])],
-    ids=["missing", "unreadable"],
+    ("content", "opacity"),
+    [
+        (None, 100),
+        (None, 0),
+        pytest.param("pas une image", 100, marks=[pytest.mark.integration, NEEDS_FFMPEG]),
+    ],
+    ids=["missing", "missing, at no opacity", "unreadable"],
 )
 def test_a_marker_takes_the_place_of_a_picture(
-    content: str | None, tmp_path: Path, fonts: Path
+    content: str | None, opacity: int, tmp_path: Path, fonts: Path
 ) -> None:
+    """The marker is not the picture and is never dimmed with it: at opacity 0, where the picture
+    would not be drawn at all, it still tells that the file is missing.
+    """
     path = tmp_path / "image.png"
     if content:
         path.write_text(content)
-    project = project_with(ImageElement(rect=Rect(600, 400, 300, 120), path=path))
+    project = project_with(ImageElement(rect=Rect(600, 400, 300, 120), path=path, opacity=opacity))
     for image in draw(project, tmp_path, fonts)[0]:
         assert box(image, "#203040", other=True) == pytest.approx((600, 400, 900, 520), abs=1)
 
