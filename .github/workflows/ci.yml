@@ -54,6 +54,10 @@ concurrency:
 defaults:
   run:
     # bash ("-eo pipefail"): a failing command stops the step, even in the middle of a block.
+    # Not the first half of "a && b", though: no installation is chained to an "apt-get update".
+    # That update fails as a whole when one source of the machine does, and the images of GitHub
+    # list sources that BDStyler does not use: its failure is a warning, and the installation, on
+    # the next line, succeeds from the lists that were fetched or fails where it should.
     shell: bash
 
 env:
@@ -88,7 +92,9 @@ jobs:
 
       - name: Qt libraries (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_QT_PACKAGES
+        run: |
+          sudo apt-get update -qq || echo "::warning::apt-get update failed for a source: installing from the lists that were fetched"
+          sudo apt-get install -y -qq $LINUX_QT_PACKAGES
 
       - name: Install BDStyler (Qt of constraints.txt, tools of the "dev" extra), bdmvkit and udfkit
         if: ${{ !matrix.oldest }}
@@ -129,7 +135,8 @@ jobs:
 
       - name: Qt libraries and ffmpeg (Ubuntu's, with libx264 and libbluray)
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_QT_PACKAGES
+          sudo apt-get update -qq || echo "::warning::apt-get update failed for a source: installing from the lists that were fetched"
+          sudo apt-get install -y -qq $LINUX_QT_PACKAGES
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ffmpeg
           ffmpeg -hide_banner -version | sed -n 1p
 
@@ -186,7 +193,9 @@ jobs:
 
       - name: Qt libraries (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_QT_PACKAGES
+        run: |
+          sudo apt-get update -qq || echo "::warning::apt-get update failed for a source: installing from the lists that were fetched"
+          sudo apt-get install -y -qq $LINUX_QT_PACKAGES
 
       - name: Install BDStyler (Qt of constraints.txt), then bdmvkit, udfkit and PyInstaller (verified hashes)
         run: |
@@ -338,7 +347,7 @@ jobs:
       # then the sample disc of the application, compiled with them and checked by the judges.
       - name: Check this ffmpeg through qemu, with the sample disc of the application
         run: |
-          sudo apt-get update -qq
+          sudo apt-get update -qq || echo "::warning::apt-get update failed for a source: installing from the lists that were fetched"
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
             qemu-user-static
           tools="$RUNNER_TEMP/arm64-tools"
