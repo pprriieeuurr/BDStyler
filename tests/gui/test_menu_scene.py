@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt
 from PySide6.QtGui import QImage, QKeyEvent, QPainter
@@ -13,7 +15,7 @@ from bdstyler.core.playback import Playback, Player, Screen
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.menu_editor.geometry import HandleAnchor, resized_rect
-from bdstyler.gui.menu_editor.items import ButtonItem
+from bdstyler.gui.menu_editor.items import ButtonItem, ElementItem
 from bdstyler.gui.menu_editor.scene import MenuScene
 from bdstyler.gui.menu_editor.view import MenuView
 from bdstyler.gui.painting import paint_button
@@ -347,6 +349,105 @@ class TestRealMouse:
         view.close()
         assert (rect.width, rect.height) == (481, 91)
         assert item.pos() == QPointF(rect.x, rect.y)  # the screen shows the model
+
+    def test_a_drag_with_escape_leaves_the_element_drawn_where_the_model_has_it(
+        self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        # Escape takes the element out of the selection: the drag goes on without being
+        # written, and at the release the element is drawn back where the model has it.
+        view, item, centre = self._shown(qapp, doc, scene, 2.0)
+        none, left = Qt.KeyboardModifier.NoModifier, Qt.MouseButton.LeftButton
+        start = centre()
+        QTest.mousePress(view.viewport(), left, none, start)
+        QTest.mouseMove(view.viewport(), start + QPoint(13, 0))
+        QTest.keyClick(view, Qt.Key.Key_Escape)
+        QTest.mouseRelease(view.viewport(), left, none, start + QPoint(13, 0))
+        qapp.processEvents()
+        view.close()
+        assert item.element.rect == Rect(160, 400, 481, 91)
+        assert item.pos() == QPointF(160, 400)
+        assert doc.undo_stack.count() == 0
+
+    @pytest.mark.parametrize("move", [0, 1])
+    def test_an_arrow_key_while_the_button_is_held_leaves_the_element_drawn_where_it_is(
+        self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene, move: int
+    ) -> None:
+        # at 400 % a move of one pixel of the screen is a quarter of a pixel of the menu
+        view, item, centre = self._shown(qapp, doc, scene, 4.0)
+        none, left = Qt.KeyboardModifier.NoModifier, Qt.MouseButton.LeftButton
+        start = centre()
+        QTest.mousePress(view.viewport(), left, none, start)
+        QTest.keyClick(view, Qt.Key.Key_Right)  # the arrow moves the model, and the item
+        if move:
+            QTest.mouseMove(view.viewport(), start + QPoint(move, 0))
+        QTest.mouseRelease(view.viewport(), left, none, start + QPoint(move, 0))
+        qapp.processEvents()
+        view.close()
+        assert item.element.rect == Rect(161, 400, 481, 91)
+        assert item.pos() == QPointF(161, 400)  # not back where the press found it
+
+    def test_a_click_puts_an_element_drawn_off_its_place_back_onto_it(
+        self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        # a drag whose release was lost (a right click opens a menu, which takes the release)
+        # leaves the element drawn where the mouse took it: a click puts it back, unwritten
+        view, item, centre = self._shown(qapp, doc, scene, 2.0)
+        item.setPos(QPointF(160.5, 400))
+        start = centre()
+        QTest.mouseClick(
+            view.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start
+        )
+        qapp.processEvents()
+        view.close()
+        assert item.element.rect == Rect(160, 400, 481, 91)
+        assert item.pos() == QPointF(160, 400)
+        assert doc.undo_stack.count() == 0
+
+    @pytest.mark.parametrize(("zoom", "move"), [(2.0, 2), (2.0, 41), (0.8, 2), (0.8, 20)])
+    def test_an_element_left_at_another_size_by_a_resize_is_moved_at_its_own(
+        self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene, zoom: float, move: int
+    ) -> None:
+        # A resize whose release was lost (the context menu takes it) leaves the element drawn
+        # at the size of the preview, which the model never had: a drag moves it at its own.
+        view, item, centre = self._shown(qapp, doc, scene, zoom)
+        item.apply_scene_rect(QRectF(159.5, 400, 481.5, 90.75))
+        none, left = Qt.KeyboardModifier.NoModifier, Qt.MouseButton.LeftButton
+        start = centre()
+        QTest.mousePress(view.viewport(), left, none, start)
+        QTest.mouseMove(view.viewport(), start + QPoint(move, 0))
+        QTest.mouseRelease(view.viewport(), left, none, start + QPoint(move, 0))
+        qapp.processEvents()
+        view.close()
+        rect = item.element.rect
+        assert (rect.width, rect.height) == (481, 91) and rect.x > 160
+        assert item.pos() == QPointF(rect.x, rect.y)
+        assert (item.size().width(), item.size().height()) == (481, 91)
+        assert doc.undo_stack.undoText() == "Déplacer"
+
+    @staticmethod
+    def _shown(
+        qapp: QApplication, doc: ProjectDocument, scene: MenuScene, zoom: float
+    ) -> tuple[MenuView, ElementItem, Callable[[], QPoint]]:
+        """The play button at (160, 400, 481, 91), shown at ``zoom`` with snapping off, and a
+        function that centres the view on it and gives its centre on the screen."""
+        ops.set_geometries(doc, scene.menu_id, {"btn-play": Rect(160, 400, 481, 91)}, text="")
+        doc.undo_stack.clear()
+        view = MenuView(scene)
+        view.resize(1100, 700)
+        view.show()
+        qapp.processEvents()
+        view.set_zoom(zoom)
+        scene.set_snap(False)
+        item = scene.item_for("btn-play")
+        assert item is not None
+
+        def centre() -> QPoint:
+            middle = item.mapToScene(item.boundingRect().center())
+            view.centerOn(middle)
+            qapp.processEvents()
+            return view.mapFromScene(middle)
+
+        return view, item, centre
 
 
 class TestViewBackground:

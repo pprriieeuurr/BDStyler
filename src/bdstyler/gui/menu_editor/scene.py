@@ -338,6 +338,10 @@ class MenuScene(QGraphicsScene):
             grabbed = self.mouseGrabberItem()
             if isinstance(grabbed, ElementItem) and grabbed not in held:
                 held.append(grabbed)
+            if isinstance(grabbed, ElementItem):  # a drag (not a handle), which never resizes:
+                for item in held:  # from the sizes of the model, which a resize whose release
+                    if not _at_its_size(item):  # was lost may have left the items without
+                        item.sync_from_model()
             self._press_positions = {item.element_id: QPointF(item.pos()) for item in held}
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
@@ -354,6 +358,13 @@ class MenuScene(QGraphicsScene):
             item.setPos(_whole(item.pos()))
         if moved:
             self.commit_geometries(moved)
+        for element_id in start.keys() - {item.element_id for item in moved}:
+            # the others are drawn where the model has them: an arrow key pressed while the
+            # button was held moved the model, and Escape takes an element out of the selection
+            # (the drag goes on without being written)
+            other = self._items.get(element_id)
+            if other is not None:
+                other.sync_from_model()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         key = event.key()
@@ -668,6 +679,12 @@ def _playback_keys(state: Playback) -> str:
     if state.screen is Screen.MOVIE:
         return tr("Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu")
     return tr("Origine : Top Menu")
+
+
+def _at_its_size(item: ElementItem) -> bool:
+    """Whether ``item`` is drawn at the size of its element (not at that of a resize preview)."""
+    size, rect = item.size(), item.element.rect
+    return (size.width(), size.height()) == (rect.width, rect.height)
 
 
 def _whole(place: QPointF) -> QPointF:
