@@ -345,9 +345,9 @@ jobs:
           ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$ndk" bash android/ffmpeg/build.sh
 
       # The same objects linked statically (out/test), which qemu runs here: the libx264 encoder,
-      # the bwdif and interlace filters, the pcm_bluray encoder and the decoders of the sounds that
-      # a track can keep, then the sample disc of the application, compiled with them and checked by
-      # the judges.
+      # the bwdif and interlace filters, the pcm_bluray encoder, the decoders of the sounds that
+      # a track can keep and the filters that bring a sound to a level, then the sample disc of the
+      # application, compiled with them and checked by the judges.
       - name: Check this ffmpeg through qemu, with the sample disc of the application
         run: |
           sudo apt-get update -qq
@@ -376,6 +376,11 @@ jobs:
           ffmpeg -hide_banner -encoders | grep -E '^ A\S* pcm_bluray '
           for decoder in dca flac alac truehd; do
             ffmpeg -hide_banner -decoders | grep -E "^ A\S* $decoder "
+          done
+          # The normalization of the volume: the meter that measures a sound (ebur128, with the
+          # aformat that lays it out as the disc will) and the gain that is applied to it (volume).
+          for filter in aformat ebur128 volume; do
+            ffmpeg -hide_banner -filters | grep -E "^ \S+ +$filter +A->"
           done
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt
           PYTHONPATH=src:android/app/src/main/python \
