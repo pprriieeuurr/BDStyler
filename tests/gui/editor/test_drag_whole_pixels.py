@@ -10,7 +10,8 @@ a resize, and the hidden member of its group stayed behind.
 from __future__ import annotations
 
 import pytest
-from PySide6.QtCore import QPointF
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtTest import QTest
 
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.menu_editor.scene import MenuScene
@@ -118,3 +119,73 @@ def test_an_element_alone_moves_at_its_size(
     assert rects(doc, SCENES, EXTRAS) == others
     assert doc.undo_stack.count() == steps + 1
     assert doc.undo_stack.undoText() == "Déplacer"
+
+
+@pytest.mark.parametrize("snap", [False, True], ids=["snapping-off", "snapping-on"])
+@pytest.mark.parametrize("zoom", [2.0, 0.8])
+def test_an_element_left_half_a_pixel_off_moves_at_its_size(
+    doc: ProjectDocument, scene: MenuScene, mouse: Mouse, odd: Rect, snap: bool
+) -> None:
+    # A drag whose release was lost (the context menu opened by a right click in the middle of
+    # it takes the release) leaves the element drawn where it was going, half a pixel off its
+    # model: the next drag starts from there, and still lands on whole pixels at its size.
+    play = scene.item_for(PLAY)
+    assert play is not None
+    play.setPos(odd.x + 0.5, odd.y)  # snapping off (the fixture): it stays there
+    scene.set_snap(snap)
+    steps = doc.undo_stack.count()
+    mouse.press(PLAY)
+    mouse.move(4, 0)  # snapped, it goes back onto a line: at its place, on whole pixels
+    mouse.release()
+    moved = rect_of(doc, PLAY)
+    assert (moved.width, moved.height) == (odd.width, odd.height)
+    assert moved.y == odd.y and (moved.x > odd.x or snap)
+    assert play.pos() == QPointF(moved.x, moved.y)  # the screen shows the model
+    if moved == odd:
+        assert doc.undo_stack.count() == steps
+    else:
+        assert doc.undo_stack.count() == steps + 1
+        assert doc.undo_stack.undoText() == "Déplacer"
+    mouse.press(PLAY)
+    mouse.move(41, 0)  # further, to another place
+    mouse.release()
+    further = rect_of(doc, PLAY)
+    assert (further.width, further.height) == (odd.width, odd.height) and further.x > moved.x
+    assert play.pos() == QPointF(further.x, further.y)
+
+
+@pytest.mark.parametrize("zoom", [2.0])
+def test_a_click_puts_an_element_left_half_a_pixel_off_back_onto_its_place(
+    doc: ProjectDocument, scene: MenuScene, mouse: Mouse, odd: Rect
+) -> None:
+    play = scene.item_for(PLAY)
+    assert play is not None
+    play.setPos(odd.x + 0.5, odd.y)
+    steps = doc.undo_stack.count()
+    mouse.click(PLAY)
+    assert rect_of(doc, PLAY) == odd
+    assert play.pos() == QPointF(odd.x, odd.y)
+    assert doc.undo_stack.count() == steps  # nothing to undo
+
+
+@pytest.mark.parametrize("move", [0, 1])
+@pytest.mark.parametrize("zoom", [4.0])
+def test_an_arrow_key_while_the_button_is_held_leaves_the_element_drawn_where_it_is(
+    doc: ProjectDocument,
+    editor_view: MenuView,
+    scene: MenuScene,
+    mouse: Mouse,
+    odd: Rect,
+    move: int,
+) -> None:
+    # at 400 % a move of one pixel of the screen is a quarter of a pixel of the menu: no move
+    play = scene.item_for(PLAY)
+    assert play is not None
+    mouse.press(PLAY)
+    QTest.keyClick(editor_view, Qt.Key.Key_Right)  # the arrow moves the model, and the item
+    assert rect_of(doc, PLAY) == odd.moved(1, 0)
+    if move:
+        mouse.move(move, 0)
+    mouse.release()
+    assert rect_of(doc, PLAY) == odd.moved(1, 0)
+    assert play.pos() == QPointF(odd.x + 1, odd.y)  # not back where the press found it
