@@ -88,9 +88,10 @@ la derecha.
 
 ### Posiciones exactas
 
-El grupo **Geometría** de las propiedades da la posición (**X**, **Y**: la esquina superior izquierda, en
-píxeles, desde la esquina superior izquierda del menú) y el tamaño (**Ancho**, **Alto**) del elemento.
-Escribe los números para una composición exacta. El menú mide 1920 × 1080 píxeles.
+El primer grupo de las propiedades, que lleva el nombre de la clase de elemento (**Texto**, **Imagen**,
+**Forma** o **Botón**), da la posición (**X**, **Y**: la esquina superior izquierda, en píxeles, desde la
+esquina superior izquierda del menú) y el tamaño (**Ancho**, **Alto**) del elemento. Escribe los números
+para una composición exacta. El menú mide 1920 × 1080 píxeles.
 
 ### Visible y bloqueado
 
@@ -162,12 +163,12 @@ Los grupos se guardan en el archivo del proyecto y no hacen nada en el disco: no
 
 ### Cuadrícula, magnetismo y zonas seguras
 
-En la pestaña **Ver**:
+En la pestaña **Vista**:
 
 * **Cuadrícula** (**Ctrl+'**) dibuja una cuadrícula sobre el menú, para alinear a ojo. Cuando alejas el
   zoom tanto que sus líneas quedarían a menos de 6 píxeles de la pantalla, no se dibujan, pero la
   cuadrícula sigue funcionando.
-* **Paso de la cuadrícula** (**Ver › Paso de la cuadrícula** en la interfaz clásica, **Ver › Guías y
+* **Paso de la cuadrícula** (**Ver › Paso de la cuadrícula** en la interfaz clásica, **Vista › Guías y
   cuadrícula** en la moderna) es la separación entre dos líneas de la cuadrícula, y el paso del
   magnetismo: **5**, **10** (el valor inicial), **20** o **40** píxeles del menú. Se aplica a todos los
   menús abiertos y se recuerda para los siguientes y para las próximas sesiones (es una preferencia, no
@@ -212,7 +213,7 @@ Nada de esto se graba: solo te ayudan en el editor.
 ### Reglas y guías
 
 **Ver › Reglas y guías** (**Ctrl+R**; en la interfaz moderna, una casilla del grupo **Mostrar** de la
-pestaña **Ver**) muestra una **regla** a lo largo de la parte de arriba y otra a la izquierda del menú.
+pestaña **Vista**) muestra una **regla** a lo largo de la parte de arriba y otra a la izquierda del menú.
 Están graduadas en píxeles del menú, con un número de vez en cuando que depende del zoom (cada 100
 píxeles al 50 %, cada 50 al 100 %…), y una marca en cada una sigue al ratón. La parte más clara de una
 regla es el menú. Las reglas se aplican a todos los menús abiertos, también a los que abras después; no
@@ -237,9 +238,9 @@ como quieras en cada menú.
   excepción es el **tirador de tamaño** de un elemento seleccionado: conserva el ratón, para que una guía
   a lo largo del borde de un elemento no le quite sus tiradores.
 * **Quitar una guía**: arrástrala de vuelta a una regla, o fuera del menú, y suéltala.
-* **Borrar guías** (**Ver › Borrar guías**) quita todas las guías del menú en que estás. Está atenuado
-  mientras ese menú no tiene guías, durante la simulación y mientras está abierta la vista **Archivo** de
-  la interfaz moderna.
+* **Borrar guías** (**Ver › Borrar guías** en la interfaz clásica, **Vista › Guías y cuadrícula** en la
+  moderna) quita todas las guías del menú en que estás. Está atenuado mientras ese menú no tiene guías,
+  durante la simulación y mientras está abierta la vista **Archivo** de la interfaz moderna.
 
 Cada guía hecha, movida, quitada o borrada es un paso de **Deshacer** propio. Mientras las reglas están
 ocultas, las guías ni se dibujan ni se manejan y no atraen nada; al mostrar de nuevo las reglas, vuelven.
@@ -254,7 +255,7 @@ Android](../../advanced-guide/11-android.md) las conserva en el proyecto, sin mo
 
 La **lista de capas** muestra los elementos del menú abierto en una sola lista, el que está delante
 arriba: se lee como la pila de elementos del menú, de delante hacia atrás. En la interfaz moderna está
-bajo los menús y los títulos; muéstrala u ocúltala en **Ver › Paneles › Capas**. En la interfaz clásica
+bajo los menús y los títulos; muéstrala u ocúltala en **Vista › Paneles › Capas**. En la interfaz clásica
 es el panel **Capas** bajo el árbol del proyecto (**Ver › Capas**). Sigue el menú de la pestaña en que
 estás.
 
@@ -323,7 +324,7 @@ muestra otra.
 
 ## Las formas
 
-* **Forma**: una de las quince formas.
+* **Tipo**: una de las quince formas.
 * **Relleno**: el color del interior, con su opacidad: un rectángulo oscuro semitransparente detrás de un
   texto lo hace legible sobre cualquier foto.
 * **Contorno** y **Grosor**: el borde.

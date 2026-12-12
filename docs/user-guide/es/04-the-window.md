@@ -30,7 +30,7 @@ cambio de pestaña está animado, salvo que tu sistema desactive las animaciones
 
 ### Archivo
 
-**Archivo** abre la **vista Archivo**, que ocupa toda la ventana (pulsa **Esc**, o haz clic en **Volver
+**Archivo** abre la vista **Archivo**, que ocupa toda la ventana (pulsa **Esc**, o haz clic en **Volver
 al proyecto**, para volver). Sus páginas:
 
 * **Inicio**: las plantillas, para empezar un proyecto con un clic, y tus proyectos recientes.
@@ -89,7 +89,7 @@ Los comandos de todos los días:
 | **Comprobación** | **Diagnosticar** |
 | **Ajustes** | **Preferencias** |
 
-### Ver
+### Vista
 
 | Grupo | Comandos |
 |---|---|
@@ -122,7 +122,7 @@ Debajo de los títulos, la **lista de capas** tiene una fila por cada elemento d
 está delante arriba, con un ojo para ocultarlo y un candado para protegerlo. Haz clic en una fila para
 seleccionar el elemento en el editor, haz doble clic en su nombre para renombrarlo, arrástrala para
 cambiar su lugar en la pila. La [sección Capas de Los menús](06-menus.md#capas) lo cuenta todo.
-**Ver › Paneles › Capas** la muestra o la oculta; los separadores entre las tres partes del panel se
+**Vista › Paneles › Capas** la muestra o la oculta; los separadores entre las tres partes del panel se
 pueden arrastrar.
 
 ## El editor
@@ -198,7 +198,7 @@ El medidor cuenta un disco tal como se escribirá de verdad, no uno en **Modo bo
 BDStyler también ofrece la ventana de sus versiones anteriores: una barra de menús, barras de
 herramientas y paneles laterales (el árbol del proyecto, las capas, las propiedades, el título). El
 [medidor de tamaño](#el-medidor-de-tamaño) está encima del árbol del proyecto y en la barra de estado.
-Elígela con **Ver › Interfaz clásica (legacy)**, o en **Archivo › Preferencias**; vuelve con **Ver ›
+Elígela con **Vista › Interfaz clásica (legacy)**, o en **Archivo › Preferencias**; vuelve con **Ver ›
 Interfaz moderna**. El cambio es inmediato: el proyecto sigue abierto con sus cambios sin guardar y su historial de deshacer.
 
 Cada comando existe en las dos interfaces. En la clásica:
