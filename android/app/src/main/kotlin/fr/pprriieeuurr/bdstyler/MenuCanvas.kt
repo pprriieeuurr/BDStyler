@@ -320,13 +320,17 @@ private fun ElementState.bounds(): Rect =
  * being `scale` pixels of the screen: at its place from the corner of the box, at its size.
  *
  * A box that is no longer of the size the picture was drawn for (an element being resized, or a
- * shape that a step of its rotation brings to a quarter turn or away from one, until the core has
- * drawn it again) leaves at its size what the picture draws around the box, each way on its own:
- * see [along].
+ * shape that a step of its rotation brings to a quarter turn, until the core has drawn it again)
+ * has its picture placed by one rule for both ways. A picture that covers its box, reaching both
+ * sides of it across and down (a shadow, an outline, a quarter turn), takes each way what the box
+ * has gained that way: only the part of it that is the box is stretched. Any other picture (a
+ * shape turned by another angle) keeps its size both ways, its middle as far from the middle of
+ * the box as it was. See [along].
  */
 private fun ElementPicture.placed(box: Rect, scale: Float): Rect {
-    val (x, across) = along(box.left, box.width, left, width, boxWidth, scale)
-    val (y, down) = along(box.top, box.height, top, height, boxHeight, scale)
+    val covers = left <= 0 && left + width >= boxWidth && top <= 0 && top + height >= boxHeight
+    val (x, across) = along(box.left, box.width, left, width, boxWidth, scale, covers)
+    val (y, down) = along(box.top, box.height, top, height, boxHeight, scale, covers)
     return Rect(Offset(x, y), Size(across, down))
 }
 
@@ -336,11 +340,10 @@ private fun ElementPicture.placed(box: Rect, scale: Float): Rect {
  * the screen, the picture is `size` long and starts `offset` from its box, which was `drawnFor`
  * long when it was drawn.
  *
- * A picture that covers its box (a shadow, an outline, a quarter turn) takes what the box has
- * gained since: only the part of it that is the box is stretched. One that does not reach both
- * ends of its box (a shape turned by another angle) keeps its size, and its middle stays where it
- * was from the middle of the box. A box that has gained nothing has its picture at its place and
- * at its size either way, and no length is ever below zero.
+ * A picture that `covers` its box, which it then reaches at both ends along this axis, takes what
+ * the box has gained since along it. One that does not keeps its size, and its middle stays where
+ * it was from the middle of the box. A box that has gained nothing has its picture at its place
+ * and at its size either way, and no length is ever below zero.
  */
 private fun along(
     start: Float,
@@ -349,9 +352,10 @@ private fun along(
     size: Int,
     drawnFor: Int,
     scale: Float,
+    covers: Boolean,
 ): Pair<Float, Float> {
     val gained = length - drawnFor * scale
-    return if (offset <= 0 && offset + size >= drawnFor) {
+    return if (covers) {
         Pair(start + offset * scale, size * scale + gained)
     } else {
         Pair(start + offset * scale + gained / 2, size * scale)

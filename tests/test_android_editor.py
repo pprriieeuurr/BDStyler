@@ -5,6 +5,7 @@ project file of the desktop application, read, changed and written back without 
 from __future__ import annotations
 
 import ast
+import copy
 import json
 from collections.abc import Iterator
 from pathlib import Path
@@ -625,7 +626,7 @@ def test_a_move_of_a_turned_shape_that_is_longer_than_the_menu_keeps_its_size(
     """A band across the menu, turned a quarter turn, stands taller than the menu: the phone
     shows it from 850 pixels above the top. Dragged 10 pixels to the right, it is given the box
     that the state says, moved: a move, which brings it down to the top and keeps its length, as
-    on the desktop. Only a box of another size is cut to the menu.
+    on the desktop. Only a side that is given another length is cut to the menu.
     """
     project = Project.new("Standing")
     project.menus[0].elements = [ShapeElement(id="b", rect=Rect(0, 0, 1920, 220), rotation=90)]
@@ -657,6 +658,76 @@ def test_a_move_of_a_turned_shape_that_is_longer_than_the_menu_keeps_its_size(
     session.apply("set_rect", {**where, "x": 400, "y": 0, "width": 220, "height": 1910})
     assert box() == (400, 0, 220, 1080)  # a size asked: no taller than the menu
     assert rect() == Rect(-30, 430, 1080, 220)  # lying about the same middle
+
+
+#: A band across the menu that stands, turned a quarter turn: 1920 pixels high in a menu of 1080.
+STANDING = ShapeElement(id="b", rect=Rect(10, 850, 1920, 220), rotation=90)
+#: A band wider than the menu, as only a project file written by hand holds one.
+WIDER = ShapeElement(id="b", rect=Rect(0, 400, 2400, 200))
+
+
+@pytest.mark.parametrize(
+    ("band", "shown", "typed", "sized", "held"),
+    [
+        (STANDING, (860, 0, 220, 1920), {"width": 300}, (860, 0, 300, 1920), (50, 810, 1920, 300)),
+        (STANDING, (860, 0, 220, 1920), {"width": 5000}, (0, 0, 1920, 1920), (0, 0, 1920, 1920)),
+        (
+            STANDING,
+            (860, 0, 220, 1920),
+            {"height": 1000},
+            (860, 0, 220, 1000),
+            (470, 390, 1000, 220),
+        ),
+        (
+            STANDING,
+            (860, 0, 220, 1920),
+            {"height": 1930},
+            (860, 0, 220, 1080),
+            (430, 430, 1080, 220),
+        ),
+        (WIDER, (0, 400, 2400, 200), {"height": 300}, (0, 400, 2400, 300), (0, 400, 2400, 300)),
+        (WIDER, (0, 400, 2400, 200), {"height": 5000}, (0, 0, 2400, 1080), (0, 0, 2400, 1080)),
+        (WIDER, (0, 400, 2400, 200), {"width": 2000}, (0, 400, 1920, 200), (0, 400, 1920, 200)),
+    ],
+    ids=[
+        "a width, beside a height taller than the menu",
+        "a width wider than the menu is cut",
+        "a height, made shorter",
+        "a height taller than the menu is cut",
+        "a height, beside a width wider than the menu",
+        "a height taller than the menu is cut, beside such a width",
+        "a width that stays wider than the menu is cut",
+    ],
+)
+def test_a_number_typed_alone_changes_that_side_alone(
+    editor: ModuleType,
+    band: ShapeElement,
+    shown: tuple[int, int, int, int],
+    typed: dict[str, int],
+    sized: tuple[int, int, int, int],
+    held: tuple[int, int, int, int],
+) -> None:
+    """A field of the properties gives the box that the state shows with its own number changed.
+    The side that it does not change keeps its length, even longer than the menu, as the field
+    of the desktop keeps it: a band that stands taller than the menu, made 300 wide, is still
+    1920 high. The side that it changes is cut to the menu, as it always was.
+    """
+    project = Project.new("Typed")
+    project.menus[0].elements = [copy.deepcopy(band)]
+    session = editor.Editor(project)
+    menu_id = project.menus[0].id
+
+    def box() -> dict[str, int]:
+        element = element_of(session, menu_id, "b")
+        return {name: element[name] for name in ("x", "y", "width", "height")}
+
+    assert tuple(box().values()) == shown
+    session.apply("set_rect", {"menu_id": menu_id, "element_id": "b", **box(), **typed})
+    assert tuple(box().values()) == sized
+    found = session.project.menus[0].get_element("b")
+    assert found is not None and found.rect == Rect(*held)
+    session.undo()
+    assert tuple(box().values()) == shown and session.state()["can_undo"] is False
 
 
 def test_a_shape_turned_by_another_angle_is_handled_by_its_own_box(editor: ModuleType) -> None:

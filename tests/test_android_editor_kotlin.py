@@ -28,6 +28,7 @@ from typing import Any
 import pytest
 
 from bdstyler.core import media_import
+from bdstyler.i18n import LOCALE_DIR, SOURCE_LANGUAGE, parse_po
 from bdstyler.models import (
     AudioStreamInfo,
     Button,
@@ -961,7 +962,9 @@ def test_each_element_is_drawn_inside_the_menu_its_picture_where_it_is_placed() 
     """A shadow or a turned shape goes beyond its box, and may go beyond the menu, where the
     disc cuts it: every element is drawn where the canvas cuts. A picture is drawn at the place
     and at the size that ``placed`` says for the box of its element on the screen; drawn in that
-    box, a shadow would be squeezed into it.
+    box, a shadow would be squeezed into it. A picture that the core could not draw is crossed
+    out in that box, the one that the picture would have been placed from: crossed out over
+    the whole screen, one element that fails would hide the menu.
     """
     cut, rest = drawing()
     assert "for (element in ordered) {" in cut
@@ -976,10 +979,19 @@ def test_each_element_is_drawn_inside_the_menu_its_picture_where_it_is_placed() 
         "val shown = picture.placed(target, scale)",
     ):
         assert line in cut, line
+    assert len(re.findall(r"\bval target = ", cut)) == 1
     drawn = [arguments(cut, found.end() - 1) for found in re.finditer(r"\bdrawImage\(", cut)]
     assert drawn == [
         ["image", "dstOffset = shown.topLeft.rounded()", "dstSize = shown.size.rounded()"]
     ]
+    of_a_picture = cut[cut.index("val picture = pictures[element.id] ?: continue") :]
+    failed = re.search(
+        r"if \(image != null\) \{.+?\} else if \((.+?)\) \{(.+?)\}", of_a_picture, re.S
+    )
+    assert failed is not None
+    assert failed[1] == "picture.error != null"
+    assert failed[2].split() == ["drawHatched(target)"]
+    assert re.findall(r"\bdrawHatched\((.*?)\)", cut) == ["target", "target"]
 
 
 def test_an_image_is_drawn_at_its_opacity_and_a_missing_one_is_crossed_out() -> None:
@@ -1015,7 +1027,8 @@ Box = tuple[float, float, float, float]
 def placed(picture: Mapping[str, Any], box: Box, scale: float) -> Box:
     """Where MenuCanvas.kt draws a picture (``picture``: what the core says of it) when the box
     of its element is ``box`` on the screen, a pixel of the menu being ``scale`` pixels there:
-    left, top, width and height. ``ElementPicture.placed`` and ``along``, which it calls for
+    left, top, width and height. ``ElementPicture.placed``, what it works out of the picture as
+    a whole before anything else (whether it covers its box) and ``along``, which it calls for
     each axis, are read in the Kotlin, and their arithmetic is worked out by :func:`worth`.
     """
     canvas = dict(sources())["MenuCanvas.kt"]
@@ -1032,6 +1045,8 @@ def placed(picture: Mapping[str, Any], box: Box, scale: float) -> Box:
     }
     on_the_screen = ("box_left", "box_top", "box_width", "box_height")
     values.update(zip(on_the_screen, map(float, box), strict=True))
+    for name, expression in re.findall(r"^ *val (\w+) = (.+)$", body, re.M):
+        values[name] = worth(re.sub(r"\bbox\.(\w+)", r"box_\1", expression), **values)
     rule = function(canvas, "along")
     names = [each.partition(":")[0].strip() for each in arguments(rule, rule.index("("))]
     chosen = re.search(
@@ -1045,9 +1060,9 @@ def placed(picture: Mapping[str, Any], box: Box, scale: float) -> Box:
         along = {name: worth(each, **values) for name, each in zip(names, own, strict=True)}
         for name, expression in re.findall(r"^ *val (\w+) = (.+)$", rule, re.M):
             along[name] = worth(expression, **along)
-        covers = worth(chosen[1], **along)
-        assert isinstance(covers, bool)
-        pair = arguments(f"({chosen[2 if covers else 3]})", 0)
+        first = worth(chosen[1], **along)
+        assert isinstance(first, bool)
+        pair = arguments(f"({chosen[2 if first else 3]})", 0)
         values[start], values[length] = (worth(each, **along) for each in pair)
     result = re.search(r"return Rect\(Offset\((\w+), (\w+)\), Size\((\w+), (\w+)\)\)", body)
     assert result is not None
@@ -1212,32 +1227,171 @@ def test_a_picture_that_does_not_reach_both_sides_of_its_box_keeps_its_size_abou
         assert x + across / 2 == (300 + 10 / 2 + from_the_middle) * scale
 
 
-def test_the_picture_of_a_shape_turned_to_a_quarter_turn_keeps_its_width_meanwhile(
-    editor: ModuleType, preview: ModuleType
+def drawn_at(picture: Mapping[str, Any]) -> tuple[int, int, int, int]:
+    """Where a picture is from the corner of the box that it was drawn for, and its size."""
+    return picture["left"], picture["top"], picture["width"], picture["height"]
+
+
+def off_the_middle(
+    drawn: tuple[float, float, float, float], box: tuple[float, float, float, float]
+) -> tuple[float, float]:
+    """How far the middle of a picture is from the middle of a box, across and down: ``drawn``
+    is where the picture is and its size, ``box`` where the box is and its size.
+    """
+    return (
+        drawn[0] + drawn[2] / 2 - (box[0] + box[2] / 2),
+        drawn[1] + drawn[3] / 2 - (box[1] + box[3] / 2),
+    )
+
+
+def covered(drawn: tuple[int, int, int, int], box: tuple[int, int, int, int]) -> tuple[bool, bool]:
+    """Whether a picture reaches both sides of the box that it was drawn for, across and down."""
+    left, top, width, height = drawn
+    return left <= 0 and left + width >= box[2], top <= 0 and top + height >= box[3]
+
+
+@pytest.mark.parametrize(
+    ("band", "box", "drawn", "there"),
+    [
+        (
+            ShapeElement(rect=Rect(300, 300, 400, 10), rotation=30),
+            (300, 300, 400, 110),
+            (24, -100, 352, 210),
+            (324, 250, 352, 210),
+        ),
+        (
+            ShapeElement(rect=Rect(300, 300, 10, 400), rotation=60),
+            (300, 300, 110, 400),
+            (-171, 95, 352, 210),
+            (179, 395, 352, 210),
+        ),
+    ],
+    ids=["beyond its box above and below only", "beyond its box on the left and right only"],
+)
+def test_a_picture_that_covers_its_box_one_way_only_keeps_its_size_both_ways(
+    editor: ModuleType,
+    preview: ModuleType,
+    band: ShapeElement,
+    box: tuple[int, int, int, int],
+    drawn: tuple[int, int, int, int],
+    there: tuple[int, int, int, int],
+) -> None:
+    """A band 400 long and 10 thick, turned by 30°, has a picture 352 wide and 210 high: 100
+    pixels beyond its box above and below, 24 pixels short of it on each side. It does not
+    cover its box, and one rule places the whole of a picture: the band made 110 thick, its
+    picture keeps its size about the middle of the box, at (324, 250), until the one of the new
+    box is drawn, 402 by 296. Each way on its own, it would take down what the box gains there
+    and be 310 high from (324, 200): neither its size nor the one to come.
+    """
+    session, where = alone(editor, band)
+    pictures = preview.Pictures()
+    was, before = handled(session, pictures)
+    assert drawn_at(before) == drawn
+    assert sorted(covered(drawn, was)) == [False, True]
+    session.apply("set_rect", {**where, **asked(box)})
+    now, after = handled(session, pictures)
+    assert now == box and after["key"] != before["key"]
+    assert there[2:] == drawn[2:]
+    assert off_the_middle(there, box) == off_the_middle(drawn, (0, 0, *was[2:]))
+    for scale in (1.0, 0.5):
+        assert placed(before, on_screen(box, scale), scale) == on_screen(there, scale)
+
+
+@pytest.mark.parametrize(
+    ("band", "quarter", "turned", "drawn", "there"),
+    [
+        (
+            ShapeElement(rect=Rect(600, 500, 600, 60), rotation=75),
+            90,
+            (870, 230, 60, 600),
+            (193, -268, 214, 596),
+            (793, 232, 214, 596),
+        ),
+        (
+            ShapeElement(rect=Rect(600, 500, 600, 60), rotation=105),
+            90,
+            (870, 230, 60, 600),
+            (193, -268, 214, 596),
+            (793, 232, 214, 596),
+        ),
+        (
+            ShapeElement(rect=Rect(600, 500, 600, 60), rotation=255),
+            270,
+            (870, 230, 60, 600),
+            (193, -268, 214, 596),
+            (793, 232, 214, 596),
+        ),
+        (
+            ShapeElement(rect=Rect(600, 500, 600, 60), rotation=75, shadow=True),
+            90,
+            (870, 230, 60, 600),
+            (190, -271, 228, 610),
+            (790, 229, 228, 610),
+        ),
+        (
+            ShapeElement(rect=Rect(600, 200, 60, 600), rotation=75),
+            90,
+            (330, 470, 600, 60),
+            (-268, 193, 596, 214),
+            (332, 393, 596, 214),
+        ),
+    ],
+    ids=[
+        "from 75 to 90 degrees",
+        "from 105 to 90 degrees",
+        "from 255 to 270 degrees",
+        "with a shadow",
+        "a box that is higher than wide",
+    ],
+)
+def test_the_picture_of_a_shape_turned_to_a_quarter_turn_keeps_its_size_meanwhile(
+    editor: ModuleType,
+    preview: ModuleType,
+    band: ShapeElement,
+    quarter: int,
+    turned: tuple[int, int, int, int],
+    drawn: tuple[int, int, int, int],
+    there: tuple[int, int, int, int],
 ) -> None:
     """A step of its rotation brings a band from 75° to 90°: the box by which the phone handles
     it becomes the one that it fills standing, 60 wide and 600 high, about the same middle, and
-    the picture of 75° is shown until that of 90° is drawn. It was 214 wide and did not reach
-    the sides of its box: it keeps that width about the middle, where stretched as its box is it
-    would be 21 wide. Its height, which covered the box, takes what the box gains.
+    the picture of 75° is shown until that of 90° is drawn. It was 214 wide and 596 high, beyond
+    its box above and below and short of its sides: it does not cover its box, and keeps its
+    size about the middle of the new one, at (793, 232). Each way on its own, it would take
+    down what the box gains there, 540 pixels, and be 1136 high from 38 pixels above the menu;
+    stretched as its box is, 21 wide and 5960 high.
     """
-    session, where = alone(editor, ShapeElement(rect=Rect(600, 500, 600, 60), rotation=75))
+    session, where = alone(editor, band)
     pictures = preview.Pictures()
-    lying, before = handled(session, pictures)
-    assert lying == (600, 500, 600, 60)
-    assert {name: before[name] for name in ("left", "top", "width", "height")} == {
-        "left": 193,
-        "top": -268,
-        "width": 214,
-        "height": 596,
-    }
-    session.apply("set_element", {**where, "field": "rotation", "value": 90})
-    standing, after = handled(session, pictures)
-    assert standing == (870, 230, 60, 600)
-    assert placed(after, on_screen(standing, 1.0), 1.0) == (870, 230, 60, 600)
-    x, y, across, down = placed(before, on_screen(standing, 1.0), 1.0)
-    assert (x, across) == (793, 214) and x + across / 2 == 870 + 60 / 2
-    assert (y, down) == (230 - 268, 596 + (600 - 60))
+    was, before = handled(session, pictures)
+    assert was == dataclasses.astuple(band.rect)
+    assert drawn_at(before) == drawn
+    assert sorted(covered(drawn, was)) == [False, True]
+    session.apply("set_element", {**where, "field": "rotation", "value": quarter})
+    now, after = handled(session, pictures)
+    assert now == turned and after["key"] != before["key"]
+    assert there[2:] == drawn[2:]
+    assert off_the_middle(there, turned) == off_the_middle(drawn, (0, 0, *was[2:]))
+    for scale in (1.0, 0.5):
+        assert placed(before, on_screen(turned, scale), scale) == on_screen(there, scale)
+
+
+def test_the_picture_of_a_shape_turned_away_from_a_quarter_turn_fills_its_new_box_meanwhile(
+    editor: ModuleType, preview: ModuleType
+) -> None:
+    """What no rule on the numbers of a picture helps: at a quarter turn the picture of a band
+    is exactly its box, as that of a shape that is not turned. A step of its rotation from 90°
+    to 105° gives the band back the box of its rectangle, and the picture of 90°, which covers
+    its box, is stretched into it until that of 105° is drawn, as for a resize.
+    """
+    session, where = alone(editor, ShapeElement(rect=Rect(600, 500, 600, 60), rotation=90))
+    pictures = preview.Pictures()
+    standing, before = handled(session, pictures)
+    assert standing == (870, 230, 60, 600) and drawn_at(before) == (0, 0, 60, 600)
+    session.apply("set_element", {**where, "field": "rotation", "value": 105})
+    lying, after = handled(session, pictures)
+    assert lying == (600, 500, 600, 60) and drawn_at(after) == (193, -268, 214, 596)
+    assert placed(before, on_screen(lying, 1.0), 1.0) == (600, 500, 600, 60)
 
 
 @pytest.mark.parametrize("scale", [1.0, 0.5625, 1.5])
@@ -1391,6 +1545,35 @@ def test_the_effects_have_the_names_that_the_desktop_application_gives_them() ->
     properties = dict(sources())["Properties.kt"]
     for name in LABELS:
         assert f"stringResource(R.string.{name})" in properties, name
+
+
+#: The two offsets of a shadow, by the text that the desktop application has translated.
+OFFSETS = {"property_shadow_dx": "Décalage horizontal", "property_shadow_dy": "Décalage vertical"}
+
+
+@pytest.mark.parametrize("folder", ["values", *LANGUAGES])
+def test_the_offsets_of_a_shadow_have_the_names_of_the_catalogs_of_the_desktop(
+    folder: str,
+) -> None:
+    """The table above repeats the words of the desktop application, and would not notice that
+    a catalog changes without the phone, or the phone without it. The names of the two offsets
+    were shortened in Spanish and in Italian for the properties panel of the desktop to hold
+    them: they are read here from the catalogs themselves, and in French from the source texts.
+    """
+    language = folder.partition("-")[2] or "en"
+    found = texts(folder)
+    if language == SOURCE_LANGUAGE:
+        translated = {french: french for french in OFFSETS.values()}
+    else:
+        catalog = parse_po((LOCALE_DIR / f"{language}.po").read_text(encoding="utf-8"))
+        translated = {
+            message.msgid: message.translations[0]
+            for message in catalog
+            if message.msgctxt is None and not message.obsolete
+        }
+    for name, french in OFFSETS.items():
+        assert translated[french], f"{language}: {french} is not translated"
+        assert found[name] == [translated[french]], f"{folder}: {name}"
 
 
 def test_every_text_asked_exists() -> None:

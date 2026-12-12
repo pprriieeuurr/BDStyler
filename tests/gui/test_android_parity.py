@@ -1,6 +1,8 @@
 """The editor of the Android application (``bdstyler_android.editor``) changes a menu as the
 desktop editor (``bdstyler.gui.operations``) does: the same new elements, the same result of the
-same commands, apart from the identifiers drawn at random.
+same commands, apart from the identifiers drawn at random. A number typed for the size of an
+element is compared with the field of the properties panel of the desktop
+(``bdstyler.gui.properties_panel``), built without a window.
 """
 
 from __future__ import annotations
@@ -12,9 +14,13 @@ from types import ModuleType
 from typing import Any
 
 import pytest
+import shiboken6
+from PySide6.QtWidgets import QGridLayout, QLabel, QSpinBox
 
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.properties_panel import PropertiesPanel
+from bdstyler.i18n import tr
 from bdstyler.models import (
     ElementKind,
     Menu,
@@ -212,6 +218,115 @@ def test_the_same_move_puts_an_element_at_the_same_place(
     assert got is not None
     assert without_ids(got) == without_ids(doc.require_menu(menu.id))
     assert got.elements[-1].rect == moved
+
+
+def size_field(panel: PropertiesPanel, side: str) -> QSpinBox:
+    """The field of the properties panel of the desktop that holds the width or the height of
+    the element that the panel shows: the one beside its label.
+    """
+    label = {"width": tr("Largeur"), "height": tr("Hauteur")}[side]
+    for grid in panel.findChildren(QGridLayout):
+        for index in range(grid.count()):
+            named = grid.itemAt(index).widget()
+            if isinstance(named, QLabel) and named.text() == label:
+                row, column, _rows, _columns = grid.getItemPosition(index)
+                field = grid.itemAtPosition(row, column + 1).widget()
+                assert isinstance(field, QSpinBox)
+                return field
+    raise AssertionError(f"no field named {label}")
+
+
+@pytest.mark.parametrize(
+    ("element", "shown", "side", "length", "sized"),
+    [
+        (
+            ShapeElement(id="sized", rect=Rect(10, 850, 1920, 220), rotation=90),
+            (860, 0, 220, 1920),
+            "width",
+            300,
+            Rect(50, 810, 1920, 300),
+        ),
+        (
+            ShapeElement(id="sized", rect=Rect(10, 850, 1920, 220), rotation=270),
+            (860, 0, 220, 1920),
+            "width",
+            300,
+            Rect(50, 810, 1920, 300),
+        ),
+        (
+            ShapeElement(id="sized", rect=Rect(10, 850, 1920, 220), rotation=90),
+            (860, 0, 220, 1920),
+            "height",
+            1000,
+            Rect(470, 390, 1000, 220),
+        ),
+        (
+            ShapeElement(id="sized", rect=Rect(0, 400, 2400, 200)),
+            (0, 400, 2400, 200),
+            "height",
+            300,
+            Rect(0, 400, 2400, 300),
+        ),
+        (
+            ShapeElement(id="sized", shape=ShapeKind.ARROW, rect=Rect(300, 400, 1200, 120)),
+            (300, 400, 1200, 120),
+            "width",
+            800,
+            Rect(300, 400, 800, 120),
+        ),
+        (
+            TextElement(id="sized", text="Film", rect=Rect(1300, 60, 615, 120)),
+            (1300, 60, 615, 120),
+            "height",
+            200,
+            Rect(1300, 60, 615, 200),
+        ),
+    ],
+    ids=[
+        "standing band, wider",
+        "standing band turned the other way, wider",
+        "standing band, shorter",
+        "band wider than the menu, higher",
+        "ordinary, narrower",
+        "at the edge, higher",
+    ],
+)
+def test_the_same_number_typed_alone_sizes_an_element_the_same(
+    editor: ModuleType,
+    doc: ProjectDocument,
+    sample_project: Project,
+    element: ShapeElement | TextElement,
+    shown: tuple[int, int, int, int],
+    side: str,
+    length: int,
+    sized: Rect,
+) -> None:
+    """A width or a height typed alone changes that side alone, on the phone as on the desktop.
+    The desktop has the number typed in the field of its properties panel; the phone gives the
+    box that its state shows with that number changed, as its own field does. A band that
+    stands taller than the menu, made wider, keeps its length on both: cut to the menu, as the
+    phone cut every size that it was given, it would be 1080 high.
+    """
+    menu = sample_project.menus[0]
+    menu.elements.append(copy.deepcopy(element))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    state = next(each for each in session.state()["menus"] if each["id"] == menu.id)
+    found = next(each for each in state["elements"] if each["id"] == "sized")
+    box = {name: found[name] for name in ("x", "y", "width", "height")}
+    assert tuple(box.values()) == shown
+
+    panel = PropertiesPanel()  # alone and never shown: no window is made
+    try:
+        doc.elementChanged.connect(panel.on_element_changed)
+        panel.set_context(doc, menu.id, ["sized"])
+        size_field(panel, side).setValue(length)
+    finally:
+        shiboken6.delete(panel)
+    session.apply("set_rect", {"menu_id": menu.id, "element_id": "sized", **box, side: length})
+    got = session.project.get_menu(menu.id)
+    assert got is not None
+    assert without_ids(got) == without_ids(doc.require_menu(menu.id))
+    assert got.elements[-1].rect == sized
 
 
 # --------------------------------------------------------------------------- #

@@ -86,9 +86,12 @@ phone and the menus of a disc made on it show them as the computer does, the fon
 * the box that you drag and resize is the one by which the element is placed: for a shape turned by a
   quarter turn, the box that it fills, as on the computer;
 * a drag of that box moves the element and never resizes it, as on the computer: a band turned by a
-  quarter turn that is longer than the menu is high keeps its length;
-* while a box is resized, only the box is stretched: a shadow or an outline around it keeps its size,
-  until the element is drawn again at its new size;
+  quarter turn that is longer than the menu is high keeps its length. A width or a height typed alone
+  changes that side alone: the other keeps its length, even longer than the menu;
+* while a box is resized, a picture that covers it (a shadow or an outline around it) has only the box
+  stretched, and any other (a shape at an angle that is not a quarter turn) keeps the size of its
+  picture about the middle of its box, until the element is drawn again at its new size. A step of
+  **Rotation** away from a quarter turn shows the old picture in the new box for that moment;
 * the **−** and **+** buttons of **Rotation** and of **Gradient angle** move by 15 degrees and go round,
   as the arrows of the computer do past 359 (345 + 15 is 0, 0 − 15 is 345); a number typed must be from 0
   to 359;
