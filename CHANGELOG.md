@@ -10,6 +10,33 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.3.1 — 2026-12-12
+
+One fix of the menu editor of the desktop application, and the user guide made to name what the window
+names. Nothing changes in what is written on a disc, nor in the Android application, which has a menu
+editor of its own. The 1.2, 1.1 and 1.0 lines receive the fix of the editor in releases of their own,
+1.2.3, 1.1.5 and 1.0.4, and the 1.2 and 1.1 lines that of the guide ([SECURITY](SECURITY.md)).
+
+### Fixed
+
+* **A drag with snapping off could make an element a pixel wider, narrower, higher or lower** at some
+  zooms, such as 80 % (one step out from 100 %), or 160 % and 400 % on the zoom slider of the modern
+  interface, where a small move of the mouse comes to a whole number of pixels of the menu and a half.
+  Each edge of each element was rounded on its own to whole pixels, so an element of an odd width or
+  height came out a pixel smaller or larger. The undo step was then named "Resize" instead of "Move", the
+  hidden members of its group stayed where they were, and two elements dragged together could end a pixel
+  nearer or further apart. The elements now land on whole pixels, each at its place rounded once, halves
+  going up: a drag keeps their sizes and their layout, and an element may land one pixel to the right of
+  or below where 1.3.0 put it, never further. An element that a drag whose release was lost left half a
+  pixel off its place (a right click in the middle of a drag opens a menu, which takes the release) lands
+  on whole pixels too, and a drag that moves nothing, or an arrow key pressed while the button is held, no
+  longer leaves an element drawn away from its place.
+* **The user guide named a group of the properties that the window does not have**: the position and the
+  size of an element are in its first group, named after its kind (**Text**, **Image**, **Shape** or
+  **Button**), not **Geometry**, and the kind of a shape is chosen in **Type**. The Spanish guide called
+  the **View** tab of the ribbon **Ver**, the name of a menu of the classic interface: it is **Vista**;
+  the Italian one called the **Livelli** command of the classic interface **Riquadro dei livelli**.
+
 ## 1.3.0 — 2026-12-12
 
 The picture and the sound of a disc, set the way the video and the player ask for them. **An interlaced
@@ -223,7 +250,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-130)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-131)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -404,7 +431,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-130)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-131)).
 
 ## 1.1.3 — 2026-12-11
 
