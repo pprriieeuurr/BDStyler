@@ -219,11 +219,13 @@ fun ElementProperties(editor: EditorContext, menu: MenuState, element: ElementSt
             NumberField("X", element.x, 0..menu.width, sync, { place(x = it) }, !element.locked, 10)
             NumberField("Y", element.y, 0..menu.height, sync, { place(y = it) }, !element.locked, 10)
         }
+        // A side may be longer than the menu (a band turned a quarter turn): its field admits the
+        // length that it shows, as on the computer. The editor cuts a side that is changed to the menu.
         Column(Modifier.weight(1f)) {
             NumberField(
                 stringResource(R.string.property_width),
                 element.width,
-                1..menu.width,
+                1..maxOf(menu.width, element.width),
                 sync,
                 { place(width = it) },
                 !element.locked,
@@ -232,7 +234,7 @@ fun ElementProperties(editor: EditorContext, menu: MenuState, element: ElementSt
             NumberField(
                 stringResource(R.string.property_height),
                 element.height,
-                1..menu.height,
+                1..maxOf(menu.height, element.height),
                 sync,
                 { place(height = it) },
                 !element.locked,

@@ -375,6 +375,8 @@ def worth(expression: str, **names: Any) -> Any:
                 return given[0] % given[1]
             if node.func.id == "coerceIn" and len(given) == 3:
                 return min(max(given[0], given[1]), given[2])
+            if node.func.id == "maxOf" and len(given) == 2:
+                return max(given)
         raise AssertionError(f"not understood: {expression}")
 
     try:
@@ -490,6 +492,90 @@ def test_a_number_that_may_be_negative_is_typed_on_a_keyboard_that_has_a_minus_s
         if negative:
             with_a_sign.add(set_by(field))
     assert with_a_sign == {"shadow_dx", "shadow_dy"}
+
+
+def size_fields() -> dict[str, dict[str, str]]:
+    """The fields of the width and of the height of an element, by the side that each shows."""
+    found: dict[str, dict[str, str]] = {}
+    for field in number_fields():
+        side = re.fullmatch(r"stringResource\(R\.string\.property_(width|height)\)", field["label"])
+        if side is not None:
+            assert side[1] not in found, side[1]
+            found[side[1]] = field
+    assert sorted(found) == ["height", "width"]
+    return found
+
+
+@pytest.mark.parametrize(
+    ("element", "shown"),
+    [
+        (ShapeElement(id="b", rect=Rect(100, 100, 300, 200)), (100, 100, 300, 200)),
+        (ShapeElement(id="b", rect=Rect(10, 850, 1920, 220), rotation=90), (860, 0, 220, 1920)),
+        (ShapeElement(id="b", rect=Rect(0, 400, 2400, 200)), (0, 400, 2400, 200)),
+    ],
+    ids=[
+        "inside the menu",
+        "a band that stands taller than the menu",
+        "a band wider than the menu",
+    ],
+)
+def test_a_field_of_the_size_admits_the_length_that_it_shows_even_beyond_the_menu(
+    editor: ModuleType, element: ShapeElement, shown: tuple[int, int, int, int]
+) -> None:
+    """A band turned a quarter turn may stand taller than the menu, and a band may be wider than
+    it: the field of that side shows its length, and admits it, as the field of the computer
+    does. Judged by the menu alone, a band 1920 high showed its height as an error, and a number
+    typed above 1080 was left aside. The range of a field is what the menu holds, or
+    the length shown when it is longer; + stops at its end. A number that the field gives, typed
+    or stepped, reaches the editor, which cuts a side that it changes to the menu, as it always
+    did: one press of − gives 1910 for a band 1920 high, which the editor makes 1080.
+    """
+    session, where = alone(editor, element)
+    [menu] = session.state()["menus"]
+    names = ("x", "y", "width", "height")
+
+    def box() -> dict[str, int]:
+        [state] = session.state()["menus"][0]["elements"]
+        return {name: state[name] for name in names}
+
+    was = dict(zip(names, shown, strict=True))
+    assert box() == was
+    known = {
+        f"{owner}_{side}": of[side]
+        for owner, of in (("menu", menu), ("element", was))
+        for side in ("width", "height")
+    }
+    body = function(dict(sources())["Fields.kt"], "NumberField")
+    stepped = re.search(r"val next = if \(wraps\) \{(.+?)\} else \{(.+?)\}", body, re.S)
+    assert stepped is not None
+    buttons = [arguments(body, match.end() - 1) for match in re.finditer(r"SymbolButton\(", body)]
+    [less, more] = [
+        argument.partition(" = ")[2]
+        for button in buttons
+        for argument in button
+        if argument.startswith("enabled = ")
+    ]
+    for side, field in size_fields().items():
+        assert field["value"] == f"element.{side}" and field["wraps"] == "false", side
+        assert field["commit"] == f"{{ place({side} = it) }}", side
+        value, held = was[side], menu[side]
+        first, last = (
+            worth(re.sub(r"\b(menu|element)\.(width|height)\b", r"\1_\2", end), **known)
+            for end in field["range"].split("..")
+        )
+        assert (first, last) == (1, max(held, value)), side
+        offered = {"value": value, "wraps": False, "enabled": True, "first": first, "last": last}
+        assert worth(less, **offered) is True, side
+        assert worth(more, **offered) is (value < held), side
+        step = int(field["step"])
+        given = [worth(stepped[2], value=value, by=-step, first=first, last=last)]
+        given.append(value + step if value < held else held + 1)  # stepped up, or typed
+        assert given[0] == value - step and all(first <= number <= last for number in given)
+        for number in given:
+            session.apply("set_rect", {**where, **was, side: number})
+            assert box() == {**was, side: min(number, held)}, (side, number)
+            session.undo()
+            assert box() == was
 
 
 #: Each row of an effect in the properties, by the field that it sets: the name of its label, the
@@ -1185,20 +1271,30 @@ def test_a_picture_whose_box_is_resized_keeps_at_its_size_what_it_draws_around_i
 
 
 @pytest.mark.parametrize(
-    ("shadow", "left", "width", "there"),
+    ("rect", "offset", "drawn", "there"),
     [
-        ({}, 24, 352, (129, 200, 352, 210)),
-        ({"shadow": True, "shadow_dx": 100}, 24, 453, (129, 199, 453, 212)),
-        ({"shadow": True, "shadow_dx": -100}, -77, 453, (28, 199, 453, 212)),
+        (Rect(300, 300, 400, 10), None, (24, -100, 352, 210), (129, 200, 352, 210)),
+        (Rect(300, 300, 400, 10), (100, 0), (24, -101, 453, 212), (129, 199, 453, 212)),
+        (Rect(300, 300, 400, 10), (-100, 0), (-77, -101, 453, 212), (28, 199, 453, 212)),
+        (Rect(300, 300, 10, 400), None, (-100, 24, 210, 352), (200, 129, 210, 352)),
+        (Rect(300, 300, 10, 400), (0, 100), (-101, 24, 212, 453), (199, 129, 212, 453)),
+        (Rect(300, 300, 10, 400), (0, -100), (-101, -77, 212, 453), (199, 28, 212, 453)),
     ],
-    ids=["inside its box", "beyond the right of its box only", "beyond the left of its box only"],
+    ids=[
+        "inside its box",
+        "beyond the right of its box only",
+        "beyond the left of its box only",
+        "inside its box above and below",
+        "beyond the bottom of its box only",
+        "beyond the top of its box only",
+    ],
 )
 def test_a_picture_that_does_not_reach_both_sides_of_its_box_keeps_its_size_about_the_middle(
     editor: ModuleType,
     preview: ModuleType,
-    shadow: dict[str, Any],
-    left: int,
-    width: int,
+    rect: Rect,
+    offset: tuple[int, int] | None,
+    drawn: tuple[int, int, int, int],
     there: tuple[int, int, int, int],
 ) -> None:
     """A band 400 wide turned by 30° has a picture 352 wide, 24 pixels inside its box on each
@@ -1206,25 +1302,33 @@ def test_a_picture_that_does_not_reach_both_sides_of_its_box_keeps_its_size_abou
     with what is around the box kept, as for a shadow, it would be 38 pixels wide the wrong way
     round, and stretched as its box is, 9 pixels wide. With a sharp shadow 100 pixels to one
     side, the picture goes beyond that side of the box and not the other: it does not cover the
-    box either, and its middle stays as far from the middle of the box as it was.
+    box either, and its middle stays as far from the middle of the box as it was. The same band
+    standing, 400 high, has the same picture turned: 24 pixels inside its box above and below,
+    and beyond the bottom or the top of it only with a shadow 100 pixels down or up. Made 10
+    high, it keeps its height.
     """
+    dx, dy = offset or (0, 0)
     band = ShapeElement(
-        rect=Rect(300, 300, 400, 10), rotation=30, shadow_dy=0, shadow_blur=0, **shadow
+        rect=rect, rotation=30, shadow=offset is not None, shadow_dx=dx, shadow_dy=dy, shadow_blur=0
     )
     session, where = alone(editor, band)
     pictures = preview.Pictures()
-    _, before = handled(session, pictures)
-    assert (before["left"], before["width"], before["box_width"]) == (left, width, 400)
-    assert not (left <= 0 and left + width >= 400)
+    was, before = handled(session, pictures)
+    assert was == dataclasses.astuple(rect) and drawn_at(before) == drawn
+    assert (before["box_width"], before["box_height"]) == was[2:]
+    assert not all(covered(drawn, was))
     session.apply("set_rect", {**where, **asked((300, 300, 10, 10))})
     box, _ = handled(session, pictures)
     assert box == (300, 300, 10, 10)
-    from_the_middle = left + width / 2 - 400 / 2  # of the box, when the picture was drawn
+    assert there[2:] == drawn[2:]
+    from_the_middle = off_the_middle(drawn, (0, 0, *was[2:]))  # when the picture was drawn
+    assert off_the_middle(there, box) == from_the_middle
     for scale in (1.0, 0.5):
         x, y, across, down = placed(before, on_screen(box, scale), scale)
         assert (x, y, across, down) == on_screen(there, scale)
         assert across > 0 and down > 0
-        assert x + across / 2 == (300 + 10 / 2 + from_the_middle) * scale
+        shown = off_the_middle((x, y, across, down), on_screen(box, scale))
+        assert shown == (from_the_middle[0] * scale, from_the_middle[1] * scale)
 
 
 def drawn_at(picture: Mapping[str, Any]) -> tuple[int, int, int, int]:
@@ -1295,6 +1399,49 @@ def test_a_picture_that_covers_its_box_one_way_only_keeps_its_size_both_ways(
     assert off_the_middle(there, box) == off_the_middle(drawn, (0, 0, *was[2:]))
     for scale in (1.0, 0.5):
         assert placed(before, on_screen(box, scale), scale) == on_screen(there, scale)
+
+
+@pytest.mark.parametrize("scale", [1.0, 0.5])
+@pytest.mark.parametrize(
+    ("drawn", "there"),
+    [
+        ((-6, -6, 412, 112), (294, 294, 512, 162)),
+        ((0, -6, 406, 112), (300, 294, 506, 162)),
+        ((1, -6, 405, 112), (351, 319, 405, 112)),
+        ((-6, -6, 406, 112), (294, 294, 506, 162)),
+        ((-6, -6, 405, 112), (344, 319, 405, 112)),
+        ((-6, 0, 412, 106), (294, 300, 512, 156)),
+        ((-6, 1, 412, 105), (344, 326, 412, 105)),
+        ((-6, -6, 412, 106), (294, 294, 512, 156)),
+        ((-6, -6, 412, 105), (344, 319, 412, 105)),
+    ],
+    ids=[
+        "beyond each side",
+        "from the left side",
+        "a pixel short of the left side",
+        "up to the right side",
+        "a pixel short of the right side",
+        "from the top side",
+        "a pixel short of the top side",
+        "down to the bottom side",
+        "a pixel short of the bottom side",
+    ],
+)
+def test_a_picture_covers_its_box_from_its_very_sides_and_not_from_a_pixel_short_of_one(
+    drawn: tuple[int, int, int, int], there: tuple[int, int, int, int], scale: float
+) -> None:
+    """The edges of covering, on the numbers of a picture rather than on a shape: a picture
+    drawn for a box 400 by 100, 6 pixels beyond it on three sides, and on the fourth beyond it
+    too, from that very side, or a pixel short of it. Its box made 100 wider and 50 higher, at
+    (300, 300), a picture that covers takes what the box gains; one that falls a pixel short of
+    any side keeps its size, its middle 50 to the right and 25 down from where it was.
+    """
+    picture = dict(zip(("left", "top", "width", "height"), drawn, strict=True))
+    picture.update(box_width=400, box_height=100)
+    box = (300, 300, 500, 150)
+    if there[2:] == drawn[2:]:
+        assert off_the_middle(there, box) == off_the_middle(drawn, (0, 0, 400, 100))
+    assert placed(picture, on_screen(box, scale), scale) == on_screen(there, scale)
 
 
 @pytest.mark.parametrize(

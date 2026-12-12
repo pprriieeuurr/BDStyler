@@ -662,7 +662,8 @@ def test_a_move_of_a_turned_shape_that_is_longer_than_the_menu_keeps_its_size(
 
 #: A band across the menu that stands, turned a quarter turn: 1920 pixels high in a menu of 1080.
 STANDING = ShapeElement(id="b", rect=Rect(10, 850, 1920, 220), rotation=90)
-#: A band wider than the menu, as only a project file written by hand holds one.
+#: A band wider than the menu, as a project file written by hand or the place fields of the
+#: computer can make one.
 WIDER = ShapeElement(id="b", rect=Rect(0, 400, 2400, 200))
 
 
@@ -688,6 +689,7 @@ WIDER = ShapeElement(id="b", rect=Rect(0, 400, 2400, 200))
         (WIDER, (0, 400, 2400, 200), {"height": 300}, (0, 400, 2400, 300), (0, 400, 2400, 300)),
         (WIDER, (0, 400, 2400, 200), {"height": 5000}, (0, 0, 2400, 1080), (0, 0, 2400, 1080)),
         (WIDER, (0, 400, 2400, 200), {"width": 2000}, (0, 400, 1920, 200), (0, 400, 1920, 200)),
+        (WIDER, (0, 400, 2400, 200), {"width": 0}, (0, 400, 1, 200), (0, 400, 1, 200)),
     ],
     ids=[
         "a width, beside a height taller than the menu",
@@ -697,6 +699,7 @@ WIDER = ShapeElement(id="b", rect=Rect(0, 400, 2400, 200))
         "a height, beside a width wider than the menu",
         "a height taller than the menu is cut, beside such a width",
         "a width that stays wider than the menu is cut",
+        "a width of nothing is one pixel",
     ],
 )
 def test_a_number_typed_alone_changes_that_side_alone(
@@ -710,7 +713,8 @@ def test_a_number_typed_alone_changes_that_side_alone(
     """A field of the properties gives the box that the state shows with its own number changed.
     The side that it does not change keeps its length, even longer than the menu, as the field
     of the desktop keeps it: a band that stands taller than the menu, made 300 wide, is still
-    1920 high. The side that it changes is cut to the menu, as it always was.
+    1920 high. The side that it changes is cut to the menu, as it always was, and is one pixel
+    long at least.
     """
     project = Project.new("Typed")
     project.menus[0].elements = [copy.deepcopy(band)]

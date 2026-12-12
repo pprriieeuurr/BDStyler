@@ -322,10 +322,11 @@ private fun ElementState.bounds(): Rect =
  * A box that is no longer of the size the picture was drawn for (an element being resized, or a
  * shape that a step of its rotation brings to a quarter turn, until the core has drawn it again)
  * has its picture placed by one rule for both ways. A picture that covers its box, reaching both
- * sides of it across and down (a shadow, an outline, a quarter turn), takes each way what the box
- * has gained that way: only the part of it that is the box is stretched. Any other picture (a
- * shape turned by another angle) keeps its size both ways, its middle as far from the middle of
- * the box as it was. See [along].
+ * sides of it across and down (a shadow, an outline, a quarter turn, a square turned by 45
+ * degrees), takes each way what the box has gained that way: only the part of it that is the box
+ * is stretched. A picture that falls short of any side of its box (as a long, thin shape turned by
+ * an angle that is not a quarter turn does) keeps its size both ways, its middle as far from the
+ * middle of the box as it was. See [along].
  */
 private fun ElementPicture.placed(box: Rect, scale: Float): Rect {
     val covers = left <= 0 && left + width >= boxWidth && top <= 0 && top + height >= boxHeight

@@ -87,11 +87,14 @@ phone and the menus of a disc made on it show them as the computer does, the fon
   quarter turn, the box that it fills, as on the computer;
 * a drag of that box moves the element and never resizes it, as on the computer: a band turned by a
   quarter turn that is longer than the menu is high keeps its length. A width or a height typed alone
-  changes that side alone: the other keeps its length, even longer than the menu;
-* while a box is resized, a picture that covers it (a shadow or an outline around it) has only the box
-  stretched, and any other (a shape at an angle that is not a quarter turn) keeps the size of its
-  picture about the middle of its box, until the element is drawn again at its new size. A step of
-  **Rotation** away from a quarter turn shows the old picture in the new box for that moment;
+  changes that side alone: the other keeps its length, even longer than the menu. The side changed,
+  typed or stepped, is made no longer than the menu: one step of **−** brings a band that stands 1920
+  pixels high in a menu of 1080 to 1080;
+* while a box is resized, a picture that reaches every side of its box (a shadow or an outline around
+  it, a square turned by 45 degrees) has only the box stretched, and one that falls short of a side (as
+  a long, thin shape at an angle that is not a quarter turn does) keeps its size about the middle of its
+  box, until the element is drawn again at its new size. A step of **Rotation** away from a quarter turn
+  shows the old picture in the new box for that moment;
 * the **−** and **+** buttons of **Rotation** and of **Gradient angle** move by 15 degrees and go round,
   as the arrows of the computer do past 359 (345 + 15 is 0, 0 − 15 is 345); a number typed must be from 0
   to 359;
