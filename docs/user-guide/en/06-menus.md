@@ -92,10 +92,11 @@ the right.
 
 ### Exact positions
 
-The **Geometry** group of the properties gives the position (**X**, **Y**: the top left corner, in
-pixels, from the top left corner of the menu) and the size (**Width**, **Height**) of the item. Type the
-numbers for an exact layout. The menu measures 1920 × 1080 pixels (1280 × 720 on a 720p disc: the
-size of the menu is the size of the disc).
+The first group of the properties, named after the kind of item (**Text**, **Image**, **Shape** or
+**Button**), gives the position (**X**, **Y**: the top left corner, in pixels, from the top left corner
+of the menu) and the size (**Width**, **Height**) of the item. Type the numbers for an exact layout. The
+menu measures 1920 × 1080 pixels (1280 × 720 on a 720p disc: the size of the menu is the size of the
+disc).
 
 ### Visible and locked
 
@@ -312,7 +313,7 @@ player needs no font; but a project opened on another computer that lacks the fo
 
 ## Shapes
 
-* **Shape**: one of the fifteen shapes.
+* **Type**: one of the fifteen shapes.
 * **Fill**: the color inside, with its opacity: a half-transparent dark rectangle behind a text makes it
   readable on any photo.
 * **Outline** and **Thickness**: the border.

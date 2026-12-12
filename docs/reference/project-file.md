@@ -11,7 +11,8 @@ Conventions:
 * **Identifiers** (`id`, and the fields that end in `_id`) are 32 hexadecimal characters, unique in the
   project. **Colors** are `#RRGGBBAA` strings: red, green, blue and opacity (`FF` opaque, `00`
   transparent). **Times** are in milliseconds. **Positions and sizes** are in pixels of the menu
-  (1920 × 1080). **Languages** are ISO 639-2 codes (`fre`, `eng`, `ger`…; `und` when unknown).
+  (1920 × 1080, or 1280 × 720 on a 720 disc). **Languages** are ISO 639-2 codes (`fre`, `eng`, `ger`…;
+  `und` when unknown).
 * **Paths** are written with `/`, relative to the folder of the project when the file is in it or below
   it, full otherwise.
 
@@ -84,7 +85,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | `language` | text | `"und"` | its language, ISO 639-2 |
 | `label` | text | `""` | its description in BDStyler |
 | `default` | true / false | `false` | the track played at the start |
-| `audio_mode` | `"auto"`, `"keep"` | `"auto"` | what the disc does with the sound of this track (schema 5, optional: a file without it is `"auto"`). `"auto"`: a compliant AC-3 track is copied and any other sound is encoded to AC-3, as it has always been. `"keep"` (experimental, never tried on a player): a DTS track is copied as it is and declared as DTS, DTS-HD High Resolution or DTS-HD Master Audio according to its profile; a lossless sound (TrueHD, FLAC, ALAC, PCM) is written as Blu-ray LPCM at its own rate (48, 96 or 192 kHz) and depth (16 or 24 bits), with the channels it has. A sound that cannot be kept (mono, 7.1 in 24 bits, 44.1 kHz, DTS Express, an arrangement of the channels the format does not carry…) is converted to AC-3 as in `"auto"`, and the plan says why. Any other value stops the opening. See [the checks of the sound](checks.md#the-sound-of-a-title) |
+| `audio_mode` | `"auto"`, `"keep"` | `"auto"` | what the disc does with the sound of this track (schema 5, optional: a file without it is `"auto"`). `"auto"`: a compliant AC-3 track is copied and any other sound is encoded to AC-3, as it has always been. `"keep"` (experimental, tried on one player only): a DTS track is copied as it is and declared as DTS, DTS-HD High Resolution or DTS-HD Master Audio according to its profile; a lossless sound (TrueHD, FLAC, ALAC, PCM) is written as Blu-ray LPCM at its own rate (48, 96 or 192 kHz) and depth (16 or 24 bits), with the channels it has. A sound that cannot be kept (mono, 7.1 in 24 bits, 44.1 kHz, DTS Express, an arrangement of the channels the format does not carry…) is converted to AC-3 as in `"auto"`, and the plan says why. Any other value stops the opening. See [the checks of the sound](checks.md#the-sound-of-a-title) |
 
 ### subtitle track
 
@@ -251,7 +252,7 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
 {
   "format": "bdstyler-project",
   "schema_version": 5,
-  "app_version": "1.3.0",
+  "app_version": "1.3.1",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",

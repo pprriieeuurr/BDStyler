@@ -207,8 +207,9 @@ de un sonido sin pérdida se pierde en la conversión.
 
 Para conservar el sonido, selecciona la pista en la tabla **Pistas de audio** del título y elige **Sonido
 original (experimental)** en **Sonido de la pista seleccionada**. Una pista DTS se copia entonces, y una
-sin pérdida se escribe como LPCM. Es **experimental: ningún disco hecho así se ha probado en un
-reproductor**, y ni siquiera se ha podido probar DTS-HD Master Audio donde se construye BDStyler. Esos
+sin pérdida se escribe como LPCM. Es **experimental: solo un reproductor ha reproducido un disco hecho
+así** (un Panasonic DP-UB150, con una pista DTS 5.1 y otra LPCM 5.1, con el sonido enviado a un
+televisor), y ni siquiera se ha podido probar DTS-HD Master Audio donde se construye BDStyler. Esos
 sonidos ocupan mucho espacio, que entonces falta a la imagen, y el medidor de tamaño puede decir **no
 cabe** porque el espacio de una pista DTS-HD Master Audio se estima por arriba. Si el formato Blu-ray no
 puede llevar un sonido tal cual (mono, 44,1 kHz, E-AC-3…), se convierte de todos modos y la pista dice por

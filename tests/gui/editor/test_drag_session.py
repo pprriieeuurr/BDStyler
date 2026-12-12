@@ -302,6 +302,27 @@ class TestDragSession:
         assert drag.delta.x() == pytest.approx(3.4) and drag.delta.y() == pytest.approx(7.7)
         assert drag.hit_lines == ()
 
+    def test_released_the_offset_goes_to_whole_pixels_halves_going_up(self) -> None:
+        drag = session(
+            {"a": QRectF(101, 101, 101, 51), "b": QRectF(400, 300, 100, 100)}, enabled=False
+        )
+        drag.moved(QPointF(1.5, -2.5))
+        drag.released()  # the same for both, whatever their edges: their places rounded once
+        assert drag.position("a") == QPointF(103, 99) and drag.position("b") == QPointF(402, 298)
+
+    def test_released_a_member_half_a_pixel_off_lands_on_whole_pixels(self) -> None:
+        # where a drag whose release was lost left it: the next drag puts it back on whole pixels
+        drag = session({"a": QRectF(160.5, 400, 481, 91)}, enabled=False)
+        drag.moved(QPointF(1, 0))
+        assert drag.position("a") == QPointF(161.5, 400)  # the live preview, to the half pixel
+        drag.released()
+        assert drag.position("a") == QPointF(162, 400)
+
+    def test_released_without_a_move_a_member_stays_where_it_started(self) -> None:
+        drag = session({"a": QRectF(160.5, 400, 481, 91)}, enabled=False)
+        drag.released()  # a click: nothing is rounded, the scene puts it back onto its model
+        assert drag.position("a") == QPointF(160.5, 400)
+
 
 # --------------------------------------------------------------------------- #
 # The edges of a resize

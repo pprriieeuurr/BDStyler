@@ -3,8 +3,9 @@ checklist M of ``docs/QUALIFICATION.md`` and the pure parts of the tool's module
 
 The movie of that disc has two sound tracks more, a DTS 5.1 and a lossless 5.1, that the disc keeps
 as they are (the DTS copied, the other written as LPCM) instead of converting them to AC-3. What a
-player makes of them is only said as a sentence ("Not tried on a player yet"): nothing of it was
-tried. The measures that need ffmpeg are in ``tests/integration/test_qualification_audio.py``.
+player makes of them is only said as a sentence ("Tried on one player"), from the trial written in
+§5 of that document. The measures that need ffmpeg are in
+``tests/integration/test_qualification_audio.py``.
 """
 
 from __future__ import annotations
@@ -256,13 +257,13 @@ class TestGrid:
         assert text.count("<!-- keep-audio -->") == text.count("<!-- /keep-audio -->") == 1
         assert "### M. " in text[start:end]
 
-    def test_the_seven_rows_say_that_nothing_is_tried_on_a_player_yet(self) -> None:
+    def test_the_seven_rows_say_that_one_player_has_tried_them(self) -> None:
         rows = [line for line in block().splitlines() if re.match(r"\| M\d \|", line)]
         assert [row.split("|")[1].strip() for row in rows] == [f"M{k}" for k in range(1, 8)]
         for row in rows:
             assert row.count("|") == 7, row  # six cells, like the other tables
-            assert row.split("|")[4].strip().endswith("Not tried on a player yet"), row
-        assert "not tried on a player yet" in block()
+            assert "Tried on one player" in row.split("|")[4], row
+        assert "tried on one player" in block()
 
     def test_the_checklist_says_what_the_disc_is(self) -> None:
         text = " ".join(block().split())
@@ -279,7 +280,7 @@ class TestGrid:
     def test_the_introduction_says_how_to_make_the_disc_and_how_not_to(self) -> None:
         intro = " ".join(GRID.read_text(encoding="utf-8").split("<!-- grille -->")[0].split())
         for wanted in (
-            "`--keep-audio`", "not tried on a player yet", "6.9 Mbit/s", "DTS encoder (`dca`)",
+            "`--keep-audio`", "tried on one player", "6.9 Mbit/s", "DTS encoder (`dca`)",
             "without `--draft`", "Son d'origine (expérimental)", "checklist M",
         ):  # fmt: skip
             assert wanted in intro, wanted
@@ -345,7 +346,7 @@ class TestConstants:
         for wanted in (
             "`--keep-audio`",
             "experimental",
-            "not tried on a player yet",
+            "tried on one player",
             "checklist M",
         ):
             assert wanted in text, wanted
@@ -411,7 +412,7 @@ class TestOptions:
         text = " ".join(parser.format_help().split())
         for option in ("--copy", "--music", "--interlaced", "--fields", "--cadence"):
             assert option in text
-        assert "--video-format 720" in text and "not tried on a player" in text
+        assert "--video-format 720" in text and "tried on one player" in text
 
 
 # --------------------------------------------------------------------------- #

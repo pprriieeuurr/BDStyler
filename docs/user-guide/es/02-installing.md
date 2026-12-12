@@ -130,7 +130,7 @@ Las **Preferencias** (**Archivo › Preferencias**) contienen además:
   interfaz clásica (una barra de menús y barras de herramientas). El cambio es inmediato, sin cerrar tu
   proyecto.
 * **Color principal**: el color de la interfaz moderna; se ofrecen ocho, y **Otro color principal…** en
-  **Ver › Color principal** acepta cualquier otro.
+  **Vista › Color principal** acepta cualquier otro.
 * **Idioma de la interfaz**: **Automático (idioma del sistema)**, inglés, francés, alemán, español o
   italiano. El nuevo idioma se aplica la próxima vez que inicies BDStyler.
 

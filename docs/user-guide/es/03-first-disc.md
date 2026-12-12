@@ -93,7 +93,7 @@ panel izquierdo), haz doble clic en un botón y escribe su nueva etiqueta, como 
 
 ## 6. Prueba el disco
 
-Pulsa **F5** (o **Ver › Simulación**): ahora el editor se comporta como un reproductor. El teclado es el
+Pulsa **F5** (o **Vista › Simulación**): ahora el editor se comporta como un reproductor. El teclado es el
 mando a distancia:
 
 | Tecla | Tecla del mando |
