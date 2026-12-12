@@ -60,6 +60,11 @@ concurrency:
 defaults:
   run:
     # bash ("-eo pipefail"): a failing command stops the step, even in the middle of a block.
+    # Not the first half of "a && b", though: no command is chained to another one with "&&".
+    # An "apt-get update" fails as a whole when one source of the machine does, and the images of
+    # GitHub list sources that BDStyler does not use: its failure is a warning, and the
+    # installation, on the next line, succeeds from the lists that were fetched or fails where it
+    # should.
     shell: bash
 
 env:
@@ -95,7 +100,9 @@ jobs:
 
       - name: Qt libraries (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_QT_PACKAGES
+        run: |
+          sudo apt-get update -qq || echo "::warning::apt-get update failed for a source: installing from the lists that were fetched"
+          sudo apt-get install -y -qq $LINUX_QT_PACKAGES
 
       - name: Install BDStyler (Qt of ${{ matrix.constraints }}, tools of the "dev" extra), bdmvkit and udfkit
         run: |
@@ -130,7 +137,8 @@ jobs:
 
       - name: Qt libraries and ffmpeg (Ubuntu's, with libx264 and libbluray)
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_QT_PACKAGES
+          sudo apt-get update -qq || echo "::warning::apt-get update failed for a source: installing from the lists that were fetched"
+          sudo apt-get install -y -qq $LINUX_QT_PACKAGES
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ffmpeg
           ffmpeg -hide_banner -version | sed -n 1p
 
@@ -196,7 +204,9 @@ jobs:
 
       - name: Qt libraries (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_QT_PACKAGES
+        run: |
+          sudo apt-get update -qq || echo "::warning::apt-get update failed for a source: installing from the lists that were fetched"
+          sudo apt-get install -y -qq $LINUX_QT_PACKAGES
 
       - name: Install BDStyler (Qt of ${{ matrix.constraints }}), then bdmvkit, udfkit and PyInstaller (verified hashes)
         run: |
@@ -227,7 +237,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          python -m zipfile -t (Get-Item packages\*-portable.zip).FullName
+          # Not "python -m zipfile -t", which names a damaged file and ends with code 0.
+          python -c "import sys, zipfile; bad = [zipfile.ZipFile(path).testzip() for path in sys.argv[1:]]; print('portable zip, damaged files:', bad); sys.exit(bad != [None])" (Get-Item packages\*-portable.zip).FullName
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $folder = Join-Path $env:RUNNER_TEMP 'BDStyler'
           $setup = (Get-Item packages\*-setup.exe).FullName
@@ -267,7 +278,8 @@ jobs:
           sudo apt-get install -y ./packages/bdstyler_*.deb
           xvfb-run -a -s "$XVFB_SCREEN" python tools/build_app.py --installed /usr/bin/bdstyler
           sudo apt-get remove -y bdstyler
-          test ! -e /opt/bdstyler/BDStyler && test ! -e /usr/bin/bdstyler-cli
+          test ! -e /opt/bdstyler/BDStyler
+          test ! -e /usr/bin/bdstyler-cli
 
       - name: Install the Debian package on a clean ${{ matrix.clean }}
         if: matrix.clean
@@ -350,7 +362,7 @@ jobs:
       # application, compiled with them and checked by the judges.
       - name: Check this ffmpeg through qemu, with the sample disc of the application
         run: |
-          sudo apt-get update -qq
+          sudo apt-get update -qq || echo "::warning::apt-get update failed for a source: installing from the lists that were fetched"
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
             qemu-user-static
           tools="$RUNNER_TEMP/arm64-tools"
@@ -418,6 +430,9 @@ jobs:
           "$tools/apksigner" verify --print-certs "$package"
           unzip -l "$package" lib/arm64-v8a/libffmpeg.so lib/arm64-v8a/libffprobe.so \
             assets/ffmpeg/README.txt assets/licences/README.txt
+          # That list is content with one of the four names. The test fails for each one missing.
+          unzip -tq "$package" lib/arm64-v8a/libffmpeg.so lib/arm64-v8a/libffprobe.so \
+            assets/ffmpeg/README.txt assets/licences/README.txt
           unzip -p "$package" assets/licences/README.txt > "$RUNNER_TEMP/licences.txt"
           cat "$RUNNER_TEMP/licences.txt"
           if grep -q '^Gaps found' "$RUNNER_TEMP/licences.txt"; then
@@ -460,14 +475,27 @@ jobs:
           for file in *"~"*; do
             if [ -e "$file" ]; then mv -- "$file" "${file//"~"/.}"; fi
           done
-          sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+          # The packages are named after the version that was built: a tag put on the commit of
+          # another version must not publish them under its name.
+          if [ ! -e "BDStyler-${GITHUB_REF_NAME#v}-android-arm64.apk" ]; then
+            echo "::error::The packages are not those of $GITHUB_REF_NAME"
+            ls
+            exit 1
+          fi
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Attach the packages to the release of the tag
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          # The list of the releases names the drafts too, and a list that cannot be had stops the
+          # step. Not "gh release view": it also says "release not found" when its lookup of a
+          # draft fails (the API, the network), and a second draft was then made for the tag, where
+          # the packages went.
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name')
+          if ! grep -qxF -- "$TAG" <<< "$tags"; then
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
               --title "BDStyler ${TAG#v}" --notes "Packages of $TAG; release notes to come."
           fi
