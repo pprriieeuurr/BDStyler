@@ -118,7 +118,7 @@ jobs:
   tests-ffmpeg:
     name: Tests with ffmpeg (Linux, slow ones included)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       BDSTYLER_REQUIRE_INTEGRATION: "1"
     steps:
