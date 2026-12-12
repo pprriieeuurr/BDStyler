@@ -1,5 +1,10 @@
 # BDStyler
 
+### ⬇️ [Download the latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest)
+
+Installers for Windows, macOS and Linux, and the Android application: the files are under **Assets** on
+that page, and [Download](#download) says which one to take.
+
 [![CI](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml/badge.svg)](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml)
 
 **Make Blu-ray discs with real interactive menus**, the way DVDStyler does for DVDs: import your videos,
