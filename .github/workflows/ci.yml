@@ -54,10 +54,12 @@ concurrency:
 defaults:
   run:
     # bash ("-eo pipefail"): a failing command stops the step, even in the middle of a block.
-    # Not the first half of "a && b", though: no installation is chained to an "apt-get update".
-    # That update fails as a whole when one source of the machine does, and the images of GitHub
-    # list sources that BDStyler does not use: its failure is a warning, and the installation, on
-    # the next line, succeeds from the lists that were fetched or fails where it should.
+    # Not the first half of "a && b", though, nor a command in the condition of an "if": no
+    # command is chained to another one, and a condition says what each of its failures means.
+    # An "apt-get update" fails as a whole when one source of the machine does, and the images of
+    # GitHub list sources that BDStyler does not use: its failure is a warning, and the
+    # installation, on the next line, succeeds from the lists that were fetched or fails where it
+    # should.
     shell: bash
 
 env:
@@ -226,7 +228,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          python -m zipfile -t (Get-Item packages\*-portable.zip).FullName
+          # Not "python -m zipfile -t", which names a damaged file and ends with code 0.
+          python -c "import sys, zipfile; bad = zipfile.ZipFile(sys.argv[1]).testzip(); print('portable zip, damaged file:', bad); sys.exit(bad is not None)" (Get-Item packages\*-portable.zip).FullName
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $folder = Join-Path $env:RUNNER_TEMP 'BDStyler'
           $setup = (Get-Item packages\*-setup.exe).FullName
@@ -266,7 +269,8 @@ jobs:
           sudo apt-get install -y ./packages/bdstyler_*.deb
           xvfb-run -a -s "$XVFB_SCREEN" python tools/build_app.py --installed /usr/bin/bdstyler
           sudo apt-get remove -y bdstyler
-          test ! -e /opt/bdstyler/BDStyler && test ! -e /usr/bin/bdstyler-cli
+          test ! -e /opt/bdstyler/BDStyler
+          test ! -e /usr/bin/bdstyler-cli
 
       - name: Install the Debian package on a clean ${{ matrix.clean }}
         if: matrix.clean
@@ -398,6 +402,9 @@ jobs:
           "$tools/apksigner" verify --print-certs "$package"
           unzip -l "$package" lib/arm64-v8a/libffmpeg.so lib/arm64-v8a/libffprobe.so \
             assets/ffmpeg/README.txt assets/licences/README.txt
+          # That list is content with one of the four names. The test fails for each one missing.
+          unzip -tq "$package" lib/arm64-v8a/libffmpeg.so lib/arm64-v8a/libffprobe.so \
+            assets/ffmpeg/README.txt assets/licences/README.txt
           unzip -p "$package" assets/licences/README.txt > "$RUNNER_TEMP/licences.txt"
           cat "$RUNNER_TEMP/licences.txt"
           if grep -q '^Gaps found' "$RUNNER_TEMP/licences.txt"; then
@@ -440,14 +447,30 @@ jobs:
           for file in *"~"*; do
             if [ -e "$file" ]; then mv -- "$file" "${file//"~"/.}"; fi
           done
-          sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+          # The packages are named after the version that was built: a tag put on the commit of
+          # another version must not publish them under its name.
+          if [ ! -e "BDStyler-${GITHUB_REF_NAME#v}-android-arm64.apk" ]; then
+            echo "::error::The packages are not those of $GITHUB_REF_NAME"
+            ls
+            exit 1
+          fi
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Attach the packages to the release of the tag
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          # "release not found" is the one answer that says there is none yet. Any other failure
+          # of the lookup (the API, the network) stops here: read as "none", it made a second
+          # draft for the tag, and the packages went to that one.
+          if ! found=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName 2>&1); then
+            if [[ "$found" != *"release not found"* ]]; then
+              echo "::error::gh release view $TAG failed, and not for want of a release"
+              echo "$found"
+              exit 1
+            fi
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
               --title "BDStyler ${TAG#v}" --notes "Packages of $TAG; release notes to come."
           fi
