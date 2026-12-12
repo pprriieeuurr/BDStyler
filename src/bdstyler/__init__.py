@@ -20,7 +20,7 @@ Layout of the subpackages (details in ``docs/ARCHITECTURE.md``):
 
 import logging
 
-__version__ = "1.0.3"
+__version__ = "1.0.4"
 
 # The journal of the application (bdstyler.core.logs) is started by its entry points; until
 # then, and for whoever uses the package as a library, what the modules log is dropped rather
