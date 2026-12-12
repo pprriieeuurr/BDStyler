@@ -6,20 +6,27 @@ then nothing makes it hold to the rules of the format, as x264 does when BDStyle
 must be read in the stream itself. The clip is made first (``ffmpeg -c:v copy``), then
 :func:`scan_video` reads its video stream — the pictures as the transport stream carries them,
 one PES packet each, as ffmpeg writes them — and :func:`copy_problems` says what keeps it off
-the disc. The rules are those that bdmvkit's encoding follows (``bdmvkit.encode.video_args``,
-x264 "bluray-compat"):
+the disc. What a format asks of its stream is read from one table, :mod:`bdstyler.bdmv.copy_rules`
+(a row for each format, rate and scan type, each number commented with its source); these rules
+are the same for every format and stay here:
 
-* H.264 Main or High, level 4.1 at most, 4:2:0 in 8 bits;
-* 1920×1080 with square pixels, frames only (progressive), at the frame rate of the disc;
-* at most 4 reference frames, at most 3 B pictures in a row;
+* H.264 Main or High, 4:2:0 in 8 bits;
+* at most 3 B pictures in a row;
 * a NAL HRD that announces at most 40 Mbit/s and a 30 Mbit buffer;
-* at least 4 slices in each picture (level 4.1 at 1920×1080);
 * an IDR picture first, then a key picture — a random access point, an entry of the clip's
   EP map — at least every second, each of them an I picture; an access unit delimiter ahead of
-  each picture; one SPS for the whole stream; no other layer or view (SVC, MVC 3D).
+  each picture; one SPS for the whole stream; no other layer or view (SVC, MVC 3D);
+* pictures coded whole, as frames: a stream of field pictures (PAFF) is refused. An SPS that
+  allows interlaced coding (``frame_mbs_only_flag`` 0) does not say how each picture is coded
+  (MBAFF frames, frames flagged interlaced and field pictures can follow one another under it),
+  so the header of the first slice of each picture is read for its ``field_pic_flag``.
 
-They come from x264's documentation and from knowledge of the format (docs/BLURAY_MENUS.md §8),
-not from the specification: a copy stays **experimental** until a player has played it.
+and the table gives, for each format, the size and the shape of the pixels, progressive or
+interlaced coding (interlaced: the ``pic_struct`` of each picture), the level, the reference
+frames, the slices of a picture and the number of pictures between key pictures. They come from
+x264's Blu-ray settings as bdmvkit and BDStyler write them and from knowledge of the format
+(docs/BLURAY_MENUS.md §8), not from the specification: a copy stays **experimental** until a
+player has played it, and only 1080p at 23.976 has (docs/QUALIFICATION.md, G1 to G3).
 
 The chapters cannot become key pictures where the project places them, as an encoding makes
 them: :func:`align_chapters` moves each one onto the nearest IDR picture that is a random access
@@ -39,9 +46,17 @@ from fractions import Fraction
 from pathlib import Path
 
 from bdstyler.bdmv.compliance import MAX_VIDEO_BIT_RATE
+from bdstyler.bdmv.copy_rules import (
+    CopyRule,
+    admitted_formats,
+    describe_sizes,
+    rule_for,
+    rules_for,
+)
 from bdstyler.bdmv.h264 import (
     H264Error,
     NalType,
+    SliceStart,
     SliceType,
     Sps,
     nal_units,
@@ -49,7 +64,7 @@ from bdstyler.bdmv.h264 import (
     parse_sps,
 )
 from bdstyler.i18n import tr, trn
-from bdstyler.models import FrameRate
+from bdstyler.models import FrameRate, ScanType, VideoFormat
 from bdstyler.tasks import TaskContext
 
 __all__ = [
@@ -72,13 +87,16 @@ _TICKS = 90_000  # PTS clock
 #: Bytes of a slice read for its first fields (``h264.parse_slice_start`` needs fewer).
 _SLICE_HEAD = 48
 _LAYER_TYPES = frozenset({NalType.PREFIX, NalType.SUBSET_SPS, NalType.SLICE_EXTENSION})
+# What every format asks, as bdmvkit's x264 settings write it (see the module's docstring):
 _PROFILES = frozenset({77, 100})  # Main, High
-_MAX_LEVEL_IDC = 41
-_SIZE = (1920, 1080)
-_MAX_REFERENCE_FRAMES = 4
 _MAX_CPB_BITS = 30_000_000
-_MIN_SLICES = 4
 _MAX_B_RUN = 3
+#: Ticks (one millisecond) that a gap between key pictures may exceed a second by. The
+#: timestamps of a Matroska file are whole milliseconds: two of them, which the estimate of the
+#: last GOP subtracts, are off by up to 90 ticks together, so that a stream whose GOPs are all
+#: exactly a second long (30 pictures at 29.97) would be refused by a rounding. One picture lasts
+#: 1500 ticks or more (at 60 pictures a second): a millisecond never lets an extra one through.
+_KEY_SLACK = 90
 _CHROMA_NAMES = {0: "4:0:0", 1: "4:2:0", 2: "4:2:2", 3: "4:4:4"}
 
 
@@ -121,6 +139,8 @@ class VideoScan:
     odd_packets: int = 0
     #: NAL units of another layer or view (SVC, MVC).
     other_layers: int = 0
+    #: Pictures coded as fields (PAFF): the first slice of the picture says ``field_pic_flag``.
+    field_pictures: int = 0
     #: Slices whose header cannot be read.
     unreadable: int = 0
 
@@ -205,11 +225,16 @@ def scan_video(
 
 
 def copy_problems(
-    scan: VideoScan, frame_rate: FrameRate, peak_limit: int = MAX_VIDEO_BIT_RATE
+    scan: VideoScan,
+    frame_rate: FrameRate,
+    peak_limit: int = MAX_VIDEO_BIT_RATE,
+    video_format: VideoFormat = VideoFormat.HD_1080,
 ) -> list[str]:
-    """Why the video of ``scan`` cannot go as it is onto a disc at ``frame_rate``, in words;
-    empty if it can. ``peak_limit``: the highest peak rate (bit/s) that the stream may announce,
-    40 Mbit/s unless the sound that goes with the movie takes room from the transport stream.
+    """Why the video of ``scan`` cannot go as it is onto a disc of ``video_format`` at
+    ``frame_rate``, in words; empty if it can. The size, the pixels, the coding and the limits of
+    the stream are those of its row in :mod:`bdstyler.bdmv.copy_rules`. ``peak_limit``: the
+    highest peak rate (bit/s) that the stream may announce, 40 Mbit/s unless the sound that goes
+    with the movie takes room from the transport stream.
     """
     sps = scan.sps
     if not scan.pictures:
@@ -219,11 +244,24 @@ def copy_problems(
             return [tr("aucun jeu de paramètres de séquence (SPS)")]
         error = scan.sps_error
         return [tr("jeu de paramètres de séquence illisible : {error}").format(error=error)]
+    rows = rules_for(video_format, frame_rate)
+    if not rows:
+        return [
+            tr("aucun format copiable à {rate} i/s sur ce disque (admis : {formats})").format(
+                rate=frame_rate.label, formats=admitted_formats(video_format)
+            )
+        ]
+    rule = rule_for(video_format, frame_rate, (sps.width, sps.height))
+    row = rule or rows[0]  # a size that has no row is judged by the first for the rest
     problems: list[str] = []
     if sps.profile_idc not in _PROFILES:
         problems.append(tr("profil {profile} non admis").format(profile=sps.profile))
-    if sps.level_idc > _MAX_LEVEL_IDC:
-        problems.append(tr("niveau {level} (4.1 au plus)").format(level=sps.level))
+    if sps.level_idc > row.max_level_idc:
+        problems.append(
+            tr("niveau {level} ({maximum} au plus)").format(
+                level=sps.level, maximum=_level(row.max_level_idc)
+            )
+        )
     if (sps.chroma_format_idc, sps.bit_depth_luma, sps.bit_depth_chroma) != (1, 8, 8):
         problems.append(
             tr("échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)").format(
@@ -231,24 +269,20 @@ def copy_problems(
                 bits=max(sps.bit_depth_luma, sps.bit_depth_chroma),
             )
         )
-    if (sps.width, sps.height) != _SIZE:
+    if rule is None:
         problems.append(
-            tr("image de {width}×{height} (1920×1080 attendu)").format(
-                width=sps.width, height=sps.height
+            tr("image de {width}×{height} ({sizes} attendu)").format(
+                width=sps.width, height=sps.height, sizes=describe_sizes(rows)
             )
         )
-    if sps.sar not in (None, (1, 1)):
-        width, height = sps.sar
+    else:
+        problems += _pixel_problems(sps, rule)
+    problems += _coding_problems(sps, row)
+    if sps.max_num_ref_frames > row.max_refs:
         problems.append(
-            tr("pixels de rapport {width}:{height} (carrés attendus)").format(
-                width=width, height=height
+            tr("{count} images de référence ({maximum} au plus)").format(
+                count=sps.max_num_ref_frames, maximum=row.max_refs
             )
-        )
-    if not sps.frame_mbs_only:
-        problems.append(tr("codage entrelacé (images progressives attendues)"))
-    if sps.max_num_ref_frames > _MAX_REFERENCE_FRAMES:
-        problems.append(
-            tr("{count} images de référence (4 au plus)").format(count=sps.max_num_ref_frames)
         )
     rate = sps.frame_rate
     if rate is not None and rate != Fraction(frame_rate.numerator, frame_rate.denominator):
@@ -262,7 +296,7 @@ def copy_problems(
         problems.append(tr("paramètres de séquence qui changent en cours de film"))
     if scan.other_layers:
         problems.append(tr("couches SVC ou vue MVC (3D) présentes"))
-    problems += _picture_problems(scan, frame_rate)
+    problems += _picture_problems(scan, frame_rate, row)
     return problems
 
 
@@ -310,6 +344,44 @@ def _nearest(entries: Sequence[float], time: float) -> int:
     return after
 
 
+def _level(level_idc: int) -> str:
+    return f"{level_idc // 10}.{level_idc % 10}"
+
+
+def _pixel_problems(sps: Sps, rule: CopyRule) -> list[str]:
+    """The shape of the pixels against the row: a stream that says nothing has square pixels."""
+    expected = Fraction(*rule.sar)
+    if sps.sar is None:
+        if expected == 1:
+            return []
+        text = tr("forme des pixels non indiquée ({expected} attendu)")
+        return [text.format(expected=f"{rule.sar[0]}:{rule.sar[1]}")]
+    width, height = sps.sar
+    if Fraction(width, height) == expected:
+        return []
+    if expected == 1:
+        return [
+            tr("pixels de rapport {width}:{height} (carrés attendus)").format(
+                width=width, height=height
+            )
+        ]
+    text = tr("pixels de rapport {width}:{height} ({expected} attendu)")
+    return [text.format(width=width, height=height, expected=f"{rule.sar[0]}:{rule.sar[1]}")]
+
+
+def _coding_problems(sps: Sps, rule: CopyRule) -> list[str]:
+    """Progressive or interlaced coding against the row."""
+    if rule.scan is not ScanType.INTERLACED:
+        if sps.frame_mbs_only:
+            return []
+        return [tr("codage entrelacé (images progressives attendues)")]
+    if sps.frame_mbs_only:
+        return [tr("codage progressif (images entrelacées attendues)")]
+    if rule.pic_struct_required and not sps.pic_struct_present:
+        return [tr("structure des images (pic_struct) non annoncée, exigée en entrelacé")]
+    return []
+
+
 def _hrd_problems(sps: Sps, peak_limit: int) -> list[str]:
     hrd = sps.nal_hrd
     if hrd is None:
@@ -334,33 +406,43 @@ def _hrd_problems(sps: Sps, peak_limit: int) -> list[str]:
     return problems
 
 
-def _picture_problems(scan: VideoScan, frame_rate: FrameRate) -> list[str]:
+def _picture_problems(scan: VideoScan, frame_rate: FrameRate, rule: CopyRule) -> list[str]:
     problems: list[str] = []
     if not scan.starts_with_idr:
         problems.append(tr("ne commence pas par une image IDR"))
-    few = sum(pictures for count, pictures in scan.slices if count < _MIN_SLICES)
+    few = sum(pictures for count, pictures in scan.slices if count < rule.min_slices)
     if few:
         problems.append(
             trn(
-                "{count} image en moins de 4 tranches",
-                "{count} images en moins de 4 tranches",
+                "{count} image en moins de {minimum} tranches",
+                "{count} images en moins de {minimum} tranches",
                 few,
-            ).format(count=few)
+            ).format(count=few, minimum=rule.min_slices)
         )
     if scan.longest_b_run > _MAX_B_RUN:
         problems.append(
             tr("{count} images B à la suite (3 au plus)").format(count=scan.longest_b_run)
         )
     frame = _TICKS * frame_rate.denominator / frame_rate.numerator
-    second = round(frame_rate.value) * frame  # bdmvkit's keyint: as many pictures as a second
+    second = rule.key_pictures * frame  # bdmvkit's keyint: as many pictures as a second
     longest = max(scan.longest_gop, scan.last_gop + frame)
-    if longest > second + 2:  # PTS are rounded to the tick
+    if longest > second + _KEY_SLACK:
         problems.append(
             tr("{seconds:.3f} s entre deux images clés (1 s au plus)").format(
                 seconds=longest / _TICKS
             )
         )
     counted = (
+        (
+            scan.field_pictures,
+            trn(
+                "{count} image codée en trames séparées (« field pictures », PAFF) : seul le "
+                "codage en images entières, MBAFF compris, est admis",
+                "{count} images codées en trames séparées (« field pictures », PAFF) : seul le "
+                "codage en images entières, MBAFF compris, est admis",
+                scan.field_pictures,
+            ),
+        ),
         (
             scan.entries_not_intra,
             trn(
@@ -417,6 +499,7 @@ class _Judge:
         self.missing_delimiters = 0
         self.odd_packets = 0
         self.other_layers = 0
+        self.field_pictures = 0
         self.unreadable = 0
 
     def unit(self, data: bytearray, pts: int | None, entry: bool) -> None:
@@ -434,7 +517,7 @@ class _Judge:
                 if end - start < 2:
                     self.unreadable += 1
                 elif data[start + 1] & 0x80:  # first_mb_in_slice = 0: it opens a picture
-                    kinds.append(self._slice_type(data, start, end))
+                    kinds.append(self._opening_slice(data, start, end))
                     counts.append(1)
                 elif counts:
                     counts[-1] += 1
@@ -475,12 +558,18 @@ class _Judge:
         if idr:
             self.idr_entries.append(pts)
 
-    def _slice_type(self, data: bytearray, start: int, end: int) -> SliceType | None:
+    def _opening_slice(self, data: bytearray, start: int, end: int) -> SliceType | None:
+        """The type of the slice that opens a picture; counts the pictures coded as fields."""
         try:
-            return parse_slice_start(data[start : min(end, start + _SLICE_HEAD)]).slice_type
+            opening: SliceStart = parse_slice_start(
+                data[start : min(end, start + _SLICE_HEAD)], self.sps
+            )
         except H264Error:
             self.unreadable += 1
             return None
+        if opening.field_pic:
+            self.field_pictures += 1
+        return opening.slice_type
 
     def _sps(self, nal: bytes) -> None:
         if self.sps_bytes is None:
@@ -514,5 +603,6 @@ class _Judge:
             missing_delimiters=self.missing_delimiters,
             odd_packets=self.odd_packets,
             other_layers=self.other_layers,
+            field_pictures=self.field_pictures,
             unreadable=self.unreadable,
         )

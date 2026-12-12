@@ -74,10 +74,26 @@ with **Ctrl+Z**.
 * **Video**: how the picture is handled.
   * **Automatic (convert if needed)**: the video is converted to the Blu-ray format. Keep this.
   * **Always re-encode**: today the same as **Automatic**: the picture is always converted.
-  * **Copy without re-encoding (experimental)**: a video already in the Blu-ray format (H.264, 1920 ×
-    1080, 23.976 frames per second) is copied as it is, without any loss and much faster. BDStyler checks
-    it picture by picture; if it does not fit, it is converted after all, with a warning. So far, a copied
-    video has been played by one set-top player only: try such a disc on yours.
+  * **Copy without re-encoding (experimental)**: a video that is already in the Blu-ray format of the disc
+    is copied as it is, without any loss and much faster. BDStyler checks it picture by picture; if it
+    does not fit, it is converted after all, with a warning that says why. Since BDStyler 1.3.0, the formats
+    that can be copied are H.264 videos that are:
+    * **1920 × 1080, progressive, at 23.976** frames per second;
+    * **1440 × 1080, progressive, at 23.976**, with pixels flagged 4:3 (the picture is shown at 16:9: this
+      is how some camcorders record);
+    * **1920 × 1080, interlaced, at 25 or 29.97** frames per second, on a disc at the same rate (a
+      real interlaced video: its half-pictures are kept as the file has them);
+    * on a **720p disc** ([below](#good-to-know)), **1280 × 720, progressive**, at the rate of the disc
+      (23.976, 50 or 59.94).
+
+    A video of another size, of another rate than the disc's, or of another format than the disc's (a
+    720p video on a 1080 disc, or the reverse) is converted; so is a video at 24 frames per second, a rate
+    that the library that writes the disc cannot declare. A video coded in separate half-pictures (field
+    pictures, a coding that some cameras and television recordings use), or whose pictures are whole but
+    flagged interlaced, is not recognized as copyable either. A file from a camera or from television may
+    not follow every rule of the copy: the checks of a title say which one it misses. **Every format is
+    experimental**: a copied 1080p video at 23.976 has been played by two set-top players, and **no other
+    format has been tried on any player yet**: try such a disc on yours.
 * **Deinterlacing**: what is done with a video that is filmed in half-pictures (old camcorders, television
   recordings, DVDs) when it is converted.
   * **Automatic (from the analysis)**: the video is deinterlaced if the analysis says that it is
@@ -100,12 +116,16 @@ with **Ctrl+Z**.
     on a 29.97 disc) has each of its pictures turned into one half-picture, so that all of its motion is
     kept; without this choice, half of its pictures would be dropped. Otherwise BDStyler does as in
     **Automatic** and the checks tell you why (so does a 720p disc, which has no half-pictures at all).
+    With **Copy without re-encoding**, an interlaced video that the copy accepts (above) is copied with its
+    half-pictures, which is what this choice asks for; a progressive video that would have to be woven
+    into half-pictures cannot be copied, and is converted.
     The [advanced guide](../../advanced-guide/02-video-and-audio.md#real-1080i-native-fields-experimental)
     has the details.
 
-  The picture shown above the chapters is deinterlaced, or not, as the disc will have it. A video copied
-  without re-encoding is not deinterlaced: with **Always deinterlace** or **Native 1080i**, BDStyler
-  converts it instead of copying it, and says so.
+  The picture shown above the chapters is deinterlaced, or not, as an encoding of the title would do it.
+  A video copied without re-encoding goes through no filter, so it is not deinterlaced and an interlaced
+  one keeps its half-pictures, whatever the picture above the chapters shows. With **Always deinterlace**,
+  BDStyler converts the video instead of copying it, and says so.
 
 ### Chapters
 
@@ -366,9 +386,10 @@ subtitles made for another picture size. The table marks them **Not burned**.
   ([Making the disc](09-making-the-disc.md#encoding)) can make the disc 1280 × 720, progressive, at
   23.976, 50 or 59.94 pictures per second. **Nobody has tried such a disc on a player yet**: keep 1080 for
   a disc you depend on. Your videos are scaled to 1280 × 720, and a video at 25 or 29.97 goes at 50 or
-  59.94 with each picture shown twice, so that nothing is dropped. There is no native 1080i and no
-  copying without re-encoding on such a disc. Choosing the format also converts the **menus** (see
-  [Menus](06-menus.md)). The
+  59.94 with each picture shown twice, so that nothing is dropped. There is no native 1080i on such a
+  disc, and a video can be copied without re-encoding only if it is already 1280 × 720, progressive, at the
+  rate of the disc ([Copy without re-encoding](#play), experimental too). Choosing the format also converts
+  the **menus** (see [Menus](06-menus.md)). The
   [advanced guide](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental) has the details.
 * **Interlaced videos** (old camcorders, TV recordings) are deinterlaced while they are converted, when
   the analysis recognizes them; the **Deinterlacing** choice of the title ([above](#play)) can turn this

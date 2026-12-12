@@ -320,25 +320,71 @@ rate of the disc as whole pictures and then woven two by two (`interlace=scan=tf
 picture of the source is one position of the motion. Both get x264 `tff=1:pic-struct=1` or `bff=1:pic-struct=1` in
 place of `fake-interlaced=1:pic-struct=1` (the stream is MBAFF, each picture says which field comes first), and the
 tables of the disc, which declare 1080i at 25 / 29.97 for every clip, stay as `bdmvkit` writes them. Any other title
-that asks for it is treated as in the automatic mode. A copied video is never interlaced (`compliance.check_copy`,
-`video_copy.copy_problems` refuse it).
+that asks for it is treated as in the automatic mode. An interlaced video that is **copied** (below, since 1.3.0) goes
+through no filter and keeps its fields as the source has them, which is what `fields` asks for: a title of the
+`auto`, `off` and `fields` choices copies it, `on` (deinterlace) refuses the copy.
 
 On a 1280×720 disc (**experimental, not tried on a player yet**) there is no 1080i and no `fake-interlaced`: the format has
 only progressive rates, 23.976, 50 and 59.94, and the clips are coded as whole pictures at every one of them (the key
 interval is the rate rounded: 50 at 50, 60 at 59.94). An interlaced source is deinterlaced picture by picture (`bwdif`,
 `mode=send_frame`) as on a 1080 disc, so it keeps the cadence of its own pictures: a 25 or 29.97 video goes onto the disc at
-50 or 59.94 with each picture shown twice, and it does **not** become 50p or 59.94p. Native fields and the copy of a video are
-refused there, with their reason.
+50 or 59.94 with each picture shown twice, and it does **not** become 50p or 59.94p. Native fields are refused there, with their
+reason; a 1280×720 progressive video at the rate of the disc can be copied (below).
 
 Reaction to a source: a non-compliant video is **transcoded** (bdmvkit's settings: `-c:v libx264
 -profile:v high -level 4.1`, `-x264-params bluray-compat=1…`), and a compliant one too, unless its title asks
-for a **copy** without re-encoding (`EncodingMode.REMUX`, **experimental**, 2026-12-04). The copy is limited
-for now to H.264 1080p at 23.976 with square pixels (`compliance.check_copy`); the clip, once made with
-`-c:v copy`, is judged picture by picture against what x264 does in "bluray-compat" mode — level ≤ 4.1, a
-NAL HRD of at most 40 Mbit/s with a 30 Mbit buffer, at least 4 slices per picture, an IDR picture first then
-a key picture at least every second… (`bdmv/video_copy.py`, whose docstring lists them all). These rules
-are **to be confirmed** like the table above; a refused copy is re-encoded, and the chapters move onto the
-nearest IDR picture.
+for a **copy** without re-encoding (`EncodingMode.REMUX`, **experimental**, 2026-12-04; widened in 1.3.0 to the
+formats below). The copy has two judges. The analysis (`compliance.check_copy`) keeps a H.264 video that is
+one of the rows below **for the disc it goes onto**: the format of the disc (the index declares one for all its
+titles: a 720 video on a 1080 disc, or the reverse, is refused, not converted), its rate (the stream's own) and
+the picture shape. Then the clip, once made with `-c:v copy`, is judged picture by picture against what x264
+does in "bluray-compat" mode — level ≤ 4.1, a NAL HRD of at most 40 Mbit/s with a 30 Mbit buffer, at least 4
+slices per picture, at most 4 reference frames, an IDR picture first then a key picture at least every second…
+(`bdmv/video_copy.py`, whose docstring lists them all). A refused copy is re-encoded as its title would be
+encoded, with a warning that says why, and the chapters of a copy move onto the nearest IDR picture.
+
+What a copy accepts, one row of `bdmv/copy_rules.py` each (the one table that the analysis, the examination of the
+clip, the plan, the report of the analysis and the qualification tool read; **none of these numbers comes from the
+specification**):
+
+| Disc | Video copied (H.264, High, level ≤ 4.1) | Pixels (SAR) | Declared by `bdmvkit` | On a player |
+| --- | --- | --- | --- | --- |
+| 1080p | 1920×1080 progressive at 23.976 | 1:1 | video format 6, rate code 1 (`0x61`) | **G1 to G3 passed** on the LG BD350; played well on the Panasonic DP-UB150 (disc of 1.0.0) |
+| 1080p | 1440×1080 progressive at 23.976 (anamorphic, shown at 16:9: 1440 × 4/3 = 1920) | 4:3 | `0x61`: the disc stays declared 1080 | not tried yet |
+| 1080i | 1920×1080 interlaced at 25 | 1:1 | video format 4, rate code 3 (`0x43`) | not tried yet |
+| 1080i | 1920×1080 interlaced at 29.97 | 1:1 | video format 4, rate code 4 (`0x44`) | not tried yet |
+| 720p | 1280×720 progressive at 23.976 | 1:1 | video format 5, rate code 1 (`0x51`) | not tried yet |
+| 720p | 1280×720 progressive at 50 | 1:1 | video format 5, rate code 6 (`0x56`) | not tried yet |
+| 720p | 1280×720 progressive at 59.94 | 1:1 | video format 5, rate code 7 (`0x57`) | not tried yet |
+
+* **Where each number comes from.** *Sizes and rates*: the rows of the first table of this section that `bdmvkit`
+  0.8.0 declares (`formats.FORMATS`: 1080p at 23.976, and 1080i at 25 and 29.97 frames a second, which the table above
+  calls 50i and 59.94i; `formats.FORMATS_720`: 720p at 23.976, 50 and 59.94). A disc declares the format from its **rate
+  alone**, so a 1080 disc at 25 or 29.97 is 1080i, whatever the clip holds, and the clip of a 1440×1080 video is
+  declared as a 1080 one: the codes in the table were read back, for each row, from a disc written for real, by the
+  independent parser of `bdstyler.diagnostics`. *Pixels*: 1:1 for the formats of the table; 4:3 for the anamorphic
+  1440×1080, shown at 1440 × 4/3 across. *Slices ≥ 4, High at level ≤ 4.1, a key picture every `round(rate)`
+  pictures, the `pic_struct` of each picture in the interlaced rows*: **measured on the branch's own encode** (what
+  `bdmvkit.encode.video_args` and `bdmv/disc_720.py: video_args` make x264 write at that rate, read back from the SPS
+  and the slice headers of real clips), not taken from the specification. *At most 4 reference frames*: the decoded
+  picture buffer of level 4.1 at 1920×1080 (4 frames; 1440×1080 holds 5 and 1280×720 holds 9 by the same
+  arithmetic), kept for every row because x264 itself does not clamp it (`ref=16` with `bluray-compat` still writes
+  5): a stricter rule costs a re-encode and a looser one could cost a disc that does not play.
+* **Interlaced rows**: the pictures must be frames — MBAFF, or whole pictures flagged interlaced, as x264 writes real
+  interlaced video and as `bdmvkit` writes 25 and 29.97 — with `frame_mbs_only_flag` 0 and a `pic_struct` in the
+  stream; the field order is not judged. **Field pictures (PAFF)** are refused, with a reason that says "field
+  pictures" and counts them: libx264, the encoder that BDStyler uses, writes none and no other was at hand, so what
+  they do to the slices, the packets and the key pictures could not be measured. The analysis (ffprobe) tells
+  interlaced video from progressive by the scan type it reads: a stream whose pictures are progressive but flagged
+  interlaced (what BDStyler itself writes at 25 and 29.97) is read as progressive and stays refused, as "25
+  progressive".
+* **Left out**: 1080p at **24** (`bdmvkit`'s `Disc.add_title` refuses 24/1 fps: it has no format for it; it would need a
+  `(24, 1)` entry declaring video format 6 and rate code 2 — a new row here would be refused before it was written, and a
+  test keeps every row to a rate that `bdmvkit` declares); 1440×1080 interlaced; any video of a format other than the
+  disc's, or at another rate than the disc's.
+* **Nothing but 1080p at 23.976 has been played by a player**, in a copy. Every other row is **experimental**: it was
+  checked on real x264 streams copied onto discs written by the real writer and read back (the pictures of the clip are
+  those of the source, the files declare the codes above), never tried on a set-top player.
 
 ## 9. Validation plan
 

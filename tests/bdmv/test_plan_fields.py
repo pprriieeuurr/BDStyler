@@ -112,14 +112,20 @@ class TestWhenTheFieldsAreKept:
         interlaced_film(sample_project, pixel_format=pixel_format)
         assert compile_project(sample_project).titles[0].field_coding is FieldOrder.TFF
 
-    def test_a_copy_that_was_asked_for_is_refused_and_the_fields_are_kept_instead(
+    def test_a_copy_that_was_asked_for_is_made_and_the_fields_are_kept_as_they_are(
         self, sample_project: Project
     ) -> None:
         film = interlaced_film(sample_project)
         film.encoding = EncodingMode.REMUX
         plan = compile_project(sample_project)
-        assert not plan.titles[0].copy_video and plan.titles[0].field_coding is FieldOrder.TFF
-        assert "1080i natif demandé" in message(plan, "title.copy_refused")
+        title = plan.titles[0]
+        # the fields of the source are copied, not coded: the plan keeps the order that the
+        # encoding would code if the examination of the copy refused it, and says one thing
+        assert title.copy_video and not title.deinterlace and not title.fields_built
+        assert title.field_coding is FieldOrder.TFF
+        assert "title.copy_refused" not in film_warnings(plan, film)
+        assert "title.fields_native" not in film_warnings(plan, film)
+        assert "title.video_copied" in film_warnings(plan, film)
 
     def test_the_plan_travels_as_json_with_the_order(self, sample_project: Project) -> None:
         interlaced_film(sample_project, order=FieldOrder.BFF)
@@ -256,10 +262,10 @@ class TestOnlyTheChoiceTurnsItOn:
 
 
 class TestTheInvariant:
-    def test_the_fields_are_never_kept_with_a_deinterlacing_or_a_copy(
+    def test_the_fields_are_never_kept_with_a_deinterlacing_and_with_a_copy_only_as_asked(
         self, sample_project: Project
     ) -> None:
-        kept = 0
+        kept = copied = 0
         for mode, encoding, disc, scan, order, size in itertools.product(
             Deinterlace,
             EncodingMode,
@@ -280,15 +286,18 @@ class TestTheInvariant:
             film.encoding = encoding
             title = compile_project(sample_project).titles[0]
             kept += title.field_coding is not None
-            assert not (title.field_coding and (title.deinterlace or title.copy_video)), (
-                mode,
-                encoding,
-                disc,
-                scan,
-                order,
-                size,
-            )
-        assert kept > 0
+            context = (mode, encoding, disc, scan, order, size)
+            assert not (title.field_coding and title.deinterlace), context
+            if title.field_coding and title.copy_video:
+                # the one copy that carries the fields is the copy of an interlaced video
+                # for which the fields were asked
+                assert (mode, encoding, scan) == (
+                    Deinterlace.FIELDS,
+                    EncodingMode.REMUX,
+                    ScanType.INTERLACED,
+                ), context
+                copied += 1
+        assert kept > 0 and copied > 0
 
 
 class TestTheReportOfTheAnalysisAgreesWithThePlan:
@@ -303,6 +312,7 @@ class TestTheReportOfTheAnalysisAgreesWithThePlan:
         self, sample_project: Project
     ) -> None:
         outcomes = set()
+        copied: set[Deinterlace] = set()
         for mode, encoding, disc, scan, order in itertools.product(
             Deinterlace,
             EncodingMode,
@@ -317,17 +327,24 @@ class TestTheReportOfTheAnalysisAgreesWithThePlan:
             context = (mode, encoding, disc, scan, order)
             planned = plan.titles[0]
             kept = self.NATIVE in report
-            assert kept is (planned.field_coding is not None), context
+            # a copy keeps the fields as they are, which it says as a copy and not as an encoding
+            coded = planned.field_coding is not None and not planned.copy_video
+            assert kept is coded, context
             assert kept is ("title.fields_native" in film_warnings(plan, film)), context
             # what cannot be kept is said as the plan says it, for the choice that asked for it
-            asked = mode is Deinterlace.FIELDS and not kept
+            asked = mode is Deinterlace.FIELDS and not kept and not planned.copy_video
             assert (self.IMPOSSIBLE in report) is asked, context
             assert asked is ("title.fields_unavailable" in film_warnings(plan, film)), context
             if kept:  # the fields are kept: neither a deinterlacing nor a copy to report
                 assert "désentrelacée" not in report and "copiée sans" not in report, context
                 assert "Désentrelacement : aucun" not in report, context
+            if planned.copy_video and scan is ScanType.INTERLACED:
+                assert "les trames de la source entrelacée sont copiées telles quelles" in report
+                assert self.NATIVE not in report and self.IMPOSSIBLE not in report, context
+                copied.add(mode)
             outcomes.add((kept, asked))
         assert outcomes == {(True, False), (False, True), (False, False)}
+        assert copied == set(Deinterlace) - {Deinterlace.ON}
 
     @pytest.mark.parametrize("order", ORDERS)
     def test_the_order_of_the_fields_is_named_as_the_plan_names_it(
@@ -618,8 +635,10 @@ class TestTheInvariants:
                 assert INTERLACED_NOTE not in film_warnings(plan, film), context
             if title.copy_video:  # a copied video goes onto the disc as it is: never converted
                 copied += 1
-                assert title.frame_pick == 1 and title.field_coding is None, context
-                assert not title.fields_built and not title.deinterlace, context
+                # what the plan keeps of the encoding that would replace the copy, if the
+                # examination of the clip refused it, is never one of the fields built
+                assert title.frame_pick == 1 and not title.fields_built, context
+                assert not (title.field_coding and title.deinterlace), context
                 assert not film_warnings(plan, film) & {RESAMPLED_NOTE, INTERLACED_NOTE}, context
         assert built > 0 and copied > 0  # the property is not an empty one
 

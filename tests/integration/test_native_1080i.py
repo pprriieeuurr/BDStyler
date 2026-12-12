@@ -1,6 +1,7 @@
 """Native 1080i, EXPERIMENTAL, on a disc: the clip of a title that keeps the fields of its source is
 coded with them (real ffmpeg, x264 and ``bdmvkit``), the disc around it is the same as any other,
-and the copy of a video still refuses what is coded with fields.
+and the examination of a copied video takes the clips of the writer (fields kept, whole pictures
+flagged interlaced) for what the table of the copy asks of a 25 disc.
 
 Three judges, none of which is the writer: ffprobe (``field_order`` of the clip), ``idet`` (what
 the pictures are made of: two fields of different times, the first one in time named) and the
@@ -19,7 +20,17 @@ from bdstyler.bdmv.video_copy import copy_problems, scan_video
 from bdstyler.diagnostics import bdparse, semantics
 from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.encoders.ffprobe import probe_media
-from bdstyler.models import FPS_25, FPS_29_97, Deinterlace, FieldOrder, FrameRate, VideoQuality
+from bdstyler.models import (
+    FPS_23_976,
+    FPS_25,
+    FPS_29_97,
+    Deinterlace,
+    FieldOrder,
+    FrameRate,
+    ScanType,
+    VideoFormat,
+    VideoQuality,
+)
 
 from .interlace_support import (
     Written,
@@ -137,19 +148,51 @@ class TestTheDisc:
         assert semantics.failures(checks) == []
 
 
-class TestACopyStillRefusesThem:
-    def test_the_examination_of_a_copy_refuses_a_clip_coded_with_fields(
-        self, mixed: Written
+class TestTheCopyOfInterlacedVideo:
+    @pytest.mark.parametrize("number", [1, 2, 3])
+    def test_the_examination_of_a_copy_takes_what_the_writer_writes_at_25(
+        self, mixed: Written, number: int
     ) -> None:
-        for number in (1, 2):
-            problems = copy_problems(scan_video(mixed.clip(number)), FPS_25)
-            assert "codage entrelacé (images progressives attendues)" in problems
+        """The fields kept (MBAFF, clips 1 and 2) and the whole pictures flagged interlaced
+        (clip 3) are the 1080i of a 25 disc: nothing is found against them, and no picture of them
+        is coded as two fields.
+        """
+        scan = scan_video(mixed.clip(number))
+        assert scan.field_pictures == 0
+        assert copy_problems(scan, FPS_25) == []
 
-    def test_the_analysis_refuses_an_interlaced_source(self, sources: dict[str, Path]) -> None:
+    @pytest.mark.parametrize("number", [1, 2, 3])
+    def test_they_are_no_stream_for_a_720_disc_or_a_disc_at_another_rate(
+        self, mixed: Written, number: int
+    ) -> None:
+        scan = scan_video(mixed.clip(number))
+        assert copy_problems(scan, FPS_25, video_format=VideoFormat.HD_720)[0].startswith(
+            "aucun format copiable à 25 i/s"
+        )
+        assert "cadence de 25 i/s annoncée par le flux (29.97 attendus)" in copy_problems(
+            scan, FPS_29_97
+        )
+        assert "codage entrelacé (images progressives attendues)" in copy_problems(scan, FPS_23_976)
+
+    def test_the_analysis_admits_an_interlaced_source_at_the_rate_of_the_disc(
+        self, sources: dict[str, Path]
+    ) -> None:
+        # what ffprobe reads of the real sources is one row of the table of the copies
+        for name, disc, rate in (("tff", FPS_25, FPS_25), ("tff 29.97", FPS_29_97, FPS_29_97)):
+            video = probe_media(sources[name]).video
+            assert video is not None and video.scan_type is ScanType.INTERLACED
+            assert video.frame_rate == rate
+            assert check_copy(video, disc) == ()
+            assert check_copy(video, disc, VideoFormat.HD_1080) == ()
         video = probe_media(sources["tff"]).video
         assert video is not None
-        assert check_copy(video, FPS_25) == (
-            "copie limitée pour l'instant au H.264 1080p à 23.976 i/s",
+        # at another rate than the disc's, only the rate is against it
+        assert check_copy(video, FPS_29_97) == (
+            "cadence de 25 i/s, celle du disque est de 29.97 i/s",
+        )
+        # a 720 disc has no interlaced format at all
+        assert check_copy(video, FPS_25, VideoFormat.HD_720)[0].startswith(
+            "copie limitée pour l'instant au H.264 en 1280×720 progressif"
         )
 
 

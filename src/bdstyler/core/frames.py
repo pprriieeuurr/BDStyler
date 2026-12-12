@@ -95,6 +95,8 @@ class FrameSource:
     fps: Fraction
     #: The preview deinterlaces the pictures, as the encoding of the title will (its choice, or
     #: its analysis when the choice is automatic: :func:`~bdstyler.bdmv.plan.deinterlace_for`).
+    #: A title that keeps the fields of its source (native 1080i, or a copy) is shown the same way:
+    #: a still of fields is a comb, which a player or a TV does not show.
     interlaced: bool
     stamp: Stamp
 

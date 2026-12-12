@@ -34,6 +34,7 @@ def analyze_film(
     width: int = 1920,
     height: int = 1080,
     pixel_format: str = "yuv420p",
+    display_aspect_ratio: str | None = None,
     audio: list[AudioStreamInfo] | None = None,
     subtitles: list[SubtitleStreamInfo] | None = None,
 ) -> Title:
@@ -57,6 +58,7 @@ def analyze_film(
             scan_type=scan,
             field_order=field_order,
             pixel_format=pixel_format,
+            display_aspect_ratio=display_aspect_ratio,
         ),
         audio=audio
         if audio is not None

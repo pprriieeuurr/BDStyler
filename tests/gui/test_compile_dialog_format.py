@@ -96,7 +96,9 @@ class TestTheList:
         combo = make_dialog().format_combo
         tip = combo.itemData(1, Qt.ItemDataRole.ToolTipRole)
         assert tip.startswith("Expérimental, pas encore essayé sur une platine")
-        assert "Ni 1080i natif" in tip and "copie sans ré-encodage" in tip
+        assert (
+            "Pas de 1080i natif" in tip and "copie sans ré-encodage n'accepte qu'une vidéo" in tip
+        )
 
     def test_the_label_of_the_row_names_the_list(
         self, make_dialog: Callable[..., CompileDialog]
@@ -134,7 +136,8 @@ class TestTheList:
         assert row.text().rstrip(" :") == i18n.tr("Format vidéo :").rstrip(" :")
         assert dialog.format_choice.note.text() == i18n.tr(
             "Expérimental, pas encore essayé sur une platine. Films et menus en 1280 × 720 "
-            "progressif ; ni 1080i natif, ni copie sans ré-encodage."
+            "progressif ; pas de 1080i natif, et la copie sans ré-encodage n'accepte qu'une vidéo "
+            "déjà en 1280 × 720 progressif au rythme du disque."
         )
         if name != "fr":  # translated, not left in French
             assert "Expérimental" not in dialog.format_choice.note.text()

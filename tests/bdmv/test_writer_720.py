@@ -122,11 +122,11 @@ class TestWhatItAccepts:
         assert RATE_TEXT_720 in problems[1] and "seul 1280×720 est géré" in problems[2]
         assert len(problems) == 3
 
-    def test_the_copy_of_the_video_is_not_written_on_a_720_disc(self, prepared: Prepared) -> None:
+    def test_the_copy_of_the_video_is_not_refused_on_a_720_disc(self, prepared: Prepared) -> None:
+        # the plan asks for the copy of a 1280×720 video only (the table of the copies), and the
+        # clip is examined again when it is written
         plan = with_title(disc_720_of(prepared.plan), copy_video=True)
-        (problem,) = BdmvkitWriter().unsupported(plan)
-        assert "la copie sans ré-encodage n'est pas encore gérée sur un disque 720p" in problem
-        assert prepared.plan.titles[0].name in problem
+        assert BdmvkitWriter().unsupported(plan) == []
 
     @pytest.mark.parametrize(
         "changes", [{"field_coding": FieldOrder.TFF}, {"fields_built": True}], ids=["kept", "built"]
@@ -138,9 +138,7 @@ class TestWhatItAccepts:
         (problem,) = BdmvkitWriter().unsupported(plan)
         assert "le 1080i natif n'existe pas sur un disque 720p" in problem
 
-    def test_the_copy_and_the_fields_stay_what_they_were_on_a_1080_disc(
-        self, prepared: Prepared
-    ) -> None:
+    def test_the_copy_stays_what_it_was_on_a_1080_disc(self, prepared: Prepared) -> None:
         # the judging of a 1080 plan does not go through the 720 module at all
         plan = with_title(prepared.plan, copy_video=True)
         assert BdmvkitWriter().unsupported(plan) == []

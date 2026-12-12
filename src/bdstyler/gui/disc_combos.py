@@ -71,7 +71,8 @@ class FormatChoice(QWidget):
         self.note = WrappedLabel(
             tr(
                 "Expérimental, pas encore essayé sur une platine. Films et menus en 1280 × 720 "
-                "progressif ; ni 1080i natif, ni copie sans ré-encodage."
+                "progressif ; pas de 1080i natif, et la copie sans ré-encodage n'accepte qu'une "
+                "vidéo déjà en 1280 × 720 progressif au rythme du disque."
             )
         )
         layout.addWidget(self.note)

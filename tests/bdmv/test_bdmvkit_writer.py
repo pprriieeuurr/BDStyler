@@ -51,10 +51,13 @@ from bdstyler.bdmv.video_copy import scan_video
 from bdstyler.encoders.ffmpeg import FfmpegError
 from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.models import (
+    FPS_23_976,
     FPS_24,
     FPS_25,
+    FPS_50,
     AudioStreamInfo,
     DiscType,
+    FrameRate,
     MediaInfo,
     Rect,
     VideoFormat,
@@ -64,6 +67,7 @@ from bdstyler.tasks import (
     BackendError,
     BackendUnavailableError,
     OperationCancelled,
+    TaskContext,
     UnsupportedPlanError,
 )
 
@@ -1292,6 +1296,65 @@ class TestVideoCopy:
         plan = dataclasses.replace(copying, titles=(dataclasses.replace(film, audio=(dts,)), bonus))
         self.write(plan, prepared)
         assert [option(call["command"], "-c:v") for call in fake_kit.encodes] == ["copy", "x264"]
+
+    @pytest.mark.parametrize(
+        ("video_format", "rate"),
+        [(VideoFormat.HD_1080, FPS_23_976), (VideoFormat.HD_720, FPS_50)],
+        ids=["a 1080 disc", "a 720 disc"],
+    )
+    def test_the_copy_is_examined_as_the_format_and_the_rate_of_the_disc_say(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        tmp_path: Path,
+        video_format: VideoFormat,
+        rate: FrameRate,
+    ) -> None:
+        asked: list[tuple[Any, ...]] = []
+
+        def copy_problems(*arguments: Any) -> list[str]:
+            asked.append(arguments)
+            return []
+
+        monkeypatch.setattr(bdmvkit_writer, "copy_problems", copy_problems)
+        # the command of a 720 clip needs the real tables of bdmvkit: it is the 1080 one here
+        command = bdmvkit_writer._clip_command
+        monkeypatch.setattr(
+            bdmvkit_writer,
+            "_clip_command",
+            lambda *args, **kwargs: command(
+                *args, **{**kwargs, "video_format": VideoFormat.HD_1080}
+            ),
+        )
+        plan = dataclasses.replace(copying, video_format=video_format, frame_rate=rate)
+        job = _ClipJob(
+            title=plan.titles[0],
+            video_stream=0,
+            tracks=(_ClipTrack(1, "copy", 6),),
+            duration_s=4.0,
+            copy=True,
+        )
+        copied = BdmvkitWriter()._copy_clip(
+            sys.modules["bdmvkit.encode"],
+            sys.modules["bdmvkit.formats"],
+            "ffmpeg",
+            plan,
+            job,
+            tmp_path / "title01.m2ts",
+            TaskContext(),
+            0.0,
+            1.0,
+        )
+        assert not isinstance(copied, list)
+        ((scan, frame_rate, peak, asked_format),) = asked
+        assert (scan.pictures, frame_rate, peak, asked_format) == (
+            96,
+            rate,
+            40_000_000,
+            video_format,
+        )
 
     def test_a_copy_that_ffmpeg_cannot_make_is_encoded(
         self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan

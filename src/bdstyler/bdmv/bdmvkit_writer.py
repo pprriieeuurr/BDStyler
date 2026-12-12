@@ -42,7 +42,8 @@ Copy of the video (``TitlePlan.copy_video``, **experimental**): the clip is made
 command, the picture copied as it is (``-c:v copy``) instead of fitted and encoded, its sound and
 its subtitles as for an encoding. The clip made, :func:`~bdstyler.bdmv.video_copy.scan_video`
 reads its video stream: if :func:`~bdstyler.bdmv.video_copy.copy_problems` finds what keeps it
-off the disc, or if two chapters would fall on the same IDR picture
+off the disc, judged by the row of :mod:`bdstyler.bdmv.copy_rules` that is the format and the
+rate of the disc, or if two chapters would fall on the same IDR picture
 (:func:`~bdstyler.bdmv.video_copy.align_chapters`), the clip is deleted and the video encoded
 after all, with a warning. The copies are made first: "fit to disc" then shares among the movies
 to encode what the copies leave, as measured. A draft copies too (a copy is quicker than any
@@ -88,7 +89,8 @@ arrival times included, is what a 1080 disc goes through.
 
 Known limits of ``bdmvkit`` 0.8.0, reported by :meth:`BdmvkitWriter.unsupported`: a 1080 disc has
 the frame rates 23.976, 25 and 29.97 and 1920×1080 menus; a 720 disc has 23.976, 50 and 59.94 and
-1280×720 menus, no pop-up menu, no video background, no copy of the video.
+1280×720 menus, no pop-up menu and no video background (it copies a 1280×720 video as a 1080 disc
+copies its own formats, :mod:`bdstyler.bdmv.copy_rules`).
 """
 
 from __future__ import annotations
@@ -1236,7 +1238,7 @@ class BdmvkitWriter:
         except BaseException:
             clip.unlink(missing_ok=True)  # partial clip of a canceled copy
             raise
-        problems = copy_problems(scan, plan.frame_rate, _max_video_bps(title))
+        problems = copy_problems(scan, plan.frame_rate, _max_video_bps(title), plan.video_format)
         aligned = align_chapters(title.chapters, scan)
         if aligned.merged is not None:
             first, second = aligned.merged

@@ -66,7 +66,8 @@ class TestTheFieldsAreCoded:
         assert "bwdif" not in graph
 
     def test_a_copied_video_has_no_coding_to_change(self) -> None:
-        # the plan never asks for both; the command does not depend on it
+        # the plan of a copy of an interlaced video carries the order of its fields (what would
+        # code them if the copy were refused when the clip is examined); a copy never uses it
         command = command_for(
             fps=FPS["25"],
             field_coding=FieldOrder.TFF,

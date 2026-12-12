@@ -52,6 +52,7 @@ from bdstyler.models import (
 )
 
 from .audio_keep_support import SOUND_ENCODERS, ffmpeg_with
+from .copy_support import bluray_options, encode
 from .loudness_support import (
     FLOOR,
     TARGET,
@@ -68,7 +69,6 @@ from .loudness_support import (
 )
 from .qualification_tools_support import run_ffmpeg
 from .test_disc_pipeline import audio_streams, frames
-from .test_video_copy import bluray_options, encode
 
 pytest.importorskip("bdmvkit")
 pytest.importorskip("udfkit")

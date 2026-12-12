@@ -13,6 +13,7 @@ from bdstyler.bdmv.h264 import (
     NalType,
     SliceStart,
     SliceType,
+    Sps,
     nal_units,
     parse_slice_start,
     parse_sps,
@@ -110,6 +111,33 @@ class TestSps:
         assert not sps.frame_mbs_only and sps.mb_adaptive_frame_field
         assert (sps.width, sps.height) == (1920, 1080)
 
+    @pytest.mark.parametrize("mbaff", [True, False])
+    def test_macroblock_pairs_of_interlaced_coding(self, avc: SimpleNamespace, mbaff: bool) -> None:
+        spec = avc.Sps(frame_mbs_only=False, mbaff=mbaff, height_map_units=34, crop=(0, 0, 0, 2))
+        sps = parse_sps(spec.nal())
+        assert (sps.frame_mbs_only, sps.mb_adaptive_frame_field) == (False, mbaff)
+        assert (sps.width, sps.height) == (1920, 1080)
+
+    def test_progressive_coding_has_no_macroblock_pairs(self, avc: SimpleNamespace) -> None:
+        assert not parse_sps(avc.Sps(mbaff=True).nal()).mb_adaptive_frame_field
+
+    @pytest.mark.parametrize("separate", [True, False])
+    def test_the_colour_planes_of_4_4_4_coded_apart_or_not(
+        self, avc: SimpleNamespace, separate: bool
+    ) -> None:
+        spec = avc.Sps(
+            profile_idc=244, chroma_format_idc=3, separate_colour_plane=separate, crop=None
+        )
+        sps = parse_sps(spec.nal())
+        assert (sps.chroma_format_idc, sps.separate_colour_plane) == (3, separate)
+        assert (sps.max_num_ref_frames, sps.sar, sps.timing) == (4, (1, 1), (1001, 48000, True))
+
+    def test_one_colour_plane_for_the_others(self, avc: SimpleNamespace) -> None:
+        assert not parse_sps(avc.Sps().nal()).separate_colour_plane
+        assert not parse_sps(
+            avc.Sps(chroma_format_idc=2, crop=(0, 0, 0, 8)).nal()
+        ).separate_colour_plane
+
     def test_an_uncropped_720p_picture(self, avc: SimpleNamespace) -> None:
         sps = parse_sps(avc.Sps(width_mbs=80, height_map_units=45, crop=None).nal())
         assert (sps.width, sps.height) == (1280, 720)
@@ -203,3 +231,109 @@ class TestSliceStart:
     def test_a_parameter_set_is_no_slice(self, avc: SimpleNamespace) -> None:
         with pytest.raises(H264Error, match="tranche"):
             parse_slice_start(avc.Sps().nal())
+
+
+def header_bytes(avc: SimpleNamespace, *, frame_num_bits: int = 0, slice_type: int = 7) -> bytes:
+    """A slice NAL unit that ends right after the PPS id (``first_mb`` 0, PPS 0) and then
+    ``frame_num_bits`` bits of ``frame_num``: nothing more, not even trailing bits.
+    """
+    bits = avc.BitWriter().ue(0).ue(slice_type).ue(0)
+    if frame_num_bits:
+        bits.u(frame_num_bits, 0)
+    padding = -bits.size % 8
+    return bytes([0x41]) + (bits.value << padding).to_bytes((bits.size + padding) // 8, "big")
+
+
+class TestFieldPictures:
+    """``field_pic_flag``, which follows the PPS id, the colour plane and ``frame_num``."""
+
+    @staticmethod
+    def sps_of(avc: SimpleNamespace, **changes: object) -> Sps:
+        spec = avc.Sps(frame_mbs_only=False, height_map_units=34, crop=(0, 0, 0, 2), **changes)
+        return parse_sps(spec.nal())
+
+    def test_a_frame_picture(self, avc: SimpleNamespace) -> None:
+        sps = self.sps_of(avc)
+        head = parse_slice_start(avc.slice(0, "I", idr=True, field_pic=False), sps)
+        assert head == SliceStart(0, SliceType.I, 0, field_pic=False)
+
+    @pytest.mark.parametrize("bottom", [False, True], ids=["top field", "bottom field"])
+    def test_a_field_picture(self, avc: SimpleNamespace, bottom: bool) -> None:
+        sps = self.sps_of(avc)
+        head = parse_slice_start(avc.slice(0, "P", field_pic=True, bottom_field=bottom), sps)
+        assert head == SliceStart(0, SliceType.P, 0, field_pic=True)
+
+    def test_a_field_picture_under_an_sps_that_says_mbaff(self, avc: SimpleNamespace) -> None:
+        """What the SPS says (MBAFF) does not tell what each picture is."""
+        sps = self.sps_of(avc, mbaff=True)
+        assert sps.mb_adaptive_frame_field
+        assert parse_slice_start(avc.slice(0, "B", field_pic=True), sps).field_pic is True
+        assert parse_slice_start(avc.slice(0, "B", field_pic=False), sps).field_pic is False
+
+    def test_where_the_slice_is_read_is_the_same_as_without_the_sps(
+        self, avc: SimpleNamespace
+    ) -> None:
+        nal = avc.slice(6120, "B", same=False, field_pic=True)
+        with_sps = parse_slice_start(nal, self.sps_of(avc))
+        assert with_sps == SliceStart(6120, SliceType.B, 0, field_pic=True)
+        assert parse_slice_start(nal) == SliceStart(6120, SliceType.B, 0)
+
+    def test_a_stream_of_frames_only_has_no_flag_to_read(self, avc: SimpleNamespace) -> None:
+        sps = parse_sps(avc.Sps().nal())
+        assert sps.frame_mbs_only
+        # whatever follows the PPS id: the stand-in bits of avc.slice, or the end of the header
+        assert parse_slice_start(avc.slice(0, "I", idr=True), sps).field_pic is False
+        assert parse_slice_start(header_bytes(avc), sps).field_pic is False
+
+    @pytest.mark.parametrize("bits", [4, 9, 16])
+    def test_frame_num_has_the_length_that_the_sps_gives(
+        self, avc: SimpleNamespace, bits: int
+    ) -> None:
+        sps = self.sps_of(avc, log2_max_frame_num=bits)
+        assert sps.log2_max_frame_num == bits
+        for field in (False, True):
+            nal = avc.slice(0, "P", field_pic=field, frame_num_bits=bits)
+            assert parse_slice_start(nal, sps).field_pic is field
+
+    def test_a_frame_num_read_at_the_wrong_length_shifts_the_flag(
+        self, avc: SimpleNamespace
+    ) -> None:
+        """A field whose ``frame_num`` takes 9 bits, read with an SPS that says 4: the bit read as
+        the flag is one of the zeros of ``frame_num``.
+        """
+        sps = self.sps_of(avc, log2_max_frame_num=4)
+        nal = avc.slice(0, "P", field_pic=True, frame_num_bits=9)
+        assert parse_slice_start(nal, sps).field_pic is False
+
+    @pytest.mark.parametrize("field", [False, True])
+    def test_the_flag_follows_the_colour_plane_and_frame_num(
+        self, avc: SimpleNamespace, field: bool
+    ) -> None:
+        # colour_plane_id (2 bits) then frame_num: the reader skips both, so the order of the
+        # two is not seen from the flag, only their lengths are
+        sps = self.sps_of(avc, profile_idc=244, chroma_format_idc=3, separate_colour_plane=True)
+        assert sps.separate_colour_plane
+        nal = avc.slice(0, "P", field_pic=field, colour_plane=3)
+        assert parse_slice_start(nal, sps).field_pic is field
+
+    def test_the_two_bits_of_the_colour_plane_shift_the_flag_when_they_are_not_there(
+        self, avc: SimpleNamespace
+    ) -> None:
+        nal = avc.slice(0, "P", field_pic=False, colour_plane=3)
+        together = self.sps_of(avc, profile_idc=244, chroma_format_idc=3)
+        assert not together.separate_colour_plane
+        assert parse_slice_start(nal, together).field_pic is True  # a bit of frame_num
+
+    def test_a_header_that_ends_before_the_flag_leaves_it_unknown(
+        self, avc: SimpleNamespace
+    ) -> None:
+        sps = self.sps_of(avc)  # frame_num of 9 bits
+        assert parse_slice_start(header_bytes(avc), sps).field_pic is None
+        # frame_num of 7 bits ends the two bytes of the header exactly: the flag is missing
+        sps = self.sps_of(avc, log2_max_frame_num=7)
+        exact = header_bytes(avc, frame_num_bits=7)
+        assert parse_slice_start(exact, sps) == SliceStart(0, SliceType.I, 0, field_pic=None)
+
+    def test_the_first_three_fields_are_still_needed(self, avc: SimpleNamespace) -> None:
+        with pytest.raises(H264Error, match="tronquée"):
+            parse_slice_start(bytes([0x41, 0x00]), self.sps_of(avc))

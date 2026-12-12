@@ -126,10 +126,12 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   close to its capacity has been burned yet —, with the sentences of the checks in its tooltip. Its menu
   chooses the disc and the quality of the video (one undo step), except while the Compile dialog is open.
   A draft mode encodes quickly for trials (the disc is **not compliant**), whatever the encoding chosen.
-  A compliant H.264 video (1080p at 23.976 for now) can instead be **copied without re-encoding**, title
-  by title: an **experimental** option — the copy is examined picture by picture and re-encoded if it is
-  refused; the one player tried played such a copy without fault, its chapters and fast playback
-  included.
+  A compliant H.264 video can instead be **copied without re-encoding**, title by title, if it is in a
+  format of the disc (1080p at 23.976, also in 1440×1080 with 4:3 pixels; 1080i at 25 or 29.97 on a disc at
+  that rate; 720p on a 720p disc at its rate): an **experimental** option — the copy is examined picture by
+  picture and re-encoded if it is refused. Only a 1080p copy at 23.976 has been tried on players (two): they
+  played it without fault, its chapters and fast playback included; the other formats are **not tried on a
+  player yet**, and the [qualification disc](docs/QUALIFICATION.md) has a variant for each (`--copy FORMAT`).
 * **Diagnose a disc** (**File → Diagnose a disc**, or the button that a successful compilation shows): a
   disc folder or an ISO image is read back by the independent judges of BDStyler — the files of a folder
   checked with one another or compared with the open project, the UDF structures of an image —, then

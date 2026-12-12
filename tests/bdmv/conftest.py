@@ -162,6 +162,10 @@ class SpsSpec:
     width_mbs: int = 120
     height_map_units: int = 68
     frame_mbs_only: bool = True
+    #: ``mb_adaptive_frame_field_flag``, written when the pictures may be interlaced.
+    mbaff: bool = True
+    #: ``separate_colour_plane_flag``, written for 4:4:4.
+    separate_colour_plane: bool = False
     crop: tuple[int, int, int, int] | None = (0, 0, 0, 4)
     vui: bool = True
     sar_idc: int | None = 1
@@ -179,7 +183,7 @@ class SpsSpec:
         if self.profile_idc in (100, 110, 122, 244):
             bits.ue(self.chroma_format_idc)
             if self.chroma_format_idc == 3:
-                bits.flag(False)  # separate_colour_plane_flag
+                bits.flag(self.separate_colour_plane)
             bits.ue(self.bit_depth - 8).ue(self.bit_depth - 8).flag(False)
             bits.flag(self.scaling_lists)
             if self.scaling_lists:  # a flat list of 16s for the first 4×4 and the first 8×8
@@ -197,7 +201,7 @@ class SpsSpec:
         bits.ue(self.max_num_ref_frames).flag(False)
         bits.ue(self.width_mbs - 1).ue(self.height_map_units - 1).flag(self.frame_mbs_only)
         if not self.frame_mbs_only:
-            bits.flag(True)  # mb_adaptive_frame_field_flag
+            bits.flag(self.mbaff)
         bits.flag(True).flag(self.crop is not None)  # direct_8x8_inference_flag, cropping
         for offset in self.crop or ():
             bits.ue(offset)
@@ -239,11 +243,34 @@ _SLICE_TYPES = {"P": 0, "B": 1, "I": 2}
 _SLICE_DATA = b"\x5a\x00\x00\x00\x01\x02\x00\x00\x03\xa5" * 3
 
 
-def slice_nal(first_mb: int, kind: str = "P", *, idr: bool = False, same: bool = True) -> bytes:
-    """A slice: its first fields (where it starts, its type, PPS 0), then stand-in data."""
+def slice_nal(
+    first_mb: int,
+    kind: str = "P",
+    *,
+    idr: bool = False,
+    same: bool = True,
+    field_pic: bool | None = None,
+    bottom_field: bool = False,
+    frame_num_bits: int = 9,
+    colour_plane: int | None = None,
+) -> bytes:
+    """A slice: its first fields (where it starts, its type, PPS 0), then stand-in data.
+
+    ``field_pic``: when it is given the header goes on as the syntax of a stream that may be
+    interlaced has it (§ 7.3.3): ``colour_plane`` (``colour_plane_id``, with separate colour
+    planes), ``frame_num`` of ``frame_num_bits`` bits, ``field_pic_flag`` and, for a field,
+    ``bottom_field_flag``. Left out, the bytes after the PPS id are a stand-in.
+    """
     slice_type = _SLICE_TYPES[kind] + (5 if same else 0)
-    head = BitWriter().ue(first_mb).ue(slice_type).ue(0).ue(0).rbsp()
-    return nal(5 if idr else 1, head + _SLICE_DATA, ref_idc=0 if kind == "B" else 2)
+    head = BitWriter().ue(first_mb).ue(slice_type).ue(0)
+    if field_pic is not None:
+        if colour_plane is not None:
+            head.u(2, colour_plane)
+        head.u(frame_num_bits, 0 if idr else 3).flag(field_pic)
+        if field_pic:
+            head.flag(bottom_field)
+    head.ue(0)
+    return nal(5 if idr else 1, head.rbsp() + _SLICE_DATA, ref_idc=0 if kind == "B" else 2)
 
 
 def access_unit(
@@ -254,15 +281,23 @@ def access_unit(
     aud: bool = True,
     sps: bytes | None = None,
     macroblocks: int = 8160,
+    field_pic: bool | None = None,
+    bottom_field: bool = False,
 ) -> bytes:
     """A picture as a stream carries it: its delimiter, the parameter sets before an IDR picture
-    (``sps``), its slices spread over its ``macroblocks``.
+    (``sps``), its slices spread over its ``macroblocks``; ``field_pic``: see :func:`slice_nal`.
     """
     units = [nal(9, BitWriter().u(3, 7).rbsp(), ref_idc=0)] if aud else []
     if sps is not None:
         units += [sps, nal(8, BitWriter().ue(0).ue(0).flag(True).rbsp())]
     units += [
-        slice_nal(index * macroblocks // slices, "I" if idr else kind, idr=idr)
+        slice_nal(
+            index * macroblocks // slices,
+            "I" if idr else kind,
+            idr=idr,
+            field_pic=field_pic,
+            bottom_field=bottom_field,
+        )
         for index in range(slices)
     ]
     return b"".join(b"\x00\x00\x00\x01" + unit for unit in units)

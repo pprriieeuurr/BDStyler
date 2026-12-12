@@ -75,6 +75,11 @@ def test_the_quick_disc_with_its_bonus_copied(tmp_path: Path) -> None:
     sheet = (out / "fiche-de-test.md").read_text(encoding="utf-8")
     assert "| bonus: video copied, not re-encoded | ✓ | copied |" in sheet
     assert "### G. " in sheet and not (out / "BDSTYLER_ESSAI.iso").exists()
+    # the bonus that a player played: its three trials of the checklist, and none of the others
+    rows = [line.split(" | ")[0] for line in sheet.splitlines() if line.startswith("| G")]
+    assert rows == ["| G1", "| G2", "| G3"]
+    assert "| disc: 1080p23.976 declared (index.bdmv, 5 CLPI, 9 PlayLists) | ✓ |" in sheet
+    assert "not tried on a player yet" not in sheet.split("### G. ")[1].split("##")[0]
 
 
 def test_the_quick_disc_with_music_in_its_main_menu(tmp_path: Path) -> None:

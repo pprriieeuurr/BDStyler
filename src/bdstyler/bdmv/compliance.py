@@ -6,9 +6,10 @@ not from reading the specification. So they block nothing: a non-compliant strea
 *converted*, and a rule that is too strict only costs an avoidable re-encode.
 
 The verdict describes the **media**, not what the writer will do: the video is re-encoded unless
-the title asks for its copy as is (``EncodingMode.REMUX``, experimental: :func:`check_copy`, then
-:mod:`bdstyler.bdmv.video_copy` on the clip made), and only compliant AC-3 audio is copied. The
-plan (:mod:`bdstyler.bdmv.plan`) turns these verdicts into actions and warnings.
+the title asks for its copy as is (``EncodingMode.REMUX``, experimental: :func:`check_copy`, which
+reads the formats of the table :mod:`bdstyler.bdmv.copy_rules`, then :mod:`bdstyler.bdmv.video_copy`
+on the clip made), and only compliant AC-3 audio is copied. The plan
+(:mod:`bdstyler.bdmv.plan`) turns these verdicts into actions and warnings.
 
 This module lives with the disc format (and not in ``core``) because the plan uses it; it is
 pure, without Qt, and the interface can query it directly to show its alerts.
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from fractions import Fraction
 
 from bdstyler.bdmv.audio_chain import (
     LOSSLESS_CODECS,
@@ -26,6 +28,7 @@ from bdstyler.bdmv.audio_chain import (
     is_dts_ma,
     layout_name,
 )
+from bdstyler.bdmv.copy_rules import CopyRule, admitted_formats, has_rule_at, rule_of
 from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import (
     FPS_23_976,
@@ -39,6 +42,7 @@ from bdstyler.models import (
     MediaInfo,
     ScanType,
     SubtitleStreamInfo,
+    VideoFormat,
     VideoStreamInfo,
 )
 
@@ -83,12 +87,6 @@ _VIDEO_PROFILES = {
     "vc1": frozenset({"Advanced"}),
 }
 _H264_MAX_LEVEL = 4.1
-#: What a copy of the video handles for now (:mod:`bdstyler.bdmv.video_copy`): H.264 in 1920×1080
-#: with square pixels, progressive at 23.976 fps — the 1080 format of bdmvkit 0.8.0 that is not
-#: interlaced.
-_COPY_FORMAT = ("h264", 1920, 1080, ScanType.PROGRESSIVE)
-_COPY_RATES = frozenset({FPS_23_976})
-_COPY_ASPECT = "16:9"
 _TEXT_SUBTITLES = frozenset({"subrip", "srt", "ass", "ssa", "webvtt", "mov_text", "text"})
 _BITMAP_SUBTITLES = frozenset({"dvd_subtitle", "dvb_subtitle", "xsub"})
 _NAMES = {
@@ -272,29 +270,75 @@ def check_video(video: VideoStreamInfo) -> StreamCheck:
     return _check(video.index, describe_video(video), reasons)
 
 
-def check_copy(video: VideoStreamInfo, disc_rate: FrameRate | None = None) -> tuple[str, ...]:
-    """Why ``video`` cannot be copied as is onto a disc at ``disc_rate`` (``None``: left out), as
-    the analysis sees it; empty if it may be. The clip made, its stream is then examined picture
-    by picture (:mod:`bdstyler.bdmv.video_copy`), which can still refuse it.
+def check_copy(
+    video: VideoStreamInfo,
+    disc_rate: FrameRate | None = None,
+    video_format: VideoFormat = VideoFormat.HD_1080,
+) -> tuple[str, ...]:
+    """Why ``video`` cannot be copied as is onto a disc of ``video_format`` at ``disc_rate``
+    (``None``: left out), as the analysis sees it; empty if it may be. What a copy takes is the
+    table of :mod:`bdstyler.bdmv.copy_rules`: H.264 whose size, scan type and rate are those of a
+    row of the format, shown as 16:9; the rate of the disc is the video's. The clip made, its
+    stream is then examined picture by picture (:mod:`bdstyler.bdmv.video_copy`), which can still
+    refuse it.
     """
     reasons = check_video(video).reasons
     if reasons:
         return reasons
     found: list[str] = []
-    form = (video.codec, video.width, video.height, video.scan_type)
-    if form != _COPY_FORMAT or video.frame_rate not in _COPY_RATES:
-        found.append(tr("copie limitée pour l'instant au H.264 1080p à 23.976 i/s"))
-    if video.display_aspect_ratio not in (None, _COPY_ASPECT):
-        found.append(
-            tr("image au format {ratio} (16:9 attendu)").format(ratio=video.display_aspect_ratio)
-        )
-    if disc_rate is not None and video.frame_rate is not None and video.frame_rate != disc_rate:
+    rate = video.frame_rate
+    rule = rule_of(video, video_format)
+    if rule is None:
+        found.append(_copy_format_reason(video, video_format))
+    else:
+        found += _shape_problems(video, rule)
+    if disc_rate is not None and rate is not None and rate != disc_rate:
         found.append(
             tr("cadence de {rate} i/s, celle du disque est de {disc} i/s").format(
-                rate=video.frame_rate.label, disc=disc_rate.label
+                rate=rate.label, disc=disc_rate.label
             )
         )
     return tuple(found)
+
+
+def _shape_problems(video: VideoStreamInfo, rule: CopyRule) -> list[str]:
+    """The shape of the picture as it is shown (16:9, the display ratio of every row) against what
+    the analysis says of it. A video that says nothing is taken for square pixels, as a copy of
+    the stream is: a row whose pixels are not square (1440×1080) has no use for it.
+    """
+    expected = f"{rule.display_ratio.numerator}:{rule.display_ratio.denominator}"
+    if video.display_aspect_ratio is None:
+        if rule.square_pixels:
+            return []
+        return [tr("forme de l'image non indiquée ({expected} attendu)").format(expected=expected)]
+    if _ratio(video.display_aspect_ratio) == rule.display_ratio:
+        return []
+    text = tr("image au format {ratio} ({expected} attendu)")
+    return [text.format(ratio=video.display_aspect_ratio, expected=expected)]
+
+
+def _copy_format_reason(video: VideoStreamInfo, video_format: VideoFormat) -> str:
+    """The one reason that no row of the table is the video's: its rate, when no disc declares it
+    (the table has no row at 24 images a second, ``bdmvkit`` having no format for it), else the
+    formats that the disc copies.
+    """
+    rate = video.frame_rate
+    if video.codec == "h264" and rate is not None and not has_rule_at(rate):
+        return tr("{rate} images par seconde : le disque ne les déclare pas").format(
+            rate=rate.label
+        )
+    return tr("copie limitée pour l'instant au H.264 en {formats}").format(
+        formats=admitted_formats(video_format)
+    )
+
+
+def _ratio(text: str) -> Fraction | None:
+    """The shape of a picture as ffprobe writes it ("16:9"); ``None``: not a ratio."""
+    width, _, height = text.partition(":")
+    try:
+        return Fraction(int(width), int(height))
+    except (ValueError, ZeroDivisionError):
+        return None
 
 
 def check_audio(audio: AudioStreamInfo) -> StreamCheck:

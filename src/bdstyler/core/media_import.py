@@ -34,6 +34,7 @@ from bdstyler.bdmv.compliance import (
     describe_subtitle,
     subtitle_format,
 )
+from bdstyler.bdmv.copy_rules import describe_copy
 from bdstyler.bdmv.field_coding import (
     field_coding_for,
     field_coding_problems,
@@ -312,19 +313,31 @@ def _duration(ms: int) -> str:
     return f"{seconds // 3600}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
 
 
-def _video_fate(title: Title, disc_rate: FrameRate | None, video_format: VideoFormat) -> str:
-    """What becomes of a compliant video, after its verdict: " — …", or nothing. A 720 disc has no
-    copy to offer, so it says why a video is encoded whatever the title asks for.
+def _video_fate(
+    title: Title, video: VideoStreamInfo, disc_rate: FrameRate | None, video_format: VideoFormat
+) -> str:
+    """What becomes of a compliant video, after its verdict: " — …", or nothing. The copy is only
+    for the title that asks for it (EXPERIMENTAL), whatever the format of the disc is.
     """
     if title.encoding is EncodingMode.TRANSCODE:
         return ""
-    if title.encoding is EncodingMode.AUTO and video_format is VideoFormat.HD_1080:
+    if title.encoding is EncodingMode.AUTO:
         return " — " + tr("ré-encodée quand même (la copie est une option expérimentale)")
     refused = copy_refusals(title, disc_rate, video_format)
     if refused:
         reasons = join_list(refused)
         return " — " + tr("ré-encodée, copie impossible : {reasons}").format(reasons=reasons)
-    return " — " + tr("copiée sans ré-encodage si son examen le permet (expérimental)")
+    fate = tr("copiée sans ré-encodage ({format}) si son examen le permet (expérimental)")
+    return " — " + fate.format(format=describe_copy(video, video_format))
+
+
+def _copied(title: Title, disc_rate: FrameRate | None, video_format: VideoFormat) -> bool:
+    """Whether the plan copies the video of ``title`` as it is (:func:`~bdstyler.bdmv.plan.
+    compile_project` does: the title asks for it and nothing stands in the way).
+    """
+    return title.encoding is EncodingMode.REMUX and not copy_refusals(
+        title, disc_rate, video_format
+    )
 
 
 def _rate_conversion(
@@ -334,9 +347,7 @@ def _rate_conversion(
     decides it (:mod:`bdstyler.bdmv.rate_conversion`); ``None``: nothing worth saying, the disc
     is left out, or the video is copied as it is (a copy is never converted).
     """
-    if disc_rate is None or (
-        title.encoding is EncodingMode.REMUX and not copy_refusals(title, disc_rate, video_format)
-    ):
+    if disc_rate is None or _copied(title, disc_rate, video_format):
         return None
     return report_line(
         conversion_of(video, disc_rate),
@@ -349,8 +360,16 @@ def _deinterlacing(
     title: Title, video: VideoStreamInfo, disc_rate: FrameRate | None, video_format: VideoFormat
 ) -> str | None:
     """What the encoding does about the fields of the video, as the plan decides it (whatever the
-    verdict on the video and the way it is encoded); ``None``: nothing worth saying.
+    verdict on the video and the way it is encoded); ``None``: nothing worth saying. A video that
+    is copied is not filtered nor coded again: an interlaced one keeps its fields as they are.
     """
+    if _copied(title, disc_rate, video_format):
+        if video.scan_type is not ScanType.INTERLACED:
+            return None
+        kept = tr(
+            "aucun : les trames de la source entrelacée sont copiées telles quelles (expérimental)"
+        )
+        return tr("Désentrelacement : {fate}").format(fate=kept)
     first = field_coding_for(title, disc_rate, video_format)
     fate: str | None
     if fields_built(title, disc_rate, video_format):
@@ -446,7 +465,7 @@ def describe_title(
         if check.verdict is not Verdict.KEEP:
             verdict = tr("à convertir : {reasons}").format(reasons=join_list(check.reasons))
         else:
-            verdict = tr("conforme") + _video_fate(title, disc_rate, video_format)
+            verdict = tr("conforme") + _video_fate(title, info.video, disc_rate, video_format)
         lines.append(
             tr("Vidéo : {description} — {verdict}").format(
                 description=check.description, verdict=verdict

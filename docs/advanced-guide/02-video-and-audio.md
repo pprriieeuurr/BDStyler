@@ -347,8 +347,13 @@ What it does not do:
   costs a little vertical sharpness for nothing (measured on a test film: SSIM 0.989 against the source,
   0.998 left as it is). Choose **Do not deinterlace** for that title; the warning about a possible comb
   that the plan then gives is only a precaution, there is none in whole pictures.
-* **An interlaced video is never copied.** In **Copy without re-encoding** the video would go through no
-  filter, so BDStyler encodes it instead and says why; the same happens with **Always deinterlace**.
+* **An interlaced video is copied only if the copy accepts it.** In **Copy without re-encoding** the video goes
+  through no filter: a 1920 × 1080 interlaced video at the rate of a 25 or 29.97 disc, coded the way the
+  examination asks ([the copy](#copy-without-re-encoding-experimental), since 1.3.0), is copied with its
+  fields as the file has them, and neither **Automatic** nor **Do not deinterlace** changes that. Any other
+  interlaced video is encoded, and deinterlaced as the title says; so is one that is copied when the
+  examination of its clip refuses the copy, and **Always deinterlace** makes BDStyler encode it from the
+  start instead of copying it, and say why.
 * **The fields are written only on request.** With the three choices above the picture is deinterlaced, and the
   disc is marked as interlaced at 25 and 29.97 frames per second only to satisfy the format
   ([above](#the-frame-rate-of-the-disc)). Real 1080i is the fourth choice, below.
@@ -439,8 +444,12 @@ What it does not do:
 * **No other frame rate.** A video at 23.976, or a disc at 23.976 or 24, falls back as above: 1080i does not
   exist there. A progressive source at **three or four times** the rate of the disc (a 100 pictures a second
   file) is not folded into fields either.
-* **No copy.** **Copy without re-encoding** is refused for a title that asks for its fields (the plan says
-  "1080i natif demandé"); the video is encoded with its fields instead.
+* **A copy keeps fields, it does not make them.** With **Copy without re-encoding**
+  ([below](#copy-without-re-encoding-experimental)), **Native 1080i** copies an interlaced video that the copy
+  accepts, as it keeps the fields of the file; the plan does not say "native 1080i requested" for it. A progressive video at twice the rate of the disc, whose
+  fields only an encoding can build, is not copied: the plan says "native 1080i requested", and the video is
+  encoded with the fields built. A copy that the examination of the clip refuses is encoded with the fields
+  that the title asks for.
 * **One order for the whole video**: for an interlaced source, the one `ffprobe` reports for the stream. A file
   whose order changes halfway is not corrected, and neither is one whose label is wrong (a container can say
   `bb` over pictures that are top field first): the clip would then be written in the wrong order and the
@@ -483,9 +492,12 @@ A 1080 disc is written exactly as before. What a 720p disc does, and what it doe
   treated as in the automatic mode, and the plan gives the one reason that matters: “native 1080i
   impossible (720p disc: native 1080i only exists at 25 or 29.97 fps on a 1080 disc)”, whatever the video
   is and whatever the rate of the disc.
-* **No copy without re-encoding.** The copy ([below](#copy-without-re-encoding-experimental)) is made for
-  1920 × 1080 discs: on a 720p disc every video is encoded, and the reason comes first in the list of
-  the reasons (“copying without re-encoding is not yet supported on a 720p disc”).
+* **A copy only of what is already 720p.** The copy ([below](#copy-without-re-encoding-experimental), since
+  1.3.0) takes, on a 720p disc, a 1280 × 720 progressive video at the rate of the disc (23.976, 50 or 59.94),
+  as it is; every other video is encoded, and the reason names what the disc takes (“copy limited for now to
+  H.264 in 1280×720 progressive at 23.976, 50 or 59.94 fps”). A disc has one format: a 1080 video on a 720p
+  disc, or a 720p video on a 1080 disc, is encoded, never mixed in. Experimental, like the disc: no 720p
+  video was copied onto a disc that a player has played.
 * **An interlaced source does not become 50p.** The deinterlacer works picture by picture (one picture out for
   each picture in, `bwdif` in `send_frame` mode): an interlaced video keeps the rate of its own pictures, 25
   or 29.97 a second, and each picture is shown twice at 50 or 59.94. The motion of each field, which a
@@ -518,21 +530,62 @@ A 1080 disc is written exactly as before. What a 720p disc does, and what it doe
 **Copy without re-encoding (experimental)**, in the **Video** setting of a title (`"encoding": "remux"` in
 the file), puts the video on the disc as it is: no loss at all, and much faster. Only the sound and the
 subtitles are made again. Since x264 no longer makes the stream follow the rules, BDStyler checks them
-itself, twice.
+itself, twice. What it takes is **one table**, a row for each format (`bdmv/copy_rules.py`), that the
+analysis, the examination of the clip, the plan, the report of the analysis and the qualification disc all
+read. Since 1.3.0 it has seven rows:
 
-**Before**, from the analysis: the video must already be compliant and be H.264 at 1920 × 1080,
-progressive, at 23.976 frames per second (the only copy allowed in 1.0), 16:9, at the frame rate of the
-disc. If not, the checks say why, and the video is encoded.
+| Disc | Video copied (H.264, High, level 4.1 at most) | Pixels | What the disc declares | Played by a player |
+|---|---|---|---|---|
+| 1080 | 1920 × 1080 progressive at 23.976 | square | 1080p at 23.976 | **yes**: a copied bonus passed G1 to G3 on the LG BD350, and played on the Panasonic DP-UB150 |
+| 1080 | 1440 × 1080 progressive at 23.976 | 4:3 (shown at 16:9) | 1080p at 23.976 | not tried yet |
+| 1080 at 25 | 1920 × 1080 interlaced at 25 | square | 1080i at 25 | not tried yet |
+| 1080 at 29.97 | 1920 × 1080 interlaced at 29.97 | square | 1080i at 29.97 | not tried yet |
+| 720p | 1280 × 720 progressive at 23.976 | square | 720p at 23.976 | not tried yet |
+| 720p | 1280 × 720 progressive at 50 | square | 720p at 50 | not tried yet |
+| 720p | 1280 × 720 progressive at 59.94 | square | 720p at 59.94 | not tried yet |
+
+A disc has **one** format and **one** rate for every title (its index declares them once), so a video is
+copied only onto the disc of its own format and rate: a 25 fps interlaced video on a 25 disc, a 50 fps 720p
+video on a 720p disc at 50. A 720p video on a 1080 disc, a 1080 video on a 720p disc and a video at another
+rate than the disc's are not mixed in: they are encoded, and the checks say why. The library that writes the
+disc declares the format and the rate from the rate alone, so a 1080 disc at 25 or 29.97 is 1080i whatever its
+clip holds, and the 1440 × 1080 clip is declared 1080 (its pixels, 4:3, make its picture 16:9: 1440 × 4/3 =
+1920). These codes were read back, for each row, from a disc written for real.
+
+**Before**, from the analysis: the video must already be compliant and be H.264, one of the rows above for the
+disc it goes onto, 16:9 as it is shown, at the frame rate of the disc. If not, the checks say why, with the
+formats that the disc takes, and the video is encoded. A video that ffprobe reads as interlaced is the one of
+an interlaced row. One whose pictures are whole but flagged interlaced (what BDStyler itself writes on a disc at
+25 or 29.97, and some camcorders and television files) is read as progressive and refused, as “25 progressive”
+(only the stream tells, and the stream is read once the clip is made).
 
 **After**, once its clip is made, BDStyler reads the video stream picture by picture. It must have:
 
 * the Main or High profile, level 4.1 at most, 4:2:0 in 8 bits;
-* square pixels and whole pictures (no fields);
+* the size and the pixels of its row (square, or 4:3 for 1440 × 1080), as shown after the cropping;
+* for a progressive row, whole pictures (`frame_mbs_only_flag` 1); for an interlaced row, `frame_mbs_only_flag`
+  0 and a `pic_struct` (picture timing SEI) in the stream, with the pictures coded as **frames**: MBAFF (what
+  x264 writes for interlaced video), or whole pictures flagged interlaced. The order of the fields is not
+  judged. **Field pictures** (PAFF: each field a picture of its own) are refused, with a reason that says “field
+  pictures” and counts them: x264 writes none and none was at hand, so their slices, their packets and their
+  key pictures could not be measured; an SPS that allows interlaced coding does not tell how each picture is
+  coded, so the first slice of each picture is read;
 * at most 4 reference pictures, at most 3 B pictures in a row;
 * a NAL HRD that announces at most 40 Mbit/s and a 30 Mbit buffer;
 * at least 4 slices in each picture;
-* an IDR picture first, then a key I picture at least every second, an access unit delimiter before each
-  picture, one SPS for the whole stream, and no other layer or view (SVC, MVC 3D).
+* an IDR picture first, then a key I picture at least every second (every 24, 25, 30, 50 or 60 pictures, the
+  rate rounded: one millisecond of slack is allowed, because a Matroska file writes its times in whole
+  milliseconds), an access unit delimiter before each picture, one SPS for the whole stream, and no other
+  layer or view (SVC, MVC 3D).
+
+None of these numbers comes from the specification: they are what x264 writes in its Blu-ray mode, **measured
+on the encodes of BDStyler itself** (slices, level, key pictures, the picture timing of the interlaced rows), and
+what the decoded picture buffer of level 4.1 holds (4 pictures at 1920 × 1080, which is the limit kept for
+every row, because x264 does not clamp it: a stricter rule costs a re-encode and a looser one could cost a disc
+that does not play). **Left out**: 1080p at **24** frames per second (the library that writes the disc has no
+format for it: it would need a (24, 1) entry that declares video format 6 and rate code 2; a test keeps every row
+of the table to a rate the library declares); 1440 × 1080 interlaced; field pictures; a video that is not the
+format and the rate of the disc.
 
 The chapters cannot become key pictures where the project places them, as an encoding makes them: each one
 moves onto the nearest IDR picture that a player can start from. Two chapters on the same picture would
@@ -542,13 +595,22 @@ instant, so for a copy it can differ from the picture the chapter will start on;
 the picture. Chapters found by [the detection](#detecting-chapters-in-the-picture-and-the-sound) are
 ordinary chapters and move in the same way.
 
-A copy that fails the examination is deleted, and the video is encoded after all, with a warning. Copied
-videos are made first; with **Fitted to the disc**, the other movies share what they leave.
+A copy that fails the examination is deleted, and the video is encoded after all, **as the title would have been
+encoded**: the deinterlacing it asks for (**Automatic** deinterlaces an interlaced video, **Native 1080i**
+writes its fields) and the format of the disc, with a warning that gives the reasons (“copy of the video refused
+after its check (…); it was re-encoded”). A file from a camera or from television may well meet it, since nothing
+makes such a file follow every rule (a buffer model announced, four slices in each picture…): the reasons say which.
+Copied videos are made first; with **Fitted to the disc**, the other movies share what they leave.
 
-One set-top player has played a copied video so far: the bonus of the qualification disc, on the LG
-BD350 (December 2026), smooth to its end, its second chapter found at once, fast forward and rewind
-resuming with the sound. Check such a disc on yours before you burn several. **Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`) in 1.0: the video is
-always encoded.
+**Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`) in 1.0: the video is always encoded.
+
+**Played by a player**: only a copied video in 1080p at 23.976. The bonus of the qualification disc passed G1 to
+G3 on the LG BD350 (December 2026), smooth to its end, its second chapter found at once, fast forward and
+rewind resuming with the sound, and played well on a Panasonic DP-UB150 with a disc of 1.0.0. **No other
+format has been tried on any player**: each is written to the rules above and read back by software (the
+pictures of the clip are those of the source, the files declare the codes above), nothing more. The
+qualification disc makes one for each row (`--copy FORMAT`,
+[QUALIFICATION.md](../QUALIFICATION.md)); check such a disc on yours before you burn several.
 
 ## Detecting chapters in the picture and the sound
 

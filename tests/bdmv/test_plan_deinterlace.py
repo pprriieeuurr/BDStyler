@@ -1,5 +1,6 @@
 """Deinterlacing in the plan: what ``Title.deinterlace`` and the analysis make of ``TitlePlan``,
-which notes the user reads about it, and that a video copied as it is is never deinterlaced.
+which notes the user reads about it, and that a video copied as it is is never filtered (an
+interlaced one is copied with its fields; the plan keeps what would encode it otherwise).
 """
 
 from __future__ import annotations
@@ -19,10 +20,13 @@ from bdstyler.bdmv.plan import (
 )
 from bdstyler.core.media_import import describe_title
 from bdstyler.models import (
+    FPS_23_976,
     FPS_25,
     FPS_29_97,
     Deinterlace,
     EncodingMode,
+    FieldOrder,
+    FrameRate,
     Project,
     ScanType,
     Title,
@@ -34,11 +38,15 @@ from .film_support import analyze_film, film_warnings
 ANALYSES = ("interlaced", "progressive", "unanalysed", "no video stream")
 
 
-def analysed(project: Project, analysis: str) -> Title:
-    """The film of ``project`` as ``analysis`` says."""
+def analysed(project: Project, analysis: str, rate: FrameRate = FPS_23_976) -> Title:
+    """The film of ``project`` as ``analysis`` says, its video and its disc at ``rate``."""
+    project.disc.frame_rate = rate
+    interlaced = analysis == "interlaced"
     film = analyze_film(
         project,
-        scan=ScanType.INTERLACED if analysis == "interlaced" else ScanType.PROGRESSIVE,
+        frame_rate=rate,
+        scan=ScanType.INTERLACED if interlaced else ScanType.PROGRESSIVE,
+        field_order=FieldOrder.TFF if interlaced else None,
     )
     if analysis == "unanalysed":
         film.media = None
@@ -189,7 +197,7 @@ class TestNotes:
         assert "title.deinterlaced" in found and "title.frame_rate_resampled" not in found
 
 
-class TestACopiedVideoIsNeverDeinterlaced:
+class TestACopiedVideoIsNeverFiltered:
     def test_a_progressive_video_is_copied_and_left_alone(self, sample_project: Project) -> None:
         film = analysed(sample_project, "progressive")
         film.encoding = EncodingMode.REMUX
@@ -219,9 +227,10 @@ class TestACopiedVideoIsNeverDeinterlaced:
         refused = message(compile_project(sample_project), "title.copy_refused")
         assert "titre non analysé ; désentrelacement demandé" in refused
 
-    def test_an_interlaced_video_is_encoded_deinterlaced_not_copied(
+    def test_an_interlaced_video_that_the_disc_cannot_copy_is_encoded_deinterlaced(
         self, sample_project: Project
     ) -> None:
+        # 23.976 images a second, interlaced: no format of the table
         film = analysed(sample_project, "interlaced")
         film.encoding = EncodingMode.REMUX
         plan = compile_project(sample_project)
@@ -229,7 +238,7 @@ class TestACopiedVideoIsNeverDeinterlaced:
         # the copy was already refused for its coding: no second reason for the same thing
         assert "désentrelacement demandé" not in message(plan, "title.copy_refused")
 
-    def test_an_interlaced_video_with_deinterlacing_off_is_encoded_as_it_is(
+    def test_an_interlaced_video_that_the_disc_cannot_copy_is_encoded_as_it_is_when_off(
         self, sample_project: Project
     ) -> None:
         film = analysed(sample_project, "interlaced")
@@ -239,7 +248,30 @@ class TestACopiedVideoIsNeverDeinterlaced:
         assert not plan.titles[0].copy_video and not plan.titles[0].deinterlace
         assert "title.interlaced_source" in film_warnings(plan, film)
 
-    def test_both_are_never_planned_together(self, sample_project: Project) -> None:
+    def test_a_1080i_video_is_copied_with_its_fields_and_says_nothing_of_a_deinterlacing(
+        self, sample_project: Project
+    ) -> None:
+        film = analysed(sample_project, "interlaced", FPS_25)
+        film.encoding = EncodingMode.REMUX
+        plan = compile_project(sample_project)
+        assert plan.titles[0].copy_video
+        assert not {"title.deinterlaced", "title.interlaced_source"} & film_warnings(plan, film)
+        assert "title.video_copied" in film_warnings(plan, film)
+
+    def test_asking_for_deinterlacing_refuses_the_copy_of_a_1080i_video(
+        self, sample_project: Project
+    ) -> None:
+        film = analysed(sample_project, "interlaced", FPS_25)
+        film.encoding, film.deinterlace = EncodingMode.REMUX, Deinterlace.ON
+        plan = compile_project(sample_project)
+        assert not plan.titles[0].copy_video and plan.titles[0].deinterlace
+        assert "copie de la vidéo impossible (désentrelacement demandé)" in message(
+            plan, "title.copy_refused"
+        )
+
+    def test_both_are_never_planned_together_where_nothing_can_be_copied_as_it_is(
+        self, sample_project: Project
+    ) -> None:
         plans: list[TitlePlan] = []
         for mode, analysis, encoding in itertools.product(Deinterlace, ANALYSES, EncodingMode):
             film = analysed(sample_project, analysis)
@@ -249,9 +281,47 @@ class TestACopiedVideoIsNeverDeinterlaced:
         assert any(plan.copy_video for plan in plans) and any(plan.deinterlace for plan in plans)
         assert not any(plan.copy_video and plan.deinterlace for plan in plans)
 
+    def test_the_plan_of_a_copied_1080i_video_keeps_the_deinterlacing_that_would_replace_it(
+        self, sample_project: Project
+    ) -> None:
+        # the clip is examined when it is written: if it refuses the copy, the title is encoded
+        # as the plan says, and the plan says what the title asks for as it would for an encoding
+        together = set()
+        for mode, analysis, encoding in itertools.product(Deinterlace, ANALYSES, EncodingMode):
+            film = analysed(sample_project, analysis, FPS_25)
+            film.deinterlace, film.encoding = mode, encoding
+            title = compile_project(sample_project).titles[0]
+            if title.copy_video and title.deinterlace:
+                together.add((mode, analysis, encoding))
+        assert together == {(Deinterlace.AUTO, "interlaced", EncodingMode.REMUX)}
+
 
 class TestTheReportOfTheAnalysisAgreesWithThePlan:
     """``describe_title`` (project tree, status bar, Android) says what ``compile_project`` does."""
+
+    def test_for_every_choice_and_way_of_encoding_a_1080i_video(
+        self, sample_project: Project
+    ) -> None:
+        copied = set()
+        for mode, encoding in itertools.product(Deinterlace, EncodingMode):
+            film = analysed(sample_project, "interlaced", FPS_25)
+            film.deinterlace, film.encoding = mode, encoding
+            plan = compile_project(sample_project)
+            report = "\n".join(describe_title(film, FPS_25))
+            planned = plan.titles[0]
+            context = (mode, encoding)
+            kept = "les trames de la source entrelacée sont copiées telles quelles" in report
+            assert kept is planned.copy_video, context
+            found = film_warnings(plan, film)
+            if planned.copy_video:
+                # said once, as a copy
+                assert "Désentrelacement : désentrelacée" not in report, context
+                assert not {"title.deinterlaced", "title.interlaced_source"} & found, context
+                copied.add(mode)
+            else:
+                deinterlaced = "Désentrelacement : désentrelacée" in report
+                assert deinterlaced is planned.deinterlace, context
+        assert copied == {Deinterlace.AUTO, Deinterlace.OFF, Deinterlace.FIELDS}
 
     def test_for_every_choice_analysis_and_way_of_encoding(self, sample_project: Project) -> None:
         outcomes = set()

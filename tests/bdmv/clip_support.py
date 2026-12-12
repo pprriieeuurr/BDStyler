@@ -44,22 +44,27 @@ def command_for(
     video_bps: int | None = None,
     video_format: VideoFormat = VideoFormat.HD_1080,
     high: bool = False,
+    title: TitlePlan | None = None,
 ) -> list[str]:
-    """The ffmpeg command of the clip of a movie at ``fps``, as the writer builds it."""
+    """The ffmpeg command of the clip of a movie at ``fps``, as the writer builds it. ``title``:
+    the plan of the movie as the plan layer made it (what ``deinterlace``, ``field_coding``,
+    ``fields_built`` and ``frame_pick`` say is then ignored).
+    """
     encode: Any = pytest.importorskip("bdmvkit.encode")
     formats = importlib.import_module("bdmvkit.formats")
-    title = TitlePlan(
-        number=1,
-        source_id="t",
-        name="Film",
-        source=Path("film.mkv"),
-        chapters=(0.0, 600.0),
-        audio=(),
-        deinterlace=deinterlace,
-        field_coding=field_coding,
-        fields_built=fields_built,
-        frame_pick=frame_pick,
-    )
+    if title is None:
+        title = TitlePlan(
+            number=1,
+            source_id="t",
+            name="Film",
+            source=Path("film.mkv"),
+            chapters=(0.0, 600.0),
+            audio=(),
+            deinterlace=deinterlace,
+            field_coding=field_coding,
+            fields_built=fields_built,
+            frame_pick=frame_pick,
+        )
     job = _ClipJob(
         title=title,
         video_stream=video_stream,

@@ -27,7 +27,9 @@ from bdstyler.models import (
 
 from .film_support import analyze_film, film_warnings, to_720
 
-COPY_REASON = "la copie sans ré-encodage n'est pas encore gérée sur un disque 720p"
+COPY_REASON = (
+    "copie limitée pour l'instant au H.264 en 1280×720 progressif à 23.976, 50 ou 59.94 i/s"
+)
 FIELDS_REASON = "disque 720p : le 1080i natif n'existe qu'à 25 ou 29.97 i/s sur un disque 1080"
 TFF = FieldOrder.TFF
 
@@ -154,18 +156,24 @@ class TestNoFieldsOnA720Disc:
         assert "bwdif" in line and "impossible" not in line
 
 
-class TestNoCopyOnA720Disc:
-    @pytest.mark.parametrize(
-        "mode", [EncodingMode.AUTO, EncodingMode.REMUX], ids=lambda mode: mode.value
-    )
+class TestTheCopyOnA720Disc:
     def test_a_video_that_a_1080_disc_would_keep_is_encoded_with_the_reason_of_the_format(
-        self, sample_project: Project, mode: EncodingMode
+        self, sample_project: Project
     ) -> None:
         film = film_720(sample_project, FPS_23_976)
-        film.encoding = mode
+        film.encoding = EncodingMode.REMUX
         (line,) = lines(film, FPS_23_976, "Vidéo")
         assert line.endswith(f"conforme — ré-encodée, copie impossible : {COPY_REASON}")
-        assert "expérimentale" not in line  # no hint to ask for a copy that the disc cannot do
+
+    def test_the_automatic_mode_says_what_it_says_on_a_1080_disc(
+        self, sample_project: Project
+    ) -> None:
+        film = film_720(sample_project, FPS_23_976)
+        (line,) = lines(film, FPS_23_976, "Vidéo")
+        assert line.endswith(
+            "conforme — ré-encodée quand même (la copie est une option expérimentale)"
+        )
+        assert COPY_REASON not in line
 
     def test_a_video_that_is_encoded_anyway_says_nothing_more(
         self, sample_project: Project
@@ -175,6 +183,30 @@ class TestNoCopyOnA720Disc:
         (line,) = lines(film, FPS_23_976, "Vidéo")
         assert line.endswith("— conforme")
 
+    @pytest.mark.parametrize(
+        ("rate", "said"), [(FPS_23_976, "23.976"), (FPS_50, "50"), (FPS_59_94, "59.94")]
+    )
+    def test_a_video_made_for_the_disc_is_said_copied_with_its_format(
+        self, sample_project: Project, rate: FrameRate, said: str
+    ) -> None:
+        film = film_720(sample_project, rate, frame_rate=rate, width=1280, height=720)
+        film.encoding = EncodingMode.REMUX
+        (line,) = lines(film, rate, "Vidéo")
+        assert line.endswith(
+            f"conforme — copiée sans ré-encodage (1280×720 progressif à {said} i/s) "
+            "si son examen le permet (expérimental)"
+        )
+        assert COPY_REASON not in report(film, rate)
+
+    def test_a_video_made_for_the_disc_at_another_rate_is_said_encoded_with_the_rate(
+        self, sample_project: Project
+    ) -> None:
+        film = film_720(sample_project, FPS_59_94, frame_rate=FPS_50, width=1280, height=720)
+        film.encoding = EncodingMode.REMUX
+        (line,) = lines(film, FPS_59_94, "Vidéo")
+        assert "copie impossible : cadence de 50 i/s, celle du disque est de 59.94 i/s" in line
+        assert "copiée sans ré-encodage" not in line
+
     def test_the_other_reasons_follow_the_one_of_the_format(self, sample_project: Project) -> None:
         film = film_720(
             sample_project,
@@ -183,15 +215,28 @@ class TestNoCopyOnA720Disc:
             scan=ScanType.INTERLACED,
             field_order=TFF,
         )
+        film.encoding = EncodingMode.REMUX
+        film.deinterlace = Deinterlace.ON
+        (line,) = lines(film, FPS_59_94, "Vidéo")
+        assert (
+            f"copie impossible : {COPY_REASON} ; "
+            "cadence de 29.97 i/s, celle du disque est de 59.94 i/s ; désentrelacement demandé"
+        ) in line
+
+    def test_the_fields_asked_for_of_an_interlaced_video_are_no_reason_to_refuse_the_copy(
+        self, sample_project: Project
+    ) -> None:
+        film = film_720(
+            sample_project,
+            FPS_59_94,
+            frame_rate=FPS_29_97,
+            scan=ScanType.INTERLACED,
+            field_order=TFF,
+        )
+        film.encoding = EncodingMode.REMUX
         film.deinterlace = Deinterlace.FIELDS
         (line,) = lines(film, FPS_59_94, "Vidéo")
-        assert f"copie impossible : {COPY_REASON} ; 1080i natif demandé" in line
-
-    def test_a_copy_is_not_said_possible_whatever_the_video(self, sample_project: Project) -> None:
-        film = film_720(sample_project, FPS_50, frame_rate=FPS_50, width=1280, height=720)
-        film.encoding = EncodingMode.REMUX
-        assert "copiée sans ré-encodage" not in report(film, FPS_50)
-        assert COPY_REASON in report(film, FPS_50)
+        assert "1080i natif demandé" not in line and COPY_REASON in line
 
     def test_the_report_of_a_1080_disc_is_the_one_that_it_has_been(
         self, sample_project: Project
@@ -199,7 +244,10 @@ class TestNoCopyOnA720Disc:
         film = analyze_film(sample_project)
         film.encoding = EncodingMode.REMUX
         text = report(film, FPS_23_976, VideoFormat.HD_1080)
-        assert "copiée sans ré-encodage si son examen le permet (expérimental)" in text
+        assert (
+            "copiée sans ré-encodage (1920×1080 progressif à 23.976 i/s) "
+            "si son examen le permet (expérimental)"
+        ) in text
         film.encoding = EncodingMode.AUTO
         text = report(film, FPS_23_976, VideoFormat.HD_1080)
         assert "ré-encodée quand même (la copie est une option expérimentale)" in text

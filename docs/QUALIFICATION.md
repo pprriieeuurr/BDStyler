@@ -63,12 +63,29 @@ by the player).
 `--draft` (fast encoding, **not compliant**) and `--quick` (short titles) only serve to check the tool:
 **never burn those versions**.
 
-`--copy` makes a disc whose **bonus video is copied without re-encoding** (experimental): the tool encodes
-the bonus the way a Blu-ray wants it (bdmvkit's settings, a key picture on its second chapter) and asks for
-its copy ("Copier sans ré-encoder (expérimental)"); the writing examines the copied clip picture by picture
-(`bdmv/video_copy.py`) and moves its chapters onto its IDR pictures. Three more software checks make sure
-the video was copied rather than re-encoded and judge its clip, and the sheet adds checklist G (§3). Make it
-a disc of its own (`--out out\qualification-copie`): one player has played such a copy (§5).
+`--copy [FORMAT]` makes a disc whose **bonus video is copied without re-encoding** (experimental): the tool
+encodes the bonus the way a Blu-ray wants it (bdmvkit's settings, a key picture on its second chapter) and asks
+for its copy ("Copier sans ré-encoder (expérimental)"); the writing examines the copied clip picture by picture
+(`bdmv/video_copy.py`) and moves its chapters onto its IDR pictures. `--copy` alone is the disc that it has
+always made, a bonus in **1080p at 23.976** (`1080p23.976`): a player has played such a copy (§5). **Since
+1.3.0**, `--copy FORMAT` makes the same disc in another format that the copy accepts, one for each row of the
+table of `bdmv/copy_rules.py`: `1440x1080p23.976` (anamorphic: 1440×1080 pixels flagged 4:3, a 16:9 picture on a
+disc declared 1080p), `1080i25` and `1080i29.97` (a real interlaced video, its fields coded as MBAFF with their
+picture timing, top field first, on a disc at that rate, declared 1080i; a white bar crosses the picture of the
+bonus at every field, so that the order of the fields can be seen), `720p23.976`, `720p50` and `720p59.94` (the
+disc, its menus and its movie are 1280×720 as `--video-format 720` makes them, at that rate). **None of those
+six formats has been tried on a player yet**: the sheet of each says so. Eight more software checks make sure
+the video was copied rather than re-encoded and judge its clip, by readers that share no code with the writing:
+the plan asks for the copy and names the format, the writing copied (it re-encodes a copy that its examination
+refuses, and says so), the examination of the clip finds nothing, ffprobe and the SPS read the size, the shape of
+the pixels, the rate and the scan of the format, **the decoded pictures of the clip are those of the source**
+(`framemd5`: a video that was encoded again does not have them), and `index.bdmv`, the clip information files,
+the PlayLists and the menus declare the video format and the rate of the format. The sheet adds checklist G (§3),
+which holds G1 to G3 and, for a format other than the default, the row of that format. A format other than the
+default is tried **alone**: `--copy FORMAT` does not go with `--music`, `--interlaced`, `--fields`, `--cadence`,
+`--keep-audio`, `--loudness` nor `--video-format 720` (the disc is that format from end to end), and the tool refuses
+them, naming the first, with status 2; an unknown format is refused too. Make it a disc of its own, one for each
+format (`--out out\qualification-copie`, `--out out\qualification-copie-1080i25`…).
 
 `--music` makes a disc whose **main menu plays a music** again and again (experimental): three rising notes
 of 5 s each (262, 330 and 392 Hz), then 5 s of silence — 20 s in all, so that the moment the music starts
@@ -107,9 +124,9 @@ its clip, by three readers that share no code with the writing: `idet` finds tha
 does comb and that its clip still does — fields of different times, the top one first —, ffprobe reads
 `field_order` `tt` in the clip, and its SPS says that the fields are coded as MBAFF; libbluray lists the
 third title. The sheet adds checklist J (§3) instead of checklist I. `--fields` does not go with `--copy`
-(the copied bonus is at 23.976), with `--music` nor with `--interlaced` (the third title is one or the
-other): the tool refuses them. Make it a disc of its own (`--out out\qualification-1080i`). To make *your
-own* disc at 25 frames per second, see
+(the copied bonus is at 23.976, or in a format of its own, tried alone), with `--music` nor with
+`--interlaced` (the third title is one or the other): the tool refuses them. Make it a disc of its own
+(`--out out\qualification-1080i`). To make *your own* disc at 25 frames per second, see
 [Interlaced videos](advanced-guide/02-video-and-audio.md#interlaced-videos).
 
 `--cadence 25` or `--cadence 29.97` makes a disc **at 25 or at 29.97 frames per second, with two more titles
@@ -130,9 +147,9 @@ that `index.bdmv` and the CLPI of the four clips declare (`bdstyler.diagnostics`
 the way the `--fields` one is judged — ffprobe, `idet`, the SPS — and by the position of the bar in **each
 field**: a new place at every second field in the first clip (two fields of one picture), at every field in
 the second, never going back. The sheet adds checklist K (§3). `--cadence` does not go with `--copy` (the
-copied bonus is at 23.976), `--music`, `--interlaced` nor `--fields` (the last menu holds six buttons, and the
-disc is one experiment at a time): the tool refuses them. Make it a disc of its own, one per rate
-(`--out out\qualification-25`, `--out out\qualification-2997`). Run it without `--draft`: the draft encoding
+copied bonus is at 23.976, or in a format of its own, tried alone), `--music`, `--interlaced` nor `--fields` (the
+last menu holds six buttons, and the disc is one experiment at a time): the tool refuses them. Make it a disc of
+its own, one per rate (`--out out\qualification-25`, `--out out\qualification-2997`). Run it without `--draft`: the draft encoding
 is not High 4.1, and each of the four clips then fails the check that says so, as on any `--draft` disc.
 
 `--video-format 720` makes **the same disc as a 720p disc at 50 pictures a second** (experimental: **not tried on
@@ -148,10 +165,11 @@ each of the 50 pictures a second is a new one. The software checks read every cl
 going back, read the size of the picture of the French subtitles, and read what `index.bdmv`, the CLPI, the
 PlayLists and the IG stream of each menu declare with the parsers of `bdstyler.diagnostics` (video format 5, rate
 code 6, an IG plane of 1280×720); the others are those of every disc, the judges of `bdstyler.diagnostics`
-included. The sheet adds checklist L (§3). `--video-format 720` does not go with `--copy` (a 720p video cannot be
-copied yet), `--music`, `--interlaced`, `--fields` nor `--cadence` (a 720p disc has no 1080i and no 25 or 29.97
-frames per second): the tool refuses them. Make it a disc of its own (`--out out\qualification-720`), and run it
-without `--draft`. The checks cannot say that a player plays it: nothing has been tried on one.
+included. The sheet adds checklist L (§3). `--video-format 720` does not go with `--copy` (a copied 720p video is
+`--copy 720p50`, a disc of its own), `--music`, `--interlaced`, `--fields` nor `--cadence` (a 720p disc has no
+1080i and no 25 or 29.97 frames per second): the tool refuses them. Make it a disc of its own
+(`--out out\qualification-720`), and run it without `--draft`. The checks cannot say that a player plays it:
+nothing has been tried on one.
 
 `--keep-audio` makes **the same disc, whose movie has two more sound tracks that BDStyler keeps as they are instead
 of converting them to AC-3** (experimental: **not tried on a player yet**; the discs that a player has played carry
@@ -424,13 +442,24 @@ choose such a track. libbluray does as the table says; note what *your* player d
 ### G. Copied bonus (discs made with `--copy` only)
 
 On these discs the bonus's video is the file's, copied without re-encoding (experimental): the trials C1,
-C3 and C5 again, on the copy.
+C3 and C5 again, on the copy. G1 to G3 are the same for every format. Each other row belongs to one format
+(`--copy FORMAT`, since 1.3.0), and the sheet of a disc keeps the row of its own format only.
+
+**What has been played.** A copied video in **1080p at 23.976** — G1 to G3 — passed on the LG BD350 (a disc of
+1.0.0rc1, 2026-12-08) and played on the Panasonic DP-UB150 (a disc of 1.0.0, 2026-12-10): §5. **No other format has
+been tried on any player**: the row of each other format says so, and the copy stays experimental.
 
 | No. | Do | Expected result | What it tests | OK / KO | Notes |
 | --- | --- | --- | --- | --- | --- |
 | G1 | "Bonus", watch it to the end (3:05) | Smooth picture all along, as in the movie: no stutter, freeze or blocks; the burned-in time runs without jumps | the copied stream decoded by the player (H.264 High 4.1, HRD and slices as its SPS/VUI announce them) | | |
 | G2 | "Bonus", then ⏭ | At once "CHAPITRE 2 / 2", time ≈ 00:02:50 (to within a second) | a chapter mark on an IDR picture of the copy | | |
 | G3 | During the bonus: fast forward and rewind | They work; the picture resumes correctly, with its sound | entry point map of the copied clip | | |
+| G4 | (disc made with `--copy 1440x1080p23.976`) "Bonus", watch it for 30 s | The picture fills the 16:9 screen as the movie does: the bars go from edge to edge, and the letters of the title and of the time are neither stretched nor squeezed. Smooth, without blocks | an **anamorphic** copy: a picture of 1440×1080 pixels, pixels flagged 4:3 in the SPS (SAR), that the player must widen to 16:9 on a disc declared 1080p. Not tried on a player yet | | |
+| G5 | (disc made with `--copy 1080i25`) "Bonus", watch the white bar cross the picture for 30 s | The bonus **plays**: no error message, no black screen, no freeze. If the player or the TV shows the video format, it says 1080i (50 Hz). The bar moves **smoothly**, at a steady speed, 50 steps a second; it never goes back and forth or shakes | a copied 1080i video at 25 (real fields, MBAFF, picture timing SEI, top field first) on a disc whose three kinds of file declare 1080i at 25. A shaking bar means the fields come in the wrong order. Not tried on a player yet | | |
+| G6 | (disc made with `--copy 1080i29.97`) "Bonus", watch the white bar cross the picture for 30 s | The bonus **plays**: no error message, no black screen, no freeze. If the player or the TV shows the video format, it says 1080i (60 Hz). The bar moves **smoothly**, at a steady speed, 59.94 steps a second; it never goes back and forth or shakes | a copied 1080i video at 29.97 (real fields, MBAFF, picture timing SEI, top field first) on a disc whose three kinds of file declare 1080i at 29.97. A shaking bar means the fields come in the wrong order. Not tried on a player yet | | |
+| G7 | (disc made with `--copy 720p23.976`) "Bonus", watch it for 30 s | Smooth picture, without stutter, freeze or blocks; the burned-in time runs without jumps. If the player or the TV shows the video format, it says 720p (24 Hz) | a copied 720p video (1280×720, H.264 High 4.1) on a disc whose three kinds of file declare 720p at 23.976. Not tried on a player yet | | |
+| G8 | (disc made with `--copy 720p50`) "Bonus", watch it for 30 s | Smooth picture, without stutter, freeze or blocks; the burned-in time runs without jumps. If the player or the TV shows the video format, it says 720p (50 Hz) | a copied 720p video at 50 pictures a second (1280×720, H.264 High 4.1) on a disc whose three kinds of file declare 720p at 50. Not tried on a player yet | | |
+| G9 | (disc made with `--copy 720p59.94`) "Bonus", watch it for 30 s | Smooth picture, without stutter, freeze or blocks; the burned-in time runs without jumps. If the player or the TV shows the video format, it says 720p (60 Hz) | a copied 720p video at 59.94 pictures a second (1280×720, H.264 High 4.1) on a disc whose three kinds of file declare 720p at 59.94. Not tried on a player yet | | |
 <!-- /copie -->
 
 <!-- musique -->
@@ -605,8 +634,19 @@ disc copies (film French, bonus) were re-encoded and announced as such. Verified
 * **E1 to E3**: the registers that keep the tracks chosen, and the commands that each title adds to apply
   them (`bdmv/stream_memory.py`, completing those of `bdmvkit`).
 * **A1**: file system (`udfkit`) or burning — burn again with verification before concluding.
-* **G1 to G3** (`--copy` disc): the copied stream, as `bdmv/h264.py` reads it and `bdmv/video_copy.py`
-  judges it, or its chapters moved onto IDR pictures — until they pass, the copy stays experimental.
+* **G1 to G3** (`--copy` disc, in every format): the copied stream, as `bdmv/h264.py` reads it and
+  `bdmv/video_copy.py` judges it, or its chapters moved onto IDR pictures. They passed for 1080p at 23.976 on the
+  LG BD350 (§5); the copy stays experimental.
+* **G4 to G9** (`--copy FORMAT` disc, one row for each other format, **none tried on a player yet**): a disc that does
+  not start, or a bonus that shows no picture, points at what the disc declares (`index.bdmv`, the CLPI and the
+  PlayLists say the video format and the rate of the row: 6 and 1 for 1440×1080 at 23.976, 4 and 3 or 4 for 1080i at
+  25 or 29.97, 5 and 1, 6 or 7 for 720p at 23.976, 50 or 59.94 — the software check reads them back) before the
+  stream, which is the one that the row of `bdmv/copy_rules.py` accepts. **G4**: a picture that is not 16:9 (a movie
+  4:3 instead of 16:9) points at the shape of the pixels, 4:3 in the SPS of a 1440×1080 picture, that the player
+  does not widen: say which player it is. **G5, G6**: a bar that shakes back and forth is the order of the fields
+  (the bonus of this disc is top field first, its SPS and its picture timing say so); a smooth bar on a player that
+  deinterlaces everything proves little: say which player it is. **G7 to G9**: as for L1 and L3 (what a 720p disc
+  declares, the 720p stream), on a copied clip. Until a row passes on a player, its format stays experimental.
 * **H1 to H5** (`--music` disc): the menu clip that `bdmvkit` encodes with its sound, and the object that
   plays it again. **H2**: a black when the clip starts again is the player's own (the clip lasts 5 minutes
   so that it comes rarely); a selection that moves points at the page of the menu, which must name no

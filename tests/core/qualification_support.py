@@ -32,9 +32,19 @@ FRAME_1080 = (1920, 1080)
 TOOLS = Path(__file__).resolve().parents[2] / "tools"
 
 
+def tool_modules() -> list[str]:
+    """The modules of ``tools/`` that are in ``sys.modules`` (a tool imports its siblings)."""
+    return [
+        loaded
+        for loaded, module in sys.modules.items()
+        if Path(getattr(module, "__file__", None) or "").parent == TOOLS
+    ]
+
+
 def load_tool(monkeypatch: pytest.MonkeyPatch, filename: str) -> Iterator[ModuleType]:
     """``tools/<filename>`` loaded by its path, as the script finds it (the fixture of a test that
-    reads a variant of the qualification tool); nothing stays in ``sys.modules`` afterwards.
+    reads a variant of the qualification tool); nothing stays in ``sys.modules`` afterwards, nor
+    anything it imported from ``tools/``.
     """
     monkeypatch.syspath_prepend(str(TOOLS))
     name = f"bdstyler_{Path(filename).stem}_unit"
@@ -46,7 +56,7 @@ def load_tool(monkeypatch: pytest.MonkeyPatch, filename: str) -> Iterator[Module
         spec.loader.exec_module(module)
         yield module
     finally:
-        for loaded in (name, "qualification_support"):
+        for loaded in [name, *tool_modules()]:
             sys.modules.pop(loaded, None)
 
 

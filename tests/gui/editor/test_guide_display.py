@@ -156,6 +156,7 @@ class TestDrawing:
         view.close()
 
 
+@pytest.mark.usefixtures("qapp")  # the position is text: its font metrics need the application
 class TestPaintGuides:
     """``paint_guides`` on an image of 200 × 200: a pixel of the image is a pixel of the menu."""
 

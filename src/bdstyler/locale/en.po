@@ -560,7 +560,7 @@ msgstr "profile {profile} not allowed"
 msgid "inconnu"
 msgstr "unknown"
 
-#: bdstyler/bdmv/compliance.py bdstyler/bdmv/video_copy.py
+#: bdstyler/bdmv/compliance.py
 #, python-brace-format
 msgid "niveau {level} (4.1 au plus)"
 msgstr "level {level} (4.1 at most)"
@@ -598,18 +598,29 @@ msgid "débit {rate:.1f} Mb/s (40 Mb/s au plus)"
 msgstr "bit rate {rate:.1f} Mb/s (40 Mb/s at most)"
 
 #: bdstyler/bdmv/compliance.py
-msgid "copie limitée pour l'instant au H.264 1080p à 23.976 i/s"
-msgstr "copy limited for now to H.264 1080p at 23.976 fps"
-
-#: bdstyler/bdmv/compliance.py
-#, python-brace-format
-msgid "image au format {ratio} (16:9 attendu)"
-msgstr "{ratio} picture (16:9 expected)"
-
-#: bdstyler/bdmv/compliance.py
 #, python-brace-format
 msgid "cadence de {rate} i/s, celle du disque est de {disc} i/s"
 msgstr "frame rate of {rate} fps, the disc's is {disc} fps"
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "forme de l'image non indiquée ({expected} attendu)"
+msgstr "picture shape not given ({expected} expected)"
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "image au format {ratio} ({expected} attendu)"
+msgstr "{ratio} picture ({expected} expected)"
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "{rate} images par seconde : le disque ne les déclare pas"
+msgstr "{rate} frames per second: the disc does not declare them"
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "copie limitée pour l'instant au H.264 en {formats}"
+msgstr "copy limited for now to H.264 in {formats}"
 
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
@@ -672,6 +683,29 @@ msgstr "no audio track: silence will be added"
 #: bdstyler/bdmv/compliance.py
 msgid "durée inconnue"
 msgstr "unknown duration"
+
+#: bdstyler/bdmv/copy_rules.py
+msgid "entrelacé"
+msgstr "interlaced"
+
+#: bdstyler/bdmv/copy_rules.py
+msgid "progressif"
+msgstr "progressive"
+
+#: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "(pixels {ratio})"
+msgstr "(pixels {ratio})"
+
+#: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{shape} à {rates} i/s"
+msgstr "{shape} at {rates} fps"
+
+#: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{head} ou {last}"
+msgstr "{head} or {last}"
 
 #: bdstyler/bdmv/disc_720.py
 #, python-brace-format
@@ -765,10 +799,6 @@ msgstr ""
 "23.976, 50 or 59.94 fps, menus in 1280×720). An interlaced source is "
 "deinterlaced picture by picture: its motion keeps its original rate, it does "
 "not become 50p."
-
-#: bdstyler/bdmv/disc_format.py
-msgid "la copie sans ré-encodage n'est pas encore gérée sur un disque 720p"
-msgstr "copying without re-encoding is not yet supported on a 720p disc"
 
 #: bdstyler/bdmv/field_coding.py
 #, python-brace-format
@@ -891,8 +921,8 @@ msgid ""
 "Le volume de {subject} n'est pas réglé : {why} ; le son est encodé sans "
 "réglage, à son niveau d'origine."
 msgstr ""
-"The volume of {subject} is not set: {why}; the sound is encoded with no gain, "
-"at the level of its source."
+"The volume of {subject} is not set: {why}; the sound is encoded with no "
+"gain, at the level of its source."
 
 #: bdstyler/bdmv/loudness.py
 msgid "elle est muette, ou trop faible ou trop courte pour être mesurée"
@@ -1136,13 +1166,27 @@ msgstr ""
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid ""
-"« {title} » : vidéo copiée sans ré-encodage — expérimental, à vérifier sur "
-"une platine. Ses chapitres iront sur les images IDR les plus proches ; si "
-"l'examen de la copie la refuse, elle sera ré-encodée."
+"« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à "
+"vérifier sur une platine. Les trames de la source sont gardées et ses "
+"chapitres iront sur les images IDR les plus proches ; si l'examen de la "
+"copie la refuse, elle sera ré-encodée comme le désentrelacement du titre le "
+"demande."
 msgstr ""
-"“{title}”: video copied without re-encoding — experimental, to be checked on "
-"a player. Its chapters will go onto the nearest IDR pictures; if the check "
-"of the copy refuses it, it will be re-encoded."
+"“{title}”: video copied without re-encoding ({format}) — experimental, to be "
+"checked on a player. The fields of the source are kept and its chapters will "
+"go onto the nearest IDR pictures; if the check of the copy refuses it, it "
+"will be re-encoded as the deinterlacing choice of the title asks."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à "
+"vérifier sur une platine. Ses chapitres iront sur les images IDR les plus "
+"proches ; si l'examen de la copie la refuse, elle sera ré-encodée."
+msgstr ""
+"“{title}”: video copied without re-encoding ({format}) — experimental, to be "
+"checked on a player. Its chapters will go onto the nearest IDR pictures; if "
+"the check of the copy refuses it, it will be re-encoded."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -1506,27 +1550,29 @@ msgstr "unreadable sequence parameter set: {error}"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
+msgid "aucun format copiable à {rate} i/s sur ce disque (admis : {formats})"
+msgstr ""
+"no format can be copied at {rate} fps on this disc (accepted: {formats})"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "niveau {level} ({maximum} au plus)"
+msgstr "level {level} ({maximum} at most)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
 msgid "échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)"
 msgstr "{chroma} sampling in {bits} bits (4:2:0 in 8 bits expected)"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
-msgid "image de {width}×{height} (1920×1080 attendu)"
-msgstr "{width}×{height} picture (1920×1080 expected)"
+msgid "image de {width}×{height} ({sizes} attendu)"
+msgstr "{width}×{height} picture ({sizes} expected)"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
-msgid "pixels de rapport {width}:{height} (carrés attendus)"
-msgstr "pixels with a {width}:{height} ratio (square ones expected)"
-
-#: bdstyler/bdmv/video_copy.py
-msgid "codage entrelacé (images progressives attendues)"
-msgstr "interlaced coding (progressive pictures expected)"
-
-#: bdstyler/bdmv/video_copy.py
-#, python-brace-format
-msgid "{count} images de référence (4 au plus)"
-msgstr "{count} reference frames (4 at most)"
+msgid "{count} images de référence ({maximum} au plus)"
+msgstr "{count} reference frames ({maximum} at most)"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -1540,6 +1586,34 @@ msgstr "sequence parameters that change during the movie"
 #: bdstyler/bdmv/video_copy.py
 msgid "couches SVC ou vue MVC (3D) présentes"
 msgstr "SVC layers or an MVC view (3D) present"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "forme des pixels non indiquée ({expected} attendu)"
+msgstr "pixel shape not given ({expected} expected)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "pixels de rapport {width}:{height} (carrés attendus)"
+msgstr "pixels with a {width}:{height} ratio (square ones expected)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "pixels de rapport {width}:{height} ({expected} attendu)"
+msgstr "pixels with a {width}:{height} ratio ({expected} expected)"
+
+#: bdstyler/bdmv/video_copy.py
+msgid "codage entrelacé (images progressives attendues)"
+msgstr "interlaced coding (progressive pictures expected)"
+
+#: bdstyler/bdmv/video_copy.py
+msgid "codage progressif (images entrelacées attendues)"
+msgstr "progressive coding (interlaced pictures expected)"
+
+#: bdstyler/bdmv/video_copy.py
+msgid "structure des images (pic_struct) non annoncée, exigée en entrelacé"
+msgstr ""
+"picture structure (pic_struct) not announced, required for interlaced video"
 
 #: bdstyler/bdmv/video_copy.py
 msgid "aucun débit de crête ni tampon annoncé (HRD)"
@@ -1570,10 +1644,10 @@ msgstr "does not start with an IDR picture"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
-msgid "{count} image en moins de 4 tranches"
-msgid_plural "{count} images en moins de 4 tranches"
-msgstr[0] "{count} picture in fewer than 4 slices"
-msgstr[1] "{count} pictures in fewer than 4 slices"
+msgid "{count} image en moins de {minimum} tranches"
+msgid_plural "{count} images en moins de {minimum} tranches"
+msgstr[0] "{count} picture in fewer than {minimum} slices"
+msgstr[1] "{count} pictures in fewer than {minimum} slices"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -1584,6 +1658,21 @@ msgstr "{count} B pictures in a row (3 at most)"
 #, python-brace-format
 msgid "{seconds:.3f} s entre deux images clés (1 s au plus)"
 msgstr "{seconds:.3f} s between two key pictures (1 s at most)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid ""
+"{count} image codée en trames séparées (« field pictures », PAFF) : seul le "
+"codage en images entières, MBAFF compris, est admis"
+msgid_plural ""
+"{count} images codées en trames séparées (« field pictures », PAFF) : seul "
+"le codage en images entières, MBAFF compris, est admis"
+msgstr[0] ""
+"{count} picture coded as separate fields (“field pictures”, PAFF): only "
+"coding as whole pictures, MBAFF included, is accepted"
+msgstr[1] ""
+"{count} pictures coded as separate fields (“field pictures”, PAFF): only "
+"coding as whole pictures, MBAFF included, is accepted"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -3111,13 +3200,15 @@ msgstr "720p (1280 × 720), experimental"
 msgid ""
 "Expérimental, pas encore essayé sur une platine : films et menus en 1280 × "
 "720 progressif, à 23.976, 50 ou 59.94 i/s. Les menus sont convertis, une "
-"vidéo à 25 ou 29.97 i/s passe à 50 ou 59.94 i/s (chaque image deux fois). Ni "
-"1080i natif, ni copie sans ré-encodage"
+"vidéo à 25 ou 29.97 i/s passe à 50 ou 59.94 i/s (chaque image deux fois). "
+"Pas de 1080i natif ; la copie sans ré-encodage n'accepte qu'une vidéo déjà "
+"en 1280 × 720 progressif au rythme du disque"
 msgstr ""
 "Experimental, not tried on a player yet: movies and menus in 1280 × 720 "
 "progressive, at 23.976, 50 or 59.94 fps. Menus are converted, a video at 25 "
-"or 29.97 fps goes to 50 or 59.94 fps (each frame twice). Neither native "
-"1080i nor copying without re-encoding"
+"or 29.97 fps goes to 50 or 59.94 fps (each frame twice). No native 1080i; "
+"copying without re-encoding only accepts a video that is already 1280 × 720 "
+"progressive at the rate of the disc"
 
 #: bdstyler/core/disc_choices.py bdstyler/gui/modern/backstage.py
 msgid "Cadence du disque"
@@ -3478,8 +3569,24 @@ msgid "ré-encodée, copie impossible : {reasons}"
 msgstr "re-encoded, cannot be copied: {reasons}"
 
 #: bdstyler/core/media_import.py
-msgid "copiée sans ré-encodage si son examen le permet (expérimental)"
-msgstr "copied without re-encoding if its check allows it (experimental)"
+#, python-brace-format
+msgid ""
+"copiée sans ré-encodage ({format}) si son examen le permet (expérimental)"
+msgstr ""
+"copied without re-encoding ({format}) if its check allows it (experimental)"
+
+#: bdstyler/core/media_import.py
+msgid ""
+"aucun : les trames de la source entrelacée sont copiées telles quelles "
+"(expérimental)"
+msgstr ""
+"none: the fields of the interlaced source are copied as they are "
+"(experimental)"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "Désentrelacement : {fate}"
+msgstr "Deinterlacing: {fate}"
 
 #: bdstyler/core/media_import.py
 msgid ""
@@ -3516,11 +3623,6 @@ msgstr "none, the interlaced source is encoded as it is (combing possible)"
 #, python-brace-format
 msgid "1080i natif impossible ({reasons})"
 msgstr "native 1080i impossible ({reasons})"
-
-#: bdstyler/core/media_import.py
-#, python-brace-format
-msgid "Désentrelacement : {fate}"
-msgstr "Deinterlacing: {fate}"
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
@@ -6318,10 +6420,12 @@ msgstr "Disc folder to diagnose"
 #: bdstyler/gui/disc_combos.py
 msgid ""
 "Expérimental, pas encore essayé sur une platine. Films et menus en 1280 × "
-"720 progressif ; ni 1080i natif, ni copie sans ré-encodage."
+"720 progressif ; pas de 1080i natif, et la copie sans ré-encodage n'accepte "
+"qu'une vidéo déjà en 1280 × 720 progressif au rythme du disque."
 msgstr ""
 "Experimental, not tried on a player yet. Movies and menus in progressive "
-"1280 × 720; no native 1080i, no copy without re-encoding."
+"1280 × 720; no native 1080i, and copying without re-encoding only accepts a "
+"video that is already progressive 1280 × 720 at the rate of the disc."
 
 #: bdstyler/gui/disc_combos.py
 #, python-brace-format

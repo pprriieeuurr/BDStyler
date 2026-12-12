@@ -181,8 +181,11 @@ class TestVideoWarnings:
         plan = compile_project(sample_project)
         assert plan.titles[0].copy_video and plan.titles[0].copy_bps == 25_000_000
         message = next(w.message for w in plan.warnings if w.code == "title.video_copied")
-        assert message.startswith("« Film » : vidéo copiée sans ré-encodage — ")
+        assert message.startswith(
+            "« Film » : vidéo copiée sans ré-encodage (1920×1080 progressif à 23.976 i/s) — "
+        )
         assert "à vérifier sur une platine" in message and "images IDR" in message
+        assert "trames" not in message  # the fields are for the interlaced formats
         assert plan_from_json(plan_to_json(plan)) == plan
 
     @pytest.mark.parametrize(

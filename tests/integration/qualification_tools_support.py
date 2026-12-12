@@ -60,5 +60,10 @@ def loaded_tool(filename: str) -> Iterator[ModuleType]:
         yield module
     finally:
         sys.path.remove(str(TOOLS))
-        for loaded in (name, "qualification_support"):
+        siblings = [
+            loaded
+            for loaded, imported in sys.modules.items()
+            if Path(getattr(imported, "__file__", None) or "").parent == TOOLS
+        ]
+        for loaded in [name, *siblings]:
             sys.modules.pop(loaded, None)

@@ -57,7 +57,8 @@ class TestACopiedVideoHasNoFilter:
         assert command[command.index("-c:v") + 1] == "copy"
 
     def test_a_copy_never_goes_through_the_deinterlacer(self) -> None:
-        # the plan never asks for both; the command does not depend on it
+        # the plan of a copy of an interlaced video carries the deinterlacing (what would encode
+        # it if the copy were refused when the clip is examined); a copy never uses it
         command = command_for(deinterlace=True, copy=True)
         assert "bwdif" not in " ".join(command)
         assert graph_of(command) == "[0:1]apad[a0]"

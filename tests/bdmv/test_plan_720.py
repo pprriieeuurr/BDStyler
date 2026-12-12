@@ -1,6 +1,7 @@
 """The plan of a 720 disc (EXPERIMENTAL): it carries the video format, says that it is untried, and
-refuses what the format cannot do (native 1080i, the copy, a PGS made for another picture size) with
-the reason said; the plan of a 1080 disc is the one that it has always been.
+refuses what the format cannot do (native 1080i, a PGS made for another picture size, the copy of a
+video that is not 1280×720 progressive at the rate of the disc) with the reason said; the plan of a
+1080 disc is the one that it has always been.
 """
 
 from __future__ import annotations
@@ -43,7 +44,9 @@ from bdstyler.models import (
 from .film_support import analyze_film, film_warnings, to_720
 
 FPS_100 = FrameRate(100)
-COPY_REASON_720 = "la copie sans ré-encodage n'est pas encore gérée sur un disque 720p"
+COPY_REASON_720 = (
+    "copie limitée pour l'instant au H.264 en 1280×720 progressif à 23.976, 50 ou 59.94 i/s"
+)
 
 
 def notes(plan: DiscPlan, code: str) -> list[str]:
@@ -313,8 +316,8 @@ class TestNoFieldsOnA720Disc:
         assert "title.interlaced_source" in codes(plan)
 
 
-class TestNoCopyOnA720Disc:
-    def test_a_copy_that_a_1080_disc_accepts_is_refused_on_720_with_the_reason(
+class TestTheCopyOnA720Disc:
+    def test_a_copy_that_a_1080_disc_accepts_is_refused_on_720_with_the_formats_of_720(
         self, sample_project: Project
     ) -> None:
         film = analyze_film(sample_project)  # compliant 1080p at 23.976
@@ -327,46 +330,77 @@ class TestNoCopyOnA720Disc:
         assert COPY_REASON_720 in text and "elle sera ré-encodée" in text
         assert "title.video_copied" not in codes(plan)
 
-    @pytest.mark.parametrize("rate", [FPS_23_976, FPS_50, FPS_59_94], ids=str)
-    def test_a_video_made_for_the_720_disc_is_not_copied_either(
-        self, sample_project: Project, rate: FrameRate
+    @pytest.mark.parametrize(
+        ("rate", "said"), [(FPS_23_976, "23.976"), (FPS_50, "50"), (FPS_59_94, "59.94")]
+    )
+    def test_a_video_made_for_the_720_disc_is_copied(
+        self, sample_project: Project, rate: FrameRate, said: str
     ) -> None:
         film = film_720(sample_project, rate, rate, width=1280, height=720)
         film.encoding = EncodingMode.REMUX
+        assert copy_refusals(film, rate, VideoFormat.HD_720) == []
+        plan = compile_project(sample_project)
+        assert plan.titles[0].copy_video and plan.titles[0].frame_pick == 1
+        assert "title.copy_refused" not in codes(plan)
+        (text,) = notes(plan, "title.video_copied")
+        assert f"(1280×720 progressif à {said} i/s) — expérimental" in text
+
+    @pytest.mark.parametrize("rate", [FPS_23_976, FPS_50, FPS_59_94], ids=str)
+    def test_a_video_of_the_720_disc_is_not_copied_in_the_automatic_mode(
+        self, sample_project: Project, rate: FrameRate
+    ) -> None:
+        film = film_720(sample_project, rate, rate, width=1280, height=720)
+        plan = compile_project(sample_project)
+        assert film.encoding is EncodingMode.AUTO and not plan.titles[0].copy_video
+        assert "title.video_copied" not in codes(plan)
+
+    def test_a_720_video_at_another_rate_than_the_disc_is_encoded_with_the_rate_said(
+        self, sample_project: Project
+    ) -> None:
+        film = film_720(sample_project, FPS_50, FPS_59_94, width=1280, height=720)
+        film.encoding = EncodingMode.REMUX
+        assert copy_refusals(film, FPS_59_94, VideoFormat.HD_720) == [
+            "cadence de 50 i/s, celle du disque est de 59.94 i/s"
+        ]
         plan = compile_project(sample_project)
         assert not plan.titles[0].copy_video
-        assert COPY_REASON_720 in notes(plan, "title.copy_refused")[0]
+        assert "cadence de 50 i/s" in notes(plan, "title.copy_refused")[0]
 
-    def test_the_format_is_the_first_reason_and_the_others_of_the_title_follow(
+    def test_the_formats_are_the_first_reason_and_the_others_of_the_title_follow(
         self, sample_project: Project
     ) -> None:
         film = film_720(
             sample_project, FPS_25, FPS_50, scan=ScanType.INTERLACED, field_order=FieldOrder.TFF
         )
         film.deinterlace = Deinterlace.ON
+        rate_reason = "cadence de 25 i/s, celle du disque est de 50 i/s"
         reasons = copy_refusals(film, FPS_50, VideoFormat.HD_720)
-        assert reasons == [COPY_REASON_720, "désentrelacement demandé"]
+        assert reasons == [COPY_REASON_720, rate_reason, "désentrelacement demandé"]
+        # the fields of an interlaced source are not an objection to a copy: the 720 disc
+        # cannot keep them, and what replaces the copy deinterlaces
         film.deinterlace = Deinterlace.FIELDS
-        assert copy_refusals(film, FPS_50, VideoFormat.HD_720)[0] == COPY_REASON_720
-        assert len(copy_refusals(film, FPS_50, VideoFormat.HD_720)) == 2
+        assert copy_refusals(film, FPS_50, VideoFormat.HD_720) == [COPY_REASON_720, rate_reason]
 
-    def test_what_the_analysis_finds_against_a_copy_onto_1080_is_not_said_on_720(
+    def test_the_fields_asked_for_of_a_progressive_video_still_refuse_the_copy_on_720(
         self, sample_project: Project
     ) -> None:
-        # a 1280x720 video is no copy for a 1080 disc, and the 720 disc has no such objection
         film = film_720(sample_project, FPS_50, FPS_50, width=1280, height=720)
-        assert copy_refusals(film, FPS_50, VideoFormat.HD_720) == [COPY_REASON_720]
-        assert len(copy_refusals(film, FPS_50, VideoFormat.HD_1080)) >= 1
-        assert COPY_REASON_720 not in copy_refusals(film, FPS_50, VideoFormat.HD_1080)
+        film.deinterlace = Deinterlace.FIELDS
+        assert copy_refusals(film, FPS_50, VideoFormat.HD_720) == ["1080i natif demandé"]
 
-    def test_a_title_that_is_not_analyzed_says_so_after_the_format(
+    def test_each_disc_names_its_own_formats(self, sample_project: Project) -> None:
+        # a 1280x720 video is a copy for a 720 disc and no copy for a 1080 disc
+        film = film_720(sample_project, FPS_50, FPS_50, width=1280, height=720)
+        assert copy_refusals(film, FPS_50, VideoFormat.HD_720) == []
+        (reason,) = copy_refusals(film, FPS_50, VideoFormat.HD_1080)
+        assert reason.startswith("copie limitée pour l'instant au H.264 en 1920×1080 ")
+        assert COPY_REASON_720 not in reason
+
+    def test_a_title_that_is_not_analyzed_says_so_whatever_the_format(
         self, sample_project: Project
     ) -> None:
         bonus = sample_project.titles[1]
-        assert copy_refusals(bonus, FPS_50, VideoFormat.HD_720) == [
-            COPY_REASON_720,
-            "titre non analysé",
-        ]
+        assert copy_refusals(bonus, FPS_50, VideoFormat.HD_720) == ["titre non analysé"]
         assert copy_refusals(bonus, FPS_25) == ["titre non analysé"]
 
     def test_a_1080_disc_refuses_nothing_that_it_did_not(self, sample_project: Project) -> None:
@@ -374,11 +408,16 @@ class TestNoCopyOnA720Disc:
         assert copy_refusals(film, FPS_23_976) == []
         assert copy_refusals(film, FPS_23_976, VideoFormat.HD_1080) == []
 
-    def test_the_hint_to_ask_for_a_copy_is_not_given_on_720(self, sample_project: Project) -> None:
-        film = analyze_film(sample_project)  # a compliant video, the mode is the automatic one
+    def test_the_hint_to_ask_for_a_copy_is_given_on_720_only_when_a_copy_could_be_asked(
+        self, sample_project: Project
+    ) -> None:
+        film = analyze_film(sample_project)  # a compliant 1080 video, the mode is the automatic one
         assert "title.video_reencoded" in film_warnings(compile_project(sample_project), film)
         to_720(sample_project)
+        # on 720 this video would be encoded in any case: nothing to ask for
         assert "title.video_reencoded" not in film_warnings(compile_project(sample_project), film)
+        film = analyze_film(sample_project, width=1280, height=720)
+        assert "title.video_reencoded" in film_warnings(compile_project(sample_project), film)
 
 
 def pgs(index: int = 3) -> SubtitleStreamInfo:

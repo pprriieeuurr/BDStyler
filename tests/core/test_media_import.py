@@ -280,12 +280,14 @@ class TestPresentation:
             (
                 EncodingMode.REMUX,
                 None,
-                "conforme — copiée sans ré-encodage si son examen le permet (expérimental)",
+                "conforme — copiée sans ré-encodage (1920×1080 progressif à 23.976 i/s) "
+                "si son examen le permet (expérimental)",
             ),
             (
                 EncodingMode.REMUX,
                 FPS_23_976,
-                "conforme — copiée sans ré-encodage si son examen le permet (expérimental)",
+                "conforme — copiée sans ré-encodage (1920×1080 progressif à 23.976 i/s) "
+                "si son examen le permet (expérimental)",
             ),
             (
                 EncodingMode.REMUX,
@@ -475,7 +477,9 @@ class TestTheRateOfTheVideo:
     ) -> None:
         # a copy is refused for a rate that is not the disc's, so this does not arise today; if a
         # later release lets one through, the report does not say that the copy is converted
-        monkeypatch.setattr("bdstyler.bdmv.plan.check_copy", lambda video, disc_rate=None: ())
+        monkeypatch.setattr(
+            "bdstyler.bdmv.plan.check_copy", lambda video, disc_rate=None, video_format=None: ()
+        )
         lines = report_of(interlaced_media(), FPS_23_976, encoding=EncodingMode.REMUX)
         assert "copiée sans ré-encodage" in "\n".join(lines)
         assert cadence_line(lines) is None
@@ -538,6 +542,10 @@ FORCED = (
     "Désentrelacement : forcé, bien que la source ne soit pas annoncée entrelacée "
     "(légère perte de netteté verticale)"
 )
+COPIED_INTERLACED = (
+    "Désentrelacement : aucun : les trames de la source entrelacée sont copiées telles quelles "
+    "(expérimental)"
+)
 
 
 class TestTheFieldsOfTheVideo:
@@ -573,16 +581,43 @@ class TestTheFieldsOfTheVideo:
     ) -> None:
         info = interlaced_media() if compliant else interlaced_media(codec="hevc")
         lines = report_of(info, FPS_25, encoding=mode)
-        assert fields_line(lines) == DEINTERLACED
+        # a compliant video that is copied keeps its fields; any other is deinterlaced
+        copied = compliant and mode is EncodingMode.REMUX
+        assert fields_line(lines) == (COPIED_INTERLACED if copied else DEINTERLACED)
         assert ("à convertir" in lines[2]) is (not compliant)
 
-    def test_a_copy_that_the_interlacing_refuses_is_deinterlaced_with_the_refusal_said(
-        self,
-    ) -> None:
+    def test_a_1080i_video_is_copied_with_its_format_and_its_fields_said(self) -> None:
         lines = report_of(interlaced_media(), FPS_25, encoding=EncodingMode.REMUX)
-        assert "ré-encodée, copie impossible : copie limitée pour l'instant" in "\n".join(lines)
-        assert "désentrelacement demandé" not in "\n".join(lines)
+        assert lines[2].endswith(
+            "25i — conforme — copiée sans ré-encodage (1920×1080 entrelacé à 25 i/s) "
+            "si son examen le permet (expérimental)"
+        )
+        assert fields_line(lines) == COPIED_INTERLACED
+        assert not any("copie impossible" in line or "bwdif" in line for line in lines)
+
+    def test_a_copy_that_the_rate_refuses_is_deinterlaced_with_the_refusal_said(self) -> None:
+        lines = report_of(interlaced_media(), FPS_23_976, encoding=EncodingMode.REMUX)
+        assert "ré-encodée, copie impossible : cadence de 25 i/s" in "\n".join(lines)
         assert fields_line(lines) == DEINTERLACED
+
+    def test_asking_for_deinterlacing_refuses_the_copy_of_a_1080i_video(self) -> None:
+        lines = report_of(
+            interlaced_media(),
+            FPS_25,
+            encoding=EncodingMode.REMUX,
+            deinterlace=Deinterlace.ON,
+        )
+        assert "ré-encodée, copie impossible : désentrelacement demandé" in "\n".join(lines)
+        assert fields_line(lines) == DEINTERLACED
+
+    def test_a_1080i_video_with_deinterlacing_off_is_copied_too(self) -> None:
+        lines = report_of(
+            interlaced_media(),
+            FPS_25,
+            encoding=EncodingMode.REMUX,
+            deinterlace=Deinterlace.OFF,
+        )
+        assert fields_line(lines) == COPIED_INTERLACED
 
     def test_a_progressive_video_is_still_reported_as_before(self) -> None:
         for mode in EncodingMode:
@@ -619,7 +654,9 @@ class TestTheFieldsOfTheVideo:
                 encoding=EncodingMode.REMUX,
                 deinterlace=mode,
             )
-            assert "copiée sans ré-encodage si son examen le permet" in "\n".join(lines)
+            assert "copiée sans ré-encodage (1920×1080 progressif à 23.976 i/s) " in "\n".join(
+                lines
+            )
 
     @pytest.mark.usefixtures("language")
     @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
@@ -681,18 +718,35 @@ class TestTheFieldsKeptAsTheyAre:
         self,
     ) -> None:
         for mode in EncodingMode:
-            for info in (native_media(), native_media(codec="hevc")):
+            for info, compliant in ((native_media(), True), (native_media(codec="hevc"), False)):
                 lines = report_of(info, FPS_25, encoding=mode, deinterlace=Deinterlace.FIELDS)
-                assert fields_line(lines) == NATIVE_TFF
-                # re-encoded: a copy is refused for the fields, and the report does not say it
-                assert "copiée sans" not in "\n".join(lines)
+                # a copy keeps the fields as they are, said as a copy; an encoding says its own
+                copied = compliant and mode is EncodingMode.REMUX
+                assert fields_line(lines) == (COPIED_INTERLACED if copied else NATIVE_TFF)
+                assert ("copiée sans" in "\n".join(lines)) is copied
 
-    def test_a_copy_asked_with_the_fields_says_it_is_impossible_as_the_plan_does(self) -> None:
+    def test_a_copy_asked_with_the_fields_of_an_interlaced_video_is_possible_as_the_plan_does(
+        self,
+    ) -> None:
         lines = report_of(
             native_media(), FPS_25, encoding=EncodingMode.REMUX, deinterlace=Deinterlace.FIELDS
         )
         text = "\n".join(lines)
-        assert "ré-encodée, copie impossible : " in text and "; 1080i natif demandé" in text
+        assert "copiée sans ré-encodage (1920×1080 entrelacé à 25 i/s)" in text
+        assert "copie impossible" not in text and "1080i natif" not in text
+
+    def test_a_copy_asked_with_the_fields_of_a_progressive_video_says_it_is_impossible(
+        self,
+    ) -> None:
+        # nothing interlaced to keep: only an encoding can build the fields of this video
+        lines = report_of(
+            media(audio=[media().audio[0]]),
+            FPS_23_976,
+            encoding=EncodingMode.REMUX,
+            deinterlace=Deinterlace.FIELDS,
+        )
+        text = "\n".join(lines)
+        assert "ré-encodée, copie impossible : 1080i natif demandé" in text
         assert "copiée sans" not in text
 
     @pytest.mark.parametrize(

@@ -31,6 +31,7 @@ from pathlib import Path
 
 from bdstyler.core import media_import
 from bdstyler.core.navigation import auto_navigation
+from bdstyler.core.qualification_copy import chosen, configure
 from bdstyler.core.tracks import subtitle_file_track, with_audio_mode
 from bdstyler.core.video_format import apply_video_format
 from bdstyler.models import (
@@ -297,6 +298,7 @@ def build_project(
     video_format: VideoFormat = VideoFormat.HD_1080,
     keep_audio: bool = False,
     loudness: bool = False,
+    copy_variant: str | None = None,
 ) -> Project:
     """The disc's project: two titles (three with an interlaced source, four with a source at
     twice the rate of the disc), three menus (main, chapters, language tests).
@@ -335,7 +337,16 @@ def build_project(
     and the main menu plays ``music``, which the tool makes at a level of its own, as it makes
     the other sounds (``qualification_loudness.LOUDNESS_LEVELS``). The AC-3 tracks that a disc
     copies are then encoded again. It goes with none of the other variants either.
+    ``copy_variant`` (``--copy FORMAT``, since 1.3.0): the bonus copied is of that row of the table
+    of the copy (``qualification_copy.KEYS``), and so are the disc and its rate; ``copy_bonus`` is
+    the first row (both is an error). Any other row is tried alone: the first goes on with a music
+    and an interlaced source, as it always has.
     """
+    alone = any((music, sources.interlaced, cadence_rate, native_fields, keep_audio, loudness))
+    copying = chosen(
+        copy_bonus, copy_variant, alone=alone or video_format is not VideoFormat.HD_1080
+    )
+    copy_bonus = copying is not None  # from here on: whether the bonus is copied, of any format
     if native_fields and sources.interlaced is None:
         raise ValueError("native_fields needs an interlaced source")
     if (cadence_rate is None) != (sources.cadence is None):
@@ -508,6 +519,8 @@ def build_project(
     if video_format is VideoFormat.HD_720:  # the menus were laid out for 1920 x 1080
         apply_video_format(project, video_format)
         project.disc.frame_rate = HD_720_RATE
+    if copying is not None:
+        configure(project, copying)
     return project
 
 

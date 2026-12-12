@@ -44,7 +44,8 @@ from bdstyler.bdmv.compliance import (
     describe_subtitle,
     subtitle_format,
 )
-from bdstyler.bdmv.disc_format import copy_refusal, format_note
+from bdstyler.bdmv.copy_rules import describe_copy
+from bdstyler.bdmv.disc_format import format_note
 from bdstyler.bdmv.field_coding import (
     disc_note,
     field_coding_for,
@@ -270,16 +271,21 @@ class TitlePlan:
     #: not copied): what it takes of the disc.
     copy_bps: int | None = None
     #: The video is deinterlaced (``bwdif``) before it is fitted to the disc frame, whatever it
-    #: is made of (see :func:`deinterlace_for`). Never together with ``copy_video``: a picture
-    #: copied as it is goes through no filter.
+    #: is made of (see :func:`deinterlace_for`). Never together with ``field_coding``. A copied
+    #: video goes through no filter: with ``copy_video`` this, ``field_coding`` and
+    #: ``fields_built`` are what the encoding that replaces the copy does when the examination of
+    #: the clip refuses it (the writer ignores them while it copies), the encoding that the title
+    #: would have had without the copy.
     deinterlace: bool = False
     #: EXPERIMENTAL: the video is coded as 1080i, ``field_coding`` field first, instead of being
-    #: deinterlaced (see :mod:`bdstyler.bdmv.field_coding`). Never together with ``copy_video``
-    #: or ``deinterlace``. ``None``: coded as the other titles of the disc.
+    #: deinterlaced (see :mod:`bdstyler.bdmv.field_coding`). Never together with ``deinterlace``;
+    #: with ``copy_video``, the fields that the copy keeps are those of the source and this is what
+    #: the encoding that replaces it would code. ``None``: coded as the other titles of the disc.
     field_coding: FieldOrder | None = None
     #: EXPERIMENTAL: the fields of ``field_coding`` are not those of the source but are built
     #: from its pictures, a progressive video at twice the rate of the disc (see
-    #: :func:`~bdstyler.bdmv.field_coding.fields_built`). Only with ``field_coding``.
+    #: :func:`~bdstyler.bdmv.field_coding.fields_built`). Only with ``field_coding``, and never
+    #: with ``copy_video`` (a copy takes the rate of the disc, not twice it).
     fields_built: bool = False
     #: One picture in ``frame_pick`` of the video is kept, before the picture is brought to the
     #: rate of the disc (2: a progressive video at twice that rate, see
@@ -492,10 +498,11 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         )
         warnings += audio_notes + subtitle_notes + end_notes
         copy, copy_notes = _video_copy(title, project.disc.frame_rate, video_format)
-        # never with a copy (refused)
+        # what encodes the title if its copy is refused when the clip is examined: the encoding
+        # that it would have had without the copy (the writer ignores these while it copies)
         fields = field_coding_for(title, project.disc.frame_rate, video_format)
         built = fields_built(title, project.disc.frame_rate, video_format)
-        deinterlaced = deinterlace_for(title) and not copy and fields is None
+        deinterlaced = deinterlace_for(title) and fields is None
         video = title.media.video if title.media is not None else None
         # a copied video is never converted (the copy check refuses another rate than the disc's)
         resampling = None if copy else conversion_of(video, project.disc.frame_rate)
@@ -508,6 +515,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
                 fields,
                 resampling,
                 built,
+                copy,
             )
             + copy_notes
         )
@@ -717,9 +725,10 @@ def deinterlace_for(title: Title) -> bool:
     back on when the fields cannot be kept (the plan then cancels it for the title that keeps
     them: :func:`~bdstyler.bdmv.field_coding.field_coding_for`).
 
-    The plan never deinterlaces a title whose video is copied as it is (a copy goes through no
-    filter): ``ON`` makes :func:`_video_copy` refuse the copy, and ``check_copy`` already refuses
-    the interlaced video that ``AUTO`` acts on.
+    A copy goes through no filter: ``ON`` makes :func:`copy_refusals` refuse the copy, and a
+    copied interlaced video (``AUTO`` or ``OFF``) is the one that keeps its fields as they are. What
+    this says of a copied title is what its encoding does if the examination of the clip refuses
+    the copy (:attr:`TitlePlan.deinterlace`).
     """
     if title.deinterlace in (Deinterlace.OFF, Deinterlace.ON):
         return title.deinterlace is Deinterlace.ON
@@ -735,10 +744,13 @@ def _title_notes(
     fields: FieldOrder | None,
     resampling: Conversion | None,
     built: bool,
+    copied: bool,
 ) -> list[Issue]:
     """The notes about how the video of ``title`` is handled: its rate (``resampling``), its
     fields (``fields``: kept from the source or ``built`` from its pictures), its deinterlacing
-    and its encoding.
+    and its encoding. A video that is ``copied`` is not encoded, nor deinterlaced, nor coded again
+    with fields: nothing is said of what it would have been (the note of its copy says that the
+    fields of the source are kept).
     """
     notes: list[Issue] = []
 
@@ -753,6 +765,8 @@ def _title_notes(
     possible = not field_coding_problems(title, disc_rate, video_format)
     if (resampled := resample_note(resampling, fields=built, fields_possible=possible)) is not None:
         note(*resampled)
+    if copied:
+        return notes
     if fields is not None:
         if not built:
             note(
@@ -789,7 +803,10 @@ def _title_notes(
     if (
         video is not None
         and title.encoding is EncodingMode.AUTO
-        and video_format is VideoFormat.HD_1080  # a 720 disc offers no copy to hint at
+        # a 720 disc has a copy to hint at only for a video that the copy would take
+        and (
+            video_format is VideoFormat.HD_1080 or not copy_refusals(title, disc_rate, video_format)
+        )
         and check_video(video).verdict is Verdict.KEEP
     ):
         note(
@@ -806,25 +823,28 @@ def copy_refusals(
     title: Title, disc_rate: FrameRate | None, video_format: VideoFormat = VideoFormat.HD_1080
 ) -> list[str]:
     """Why the video of ``title`` cannot be copied as it is, whatever its encoding says: what the
-    analysis finds against a copy onto a disc at ``disc_rate`` (``None``: left out), and an
-    explicit deinterlacing or 1080i coding, which a copy cannot do. Empty: nothing stands in the
-    way, as far as the analysis sees. The plan and the report of the analysis tell the same story
-    through this.
+    analysis finds against a copy onto a disc at ``disc_rate`` (``None``: left out) of
+    ``video_format`` (:func:`~bdstyler.bdmv.compliance.check_copy`: the formats of the table of
+    :mod:`bdstyler.bdmv.copy_rules`), and an explicit deinterlacing or 1080i coding, which a copy
+    cannot do. Empty: nothing stands in the way, as far as the analysis sees. The plan and the
+    report of the analysis tell the same story through this.
 
-    A 720 disc has none: the first reason is the format (:func:`~bdstyler.bdmv.disc_format.
-    copy_refusal`), and the analysis is not asked what it finds against a copy onto a disc of
-    another size.
+    ``Deinterlace.FIELDS`` is no objection for an interlaced video: a copy keeps its fields as
+    they are, which is the native 1080i that the choice asks for. It is one for a progressive
+    video, whose fields only an encoding can make (:func:`~bdstyler.bdmv.field_coding.
+    fields_built`), and for a title that is not analysed.
     """
     video = title.media.video if title.media is not None else None
-    format_reason = copy_refusal(video_format)
-    reasons = [] if format_reason is None else [format_reason]
-    if video is None:
-        reasons.append(tr("titre non analysé"))
-    elif format_reason is None:
-        reasons.extend(check_copy(video, disc_rate))
+    reasons = (
+        [tr("titre non analysé")]
+        if video is None
+        else list(check_copy(video, disc_rate, video_format))
+    )
     if title.deinterlace is Deinterlace.ON:  # asked for, and a copy goes through no filter
         reasons.append(tr("désentrelacement demandé"))
-    elif title.deinterlace is Deinterlace.FIELDS:  # asked for, and a copy is not coded again
+    elif title.deinterlace is Deinterlace.FIELDS and (
+        video is None or video.scan_type is not ScanType.INTERLACED
+    ):  # asked for, and only an encoding makes the fields of a video that has none
         reasons.append(tr("1080i natif demandé"))
     return reasons
 
@@ -844,11 +864,22 @@ def _video_copy(
         )
         text = message.format(title=title.name, reasons=join_list(reasons))
         return False, [Issue(Severity.WARNING, "title.copy_refused", text, title_id=title.id)]
-    text = tr(
-        "« {title} » : vidéo copiée sans ré-encodage — expérimental, à vérifier sur une platine. "
-        "Ses chapitres iront sur les images IDR les plus proches ; si l'examen de la copie la "
-        "refuse, elle sera ré-encodée."
-    ).format(title=title.name)
+    video = title.media.video if title.media is not None else None
+    assert video is not None  # an analysis that finds nothing against the copy has the video
+    if video.scan_type is ScanType.INTERLACED:
+        message = tr(
+            "« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à vérifier sur "
+            "une platine. Les trames de la source sont gardées et ses chapitres iront sur les "
+            "images IDR les plus proches ; si l'examen de la copie la refuse, elle sera ré-encodée "
+            "comme le désentrelacement du titre le demande."
+        )
+    else:
+        message = tr(
+            "« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à vérifier sur "
+            "une platine. Ses chapitres iront sur les images IDR les plus proches ; si l'examen "
+            "de la copie la refuse, elle sera ré-encodée."
+        )
+    text = message.format(title=title.name, format=describe_copy(video, video_format))
     return True, [Issue(Severity.WARNING, "title.video_copied", text, title_id=title.id)]
 
 

@@ -1,0 +1,589 @@
+"""The copy of the video in the plan (EXPERIMENTAL): which formats a title can be copied in
+(the table of ``bdstyler.bdmv.copy_rules``), what the plan says of them, how the choices of
+deinterlacing and of 1080i go with a copy, and what encodes a title if its copy is refused when
+the clip is examined.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import itertools
+from collections.abc import Iterator
+from typing import Any
+
+import pytest
+
+from bdstyler.bdmv.copy_rules import COPY_RULES
+from bdstyler.bdmv.plan import (
+    DiscPlan,
+    TitlePlan,
+    compile_project,
+    copy_refusals,
+    deinterlace_for,
+    plan_from_json,
+    plan_to_json,
+)
+from bdstyler.core.video_format import apply_video_format
+from bdstyler.models import (
+    FPS_23_976,
+    FPS_24,
+    FPS_25,
+    FPS_29_97,
+    FPS_50,
+    FPS_59_94,
+    Deinterlace,
+    EncodingMode,
+    FieldOrder,
+    FrameRate,
+    Project,
+    ScanType,
+    Title,
+    VideoFormat,
+)
+
+from .clip_support import command_for, graph_of, x264_params
+from .film_support import analyze_film, film_warnings
+
+HD_1080, HD_720 = VideoFormat.HD_1080, VideoFormat.HD_720
+INTERLACED = ScanType.INTERLACED
+TFF, BFF = FieldOrder.TFF, FieldOrder.BFF
+VIDEO_1080 = "1920×1080 progressif à 23.976 i/s, 1440×1080 progressif (pixels 4:3) à 23.976 i/s, "
+FORMATS_1080 = VIDEO_1080 + "1920×1080 entrelacé à 25 ou 29.97 i/s"
+FORMATS_720 = "1280×720 progressif à 23.976, 50 ou 59.94 i/s"
+#: What a title of each format of the table is: the rate of its disc, the format of the disc, what
+#: the analysis says of its video, and the format as the plan names it.
+FORMATS: dict[str, tuple[FrameRate, VideoFormat, dict[str, Any], str]] = {
+    "1080p23.976": (FPS_23_976, HD_1080, {}, "1920×1080 progressif à 23.976 i/s"),
+    "1440x1080p23.976": (
+        FPS_23_976,
+        HD_1080,
+        {"width": 1440, "display_aspect_ratio": "16:9"},
+        "1440×1080 progressif (pixels 4:3) à 23.976 i/s",
+    ),
+    "1080i25": (
+        FPS_25,
+        HD_1080,
+        {"scan": INTERLACED, "field_order": TFF},
+        "1920×1080 entrelacé à 25 i/s",
+    ),
+    "1080i29.97": (
+        FPS_29_97,
+        HD_1080,
+        {"scan": INTERLACED, "field_order": BFF},
+        "1920×1080 entrelacé à 29.97 i/s",
+    ),
+    "720p23.976": (
+        FPS_23_976,
+        HD_720,
+        {"width": 1280, "height": 720},
+        "1280×720 progressif à 23.976 i/s",
+    ),
+    "720p50": (FPS_50, HD_720, {"width": 1280, "height": 720}, "1280×720 progressif à 50 i/s"),
+    "720p59.94": (
+        FPS_59_94,
+        HD_720,
+        {"width": 1280, "height": 720},
+        "1280×720 progressif à 59.94 i/s",
+    ),
+}
+#: What the plan says of the sound of the film, which a copy of the video does not change.
+AUDIO = {"title.audio_lossy"}
+#: What the plan says of a title that is copied or encoded, none of which a copy has to say.
+ENCODING_NOTES = {
+    "title.fields_native",
+    "title.fields_unavailable",
+    "title.deinterlaced",
+    "title.interlaced_source",
+    "title.video_reencoded",
+    "title.frame_rate_resampled",
+}
+
+
+def disc_of(project: Project, rate: FrameRate, video_format: VideoFormat) -> None:
+    """Makes ``project`` a disc of ``video_format`` at ``rate``, its menus following."""
+    apply_video_format(project, video_format)
+    project.disc.frame_rate = rate
+
+
+def film_of(
+    project: Project,
+    key: str,
+    *,
+    encoding: EncodingMode = EncodingMode.REMUX,
+    mode: Deinterlace = Deinterlace.AUTO,
+    **video: Any,
+) -> Title:
+    """The film of ``project`` as the format ``key`` of the table, on a disc of that format and
+    rate, asked for as ``encoding``, with the choice ``mode``; ``video`` changes the analysis.
+    """
+    rate, video_format, analysis, _ = FORMATS[key]
+    disc_of(project, rate, video_format)
+    film = analyze_film(project, **{"frame_rate": rate, **analysis, **video})
+    assert film.media is not None and film.media.video is not None
+    film.media.video.bit_rate = 25_000_000
+    film.encoding, film.deinterlace = encoding, mode
+    return film
+
+
+def warning(plan: DiscPlan, code: str) -> str:
+    (found,) = [w.message for w in plan.warnings if w.code == code]
+    return found
+
+
+def encoding_of(title: TitlePlan) -> tuple[bool, FieldOrder | None, bool, int]:
+    """What encodes a movie: the deinterlacer, the fields, the fields built, the pictures kept."""
+    return title.deinterlace, title.field_coding, title.fields_built, title.frame_pick
+
+
+class TestEveryFormatOfTheTableIsCopied:
+    def test_the_formats_here_are_the_rows_of_the_table(self) -> None:
+        rows = {
+            (rule.video_format, rule.rate, rule.size, rule.scan, rule.sar) for rule in COPY_RULES
+        }
+        said = set()
+        for rate, video_format, analysis, _ in FORMATS.values():
+            size = (analysis.get("width", 1920), analysis.get("height", 1080))
+            sar = (4, 3) if size == (1440, 1080) else (1, 1)
+            scan = analysis.get("scan", ScanType.PROGRESSIVE)
+            said.add((video_format, rate, size, scan, sar))
+        assert said == rows
+
+    @pytest.mark.parametrize("key", FORMATS)
+    def test_a_title_that_asks_for_the_copy_gets_it_and_is_told_the_format(
+        self, sample_project: Project, key: str
+    ) -> None:
+        film = film_of(sample_project, key)
+        assert copy_refusals(film, sample_project.disc.frame_rate, FORMATS[key][1]) == []
+        plan = compile_project(sample_project)
+        title = plan.titles[0]
+        assert title.copy_video and title.copy_bps == 25_000_000 and title.frame_pick == 1
+        text = warning(plan, "title.video_copied")
+        assert text.startswith(f"« Film » : vidéo copiée sans ré-encodage ({FORMATS[key][3]}) — ")
+        assert "expérimental, à vérifier sur une platine" in text
+        assert "title.copy_refused" not in film_warnings(plan, film)
+        assert film_warnings(plan, film).isdisjoint(ENCODING_NOTES)
+        # the other title of the disc is encoded as it was
+        assert not plan.titles[1].copy_video
+        assert plan_from_json(plan_to_json(plan)) == plan
+
+    @pytest.mark.parametrize("key", FORMATS)
+    def test_the_same_video_in_the_automatic_mode_is_encoded_with_a_hint_to_ask_for_the_copy(
+        self, sample_project: Project, key: str
+    ) -> None:
+        film = film_of(sample_project, key, encoding=EncodingMode.AUTO)
+        plan = compile_project(sample_project)
+        assert not plan.titles[0].copy_video
+        assert "title.video_reencoded" in film_warnings(plan, film)
+        assert "title.video_copied" not in film_warnings(plan, film)
+
+    @pytest.mark.parametrize("key", FORMATS)
+    def test_a_copy_is_only_for_the_title_that_asks_for_it(
+        self, sample_project: Project, key: str
+    ) -> None:
+        film_of(sample_project, key)
+        bonus = sample_project.titles[1]
+        bonus.media = dataclasses.replace(sample_project.titles[0].media)  # type: ignore[type-var]
+        bonus.encoding = EncodingMode.AUTO
+        plan = compile_project(sample_project)
+        assert [title.copy_video for title in plan.titles] == [True, False]
+        assert film_warnings(plan, bonus) >= {"title.video_reencoded"}
+
+
+class TestEveryOtherSourceIsEncodedAndSaysWhyWithTheFormatsOfTheDisc:
+    @pytest.mark.parametrize(
+        ("key", "disc", "video_format", "listed", "also"),
+        [
+            # a 1920×1080 video onto a 720 disc: the size of the disc is not the video's
+            ("1080p23.976", FPS_50, HD_720, FORMATS_720, ["cadence de 23.976 i/s, celle"]),
+            ("1080p23.976", FPS_23_976, HD_720, FORMATS_720, []),
+            # a 720 video onto a 1080 disc
+            ("720p50", FPS_25, HD_1080, FORMATS_1080, ["cadence de 50 i/s, celle du disque"]),
+            ("720p23.976", FPS_23_976, HD_1080, FORMATS_1080, []),
+            # the anamorphic format at a rate that has none, the interlaced one at 1440
+            ("1440x1080p23.976", FPS_25, HD_1080, "", ["cadence de 23.976 i/s, celle"]),
+        ],
+    )
+    def test_another_format_of_the_disc(
+        self,
+        sample_project: Project,
+        key: str,
+        disc: FrameRate,
+        video_format: VideoFormat,
+        listed: str,
+        also: list[str],
+    ) -> None:
+        film = film_of(sample_project, key)
+        disc_of(sample_project, disc, video_format)
+        plan = compile_project(sample_project)
+        assert not plan.titles[0].copy_video
+        text = warning(plan, "title.copy_refused")
+        assert text.startswith("« Film » : copie de la vidéo impossible (")
+        assert text.endswith("), elle sera ré-encodée.")
+        if listed:
+            assert f"copie limitée pour l'instant au H.264 en {listed}" in text
+        for fragment in also:
+            assert fragment in text
+        assert "title.video_copied" not in film_warnings(plan, film)
+
+    def test_the_list_is_the_one_of_the_format_of_the_disc(self, sample_project: Project) -> None:
+        film_of(sample_project, "1080p23.976")
+        disc_of(sample_project, FPS_50, HD_720)
+        text = warning(compile_project(sample_project), "title.copy_refused")
+        assert FORMATS_720 in text and "1440×1080" not in text
+
+    def test_1080p24_says_that_no_disc_declares_it(self, sample_project: Project) -> None:
+        film = film_of(sample_project, "1080p23.976", frame_rate=FPS_24)
+        reasons = copy_refusals(film, FPS_23_976)
+        assert reasons[0] == "24 images par seconde : le disque ne les déclare pas"
+        plan = compile_project(sample_project)
+        assert not plan.titles[0].copy_video
+        assert "24 images par seconde : le disque ne les déclare pas" in warning(
+            plan, "title.copy_refused"
+        )
+
+    @pytest.mark.parametrize("video_format", [HD_1080, HD_720])
+    def test_a_title_that_is_not_analysed_is_encoded(
+        self, sample_project: Project, video_format: VideoFormat
+    ) -> None:
+        disc_of(sample_project, FPS_50 if video_format is HD_720 else FPS_25, video_format)
+        film = sample_project.titles[0]
+        film.encoding = EncodingMode.REMUX
+        assert copy_refusals(film, sample_project.disc.frame_rate, video_format) == [
+            "titre non analysé"
+        ]
+        plan = compile_project(sample_project)
+        assert not plan.titles[0].copy_video
+        assert "(titre non analysé)" in warning(plan, "title.copy_refused")
+
+    def test_a_1440x1080_video_whose_pixels_are_square_is_encoded(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "1440x1080p23.976", display_aspect_ratio="4:3")
+        assert copy_refusals(film, FPS_23_976) == ["image au format 4:3 (16:9 attendu)"]
+        assert not compile_project(sample_project).titles[0].copy_video
+
+
+class TestAnInterlacedTitle:
+    """1080i at 25 and at 29.97: the copy keeps the fields as the source has them."""
+
+    @pytest.mark.parametrize("key", ["1080i25", "1080i29.97"])
+    @pytest.mark.parametrize("mode", [Deinterlace.AUTO, Deinterlace.OFF], ids=lambda m: m.value)
+    def test_the_automatic_mode_and_off_copy_it(
+        self, sample_project: Project, key: str, mode: Deinterlace
+    ) -> None:
+        film = film_of(sample_project, key, mode=mode)
+        plan = compile_project(sample_project)
+        title = plan.titles[0]
+        assert title.copy_video and title.field_coding is None and not title.fields_built
+        # said once, as a copy: nothing about a comb, a deinterlacer or an encoding
+        assert film_warnings(plan, film) - AUDIO == {"title.video_copied"}
+        assert "les trames de la source sont gardées" in warning(
+            plan, "title.video_copied"
+        ).replace("Les trames", "les trames")
+
+    @pytest.mark.parametrize("key", ["1080i25", "1080i29.97"])
+    def test_the_note_of_the_copy_says_that_the_encoding_that_replaces_it_follows_the_choice(
+        self, sample_project: Project, key: str
+    ) -> None:
+        film_of(sample_project, key)
+        text = warning(compile_project(sample_project), "title.video_copied")
+        assert text.endswith(
+            "si l'examen de la copie la refuse, elle sera ré-encodée comme le désentrelacement "
+            "du titre le demande."
+        )
+
+    @pytest.mark.parametrize(
+        "key", [key for key, row in FORMATS.items() if row[2].get("scan") is not INTERLACED]
+    )
+    def test_a_progressive_copy_does_not_speak_of_fields_nor_of_a_choice_of_deinterlacing(
+        self, sample_project: Project, key: str
+    ) -> None:
+        film_of(sample_project, key)
+        text = warning(compile_project(sample_project), "title.video_copied")
+        assert "trames" not in text and "désentrelacement" not in text
+
+    @pytest.mark.parametrize("key", ["1080i25", "1080i29.97"])
+    def test_deinterlacing_that_is_asked_for_refuses_the_copy_and_says_so(
+        self, sample_project: Project, key: str
+    ) -> None:
+        film = film_of(sample_project, key, mode=Deinterlace.ON)
+        plan = compile_project(sample_project)
+        assert not plan.titles[0].copy_video and plan.titles[0].deinterlace
+        assert warning(plan, "title.copy_refused") == (
+            "« Film » : copie de la vidéo impossible (désentrelacement demandé), elle sera "
+            "ré-encodée."
+        )
+        assert {"title.deinterlaced", "title.copy_refused"} <= film_warnings(plan, film)
+        assert "title.video_copied" not in film_warnings(plan, film)
+
+    @pytest.mark.parametrize(("key", "order"), [("1080i25", TFF), ("1080i29.97", BFF)])
+    def test_the_fields_asked_for_are_what_a_copy_keeps(
+        self, sample_project: Project, key: str, order: FieldOrder
+    ) -> None:
+        film = film_of(sample_project, key, mode=Deinterlace.FIELDS)
+        assert film.media is not None and film.media.video is not None
+        assert film.media.video.field_order is order
+        rate = sample_project.disc.frame_rate
+        assert copy_refusals(film, rate) == []  # "1080i natif demandé" is lifted
+        plan = compile_project(sample_project)
+        title = plan.titles[0]
+        assert title.copy_video and not title.fields_built and not title.deinterlace
+        # the order of the fields is the one that the encoding that replaces the copy would code
+        assert title.field_coding is order
+        assert film_warnings(plan, film) - AUDIO == {"title.video_copied"}
+
+    def test_the_fields_asked_for_of_a_source_whose_order_is_unknown_are_still_copied(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "1080i25", mode=Deinterlace.FIELDS, field_order=None)
+        assert copy_refusals(film, FPS_25) == []
+        plan = compile_project(sample_project)
+        # a copy keeps whatever order the stream has; a re-encode would deinterlace (no order)
+        assert plan.titles[0].copy_video and plan.titles[0].field_coding is None
+        assert plan.titles[0].deinterlace
+        assert film_warnings(plan, film) - AUDIO == {"title.video_copied"}
+
+    def test_the_fields_asked_for_of_a_progressive_video_still_refuse_the_copy(
+        self, sample_project: Project
+    ) -> None:
+        # 50p onto a 25 disc: only an encoding can weave its pictures into fields
+        film = film_of(
+            sample_project,
+            "1080i25",
+            frame_rate=FPS_50,
+            scan=ScanType.PROGRESSIVE,
+            field_order=None,
+            mode=Deinterlace.FIELDS,
+        )
+        plan = compile_project(sample_project)
+        title = plan.titles[0]
+        assert not title.copy_video and title.fields_built
+        text = warning(plan, "title.copy_refused")
+        assert "cadence 50 progressive non admise en 1920×1080" in text
+        assert "1080i natif demandé" in text
+        assert "title.video_copied" not in film_warnings(plan, film)
+
+    def test_the_fields_asked_for_of_a_title_that_is_not_analysed_are_no_copy(
+        self, sample_project: Project
+    ) -> None:
+        sample_project.disc.frame_rate = FPS_25
+        film = sample_project.titles[0]
+        film.encoding, film.deinterlace = EncodingMode.REMUX, Deinterlace.FIELDS
+        assert copy_refusals(film, FPS_25) == ["titre non analysé", "1080i natif demandé"]
+
+    def test_the_fields_asked_for_of_an_interlaced_video_at_another_rate_say_the_rate(
+        self, sample_project: Project
+    ) -> None:
+        # 25 fields a second onto a 23.976 disc: the rate is the one thing against it
+        film = film_of(sample_project, "1080i25", mode=Deinterlace.FIELDS)
+        sample_project.disc.frame_rate = FPS_23_976
+        assert copy_refusals(film, FPS_23_976) == [
+            "cadence de 25 i/s, celle du disque est de 23.976 i/s"
+        ]
+        plan = compile_project(sample_project)
+        assert not plan.titles[0].copy_video
+        assert warning(plan, "title.copy_refused") == (
+            "« Film » : copie de la vidéo impossible (cadence de 25 i/s, celle du disque est de "
+            "23.976 i/s), elle sera ré-encodée."
+        )
+
+    def test_an_interlaced_video_of_the_other_rate_of_the_format_is_encoded(
+        self, sample_project: Project
+    ) -> None:
+        film_of(sample_project, "1080i25")
+        sample_project.disc.frame_rate = FPS_29_97
+        plan = compile_project(sample_project)
+        assert not plan.titles[0].copy_video and plan.titles[0].deinterlace
+        assert "cadence de 25 i/s, celle du disque est de 29.97 i/s" in warning(
+            plan, "title.copy_refused"
+        )
+
+    def test_a_copied_interlaced_title_travels_as_json(self, sample_project: Project) -> None:
+        film_of(sample_project, "1080i25", mode=Deinterlace.FIELDS)
+        plan = compile_project(sample_project)
+        assert plan_from_json(plan_to_json(plan)) == plan
+        assert plan_from_json(plan_to_json(plan)).titles[0].field_coding is TFF
+
+
+class TestWhatEncodesATitleIfItsCopyIsRefused:
+    """The writer encodes a title whose copy the examination of the clip refuses; it is the
+    encoding that the title would have had without the copy: the plan says it, with the flags of
+    the title.
+    """
+
+    @pytest.mark.parametrize("key", ["1080i25", "1080i29.97"])
+    @pytest.mark.parametrize("mode", [Deinterlace.AUTO, Deinterlace.OFF, Deinterlace.FIELDS])
+    def test_a_title_is_planned_to_be_encoded_as_it_would_be_without_the_copy(
+        self, sample_project: Project, key: str, mode: Deinterlace
+    ) -> None:
+        film = film_of(sample_project, key, mode=mode)
+        copied = compile_project(sample_project).titles[0]
+        film.encoding = EncodingMode.TRANSCODE
+        encoded = compile_project(sample_project).titles[0]
+        assert copied.copy_video and not encoded.copy_video
+        assert encoding_of(copied) == encoding_of(encoded)
+
+    @pytest.mark.parametrize(
+        ("key", "mode", "present", "absent"),
+        [
+            ("1080i25", Deinterlace.AUTO, ["bwdif"], ["tff=1", "bff=1"]),
+            ("1080i25", Deinterlace.OFF, [], ["bwdif", "tff=1", "bff=1"]),
+            ("1080i25", Deinterlace.FIELDS, ["tff=1:pic-struct=1"], ["bwdif", "bff=1"]),
+            ("1080i29.97", Deinterlace.AUTO, ["bwdif"], ["tff=1", "bff=1"]),
+            ("1080i29.97", Deinterlace.OFF, [], ["bwdif", "tff=1", "bff=1"]),
+            ("1080i29.97", Deinterlace.FIELDS, ["bff=1:pic-struct=1"], ["bwdif", "tff=1"]),
+        ],
+    )
+    def test_the_clip_made_instead_has_the_deinterlacer_or_the_fields_the_title_asks_for(
+        self,
+        sample_project: Project,
+        key: str,
+        mode: Deinterlace,
+        present: list[str],
+        absent: list[str],
+    ) -> None:
+        film_of(sample_project, key, mode=mode)
+        rate = sample_project.disc.frame_rate
+        fps = (rate.numerator, rate.denominator)
+        title = compile_project(sample_project).titles[0]
+        assert title.copy_video
+        # while it is copied, nothing of it reaches the command
+        copied = command_for(title=title, fps=fps, copy=True)
+        assert copied[copied.index("-c:v") + 1] == "copy"
+        assert "bwdif" not in " ".join(copied) and "-x264-params" not in copied
+        # the writer encodes the title with the same plan, the copy taken off
+        encoded = command_for(title=title, fps=fps, copy=False)
+        text = graph_of(encoded) + " " + x264_params(encoded)
+        for fragment in present:
+            assert fragment in text
+        for fragment in absent:
+            assert fragment not in text
+        assert "fake-interlaced=1:pic-struct=1" in text or mode is Deinterlace.FIELDS
+
+    def test_the_title_that_is_copied_is_deinterlaced_by_the_encoding_that_replaces_it(
+        self, sample_project: Project
+    ) -> None:
+        film_of(sample_project, "1080i25")
+        title = compile_project(sample_project).titles[0]
+        assert title.copy_video and title.deinterlace and title.field_coding is None
+
+    def test_the_automatic_mode_follows_the_analysis_as_deinterlace_for_says(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "1080i25")
+        assert deinterlace_for(film)
+        film = film_of(sample_project, "1080p23.976")
+        assert not deinterlace_for(film)
+        assert not compile_project(sample_project).titles[0].deinterlace
+
+
+class TestAnyChoiceAnyAnalysis:
+    """Over every choice, way of encoding, analysis and disc, the plan of a copy holds."""
+
+    SOURCES: tuple[tuple[FrameRate, ScanType, tuple[int, int]], ...] = tuple(
+        itertools.product(
+            (FPS_23_976, FPS_25, FPS_29_97, FPS_50, FPS_59_94),
+            ScanType,
+            ((1920, 1080), (1280, 720)),
+        )
+    )
+    DISCS = (
+        (FPS_23_976, HD_1080),
+        (FPS_25, HD_1080),
+        (FPS_29_97, HD_1080),
+        (FPS_23_976, HD_720),
+        (FPS_50, HD_720),
+        (FPS_59_94, HD_720),
+    )
+
+    def cases(self, project: Project) -> Iterator[tuple[Any, TitlePlan, TitlePlan, DiscPlan]]:
+        for (rate, video_format), (source, scan, size), mode in itertools.product(
+            self.DISCS, self.SOURCES, Deinterlace
+        ):
+            disc_of(project, rate, video_format)
+            film = analyze_film(
+                project,
+                frame_rate=source,
+                scan=scan,
+                field_order=TFF if scan is INTERLACED else None,
+                width=size[0],
+                height=size[1],
+            )
+            film.deinterlace, film.encoding = mode, EncodingMode.REMUX
+            plan = compile_project(project)
+            film.encoding = EncodingMode.TRANSCODE
+            context = (rate.label, video_format.value, source.label, scan.value, size, mode.value)
+            yield context, plan.titles[0], compile_project(project).titles[0], plan
+
+    def test_what_is_copied_is_never_converted_nor_woven_nor_asked_to_be_deinterlaced(
+        self, sample_project: Project
+    ) -> None:
+        copied: set[tuple[str, str, str]] = set()
+        for context, title, encoded, plan in self.cases(sample_project):
+            mode = Deinterlace(context[-1])
+            codes = {w.code for w in plan.warnings if w.title_id == title.source_id}
+            if not title.copy_video:
+                assert "title.copy_refused" in codes, context
+                assert "title.video_copied" not in codes, context
+                continue
+            copied.add((context[1], context[3], mode.value))
+            assert not title.fields_built and title.frame_pick == 1, context
+            assert mode is not Deinterlace.ON, context
+            assert title.field_coding is None or mode is Deinterlace.FIELDS, context
+            # what encodes the title if the copy is refused: the encoding of the same title
+            assert encoding_of(title) == encoding_of(encoded), context
+            assert not (title.field_coding and title.deinterlace), context
+            assert "title.video_copied" in codes and "title.copy_refused" not in codes, context
+            assert codes.isdisjoint(ENCODING_NOTES), context
+            if title.field_coding is not None or title.deinterlace:
+                assert context[3] == "interlaced", context  # only an interlaced video has either
+        # the property is not an empty one: every kind of copy was met, with every choice
+        assert {("1080", "progressive"), ("1080", "interlaced"), ("720", "progressive")} == {
+            (fmt, scan) for fmt, scan, _ in copied
+        }
+        assert {mode for _, scan, mode in copied if scan == "interlaced"} == {
+            "auto",
+            "off",
+            "fields",
+        }
+
+    def test_the_title_that_is_not_copied_has_the_plan_that_it_had(
+        self, sample_project: Project
+    ) -> None:
+        for context, title, encoded, _ in self.cases(sample_project):
+            if not title.copy_video:
+                assert encoding_of(title) == encoding_of(encoded), context
+                assert title.copy_bps is None, context
+
+
+class TestTheHintToAskForTheCopy:
+    def test_it_is_given_on_a_1080_disc_for_any_video_that_the_disc_keeps(
+        self, sample_project: Project
+    ) -> None:
+        film = analyze_film(sample_project)
+        assert "title.video_reencoded" in film_warnings(compile_project(sample_project), film)
+        film = analyze_film(sample_project, frame_rate=FPS_25, scan=INTERLACED, field_order=TFF)
+        sample_project.disc.frame_rate = (
+            FPS_23_976  # the copy is not possible: the hint is, as ever
+        )
+        assert "title.video_reencoded" in film_warnings(compile_project(sample_project), film)
+
+    def test_it_is_given_on_a_720_disc_only_when_a_copy_could_be_asked(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "720p50", encoding=EncodingMode.AUTO)
+        assert "title.video_reencoded" in film_warnings(compile_project(sample_project), film)
+        # a video that a 1080 disc keeps, on a 720 disc that cannot copy it: no hint
+        film = film_of(
+            sample_project, "720p50", encoding=EncodingMode.AUTO, width=1920, height=1080
+        )
+        assert "title.video_reencoded" not in film_warnings(compile_project(sample_project), film)
+        # ... nor for a 1280×720 video at another rate than the disc's
+        film = film_of(sample_project, "720p50", encoding=EncodingMode.AUTO, frame_rate=FPS_23_976)
+        assert "title.video_reencoded" not in film_warnings(compile_project(sample_project), film)
+
+    def test_it_is_not_given_on_a_720_disc_when_the_title_asks_for_a_deinterlacing(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "720p50", encoding=EncodingMode.AUTO, mode=Deinterlace.ON)
+        assert "title.video_reencoded" not in film_warnings(compile_project(sample_project), film)

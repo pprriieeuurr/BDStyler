@@ -39,6 +39,7 @@ from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.i18n import parse_po, tr
 from bdstyler.models import (
+    FPS_25,
     Ac3BitRate,
     ActionKind,
     AudioMode,
@@ -48,6 +49,7 @@ from bdstyler.models import (
     Deinterlace,
     Direction,
     EncodingMode,
+    FieldOrder,
     FitMode,
     FrameRate,
     Guide,
@@ -57,6 +59,7 @@ from bdstyler.models import (
     MenuResolution,
     Project,
     Rect,
+    ScanType,
     ShapeElement,
     ShapeKind,
     SourceChapter,
@@ -1204,6 +1207,51 @@ def test_the_lines_of_a_title_say_that_its_ac3_is_encoded_again_with_the_loudnes
     assert "encoded again to set its volume, with a small loss" in details()
     session.undo()
     assert "to set its volume" not in details()
+
+
+def test_the_details_of_a_copied_interlaced_title_say_that_its_fields_are_copied(
+    editor: ModuleType, sample_project: Project, language: None
+) -> None:
+    """The Titles tab prints the lines of the report: the format of the copy and its fields."""
+    i18n.install("fr")
+    sample_project.disc.frame_rate = FPS_25
+    film = sample_project.titles[0]
+    film.media = MediaInfo(
+        path=Path("films/demo.mkv"),
+        duration_ms=3_600_000,
+        video=VideoStreamInfo(
+            index=0,
+            codec="h264",
+            profile="High",
+            level="4.1",
+            width=1920,
+            height=1080,
+            frame_rate=FPS_25,
+            average_frame_rate=FPS_25,
+            scan_type=ScanType.INTERLACED,
+            field_order=FieldOrder.TFF,
+            pixel_format="yuv420p",
+        ),
+        audio=[AudioStreamInfo(index=1, codec="ac3", channels=6, bit_rate=448_000)],
+    )
+    film.encoding = EncodingMode.REMUX
+    session = editor.Editor(sample_project)
+
+    def details() -> str:
+        [film, *_] = session.state()["titles"]
+        return "\n".join(film["details"])
+
+    assert "copiée sans ré-encodage (1920×1080 entrelacé à 25 i/s) si son examen" in details()
+    assert "Désentrelacement : aucun : les trames de la source entrelacée sont copiées" in details()
+    i18n.install("en")
+    assert "copied without re-encoding (1920×1080 interlaced at 25 fps) if its check" in details()
+    assert "Deinterlacing: none: the fields of the interlaced source are copied" in details()
+    # asking for the deinterlacing refuses the copy, and the lines say what is done instead
+    session.apply("set_title", {"title_id": film.id, "field": "deinterlace", "value": "on"})
+    assert "re-encoded, cannot be copied: deinterlacing requested" in details()
+    assert "Deinterlacing: deinterlaced when encoding (bwdif)" in details()
+    session.undo()
+    assert "copied without re-encoding (1920×1080 interlaced at 25 fps)" in details()
 
 
 def test_the_subtitles(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None:

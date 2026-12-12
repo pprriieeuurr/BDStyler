@@ -343,7 +343,10 @@ class TestTheVideoFormat:
         assert "expérimental" in full.label
         assert "Expérimental" in full.hint and "pas encore essayé sur une platine" in full.hint
         # what it does not do is said, so that nobody is surprised at the end of a compilation
-        assert "Ni 1080i natif, ni copie sans ré-encodage" in full.hint
+        assert "Pas de 1080i natif ; la copie sans ré-encodage n'accepte qu'une vidéo déjà en " in (
+            full.hint
+        )
+        assert full.hint.endswith("1280 × 720 progressif au rythme du disque")
         plain = VIDEO_FORMAT.option(VideoFormat.HD_1080)
         assert "xpérimental" not in plain.label + plain.hint
         assert plain.label == "1080 (1920 × 1080)"

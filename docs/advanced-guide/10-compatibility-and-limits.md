@@ -21,7 +21,7 @@ that come from a video (see the Panasonic):
 | Subtitles: an SRT file, a text track of the video, a PGS track of the video (copied as it was, then); on time, in italics, at the top, on two lines, overlapping, with accents | works |
 | Sound and subtitles chosen in a menu, and remembered for the next titles | works (since 0.16.1 for the subtitles, 0.17.1 for the sound) |
 | End of a title back to a menu; Top Menu; chapters from a menu, after an ejection too | works |
-| A video copied without re-encoding (experimental) | works: smooth to its end, chapter and fast forward |
+| A video copied without re-encoding (experimental; 1080p at 23.976 only: no other format has been tried) | works: smooth to its end, chapter and fast forward |
 | Music in a menu (experimental) | heard in its menu only, buttons drawn, tracks kept; **but** a moment of black and a lost selection each time the music starts again |
 
 The last line is answered by 1.0.0 (a clip of five minutes at least, and the selection kept), which this
@@ -78,7 +78,8 @@ used on a phone yet ([Android in depth](11-android.md)).
   disc (1280 × 720, progressive at 23.976, 50 or 59.94 frames a second) is written by the command line with
   `--video-format 720`, from a project whose `video_format` is `"720"`, or with **Video format** in the
   **Compile disc** dialog of the windows (and the **Disc** tab of the Android editor), and
-  such a disc has no pop-up menu, no video background, no copy without re-encoding and no native 1080i
+  such a disc has no pop-up menu, no video background and no native 1080i, and it copies a video without
+  re-encoding only if the video is already 1280 × 720 progressive at the rate of the disc
   ([720p discs](02-video-and-audio.md#720p-discs-experimental)). No DVD-quality disc, no Ultra HD (4K), no 3D.
 * One frame rate for the whole disc: 23.976, 25 or 29.97 frames per second (23.976, 50 or 59.94 on a 720p
   disc, experimental); a video at another rate is
@@ -121,10 +122,17 @@ used on a phone yet ([Android in depth](11-android.md)).
   setting of the compile window). Their source is either an interlaced 1920 × 1080 video in 4:2:0 that runs at the
   rate of the disc, whose fields are kept, or a progressive video at twice the rate of the disc (50 on 25,
   59.94 or 60 on 29.97), whose pictures become the fields, the top one first; any other video is treated as
-  in the Automatic mode, and the plan says why. A copied video is never written that way
-  ([Real 1080i](02-video-and-audio.md#real-1080i-native-fields-experimental)).
-* The copy without re-encoding takes only H.264 at 1920 × 1080, progressive, 23.976 frames per second: an
-  interlaced video is never copied, it is deinterlaced and encoded.
+  in the Automatic mode, and the plan says why. A copied video is not written that way: it keeps the fields
+  of its file, if it has any ([Real 1080i](02-video-and-audio.md#real-1080i-native-fields-experimental)).
+* **The copy without re-encoding is experimental, and only 1080p at 23.976 has been played by a player.** Since
+  1.3.0 it takes H.264 at 1920 × 1080 progressive at 23.976, at 1440 × 1080 progressive (pixels 4:3) at 23.976,
+  at 1920 × 1080 interlaced at 25 or 29.97 on a disc at that rate, and at 1280 × 720 progressive on a 720p disc at
+  its rate, in the formats and at the rates of the disc only. Not copied, and encoded instead: 1080p at 24 frames
+  per second (the library that writes the disc cannot declare it), 1440 × 1080 interlaced, a video coded as
+  separate fields (field pictures), a video whose pictures are whole but flagged interlaced, and a video that does
+  not follow every rule of its row ([the rules](02-video-and-audio.md#copy-without-re-encoding-experimental)).
+  The rules come from x264's Blu-ray settings and from what BDStyler's own encodes write, not from the
+  specification, and no format but the first has been tried on a player.
 
 **The sound**
 

@@ -45,7 +45,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from bdstyler.bdmv.disc_format import copy_refusal
 from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.encoders.ffmpeg import FfmpegError, find_ffmpeg, run_ffmpeg
 from bdstyler.i18n import tr
@@ -90,9 +89,11 @@ _REQUIRED = {
 
 def unsupported(plan: DiscPlan) -> list[str]:
     """What stops the plan of a 720 disc from being written: the rate (23.976, 50 or 59.94 only),
-    a menu that is not 1280×720, a movie whose video is copied or whose fields are kept, which a
-    disc of progressive pictures has no use for (the plan never asks for either; a plan made by
-    hand might).
+    a menu that is not 1280×720, a movie whose fields are kept, which a disc of progressive
+    pictures has no use for (the plan never asks for them; a plan made by hand might). A movie
+    whose video is copied is not refused here: the plan asks for the copy of a 1280×720 video only
+    (:mod:`bdstyler.bdmv.copy_rules`), and the writer refuses a clip that does not hold to it
+    when it examines it, then encodes the video instead, as for any disc.
     """
     problems: list[str] = []
     rate = (plan.frame_rate.numerator, plan.frame_rate.denominator)
@@ -109,10 +110,7 @@ def unsupported(plan: DiscPlan) -> list[str]:
         for menu in plan.menus
         if (menu.width, menu.height) != plan.frame_size
     )
-    refusal = copy_refusal(VideoFormat.HD_720)
     for title in plan.titles:
-        if title.copy_video and refusal is not None:
-            problems.append(tr("« {title} » : {message}").format(title=title.name, message=refusal))
         if title.field_coding is not None or title.fields_built:
             problems.append(
                 tr("« {title} » : {message}").format(

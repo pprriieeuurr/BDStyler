@@ -25,6 +25,7 @@ from bdstyler.models import (
     ActionKind,
     Button,
     Deinterlace,
+    EncodingMode,
     FrameRate,
     Project,
     Rect,
@@ -162,22 +163,20 @@ def disc_of(project: Project) -> DiscPlan:
     return replace(plan, first_play=Destination.to_title(1), top_menu=None, titles=titles, menus=())
 
 
-def write_disc(
-    root: Path,
+def project_of(
     sources: dict[str, tuple[Path, Deinterlace]],
     rate: FrameRate,
     *,
-    draft: bool = True,
     quality: VideoQuality = VideoQuality.STANDARD,
     forget_average: bool = False,
     video_format: VideoFormat = VideoFormat.HD_1080,
-) -> tuple[DiscPlan, Path]:
-    """Writes a disc at ``rate`` with a movie for each source (a name, the file, the choice of
-    its deinterlacing), in the draft preset by default; returns its plan and its folder. The
-    clip of the n-th movie is ``BDMV/STREAM/0000n.m2ts``. ``forget_average``: the analysis of each
-    video loses its average frame rate, as a project analysed by release 1.1 has it.
-    ``video_format``: the format of the disc (EXPERIMENTAL for 720), made as the application makes
-    it, before the rate is set.
+    encoding: EncodingMode = EncodingMode.AUTO,
+) -> Project:
+    """The project of a disc at ``rate`` with a movie for each source (a name, the file, the choice
+    of its deinterlacing), each one analysed by the real ffprobe and encoded as ``encoding`` says.
+    ``forget_average``: the analysis of each video loses its average frame rate, as a project
+    analysed by release 1.1 has it. ``video_format``: the format of the disc (EXPERIMENTAL for
+    720), made as the application makes it, before the rate is set.
     """
     project = Project.new("Désentrelacement")
     if video_format is not VideoFormat.HD_1080:
@@ -189,7 +188,29 @@ def write_disc(
         if forget_average:
             assert media.video is not None
             media.video.average_frame_rate = None
-        project.add_title(Title(name=name, source_path=source, media=media, deinterlace=mode))
+        project.add_title(
+            Title(name=name, source_path=source, media=media, deinterlace=mode, encoding=encoding)
+        )
+    return project
+
+
+def write_disc(
+    root: Path,
+    sources: dict[str, tuple[Path, Deinterlace]],
+    rate: FrameRate,
+    *,
+    draft: bool = True,
+    quality: VideoQuality = VideoQuality.STANDARD,
+    forget_average: bool = False,
+    video_format: VideoFormat = VideoFormat.HD_1080,
+) -> tuple[DiscPlan, Path]:
+    """Writes a disc at ``rate`` with a movie for each source (see :func:`project_of`), in the
+    draft preset by default; returns its plan and its folder. The clip of the n-th movie is
+    ``BDMV/STREAM/0000n.m2ts``.
+    """
+    project = project_of(
+        sources, rate, quality=quality, forget_average=forget_average, video_format=video_format
+    )
     plan = disc_of(project)
     disc = root / "disc"
     BdmvkitWriter().write(plan, root / "images", disc, options=WriteOptions(draft=draft))

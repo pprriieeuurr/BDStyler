@@ -37,8 +37,9 @@ These settings are saved with the project.
 * **Video format**: **1080 (1920 × 1080)**, the format of Blu-ray discs, or **720p (1280 × 720),
   experimental**. **Nobody has tried a 720p disc on a player yet**: keep 1080 for a disc you depend on.
   On a 720p disc the movies and the menus are 1280 × 720 and progressive, at 23.976, 50 or 59.94 pictures
-  a second; there is no native 1080i (the **Deinterlacing** choice of the title still works) and no
-  copying without re-encoding. Choosing the format changes three things **in one step** for **Ctrl+Z**
+  a second; there is no native 1080i (the **Deinterlacing** choice of the title still works), and a video is
+  copied without re-encoding only if it is already 1280 × 720, progressive, at the rate of the disc
+  (experimental too). Choosing the format changes three things **in one step** for **Ctrl+Z**
   (close the dialog first): the format, the frame rate (to the rate of the same cadence in the new
   format: 25 becomes 50, 29.97 becomes 59.94, 23.976 stays, and back) and **every menu**, converted to
   the size of the disc with its items. The status bar says what was done.

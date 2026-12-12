@@ -1,8 +1,8 @@
 """Makes the BDStyler qualification disc: test media → project → BDMV → ISO.
 
     .venv\\Scripts\\python tools\\make_qualification_disc.py [--out FOLDER] [--quick] [--draft]
-        [--copy] [--music] [--interlaced | --fields | --cadence {25,29.97} | --video-format 720 |
-        --keep-audio | --loudness]
+        [--copy [FORMAT]] [--music] [--interlaced | --fields | --cadence {25,29.97} |
+        --video-format 720 | --keep-audio | --loudness]
 
 Steps:
 
@@ -25,8 +25,11 @@ Steps:
 check, which ignores titles shorter than 180 s. ``--draft``: fast encoding, **not compliant**:
 do not burn. ``--copy``: the bonus is encoded the way a Blu-ray wants it (bdmvkit's settings,
 a key picture on its chapter) and its video **copied** onto the disc without re-encoding
-(experimental); three more checks make sure it was copied, and judge its clip picture by
-picture. ``--music``: the main menu plays a music again and again (experimental): three rising
+(experimental); more checks make sure it was copied, and judge its clip picture by picture.
+``--copy FORMAT`` copies a bonus of another format that the copy accepts since 1.3.0 (1440x1080
+anamorphic, 1080i at 25 or 29.97, 720p; experimental, not tried on a player yet), on a disc of
+that format that is tried alone (``qualification_copy.py``, rows of checklist G).
+``--music``: the main menu plays a music again and again (experimental): three rising
 notes then a silence, so that the moment it starts again is heard, played as many times in a row
 as the clip of the menu takes (5 minutes; 3 times only with ``--quick``, a clip of 5 minutes being
 long to encode); five more checks listen to the clip of that menu and make sure that the other
@@ -80,6 +83,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "windows" if sys.platform == "win32" el
 import qualification_720 as hd720_tool
 import qualification_audio as audio_tool
 import qualification_cadence as cadence_tool
+import qualification_copy as copy_tool
 import qualification_loudness as loudness_tool
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 from qualification_support import (
@@ -103,7 +107,7 @@ from bdstyler.bdmv.ats import ats_regressions
 from bdstyler.bdmv.pes_check import pes_stamps, unbounded_pes
 from bdstyler.bdmv.pgs import Display, write_pgs
 from bdstyler.bdmv.plan import DiscPlan
-from bdstyler.bdmv.video_copy import VideoCopyError, copy_problems, scan_video
+from bdstyler.bdmv.video_copy import VideoCopyError, scan_video
 from bdstyler.core import media_import
 from bdstyler.core import qualification as q
 from bdstyler.core.pipeline import (
@@ -115,19 +119,17 @@ from bdstyler.core.pipeline import (
     prepare,
 )
 from bdstyler.core.project_io import save_project
+from bdstyler.core.qualification_copy import CopyVariant
 from bdstyler.diagnostics import bdparse, semantics, udfcheck
 from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.gui.menu_raster import render_menu_assets
 from bdstyler.gui.subtitle_raster import render_screen
-from bdstyler.i18n import tr
-from bdstyler.models import FPS_23_976, VideoFormat
+from bdstyler.models import VideoFormat
 from bdstyler.subtitles import SubtitleStyle, parse_srt, screens
 
 ROOT = Path(__file__).resolve().parent.parent
 GRID = ROOT / "docs" / "QUALIFICATION.md"
 GRID_START, GRID_END = "<!-- grille -->", "<!-- /grille -->"
-#: Checklist of a disc whose bonus is copied (``--copy``), after the grid.
-COPY_START, COPY_END = "<!-- copie -->", "<!-- /copie -->"
 #: Checklist of a disc whose main menu plays a music (``--music``), after the others.
 MUSIC_START, MUSIC_END = "<!-- musique -->", "<!-- /musique -->"
 #: Checklist of a disc with an interlaced title (``--interlaced``), after the others.
@@ -214,7 +216,7 @@ def make_media(
     font: Path,
     spec: q.QualificationSpec,
     *,
-    copy: bool = False,
+    copy: CopyVariant | None = None,
     music: bool = False,
     interlaced: bool = False,
     fields: bool = False,
@@ -223,8 +225,9 @@ def make_media(
     keep_audio: bool = False,
     loudness: bool = False,
 ) -> q.QualificationSources:
-    """The test media; ``copy``: the bonus encoded the way a Blu-ray wants it (bdmvkit's
-    settings, a key picture on its chapter), to be copied onto the disc as it is; ``music``:
+    """The test media; ``copy``: the bonus encoded the way a Blu-ray wants it in the format of
+    that variant (bdmvkit's settings, a key picture on its chapter), to be copied onto the disc as
+    it is, the movie and the disc being of that format too (``qualification_copy.py``); ``music``:
     the music of the main menu too, three notes then a silence; ``interlaced``: a third movie,
     coded with fields (x264 ``tff``), at the rate of the disc; ``fields`` (with ``interlaced``):
     the disc is at 25 pictures a second, and so are the three movies; ``cadence``: the disc is
@@ -239,6 +242,8 @@ def make_media(
     size = (1920, 1080)
     if video720:
         rate, size = hd720_tool.RATE, hd720_tool.SIZE
+    elif copy is not None:  # the disc, its movie and its bonus are of the format of the copy
+        rate, size = copy.rate_text, copy.frame
     ffmpeg = tool("ffmpeg")
     levels = loudness_tool.gains() if loudness else loudness_tool.NO_GAINS
     folder.mkdir(parents=True, exist_ok=True)
@@ -259,7 +264,7 @@ def make_media(
     english = folder / "film.en.srt"
     english.write_text(q.film_subtitles_en(spec), encoding="utf-8")
     german = folder / "film.de.sup"
-    render_pgs(q.film_subtitles_de(spec), german, video720)
+    render_pgs(q.film_subtitles_de(spec), german, size == hd720_tool.SIZE)
 
     film_graph = picture(
         folder, "testsrc2", spec.film_seconds, "TITRE 1 · FILM D'ESSAI", spec.film_chapters, "film",
@@ -290,16 +295,25 @@ def make_media(
         ],
         cwd=folder,
     )  # fmt: skip
-    bonus_graph = picture(
-        folder, "smptehdbars", spec.bonus_seconds, "TITRE 2 · BONUS", spec.bonus_chapters, "bonus",
-        rate, size,
-    )  # fmt: skip
-    bonus_video = ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p"]
-    if copy:  # encoded as the writing encodes, its chapter on a key picture: ready to be copied
-        encode = importlib.import_module("bdmvkit.encode")
-        rate = (FPS_23_976.numerator, FPS_23_976.denominator)
+    if copy is not None:  # encoded as the writing encodes, its chapter on a key picture
         keys = [start for start in spec.bonus_chapters if start > 0]
-        bonus_video = ["-vf", encode.fit_filter(rate), *encode.video_args(rate, keys=keys)]
+        bonus_graph = copy_tool.bonus_graph(folder, spec, copy)
+        bonus_video = copy_tool.bonus_video(copy, keys)
+    else:
+        bonus_graph = picture(
+            folder, "smptehdbars", spec.bonus_seconds, "TITRE 2 · BONUS", spec.bonus_chapters,
+            "bonus", rate, size,
+        )  # fmt: skip
+        bonus_video = [
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-crf",
+            "18",
+            "-pix_fmt",
+            "yuv420p",
+        ]
     print("  bonus…", flush=True)
     run(
         [
@@ -506,41 +520,6 @@ def check_fields(source: Path, clip: Path) -> list[Check]:
             "no SPS read"
             if sps is None
             else f"frame_mbs_only={sps.frame_mbs_only}, mbaff={sps.mb_adaptive_frame_field}",
-        ),
-    ]
-
-
-def check_copied_bonus(plan: DiscPlan, clip: Path, steps: list[str]) -> list[Check]:
-    """``--copy``: the bonus's video asked as a copy by the plan, copied by the writing — which
-    re-encodes a copy that its examination refuses: the steps it announced tell —, and its clip
-    judged picture by picture as a copy is (``bdmv/video_copy.py``).
-    """
-    bonus = plan.titles[1]
-    names = {"number": bonus.number, "count": len(plan.titles), "name": bonus.name}
-    copied = tr("Copie de la vidéo du film {number}/{count} : {name}").format(**names) in steps
-    encoded = tr("Encodage du film {number}/{count} : {name}").format(**names) in steps
-    try:
-        scan = scan_video(clip)
-    except VideoCopyError as exc:  # a clip that cannot be read
-        problems, seen = [str(exc)], ""
-    else:
-        problems = copy_problems(scan, FPS_23_976)
-        seen = f"{scan.pictures} pictures, {len(scan.idr_entries)} IDR entry points"
-    return [
-        Check(
-            "bonus: copy of its video accepted by the plan",
-            bonus.copy_video,
-            "copy" if bonus.copy_video else "refused: see the warnings",
-        ),
-        Check(
-            "bonus: video copied, not re-encoded",
-            copied and not encoded,
-            "re-encoded" if encoded else "copied" if copied else "no copy step",
-        ),
-        Check(
-            "bonus: copied clip judged picture by picture",
-            not problems,
-            "; ".join(problems) or seen,
         ),
     ]
 
@@ -870,7 +849,7 @@ def write_sheet(
     elapsed: float,
     made: datetime,
     stamp: str,
-    copy: bool = False,
+    copy: CopyVariant | None = None,
     music: bool = False,
     interlaced: bool = False,
     fields: bool = False,
@@ -895,12 +874,8 @@ def write_sheet(
     ]
     if draft:
         lines += ["> ⚠ **Draft mode: video NOT compliant — do not burn.**", ""]
-    if copy:
-        lines += [
-            "> **Bonus copied without re-encoding** (`--copy`, experimental): its video is the"
-            " file's, examined picture by picture — checklist G at the end.",
-            "",
-        ]
+    if copy is not None:
+        lines += copy_tool.banner(copy)
     if music:
         lines += [
             "> **Music in the main menu** (`--music`, experimental): three rising notes"
@@ -963,8 +938,8 @@ def write_sheet(
         grid(),
         "",
     ]
-    if copy:
-        lines += [grid(COPY_START, COPY_END), ""]
+    if copy is not None:
+        lines += [copy_tool.checklist(grid(copy_tool.START, copy_tool.END), copy), ""]
     if music:
         lines += [grid(MUSIC_START, MUSIC_END), ""]
     if fields:
@@ -991,9 +966,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--quick", action="store_true", help="short titles (to check the tool)")
     parser.add_argument("--draft", action="store_true", help="fast encoding, NOT compliant")
     parser.add_argument("--no-iso", action="store_true", help="disc folder only")
-    parser.add_argument(
-        "--copy", action="store_true", help="bonus copied without re-encoding (experimental)"
-    )
+    copy_tool.add_arguments(parser)
     parser.add_argument(
         "--music", action="store_true", help="music in the main menu (experimental)"
     )
@@ -1013,12 +986,14 @@ def main(argv: list[str] | None = None) -> int:
     audio_tool.add_arguments(parser)
     loudness_tool.add_arguments(parser)
     args = parser.parse_args(argv)
+    copy = copy_tool.selected(args)
     cadence = cadence_tool.selected(args)
     video720 = hd720_tool.selected(args)
     keep_audio = audio_tool.selected(args)
     loudness = loudness_tool.selected(args)
     why = (
-        cadence_tool.refusal(args)
+        copy_tool.refusal(args)
+        or cadence_tool.refusal(args)
         or hd720_tool.refusal(args)
         or audio_tool.refusal(args)
         or loudness_tool.refusal(args)
@@ -1056,7 +1031,7 @@ def main(argv: list[str] | None = None) -> int:
             out / "medias",
             font,
             spec,
-            copy=args.copy,
+            copy=copy,
             music=args.music,
             interlaced=args.interlaced or args.fields,
             fields=args.fields,
@@ -1086,7 +1061,7 @@ def main(argv: list[str] | None = None) -> int:
             bonus_info=bonus_info,
             spec=spec,
             stamp=stamp,
-            copy_bonus=args.copy,
+            copy_variant=copy.key if copy is not None else None,
             music=media_import.menu_music(sources.music) if sources.music is not None else None,
             interlaced_info=interlaced_info,
             native_fields=args.fields,
@@ -1127,9 +1102,11 @@ def main(argv: list[str] | None = None) -> int:
         print("3/4 Software checks", flush=True)
         stream_dir = disc / "BDMV" / "STREAM"
         film_clip, bonus_clip = stream_dir / "00001.m2ts", stream_dir / "00002.m2ts"
-        frame = VideoFormat(args.video_format).size
+        frame = (copy.video_format if copy else VideoFormat(args.video_format)).size
         checks = check_clip(film_clip, audio={"0x1100": 2, "0x1101": 6}, subtitles=3, size=frame)
-        checks += check_clip(bonus_clip, audio={"0x1100": 2}, subtitles=2, size=frame)
+        checks += check_clip(
+            bonus_clip, audio={"0x1100": 2}, subtitles=2, size=copy.size if copy else frame
+        )
         if sources.interlaced is not None:
             interlaced_clip = stream_dir / "00003.m2ts"
             checks += check_clip(interlaced_clip, audio={"0x1100": 2}, subtitles=0)
@@ -1150,8 +1127,8 @@ def main(argv: list[str] | None = None) -> int:
         checks += check_pes(stream_dir)
         checks += check_pg_timing(film_clip, frame)
         checks += check_subtitles(film_clip, bonus_clip)
-        if args.copy:
-            checks += check_copied_bonus(job.plan, bonus_clip, steps)
+        if copy is not None:
+            checks += copy_tool.checks(copy, job.plan, bonus_clip, sources.bonus, steps, disc)
         if args.music:
             checks += check_music(job.plan, stream_dir, spec)
         film_languages = {**LANGUAGES, "00001.mpls": audio_tool.FILM_LANGUAGES}
@@ -1189,7 +1166,7 @@ def main(argv: list[str] | None = None) -> int:
             elapsed=time.monotonic() - started,
             made=made,
             stamp=stamp,
-            copy=args.copy,
+            copy=copy,
             music=args.music,
             interlaced=args.interlaced,
             fields=args.fields,

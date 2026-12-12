@@ -295,8 +295,9 @@ VIDEO_FORMAT = DiscSetting(
             tr_noop(
                 "Expérimental, pas encore essayé sur une platine : films et menus en 1280 × 720 "
                 "progressif, à 23.976, 50 ou 59.94 i/s. Les menus sont convertis, une vidéo à 25 "
-                "ou 29.97 i/s passe à 50 ou 59.94 i/s (chaque image deux fois). Ni 1080i natif, ni "
-                "copie sans ré-encodage"
+                "ou 29.97 i/s passe à 50 ou 59.94 i/s (chaque image deux fois). Pas de 1080i "
+                "natif ; la copie sans ré-encodage n'accepte qu'une vidéo déjà en 1280 × 720 "
+                "progressif au rythme du disque"
             ),
         ),
     ),

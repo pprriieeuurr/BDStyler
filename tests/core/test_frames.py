@@ -40,7 +40,7 @@ from bdstyler.core.frames import (
 )
 from bdstyler.encoders.ffmpeg import Frame, NoFrameError, extract_frame
 from bdstyler.encoders.ffprobe import probe_media
-from bdstyler.models import Deinterlace, FrameRate, ScanType, Title
+from bdstyler.models import Deinterlace, EncodingMode, FrameRate, ScanType, Title
 from bdstyler.tasks import OperationCancelled
 
 TitleFactory = Callable[..., Title]
@@ -152,6 +152,7 @@ def test_a_progressive_video_is_not_deinterlaced(analysed_title: TitleFactory) -
         (ScanType.INTERLACED, Deinterlace.AUTO, True),
         (ScanType.INTERLACED, Deinterlace.OFF, False),
         (ScanType.INTERLACED, Deinterlace.ON, True),
+        (ScanType.INTERLACED, Deinterlace.FIELDS, True),  # kept on the disc, shown whole
         (ScanType.PROGRESSIVE, Deinterlace.AUTO, False),
         (ScanType.PROGRESSIVE, Deinterlace.OFF, False),
         (ScanType.PROGRESSIVE, Deinterlace.ON, True),  # a file wrongly flagged: what ON is for
@@ -166,6 +167,21 @@ def test_the_picture_is_deinterlaced_as_the_encoding_will_deinterlace_the_video(
     assert isinstance(found, FrameSource)
     assert found.interlaced is deinterlaced
     assert frame_key(found, 1_000, 640).deinterlace is deinterlaced
+
+
+@pytest.mark.parametrize("choice", [Deinterlace.AUTO, Deinterlace.OFF])
+def test_a_title_that_is_copied_is_shown_as_the_encoding_that_replaces_the_copy_would(
+    analysed_title: TitleFactory, choice: Deinterlace
+) -> None:
+    # a copy keeps the fields of an interlaced source, as the native 1080i of the title does and
+    # as a player or a TV shows them: whole pictures. The picture of the preview is a still that
+    # follows the choice of the title, not what the copy codes
+    title = analysed_title(scan_type=ScanType.INTERLACED)
+    title.encoding = EncodingMode.REMUX
+    title.deinterlace = choice
+    found = frame_source(title)
+    assert isinstance(found, FrameSource)
+    assert found.interlaced is (choice is Deinterlace.AUTO)
 
 
 @pytest.mark.parametrize(
