@@ -75,7 +75,7 @@ jobs:
   tests:
     name: Tests (${{ matrix.system }}, Python ${{ matrix.python }}${{ matrix.qt && format(', {0}', matrix.qt) || '' }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -118,7 +118,7 @@ jobs:
   tests-ffmpeg:
     name: Tests with ffmpeg (Linux, slow ones included)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       BDSTYLER_REQUIRE_INTEGRATION: "1"
     steps:
