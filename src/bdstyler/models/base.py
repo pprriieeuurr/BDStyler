@@ -14,6 +14,12 @@ COORDINATE_LIMIT = 1_000_000
 FONT_SIZE_LIMIT = 2_000
 #: Largest width of an outline or of a border (pixels); the editor offers up to 100.
 STROKE_LIMIT = 1_000
+#: Widest outline of a text (pixels); the editor offers up to 50.
+OUTLINE_LIMIT = 100
+#: Furthest a shadow is moved, each way (pixels); the editor offers up to 200.
+SHADOW_OFFSET_LIMIT = 500
+#: Largest blur of a shadow (pixels); the editor offers up to 50.
+BLUR_LIMIT = 100
 
 
 def check_range(name: str, value: int, low: int, high: int) -> None:

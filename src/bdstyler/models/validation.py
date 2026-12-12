@@ -111,8 +111,9 @@ def _check_menu(project: Project, menu: Menu) -> list[Issue]:
     bounds = menu.bounds
     for element in menu.elements:
         label = element.name or type(element).__name__
-        if not bounds.contains(element.rect):
-            # The objects of an IG stream must fit in the graphics plane.
+        if not bounds.contains(element.extent):
+            # The objects of an IG stream must fit in the graphics plane. A shape turned a quarter
+            # turn is judged by the box it fills, not by the one it is made in.
             issues.append(
                 Issue(
                     Severity.ERROR,

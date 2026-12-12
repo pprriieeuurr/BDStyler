@@ -15,6 +15,7 @@ from bdstyler.core.templates import build_template, templates
 from bdstyler.models import (
     Button,
     ButtonState,
+    FontStyle,
     ImageElement,
     Menu,
     MenuElement,
@@ -67,11 +68,76 @@ def test_every_element_of_every_template_has_its_picture(preview: ModuleType, ke
             rect=Rect(900, 300, 300, 286),
         ),
         ShapeElement(fill="#20E060FF", corner_radius=30, rect=Rect(40, 40, 360, 220)),
+        TextElement(
+            text="Été à Noël",
+            color="#FF8040C0",
+            rect=Rect(100, 200, 700, 120),
+            outline_width=4,
+            outline_color="#FFFFFF80",
+            shadow=True,
+        ),
+        ShapeElement(
+            shape=ShapeKind.ARROW,
+            fill="#3090F080",
+            stroke_color="#F0C030FF",
+            stroke_width=6,
+            rect=Rect(900, 300, 300, 200),
+            rotation=30,
+            gradient=True,
+            shadow=True,
+        ),
+        ShapeElement(shape=ShapeKind.TRIANGLE, rect=Rect(900, 300, 301, 200), rotation=90),
+        ShapeElement(
+            fill="#20E060FF",
+            rect=Rect(40, 40, 360, 220),
+            shadow=True,
+            shadow_color="#FFFFFFC0",
+            shadow_dx=-60,
+            shadow_dy=-60,
+            shadow_blur=20,
+        ),
+        ShapeElement(
+            shape=ShapeKind.ELLIPSE,
+            fill="#3090F080",
+            stroke_color="#F0C030FF",
+            stroke_width=30,
+            rect=Rect(900, 300, 41, 20),
+        ),
+        ShapeElement(
+            fill="#3090F080",
+            stroke_color="#F0C030C0",
+            stroke_width=60,
+            rect=Rect(900, 300, 41, 20),
+            rotation=90,
+        ),
+        TextElement(
+            text="jour de fête",
+            font=FontStyle(family="Liberation Sans", size=96, bold=True, italic=True),
+            color="#FF8040C0",
+            rect=Rect(100, 200, 700, 120),
+            outline_width=4,
+            outline_color="#FFFFFF",
+        ),
+    ],
+    ids=[
+        "text",
+        "star",
+        "rounded rectangle",
+        "text with an outline and a shadow",
+        "arrow turned, with a gradient and a shadow",
+        "triangle turned by a quarter",
+        "shadow cut by the corner of the menu",
+        "stroke wider than its box",
+        "stroke wider than its box, turned by a quarter",
+        "outline of letters that overhang their box",
     ],
 )
 def test_a_picture_put_over_the_background_is_the_disc(
     preview: ModuleType, element: MenuElement
 ) -> None:
+    """The picture goes where it says: at the corner of the box of its element, or before it
+    when the element draws beyond its box.
+    """
     menu = Menu(name="Menu", elements=[element])
     menu.background.color = "#203050FF"
     empty = copy.deepcopy(menu)
@@ -79,15 +145,15 @@ def test_a_picture_put_over_the_background_is_the_disc(
     assert isinstance(element, TextElement | ShapeElement)
     picture = draw_element(element, preview.FONTS)
     composed = _background(empty, preview.FONTS)
-    composed.paste(picture.premultiplied(), picture.width, element.rect.x, element.rect.y)
+    top = element.rect.y + picture.top
+    composed.paste(picture.premultiplied(), picture.width, element.rect.x + picture.left, top)
     expected = _background(menu, preview.FONTS)
 
     got, wanted = composed.rgb(), expected.rgb()
     width = 3 * composed.width
-    rect = element.rect
-    outside = [row for row in range(composed.height) if not rect.y <= row < rect.bottom]
+    inside = range(max(0, top), min(composed.height, top + picture.height))
+    outside = [row for row in range(composed.height) if row not in inside]
     assert all(got[row * width :][:width] == wanted[row * width :][:width] for row in outside)
-    inside = range(rect.y, rect.bottom)
     worst = max(
         abs(a - b)
         for row in inside

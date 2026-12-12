@@ -29,7 +29,18 @@ from bdstyler.core.diagnosis import Libbluray
 from bdstyler.core.project_io import save_project
 from bdstyler.core.settings import SettingsStore
 from bdstyler.encoders.iso import IsoConformance, IsoResult
-from bdstyler.models import DiscType, Guide, GuideOrientation, Project, VideoQuality
+from bdstyler.models import (
+    DiscType,
+    Guide,
+    GuideOrientation,
+    Project,
+    Rect,
+    ShapeElement,
+    ShapeKind,
+    VideoQuality,
+    shapes,
+    to_jsonable,
+)
 from bdstyler.tasks import (
     BackendError,
     CancelCheck,
@@ -225,7 +236,7 @@ class TestValidate:
         assert result["video"].startswith("Vidéo : qualité standard")
         assert result["video_rates"] is None
 
-    def test_a_schema_3_project_and_a_schema_4_one_give_the_same_report(
+    def test_a_schema_3_project_and_a_schema_5_one_give_the_same_report(
         self,
         tools: object,
         sample_project: Project,
@@ -246,7 +257,49 @@ class TestValidate:
         main.guides = [Guide(GuideOrientation.VERTICAL, 960)]
         main.elements[3].group_id = main.elements[4].group_id = "g"
         save_project(sample_project, new)
-        assert json.loads(new.read_text(encoding="utf-8"))["schema_version"] == 4
+        assert json.loads(new.read_text(encoding="utf-8"))["schema_version"] == 5
+        reports = []
+        for path in (old, new):
+            assert run("validate", path, "--json") == cli.SUCCESS
+            reports.append({**output(capsys), "project": None})
+            assert run("validate", path) == cli.SUCCESS
+            reports.append(capsys.readouterr().out)
+        assert reports[0] == reports[2] and reports[1] == reports[3]
+
+    def test_a_schema_4_project_and_one_with_effects_give_the_same_report(
+        self,
+        tools: object,
+        sample_project: Project,
+        sample_media: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """Version 1.2 wrote schema 4; the effects of schema 5 change the look of a menu, not
+        what is said of the disc. An arrow that version 1.2 turned a quarter turn along the edge
+        of the menu is still inside it, though the box that schema 5 turns is not.
+        """
+        old, new = sample_media / "v1.2.bdstyler", sample_media / "effects.bdstyler"
+        drawn = Rect(8, 300, 33, 170)  # the box that the arrow filled, and still fills
+        arrow = ShapeElement(shape=ShapeKind.ARROW, rect=shapes.unturned(drawn, 90), rotation=90)
+        assert arrow.rect == Rect(-60, 369, 170, 33)
+        sample_project.menus[0].elements.append(arrow)
+        save_project(sample_project, old)
+        data = json.loads(old.read_text(encoding="utf-8"))
+        data["schema_version"] = 4
+        added = {"outline_color", "outline_width", "opacity"}
+        added |= {"gradient", "gradient_color", "gradient_angle"}
+        added |= {"shadow", "shadow_color", "shadow_dx", "shadow_dy", "shadow_blur"}
+        for menu in data["project"]["menus"]:
+            for element in menu["elements"]:
+                for key in added & element.keys():
+                    del element[key]
+        data["project"]["menus"][0]["elements"][-1]["rect"] = to_jsonable(drawn)
+        old.write_text(json.dumps(data), encoding="utf-8")
+        banner, title, logo = sample_project.menus[0].elements[:3]
+        banner.rotation, banner.gradient, banner.shadow = 180, True, True
+        title.outline_width, title.shadow, title.shadow_dx = 6, True, -40
+        logo.opacity = 50
+        save_project(sample_project, new)
+        assert json.loads(new.read_text(encoding="utf-8"))["schema_version"] == 5
         reports = []
         for path in (old, new):
             assert run("validate", path, "--json") == cli.SUCCESS

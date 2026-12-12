@@ -85,6 +85,26 @@ def _mutated(sample_project: Project, mutate: Any) -> dict[str, Any]:
         ),
         (lambda d: d["titles"][0].update(chapters="aucun"), "titles[0].chapters"),
         (
+            lambda d: d["menus"][0]["elements"][1].update(outline_color="noir"),
+            "menus[0].elements[1]",
+        ),
+        (
+            lambda d: d["menus"][0]["elements"][1].update(shadow_color="#12"),
+            "menus[0].elements[1]",
+        ),
+        (
+            lambda d: d["menus"][0]["elements"][0].update(gradient_color="bleu nuit"),
+            "menus[0].elements[0]",
+        ),
+        (
+            lambda d: d["menus"][0]["elements"][0].update(gradient="oui"),
+            "menus[0].elements[0].gradient",
+        ),
+        (
+            lambda d: d["menus"][0]["elements"][2].update(opacity="50 %"),
+            "menus[0].elements[2].opacity",
+        ),
+        (
             lambda d: d["menus"][0]["elements"][1]["rect"].update(width=0),
             "menus[0].elements[1].rect",
         ),
@@ -120,6 +140,41 @@ def test_errors_name_the_faulty_field(
             lambda d: d["menus"][0]["elements"][0].update(stroke_width=5000),
             "menus[0].elements[0]",
             "ShapeElement.stroke_width",
+        ),
+        (
+            lambda d: d["menus"][0]["elements"][0].update(rotation=360),
+            "menus[0].elements[0]",
+            "ShapeElement.rotation : valeur 360 hors limites (de 0 à 359)",
+        ),
+        (
+            lambda d: d["menus"][0]["elements"][0].update(gradient_angle=-90),
+            "menus[0].elements[0]",
+            "ShapeElement.gradient_angle : valeur -90 hors limites (de 0 à 359)",
+        ),
+        (
+            lambda d: d["menus"][0]["elements"][0].update(shadow_blur=1e300),
+            "menus[0].elements[0].shadow_blur",
+            "nombre démesuré",
+        ),
+        (
+            lambda d: d["menus"][0]["elements"][1].update(outline_width=5000),
+            "menus[0].elements[1]",
+            "TextElement.outline_width : valeur 5000 hors limites (de 0 à 100)",
+        ),
+        (
+            lambda d: d["menus"][0]["elements"][1].update(shadow_dx=-(10**9)),
+            "menus[0].elements[1]",
+            "TextElement.shadow_dx : valeur -1000000000 hors limites (de -500 à 500)",
+        ),
+        (
+            lambda d: d["menus"][0]["elements"][1].update(shadow_dy=2**63),
+            "menus[0].elements[1].shadow_dy",
+            "nombre démesuré",
+        ),
+        (
+            lambda d: d["menus"][0]["elements"][2].update(opacity=255),
+            "menus[0].elements[2]",
+            "ImageElement.opacity : valeur 255 hors limites (de 0 à 100)",
         ),
         (
             lambda d: d["titles"][0]["chapters"][1].update(time_ms=-(2**70)),

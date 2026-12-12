@@ -5,19 +5,29 @@ of the element and its size is ``element.rect.width × element.rect.height``.
 The same code serves the editor (``QGraphicsItem.paint``) and the compilation, which
 rasterizes each button state into an RGBA image (``gui/menu_raster.py``): what the user sees
 in the editor is therefore exactly what will be burned.
+
+The effects of an element may draw beyond its size (:func:`bdstyler.core.effects.reach`): a shape
+turned about its centre, a shadow, the outline of a text. What they are made of is worked out by
+:mod:`bdstyler.core.effects`, which the renderer of the Android application
+(:mod:`bdstyler.raster.menus`) follows as well: both draw the same.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import math
+from collections import OrderedDict
+from collections.abc import Callable, Hashable, Sequence
+from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtCore import QPoint, QPointF, QRectF, Qt
 from PySide6.QtGui import (
     QBrush,
     QColor,
     QFont,
+    QFontInfo,
     QIcon,
+    QImage,
     QPainter,
     QPainterPath,
     QPen,
@@ -26,6 +36,7 @@ from PySide6.QtGui import (
     QTextOption,
 )
 
+from bdstyler.core import effects
 from bdstyler.i18n import tr
 from bdstyler.models import (
     Button,
@@ -39,9 +50,9 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
 )
-from bdstyler.models.shapes import Point, drawing, outline
+from bdstyler.models.shapes import Point, drawing, outline, quarter_box
 
-from .qt_utils import load_pixmap, to_qcolor
+from .qt_utils import RASTER_FORMAT, load_pixmap, to_qcolor
 
 _ALIGNMENTS = {
     TextAlign.LEFT: Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop,
@@ -80,8 +91,19 @@ def paint_element(
 
 
 def paint_text(painter: QPainter, element: TextElement) -> None:
+    """The text, over its outline and its shadow."""
+    if effects.has_underlay(element):
+        font = make_font(element.font)
+        hints = painter.renderHints()
+        # The letters that Qt really draws: the font it finds for that family, and how smooth.
+        drawn = (font.key(), font.hintingPreference(), QFontInfo(font).family(), hints)
+        _paint_underlays(painter, element, partial(_text_mask, element, hints), drawn)
+    _paint_letters(painter, element, to_qcolor(element.color))
+
+
+def _paint_letters(painter: QPainter, element: TextElement, color: QColor) -> None:
     painter.save()
-    painter.setPen(to_qcolor(element.color))
+    painter.setPen(color)
     painter.setFont(make_font(element.font))
     area = QRectF(0, 0, element.rect.width, element.rect.height)
     painter.drawText(area, element.text, _wrapped(_ALIGNMENTS[element.align]))
@@ -89,18 +111,45 @@ def paint_text(painter: QPainter, element: TextElement) -> None:
 
 
 def paint_shape(painter: QPainter, element: ShapeElement) -> None:
+    """The shape, turned about its centre, over its shadow."""
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-    if element.shape in (ShapeKind.RECTANGLE, ShapeKind.ELLIPSE):
-        _paint_box_shape(painter, element)
+    if effects.has_underlay(element):
+        _paint_underlays(painter, element, partial(_shape_mask, element))
+    if element.gradient or element.rotation % 90:
+        _paint_figure(painter, element)
     else:
-        _paint_polygon_shape(painter, element)
+        # Upright, or turned by quarter turns: on whole pixels, in the box turned with it.
+        width, height, x, y = quarter_box(element.rect.width, element.rect.height, element.rotation)
+        if x or y:
+            painter.translate(x, y)
+        if element.shape in (ShapeKind.RECTANGLE, ShapeKind.ELLIPSE):
+            _paint_box_shape(painter, element, width, height)
+        else:
+            _paint_polygon_shape(painter, element, width, height)
     painter.restore()
 
 
-def _paint_box_shape(painter: QPainter, element: ShapeElement) -> None:
+def _paint_figure(painter: QPainter, element: ShapeElement) -> None:
+    """A shape turned by any angle, or filled with a gradient: its outlines, as a path."""
+    made = effects.figure_of(element)
+    painter.setPen(Qt.PenStyle.NoPen)
+    if element.gradient:
+        x, y, texture = _texture(painter, element, effects.pixel_box(made.area))
+        # The pixels of the texture are those of the menu: its corner goes on that of its box.
+        painter.setBrushOrigin(QPointF(x, y))
+        painter.setBrush(QBrush(texture))
+    else:
+        painter.setBrush(to_qcolor(element.fill))
+    painter.drawPath(shape_path([made.area]))
+    if made.ring:
+        painter.setBrush(to_qcolor(element.stroke_color))
+        painter.drawPath(shape_path(made.ring))
+
+
+def _paint_box_shape(painter: QPainter, element: ShapeElement, width: int, height: int) -> None:
     half = element.stroke_width / 2
-    area = QRectF(0, 0, element.rect.width, element.rect.height).adjusted(half, half, -half, -half)
+    area = QRectF(0, 0, width, height).adjusted(half, half, -half, -half)
     painter.setBrush(QBrush(to_qcolor(element.fill)))
     if element.stroke_width > 0:
         painter.setPen(QPen(to_qcolor(element.stroke_color), element.stroke_width))
@@ -114,11 +163,11 @@ def _paint_box_shape(painter: QPainter, element: ShapeElement) -> None:
         painter.drawRect(area)
 
 
-def _paint_polygon_shape(painter: QPainter, element: ShapeElement) -> None:
+def _paint_polygon_shape(painter: QPainter, element: ShapeElement, width: int, height: int) -> None:
     color, ring = drawing(
         element.shape,
-        element.rect.width,
-        element.rect.height,
+        width,
+        height,
         element.corner_radius,
         element.rotation,
         element.stroke_width,
@@ -129,6 +178,192 @@ def _paint_polygon_shape(painter: QPainter, element: ShapeElement) -> None:
     if ring:
         painter.setBrush(to_qcolor(element.stroke_color))
         painter.drawPath(shape_path(ring))
+
+
+# --------------------------------------------------------------------------- #
+# What the effects draw: layers under an element, the texture of a gradient
+# --------------------------------------------------------------------------- #
+#: A picture and where its corner is, from the corner of its element.
+_Placed = tuple[int, int, QImage]
+#: The most pixels of the texture of a gradient: beyond, a shape is far larger than any menu, and
+#: its texture is only made for what the painter shows of it.
+_LARGEST_TEXTURE = 8_000_000
+#: The most pixels that the texture of a gradient has around what it fills: those of a menu shown
+#: at a thirtieth of its size, smaller than the editor ever shows it.
+_MOST_AROUND = 16
+
+
+class _Recent:
+    """The pictures made for the elements drawn last, by what they were made from: the editor
+    draws an element again and again while it is moved, and its shadow does not change.
+
+    The ones used least recently are forgotten beyond ``count`` of them, or ``room`` bytes.
+    """
+
+    def __init__(self, count: int = 64, room: int = 96 * 1024 * 1024) -> None:
+        self._count = count
+        self._room = room
+        self._size = 0
+        self._kept: OrderedDict[Hashable, list[_Placed]] = OrderedDict()
+
+    def of(self, key: Hashable, make: Callable[[], list[_Placed]]) -> list[_Placed]:
+        """The pictures kept under ``key``; made by ``make``, and kept, if there are none."""
+        found = self._kept.get(key)
+        if found is not None:
+            self._kept.move_to_end(key)
+            return found
+        made = self._kept[key] = make()
+        self._size += self._weight(made)
+        while len(self._kept) > 1 and (len(self._kept) > self._count or self._size > self._room):
+            _, dropped = self._kept.popitem(last=False)
+            self._size -= self._weight(dropped)
+        return made
+
+    @staticmethod
+    def _weight(pictures: list[_Placed]) -> int:
+        return sum(picture.sizeInBytes() for _, _, picture in pictures)
+
+
+_RECENT = _Recent()
+
+
+def _paint_underlays(
+    painter: QPainter,
+    element: TextElement | ShapeElement,
+    mask: Callable[[int, int, int, int], bytes],
+    drawn: Hashable = None,
+) -> None:
+    """Draws what is under an element: its shadow, the outline of its text
+    (:func:`bdstyler.core.effects.underlays`), at whole pixels of the menu.
+
+    ``mask`` gives the silhouette of the element as Qt draws it; ``drawn``: what that silhouette
+    depends on and the model of the element does not tell.
+    """
+
+    def made() -> list[_Placed]:
+        layers = effects.underlays(element, mask)
+        return [
+            (layer.x, layer.y, _picture(layer.pixels, layer.width, layer.height))
+            for layer in layers
+        ]
+
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)  # in a zoomed editor
+    for x, y, picture in _RECENT.of(("under", effects.look(element), drawn), made):
+        painter.drawImage(QPoint(x, y), picture)
+    painter.restore()
+
+
+def _text_mask(
+    element: TextElement,
+    hints: QPainter.RenderHint,
+    left: int,
+    top: int,
+    width: int,
+    height: int,
+) -> bytes:
+    """The silhouette of a text in a box (see :func:`bdstyler.core.effects.underlays`): its
+    letters as a painter with these ``hints`` draws them.
+    """
+    image, painter = _scratch(left, top, width, height)
+    painter.setRenderHints(painter.renderHints(), False)
+    painter.setRenderHints(hints, True)
+    _paint_letters(painter, element, QColor(Qt.GlobalColor.white))
+    painter.end()
+    return _opacity(image)
+
+
+def _shape_mask(element: ShapeElement, left: int, top: int, width: int, height: int) -> bytes:
+    """The silhouette of a shape in a box: its edge, the stroke included, filled."""
+    image, painter = _scratch(left, top, width, height)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    outer = shape_path([effects.figure_of(element).outer])
+    painter.fillPath(outer, QColor(Qt.GlobalColor.white))
+    painter.end()
+    return _opacity(image)
+
+
+def _texture(painter: QPainter, element: ShapeElement, box: tuple[int, int, int, int]) -> _Placed:
+    """The colors of the gradient of a shape, pixel by pixel, over ``box`` (left, top, right and
+    bottom, from the corner of the element) and the pixels around it that the painter takes
+    colors from (:func:`_taken_around`), to fill it with.
+
+    A texture repeats itself: without these pixels, the edge of what is filled would take some
+    of the color of the opposite edge.
+    """
+    left, top, right, bottom = box
+    if (right - left) * (bottom - top) > _LARGEST_TEXTURE:
+        seen = _in_sight(painter).toAlignedRect()
+        left, top = max(left, seen.x()), max(top, seen.y())
+        right, bottom = min(right, seen.x() + seen.width()), min(bottom, seen.y() + seen.height())
+    colors = effects.gradient_of(element)
+    around = _taken_around(painter)
+    left, top = left - around, top - around
+    width, height = max(1, right + around - left), max(1, bottom + around - top)
+
+    def made() -> list[_Placed]:
+        return [(left, top, _picture(colors.texture(left, top, width, height), width, height))]
+
+    return _RECENT.of(("texture", colors, left, top, width, height), made)[0]
+
+
+def _taken_around(painter: QPainter) -> int:
+    """How many pixels beyond what it fills with a texture ``painter`` takes colors from.
+
+    A pixel of its device that the edge of a shape goes through takes the color found at its
+    middle, as far as half of it out of the shape, and a painter that smooths mixes the pixels
+    of the texture on either side of that point: one pixel of the menu when the painter shows
+    the menu at its size or larger, more when it shows it smaller, as the editor mostly does.
+    """
+    shown = painter.combinedTransform()
+    scale = min(math.hypot(shown.m11(), shown.m12()), math.hypot(shown.m21(), shown.m22()))
+    if scale <= 0:
+        return 1
+    # A scale that misses one by a hair, as a turned painter gives it, asks no pixel more.
+    return min(_MOST_AROUND, math.ceil(round(0.5 / scale + 0.5, 6)))
+
+
+def _picture(pixels: bytes, width: int, height: int) -> QImage:
+    """A picture of :mod:`bdstyler.core.effects` (four bytes a pixel, the colors multiplied by the
+    opacity) as an image that keeps its own pixels.
+    """
+    return QImage(pixels, width, height, 4 * width, RASTER_FORMAT).copy()
+
+
+def _scratch(left: int, top: int, width: int, height: int) -> tuple[QImage, QPainter]:
+    """An empty picture of a box given from the corner of an element, and a painter that draws on
+    it in the frame of that element.
+    """
+    image = QImage(width, height, RASTER_FORMAT)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    painter.translate(-left, -top)
+    return image, painter
+
+
+def _opacity(image: QImage) -> bytes:
+    """How opaque each pixel of a picture in :data:`RASTER_FORMAT` is: a byte a pixel, row by
+    row.
+    """
+    width, height, stride = image.width(), image.height(), image.bytesPerLine()
+    data = bytes(image.constBits())
+    if stride != 4 * width:  # lines possibly padded: tighten them
+        data = b"".join(data[row * stride : row * stride + 4 * width] for row in range(height))
+    return data[3 : 4 * width * height : 4]
+
+
+def _in_sight(painter: QPainter) -> QRectF:
+    """What the device of ``painter`` shows, in the frame it draws in.
+
+    The window of the painter is all that its device shows, in the units that its own transform
+    leads to: however many pixels the screen has for one of them, and wherever a widget is in
+    the window of the application. An image that was given a pixel ratio shows less than its
+    window tells, never more.
+    """
+    inverse, found = painter.worldTransform().inverted()
+    if not found:
+        return QRectF()
+    return inverse.mapRect(QRectF(painter.window()))
 
 
 #: The height of the icon of the shapes that are wider than tall, for 16 wide.
@@ -227,8 +462,13 @@ def paint_image(painter: QPainter, element: ImageElement) -> None:
     if pixmap is None:
         name = Path(element.path).name if element.path else tr("aucune image")
         paint_missing(painter, area, tr("Image introuvable\n{name}").format(name=name))
-    else:
+    elif element.opacity >= 100:
         draw_pixmap_fitted(painter, pixmap, area, element.fit)
+    elif element.opacity > 0:
+        painter.save()
+        painter.setOpacity(painter.opacity() * element.opacity / 100)
+        draw_pixmap_fitted(painter, pixmap, area, element.fit)
+        painter.restore()
 
 
 def _paint_thumbnail_placeholder(painter: QPainter, area: QRectF) -> None:

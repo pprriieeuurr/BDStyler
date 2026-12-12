@@ -39,8 +39,10 @@ class Project:
 
     #: JSON schema version; to be incremented (with a migration) at each incompatible change.
     #: 2: paths relative to the project folder; 3: disc type and video quality; 4: menu guides and
-    #: element groups.
-    SCHEMA_VERSION: ClassVar[int] = 4
+    #: element groups; 5: the graphic effects of the menu elements (outline and shadow of a text,
+    #: opacity of an image, gradient and shadow of a shape) and shapes turned by any angle, about
+    #: the centre of their box.
+    SCHEMA_VERSION: ClassVar[int] = 5
 
     name: str = "Nouveau projet"
     disc: DiscSettings = field(default_factory=DiscSettings)

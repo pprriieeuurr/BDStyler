@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from bdstyler.bdmv import PlanError, compile_project
+from bdstyler.core.project_io import project_from_dict, project_to_dict
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
@@ -21,8 +23,11 @@ from bdstyler.models import (
     Project,
     Rect,
     Severity,
+    ShapeElement,
+    ShapeKind,
     TextElement,
     Title,
+    to_jsonable,
     validate_project,
 )
 
@@ -137,6 +142,78 @@ def test_detects_errors(
 ) -> None:
     mutate(sample_project)
     assert code in codes(sample_project, Severity.ERROR)
+
+
+class TestTurnedShapes:
+    """The frame of a menu holds what is drawn: a shape turned a quarter turn is judged by the
+    box it fills, not by the one it is made in. At any other angle its box does not turn with it,
+    and what goes beyond the frame is cut.
+    """
+
+    def outside(self, project: Project) -> list[str | None]:
+        found = [issue for issue in validate_project(project) if issue.code == "element.outside"]
+        assert all(issue.severity is Severity.ERROR for issue in found)
+        return [issue.element_id for issue in found]
+
+    @pytest.mark.parametrize(
+        ("shape", "drawn", "rotation"),
+        [
+            ("star", Rect(0, 0, 301, 100), 90),
+            ("star", Rect(0, 0, 301, 100), 270),
+            ("arrow", Rect(8, 300, 33, 170), 90),
+            ("arrow", Rect(1887, 910, 33, 170), 270),
+        ],
+    )
+    def test_a_shape_that_an_earlier_version_turned_along_an_edge_is_still_inside(
+        self, sample_project: Project, shape: str, drawn: Rect, rotation: int
+    ) -> None:
+        """Version 1.2 made it fill ``drawn``, inside the frame. The box that this version turns
+        sticks out of it; the shape does not, and the disc is still made.
+        """
+        document = project_to_dict(sample_project)
+        document["schema_version"] = 4
+        turned = {"kind": "shape", "shape": shape, "rotation": rotation, "rect": to_jsonable(drawn)}
+        document["project"]["menus"][0]["elements"].append(turned)
+        project = project_from_dict(document)
+        menu = project.menus[0]
+        read = menu.elements[-1]
+        assert isinstance(read, ShapeElement) and read.rotation == rotation
+        assert read.extent == drawn and not menu.bounds.contains(read.rect)
+        assert self.outside(project) == []
+        assert compile_project(project).menus
+
+    @pytest.mark.parametrize("rotation", [90, 270])
+    def test_a_shape_that_fills_a_box_beyond_the_frame_is_refused(
+        self, sample_project: Project, rotation: int
+    ) -> None:
+        """Lying in its box, it is inside; standing, it leaves the frame at the top."""
+        shape = ShapeElement(id="standing", shape=ShapeKind.ARROW, rect=Rect(100, 10, 300, 100))
+        menu = sample_project.menus[0]
+        menu.elements.append(shape)
+        assert self.outside(sample_project) == []
+        shape.rotation = rotation
+        assert menu.bounds.contains(shape.rect) and shape.extent == Rect(200, -90, 100, 300)
+        assert self.outside(sample_project) == ["standing"]
+        with pytest.raises(PlanError, match="dépasse du cadre 1920×1080"):
+            compile_project(sample_project)
+        shape.rotation = 180
+        assert self.outside(sample_project) == []
+
+    def test_at_any_other_angle_only_the_box_counts(self, sample_project: Project) -> None:
+        """A band as wide as the menu may lean: its ends are cut. A shape whose box sticks out is
+        refused, whatever its angle hides of it.
+        """
+        band = ShapeElement(id="band", rect=Rect(0, 500, 1920, 80))
+        sample_project.menus[0].elements.append(band)
+        for rotation in (1, 30, 45, 179, 181, 359):
+            band.rotation = rotation
+            assert self.outside(sample_project) == []
+        assert compile_project(sample_project).menus
+        corner = ShapeElement(id="corner", shape=ShapeKind.DIAMOND, rect=Rect(1900, 500, 100, 100))
+        sample_project.menus[0].elements.append(corner)
+        for rotation in (0, 30, 45):
+            corner.rotation = rotation
+            assert self.outside(sample_project) == ["corner"]
 
 
 def test_warns_about_unreachable_button(sample_project: Project) -> None:

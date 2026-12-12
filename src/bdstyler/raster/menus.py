@@ -1,7 +1,8 @@
 """The pictures of the menus: a background and three pictures per button, as PNG.
 
-Each element is drawn as ``gui/painting.py`` draws it: see there what it looks like. ffmpeg reads
-the pictures that the menus contain.
+Each element is drawn as ``gui/painting.py`` draws it: see there what it looks like. What the
+effects of an element add to it (a shadow, an outline, a gradient) is worked out by
+:mod:`bdstyler.core.effects`, for both. ffmpeg reads the pictures that the menus contain.
 """
 
 from __future__ import annotations
@@ -10,11 +11,13 @@ import math
 import re
 import shutil
 import subprocess
+from collections.abc import Sequence
 from pathlib import Path
 from typing import NamedTuple
 
 from bdstyler.bdmv.menu_palette import share_palette
 from bdstyler.bdmv.plan import DiscPlan
+from bdstyler.core import effects
 from bdstyler.encoders.tools import TOOL_HINT
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -34,11 +37,11 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
 )
-from bdstyler.models.shapes import drawing
+from bdstyler.models.shapes import Point, box_drawing, box_outline, drawing, quarter_box
 from bdstyler.tasks import BackendUnavailableError
 
 from . import RasterError
-from .canvas import Box, Canvas, Polygon, png
+from .canvas import Box, Canvas, Cover, Polygon, png
 from .fonts import read_face
 
 __all__ = ["draw_button", "draw_element", "render_menu_assets"]
@@ -120,23 +123,35 @@ def _background(menu: Menu, fonts: Path) -> _Painter:
 def _element(
     painter: _Painter, element: TextElement | ImageElement | ShapeElement, area: _Area
 ) -> None:
-    """A text, a picture or a shape in ``area``."""
+    """A text, a picture or a shape whose box is ``area``, with what its effects draw around."""
     if isinstance(element, TextElement):
         align = _ALIGNMENTS[element.align]
-        painter.text(area, element.text, element.font, element.color, align, 0)
+        outlines, box = painter.letters(area, element.text, element.font, align, 0)
+        letters: list[Polygon] | Cover = outlines
+        if effects.has_underlay(element):
+            letters = Cover(outlines)  # drawn twice: under themselves first, then here
+            painter.underlays(area, element, letters, box)
+        painter.fill(letters, RGBA.from_hex(element.color), box)
     elif isinstance(element, ImageElement):
-        if not painter.image(area, element.path, element.fit):
+        if not painter.image(area, element.path, element.fit, element.opacity):
             painter.missing(area, element.path)
     else:
         painter.shape(area, element)
 
 
 def draw_element(element: TextElement | ShapeElement, fonts: Path) -> Canvas:
-    """A text or a shape alone, at its size, on a transparent picture: what it adds to the
-    background of its menu, for the editor of the Android application, which places it itself.
+    """A text or a shape alone on a transparent picture: what it adds to the background of its
+    menu, for the editor of the Android application, which places it itself.
+
+    The picture is as large as what the element draws: its box and, around it, what goes beyond
+    (a shadow, the outline of a text, a shape turned). Its ``left`` and ``top`` tell where its
+    corner is from the corner of the box: 0 for an element that stays in its box, or negative.
     """
-    painter = _Painter(element.rect.width, element.rect.height, fonts)
-    _element(painter, element, _Area(0, 0, painter.width, painter.height))
+    left, top, right, bottom = effects.reach(element)
+    rect = element.rect
+    painter = _Painter(rect.width + left + right, rect.height + top + bottom, fonts)
+    painter.left, painter.top = -left, -top
+    _element(painter, element, _Area(left, top, left + rect.width, top + rect.height))
     return painter
 
 
@@ -187,6 +202,11 @@ class _Area(NamedTuple):
         return round(self.left), round(self.top), round(self.right), round(self.bottom)
 
 
+def _placed(outline: Sequence[Point], area: _Area) -> Polygon:
+    """An outline of a shape, where it is in the picture: from the corner of ``area``."""
+    return [(area.left + x, area.top + y) for x, y in outline]
+
+
 class _Painter(Canvas):
     """Draws what the menus are made of."""
 
@@ -202,41 +222,95 @@ class _Painter(Canvas):
         border: str = TRANSPARENT,
         thickness: int = 0,
     ) -> None:
-        """A rectangle, or an ellipse if ``radius`` is infinite, its border inside the area."""
+        """A rectangle, or an ellipse if ``radius`` is infinite, its border inside the area: unless
+        it is wider than a side of it, and comes out of it as from under the pen of Qt.
+        """
+        if thickness and thickness > min(area.width, area.height):
+            inside, ring = box_drawing(*area, radius, thickness)
+            self.fill([inside], RGBA.from_hex(color))
+            if ring:
+                self.fill(ring, RGBA.from_hex(border))
+            return
         half = thickness / 2
         edge = area.inset(half, half)  # the middle of the border: the color goes that far
-        self.fill([_outline(edge, radius)], RGBA.from_hex(color))
+        self.fill([box_outline(*edge, radius)], RGBA.from_hex(color))
         if thickness:
-            ring = [_outline(edge, radius, half), _outline(edge, radius, -half)[::-1]]
+            ring = [box_outline(*edge, radius, half), box_outline(*edge, radius, -half)[::-1]]
             self.fill(ring, RGBA.from_hex(border))
 
     def shape(self, area: _Area, element: ShapeElement) -> None:
-        """The shape of an element, filling the area."""
+        """The shape of an element whose box is the area, turned about the middle of that box,
+        over its shadow.
+        """
+        if effects.has_underlay(element):
+            outer = _placed(effects.figure_of(element).outer, area)
+            self.underlays(area, element, Cover([outer]))
+        if element.gradient or element.rotation % 90:
+            made = effects.figure_of(element)
+            inside = [_placed(made.area, area)]
+            if element.gradient:
+                left, top, *_ = area.pixels()
+                self.shade(inside, effects.gradient_of(element), left, top)
+            else:
+                self.fill(inside, RGBA.from_hex(element.fill))
+            if made.ring:
+                edge = [_placed(outline, area) for outline in made.ring]
+                self.fill(edge, RGBA.from_hex(element.stroke_color))
+            return
+        # Upright, or turned by quarter turns: on whole pixels, in the box turned with it.
+        width, height, x, y = quarter_box(element.rect.width, element.rect.height, element.rotation)
+        own = _Area(area.left + x, area.top + y, area.left + x + width, area.top + y + height)
         if element.shape in (ShapeKind.RECTANGLE, ShapeKind.ELLIPSE):
             radius = math.inf if element.shape is ShapeKind.ELLIPSE else element.corner_radius
-            self.box(area, element.fill, radius, element.stroke_color, element.stroke_width)
+            self.box(own, element.fill, radius, element.stroke_color, element.stroke_width)
             return
         color, ring = drawing(
             element.shape,
-            element.rect.width,
-            element.rect.height,
+            width,
+            height,
             element.corner_radius,
             element.rotation,
             element.stroke_width,
         )
-
-        def placed(outline: tuple[tuple[float, float], ...]) -> Polygon:
-            return [(area.left + x, area.top + y) for x, y in outline]
-
-        self.fill([placed(color)], RGBA.from_hex(element.fill))
+        self.fill([_placed(color, own)], RGBA.from_hex(element.fill))
         if ring:
-            self.fill([placed(outline) for outline in ring], RGBA.from_hex(element.stroke_color))
+            edge = [_placed(outline, own) for outline in ring]
+            self.fill(edge, RGBA.from_hex(element.stroke_color))
+
+    def underlays(
+        self,
+        area: _Area,
+        element: TextElement | ShapeElement,
+        silhouette: Cover,
+        box: Box | None = None,
+    ) -> None:
+        """What the effects of an element draw under it: its shadow, the outline of its text.
+
+        ``silhouette``: the outlines of the element, where it is drawn, of which nothing counts
+        outside ``box``; ``area``: the box of the element.
+        """
+        left, top, *_ = area.pixels()
+
+        def mask(x: int, y: int, width: int, height: int) -> bytes:
+            return silhouette.mask(left + x, top + y, width, height, box)
+
+        for layer in effects.underlays(element, mask):
+            self.paste(layer.pixels, layer.width, left + layer.x, top + layer.y)
 
     def text(
         self, area: _Area, text: str, font: FontStyle, color: str, across: float, down: float
     ) -> None:
         """Lines of text as wide as the area; ``across`` and ``down``: the share of the free room
         that stays at the left of each line, and above the first one.
+        """
+        letters, box = self.letters(area, text, font, across, down)
+        self.fill(letters, RGBA.from_hex(color), box)
+
+    def letters(
+        self, area: _Area, text: str, font: FontStyle, across: float, down: float
+    ) -> tuple[list[Polygon], Box | None]:
+        """The outlines of the letters of a text laid out in the area (see :meth:`text`), and the
+        box that cuts them when they do not fit in it.
         """
         face = read_face(self._fonts, font.bold, font.italic)
         lines: list[str] = []
@@ -262,10 +336,10 @@ class _Painter(Canvas):
             top = area.top + (area.height - height) * down + pitch * number
             for glyph, x in placed:
                 polygons += face.polygons(glyph, font.size, left + x, round(top + ascent))
-        self.fill(polygons, RGBA.from_hex(color), None if fits else area.pixels())
+        return polygons, None if fits else area.pixels()
 
-    def image(self, area: _Area, path: Path | None, fit: FitMode) -> bool:
-        """A picture fitted to the area; ``False`` if it cannot be read."""
+    def image(self, area: _Area, path: Path | None, fit: FitMode, opacity: int = 100) -> bool:
+        """A picture fitted to the area, at ``opacity`` percent; ``False`` if it cannot be read."""
         if path is None or not path.is_file():
             return False
         ffmpeg = shutil.which("ffmpeg")
@@ -283,7 +357,7 @@ class _Painter(Canvas):
         done = subprocess.run(command, capture_output=True, check=False)
         if done.returncode:
             return False
-        self.paste(done.stdout, right - left, left, top)
+        self.paste(effects.faded(done.stdout, opacity), right - left, left, top)
         return True
 
     def missing(self, area: _Area, path: Path | None) -> None:
@@ -300,26 +374,3 @@ class _Painter(Canvas):
         message = tr("Image introuvable\n{name}").format(name=name)
         font = FontStyle(size=max(12, min(28, round(area.height / 6))))
         self.text(area, message, font, "#FFFFFFC8", 0.5, 0.5)
-
-
-def _outline(area: _Area, radius: float, outwards: float = 0) -> Polygon:
-    """The edge of an area with round corners (an ellipse if ``radius`` is infinite), moved
-    ``outwards``.
-    """
-    rx, ry = min(radius, area.width / 2), min(radius, area.height / 2)
-    steps = math.ceil(2.5 * math.sqrt(max(rx, ry))) or 1  # square corners: as Qt, 1 cuts a border's
-    corners = [
-        (area.right - rx, area.bottom - ry),
-        (area.left + rx, area.bottom - ry),
-        (area.left + rx, area.top + ry),
-        (area.right - rx, area.top + ry),
-    ]
-    points = []
-    for quarter, (x, y) in enumerate(corners):
-        for step in range(steps + 1):
-            angle = (quarter + step / steps) * math.pi / 2
-            cos, sin = math.cos(angle), math.sin(angle)
-            across, down = (ry or 1) * cos, (rx or 1) * sin  # at right angles to the edge
-            shift = outwards / math.hypot(across, down)
-            points.append((x + rx * cos + shift * across, y + ry * sin + shift * down))
-    return points

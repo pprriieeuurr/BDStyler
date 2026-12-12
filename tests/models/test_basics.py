@@ -19,6 +19,7 @@ from bdstyler.models import (
     DiscType,
     FontStyle,
     FrameRate,
+    ImageElement,
     Menu,
     MenuResolution,
     Navigation,
@@ -26,6 +27,7 @@ from bdstyler.models import (
     Rect,
     ShapeElement,
     StateStyle,
+    TextElement,
     normalize_color,
     with_alpha,
 )
@@ -225,6 +227,31 @@ class TestLimits:
             lambda: ButtonStyle(corner_radius=1_000_001),
         ):
             with pytest.raises(ValueError):
+                make()
+
+    def test_the_effects_of_an_element_are_bounded(self) -> None:
+        TextElement(outline_width=100, shadow_dx=-500, shadow_dy=500, shadow_blur=100)
+        TextElement(outline_width=0, shadow_blur=0)
+        ImageElement(opacity=0)
+        ShapeElement(rotation=359, gradient_angle=359, shadow_dx=500, shadow_dy=-500)
+        for make in (
+            lambda: TextElement(outline_width=-1),
+            lambda: TextElement(outline_width=101),
+            lambda: TextElement(shadow_dx=501),
+            lambda: TextElement(shadow_dy=-501),
+            lambda: TextElement(shadow_blur=-1),
+            lambda: TextElement(shadow_blur=101),
+            lambda: ImageElement(opacity=-1),
+            lambda: ImageElement(opacity=101),
+            lambda: ShapeElement(rotation=-1),
+            lambda: ShapeElement(rotation=360),
+            lambda: ShapeElement(gradient_angle=-1),
+            lambda: ShapeElement(gradient_angle=360),
+            lambda: ShapeElement(shadow_dx=-501),
+            lambda: ShapeElement(shadow_dy=501),
+            lambda: ShapeElement(shadow_blur=2**40),
+        ):
+            with pytest.raises(ValueError, match="hors limites"):
                 make()
 
     def test_an_audio_stream_has_channels_and_a_sample_rate(self) -> None:

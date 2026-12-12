@@ -48,6 +48,8 @@ class RGBA(NamedTuple):
 TRANSPARENT = "#00000000"
 BLACK = "#000000FF"
 WHITE = "#FFFFFFFF"
+#: The color of a shadow until another one is chosen: black, which lets what is under it show.
+SHADOW = "#00000099"
 
 
 def normalize_color(value: str) -> str:

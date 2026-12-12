@@ -343,6 +343,31 @@ def test_a_damaged_project_is_refused(received: Path, project: object) -> None:
         read_template(rewritten(received, project=project))
 
 
+@pytest.mark.parametrize("schema", range(1, Project.SCHEMA_VERSION))
+@pytest.mark.parametrize(
+    "project",
+    [
+        None,
+        [],
+        {"disc": 3},
+        {"menus": "none"},
+        {"menus": [3]},
+        {"menus": [{"elements": 3}]},
+        {"menus": [{"elements": ["star"]}]},
+        {"menus": [{"elements": [{"kind": "shape", "shape": "star", "rotation": 90, "rect": 3}]}]},
+        {"menus": [{"elements": [{"kind": "shape", "rotation": 90, "rect": {"x": "left"}}]}]},
+    ],
+)
+def test_a_damaged_project_of_an_earlier_schema_is_refused(
+    received: Path, schema: int, project: object
+) -> None:
+    """The migrations read it before anything has checked it: none of them fails on it, and the
+    template is refused as any other damaged one.
+    """
+    with pytest.raises(TemplateError, match="invalide"):
+        read_template(rewritten(received, schema_version=schema, project=project))
+
+
 def test_a_text_nested_without_end_is_refused(received: Path) -> None:
     entries = contents(received) | {"template.json": b"[" * 100_000}
     with pytest.raises(TemplateError, match="illisible"):
