@@ -11,7 +11,8 @@ Conventions:
 * **Identifiers** (`id`, and the fields that end in `_id`) are 32 hexadecimal characters, unique in the
   project. **Colors** are `#RRGGBBAA` strings: red, green, blue and opacity (`FF` opaque, `00`
   transparent). **Times** are in milliseconds. **Positions and sizes** are in pixels of the menu
-  (1920 × 1080). **Languages** are ISO 639-2 codes (`fre`, `eng`, `ger`…; `und` when unknown).
+  (1920 × 1080, or 1280 × 720 on a 720 disc). **Languages** are ISO 639-2 codes (`fre`, `eng`, `ger`…;
+  `und` when unknown).
 * **Paths** are written with `/`, relative to the folder of the project when the file is in it or below
   it, full otherwise.
 
