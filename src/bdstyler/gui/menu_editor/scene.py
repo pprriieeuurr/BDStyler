@@ -440,6 +440,10 @@ class MenuScene(QGraphicsScene):
         super().mousePressEvent(event)
         if event.button() == Qt.MouseButton.LeftButton and not self.simulation:
             held = self._held()
+            if self._grabbed() is not None:  # a drag (not a handle), which never resizes:
+                for item in held:  # from the sizes of the model, which a resize whose release
+                    if not _at_its_size(item):  # was lost may have left the items without
+                        item.sync_from_model()
             self._press_positions = {item.element_id: QPointF(item.pos()) for item in held}
             self._drag = self._begin_drag(event.scenePos(), held)
 
@@ -829,6 +833,12 @@ class MenuScene(QGraphicsScene):
                 painter.setBrush(color)
                 painter.drawLine(start, end)
                 painter.drawPolygon(_arrow_head(start, end, 12.0 / scale))
+
+
+def _at_its_size(item: ElementItem) -> bool:
+    """Whether ``item`` is drawn at the size of its element (not at that of a resize preview)."""
+    size, rect = item.size(), item.element.rect
+    return (size.width(), size.height()) == (rect.width, rect.height)
 
 
 def _playback_keys(state: Playback) -> str:
