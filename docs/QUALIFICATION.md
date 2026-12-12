@@ -170,6 +170,27 @@ attributes of each track in the PlayList, in the clip information and in the PMT
 Make it a disc of its own (`--out out\qualification-audio`), and run it without `--draft`. The checks cannot say that
 a player plays it: nothing has been tried on one.
 
+`--loudness` makes **the same disc, whose sounds sit at very different levels and which BDStyler brings to one level**
+(since 1.3.0, **not tried on a player yet**). The tool makes each sound at a
+level of its own, which it measures and sets (the same tone, a different gain): the French track of the movie about
+-35 LUFS, its English 5.1 track about -30, the bonus about -20, and the main menu plays a music of three notes (as with
+`--music`, but at about -12 LUFS, the loudest sound of the disc). LUFS is the unit that says how loud a sound seems: a
+quiet film is around -30 and a loud one around -12; -23 is the level that European broadcasters aim for, and the one that
+BDStyler brings every sound it encodes to with the setting "Normaliser le volume (EBU R128, -23 LUFS)", which the
+project has on. That setting also encodes **again** the two AC-3 tracks that BDStyler copies on every other disc (the
+French track of the movie and the bonus's), and says so in a warning of the compilation. The software checks read the
+written disc back with a meter that shares no code with the writing, ffmpeg's `ebur128` filter called by the tool
+itself against a target that it writes out itself: the sources really are at least 10 LU apart (or the next checks would
+prove nothing), **every sound of every clip** — the movie's two, the bonus's and the music of the main menu — is within
+1 LU of -23 LUFS with its true peak under -1 dBFS, the plan announces the AC-3 tracks that are encoded again (one for
+the movie, one for the bonus), and no sound ends before the picture of its clip. The sheet adds checklist N (§3). It
+needs an ffmpeg that has the `ebur128` filter, as BDStyler does. `--loudness` does not go with `--copy`, `--music` (the
+disc makes its own), `--interlaced`, `--fields`, `--cadence`, `--keep-audio` nor `--video-format 720` (one experiment at
+a time): the tool refuses them. Make it a disc of its own (`--out out\qualification-volume`), and run it without
+`--draft`. The checks measure the files that BDStyler writes, **not what a player plays**: the level that a listener
+hears also depends on the player's downmix, its dynamic range control and the volume of the amplifier, and nothing has
+been tried on one.
+
 ## 2. Burning
 
 * From BDStyler, on a blank **BD-R** or on a **BD-RE** (rewritable: it can be reused for the next trials):
@@ -277,8 +298,9 @@ from carrying on: move on to the next one.
 
 Then send the sheet back: through the "What it tests" column, each **KO** points to a specific part of the
 pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
-after the grid, G to M: **L** is the one of a 720p disc (`--video-format 720`, not tried on a player yet), **M** the one
-of a disc whose movie keeps a DTS and an LPCM sound track (`--keep-audio`, not tried on a player yet).
+after the grid, G to N: **L** is the one of a 720p disc (`--video-format 720`, not tried on a player yet), **M** the one
+of a disc whose movie keeps a DTS and an LPCM sound track (`--keep-audio`, not tried on a player yet), **N** the one of a
+disc whose sounds were brought to one level (`--loudness`, not tried on a player yet).
 
 <!-- grille -->
 ## Test checklist
@@ -320,7 +342,10 @@ has "Cadence double : images supprimées" and "Cadence double : trames (1080i)",
 disc made with `--video-format 720`, everything above stands, the whole disc is 1280×720 at 50 pictures a
 second, and the movie also shows a white bar crossing a black lane in the lower part of the picture (section L). On a
 disc made with `--keep-audio`, everything above stands and the movie has two more sound tracks, 3 and 4, a DTS 5.1 and
-an LPCM 5.1 that carry six tones, one in each channel (section M).
+an LPCM 5.1 that carry six tones, one in each channel (section M). On a disc made with `--loudness`, everything above
+stands (the tones, the titles, the subtitles) but the sounds are at very different levels in the sources and the main
+menu plays a music, three rising notes (262, 330 and 392 Hz, 5 s each) then 5 s of silence, again and again; BDStyler
+brought all these sounds to the same level (section N).
 
 ### A. Recognition and startup
 
@@ -546,6 +571,24 @@ Sections A to F apply as they are.
 | M7 | Say which player, which amplifier or TV, and which sound output setting (bitstream, PCM, HDMI, optical) you used, and what the amplifier shows for each of the four tracks | free text | whether the DTS goes out as it is (bitstream) or is decoded by the player, and what the player does with an LPCM 5.1: an optical output cannot carry it (it carries stereo PCM), so a player may send stereo there — say which. Not tried on a player yet | | |
 <!-- /keep-audio -->
 
+<!-- loudness -->
+### N. Normalised volume (discs made with `--loudness` only)
+
+On these discs the sources were made at very different levels (film French track about -35 LUFS, film English 5.1 about
+-30, menu music about -12, bonus about -20) and the disc was built with the setting "Normaliser le volume" on: BDStyler
+measured every sound it encodes and wrote it at -23 LUFS with a peak below -2 dBTP, the two AC-3 tracks that a normal
+disc copies (film French, bonus) were re-encoded and announced as such. Verified by software measurement (ebur128, about
+1 LU) on the written clips; **not tried on a player yet**. Sections A to F apply as they are.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| N1 | Insert the disc, wait for the main menu and listen to its music for 20 s without touching the volume, then press "Lire le film" and listen to the first 20 s | No jump in loudness between the music of the menu and the sound of the film (neither a blast nor a near silence) | the menu music and the first film track written at the same level. Not tried on a player yet | | |
+| N2 | Play the film for 20 s on track 1 (French, stereo), then Audio key to track 2 (English, 5.1), 20 s each | The two tracks are about equally loud, and the tone of each is clean (no pumping, no distortion, no clipping) | the stereo and the 5.1 track brought to the same level by a constant gain. Not tried on a player yet | | |
+| N3 | Go back to the menu, play the bonus for 20 s | No audible jump between the film and the bonus at the same volume setting | the bonus and the film written at the same level. Not tried on a player yet | | |
+| N4 | Before burning, in the BDStyler compile window or in the report of the build, read the warnings | There is one warning per AC-3 track that was copied before and is re-encoded now (film French track, bonus), naming the title, the track and the rate; none for the other tracks | a copied AC-3 is announced as re-encoded (title.audio_reencoded_loudness). Not tried on a player yet | | |
+| N5 | Say which player, amplifier or TV, and whether it applies dialnorm, night mode or its own downmix; note whether the three levels (music, film, bonus) still sound equal with those settings | free text | whether a player-side dynamic setting changes the result: BDStyler leaves dialnorm at -31 dB and fixes the level in the samples. Not tried on a player yet | | |
+<!-- /loudness -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -612,6 +655,16 @@ Sections A to F apply as they are.
   player silent for long is the player's decoder. **M5**: the ATS fix of **C1** (`bdmv/ats.py`) with the rate of an
   LPCM track in mind. **M7** is the one that says what a player and an amplifier do with a DTS and with an LPCM 5.1.
   Until M1 to M7 pass on a player, a kept sound stays experimental.
+* **N1 to N5** (`--loudness` disc): a jump in loudness between two sounds of the disc points first at the player
+  (its downmix of the 5.1 track, its night mode, a volume that its menu and its movie do not share): say which player it
+  is and what it is set to (**N5**) before the writing. The software check has read each written sound with `ebur128`
+  (`bdmv/loudness.py` holds the level, -23 LUFS, and the rule of the gain, `bdmv/writer_loudness.py` the measure and
+  `bdmv/bdmvkit_writer.py: _clip_command` the `volume` filter that applies it, `_looped_music` the file of the menu's
+  music): a sound within 1 LU of -23 there and far from it on the player is the player's. A sound that is distorted or
+  pumps (**N2**) points at the gain (a boost of more than a few dB on a sound with sharp peaks; a constant gain cannot
+  pump, so suspect the player's dynamic range control first). **N4** is the plan: the warning of an AC-3 that is
+  encoded again. Until N1 to N5 pass on a player, the setting stays "not tried on a player yet" in every text that
+  describes it.
 * **I1, I2** (`--interlaced` disc): teeth on the edges of the bar mean that the picture holds two fields
   of different times. The software check on the clip (`idet`) says before burning that it does not, so
   suspect what the player does with the picture (compare with the other titles of the disc, which are

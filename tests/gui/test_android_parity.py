@@ -15,10 +15,12 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import i18n
-from bdstyler.core.disc_choices import DISC_SETTINGS
+from bdstyler.core.disc_choices import DISC_SETTINGS, DISC_TOGGLES, NORMALIZE_LOUDNESS
 from bdstyler.gui import operations as ops
+from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.disc_combos import RateChoice
 from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.loudness_box import LoudnessBox
 from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.models import (
     FPS_23_976,
@@ -273,6 +275,50 @@ def test_every_setting_of_the_disc_is_offered_and_accepted_by_the_phone(
     for each in offered:
         session.apply("set_disc", {"field": setting.field, "value": each["key"]})
         assert session.state()["disc"][setting.field] == each["key"]
+
+
+@pytest.mark.parametrize("toggle", DISC_TOGGLES, ids=lambda each: each.field)
+def test_every_switch_of_the_disc_is_offered_and_accepted_by_the_phone(
+    editor: ModuleType, toggle: Any
+) -> None:
+    assert [each.field for each in DISC_TOGGLES] == ["normalize_loudness"]  # none left out
+    offered = editor.choices()[f"{toggle.field}_options"]
+    assert [each["key"] for each in offered] == [key for key, _ in toggle.options()]
+    session = editor.Editor.new("movie")
+    for each in offered:
+        session.apply("set_disc", {"field": toggle.field, "value": each["key"]})
+        assert session.state()["disc"][toggle.field] == each["key"]
+        assert getattr(session.project.disc, toggle.field) is toggle.value(each["key"])
+
+
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+def test_the_switch_of_the_phone_says_what_the_box_of_the_dialog_says(
+    qapp: QApplication, editor: ModuleType, language: None, name: str
+) -> None:
+    assert i18n.install(name) == name
+    box = LoudnessBox()
+    phone = editor.choices()["normalize_loudness_options"]
+    assert [each["name"] for each in phone] == [
+        NORMALIZE_LOUDNESS.value_name(False),
+        NORMALIZE_LOUDNESS.value_name(True),
+    ]
+    assert box.text() == NORMALIZE_LOUDNESS.name
+    assert box.isChecked() is (
+        editor.Editor.new("movie").state()["disc"]["normalize_loudness"] == "on"
+    )
+
+
+def test_the_loudness_is_set_on_the_phone_as_on_the_desktop(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    doc.undo_stack.push(SetFieldCommand.for_project(doc, "disc.normalize_loudness", True, "Volume"))
+    session.apply("set_disc", {"field": "normalize_loudness", "value": "on"})
+    assert session.project == doc.project  # the same project, the same file
+    doc.undo_stack.undo()
+    session.undo()
+    assert session.project == doc.project
 
 
 @pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])

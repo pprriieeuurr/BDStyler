@@ -432,6 +432,33 @@ class TestWords:
         assert describe_briefly(AudioPlan(channels=6, bit_rate=384_000)) == "AC-3 5.1"
         assert describe(AudioPlan(channels=6, bit_rate=384_000)) == "AC-3 5.1 384 kb/s"
 
+    def test_an_ac3_that_is_encoded_again_for_the_volume_says_so_in_the_long_text_only(
+        self,
+    ) -> None:
+        """Since 1.3.0: an AC-3 that would be copied is encoded again when the volume of the disc
+        is set. The narrow column says what any encoded track says ("AC-3 5.1", no longer
+        "copiée": no room for more in every language); the long text, of the Android editor, keeps
+        the sound and its rate, and says why.
+        """
+        stereo = AudioPlan(channels=2)
+        assert describe_briefly(stereo) == "AC-3 stéréo"
+        assert describe_briefly(AudioPlan(channels=6)) == "AC-3 5.1"
+        assert describe(stereo, True) == "AC-3 stéréo, ré-encodée pour en régler le volume"
+        assert describe(AudioPlan(channels=6, bit_rate=384_000), True) == (
+            "AC-3 5.1 384 kb/s, ré-encodée pour en régler le volume"
+        )
+
+    def test_the_flag_changes_nothing_for_a_track_that_is_copied_or_not_encoded_again(self) -> None:
+        # the default (no flag) is what every disc had; the flag is the decision's, never a guess
+        for plan in (
+            AudioPlan(channels=2, copy=True),
+            AudioPlan(codec="dts", channels=6, copy=True),
+            AudioPlan(codec="lpcm", channels=6, bit_depth=24),
+        ):
+            assert describe(plan, False) == describe(plan)
+        assert describe(AudioPlan(channels=2, copy=True), True) == "copiée"
+        assert describe(AudioPlan(codec="dts", channels=6, copy=True), True) == "DTS 5.1 copiée"
+
 
 class TestWhatTheFileSaysNow:
     """``changed_sound``: a kept track must still be the one the plan was made from."""

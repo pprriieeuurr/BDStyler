@@ -383,14 +383,16 @@ def _deinterlacing(
 
 
 def _audio_fate(
-    stream: AudioStreamInfo, mode: AudioMode, because: Sequence[str]
+    stream: AudioStreamInfo, mode: AudioMode, because: Sequence[str], normalize: bool = False
 ) -> tuple[str, str]:
     """What becomes of the audio track ``stream`` that the disc takes, and what to say after it:
     the reasons (``because``, as the analysis gives them) that a sound is converted, for a sound
     that is. A sound that the user asked to keep (EXPERIMENTAL) and that the format cannot take
-    is converted too, and the line says why, unless that is what ``because`` says.
+    is converted too, and the line says why, unless that is what ``because`` says. With
+    ``normalize`` (the loudness of the disc is set), an AC-3 that would be copied is encoded
+    again, and the line says it is for the volume.
     """
-    decision = audio_decision(stream, stream.language, stream.index, mode)
+    decision = audio_decision(stream, stream.language, stream.index, mode, normalize=normalize)
     plan = decision.plan
     if plan.codec == "lpcm":
         action = tr("écrite en {sound} (son d'origine, expérimental)")
@@ -402,6 +404,8 @@ def _audio_fate(
     if plan.copy:
         return tr("copiée telle quelle"), reasons
     action = tr("encodée en AC-3 {channels} canaux").format(channels=plan.channels)
+    if decision.reencoded:  # no reason of the analysis: this one is the disc's
+        reasons = " (" + tr("ré-encodée pour en régler le volume, avec une petite perte") + ")"
     if decision.reason and decision.reason != join_list(because):
         reason = tr("le son d'origine ne peut pas être gardé : {reason}")
         reasons += " — " + reason.format(reason=decision.reason)
@@ -412,9 +416,11 @@ def describe_title(
     title: Title,
     disc_rate: FrameRate | None = None,
     video_format: VideoFormat = VideoFormat.HD_1080,
+    normalize: bool = False,
 ) -> list[str]:
     """Lines of an analysis report: file, streams, verdicts and what will be done (on a disc at
-    ``disc_rate`` of ``video_format``; ``None``: left out).
+    ``disc_rate`` of ``video_format``; ``None``: left out; with ``normalize``, a disc whose
+    sounds are brought to one level, which encodes again an AC-3 that it would copy).
     """
     if title.source_path is None:
         return [
@@ -460,7 +466,7 @@ def describe_title(
             reasons = f" ({join_list(audio_check.reasons)})" if audio_check.reasons else ""
         else:
             action, reasons = _audio_fate(
-                stream, modes.get(stream.index, AudioMode.AUTO), audio_check.reasons
+                stream, modes.get(stream.index, AudioMode.AUTO), audio_check.reasons, normalize
             )
         lines.append(
             tr("Audio #{index} : {description} — {action}{reasons}").format(

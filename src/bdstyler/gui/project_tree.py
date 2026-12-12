@@ -95,6 +95,7 @@ class ProjectTree(QTreeWidget):
         if doc is None:
             return
         project = doc.project
+        disc = project.disc
         bold = QFont()
         bold.setBold(True)
         italic = QFont()
@@ -120,7 +121,9 @@ class ProjectTree(QTreeWidget):
             symbol, status = title_status(title)
             child = QTreeWidgetItem([f"{symbol} {title.name}{suffix}"])
             child.setData(0, _ROLE, ("title", title.id))
-            report = describe_title(title, project.disc.frame_rate, project.disc.video_format)
+            report = describe_title(
+                title, disc.frame_rate, disc.video_format, disc.normalize_loudness
+            )
             child.setToolTip(0, plain_tooltip(f"{title.name} — {status}", *report))
             if is_slot(title):
                 child.setFont(0, italic)

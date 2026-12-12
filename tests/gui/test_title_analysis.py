@@ -223,5 +223,24 @@ class TestReport:
         assert refused in shown[0][1]
         assert refused in tree_item(window, film.id).toolTip(0)
 
+    def test_the_report_and_the_tree_say_that_an_ac3_is_encoded_again_for_the_volume(
+        self, window: MainWindow
+    ) -> None:
+        shown: list[tuple[str, str]] = []
+        window.show_information = lambda title, text: shown.append((title, text))
+        film = window.document.project.titles[0]
+        film.media = conformant(Path("films/film.mkv"))
+        film.audio_tracks = media_import.audio_tracks_for(film.media)
+        again = "ré-encodée pour en régler le volume, avec une petite perte"
+        window.show_title_report(film.id)
+        assert "copiée telle quelle" in shown[0][1] and again not in shown[0][1]
+        assert again not in tree_item(window, film.id).toolTip(0)
+        window._set_disc_field("normalize_loudness", True)  # what the Compile dialog does
+        window.show_title_report(film.id)
+        assert again in shown[1][1] and "copiée telle quelle" not in shown[1][1]
+        assert again in tree_item(window, film.id).toolTip(0)  # the tree follows the setting
+        window.document.undo_stack.undo()
+        assert again not in tree_item(window, film.id).toolTip(0)
+
     def test_unknown_title_shows_nothing(self, window: MainWindow) -> None:
         window.show_title_report("inconnu")  # must neither crash nor show anything

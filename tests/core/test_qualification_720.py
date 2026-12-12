@@ -379,9 +379,9 @@ class TestConstants:
     def test_the_tools_are_short_enough_to_read(self, tool: ModuleType) -> None:
         assert len((TOOLS / "qualification_720.py").read_text(encoding="utf-8").splitlines()) < 400
         # the main script grew by a few lines for each variant: their parts are in their modules
-        # (30 lines for the 720p disc, 40 for the sound that is kept)
+        # (30 lines for the 720p disc, 40 for the sound that is kept, 30 for the loudness)
         main = len((TOOLS / "make_qualification_disc.py").read_text(encoding="utf-8").splitlines())
-        assert main <= 1123 + 30 + 40
+        assert main <= 1123 + 30 + 40 + 30
 
 
 class TestOptions:

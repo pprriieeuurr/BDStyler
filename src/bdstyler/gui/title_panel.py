@@ -74,9 +74,11 @@ _ENCODINGS = [  # labels translated when displayed
 ]
 
 
-def _disc_tip(number: int, decision: AudioDecision) -> str:
+def _disc_tip(number: int, decision: AudioDecision, normalize: bool = False) -> str:
     """The tooltip of the "On the disc" cell of an audio track: what the disc does with it, and,
-    when its original sound was asked for and cannot be kept, why it is converted.
+    when its original sound was asked for and cannot be kept, why it is converted. With
+    ``normalize`` (the volume of the disc is set): that an AC-3 that would be copied is encoded
+    again, or that a sound that is kept as it is is not touched.
     """
     plan = decision.plan
     if plan.codec == "lpcm":
@@ -85,9 +87,18 @@ def _disc_tip(number: int, decision: AudioDecision) -> str:
         tip = tr("Piste {number} du disque : copiée telle quelle")
     elif plan.copy:
         tip = tr("Piste {number} du disque : copiée telle quelle en {sound} (expérimental)")
+    elif decision.reencoded:
+        tip = tr(
+            "Piste {number} du disque : ce son AC-3 serait copié ; pour en régler le volume, il "
+            "est ré-encodé en {sound}, avec une petite perte"
+        )
     else:
         tip = tr("Piste {number} du disque : encodée en {sound}")
     tip = tip.format(number=number, sound=sound_name(plan))
+    if normalize and (plan.copy or plan.codec == "lpcm"):
+        tip += " — " + tr(
+            "gardée telle quelle, elle n'est pas touchée par la normalisation du volume"
+        )
     if decision.reason:
         tip += " — " + tr("le son d'origine ne peut pas être gardé : {reason}").format(
             reason=decision.reason
@@ -391,6 +402,10 @@ class TitlePanel(QScrollArea):
         self.end_combo.set_options(options)
         self.end_combo.select_value(title.end_action)
 
+    def _normalizing(self) -> bool:
+        """The volume of the disc is set: an AC-3 that would be copied is encoded again."""
+        return self._doc is not None and self._doc.project.disc.normalize_loudness
+
     def _fill_audio(self, title: Title) -> None:
         streams = {s.index: s for s in title.media.audio} if title.media is not None else {}
         numbers = disc_numbers(title.audio_tracks)
@@ -405,11 +420,15 @@ class TitlePanel(QScrollArea):
             disc = disc_tip = ""
             if track.enabled:
                 decision = audio_decision(
-                    stream, track.language, track.stream_index, track.audio_mode
+                    stream,
+                    track.language,
+                    track.stream_index,
+                    track.audio_mode,
+                    normalize=self._normalizing(),
                 )
                 number = numbers[track.stream_index]
                 disc = f"{number} · {describe_briefly(decision.plan)}"
-                disc_tip = _disc_tip(number, decision)
+                disc_tip = _disc_tip(number, decision, self._normalizing())
             burn_tip = tr("Graver le flux #{stream_index}")
             rows.append(
                 TrackRow(
@@ -579,7 +598,13 @@ class TitlePanel(QScrollArea):
             return
         streams = title.media.audio if title.media is not None else []
         stream = next((s for s in streams if s.index == track.stream_index), None)
-        decision = audio_decision(stream, track.language, track.stream_index, track.audio_mode)
+        decision = audio_decision(
+            stream,
+            track.language,
+            track.stream_index,
+            track.audio_mode,
+            normalize=self._normalizing(),
+        )
         refusal = ""
         if decision.reason:
             refusal = tr(

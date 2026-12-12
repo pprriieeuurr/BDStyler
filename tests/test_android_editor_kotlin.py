@@ -320,6 +320,49 @@ def test_the_disc_screen_offers_the_video_format_and_the_rates_of_that_format(
     assert editor.Editor.new("movie").state()["disc"]["video_format"] == "1080"
 
 
+def test_the_disc_screen_offers_the_loudness_switch_and_says_what_it_does(
+    editor: ModuleType,
+) -> None:
+    """The volume of the disc (#11): a row of the settings, read from the state under the key that
+    the core writes, whose two choices are those of the core, with a note under the settings (a
+    phone has no tooltip).
+    """
+    text = dict(sources())
+    assert re.search(
+        r'Triple\(R\.string\.disc_normalize_loudness, "normalize_loudness_options", '
+        r'"normalize_loudness" to disc\.normalizeLoudness\)',
+        text["DiscTab.kt"],
+    )
+    assert 'disc.getString("normalize_loudness")' in text["EditorState.kt"]
+    assert "stringResource(R.string.disc_normalize_loudness_hint)" in text["DiscTab.kt"]
+    assert [each["key"] for each in editor.choices()["normalize_loudness_options"]] == ["off", "on"]
+    assert editor.Editor.new("movie").state()["disc"]["normalize_loudness"] == "off"
+
+
+@pytest.mark.parametrize("folder", ["values", *LANGUAGES])
+def test_the_loudness_texts_say_the_level_of_the_core_and_that_it_is_not_tried_on_a_player(
+    folder: str,
+) -> None:
+    from bdstyler.bdmv import loudness
+
+    level = f"{loudness.TARGET_I:g} LUFS"
+    [label] = texts(folder)["disc_normalize_loudness"]
+    [hint] = texts(folder)["disc_normalize_loudness_hint"]
+    assert label.endswith(f"({level})")
+    assert level in hint and "EBU R128" in hint and "1 LU" in hint
+    assert "{" not in label + hint and "EXPERIMENTAL" not in hint.upper()
+    if folder != "values-fr":  # no French left in a language that is not French
+        assert not re.search(r"[çâêîôûëïÿœæ]| :", label + hint)
+    needle = {
+        "values": "not tried on a player",
+        "values-fr": "pas encore essayé sur une platine",
+        "values-de": "noch nicht auf einem Player ausprobiert",
+        "values-es": "aún no probado en un reproductor",
+        "values-it": "non ancora provato su un lettore",
+    }[folder]
+    assert needle in hint
+
+
 def test_the_audio_row_offers_the_sound_of_the_track(
     editor: ModuleType, bridge: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

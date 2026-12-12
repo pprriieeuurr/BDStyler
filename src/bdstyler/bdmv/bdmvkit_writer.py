@@ -114,6 +114,7 @@ from bdstyler.bdmv.audio_chain import (
 )
 from bdstyler.bdmv.backend import WriteOptions, WriteResult
 from bdstyler.bdmv.kept_selection import kept_selection
+from bdstyler.bdmv.loudness import volume_filter
 from bdstyler.bdmv.pgs import PgsError, rewrite_pgs
 from bdstyler.bdmv.plan import (
     AudioPlan,
@@ -128,6 +129,7 @@ from bdstyler.bdmv.plan import (
 from bdstyler.bdmv.stream_memory import remembered_streams
 from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
 from bdstyler.bdmv.video_copy import VideoCopyError, align_chapters, copy_problems, scan_video
+from bdstyler.bdmv.writer_loudness import measure_all
 from bdstyler.encoders.ffmpeg import FfmpegError, pgs_extraction_command, run_ffmpeg
 from bdstyler.encoders.ffprobe import ProbeError, probe_media
 from bdstyler.encoders.tools import TOOL_HINT
@@ -252,8 +254,9 @@ def _navigation(button: ButtonPlan) -> dict[str, str]:
 @dataclass(frozen=True, slots=True)
 class _ClipTrack:
     """Clip audio track: source stream (absolute index; ``None``: silence), codec, channels, the
-    rate asked of the AC-3 encoder (bit/s; ``None``: its own), and the rate and the depth of an
-    LPCM track.
+    rate asked of the AC-3 encoder (bit/s; ``None``: its own), the rate and the depth of an LPCM
+    track, and the gain (dB) that brings an encoded sound to the loudness of the disc, from its
+    measure (:mod:`bdstyler.bdmv.writer_loudness`; ``None``: none).
     """
 
     stream: int | None
@@ -262,6 +265,7 @@ class _ClipTrack:
     bit_rate: int | None = None
     sample_rate: int = 48_000
     bit_depth: int = 16
+    gain_db: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -320,7 +324,9 @@ def _clip_command(
     the encoded audio (AC-3 at the bit rate of its plan, else bdmvkit's; LPCM with the channels,
     the rate and the depth of its source, :func:`~bdstyler.bdmv.audio_chain.lpcm_args`) is padded
     with silence so that the video alone decides the end (``-t``: its duration), a track copied
-    (AC-3, DTS) is not; a track without a source stream becomes silence; chapter starts become
+    (AC-3, DTS) is not; the gain that the measure of an encoded track gave it
+    (:attr:`_ClipTrack.gain_db`, since 1.3.0) is applied before the padding, with nothing else
+    changed; a track without a source stream becomes silence; chapter starts become
     key frames; each stream gets the PID that the playlists cite. The video is encoded at the
     job's average rate if it has one (``bitrate`` of ``encode_clip``), otherwise at constant
     quality: CRF 17 rather than 19 if ``high``; its peak rate is 40 Mbit/s, less with a sound that
@@ -358,7 +364,8 @@ def _clip_command(
         elif track.codec == "copy":
             sound += ["-map", f"0:{track.stream}"]
         else:
-            graph.append(f"[0:{track.stream}]apad[a{k}]")
+            gain = "" if track.gain_db is None else f"{volume_filter(track.gain_db)},"
+            graph.append(f"[0:{track.stream}]{gain}apad[a{k}]")
             sound += ["-map", f"[a{k}]"]
         codecs += _audio_args(encode, track, k)
     subtitles: list[str] = []
@@ -469,6 +476,13 @@ def music_plays(length_s: float) -> int:
     if length_s <= 0:
         return 1
     return max(1, math.ceil(MUSIC_AT_LEAST_S / length_s))
+
+
+def _encode_cost(jobs: Sequence[_ClipJob]) -> float:
+    """What making the clips costs the progress, in seconds of picture encoded: a copy of the
+    video counts :data:`_COPY_COST` of an encoding of the same length.
+    """
+    return sum(job.duration_s * (_COPY_COST if job.copy else 1.0) for job in jobs)
 
 
 def _menu_bytes(menu: MenuPlan) -> int:
@@ -772,6 +786,15 @@ class BdmvkitWriter:
         context.report(tr("Analyse des sources"), 0.0)
         jobs = self._clip_jobs(plan, assets_dir, context)  # before writing anything
         plan = self._measured_music(plan, context)
+        lead = 0.0  # the part of the bar that the measure of the loudness takes
+        levels: list[str] = []  # what it could not do
+        if plan.normalize_loudness:
+            measured = measure_all(
+                shutil.which("ffmpeg"), plan, jobs, context,
+                encode_share=_ENCODE_SHARE, encode_cost=_encode_cost(jobs),
+            )  # fmt: skip
+            jobs, plan = measured.jobs, replace(plan, menus=measured.menus)
+            lead, levels = measured.share, measured.notices
         if plan.video_quality is VideoQuality.FIT and not options.draft:
             jobs = _fitted(plan, jobs)  # the copies as estimated: measured once made
 
@@ -782,8 +805,9 @@ class BdmvkitWriter:
         work_left = False
         try:
             disc, notes = self._build_disc(
-                kit, encode, formats, plan, jobs, assets_dir.resolve(), work_dir, options, context
-            )
+                kit, encode, formats, plan, jobs, assets_dir.resolve(), work_dir, options, context,
+                lead,
+            )  # fmt: skip
             # bdmvkit encodes the menus here, without progress: a music takes its time
             writing = (
                 tr(
@@ -817,7 +841,7 @@ class BdmvkitWriter:
                     work_left = True  # on failure, the caller tries again and says what stays
         context.report(tr("Dossier BDMV terminé"), 1.0)
         warnings = [tr(_DRAFT_WARNING)] if options.draft else []
-        warnings += notes
+        warnings += [*notes, *levels]
         if work_left:
             warnings.append(
                 tr(
@@ -951,10 +975,13 @@ class BdmvkitWriter:
         work_dir: Path,
         options: WriteOptions,
         context: TaskContext,
+        lead: float,
     ) -> tuple[Any, list[str]]:
         """Makes the clips of the movies — the copies first, then the encodings, refused copies
         included —, then fills a ``bdmvkit.Disc`` (movies first, in the order of the plan: their
-        numbers); also returns what the user must know about the copies.
+        numbers); also returns what the user must know about the copies. ``lead``: the part of
+        the progress that the measure of the loudness has taken (:mod:`bdstyler.bdmv.
+        writer_loudness`), before the clips: they share what is left of their own share.
         """
         ffmpeg = shutil.which("ffmpeg")
         if ffmpeg is None:  # already checked by missing_requirements; safeguard
@@ -969,7 +996,7 @@ class BdmvkitWriter:
             else (plan.frame_rate.numerator, plan.frame_rate.denominator)
         )
         slugs = {menu.number: menu.slug for menu in plan.menus}
-        jobs = [self._own_subtitles(ffmpeg, plan, job, work_dir, context) for job in jobs]
+        jobs = [self._own_subtitles(ffmpeg, plan, job, work_dir, context, lead) for job in jobs]
         disc = kit.Disc(
             first_play=_action(plan.first_play, slugs),
             title_key=_action(plan.top_menu, slugs) if plan.top_menu is not None else None,
@@ -985,12 +1012,12 @@ class BdmvkitWriter:
 
         # each movie takes a share of the progress proportional to its duration, a copy less
         copies = [job for job in jobs if job.copy]
-        cost = sum(job.duration_s * (_COPY_COST if job.copy else 1.0) for job in jobs)
-        position = 0.0
+        cost = _encode_cost(jobs)
+        position = lead
         measured: dict[int, int] = {}  # number → average rate of a copied video
         notes: list[str] = []
         for job in copies:
-            end = position + _ENCODE_SHARE * _COPY_COST * job.duration_s / cost
+            end = position + (_ENCODE_SHARE - lead) * _COPY_COST * job.duration_s / cost
             clip = work_dir / f"title{job.title.number:02d}.m2ts"
             outcome = self._copy_clip(
                 encode, formats, ffmpeg, plan, job, clip, context, position, end
@@ -1073,12 +1100,20 @@ class BdmvkitWriter:
         return disc, notes
 
     def _own_subtitles(
-        self, ffmpeg: str, plan: DiscPlan, job: _ClipJob, work_dir: Path, context: TaskContext
+        self,
+        ffmpeg: str,
+        plan: DiscPlan,
+        job: _ClipJob,
+        work_dir: Path,
+        context: TaskContext,
+        at: float,
     ) -> _ClipJob:
         """``job`` with each PGS track of its source as a ``.sup`` file of the working folder,
         written the way BDStyler writes the tracks it draws (see the module): ffmpeg extracts
         them all in one read of the video, :func:`~bdstyler.bdmv.pgs.rewrite_pgs` gives them
-        their timestamps. A job without such a track comes back as it is.
+        their timestamps. A job without such a track comes back as it is. ``at``: the progress
+        where the clips begin (what the measure of the loudness has taken, 0 without it), so that
+        the bar never goes back.
         """
         streams = list(dict.fromkeys(s.stream for s in job.subtitles if s.stream is not None))
         if not streams:
@@ -1088,7 +1123,7 @@ class BdmvkitWriter:
             tr("Préparation des sous-titres PGS du film {number}/{count} : {name}").format(
                 number=title.number, count=len(plan.titles), name=title.name
             ),
-            0.0,
+            at,
         )
         stem = f"title{title.number:02d}-pgs"
         extracted = {stream: work_dir / f"{stem}{stream}-source.sup" for stream in streams}
@@ -1129,21 +1164,26 @@ class BdmvkitWriter:
     ) -> Path:
         """The sound file of the clip of ``menu``: its ``music`` played as many times in a row as
         it takes to last :data:`MUSIC_AT_LEAST_S`, written into the working folder (its first
-        audio track, in FLAC: without loss); the music itself when once is enough.
+        audio track, in FLAC: without loss); the music itself when once is enough — unless the
+        disc brings its loudness to a level (:attr:`MenuPlan.music_gain_db`, since 1.3.0): the
+        gain is written into the file, which is then made even for one play, ``bdmvkit`` having
+        no gain of its own to give.
         """
         length = menu.music_s  # measured by _measured_music
         plays = 1 if length is None else music_plays(length)
-        if length is None or plays == 1:
+        gain = menu.music_gain_db
+        if gain is None and plays == 1:
             return music
         looped = work_dir / f"menu{menu.number:02d}-music.flac"
+        level = [] if gain is None else ["-af", volume_filter(gain)]
         try:
             run_ffmpeg(
                 [
                     ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y",
                     "-stream_loop", str(plays - 1), "-i", str(music),
-                    "-map", "0:a:0", "-c:a", "flac", str(looped),
+                    "-map", "0:a:0", *level, "-c:a", "flac", str(looped),
                 ],
-                duration_s=length * plays,
+                duration_s=(length or 0.0) * plays,
                 cancel=context.cancel,
             )  # fmt: skip
         except FfmpegError as exc:

@@ -296,6 +296,32 @@ and play it on your own player before you burn a disc you want to keep. Three th
 The choice is made track by track, and it is one step of the undo list (**Edit** menu). It is remembered
 in the project, and **Analyze again** keeps it as long as the tracks of the title are still in the file.
 
+#### The volume of the disc
+
+Since 1.3.0, the [Compile disc dialog](09-making-the-disc.md#encoding) has a box, **Normalize the volume
+(EBU R128, -23 LUFS)**, off by default. Ticked, every sound that BDStyler **encodes** (the converted
+tracks of your movies and the music of the menus) is brought to the same level, -23 LUFS, the level that
+EBU R128 recommends for a program. **LUFS** is a unit of loudness: how loud a sound seems, which a peak
+meter does not say. What the box does to the table of tracks:
+
+* A track that is **converted** to AC-3 is normalized like the music of the menus: nothing changes for it
+  in the table.
+* A Dolby Digital (AC-3) track that follows the rules would be **copied** as it is, and a copy cannot be
+  adjusted: with the box ticked it is **encoded again**, and its **On disc** cell says the sound it becomes
+  ("AC-3 5.1") where it said "copied". The tip of the cell says why, and the checks name the track, the rate
+  it is encoded at and the small loss of quality.
+* A sound that is **kept as it is** (the original sound of a track, experimental: a DTS track, or a lossless
+  one written as LPCM; a Dolby Digital track you chose to keep) is **never touched**: it stays at the level
+  of its file, so the disc is not uniform for it. The tip of its cell and the checks say so.
+
+What BDStyler can only know once it has measured a sound (too quiet or with peaks too sharp to reach the
+level, or silent and impossible to measure) is told **during the compilation**, among the warnings in its
+log, not in the checks before it; a sound that cannot be measured gets no gain, and an AC-3 track that the box
+encodes again stays encoded again.
+
+The level was verified by software measurement, within about 1 LU, and has **not been tried on a player
+yet**. [Details](../../advanced-guide/02-video-and-audio.md#loudness-normalisation).
+
 ### Subtitles
 
 The table lists the subtitles that the video holds, and the subtitle files that you add.

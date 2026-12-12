@@ -351,6 +351,10 @@ class MenuPlan:
     music: Path | None = None
     #: Length of the music (s) from its analysis; ``None``: unknown, or no music.
     music_s: float | None = None
+    #: Gain (dB) that the writer gives the music to bring it to the loudness of the disc (since
+    #: 1.3.0, :mod:`bdstyler.bdmv.loudness`), from its measure; ``None``: none, which the plan
+    #: leaves it as: it is the writer that measures.
+    music_gain_db: float | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -373,6 +377,9 @@ class DiscPlan:
     #: Size of the pictures of the disc, menus and subtitles included (720 is EXPERIMENTAL): the
     #: writer reads it, and so do the judges. A plan that predates it loads as a 1080 disc.
     video_format: VideoFormat = VideoFormat.HD_1080
+    #: Every sound that the writer encodes is brought to the same loudness (since 1.3.0, to the
+    #: level of :mod:`bdstyler.bdmv.loudness`); a plan that predates it loads as a disc that is not.
+    normalize_loudness: bool = False
 
     @property
     def frame_size(self) -> tuple[int, int]:
@@ -469,7 +476,9 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         source = title.source_path
         if source is None:  # a slot, planned for the simulation (``slots``): never read
             source = Path(f"{title.id}.mkv")
-        audio, audio_notes = _audio_plans(title, project.disc.ac3_bit_rate.bits_per_second)
+        audio, audio_notes = _audio_plans(
+            title, project.disc.ac3_bit_rate.bits_per_second, project.disc.normalize_loudness
+        )
         voiced[films[title.id]] = (title.name, _sound_tracks(title, audio))
         subtitles, default_subtitle, subtitle_notes, kept = _subtitle_plans(
             title, films[title.id], video_format.size
@@ -560,6 +569,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         disc_type=project.disc.disc_type,
         video_quality=project.disc.video_quality,
         video_format=video_format,
+        normalize_loudness=project.disc.normalize_loudness,
     )
 
 
@@ -859,10 +869,13 @@ def _copy_bps(title: Title) -> int | None:
     return max(1, round(media.size_bytes * 8 / seconds) - sound)
 
 
-def _audio_plans(title: Title, bit_rate: int | None) -> tuple[tuple[AudioPlan, ...], list[Issue]]:
+def _audio_plans(
+    title: Title, bit_rate: int | None, normalize: bool = False
+) -> tuple[tuple[AudioPlan, ...], list[Issue]]:
     """Audio tracks to burn: those the user checked, else the first one of the file; the ones
     that are converted to AC-3 at ``bit_rate`` (bit/s, ``None``: the encoder's own), the ones the
-    user asked to keep as they are kept if the format allows it.
+    user asked to keep as they are kept if the format allows it. With ``normalize`` (the loudness
+    of the disc is set), what is encoded is normalized, so no AC-3 is copied unless it is kept.
     """
     media_audio: dict[int, AudioStreamInfo] = (
         {stream.index: stream for stream in title.media.audio} if title.media is not None else {}
@@ -903,20 +916,31 @@ def _audio_plans(title: Title, bit_rate: int | None) -> tuple[tuple[AudioPlan, .
         ]
     plans = []
     for number, (stream, language, index, mode) in enumerate(chosen, 1):
-        decision = audio_decision(stream, language, index, mode, bit_rate)
+        decision = audio_decision(stream, language, index, mode, bit_rate, normalize)
         plans.append(decision.plan)
-        notes += audio_notes(title.id, title.name, number, stream, decision.plan, decision.reason)
+        notes += audio_notes(
+            title.id,
+            title.name,
+            number,
+            stream,
+            decision.plan,
+            decision.reason,
+            normalize=normalize,
+            reencoded=decision.reencoded,
+        )
     return tuple(plans), notes
 
 
 @dataclass(frozen=True, slots=True)
 class AudioDecision:
     """What becomes of a source audio track (:func:`audio_decision`), and, when its sound was to
-    be kept and cannot be, why not (a sentence for the user; ``None``: nothing was refused).
+    be kept and cannot be, why not (a sentence for the user; ``None``: nothing was refused);
+    ``reencoded``: an AC-3 that would be copied is encoded again, to be normalized.
     """
 
     plan: AudioPlan
     reason: str | None = None
+    reencoded: bool = False
 
 
 def audio_decision(
@@ -925,6 +949,7 @@ def audio_decision(
     index: int | None,
     mode: AudioMode = AudioMode.AUTO,
     bit_rate: int | None = None,
+    normalize: bool = False,
 ) -> AudioDecision:
     """What becomes of a source audio stream: compliant AC-3 copied as is; with ``KEEP``
     (EXPERIMENTAL), a DTS copied, a lossless sound written as LPCM when the format allows it
@@ -932,17 +957,25 @@ def audio_decision(
     with 6 channels or more, stereo otherwise — unknown source included) at ``bit_rate`` (bit/s;
     ``None``: the encoder's own, which a copy never has). Asked to keep a sound that is converted,
     the decision says why.
+
+    With ``normalize`` (the loudness of the disc is set, :mod:`bdstyler.bdmv.loudness`) a sound
+    that is encoded is normalized, which a copy cannot be: a compliant AC-3 that was copied is
+    encoded again (``reencoded``) — unless the user keeps the original sound (``KEEP``), which is
+    never touched.
     """
+    reencoded = False
     if stream is not None and stream.codec == "ac3" and check_audio(stream).verdict is Verdict.KEEP:
-        return AudioDecision(
-            AudioPlan(
-                codec="ac3",
-                channels=stream.channels,
-                language=language,
-                stream_index=index,
-                copy=True,
+        if not (normalize and mode is AudioMode.AUTO):
+            return AudioDecision(
+                AudioPlan(
+                    codec="ac3",
+                    channels=stream.channels,
+                    language=language,
+                    stream_index=index,
+                    copy=True,
+                )
             )
-        )
+        reencoded = True  # a copy, but for the loudness: encoded below, like any AC-3 that is not
     reason = None
     if mode is AudioMode.KEEP and stream is not None:
         choice = keep_choice(stream)
@@ -975,7 +1008,7 @@ def audio_decision(
     plan = AudioPlan(
         channels=_ac3_channels(stream), language=language, stream_index=index, bit_rate=bit_rate
     )
-    return AudioDecision(plan, reason)
+    return AudioDecision(plan, reason, reencoded)
 
 
 def audio_plan_for(
@@ -984,9 +1017,10 @@ def audio_plan_for(
     index: int | None,
     bit_rate: int | None = None,
     mode: AudioMode = AudioMode.AUTO,
+    normalize: bool = False,
 ) -> AudioPlan:
     """What becomes of a source audio stream, as :func:`audio_decision` decides it."""
-    return audio_decision(stream, language, index, mode, bit_rate).plan
+    return audio_decision(stream, language, index, mode, bit_rate, normalize).plan
 
 
 def _ac3_channels(stream: AudioStreamInfo | None) -> int:

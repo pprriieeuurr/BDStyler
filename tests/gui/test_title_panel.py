@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -14,9 +15,11 @@ from bdstyler.core import media_import
 from bdstyler.core.chapters import ChapterError
 from bdstyler.core.tracks import TrackError
 from bdstyler.gui import operations as ops
+from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.title_panel import TitlePanel
+from bdstyler.i18n import tr
 from bdstyler.models import (
     FPS_23_976,
     Action,
@@ -610,6 +613,124 @@ class TestSoundOfTheTrack:
         box = panel.audio_mode_box
         assert box.combo.isEnabled()
         assert box.combo.value_at(box.combo.currentIndex()) is AudioMode.KEEP
+
+
+class TestWhenTheVolumeIsNormalized:
+    """With the volume of the disc set, an AC-3 sound that would be copied is encoded again: the
+    "On the disc" column says so, and says that a sound that is kept is left as it is.
+    """
+
+    @pytest.fixture
+    def sounds(self, doc: ProjectDocument, film: Title, panel: TitlePanel) -> TitlePanel:
+        """An AC-3 5.1 that is copied, a DTS 5.1 that is kept, and a stereo AAC (encoded)."""
+        assert film.media is not None
+        film.media.audio = [
+            AudioStreamInfo(index=1, codec="ac3", channels=6, bit_rate=448_000, language="fre"),
+            AudioStreamInfo(
+                index=2, codec="dts", channels=6, bit_rate=1_509_000, language="eng", profile="DTS"
+            ),
+            AudioStreamInfo(index=3, codec="aac", channels=2, bit_rate=128_000, language="ger"),
+        ]
+        film.audio_tracks = media_import.audio_tracks_for(film.media)
+        film.audio_tracks[1].audio_mode = AudioMode.KEEP
+        doc.projectChanged.connect(panel.on_project_changed)  # what the main window does
+        panel.refresh()
+        return panel
+
+    @staticmethod
+    def normalize(doc: ProjectDocument, value: bool) -> None:
+        doc.undo_stack.push(
+            SetFieldCommand.for_project(doc, "disc.normalize_loudness", value, "Volume")
+        )
+
+    def cells(self, panel: TitlePanel) -> list[str]:
+        return [audio_cell(panel, row, 3) for row in range(3)]
+
+    def tips(self, panel: TitlePanel) -> list[str]:
+        items = [panel.audio_tracks.table.item(row, 3) for row in range(3)]
+        return [item.toolTip() for item in items if item is not None]
+
+    def test_it_is_as_it_was_when_the_volume_is_not_set(self, sounds: TitlePanel) -> None:
+        assert self.cells(sounds) == ["1 · copiée", "2 · DTS", "3 · AC-3 stéréo"]
+        assert "pas touchée" not in "".join(self.tips(sounds))
+        assert "ré-encod" not in "".join(self.tips(sounds))
+
+    def test_a_copied_ac3_is_said_to_be_encoded_again_and_nothing_else_changes(
+        self, doc: ProjectDocument, sounds: TitlePanel
+    ) -> None:
+        self.normalize(doc, True)
+        assert self.cells(sounds) == ["1 · AC-3 5.1", "2 · DTS", "3 · AC-3 stéréo"]
+        again, kept, encoded = self.tips(sounds)
+        assert again == (
+            "Piste 1 du disque : ce son AC-3 serait copié ; pour en régler le volume, il est "
+            "ré-encodé en AC-3 5.1, avec une petite perte"
+        )
+        assert kept.endswith(
+            " — gardée telle quelle, elle n'est pas touchée par la normalisation du volume"
+        )
+        assert encoded == "Piste 3 du disque : encodée en AC-3 stéréo"  # normalized as it is
+
+    def test_it_follows_an_undo_and_a_redo(self, doc: ProjectDocument, sounds: TitlePanel) -> None:
+        self.normalize(doc, True)
+        doc.undo_stack.undo()
+        assert self.cells(sounds)[0] == "1 · copiée"
+        assert "ré-encod" not in "".join(self.tips(sounds))
+        doc.undo_stack.redo()
+        assert self.cells(sounds)[0] == "1 · AC-3 5.1"
+
+    def test_a_sound_that_the_user_keeps_is_never_said_to_be_encoded_again(
+        self, doc: ProjectDocument, film: Title, sounds: TitlePanel
+    ) -> None:
+        film.audio_tracks[0].audio_mode = AudioMode.KEEP
+        self.normalize(doc, True)
+        assert self.cells(sounds)[0] == "1 · copiée"
+        assert self.tips(sounds)[0].endswith("n'est pas touchée par la normalisation du volume")
+
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    def test_the_tips_are_in_the_language_of_the_interface(
+        self, doc: ProjectDocument, sounds: TitlePanel, language: None, name: str
+    ) -> None:
+        i18n.install(name)
+        self.normalize(doc, True)
+        sounds.refresh()
+        assert self.cells(sounds)[0] == "1 · AC-3 5.1"  # what every encoded 5.1 track says
+        again, kept, encoded = self.tips(sounds)
+        assert again == tr(
+            "Piste {number} du disque : ce son AC-3 serait copié ; pour en régler le volume, il "
+            "est ré-encodé en {sound}, avec une petite perte"
+        ).format(number=1, sound="AC-3 5.1")
+        assert kept.endswith(
+            " — " + tr("gardée telle quelle, elle n'est pas touchée par la normalisation du volume")
+        )
+        for tip in (again, kept, encoded):
+            assert not re.search(r"[çâêîôûëïÿœæ]|\{|\}| :", tip)
+
+    @pytest.mark.parametrize("name", i18n.available_languages())
+    def test_the_cell_leaves_the_track_column_of_the_narrowest_panel_as_it_was(
+        self,
+        qapp: QApplication,
+        doc: ProjectDocument,
+        sounds: TitlePanel,
+        language: None,
+        name: str,
+    ) -> None:
+        """What an encoded track says in the "On the disc" column, "AC-3 5.1": the same as in any
+        other track of the table, so the column never takes more room than it did.
+        """
+        i18n.install(name)
+        sounds.resize(sounds.minimumWidth(), 1200)
+        sounds.show()
+        qapp.processEvents()
+        table = sounds.audio_tracks.table
+        before = [table.columnWidth(column) for column in range(4)]
+        self.normalize(doc, True)
+        qapp.processEvents()
+        margin = table.fontMetrics().horizontalAdvance("0")
+        assert not table.horizontalScrollBar().isVisible()
+        assert table.columnWidth(1) >= before[1] - margin
+        assert table.columnWidth(3) <= before[3] + margin
+        assert sounds.width() == sounds.minimumWidth()
+        sounds.close()
 
 
 class TestTheNarrowestPanel:

@@ -206,6 +206,8 @@
     <string name="disc_subtitle_size">Untertitelgröße</string>
     <string name="disc_subtitle_color">Untertitelfarbe</string>
     <string name="disc_ac3_bit_rate">AC-3-Bitrate</string>
+    <string name="disc_normalize_loudness">Lautstärke normalisieren (-23 LUFS)</string>
+    <string name="disc_normalize_loudness_hint">Bringt jeden codierten Ton auf denselben Pegel, -23 LUFS (EBU R128). Ein unverändert behaltener Ton wird nie angefasst, und eine AC-3-Spur, die kopiert würde, wird neu codiert. Per Softwaremessung geprüft (etwa 1 LU), noch nicht auf einem Player ausprobiert. Das Kompilieren dauert länger.</string>
     <string name="disc_first_play">Beim Start der Disc</string>
     <string name="disc_colors">Farben</string>
     <string name="disc_colors_hint">Tippen Sie eine Farbe an, um sie überall in den Menüs zu ersetzen.</string>

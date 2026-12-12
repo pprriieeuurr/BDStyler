@@ -22,6 +22,7 @@ from bdstyler.models import (
     AudioStreamInfo,
     MediaInfo,
     Title,
+    VideoFormat,
     VideoStreamInfo,
 )
 
@@ -69,9 +70,12 @@ def film(*audio: AudioStreamInfo, mode: AudioMode = AudioMode.AUTO) -> Title:
     return title
 
 
-def audio_lines(title: Title) -> dict[int, str]:
-    """The lines of the report about audio tracks, by stream."""
-    lines = [line for line in describe_title(title) if line.startswith("Audio #")]
+def audio_lines(title: Title, normalize: bool = False) -> dict[int, str]:
+    """The lines of the report about audio tracks, by stream (``normalize``: on a disc whose
+    sounds are brought to one level).
+    """
+    report = describe_title(title, FPS_23_976, VideoFormat.HD_1080, normalize)
+    lines = [line for line in report if line.startswith("Audio #")]
     return {int(line.split(" ")[1].lstrip("#")): line for line in lines}
 
 
@@ -185,3 +189,86 @@ class TestANewAnalysis:
         tracks = fields["audio_tracks"]
         assert isinstance(tracks, list)
         assert [(t.stream_index, t.audio_mode) for t in tracks] == [(1, AudioMode.AUTO)]
+
+
+#: What a compliant AC-3 track says when the disc copies it, and when it encodes it again.
+AC3_COPIED = "Audio #4 : AC-3 5.1 · 448 kb/s · 48 kHz · spa — copiée telle quelle"
+AC3_AGAIN = (
+    "Audio #4 : AC-3 5.1 · 448 kb/s · 48 kHz · spa — encodée en AC-3 6 canaux (ré-encodée pour en "
+    "régler le volume, avec une petite perte)"
+)
+
+
+class TestWhenTheVolumeIsNormalized:
+    """On a disc whose sounds are brought to one level, a copy cannot be, so an AC-3 that would be
+    copied is encoded again: the report says so, as the plan does, and says nothing else
+    differently.
+    """
+
+    def test_a_compliant_ac3_is_said_encoded_again_and_why(self) -> None:
+        assert audio_lines(film(AC3), normalize=True)[4] == AC3_AGAIN
+
+    def test_the_same_track_is_said_copied_when_the_volume_is_not_set(self) -> None:
+        assert audio_lines(film(AC3))[4] == AC3_COPIED
+        assert audio_lines(film(AC3), normalize=False)[4] == AC3_COPIED
+
+    def test_what_is_encoded_anyway_says_the_same_as_before(self) -> None:
+        # DTS, TrueHD, FLAC, E-AC-3 converted: their reasons are those of the analysis
+        title = film(DTS, TRUEHD, MONO_FLAC, EAC3)
+        assert audio_lines(title, normalize=True) == audio_lines(title)
+
+    def test_a_sound_that_the_user_keeps_is_not_touched(self) -> None:
+        for stream in (DTS, TRUEHD, AC3):
+            title = film(stream, mode=AudioMode.KEEP)
+            assert audio_lines(title, normalize=True) == audio_lines(title), stream.codec
+        assert audio_lines(film(AC3, mode=AudioMode.KEEP), normalize=True)[4] == AC3_COPIED
+
+    def test_a_sound_that_cannot_be_kept_is_encoded_with_its_reason_and_nothing_more(self) -> None:
+        title = film(MONO_FLAC, mode=AudioMode.KEEP)
+        assert audio_lines(title, normalize=True) == audio_lines(title)
+        assert "ré-encodée" not in audio_lines(title, normalize=True)[3]
+
+    def test_each_track_says_its_own_fate(self) -> None:
+        title = film(DTS, AC3)
+        title.audio_tracks = with_audio_mode(title.audio_tracks, 1, AudioMode.KEEP)
+        lines = audio_lines(title, normalize=True)
+        assert lines[1].endswith("copiée telle quelle en DTS 5.1 (expérimental)")
+        assert lines[4] == AC3_AGAIN
+
+    def test_an_ac3_with_three_channels_is_said_stereo_as_the_plan_writes_it(self) -> None:
+        three = AudioStreamInfo(index=4, codec="ac3", channels=3, bit_rate=192_000, language="spa")
+        line = audio_lines(film(three), normalize=True)[4]
+        assert "encodée en AC-3 2 canaux (ré-encodée pour en régler le volume" in line
+
+    def test_a_track_that_is_not_burned_says_it(self) -> None:
+        title = film(DTS, AC3)
+        title.audio_tracks[1].enabled = False
+        assert audio_lines(title, normalize=True)[4].endswith("— non retenue")
+
+    def test_the_report_of_the_title_is_otherwise_the_same(self) -> None:
+        title = film(AC3)
+        on, off = (
+            describe_title(title, FPS_23_976, VideoFormat.HD_1080, flag) for flag in (True, False)
+        )
+        assert [line for line in on if not line.startswith("Audio #")] == [
+            line for line in off if not line.startswith("Audio #")
+        ]
+        assert describe_title(title) == off  # the default is a disc without the setting
+
+    @pytest.mark.parametrize(
+        ("name", "said"),
+        [
+            ("en", "(encoded again to set its volume, with a small loss)"),
+            ("de", "(erneut kodiert, um die Lautstärke einzustellen, mit geringem Verlust)"),
+            ("es", "(codificada de nuevo para ajustar el volumen, con una pequeña pérdida)"),
+            ("it", "(codificata di nuovo per regolare il volume, con una piccola perdita)"),
+        ],
+    )
+    def test_the_line_is_in_the_language_of_the_interface(
+        self, name: str, said: str, language: None
+    ) -> None:
+        assert i18n.install(name) == name
+        report = describe_title(film(AC3), FPS_23_976, VideoFormat.HD_1080, True)
+        [line] = [each for each in report if "#4" in each]
+        assert line.endswith(said)
+        assert "ré-encodée" not in line

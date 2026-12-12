@@ -34,6 +34,7 @@ data class DiscState(
     val subtitleSize: String,
     val subtitleColor: String,
     val ac3BitRate: String,
+    val normalizeLoudness: String,
 )
 
 /** An action of a button, of the end of a title or of the start of the disc. */
@@ -238,6 +239,7 @@ fun parseProject(state: JSONObject): ProjectState {
             subtitleSize = disc.getString("subtitle_size"),
             subtitleColor = disc.getString("subtitle_color"),
             ac3BitRate = disc.getString("ac3_bit_rate"),
+            normalizeLoudness = disc.getString("normalize_loudness"),
         ),
         firstPlay = parseAction(state.getJSONObject("first_play")),
         topMenuId = state.stringOrNull("top_menu_id"),

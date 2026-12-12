@@ -58,7 +58,8 @@ AUDIO_MODE_OPTIONS: tuple[AudioModeOption, ...] = (
             "Un son AC-3 conforme est copié tel quel ; tout autre son (DTS, TrueHD, FLAC, AAC…) "
             "est converti en AC-3, 5.1 à partir de 6 canaux, stéréo sinon. C'est ce que BDStyler "
             "a toujours fait. Le débit de la conversion se règle dans la fenêtre de compilation "
-            "(« Débit AC-3 »)."
+            "(« Débit AC-3 »). Si le volume y est normalisé, un son AC-3 qui serait copié est "
+            "ré-encodé (avec une petite perte) : une copie ne peut pas être réglée."
         ),
     ),
     AudioModeOption(
@@ -72,7 +73,8 @@ AUDIO_MODE_OPTIONS: tuple[AudioModeOption, ...] = (
             "est estimée par le haut. Une copie n'est pas complétée par du silence : si ce son "
             "est plus court que le film, il s'arrête avant la fin. Un son que le format ne "
             "porte pas (mono, 44,1 kHz, E-AC-3, AAC…) est converti en AC-3, et la piste dit "
-            "pourquoi."
+            "pourquoi. La normalisation du volume (fenêtre de compilation) ne touche pas un son "
+            "gardé ; un son converti est normalisé comme les autres."
         ),
     ),
 )

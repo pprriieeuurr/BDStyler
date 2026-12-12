@@ -10,6 +10,8 @@ has an expected result that can be seen or heard with no other tool than the rem
   other;
 * the music of the main menu, on the discs that have one, is three rising notes then a silence:
   the moment it starts again can be heard;
+* the sounds of a disc made with ``--loudness`` sit at very different levels
+  (``core/qualification_loudness.py``), so that bringing them to one level can be measured;
 * each subtitle announces the instant it must appear at ("FR n° 3 — prévu à 0:25"): comparing
   it with the burned-in time is enough to judge the synchronization.
 
@@ -294,6 +296,7 @@ def build_project(
     cadence_info: MediaInfo | None = None,
     video_format: VideoFormat = VideoFormat.HD_1080,
     keep_audio: bool = False,
+    loudness: bool = False,
 ) -> Project:
     """The disc's project: two titles (three with an interlaced source, four with a source at
     twice the rate of the disc), three menus (main, chapters, language tests).
@@ -327,6 +330,11 @@ def build_project(
     sound tracks more, a DTS 5.1 (track 3) and a lossless 5.1 (track 4), that the disc **keeps**
     (``AudioMode.KEEP``: the DTS copied, the other written as LPCM) instead of converting them to
     AC-3 (``film_info``: the analysis of a movie that has them, in that order). Alone too.
+    ``loudness`` (``--loudness``, since 1.3.0, not tried on a player yet): the setting that
+    brings every sound the disc encodes to one level is on (``DiscSettings.normalize_loudness``)
+    and the main menu plays ``music``, which the tool makes at a level of its own, as it makes
+    the other sounds (``qualification_loudness.LOUDNESS_LEVELS``). The AC-3 tracks that a disc
+    copies are then encoded again. It goes with none of the other variants either.
     """
     if native_fields and sources.interlaced is None:
         raise ValueError("native_fields needs an interlaced source")
@@ -359,8 +367,23 @@ def build_project(
                 "a disc with its sound kept does not go with music, an interlaced source, a copy,"
                 " a cadence or a 720p disc"
             )
+    if loudness:
+        if music is None:
+            raise ValueError("loudness needs the music of the main menu")
+        if (
+            sources.interlaced is not None
+            or copy_bonus
+            or cadence_rate is not None
+            or video_format is VideoFormat.HD_720
+            or keep_audio
+        ):
+            raise ValueError(
+                "a disc with its loudness set does not go with an interlaced source, a copy,"
+                " a cadence, a 720p disc or a kept sound"
+            )
     project = Project.new("Disque d'essai BDStyler")
     project.disc.volume_label = VOLUME_LABEL
+    project.disc.normalize_loudness = loudness
     if native_fields:
         project.disc.frame_rate = FPS_25
     if cadence_rate is not None:

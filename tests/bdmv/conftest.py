@@ -340,4 +340,4 @@ def avc() -> SimpleNamespace:
 
 # The fixtures of the tests of the writer (a simulated bdmvkit, the plan of the sample project):
 # defined in writer_support.py, which the tests of the 720 writer use as well.
-from .writer_support import fake_kit, prepared  # noqa: E402, F401
+from .writer_support import fake_kit, fake_loudness, prepared  # noqa: E402, F401

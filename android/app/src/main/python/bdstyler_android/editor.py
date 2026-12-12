@@ -42,6 +42,7 @@ from bdstyler.core.chapters import (
 from bdstyler.core.disc_choices import (
     AC3_BIT_RATE,
     DISC_TYPE,
+    NORMALIZE_LOUDNESS,
     SUBTITLE_COLOR,
     SUBTITLE_SIZE,
     VIDEO_FORMAT,
@@ -191,6 +192,14 @@ class EditError(ValueError):
     """A change that cannot be made (message for the user)."""
 
 
+def _switch(value: str) -> bool:
+    """A setting that is on or off, as the application sends it (``"on"`` or ``"off"``)."""
+    try:
+        return NORMALIZE_LOUDNESS.value(value)
+    except ValueError:
+        raise EditError(f"not on or off: {value!r}") from None
+
+
 #: The settings of the disc that the Disc screen of the application sets, with how each is read.
 #: ``op_set_disc`` also checks a frame rate against the rates of the format of the disc; the
 #: video format takes the rate and the menus with it.
@@ -203,6 +212,7 @@ _DISC_FIELDS: Mapping[str, Callable[[str], Any]] = {
     "subtitle_size": SubtitleSize,
     "subtitle_color": SubtitleColor,
     "ac3_bit_rate": Ac3BitRate,
+    "normalize_loudness": _switch,
 }
 
 
@@ -966,6 +976,7 @@ class Editor:
                 "subtitle_size": project.disc.subtitle_size.value,
                 "subtitle_color": project.disc.subtitle_color.value,
                 "ac3_bit_rate": project.disc.ac3_bit_rate.value,
+                "normalize_loudness": NORMALIZE_LOUDNESS.key(project.disc.normalize_loudness),
             },
             "first_play": _action_state(project.first_play),
             "top_menu_id": main.id if main is not None else None,
@@ -1051,6 +1062,9 @@ def choices() -> dict[str, Any]:
         "subtitle_sizes": _options(SUBTITLE_SIZE),
         "subtitle_colors": _options(SUBTITLE_COLOR),
         "ac3_bit_rates": _options(AC3_BIT_RATE),
+        "normalize_loudness_options": [
+            {"key": key, "name": name} for key, name in NORMALIZE_LOUDNESS.options()
+        ],
         "audio_modes": [
             {"key": option.value.value, "name": option.name, "hint": option.tooltip}
             for option in AUDIO_MODE_OPTIONS
@@ -1459,12 +1473,14 @@ def _menu_state(menu: Menu, project: Project, lost: set[Path]) -> dict[str, Any]
     }
 
 
-def _audio_state(title: Title) -> list[dict[str, Any]]:
+def _audio_state(title: Title, normalize: bool = False) -> list[dict[str, Any]]:
     """The audio tracks of a title: as the table of the desktop panel shows each one, with what
     the disc does with its sound (``mode``), what it becomes (``becomes``: the text of the "On
     the disc" column, in full — ``audio_chain.describe``, where the narrow desktop table
     abbreviates it and keeps the rest in a tooltip; empty for a track that is not burned) and,
-    when the original sound was asked for and cannot be kept, why (``why``).
+    when the original sound was asked for and cannot be kept, why (``why``). ``normalize``: the
+    volume of the disc is set (``disc.normalize_loudness``), so an AC-3 that would be copied is
+    encoded again, as the plan, and the Disc writer on the phone, do it.
     """
     streams = {stream.index: stream for stream in title.media.audio} if title.media else {}
     tracks = []
@@ -1472,8 +1488,10 @@ def _audio_state(title: Title) -> list[dict[str, Any]]:
         becomes, why = "", ""
         if track.enabled:
             stream = streams.get(track.stream_index)
-            decision = audio_decision(stream, track.language, track.stream_index, track.audio_mode)
-            becomes, why = describe(decision.plan), decision.reason or ""
+            decision = audio_decision(
+                stream, track.language, track.stream_index, track.audio_mode, normalize=normalize
+            )
+            becomes, why = describe(decision.plan, decision.reencoded), decision.reason or ""
         tracks.append(
             {
                 "stream_index": track.stream_index,
@@ -1500,7 +1518,10 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
         "symbol": symbol,
         "status": status,
         "details": media_import.describe_title(
-            title, project.disc.frame_rate, project.disc.video_format
+            title,
+            project.disc.frame_rate,
+            project.disc.video_format,
+            project.disc.normalize_loudness,
         ),
         "duration_ms": _duration(title) or 0,
         "encoding": title.encoding.value,
@@ -1511,7 +1532,7 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
             for chapter in title.sorted_chapters()
         ],
         "source_chapters": len(title.media.chapters) if title.media is not None else 0,
-        "audio": _audio_state(title),
+        "audio": _audio_state(title, project.disc.normalize_loudness),
         "subtitles": [
             {
                 "enabled": track.enabled,

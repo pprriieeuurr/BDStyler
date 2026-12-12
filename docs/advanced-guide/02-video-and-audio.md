@@ -813,6 +813,68 @@ the rate of every track that is **encoded** as AC-3:
 * A track that is **copied** keeps the rate of its file; the music of a menu stays at 192 kbit/s.
 * The size gauge, the checks and **Fitted to the disc** count the sound at the rate chosen.
 
+### Loudness normalisation
+
+Since 1.3.0 a disc can bring every sound it **encodes** to the same level, so that going from one title to
+another, or from a menu to its movie, does not take a hand to the volume. It is the `disc.normalize_loudness`
+setting of the project file (`false` by default: a disc without it is written exactly as it always was, with
+the same commands to ffmpeg and to `bdmvkit` and the same progress bar). The target is the one of EBU R128:
+**-23 LUFS** (integrated loudness) with a true peak of **-2 dBTP** at most.
+
+* **What is measured**: each audio track that the disc encodes as AC-3, and the music of each menu (as the
+  stereo it is encoded as), before any clip is made. A track is measured **once**, however many titles carry
+  it: the same stream of the same file, for the same seconds and written with the same channels. A 5.1 track
+  is measured as 5.1 (the weights of ITU-R BS.1770 for each channel), and a source of 3, 4 or 5 channels
+  that the disc writes as stereo is measured as stereo: it is the sound **as written** that is brought to
+  the level, not the downmix that a player may make of it. A track is measured for the seconds that its
+  clip keeps.
+* **How it is done**: two passes, and a constant gain between them. The first reads the whole sound through
+  ffmpeg's `ebur128` meter (the integrated loudness, the true peak and the loudness range, `LRA`). The gain is
+  the smallest of three: what brings the loudness to -23 LUFS, what keeps the true peak at -2 dBTP, and
+  **+30 dB**. The second pass is the encoding that the disc does anyway: the gain is a `volume=<gain>dB` filter
+  placed in front of the padding of the track in the same ffmpeg command, so the sound is not read a third time
+  and nothing is added to its length. A **constant** gain cannot clip, change the dynamics, or push a quiet
+  scene up and a loud one down: the range of the film is **reported, never changed or enforced** (`LRA`
+  11 LU is the target of R128 for a program, not a limit that BDStyler applies). The ffmpeg `loudnorm`
+  filter, the usual tool with two passes, was measured and left aside: with a film of a wide range it falls back
+  to its dynamic mode, which lands about 2 LU off the target (-25.1 LUFS for a film measured at -22.2).
+* **The music of a menu**: `bdmvkit` encodes the clip of a menu from a sound file and has no gain of its
+  own, so the gain is written into that file. With the setting, the music is **always** written as a FLAC of
+  the working folder (`menuNN-music.flac`, played as many times as it takes to last 300 s) — also when it is
+  long enough to be played once and would otherwise be used as it is. The file of the user is never touched.
+* **What is left as it is**, each case announced in the warnings of the compilation, naming the title and the
+  track (or the menu): a sound that **cannot be measured** (silent or under -70 LUFS, shorter than about
+  400 ms, a stream that changes its layout in the middle, a file that ffmpeg cannot read) is encoded without a
+  gain, at its own level, and the warning says why (it is still **encoded**: see the AC-3 track below); a sound whose **true peak** would pass -2 dBTP before it reached -23 LUFS
+  (a quiet film with sharp peaks), or that is so quiet that **+30 dB** do not reach it, is given the gain that
+  fits, and the warning says the level it reached (-25.1 LUFS and not -23, for example). A sound that lands
+  within 0.5 LU of the target is not mentioned, and a gain that rounds to 0 dB adds no filter. What cannot be
+  measured never makes the disc fail: only the cancel button stops the writing, and an ffmpeg without the
+  `ebur128` filter, which is said before anything is encoded.
+* **What is not touched**: a track that is not encoded: a **DTS** or **LPCM** track kept
+  ([keeping the original sound](#keeping-the-original-sound-experimental)), an AC-3 track that is set to keep
+  its sound, a silence made for a file without sound. They stay at their own level, and each is announced as
+  not normalized. An AC-3 track that follows the rules is **copied** by a disc without the setting, and
+  **encoded again** by a disc with it (a track is only brought to the level by being encoded): a small loss
+  of quality, announced for each track. The plan decides this **before** any measure, and the writer does not
+  go back to the copy: a track whose level then cannot be measured (silent, too short, unreadable) stays
+  encoded again, with no gain, and its warning says "encoded with no gain", not that it was left alone.
+* **The video does not matter**: a title whose video is copied, a draft, a 720 disc and a title with its fields
+  kept or built are measured and gained like the others. A **draft** follows the setting too.
+* **What it costs**: one reading of each sound, with nothing decoded for the picture: about 25 s for an hour of
+  stereo and 2.5 min for two hours of 5.1 on the machine it was measured on (ffmpeg 6.1). The progress bar
+  says what is measured ("Measuring the loudness of title 1/3: Film", then of each menu music) over a part
+  of the bar that is estimated from the length of what is read against the length of what is encoded: the
+  part is larger on a disc whose videos are copied, which has little else to do. The cancel button stops
+  the pass at once, and nothing has then been written.
+* **`dialnorm`** (the level that an AC-3 stream declares to a decoder) is left at ffmpeg's default of -31:
+  the level is in the samples, whatever a player does with that field.
+
+The result was checked by measuring again the clips that were written (`ebur128`, about 1 LU of precision, the
+AC-3 encoding adding about 0.2 LU): a quiet stereo track measured at -45 LUFS came out at -23.1, a loud 5.1
+track at -12.5 came out at -22.8, and a menu music too quiet to be raised to the target (-55 LUFS) was raised by
+30 dB, which the warning said. **No disc made so has been tried on a player.**
+
 ### Choosing and ordering the tracks
 
 * The ticked tracks go on the disc, in the order of the table; the first one is the track a player plays

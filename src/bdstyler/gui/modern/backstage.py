@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from bdstyler.core.disc_choices import AC3_BIT_RATE, frame_rate_name
+from bdstyler.core.disc_choices import AC3_BIT_RATE, NORMALIZE_LOUDNESS, frame_rate_name
 from bdstyler.core.slots import empty_slots
 from bdstyler.core.user_templates import TemplateStore
 from bdstyler.i18n import tr, trn
@@ -516,6 +516,7 @@ class Backstage(QWidget):
             ("disc", tr("Type de disque")),
             ("rate", tr("Cadence du disque")),
             ("sound", AC3_BIT_RATE.heading),
+            ("loudness", NORMALIZE_LOUDNESS.heading),
             ("volume", tr("Nom du volume")),
             ("menus", tr("Menus")),
             ("titles", tr("Titres")),
@@ -643,6 +644,7 @@ class Backstage(QWidget):
             "disc": project.disc.disc_type.label,
             "rate": frame_rate_name(project.disc.frame_rate),
             "sound": AC3_BIT_RATE.option(project.disc.ac3_bit_rate).name,
+            "loudness": NORMALIZE_LOUDNESS.value_name(project.disc.normalize_loudness),
             "volume": project.disc.volume_label,
             "menus": str(len(project.menus)),
             "titles": titles,

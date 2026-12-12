@@ -26,6 +26,15 @@ The undo text of its change, ``MainWindow._set_disc_field``, is already the titl
 setting. A value that is not an enumeration has its own ``key`` (what the dialog and the Android
 editor keep of it) in place of ``value.value``: that of a frame rate is its fraction.
 
+A field that is on or off (``DiscSettings.normalize_loudness``, since 1.3.0) is not a setting but
+a :class:`DiscToggle`: a box in the dialog, a Yes or No in the information page of the modern
+window, a two-value list in the Android editor, and the title of its undo step, all from the one
+description, in :data:`DISC_TOGGLES`. It stays out of :data:`DISC_SETTINGS`, which holds the
+lists (the tests of the dialog, of the size gauge and of the Android parity walk that table and
+expect an enumeration in each of its entries). Adding a toggle is one :class:`DiscToggle` constant,
+put in :data:`DISC_TOGGLES`, one box in the dialog and one list in ``choices()`` of the Android
+editor; ``MainWindow._set_disc_field`` already finds its undo text with :func:`field_heading`.
+
 :data:`DISC_RATES` is the one list of the frame rates that a 1080 disc can have, read by the dialog,
 by the command line (``--frame-rate``), by the Android editor and by the suggestion of
 :func:`~bdstyler.core.media_import.suggest_disc_frame_rate`; a test pins it to what the disc
@@ -39,6 +48,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from bdstyler.bdmv import loudness
 from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import (
     FPS_23_976,
@@ -61,20 +71,27 @@ __all__ = [
     "AC3_BIT_RATE",
     "DISC_RATES",
     "DISC_SETTINGS",
+    "DISC_TOGGLES",
     "DISC_TYPE",
     "FRAME_RATE",
     "FRAME_RATE_720",
+    "KEY_OFF",
+    "KEY_ON",
+    "NORMALIZE_LOUDNESS",
     "SUBTITLE_COLOR",
     "SUBTITLE_SIZE",
     "VIDEO_FORMAT",
     "VIDEO_QUALITY",
     "DiscOption",
     "DiscSetting",
+    "DiscToggle",
     "DiscValue",
+    "field_heading",
     "frame_rate_key",
     "frame_rate_name",
     "frame_rate_setting",
     "setting",
+    "toggle",
 ]
 
 #: A value of one of the settings of the disc.
@@ -148,6 +165,76 @@ class DiscSetting:
             if option.value == value:
                 return option
         raise KeyError(value)
+
+
+#: The two values of a toggle, as the Android editor keeps them.
+KEY_ON = "on"
+KEY_OFF = "off"
+
+
+@dataclass(frozen=True, slots=True)
+class DiscToggle:
+    """A field of the disc settings that is on or off, with its texts: its title (the heading of
+    the information page of the modern window, the text of the undo step of its change), the
+    label of its box in the Compile dialog, and what it does, for the tooltip of the box and the
+    note of the Android editor. The Android editor keeps its value as :data:`KEY_ON` and
+    :data:`KEY_OFF` (its lists hold strings).
+
+    The numbers of the loudness are not written in the texts, but filled in when they are shown
+    (``{target}``, ``{peak}``, from :mod:`bdstyler.bdmv.loudness`): a text cannot say another
+    level than the one the writer reaches.
+    """
+
+    #: The field of ``DiscSettings`` (and the name given to ``MainWindow._set_disc_field``).
+    field: str
+    #: Heading of its row, and text of the undo step of its change (translated when displayed).
+    title: str
+    #: Label of its box (translated when displayed).
+    label: str
+    #: What it does, for the tooltip of its box (translated when displayed).
+    hint: str
+    #: What its two values are called in a list and in a row of the information page.
+    on: str = tr_noop("Oui")
+    off: str = tr_noop("Non")
+
+    @property
+    def heading(self) -> str:
+        """Its title, in the language of the interface."""
+        return tr(self.title)
+
+    @property
+    def name(self) -> str:
+        """The label of its box, in the language of the interface."""
+        return self._filled(self.label)
+
+    @property
+    def tooltip(self) -> str:
+        """What it does, in the language of the interface."""
+        return self._filled(self.hint)
+
+    def value_name(self, value: bool) -> str:
+        """The name of one of its two values, in the language of the interface."""
+        return tr(self.on) if value else tr(self.off)
+
+    @staticmethod
+    def key(value: bool) -> str:
+        """What the Android editor keeps of ``value``."""
+        return KEY_ON if value else KEY_OFF
+
+    @staticmethod
+    def value(key: str) -> bool:
+        """The value that ``key`` stands for; ``ValueError`` if it is neither key."""
+        if key not in (KEY_ON, KEY_OFF):
+            raise ValueError(key)
+        return key == KEY_ON
+
+    def options(self) -> list[tuple[str, str]]:
+        """Its two values for a list: ``(key, name)``, off first (what a disc has by default)."""
+        return [(self.key(value), self.value_name(value)) for value in (False, True)]
+
+    @staticmethod
+    def _filled(text: str) -> str:
+        return tr(text).format(target=loudness.TARGET_I, peak=loudness.TARGET_TP)
 
 
 #: Disc it is burned on: what the size is compared with, and what the fitted video fills.
@@ -335,6 +422,26 @@ SUBTITLE_COLOR = DiscSetting(
     ),
 )
 
+#: Every sound that BDStyler encodes brought to the same level (since 1.3.0): a box of the Compile
+#: dialog. Its text says what it does to the sounds that are copied or kept, that the level is
+#: measured by the software and that no player has been tried, the three things that the user
+#: cannot see from the box.
+NORMALIZE_LOUDNESS = DiscToggle(
+    "normalize_loudness",
+    tr_noop("Normalisation du volume"),
+    tr_noop("Normaliser le volume (EBU R128, {target:g} LUFS)"),
+    tr_noop(
+        "Amène au même niveau, {target:g} LUFS (EBU R128), chaque son que BDStyler encode (l'AC-3 "
+        "des films, la musique des menus), avec des crêtes sous {peak:g} dBTP : le son est d'abord "
+        "mesuré en entier, puis écrit avec un gain constant, sans toucher à sa dynamique. Une "
+        "piste AC-3 qui serait copiée est ré-encodée, avec une petite perte ; un son dont vous "
+        "gardez l'original (DTS, LPCM, AC-3 gardé) n'est jamais touché, et le disque n'est alors "
+        "pas uniforme pour lui. La compilation est plus longue. Niveau vérifié par une mesure "
+        "logicielle (ebur128, environ 1 LU), jamais essayé sur une platine : ce qu'on entend "
+        "dépend du mixage stéréo, du contrôle de dynamique et du volume de la platine."
+    ),
+)
+
 #: Every setting of the disc. The video format comes before the frame rate: it decides which rates
 #: the disc can have, and choosing it moves the rate (and the menus) in the same step.
 DISC_SETTINGS = (
@@ -348,12 +455,35 @@ DISC_SETTINGS = (
 )
 
 
+#: Every field of the disc that is on or off.
+DISC_TOGGLES = (NORMALIZE_LOUDNESS,)
+
+
 def setting(field: str) -> DiscSetting:
     """The setting of the field ``field`` of the disc settings; ``KeyError`` if it has none."""
     for each in DISC_SETTINGS:
         if each.field == field:
             return each
     raise KeyError(field)
+
+
+def toggle(field: str) -> DiscToggle:
+    """The toggle of the field ``field`` of the disc settings; ``KeyError`` if it has none."""
+    for each in DISC_TOGGLES:
+        if each.field == field:
+            return each
+    raise KeyError(field)
+
+
+def field_heading(field: str) -> str:
+    """The title of a field of the disc that the user chooses, a setting or a toggle, in the
+    language of the interface: the text of the undo step of its change. ``KeyError`` if the
+    field is neither.
+    """
+    try:
+        return setting(field).heading
+    except KeyError:
+        return toggle(field).heading
 
 
 def frame_rate_setting(video_format: VideoFormat) -> DiscSetting:

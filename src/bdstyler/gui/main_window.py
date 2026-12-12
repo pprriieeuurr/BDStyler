@@ -49,7 +49,7 @@ from bdstyler.burn import Backend, BurnReport
 from bdstyler.burn.system_tool import handed_over
 from bdstyler.core import media_import, pipeline
 from bdstyler.core.alignment import AlignMode, Axis
-from bdstyler.core.disc_choices import DiscValue, setting
+from bdstyler.core.disc_choices import DiscValue, field_heading
 from bdstyler.core.groups import ReorderMode
 from bdstyler.core.playback import Playback, Player, RemoteKey, Screen
 from bdstyler.core.recovery import Recovery
@@ -853,9 +853,10 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         self._refresh_gauge_lock()
         return dialog
 
-    def _set_disc_field(self, name: str, value: DiscValue) -> None:
-        """A choice of the disc or of the encoding: into the project, undoable like any change.
-        The video format also moves the frame rate and the menus, in the same step.
+    def _set_disc_field(self, name: str, value: DiscValue | bool) -> None:
+        """A choice of the disc or of the encoding (a value of a list, or that of a box): into the
+        project, undoable like any change. The video format also moves the frame rate and the
+        menus, in the same step.
         """
         if name == "video_format":
             assert isinstance(value, VideoFormat)
@@ -864,7 +865,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
                 self.statusBar().showMessage(ops.describe_format_change(change), 10000)
             return
         self.document.undo_stack.push(
-            SetFieldCommand.for_project(self.document, f"disc.{name}", value, setting(name).heading)
+            SetFieldCommand.for_project(self.document, f"disc.{name}", value, field_heading(name))
         )
 
     def _compiling(self) -> bool:
@@ -1486,7 +1487,9 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         if title is not None:
             symbol, status = media_import.title_status(title)
             disc = self.document.project.disc
-            report = media_import.describe_title(title, disc.frame_rate, disc.video_format)
+            report = media_import.describe_title(
+                title, disc.frame_rate, disc.video_format, disc.normalize_loudness
+            )
             lines = [f"{symbol} {status}", "", *report]
             self.show_information(
                 tr("Analyse de « {name} »").format(name=title.name), "\n".join(lines)

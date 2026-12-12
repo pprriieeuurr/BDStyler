@@ -49,6 +49,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | `disc_type` | `"bd25"`, `"bd50"` | `"bd25"` | the disc the project is burned on |
 | `video_quality` | `"standard"`, `"high"`, `"fit"` | `"standard"` | constant quality CRF 19, constant quality CRF 17, or the average rate that fills the disc |
 | `ac3_bit_rate` | `"auto"`, `"192"`, `"224"`, `"256"`, `"320"`, `"384"`, `"448"`, `"512"`, `"576"`, `"640"` | `"auto"` | the bit rate, in kb/s, of every audio track that is encoded to AC-3 (schema 5, optional: a file without it is `"auto"`). `"auto"` keeps what the disc has always had: 192 kb/s for a stereo track and 448 kb/s for a 5.1 track. Another value gives that rate to both. An AC-3 track copied as it is keeps its own rate, and the music of a menu stays at 192 kb/s. 640 kb/s is the most an AC-3 stream can hold on a Blu-ray; a value outside the list stops the opening |
+| `normalize_loudness` | `true`, `false` | `false` | whether every sound that BDStyler encodes (the AC-3 of the movies, the music of the menus) is brought to the same loudness, -23 LUFS (EBU R128), since 1.3.0 (schema 5, optional: a file without it is `false`, the disc that was always made). Each sound is measured by a first pass and written with a constant gain, so that its integrated loudness is -23 LUFS and its true peak stays under -2 dBTP; a sound that is too quiet to get there under that peak is raised as far as the peak allows, and the warnings of the compilation say where it landed. An AC-3 track that a disc without the setting copies is encoded again (a small loss, announced for each track). A sound kept as it is (a DTS, an LPCM track, an AC-3 track set to keep the original sound) is never touched, and announced as not normalized; a track set to keep that the format cannot keep is converted as it always was, and then normalized like any sound that is encoded. Checked by measuring the files that are written (`ebur128`, about 1 LU), not tried on a player. A value that is not `true` or `false` stops the opening |
 | `subtitle_size` | `"small"`, `"normal"`, `"large"` | `"normal"` | the height of the letters of subtitles drawn from a text: 4, 5 or 6 % of the picture |
 | `subtitle_color` | `"white"`, `"yellow"` | `"white"` | their color; the outline stays black |
 
@@ -261,6 +262,7 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
       "disc_type": "bd25",
       "video_quality": "standard",
       "ac3_bit_rate": "auto",
+      "normalize_loudness": false,
       "subtitle_size": "normal",
       "subtitle_color": "white"
     },

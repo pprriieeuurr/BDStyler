@@ -97,6 +97,19 @@ alone, one operation each, and undone by going back to a copy made before.
   (`android/ffmpeg/build.sh`), so the `pcm_bluray` encoder and the decoders of the sounds that are kept are
   in it, and the CI lists them through qemu next to the filters above; the refusal of 7.1 at 24 bits does not
   depend on the ffmpeg of the phone. No phone has compiled a disc that keeps its sound.
+* **The loudness of the disc (#11, since 1.3.0)**: the **Disc** tab has a **Normalize the volume (-23 LUFS)**
+  row after the **AC-3 bit rate** one, with the two choices of the computer (`choices` lists them as
+  `normalize_loudness_options`, `off` and `on`, in the words of the interface), and a note under the
+  settings that says what the setting does, since a phone has no tooltip. `set_disc` takes a
+  `normalize_loudness` of `on` or `off`; any other value is refused (`EditError`) and changes nothing, and
+  the state carries it as `disc.normalize_loudness`, with the same two values (the project file keeps a
+  boolean, [Project file](../reference/project-file.md)). It is one undo step. The **Sound on the disc**
+  text of an AC-3 track that would be copied says that it is **encoded again to set the volume** once the
+  setting is on, as the plan does. The plan and the writer are those of the computer, so a phone that
+  compiles a project with the setting measures each sound with `ebur128`, the filter of its own ffmpeg, then
+  applies a constant gain, as a computer does ([Loudness normalisation](02-video-and-audio.md#loudness-normalisation)).
+  **No phone has measured or compiled a sound this way**: the CI of the application lists neither the
+  `ebur128` filter nor the `volume` one of the ffmpeg it builds, as it does the filters above.
 
 What the editor does not do, compared with the computer: select several items at once, copy and paste
 between menus, the simulation, templates of your own, burning.

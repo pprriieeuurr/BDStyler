@@ -125,20 +125,20 @@ def placed(payload: bytes, slots: int, depth: int) -> tuple[int, ...]:
 SOUND_ENCODERS = ("dca", "pcm_bluray", "flac")
 
 
-def ffmpeg_with(*encoders: str) -> str:
-    """The ffmpeg of the PATH, if it has the encoders ``encoders`` (many builds have no DTS one);
-    the test is skipped otherwise — and fails where the tools are required
-    (``BDSTYLER_REQUIRE_INTEGRATION``, the CI job with ffmpeg: a skip there would turn the real
-    tests of the feature into skipped ones without a word).
+def ffmpeg_with(*names: str, kind: str = "encoder") -> str:
+    """The ffmpeg of the PATH, if it has the encoders (or, with ``kind="filter"``, the filters)
+    ``names`` (many builds have no DTS encoder); the test is skipped otherwise — and fails where
+    the tools are required (``BDSTYLER_REQUIRE_INTEGRATION``, the CI job with ffmpeg: a skip
+    there would turn the real tests of the feature into skipped ones without a word).
     """
     path = shutil.which("ffmpeg")
     assert path is not None
     listing = subprocess.run(
-        [path, "-hide_banner", "-encoders"], capture_output=True, text=True, check=True, timeout=60
+        [path, "-hide_banner", f"-{kind}s"], capture_output=True, text=True, check=True, timeout=60
     ).stdout
-    for name in encoders:
+    for name in names:
         if f" {name} " not in listing:
-            message = f"this ffmpeg has no {name} encoder"
+            message = f"this ffmpeg has no {name} {kind}"
             if os.environ.get("BDSTYLER_REQUIRE_INTEGRATION"):
                 pytest.fail(message)
             pytest.skip(message)

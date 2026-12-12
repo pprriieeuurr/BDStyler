@@ -2,7 +2,7 @@
 
     .venv\\Scripts\\python tools\\make_qualification_disc.py [--out FOLDER] [--quick] [--draft]
         [--copy] [--music] [--interlaced | --fields | --cadence {25,29.97} | --video-format 720 |
-        --keep-audio]
+        --keep-audio | --loudness]
 
 Steps:
 
@@ -49,7 +49,10 @@ says how it is judged, checklist K of the sheet); it goes with none of the optio
 tried on a player yet; ``qualification_720.py``, checklist L), alone too. ``--keep-audio``: the
 movie has two sound tracks more, a DTS 5.1 and a lossless 5.1 that the disc keeps (the DTS copied,
 the other written as LPCM; experimental, not tried on a player yet; ``qualification_audio.py``,
-checklist M), alone too. Return code: 0 if all the checks pass.
+checklist M), alone too. ``--loudness``: the sounds of the disc at very different levels, and the
+setting that brings them to one level on (the AC-3 tracks that are copied are encoded again;
+not tried on a player yet; ``qualification_loudness.py``, checklist N), alone too, with a music
+of its own in the main menu. Return code: 0 if all the checks pass.
 """
 
 from __future__ import annotations
@@ -77,6 +80,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "windows" if sys.platform == "win32" el
 import qualification_720 as hd720_tool
 import qualification_audio as audio_tool
 import qualification_cadence as cadence_tool
+import qualification_loudness as loudness_tool
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 from qualification_support import (
     BAR_HEIGHT,
@@ -217,6 +221,7 @@ def make_media(
     cadence: cadence_tool.Cadence | None = None,
     video720: bool = False,
     keep_audio: bool = False,
+    loudness: bool = False,
 ) -> q.QualificationSources:
     """The test media; ``copy``: the bonus encoded the way a Blu-ray wants it (bdmvkit's
     settings, a key picture on its chapter), to be copied onto the disc as it is; ``music``:
@@ -225,7 +230,8 @@ def make_media(
     the disc is at 25 pictures a second, and so are the three movies; ``cadence``: the disc is
     at its rate, the movie and the bonus too, and a fourth movie runs at twice that rate;
     ``video720``: the movie and the bonus are 1280x720 at 50 pictures a second;
-    ``keep_audio``: two sound tracks more in the movie, a DTS 5.1 and a lossless 5.1.
+    ``keep_audio``: two sound tracks more in the movie, a DTS 5.1 and a lossless 5.1;
+    ``loudness``: each sound at a level of its own, and the music of the main menu.
     """
     rate, field_rate = (FPS_25_TEXT, FIELDS_50_TEXT) if fields else (FPS, FIELDS)
     if cadence is not None:
@@ -234,6 +240,7 @@ def make_media(
     if video720:
         rate, size = hd720_tool.RATE, hd720_tool.SIZE
     ffmpeg = tool("ffmpeg")
+    levels = loudness_tool.gains() if loudness else loudness_tool.NO_GAINS
     folder.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(font, folder / "police.ttf")
     sources = q.QualificationSources(
@@ -242,7 +249,7 @@ def make_media(
         film_srt=folder / "film.fr.srt",
         bonus_srt=folder / "bonus.fr.srt",
         bonus_srt_en=folder / "bonus.en.srt",
-        music=folder / "musique.flac" if music else None,
+        music=folder / "musique.flac" if music or loudness else None,
         interlaced=folder / "entrelace.mkv" if interlaced else None,
         cadence=folder / "cadence.mkv" if cadence is not None else None,
     )
@@ -267,8 +274,8 @@ def make_media(
     run(
         [
             ffmpeg, "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", film_graph,
-            *sine(q.FILM_FRENCH_TONE, spec.film_seconds),
-            *sine(q.FILM_ENGLISH_TONE, spec.film_seconds, beeps=True),
+            *sine(q.FILM_FRENCH_TONE, spec.film_seconds, gain_db=levels.film_french),
+            *sine(q.FILM_ENGLISH_TONE, spec.film_seconds, beeps=True, gain_db=levels.film_english),
             "-i", english.name, "-i", german.name, *more_inputs,
             "-map", "0:v", "-map", "1:a", "-map", "2:a", *more_maps, "-map", "3:s", "-map", "4:s",
             "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p",
@@ -297,7 +304,7 @@ def make_media(
     run(
         [
             ffmpeg, "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", bonus_graph,
-            *sine(q.BONUS_TONE, spec.bonus_seconds),
+            *sine(q.BONUS_TONE, spec.bonus_seconds, gain_db=levels.bonus),
             "-map", "0:v", "-map", "1:a", *bonus_video,
             "-c:a", "ac3", "-b:a", "192k", "-ac", "2",
             "-metadata:s:a:0", "language=fre", "-metadata:s:a:0", "title=Français 2.0 · 660 Hz",
@@ -328,7 +335,9 @@ def make_media(
         print("  music of the main menu…", flush=True)
         notes = list(itertools.chain.from_iterable(sine(n, spec.music_note) for n in q.MUSIC_NOTES))
         joined = "".join(f"[{k}:a]" for k in range(len(q.MUSIC_NOTES)))
-        graph = f"{joined}concat=n={len(q.MUSIC_NOTES)}:v=0:a=1,apad=pad_dur={spec.music_note}[a]"
+        louder = "" if levels.music is None else f",volume={levels.music:.2f}dB"
+        pad = f"apad=pad_dur={spec.music_note}"
+        graph = f"{joined}concat=n={len(q.MUSIC_NOTES)}:v=0:a=1,{pad}{louder}[a]"
         run(
             [
                 ffmpeg, "-hide_banner", "-v", "error", "-y", *notes, "-filter_complex", graph,
@@ -868,6 +877,7 @@ def write_sheet(
     cadence: cadence_tool.Cadence | None = None,
     video720: bool = False,
     keep_audio: bool = False,
+    loudness: bool = False,
 ) -> Path:
     versions = {
         "BDStyler": __version__,
@@ -914,6 +924,8 @@ def write_sheet(
         lines += hd720_tool.banner()
     elif keep_audio:
         lines += audio_tool.banner()
+    elif loudness:
+        lines += loudness_tool.banner()
     elif interlaced:
         lines += [
             "> **Interlaced source** (`--interlaced`, experimental, not tried on a player yet): a"
@@ -965,6 +977,8 @@ def write_sheet(
         lines += [grid(hd720_tool.START, hd720_tool.END), ""]
     elif keep_audio:
         lines += [grid(audio_tool.START, audio_tool.END), ""]
+    elif loudness:
+        lines += [grid(loudness_tool.START, loudness_tool.END), ""]
     sheet = out / "fiche-de-test.md"
     sheet.write_text("\n".join(lines), encoding="utf-8")
     return sheet
@@ -997,11 +1011,18 @@ def main(argv: list[str] | None = None) -> int:
     cadence_tool.add_arguments(parser)
     hd720_tool.add_arguments(parser)
     audio_tool.add_arguments(parser)
+    loudness_tool.add_arguments(parser)
     args = parser.parse_args(argv)
     cadence = cadence_tool.selected(args)
     video720 = hd720_tool.selected(args)
     keep_audio = audio_tool.selected(args)
-    why = cadence_tool.refusal(args) or hd720_tool.refusal(args) or audio_tool.refusal(args)
+    loudness = loudness_tool.selected(args)
+    why = (
+        cadence_tool.refusal(args)
+        or hd720_tool.refusal(args)
+        or audio_tool.refusal(args)
+        or loudness_tool.refusal(args)
+    )
     if why is not None:
         print(f"ERROR: {why}", file=sys.stderr)
         return 2
@@ -1025,6 +1046,8 @@ def main(argv: list[str] | None = None) -> int:
         font = check_prerequisites(("interlace",) if cadence is not None else ())
         if keep_audio:
             audio_tool.require_encoders()
+        if loudness:
+            loudness_tool.require_filters()
         _app = QGuiApplication.instance() or QGuiApplication([])  # kept alive until the end
         if not QFontDatabase.families():
             QFontDatabase.addApplicationFont(str(font))
@@ -1040,6 +1063,7 @@ def main(argv: list[str] | None = None) -> int:
             cadence=cadence,
             video720=video720,
             keep_audio=keep_audio,
+            loudness=loudness,
         )
 
         print("2/4 Project and compilation", flush=True)
@@ -1070,6 +1094,7 @@ def main(argv: list[str] | None = None) -> int:
             cadence_info=cadence_info,
             video_format=VideoFormat(args.video_format),
             keep_audio=keep_audio,
+            loudness=loudness,
         )
         save_project(project, out / "essai.bdstyler")
         disc = out / q.VOLUME_LABEL
@@ -1120,6 +1145,8 @@ def main(argv: list[str] | None = None) -> int:
             checks += hd720_tool.checks(disc)
         if keep_audio:
             checks += audio_tool.checks(film_clip)
+        if loudness:
+            checks += loudness_tool.checks(job.plan, stream_dir, sources)
         checks += check_pes(stream_dir)
         checks += check_pg_timing(film_clip, frame)
         checks += check_subtitles(film_clip, bonus_clip)
@@ -1169,6 +1196,7 @@ def main(argv: list[str] | None = None) -> int:
             cadence=cadence,
             video720=video720,
             keep_audio=keep_audio,
+            loudness=loudness,
         )
     except QualificationError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

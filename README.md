@@ -114,7 +114,8 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   one undo step; also `--video-format` on `validate`, `compile` and `inspect`, and a variant of the
   qualification disc, `--video-format 720`), the **AC-3 bit rate** of the sound that is converted
   (automatic, which is 192 kbit/s in stereo and 448 kbit/s from 6 channels as always, or 192 to
-  640 kbit/s) and the encoding of
+  640 kbit/s), the **loudness** of the disc (a box that brings every sound that is encoded to -23 LUFS,
+  EBU R128: verified by software measurement, not tried on a player yet) and the encoding of
   the movies are chosen there, and kept in the project: standard quality (CRF 19, the default), high quality (CRF 17,
   larger files) or **fitted to the disc**, an average rate computed to fill it, with a warning below the
   6 Mbit/s advised for high definition. Before starting, the most room the disc may take is compared with

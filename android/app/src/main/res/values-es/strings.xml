@@ -208,6 +208,8 @@
     <string name="disc_subtitle_size">Tamaño de los subtítulos</string>
     <string name="disc_subtitle_color">Color de los subtítulos</string>
     <string name="disc_ac3_bit_rate">Tasa de bits AC-3</string>
+    <string name="disc_normalize_loudness">Normalizar el volumen (-23 LUFS)</string>
+    <string name="disc_normalize_loudness_hint">Lleva todo sonido codificado al mismo nivel, -23 LUFS (EBU R128). Un sonido conservado tal cual nunca se toca, y una pista AC-3 que se copiaría se codifica de nuevo. Verificado con una medición por software (alrededor de 1 LU), aún no probado en un reproductor. La compilación tarda más.</string>
     <string name="disc_first_play">Al iniciar el disco</string>
     <string name="disc_colors">Colores</string>
     <string name="disc_colors_hint">Toque un color para sustituirlo en todos los menús.</string>

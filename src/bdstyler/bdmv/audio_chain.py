@@ -380,20 +380,22 @@ def sound_name(audio: AudioPlan) -> str:
     return f"{_NAMES[audio.codec]} {layout}"
 
 
-def describe(audio: AudioPlan) -> str:
+def describe(audio: AudioPlan, reencoded: bool = False) -> str:
     """What becomes of a track, as the "On the disc" column says it: "copiée" for an AC-3 copied,
     "DTS-HD MA 5.1 copiée" for another sound copied, the sound it is encoded as otherwise, with
-    its rate when the plan asks for one ("AC-3 5.1 384 kb/s").
+    its rate when the plan asks for one ("AC-3 5.1 384 kb/s"). ``reencoded``: the AC-3 was to be
+    copied and is encoded again so that its volume can be set (since 1.3.0), which is said.
     """
     if audio.copy:
         if audio.codec == "ac3":
             return tr("copiée")
         return tr("{sound} copiée").format(sound=sound_name(audio))
+    sound = sound_name(audio)
     if audio.bit_rate is not None:
-        return tr("{sound} {rate} kb/s").format(
-            sound=sound_name(audio), rate=round(audio.bit_rate / 1000)
-        )
-    return sound_name(audio)
+        sound = tr("{sound} {rate} kb/s").format(sound=sound, rate=round(audio.bit_rate / 1000))
+    if reencoded:
+        return tr("{sound}, ré-encodée pour en régler le volume").format(sound=sound)
+    return sound
 
 
 def describe_briefly(audio: AudioPlan) -> str:
@@ -404,7 +406,9 @@ def describe_briefly(audio: AudioPlan) -> str:
     that the track is encoded as ("AC-3 stéréo", "LPCM 5.1"). What :func:`describe` says on top of
     it — the layout of a DTS track, the depth and the rate of an LPCM one — is in the tooltip of
     the cell, and in the sentence of the Android editor, whose rows have the room. The bit rate of
-    an AC-3 track is a setting of the disc: this text never carries it.
+    an AC-3 track is a setting of the disc: this text never carries it. An AC-3 that is encoded
+    again so that the volume of the disc can be set (since 1.3.0) says what any encoded track says
+    ("AC-3 5.1": no longer "copiée"); the tooltip of the cell says why.
     """
     if audio.copy:
         return tr("copiée") if audio.codec == "ac3" else _NAMES[audio.codec]

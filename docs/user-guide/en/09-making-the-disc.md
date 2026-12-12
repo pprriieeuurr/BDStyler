@@ -68,6 +68,25 @@ These settings are saved with the project.
   keep the original sound of a track instead of converting it, see
   [the sound of a track](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original)
   (experimental).
+* **Normalize the volume (EBU R128, -23 LUFS)** (since 1.3.0): when you ticked it, every sound that BDStyler
+  **encodes** is brought to the same level, so that going from one title to another, or from a menu to its
+  movie, does not take a hand to the volume. BDStyler measures each sound first, then raises or lowers it by
+  one fixed amount, never more than what keeps its peaks from clipping (a track that cannot reach the level,
+  or that cannot be measured, says so in the log of the compilation, among its warnings, once the sound is
+  measured: the checks before it cannot know). It is **off by default**: a disc made without it is written exactly as it always
+  was. Three things to know:
+  * **A sound that is kept as it is is never touched**: a DTS or LPCM track kept as the original, or a
+    Dolby Digital track you chose to keep, stays at its own level, and the checks name each of them.
+  * **A Dolby Digital (AC-3) track that would be copied is encoded again**, with a small loss of quality,
+    because a copy cannot be adjusted. The checks name each track, with the rate it is encoded at.
+  * **The compilation takes longer**: each sound is read once more to be measured (about 25 seconds for an
+    hour of stereo, 2.5 minutes for two hours of 5.1).
+
+  The level was **verified by software measurement** (ffmpeg's `ebur128` meter, within about 1 LU of the
+  target) and the result was **not tried on a player yet**: make a rewritable disc or a folder first if you
+  depend on it. The size gauge and the checks follow the choice. It is one step for **Ctrl+Z** (close the
+  dialog first). See also
+  [the volume of the disc](05-videos-and-titles.md#the-volume-of-the-disc).
 * **Draft mode: fast encoding, NOT compliant (for tests)**: converts much faster, but not to the Blu-ray
   rules. Useful to check a project quickly on a computer; **never burn a draft**: BDStyler does not offer
   it for burning.

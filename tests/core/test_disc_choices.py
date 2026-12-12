@@ -12,24 +12,32 @@ from collections.abc import Iterator
 import pytest
 
 from bdstyler import i18n
+from bdstyler.bdmv import loudness
 from bdstyler.core.disc_choices import (
     AC3_BIT_RATE,
     DISC_RATES,
     DISC_SETTINGS,
+    DISC_TOGGLES,
     DISC_TYPE,
     FRAME_RATE,
     FRAME_RATE_720,
+    KEY_OFF,
+    KEY_ON,
+    NORMALIZE_LOUDNESS,
     SUBTITLE_COLOR,
     SUBTITLE_SIZE,
     VIDEO_FORMAT,
     VIDEO_QUALITY,
     DiscOption,
     DiscSetting,
+    DiscToggle,
     DiscValue,
+    field_heading,
     frame_rate_key,
     frame_rate_name,
     frame_rate_setting,
     setting,
+    toggle,
 )
 from bdstyler.core.video_format import RATES
 from bdstyler.i18n import tr
@@ -532,6 +540,161 @@ class TestTheAc3BitRate:
         assert AC3_BIT_RATE.heading == title
         assert AC3_BIT_RATE.option(Ac3BitRate.AUTO).name == automatic
         assert AC3_BIT_RATE.option(Ac3BitRate.K384).name == rate
+
+
+class TestTheLoudnessToggle:
+    """The loudness of the disc is on or off: a box, not a list, so it is a toggle of its own and
+    stays out of ``DISC_SETTINGS`` (which the tests of the dialog, of the gauge and of the phone
+    walk, expecting a list of values in each of its entries).
+    """
+
+    def test_it_is_the_one_toggle_and_not_a_setting(self) -> None:
+        assert DISC_TOGGLES == (NORMALIZE_LOUDNESS,)
+        assert NORMALIZE_LOUDNESS.field == "normalize_loudness"
+        assert NORMALIZE_LOUDNESS.field not in [each.field for each in DISC_SETTINGS]
+        assert toggle("normalize_loudness") is NORMALIZE_LOUDNESS
+
+    def test_its_field_is_a_bool_of_the_project_that_is_off_by_default(self) -> None:
+        fields = {field.name: field for field in dataclasses.fields(DiscSettings)}
+        assert NORMALIZE_LOUDNESS.field in fields
+        assert DiscSettings().normalize_loudness is False
+
+    def test_the_settings_are_unchanged_by_it(self) -> None:
+        assert [each.field for each in DISC_SETTINGS] == list(EXPECTED)  # not one more
+
+    def test_the_title_is_the_heading_of_the_undo_step_for_a_setting_and_for_a_toggle(
+        self, language: None
+    ) -> None:
+        assert field_heading("normalize_loudness") == NORMALIZE_LOUDNESS.heading
+        assert NORMALIZE_LOUDNESS.title == "Normalisation du volume"
+        assert field_heading("video_quality") == VIDEO_QUALITY.heading
+        for each in DISC_SETTINGS:
+            assert field_heading(each.field) == each.heading
+        i18n.install("en")
+        assert field_heading("normalize_loudness") == "Volume normalization"
+        assert field_heading("ac3_bit_rate") == "AC-3 bit rate"
+
+    @pytest.mark.parametrize("field", ["volume_label", "name", "", "normalize", "normalize_loud"])
+    def test_a_field_that_is_not_a_choice_is_refused(self, field: str) -> None:
+        with pytest.raises(KeyError):
+            toggle(field)
+        with pytest.raises(KeyError):
+            field_heading(field)
+
+    def test_a_setting_is_not_a_toggle_and_a_toggle_is_not_a_setting(self) -> None:
+        with pytest.raises(KeyError):
+            toggle("disc_type")
+        with pytest.raises(KeyError):
+            setting("normalize_loudness")
+
+    def test_its_two_values_are_keys_that_the_phone_sends_back(self) -> None:
+        assert (KEY_OFF, KEY_ON) == ("off", "on")
+        assert NORMALIZE_LOUDNESS.key(True) == "on" and NORMALIZE_LOUDNESS.key(False) == "off"
+        assert NORMALIZE_LOUDNESS.value("on") is True
+        assert NORMALIZE_LOUDNESS.value("off") is False
+        for wrong in ("", "ON", "true", "1", "yes", "auto", " on"):
+            with pytest.raises(ValueError):
+                NORMALIZE_LOUDNESS.value(wrong)
+
+    def test_it_lists_off_first_as_the_disc_has_it_by_default(self, language: None) -> None:
+        assert [key for key, _ in NORMALIZE_LOUDNESS.options()] == ["off", "on"]
+        assert NORMALIZE_LOUDNESS.options() == [
+            ("off", NORMALIZE_LOUDNESS.value_name(False)),
+            ("on", NORMALIZE_LOUDNESS.value_name(True)),
+        ]
+        assert [name for _, name in NORMALIZE_LOUDNESS.options()] == ["Non", "Oui"]
+
+    def test_its_texts_say_the_numbers_of_the_writer(self) -> None:
+        # the box cannot announce another level than the one the writer reaches: the numbers are
+        # filled in from the module that holds them
+        assert f"{loudness.TARGET_I:g} LUFS" in NORMALIZE_LOUDNESS.name
+        assert f"{loudness.TARGET_I:g} LUFS" in NORMALIZE_LOUDNESS.tooltip
+        assert f"{loudness.TARGET_TP:g} dBTP" in NORMALIZE_LOUDNESS.tooltip
+        assert "{" not in NORMALIZE_LOUDNESS.name + NORMALIZE_LOUDNESS.tooltip  # all filled in
+        assert "-23 LUFS" in NORMALIZE_LOUDNESS.name
+        assert "-2 dBTP" in NORMALIZE_LOUDNESS.tooltip
+
+    def test_its_texts_follow_the_numbers(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(loudness, "TARGET_I", -18.0)
+        monkeypatch.setattr(loudness, "TARGET_TP", -1.0)
+        assert "-18 LUFS" in NORMALIZE_LOUDNESS.name and "-18 LUFS" in NORMALIZE_LOUDNESS.tooltip
+        assert "-1 dBTP" in NORMALIZE_LOUDNESS.tooltip
+        assert "-23" not in NORMALIZE_LOUDNESS.name + NORMALIZE_LOUDNESS.tooltip
+
+    def test_its_tooltip_says_what_the_user_cannot_see_from_the_box(self) -> None:
+        hint = NORMALIZE_LOUDNESS.hint
+        assert "n'est jamais touché" in hint  # a sound that is kept
+        assert "(DTS, LPCM, AC-3 gardé)" in hint
+        assert "Une piste AC-3 qui serait copiée est ré-encodée, avec une petite perte" in hint
+        assert "jamais essayé sur une platine" in hint  # nothing was tried on a player
+        assert "mesure logicielle (ebur128, environ 1 LU)" in hint  # how it was verified
+        assert "gain constant" in hint and "dynamique" in hint  # not a compressor
+        assert "xpérimental" not in hint.lower()  # the sound written is the AC-3 of every disc
+
+    def test_the_texts_are_not_translated_at_import(self, language: None) -> None:
+        i18n.install("en")
+        assert NORMALIZE_LOUDNESS.title == "Normalisation du volume"
+        assert NORMALIZE_LOUDNESS.heading == "Volume normalization"
+        assert NORMALIZE_LOUDNESS.name == "Normalize the volume (EBU R128, -23 LUFS)"
+
+    @pytest.mark.parametrize("name", LANGUAGES)
+    def test_every_text_is_translated_in_every_catalog(self, name: str, language: None) -> None:
+        assert i18n.install(name) == name
+        leftover = FRENCH if name == "en" else FRENCH_ONLY
+        for what, source in (
+            ("title", NORMALIZE_LOUDNESS.title),
+            ("label", NORMALIZE_LOUDNESS.label),
+            ("hint", NORMALIZE_LOUDNESS.hint),
+            ("on", NORMALIZE_LOUDNESS.on),
+            ("off", NORMALIZE_LOUDNESS.off),
+        ):
+            shown = tr(source)
+            assert shown != source, f"{name}: {what} is not translated"
+            assert not leftover.search(shown), f"{name}: {what} is still French: {shown}"
+        # the same fields in every language: a catalog cannot drop a number
+        assert "{target:g}" in tr(NORMALIZE_LOUDNESS.label)
+        assert "{target:g}" in tr(NORMALIZE_LOUDNESS.hint)
+        assert "{peak:g}" in tr(NORMALIZE_LOUDNESS.hint)
+
+    @pytest.mark.parametrize(
+        ("name", "title", "yes", "no"),
+        [
+            ("fr", "Normalisation du volume", "Oui", "Non"),
+            ("en", "Volume normalization", "Yes", "No"),
+            ("de", "Lautstärkenormalisierung", "Ja", "Nein"),
+            ("es", "Normalización del volumen", "Sí", "No"),
+            ("it", "Normalizzazione del volume", "Sì", "No"),
+        ],
+    )
+    def test_it_is_named_in_the_language_of_the_interface(
+        self, name: str, title: str, yes: str, no: str, language: None
+    ) -> None:
+        i18n.install(name)
+        assert NORMALIZE_LOUDNESS.heading == title
+        assert NORMALIZE_LOUDNESS.value_name(True) == yes
+        assert NORMALIZE_LOUDNESS.value_name(False) == no
+        assert "-23 LUFS" in NORMALIZE_LOUDNESS.name  # the number is not translated away
+        assert "-23 LUFS" in NORMALIZE_LOUDNESS.tooltip
+
+    @pytest.mark.parametrize("name", ["fr", *LANGUAGES])
+    def test_every_language_says_that_nothing_was_tried_on_a_player(
+        self, name: str, language: None
+    ) -> None:
+        i18n.install(name)
+        said = {
+            "fr": "jamais essayé sur une platine",
+            "en": "never tried on a player",
+            "de": "nie auf einem Player ausprobiert",
+            "es": "nunca probado en un reproductor",
+            "it": "mai provato su un lettore",
+        }[name]
+        assert said in NORMALIZE_LOUDNESS.tooltip
+
+    def test_it_is_a_value(self) -> None:
+        with pytest.raises(AttributeError):
+            NORMALIZE_LOUDNESS.field = "other"  # type: ignore[misc]
+        other = DiscToggle("normalize_loudness", "a", "b", "c")
+        assert (other.on, other.off) == ("Oui", "Non")  # the defaults of every toggle
 
 
 def test_the_table_imports_without_qt() -> None:

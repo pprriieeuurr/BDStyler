@@ -38,12 +38,15 @@ file does not say or was analyzed before; the frame rate of the disc is bounded 
 a second; the video format of the disc, ``disc.video_format``, ``"1080"`` or ``"720"``, 1080
 without it). The size of the menus of the disc, which version 1.1 kept as ``disc.menu_resolution``,
 is that of its video format now: an older file's key is ignored when read and not written back.
-The sound has three more, with a default that is what every disc had until then: the AC-3 bit
-rate of the disc (``disc.ac3_bit_rate``, ``"auto"`` or ``"192"`` to ``"640"`` kb/s), what the disc
-does with the sound of each audio track (``titles[].audio_tracks[].audio_mode``, ``"auto"``, or
-``"keep"`` for the original sound, experimental) and what the analysis reads of an audio stream
+The sound has four more, with a default that is what every disc had until then: the AC-3 bit
+rate of the disc (``disc.ac3_bit_rate``, ``"auto"`` or ``"192"`` to ``"640"`` kb/s), whether the
+disc brings every sound that it encodes to the same loudness (``disc.normalize_loudness``, ``true``
+or ``false``: a boolean, ``false`` without it), what the disc does with the sound of each audio
+track (``titles[].audio_tracks[].audio_mode``, ``"auto"``, or ``"keep"`` for the original sound,
+experimental) and what the analysis reads of an audio stream
 (``titles[].media.audio[].bit_depth`` and ``channel_layout``, absent in a file analyzed before). An
-old file loads unchanged, and a value that is not in a list is refused with its place.
+old file loads unchanged, and a value that is not in a list, or not a boolean, is refused with its
+place.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.

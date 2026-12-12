@@ -343,10 +343,11 @@ class TestFileView:
         rate = backstage.info_values["rate"]
         window.open_backstage(INFO)
         assert rate.text() == "23.976 i/s"
-        assert list(backstage.info_values)[2:6] == [
+        assert list(backstage.info_values)[2:7] == [
             "disc",
             "rate",
             "sound",
+            "loudness",
             "volume",
         ]  # after the disc
         assert "Cadence du disque" in [label.text() for label in backstage.findChildren(QLabel)]
@@ -387,6 +388,36 @@ class TestFileView:
         window.open_backstage(INFO)
         assert sound.text() == "Automatic (192 / 448 kb/s)"  # the value follows the language
 
+    def test_the_information_page_shows_the_loudness_of_the_disc_and_follows_it(
+        self, window: ModernWindow, language: None
+    ) -> None:
+        loudness = window._backstage.info_values["loudness"]
+        window.open_backstage(INFO)
+        assert loudness.text() == "Non"
+        assert "Normalisation du volume" in [
+            label.text() for label in window._backstage.findChildren(QLabel)
+        ]
+        window.close_backstage()
+        window._set_disc_field("normalize_loudness", True)  # what the Compile dialog does
+        window.open_backstage(INFO)
+        assert loudness.text() == "Oui"
+        window.close_backstage()
+        window.act_undo.trigger()
+        window.open_backstage(INFO)
+        assert loudness.text() == "Non"
+        window.close_backstage()
+        window.act_redo.trigger()
+        i18n.install("en")
+        window.open_backstage(INFO)
+        assert loudness.text() == "Yes"  # the value follows the language of the interface
+
+    def test_a_project_file_that_sets_the_loudness_is_shown_as_it_is(
+        self, window: ModernWindow
+    ) -> None:
+        window.document.project.disc.normalize_loudness = True  # a file opened with the switch on
+        window.open_backstage(INFO)
+        assert window._backstage.info_values["loudness"].text() == "Oui"
+
     def test_a_command_of_the_rail_leaves_it_first(
         self, window: ModernWindow, tmp_path: Path
     ) -> None:
@@ -410,6 +441,27 @@ class TestFileView:
 
 
 class TestPanes:
+    def test_the_tooltip_of_a_video_follows_the_volume_of_the_disc(
+        self, window: ModernWindow
+    ) -> None:
+        """A Dolby Digital sound that a disc copies is encoded again when the volume is set: the
+        report in the tooltip of the video, as that of the tree of the classic window, says so.
+        """
+        film = analysed(window.document.project).titles[0]
+        assert film.media is not None
+        film.media.audio = [
+            AudioStreamInfo(index=1, codec="ac3", channels=6, bit_rate=448_000, language="fre")
+        ]
+        film.audio_tracks = audio_tracks_for(film.media)
+        window.document.projectChanged.emit()
+        again = "ré-encodée pour en régler le volume"
+        videos = window._navigation.video_list
+        assert again not in videos.item(0).toolTip()
+        window._set_disc_field("normalize_loudness", True)
+        assert again in videos.item(0).toolTip()
+        window.act_undo.trigger()
+        assert again not in videos.item(0).toolTip()
+
     def test_the_left_pane_lists_the_menus_and_titles(self, window: ModernWindow) -> None:
         pane = window._navigation
         project = window.document.project

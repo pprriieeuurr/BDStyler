@@ -57,9 +57,17 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     quality, the **Video format** (1080, or 720p, experimental: not tried on a player yet; choosing it
     converts the menus and moves the frame rate, as on the computer), the frame rate (the list is the one of
     the format), the size and color of the subtitles, the **AC-3 bit rate** (the rate of the sound that is
-    converted to AC-3: [Making the disc](09-making-the-disc.md#encoding)), **When the disc starts**, the colors
-    of the project, and **Check**, which lists the problems.
+    converted to AC-3: [Making the disc](09-making-the-disc.md#encoding)), **Normalize the volume** (since
+    1.3.0: every sound that is encoded is brought to -23 LUFS, off by default, with a note under the
+    settings that says what it does), **When the disc starts**, the colors of the project, and **Check**,
+    which lists the problems.
 * **Undo** and **Redo**, **Save** and **Save as…**.
+
+When you compile a project on the phone, it is compiled with the settings it holds, **Normalize the volume**
+included: the phone then measures each sound with its own ffmpeg, and an AC-3 track that would be copied is
+encoded again, which **Sound on the disc** says. The level was verified by software measurement on a computer
+(see [Making the disc](09-making-the-disc.md#encoding)); **the measurement has not been tried on a phone yet**,
+and compiling takes longer with it.
 
 A project saved on the phone keeps the paths that the computer uses. If a video or a picture of the
 project is not on the phone, the application lists the **Missing files**: copy them to the phone, then

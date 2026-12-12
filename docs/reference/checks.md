@@ -65,6 +65,8 @@ The action of a button, of the end of a title, or of the start of the disc. The 
 | Missing: the “bdmvkit” Python library (pip install "bdstyler[bdmvkit]"). | Only when BDStyler runs from its source code: install it as the message says. |
 | No ISO image: Missing: the “udfkit” Python library (pip install "bdstyler[udfkit]"). | The same; it stops only the ISO image, not the disc folder. |
 
+| This “ffmpeg” cannot measure loudness: it lacks the filter “*name*”. | Only when **Normalize the volume** is ticked (since 1.3.0): the compilation stops, before anything is encoded, when it starts to measure the sound. Use an ffmpeg that has the `ebur128` filter (a full build has it), or untick the box. See [Loudness normalisation](../advanced-guide/02-video-and-audio.md#loudness-normalisation). |
+
 ### What the disc cannot hold
 
 | Message | What to do |
@@ -173,6 +175,26 @@ These messages are the project's. Once the disc is written, a **diagnosis** of i
 DTS or an LPCM sound: three more checks for that movie, which name the place that disagrees, if one does. A
 disc whose sound tracks are all AC-3 has none of them. See [what the judges
 check](../advanced-guide/08-checks-and-diagnosis.md#the-sound-tracks-a-movie-keeps).
+
+### The volume of the disc
+
+Told only when **Normalize the volume** is ticked in the **Compile disc** dialog (`disc.normalize_loudness` in
+the [project file](project-file.md#disc), since 1.3.0): a disc without it says none of these. See
+[Loudness normalisation](../advanced-guide/02-video-and-audio.md#loudness-normalisation). The first three are
+told by the checks before the compilation (and by `bdstyler-cli validate`); the others during it, among the
+warnings of the compilation.
+
+| Message | What it means |
+|---|---|
+| “*name*”: audio track *number* (*description*) would be copied as it is; to set its volume to -23 LUFS, it is encoded again as *layout* AC-3 at *rate* kb/s, with a small loss. | `title.audio_reencoded_loudness`. The track is a Dolby Digital sound that follows the rules, which a disc without the setting copies as it is; a copy cannot be adjusted, so it is decoded and encoded again as AC-3, with a small loss of quality, at the **AC-3 bit rate** of the disc. Untick the box to copy it again, or set the track to keep its sound to leave it as it is. |
+| … ; its channel layout changes from *source* to *layout*. | The same, for a track of 1, 3, 4 or 5 channels: a sound that is encoded is written as 5.1 from six channels and as stereo below, so it becomes stereo. |
+| “*name*”: the volume of audio track *number* (*sound*) is not set: a sound kept as it is is never touched, so this track keeps the level of its file and the disc will not be even for it. | `title.audio_not_normalized`. The track keeps its original sound (a DTS copied, an LPCM track, or a Dolby Digital track set to keep): the volume is only set by encoding, and this sound is not encoded. It stays at the level of its file. |
+| The volume of *the track or the menu music* is not set: *why*; the sound is encoded with no gain, at the level of its source. | The sound could not be measured, so it gets no gain and keeps its own level: it is silent, or too quiet (under -70 LUFS) or too short (under about 400 ms) to be measured; its format changes while it plays; or ffmpeg could not read it, which the message says. It is still **encoded**: a Dolby Digital track that the checks announced as encoded again (first rows) is not put back to a copy, since that was decided before the measure. It never makes the compilation fail. |
+| The volume of *the track or the menu music* is set to *x* LUFS and not to -23: a larger gain would push its peaks above -2 dBTP. | A sound with sharp peaks is given the largest gain that keeps its true peak at -2 dBTP, and no more: it ends under the target, at the level said. |
+| The volume of *the track or the menu music* is set to *x* LUFS and not to -23: this sound is so quiet that it would be raised by 30 dB at most. | A very quiet sound is raised by 30 dB, the most that BDStyler applies, and reaches the level said. |
+
+A sound that lands within 0.5 LU of the target is not mentioned. The level was verified by software
+measurement (ffmpeg's `ebur128` meter, about 1 LU of precision) and not tried on a player.
 
 ### The subtitles of a title
 

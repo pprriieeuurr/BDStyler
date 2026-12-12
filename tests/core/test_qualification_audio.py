@@ -291,7 +291,7 @@ class TestGrid:
     def test_the_checklists_before_the_grid_point_at_it(self) -> None:
         text = GRID.read_text(encoding="utf-8")
         before = " ".join(text.split("<!-- grille -->")[0].split())
-        assert "G to M" in before and "**M** the one of a disc whose movie keeps" in before
+        assert "G to N" in before and "**M** the one of a disc whose movie keeps" in before
         landmarks = text.split("### A. Recognition")[0]
         assert "`--keep-audio`" in landmarks and "(section M)" in landmarks
         (c7,) = (line for line in text.splitlines() if line.startswith("| C7 |"))

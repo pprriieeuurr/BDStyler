@@ -7,6 +7,7 @@ The video format of the disc (``disc.video_format``) is one of them: optional, 1
 is the bit rate of the AC-3 sound (``disc.ac3_bit_rate``): optional, automatic without it; and
 the sound of a track (``audio_mode`` of its selection), with the depth and the layout of the sound
 that the analysis reads (``bit_depth``, ``channel_layout``): optional, as they were without them.
+The loudness of the disc (``disc.normalize_loudness``) is the last: a switch, off without it.
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ from bdstyler.models import (
     AudioMode,
     AudioStreamInfo,
     Deinterlace,
+    DiscSettings,
     MediaInfo,
     MenuResolution,
     Project,
@@ -384,6 +386,74 @@ class TestTheSoundOfATrack:
             load_project(written(data, tmp_path / "x.bdstyler"))
 
 
+class TestTheLoudness:
+    """``disc.normalize_loudness``: part of schema 5 like the other fields of 1.3, optional, off
+    when absent, so that a file written before it compiles to the disc it always made (no bump).
+    """
+
+    def test_no_new_schema_and_no_new_migration(self) -> None:
+        assert Project.SCHEMA_VERSION == 5
+        assert set(project_io._MIGRATIONS) == {1, 2, 3, 4}
+
+    def test_a_new_project_is_not_normalized(self) -> None:
+        assert DiscSettings().normalize_loudness is False
+        assert Project.new().disc.normalize_loudness is False
+
+    def test_a_file_without_the_key_is_not_normalized(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        """What 1.1 wrote (schema 4), what 1.2 wrote, and a schema 5 file made by hand."""
+        for schema in (4, 5):
+            data = project_to_dict(sample_project)
+            data["schema_version"] = schema
+            del data["project"]["disc"]["normalize_loudness"]
+            if schema == 4:
+                for title in data["project"]["titles"]:
+                    del title["deinterlace"]
+            loaded = load_project(written(data, tmp_path / f"v{schema}.bdstyler"))
+            assert loaded.disc.normalize_loudness is False
+            assert project_from_dict(data) == sample_project  # and nothing else is changed
+
+    @pytest.mark.parametrize("value", [True, False])
+    def test_each_choice_survives_a_save_and_a_load(
+        self, sample_project: Project, tmp_path: Path, value: bool
+    ) -> None:
+        sample_project.disc.normalize_loudness = value
+        path = tmp_path / "p.bdstyler"
+        save_project(sample_project, path)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert data["schema_version"] == 5  # the same schema: it is a field of 1.3
+        assert data["project"]["disc"]["normalize_loudness"] is value
+        assert load_project(path).disc.normalize_loudness is value
+        save_project(load_project(path), path)  # and again: the file does not change
+        assert json.loads(path.read_text(encoding="utf-8")) == data
+
+    def test_a_disc_that_is_not_normalized_says_so_in_the_file(
+        self, sample_project: Project
+    ) -> None:
+        disc = project_to_dict(sample_project)["project"]["disc"]
+        assert disc["normalize_loudness"] is False
+
+    @pytest.mark.parametrize("value", [1, 0, "true", "yes", "on", "", None, 1.0, [True]])
+    def test_a_wrong_value_is_reported_with_its_place(
+        self, sample_project: Project, tmp_path: Path, value: object
+    ) -> None:
+        data = project_to_dict(sample_project)
+        data["project"]["disc"]["normalize_loudness"] = value
+        with pytest.raises(ProjectFormatError, match=re.escape("disc.normalize_loudness")):
+            load_project(written(data, tmp_path / "x.bdstyler"))
+
+    def test_the_other_settings_of_the_disc_are_not_touched_by_it(
+        self, sample_project: Project
+    ) -> None:
+        before = project_to_dict(sample_project)["project"]["disc"]
+        sample_project.disc.normalize_loudness = True
+        after = project_to_dict(sample_project)["project"]["disc"]
+        assert {key: value for key, value in after.items() if key != "normalize_loudness"} == {
+            key: value for key, value in before.items() if key != "normalize_loudness"
+        }
+
+
 def rewritten(path: Path, **replaced: Any) -> Path:
     """The template ``path`` with some keys of its ``template.json`` replaced (a copy)."""
     target = path.with_name("changed.bdtemplate")
@@ -442,3 +512,20 @@ class TestTemplates:
         path = tmp_path / "t.bdtemplate"
         write_template(path, movie, "Mon modèle")
         assert read_template(path).project.disc.ac3_bit_rate is Ac3BitRate.AUTO
+
+    def test_a_template_does_not_carry_the_loudness(self, movie: Project, tmp_path: Path) -> None:
+        """Like the bit rate: whether the sound is brought to one level is the user's choice of
+        a disc, not a look, and a template read with it set (by hand) is read without.
+        """
+        movie.disc.normalize_loudness = True
+        path = tmp_path / "t.bdtemplate"
+        write_template(path, movie, "Mon modèle")
+        assert read_template(path).project.disc.normalize_loudness is False
+        with zipfile.ZipFile(path) as archive:
+            data = json.loads(archive.read("template.json"))
+        assert data["project"]["disc"]["normalize_loudness"] is False
+        data["project"]["disc"]["normalize_loudness"] = True
+        assert (
+            read_template(rewritten(path, project=data["project"])).project.disc.normalize_loudness
+            is False
+        )

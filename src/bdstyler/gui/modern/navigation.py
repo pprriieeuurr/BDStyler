@@ -515,7 +515,9 @@ class NavigationPane(QFrame):
                 item.setData(_SLOT, is_slot(title))
                 assert project is not None
                 disc = project.disc
-                report = describe_title(title, disc.frame_rate, disc.video_format)
+                report = describe_title(
+                    title, disc.frame_rate, disc.video_format, disc.normalize_loudness
+                )
                 item.setToolTip(plain_tooltip(f"{title.name} — {status}", *report))
                 self.video_list.addItem(item)
             self.titles_label.setText(tr("Titres ({count})").format(count=len(titles)))

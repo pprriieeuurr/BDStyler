@@ -48,6 +48,21 @@ class TestTable:
         assert "converti en AC-3, et la piste dit pourquoi" in keep.hint  # what cannot be kept
         assert "xpérimental" not in audio_mode_option(AudioMode.AUTO).label
 
+    def test_the_first_says_that_a_copy_is_encoded_again_when_the_volume_is_normalized(
+        self,
+    ) -> None:
+        # the copy is what a disc always had: the hint says so, and the one exception
+        auto = audio_mode_option(AudioMode.AUTO).hint
+        assert "Un son AC-3 conforme est copié tel quel" in auto
+        assert "Si le volume y est normalisé, un son AC-3 qui serait copié est ré-encodé" in auto
+        assert "(avec une petite perte)" in auto
+
+    def test_the_second_says_that_the_normalization_does_not_touch_a_kept_sound(self) -> None:
+        keep = audio_mode_option(AudioMode.KEEP).hint
+        assert "ne touche pas un son gardé" in keep
+        # a sound that the format cannot keep is converted, and then normalized like any other
+        assert "un son converti est normalisé comme les autres" in keep
+
     def test_the_names_are_short_enough_for_a_narrow_list(self) -> None:
         # the list is as wide as its longest name, in a panel that has no room to spare
         assert max(len(option.label) for option in AUDIO_MODE_OPTIONS) <= 32
@@ -105,6 +120,26 @@ class TestTexts:
         assert said in keep.name
         assert said in keep.tooltip.lower()  # the hint says it in capitals
         assert said not in audio_mode_option(AudioMode.AUTO).name
+
+    @pytest.mark.parametrize(
+        ("name", "auto", "keep"),
+        [
+            ("en", "encoded again (with a small loss)", "does not touch a kept sound"),
+            ("de", "erneut kodiert (mit geringem Verlust)", "fasst einen behaltenen Ton nicht an"),
+            (
+                "es",
+                "se codifica de nuevo (con una pequeña pérdida)",
+                "no toca un sonido conservado",
+            ),
+            ("it", "viene codificato di nuovo (con una piccola perdita)", "non tocca un audio man"),
+        ],
+    )
+    def test_every_translation_keeps_the_exception_of_the_normalization(
+        self, name: str, auto: str, keep: str, language: None
+    ) -> None:
+        i18n.install(name)
+        assert auto in audio_mode_option(AudioMode.AUTO).tooltip
+        assert keep in audio_mode_option(AudioMode.KEEP).tooltip
 
     def test_the_english_names(self, language: None) -> None:
         i18n.install("en")

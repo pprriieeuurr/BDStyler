@@ -24,7 +24,8 @@ to the burning tool of the system instead (:mod:`.burn`). A draft is not burned:
 compliant disc.
 
 The disc to burn on, the video format of the disc (720p is EXPERIMENTAL), its frame rate, the
-encoding of the movies and the bit rate of their AC-3 sound are chosen here too: they belong to
+encoding of the movies, the bit rate of their AC-3 sound and whether every sound that is encoded
+is brought to one level (:mod:`bdstyler.gui.loudness_box`) are chosen here too: they belong to
 the project (``DiscSettings``), which
 the dialog changes through ``set_disc_field`` — in the main window, a command that can be undone,
 which for the video format also converts the menus and moves the rate — before checking
@@ -116,6 +117,7 @@ from . import links
 from .burn import Burner
 from .burn_dialog import BurnDialog
 from .disc_combos import FormatChoice, RateChoice, option_combo
+from .loudness_box import LoudnessBox
 from .menu_raster import render_menu_assets
 from .qt_utils import picture_readable, plain_tooltip, tone
 from .subtitle_raster import render_screen
@@ -134,11 +136,12 @@ _STEPS = 1000
 _DRAFT_NOTE = tr_noop(  # translated when displayed
     "Mode brouillon : vidéo encodée en profil Baseline, NON conforme Blu-ray — à ne pas graver."
 )
-#: A choice of the dialog kept in the project's disc settings.
-DiscChoice = DiscValue
+#: A choice of the dialog kept in the project's disc settings: a value of a list, or that of a box.
+DiscChoice = DiscValue | bool
 #: Changes a field of the project's disc settings (``"disc_type"``, ``"video_quality"``,
 #: ``"subtitle_size"``, ``"subtitle_color"``, ``"video_format"``, ``"frame_rate"``,
-#: ``"ac3_bit_rate"``): the main window makes it a command that can be undone.
+#: ``"ac3_bit_rate"``, ``"normalize_loudness"``): the main window makes it a command that can be
+#: undone.
 SetDiscField = Callable[[str, DiscChoice], None]
 
 
@@ -369,6 +372,8 @@ class CompileDialog(QDialog):
         self.ac3_combo = option_combo(AC3_BIT_RATE, disc.ac3_bit_rate)
         self._show_ac3()
         form.addRow(tr("Débit AC-3 :"), self.ac3_combo)
+        self.loudness_box = LoudnessBox(disc.normalize_loudness)
+        form.addRow("", self.loudness_box)
         self.draft_check = QCheckBox(tr("Mode brouillon : encodage rapide, NON conforme (essais)"))
         self.draft_check.setToolTip(tr(_DRAFT_NOTE))
         form.addRow("", self.draft_check)
@@ -448,6 +453,7 @@ class CompileDialog(QDialog):
         self.subtitle_size_combo.currentIndexChanged.connect(self._subtitles_chosen)
         self.subtitle_color_combo.currentIndexChanged.connect(self._subtitles_chosen)
         self.ac3_combo.currentIndexChanged.connect(self._ac3_chosen)
+        self.loudness_box.chosen.connect(self._loudness_chosen)
         self.folder_button.clicked.connect(self._browse_folder)
         self.iso_button.clicked.connect(self._browse_iso)
         self.compile_button.clicked.connect(self.start)
@@ -524,6 +530,13 @@ class CompileDialog(QDialog):
         """
         self._show_ac3()
         self._choose("ac3_bit_rate", Ac3BitRate(self.ac3_combo.currentData()))
+
+    def _loudness_chosen(self, normalize: bool) -> None:
+        """Every sound that is encoded brought to one level, or not: into the project, everything
+        checked again (an AC-3 that would be copied is encoded again, which changes the size of the
+        disc and what it announces).
+        """
+        self._choose("normalize_loudness", normalize)
 
     def _show_quality(self) -> None:
         """The closed list says what the encoding chosen does, as the open list does for each."""
@@ -615,6 +628,7 @@ class CompileDialog(QDialog):
             self.subtitle_size_combo,
             self.subtitle_color_combo,
             self.ac3_combo,
+            self.loudness_box,
             self.draft_check,
         ):
             widget.setEnabled(setup)

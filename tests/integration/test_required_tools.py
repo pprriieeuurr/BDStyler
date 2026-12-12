@@ -2,7 +2,8 @@
 
 Each integration test skips itself when what it needs is missing — ffmpeg and ffprobe, the
 libx264 encoder, the DTS, LPCM and FLAC encoders that make the sources of the tests of a kept
-sound, the libbluray protocol, bdmvkit, udfkit —, which suits a development machine.
+sound, the ``ebur128`` filter that reads the loudness of a written disc, the libbluray protocol,
+bdmvkit, udfkit —, which suits a development machine.
 The CI job that installs them ("tests-ffmpeg") sets ``BDSTYLER_REQUIRE_INTEGRATION=1``: a missing
 tool then fails here, instead of turning the real encodings into skipped tests without a word.
 """
@@ -29,7 +30,7 @@ pytestmark = [
 
 
 def ffmpeg_list(option: str) -> str:
-    """What ``ffmpeg -encoders`` or ``-protocols`` prints."""
+    """What ``ffmpeg -encoders``, ``-filters`` or ``-protocols`` prints."""
     ffmpeg = shutil.which("ffmpeg")
     assert ffmpeg is not None
     return subprocess.run(
@@ -54,3 +55,9 @@ def test_ffmpeg_has_the_encoders_that_make_the_sources_of_the_tests_of_a_kept_so
     encoders = ffmpeg_list("-encoders")
     missing = [name for name in SOUND_ENCODERS if f" {name} " not in encoders]
     assert not missing, f"ffmpeg has no encoder: {', '.join(missing)}"
+
+
+def test_ffmpeg_has_the_meter_that_reads_the_loudness_of_a_written_disc() -> None:
+    # tests/integration/test_loudness.py and test_disc_without_qt.py (``loudness_support.meter``,
+    # and the measure that the writer itself makes): the ``ebur128`` filter, the one of ffmpeg.
+    assert " ebur128 " in ffmpeg_list("-filters")

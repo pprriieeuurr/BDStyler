@@ -66,11 +66,13 @@ private fun Settings(editor: EditorContext) {
         Triple(R.string.disc_subtitle_size, "subtitle_sizes", "subtitle_size" to disc.subtitleSize),
         Triple(R.string.disc_subtitle_color, "subtitle_colors", "subtitle_color" to disc.subtitleColor),
         Triple(R.string.disc_ac3_bit_rate, "ac3_bit_rates", "ac3_bit_rate" to disc.ac3BitRate),
+        Triple(R.string.disc_normalize_loudness, "normalize_loudness_options", "normalize_loudness" to disc.normalizeLoudness),
     )
     for ((label, list, setting) in settings) {
         val (field, value) = setting
         ChoiceField(stringResource(label), editor.choices.list(list), value, { set(field, it) })
     }
+    Text(stringResource(R.string.disc_normalize_loudness_hint), style = MaterialTheme.typography.bodySmall)
     FirstPlay(editor)
 }
 

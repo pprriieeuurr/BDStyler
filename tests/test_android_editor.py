@@ -21,6 +21,7 @@ from bdstyler.core.disc_choices import (
     AC3_BIT_RATE,
     DISC_TYPE,
     FRAME_RATE,
+    NORMALIZE_LOUDNESS,
     SUBTITLE_COLOR,
     SUBTITLE_SIZE,
     VIDEO_QUALITY,
@@ -1088,6 +1089,123 @@ def test_a_bit_rate_that_is_not_offered_is_refused(editor: ModuleType, value: st
     assert session.state()["can_undo"] is False
 
 
+def with_ac3_and_dts(project: Project) -> Any:
+    """The film of ``project`` was analysed: an AC-3 5.1 that a disc copies, and a DTS 5.1 that the
+    user keeps (a sound that the loudness of the disc never touches).
+    """
+    film = with_sounds(project)
+    assert film.media is not None
+    film.media.audio[1] = AudioStreamInfo(
+        index=2, codec="ac3", channels=6, bit_rate=448_000, language="eng"
+    )
+    film.audio_tracks = media_import.audio_tracks_for(film.media)
+    film.audio_tracks[0].audio_mode = AudioMode.KEEP
+    return film
+
+
+def test_the_loudness_is_one_undo_step_and_the_plan_carries_it(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    with_ac3_and_dts(sample_project)
+    session = editor.Editor(sample_project)
+    assert session.state()["disc"]["normalize_loudness"] == "off"
+    assert not compile_project(sample_project).normalize_loudness
+    session.apply("set_disc", {"field": "normalize_loudness", "value": "on"})
+    assert session.state()["disc"]["normalize_loudness"] == "on"
+    assert sample_project.disc.normalize_loudness is True
+    plan = compile_project(sample_project)
+    assert plan.normalize_loudness is True
+    assert [issue.code for issue in plan.warnings if "loudness" in issue.code] == [
+        "title.audio_reencoded_loudness"
+    ]
+    assert session.state()["can_undo"]
+    session.undo()  # the project is another object after an undo
+    assert session.project.disc.normalize_loudness is False
+    assert session.state()["disc"]["normalize_loudness"] == "off"
+    assert not compile_project(session.project).normalize_loudness
+    assert not session.state()["can_undo"]
+    session.redo()
+    assert session.state()["disc"]["normalize_loudness"] == "on"
+    assert session.project.disc.normalize_loudness is True
+
+
+def test_the_loudness_changes_nothing_else_of_the_disc(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(sample_project)
+    before = session.state()["disc"]
+    session.apply("set_disc", {"field": "normalize_loudness", "value": "on"})
+    assert session.state()["disc"] == {**before, "normalize_loudness": "on"}
+
+
+@pytest.mark.parametrize("value", ["maybe", "", "ON", "true", "1", "yes", "True", "on "])
+def test_a_loudness_that_is_not_on_or_off_is_refused(editor: ModuleType, value: str) -> None:
+    session = editor.Editor.new("movie")
+    with pytest.raises(editor.EditError, match="not on or off"):
+        session.apply("set_disc", {"field": "normalize_loudness", "value": value})
+    assert session.state()["disc"]["normalize_loudness"] == "off"
+    assert session.state()["can_undo"] is False
+
+
+def test_the_loudness_options_are_the_words_of_the_desktop_box_in_each_language(
+    editor: ModuleType, language: None
+) -> None:
+    session = editor.Editor.new("movie")
+    for name in ("fr", "en", "de", "es", "it"):
+        i18n.install(name)
+        offered = editor.choices()["normalize_loudness_options"]
+        assert offered == [{"key": key, "name": text} for key, text in NORMALIZE_LOUDNESS.options()]
+        assert [each["key"] for each in offered] == ["off", "on"]
+        assert all(each["name"] for each in offered)
+        for each in offered:  # every key that is offered is one that the editor accepts
+            session.apply("set_disc", {"field": "normalize_loudness", "value": each["key"]})
+            assert session.state()["disc"]["normalize_loudness"] == each["key"]
+    i18n.install("fr")
+    assert [each["name"] for each in editor.choices()["normalize_loudness_options"]] == [
+        "Non",
+        "Oui",
+    ]
+
+
+def test_the_sound_says_what_it_becomes_with_the_loudness_set(
+    editor: ModuleType, sample_project: Project, language: None
+) -> None:
+    i18n.install("fr")
+    with_ac3_and_dts(sample_project)
+    session = editor.Editor(sample_project)
+    assert [sound[2] for sound in sounds(session)] == ["DTS 5.1 copiée", "copiée"]
+    session.apply("set_disc", {"field": "normalize_loudness", "value": "on"})
+    assert [sound[2] for sound in sounds(session)] == [
+        "DTS 5.1 copiée",  # a sound that is kept is never touched
+        "AC-3 5.1, ré-encodée pour en régler le volume",
+    ]
+    i18n.install("en")
+    assert sounds(session)[1][2] == "AC-3 5.1, encoded again to set the volume"
+    session.undo()
+    assert [sound[2] for sound in sounds(session)] == ["DTS 5.1 copied", "copied"]
+
+
+def test_the_lines_of_a_title_say_that_its_ac3_is_encoded_again_with_the_loudness_set(
+    editor: ModuleType, sample_project: Project, language: None
+) -> None:
+    """The Titles tab prints these lines: they must follow the switch like the rows of the sound."""
+    i18n.install("fr")
+    with_ac3_and_dts(sample_project)
+    session = editor.Editor(sample_project)
+
+    def details() -> str:
+        [film, *_] = session.state()["titles"]
+        return "\n".join(film["details"])
+
+    assert "ré-encodée pour en régler le volume" not in details()
+    session.apply("set_disc", {"field": "normalize_loudness", "value": "on"})
+    assert "ré-encodée pour en régler le volume, avec une petite perte" in details()
+    i18n.install("en")
+    assert "encoded again to set its volume, with a small loss" in details()
+    session.undo()
+    assert "to set its volume" not in details()
+
+
 def test_the_subtitles(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None:
     session = editor.Editor.new("blank")
     video = touch(tmp_path / "a.mkv").as_posix()
@@ -1134,6 +1252,7 @@ def test_the_disc_settings(editor: ModuleType) -> None:
         "subtitle_size": choices["subtitle_sizes"],
         "subtitle_color": choices["subtitle_colors"],
         "ac3_bit_rate": choices["ac3_bit_rates"],
+        "normalize_loudness": choices["normalize_loudness_options"],
         "video_format": choices["video_formats"],  # last: it takes the rate and the menus along
     }
     for field, values in offered.items():
@@ -1654,6 +1773,30 @@ def test_the_bridge_compiles_the_copy(
     assert json.loads(result) == {"ok": True}
     assert (asked["folder"], asked["output_dir"]) == (tmp_path / "w", tmp_path / "o")
     assert (asked["draft"], asked["cancel"], asked["report"]) == (True, None, None)
+
+
+def test_the_loudness_chosen_on_the_phone_reaches_the_compilation_of_the_phone(
+    editor: ModuleType, sample_project: Project, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The phone compiles the copy that the editor wrote, with the settings of the project: the
+    switch is saved and read back as it was set, and the compilation of the core gets it.
+    """
+    from bdstyler_android import films_disc
+
+    seen: list[bool] = []
+
+    def compile_and_check(project: Project, *_: Any, **__: Any) -> Any:
+        seen.append(project.disc.normalize_loudness)
+        return {"ok": True}
+
+    monkeypatch.setattr(films_disc, "compile_and_check", compile_and_check)
+    session = editor.Editor(sample_project)
+    for value, expected in (("on", True), ("off", False)):
+        session.apply("set_disc", {"field": "normalize_loudness", "value": value})
+        session.write_copy(tmp_path / "work")
+        films_disc.compile_project(tmp_path / "work", tmp_path / "out")
+        assert seen[-1] is expected
+    assert seen == [True, False]
 
 
 def test_every_text_of_the_android_python_is_translated() -> None:

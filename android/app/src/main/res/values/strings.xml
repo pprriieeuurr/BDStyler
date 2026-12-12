@@ -217,6 +217,8 @@
     <string name="disc_subtitle_size">Subtitle size</string>
     <string name="disc_subtitle_color">Subtitle color</string>
     <string name="disc_ac3_bit_rate">AC-3 bit rate</string>
+    <string name="disc_normalize_loudness">Normalize the volume (-23 LUFS)</string>
+    <string name="disc_normalize_loudness_hint">Brings every sound that is encoded to the same level, -23 LUFS (EBU R128). A sound that is kept as it is is never touched, and an AC-3 track that would be copied is encoded again. Verified by software measurement (about 1 LU), not tried on a player yet. Compiling takes longer.</string>
     <string name="disc_first_play">When the disc starts</string>
     <string name="disc_colors">Colors</string>
     <string name="disc_colors_hint">Touch a color to replace it everywhere in the menus.</string>

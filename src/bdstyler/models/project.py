@@ -41,6 +41,12 @@ class DiscSettings:
     #: own, the music of a menu stays at 192 kbit/s): automatic is what a disc always had, 192
     #: kbit/s in stereo and 448 kbit/s from 6 channels; schema 5, optional.
     ac3_bit_rate: Ac3BitRate = Ac3BitRate.AUTO
+    #: Every sound that BDStyler writes by encoding (the AC-3 of the movies, the music of the menus)
+    #: is brought to the same level, -23 LUFS (EBU R128): measured by a first pass and written with
+    #: a constant gain. Off by default, which is the disc that was always made; a sound that the
+    #: user keeps as it is (a DTS or LPCM track) is never touched, and an AC-3 track that would be
+    #: copied is encoded again for it. Never tried on a player; schema 5, optional.
+    normalize_loudness: bool = False
     #: Look of the subtitles drawn from a text (a PGS track copied from a video keeps its own).
     subtitle_size: SubtitleSize = SubtitleSize.NORMAL
     subtitle_color: SubtitleColor = SubtitleColor.WHITE
@@ -61,7 +67,8 @@ class Project:
     #: 2: paths relative to the project folder; 3: disc type and video quality; 4: menu guides and
     #: element groups; 5: the deinterlacing of a title and the field order of its video (the one
     #: bump of release 1.3.0: the other fields it adds, all with a default, reuse it, such as
-    #: the video format of the disc, the AC-3 bit rate of the disc and the sound of each track).
+    #: the video format of the disc, the AC-3 bit rate of the disc, the loudness normalisation of
+    #: the disc and the sound of each track).
     SCHEMA_VERSION: ClassVar[int] = 5
 
     name: str = "Nouveau projet"

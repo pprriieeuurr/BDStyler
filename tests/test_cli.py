@@ -29,7 +29,15 @@ from bdstyler.core.diagnosis import Libbluray
 from bdstyler.core.project_io import save_project
 from bdstyler.core.settings import SettingsStore
 from bdstyler.encoders.iso import IsoConformance, IsoResult
-from bdstyler.models import DiscType, Guide, GuideOrientation, Project, VideoQuality
+from bdstyler.models import (
+    AudioStreamInfo,
+    DiscType,
+    Guide,
+    GuideOrientation,
+    Project,
+    Title,
+    VideoQuality,
+)
 from bdstyler.tasks import (
     BackendError,
     CancelCheck,
@@ -58,6 +66,7 @@ class Writer:
     #: Ctrl+C pressed this many times while the disc is written.
     ctrl_c: int = 0
     options: list[WriteOptions | None] = dataclasses.field(default_factory=list)
+    plans: list[DiscPlan] = dataclasses.field(default_factory=list)
 
     def missing_requirements(self) -> list[str]:
         return list(self.missing)
@@ -82,6 +91,7 @@ class Writer:
         cancel: CancelCheck | None = None,
     ) -> WriteResult:
         self.options.append(options)
+        self.plans.append(plan)
         context = TaskContext(progress, cancel)
         (out_dir / "BDMV" / "STREAM").mkdir(parents=True)
         (out_dir / "BDMV" / "index.bdmv").write_bytes(b"INDX0200")
@@ -225,6 +235,65 @@ class TestValidate:
         assert result["video"].startswith("Vidéo : qualité standard")
         assert result["video_rates"] is None
 
+    @pytest.fixture
+    def ac3_project(
+        self,
+        sample_project: Project,
+        sample_media: Path,
+        analysed_title: Callable[..., Title],
+    ) -> Project:
+        """The sample project whose films each have an AC-3 5.1 track that a disc copies."""
+        for title in sample_project.titles:
+            made = analysed_title(5_400_000, audio=(1,))
+            assert made.media is not None
+            made.media.audio[0] = AudioStreamInfo(
+                index=1, codec="ac3", channels=6, bit_rate=448_000, language="fre"
+            )
+            title.source_path, title.media, title.audio_tracks = (
+                made.source_path,
+                made.media,
+                made.audio_tracks,
+            )
+        return sample_project
+
+    def test_the_loudness_of_the_project_is_honoured_and_announced(
+        self,
+        tools: object,
+        ac3_project: Project,
+        sample_media: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """There is no option for it: the project says it (``disc.normalize_loudness``), as it says
+        the bit rate of the AC-3 sound.
+        """
+        said = "serait copiée telle quelle ; pour en régler le volume à -23 LUFS"
+        reports = {}
+        for value in (False, True):
+            ac3_project.disc.normalize_loudness = value
+            path = sample_media / f"volume-{value}.bdstyler"
+            save_project(ac3_project, path)
+            assert run("validate", path, "--json") == cli.SUCCESS  # a warning, no refusal
+            as_json = output(capsys)
+            assert run("validate", path) == cli.SUCCESS
+            reports[value] = (as_json, capsys.readouterr().out)
+        off, on = reports[False], reports[True]
+        assert not any(said in warning for warning in off[0]["warnings"]) and said not in off[1]
+        assert [said in warning for warning in on[0]["warnings"]].count(True) == 2  # two films
+        assert on[1].count(said) == 2
+        assert (on[0]["ready"], on[0]["errors"]) == (True, [])
+        assert on[0]["size_bound"] == off[0]["size_bound"]
+
+    def test_the_loudness_in_the_project_file_is_read_as_a_switch(
+        self, tools: object, ac3_project: Project, sample_media: Path
+    ) -> None:
+        path = sample_media / "volume.bdstyler"
+        ac3_project.disc.normalize_loudness = True
+        save_project(ac3_project, path)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert data["schema_version"] == 5  # a switch of the disc, not a new schema
+        assert data["project"]["disc"]["normalize_loudness"] is True
+        assert run("validate", path) == cli.SUCCESS
+
     def test_a_schema_3_project_and_a_schema_5_one_give_the_same_report(
         self,
         tools: object,
@@ -337,6 +406,14 @@ class TestCommandLine:
         )
         assert french == []
 
+    @pytest.mark.parametrize("command", ["validate", "compile"])
+    def test_the_loudness_is_a_setting_of_the_project_not_an_option(
+        self, command: str, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert run(command, "--help") == cli.SUCCESS
+        help_text = capsys.readouterr().out.lower()
+        assert [word for word in ("loudness", "lufs", "r128", "normali") if word in help_text] == []
+
     @pytest.mark.parametrize(
         "args", [[], ["compiler"], ["validate"], ["inspect", "disque", "--inconnu"]]
     )
@@ -385,6 +462,22 @@ class TestCompile:
         assert "  2 %  Encodage du film 1/1 : Film" in progress
         assert not any(line.startswith("  3 %") for line in progress)
         assert progress[-1] == "100 %  Dossier BDMV terminé"
+
+    @pytest.mark.parametrize("value", [False, True])
+    def test_the_plan_given_to_the_writer_carries_the_loudness_of_the_project(
+        self,
+        tools: tuple[Writer, Iso],
+        sample_project: Project,
+        sample_media: Path,
+        tmp_path: Path,
+        value: bool,
+    ) -> None:
+        sample_project.disc.normalize_loudness = value
+        path = sample_media / "volume.bdstyler"
+        save_project(sample_project, path)
+        assert run("compile", path, "--out", tmp_path / "DISQUE") == cli.SUCCESS
+        (plan,) = tools[0].plans
+        assert plan.normalize_loudness is value
 
     def test_a_menu_picture_that_cannot_be_read_is_announced_before_encoding(
         self,

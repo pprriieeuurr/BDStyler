@@ -70,6 +70,7 @@ from bdstyler.tasks import (
 from .writer_support import (
     FakeDisc,
     Prepared,
+    copied_video,
     disc_720_of,
     media,
     option,
@@ -1130,25 +1131,6 @@ class TestProbe:
 # --------------------------------------------------------------------------- #
 # Copy of the video as it is
 # --------------------------------------------------------------------------- #
-#: One picture at 23.976 fps, in PTS ticks.
-FRAME = 90_000 * 1001 / 24_000
-
-
-def copied_video(
-    avc: SimpleNamespace, folder: Path, *, seconds: int = 4, slices: int = 4, idr: bool = True
-) -> bytes:
-    """Packets of the video stream that a copy carries, as ffmpeg muxes them: a key picture each
-    second (an IDR picture with the SPS, unless ``idr`` is false), P pictures between.
-    """
-    units = []
-    for number in range(24 * seconds):
-        key = number % 24 == 0
-        sps = avc.Sps().nal() if key else None
-        unit = avc.access_unit("I" if key else "P", idr=key and idr, slices=slices, sps=sps)
-        units.append((unit, 126_000 + round(number * FRAME), key))
-    return bytes(avc.clip(folder / "copied-video.m2ts", units).read_bytes())
-
-
 class TestVideoCopy:
     """A video copied as it is: made first, examined, then put on the disc or encoded after all."""
 

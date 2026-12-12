@@ -204,12 +204,22 @@ Warning: 720p disc: experimental, not tried on a player yet (1280×720 progressi
 
 ### The sound has no option
 
-The **AC-3 bit rate** of the disc and the **original sound** of a track (experimental, see
+The **AC-3 bit rate** of the disc, the **loudness** of the disc (**Normalize the volume**, since 1.3.0, see
+[Loudness normalisation](02-video-and-audio.md#loudness-normalisation)) and the **original sound** of a track
+(experimental, see
 [Keeping the original sound](02-video-and-audio.md#keeping-the-original-sound-experimental)) are settings
-of the project file, `disc.ac3_bit_rate` and the `audio_mode` of each audio track
+of the project file, `disc.ac3_bit_rate`, `disc.normalize_loudness` and the `audio_mode` of each audio track
 ([the project file](06-files-and-settings.md#the-project-file)). `validate` and `compile` take them as the
-project holds them: there is no option that changes either for one command, as there is for the frame
+project holds them: there is no option that changes any of them for one command, as there is for the frame
 rate. Change them in the application, which also says why a track cannot keep its original sound.
+
+A project that has `disc.normalize_loudness` set to `true` is compiled with its sound brought to -23 LUFS: the
+phase that measures the sound runs first, and its progress lines say what is measured ("Measuring the loudness
+of title 1/3: Film"). `validate` tells, for each Dolby Digital track that a disc without the setting would
+copy, that it is encoded again, and for each sound that is kept, that its volume is not set (in the text and
+in the `warnings` of `--json`, see [the checks](../reference/checks.md#the-volume-of-the-disc)); it does not
+run ffmpeg to measure, so it does not know whether a sound can be measured. An ffmpeg without the `ebur128`
+filter stops `compile` with a message, before anything is encoded.
 
 ## `inspect`: check a finished disc
 

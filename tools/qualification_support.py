@@ -3,9 +3,10 @@ external tools (ffmpeg, ffprobe), the lavfi graph of a test picture, the streams
 what ``idet`` makes of its pictures.
 
 ``tools/make_qualification_disc.py`` is the entry point; ``tools/qualification_cadence.py`` is its
-variant for the 25 and 29.97 frames per second discs. Both import this module, which imports
-neither of them (a script run as ``__main__`` must not be imported a second time by its own
-helpers). No Qt here.
+variant for the 25 and 29.97 frames per second discs, ``tools/qualification_loudness.py`` the one
+for the disc whose sounds sit at different levels, and there are others. All import this
+module, which imports none of them (a script run as ``__main__`` must not be imported a second
+time by its own helpers). No Qt here.
 """
 
 from __future__ import annotations
@@ -112,9 +113,15 @@ def picture(
     return ",".join(layers)
 
 
-def sine(frequency: int, seconds: int, *, beeps: bool = False) -> list[str]:
+def sine(
+    frequency: int, seconds: int, *, beeps: bool = False, gain_db: float | None = None
+) -> list[str]:
+    """The input of ffmpeg that makes a sine; ``gain_db``: made louder or quieter by that much
+    (``--loudness`` gives each sound the level of its own).
+    """
     beep = ":beep_factor=2" if beeps else ""
-    graph = f"sine=frequency={frequency}{beep}:sample_rate=48000:duration={seconds}"
+    louder = "" if gain_db is None else f",volume={gain_db:.2f}dB"
+    graph = f"sine=frequency={frequency}{beep}:sample_rate=48000:duration={seconds}{louder}"
     return ["-f", "lavfi", "-i", graph]
 
 

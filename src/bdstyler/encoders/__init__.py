@@ -14,6 +14,8 @@ Written modules:
   one picture of a video at an instant as RGBA bytes (``frame_command``, ``extract_frame``).
 * ``detection`` — black pictures, silences and scene changes of a video, found by one pass of
   ffmpeg (``detection_command``, ``run_detection``, ``parse_log``).
+* ``loudness`` — the loudness of an audio stream (EBU R128) by one pass of ffmpeg's ``ebur128``
+  filter: the command, the summary read back, no target level (``measure_loudness``).
 * ``ffprobe`` — analysis of a media file → :class:`bdstyler.models.media.MediaInfo`.
 * ``tools``   — where ffmpeg and ffprobe are: preferences folder at the head of the PATH, version.
 * ``iso``     — making the ``.iso`` image: ``IsoBackend`` interface and ``UdfkitBackend``

@@ -294,25 +294,30 @@ def test_the_rate_of_the_disc_is_not_a_part_of_a_template(
 def test_the_sound_of_the_disc_is_not_a_part_of_a_template(
     files: dict[str, Path], tmp_path: Path
 ) -> None:
-    """The bit rate of the AC-3 sound and the sound that a track keeps depend on the films that
-    a project gets: neither is written in a template, nor read from one.
+    """The bit rate of the AC-3 sound, the loudness of the disc and the sound that a track keeps
+    depend on the films that a project gets: none is written in a template, nor read from one.
     """
     project = holiday(files)
     project.disc.ac3_bit_rate = Ac3BitRate.K384
+    project.disc.normalize_loudness = True
     project.titles[0].audio_tracks = [TrackSelection(stream_index=1, audio_mode=AudioMode.KEEP)]
     kept = template_project(project)
     assert kept.disc.ac3_bit_rate is Ac3BitRate.AUTO
+    assert kept.disc.normalize_loudness is False
     assert kept.titles[0].audio_tracks == []  # a slot has no track, so no sound to keep
     path = tmp_path / "t.bdtemplate"
     write_template(path, project, "Vacances")
     saved = json.loads(contents(path)["template.json"])["project"]
     assert saved["disc"]["ac3_bit_rate"] == "auto"
+    assert saved["disc"].get("normalize_loudness", False) is False
     assert all(title["audio_tracks"] == [] for title in saved["titles"])
     # a file that claims another rate does not change that of the project made from it
     data = json.loads(contents(path)["template.json"])["project"]
     data["disc"]["ac3_bit_rate"] = "640"
+    data["disc"]["normalize_loudness"] = True
     made = extract_template(rewritten(path, project=data), tmp_path / "copies")
     assert made.disc.ac3_bit_rate is Ac3BitRate.AUTO
+    assert made.disc.normalize_loudness is False
 
 
 def test_missing_files_are_named(files: dict[str, Path], tmp_path: Path) -> None:

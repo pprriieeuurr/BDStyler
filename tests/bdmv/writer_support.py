@@ -18,10 +18,11 @@ from typing import Any, ClassVar
 
 import pytest
 
-from bdstyler.bdmv import bdmvkit_writer
+from bdstyler.bdmv import bdmvkit_writer, writer_loudness
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter, _clip_command, _ClipJob, _ClipSubtitle
 from bdstyler.bdmv.plan import AudioPlan, DiscPlan, TitlePlan, compile_project
 from bdstyler.encoders.ffmpeg import FfmpegError
+from bdstyler.encoders.loudness import Loudness
 from bdstyler.models import (
     FPS_50,
     AudioStreamInfo,
@@ -32,6 +33,7 @@ from bdstyler.models import (
     VideoFormat,
     VideoStreamInfo,
 )
+from bdstyler.tasks import OperationCancelled
 
 BuildClip = Callable[..., Path]
 
@@ -288,6 +290,73 @@ def prepared(tmp_path: Path, sample_project: Project) -> Prepared:
     return Prepared(sample_project, plan, assets, tmp_path / "disc")
 
 
+#: What the simulated meter reads of a sound by default: it takes a gain of 11.24 dB to bring it to
+#: the loudness of the disc (-23 LUFS), and its peak leaves 20 dB of room.
+QUIET = Loudness(integrated=-34.24, true_peak=-20.0, lra=5.0)
+
+
+@dataclasses.dataclass(frozen=True)
+class Measured:
+    """One measure that the writer asked for."""
+
+    source: Path
+    stream: int | None
+    channels: int
+    duration_s: float | None
+    ffmpeg: str | None = None
+    cancel: Callable[[], bool] | None = None
+
+
+class FakeLoudness:
+    """Stands in for the meter of the measure phase (``writer_loudness.measure_loudness``): records
+    each measure, reports its progress as ffmpeg's, stops when it is told to, and answers what
+    ``answers`` says of the sound — keyed by ``(file name, stream)``, else by the file name, else
+    ``default`` — or raises it, if it is an exception.
+    """
+
+    def __init__(self) -> None:
+        self.calls: list[Measured] = []
+        self.default: Loudness | Exception = QUIET
+        self.answers: dict[Any, Loudness | Exception] = {}
+        #: Called with each measure once it is made (before its answer): a user who cancels then.
+        self.after: Callable[[Measured], None] | None = None
+
+    def __call__(
+        self,
+        source: Path,
+        *,
+        stream: int | None,
+        channels: int,
+        duration_s: float | None,
+        ffmpeg: str | None = None,
+        on_fraction: Callable[[float], None] | None = None,
+        cancel: Callable[[], bool] | None = None,
+    ) -> Loudness:
+        call = Measured(source, stream, channels, duration_s, ffmpeg, cancel)
+        self.calls.append(call)
+        if cancel is not None and cancel():
+            raise OperationCancelled
+        if on_fraction is not None:
+            on_fraction(0.5)
+            on_fraction(1.0)
+        if self.after is not None:
+            self.after(call)
+        answer = self.answers.get(
+            (source.name, stream), self.answers.get(source.name, self.default)
+        )
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+
+@pytest.fixture
+def fake_loudness(monkeypatch: pytest.MonkeyPatch) -> FakeLoudness:
+    """The meter of the writer, simulated: no ffmpeg runs to measure a sound."""
+    meter = FakeLoudness()
+    monkeypatch.setattr(writer_loudness, "measure_loudness", meter)
+    return meter
+
+
 def real_clip_command(
     tracks: Sequence[Any],
     *,
@@ -317,6 +386,25 @@ def real_clip_command(
         encode, formats, "ffmpeg", job, Path("out.m2ts"), fps=fps, draft=draft, high=high,
         video_format=video_format,
     )  # fmt: skip
+
+
+#: One picture at 23.976 fps, in PTS ticks.
+FRAME = 90_000 * 1001 / 24_000
+
+
+def copied_video(
+    avc: SimpleNamespace, folder: Path, *, seconds: int = 4, slices: int = 4, idr: bool = True
+) -> bytes:
+    """Packets of the video stream that a copy carries, as ffmpeg muxes them: a key picture each
+    second (an IDR picture with the SPS, unless ``idr`` is false), P pictures between.
+    """
+    units = []
+    for number in range(24 * seconds):
+        key = number % 24 == 0
+        sps = avc.Sps().nal() if key else None
+        unit = avc.access_unit("I" if key else "P", idr=key and idr, slices=slices, sps=sps)
+        units.append((unit, 126_000 + round(number * FRAME), key))
+    return bytes(avc.clip(folder / "copied-video.m2ts", units).read_bytes())
 
 
 def with_sound(prepared: Prepared, *tracks: AudioPlan) -> DiscPlan:

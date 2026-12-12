@@ -38,6 +38,11 @@ No player has played a **kept sound** (a DTS track copied, a lossless track writ
 1.3.0, experimental) either: the tests read the packets of the disc they write with a reader that
 shares nothing with the encoder, which says nothing about a player.
 
+Nor has a **disc with its loudness normalized** (since 1.3.0): the level of its sound was **verified by
+software measurement** (ffmpeg's `ebur128` meter, which reads the clips that were written, about 1 LU of
+precision), **not tried on a player**. What a player does with that sound (its own volume, a night mode, the
+`dialnorm` that the AC-3 stream declares) is not known.
+
 Other players were not tried: if you try yours, tell the project how it went
 ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
 
@@ -137,6 +142,44 @@ used on a phone yet ([Android in depth](11-android.md)).
   TrueHD as they are, DTS Express and DTS 96/24. It does not write LPCM that is mono, at 44.1 kHz, with
   floating point samples, or 7.1 at 24 bits. Those tracks are converted to AC-3 and the track says why.
   See [Sound](02-video-and-audio.md#what-becomes-of-each-track).
+* **Normalizing the loudness** (since 1.3.0, off by default,
+  [how it works](02-video-and-audio.md#loudness-normalisation)) brings the sound that BDStyler **encodes** to
+  -23 LUFS within about 1 LU, and no more than that. It was **verified by software measurement** (`ebur128`,
+  about 1 LU of precision, on the clips of discs written for the tests) and **not tried on a player**. Its limits:
+  * **One gain for the whole track.** The gain is constant: the loud and the quiet scenes of a film keep their
+    distance, the loudness range is reported and never changed, and a film with a wide range can be
+    comfortable on average and still need the volume key in a scene. It is not a compressor, and not a night
+    mode.
+  * **The peak limits the gain.** A track whose true peak would pass -2 dBTP before the loudness reached
+    -23 LUFS stops where the peak allows, and a track so quiet that +30 dB do not reach the level is raised by
+    +30 dB: both are written as loud as that and announced with the level they reached. The compilation does
+    not fail for it.
+  * **A sound that cannot be measured is encoded with no gain**, at its own level: a silent track, one under
+    -70 LUFS or shorter than about 400 ms, a track that changes its layout in the middle, one that ffmpeg
+    cannot read. The warning names the title and the track, and says why.
+  * **A 5.1 sound is weighted as the standard says** (ITU-R BS.1770: the rear channels count a little more
+    than the front ones, the low-frequency channel not at all). The level is the one of the sound **as
+    written**, not the one that a player would have after its own downmix to two channels, which depends on
+    the content and which BDStyler does not measure. A source of 3, 4 or 5 channels that the disc writes as
+    stereo is measured as stereo.
+  * **A track that was copied is encoded again.** A disc without the setting copies an AC-3 track that
+    follows the rules of the disc as it is; with the setting the track has to be encoded to be brought to
+    the level, at the AC-3 bit rate of the disc, with a small loss of quality, and a warning says it for
+    each track. This is decided before any measure: a track whose level then cannot be measured stays encoded
+    again, with no gain. A track set to **keep its sound** is the exception, and stays as it is.
+  * **A sound that is kept is not touched**: a DTS or DTS-HD track copied, a lossless track written as LPCM, an
+    AC-3 track set to keep its sound that the disc takes as it is. They stay at their own level, and each is
+    announced as not normalized. A track set to keep its sound that BDStyler cannot keep (an AAC track, for
+    instance) is encoded, and brought to the level, like any other.
+  * **The music of a menu** is brought to the level like a title, as the stereo it is encoded as; a music
+    that lasts less than 5 minutes is still played over again to last that long, the gain applied to each
+    play.
+  * **`dialnorm` stays at -31**, the default of ffmpeg's AC-3 encoder: the level is in the samples, and the
+    field that the AC-3 stream declares to a decoder is not set to match. A player that applies it does so
+    equally to every track.
+  * **An ffmpeg without the `ebur128` filter** (a minimal build) cannot measure: a disc that has a sound to
+    measure is refused, before anything is encoded, with a message that says the filter is missing. Turn the
+    setting off or use another ffmpeg.
 
 **The subtitles**
 

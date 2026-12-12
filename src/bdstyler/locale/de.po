@@ -167,6 +167,11 @@ msgid "{sound} {rate} kb/s"
 msgstr "{sound} {rate} kbit/s"
 
 #: bdstyler/bdmv/audio_chain.py
+#, python-brace-format
+msgid "{sound}, ré-encodée pour en régler le volume"
+msgstr "{sound}, erneut kodiert, um die Lautstärke einzustellen"
+
+#: bdstyler/bdmv/audio_chain.py
 msgid "elle n'existe plus dans le fichier"
 msgstr "sie ist in der Datei nicht mehr vorhanden"
 
@@ -213,6 +218,42 @@ msgid ""
 msgstr ""
 "„{name}“: Tonspur {number} ({audio}) wird verlustbehaftet in AC-3 mit "
 "{channels} Kanälen umgewandelt."
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
+"« {name} » : le volume de la piste audio {number} ({sound}) n'est pas réglé "
+": un son gardé tel quel n'est jamais touché, cette piste garde le niveau de "
+"son fichier et le disque ne sera pas uniforme pour elle."
+msgstr ""
+"„{name}“: Die Lautstärke von Audiospur {number} ({sound}) wird nicht "
+"angepasst: Ein unverändert übernommener Ton wird nie angetastet, daher "
+"behält diese Spur den Pegel ihrer Datei und die Disc ist für sie nicht "
+"einheitlich."
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
+"« {name} » : la piste audio {number} ({audio}) serait copiée telle quelle ; "
+"pour en régler le volume à {target:g} LUFS, elle est encodée de nouveau en "
+"AC-3 {layout} à {rate} kb/s, avec une petite perte."
+msgstr ""
+"„{name}“: Audiospur {number} ({audio}) würde unverändert kopiert; um ihre "
+"Lautstärke auf {target:g} LUFS einzustellen, wird sie erneut als "
+"{layout}-AC-3 mit {rate} kb/s kodiert, mit geringem Verlust."
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
+"« {name} » : la piste audio {number} ({audio}) serait copiée telle quelle ; "
+"pour en régler le volume à {target:g} LUFS, elle est encodée de nouveau en "
+"AC-3 {layout} à {rate} kb/s, avec une petite perte ; la disposition de ses "
+"canaux passe de {source} à {layout}."
+msgstr ""
+"„{name}“: Audiospur {number} ({audio}) würde unverändert kopiert; um ihre "
+"Lautstärke auf {target:g} LUFS einzustellen, wird sie erneut als "
+"{layout}-AC-3 mit {rate} kb/s kodiert, mit geringem Verlust; ihre "
+"Kanalanordnung ändert sich von {source} zu {layout}."
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 msgid ""
@@ -852,6 +893,49 @@ msgstr "Exp-Golomb-Code zu lang"
 #, python-brace-format
 msgid "{name} = {value}, hors des valeurs permises"
 msgstr "{name} = {value}, außerhalb der zulässigen Werte"
+
+#: bdstyler/bdmv/loudness.py
+#, python-brace-format
+msgid "la piste audio {number} de « {name} »"
+msgstr "Audiospur {number} von „{name}“"
+
+#: bdstyler/bdmv/loudness.py
+#, python-brace-format
+msgid "la musique du menu « {name} »"
+msgstr "die Musik des Menüs „{name}“"
+
+#: bdstyler/bdmv/loudness.py
+#, python-brace-format
+msgid ""
+"Le volume de {subject} n'est pas réglé : {why} ; le son est encodé sans "
+"réglage, à son niveau d'origine."
+msgstr ""
+"Die Lautstärke von {subject} wird nicht angepasst: {why}; der Ton wird "
+"ohne Pegelanpassung kodiert, auf dem Pegel seiner Quelle."
+
+#: bdstyler/bdmv/loudness.py
+msgid "elle est muette, ou trop faible ou trop courte pour être mesurée"
+msgstr "er ist stumm oder zu leise oder zu kurz, um gemessen zu werden"
+
+#: bdstyler/bdmv/loudness.py
+#, python-brace-format
+msgid ""
+"Le volume de {subject} est réglé à {reached:.1f} LUFS et non à {target:g} : "
+"un gain plus grand ferait dépasser {peak:g} dBTP à ses crêtes."
+msgstr ""
+"Die Lautstärke von {subject} wird auf {reached:.1f} LUFS und nicht auf "
+"{target:g} eingestellt: Eine größere Verstärkung würde seine Spitzen über "
+"{peak:g} dBTP treiben."
+
+#: bdstyler/bdmv/loudness.py
+#, python-brace-format
+msgid ""
+"Le volume de {subject} est réglé à {reached:.1f} LUFS et non à {target:g} : "
+"ce son est si faible qu'il ne serait relevé que de {boost:g} dB au plus."
+msgstr ""
+"Die Lautstärke von {subject} wird auf {reached:.1f} LUFS und nicht auf "
+"{target:g} eingestellt: Dieser Ton ist so leise, dass er höchstens um "
+"{boost:g} dB angehoben würde."
 
 #: bdstyler/bdmv/pes_check.py bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -1562,6 +1646,16 @@ msgid "{count} tranche illisible"
 msgid_plural "{count} tranches illisibles"
 msgstr[0] "{count} unlesbarer Slice"
 msgstr[1] "{count} unlesbare Slices"
+
+#: bdstyler/bdmv/writer_loudness.py
+#, python-brace-format
+msgid "Mesure du volume sonore du film {number}/{count} : {name}"
+msgstr "Lautstärkemessung von Titel {number}/{count}: {name}"
+
+#: bdstyler/bdmv/writer_loudness.py
+#, python-brace-format
+msgid "Mesure du volume sonore de la musique du menu « {menu} »"
+msgstr "Lautstärkemessung der Musik des Menüs „{menu}“"
 
 #: bdstyler/burn/engine.py bdstyler/burn/readback.py
 msgid "Préparation du graveur…"
@@ -2629,12 +2723,16 @@ msgid ""
 "Un son AC-3 conforme est copié tel quel ; tout autre son (DTS, TrueHD, FLAC, "
 "AAC…) est converti en AC-3, 5.1 à partir de 6 canaux, stéréo sinon. C'est ce "
 "que BDStyler a toujours fait. Le débit de la conversion se règle dans la "
-"fenêtre de compilation (« Débit AC-3 »)."
+"fenêtre de compilation (« Débit AC-3 »). Si le volume y est normalisé, un "
+"son AC-3 qui serait copié est ré-encodé (avec une petite perte) : une copie "
+"ne peut pas être réglée."
 msgstr ""
 "Ein konformer AC-3-Ton wird unverändert kopiert; jeder andere Ton (DTS, "
 "TrueHD, FLAC, AAC…) wird in AC-3 umgewandelt, ab 6 Kanälen als 5.1, sonst "
 "als Stereo. So hat BDStyler es immer gemacht. Die Bitrate der Umwandlung "
-"stellen Sie im Kompilierfenster ein („AC-3-Bitrate“)."
+"stellen Sie im Kompilierfenster ein („AC-3-Bitrate“). Wird dort die "
+"Lautstärke normalisiert, wird ein AC-3-Ton, der kopiert würde, erneut "
+"kodiert (mit geringem Verlust): Eine Kopie lässt sich nicht anpassen."
 
 #: bdstyler/core/audio_choices.py
 msgid "Son d'origine (expérimental)"
@@ -2649,7 +2747,9 @@ msgid ""
 "au film ; la place d'un DTS-HD MA est estimée par le haut. Une copie n'est "
 "pas complétée par du silence : si ce son est plus court que le film, il "
 "s'arrête avant la fin. Un son que le format ne porte pas (mono, 44,1 kHz, "
-"E-AC-3, AAC…) est converti en AC-3, et la piste dit pourquoi."
+"E-AC-3, AAC…) est converti en AC-3, et la piste dit pourquoi. La "
+"normalisation du volume (fenêtre de compilation) ne touche pas un son gardé "
+"; un son converti est normalisé comme les autres."
 msgstr ""
 "EXPERIMENTELL, noch nicht auf einem Player getestet. Behält den Ton so, wie "
 "ihn die Datei hat, soweit das Blu-ray-Format es erlaubt: ein DTS oder DTS-HD "
@@ -2658,7 +2758,9 @@ msgstr ""
 "lassen dem Film weniger; der Platz eines DTS-HD MA wird nach oben geschätzt. "
 "Eine Kopie wird nicht mit Stille aufgefüllt: Ist dieser Ton kürzer als der "
 "Film, endet er vor dem Ende. Ein Ton, den das Format nicht trägt (Mono, 44,1 "
-"kHz, E-AC-3, AAC…), wird in AC-3 umgewandelt, und die Spur sagt, warum."
+"kHz, E-AC-3, AAC…), wird in AC-3 umgewandelt, und die Spur sagt, warum. Die "
+"Lautstärkenormalisierung (Kompilierfenster) fasst einen behaltenen Ton nicht "
+"an; ein umgewandelter Ton wird wie die anderen normalisiert."
 
 #: bdstyler/core/chapter_detection.py
 msgid "Images noires"
@@ -2752,7 +2854,7 @@ msgid "le ffprobe utilisé est construit sans libbluray"
 msgstr "das verwendete ffprobe ist ohne libbluray gebaut"
 
 #: bdstyler/core/diagnosis.py bdstyler/encoders/ffmpeg.py
-#: bdstyler/encoders/runner.py
+#: bdstyler/encoders/loudness.py bdstyler/encoders/runner.py
 msgid "aucun message"
 msgstr "keine Meldung"
 
@@ -3003,6 +3105,14 @@ msgstr "Audio {codec}"
 #, python-brace-format
 msgid "sous-titres {codec}"
 msgstr "Untertitel {codec}"
+
+#: bdstyler/core/disc_choices.py
+msgid "Oui"
+msgstr "Ja"
+
+#: bdstyler/core/disc_choices.py
+msgid "Non"
+msgstr "Nein"
 
 #: bdstyler/core/disc_choices.py bdstyler/gui/modern/backstage.py
 msgid "Type de disque"
@@ -3259,6 +3369,40 @@ msgid "Jaunes"
 msgstr "Gelb"
 
 #: bdstyler/core/disc_choices.py
+msgid "Normalisation du volume"
+msgstr "Lautstärkenormalisierung"
+
+#: bdstyler/core/disc_choices.py
+#, python-brace-format
+msgid "Normaliser le volume (EBU R128, {target:g} LUFS)"
+msgstr "Lautstärke normalisieren (EBU R128, {target:g} LUFS)"
+
+#: bdstyler/core/disc_choices.py
+#, python-brace-format
+msgid ""
+"Amène au même niveau, {target:g} LUFS (EBU R128), chaque son que BDStyler "
+"encode (l'AC-3 des films, la musique des menus), avec des crêtes sous "
+"{peak:g} dBTP : le son est d'abord mesuré en entier, puis écrit avec un gain "
+"constant, sans toucher à sa dynamique. Une piste AC-3 qui serait copiée est "
+"ré-encodée, avec une petite perte ; un son dont vous gardez l'original (DTS, "
+"LPCM, AC-3 gardé) n'est jamais touché, et le disque n'est alors pas uniforme "
+"pour lui. La compilation est plus longue. Niveau vérifié par une mesure "
+"logicielle (ebur128, environ 1 LU), jamais essayé sur une platine : ce qu'on "
+"entend dépend du mixage stéréo, du contrôle de dynamique et du volume de la "
+"platine."
+msgstr ""
+"Bringt jeden Ton, den BDStyler kodiert (das AC-3 der Filme, die Musik der "
+"Menüs), auf denselben Pegel, {target:g} LUFS (EBU R128), mit Spitzen unter "
+"{peak:g} dBTP: Der Ton wird zuerst vollständig gemessen und dann mit "
+"konstanter Verstärkung geschrieben, ohne seine Dynamik anzutasten. Eine "
+"AC-3-Spur, die kopiert würde, wird erneut kodiert, mit geringem Verlust; ein "
+"Ton, dessen Original Sie behalten (DTS, LPCM, behaltenes AC-3), wird nie "
+"angefasst, und die Disc ist dann für ihn nicht einheitlich. Das Kompilieren "
+"dauert länger. Pegel per Softwaremessung geprüft (ebur128, etwa 1 LU), nie "
+"auf einem Player ausprobiert: Was man hört, hängt von Stereo-Downmix, "
+"Dynamikkontrolle und Lautstärke des Players ab."
+
+#: bdstyler/core/disc_choices.py
 #, python-brace-format
 msgid "{rate} i/s"
 msgstr "{rate} fps"
@@ -3477,6 +3621,10 @@ msgstr "unverändert kopiert"
 #, python-brace-format
 msgid "encodée en AC-3 {channels} canaux"
 msgstr "als AC-3 mit {channels} Kanälen kodiert"
+
+#: bdstyler/core/media_import.py
+msgid "ré-encodée pour en régler le volume, avec une petite perte"
+msgstr "erneut kodiert, um die Lautstärke einzustellen, mit geringem Verlust"
 
 #: bdstyler/core/media_import.py bdstyler/gui/title_panel.py
 #, python-brace-format
@@ -4842,6 +4990,29 @@ msgstr "keine Datei, beschädigte Strukturen"
 #, python-brace-format
 msgid "Relecture de « {path} » impossible : {error}"
 msgstr "„{path}“ kann nicht erneut gelesen werden: {error}"
+
+#: bdstyler/encoders/loudness.py
+#, python-brace-format
+msgid ""
+"Ce « ffmpeg » ne sait pas mesurer le volume sonore : le filtre « {name} » "
+"lui manque."
+msgstr ""
+"Dieses „ffmpeg“ kann die Lautstärke nicht messen: Ihm fehlt der Filter "
+"„{name}“."
+
+#: bdstyler/encoders/loudness.py
+#, python-brace-format
+msgid "ffmpeg n'a rendu aucune mesure du volume sonore : {detail}"
+msgstr "ffmpeg hat keine Lautstärkemessung geliefert: {detail}"
+
+#: bdstyler/encoders/loudness.py
+#, python-brace-format
+msgid ""
+"le son change de format en cours de lecture : ffmpeg l'a mesuré en {count} "
+"parties, sans mesure d'ensemble"
+msgstr ""
+"der Ton ändert während der Wiedergabe sein Format: ffmpeg hat ihn in {count} "
+"Teilen gemessen, ohne Messung des Ganzen"
 
 #: bdstyler/encoders/runner.py
 #, python-brace-format
@@ -8649,8 +8820,24 @@ msgstr "Disc-Spur {number}: unverändert kopiert als {sound} (experimentell)"
 
 #: bdstyler/gui/title_panel.py
 #, python-brace-format
+msgid ""
+"Piste {number} du disque : ce son AC-3 serait copié ; pour en régler le "
+"volume, il est ré-encodé en {sound}, avec une petite perte"
+msgstr ""
+"Disc-Spur {number}: Dieser AC-3-Ton würde kopiert; um seine Lautstärke "
+"einzustellen, wird er erneut als {sound} kodiert, mit geringem Verlust"
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
 msgid "Piste {number} du disque : encodée en {sound}"
 msgstr "Disc-Spur {number}: kodiert als {sound}"
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"gardée telle quelle, elle n'est pas touchée par la normalisation du volume"
+msgstr ""
+"unverändert behalten, wird sie von der Lautstärkenormalisierung nicht "
+"angefasst"
 
 #: bdstyler/gui/title_panel.py
 msgid "Sélectionnez un titre dans l'arbre du projet."

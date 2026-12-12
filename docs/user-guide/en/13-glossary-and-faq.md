@@ -59,9 +59,16 @@
   Audio are lossless. A lossless sound takes much more room.
 * **LPCM**: the uncompressed sound of Blu-ray. BDStyler can write a lossless sound as LPCM when you keep
   the original sound of a track (experimental). A 5.1 LPCM track at 48 kHz and 24 bits takes about 7 Mbit/s.
+* **LUFS**: the unit of loudness: how loud a sound seems, as the ear hears it, which the height of its peaks
+  does not tell. The **Normalize the volume** box of the **Compile disc** dialog brings every sound that
+  BDStyler encodes to -23 LUFS (the level that EBU R128 recommends for a program). See
+  [Making the disc](09-making-the-disc.md#encoding).
 * **Main menu**: the menu shown when the disc starts and when the viewer presses **Top Menu**.
 * **Menu**: a screen of the disc with buttons.
 * **Navigation**: which button each arrow of the remote leads to.
+* **Normalize the volume**: bring every sound that BDStyler encodes to the same level (-23 LUFS), so that
+  the volume does not jump from one title or menu to the next. Off by default, since 1.3.0. See
+  [the volume of the disc](05-videos-and-titles.md#the-volume-of-the-disc).
 * **PGS**: the picture format of Blu-ray subtitles. BDStyler draws text subtitles into PGS.
 * **Project**: your work in BDStyler, saved in a `.bdstyler` file.
 * **Safe areas**: the parts of the picture that every television shows; their edges may be cut off.
@@ -192,6 +199,19 @@ then lacks, and the size gauge may say **does not fit** because the room of a DT
 estimated from above. If the Blu-ray format cannot carry a sound as it is (mono, 44.1 kHz, E-AC-3…), it is
 converted anyway and the track says why. See
 [Videos and titles](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original).
+
+### Why is my Dolby Digital sound encoded again when I normalize the volume?
+
+Because a sound that is **copied** cannot be adjusted: its samples are written to the disc exactly as the
+file has them. With **Normalize the volume** ticked in the **Compile disc** dialog (since 1.3.0), a Dolby
+Digital (AC-3) track that follows the rules, and that BDStyler would copy, is decoded, brought to -23 LUFS
+and encoded again as AC-3, with a **small loss of quality**. The checks name each of these tracks, and the
+rate each is encoded at. Untick the box and the track is copied again, as it always was.
+
+A sound that you **keep as it is** (the original sound of a track: DTS, LPCM, or a Dolby Digital track you
+chose to keep) is never touched, and the checks say that the disc is not uniform for it. The level was
+verified by software measurement, within about 1 LU; it has not been tried on a player yet. See
+[the volume of the disc](05-videos-and-titles.md#the-volume-of-the-disc).
 
 ### Does BDStyler need an internet connection?
 
