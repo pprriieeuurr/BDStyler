@@ -253,6 +253,101 @@ class TestRealMouse:
         assert item.element.rect.x == before.x
         view.close()
 
+    @pytest.mark.parametrize(
+        ("zoom", "move", "offset", "whole"),
+        [
+            pytest.param(2.0, 3, 1.5, 2, id="200%"),
+            pytest.param(2.0, -3, -1.5, -1, id="200%-back"),
+            pytest.param(0.8, 2, 2.5, 3, id="80%"),
+            pytest.param(0.8, -2, -2.5, -2, id="80%-back"),
+        ],
+    )
+    def test_a_drag_without_snapping_at_half_a_pixel_moves_without_resizing(
+        self,
+        qapp: QApplication,
+        doc: ProjectDocument,
+        scene: MenuScene,
+        zoom: float,
+        move: int,
+        offset: float,
+        whole: int,
+    ) -> None:
+        # at 200 % or 80 % a pixel of the screen is not a whole number of pixels of the menu: the
+        # elements land on whole pixels, moved by the offset of the mouse rounded once (halves
+        # going up), at their own sizes. Each edge used to be rounded on its own (halves to
+        # even): an odd width or height came out a pixel narrower or wider, the step a resize.
+        ops.set_geometries(doc, scene.menu_id, {"btn-play": Rect(160, 400, 481, 91)}, text="")
+        doc.undo_stack.clear()
+        view = MenuView(scene)
+        view.resize(1100, 700)
+        view.show()
+        qapp.processEvents()
+        view.set_zoom(zoom)
+        scene.set_snap(False)
+        scene.select_ids(["btn-play", "btn-scenes"])
+        play, scenes = scene.item_for("btn-play"), scene.item_for("btn-scenes")
+        assert play is not None and scenes is not None
+        before = [play.element.rect, scenes.element.rect]
+        view.centerOn(scenes.scene_rect().center())
+        start = view.mapFromScene(scenes.scene_rect().center())
+        end = start + QPoint(move, move)
+        viewport = view.viewport()
+        none = Qt.KeyboardModifier.NoModifier
+        QTest.mousePress(viewport, Qt.MouseButton.LeftButton, none, start)
+        QTest.mouseMove(viewport, end)
+        assert play.pos() == QPointF(160 + offset, 400 + offset)  # the preview: the half pixel
+        QTest.mouseRelease(viewport, Qt.MouseButton.LeftButton, none, end)
+        qapp.processEvents()
+        assert [play.element.rect, scenes.element.rect] == [r.moved(whole, whole) for r in before]
+        assert play.pos() == QPointF(160 + whole, 400 + whole)  # the screen shows the model
+        assert doc.undo_stack.count() == 1 and doc.undo_stack.undoText() == "Déplacer"
+        doc.undo_stack.undo()
+        assert [play.element.rect, scenes.element.rect] == before
+        view.close()
+
+    @pytest.mark.parametrize("second", [2, 4, -2])
+    def test_a_drag_after_an_escape_keeps_the_size(
+        self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene, second: int
+    ) -> None:
+        # Escape in the middle of a drag leaves the element drawn where the mouse took it, half
+        # a pixel off its model at 200 %: the next drag, from there, still lands on whole
+        # pixels at the element's own size (an even number of pixels of the screen: a whole
+        # number of pixels of the menu, which would leave it half a pixel off).
+        ops.set_geometries(doc, scene.menu_id, {"btn-play": Rect(160, 400, 481, 91)}, text="")
+        doc.undo_stack.clear()
+        view = MenuView(scene)
+        view.resize(1100, 700)
+        view.show()
+        qapp.processEvents()
+        view.set_zoom(2.0)
+        scene.set_snap(False)
+        item = scene.item_for("btn-play")
+        assert item is not None
+        viewport = view.viewport()
+        none, left = Qt.KeyboardModifier.NoModifier, Qt.MouseButton.LeftButton
+
+        def centre() -> QPoint:
+            middle = item.mapToScene(item.boundingRect().center())
+            view.centerOn(middle)
+            qapp.processEvents()
+            return view.mapFromScene(middle)
+
+        start = centre()
+        QTest.mousePress(viewport, left, none, start)
+        QTest.mouseMove(viewport, start + QPoint(1, 0))
+        QTest.keyClick(view, Qt.Key.Key_Escape)
+        QTest.mouseRelease(viewport, left, none, start + QPoint(1, 0))
+        qapp.processEvents()
+        start = centre()
+        QTest.mousePress(viewport, left, none, start)
+        QTest.mouseMove(viewport, start + QPoint(second, 0))
+        QTest.mouseRelease(viewport, left, none, start + QPoint(second, 0))
+        qapp.processEvents()
+        rect = item.element.rect
+        view.close()
+        assert (rect.width, rect.height) == (481, 91)
+        assert item.pos() == QPointF(rect.x, rect.y)  # the screen shows the model
+
 
 class TestViewBackground:
     """What the view itself paints: the background of the menu, then dark gray around it.

@@ -350,6 +350,8 @@ class MenuScene(QGraphicsScene):
             for item in self._selected_items()
             if item.element_id in start and item.pos() != start[item.element_id]
         ]
+        for item in moved:  # whole pixels: a drag moves, it never resizes
+            item.setPos(_whole(item.pos()))
         if moved:
             self.commit_geometries(moved)
 
@@ -666,6 +668,17 @@ def _playback_keys(state: Playback) -> str:
     if state.screen is Screen.MOVIE:
         return tr("Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu")
     return tr("Origine : Top Menu")
+
+
+def _whole(place: QPointF) -> QPointF:
+    """Where a dragged element lands, in whole pixels: its place rounded once, halves going up.
+    The elements start on whole pixels and share the offset of the mouse (unless the frame,
+    whose edges are whole too, stopped one), so they all move by that offset rounded once. Its
+    edges, each rounded on its own by ``to_rect``, could make it a pixel wider or narrower; the
+    place is rounded rather than the offset, so that an element that an Escape left half a
+    pixel off its model comes back to whole pixels too.
+    """
+    return QPointF(math.floor(place.x() + 0.5), math.floor(place.y() + 0.5))
 
 
 # ---------------------------------------------------------------------------
