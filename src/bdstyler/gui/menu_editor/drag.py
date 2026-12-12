@@ -118,6 +118,7 @@ class DragSession:
         self.delta = QPointF(0.0, 0.0)
         #: The lines that the box lies on at this offset.
         self.hit_lines: tuple[Line, ...] = ()
+        self._released = False
 
     def __contains__(self, element_id: object) -> bool:
         return element_id in self._starts
@@ -130,13 +131,20 @@ class DragSession:
         self.hit_lines = placed.lines
 
     def released(self) -> None:
-        """The mouse is released: the offset goes to whole pixels, halves going up as in
-        :mod:`bdstyler.core.snapping`, once for all the members. Each lands on whole pixels with
-        its size and its place among the others, which rounding each of its edges on its own
-        could change by a pixel.
+        """The mouse is released: from now on each member that moved lands on whole pixels, its
+        place rounded once, halves going up as in :mod:`bdstyler.core.snapping`. The members
+        start on whole pixels and share the offset, so each keeps its size and its place among
+        the others, which rounding each of its edges on its own could change by a pixel. The
+        place is rounded rather than the offset: a member that a drag whose release was lost
+        left half a pixel off its model comes back to whole pixels too.
         """
-        self.delta = QPointF(math.floor(self.delta.x() + 0.5), math.floor(self.delta.y() + 0.5))
+        self._released = True
 
     def position(self, element_id: str) -> QPointF:
-        """Where the element goes: where it started, moved by the offset of the box."""
-        return self._starts[element_id].topLeft() + self.delta
+        """Where the element goes: where it started, moved by the offset of the box (in whole
+        pixels once the mouse is released, if it moved).
+        """
+        place = self._starts[element_id].topLeft() + self.delta
+        if self._released and not self.delta.isNull():
+            return QPointF(math.floor(place.x() + 0.5), math.floor(place.y() + 0.5))
+        return place

@@ -513,6 +513,9 @@ class MenuScene(QGraphicsScene):
         dragged = [item for item in self._items.values() if item.element_id in start]
         if any(item.pos() != start[item.element_id] for item in dragged):
             self.commit_geometries(dragged)  # all of them: the others tell who moves whole
+        else:  # nothing moved: each is drawn where the model has it (an arrow key may have
+            for item in dragged:  # moved it while the button was held, the drag put it back)
+                item.sync_from_model()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         key = event.key()
