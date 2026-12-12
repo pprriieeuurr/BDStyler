@@ -193,7 +193,8 @@ lossless sound is lost in the conversion.
 
 To keep the sound, select the track in the **Audio tracks** table of the title and choose **Original
 sound (experimental)** in **Sound of the selected track**. A DTS track is then copied, and a lossless one
-is written as LPCM. It is **experimental: no disc made so has been tried on a player**, and DTS-HD Master
+is written as LPCM. It is **experimental: only one player has played such a disc** (a Panasonic
+DP-UB150, with a DTS 5.1 and an LPCM 5.1 track, its sound going to a television), and DTS-HD Master
 Audio could not even be tried where BDStyler is built. Those sounds take a lot of room, which the picture
 then lacks, and the size gauge may say **does not fit** because the room of a DTS-HD Master Audio track is
 estimated from above. If the Blu-ray format cannot carry a sound as it is (mono, 44.1 kHz, E-AC-3…), it is

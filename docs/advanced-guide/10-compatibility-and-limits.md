@@ -32,8 +32,8 @@ on 2026-12-10 ([issue 28](https://github.com/pprriieeuurr/BDStyler/issues/28)): 
 passes, the menu with music included, **except one**: the German subtitles, the PGS track taken from the
 video, were not shown. Up to 1.1.0 such a track went onto the disc as the video kept it: from a Matroska
 file, a whole display set in each packet and no decoding time. Since 1.1.1 it is written like the tracks
-that BDStyler draws ([Subtitles](03-subtitles.md)); **its line of the checklist, C11, has not been played
-again on this player**, but the German subtitles were shown on the discs of the trial below.
+that BDStyler draws ([Subtitles](03-subtitles.md)); its line of the checklist, C11, **passed on this player**
+with a disc of 1.3.0 on 2026-12-12 (last trial below).
 
 On the same **Panasonic DP-UB150**, five discs made with the qualification tool from the work in progress of
 release 1.3.0 (before its audio, loudness and copy work) were **played in part** on 2026-12-11: each disc
@@ -48,11 +48,13 @@ switching and every row of the sheets stay unchecked. All these features remain 
 | `--interlaced` | an interlaced source, deinterlaced, on a disc at 23.976 |
 | `--fields` | native 1080i on a disc at 25 frames a second: the fields of the source kept (native 1080i at 29.97, and fields built from a source at twice the rate of the disc: not tried) |
 
-No player has played a **kept sound** (a DTS track copied, a lossless track written as LPCM: BDStyler
-1.3.0, experimental) either: the tests read the packets of the disc they write with a reader that
-shares nothing with the encoder, which says nothing about a player.
+On 2026-12-12, the same **Panasonic DP-UB150** played a disc of 1.3.0 that keeps a **DTS** 5.1 track (copied)
+and a lossless 5.1 one written as **LPCM** (24 bits, 48 kHz), its sound going to a television: every line of
+the checklist passed, and the player listed both tracks for what they are. Which speaker plays what was not
+checked, no other player has played such a disc, DTS-HD has not been tried, and the choice stays
+experimental.
 
-Nor has a **disc with its loudness normalized** (since 1.3.0): the level of its sound was **verified by
+No player has played a **disc with its loudness normalized** (since 1.3.0): the level of its sound was **verified by
 software measurement** (ffmpeg's `ebur128` meter, which reads the clips that were written, about 1 LU of
 precision), **not tried on a player**. What a player does with that sound (its own volume, a night mode, the
 `dialnorm` that the AC-3 stream declares) is not known.
@@ -159,9 +161,10 @@ used on a phone yet ([Android in depth](11-android.md)).
 * By default every track on the disc is AC-3 (Dolby Digital), 5.1 at most, and a DTS, TrueHD or other
   lossless track is turned into AC-3, at the **AC-3 bit rate** of the disc (192 or 448 kbit/s unless you
   choose another, up to 640).
-* **Keeping the original sound of a track is experimental and has not been tried on a player.** The choice
-  **Original sound (experimental)** copies a DTS or DTS-HD track and writes a lossless one as LPCM. No
-  disc made so has been played on any player, and **DTS-HD Master Audio could not be tried at all** where
+* **Keeping the original sound of a track is experimental and has been tried on one player only.** The choice
+  **Original sound (experimental)** copies a DTS or DTS-HD track and writes a lossless one as LPCM. A DTS 5.1
+  and a 24-bit LPCM 5.1 track played on a Panasonic DP-UB150, and **DTS-HD Master Audio could not be tried at
+  all** where
   BDStyler is built: its size is an estimate from above (24.5 Mbit/s, or 1.5 times the rate of the file),
   so the size gauge may say "does not fit" for a disc that would. Kept tracks take room from the picture
   and can leave a movie less than 4 Mbit/s, in which case the disc is not written. A copied sound is not
@@ -236,9 +239,6 @@ used on a phone yet ([Android in depth](11-android.md)).
 
 * **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection was played without
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
-* **PGS tracks taken from a video**: the fix of 1.1.1 was tried in passing on the Panasonic DP-UB150, the
-  player that did not show them (the German subtitles were shown on the discs of 2026-12-11), and its
-  line of the checklist, C11, waits to be played again.
 * **macOS 13 and 14**: the macOS applications are built for them since 1.2.0, and no Mac that old has
   started them yet ([Systems](#systems)).
 * **A video whose sound starts before its picture** (seen with an MPEG-TS file, as a television capture

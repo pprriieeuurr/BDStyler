@@ -20,14 +20,15 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
 > again — fixed in 1.0.0, which the Panasonic played without that fault and the LG has not played since.
 > On a disc of 1.0.0, the Panasonic passed the checklist but one line too: it did not show a PGS subtitle
-> track taken from the video — fixed in 1.1.1, and not played again with its checklist since
+> track taken from the video — fixed in 1.1.1, and shown by the Panasonic on a disc of 1.3.0 (2026-12-12)
 > ([QUALIFICATION §5](docs/QUALIFICATION.md)). What 1.3.0 adds to the picture and the sound is
 > **experimental** (but for the normalized volume and the AC-3 bit rate, which only change an ordinary
 > AC-3 sound, and which no player has played either): five discs of the work in progress (720p at 50
 > images a second, the rates 25 and 29.97, a deinterlaced video, native 1080i at 25) started on the
 > Panasonic and played their movie with its subtitles — the German ones, that PGS track, included — with
-> no delay, **but no checklist was run**, and no disc with DTS or LPCM sound, a normalized volume or one
-> of the new copies has been played. **No compatibility is promised** with other players: do not burn
+> no delay, **but their checklists were not run**. A disc with **DTS and LPCM sound** passed its checklist
+> on that Panasonic, and on no other player (2026-12-12, sound going to a television: which speaker plays
+> what was not checked). No disc with a normalized volume or one of the new copies has been played. **No compatibility is promised** with other players: do not burn
 > anything counting on it. Burning has been tried on Windows only, with one drive —
 > and what 1.1.0 adds to it (copies, a disc folder, checking a disc) on the simulated burner of the tests
 > only. The applications for Windows, macOS and Linux have only been started by the CI (BDStyler was
@@ -103,7 +104,7 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   frames per second, the others not tried), choice, order and
   language of the audio tracks, and what the disc does with the sound of each one: a compliant AC-3 track
   is copied and any other is converted to AC-3 (the default, as always), or, as an **experimental** choice
-  that no player has tried yet, **the original sound is kept** when the Blu-ray format allows it — a DTS or
+  that only one player has tried, **the original sound is kept** when the Blu-ray format allows it — a DTS or
   DTS-HD track is copied, a lossless one (TrueHD, FLAC, ALAC, PCM) is written as multichannel LPCM, and
   what the format cannot carry (mono, 44.1 kHz, 7.1 at 24 bits, E-AC-3…) is converted, with the reason
   (the [qualification disc](docs/QUALIFICATION.md) has a variant with a DTS and an LPCM track,

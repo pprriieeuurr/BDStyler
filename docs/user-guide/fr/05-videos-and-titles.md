@@ -318,8 +318,9 @@ La liste **Son de la piste sélectionnée** a deux entrées :
   en 24 bits, une piste DTS Express ou DTS 96/24…) est converti en AC-3 malgré tout. La raison est écrite
   en orange sous la liste, et dans l'infobulle de la cellule **Sur le disque** de la piste.
 
-**Ce choix est expérimental.** Personne n'a lu sur un lecteur Blu-ray un disque fait avec lui, et le
-DTS-HD Master Audio n'a même pas pu être essayé là où BDStyler est construit. Faites d'abord un **disque
+**Ce choix est expérimental.** Un seul lecteur Blu-ray a lu un disque fait avec lui (un Panasonic
+DP-UB150, avec une piste DTS 5.1 et une piste LPCM 5.1, le son envoyé à un téléviseur), et le DTS-HD
+Master Audio n'a même pas pu être essayé là où BDStyler est construit. Faites d'abord un **disque
 réinscriptible** ou un dossier, et lisez-le sur votre propre lecteur avant de graver un disque que vous
 voulez garder. Trois choses à savoir :
 
