@@ -221,6 +221,36 @@ changes above; no macOS 13 or 14 has started them yet ([README](README.md)). The
 1.3.0 has not been started on a phone either: its new choices are held by the tests of its editor, and its
 APK was built and its ffmpeg checked by the continuous integration only.
 
+## 1.2.3 — 2026-12-12
+
+The fixes of the menu editor of 1.3.1, and its fix of the user guide, for those who stay on 1.2: the line
+receives the fixes of the later versions until 2027-01-12 ([SECURITY](SECURITY.md)). These defects were in
+1.2.2 too. Nothing changes in what is written on a disc, nor in the Android application, which has a menu
+editor of its own.
+
+### Fixed
+
+* **A drag with snapping off could make an element a pixel wider, narrower, taller or shorter** at some
+  zooms, such as 80 % (one step out from 100 %), or 160 % and 400 % on the zoom slider of the modern
+  interface, where a small move of the mouse comes to a whole number of pixels of the menu and a half.
+  Each edge of each element was rounded on its own to whole pixels, so an element of an odd width or
+  height came out a pixel smaller or larger. The undo step was then named "Resize" instead of "Move", the
+  hidden members of its group stayed where they were, and two elements dragged together could end a pixel
+  nearer or further apart. The elements now land on whole pixels, each at its place rounded once, halves
+  going up: a drag keeps their sizes and their layout, and an element may land one pixel to the right of
+  or below where 1.2.2 put it, never further.
+* **A drag after a lost release could resize an element.** A right click in the middle of a drag or of a
+  resize opens a menu, which takes the release of the left button: the element stayed drawn between two
+  pixels, or at the size of the preview, and the next drag rounded what was drawn edge by edge and wrote
+  it as a resize; with snapping on, the elements dragged with it could be resized too. A drag now starts
+  from the sizes of the model and lands each element on whole pixels, and a drag that moves nothing, or an
+  arrow key pressed while the button is held, no longer leaves an element drawn away from its place.
+* **The user guide named a group of the properties that the window does not have**: the position and the
+  size of an element are in its first group, named after its kind (**Text**, **Image**, **Shape** or
+  **Button**), not **Geometry**, and the kind of a shape is chosen in **Type**. The Spanish guide called
+  the **View** tab of the ribbon **Ver**, the name of a menu of the classic interface: it is **Vista**;
+  the Italian one called the **Livelli** command of the classic interface **Riquadro dei livelli**.
+
 ## 1.2.2 — 2026-12-12
 
 Two fixes, both for the Android application: the menus it draws while they are edited, and for the discs
@@ -400,6 +430,36 @@ one.
 Projects and discs are unchanged (schema 4, as in 1.1.0). The Windows, Linux and Android applications are
 those of 1.1.1 but for the fix above. On macOS 14 and newer, the application now runs on Qt 6.11.3 instead
 of 6.12.1.
+
+## 1.1.5 — 2026-12-12
+
+The fixes of the menu editor of 1.3.1, and its fix of the user guide, for those who stay on 1.1: the line
+receives the fixes of the later versions until 2027-01-11 ([SECURITY](SECURITY.md)). These defects were in
+1.1.4 too. Nothing changes in what is written on a disc, nor in the Android application, which has a menu
+editor of its own.
+
+### Fixed
+
+* **A drag with snapping off could make an element a pixel wider, narrower, taller or shorter** at some
+  zooms, such as 80 % (one step out from 100 %), or 160 % and 400 % on the zoom slider of the modern
+  interface, where a small move of the mouse comes to a whole number of pixels of the menu and a half.
+  Each edge of each element was rounded on its own to whole pixels, so an element of an odd width or
+  height came out a pixel smaller or larger. The undo step was then named "Resize" instead of "Move", the
+  hidden members of its group stayed where they were, and two elements dragged together could end a pixel
+  nearer or further apart. The elements now land on whole pixels, each at its place rounded once, halves
+  going up: a drag keeps their sizes and their layout, and an element may land one pixel to the right of
+  or below where 1.1.4 put it, never further.
+* **A drag after a lost release could resize an element.** A right click in the middle of a drag or of a
+  resize opens a menu, which takes the release of the left button: the element stayed drawn between two
+  pixels, or at the size of the preview, and the next drag rounded what was drawn edge by edge and wrote
+  it as a resize; with snapping on, the elements dragged with it could be resized too. A drag now starts
+  from the sizes of the model and lands each element on whole pixels, and a drag that moves nothing, or an
+  arrow key pressed while the button is held, no longer leaves an element drawn away from its place.
+* **The user guide named a group of the properties that the window does not have**: the position and the
+  size of an element are in its first group, named after its kind (**Text**, **Image**, **Shape** or
+  **Button**), not **Geometry**, and the kind of a shape is chosen in **Type**. The Spanish guide called
+  the **View** tab of the ribbon **Ver**, the name of a menu of the classic interface: it is **Vista**;
+  the Italian one called the **Livelli** command of the classic interface **Riquadro dei livelli**.
 
 ## 1.1.4 — 2026-12-12
 
@@ -655,6 +715,30 @@ with simulated events only. The project file is at **schema 4** (see Changed).
 
 * **Menu editor: moving an element with Ctrl pressed, when it was not selected, moved it on the screen but
   did not keep the move**: the element went back to its place when the mouse was released.
+
+## 1.0.4 — 2026-12-12
+
+The fixes of the menu editor of 1.3.1, for those who stay on 1.0: the line receives the fixes of the later
+versions until 2027-01-10 ([SECURITY](SECURITY.md)). These defects were in 1.0.3 too. Nothing changes in
+what is written on a disc, nor in the Android application, which has a menu editor of its own.
+
+### Fixed
+
+* **A drag with snapping off could make an element a pixel wider, narrower, taller or shorter** at some
+  zooms, such as 80 % (one step out from 100 %), or 160 % and 400 % on the zoom slider of the modern
+  interface, where a small move of the mouse comes to a whole number of pixels of the menu and a half.
+  Each edge of each element was rounded on its own to whole pixels, so an element of an odd width or
+  height came out a pixel smaller or larger. The undo step was then named "Resize" instead of "Move", and
+  two elements dragged together could end a pixel nearer or further apart. The elements now land on whole
+  pixels, each at its place rounded once, halves going up: a drag keeps their sizes and their layout, and
+  an element may land one pixel to the right of or below where 1.0.3 put it, never further.
+* **A drag after a lost release or an Escape could resize an element.** A right click in the middle of a
+  drag or of a resize opens a menu, which takes the release of the left button, and Escape in the middle
+  of a drag takes the element out of the selection: the element stayed drawn away from its place, between
+  two pixels or at the size of the preview, and the next drag rounded what was drawn edge by edge and
+  wrote it as a resize. A drag now starts from the sizes of the model and lands each element on whole
+  pixels, and at the release each element that the drag did not write (after Escape, an arrow key pressed
+  while the button is held, or a mere click) is drawn where the model has it.
 
 ## 1.0.3 — 2026-12-12
 
