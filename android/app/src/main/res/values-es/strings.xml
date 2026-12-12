@@ -143,6 +143,16 @@
     <string name="property_thickness">Grosor</string>
     <string name="property_radius">Radio de las esquinas</string>
     <string name="property_rotation">Rotación</string>
+    <string name="property_gradient">Degradado</string>
+    <string name="property_gradient_color">Color final</string>
+    <string name="property_gradient_angle">Ángulo del degradado</string>
+    <string name="property_outline_width">Grosor del contorno</string>
+    <string name="property_shadow">Sombra</string>
+    <string name="property_shadow_color">Color de la sombra</string>
+    <string name="property_shadow_dx">Desplazamiento horizontal</string>
+    <string name="property_shadow_dy">Desplazamiento vertical</string>
+    <string name="property_blur">Desenfoque</string>
+    <string name="property_opacity">Opacidad</string>
     <string name="property_position">Posición y tamaño</string>
     <string name="property_width">Ancho</string>
     <string name="property_height">Alto</string>

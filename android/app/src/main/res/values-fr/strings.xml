@@ -143,6 +143,16 @@
     <string name="property_thickness">Épaisseur</string>
     <string name="property_radius">Rayon des coins</string>
     <string name="property_rotation">Rotation</string>
+    <string name="property_gradient">Dégradé</string>
+    <string name="property_gradient_color">Couleur de fin</string>
+    <string name="property_gradient_angle">Angle du dégradé</string>
+    <string name="property_outline_width">Épaisseur du contour</string>
+    <string name="property_shadow">Ombre</string>
+    <string name="property_shadow_color">Couleur de l’ombre</string>
+    <string name="property_shadow_dx">Décalage horizontal</string>
+    <string name="property_shadow_dy">Décalage vertical</string>
+    <string name="property_blur">Flou</string>
+    <string name="property_opacity">Opacité</string>
     <string name="property_position">Position et taille</string>
     <string name="property_width">Largeur</string>
     <string name="property_height">Hauteur</string>

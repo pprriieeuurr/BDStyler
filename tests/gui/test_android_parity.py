@@ -15,7 +15,16 @@ import pytest
 
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
-from bdstyler.models import ElementKind, Menu, MenuElement, Project, ShapeKind, to_jsonable
+from bdstyler.models import (
+    ElementKind,
+    Menu,
+    MenuElement,
+    Project,
+    Rect,
+    ShapeElement,
+    ShapeKind,
+    to_jsonable,
+)
 
 ANDROID_PYTHON = Path(__file__).resolve().parents[2] / "android" / "app" / "src" / "main" / "python"
 
@@ -111,6 +120,41 @@ def test_the_same_command_gives_the_same_menu(
     got = session.project.get_menu(menu_id)
     assert got is not None
     assert without_ids(got) == without_ids(expected)
+
+
+@pytest.mark.parametrize("rotation", [0, 30, 90, 180, 270])
+@pytest.mark.parametrize(
+    "command", ["duplicate", "left", "hcenter", "right", "top", "vcenter", "bottom"]
+)
+def test_the_same_command_places_a_turned_shape_at_the_same_place(
+    editor: ModuleType,
+    doc: ProjectDocument,
+    sample_project: Project,
+    rotation: int,
+    command: str,
+) -> None:
+    """A shape turned a quarter turn is placed by the box it fills, on the phone as on the
+    desktop. This one lies in the corner of the menu: standing, it goes beyond the bottom edge,
+    and both bring it back to the same place.
+    """
+    menu = sample_project.menus[0]
+    lying = Rect(1500, 950, 401, 120)
+    menu.elements.append(
+        ShapeElement(id="arrow", shape=ShapeKind.ARROW, rect=lying, rotation=rotation)
+    )
+    session = editor.Editor(copy.deepcopy(sample_project))
+    where = {"menu_id": menu.id, "element_id": "arrow"}
+    if command == "duplicate":
+        ops.duplicate_elements(doc, menu.id, ["arrow"])
+        session.apply("duplicate_element", where)
+    else:
+        ops.align_elements(doc, menu.id, ["arrow"], command)
+        session.apply("align_element", {**where, "mode": command})
+    got = session.project.get_menu(menu.id)
+    assert got is not None
+    assert without_ids(got) == without_ids(doc.require_menu(menu.id))
+    placed = got.elements[-1]
+    assert menu.bounds.contains(placed.extent) and placed.rect != lying
 
 
 # --------------------------------------------------------------------------- #

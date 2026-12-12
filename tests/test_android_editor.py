@@ -457,6 +457,7 @@ def test_every_field_of_every_kind_of_element(editor: ModuleType, tmp_path: Path
     assert change(shape, "stroke_width", 4)["stroke_width"] == 4
     assert change(shape, "corner_radius", 12)["corner_radius"] == 12
     assert change(shape, "rotation", 90)["rotation"] == 90
+    assert change(shape, "rotation", 217)["rotation"] == 217  # by any angle
     assert change(button, "label", "Play")["label"] == "Play"
     assert change(button, "font.size", 30)["font"]["size"] == 30
     assert change(button, "style.corner_radius", 7)["style"]["corner_radius"] == 7
@@ -473,6 +474,223 @@ def test_every_field_of_every_kind_of_element(editor: ModuleType, tmp_path: Path
     assert change(button, "thumbnail_time", "00:01:02.500")["thumbnail_time"] == "00:01:02.500"
     assert change(button, "thumbnail_title_id", "x")["thumbnail_title_id"] == "x"
     assert change(button, "thumbnail_title_id", "")["thumbnail_title_id"] is None
+
+    effects = [
+        (text, "outline_color", "#00ff00", "#00FF00FF"),
+        (text, "outline_width", 50, 50),
+        (text, "shadow", True, True),
+        (text, "shadow_color", "#10203040", "#10203040"),
+        (text, "shadow_dx", -200, -200),
+        (text, "shadow_dy", 30, 30),
+        (text, "shadow_blur", 0, 0),
+        (image, "opacity", 40, 40),
+        (shape, "gradient", True, True),
+        (shape, "gradient_color", "#ffffff", "#FFFFFFFF"),
+        (shape, "gradient_angle", 359, 359),
+        (shape, "shadow", True, True),
+        (shape, "shadow_color", "#000000", "#000000FF"),
+        (shape, "shadow_dx", 12, 12),
+        (shape, "shadow_dy", -200, -200),
+        (shape, "shadow_blur", 50, 50),
+    ]
+    for element_id, field, value, shown in effects:
+        before = element_of(session, menu_id, element_id)
+        assert before[field] != shown
+        after = change(element_id, field, value)
+        assert after == {**before, field: shown}  # nothing else of what the phone shows
+        session.undo()
+        assert element_of(session, menu_id, element_id) == before
+        session.redo()
+        assert element_of(session, menu_id, element_id) == after
+
+
+@pytest.mark.parametrize(
+    ("kind", "field", "value"),
+    [
+        ("text", "outline_width", 101),
+        ("text", "outline_width", -1),
+        ("text", "outline_color", "green"),
+        ("text", "shadow_dx", 501),
+        ("text", "shadow_dy", -501),
+        ("text", "shadow_blur", 101),
+        ("text", "shadow_color", "#12"),
+        ("text", "gradient", True),  # of a shape
+        ("image", "opacity", 101),
+        ("image", "opacity", -1),
+        ("image", "shadow", True),  # an image has none
+        ("shape", "rotation", 360),
+        ("shape", "rotation", -90),
+        ("shape", "gradient_angle", 360),
+        ("shape", "gradient_color", ""),
+        ("shape", "shadow_dx", -501),
+        ("shape", "shadow_blur", -1),
+        ("shape", "outline_width", 4),  # of a text
+        ("shape", "opacity", 50),  # of an image
+        ("button", "shadow", True),  # the buttons have no effect
+        ("button", "rotation", 90),
+    ],
+)
+def test_an_effect_that_the_model_does_not_take_is_refused(
+    editor: ModuleType, kind: str, field: str, value: Any
+) -> None:
+    session = editor.Editor.new("blank")
+    menu_id = session.state()["menus"][0]["id"]
+    element = added(session, menu_id, kind=kind)
+    before = session.state()
+    where = {"menu_id": menu_id, "element_id": element, "field": field, "value": value}
+    with pytest.raises(ValueError):
+        session.apply("set_element", where)
+    assert session.state() == before
+    session.undo()  # the element added: the refusal left no step of its own
+    assert session.state()["menus"][0]["elements"] == []
+    assert session.state()["can_undo"] is False
+
+
+# --------------------------------------------------------------------------- #
+# A shape turned: the box that the phone handles
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("rotation", [90, 270])
+def test_a_shape_turned_a_quarter_turn_is_handled_by_the_box_it_fills(
+    editor: ModuleType, rotation: int
+) -> None:
+    """Lying, the arrow is 301 wide and 100 high; turned, it stands in a box 100 wide and 301
+    high about the same centre: the one that the phone shows, moves and resizes.
+    """
+    project = Project.new("Turned")
+    lying = Rect(100, 200, 301, 100)
+    arrow = ShapeElement(id="a", shape=ShapeKind.ARROW, rect=lying, rotation=rotation)
+    locked = ShapeElement(id="l", shape=ShapeKind.ARROW, rect=lying, rotation=rotation, locked=True)
+    project.menus[0].elements = [arrow, locked]
+    session = editor.Editor(project)
+    menu = project.menus[0]
+
+    def box(element_id: str = "a") -> tuple[int, ...]:
+        element = element_of(session, menu.id, element_id)
+        return element["x"], element["y"], element["width"], element["height"]
+
+    def place(x: int, y: int, width: int, height: int, element_id: str = "a") -> None:
+        where = {"menu_id": menu.id, "element_id": element_id}
+        session.apply("set_rect", {**where, "x": x, "y": y, "width": width, "height": height})
+
+    def rect() -> Rect:
+        found = session.project.menus[0].get_element("a")
+        assert found is not None
+        return found.rect
+
+    standing = (200, 99, 100, 301)
+    assert box() == standing
+
+    place(*standing)  # what the state says, given back: nothing moves
+    assert rect() == lying and session.state()["can_undo"] is False
+
+    place(500, 300, 120, 400)
+    assert box() == (500, 300, 120, 400)
+    assert rect() == Rect(360, 440, 400, 120)
+    session.undo()
+    assert rect() == lying and box() == standing
+    session.redo()
+
+    place(1900, -50, 120, 400)  # pushed out by a corner of the menu: it stays inside
+    assert box() == (1800, 0, 120, 400)
+    place(-30, 900, 5000, 400)  # larger than the menu: cut, then kept inside
+    assert box() == (0, 680, 1920, 400)
+    assert rect() == Rect(760, -80, 400, 1920)  # only the box it fills is inside
+    place(-30, 900, 120, 400)
+    assert box() == (0, 680, 120, 400)
+
+    for mode, aligned in (
+        ("right", (1800, 680, 120, 400)),
+        ("top", (1800, 0, 120, 400)),
+        ("hcenter", (900, 0, 120, 400)),
+        ("vcenter", (900, 340, 120, 400)),
+        ("left", (0, 340, 120, 400)),
+        ("bottom", (0, 680, 120, 400)),
+    ):
+        session.apply("align_element", {"menu_id": menu.id, "element_id": "a", "mode": mode})
+        assert box() == aligned, mode
+
+    place(1790, 670, 120, 400)
+    copy = session.apply("duplicate_element", {"menu_id": menu.id, "element_id": "a"})
+    assert box(copy["element_id"]) == (1800, 680, 120, 400)  # 24 further, but inside
+    assert box() == (1790, 670, 120, 400)
+
+    place(500, 300, 120, 400, element_id="l")
+    session.apply("align_element", {"menu_id": menu.id, "element_id": "l", "mode": "left"})
+    assert box("l") == standing  # locked: it stays
+
+
+def test_a_shape_turned_by_another_angle_is_handled_by_its_own_box(editor: ModuleType) -> None:
+    project = Project.new("Turned")
+    arrow = ShapeElement(id="a", shape=ShapeKind.ARROW, rect=Rect(100, 200, 301, 100), rotation=30)
+    project.menus[0].elements = [arrow]
+    session = editor.Editor(project)
+    menu_id = project.menus[0].id
+    where = {"menu_id": menu_id, "element_id": "a"}
+
+    def box() -> tuple[int, ...]:
+        element = element_of(session, menu_id, "a")
+        return element["x"], element["y"], element["width"], element["height"]
+
+    assert box() == (100, 200, 301, 100)
+    session.apply("set_rect", {**where, "x": 1900, "y": -50, "width": 301, "height": 100})
+    assert box() == (1619, 0, 301, 100)  # its box stays inside; what it draws beyond is cut
+    session.apply("set_element", {**where, "field": "rotation", "value": 90})
+    assert box() == (1719, -101, 100, 301)  # turned on the spot: the phone shows where it is
+    session.apply("align_element", {**where, "mode": "top"})
+    assert box() == (1719, 0, 100, 301)
+
+
+def test_a_new_element_does_not_hide_a_turned_shape_where_the_phone_shows_it(
+    editor: ModuleType,
+) -> None:
+    """A new arrow comes lying in the middle of the menu. One that was turned a quarter turn
+    there no longer fills that box, and the next one takes it; given that box, the turned one
+    fills it, and the next one comes a step further.
+    """
+    session = editor.Editor.new("blank")
+    menu_id = session.state()["menus"][0]["id"]
+
+    def box(element_id: str) -> tuple[int, ...]:
+        element = element_of(session, menu_id, element_id)
+        return element["x"], element["y"], element["width"], element["height"]
+
+    turned = added(session, menu_id, kind="shape", shape="arrow")
+    x, y, width, height = middle = box(turned)
+    where = {"menu_id": menu_id, "element_id": turned}
+    session.apply("set_element", {**where, "field": "rotation", "value": 90})
+    assert box(turned) != middle
+    assert box(added(session, menu_id, kind="shape", shape="arrow")) == middle
+    session.undo()
+
+    session.apply("set_rect", {**where, "x": x, "y": y, "width": width, "height": height})
+    assert box(turned) == middle
+    further = (x + 24, y + 24, width, height)
+    assert box(added(session, menu_id, kind="shape", shape="arrow")) == further
+
+
+def test_a_turned_shape_finds_a_free_place_by_the_box_it_fills(editor: ModuleType) -> None:
+    """The phone adds no shape that is already turned, but the place of one is looked for as it
+    is shown everywhere else: two steps further when the first two places are taken, and never
+    out of the menu, where the box before it turns would still go on.
+    """
+    project = Project.new("Free")
+    menu = project.menus[0]
+
+    def standing(x: int, y: int) -> ShapeElement:
+        arrow = ShapeElement(shape=ShapeKind.ARROW, rect=Rect(0, 0, 400, 120), rotation=90)
+        arrow.rect = arrow.kept_inside(
+            arrow.rect.moved(x - arrow.extent.x, y - arrow.extent.y), menu.bounds
+        )
+        assert arrow.extent == Rect(x, y, 120, 400)
+        return arrow
+
+    menu.elements = [standing(500, 300), ShapeElement(rect=Rect(524, 324, 120, 400))]
+    new = standing(500, 300)
+    assert new.extent_of(editor._free_place(new, menu)) == Rect(548, 348, 120, 400)
+
+    menu.elements = [standing(1790, 670), standing(1800, 680)]
+    new = standing(1790, 670)
+    assert new.extent_of(editor._free_place(new, menu)) == Rect(1800, 680, 120, 400)
 
 
 def test_the_actions_and_the_navigation_of_a_button(
@@ -1146,6 +1364,21 @@ def test_the_bridge_of_the_editor(bridge: ModuleType, tmp_path: Path) -> None:
     assert answer(bridge.editor_close()) == {}
     assert json.loads(bridge.editor_recoverable()) == []
     assert answer(bridge.editor_state()) == {"state": None}
+
+
+def test_the_bridge_says_why_an_effect_is_refused(bridge: ModuleType) -> None:
+    def edit(operation: str, **arguments: Any) -> dict[str, Any]:
+        return answer(bridge.editor_edit(operation, json.dumps(arguments), ""))
+
+    menu = answer(bridge.editor_new("blank", ""))["state"]["menus"][0]["id"]
+    added = edit("add_element", menu_id=menu, kind="shape")
+    where = {"menu_id": menu, "element_id": added["result"]["element_id"]}
+    turned = edit("set_element", **where, field="rotation", value=45)
+    assert turned["error"] is None and turned["state"]["menus"][0]["elements"][0]["rotation"] == 45
+    refused = edit("set_element", **where, field="rotation", value=360)
+    assert "ShapeElement.rotation" in refused["error"] and "360" in refused["error"]
+    assert refused["state"] == turned["state"]  # as before, and it is what the phone shows again
+    assert edit("set_element", **where, field="shadow_blur", value="much")["error"]
 
 
 def test_unsaved_changes_can_be_given_up_from_the_list(bridge: ModuleType, tmp_path: Path) -> None:

@@ -20,9 +20,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-/** The rotations of a shape; a rectangle or an ellipse does not turn. */
-private val ROTATIONS = listOf(0, 90, 180, 270)
-
 private fun fileName(path: String?): String = path?.substringAfterLast('/') ?: "—"
 
 @Composable
@@ -180,6 +177,17 @@ fun ElementProperties(editor: EditorContext, menu: MenuState, element: ElementSt
                 content.align,
                 { set("align", it) },
             )
+            ColorField(stringResource(R.string.property_outline), content.outlineColor, editor.project.palette) {
+                set("outline_color", it)
+            }
+            NumberField(
+                stringResource(R.string.property_outline_width),
+                content.outlineWidth,
+                0..50,
+                sync,
+                { set("outline_width", it, merge = "outline-${element.id}") },
+            )
+            ShadowProperties(editor, content.shadow, sync, element.id, ::set)
         }
         is ElementContent.Picture -> {
             FileProperty(stringResource(R.string.property_file), content.path, {
@@ -191,6 +199,14 @@ fun ElementProperties(editor: EditorContext, menu: MenuState, element: ElementSt
                 editor.choices.list("fits"),
                 content.fit,
                 { set("fit", it) },
+            )
+            NumberField(
+                stringResource(R.string.property_opacity),
+                content.opacity,
+                0..100,
+                sync,
+                { set("opacity", it, merge = "opacity-${element.id}") },
+                step = 5,
             )
         }
         is ElementContent.Shape -> ShapeProperties(editor, content, sync, element.id, ::set)
@@ -289,12 +305,66 @@ private fun ShapeProperties(
             step = 4,
         )
     }
-    if (shape.shape != "rectangle" && shape.shape != "ellipse") {
-        ChoiceField(
-            stringResource(R.string.property_rotation),
-            ROTATIONS.map { Choice(it.toString(), "$it°") },
-            shape.rotation.toString(),
-            { set("rotation", it.toInt(), "") },
+    NumberField(
+        stringResource(R.string.property_rotation),
+        shape.rotation,
+        0..359,
+        sync,
+        { set("rotation", it, "rotation-$elementId") },
+        step = 15,
+    )
+    SwitchRow(stringResource(R.string.property_gradient), shape.gradient, { set("gradient", it, "") })
+    if (shape.gradient) {
+        ColorField(stringResource(R.string.property_gradient_color), shape.gradientColor, palette) {
+            set("gradient_color", it, "")
+        }
+        NumberField(
+            stringResource(R.string.property_gradient_angle),
+            shape.gradientAngle,
+            0..359,
+            sync,
+            { set("gradient_angle", it, "gradient-angle-$elementId") },
+            step = 15,
+        )
+    }
+    ShadowProperties(editor, shape.shadow, sync, elementId, set)
+}
+
+/** The shadow of a text or of a shape: whether it has one and, if so, its color, how far it falls
+ * to the right and down, and its blur. */
+@Composable
+private fun ShadowProperties(
+    editor: EditorContext,
+    shadow: ShadowState,
+    sync: Any,
+    elementId: String,
+    set: (String, Any?, String) -> Unit,
+) {
+    SwitchRow(stringResource(R.string.property_shadow), shadow.shown, { set("shadow", it, "") })
+    if (shadow.shown) {
+        ColorField(stringResource(R.string.property_shadow_color), shadow.color, editor.project.palette) {
+            set("shadow_color", it, "")
+        }
+        NumberField(
+            stringResource(R.string.property_shadow_dx),
+            shadow.dx,
+            -200..200,
+            sync,
+            { set("shadow_dx", it, "shadow-dx-$elementId") },
+        )
+        NumberField(
+            stringResource(R.string.property_shadow_dy),
+            shadow.dy,
+            -200..200,
+            sync,
+            { set("shadow_dy", it, "shadow-dy-$elementId") },
+        )
+        NumberField(
+            stringResource(R.string.property_blur),
+            shadow.blur,
+            0..50,
+            sync,
+            { set("shadow_blur", it, "shadow-blur-$elementId") },
         )
     }
 }

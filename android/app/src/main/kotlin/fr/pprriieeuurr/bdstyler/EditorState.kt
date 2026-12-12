@@ -72,6 +72,9 @@ data class BackgroundState(
     val fit: String,
 )
 
+/** An element of a menu. `x`, `y`, `width` and `height`: the box by which it is placed in the
+ * menu, which `Editor.op_set_rect` takes back; a shape turned by a quarter fills it, and one
+ * turned by another angle is drawn about its centre, beyond it. */
 data class ElementState(
     val id: String,
     val kind: String,
@@ -88,11 +91,21 @@ data class ElementState(
 
 /** What an element holds, according to its kind. */
 sealed interface ElementContent {
-    data class Words(val text: String, val font: FontState, val color: String, val align: String) :
+    data class Words(
+        val text: String,
+        val font: FontState,
+        val color: String,
+        val align: String,
+        val outlineColor: String,
+        val outlineWidth: Int,
+        val shadow: ShadowState,
+    ) : ElementContent
+
+    /** `opacity`: percent. */
+    data class Picture(val path: String?, val fit: String, val missing: Boolean, val opacity: Int) :
         ElementContent
 
-    data class Picture(val path: String?, val fit: String, val missing: Boolean) : ElementContent
-
+    /** `rotation` and `gradientAngle`: degrees clockwise. */
     data class Shape(
         val shape: String,
         val fill: String,
@@ -100,6 +113,10 @@ sealed interface ElementContent {
         val strokeWidth: Int,
         val cornerRadius: Int,
         val rotation: Int,
+        val gradient: Boolean,
+        val gradientColor: String,
+        val gradientAngle: Int,
+        val shadow: ShadowState,
     ) : ElementContent
 
     data class Push(
@@ -115,6 +132,9 @@ sealed interface ElementContent {
 }
 
 data class FontState(val size: Int, val bold: Boolean, val italic: Boolean)
+
+/** The shadow under a text or a shape: whether it is drawn, and how (pixels of the menu). */
+data class ShadowState(val shown: Boolean, val color: String, val dx: Int, val dy: Int, val blur: Int)
 
 /** The look of a button in one of its states. */
 data class LookState(val fill: String, val borderColor: String, val borderWidth: Int, val textColor: String)
@@ -292,6 +312,14 @@ private fun parseFont(element: JSONObject): FontState {
     return FontState(font.getInt("size"), font.getBoolean("bold"), font.getBoolean("italic"))
 }
 
+private fun parseShadow(element: JSONObject) = ShadowState(
+    element.getBoolean("shadow"),
+    element.getString("shadow_color"),
+    element.getInt("shadow_dx"),
+    element.getInt("shadow_dy"),
+    element.getInt("shadow_blur"),
+)
+
 private fun parseElement(element: JSONObject): ElementState {
     val kind = element.getString("kind")
     val content = when (kind) {
@@ -300,11 +328,15 @@ private fun parseElement(element: JSONObject): ElementState {
             parseFont(element),
             element.getString("color"),
             element.getString("align"),
+            element.getString("outline_color"),
+            element.getInt("outline_width"),
+            parseShadow(element),
         )
         "image" -> ElementContent.Picture(
             element.stringOrNull("path"),
             element.getString("fit"),
             element.getBoolean("missing"),
+            element.getInt("opacity"),
         )
         "shape" -> ElementContent.Shape(
             element.getString("shape"),
@@ -313,6 +345,10 @@ private fun parseElement(element: JSONObject): ElementState {
             element.getInt("stroke_width"),
             element.getInt("corner_radius"),
             element.getInt("rotation"),
+            element.getBoolean("gradient"),
+            element.getString("gradient_color"),
+            element.getInt("gradient_angle"),
+            parseShadow(element),
         )
         else -> {
             val style = element.getJSONObject("style")

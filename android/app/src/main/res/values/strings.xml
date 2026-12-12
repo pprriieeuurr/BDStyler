@@ -152,6 +152,16 @@
     <string name="property_thickness">Thickness</string>
     <string name="property_radius">Corner radius</string>
     <string name="property_rotation">Rotation</string>
+    <string name="property_gradient">Gradient</string>
+    <string name="property_gradient_color">End color</string>
+    <string name="property_gradient_angle">Gradient angle</string>
+    <string name="property_outline_width">Outline thickness</string>
+    <string name="property_shadow">Shadow</string>
+    <string name="property_shadow_color">Shadow color</string>
+    <string name="property_shadow_dx">Horizontal offset</string>
+    <string name="property_shadow_dy">Vertical offset</string>
+    <string name="property_blur">Blur</string>
+    <string name="property_opacity">Opacity</string>
     <string name="property_position">Position and size</string>
     <string name="property_width">Width</string>
     <string name="property_height">Height</string>

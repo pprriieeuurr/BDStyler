@@ -143,6 +143,16 @@
     <string name="property_thickness">Spessore</string>
     <string name="property_radius">Raggio degli angoli</string>
     <string name="property_rotation">Rotazione</string>
+    <string name="property_gradient">Sfumatura</string>
+    <string name="property_gradient_color">Colore finale</string>
+    <string name="property_gradient_angle">Angolo della sfumatura</string>
+    <string name="property_outline_width">Spessore del contorno</string>
+    <string name="property_shadow">Ombra</string>
+    <string name="property_shadow_color">Colore dell’ombra</string>
+    <string name="property_shadow_dx">Scostamento orizzontale</string>
+    <string name="property_shadow_dy">Scostamento verticale</string>
+    <string name="property_blur">Sfocatura</string>
+    <string name="property_opacity">Opacità</string>
     <string name="property_position">Posizione e dimensioni</string>
     <string name="property_width">Larghezza</string>
     <string name="property_height">Altezza</string>
