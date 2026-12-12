@@ -68,8 +68,8 @@ from ..layer_glyphs import paint_kind, paint_lock
 from ..layer_rows import Toggle
 from ..layers_panel import LayersPanel
 from ..menu_raster import render_menu_preview
-from ..project_tree import fill_context_menu
 from ..qt_utils import plain_tooltip, to_qcolor
+from .project_menu import fill_context_menu
 
 __all__ = ["Sidebar"]
 

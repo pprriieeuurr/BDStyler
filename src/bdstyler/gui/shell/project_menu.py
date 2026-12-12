@@ -1,0 +1,68 @@
+"""The context menu of the menus and the titles of the project, in the lists of the side panel."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from PySide6.QtWidgets import QMenu
+
+from bdstyler.core.slots import empty_slots, is_slot
+from bdstyler.i18n import tr
+
+from ..document import ProjectDocument
+
+__all__ = ["fill_context_menu"]
+
+
+def fill_context_menu(
+    menu: QMenu, view: Any, doc: ProjectDocument | None, kind: str, identifier: str
+) -> None:
+    """The entries of a right click in a view of the project: ``kind`` "menu" or "title" (the
+    item ``identifier``), "menus" or "titles" (a heading or the room beside the items), or ""
+    (beside everything). ``view`` emits the requests, with the signals of
+    :class:`~bdstyler.gui.shell.sidebar.Sidebar`.
+    """
+    if kind == "menu":
+        menu.addAction(tr("Ouvrir"), lambda: view.menuActivated.emit(identifier))
+        menu.addAction(tr("Renommer…"), lambda: view.renameRequested.emit("menu", identifier))
+        menu.addAction(
+            tr("Définir comme menu principal"),
+            lambda: view.setMainMenuRequested.emit(identifier),
+        )
+        menu.addSeparator()
+        menu.addAction(tr("Supprimer"), lambda: view.deleteRequested.emit("menu", identifier))
+    elif kind == "title":
+        slot = _slot(doc, identifier)
+        menu.addAction(
+            tr("Choisir la vidéo…") if slot else tr("Remplacer la vidéo…"),
+            lambda: view.chooseVideoRequested.emit(identifier),
+        )
+        menu.addSeparator()
+        report = menu.addAction(
+            tr("Rapport d'analyse…"), lambda: view.reportRequested.emit(identifier)
+        )
+        analyze = menu.addAction(
+            tr("Analyser à nouveau"), lambda: view.analyzeRequested.emit(identifier)
+        )
+        for action in (report, analyze):
+            action.setEnabled(not slot)
+        menu.addSeparator()
+        menu.addAction(tr("Renommer…"), lambda: view.renameRequested.emit("title", identifier))
+        menu.addAction(tr("Supprimer"), lambda: view.deleteRequested.emit("title", identifier))
+    elif kind == "menus":
+        menu.addAction(tr("Ajouter un menu"), view.addMenuRequested.emit)
+    elif kind == "titles":
+        menu.addAction(tr("Ajouter des vidéos…"), view.addTitleRequested.emit)
+        remove = menu.addAction(
+            tr("Retirer les emplacements vides"), view.removeSlotsRequested.emit
+        )
+        remove.setEnabled(doc is not None and bool(empty_slots(doc.project)))
+    else:
+        menu.addAction(tr("Ajouter un menu"), view.addMenuRequested.emit)
+        menu.addAction(tr("Ajouter des vidéos…"), view.addTitleRequested.emit)
+
+
+def _slot(doc: ProjectDocument | None, title_id: str) -> bool:
+    """Whether the title ``title_id`` is a free slot, still without its video."""
+    title = doc.project.get_title(title_id) if doc is not None else None
+    return title is not None and is_slot(title)

@@ -31,7 +31,6 @@ __all__ = [
     "ACCENT_COLORS",
     "DEFAULT_ACCENT",
     "DEFAULT_GRID_STEP",
-    "DEFAULT_INTERFACE",
     "GRID_STEPS",
     "INTERFACES",
     "LEGACY_INTERFACE",
@@ -59,7 +58,6 @@ RECENT_LIMIT = 10
 MODERN_INTERFACE = "modern"
 LEGACY_INTERFACE = "legacy"
 INTERFACES = (MODERN_INTERFACE, LEGACY_INTERFACE)
-DEFAULT_INTERFACE = MODERN_INTERFACE
 #: The main colors of the interface offered by name, each with its color; one of one's own is
 #: written as "#rrggbb".
 ACCENT_COLORS = {
@@ -91,7 +89,7 @@ class Settings:
     language: str | None = None
     #: Projects recently opened or saved, the most recent first.
     recent_projects: list[Path] = field(default_factory=list)
-    #: Interface of BDStyler 1.x, one of :data:`INTERFACES`; ``None``: :data:`DEFAULT_INTERFACE`.
+    #: Interface chosen in BDStyler 1.x, one of :data:`INTERFACES`, or ``None``: kept as read.
     interface: str | None = None
     #: Main color of the interface, a name of :data:`ACCENT_COLORS` or "#rrggbb"; ``None``:
     #: :data:`DEFAULT_ACCENT`.
@@ -113,10 +111,6 @@ class Settings:
     #: to where no other element is near, and the lines of the grid shown. It is a preference of
     #: the person, not of the project: it changes nothing on the disc.
     grid_step: int = DEFAULT_GRID_STEP
-
-    def chosen_interface(self) -> str:
-        """The interface to show: the one chosen, or the default one."""
-        return self.interface or DEFAULT_INTERFACE
 
     def chosen_accent(self) -> str:
         """The main color of the interface: the one chosen, or the default one."""
@@ -287,13 +281,6 @@ class SettingsStore:
     def set_language(self, language: str | None) -> str | None:
         """Interface language (``None``: the system's), effective at the next startup."""
         self.settings.language = language
-        return self._save()
-
-    def set_interface(self, interface: str | None) -> str | None:
-        """Interface of BDStyler 1.x (:data:`INTERFACES`); ``None``: the default one."""
-        if interface is not None and interface not in INTERFACES:
-            raise ValueError(f"unknown interface: {interface!r}")
-        self.settings.interface = interface
         return self._save()
 
     def set_accent(self, accent: str | None) -> str | None:

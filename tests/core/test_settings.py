@@ -129,17 +129,21 @@ class TestRecentProjects:
         assert settings.recent_projects == []
 
 
-class TestInterface:
-    def test_the_modern_interface_without_a_choice(self, tmp_path: Path) -> None:
-        settings = read_settings(tmp_path / "absent.json")
-        assert settings.interface is None
-        assert settings.chosen_interface() == MODERN_INTERFACE
+class TestInterfaceOf1x:
+    """BDStyler 2.0 has one interface, but 1.x installations share the preferences: the one they
+    chose is read and written back.
+    """
+
+    def test_none_without_a_choice(self, tmp_path: Path) -> None:
+        assert read_settings(tmp_path / "absent.json").interface is None
 
     @pytest.mark.parametrize("stored", [LEGACY_INTERFACE, MODERN_INTERFACE])
-    def test_a_choice_is_read_back(self, tmp_path: Path, stored: str) -> None:
+    def test_a_choice_is_read_and_written_back(self, tmp_path: Path, stored: str) -> None:
         path = tmp_path / "settings.json"
         write_settings(Settings(interface=stored), path)
-        assert read_settings(path).chosen_interface() == stored
+        store = SettingsStore(path, environ={"PATH": ""})
+        assert store.set_accent("green") is None  # any change saves the whole file
+        assert read_settings(path).interface == stored
 
     @pytest.mark.parametrize("stored", ["ribbon", "", 1, ["legacy"], None])
     def test_an_unknown_interface_is_ignored(self, tmp_path: Path, stored: object) -> None:
@@ -147,18 +151,6 @@ class TestInterface:
         data = {"format": "bdstyler-settings", "interface": stored}
         path.write_text(json.dumps(data), encoding="utf-8")
         assert read_settings(path) == Settings()
-
-    def test_the_store_writes_the_choice(self, tmp_path: Path) -> None:
-        path = tmp_path / "settings.json"
-        store = SettingsStore(path, environ={"PATH": ""})
-        assert store.set_interface(LEGACY_INTERFACE) is None
-        assert read_settings(path).interface == LEGACY_INTERFACE
-
-    def test_the_store_refuses_an_unknown_interface(self, tmp_path: Path) -> None:
-        store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
-        with pytest.raises(ValueError):
-            store.set_interface("ribbon")
-        assert store.settings.interface is None and list(tmp_path.iterdir()) == []
 
 
 class TestAccent:
