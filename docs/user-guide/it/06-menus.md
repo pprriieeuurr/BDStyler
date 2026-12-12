@@ -265,8 +265,8 @@ Android](../../advanced-guide/11-android.md) le conserva nel progetto, senza mos
 L'**elenco dei livelli** mostra gli elementi del menu aperto in un unico elenco, quello davanti in alto:
 si legge come la pila degli elementi sul menu, dal davanti al fondo. Nell'interfaccia moderna sta sotto i
 menu e i titoli; mostralo o nascondilo con **Visualizza › Riquadri › Livelli**. Nell'interfaccia classica è
-il riquadro **Livelli** sotto l'albero del progetto (**Visualizza › Livelli**). Segue il menu
-della scheda in cui ti trovi.
+il riquadro **Livelli** sotto l'albero del progetto (**Visualizza › Livelli**). Segue il menu della scheda
+in cui ti trovi.
 
 Ogni riga ha il simbolo del tipo di elemento (pulsante, testo, immagine o forma), il suo nome, un
 **occhio** e un **lucchetto**. Un elemento che non ha un nome suo viene chiamato con ciò che mostra:
