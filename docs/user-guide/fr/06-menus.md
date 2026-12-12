@@ -88,9 +88,10 @@ sont à droite.
 
 ### Positions exactes
 
-Le groupe **Géométrie** des propriétés donne la position (**X**, **Y** : le coin supérieur gauche, en
-pixels, depuis le coin supérieur gauche du menu) et la taille (**Largeur**, **Hauteur**) de l'élément.
-Tapez les nombres pour une mise en page exacte. Le menu mesure 1920 × 1080 pixels.
+Le premier groupe des propriétés, qui porte le nom de la sorte d'élément (**Texte**, **Image**,
+**Forme** ou **Bouton**), donne la position (**X**, **Y** : le coin supérieur gauche, en pixels, depuis
+le coin supérieur gauche du menu) et la taille (**Largeur**, **Hauteur**) de l'élément. Tapez les
+nombres pour une mise en page exacte. Le menu mesure 1920 × 1080 pixels.
 
 ### Visible et verrouillé
 
@@ -330,7 +331,7 @@ police en montre une autre.
 
 ## Les formes
 
-* **Forme** : l'une des quinze formes.
+* **Type** : l'une des quinze formes.
 * **Remplissage** : la couleur de l'intérieur, avec son opacité : un rectangle sombre à demi transparent
   derrière un texte le rend lisible sur n'importe quelle photo.
 * **Contour** et **Épaisseur** : la bordure.

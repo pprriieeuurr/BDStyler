@@ -91,9 +91,10 @@ stehen rechts.
 
 ### Genaue Positionen
 
-Die Gruppe **Geometrie** der Eigenschaften gibt die Position (**X**, **Y**: die linke obere Ecke, in
-Pixeln, von der linken oberen Ecke des Menüs aus) und die Größe (**Breite**, **Höhe**) des Elements an.
-Geben Sie Zahlen für ein genaues Layout ein. Das Menü misst 1920 × 1080 Pixel.
+Die erste Gruppe der Eigenschaften, die nach der Art des Elements benannt ist (**Text**, **Bild**,
+**Form** oder **Schaltfläche**), gibt die Position (**X**, **Y**: die linke obere Ecke, in Pixeln, von
+der linken oberen Ecke des Menüs aus) und die Größe (**Breite**, **Höhe**) des Elements an. Geben Sie
+Zahlen für ein genaues Layout ein. Das Menü misst 1920 × 1080 Pixel.
 
 ### Sichtbar und gesperrt
 
@@ -246,7 +247,7 @@ auszurichten: Sie wird in Cyan über das Menü gezeichnet und zieht die Elemente
   Sie los.
 * **Hilfslinien löschen** (**Ansicht › Hilfslinien löschen**) entfernt jede Hilfslinie des Menüs, in dem
   Sie sind. Es ist ausgegraut, solange dieses Menü keine Hilfslinie hat, während der Simulation und
-  solange die **Ansicht Datei** der modernen Oberfläche geöffnet ist.
+  solange die Ansicht **Datei** der modernen Oberfläche geöffnet ist.
 
 Jede erzeugte, verschobene, entfernte oder gelöschte Hilfslinie ist ein eigener Schritt von
 **Rückgängig**. Solange die Lineale ausgeblendet sind, werden die Hilfslinien weder gezeichnet noch
@@ -303,8 +304,8 @@ die Elemente einer Gruppe zu legen oder ein Element einer Gruppe außerhalb von 
 Linie erscheint nicht). **Gruppieren** und **Gruppierung aufheben** sind die Wege, zu ändern, wer in
 einer Gruppe ist.
 
-Die Liste ist während der Simulation nicht verfügbar (sie ist ausgegraut), ebenso solange die **Ansicht
-Datei** der modernen Oberfläche geöffnet ist. Ebenen sind nur eine Hilfe des Editors: Gebrannt wird das
+Die Liste ist während der Simulation nicht verfügbar (sie ist ausgegraut), ebenso solange die Ansicht
+**Datei** der modernen Oberfläche geöffnet ist. Ebenen sind nur eine Hilfe des Editors: Gebrannt wird das
 Menü so, wie die Liste es angibt.
 
 ## Kopieren, einfügen, duplizieren
@@ -337,7 +338,7 @@ Schriftart geöffnet wird, zeigt jedoch eine andere.
 
 ## Formen
 
-* **Form**: eine der fünfzehn Formen.
+* **Typ**: eine der fünfzehn Formen.
 * **Füllung**: die Farbe innen, mit ihrer Deckkraft: Ein halbtransparentes dunkles Rechteck hinter einem
   Text macht ihn auf jedem Foto lesbar.
 * **Kontur** und **Stärke**: der Rand.
