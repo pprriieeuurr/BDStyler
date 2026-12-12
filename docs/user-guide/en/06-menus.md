@@ -326,9 +326,9 @@ player needs no font; but a project opened on another computer that lacks the fo
 ### Turning a shape
 
 A shape turns about the centre of its box, the rectangle that **Geometry** gives. The box itself does not
-turn, so a turned shape may go beyond it; what goes beyond the menu is cut off, in the editor as on the
-disc. The frame and the handles of the selection turn with the shape: drag a handle to resize the shape
-along its own sides.
+turn, so a turned shape may go beyond it; what goes beyond the menu is cut off on the disc, though the
+editor shows it around the menu. The frame and the handles of the selection turn with the shape: drag a
+handle to resize the shape along its own sides.
 
 A **quarter turn** (90 or 270 degrees) is handled by the box that the shape then fills, a wide box turned
 into a tall one: that box is the one that **Geometry** then shows, that stays inside the menu, that snaps,

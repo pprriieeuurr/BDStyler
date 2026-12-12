@@ -346,9 +346,9 @@ muestra otra.
 ### Girar una forma
 
 Una forma gira alrededor del centro de su caja, el rectángulo que da **Geometría**. La caja en sí no
-gira, así que una forma girada puede salirse de ella; lo que se sale del menú se recorta, en el editor
-como en el disco. El marco y los tiradores de la selección giran con la forma: arrastra un tirador para
-cambiar el tamaño de la forma a lo largo de sus propios lados.
+gira, así que una forma girada puede salirse de ella; lo que se sale del menú se recorta en el disco,
+aunque el editor lo muestra alrededor del menú. El marco y los tiradores de la selección giran con la
+forma: arrastra un tirador para cambiar el tamaño de la forma a lo largo de sus propios lados.
 
 Un **cuarto de vuelta** (90 o 270 grados) se trata por la caja que la forma llena entonces, una caja
 ancha convertida en alta: esa caja es la que muestra entonces **Geometría**, la que se queda dentro del

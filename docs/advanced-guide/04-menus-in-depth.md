@@ -60,10 +60,14 @@ How they are drawn:
   fits in the picture.
 * **A turned shape** is made in its box and turned as a whole about the centre of the box, border and
   rounded corners with it. A quarter turn is drawn exactly, on whole pixels, as before the effects.
-* **What goes beyond the menu is cut.** Nothing checks it: the [check of the frame](../reference/checks.md#menus)
-  reads the box of the element — for a shape, at any angle, its box or the one that it fills at a quarter
-  turn: either one inside the menu is enough —, never its shadow, its outline or the points of a turned
-  shape.
+* **What goes beyond the menu is cut** on the disc; the editor on the computer shows it around the menu.
+  Nothing checks a shadow, an outline or the points of a turned shape: the
+  [check of the frame](../reference/checks.md#menus) reads the box of the element. For a text, an image or
+  a button, that box must be inside the menu. A shape may go beyond the menu: it is refused only when it
+  is wholly outside, when neither its box nor the box that it fills at a quarter turn has a part in the
+  menu, and its angle is not read. In the editor, a shape gets beyond the menu when it is turned next to
+  an edge, or when numbers typed in **Geometry** put it there; a move still brings its box back inside
+  (at a quarter turn, the box that it then fills), unless a handle has made that box larger than the menu.
 * A shadow or an outline in a wholly transparent color is not drawn.
 
 The editor and the disc show the same thing: the effects are worked out once, by the same code, for the

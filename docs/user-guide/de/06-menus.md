@@ -361,8 +361,9 @@ Schriftart geöffnet wird, zeigt jedoch eine andere.
 
 Eine Form dreht sich um die Mitte ihres Kastens, des Rechtecks, das **Geometrie** angibt. Der Kasten
 selbst dreht sich nicht, eine gedrehte Form kann also über ihn hinausragen; was über das Menü hinausragt,
-wird abgeschnitten, im Editor wie auf der Disc. Der Rahmen und die Griffe der Auswahl drehen sich mit der
-Form: Ziehen Sie einen Griff, um die Größe der Form entlang ihrer eigenen Seiten zu ändern.
+wird auf der Disc abgeschnitten, auch wenn der Editor es um das Menü herum zeigt. Der Rahmen und die
+Griffe der Auswahl drehen sich mit der Form: Ziehen Sie einen Griff, um die Größe der Form entlang ihrer
+eigenen Seiten zu ändern.
 
 Eine **Vierteldrehung** (90 oder 270 Grad) wird nach dem Kasten behandelt, den die Form dann ausfüllt, ein
 breiter Kasten, der zu einem hohen geworden ist: Diesen Kasten zeigt dann **Geometrie**; er bleibt im

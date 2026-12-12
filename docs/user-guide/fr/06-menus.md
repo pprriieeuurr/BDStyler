@@ -354,9 +354,9 @@ police en montre une autre.
 ### Tourner une forme
 
 Une forme tourne autour du centre de sa boîte, le rectangle que donne **Géométrie**. La boîte, elle, ne
-tourne pas : une forme tournée peut donc en dépasser ; ce qui dépasse du menu est coupé, dans l'éditeur
-comme sur le disque. Le cadre et les poignées de la sélection tournent avec la forme : faites glisser une
-poignée pour redimensionner la forme le long de ses propres côtés.
+tourne pas : une forme tournée peut donc en dépasser ; ce qui dépasse du menu est coupé sur le disque,
+même si l'éditeur le montre autour du menu. Le cadre et les poignées de la sélection tournent avec la
+forme : faites glisser une poignée pour redimensionner la forme le long de ses propres côtés.
 
 Un **quart de tour** (90 ou 270 degrés) est traité par la boîte que la forme remplit alors, une boîte
 large devenue haute : c'est cette boîte que **Géométrie** montre alors, qui reste dans le menu, qui

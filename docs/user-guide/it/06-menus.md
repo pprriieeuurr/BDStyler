@@ -346,9 +346,9 @@ non ha il carattere ne mostra un altro.
 ### Ruotare una forma
 
 Una forma ruota intorno al centro del suo riquadro, il rettangolo dato da **Geometria**. Il riquadro in
-sé non ruota, quindi una forma ruotata può uscirne; ciò che esce dal menu viene tagliato, nell'editor
-come sul disco. La cornice e le maniglie della selezione ruotano con la forma: trascina una maniglia per
-ridimensionare la forma lungo i suoi stessi lati.
+sé non ruota, quindi una forma ruotata può uscirne; ciò che esce dal menu viene tagliato sul disco, anche
+se l'editor lo mostra intorno al menu. La cornice e le maniglie della selezione ruotano con la forma:
+trascina una maniglia per ridimensionare la forma lungo i suoi stessi lati.
 
 Un **quarto di giro** (90 o 270 gradi) è trattato secondo il riquadro che la forma allora riempie, un
 riquadro largo diventato alto: è quel riquadro che **Geometria** allora mostra, che resta dentro il menu,

@@ -40,8 +40,9 @@ file is at **schema 5** (see Changed).
 * **Menu editor: a shape turned by any angle** (**Rotation**, 0 to 359 degrees, in place of the four
   quarter turns), about the centre of its box, rectangles and ellipses included. A turned shape may go
   beyond its box, and what goes beyond the menu is cut off; its selection frame and its handles turn with
-  it. Turning a shape never stops a disc from being made: the check of the frame passes a shape, at any
-  angle, when its box or the box that it fills at a quarter turn is inside the menu.
+  it. Turning a shape never stops a disc from being made: the check of the frame does not read the angle
+  of a shape, and refuses only a shape that is wholly outside the menu, when neither its box nor the box
+  that it fills at a quarter turn has a part in it.
 * **Menu editor: the opacity of an image** (**Opacity**, 0 to 100 %): the picture is blended with what is
   under it; at 0 % it is not drawn.
 * Each of these is one step of **Undo**, in both interfaces. What the editor shows is what is burned: the
@@ -82,8 +83,9 @@ file is at **schema 5** (see Changed).
 * **On Android, a border wider than its rectangle, its ellipse or its button stopped the drawing of the
   menu**, or came out crossed: the application draws without Qt, and its painter failed where the one of the
   computer did not. A wide border is now drawn there as on the computer.
-* The same painter no longer fails on a picture laid wholly beside the menu. No project could ask that of
-  it: the checks refuse an element outside the menu before anything is drawn.
+* The painter of the Android application no longer fails on an image laid wholly beyond the right edge of
+  the menu. No project could ask that of it: the checks refuse an image that goes beyond the menu before
+  anything is drawn.
 
 ### Compatibility
 
@@ -92,7 +94,9 @@ effects, and its menus are drawn exactly as that version drew them; saved again,
 BDStyler 1.2.1 and earlier refuse to open, the 1.1 and 1.0 lines included. So is a template saved or exported
 by this version. In a project file, a `rotation` that is not a whole number from 0 to 359 is refused when the
 file opens, like an outline, an offset, a blur or an opacity beyond its limits
-([the project file](docs/reference/project-file.md)).
+([the project file](docs/reference/project-file.md)). A shape that goes partly beyond its menu — numbers
+typed in **Geometry** could put it there, as could a project file written by hand — was an error of the
+checks in the earlier versions: it is now drawn, cut at the edge of the menu.
 
 ## 1.2.1 — 2026-12-11
 
