@@ -17,7 +17,8 @@ cannot disagree:
   one color each, which both renderers fill alike, pixel for pixel;
 * a :class:`Layer` is a picture to draw under an element: its shadow, the outline of its text.
   :func:`underlays` makes them from the silhouette of the element, the one thing that each
-  renderer draws by its own means, and :func:`reach` tells how far they go beyond its box.
+  renderer draws by its own means; :func:`reach` tells how far they go beyond its box, and
+  :func:`drawn_box` the box of all that the element draws.
 
 Nothing here needs Qt, nor anything but the standard library. The pixels are never taken one by
 one: a row of them is one very large integer, a pixel in each *lane* of a few bytes, or bytes that
@@ -41,6 +42,7 @@ __all__ = [
     "Gradient",
     "Layer",
     "blurred",
+    "drawn_box",
     "faded",
     "figure_of",
     "gradient",
@@ -494,7 +496,7 @@ def pixel_box(points: Sequence[tuple[float, float]]) -> tuple[int, int, int, int
 
 def reach(element: MenuElement) -> tuple[int, int, int, int]:
     """How far beyond its box ``element`` may draw, in whole pixels: at its left, above it, at
-    its right and below it.
+    its right and below it. It is what :func:`drawn_box` has outside that box.
 
     A shape turned goes beyond its box, and so does the stroke of a rectangle or of an ellipse
     that is wider than a side of it; so do a shadow and the outline of a text, with a pixel of
@@ -503,27 +505,58 @@ def reach(element: MenuElement) -> tuple[int, int, int, int]:
     upside down.
     """
     rect = element.rect
-    left, top, right, bottom = 0, 0, rect.width, rect.height
+    left, top, right, bottom = drawn_box(element)
+    return max(0, -left), max(0, -top), max(0, right - rect.width), max(0, bottom - rect.height)
+
+
+def drawn_box(element: MenuElement) -> tuple[int, int, int, int]:
+    """The box of all that ``element`` may draw, in whole pixels from the corner of its own box:
+    left, top, right and bottom (the last two excluded). It is what a picture of the element
+    alone has to hold, and no more.
+
+    It is the box that the element fills (:func:`_filled_box`), which is not its own once a shape
+    is turned, and with it what goes beyond: the stroke of a rectangle or of an ellipse that is
+    wider than a side of it, a shadow and the outline of a text, with a pixel of smooth edge
+    around them and, for a text, the room of the letters that overhang its box
+    (:func:`_mask_box`). As for :func:`reach`, a text without a shadow nor an outline counts as
+    staying in its box.
+
+    It is never empty: a shape that draws nothing at all, as a pen that stands on a point does,
+    has a pixel there.
+    """
+    left, top, right, bottom = _filled_box(element)
     for box in _boxes_beyond(element):
         left, top = min(left, box[0]), min(top, box[1])
         right, bottom = max(right, box[2]), max(bottom, box[3])
-    return -left, -top, right - rect.width, bottom - rect.height
+    return left, top, max(right, left + 1), max(bottom, top + 1)
+
+
+def _filled_box(element: MenuElement) -> tuple[int, int, int, int]:
+    """The box that an element fills, from the corner of its own: left, top, right and bottom.
+
+    Its own box, but for a shape that is turned: by a quarter turn, the box turned with it; by
+    any other angle, the whole pixels that its outline reaches, for it does not cover its box.
+    """
+    rect = element.rect
+    if isinstance(element, ShapeElement) and element.rotation % 180:
+        if element.rotation % 90:
+            return pixel_box(figure_of(element).outer)
+        width, height, x, y = shapes.quarter_box(rect.width, rect.height, element.rotation)
+        return x, y, x + width, y + height
+    return 0, 0, rect.width, rect.height
 
 
 def _boxes_beyond(element: MenuElement) -> list[tuple[int, int, int, int]]:
-    """The boxes of what an element may draw outside its own, from its corner: left, top, right
-    and bottom.
+    """The boxes of what an element may draw outside the box that it fills, from the corner of
+    its own: left, top, right and bottom.
     """
     boxes: list[tuple[int, int, int, int]] = []
     if isinstance(element, ShapeElement):
         rect = element.rect
-        if element.rotation % 180 == 90:
-            width, height, x, y = shapes.quarter_box(rect.width, rect.height, element.rotation)
-            boxes.append((x, y, x + width, y + height))
         # The pen of a rectangle or of an ellipse is as wide as asked: wider than a side, it
         # comes out of the box, whichever way the box is turned.
         pen = element.shape in (ShapeKind.RECTANGLE, ShapeKind.ELLIPSE)
-        if element.rotation % 90 or (pen and element.stroke_width > min(rect.width, rect.height)):
+        if pen and element.stroke_width > min(rect.width, rect.height):
             boxes.append(pixel_box(figure_of(element).outer))
     if isinstance(element, TextElement | ShapeElement) and has_underlay(element):
         x, y, width, height = _mask_box(element)

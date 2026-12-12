@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from bdstyler.core import effects
 from bdstyler.models import (
     Button,
     ButtonState,
@@ -176,13 +177,18 @@ def test_a_button_whose_border_is_wider_than_it(
 @pytest.mark.parametrize("rotation", [0, 90, 33])
 @pytest.mark.parametrize("gradient", [False, True])
 def test_no_stroke_is_too_wide_for_the_picture_of_an_element(rotation: int, gradient: bool) -> None:
+    """The picture holds the stroke whole, as far as it goes out of the box of the shape as it
+    is turned.
+    """
     for each in [*SQUARE, *ROUND]:
         for stroke in (each["stroke_width"], 1000):
             element = ShapeElement(
                 **{**each, "stroke_width": stroke}, rotation=rotation, gradient=gradient
             )
             picture = menus.draw_element(element, FONTS)
-            assert picture.width >= element.rect.width and picture.height >= element.rect.height
+            left, top, right, bottom = effects.pixel_box(effects.figure_of(element).outer)
+            assert picture.left <= left and picture.left + picture.width >= right
+            assert picture.top <= top and picture.top + picture.height >= bottom
 
 
 def test_the_picture_of_a_band_is_covered_by_its_stroke() -> None:

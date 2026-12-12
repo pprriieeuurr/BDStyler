@@ -150,15 +150,20 @@ def draw_element(element: TextElement | ShapeElement, fonts: Path) -> Canvas:
     """A text or a shape alone on a transparent picture: what it adds to the background of its
     menu, for the editor of the Android application, which places it itself.
 
-    The picture is as large as what the element draws: its box and, around it, what goes beyond
-    (a shadow, the outline of a text, a shape turned). Its ``left`` and ``top`` tell where its
-    corner is from the corner of the box: 0 for an element that stays in its box, or negative.
+    The picture is as large as what the element draws, and no larger
+    (:func:`bdstyler.core.effects.drawn_box`): the box that the element fills, which is not its
+    own once a shape is turned, and what goes beyond it (a shadow, the outline of a text, a
+    stroke too wide). Its ``left`` and ``top`` tell where its corner is from the corner of the
+    box of the element: 0 for an element that stays in its box, negative for one that draws
+    before it, positive for a turned shape that starts after it (a band 1920 wide and 40 high,
+    turned a quarter turn, has a picture 40 wide and 1920 high, 940 pixels after the left of its
+    box and as many above its top).
     """
-    left, top, right, bottom = effects.reach(element)
+    left, top, right, bottom = effects.drawn_box(element)
     rect = element.rect
-    painter = _Painter(rect.width + left + right, rect.height + top + bottom, fonts)
-    painter.left, painter.top = -left, -top
-    _element(painter, element, _Area(left, top, left + rect.width, top + rect.height))
+    painter = _Painter(right - left, bottom - top, fonts)
+    painter.left, painter.top = left, top
+    _element(painter, element, _Area(-left, -top, rect.width - left, rect.height - top))
     return painter
 
 

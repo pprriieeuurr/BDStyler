@@ -8,6 +8,7 @@ either way of drawing them.
 from __future__ import annotations
 
 import json
+import random
 import sys
 from collections import Counter
 from collections.abc import Iterable, Iterator
@@ -26,9 +27,11 @@ from bdstyler.gui.qt_utils import RASTER_FORMAT, to_qcolor
 from bdstyler.models import (
     BLACK,
     RGBA,
+    TRANSPARENT,
     FontStyle,
     ImageElement,
     Menu,
+    MenuResolution,
     Project,
     Rect,
     ShapeElement,
@@ -364,15 +367,156 @@ def test_the_picture_of_an_element_that_stays_in_its_box_is_that_box(
         "stroke wider than the box", "wide stroke, upside down",
     ],
 )  # fmt: skip
-def test_the_picture_of_an_element_holds_what_it_draws_beyond_its_box(
+def test_the_picture_of_an_element_that_does_not_stay_in_its_box_is_the_box_that_it_draws_in(
     element: TextElement | ShapeElement,
 ) -> None:
-    left, top, right, bottom = effects.reach(element)
-    assert max(left, top, right, bottom) > 0
+    left, top, right, bottom = effects.drawn_box(element)
+    assert (left, top, right, bottom) != (0, 0, element.rect.width, element.rect.height)
     picture = menus.draw_element(element, FONTS)
-    assert picture.width == left + element.rect.width + right
-    assert picture.height == top + element.rect.height + bottom
-    assert (picture.left, picture.top) == (-left, -top)
+    assert (picture.width, picture.height) == (right - left, bottom - top)
+    assert (picture.left, picture.top) == (left, top)
+
+
+@pytest.mark.parametrize(
+    ("element", "size", "corner"),
+    [
+        (ShapeElement(rect=Rect(0, 500, 1920, 40), rotation=90), (40, 1920), (940, -940)),
+        (
+            ShapeElement(shape=ShapeKind.ARROW, rect=Rect(-270, 470, 800, 60), rotation=270),
+            (60, 800),
+            (370, -370),
+        ),
+        (ShapeElement(rect=Rect(300, 200, 181, 90), rotation=90), (90, 181), (45, -46)),
+        (ShapeElement(rect=Rect(0, 500, 1920, 40), rotation=45), (1386, 1386), (267, -673)),
+        (ShapeElement(rect=Rect(300, 200, 400, 10), rotation=30), (352, 210), (24, -100)),
+    ],
+    ids=["band", "arrow", "odd difference", "band at 45°", "band at 30°"],
+)
+def test_the_picture_of_a_turned_shape_is_the_box_that_it_fills_and_not_the_one_it_had(
+    element: ShapeElement, size: tuple[int, int], corner: tuple[int, int]
+) -> None:
+    """A band across the menu, turned a quarter turn, is a picture as narrow as the band: its box
+    before the turn, most of which it has left, takes no room in it.
+    """
+    picture = menus.draw_element(element, FONTS)
+    assert (picture.width, picture.height) == size
+    assert (picture.left, picture.top) == corner
+    opacity = picture.premultiplied()[3::4]
+    rows = [opacity[at : at + picture.width] for at in range(0, len(opacity), picture.width)]
+    columns = [opacity[x :: picture.width] for x in range(picture.width)]
+    # Turned by another angle, a corner may show nothing of itself in the last pixel it reaches.
+    spare = 1 if element.rotation % 90 else 0
+    for lines in (rows, columns):
+        assert any(lines[spare]) and any(lines[-1 - spare])
+
+
+#: What takes an element out of its box, or changes how it is filled.
+LOOKS: dict[str, dict[str, object]] = {
+    "plain": {},
+    "gradient": {"gradient": True, "gradient_color": "#0044FF80", "gradient_angle": 70},
+    "shadow": {"shadow": True, "shadow_color": "#FF0000C0", "shadow_dx": -35, "shadow_dy": 22},
+    "gradient and shadow": {
+        "gradient": True, "gradient_color": "#0044FF", "gradient_angle": 200, "shadow": True,
+        "shadow_color": "#FFFFFF", "shadow_dx": 18, "shadow_dy": -40, "shadow_blur": 0,
+    },
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("look", LOOKS)
+@pytest.mark.parametrize("rotation", [0, 30, 90, 180, 270])
+@pytest.mark.parametrize(
+    ("kind", "stroke"),
+    [(ShapeKind.RECTANGLE, 5), (ShapeKind.ARROW, 0), (ShapeKind.ELLIPSE, 4)],
+    ids=["rectangle", "arrow", "ellipse"],
+)
+def test_the_picture_of_a_shape_laid_where_it_says_is_what_its_menu_shows_of_it(
+    kind: ShapeKind, stroke: int, rotation: int, look: str
+) -> None:
+    """Pixel for pixel, wherever the shape is: a thin band well inside the menu, which leaves the
+    ends of its box empty once it is turned, then a shape across the top left corner of the menu
+    and one across its bottom and its right edge. A picture one pixel too small, or laid one
+    pixel away, would not do.
+    """
+    for place in (Rect(500, 300, 400, 12), Rect(-60, -20, 231, 80), Rect(1190, 670, 231, 80)):
+        element = ShapeElement(
+            shape=kind, rect=place, rotation=rotation, fill="#FF8800", stroke_color="#FFFFFF80",
+            stroke_width=stroke, **LOOKS[look],
+        )  # fmt: skip
+        menu = Menu(name="Menu", resolution=MenuResolution.HD_720, elements=[element])
+        menu.background.color = TRANSPARENT  # nothing but black under the element
+        picture = menus.draw_element(element, FONTS)
+        alone = Canvas(*menu.size)
+        left, top = place.x + picture.left, place.y + picture.top
+        alone.paste(picture.premultiplied(), picture.width, left, top)
+        assert alone.rgb() == menus._background(menu, FONTS).rgb(), place
+
+
+def any_element(rng: random.Random) -> TextElement | ShapeElement:
+    """A text or a shape, small, of any look. The letters of the text stay in its box."""
+    shadow: dict[str, object] = {}
+    if rng.random() < 0.5:
+        shadow = {
+            "shadow": True,
+            "shadow_color": rng.choice(("#00000099", "#FF0000")),
+            "shadow_dx": rng.randint(-60, 60),
+            "shadow_dy": rng.randint(-60, 60),
+            "shadow_blur": rng.choice((0, rng.randint(0, 20))),
+        }
+    if rng.random() < 0.2:
+        return TextElement(
+            rect=Rect(0, 0, rng.randint(140, 200), rng.randint(40, 60)),
+            text="Titre",
+            font=FontStyle(family="Liberation Sans", size=rng.randint(12, 30)),
+            align=TextAlign.CENTER,
+            outline_width=rng.choice((0, rng.randint(1, 12))),
+            **shadow,
+        )
+    side = rng.randint(1, 40)
+    rect = Rect(
+        0, 0, rng.choice((side, rng.randint(1, 160))), rng.choice((side, rng.randint(1, 90)))
+    )
+    low = min(rect.width, rect.height)
+    return ShapeElement(
+        shape=rng.choice(list(ShapeKind)),
+        rect=rect,
+        rotation=rng.choice((0, 30, 90, 180, 270, rng.randrange(360))),
+        fill=rng.choice(("#FF8800", "#3090F080")),
+        stroke_color="#FFFFFF",
+        stroke_width=rng.choice((0, 3, low, low + 1, 3 * low)),
+        corner_radius=rng.choice((0, 12)),
+        gradient=rng.random() < 0.5,
+        gradient_angle=rng.randrange(360),
+        **shadow,
+    )
+
+
+def test_an_element_draws_nothing_outside_the_box_that_it_says_it_draws_in() -> None:
+    """Each of a few hundred elements is drawn in the middle of a canvas far larger than the
+    picture it gets: around the place of that picture, the canvas stays empty.
+    """
+    rng = random.Random(19)
+    around = 120
+    kinds: Counter[tuple[type, bool, bool]] = Counter()
+    shown = 0
+    for _ in range(300):
+        element = any_element(rng)
+        left, top, right, bottom = effects.drawn_box(element)
+        width, height = right - left, bottom - top
+        canvas = menus._Painter(width + 2 * around, height + 2 * around, FONTS)
+        rect = element.rect
+        x, y = around - left, around - top  # where the corner of its box goes
+        menus._element(canvas, element, menus._Area(x, y, x + rect.width, y + rect.height))
+        opacity = canvas.premultiplied()[3::4]
+        rows = [opacity[at : at + canvas.width] for at in range(0, len(opacity), canvas.width)]
+        assert not any(map(any, rows[:around])), element
+        assert not any(map(any, rows[around + height :])), element
+        for row in rows[around : around + height]:
+            assert not any(row[:around]) and not any(row[around + width :]), element
+        shown += any(map(any, rows))
+        turned = isinstance(element, ShapeElement) and element.rotation % 180 != 0
+        kinds[type(element), turned, effects.has_underlay(element)] += 1
+    assert len(kinds) == 6 and min(kinds.values()) >= 10  # texts, shapes upright and turned
+    assert shown > 290  # all but a pen as wide as its square box, which stands on a point
 
 
 def test_a_sharp_shadow_is_in_the_picture_where_it_is_moved() -> None:

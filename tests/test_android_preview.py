@@ -14,19 +14,24 @@ from typing import Any
 
 import pytest
 
+from bdstyler.core.project_io import project_from_dict, project_to_dict
 from bdstyler.core.templates import build_template, templates
 from bdstyler.models import (
+    RGBA,
     Button,
     ButtonState,
     FontStyle,
     ImageElement,
     Menu,
     MenuElement,
+    Project,
     Rect,
     ShapeElement,
     ShapeKind,
     TextElement,
 )
+from bdstyler.models.shapes import drawing
+from bdstyler.raster.canvas import Canvas
 from bdstyler.raster.menus import _background, draw_element
 
 ANDROID_PYTHON = Path(__file__).resolve().parents[1] / "android" / "app" / "src" / "main" / "python"
@@ -207,16 +212,16 @@ def test_a_picture_put_over_the_background_is_the_disc(
     [
         (0, {"width": 301, "height": 200, "left": 0, "top": 0}),
         (180, {"width": 301, "height": 200, "left": 0, "top": 0}),
-        (90, {"width": 301, "height": 301, "left": -50, "top": 0}),
-        (270, {"width": 301, "height": 301, "left": -50, "top": 0}),
+        (90, {"width": 200, "height": 301, "left": 0, "top": 0}),
+        (270, {"width": 200, "height": 301, "left": 0, "top": 0}),
     ],
 )
-def test_the_picture_of_a_shape_turned_by_quarter_turns_is_placed_from_the_box_it_fills(
+def test_the_picture_of_a_shape_turned_by_quarter_turns_is_the_box_it_fills(
     preview: ModuleType, rotation: int, picture: dict[str, int]
 ) -> None:
     """Turned a quarter turn, the triangle fills a box 200 wide and 301 high, 50 pixels inside
-    its own box and 51 above it. The picture holds both boxes: it starts with the one that the
-    phone handles at the top, and 50 pixels before it at the left.
+    its own box and 51 above it: the one that the phone handles. The picture is that box, and
+    holds nothing of the box that the triangle had before the turn.
     """
     triangle = ShapeElement(
         id="t", shape=ShapeKind.TRIANGLE, rect=Rect(900, 300, 301, 200), rotation=rotation
@@ -246,17 +251,16 @@ def test_the_picture_of_a_shape_turned_by_quarter_turns_is_placed_from_the_box_i
             shadow_dy=120,
             shadow_blur=30,
         ),
-        ShapeElement(id="e", shape=ShapeKind.BANNER, rect=Rect(300, 300, 560, 130), rotation=30),
         ShapeElement(id="e", rect=Rect(300, 300, 101, 400), rotation=90, shadow=True),
     ],
-    ids=["shadow of a text", "outline", "shadow of a shape", "free angle", "quarter turn"],
+    ids=["shadow of a text", "outline", "shadow of a shape", "quarter turn"],
 )
 def test_a_picture_larger_than_its_box_says_its_size_and_where_it_is(
     preview: ModuleType, element: TextElement | ShapeElement
 ) -> None:
     """What ``draw_element`` says from the box of the element, told from the box that the phone
-    handles; the same for an element that looks the same elsewhere, whose picture is not drawn
-    again.
+    handles, which the picture holds; the same for an element that looks the same elsewhere,
+    whose picture is not drawn again.
     """
     drawn = draw_element(element, preview.FONTS)
     rect, box = element.rect, element.extent
@@ -280,6 +284,121 @@ def test_a_picture_larger_than_its_box_says_its_size_and_where_it_is(
     again = pictures.of_menu(menu, ButtonState.NORMAL)
     assert again == {"e": picture, "twin": picture}
     assert pictures.pixels(picture["key"]) is pictures.pixels(again["twin"]["key"])
+
+
+@pytest.mark.parametrize(
+    ("element", "picture"),
+    [
+        (
+            ShapeElement(id="e", rect=Rect(0, 500, 1920, 40), rotation=90),
+            {"width": 40, "height": 1920, "left": 0, "top": 0},
+        ),
+        (
+            ShapeElement(
+                id="e",
+                rect=Rect(900, 300, 301, 200),
+                rotation=270,
+                shadow=True,
+                shadow_dx=-20,
+                shadow_dy=10,
+                shadow_blur=0,
+            ),
+            {"width": 221, "height": 312, "left": -21, "top": 0},
+        ),
+        (
+            ShapeElement(id="e", rect=Rect(300, 300, 400, 10), rotation=30),
+            {"width": 352, "height": 210, "left": 24, "top": -100},
+        ),
+        (
+            ShapeElement(
+                id="e",
+                rect=Rect(300, 300, 40, 20),
+                rotation=30,
+                shadow=True,
+                shadow_dx=5,
+                shadow_dy=-7,
+                shadow_blur=2,
+            ),
+            {"width": 54, "height": 48, "left": -3, "top": -19},
+        ),
+    ],
+    ids=["quarter turn", "quarter turn and shadow", "free angle", "free angle and shadow"],
+)
+def test_the_picture_of_a_turned_shape_is_no_larger_than_what_is_drawn_of_it(
+    preview: ModuleType, element: ShapeElement, picture: dict[str, int]
+) -> None:
+    """A band across the menu, turned a quarter turn, is the box that the phone handles: 40
+    pixels by 1920, and not the square that would hold the band before the turn as well. With a
+    sharp shadow 20 pixels to its left, a shape has a picture that starts a pixel further.
+
+    Turned by another angle, a shape keeps on the phone the box it had: a band 400 wide turned by
+    30° only reaches 176 pixels each way from its middle, and its picture starts 24 pixels after
+    the left of that box; it goes 105 pixels above and below the middle.
+    """
+    pictures = preview.Pictures()
+    found = pictures.of_menu(Menu(name="Menu", elements=[element]), ButtonState.NORMAL)["e"]
+    box = element.extent
+    assert found == {
+        "key": preview.picture_key(element, ButtonState.NORMAL),
+        **picture,
+        "box_width": box.width,
+        "box_height": box.height,
+    }
+    assert len(pictures.pixels(found["key"])) == 4 * picture["width"] * picture["height"]
+    # From the box of the phone or from the one of the element, the same place in the menu.
+    drawn = draw_element(element, preview.FONTS)
+    place = box.x + found["left"], box.y + found["top"]
+    assert place == (element.rect.x + drawn.left, element.rect.y + drawn.top)
+
+
+def test_the_picture_of_a_quarter_turn_of_version_1_2_is_the_one_that_it_drew(
+    preview: ModuleType,
+) -> None:
+    """Version 1.2 made an arrow turned a quarter turn in its box, 60 wide and 800 high, and its
+    picture was that box. Its file read again, the arrow has the box turned with it, 800 wide and
+    60 high, and the picture that it had, to the byte: not a square that holds both boxes.
+    """
+    written_by_1_2 = project_to_dict(Project.new("Film"))
+    written_by_1_2["schema_version"] = 4
+    written_by_1_2["project"]["menus"][0]["elements"] = [
+        {
+            "kind": "shape",
+            "id": "arrow",
+            "name": "",
+            "rect": {"x": 100, "y": 140, "width": 60, "height": 800},
+            "visible": True,
+            "locked": False,
+            "group_id": None,
+            "shape": "arrow",
+            "fill": "#3090F080",
+            "stroke_color": "#F0C030FF",
+            "stroke_width": 7,
+            "corner_radius": 0,
+            "rotation": 90,
+        }
+    ]
+    menu = project_from_dict(written_by_1_2).menus[0]
+    (arrow,) = menu.elements
+    assert isinstance(arrow, ShapeElement)
+    assert (arrow.rect, arrow.rotation) == (Rect(-270, 510, 800, 60), 90)
+    assert arrow.extent == Rect(100, 140, 60, 800)
+
+    pictures = preview.Pictures()
+    key = preview.picture_key(arrow, ButtonState.NORMAL)
+    assert pictures.of_menu(menu, ButtonState.NORMAL)["arrow"] == {
+        "key": key,
+        "width": 60,
+        "height": 800,
+        "left": 0,
+        "top": 0,
+        "box_width": 60,
+        "box_height": 800,
+    }
+    color, ring = drawing(ShapeKind.ARROW, 60, 800, 0, 90, 7)
+    canvas = Canvas(60, 800)
+    canvas.fill([list(color)], RGBA.from_hex("#3090F080"))
+    canvas.fill([list(outline) for outline in ring], RGBA.from_hex("#F0C030FF"))
+    assert pictures.pixels(key) == canvas.premultiplied()
 
 
 def another(value: Any) -> Any:

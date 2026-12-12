@@ -2,8 +2,8 @@
 blurred and painted, pictures made more transparent, and the bands of a gradient. The quick
 arithmetic of the module is held to plain loops that take the pixels one by one.
 
-Then what an element makes of them: how far it draws beyond its box, and the layers under it,
-from a silhouette that stands for a renderer."""
+Then what an element makes of them: how far it draws beyond its box, the box of all that it
+draws, and the layers under it, from a silhouette that stands for a renderer."""
 
 from __future__ import annotations
 
@@ -1069,6 +1069,243 @@ class TestReach:
         for layer in layers:
             assert -left <= layer.x and layer.x + layer.width <= 40 + right
             assert -top <= layer.y and layer.y + layer.height <= 20 + bottom
+
+
+def any_element(rng: random.Random) -> TextElement | ShapeElement:
+    """A text or a shape of any size, upright or turned, with any of what goes beyond a box."""
+    side = rng.randint(1, 60)
+    width = rng.choice((side, rng.randint(1, 400)))
+    rect = Rect(rng.randint(-500, 2000), rng.randint(-500, 1200), width, rng.randint(1, 300))
+    shadow: dict[str, Any] = {}
+    if rng.random() < 0.5:
+        shadow = {
+            "shadow": True,
+            "shadow_color": rng.choice((SHADOW, "#FF000000")),
+            "shadow_dx": rng.randint(-200, 200),
+            "shadow_dy": rng.randint(-200, 200),
+            "shadow_blur": rng.choice((0, rng.randint(0, 50))),
+        }
+    if rng.random() < 0.25:
+        return TextElement(
+            rect=rect,
+            text="Titre",
+            font=FontStyle(size=rng.randint(8, 200)),
+            outline_width=rng.choice((0, rng.randint(1, 50))),
+            outline_color=rng.choice((BLACK, "#FF000000")),
+            **shadow,
+        )
+    low = min(rect.width, rect.height)
+    return ShapeElement(
+        shape=rng.choice(list(ShapeKind)),
+        rect=rect,
+        rotation=rng.choice((0, 30, 90, 180, 270, rng.randrange(360))),
+        stroke_width=rng.choice((0, 3, low, low + 1, 3 * low)),
+        corner_radius=rng.choice((0, 12)),
+        **shadow,
+    )
+
+
+class TestDrawnBox:
+    @pytest.mark.parametrize(
+        "element",
+        [
+            text_with(),
+            ImageElement(rect=PLACE, opacity=40),
+            Button(rect=PLACE),
+            shape_with(),
+            shape_with(shape=ShapeKind.STAR, stroke_width=6),
+            shape_with(rotation=180, gradient=True),
+            shape_with(shape=ShapeKind.ELLIPSE, rotation=180, stroke_width=20),
+            text_with(outline_width=9, outline_color="#FFFFFF00"),
+            shape_with(shadow=True, shadow_color="#00000000", shadow_dx=30, shadow_blur=20),
+        ],
+    )
+    def test_an_element_that_stays_in_its_box_draws_in_that_box(self, element: MenuElement) -> None:
+        assert effects.drawn_box(element) == (0, 0, 40, 20)
+
+    @pytest.mark.parametrize(
+        ("size", "rotation", "box"),
+        [
+            ((40, 20), 90, (10, -10, 30, 30)),
+            ((40, 20), 270, (10, -10, 30, 30)),
+            ((20, 40), 90, (-10, 10, 30, 30)),
+            ((41, 20), 90, (10, -11, 30, 30)),  # an odd difference: the half pixel goes one way
+            ((20, 41), 270, (-11, 10, 30, 30)),
+            ((30, 30), 90, (0, 0, 30, 30)),
+            ((1920, 40), 90, (940, -940, 980, 980)),
+            ((60, 800), 270, (-370, 370, 430, 430)),
+        ],
+    )
+    def test_a_shape_turned_by_a_quarter_draws_in_the_box_turned_with_it_and_not_in_its_own(
+        self, size: tuple[int, int], rotation: int, box: tuple[int, int, int, int]
+    ) -> None:
+        """The box that it fills, by which it is placed: nothing is left of the one it had."""
+        for kind in (ShapeKind.RECTANGLE, ShapeKind.ARROW):
+            element = ShapeElement(shape=kind, rect=Rect(300, 200, *size), rotation=rotation)
+            assert effects.drawn_box(element) == box
+            left, top, right, bottom = box
+            assert Rect(300 + left, 200 + top, right - left, bottom - top) == element.extent
+            assert (right - left, bottom - top) == size[::-1]
+
+    @pytest.mark.parametrize(
+        ("size", "rotation", "box"),
+        [
+            ((40, 20), 30, (-3, -9, 43, 29)),
+            ((40, 20), 45, (-2, -12, 42, 32)),
+            ((40, 20), 200, (-3, -7, 43, 27)),
+            ((41, 20), 30, (-3, -9, 44, 29)),
+            ((30, 30), 45, (-7, -7, 37, 37)),
+            ((400, 10), 30, (24, -100, 376, 110)),  # it leaves both ends of its box empty
+            ((10, 400), 30, (-100, 24, 110, 376)),
+        ],
+    )
+    def test_a_rectangle_turned_by_another_angle_draws_in_the_whole_pixels_that_it_reaches(
+        self, size: tuple[int, int], rotation: int, box: tuple[int, int, int, int]
+    ) -> None:
+        """Half of the box turned about its middle, each way: for 40 by 20 at 30°, 20 cos 30° +
+        10 sin 30° = 22.3 across and 20 sin 30° + 10 cos 30° = 18.7 down.
+        """
+        element = ShapeElement(rect=Rect(300, 200, *size), rotation=rotation)
+        assert effects.drawn_box(element) == box
+
+    @pytest.mark.parametrize("kind", list(ShapeKind))
+    @pytest.mark.parametrize("rotation", [1, 30, 45, 135, 200, 359])
+    @pytest.mark.parametrize("stroke", [0, 3, 70])
+    def test_a_shape_turned_by_another_angle_holds_in_its_drawn_box_and_no_more(
+        self, kind: ShapeKind, rotation: int, stroke: int
+    ) -> None:
+        """Its outline, the stroke with it, and not its box: a pixel less on any side would cut
+        it.
+        """
+        element = shape_with(shape=kind, rotation=rotation, stroke_width=stroke)
+        left, top, right, bottom = effects.drawn_box(element)
+        xs, ys = zip(*effects.figure_of(element).outer, strict=True)
+        hair = 1e-6  # what a whole number may be missed by
+        assert left - hair <= min(xs) < left + 1
+        assert top - hair <= min(ys) < top + 1
+        assert right - 1 < max(xs) <= right + hair
+        assert bottom - 1 < max(ys) <= bottom + hair
+
+    @pytest.mark.parametrize("kind", [ShapeKind.RECTANGLE, ShapeKind.ELLIPSE])
+    @pytest.mark.parametrize(
+        ("size", "stroke", "rotation", "box"),
+        [
+            ((41, 20), 30, 0, (0, -10, 41, 30)),  # 10 too wide for its height: 10 above and below
+            ((20, 41), 30, 180, (-10, 0, 30, 41)),
+            ((41, 20), 30, 90, (0, -11, 40, 30)),  # 10 too wide for the box turned with it
+            ((41, 20), 30, 270, (0, -11, 40, 30)),
+            ((41, 20), 60, 90, (-30, -30, 70, 49)),  # too wide both ways
+        ],
+    )
+    def test_a_stroke_wider_than_a_box_is_drawn_out_of_the_box_as_it_is_turned(
+        self,
+        kind: ShapeKind,
+        size: tuple[int, int],
+        stroke: int,
+        rotation: int,
+        box: tuple[int, int, int, int],
+    ) -> None:
+        element = ShapeElement(
+            shape=kind, rect=Rect(300, 200, *size), stroke_width=stroke, rotation=rotation
+        )
+        assert effects.drawn_box(element) == box
+
+    @pytest.mark.parametrize(
+        ("element", "box"),
+        [
+            (shape_with(shadow=True, shadow_dx=5, shadow_dy=-7, shadow_blur=2), (0, -10, 48, 20)),
+            (
+                shape_with(rotation=90, shadow=True, shadow_dx=0, shadow_dy=0, shadow_blur=2),
+                (7, -13, 33, 33),
+            ),
+            (
+                shape_with(rotation=90, shadow=True, shadow_dx=20, shadow_dy=0, shadow_blur=2),
+                (10, -13, 53, 33),
+            ),
+            (
+                shape_with(rotation=270, shadow=True, shadow_dx=-30, shadow_dy=30, shadow_blur=0),
+                (-21, -10, 30, 61),
+            ),
+            (
+                shape_with(rotation=30, shadow=True, shadow_dx=5, shadow_dy=-7, shadow_blur=2),
+                (-3, -19, 51, 29),
+            ),
+            (text_with(outline_width=3), (-16, -16, 56, 36)),
+            (text_with(shadow=True, shadow_dx=5, shadow_dy=-7, shadow_blur=2), (-10, -22, 60, 28)),
+            (
+                text_with(outline_width=3, shadow=True, shadow_dx=5, shadow_dy=-7, shadow_blur=2),
+                (-18, -25, 63, 38),
+            ),
+            (
+                text_with(shadow=True, shadow_dx=-30, shadow_dy=30, shadow_blur=0),
+                (-43, 0, 40, 63),
+            ),
+        ],
+        ids=[
+            "shadow of a shape", "of a shape turned by a quarter", "moved to its right",
+            "moved to the left and down", "of a shape turned by another angle", "outline",
+            "shadow of a text", "outline and its shadow", "sharp shadow of a text",
+        ],
+    )  # fmt: skip
+    def test_a_shadow_and_an_outline_are_added_to_the_box_that_the_element_fills(
+        self, element: TextElement | ShapeElement, box: tuple[int, int, int, int]
+    ) -> None:
+        """Around the shape as it is turned: a pixel of smooth edge and the blur, then moved.
+        Around a text: the same and the outline, and what its letters may overhang its box by.
+        """
+        assert effects.drawn_box(element) == box
+
+    @pytest.mark.parametrize("kind", [ShapeKind.RECTANGLE, ShapeKind.ELLIPSE])
+    @pytest.mark.parametrize("side", [2, 10])
+    def test_a_shape_that_draws_nothing_still_has_a_pixel(self, kind: ShapeKind, side: int) -> None:
+        """A pen as wide as its square box stands on a point, the middle of the box: turned,
+        its outline reaches no pixel at all.
+        """
+        element = ShapeElement(
+            shape=kind, rect=Rect(300, 200, side, side), stroke_width=side, rotation=30
+        )
+        middle = side // 2
+        assert set(effects.figure_of(element).outer) == {(middle, middle)}
+        assert effects.drawn_box(element) == (middle, middle, middle + 1, middle + 1)
+        assert effects.reach(element) == (0, 0, 0, 0)
+
+    def test_the_reach_is_what_the_drawn_box_has_outside_the_box_of_the_element(self) -> None:
+        """The box of the element united with the one it draws in, for every kind of element,
+        upright and turned, odd and even, with and without what goes beyond.
+        """
+        rng = random.Random(19)
+        elements = [any_element(rng) for _ in range(2000)]
+        assert {type(element) for element in elements} == {TextElement, ShapeElement}
+        beyond = 0
+        for element in elements:
+            left, top, right, bottom = effects.drawn_box(element)
+            assert left < right and top < bottom
+            width, height = element.rect.width, element.rect.height
+            united = min(0, left), min(0, top), max(width, right), max(height, bottom)
+            reach = -united[0], -united[1], united[2] - width, united[3] - height
+            assert effects.reach(element) == reach
+            beyond += (left, top, right, bottom) != united
+        assert beyond > 500  # the turned shapes that do not cover their box
+
+    @pytest.mark.parametrize(
+        "element",
+        [
+            text_with(outline_width=5),
+            text_with(outline_width=2, shadow=True, shadow_dx=40, shadow_dy=-40, shadow_blur=0),
+            shape_with(shadow=True, shadow_dx=-50, shadow_dy=-1, shadow_blur=7),
+            shape_with(shadow=True, rotation=30, stroke_width=4, shape=ShapeKind.HEART),
+            shape_with(shadow=True, rotation=270, shadow_blur=0, shape=ShapeKind.ELLIPSE),
+            shape_with(shadow=True, rotation=90, shadow_dx=3, shadow_dy=-2, shadow_blur=1),
+            shape_with(shadow=True, stroke_width=70, shadow_dx=-3, shape=ShapeKind.ELLIPSE),
+        ],
+    )
+    def test_every_layer_is_within_the_drawn_box(self, element: TextElement | ShapeElement) -> None:
+        left, top, right, bottom = effects.drawn_box(element)
+        layers = effects.underlays(element, Silhouette())
+        assert layers
+        for layer in layers:
+            assert left <= layer.x and layer.x + layer.width <= right
+            assert top <= layer.y and layer.y + layer.height <= bottom
 
 
 class TestLook:

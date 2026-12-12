@@ -1,9 +1,10 @@
 """The pictures of the elements of a menu, for the editor of the application: texts, shapes and
 buttons drawn as on the disc (:mod:`bdstyler.raster`), each alone on a transparent picture, and
 kept while what it shows does not change (its key names all of it). A picture is as large as what
-its element draws: its box and, around it, a shadow, the outline of a text or what a turn takes
-out of the box; it says where its corner is from the corner of that box. The editor places them
-over the background itself, and shows the pictures of the user's files from the files.
+its element draws, and no larger: its box and, around it, a shadow or the outline of a text; for
+a shape that is turned, the box that it fills as it is turned. It says where its corner is from
+the corner of the box by which the editor handles its element. The editor places them over the
+background itself, and shows the pictures of the user's files from the files.
 """
 
 from __future__ import annotations
@@ -99,10 +100,11 @@ class Pictures:
         or the ``error`` that keeps it from being drawn. The buttons are drawn in ``state``.
 
         With the key come the ``width`` and the ``height`` of the picture, and where its corner
-        is from the corner of the box of its element in the editor (``left`` and ``top``: 0, or
-        negative for a picture that goes beyond that box). ``box_width`` and ``box_height`` are
-        the size of that box: resized, it takes a picture of another key, and the editor
-        stretches this one with it meanwhile.
+        is from the corner of the box of its element in the editor (``left`` and ``top``: 0,
+        negative for a picture that goes beyond that box, positive for a shape turned by another
+        angle than a quarter turn, which may not reach the corner of its box). ``box_width`` and
+        ``box_height`` are the size of that box: resized, it takes a picture of another key, and
+        the editor stretches this one with it meanwhile.
         """
         found: dict[str, dict[str, Any]] = {}
         for element in menu.elements:
