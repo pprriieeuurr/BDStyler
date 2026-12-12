@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 from collections.abc import Callable
 from pathlib import Path
 
@@ -146,18 +147,166 @@ def test_detects_errors(
     assert code in codes(sample_project, Severity.ERROR)
 
 
+#: The frame of a menu, and the angles that a shape is given in these tests: a quarter turn, one
+#: degree off it, and the others.
+FRAME = Rect(0, 0, 1920, 1080)
+ANGLES = (0, 45, 90, 91, 180, 270)
+
+
 class TestTurnedShapes:
-    """A shape is in the frame of its menu when the box it is made in is, or when the box it
-    fills at a quarter turn is where the frame keeps it: inside the frame or, larger than it, at
-    its corner. The first is where turning it in the editor leaves it; the second is where an
-    earlier version drew it and where the editor puts a shape that stands. The angle of the shape
-    changes nothing to that, and what a shape draws beyond the frame is cut.
+    """A shape may go beyond its menu, where it is cut: it is in the frame as long as some of the
+    box it is made in, or of the box that it fills at a quarter turn, is in the menu. Only a shape
+    that is wholly outside is refused, and its angle changes nothing to that. A text, an image and
+    a button must lie inside the menu, as they always did.
     """
 
     def outside(self, project: Project) -> list[str | None]:
         found = [issue for issue in validate_project(project) if issue.code == "element.outside"]
         assert all(issue.severity is Severity.ERROR for issue in found)
         return [issue.element_id for issue in found]
+
+    @pytest.mark.parametrize(
+        "box",
+        [
+            Rect(-150, 500, 300, 100),
+            Rect(1770, 500, 300, 100),
+            Rect(800, -50, 300, 100),
+            Rect(800, 1030, 300, 100),
+            Rect(-150, -50, 300, 100),
+            Rect(1770, -50, 300, 100),
+            Rect(-150, 1030, 300, 100),
+            Rect(1770, 1030, 300, 100),
+            Rect(1919, 1079, 301, 100),  # one pixel of it, in the corner
+            Rect(-600, -400, 3000, 2000),  # the menu is inside it
+        ],
+        ids=[
+            "left", "right", "top", "bottom", "top left", "top right", "bottom left",
+            "bottom right", "a pixel", "around",
+        ],
+    )  # fmt: skip
+    @pytest.mark.parametrize("rotation", ANGLES)
+    def test_a_shape_that_goes_beyond_the_menu_is_in_the_frame_at_any_angle(
+        self, sample_project: Project, rotation: int, box: Rect
+    ) -> None:
+        """Across an edge or a corner of the menu, which cuts it: the disc is made."""
+        shape = ShapeElement(id="across", shape=ShapeKind.ARROW, rect=box, rotation=rotation)
+        sample_project.menus[0].elements.append(shape)
+        assert FRAME.intersects(box) and not FRAME.contains(box)
+        assert self.outside(sample_project) == []
+        assert compile_project(sample_project).menus
+
+    @pytest.mark.parametrize(
+        "box",
+        [
+            Rect(2500, 400, 300, 100),  # far from the menu, lying and standing
+            Rect(-3000, -3000, 100, 300),
+            # Lying, it only shares an edge of the menu, or its corner; standing, it is further.
+            Rect(1920, 500, 300, 100),
+            Rect(-300, 500, 300, 100),
+            Rect(1920, 1080, 300, 100),
+            # Standing, it only shares an edge of the menu; lying, it is further.
+            Rect(800, -200, 300, 100),
+            Rect(800, 1180, 300, 100),
+            # A square is the same box lying and standing.
+            Rect(900, -100, 100, 100),
+            Rect(900, 1080, 100, 100),
+            Rect(-100, 500, 100, 100),
+            Rect(1920, 500, 100, 100),
+        ],
+    )
+    @pytest.mark.parametrize("rotation", ANGLES)
+    def test_a_shape_with_no_pixel_in_the_menu_is_refused(
+        self, sample_project: Project, rotation: int, box: Rect
+    ) -> None:
+        """Neither its box nor the one that it fills at a quarter turn has a part in the menu:
+        two boxes that share an edge, or a corner, have nothing in common.
+        """
+        shape = ShapeElement(id="astray", shape=ShapeKind.ARROW, rect=box, rotation=rotation)
+        sample_project.menus[0].elements.append(shape)
+        standing = shapes.extent(box, 90)
+        assert not FRAME.intersects(box) and not FRAME.intersects(standing)
+        assert self.outside(sample_project) == ["astray"]
+        with pytest.raises(PlanError, match="dépasse du cadre 1920×1080"):
+            compile_project(sample_project)
+
+    @pytest.mark.parametrize(
+        ("box", "by_its_own_box"),
+        [
+            # Lying, it is above, below or left of the menu; standing, it has a row or a column
+            # of pixels in it: (900, -299, 100, 300), (900, 1079, 100, 300), (-300, 600, 301, 100).
+            (Rect(800, -199, 300, 100), False),
+            (Rect(800, 1179, 300, 100), False),
+            (Rect(-199, 500, 100, 301), False),
+            # Lying, it has a column or a row of pixels in the menu; standing, it is beside it.
+            (Rect(1919, 500, 300, 100), True),
+            (Rect(-299, 500, 300, 100), True),
+            (Rect(800, 1079, 100, 300), True),
+        ],
+    )
+    @pytest.mark.parametrize("rotation", ANGLES)
+    def test_one_of_the_two_boxes_of_a_shape_in_the_menu_is_enough(
+        self, sample_project: Project, rotation: int, box: Rect, by_its_own_box: bool
+    ) -> None:
+        """Whichever of the two the shape fills at its angle; a pixel further, both are out."""
+        shape = ShapeElement(id="shape", rect=box, rotation=rotation)
+        sample_project.menus[0].elements.append(shape)
+        assert FRAME.intersects(box) is by_its_own_box
+        assert FRAME.intersects(shapes.extent(box, 90)) is not by_its_own_box
+        assert self.outside(sample_project) == []
+        assert compile_project(sample_project).menus
+        beside = [box.moved(dx, dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+        out = [
+            moved
+            for moved in beside
+            if not FRAME.intersects(moved) and not FRAME.intersects(shapes.extent(moved, 90))
+        ]
+        assert len(out) == 1  # one step away from the menu
+        shape.rect = out[0]
+        assert self.outside(sample_project) == ["shape"]
+        with pytest.raises(PlanError, match="dépasse du cadre 1920×1080"):
+            compile_project(sample_project)
+
+    def test_the_angle_of_a_shape_never_changes_what_is_said_of_it(
+        self, sample_project: Project
+    ) -> None:
+        """Two thousand boxes around a menu, each at every kind of angle: one answer, the one
+        that its two boxes give.
+        """
+        rng = random.Random(1912)
+        shape = ShapeElement(id="shape", shape=ShapeKind.ARROW)
+        sample_project.menus[0].elements.append(shape)
+        refused = 0
+        for _ in range(2000):
+            width, height = rng.randint(1, 900), rng.randint(1, 900)
+            box = Rect(rng.randint(-1000, 2100), rng.randint(-1000, 1300), width, height)
+            answers = set()
+            for rotation in (*ANGLES, 89, 271, 359, rng.randrange(360)):
+                shape.rect, shape.rotation = box, rotation
+                answers.add(self.outside(sample_project) == [])
+            in_the_menu = FRAME.intersects(box) or FRAME.intersects(shapes.extent(box, 90))
+            assert answers == {in_the_menu}, box
+            refused += not in_the_menu
+        assert 300 < refused < 1700  # both answers were given, many times
+
+    @pytest.mark.parametrize("kind", [TextElement, ImageElement, Button])
+    def test_what_is_not_a_shape_must_lie_inside_the_menu_as_it_always_did(
+        self, sample_project: Project, kind: type[TextElement | ImageElement | Button]
+    ) -> None:
+        """Two thousand boxes, many of them across an edge of the menu: each is in the frame when
+        the menu holds the whole of it, and only then.
+        """
+        rng = random.Random(1912)
+        element = kind(id="element")
+        sample_project.menus[0].elements.append(element)
+        inside = 0
+        for _ in range(2000):
+            width, height = rng.randint(1, 900), rng.randint(1, 600)
+            x = rng.choice((0, 1920 - width, rng.randint(-200, 2000)))
+            y = rng.choice((0, 1080 - height, rng.randint(-200, 1200)))
+            element.rect = Rect(x, y, width, height)
+            assert (self.outside(sample_project) == []) is FRAME.contains(element.rect)
+            inside += FRAME.contains(element.rect)
+        assert 300 < inside < 1700
 
     @pytest.mark.parametrize(
         ("shape", "drawn", "rotation"),
@@ -264,32 +413,40 @@ class TestTurnedShapes:
     @pytest.mark.parametrize(
         "box",
         [
-            Rect(-700, 701, 1500, 100),  # it stands in (0, 1, 100, 1500): one pixel too low
-            Rect(-700, 699, 1500, 100),  # in (0, -1, 100, 1500): one pixel too high
+            Rect(-700, 701, 1500, 100),  # it stands in (0, 1, 100, 1500): one pixel lower
+            Rect(-700, 699, 1500, 100),  # in (0, -1, 100, 1500): one pixel higher
             Rect(-701, 700, 1500, 100),  # in (-1, 0, 100, 1500): beyond the left edge
             Rect(1121, 700, 1500, 100),  # in (1821, 0, 100, 1500): beyond the right edge
         ],
     )
     @pytest.mark.parametrize("rotation", [90, 270, 91, 0])
-    def test_a_standing_shape_taller_than_the_menu_is_refused_anywhere_else(
+    def test_a_standing_shape_taller_than_the_menu_is_in_the_frame_a_pixel_from_there_too(
         self, sample_project: Project, rotation: int, box: Rect
     ) -> None:
+        """Where a handle or a field of the editor may leave it, and where no move would: the
+        menu cuts a little more of it, or a little less, and the disc is made.
+        """
         band = ShapeElement(id="band", rect=box, rotation=rotation)
         menu = sample_project.menus[0]
         menu.elements.append(band)
         standing = ShapeElement(rect=box, rotation=90)
-        assert standing.kept_inside(box, menu.bounds) != box  # the editor would move it
-        assert self.outside(sample_project) == ["band"]
-        with pytest.raises(PlanError, match="dépasse du cadre 1920×1080"):
-            compile_project(sample_project)
+        assert standing.kept_inside(box, menu.bounds) != box  # a move would put it elsewhere
+        assert self.outside(sample_project) == []
+        assert compile_project(sample_project).menus
 
-    @pytest.mark.parametrize("box", [Rect(-370, 470, 800, 60), Rect(-700, 700, 1500, 100)])
-    def test_only_a_shape_is_in_the_frame_by_the_box_it_fills_when_it_stands(
-        self, sample_project: Project, box: Rect
-    ) -> None:
-        """A button is an object of the disc, which must fit in the graphics plane; a text and an
-        image do not turn. In the place of a shape that passes, each of them is refused as it
-        always was.
+    @pytest.mark.parametrize(
+        "box",
+        [
+            Rect(-370, 470, 800, 60),
+            Rect(-700, 700, 1500, 100),
+            Rect(1620, 500, 301, 100),  # one pixel beyond the right edge
+            Rect(500, -1, 300, 100),
+        ],
+    )
+    def test_only_a_shape_may_go_beyond_the_menu(self, sample_project: Project, box: Rect) -> None:
+        """A button is an object of the disc, which must fit in the graphics plane, and a text or
+        an image is judged as one. In the place of a shape that passes, each of them is refused
+        as it always was.
         """
         menu = sample_project.menus[0]
         menu.elements += [
@@ -330,26 +487,26 @@ class TestTurnedShapes:
 
     @pytest.mark.parametrize("width", [300, 301])
     @pytest.mark.parametrize("rotation", [0, 30, 90, 180, 270])
-    def test_a_shape_that_neither_box_holds_in_the_frame_is_refused(
+    def test_a_shape_that_neither_box_holds_in_the_frame_is_cut_and_not_refused(
         self, sample_project: Project, rotation: int, width: int
     ) -> None:
         """Across the right edge whether it lies or stands."""
         box = Rect(1750, 400, width, 100)
-        shape = ShapeElement(id="astray", shape=ShapeKind.ARROW, rect=box, rotation=rotation)
+        shape = ShapeElement(id="across", shape=ShapeKind.ARROW, rect=box, rotation=rotation)
         menu = sample_project.menus[0]
         menu.elements.append(shape)
         standing = shapes.extent(box, 90)
         assert not menu.bounds.contains(box) and not menu.bounds.contains(standing)
         assert shape.extent == (standing if rotation in (90, 270) else box)
-        assert self.outside(sample_project) == ["astray"]
-        with pytest.raises(PlanError, match="dépasse du cadre 1920×1080"):
-            compile_project(sample_project)
+        assert self.outside(sample_project) == []
+        assert compile_project(sample_project).menus
 
     def test_the_boxes_of_a_shape_count_and_never_what_it_draws(
         self, sample_project: Project
     ) -> None:
-        """A band as wide as the menu may lean: its ends are cut. A shape whose box sticks out,
-        the same whether it lies or stands, is refused, whatever its angle hides of it.
+        """A band as wide as the menu may lean: its ends are cut. A diamond whose box has a
+        corner in the menu is in the frame, though it draws nothing in that corner; a square
+        beside the menu is not, though a corner of it comes into the menu once it is turned.
         """
         band = ShapeElement(id="band", rect=Rect(0, 500, 1920, 80))
         sample_project.menus[0].elements.append(band)
@@ -357,11 +514,20 @@ class TestTurnedShapes:
             band.rotation = rotation
             assert self.outside(sample_project) == []
         assert compile_project(sample_project).menus
-        corner = ShapeElement(id="corner", shape=ShapeKind.DIAMOND, rect=Rect(1900, 500, 100, 100))
-        sample_project.menus[0].elements.append(corner)
+        diamond = ShapeElement(
+            id="diamond", shape=ShapeKind.DIAMOND, rect=Rect(1900, 1060, 100, 100)
+        )
+        sample_project.menus[0].elements.append(diamond)
+        assert self.outside(sample_project) == []
+        assert compile_project(sample_project).menus
+        square = ShapeElement(id="square", rect=Rect(1930, 500, 100, 100))
+        sample_project.menus[0].elements.append(square)
         for rotation in (0, 30, 45, 90):
-            corner.rotation = rotation
-            assert self.outside(sample_project) == ["corner"]
+            square.rotation = rotation
+            assert self.outside(sample_project) == ["square"]
+        # turned an eighth of a turn, its left corner is 21 pixels before its box: in the menu
+        (left, _), *_ = sorted(shapes.corners(100, 100, 45))
+        assert square.rect.x + left < 1920 - 10
 
 
 def test_warns_about_unreachable_button(sample_project: Project) -> None:

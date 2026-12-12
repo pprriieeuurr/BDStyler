@@ -770,11 +770,15 @@ class PropertiesPanel(QScrollArea):
         has another ``rect`` than that box.
 
         A field offers what the frame of the menu holds, and always admits the value it shows:
-        the box that places a turned shape may start before the menu, or be taller than it.
+        the box that places a shape may start before the menu, or be taller than it. That wider
+        range comes back to the ordinary one with the value: when the element is read again, and
+        when an entry in the field is finished (not at each key: a number is typed one digit at
+        a time, and its first digits may be anywhere).
 
         Returns what makes the four fields read the element again.
         """
         width, height = menu.size
+        shown = self._element()
         host = QWidget()
         grid = QGridLayout(host)
         grid.setContentsMargins(0, 0, 0, 0)
@@ -785,6 +789,13 @@ class PropertiesPanel(QScrollArea):
             (tr("Hauteur"), "height", 1, height),
         )
         refreshers: list[Callable[[], None]] = []
+
+        def entered(read: Callable[[], None]) -> None:
+            # A field also finishes its entry when it loses the focus to a form made for another
+            # selection: it then has nothing to read.
+            if shown is not None and self._element() is shown:
+                read()
+
         for index, (label, attr, low, high) in enumerate(fields):
             spin = QSpinBox()
             spin.setRange(low, high)
@@ -792,6 +803,7 @@ class PropertiesPanel(QScrollArea):
             read = partial(self._refresh_rect_spin, spin, attr, low, high)
             read()
             spin.valueChanged.connect(lambda value, a=attr: self._set_rect(a, value))
+            spin.editingFinished.connect(partial(entered, read))
             refreshers.append(read)
             row, column = divmod(index, 2)
             grid.addWidget(QLabel(label), row, column * 2)

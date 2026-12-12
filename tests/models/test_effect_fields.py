@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import random
 from typing import Any
 
 import pytest
@@ -418,3 +419,78 @@ class TestKeptInside:
         assert from_jsonable(kind, data).extent == Rect(1, 2, 30, 40)
         with pytest.raises(TypeError):
             kind(extent=Rect(0, 0, 9, 9))
+
+
+class TestInFrame:
+    """Whether an element is in the frame of its menu: its rectangle inside it, but a shape as
+    long as it has a pixel there, lying or standing, whatever its angle.
+    """
+
+    FRAME = Rect(0, 0, 1920, 1080)
+
+    @pytest.mark.parametrize("kind", [Button, TextElement, ImageElement])
+    def test_what_is_not_a_shape_is_in_the_frame_when_its_rectangle_is_inside(
+        self, kind: type
+    ) -> None:
+        element = kind(rect=Rect(0, 0, 10, 10))
+        for rect in (Rect(0, 0, 1920, 1080), Rect(1620, 980, 300, 100), Rect(0, 0, 1, 1)):
+            assert element.in_frame(rect, self.FRAME)
+        for rect in (
+            Rect(1621, 980, 300, 100),  # one pixel beyond an edge
+            Rect(1620, 981, 300, 100),
+            Rect(-1, 0, 300, 100),
+            Rect(0, -1, 300, 100),
+            Rect(0, 0, 1921, 1080),  # larger than the frame, at its corner
+            Rect(5000, 5000, 1, 1),
+        ):
+            assert not element.in_frame(rect, self.FRAME)
+        assert element.rect == Rect(0, 0, 10, 10)  # asked of another rectangle, not of its own
+        assert not element.in_frame(Rect(0, 0, 10, 10), Rect(5, 5, 100, 100))  # nor of a menu
+
+    @pytest.mark.parametrize("rotation", [0, 45, 90, 91, 180, 270])
+    def test_a_shape_is_in_the_frame_when_it_lies_or_stands_on_a_pixel_of_it(
+        self, rotation: int
+    ) -> None:
+        shape = ShapeElement(shape=ShapeKind.ARROW, rect=Rect(0, 0, 10, 10), rotation=rotation)
+        for rect in (
+            Rect(100, 100, 300, 100),
+            Rect(-299, 500, 300, 100),  # lying, one column of its pixels is in the frame
+            Rect(1919, 1079, 300, 100),
+            Rect(800, -199, 300, 100),  # standing, in (900, -299, 100, 300): one row is
+            Rect(-600, -400, 3000, 2000),
+        ):
+            assert shape.in_frame(rect, self.FRAME), rect
+        for rect in (
+            Rect(-300, 500, 300, 100),  # lying, it shares an edge of the frame and nothing more
+            Rect(1920, 1080, 300, 100),
+            Rect(800, -200, 300, 100),  # and standing: in (900, -300, 100, 300)
+            Rect(5000, 5000, 1, 1),
+        ):
+            assert not shape.in_frame(rect, self.FRAME), rect
+        assert (shape.rect, shape.rotation) == (Rect(0, 0, 10, 10), rotation)
+
+    def test_what_is_kept_inside_is_in_the_frame(self) -> None:
+        """Whatever the element, its angle and the rectangle: an arrow key, an alignment or a copy
+        ends in ``kept_inside``, and none of them makes a project that can no longer be burned. A
+        text, an image or a button larger than the frame is the one exception, as it always was:
+        no place of the frame holds it.
+        """
+        rng = random.Random(1912)
+        frames = (self.FRAME, Rect(0, 0, 1280, 720))
+        shape = ShapeElement(shape=ShapeKind.ARROW)
+        others = (Button(), TextElement(), ImageElement())
+        taller = 0
+        for _ in range(4000):
+            frame = rng.choice(frames)
+            width = rng.choice((rng.randint(1, 600), rng.randint(1, 3000)))
+            height = rng.choice((rng.randint(1, 600), rng.randint(1, 3000)))
+            rect = Rect(rng.randint(-4000, 4000), rng.randint(-4000, 4000), width, height)
+            shape.rotation = rng.choice((0, 45, 90, 91, 180, 270, rng.randrange(360)))
+            kept = shape.kept_inside(rect, frame)
+            assert shape.in_frame(kept, frame), (rect, shape.rotation)
+            assert (kept.width, kept.height) == (width, height)
+            taller += max(width, height) > frame.height
+            fits = width <= frame.width and height <= frame.height
+            for other in others:
+                assert other.in_frame(other.kept_inside(rect, frame), frame) is fits, rect
+        assert taller > 1000  # boxes that no place of the frame holds, lying or standing

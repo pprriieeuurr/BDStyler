@@ -57,15 +57,19 @@ __all__ = [
 ]
 
 #: The most pixels of a mask: beyond it an element gets no outline and no shadow, from both
-#: renderers alike (:func:`underlays`), rather than hours of arithmetic. Every element that the
-#: editors can make is far below it: a shape as large as a menu, turned an eighth of a turn,
-#: takes 4,946,176 pixels under the largest blur that they offer (5,400,976 under the largest
-#: that a file may hold), and a text as large as a menu 3,831,604 in the largest font, with the
-#: widest outline and the largest blur that they offer. Only a file written by hand goes beyond
-#: it: by an element far larger than any menu, or by a text as large as a menu whose font is
-#: about 1900 px or more under the widest outline and the largest blur that a file may hold, for
-#: the mask of a text also grows by a quarter of the size of its font on each side
-#: (:func:`_mask_box`).
+#: renderers alike (:func:`underlays`), rather than hours of arithmetic. An element as large as
+#: a menu is far below it: a shape, turned an eighth of a turn, takes 4,946,176 pixels under the
+#: largest blur that the editors offer (5,400,976 under the largest that a file may hold), and a
+#: text 3,831,604 in the largest font, with the widest outline and the largest blur that they
+#: offer. The largest shape that the fields of the place make, 1920 × 1920, stays just under it:
+#: 7,941,124 pixels at 44 degrees under the largest blur that they offer. A shape larger still
+#: may go beyond it, and then has no shadow, first near an eighth of a turn: one that goes beyond
+#: its menu and that the handles of the desktop editor made larger (a handle takes an edge as far
+#: as the edge of the menu while the opposite one stays where it stands beyond the menu: there is
+#: no largest such shape), or one far larger than any menu in a file written by hand. So does, in
+#: such a file, a text as large as a menu whose font is about 1900 px or more under the widest
+#: outline and the largest blur that a file may hold, for the mask of a text also grows by a
+#: quarter of the size of its font on each side (:func:`_mask_box`).
 _MOST_PIXELS = 8_000_000
 #: The longest side of a mask, many times that of a menu. A mask is worked a row at a time: one
 #: that is endless and a few pixels wide stays under the limit above, and would take as long as

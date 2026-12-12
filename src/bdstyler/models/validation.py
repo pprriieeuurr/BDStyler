@@ -14,12 +14,9 @@ from itertools import pairwise
 
 from bdstyler.i18n import tr
 
-from . import shapes
 from .action import Action, ActionKind
 from .button import Button
-from .elements import ShapeElement
-from .geometry import Rect
-from .menu import Menu, MenuElement
+from .menu import Menu
 from .project import Project
 from .title import Title
 
@@ -114,9 +111,11 @@ def _check_menu(project: Project, menu: Menu) -> list[Issue]:
     bounds = menu.bounds
     for element in menu.elements:
         label = element.name or type(element).__name__
-        if not _in_frame(element, bounds):
-            # The objects of an IG stream must fit in the graphics plane. The angle of a shape is
-            # not read (see ``_in_frame``): turning a shape never changes what is said of it here.
+        if not element.in_frame(element.rect, bounds):
+            # The objects of an IG stream must fit in the graphics plane: the box of a button, of
+            # a text and of an image lies inside the frame. A shape is only painted into the
+            # background picture, and may go beyond the frame, where it is cut: it is refused
+            # when it is wholly outside, whatever its angle (``ShapeElement.in_frame``).
             issues.append(
                 Issue(
                     Severity.ERROR,
@@ -147,28 +146,6 @@ def _check_menu(project: Project, menu: Menu) -> list[Issue]:
                     )
                 )
     return issues
-
-
-def _in_frame(element: MenuElement, bounds: Rect) -> bool:
-    """Whether ``element`` is in the frame ``bounds`` of its menu.
-
-    It is when its ``rect`` lies inside them. A shape is as well when the box that it fills at a
-    quarter turn is where the frame keeps it (:meth:`Rect.clamped_into`): inside the bounds or,
-    larger than them, at their corner — where the editor puts a shape that stands, and where an
-    earlier version drew one. Its rotation is not read: a shape that passes at one angle passes
-    at every angle.
-
-    That much room is safe for a shape: it is only painted into the background picture, where
-    both renderers cut what goes beyond the frame. It is given to shapes alone: a button is an
-    object of the disc, which must fit in the graphics plane, and a text or an image has no
-    other box to stand in.
-    """
-    if bounds.contains(element.rect):
-        return True
-    if not isinstance(element, ShapeElement):
-        return False
-    standing = shapes.extent(element.rect, 90)
-    return standing.clamped_into(bounds) == standing
 
 
 def _check_button(

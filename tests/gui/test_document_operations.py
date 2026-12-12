@@ -379,6 +379,12 @@ def gaps(boxes: Iterable[Rect], axis: Axis) -> list[int]:
     return [following[0] - span[1] for span, following in pairwise(spans)]
 
 
+def out_of_the_frame(doc: ProjectDocument) -> list[str | None]:
+    """The elements that the check of the project finds outside the frame of their menu."""
+    issues = validate_project(doc.project)
+    return [issue.element_id for issue in issues if issue.code == "element.outside"]
+
+
 class TestTurnedShapes:
     """A shape turned a quarter turn is placed by the box it fills (its extent), as it was when
     that box was its rectangle: an arrow made lying, 300 × 100, stands 100 pixels wide in the
@@ -726,6 +732,65 @@ class TestTurnedShapes:
         assert out_of_the_frame() == []
         doc.undo_stack.undo()
         assert band.rect == box and out_of_the_frame() == []
+
+    def test_a_pillar_turned_since_it_stood_in_the_menu_is_aligned_and_stays_in_the_frame(
+        self, doc: ProjectDocument
+    ) -> None:
+        """A pillar of 300 × 1500 that an earlier version made standing: turned a quarter turn, it
+        fills a box inside the menu, and its own box goes 200 pixels above the menu and 220 below.
+        Turned to 45 degrees it is placed by that box, which no place of the menu holds: "Align
+        left" puts it at the left and at the top, where the menu cuts it, and the check of the
+        project accepts it at each step.
+        """
+        menu = doc.require_menu(main_menu_id(doc))
+        pillar = ShapeElement(id="band", rect=Rect(810, -200, 300, 1500), rotation=90)
+        menu.elements.append(pillar)
+        assert pillar.extent == Rect(210, 400, 1500, 300) and out_of_the_frame(doc) == []
+
+        doc.undo_stack.push(
+            SetFieldCommand.for_element(doc, menu.id, "band", "rotation", 45, "Rotation")
+        )
+        assert pillar.extent == pillar.rect == Rect(810, -200, 300, 1500)
+        assert out_of_the_frame(doc) == []
+        assert ops.align_elements(doc, menu.id, ["band"], "left") == 1
+        assert pillar.rect == Rect(0, 0, 300, 1500)
+        assert out_of_the_frame(doc) == []
+        doc.undo_stack.undo()
+        doc.undo_stack.undo()
+        assert (pillar.rect, pillar.rotation) == (Rect(810, -200, 300, 1500), 90)
+        assert out_of_the_frame(doc) == []
+
+    #: Shapes that go beyond the menu, where they are cut, by name: the box and the angle of
+    #: each. A pillar and an arrow that stood inside the menu when an earlier version made them,
+    #: turned since by another angle; an arrow turned a quarter turn in the editor near the top
+    #: of the menu; a band that stands from the top of the menu, taller than it; a block that
+    #: was dragged across a corner.
+    BEYOND: dict[str, tuple[Rect, int]] = {
+        "pillar": (Rect(810, -200, 300, 1500), 45),
+        "arrow-at-91": (Rect(-370, 470, 800, 60), 91),
+        "arrow-near-the-top": (Rect(100, 10, 300, 100), 90),
+        "band-at-the-left-edge": (Rect(-700, 700, 1500, 100), 270),
+        "block-across-a-corner": (Rect(1800, 1000, 400, 300), 0),
+    }
+
+    @pytest.mark.parametrize("move", list(MOVES))
+    @pytest.mark.parametrize("name", list(BEYOND))
+    def test_moving_a_shape_that_goes_beyond_the_menu_never_puts_it_out_of_the_frame(
+        self, doc: ProjectDocument, name: str, move: str
+    ) -> None:
+        """Whatever the editor does to it, and to its copy: a move brings one of its two boxes
+        into the menu as far as it fits, and never leaves it without a pixel there.
+        """
+        menu = doc.require_menu(main_menu_id(doc))
+        box, rotation = self.BEYOND[name]
+        shape = ShapeElement(id="band", rect=box, rotation=rotation)
+        menu.elements.append(shape)
+        assert not (menu.bounds.contains(box) and menu.bounds.contains(shape.extent))
+        assert out_of_the_frame(doc) == []
+        self.MOVES[move](doc, menu.id)
+        assert out_of_the_frame(doc) == []
+        doc.undo_stack.undo()
+        assert shape.rect == box and out_of_the_frame(doc) == []
 
 
 class TestNavigationOps:

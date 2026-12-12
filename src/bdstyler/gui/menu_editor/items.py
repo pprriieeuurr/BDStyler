@@ -76,6 +76,14 @@ class _ResizeHandle(QGraphicsRectItem):
     It resizes the box that its owner is placed by: the box of the element, but the one that it
     fills for a shape turned a quarter turn. On a shape turned by another angle it moves along
     the axes of the turned box, and snaps to nothing.
+
+    The frame of the menu stops an edge that moves, and a handle never takes out of the frame an
+    element that is in it (``ElementBase.in_frame``). The box of a shape may go beyond the frame:
+    an edge that stands there, and that the handle does not carry, stays where it is; a step that
+    would leave nothing of the shape in the menu is refused, and the box stays as the last step
+    left it. An element that is not in the frame when the handle is pressed (a text placed beyond
+    the menu, a shape wholly outside it) is resized within the frame alone, as it always was: its
+    box is cut at the edges of the menu, and a handle pulled into the menu brings it back.
     """
 
     SIZE = 9.0
@@ -86,6 +94,9 @@ class _ResizeHandle(QGraphicsRectItem):
         self._owner = owner
         self._anchor = anchor
         self._start_rect: QRectF | None = None  # the box that is resized, as of the press
+        self._bounds = QRectF()  # how far an edge of it may go, as of the press
+        #: The frame that the element was in at the press, and stays in; ``None``: it was not.
+        self._kept_in: Rect | None = None
         self._press_pos = QPointF()
         self._snapper: Snapper | None = None  # what the edges snap to, as of the press
         # ItemIgnoresTransformations: the handle keeps 9 px on screen at any zoom level.
@@ -110,6 +121,17 @@ class _ResizeHandle(QGraphicsRectItem):
         self._start_rect = self._owner.placed_rect()
         self._press_pos = event.scenePos()
         self._snapper = scene.snapper({self._owner.element_id}) if scene is not None else None
+        if scene is not None:
+            # What holds for the whole drag is settled here, on the box as it is pressed: a box
+            # that has come into the frame meanwhile may still go back to where it started.
+            frame = scene.sceneRect()
+            element = self._owner.element
+            if element.in_frame(element.rect, to_rect(frame)):
+                self._kept_in = to_rect(frame)
+                self._bounds = frame.united(self._start_rect)
+            else:
+                self._kept_in = None
+                self._bounds = frame
         event.accept()
 
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
@@ -119,12 +141,11 @@ class _ResizeHandle(QGraphicsRectItem):
             return
         delta = event.scenePos() - self._press_pos
         rotation = self._owner.turn
-        # The frame of the menu stops an edge that moves. A box may start beyond it (a shape that
-        # was turned next to an edge): an edge that stood there stays where it was.
-        bounds = scene.sceneRect().united(self._start_rect)
+        bounds = self._bounds
         if rotation % 90:
             turned = resized_turned(self._start_rect, self._anchor, delta, rotation, bounds=bounds)
-            if turned is not None:  # else the box would leave these bounds: it stays as it was
+            # ``None``: the box would leave these bounds, and it stays as it was.
+            if turned is not None and self._stays_in_frame(turned):
                 self._owner.apply_scene_rect(turned)
         else:
             rect = resized_rect(
@@ -136,9 +157,19 @@ class _ResizeHandle(QGraphicsRectItem):
                 lines=snapper.lines,
                 tolerance=snapper.tolerance,
             )
-            self._owner.apply_placed_rect(rect)
-            scene.set_hit_lines(edge_lines(rect, self._anchor, snapper.lines))
+            if self._stays_in_frame(unturned_box(rect, rotation)):
+                self._owner.apply_placed_rect(rect)
+                scene.set_hit_lines(edge_lines(rect, self._anchor, snapper.lines))
         event.accept()
+
+    def _stays_in_frame(self, rect: QRectF) -> bool:
+        """Whether the element, shown in ``rect`` (scene coordinates), is still in the frame that
+        it was in at the press: judged on the rectangle that a release there would write.
+        """
+        if self._kept_in is None:
+            return True
+        owner = self._owner
+        return owner.element.in_frame(owner.settled_as(rect), self._kept_in)
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         if self._start_rect is None:
@@ -216,7 +247,13 @@ class ElementItem(QGraphicsItem):
         """The rectangle of the element where the item shows it, in whole pixels: what is written
         to the model. The edges that are rounded are those of the box by which it is placed.
         """
-        return shapes.unturned(to_rect(self.placed_rect()), self._rotation)
+        return self.settled_as(self.scene_rect())
+
+    def settled_as(self, rect: QRectF) -> Rect:
+        """What :meth:`settled_rect` would be if the item showed its element in ``rect`` (scene
+        coordinates): what a handle asks before it resizes anything.
+        """
+        return shapes.unturned(to_rect(placed_box(rect, self._rotation)), self._rotation)
 
     # -- synchronization with the model ----------------------------------------
     def sync_from_model(self) -> None:

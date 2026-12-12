@@ -89,6 +89,16 @@ class ElementBase:
         inside = extent.clamped_into(bounds)
         return rect.moved(inside.x - extent.x, inside.y - extent.y)
 
+    def in_frame(self, rect: Rect, bounds: Rect) -> bool:
+        """Whether the element would be in the frame ``bounds`` of its menu if ``rect`` were its
+        own: what the check of a project asks of each element (``element.outside``).
+
+        ``rect`` must lie inside the frame: a button is an object of the disc, which must fit in
+        the graphics plane, and a text or an image is judged as one. Only a shape may go beyond
+        the frame (:meth:`ShapeElement.in_frame`).
+        """
+        return bounds.contains(rect)
+
 
 @dataclass(kw_only=True)
 class TextElement(ElementBase):
@@ -163,6 +173,21 @@ class ShapeElement(ElementBase):
 
     def rect_of(self, extent: Rect) -> Rect:
         return shapes.unturned(extent, self.rotation)
+
+    def in_frame(self, rect: Rect, bounds: Rect) -> bool:
+        """A shape may go beyond its menu, where it is cut: it is in the frame as long as some of
+        ``rect``, or of the box that ``rect`` becomes at a quarter turn, is in it. Two boxes that
+        only share an edge have nothing in common: a shape is refused when neither of these two
+        boxes has a pixel in the menu.
+
+        A shape is only painted into the background picture, where both renderers cut what is
+        beyond the menu: nothing else on the disc is made from it. Its rotation is not read, so
+        turning a shape never changes the answer: a shape that passes may show nothing, when its
+        angle puts all that it draws beyond the menu. And :meth:`kept_inside`, which brings one
+        of the two boxes into the frame at any angle, never gives a rectangle that is refused
+        here.
+        """
+        return bounds.intersects(rect) or bounds.intersects(shapes.extent(rect, 90))
 
 
 def _check_shadow(element: TextElement | ShapeElement) -> None:

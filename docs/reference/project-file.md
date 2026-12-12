@@ -217,11 +217,14 @@ menu, snaps it, aligns it and shows its frame. At any other angle, and for every
 that places an element is its `rect`. A shadow, the outline of a text and the points of a shape turned by
 another angle never count: they are cut at the edge of the menu.
 
-The [check of the frame](checks.md#menus) does not read the `rotation` of a shape: it passes a shape whose
-`rect` is inside the menu, and also one whose box above (the one that its `rect` becomes at a quarter
-turn) is, at any angle. That box may be taller or wider than the menu: it then counts as inside when it
-starts at the top of the menu, or at its left edge, where the editor keeps it. What a shape draws beyond
-the menu is cut.
+The [check of the frame](checks.md#menus) asks that the `rect` of a text, of an image and of a button be
+inside the menu. A shape may go beyond the menu: what is beyond is cut on the disc (the desktop editor
+shows it around the menu). A shape is refused only when it is wholly outside: when neither its `rect`
+nor the box above (the one that its `rect` becomes at a quarter turn) has a pixel in the menu, and two
+boxes that only share an edge have none in common. The check does not read the `rotation` of a shape:
+turning it never changes the answer. A shape that passes may therefore show nothing on the disc: it is
+drawn where its `rotation` puts it, which may be wholly beyond the menu while one of the two boxes still
+has a pixel in it.
 
 Up to schema 4, a shape turned by `90` or `270` was made in the turned box and laid in its `rect`, and a
 rectangle or an ellipse ignored its `rotation`. When such a file opens, each shape turned by a quarter

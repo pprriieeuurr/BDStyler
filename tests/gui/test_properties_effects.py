@@ -9,11 +9,14 @@ panel) and without a modal dialog: a color is given to its button as the color p
 from __future__ import annotations
 
 import dataclasses
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, TypeVar
 
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -664,3 +667,124 @@ def test_a_box_brought_back_into_the_menu_from_elsewhere_is_read_and_nothing_els
     assert shape.rect == lying and placed(panel) == lying
     assert ranges(panel) == {**ORDINARY, "x": (-370, 1920)}
     assert stack.count() == 1 and stack.index() == 0
+
+
+# --------------------------------------------------------------------------- #
+# A number typed in a field of the place
+# --------------------------------------------------------------------------- #
+def typed(spin: QSpinBox, text: str) -> None:
+    """Types ``text`` over what a field shows, one key after the other, as the keyboard does."""
+    spin.setFocus()
+    assert spin.hasFocus()
+    spin.selectAll()
+    for character in text:
+        QTest.keyClick(spin, character)
+
+
+def test_a_negative_number_is_typed_one_digit_at_a_time(window: MainWindow) -> None:
+    """The X of an arrow whose box starts 370 pixels before the menu. Each digit moves the arrow,
+    and the field goes on offering what it offered when the entry began: -2 is on the way to
+    -200. Only the end of the entry brings the range to the value.
+    """
+    lying = Rect(-370, 470, 800, 60)
+    shape = held(window, "plain-shape", lying, 91)
+    select(window, "plain-shape")
+    panel, stack = window._props, window.document.undo_stack
+    x = place(panel)["x"]
+    x.setFocus()
+    x.selectAll()
+    for character, value in (("-", -370), ("2", -2), ("0", -20), ("0", -200)):
+        QTest.keyClick(x, character)
+        assert shape.rect == Rect(value, 470, 800, 60)
+        assert ranges(panel) == {**ORDINARY, "x": (-370, 1920)}
+    QTest.keyClick(x, Qt.Key.Key_Return)
+    assert shape.rect == placed(panel) == Rect(-200, 470, 800, 60)
+    assert ranges(panel) == {**ORDINARY, "x": (-200, 1920)}
+    assert stack.count() == 1 and stack.undoText() == "Géométrie"
+    assert out_of_the_frame(window) == []
+
+
+@pytest.mark.parametrize("finished_by", ["the Return key", "the Tab key", "another field"])
+def test_an_entry_finished_in_a_field_of_the_place_brings_back_what_the_menu_holds(
+    window: MainWindow, finished_by: str
+) -> None:
+    """The same arrow, its X typed 100: once the entry is finished the field offers what the menu
+    holds, as the field of an element that never left it. The minus sign of -300 is not taken.
+    """
+    shape = held(window, "plain-shape", Rect(-370, 470, 800, 60), 91)
+    select(window, "plain-shape")
+    panel = window._props
+    spins = place(panel)
+    typed(spins["x"], "100")
+    assert shape.rect == Rect(100, 470, 800, 60)
+    assert ranges(panel) == {**ORDINARY, "x": (-370, 1920)}  # the entry is not finished
+    if finished_by == "the Return key":
+        QTest.keyClick(spins["x"], Qt.Key.Key_Return)
+    elif finished_by == "the Tab key":
+        QTest.keyClick(spins["x"], Qt.Key.Key_Tab)
+        assert not spins["x"].hasFocus()
+    else:
+        spins["y"].setFocus()
+    assert ranges(panel) == ORDINARY
+    assert shape.rect == placed(panel) == Rect(100, 470, 800, 60)
+    typed(spins["x"], "-300")
+    assert shape.rect == placed(panel) == Rect(300, 470, 800, 60)
+
+    text = select(window, "plain-text")  # an element that never left the menu
+    spins = place(panel)
+    spins["x"].setValue(100)
+    typed(spins["x"], "-300")
+    assert text.rect == placed(panel) == Rect(300, 700, 600, 100)
+
+
+def test_an_entry_finished_in_the_height_of_a_band_brings_back_the_height_of_the_menu(
+    window: MainWindow,
+) -> None:
+    """A band as wide as the menu, turned a quarter turn: 1920 pixels high. Its height typed 1000
+    and finished, the field stops at the 1080 pixels of the menu, as that of any element: the
+    last digit of 1900 is not taken. Its top is still 850 pixels above the menu, and Y shows it.
+    """
+    shape = held(window, "plain-shape", Rect(0, 0, 1920, 220), 90)
+    select(window, "plain-shape")
+    panel = window._props
+    height = place(panel)["height"]
+    assert ranges(panel) == {**ORDINARY, "y": (-850, 1080), "height": (1, 1920)}
+    typed(height, "1000")
+    assert shape.extent == Rect(850, -850, 220, 1000)
+    assert ranges(panel) == {**ORDINARY, "y": (-850, 1080), "height": (1, 1920)}
+    QTest.keyClick(height, Qt.Key.Key_Return)
+    assert ranges(panel) == {**ORDINARY, "y": (-850, 1080)}
+    assert out_of_the_frame(window) == []
+    typed(height, "1900")
+    # (The fields place a box and do not judge it: this one ends above the menu.)
+    assert shape.extent == placed(panel) == Rect(850, -850, 220, 190)
+
+
+def test_a_field_of_the_place_left_for_another_selection_reads_and_writes_nothing(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A field that has the focus when its form is replaced finishes its entry too, with no
+    element of its own left to read: neither the menu nor the element selected next is.
+    """
+    errors: list[BaseException] = []  # what a slot raises is given to the hook, not to the test
+    monkeypatch.setattr(sys, "excepthook", lambda _kind, error, _trace: errors.append(error))
+    shape = held(window, "plain-shape", Rect(-370, 470, 800, 60), 91)
+    select(window, "plain-shape")
+    panel, stack = window._props, window.document.undo_stack
+    scene = window.current_scene()
+    assert scene is not None
+    typed(place(panel)["x"], "-2")
+    assert shape.rect == Rect(-2, 470, 800, 60) and stack.count() == 1
+
+    scene.clearSelection()  # the form of the menu
+    QApplication.processEvents()
+    assert errors == []
+    assert shape.rect == Rect(-2, 470, 800, 60) and stack.count() == 1
+
+    select(window, "plain-shape")
+    typed(place(panel)["x"], "5")
+    text = select(window, "plain-text")  # the form of another element
+    assert errors == []
+    assert shape.rect == Rect(5, 470, 800, 60) and text.rect == Rect(900, 700, 600, 100)
+    assert placed(panel) == text.rect and ranges(panel) == ORDINARY
+    assert stack.count() == 1
