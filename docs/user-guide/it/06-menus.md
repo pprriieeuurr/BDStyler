@@ -96,10 +96,11 @@ destra.
 
 ### Posizioni esatte
 
-Il gruppo **Geometria** delle proprietà dà la posizione (**X**, **Y**: l'angolo in alto a sinistra, in
-pixel, a partire dall'angolo in alto a sinistra del menu) e la dimensione (**Larghezza**, **Altezza**)
-dell'elemento. Digita i numeri per una composizione esatta. Il menu misura 1920 × 1080 pixel (1280 × 720 su un
-disco 720p: la dimensione del menu è la dimensione del disco).
+Il primo gruppo delle proprietà, che porta il nome del tipo di elemento (**Testo**, **Immagine**,
+**Forma** o **Pulsante**), dà la posizione (**X**, **Y**: l'angolo in alto a sinistra, in pixel, a
+partire dall'angolo in alto a sinistra del menu) e la dimensione (**Larghezza**, **Altezza**)
+dell'elemento. Digita i numeri per una composizione esatta. Il menu misura 1920 × 1080 pixel (1280 × 720
+su un disco 720p: la dimensione del menu è la dimensione del disco).
 
 ### Visibile e bloccato
 
@@ -264,7 +265,7 @@ Android](../../advanced-guide/11-android.md) le conserva nel progetto, senza mos
 L'**elenco dei livelli** mostra gli elementi del menu aperto in un unico elenco, quello davanti in alto:
 si legge come la pila degli elementi sul menu, dal davanti al fondo. Nell'interfaccia moderna sta sotto i
 menu e i titoli; mostralo o nascondilo con **Visualizza › Riquadri › Livelli**. Nell'interfaccia classica è
-il riquadro **Livelli** sotto l'albero del progetto (**Visualizza › Riquadro dei livelli**). Segue il menu
+il riquadro **Livelli** sotto l'albero del progetto (**Visualizza › Livelli**). Segue il menu
 della scheda in cui ti trovi.
 
 Ogni riga ha il simbolo del tipo di elemento (pulsante, testo, immagine o forma), il suo nome, un
@@ -331,7 +332,7 @@ non ha il carattere ne mostra un altro.
 
 ## Le forme
 
-* **Forma**: una delle quindici forme.
+* **Tipo**: una delle quindici forme.
 * **Riempimento**: il colore dell'interno, con la sua opacità: un rettangolo scuro semitrasparente dietro
   un testo lo rende leggibile su qualsiasi foto.
 * **Contorno** e **Spessore**: il bordo.

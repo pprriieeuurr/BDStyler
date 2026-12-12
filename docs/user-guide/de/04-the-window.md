@@ -32,7 +32,7 @@ schaltet Animationen ab.
 
 ### Datei
 
-**Datei** öffnet die **Ansicht Datei**, die das ganze Fenster einnimmt (drücken Sie **Esc** oder klicken
+**Datei** öffnet die Ansicht **Datei**, die das ganze Fenster einnimmt (drücken Sie **Esc** oder klicken
 Sie auf **Zurück zum Projekt**, um zurückzukehren). Ihre Seiten:
 
 * **Start**: die Vorlagen, um mit einem Klick ein Projekt zu beginnen, und Ihre letzten Projekte.

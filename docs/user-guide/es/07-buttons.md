@@ -26,7 +26,8 @@ El grupo **Apariencia (3 estados)** tiene una pestaña por estado, con:
 * **Texto**: el color de la etiqueta.
 
 **Radio de las esquinas** redondea las esquinas, para los tres estados. Para ver todos los botones del
-menú en un estado, usa **Ver › Estado de los botones** (**Normal**, **Seleccionado**, **Activado**).
+menú en un estado, usa **Vista › Estado de los botones** (**Normal**, **Seleccionado**, **Activado**) en
+la interfaz moderna, o los tres estados del menú **Ver** en la clásica.
 
 > [!TIP]
 > Haz que el estado **Seleccionado** destaque claramente: otro color de fondo, o un borde grueso. En un
@@ -82,9 +83,10 @@ BDStyler guarda el botón al que lleva.
 * **Seleccionado al abrir el menú** convierte este botón en el que está resaltado cuando aparece el menú
   (el **Botón predeterminado** del menú).
 
-**Ver › Enlaces de navegación** dibuja flechas entre los botones, y **Ver › Números de los botones** los
-numera, para comprobar los caminos de un vistazo. La mejor comprobación es la
-[simulación](08-trying-the-disc.md): ve a todas partes con las flechas.
+**Enlaces de navegación** dibuja flechas entre los botones, y **Números de los botones** los numera
+(**Ver › Enlaces de navegación** y **Ver › Números de los botones** en la interfaz clásica, dos casillas
+del grupo **Mostrar** de la pestaña **Vista** en la moderna), para comprobar los caminos de un vistazo.
+La mejor comprobación es la [simulación](08-trying-the-disc.md): ve a todas partes con las flechas.
 
 Las comprobaciones de la ventana **Compilar el disco** te avisan de un botón al que no llega ninguna
 flecha.
