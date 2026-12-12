@@ -61,7 +61,6 @@ from bdstyler.models import (
     MenuResolution,
     Project,
     ShapeElement,
-    ShapeKind,
     TextAlign,
     TextElement,
     Title,
@@ -649,6 +648,12 @@ class PropertiesPanel(QScrollArea):
         form.addRow(label, spin)
         return spin
 
+    def _add_angle(self, form: QFormLayout, label: str, path: str) -> QSpinBox:
+        """Adds a row for an angle in whole degrees: past 359, it starts again from 0."""
+        spin = self._add_spin(form, label, path, 0, 359, suffix="°")
+        spin.setWrapping(True)
+        return spin
+
     def _add_check(self, form: QFormLayout, label: str, path: str) -> QCheckBox:
         box = QCheckBox()
         box.setChecked(bool(self._read(path)))
@@ -658,6 +663,20 @@ class PropertiesPanel(QScrollArea):
         self._refreshers.append(lambda: _quiet(box, box.setChecked, bool(self._read(path))))
         form.addRow(label, box)
         return box
+
+    def _wait_for(self, box: QCheckBox, path: str, fields: Sequence[QWidget]) -> None:
+        """Keeps ``fields`` enabled only while the value at ``path``, which ``box`` edits, is on:
+        they set what it turns on, and would change nothing that shows while it is off.
+        """
+
+        def follow() -> None:
+            on = bool(self._read(path))
+            for field in fields:
+                field.setEnabled(on)
+
+        box.toggled.connect(lambda _checked: follow())  # the panel ignores its own changes
+        self._refreshers.append(follow)
+        follow()
 
     def _add_combo(
         self, form: QFormLayout, label: str, path: str, options: Sequence[tuple[Any, str]]
@@ -736,9 +755,15 @@ class PropertiesPanel(QScrollArea):
         return edit
 
     def _refresh_rect_spin(self, spin: QSpinBox, attr: str) -> None:
-        _quiet(spin, spin.setValue, getattr(self._read("rect"), attr))
+        _quiet(spin, spin.setValue, getattr(self._read("extent"), attr))
 
-    def _add_rect_spins(self, form: QFormLayout, menu: Menu) -> None:
+    def _add_rect_spins(self, form: QFormLayout, menu: Menu) -> Callable[[], None]:
+        """Adds the place and the size of the element: those of the box by which it is placed in
+        its menu (its ``extent``), which the editor frames. Only a shape turned a quarter turn
+        has another ``rect`` than that box.
+
+        Returns what makes the four fields read the element again.
+        """
         width, height = menu.size
         host = QWidget()
         grid = QGridLayout(host)
@@ -749,24 +774,32 @@ class PropertiesPanel(QScrollArea):
             (tr("Largeur"), "width", 1, width),
             (tr("Hauteur"), "height", 1, height),
         )
+        refreshers: list[Callable[[], None]] = []
         for index, (label, attr, low, high) in enumerate(fields):
             spin = QSpinBox()
             spin.setRange(low, high)
             spin.setSuffix(tr(" px"))
-            spin.setValue(getattr(self._read("rect"), attr))
+            spin.setValue(getattr(self._read("extent"), attr))
             spin.valueChanged.connect(lambda value, a=attr: self._set_rect(a, value))
-            self._refreshers.append(partial(self._refresh_rect_spin, spin, attr))
+            refreshers.append(partial(self._refresh_rect_spin, spin, attr))
             row, column = divmod(index, 2)
             grid.addWidget(QLabel(label), row, column * 2)
             grid.addWidget(spin, row, column * 2 + 1)
         form.addRow(host)
+        self._refreshers.extend(refreshers)
+
+        def read_again() -> None:
+            for refresher in refreshers:
+                refresher()
+
+        return read_again
 
     def _set_rect(self, attr: str, value: int) -> None:
         element = self._element()
         if element is None:
             return
-        rect = dataclasses.replace(element.rect, **{attr: value})
-        self._push_element("rect", rect, tr("Géométrie"))
+        extent = dataclasses.replace(element.extent, **{attr: value})
+        self._push_element("rect", element.rect_of(extent), tr("Géométrie"))
 
     # -------------------------------------------------------------- form: menu
     def _build_menu_form(self, menu: Menu) -> None:
@@ -989,7 +1022,7 @@ class PropertiesPanel(QScrollArea):
         }
         form = self._group(titles[type(element)])
         self._add_line(form, tr("Nom"), "name")
-        self._add_rect_spins(form, menu)
+        place = self._add_rect_spins(form, menu)
         self._add_check(form, tr("Visible"), "visible")
         self._add_check(form, tr("Verrouillé"), "locked")
         if isinstance(element, TextElement):
@@ -997,7 +1030,7 @@ class PropertiesPanel(QScrollArea):
         elif isinstance(element, ImageElement):
             self._build_image()
         elif isinstance(element, ShapeElement):
-            self._build_shape()
+            self._build_shape(place)
         elif isinstance(element, Button):
             self._build_button(element, menu)
         self._layout.addStretch(1)
@@ -1029,6 +1062,10 @@ class PropertiesPanel(QScrollArea):
                 (TextAlign.RIGHT, tr("Droite")),
             ],
         )
+        outline = self._group(tr("Contour"))
+        self._add_color(outline, tr("Contour"), "outline_color")
+        self._add_spin(outline, tr("Épaisseur du contour"), "outline_width", 0, 50)
+        self._build_shadow()
 
     def _build_image(self) -> None:
         form = self._group(tr("Image"))
@@ -1043,8 +1080,10 @@ class PropertiesPanel(QScrollArea):
                 (FitMode.STRETCH, tr("Étirer")),
             ],
         )
+        self._add_spin(form, tr("Opacité"), "opacity", 0, 100, suffix=tr(" %"))
 
-    def _build_shape(self) -> None:
+    def _build_shape(self, place: Callable[[], None]) -> None:
+        """``place`` makes the fields of the place and of the size read the shape again."""
         form = self._group(tr("Forme"))
         kind = self._add_combo(
             form,
@@ -1052,21 +1091,48 @@ class PropertiesPanel(QScrollArea):
             "shape",
             [(shape, tr(label)) for shape, label in ops.SHAPE_LABELS.items()],
         )
-        turns = [(0, tr("Aucune")), (90, "90°"), (180, "180°"), (270, "270°")]
-        rotation = self._add_combo(form, tr("Rotation"), "rotation", turns)
+        turn = self._add_angle(form, tr("Rotation"), "rotation")
+        # A quarter turn changes the box by which the shape is placed, which those fields show
+        # (the panel ignores its own changes: nothing else would make them read it again).
+        turn.valueChanged.connect(lambda _degrees: place())
         self._add_color(form, tr("Remplissage"), "fill")
         self._add_color(form, tr("Contour"), "stroke_color")
         self._add_spin(form, tr("Épaisseur"), "stroke_width", 0, 100)
         radius = self._add_spin(form, tr("Rayon des coins"), "corner_radius", 0, 500)
 
-        def follow_kind() -> None:  # a rectangle and an ellipse turned would look the same
-            shape = self._read("shape")
-            rotation.setEnabled(shape not in (ShapeKind.RECTANGLE, ShapeKind.ELLIPSE))
-            radius.setEnabled(shape in ROUNDED)
+        def follow_kind() -> None:  # only a rectangle and a speech bubble have corners to round
+            radius.setEnabled(self._read("shape") in ROUNDED)
 
         kind.activated.connect(lambda _index: follow_kind())
         self._refreshers.append(follow_kind)
         follow_kind()
+
+        gradient = self._group(tr("Dégradé"))
+        switch = self._add_check(gradient, tr("Dégradé"), "gradient")
+        self._wait_for(
+            switch,
+            "gradient",
+            [
+                self._add_color(gradient, tr("Couleur de fin"), "gradient_color"),
+                self._add_angle(gradient, tr("Angle du dégradé"), "gradient_angle"),
+            ],
+        )
+        self._build_shadow()
+
+    def _build_shadow(self) -> None:
+        """The shadow under a text or under a shape: the same rows for both."""
+        form = self._group(tr("Ombre"))
+        switch = self._add_check(form, tr("Ombre"), "shadow")
+        self._wait_for(
+            switch,
+            "shadow",
+            [
+                self._add_color(form, tr("Couleur de l'ombre"), "shadow_color"),
+                self._add_spin(form, tr("Décalage horizontal"), "shadow_dx", -200, 200),
+                self._add_spin(form, tr("Décalage vertical"), "shadow_dy", -200, 200),
+                self._add_spin(form, tr("Flou"), "shadow_blur", 0, 50),
+            ],
+        )
 
     def _build_button(self, button: Button, menu: Menu) -> None:
         assert self._doc is not None

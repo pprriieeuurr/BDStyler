@@ -288,6 +288,7 @@ class TestExtent:
         assert element.extent is element.rect
         elsewhere = Rect(-5, 7, 31, 900)
         assert element.extent_of(elsewhere) is elsewhere
+        assert element.rect_of(elsewhere) is elsewhere
 
     def test_an_outline_and_a_shadow_do_not_count(self) -> None:
         rect = Rect(10, 20, 300, 100)
@@ -322,6 +323,20 @@ class TestExtent:
         assert shape.extent == Rect(100, -100, 100, 300)
         shape.rect = Rect(500, 500, 100, 100)
         assert shape.extent == Rect(500, 500, 100, 100)
+
+    @pytest.mark.parametrize("rotation", [0, 30, 90, 180, 270])
+    @pytest.mark.parametrize("width", [300, 301])
+    def test_the_rectangle_of_an_extent_is_the_one_placed_by_it(
+        self, rotation: int, width: int
+    ) -> None:
+        """What a field that shows the extent writes: the element is not changed."""
+        shape = ShapeElement(shape=ShapeKind.ARROW, rect=Rect(0, 0, 50, 50), rotation=rotation)
+        extent = Rect(10, 20, width, 100)
+        rect = shape.rect_of(extent)
+        assert shape.extent_of(rect) == extent
+        assert rect == shapes.unturned(extent, rotation)
+        assert (rect == extent) is (rotation % 180 != 90)
+        assert shape.rect == Rect(0, 0, 50, 50)
 
     def test_the_extent_of_another_rectangle_is_that_of_the_element_placed_there(self) -> None:
         """What a drag asks before it moves anything: the element is not changed."""

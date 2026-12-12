@@ -74,6 +74,12 @@ class ElementBase:
         """The box by which the element is placed in its menu (:meth:`extent_of` its ``rect``)."""
         return self.extent_of(self.rect)
 
+    def rect_of(self, extent: Rect) -> Rect:
+        """The ``rect`` that the element has when the box by which it is placed in its menu is
+        ``extent``: the one that :meth:`extent_of` gives ``extent`` for.
+        """
+        return extent
+
     def kept_inside(self, rect: Rect, bounds: Rect) -> Rect:
         """``rect`` moved, without a change of size, so that the box by which it would place the
         element (:meth:`extent_of`) lies inside ``bounds``; larger than them, that box starts at
@@ -154,6 +160,9 @@ class ShapeElement(ElementBase):
 
     def extent_of(self, rect: Rect) -> Rect:
         return shapes.extent(rect, self.rotation)
+
+    def rect_of(self, extent: Rect) -> Rect:
+        return shapes.unturned(extent, self.rotation)
 
 
 def _check_shadow(element: TextElement | ShapeElement) -> None:

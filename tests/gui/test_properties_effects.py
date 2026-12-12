@@ -1,0 +1,525 @@
+"""The properties panel edits the graphic effects of the elements that are not buttons: the
+outline and the shadow of a text, the opacity of an image, the rotation, the gradient and the
+shadow of a shape.
+
+Each row is driven as the user drives it, in each of the two interfaces (they show the same
+panel) and without a modal dialog: a color is given to its button as the color picker gives it.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any, TypeVar
+
+import pytest
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QFormLayout,
+    QGridLayout,
+    QGroupBox,
+    QLabel,
+    QSpinBox,
+    QWidget,
+)
+
+from bdstyler.core.settings import SettingsStore
+from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.modern.format_pane import PROPERTIES
+from bdstyler.gui.modern.window import ModernWindow
+from bdstyler.gui.properties_panel import ColorButton, PropertiesPanel
+from bdstyler.models import (
+    ImageElement,
+    MenuElement,
+    Project,
+    Rect,
+    ShapeElement,
+    ShapeKind,
+    TextElement,
+)
+from bdstyler.models.base import BLUR_LIMIT, OUTLINE_LIMIT, SHADOW_OFFSET_LIMIT
+
+W = TypeVar("W", bound=MainWindow)
+
+SHADOW_ROWS = ["Ombre", "Couleur de l'ombre", "Décalage horizontal", "Décalage vertical", "Flou"]
+#: The groups of each form after the one that every element has, and the rows of each group.
+FORMS = {
+    "text": [
+        ("Texte", ["Contenu", "Police", "Taille", "Gras", "Italique", "Couleur", "Alignement"]),
+        ("Contour", ["Contour", "Épaisseur du contour"]),
+        ("Ombre", SHADOW_ROWS),
+    ],
+    "image": [("Image", ["Fichier", "Ajustement", "Opacité"])],
+    "shape": [
+        ("Forme", ["Type", "Rotation", "Remplissage", "Contour", "Épaisseur", "Rayon des coins"]),
+        ("Dégradé", ["Dégradé", "Couleur de fin", "Angle du dégradé"]),
+        ("Ombre", SHADOW_ROWS),
+    ],
+}
+
+
+@dataclasses.dataclass(frozen=True)
+class Row:
+    """A row of the form of the element ``element``: the field it edits and a value to give it."""
+
+    element: str
+    label: str
+    field: str
+    given: Any
+
+    def __str__(self) -> str:
+        return f"{self.element}-{self.field}"
+
+
+ROWS = [
+    Row("text", "Contour", "outline_color", "#AABBCCDD"),
+    Row("text", "Épaisseur du contour", "outline_width", 12),
+    Row("text", "Ombre", "shadow", False),
+    Row("text", "Couleur de l'ombre", "shadow_color", "#01020304"),
+    Row("text", "Décalage horizontal", "shadow_dx", 25),
+    Row("text", "Décalage vertical", "shadow_dy", -30),
+    Row("text", "Flou", "shadow_blur", 14),
+    Row("image", "Opacité", "opacity", 65),
+    Row("shape", "Rotation", "rotation", 271),
+    Row("shape", "Dégradé", "gradient", False),
+    Row("shape", "Couleur de fin", "gradient_color", "#AABBCCDD"),
+    Row("shape", "Angle du dégradé", "gradient_angle", 45),
+    Row("shape", "Ombre", "shadow", False),
+    Row("shape", "Couleur de l'ombre", "shadow_color", "#01020304"),
+    Row("shape", "Décalage horizontal", "shadow_dx", 25),
+    Row("shape", "Décalage vertical", "shadow_dy", -30),
+    Row("shape", "Flou", "shadow_blur", 14),
+]
+NUMBERS = [row for row in ROWS if isinstance(row.given, int) and not isinstance(row.given, bool)]
+#: What the editor offers for each number, with its unit: the ranges of the model
+#: (``models/base.py``) are wider.
+RANGES = {
+    "outline_width": (0, 50, " px"),
+    "shadow_dx": (-200, 200, " px"),
+    "shadow_dy": (-200, 200, " px"),
+    "shadow_blur": (0, 50, " px"),
+    "opacity": (0, 100, " %"),
+    "rotation": (0, 359, "°"),
+    "gradient_angle": (0, 359, "°"),
+}
+#: An element whose effects are all on, the same kind of element without any, a check box of
+#: their form and the rows that wait for it; the lines of a form are in the order of its rows.
+SWITCHES = [
+    ("text", "plain-text", "Ombre", SHADOW_ROWS[1:]),
+    ("shape", "plain-shape", "Dégradé", ["Couleur de fin", "Angle du dégradé"]),
+    ("shape", "plain-shape", "Ombre", SHADOW_ROWS[1:]),
+]
+
+
+@pytest.fixture
+def project(sample_project: Project) -> Project:
+    """``sample_project`` with, on its main menu, a text, an image and a shape (an ellipse) that
+    hold effects ("text", "image", "shape"), then a text and a shape (a rectangle) as they are
+    made, without any ("plain-text", "plain-shape").
+
+    No value of an effect is the default of its field, nor what another row of the form shows.
+    """
+    sample_project.menus[0].elements += [
+        TextElement(
+            id="text",
+            rect=Rect(900, 300, 600, 100),
+            outline_color="#102030FF",
+            outline_width=7,
+            shadow=True,
+            shadow_color="#40506070",
+            shadow_dx=-12,
+            shadow_dy=9,
+            shadow_blur=3,
+        ),
+        ImageElement(id="image", rect=Rect(900, 420, 300, 120), opacity=40),
+        ShapeElement(
+            id="shape",
+            rect=Rect(900, 560, 300, 120),
+            shape=ShapeKind.ELLIPSE,
+            rotation=33,
+            gradient=True,
+            gradient_color="#0A0B0CFF",
+            gradient_angle=200,
+            shadow=True,
+            shadow_color="#40506070",
+            shadow_dx=-12,
+            shadow_dy=9,
+            shadow_blur=3,
+        ),
+        TextElement(id="plain-text", rect=Rect(900, 700, 600, 100)),
+        ShapeElement(id="plain-shape", rect=Rect(900, 820, 300, 120)),
+    ]
+    return sample_project
+
+
+def shown_window(window: W) -> W:
+    """``window`` shown at 1400 × 850, whose errors and questions fail the test."""
+    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    window.ask_save_changes = lambda: pytest.fail("asked about unsaved changes")
+    window.resize(1400, 850)
+    window.show()
+    QApplication.processEvents()
+    return window
+
+
+@pytest.fixture
+def legacy(qapp: QApplication, project: Project) -> Iterator[MainWindow]:
+    """The classic window on ``project``."""
+    window = shown_window(MainWindow(ProjectDocument(project), restore_state=False))
+    yield window
+    window.document.undo_stack.setClean()  # the tests change the project
+    window.close()
+
+
+@pytest.fixture
+def modern(qapp: QApplication, project: Project, tmp_path: Path) -> Iterator[ModernWindow]:
+    """The ribbon window on ``project``, its settings in a folder of the test."""
+    store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
+    window = ModernWindow(ProjectDocument(project), restore_state=False, settings=store)
+    shown_window(window)
+    yield window
+    window.document.undo_stack.setClean()
+    window.close()
+
+
+@pytest.fixture(params=["legacy", "modern"])
+def window(request: pytest.FixtureRequest) -> MainWindow:
+    """Each of the two interfaces."""
+    found: MainWindow = request.getfixturevalue(request.param)
+    return found
+
+
+def select(window: MainWindow, element_id: str) -> MenuElement:
+    """Selects the element alone, as a click on it does: the panel shows its form."""
+    scene = window.current_scene()
+    assert scene is not None
+    scene.select_ids([element_id])
+    QApplication.processEvents()
+    element = scene.menu().get_element(element_id)
+    assert element is not None
+    return element
+
+
+def groups(panel: PropertiesPanel) -> list[tuple[str, list[str]]]:
+    """The groups of the form that ``panel`` shows, from the top: the title of each and the
+    labels of its rows.
+    """
+    layout = panel.widget().layout()
+    found = []
+    for index in range(layout.count()):
+        box = layout.itemAt(index).widget()
+        if not isinstance(box, QGroupBox):
+            continue
+        form = box.layout()
+        assert isinstance(form, QFormLayout)
+        labels = []
+        for row in range(form.rowCount()):
+            item = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
+            if item is not None and isinstance(label := item.widget(), QLabel):
+                labels.append(label.text())
+        found.append((box.title(), labels))
+    return found
+
+
+def field(panel: PropertiesPanel, label: str) -> QWidget:
+    """The field of the row called ``label`` in the form that ``panel`` shows."""
+    for form in panel.findChildren(QFormLayout):
+        for row in range(form.rowCount()):
+            name = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
+            held = form.itemAt(row, QFormLayout.ItemRole.FieldRole)
+            if name is None or held is None:
+                continue
+            if isinstance(text := name.widget(), QLabel) and text.text() == label:
+                return held.widget()
+    raise AssertionError(f"no row called {label!r}")
+
+
+def spin_box(panel: PropertiesPanel, label: str) -> QSpinBox:
+    found = field(panel, label)
+    assert isinstance(found, QSpinBox)
+    return found
+
+
+def shown(widget: QWidget) -> Any:
+    """What a field shows: the number of a spin box, the state of a check box, the color of a
+    color button.
+    """
+    if isinstance(widget, QSpinBox):
+        return widget.value()
+    if isinstance(widget, QCheckBox):
+        return widget.isChecked()
+    assert isinstance(widget, ColorButton)
+    return widget.color()
+
+
+def give(widget: QWidget, value: Any) -> None:
+    """Gives ``value`` to a field as the user does: typed in a spin box, clicked in a check box,
+    chosen in the picker of a color button.
+    """
+    if isinstance(widget, QSpinBox):
+        widget.setValue(value)
+    elif isinstance(widget, QCheckBox):
+        assert widget.isChecked() is not value
+        widget.click()
+    else:
+        assert isinstance(widget, ColorButton)
+        widget.set_color(value, notify=True)
+
+
+# --------------------------------------------------------------------------- #
+# The rows
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("element_id", list(FORMS))
+def test_the_form_of_an_element_has_the_rows_of_its_effects(
+    window: MainWindow, element_id: str
+) -> None:
+    select(window, element_id)
+    assert groups(window._props)[1:] == FORMS[element_id]
+
+
+@pytest.mark.parametrize("element_id", list(FORMS))
+def test_no_two_rows_of_a_form_have_the_same_name(window: MainWindow, element_id: str) -> None:
+    # the name of a row is what "Undo" says of a change made in it
+    select(window, element_id)
+    labels = [label for _title, rows in groups(window._props) for label in rows]
+    assert sorted(set(labels)) == sorted(labels)
+
+
+@pytest.mark.parametrize("element_id", list(FORMS))
+def test_the_modern_interface_shows_these_rows_in_its_format_pane(
+    modern: ModernWindow, element_id: str
+) -> None:
+    select(modern, element_id)
+    pane, panel = modern._format_pane, modern._props
+    assert pane.isVisible() and pane.current == PROPERTIES
+    assert pane.stack.currentWidget() is panel
+    for _title, rows in FORMS[element_id]:
+        assert all(field(panel, label).isVisibleTo(modern) for label in rows)
+
+
+@pytest.mark.parametrize("row", ROWS, ids=str)
+def test_a_row_shows_its_field_and_a_change_in_it_is_one_undo_step(
+    window: MainWindow, row: Row
+) -> None:
+    element = select(window, row.element)
+    stack = window.document.undo_stack
+    widget = field(window._props, row.label)
+    held = getattr(element, row.field)
+    assert shown(widget) == held != row.given
+
+    give(widget, row.given)
+    assert getattr(element, row.field) == row.given
+    assert stack.count() == 1 and stack.undoText() == row.label
+    stack.undo()
+    assert getattr(element, row.field) == held and shown(widget) == held
+    stack.redo()
+    assert getattr(element, row.field) == row.given and shown(widget) == row.given
+
+
+@pytest.mark.parametrize("row", NUMBERS, ids=str)
+def test_the_steps_of_a_number_are_one_undo_step(window: MainWindow, row: Row) -> None:
+    element = select(window, row.element)
+    stack = window.document.undo_stack
+    spin = spin_box(window._props, row.label)
+    held = spin.value()
+    for _ in range(3):
+        spin.stepUp()
+    assert getattr(element, row.field) == held + 3
+    assert stack.count() == 1
+    stack.undo()
+    assert getattr(element, row.field) == held == spin.value()
+
+
+@pytest.mark.parametrize("row", NUMBERS, ids=str)
+def test_a_number_is_offered_in_the_range_of_the_editor_which_the_model_accepts(
+    window: MainWindow, row: Row
+) -> None:
+    element = select(window, row.element)
+    spin = spin_box(window._props, row.label)
+    low, high, unit = RANGES[row.field]
+    assert (spin.minimum(), spin.maximum(), spin.suffix()) == (low, high, unit)
+    for extreme in (low, high):
+        spin.setValue(extreme)
+        assert getattr(element, row.field) == extreme
+        dataclasses.replace(element)  # made again as a project file makes it: nothing is refused
+
+
+@pytest.mark.parametrize(
+    "label, name", [("Rotation", "rotation"), ("Angle du dégradé", "gradient_angle")]
+)
+def test_an_angle_goes_round(window: MainWindow, label: str, name: str) -> None:
+    shape = select(window, "shape")
+    spin = spin_box(window._props, label)
+    spin.setValue(358)
+    for expected in (359, 0, 1):
+        spin.stepUp()
+        assert getattr(shape, name) == expected
+    for expected in (0, 359):
+        spin.stepDown()
+        assert getattr(shape, name) == expected
+
+
+def test_a_value_beyond_what_the_editor_offers_is_left_as_the_project_holds_it(
+    window: MainWindow,
+) -> None:
+    scene = window.current_scene()
+    assert scene is not None
+    text = scene.menu().get_element("plain-text")
+    assert isinstance(text, TextElement)
+    # what a project file may hold: the limits of the model
+    text.outline_width, text.shadow_blur = OUTLINE_LIMIT, BLUR_LIMIT
+    text.shadow_dx, text.shadow_dy = SHADOW_OFFSET_LIMIT, -SHADOW_OFFSET_LIMIT
+    select(window, "plain-text")
+    stack, panel = window.document.undo_stack, window._props
+    assert spin_box(panel, "Flou").value() == 50  # the nearest that the row can show
+    assert stack.count() == 0
+    give(field(panel, "Ombre"), True)
+    stack.undo()  # every row reads the project again
+    assert (text.outline_width, text.shadow_blur) == (OUTLINE_LIMIT, BLUR_LIMIT)
+    assert (text.shadow_dx, text.shadow_dy) == (SHADOW_OFFSET_LIMIT, -SHADOW_OFFSET_LIMIT)
+    assert stack.count() == 1
+
+
+# --------------------------------------------------------------------------- #
+# The rows that wait for a check box
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("on, off, switch, rows", SWITCHES)
+def test_the_rows_of_an_effect_wait_for_its_check_box(
+    window: MainWindow, on: str, off: str, switch: str, rows: list[str]
+) -> None:
+    panel, stack = window._props, window.document.undo_stack
+
+    def waiting() -> list[str]:
+        """The rows of the form whose field is off, from the top."""
+        labels = [label for _title, names in groups(panel) for label in names]
+        return [label for label in labels if not field(panel, label).isEnabled()]
+
+    select(window, off)  # no effect is on: the rows of each one wait, and only they do
+    assert waiting() == [label for kind, _, _, names in SWITCHES if kind == on for label in names]
+    select(window, on)  # another element: its form is made on what it holds
+    always = waiting()
+    assert always == (["Rayon des coins"] if on == "shape" else [])  # an ellipse has no corners
+
+    give(field(panel, switch), False)
+    assert waiting() == always + rows
+    stack.undo()
+    assert waiting() == always
+    stack.redo()
+    assert waiting() == always + rows
+    give(field(panel, switch), True)
+    assert waiting() == always
+
+
+# --------------------------------------------------------------------------- #
+# The rotation
+# --------------------------------------------------------------------------- #
+def test_a_shape_of_any_kind_can_be_turned(window: MainWindow) -> None:
+    panel = window._props
+    for element_id in ("plain-shape", "shape"):  # a rectangle and an ellipse, when the form opens
+        select(window, element_id)
+        assert field(panel, "Rotation").isEnabled()
+    shape = select(window, "plain-shape")
+    assert isinstance(shape, ShapeElement)
+    kinds = field(panel, "Type")
+    assert isinstance(kinds, QComboBox)
+    seen = set()
+    for index in range(kinds.count()):
+        kinds.setCurrentIndex(index)
+        kinds.activated.emit(index)
+        seen.add(shape.shape)
+        assert field(panel, "Rotation").isEnabled(), shape.shape
+    assert seen == set(ShapeKind)
+
+
+# --------------------------------------------------------------------------- #
+# The place of a turned shape
+# --------------------------------------------------------------------------- #
+def place(panel: PropertiesPanel) -> dict[str, QSpinBox]:
+    """The four fields of the place and of the size of the element that ``panel`` shows, by what
+    each one holds of a rectangle.
+    """
+    names = {"X": "x", "Y": "y", "Largeur": "width", "Hauteur": "height"}
+    found = {}
+    for grid in panel.findChildren(QGridLayout):
+        for index in range(grid.count()):
+            label = grid.itemAt(index).widget()
+            if isinstance(label, QLabel) and label.text() in names:
+                row, column, _rows, _columns = grid.getItemPosition(index)
+                spin = grid.itemAtPosition(row, column + 1).widget()
+                assert isinstance(spin, QSpinBox)
+                found[names[label.text()]] = spin
+    assert list(found) == list(names.values())
+    return found
+
+
+def placed(panel: PropertiesPanel) -> Rect:
+    """The rectangle that the fields of the place and of the size show."""
+    spins = place(panel)
+    return Rect(*(spins[name].value() for name in ("x", "y", "width", "height")))
+
+
+@pytest.mark.parametrize("quarter", [90, 270])
+def test_the_place_shown_is_that_of_the_box_which_a_turned_shape_fills(
+    window: MainWindow, quarter: int
+) -> None:
+    shape = select(window, "plain-shape")
+    panel, stack = window._props, window.document.undo_stack
+    box = Rect(900, 820, 300, 120)
+    assert placed(panel) == shape.rect == box
+
+    give(field(panel, "Rotation"), quarter)  # the panel's own change: the fields still follow
+    assert shape.rect == box  # turning a shape does not move it
+    assert placed(panel) == shape.extent == Rect(990, 730, 120, 300)
+    stack.undo()
+    assert placed(panel) == shape.extent == box
+    stack.redo()
+    assert placed(panel) == Rect(990, 730, 120, 300)
+    give(field(panel, "Rotation"), 45)  # at any other angle the box does not turn
+    assert placed(panel) == shape.extent == box
+
+    select(window, "plain-text")
+    shape.rotation = quarter  # as a project file holds it: read when the form is made
+    select(window, "plain-shape")
+    assert placed(panel) == Rect(990, 730, 120, 300)
+
+
+@pytest.mark.parametrize("quarter", [90, 270])
+def test_a_field_of_the_place_moves_and_sizes_the_box_which_a_turned_shape_fills(
+    window: MainWindow, quarter: int
+) -> None:
+    shape = select(window, "plain-shape")
+    panel, stack = window._props, window.document.undo_stack
+    give(field(panel, "Rotation"), quarter)
+    turned = stack.index()
+    spins = place(panel)
+
+    spins["x"].setValue(1000)
+    assert shape.extent == Rect(1000, 730, 120, 300)
+    assert shape.rect == Rect(910, 820, 300, 120)  # the shape itself, which is drawn turned
+    assert stack.undoText() == "Géométrie"
+    stack.undo()
+    assert stack.index() == turned
+    assert placed(panel) == shape.extent == Rect(990, 730, 120, 300)
+    stack.redo()
+    assert placed(panel) == shape.extent == Rect(1000, 730, 120, 300)
+
+    spins["y"].setValue(700)
+    spins["width"].setValue(121)  # the sides now differ by an odd number: no pixel is lost
+    spins["height"].setValue(200)
+    assert placed(panel) == shape.extent == Rect(1000, 700, 121, 200)
+    assert (shape.rect.width, shape.rect.height) == (200, 121)
+    assert shape.rotation == quarter
+
+
+def test_at_any_other_angle_the_fields_of_the_place_are_those_of_the_rectangle(
+    window: MainWindow,
+) -> None:
+    shape = select(window, "shape")  # turned by 33 degrees
+    panel = window._props
+    assert placed(panel) == shape.rect == Rect(900, 560, 300, 120)
+    place(panel)["width"].setValue(280)
+    assert shape.rect == shape.extent == Rect(900, 560, 280, 120)

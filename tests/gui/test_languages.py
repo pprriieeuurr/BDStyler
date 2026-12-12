@@ -85,6 +85,7 @@ from bdstyler.models import (
     ActionKind,
     AudioStreamInfo,
     Button,
+    ImageElement,
     MediaInfo,
     Project,
     Rect,
@@ -306,8 +307,8 @@ def movie_media(path: Path) -> MediaInfo:
 
 def new_project(folder: Path, monkeypatch: pytest.MonkeyPatch) -> Project:
     """Project created in the language of the moment: one analyzed movie (file present in
-    ``folder``, which becomes the current folder), a menu with three items. The names that the
-    user typed are in English.
+    ``folder``, which becomes the current folder), a menu with four items, one of each kind (the
+    image has no file yet). The names that the user typed are in English.
     """
     monkeypatch.chdir(folder)
     Path("movie.mkv").write_bytes(b"dummy")
@@ -327,6 +328,7 @@ def new_project(folder: Path, monkeypatch: pytest.MonkeyPatch) -> Project:
         [
             ShapeElement(id="band", name="band", rect=Rect(0, 0, 1920, 220)),
             TextElement(id="heading", name="heading", rect=Rect(160, 60, 1200, 120), text="Hi"),
+            ImageElement(id="picture", name="picture", rect=Rect(1500, 60, 300, 120)),
             play,
         ]
     )
@@ -366,7 +368,8 @@ def main_window_texts(qapp: QApplication, project: Project) -> list[str]:
     seen = texts(window)  # form of the menu (nothing selected)
     scene = window.current_scene()
     assert scene is not None
-    for element_id in ("band", "heading", "btn-play", "btn-lost"):  # form of each kind of item
+    # form of each kind of item
+    for element_id in ("band", "heading", "picture", "btn-play", "btn-lost"):
         scene.select_ids([element_id])
         qapp.processEvents()
         seen += texts(window)
@@ -556,7 +559,7 @@ def layers_texts(project: Project) -> list[str]:
         look()
     layer_ops.rename_element(doc, menu_id, "btn-play", "Start")
     look()
-    layer_ops.reorder_layers(doc, menu_id, ["btn-play", "band", "heading"])
+    layer_ops.reorder_layers(doc, menu_id, ["btn-play", "band", "heading", "picture"])
     look()
     ops.delete_elements(doc, menu_id, [element.id for element in doc.project.menus[0].elements])
     seen.append(window._layers.empty_text())
@@ -869,10 +872,10 @@ def test_the_simulation_of_the_disc_is_in_english(project: Project) -> None:
 
 def test_the_main_window_is_in_english(qapp: QApplication, project: Project) -> None:
     seen = main_window_texts(qapp, project)
-    # The forms were indeed built (menu, button, multiple selection, title), with the
+    # The forms were indeed built (menu, image, button, multiple selection, title), with the
     # placeholders of the lists: no navigation neighbor, target of a broken action.
-    built = {"Default button", "Content", "Source title", "Audio tracks", "&Undo Duplicate"}
-    assert built | {"(none)", "(not found)"} <= set(seen)
+    built = {"Default button", "Opacity", "Content", "Source title", "Audio tracks"}
+    assert built | {"&Undo Duplicate", "(none)", "(not found)"} <= set(seen)
     assert "2 items selected.\nUse the Edit menu to manage them together." in seen
     assert french_leftovers(seen) == []
 
@@ -1052,7 +1055,7 @@ def test_the_main_window_is_translated(
 ) -> None:
     seen = main_window_texts(qapp, translated_project)
     built = {tr("Bouton par défaut"), tr("Contenu"), tr("Titre source"), tr("Pistes audio")}
-    built |= {tr("(aucun)"), tr("(introuvable)")}
+    built |= {tr("Opacité"), tr("(aucun)"), tr("(introuvable)")}
     built.add(tr("&Annuler {action}").format(action=tr("Dupliquer")))
     assert built <= set(seen)
     assert untranslated(seen, language) == []
