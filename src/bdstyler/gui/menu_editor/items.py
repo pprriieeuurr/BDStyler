@@ -4,6 +4,14 @@ The model remains the source of truth: an item just *reflects* its element
 (:meth:`ElementItem.sync_from_model`). During a drag or a resize the item moves freely (live
 preview); the change is only written to the model — through an undoable command — when the
 mouse is released (see ``MenuScene.commit_geometries``).
+
+The origin of an item is the corner of the box of its element, and nothing turns the item itself:
+the painters draw a shape turned in that frame, and what is drawn may go beyond the box (a shadow,
+the outline of a text, a turned shape). The item keeps the rectangle that holds it all
+(``effects.reach`` says how far it goes) for Qt to repaint it. What the user handles is the box
+that he sees (:mod:`.geometry`): the frame, the handles and what a click takes are on the turned
+box, and a shape turned a quarter turn is moved and resized by the box that it fills
+(:meth:`ElementItem.placed_rect`).
 """
 
 from __future__ import annotations
@@ -12,7 +20,16 @@ import dataclasses
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QPointF, QRectF, QSizeF, Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QTextOption
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QFont,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPolygonF,
+    QTextOption,
+)
 from PySide6.QtWidgets import (
     QGraphicsItem,
     QGraphicsRectItem,
@@ -21,6 +38,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from bdstyler.core import effects
 from bdstyler.models import (
     Button,
     ButtonState,
@@ -29,11 +47,22 @@ from bdstyler.models import (
     Rect,
     ShapeElement,
     TextElement,
+    shapes,
 )
 
 from ..painting import paint_button, paint_image, paint_shape, paint_text
+from ..qt_utils import to_rect
 from .drag import Snapper
-from .geometry import HandleAnchor, edge_lines, resized_rect
+from .geometry import (
+    HandleAnchor,
+    edge_lines,
+    handle_cursor,
+    handle_position,
+    placed_box,
+    resized_rect,
+    resized_turned,
+    unturned_box,
+)
 
 if TYPE_CHECKING:
     from .scene import MenuScene
@@ -42,7 +71,12 @@ SELECTION_COLOR = QColor("#2d7ff9")
 
 
 class _ResizeHandle(QGraphicsRectItem):
-    """Resize handle: a square of constant size on screen, whatever the zoom."""
+    """Resize handle: a square of constant size on screen, whatever the zoom.
+
+    It resizes the box that its owner is placed by: the box of the element, but the one that it
+    fills for a shape turned a quarter turn. On a shape turned by another angle it moves along
+    the axes of the turned box, and snaps to nothing.
+    """
 
     SIZE = 9.0
 
@@ -51,7 +85,7 @@ class _ResizeHandle(QGraphicsRectItem):
         super().__init__(-half, -half, self.SIZE, self.SIZE, owner)
         self._owner = owner
         self._anchor = anchor
-        self._start_rect: QRectF | None = None
+        self._start_rect: QRectF | None = None  # the box that is resized, as of the press
         self._press_pos = QPointF()
         self._snapper: Snapper | None = None  # what the edges snap to, as of the press
         # ItemIgnoresTransformations: the handle keeps 9 px on screen at any zoom level.
@@ -73,7 +107,7 @@ class _ResizeHandle(QGraphicsRectItem):
             event.ignore()
             return
         scene = self._owner.menu_scene()
-        self._start_rect = self._owner.scene_rect()
+        self._start_rect = self._owner.placed_rect()
         self._press_pos = event.scenePos()
         self._snapper = scene.snapper({self._owner.element_id}) if scene is not None else None
         event.accept()
@@ -83,17 +117,26 @@ class _ResizeHandle(QGraphicsRectItem):
         snapper = self._snapper
         if self._start_rect is None or scene is None or snapper is None:
             return
-        rect = resized_rect(
-            self._start_rect,
-            self._anchor,
-            event.scenePos() - self._press_pos,
-            bounds=scene.sceneRect(),
-            grid=snapper.grid,
-            lines=snapper.lines,
-            tolerance=snapper.tolerance,
-        )
-        self._owner.apply_scene_rect(rect)
-        scene.set_hit_lines(edge_lines(rect, self._anchor, snapper.lines))
+        delta = event.scenePos() - self._press_pos
+        rotation = self._owner.turn
+        if rotation % 90:
+            turned = resized_turned(
+                self._start_rect, self._anchor, delta, rotation, bounds=scene.sceneRect()
+            )
+            if turned is not None:  # else the box would leave the menu: it stays as it was
+                self._owner.apply_scene_rect(turned)
+        else:
+            rect = resized_rect(
+                self._start_rect,
+                self._anchor,
+                delta,
+                bounds=scene.sceneRect(),
+                grid=snapper.grid,
+                lines=snapper.lines,
+                tolerance=snapper.tolerance,
+            )
+            self._owner.apply_placed_rect(rect)
+            scene.set_hit_lines(edge_lines(rect, self._anchor, snapper.lines))
         event.accept()
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
@@ -117,6 +160,11 @@ class ElementItem(QGraphicsItem):
         super().__init__()
         self._element = element
         self._size = QSizeF(element.rect.width, element.rect.height)
+        #: How far the element is turned and all that it draws, from the corner of the item, as
+        #: of the last time Qt was told that the geometry changes: the model is never read for
+        #: the geometry in between (see ``_measure``).
+        self._rotation = 0
+        self._bounds = QRectF()
         self._syncing = False  # true when the model moves the item (not the user)
         self._handles: list[_ResizeHandle] = []
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges, True)
@@ -145,6 +193,30 @@ class ElementItem(QGraphicsItem):
         """Rectangle of the item in scene coordinates (float values, preview included)."""
         return QRectF(self.pos(), self._size)
 
+    @property
+    def turn(self) -> int:
+        """How far the element is shown turned, in degrees clockwise (0 to 359): 0 for all but a
+        shape."""
+        return self._rotation
+
+    def placed_rect(self) -> QRectF:
+        """The box by which the element is placed, in scene coordinates (preview included): what
+        a drag keeps in the frame and snaps, and what the handles resize.
+
+        It is :meth:`scene_rect`, but for a shape turned a quarter turn: the box that it fills.
+        """
+        return placed_box(self.scene_rect(), self._rotation)
+
+    def placed_offset(self) -> QPointF:
+        """How far the corner of :meth:`placed_rect` is from the position of the item."""
+        return placed_box(QRectF(QPointF(), self._size), self._rotation).topLeft()
+
+    def settled_rect(self) -> Rect:
+        """The rectangle of the element where the item shows it, in whole pixels: what is written
+        to the model. The edges that are rounded are those of the box by which it is placed.
+        """
+        return shapes.unturned(to_rect(self.placed_rect()), self._rotation)
+
     # -- synchronization with the model ----------------------------------------
     def sync_from_model(self) -> None:
         rect = self._element.rect
@@ -153,6 +225,7 @@ class ElementItem(QGraphicsItem):
         try:
             self.prepareGeometryChange()
             self._size = QSizeF(rect.width, rect.height)
+            self._measure()
             self.setPos(rect.x, rect.y)
             self.setVisible(self._element.visible)
             self.apply_interaction_mode(simulation=scene.simulation if scene else False)
@@ -167,6 +240,7 @@ class ElementItem(QGraphicsItem):
         try:
             self.prepareGeometryChange()
             self._size = rect.size()
+            self._measure()
             self.setPos(rect.topLeft())
             self._layout_handles()
         finally:
@@ -175,6 +249,32 @@ class ElementItem(QGraphicsItem):
         scene = self.menu_scene()
         if scene is not None:
             scene.item_geometry_changed()
+
+    def apply_placed_rect(self, box: QRectF) -> None:
+        """Live preview of a resize, told by the box that places the element (see
+        :meth:`placed_rect`)."""
+        self.apply_scene_rect(unturned_box(box, self._rotation))
+
+    def _measure(self) -> None:
+        """Reads what the geometry of the item depends on besides its size: how far the element
+        is turned, and how far it draws beyond its box at the size shown (``effects.reach``).
+
+        To call once Qt knows that the geometry changes (``prepareGeometryChange``), and only
+        then: the document changes the model before it tells the scene, and a bounding rectangle
+        read from the model in between would not be the one that Qt has on record.
+        """
+        self._rotation = self._element_turn()
+        left, top, right, bottom = effects.reach(self.display_element())
+        drawn = QRectF(0, 0, self._size.width(), self._size.height())
+        drawn.adjust(-left, -top, right, bottom)
+        if self._rotation:  # the frame of a turned shape goes further than the shape itself
+            drawn = drawn.united(self._frame().boundingRect())
+        margin = self.MARGIN
+        self._bounds = drawn.adjusted(-margin, -margin, margin, margin)
+
+    def _element_turn(self) -> int:
+        """How far the element is turned, in degrees clockwise (0 to 359)."""
+        return 0
 
     def apply_interaction_mode(self, *, simulation: bool) -> None:
         """Editing: selectable, movable unless locked. Simulation: neither."""
@@ -199,18 +299,40 @@ class ElementItem(QGraphicsItem):
         return list(self._handles)
 
     def _layout_handles(self) -> None:
+        """Puts the handles on the frame of the element, each with the cursor of the way it
+        pulls there."""
+        width, height = self._size.width(), self._size.height()
         for handle in self._handles:
             anchor = handle.anchor
-            handle.setPos(anchor.fx * self._size.width(), anchor.fy * self._size.height())
+            handle.setPos(handle_position(anchor, width, height, self._rotation))
+            cursor = handle_cursor(anchor, self._rotation)
+            if handle.cursor().shape() != cursor:
+                handle.setCursor(cursor)
 
     # -- drawing ----------------------------------------------------------------
+    def _box(self) -> QRectF:
+        """The box by which the element is placed, from the corner of the item."""
+        return placed_box(QRectF(0, 0, self._size.width(), self._size.height()), self._rotation)
+
+    def _frame(self) -> QPolygonF:
+        """The corners of the box of the element as it is turned, from the corner of the item:
+        where the frame of the selection is drawn, and what a click takes."""
+        width, height = self._size.width(), self._size.height()
+        corners = (HandleAnchor.NW, HandleAnchor.NE, HandleAnchor.SE, HandleAnchor.SW)
+        return QPolygonF(
+            [handle_position(corner, width, height, self._rotation) for corner in corners]
+        )
+
     def boundingRect(self) -> QRectF:
-        m = self.MARGIN
-        return QRectF(0, 0, self._size.width(), self._size.height()).adjusted(-m, -m, m, m)
+        return QRectF(self._bounds)
 
     def shape(self) -> QPainterPath:
         path = QPainterPath()
-        path.addRect(QRectF(0, 0, self._size.width(), self._size.height()))
+        if self._rotation % 90:
+            path.addPolygon(self._frame())
+            path.closeSubpath()
+        else:
+            path.addRect(self._box())
         return path
 
     def display_element(self) -> MenuElement:
@@ -242,7 +364,10 @@ class ElementItem(QGraphicsItem):
             pen.setCosmetic(True)
             painter.setPen(pen)
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawRect(QRectF(0, 0, self._size.width(), self._size.height()))
+            if self._rotation % 90:
+                painter.drawPolygon(self._frame())
+            else:
+                painter.drawRect(self._box())
 
     # -- events --------------------------------------------------------------
     def itemChange(self, change: QGraphicsItem.GraphicsItemChange, value: Any) -> Any:
@@ -279,6 +404,11 @@ class ImageItem(ElementItem):
 
 
 class ShapeItem(ElementItem):
+    def _element_turn(self) -> int:
+        element = self.element
+        assert isinstance(element, ShapeElement)
+        return element.rotation % 360
+
     def paint_content(self, painter: QPainter) -> None:
         element = self.display_element()
         assert isinstance(element, ShapeElement)

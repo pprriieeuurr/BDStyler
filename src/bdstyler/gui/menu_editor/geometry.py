@@ -1,13 +1,32 @@
-"""Pure geometry of the editor: resize handles."""
+"""Pure geometry of the editor: resize handles, and the box of a shape that is turned.
+
+A shape is turned about the centre of its box (:mod:`bdstyler.models.shapes`). Turned a quarter
+turn, it is handled by the box that it fills, which is the one that places it in the menu
+(:func:`placed_box`): the frame and the handles are on that box, and a handle resizes it as it
+resizes the box of an element that is not turned. At any other angle the frame and the handles
+turn with the shape (:func:`handle_position`), and a handle moves along the axes of the turned box
+(:func:`resized_turned`).
+"""
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable
 from enum import Enum
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 
 from bdstyler.core.snapping import Line, snap_axis, touching_edges
+from bdstyler.models import shapes
+
+#: The resize cursors, by the direction they show: every eighth of a turn from the horizontal,
+#: clockwise on the screen.
+_CURSORS = (
+    Qt.CursorShape.SizeHorCursor,
+    Qt.CursorShape.SizeFDiagCursor,
+    Qt.CursorShape.SizeVerCursor,
+    Qt.CursorShape.SizeBDiagCursor,
+)
 
 
 class HandleAnchor(Enum):
@@ -128,3 +147,108 @@ def edge_lines(rect: QRectF, anchor: HandleAnchor, lines: Iterable[Line]) -> tup
     xs = [rect.left()] if anchor.moves_left else [rect.right()] if anchor.moves_right else []
     ys = [rect.top()] if anchor.moves_top else [rect.bottom()] if anchor.moves_bottom else []
     return touching_edges(xs, ys, lines)
+
+
+# --------------------------------------------------------------------------- #
+# A box that is turned
+# --------------------------------------------------------------------------- #
+def placed_box(rect: QRectF, rotation: int) -> QRectF:
+    """The box by which a shape turned ``rotation`` degrees is placed, ``rect`` being its own:
+    the box it fills at a quarter turn, ``rect`` at any other angle.
+
+    It is :func:`bdstyler.models.shapes.extent` for the rectangles of the scene, which are not
+    in whole pixels while the mouse moves them.
+    """
+    if rotation % 180 != 90:
+        return QRectF(rect)
+    width, height, x, y = shapes.quarter_box(rect.width(), rect.height(), rotation)
+    return QRectF(rect.x() + x, rect.y() + y, width, height)
+
+
+def unturned_box(box: QRectF, rotation: int) -> QRectF:
+    """The box of the shape turned ``rotation`` degrees that ``box`` places: the one that
+    :func:`placed_box` gives ``box`` for (:func:`bdstyler.models.shapes.unturned`).
+    """
+    if rotation % 180 != 90:
+        return QRectF(box)
+    width, height, x, y = shapes.quarter_box(box.width(), box.height(), rotation)
+    return QRectF(box.x() - y, box.y() - x, width, height)
+
+
+def handle_position(anchor: HandleAnchor, width: float, height: float, rotation: int) -> QPointF:
+    """Where the ``anchor`` handle of a ``width`` × ``height`` box turned ``rotation`` degrees
+    is, from the corner that the box has before it turns.
+
+    At a quarter turn the handles are those of the box that the shape fills, named as the user
+    sees them: the east one is on its right. At any other angle they turn with the box, and keep
+    the name they have on the box that is not turned.
+    """
+    if rotation % 90 == 0:
+        own_width, own_height, x, y = shapes.quarter_box(width, height, rotation)
+        return QPointF(x + anchor.fx * own_width, y + anchor.fy * own_height)
+    ((x, y),) = shapes.turned([(anchor.fx * width, anchor.fy * height)], width, height, rotation)
+    return QPointF(x, y)
+
+
+def handle_cursor(anchor: HandleAnchor, rotation: int) -> Qt.CursorShape:
+    """The cursor of the ``anchor`` handle of a box turned ``rotation`` degrees: of the four
+    resize cursors, the nearest to the direction in which the handle now pulls.
+    """
+    if rotation % 90 == 0:
+        return anchor.cursor  # the handles of the box that the shape fills (handle_position)
+    pulls = math.degrees(math.atan2(anchor.fy - 0.5, anchor.fx - 0.5)) + rotation
+    return _CURSORS[round(pulls / 45) % 4]
+
+
+def resized_turned(
+    start: QRectF,
+    anchor: HandleAnchor,
+    delta: QPointF,
+    rotation: float,
+    *,
+    bounds: QRectF,
+    min_size: float = 16.0,
+) -> QRectF | None:
+    """The box obtained by dragging the ``anchor`` handle by ``delta`` when the box ``start`` is
+    shown turned ``rotation`` degrees clockwise about its centre; ``None`` if that box would not
+    lie within ``bounds``.
+
+    The handle follows the mouse along the axes of the turned box, and what is opposite it (a
+    corner, or the middle of a side) stays where it is on the screen. The box is in whole
+    pixels, so that place is kept to the nearest pixel; it keeps a minimum size (the moving edge
+    stops). Nothing snaps: the edges of a turned box lie on no line of the menu.
+    """
+    angle = math.radians(rotation)
+    cos, sin = math.cos(angle), math.sin(angle)
+    # How far the mouse went along each axis of the box.
+    across = delta.x() * cos + delta.y() * sin
+    down = delta.y() * cos - delta.x() * sin
+    # The edges along these axes, from the centre of the box as it started.
+    left, right = -start.width() / 2, start.width() / 2
+    top, bottom = -start.height() / 2, start.height() / 2
+    if anchor.moves_left:
+        left += across
+    if anchor.moves_right:
+        right += across
+    if anchor.moves_top:
+        top += down
+    if anchor.moves_bottom:
+        bottom += down
+    width = max(min_size, round(right - left))
+    height = max(min_size, round(bottom - top))
+    if anchor.moves_left:
+        left = right - width
+    else:
+        right = left + width
+    if anchor.moves_top:
+        top = bottom - height
+    else:
+        bottom = top + height
+    # The centre has moved by half of what the edges did, along the axes of the box: the box is
+    # turned about the centre it has now.
+    along, away = (left + right) / 2, (top + bottom) / 2
+    centre = start.center()
+    x = centre.x() + along * cos - away * sin
+    y = centre.y() + along * sin + away * cos
+    rect = QRectF(round(x - width / 2), round(y - height / 2), width, height)
+    return rect if bounds.contains(rect) else None

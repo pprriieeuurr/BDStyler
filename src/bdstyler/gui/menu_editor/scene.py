@@ -26,7 +26,7 @@ from bdstyler.models import BackgroundKind, ButtonState, Direction, Menu
 from .. import operations as ops
 from ..document import ProjectDocument
 from ..painting import draw_pixmap_fitted, paint_missing
-from ..qt_utils import load_pixmap, to_qcolor, to_rect
+from ..qt_utils import load_pixmap, to_qcolor
 from .drag import SNAP_PX, DragSession, Snapper, menu_lines
 from .items import ButtonItem, ElementItem, create_item
 from .overlay import GuidePreview, paint_guides, paint_hit_lines
@@ -376,18 +376,22 @@ class MenuScene(QGraphicsScene):
         """Where ``item`` goes when it is dragged to ``pos``: on a line of the menu, else on the
         grid, and entirely within the frame. Under the mouse the selection moves as one box
         (:class:`DragSession`), which says where each member goes.
+
+        What is snapped and kept in the frame is the box by which the element is placed
+        (``ElementItem.placed_rect``): the one that a shape turned a quarter turn fills.
         """
+        offset = item.placed_offset()
         if self._drag is not None and item.element_id in self._drag:
-            return self._drag.position(item.element_id)
-        size = item.size()
-        box = Box(pos.x(), pos.y(), size.width(), size.height())
+            return self._drag.position(item.element_id) - offset
+        size = item.placed_rect().size()
+        box = Box(pos.x() + offset.x(), pos.y() + offset.y(), size.width(), size.height())
         placed = self.snapper({item.element_id}).place(box)
-        return QPointF(placed.x, placed.y)
+        return QPointF(placed.x, placed.y) - offset
 
     def commit_geometries(self, items: Iterable[ElementItem]) -> None:
         """Writes the current position/size of the items to the model (undoable command)."""
         items = list(items)
-        rects = {item.element_id: to_rect(item.scene_rect()) for item in items}
+        rects = {item.element_id: item.settled_rect() for item in items}
         resized = any(
             (rects[i.element_id].width, rects[i.element_id].height)
             != (i.element.rect.width, i.element.rect.height)
@@ -479,7 +483,7 @@ class MenuScene(QGraphicsScene):
             return None
         movers = {item.element_id: item for item in held if item.flags() & movable}
         movers[grabber.element_id] = grabber
-        starts = {element_id: item.scene_rect() for element_id, item in movers.items()}
+        starts = {element_id: item.placed_rect() for element_id, item in movers.items()}
         return DragSession(starts, press, self.snapper(movers))
 
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
@@ -503,7 +507,7 @@ class MenuScene(QGraphicsScene):
                 # joins the selection at the first move, and is moved from the second one only
                 for item in self._items.values():
                     if item.element_id in self._drag:
-                        item.setPos(self._drag.position(item.element_id))
+                        item.setPos(self._drag.position(item.element_id) - item.placed_offset())
             self._drag = None
             self.set_hit_lines(())
         if not left or not self._press_positions:

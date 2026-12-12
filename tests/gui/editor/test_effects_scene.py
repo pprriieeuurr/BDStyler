@@ -1,0 +1,930 @@
+"""Elements with effects and shapes that are turned, on the canvas of the editor: what is
+repainted, what a click takes, where the frame and the handles are, how they move and are resized
+(``menu_editor/items.py``, ``scene.py`` and ``geometry.py``).
+
+The menu of these tests holds four elements, far from one another:
+
+* ``title``, a text, is (200, 100, 600, 120);
+* ``arrow``, an arrow, is (500, 400, 300, 100): turned a quarter turn, it fills
+  (600, 300, 100, 300), the box by which it is then placed;
+* ``block``, a rectangle, is (1000, 600, 300, 100): its centre is (1150, 650);
+* ``ref`` is (763, 803, 100, 50): its lines, at x = 763, 813 and 863 and y = 803, 828 and 853,
+  are on no grid.
+
+The view is that of ``editor_view``: a pixel of the screen is two of the menu, and a line attracts
+within 12 pixels of the menu.
+"""
+
+from __future__ import annotations
+
+import math
+
+import pytest
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt
+from PySide6.QtGui import QImage, QPainter, QPainterPath
+
+from bdstyler.core import effects
+from bdstyler.core.snapping import Line, LineSource
+from bdstyler.gui.commands import SetFieldCommand
+from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.menu_editor.geometry import (
+    HandleAnchor,
+    handle_cursor,
+    handle_position,
+    placed_box,
+    resized_rect,
+    resized_turned,
+    unturned_box,
+)
+from bdstyler.gui.menu_editor.items import SELECTION_COLOR, ElementItem
+from bdstyler.gui.menu_editor.scene import MenuScene
+from bdstyler.gui.menu_editor.view import MenuView
+from bdstyler.gui.qt_utils import to_rect
+from bdstyler.models import (
+    Background,
+    MenuElement,
+    Project,
+    Rect,
+    ShapeElement,
+    ShapeKind,
+    TextElement,
+    shapes,
+)
+
+from .conftest import Mouse
+from .snap_support import render
+
+TITLE, ARROW, BLOCK, REF = "title", "arrow", "block", "ref"
+#: The boxes of the arrow and of the block, and the one that the arrow fills turned a quarter turn.
+ARROW_BOX = Rect(500, 400, 300, 100)
+ARROW_TURNED = Rect(600, 300, 100, 300)
+BLOCK_BOX = Rect(1000, 600, 300, 100)
+ELEMENT = LineSource.ELEMENT
+FRAME = QRectF(0, 0, 1920, 1080)
+#: The angle of a triangle whose sides are 3, 4 and 5: its cosine is 0.8 and its sine 0.6.
+THREE_FOUR_FIVE = math.degrees(math.atan2(3, 4))
+HOR, VER = Qt.CursorShape.SizeHorCursor, Qt.CursorShape.SizeVerCursor
+FDIAG, BDIAG = Qt.CursorShape.SizeFDiagCursor, Qt.CursorShape.SizeBDiagCursor
+
+
+@pytest.fixture
+def effects_project(sample_project: Project) -> Project:
+    """The sample project whose main menu holds the four elements of these tests."""
+    menu = sample_project.menus[0]
+    menu.default_button_id = None
+    menu.background = Background(color="#102030")
+    menu.elements = [
+        TextElement(id=TITLE, rect=Rect(200, 100, 600, 120), text="Titre"),
+        ShapeElement(id=ARROW, shape=ShapeKind.ARROW, rect=ARROW_BOX),
+        ShapeElement(id=BLOCK, rect=BLOCK_BOX, fill="#00AA00FF"),
+        ShapeElement(id=REF, rect=Rect(763, 803, 100, 50)),
+    ]
+    return sample_project
+
+
+@pytest.fixture
+def scene(effects_project: Project, editor_view: MenuView) -> MenuScene:
+    return editor_view.menu_scene
+
+
+def put(doc: ProjectDocument, element_id: str, **fields: object) -> None:
+    """Gives fields of an element of the main menu their values, in one undo step."""
+    menu_id = doc.project.menus[0].id
+    with doc.macro("Modifier"):
+        for name, value in fields.items():
+            doc.undo_stack.push(
+                SetFieldCommand.for_element(doc, menu_id, element_id, name, value, "Modifier")
+            )
+
+
+def element_of(doc: ProjectDocument, element_id: str) -> MenuElement:
+    return doc.require_element(doc.project.menus[0].id, element_id)
+
+
+def shape_of(doc: ProjectDocument, element_id: str) -> ShapeElement:
+    element = element_of(doc, element_id)
+    assert isinstance(element, ShapeElement)
+    return element
+
+
+def item_of(scene: MenuScene, element_id: str) -> ElementItem:
+    item = scene.item_for(element_id)
+    assert item is not None, element_id
+    return item
+
+
+def drawn(item: ElementItem, element: MenuElement | None = None) -> QRectF:
+    """What ``effects.reach`` tells that the element of ``item`` draws, from its corner."""
+    element = element or item.element
+    left, top, right, bottom = effects.reach(element)
+    rect = element.rect
+    return QRectF(-left, -top, left + rect.width + right, top + rect.height + bottom)
+
+
+def plain_bounds(item: ElementItem) -> QRectF:
+    """The bounding rectangle of an element that draws nothing beyond its box: the box and the
+    margin of the frame of the selection."""
+    rect = item.element.rect
+    return QRectF(-4, -4, rect.width + 8, rect.height + 8)
+
+
+def corners_of(element: ShapeElement) -> list[QPointF]:
+    """Where the corners of the turned box of a shape are in the menu: those that were its top
+    left, top right, bottom right and bottom left ones."""
+    rect = element.rect
+    turned = shapes.corners(rect.width, rect.height, element.rotation)
+    return [QPointF(rect.x + x, rect.y + y) for x, y in turned]
+
+
+def middle(first: QPointF, second: QPointF) -> QPointF:
+    return (first + second) / 2
+
+
+def apart(first: QPointF, second: QPointF) -> float:
+    return math.hypot(first.x() - second.x(), first.y() - second.y())
+
+
+def handle_places(scene: MenuScene, element_id: str) -> dict[HandleAnchor, QPointF]:
+    """Where the handles of an element, selected alone, are in the menu."""
+    scene.select_ids([element_id])
+    handles = item_of(scene, element_id).handles()
+    assert len(handles) == 8 and all(handle.isVisible() for handle in handles)
+    return {handle.anchor: handle.mapToScene(handle.rect().center()) for handle in handles}
+
+
+def grab(scene: MenuScene, mouse: Mouse, element_id: str, anchor: HandleAnchor) -> None:
+    """Presses the mouse on a handle of an element, selected alone."""
+    place = handle_places(scene, element_id)[anchor]
+    mouse.press((place.x(), place.y()))
+
+
+def box_places(box: Rect) -> dict[HandleAnchor, QPointF]:
+    """Where the handles are around a box that is not turned."""
+    return {
+        anchor: QPointF(box.x + anchor.fx * box.width, box.y + anchor.fy * box.height)
+        for anchor in HandleAnchor
+    }
+
+
+def frame_pixels(scene: MenuScene, around: QRect) -> QRect:
+    """The box of the pixels of ``around`` where the scene draws the frame of a selection."""
+    image = render(scene)
+    frame = SELECTION_COLOR.rgb()
+    found = [
+        (x, y)
+        for y in range(around.top(), around.bottom() + 1)
+        for x in range(around.left(), around.right() + 1)
+        if image.pixel(x, y) == frame
+    ]
+    assert found
+    xs, ys = [x for x, _ in found], [y for _, y in found]
+    return QRect(min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1)
+
+
+# --------------------------------------------------------------------------- #
+# What is repainted
+# --------------------------------------------------------------------------- #
+class TestBoundingRectangle:
+    @pytest.mark.parametrize(
+        ("element_id", "fields"),
+        [
+            (TITLE, {"shadow": True}),
+            (TITLE, {"outline_width": 8}),
+            (TITLE, {"shadow": True, "shadow_dx": -40, "shadow_dy": 25, "outline_width": 3}),
+            (BLOCK, {"shadow": True, "shadow_blur": 30}),
+            (ARROW, {"rotation": 30}),
+            (ARROW, {"rotation": 90}),
+            (ARROW, {"rotation": 270, "shadow": True}),
+            (BLOCK, {"rotation": 45, "stroke_width": 12, "stroke_color": "#FFFFFFFF"}),
+        ],
+    )
+    def test_it_holds_all_that_the_element_draws_and_follows_the_field(
+        self, doc: ProjectDocument, scene: MenuScene, element_id: str, fields: dict[str, object]
+    ) -> None:
+        item = item_of(scene, element_id)
+        assert item.boundingRect() == plain_bounds(item)
+        put(doc, element_id, **fields)
+        assert max(effects.reach(item.element)) > ElementItem.MARGIN  # the margin would not do
+        assert item.boundingRect().contains(drawn(item))
+        doc.undo_stack.undo()
+        assert item.boundingRect() == plain_bounds(item)
+        doc.undo_stack.redo()
+        assert item.boundingRect().contains(drawn(item))
+
+    def test_it_holds_the_frame_of_a_turned_shape_which_goes_further_than_the_shape(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        put(doc, ARROW, rotation=30)
+        item = item_of(scene, ARROW)
+        corners = [item.mapFromScene(corner) for corner in corners_of(shape_of(doc, ARROW))]
+        assert not all(drawn(item).contains(corner) for corner in corners)
+        assert all(item.boundingRect().contains(corner) for corner in corners)
+
+    def test_it_follows_the_size_shown_while_the_element_is_resized(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        """A turned shape goes the further beyond its box the larger it is, and its shadow with
+        it."""
+        put(doc, BLOCK, rotation=30, shadow=True, shadow_dx=150, shadow_dy=150)
+        item = item_of(scene, BLOCK)
+        as_it_is = drawn(item)
+        item.apply_scene_rect(QRectF(900, 500, 600, 400))
+        shown = item.display_element()
+        assert (shown.rect.width, shown.rect.height) == (600, 400)
+        assert drawn(item, shown).bottom() - 400 > as_it_is.bottom() - 100 + ElementItem.MARGIN
+        assert item.boundingRect().contains(drawn(item, shown))
+
+    def test_it_is_the_one_that_qt_was_told_until_the_scene_hears_of_a_change(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        """The document changes the model, then tells: in between, the item must still answer
+        what Qt has on record for it."""
+        item = item_of(scene, BLOCK)
+        block = shape_of(doc, BLOCK)
+        block.rotation, block.shadow = 30, True
+        assert item.boundingRect() == plain_bounds(item)
+        assert item.shape().boundingRect() == QRectF(0, 0, 300, 100)
+        doc.elementChanged.emit(scene.menu_id, BLOCK)
+        assert item.boundingRect().contains(drawn(item))
+
+    def test_a_shadow_is_painted_where_the_box_of_its_element_is_not_shown(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        """Qt paints the items whose bounding rectangle meets what is shown."""
+        put(
+            doc,
+            BLOCK,
+            shadow=True,
+            shadow_color="#FF0000FF",
+            shadow_dx=60,
+            shadow_dy=60,
+            shadow_blur=0,
+        )
+        beside = QRectF(1310, 710, 40, 40)  # beyond the right and the bottom of the block
+        image = QImage(40, 40, QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(0)
+        painter = QPainter(image)
+        scene.render(painter, QRectF(0, 0, 40, 40), beside)
+        painter.end()
+        assert image.pixelColor(20, 20).name() == "#ff0000"
+
+    def test_an_effect_adds_no_item_to_the_scene(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        put(doc, TITLE, shadow=True, outline_width=4)
+        put(doc, ARROW, rotation=30, shadow=True, gradient=True)
+        again = MenuScene(doc, scene.menu_id)
+        try:
+            assert len(again.items()) == 4
+            assert all(not item.childItems() for item in again.items())
+        finally:
+            again.dispose()
+
+
+# --------------------------------------------------------------------------- #
+# What a click takes
+# --------------------------------------------------------------------------- #
+class TestClicking:
+    #: A place of the block turned by 30 degrees that is above its box, and a corner of its box
+    #: that the turned block leaves empty.
+    ON_THE_TURNED_BLOCK = (1046, 590)
+    IN_THE_EMPTY_CORNER = (1290, 610)
+
+    def test_a_click_on_a_turned_shape_outside_its_box_selects_it(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        mouse.click(self.ON_THE_TURNED_BLOCK)
+        assert scene.selected_ids() == []  # not turned, the block is not there
+        put(doc, BLOCK, rotation=30)
+        mouse.click(self.ON_THE_TURNED_BLOCK)
+        assert scene.selected_ids() == [BLOCK]
+
+    def test_a_click_in_the_corner_of_its_box_that_a_turned_shape_leaves_selects_nothing(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        mouse.click(self.IN_THE_EMPTY_CORNER)
+        assert scene.selected_ids() == [BLOCK]  # not turned, the block is there
+        scene.clearSelection()
+        put(doc, BLOCK, rotation=30)
+        mouse.click(self.IN_THE_EMPTY_CORNER)
+        assert scene.selected_ids() == []
+
+    @pytest.mark.parametrize("rotation", [90, 270])
+    def test_a_shape_turned_a_quarter_turn_is_taken_by_the_box_that_it_fills(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse, rotation: int
+    ) -> None:
+        put(doc, ARROW, rotation=rotation)
+        mouse.click((520, 450))  # in its own box, beside the one it fills
+        assert scene.selected_ids() == []
+        mouse.click((650, 320))  # in the box it fills, above its own
+        assert scene.selected_ids() == [ARROW]
+
+    def test_a_shape_turned_upside_down_is_taken_by_its_box(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, ARROW, rotation=180)
+        mouse.click((510, 410))
+        assert scene.selected_ids() == [ARROW]
+
+    def test_a_shadow_is_not_clickable(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, BLOCK, shadow=True, shadow_color="#000000FF", shadow_dx=60, shadow_dy=60)
+        mouse.click((1330, 730))  # on the shadow, beyond the block
+        assert scene.selected_ids() == []
+        mouse.click((1290, 690))
+        assert scene.selected_ids() == [BLOCK]
+
+    def test_the_outline_of_a_text_is_not_clickable(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, TITLE, outline_width=40, shadow=True)
+        item = item_of(scene, TITLE)
+        assert item.boundingRect().contains(item.mapFromScene(QPointF(180, 90)))
+        mouse.click((180, 90))  # within the reach of the outline, beside the box of the text
+        assert scene.selected_ids() == []
+        mouse.click((210, 110))
+        assert scene.selected_ids() == [TITLE]
+
+    def test_a_marquee_takes_a_turned_shape_by_what_is_seen_of_it(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, BLOCK, rotation=30)
+        mouse.press((1340, 560))  # over the corner of the box that the turned block leaves
+        mouse.move(-30, 30)
+        mouse.release()
+        assert scene.selected_ids() == []
+        mouse.press((960, 500))  # over the corner of the turned block, above its box
+        mouse.move(50, 30)
+        mouse.release()
+        assert scene.selected_ids() == [BLOCK]
+
+
+# --------------------------------------------------------------------------- #
+# The frame and the handles
+# --------------------------------------------------------------------------- #
+class TestFrameAndHandles:
+    @pytest.mark.parametrize("rotation", [90, 270])
+    @pytest.mark.parametrize("box", [ARROW_BOX, Rect(500, 400, 301, 100)])
+    def test_at_a_quarter_turn_the_handles_are_on_the_box_that_the_shape_fills(
+        self, doc: ProjectDocument, scene: MenuScene, rotation: int, box: Rect
+    ) -> None:
+        put(doc, ARROW, rect=box, rotation=rotation)
+        filled = shape_of(doc, ARROW).extent
+        assert filled != box
+        assert handle_places(scene, ARROW) == box_places(filled)
+        item = item_of(scene, ARROW)
+        assert {handle.anchor: handle.cursor().shape() for handle in item.handles()} == {
+            anchor: anchor.cursor for anchor in HandleAnchor
+        }
+
+    def test_at_another_angle_the_handles_are_on_the_turned_corners_and_sides(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        put(doc, ARROW, rotation=30)
+        top_left, top_right, bottom_right, bottom_left = corners_of(shape_of(doc, ARROW))
+        expected = {
+            HandleAnchor.NW: top_left,
+            HandleAnchor.N: middle(top_left, top_right),
+            HandleAnchor.NE: top_right,
+            HandleAnchor.E: middle(top_right, bottom_right),
+            HandleAnchor.SE: bottom_right,
+            HandleAnchor.S: middle(bottom_right, bottom_left),
+            HandleAnchor.SW: bottom_left,
+            HandleAnchor.W: middle(bottom_left, top_left),
+        }
+        places = handle_places(scene, ARROW)
+        assert all(apart(places[anchor], expected[anchor]) < 1e-6 for anchor in HandleAnchor)
+        assert apart(places[HandleAnchor.NW], QPointF(500, 400)) > 60  # not where the box is
+
+    def test_the_handles_follow_the_shape_when_it_is_turned(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        assert handle_places(scene, ARROW) == box_places(ARROW_BOX)
+        put(doc, ARROW, rotation=90)
+        assert handle_places(scene, ARROW) == box_places(ARROW_TURNED)
+        put(doc, ARROW, rotation=180)
+        assert handle_places(scene, ARROW) == box_places(ARROW_BOX)
+        doc.undo_stack.undo()
+        assert handle_places(scene, ARROW) == box_places(ARROW_TURNED)
+
+    def test_the_cursor_of_a_handle_shows_the_way_it_pulls_once_turned(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        scene.select_ids([ARROW])
+        item = item_of(scene, ARROW)
+
+        def cursors() -> dict[HandleAnchor, Qt.CursorShape]:
+            return {handle.anchor: handle.cursor().shape() for handle in item.handles()}
+
+        upright = {anchor: anchor.cursor for anchor in HandleAnchor}
+        assert cursors() == upright
+        put(doc, ARROW, rotation=45)  # an eighth of a turn: each handle has the cursor of the next
+        assert cursors() == {
+            HandleAnchor.NW: VER,
+            HandleAnchor.N: BDIAG,
+            HandleAnchor.NE: HOR,
+            HandleAnchor.E: FDIAG,
+            HandleAnchor.SE: VER,
+            HandleAnchor.S: BDIAG,
+            HandleAnchor.SW: HOR,
+            HandleAnchor.W: FDIAG,
+        }
+        doc.undo_stack.undo()
+        assert cursors() == upright
+
+    def test_the_frame_of_a_turned_shape_is_drawn_around_the_turned_box(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        put(doc, BLOCK, rotation=30)
+        scene.select_ids([BLOCK])
+        item_of(scene, BLOCK).set_handles_visible(False)  # they are of the color of the frame
+        corners = corners_of(shape_of(doc, BLOCK))
+        xs, ys = [corner.x() for corner in corners], [corner.y() for corner in corners]
+        found = frame_pixels(scene, QRect(900, 450, 500, 400))
+        # a dashed line: a corner may be in a gap of it
+        assert abs(found.left() - min(xs)) <= 3 and abs(found.right() - max(xs)) <= 3
+        assert abs(found.top() - min(ys)) <= 3 and abs(found.bottom() - max(ys)) <= 3
+        assert found.top() < BLOCK_BOX.y - 60 and found.bottom() > BLOCK_BOX.bottom + 60
+
+    def test_the_frame_of_a_quarter_turn_is_drawn_around_the_box_that_the_shape_fills(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        put(doc, ARROW, rotation=90)
+        scene.select_ids([ARROW])
+        item_of(scene, ARROW).set_handles_visible(False)
+        found = frame_pixels(scene, QRect(400, 200, 500, 500))
+        assert abs(found.left() - 600) <= 1 and abs(found.right() - 700) <= 1
+        assert abs(found.top() - 300) <= 1 and abs(found.bottom() - 600) <= 1
+
+
+# --------------------------------------------------------------------------- #
+# Moving
+# --------------------------------------------------------------------------- #
+class TestMoving:
+    def test_a_quarter_turned_shape_stops_when_the_box_it_fills_touches_the_edge(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, ARROW, rotation=90)
+        steps = doc.undo_stack.count()
+        mouse.drag(ARROW, 800, 0)  # far beyond the right edge of the menu
+        arrow = shape_of(doc, ARROW)
+        assert arrow.extent == Rect(1820, 300, 100, 300)
+        assert arrow.rect == Rect(1720, 400, 300, 100)  # its own box goes beyond the menu
+        assert doc.undo_stack.count() == steps + 1 and doc.undo_stack.undoText() == "Déplacer"
+        item = item_of(scene, ARROW)
+        assert (item.pos().x(), item.pos().y()) == (1720, 400)
+        mouse.drag(ARROW, -1200, -400)  # and beyond the top left corner
+        assert arrow.extent == Rect(0, 0, 100, 300) and arrow.rect == Rect(-100, 100, 300, 100)
+        doc.undo_stack.undo()
+        doc.undo_stack.undo()
+        assert arrow.rect == ARROW_BOX and (item.pos().x(), item.pos().y()) == (500, 400)
+
+    def test_a_quarter_turned_shape_snaps_by_the_box_it_fills(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, ARROW, rotation=90)
+        mouse.press(ARROW)
+        mouse.move(40, 0)
+        mouse.move(40, 0)  # 160 pixels of the menu: the left of the box it fills, 760, is 3 off
+        assert Line("x", 763, ELEMENT) in scene.hit_lines
+        mouse.release()
+        assert shape_of(doc, ARROW).extent == Rect(763, 300, 100, 300)
+        assert scene.hit_lines == ()
+
+    def test_the_box_of_a_shape_with_an_odd_side_moves_whole(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, ARROW, rect=Rect(500, 400, 301, 100), rotation=270)
+        assert shape_of(doc, ARROW).extent == Rect(600, 299, 100, 301)
+        mouse.drag(ARROW, 10, -20)  # 20 and 40 pixels of the menu: (620, 259), on the grid 260
+        assert shape_of(doc, ARROW).extent == Rect(620, 260, 100, 301)
+        assert shape_of(doc, ARROW).rect == Rect(520, 361, 301, 100)
+        assert doc.undo_stack.undoText() == "Déplacer"
+
+    def test_without_snapping_a_quarter_turned_shape_moves_by_the_exact_offset(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, ARROW, rotation=90)
+        scene.set_snap(False)
+        mouse.drag(ARROW, 3, -7)
+        assert shape_of(doc, ARROW).rect == ARROW_BOX.moved(6, -14)
+
+    def test_two_elements_one_of_them_turned_keep_their_layout(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, ARROW, rotation=90)
+        scene.select_ids([ARROW, BLOCK])
+        steps = doc.undo_stack.count()
+        mouse.drag(BLOCK, 12, 12)  # 24 pixels of the menu: the box of the two goes to the grid
+        assert shape_of(doc, ARROW).rect == ARROW_BOX.moved(20, 20)
+        assert shape_of(doc, BLOCK).rect == BLOCK_BOX.moved(20, 20)
+        assert doc.undo_stack.count() == steps + 1
+
+    def test_the_box_of_a_selection_is_that_of_what_its_shapes_fill(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, ARROW, rotation=90)
+        scene.select_ids([ARROW, BLOCK])
+        mouse.drag(BLOCK, -800, -500)  # far beyond the top left corner
+        # the box, (600, 300) to (1300, 700), stops at the corner: not that of their own boxes
+        assert shape_of(doc, ARROW).extent == Rect(0, 0, 100, 300)
+        assert shape_of(doc, BLOCK).rect == BLOCK_BOX.moved(-600, -300)
+
+    def test_a_shape_turned_by_another_angle_is_kept_in_the_menu_by_its_own_box(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, BLOCK, rotation=30)
+        mouse.drag(BLOCK, 500, 300)
+        assert shape_of(doc, BLOCK).rect == Rect(1620, 980, 300, 100)
+
+    def test_a_quarter_turned_shape_put_somewhere_is_kept_inside_by_the_box_it_fills(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        put(doc, ARROW, rotation=90)
+        item = item_of(scene, ARROW)
+        # from its corner, the box it fills is at (100, -100)
+        assert scene.constrain_position(item, QPointF(-500, -500)) == QPointF(-100, 100)
+        assert scene.constrain_position(item, QPointF(5000, 5000)) == QPointF(1720, 880)
+        assert scene.constrain_position(item, QPointF(663, 404)) == QPointF(663, 400)
+
+
+# --------------------------------------------------------------------------- #
+# Resizing a shape turned a quarter turn
+# --------------------------------------------------------------------------- #
+class TestResizingAQuarterTurn:
+    def test_a_handle_resizes_the_box_that_the_shape_fills(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, ARROW, rotation=90)
+        steps = doc.undo_stack.count()
+        grab(scene, mouse, ARROW, HandleAnchor.E)
+        mouse.move(28, 0)  # 56 pixels of the menu: the edge, 756, goes to the line of "ref"
+        assert scene.hit_lines == (Line("x", 763, ELEMENT),)
+        mouse.release()
+        arrow = shape_of(doc, ARROW)
+        assert arrow.extent == Rect(600, 300, 163, 300)  # the other edges stay
+        assert arrow.rect == Rect(532, 369, 300, 163)
+        assert doc.undo_stack.count() == steps + 1
+        assert doc.undo_stack.undoText() == "Redimensionner"
+        assert scene.hit_lines == ()
+        doc.undo_stack.undo()
+        assert arrow.rect == ARROW_BOX
+
+    @pytest.mark.parametrize("rotation", [90, 270])
+    @pytest.mark.parametrize("box", [ARROW_BOX, Rect(500, 400, 301, 100)])
+    @pytest.mark.parametrize(
+        ("anchor", "dx", "dy"),
+        [
+            (HandleAnchor.E, 28, 0),  # to the line of "ref" at 763
+            (HandleAnchor.SE, 28, 101),  # and to its line at 803
+            (HandleAnchor.S, 0, 40),
+            (HandleAnchor.W, -28, 0),  # 544: the grid
+            (HandleAnchor.NW, -28, -31),
+            (HandleAnchor.N, 9, -31),
+            (HandleAnchor.E, -200, 0),  # the smallest size
+        ],
+    )
+    def test_the_box_it_fills_is_resized_as_the_box_of_a_shape_that_is_not_turned(
+        self,
+        doc: ProjectDocument,
+        scene: MenuScene,
+        mouse: Mouse,
+        rotation: int,
+        box: Rect,
+        anchor: HandleAnchor,
+        dx: int,
+        dy: int,
+    ) -> None:
+        put(doc, ARROW, rect=box, rotation=rotation)
+        arrow = shape_of(doc, ARROW)
+        filled = arrow.extent
+        grab(scene, mouse, ARROW, anchor)
+        mouse.move(dx, dy)
+        lines = scene.hit_lines
+        mouse.release()
+        resized = arrow.extent
+        assert resized != filled
+        # the edges that the handle does not carry stay where they are
+        assert anchor.moves_left or resized.x == filled.x
+        assert anchor.moves_right or resized.right == filled.right
+        assert anchor.moves_top or resized.y == filled.y
+        assert anchor.moves_bottom or resized.bottom == filled.bottom
+        doc.undo_stack.undo()
+        assert arrow.rect == box
+        # the same handle of the same box, the shape not turned
+        put(doc, ARROW, rect=filled, rotation=0)
+        grab(scene, mouse, ARROW, anchor)
+        mouse.move(dx, dy)
+        assert scene.hit_lines == lines
+        mouse.release()
+        assert arrow.rect == resized
+
+    def test_a_preview_between_two_pixels_is_rounded_by_the_edges_of_the_box_it_fills(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        put(doc, ARROW, rotation=90)
+        item = item_of(scene, ARROW)
+        box = QRectF(600.4, 299.6, 160.3, 301.2)
+        item.apply_placed_rect(box)
+        assert apart(item.placed_rect().topLeft(), box.topLeft()) < 1e-9
+        assert apart(item.placed_rect().bottomRight(), box.bottomRight()) < 1e-9
+        scene.commit_geometries([item])
+        assert shape_of(doc, ARROW).extent == to_rect(box) == Rect(600, 300, 161, 301)
+        assert doc.undo_stack.undoText() == "Redimensionner"
+
+    def test_a_shape_turned_upside_down_is_resized_by_its_own_box(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, ARROW, rotation=180)
+        grab(scene, mouse, ARROW, HandleAnchor.E)
+        mouse.move(20, 0)
+        mouse.release()
+        assert shape_of(doc, ARROW).rect == Rect(500, 400, 340, 100)
+
+
+# --------------------------------------------------------------------------- #
+# Resizing a shape turned by another angle
+# --------------------------------------------------------------------------- #
+class TestResizingATurnedShape:
+    def test_the_opposite_corner_stays_and_the_handle_follows_the_mouse(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, BLOCK, rotation=30)
+        block = shape_of(doc, BLOCK)
+        top_left, _, bottom_right, _ = corners_of(block)
+        steps = doc.undo_stack.count()
+        grab(scene, mouse, BLOCK, HandleAnchor.SE)
+        mouse.move(20, 10)
+        mouse.move(20, 10)  # 80 and 40 pixels of the menu
+        mouse.release()
+        assert (block.rect.width, block.rect.height) == (389, 95)  # along its own axes
+        now_top_left, _, now_bottom_right, _ = corners_of(block)
+        assert apart(now_top_left, top_left) <= 1
+        assert apart(now_bottom_right, bottom_right + QPointF(80, 40)) <= 2
+        assert doc.undo_stack.count() == steps + 1
+        assert doc.undo_stack.undoText() == "Redimensionner"
+        doc.undo_stack.undo()
+        assert block.rect == BLOCK_BOX
+
+    def test_a_handle_of_a_side_leaves_the_middle_of_the_opposite_side_where_it_is(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, BLOCK, rotation=30)
+        block = shape_of(doc, BLOCK)
+        top_left, top_right, _, _ = corners_of(block)
+        grab(scene, mouse, BLOCK, HandleAnchor.S)
+        mouse.move(-20, 40)
+        mouse.release()
+        assert block.rect.width == 300 and block.rect.height > 160
+        now_top_left, now_top_right, _, _ = corners_of(block)
+        assert apart(middle(now_top_left, now_top_right), middle(top_left, top_right)) <= 1
+
+    def test_nothing_snaps(self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse) -> None:
+        put(doc, BLOCK, rotation=30)
+        grab(scene, mouse, BLOCK, HandleAnchor.E)
+        mouse.move(10, 0)
+        assert scene.hit_lines == ()
+        mouse.release()
+        # 20 pixels of the menu are 17.3 along the block: neither a line nor the grid
+        assert shape_of(doc, BLOCK).rect.width == 317
+
+    def test_a_step_that_would_take_the_box_out_of_the_menu_is_refused(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, BLOCK, rect=Rect(1600, 600, 300, 100), rotation=30)
+        block = shape_of(doc, BLOCK)
+        steps = doc.undo_stack.count()
+        grab(scene, mouse, BLOCK, HandleAnchor.E)
+        mouse.move(10, 0)
+        item = item_of(scene, BLOCK)
+        shown = to_rect(item.scene_rect())
+        assert shown.width == 317 and shown.right <= 1920
+        mouse.move(100, 0)  # 491 wide, its box would end beyond the menu: the last one is kept
+        assert to_rect(item.scene_rect()) == shown
+        mouse.release()
+        assert block.rect == shown
+        assert doc.undo_stack.count() == steps + 1
+
+    def test_a_drag_that_is_refused_from_its_first_step_changes_nothing(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, BLOCK, rect=Rect(1600, 600, 300, 100), rotation=30)
+        steps = doc.undo_stack.count()
+        grab(scene, mouse, BLOCK, HandleAnchor.E)
+        mouse.move(200, 0)
+        mouse.release()
+        assert shape_of(doc, BLOCK).rect == Rect(1600, 600, 300, 100)
+        assert doc.undo_stack.count() == steps
+
+    def test_the_smallest_size_stops_the_handle(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    ) -> None:
+        put(doc, BLOCK, rotation=30)
+        block = shape_of(doc, BLOCK)
+        top_left, _, _, bottom_left = corners_of(block)
+        grab(scene, mouse, BLOCK, HandleAnchor.E)
+        mouse.move(-300, -100)
+        mouse.release()
+        assert (block.rect.width, block.rect.height) == (16, 100)
+        now_top_left, _, _, now_bottom_left = corners_of(block)
+        assert apart(middle(now_top_left, now_bottom_left), middle(top_left, bottom_left)) <= 1
+
+
+class TestResizedTurned:
+    """``resized_turned``, on a box of 200 × 100 whose centre is (200, 150), turned by the angle
+    of a 3-4-5 triangle: its axes are (0.8, 0.6) and (-0.6, 0.8)."""
+
+    START = QRectF(100, 100, 200, 100)
+
+    def resize(
+        self, anchor: HandleAnchor, dx: float, dy: float, rotation: float = THREE_FOUR_FIVE
+    ) -> QRectF | None:
+        return resized_turned(self.START, anchor, QPointF(dx, dy), rotation, bounds=FRAME)
+
+    def test_a_handle_of_a_side_moves_along_the_axis_of_the_box(self) -> None:
+        # 50 along the first axis: the middle of the left side, (120, 90), stays
+        assert self.resize(HandleAnchor.E, 40, 30) == QRectF(95, 115, 250, 100)
+        # 50 along the second one: the middle of the top side, (230, 110), stays
+        assert self.resize(HandleAnchor.S, -30, 40) == QRectF(85, 95, 200, 150)
+        assert self.resize(HandleAnchor.W, -40, -30) == QRectF(55, 85, 250, 100)
+        assert self.resize(HandleAnchor.N, 30, -40) == QRectF(115, 55, 200, 150)
+
+    def test_a_move_across_the_axis_of_a_side_handle_does_nothing(self) -> None:
+        assert self.resize(HandleAnchor.E, -30, 40) == self.START
+        assert self.resize(HandleAnchor.S, 40, 30) == self.START
+
+    def test_a_handle_of_a_corner_moves_along_both_axes(self) -> None:
+        # 50 along each axis: the top left corner, (150, 50), stays
+        assert self.resize(HandleAnchor.SE, 10, 70) == QRectF(80, 110, 250, 150)
+        # and the bottom right one, (250, 250)
+        assert self.resize(HandleAnchor.NW, -10, -70) == QRectF(70, 40, 250, 150)
+        assert self.resize(HandleAnchor.NE, 70, -10) == QRectF(110, 70, 250, 150)
+        assert self.resize(HandleAnchor.SW, -70, 10) == QRectF(40, 80, 250, 150)
+
+    def test_the_box_is_in_whole_pixels_and_what_is_opposite_stays_within_a_pixel(self) -> None:
+        rect = self.resize(HandleAnchor.E, 7, 0)  # 5.6 along the axis
+        assert rect == QRectF(99, 102, 206, 100)
+        # the middle of its left side, turned about its centre: (120, 90) as it started
+        centre = rect.center()
+        left = QPointF(centre.x() - 103 * 0.8, centre.y() - 103 * 0.6)
+        assert apart(left, QPointF(120, 90)) <= 1
+
+    def test_the_smallest_size_stops_the_edge_that_moves(self) -> None:
+        assert self.resize(HandleAnchor.E, -400, -300) == QRectF(118, 45, 16, 100)
+        # the top pulled far below the bottom: the middle of the bottom side, (170, 190), stays
+        assert self.resize(HandleAnchor.N, -300, 400) == QRectF(75, 176, 200, 16)
+        assert self.resize(HandleAnchor.NW, 400, 300) == self.resize(HandleAnchor.NW, 800, 600)
+        small = resized_turned(
+            self.START, HandleAnchor.S, QPointF(60, -80), THREE_FOUR_FIVE, bounds=FRAME, min_size=40
+        )
+        assert small is not None and (small.width(), small.height()) == (200, 40)
+
+    def test_a_box_that_would_leave_the_bounds_is_refused(self) -> None:
+        def within(right: float) -> QRectF | None:
+            bounds = QRectF(0, 0, right, 1080)
+            return resized_turned(
+                self.START, HandleAnchor.E, QPointF(40, 30), THREE_FOUR_FIVE, bounds=bounds
+            )
+
+        assert within(345) == QRectF(95, 115, 250, 100)  # it ends at 345: on the edge
+        assert within(344) is None
+        assert self.resize(HandleAnchor.W, -400, -300) is None  # beyond the corner of the menu
+
+    def test_the_bounds_hold_the_box_not_the_corners_of_the_turned_shape(self) -> None:
+        tight = QRectF(95, 100, 250, 115)  # the turned box has a corner at (150, 50), above them
+        rect = resized_turned(
+            self.START, HandleAnchor.E, QPointF(40, 30), THREE_FOUR_FIVE, bounds=tight
+        )
+        assert rect == QRectF(95, 115, 250, 100)
+
+    def test_not_turned_it_is_the_resize_of_a_box_without_snapping(self) -> None:
+        for anchor in HandleAnchor:
+            plain = resized_rect(self.START, anchor, QPointF(51, -30), bounds=FRAME)
+            assert self.resize(anchor, 51, -30, rotation=0) == plain
+
+
+class TestTurnedBoxes:
+    BOXES = (ARROW_BOX, Rect(500, 400, 301, 100), Rect(-20, 7, 100, 301), Rect(3, 4, 5, 5))
+
+    @staticmethod
+    def exact(rect: Rect) -> QRectF:
+        return QRectF(rect.x, rect.y, rect.width, rect.height)
+
+    @pytest.mark.parametrize("rotation", [0, 30, 90, 180, 270, 359])
+    def test_the_box_that_places_a_rectangle_of_the_scene_is_that_of_the_model(
+        self, rotation: int
+    ) -> None:
+        for rect in self.BOXES:
+            box = placed_box(self.exact(rect), rotation)
+            assert box == self.exact(shapes.extent(rect, rotation))
+            assert unturned_box(box, rotation) == self.exact(rect)
+            assert unturned_box(self.exact(rect), rotation) == self.exact(
+                shapes.unturned(rect, rotation)
+            )
+
+    def test_a_box_between_two_pixels_is_turned_and_back(self) -> None:
+        rect = QRectF(10.5, 20.25, 300.5, 100.75)
+        for rotation in (90, 270):
+            box = placed_box(rect, rotation)
+            assert (box.width(), box.height()) == (100.75, 300.5)
+            assert unturned_box(box, rotation) == rect
+        assert placed_box(rect, 45) == rect and unturned_box(rect, 45) == rect
+
+    def test_the_handles_of_a_box_that_is_not_turned_are_where_they_always_were(self) -> None:
+        for anchor in HandleAnchor:
+            assert handle_position(anchor, 301, 100, 0) == QPointF(anchor.fx * 301, anchor.fy * 100)
+            assert handle_position(anchor, 301, 100, 180) == handle_position(anchor, 301, 100, 0)
+            assert handle_cursor(anchor, 0) == anchor.cursor
+            assert handle_cursor(anchor, 180) == anchor.cursor
+
+    def test_the_handles_of_a_quarter_turn_are_those_of_the_box_that_is_filled(self) -> None:
+        for rotation in (90, 270):
+            assert handle_position(HandleAnchor.NW, 301, 100, rotation) == QPointF(100, -101)
+            assert handle_position(HandleAnchor.E, 301, 100, rotation) == QPointF(200, 49.5)
+            assert handle_position(HandleAnchor.SE, 301, 100, rotation) == QPointF(200, 200)
+            assert all(handle_cursor(anchor, rotation) == anchor.cursor for anchor in HandleAnchor)
+
+    def test_the_handles_of_another_angle_turn_with_the_box(self) -> None:
+        # a 200 × 100 box turned about (100, 50) by the angle of a 3-4-5 triangle
+        turn = round(THREE_FOUR_FIVE)  # 37 degrees: the nearest whole angle
+        east = handle_position(HandleAnchor.E, 200, 100, turn)
+        assert apart(east, QPointF(100 + 100 * 0.8, 50 + 100 * 0.6)) < 0.5
+        corner = handle_position(HandleAnchor.NW, 200, 100, turn)
+        assert apart(corner, QPointF(100 - 80 + 30, 50 - 60 - 40)) < 0.5
+
+    @pytest.mark.parametrize(
+        ("rotation", "east", "south_east", "south"),
+        [
+            (1, HOR, FDIAG, VER),
+            (22, HOR, FDIAG, VER),
+            (23, FDIAG, VER, BDIAG),
+            (45, FDIAG, VER, BDIAG),
+            (67, FDIAG, VER, BDIAG),
+            (68, VER, BDIAG, HOR),
+            (135, BDIAG, HOR, FDIAG),
+            (200, HOR, FDIAG, VER),
+            (300, BDIAG, HOR, FDIAG),
+            (359, HOR, FDIAG, VER),
+        ],
+    )
+    def test_the_cursor_of_a_handle_is_the_nearest_to_the_way_it_pulls(
+        self,
+        rotation: int,
+        east: Qt.CursorShape,
+        south_east: Qt.CursorShape,
+        south: Qt.CursorShape,
+    ) -> None:
+        assert handle_cursor(HandleAnchor.E, rotation) == east
+        assert handle_cursor(HandleAnchor.SE, rotation) == south_east
+        assert handle_cursor(HandleAnchor.S, rotation) == south
+        # a handle pulls the way the opposite one does
+        assert handle_cursor(HandleAnchor.W, rotation) == east
+        assert handle_cursor(HandleAnchor.NW, rotation) == south_east
+        assert handle_cursor(HandleAnchor.N, rotation) == south
+
+
+# --------------------------------------------------------------------------- #
+# Elements without effect
+# --------------------------------------------------------------------------- #
+class TestWithoutEffect:
+    """Nothing changes for an element that is not turned and draws nothing beyond its box: the
+    elements of the sample menu (a shape, a text, an image, a button)."""
+
+    @pytest.fixture
+    def plain_scene(self, named_project: Project, editor_view: MenuView) -> MenuScene:
+        return editor_view.menu_scene
+
+    @pytest.mark.parametrize("element_id", ["bandeau", "titre", "logo", "btn-play"])
+    def test_its_geometry_is_that_of_its_box(self, plain_scene: MenuScene, element_id: str) -> None:
+        item = item_of(plain_scene, element_id)
+        rect = item.element.rect
+        assert item.turn == 0
+        assert item.boundingRect() == QRectF(-4, -4, rect.width + 8, rect.height + 8)
+        box = QPainterPath()
+        box.addRect(QRectF(0, 0, rect.width, rect.height))
+        assert item.shape() == box
+        assert item.placed_rect() == item.scene_rect()
+        assert item.scene_rect() == QRectF(rect.x, rect.y, rect.width, rect.height)
+        assert item.placed_offset() == QPointF(0, 0)
+        assert item.settled_rect() == rect
+
+    @pytest.mark.parametrize("element_id", ["bandeau", "titre", "logo", "btn-play"])
+    def test_its_handles_are_around_its_box(self, plain_scene: MenuScene, element_id: str) -> None:
+        plain_scene.select_ids([element_id])
+        item = item_of(plain_scene, element_id)
+        rect = item.element.rect
+        for handle in item.handles():
+            anchor = handle.anchor
+            assert handle.pos() == QPointF(anchor.fx * rect.width, anchor.fy * rect.height)
+            assert handle.cursor().shape() == anchor.cursor
+
+    def test_a_shape_turned_upside_down_keeps_the_geometry_of_its_box(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
+        item = item_of(scene, ARROW)
+        upright = item.boundingRect(), item.shape(), handle_places(scene, ARROW)
+        put(doc, ARROW, rotation=180)
+        assert item.turn == 180
+        assert (item.boundingRect(), item.shape(), handle_places(scene, ARROW)) == upright
+        assert item.placed_rect() == item.scene_rect()

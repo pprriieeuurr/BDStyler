@@ -6,6 +6,10 @@ mouse is pressed: the lines (a menu may hold thousands of elements), the toleran
 the frame the box stays in. A :class:`DragSession` moves the movable members of the selection as
 ONE box by ONE offset: they keep their layout among themselves, whatever the grid does to each of
 them, and the whole box is snapped and kept in the frame once.
+
+The box of an element is the one by which it is placed in the menu: its rectangle, but the box
+that it fills for a shape turned a quarter turn (``ElementBase.extent``). The lines are those of
+these boxes, and a drag is given them (``ElementItem.placed_rect``).
 """
 
 from __future__ import annotations
@@ -96,10 +100,10 @@ class Snapper:
 class DragSession:
     """The drag of a selection by the mouse, from the press to the release.
 
-    ``starts`` are the rectangles, in the scene, of the elements that move (the movable ones of
-    the selection: a locked member stays where it is, and takes no part in the box); ``press``
-    is where the mouse went down. :meth:`moved` is told where the mouse is, and works out the one
-    offset that all the members share; :meth:`position` gives each its place.
+    ``starts`` are the boxes, in the scene, by which the elements that move are placed (the
+    movable ones of the selection: a locked member stays where it is, and takes no part in the
+    box); ``press`` is where the mouse went down. :meth:`moved` is told where the mouse is, and
+    works out the one offset that all the members share; :meth:`position` gives each its place.
     """
 
     def __init__(self, starts: Mapping[str, QRectF], press: QPointF, snapper: Snapper) -> None:
@@ -129,5 +133,6 @@ class DragSession:
         self.hit_lines = placed.lines
 
     def position(self, element_id: str) -> QPointF:
-        """Where the element goes: where it started, moved by the offset of the box."""
+        """Where the box of the element goes: where it started, moved by the offset of the
+        whole."""
         return self._starts[element_id].topLeft() + self.delta
