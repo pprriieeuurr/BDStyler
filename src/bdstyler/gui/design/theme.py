@@ -26,7 +26,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QPalette
 from PySide6.QtWidgets import QApplication
 
-from . import icons
+from . import icons, style_dialogs, style_editor, style_file_view, style_inspector, style_output
 from .tokens import Theme, set_current
 
 __all__ = ["apply", "palette", "stylesheet", "system_font"]
@@ -116,8 +116,13 @@ def _marks(colors: Theme) -> dict[str, str]:
 
 
 def stylesheet(colors: Theme) -> str:
-    """The style sheet of the interface (a running application is needed: it draws pictures)."""
-    return _TEMPLATE.format(**asdict(colors), **_marks(colors))
+    """The style sheet of the interface (a running application is needed: it draws pictures):
+    the rules of the widgets, then those of each part of the application.
+    """
+    parts = (style_editor, style_inspector, style_file_view, style_output, style_dialogs)
+    return _TEMPLATE.format(**asdict(colors), **_marks(colors)) + "".join(
+        part.rules(colors) for part in parts
+    )
 
 
 def apply(app: QApplication, colors: Theme) -> None:
@@ -361,6 +366,16 @@ QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 #sidebar, #inspector, #fileRail {{ background: {panel}; }}
 #sidebar {{ border-right: 1px solid {border}; }}
 #inspector {{ border-left: 1px solid {border}; }}
+#inspectorTabs {{ border-bottom: 1px solid {border}; }}
+QToolButton#inspectorTab {{
+    background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0;
+    color: {muted}; padding: 8px 2px; font-size: 12px;
+}}
+QToolButton#inspectorTab:hover {{ color: {text}; }}
+QToolButton#inspectorTab:checked {{
+    color: {text}; font-weight: 600; border-bottom: 2px solid {accent};
+}}
+QToolButton#inspectorTab:focus {{ color: {text}; }}
 #fileRail {{ border-right: 1px solid {border}; }}
 #inspector QScrollArea, #inspector QScrollArea > QWidget > QWidget,
 #sidebar QScrollArea, #sidebar QScrollArea > QWidget > QWidget {{ background: {panel}; }}

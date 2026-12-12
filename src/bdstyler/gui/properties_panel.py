@@ -458,6 +458,9 @@ def _several_in_the_edit_menu(count: int) -> str:
 class PropertiesPanel(QScrollArea):
     """Inspector: menu (no selection), element (one selection) or message (several)."""
 
+    #: "Details" of the check of the disc was clicked.
+    checkDetailsRequested = Signal()
+
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWidgetResizable(True)
@@ -469,6 +472,8 @@ class PropertiesPanel(QScrollArea):
         self._refreshers: list[Callable[[], None]] = []
         self._primary_field: QWidget | None = None
         self._pushing = False  # true while the panel itself pushes a command
+        self._tab = "properties"
+        self._disc_problem = ""
         #: What several selected elements show: how many, and where to act on them (replaced
         #: by the modern interface, which has no Edit menu).
         self.describe_several: Callable[[int], str] = _several_in_the_edit_menu
@@ -480,6 +485,14 @@ class PropertiesPanel(QScrollArea):
         self._show_message(tr("Aucun menu ouvert."))
 
     # ----------------------------------------------------------------- context
+    def set_tab(self, tab: str) -> None:
+        """Shows the part of the form of that tab: "properties", "navigation" or "style"."""
+        self._tab = tab
+
+    def set_disc_check(self, problem: str) -> None:
+        """What the check of the disc says of the project: "" when the disc can be made."""
+        self._disc_problem = problem
+
     def set_context(
         self, doc: ProjectDocument | None, menu_id: str | None, element_ids: Sequence[str]
     ) -> None:
