@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version (1.3.1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version (1.4.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -1064,7 +1064,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **12430 tests** without a display, **47 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **12431 tests** without a display, **47 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -1671,7 +1671,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.3.0 and 1.3.1,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.3.0, 1.3.1 and 1.4.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -1774,7 +1774,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    `opened_image`), numbers that a project file cannot hold (`core/chapters.py`: `MAX_TIMECODE_MS`,
    `encoders/ffprobe.py`: `_QUANTITY_LIMIT`), a template read back before it replaces another
    (`core/user_templates.py`), and the smaller ones that the [CHANGELOG](../CHANGELOG.md) lists. **Left**: what
-   [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-131) names
+   [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-140) names
    (a video whose sound starts before its picture, the size by which a PGS track is judged). The 1.1 and 1.0 lines have the
    same fixes in 1.1.3 and 1.0.2. Release 1.2.2 (2026-12-12) fixes two faults of the pictures made
    without Qt, met while the next version was being written: a border too wide for its box
@@ -1804,4 +1804,4 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    element's place is rounded once (`gui/menu_editor/drag.py`: `DragSession.released`). After a release
    lost to the context menu (a right click while the button is held), at any zoom, a drag starts from the
    sizes of the model, and a drag that moves nothing puts the elements back where the model has them
-   (`gui/menu_editor/scene.py`); the 1.2, 1.1 and 1.0 lines have the fixes in 1.2.3, 1.1.5 and 1.0.4.
+   (`gui/menu_editor/scene.py`); the 1.2, 1.1 and 1.0 lines have the fixes in 1.2.3, 1.1.5 and 1.0.4. Release 1.4.0 (2026-12-13) adds the forced copy of a video (#30: `Title.copy_unchecked`, no schema change), which no player was tried with.

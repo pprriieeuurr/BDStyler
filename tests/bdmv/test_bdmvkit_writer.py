@@ -1348,7 +1348,8 @@ class TestVideoCopy:
             1.0,
         )
         assert not isinstance(copied, list)
-        ((scan, frame_rate, peak, asked_format),) = asked
+        ((scan, frame_rate, peak, asked_format, unchecked),) = asked
+        assert not unchecked
         assert (scan.pictures, frame_rate, peak, asked_format) == (
             96,
             rate,

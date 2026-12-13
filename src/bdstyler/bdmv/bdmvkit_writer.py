@@ -1238,7 +1238,9 @@ class BdmvkitWriter:
         except BaseException:
             clip.unlink(missing_ok=True)  # partial clip of a canceled copy
             raise
-        problems = copy_problems(scan, plan.frame_rate, _max_video_bps(title), plan.video_format)
+        problems = copy_problems(
+            scan, plan.frame_rate, _max_video_bps(title), plan.video_format, title.copy_unchecked
+        )
         aligned = align_chapters(title.chapters, scan)
         if aligned.merged is not None:
             first, second = aligned.merged

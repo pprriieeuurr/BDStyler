@@ -539,6 +539,11 @@ A 1080 disc is written exactly as before. What a 720p disc does, and what it doe
 
 ## Copy without re-encoding (experimental)
 
+Since 1.4.0, **Force the copy (at your own risk)**, under the **Video** setting, copies a video that fails the
+checks described below (level, reference frames, announced bit rate and the others). It must still be H.264
+with the size, scan type and frame rate that the disc declares: for a 1280×720 video at 50 pictures a second,
+choose a 720p disc. No forced copy was tried on a player, and a player may refuse it.
+
 **Copy without re-encoding (experimental)**, in the **Video** setting of a title (`"encoding": "remux"` in
 the file), puts the video on the disc as it is: no loss at all, and much faster. Only the sound and the
 subtitles are made again. Since x264 no longer makes the stream follow the rules, BDStyler checks them
