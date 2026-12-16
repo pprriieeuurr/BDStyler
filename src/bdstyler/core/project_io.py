@@ -143,7 +143,9 @@ def turned_as_in_schema_5(element: Any) -> Any:
     if rotation not in (90, 270):
         return element
     rect = element.get("rect")
-    box = _turned_box(rect) if isinstance(rect, dict) else None
+    if not isinstance(rect, dict):
+        return element
+    box = _turned_box(rect)
     return element if box is None else {**element, "rect": {**rect, **box}}
 
 
@@ -151,7 +153,7 @@ def _turned_box(rect: dict[str, Any]) -> dict[str, int] | None:
     """The box of a schema 6 shape that covers, turned a quarter turn, what ``rect`` covered;
     ``None`` unless ``rect`` and that box are rectangles a project may hold.
     """
-    sides = [rect.get(name) for name in ("x", "y", "width", "height")]
+    sides: list[Any] = [rect.get(name) for name in ("x", "y", "width", "height")]
     if not all(_whole(side) for side in sides):
         return None
     x, y, width, height = (int(side) for side in sides)
