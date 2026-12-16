@@ -226,6 +226,14 @@ ordinary chapters and move in the same way.
 A copy that fails the examination is deleted, and the video is encoded after all, with a warning. Copied
 videos are made first; with **Fitted to the disc**, the other movies share what they leave.
 
+The bar of the progress was not planned for that encoding (a copy counts for a tenth of an encoding of the same
+length). When a copy is refused, what is left of the bar is shared again, from where it is, between what is left
+to do: the copies to come, this encoding (by the length of the title, like any other), and the writing of the disc
+and the correction of the arrival times, which keep the weight they had. The bar goes on, more slowly, through the
+encoding and never goes back; the writing of the disc and the correction have what the encoding leaves of the last
+fifth of the bar, which is little when the encoding was most of the work. (In 1.1.6 and the versions before it,
+the bar stood at 80 % while the title was encoded when every movie of the disc was to be copied.)
+
 One set-top player has played a copied video so far: the bonus of the qualification disc, on the LG
 BD350 (December 2026), smooth to its end, its second chapter found at once, fast forward and rewind
 resuming with the sound. Check such a disc on yours before you burn several. **Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`) in 1.0: the video is

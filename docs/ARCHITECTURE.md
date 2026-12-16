@@ -911,10 +911,14 @@ above 90 % of the room, is the one that carries the caution (`capacity_caution`,
 dialog uses too) that no disc filled close to its capacity has been burned.
 
 Overall progress: 90 % for the folder (80 % of it for encoding the movies, in proportion to their durations,
-then writing by `bdmvkit` and fixing the ATS), 10 % for the ISO image. The package's pipeline was validated
-end to end with independent software judges (SPIKE_BDMVKIT §12). **On a player**, a single model has so far
-shown and navigated the menus, despite an IG stream without DTS (QUALIFICATION §5); nothing is proven for
-the others (SPIKE_BDMVKIT §7).
+then writing by `bdmvkit` and fixing the ATS), 10 % for the ISO image. A copy of a video that is refused once its
+clip is examined brings an encoding that these shares did not hold, ten times the cost of the copy: `_ClipsBar`
+(`bdmv/bdmvkit_writer.py`) then shares what is left of the writer's bar again, from where it is (never back),
+between what is left to do, the writing and the ATS keeping the cost they had, so the clips end past the 80 % and
+the bar moves through that encoding (it stood at 80 % in 1.1.6 and before when every movie of the disc was
+copied). The package's pipeline was validated end to end with independent software judges (SPIKE_BDMVKIT
+§12). **On a player**, a single model has so far shown and navigated the menus, despite an IG stream
+without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT §7).
 
 ## 6. Differences from the original specification (details in BLURAY_MENUS §3)
 
