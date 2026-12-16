@@ -56,9 +56,9 @@ grabar una carpeta del disco en lugar de una imagen, consulta [Grabar una carpet
 * **Expulsar el disco al final**. Con varias copias, los discos entre dos copias siempre se expulsan; esta
   casilla es la elección para la última.
 
-Abajo, **Herramienta del sistema…** entrega la imagen al programa de grabación de tu sistema (consulta
-[Con otro programa](#con-otro-programa)), **Comprobar un disco** vuelve a leer un disco que se grabó antes
-(consulta [Comprobar un disco](#comprobar-un-disco)) y **Grabar** inicia la grabación.
+Bajo las opciones, **Herramienta del sistema…** entrega la imagen al programa de grabación de tu sistema
+(consulta [Con otro programa](#con-otro-programa)) y **Comprobar un disco** vuelve a leer un disco que se
+grabó antes (consulta [Comprobar un disco](#comprobar-un-disco)); abajo, **Grabar** inicia la grabación.
 
 ### Elecciones recordadas
 

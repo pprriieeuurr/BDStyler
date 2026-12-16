@@ -409,6 +409,27 @@ class TestRoom:
                 assert window.width() < asked + takes_of(window) + 5, where
         assert position.isVisible() and toolbar.level() == 0  # the widest holds everything
 
+    @pytest.mark.parametrize("compact", [True, False])
+    def test_the_gauge_asks_for_the_room_its_texts_need_in_a_wider_font(
+        self, qapp: QApplication, project: Project, tmp_path: Path, language: None, compact: bool
+    ) -> None:
+        """A font wider than Segoe UI (DejaVu Sans, on Linux) widens the disc, the format and the
+        sizes that the gauge paints: it asks for the room they take, as it asks for no more than
+        its own width where they fit (two more pixels a letter stand for such a font).
+        """
+        window = make_window(project, tmp_path)
+        gauge = gauge_of(window)
+        gauge.set_compact(compact)
+        QApplication.processEvents()
+        usual = gauge.sizeHint().width()
+        font = QFont(gauge.font())
+        font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 2.0)
+        gauge.setFont(font)
+        for _ in range(3):
+            QApplication.processEvents()
+        assert gauge.sizeHint().width() > usual
+        assert gauge.width() == gauge.sizeHint().width() and short_title_fits(gauge)
+
     def test_the_position_leaves_the_bar_that_has_no_room_and_comes_back_with_it(
         self, window: MainWindow
     ) -> None:

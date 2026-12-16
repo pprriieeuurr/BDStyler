@@ -70,6 +70,12 @@ class ActionButton(QToolButton):
             self.setAccessibleName(plain_text(action.text()).rstrip("…"))
 
 
+#: The narrowest a search field of the bar gets (px), and its stretch against the space before it:
+#: it takes the room first, up to the width its placeholder wants.
+_SEARCH_LEAST = 150
+_SEARCH_STRETCH = 100
+
+
 def _width_of(field: QLineEdit, width: int) -> int:
     """``width``, or more where the placeholder of ``field``, beside its icons, would not fit."""
     field.ensurePolished()
@@ -234,7 +240,7 @@ class TitleBar(QWidget):
         row.setSpacing(8)
         row.addStretch(1)
         self.search = CommandSearch(commands)
-        row.addWidget(self.search)
+        row.addWidget(self.search, _SEARCH_STRETCH)
         self.template_search = QLineEdit()
         self.template_search.setObjectName("commandSearch")
         self.template_search.setPlaceholderText(tr("Rechercher un modèle…"))
@@ -243,7 +249,7 @@ class TitleBar(QWidget):
             icons.muted_icon("search", current()), QLineEdit.ActionPosition.LeadingPosition
         )
         self.template_search.textChanged.connect(self.templateSearchChanged)
-        row.addWidget(self.template_search)
+        row.addWidget(self.template_search, _SEARCH_STRETCH)
         row.addSpacing(6)
         self.window_buttons = WindowButtons(window, metrics.title_height)
         row.addWidget(self.window_buttons, 0, Qt.AlignmentFlag.AlignTop)
@@ -303,7 +309,11 @@ class TitleBar(QWidget):
         self.window_buttons.set_height(metrics.title_height)
         width = 230 if metrics.compact else 290
         for field in (self.search, self.template_search):
-            field.setFixedWidth(_width_of(field, width))
+            # As wide as its placeholder wants while the window is wide, narrower when it is not:
+            # a field of a fixed width made the window as wide as the longest placeholder asks.
+            wanted = _width_of(field, width)
+            field.setMaximumWidth(wanted)
+            field.setMinimumWidth(min(wanted, _SEARCH_LEAST))
         self.names_box.setMaximumWidth(260 if metrics.compact else 380)
         self.badge.setVisible(True)
 

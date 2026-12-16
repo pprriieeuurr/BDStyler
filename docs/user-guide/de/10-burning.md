@@ -58,9 +58,9 @@ brennen](#einen-ordner-brennen).
 * **Disc am Ende auswerfen**. Bei mehreren Kopien werden die Discs zwischen zwei Kopien immer ausgeworfen;
   dieses Kästchen ist die Wahl für die letzte.
 
-Unten übergibt **Systemprogramm…** das Abbild an das Brennprogramm Ihres Systems (siehe [Mit einem anderen
-Programm](#mit-einem-anderen-programm)), **Disc überprüfen** liest eine früher gebrannte Disc zurück (siehe
-[Eine Disc überprüfen](#eine-disc-überprüfen)), und **Brennen** startet den Brennvorgang.
+Unter den Optionen übergibt **Systemprogramm…** das Abbild an das Brennprogramm Ihres Systems (siehe [Mit
+einem anderen Programm](#mit-einem-anderen-programm)), und **Disc überprüfen** liest eine früher gebrannte
+Disc zurück (siehe [Eine Disc überprüfen](#eine-disc-überprüfen)); unten startet **Brennen** den Brennvorgang.
 
 ### Was BDStyler sich merkt
 

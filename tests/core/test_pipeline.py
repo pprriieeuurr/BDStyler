@@ -1686,6 +1686,10 @@ class TestDiscSize:
         file_system = image_size(Content(size=0, entries=10))
         measured = Content(size=BD25_BYTES + GB - file_system, entries=10)  # image: BD-25 + 1 GB
         monkeypatch.setattr(pipeline, "measure", lambda folder: measured)
+        # The image of the second compilation is made from a folder that measures 26 GB: the room
+        # of the disk of the machine that runs the test is not what it checks (the Windows runners
+        # of the CI sometimes have less, and the compilation then fails before the image).
+        monkeypatch.setattr(pipeline, "_room", lambda path: (1, 100 * GB))
         report = execute(prepared(sample_project, dataclasses.replace(settings, iso_path=None)))
         assert report.outcome is Outcome.SUCCEEDED
         assert not any(warning.startswith("Le disque occupe") for warning in report.warnings)

@@ -57,10 +57,10 @@ un'immagine, vedi [Masterizzare una cartella](#masterizzare-una-cartella).
 * **Espelli il disco alla fine**. Con più copie, i dischi tra una copia e l'altra vengono sempre espulsi;
   questa casella è la scelta per l'ultimo.
 
-In basso, **Strumento del sistema…** affida l'immagine al programma di masterizzazione del tuo sistema
-(vedi [Con un altro programma](#con-un-altro-programma)), **Verifica un disco** rilegge un disco
-masterizzato in precedenza (vedi [Verificare un disco](#verificare-un-disco)) e **Masterizza** avvia la
-masterizzazione.
+Sotto le opzioni, **Strumento del sistema…** affida l'immagine al programma di masterizzazione del tuo
+sistema (vedi [Con un altro programma](#con-un-altro-programma)) e **Verifica un disco** rilegge un disco
+masterizzato in precedenza (vedi [Verificare un disco](#verificare-un-disco)); in basso, **Masterizza** avvia
+la masterizzazione.
 
 ### Scelte memorizzate
 

@@ -110,7 +110,10 @@ COMPACT = Metrics(
     title_height=48,
     toolbar_height=72,
     status_height=32,
-    sidebar_width=244,
+    # Two cards of 104 px fit side by side from 256 px (``sidebar._thumbnail_width``): at 244 the
+    # thumbnails got 98 px, and "Menu principale" did not fit under its card in a font as wide
+    # as DejaVu Sans.
+    sidebar_width=256,
     inspector_width=316,
     thumbnail_width=104,
 )

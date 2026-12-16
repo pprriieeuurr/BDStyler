@@ -6,7 +6,7 @@
 The application runs on Qt's "offscreen" platform and is photographed with ``QWidget.grab``: no
 window appears, the real desktop and the system clipboard are never touched, and no optical drive
 is asked anything: the burn that is photographed runs on a drive that exists in memory only.
-The interface is the light one, in English, with the Windows fonts (Segoe UI…) loaded from
+The interface is in English, with the Windows fonts (Segoe UI…) loaded from
 ``--fonts``, since the offscreen platform has none (on another system, the fonts of the system).
 
 Steps:
@@ -33,7 +33,8 @@ by step 4 stays in it, which is why a second run needs ``--clean``: it removes w
 made there (the media, the project, the disc folder, its image and the two files beside the
 image), and nothing else.
 ``--only`` makes some of the images only (the compilation is the slow one, about two minutes).
-Each image is framed by a thin gray line, so that a light window does not melt into a light page.
+Each image is framed by a thin gray line, so that a window does not melt into the page (light or
+dark).
 Return code: 0 if every image was made.
 """
 

@@ -836,8 +836,9 @@ class TestPanels:
 
     @pytest.mark.parametrize("language", ["fr", "en", "de", "es", "it"])
     def test_the_default_name_of_the_main_menu_fits_under_its_card_at_every_width(
-        self, qapp: QApplication, sample_project: Project, language: str
+        self, qapp: QApplication, sample_project: Project, language: str, wider_font: None
     ) -> None:
+        """In a font as wide as DejaVu Sans too: "Menu principale", in Italian, is the longest."""
         i18n.install(language)
         try:
             menu = sample_project.menus[0]
@@ -983,6 +984,22 @@ class TestStatusAndTitleBar:
         assert box.height() == box.sizeHint().height() < header.height() - 10
         top = box.mapTo(header, box.rect().topLeft()).y()
         assert abs(top - (header.height() - box.height() - top)) <= 1  # in the middle
+
+    def test_the_search_fields_give_way_when_the_window_narrows(self, window: MainWindow) -> None:
+        """A field of a fixed width made the window as wide as its placeholder asked, in French
+        or in German, where the window is the widest. It shrinks before the bar asks for more,
+        and takes the room back, up to the width its placeholder wants.
+        """
+        header = window._header
+        for field in (header.search, header.template_search):
+            assert field.minimumWidth() <= 150 < field.maximumWidth()
+        window.resize(1400, 850)
+        QApplication.processEvents()
+        assert header.search.width() == header.search.maximumWidth()
+        window.resize(300, 700)  # the narrowest the window can be
+        for _ in range(3):
+            QApplication.processEvents()
+        assert header.search.minimumWidth() <= header.search.width() < header.search.maximumWidth()
 
     def test_over_the_file_view_it_offers_the_way_back(self, window: MainWindow) -> None:
         header = window._header
@@ -1628,3 +1645,21 @@ class TestLayout:
         QApplication.processEvents()
         room = window.screen().availableGeometry()
         assert window.width() < room.width() and window.height() < room.height()
+
+    @pytest.mark.parametrize("language", ["fr", "de", "es", "it"])
+    def test_the_first_window_fits_the_screen_in_a_wider_font(
+        self, wider_font: None, language: str
+    ) -> None:
+        """DejaVu Sans, the font of many Linux systems, is wider than Segoe UI: the bars gave the
+        window a minimum of 836 px there, wider than the screen of the tests (800 px), which the
+        window of 1.4 did not ask for.
+        """
+        i18n.install(language)
+        try:
+            window = MainWindow(restore_state=True)
+            window.show()
+            QApplication.processEvents()
+            room = window.screen().availableGeometry()
+            assert window.width() < room.width() and window.height() < room.height()
+        finally:
+            i18n.install("fr")

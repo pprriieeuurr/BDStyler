@@ -56,7 +56,7 @@ icône et les commandes **Organiser** se rassemblent en un seul bouton ; la jaug
 Le volet de gauche a trois parties, l'une sous l'autre ; faites glisser la séparation entre deux d'entre
 elles pour donner plus de place à l'une.
 
-* **Menus** : chaque menu en petite image numérotée, le menu principal avec un ★ devant son nom. Cliquez
+* **Menus** : chaque menu en petite image numérotée, le menu principal avec un ★ dans le coin de son image. Cliquez
   sur l'un d'eux pour l'ouvrir dans l'éditeur ; le bouton **+**, ou la carte **Nouveau menu**, en ajoute
   un. Un clic droit sur un menu permet de l'ouvrir, de le renommer, de le supprimer ou d'en faire le menu
   principal.

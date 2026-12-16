@@ -8,6 +8,7 @@ commands too.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from typing import NamedTuple
 
@@ -149,10 +150,12 @@ class DiscGauge(SizeGauge):
     def set_format(self, text: str) -> None:
         """The format of the video of the disc, such as "1080p"."""
         self._format = text
+        self.updateGeometry()
         self.update()
 
     def set_usage(self, usage: DiscUsage | None) -> None:
         self._usage_shown = usage
+        self.updateGeometry()
         super().set_usage(usage)
 
     def title(self) -> str:
@@ -183,8 +186,24 @@ class DiscGauge(SizeGauge):
             return tr("— / {room}").format(room=room)
         return tr("≤ {size} / {room}").format(size=format_size(usage.size_bound, 1), room=room)
 
+    def _texts_width(self) -> int:
+        """What it takes to paint the disc and the format whole beside the sizes, 8 px from each
+        side and from each other, in the 11 px of :meth:`paintEvent`. The sizes are measured at
+        their widest (99,9 of 50,0 GB, not what the project holds now), so that the width does not
+        change with each edit: the gauge asks for as much as the font wants, a wider one such as
+        DejaVu Sans more than Segoe UI.
+        """
+        font = QFont(self.font())
+        font.setPixelSize(11)
+        metrics = QFontMetricsF(font)
+        amounts = tr("≤ {size} / {room}").format(
+            size=format_size(99_900_000_000, 1), room=format_size(50_000_000_000, 1)
+        )
+        title = metrics.horizontalAdvance(self.short_title())
+        return math.ceil(16 + title + 8 + metrics.horizontalAdvance(amounts))
+
     def sizeHint(self) -> QSize:
-        return QSize(self._width, 40)
+        return QSize(max(self._width, self._texts_width()), 40)
 
     def minimumSizeHint(self) -> QSize:
         return self.sizeHint()

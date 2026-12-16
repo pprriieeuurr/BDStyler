@@ -56,7 +56,7 @@ pulsante; l'indicatore resta.
 Il riquadro di sinistra ha tre parti, una sotto l'altra; trascina la linea tra due di esse per dare più
 spazio a una.
 
-* **Menu**: ogni menu in una piccola immagine numerata, il menu principale con una ★ davanti al nome. Fai
+* **Menu**: ogni menu in una piccola immagine numerata, il menu principale con una ★ nell'angolo della sua immagine. Fai
   clic su uno per aprirlo nell'editor; il pulsante **+**, o la miniatura tratteggiata **Nuovo menu**, ne
   aggiunge uno. Fai clic destro su un menu per aprirlo, rinominarlo o eliminarlo, o per impostarlo come
   menu principale.

@@ -5731,21 +5731,6 @@ msgid "Éjecter le disque à la fin"
 msgstr "Espelli il disco alla fine"
 
 #: bdstyler/gui/burn_dialog.py
-msgid ""
-"BDStyler grave les BD-R vierges et les BD-RE. Un BD-R dont l'écriture a "
-"commencé ne se reprend pas, un BD-RE peut être gravé à nouveau. Pendant la "
-"gravure, ne débranchez pas le graveur et laissez l'ordinateur allumé."
-msgstr ""
-"BDStyler masterizza i BD-R vergini e i BD-RE. Un BD-R la cui scrittura è "
-"cominciata non si può riprendere, un BD-RE può essere masterizzato di nuovo. "
-"Durante la masterizzazione, non scollegare il masterizzatore e lascia il "
-"computer acceso."
-
-#: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
-msgid "Progression"
-msgstr "Avanzamento"
-
-#: bdstyler/gui/burn_dialog.py
 msgid "Outil du système…"
 msgstr "Strumento del sistema…"
 
@@ -5770,6 +5755,21 @@ msgstr ""
 #: bdstyler/gui/burn_dialog.py
 msgid "Vérifier un disque"
 msgstr "Verifica un disco"
+
+#: bdstyler/gui/burn_dialog.py
+msgid ""
+"BDStyler grave les BD-R vierges et les BD-RE. Un BD-R dont l'écriture a "
+"commencé ne se reprend pas, un BD-RE peut être gravé à nouveau. Pendant la "
+"gravure, ne débranchez pas le graveur et laissez l'ordinateur allumé."
+msgstr ""
+"BDStyler masterizza i BD-R vergini e i BD-RE. Un BD-R la cui scrittura è "
+"cominciata non si può riprendere, un BD-RE può essere masterizzato di nuovo. "
+"Durante la masterizzazione, non scollegare il masterizzatore e lascia il "
+"computer acceso."
+
+#: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
+msgid "Progression"
+msgstr "Avanzamento"
 
 #: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
 #: bdstyler/gui/design/dialog.py bdstyler/gui/diagnosis_dialog.py

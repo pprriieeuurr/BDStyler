@@ -4,6 +4,8 @@ document, a key pressed in a window.
 
 from __future__ import annotations
 
+import time
+
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
@@ -27,7 +29,15 @@ def lock(doc: ProjectDocument, element_id: str) -> None:
 
 
 def press(window: MainWindow, key: Qt.Key, modifiers: Qt.KeyboardModifier) -> None:
-    """A key pressed in the active window, then the events that follow it."""
+    """A key pressed in the active window, then the events that follow it.
+
+    The window is active when the key goes: a shortcut of the window is ignored while another
+    window (a menu that has just closed) is still the active one, and the platform activates a
+    window with an event of its own, handled by the loop (macOS did not do it before the key).
+    """
     window.activateWindow()
+    deadline = time.monotonic() + 2
+    while QApplication.activeWindow() is not window and time.monotonic() < deadline:
+        QApplication.processEvents()
     QTest.keyClick(window, key, modifiers)
     QApplication.processEvents()

@@ -640,6 +640,22 @@ def test_the_picture_does_not_widen_the_panel(
 
 
 @pytest.mark.parametrize("language", i18n.available_languages())
+def test_the_picture_does_not_widen_the_panel_in_a_wider_font(
+    language: str, make_panel: MakePanel, qapp: QApplication, wider_font: None
+) -> None:
+    """DejaVu Sans, the font of the CI on Linux, is wider than Segoe UI or Arial: the row of the
+    steps of the preview asked for 277 px, the one of the interval of the chapters for 324.
+    """
+    previous = i18n.current_language()
+    try:
+        assert i18n.install(language) == language
+        editor = make_panel(shown=False).chapters
+        assert editor.minimumSizeHint().width() <= 310  # the panel's own minimum width
+    finally:
+        i18n.install(previous)
+
+
+@pytest.mark.parametrize("language", i18n.available_languages())
 def test_the_detection_form_is_not_cut_in_a_panel_of_310_pixels(
     language: str, make_panel: MakePanel, qapp: QApplication
 ) -> None:

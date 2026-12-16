@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import gc
 import itertools
+import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -42,7 +43,7 @@ from typing import Any
 import pytest
 import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent, QSettings, Qt
-from PySide6.QtGui import QClipboard, QColor, QGuiApplication
+from PySide6.QtGui import QClipboard, QColor, QFont, QGuiApplication
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton, QWidget
 
@@ -61,6 +62,8 @@ from bdstyler.core.settings import SettingsStore
 from bdstyler.gui import burn_dialog, chapter_editor, frame_loader, links, main_window
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog, DiscChoice
+from bdstyler.gui.design import theme as design_theme
+from bdstyler.gui.design import tokens
 from bdstyler.gui.design.accent import AccentPicker
 from bdstyler.gui.design.dialog import ShellDialog
 from bdstyler.gui.document import ProjectDocument
@@ -210,6 +213,39 @@ def preferences_apart(monkeypatch: pytest.MonkeyPatch, preferences_root: Path) -
         return QSettings(str(folder / "layout.ini"), QSettings.Format.IniFormat)
 
     monkeypatch.setattr(main_window, "QSettings", layout)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def the_look_of_the_application(qapp: QApplication) -> None:
+    """The application has the look of BDStyler (style sheet, palette, 13 px font) from the first
+    test, as a window gives it when it opens. Without it, a test saw the buttons and the font of
+    Qt when it ran alone or before the first test that opens a window, and those of BDStyler
+    after it: a layout that held in a run of its file failed in the run of the whole suite.
+    """
+    design_theme.ensure(qapp, tokens.theme())
+
+
+#: What Arial at 13 px (the font of the tests on Windows) lacks to be as wide as DejaVu Sans, in
+#: pixels a letter: measured on the layouts that the CI on Linux (DejaVu Sans) refused, to a few
+#: percent.
+_LETTER_SPACING_OF_DEJAVU_SANS = 0.9
+
+
+@pytest.fixture
+def wider_font(qapp: QApplication) -> Iterator[None]:
+    """The font of the application as wide as DejaVu Sans, the font of the CI on Linux and of many
+    systems. What holds in a narrow space with Segoe UI or Arial must hold in it too, and the
+    tests that run on Windows only would not say: there, the font gets a little more room between
+    its letters. Elsewhere it is the font of the machine, which is DejaVu Sans on Linux and does
+    not need it.
+    """
+    usual = qapp.font()
+    wide = QFont(usual)
+    if sys.platform == "win32":
+        wide.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, _LETTER_SPACING_OF_DEJAVU_SANS)
+    qapp.setFont(wide)
+    yield
+    qapp.setFont(usual)
 
 
 @pytest.fixture(autouse=True)

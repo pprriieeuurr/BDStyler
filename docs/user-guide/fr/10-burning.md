@@ -56,9 +56,9 @@ Pour graver un dossier de disque plutôt qu'une image, voir [Graver un dossier](
 * **Éjecter le disque à la fin**. Avec plusieurs copies, les disques entre deux copies sont toujours
   éjectés ; cette case est le choix pour la dernière.
 
-En bas, **Outil du système…** confie l'image à l'outil de gravure de votre système (voir [Avec un autre
-logiciel](#avec-un-autre-logiciel)), **Vérifier un disque** relit un disque gravé auparavant (voir
-[Vérifier un disque](#vérifier-un-disque)), et **Graver** lance la gravure.
+Sous les options, **Outil du système…** confie l'image à l'outil de gravure de votre système (voir [Avec un
+autre logiciel](#avec-un-autre-logiciel)) et **Vérifier un disque** relit un disque gravé auparavant (voir
+[Vérifier un disque](#vérifier-un-disque)) ; en bas, **Graver** lance la gravure.
 
 ### Les choix mémorisés
 

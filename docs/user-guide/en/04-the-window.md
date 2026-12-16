@@ -53,7 +53,7 @@ gather in one button; the gauge stays.
 The pane on the left has three parts, one under the other; drag the line between two of them to give one
 more room.
 
-* **Menus**: each menu as a small numbered picture, the main menu with a ★ before its name. Click one to
+* **Menus**: each menu as a small numbered picture, the main menu with a ★ in the corner of its picture. Click one to
   open it in the editor; the **+** button, or the **New menu** card, adds one. Right-click a menu to open,
   rename or delete it, or to set it as the main menu.
 * **Titles & videos**: one line per title, with a colored dot (explained in

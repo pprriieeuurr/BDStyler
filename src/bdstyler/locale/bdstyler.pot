@@ -5157,17 +5157,6 @@ msgid "Éjecter le disque à la fin"
 msgstr ""
 
 #: bdstyler/gui/burn_dialog.py
-msgid ""
-"BDStyler grave les BD-R vierges et les BD-RE. Un BD-R dont l'écriture a "
-"commencé ne se reprend pas, un BD-RE peut être gravé à nouveau. Pendant la "
-"gravure, ne débranchez pas le graveur et laissez l'ordinateur allumé."
-msgstr ""
-
-#: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
-msgid "Progression"
-msgstr ""
-
-#: bdstyler/gui/burn_dialog.py
 msgid "Outil du système…"
 msgstr ""
 
@@ -5186,6 +5175,17 @@ msgstr ""
 
 #: bdstyler/gui/burn_dialog.py
 msgid "Vérifier un disque"
+msgstr ""
+
+#: bdstyler/gui/burn_dialog.py
+msgid ""
+"BDStyler grave les BD-R vierges et les BD-RE. Un BD-R dont l'écriture a "
+"commencé ne se reprend pas, un BD-RE peut être gravé à nouveau. Pendant la "
+"gravure, ne débranchez pas le graveur et laissez l'ordinateur allumé."
+msgstr ""
+
+#: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
+msgid "Progression"
 msgstr ""
 
 #: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py

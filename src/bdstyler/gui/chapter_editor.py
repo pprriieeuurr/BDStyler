@@ -174,6 +174,9 @@ class ChapterEditor(QWidget):
         self.interval_input.setSingleStep(1.0)
         self.interval_input.setValue(5.0)
         self.interval_input.setSuffix(tr(" min"))
+        # A spin box asks for the room of its longest value, 240,0 min: it may take less when the
+        # row (the label, the box, the button) has not that much in a panel of 310 px.
+        self.interval_input.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.auto_button = QPushButton(tr("Chapitrer"))
         self.auto_button.setToolTip(tr("Remplace les chapitres par un toutes les N minutes."))
         self.auto_button.clicked.connect(self._auto)

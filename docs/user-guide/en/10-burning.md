@@ -55,9 +55,9 @@ image, see [Burning a folder](#burning-a-folder).
 * **Eject the disc at the end**. With several copies, the discs between two copies are always ejected;
   this box is the choice for the last one.
 
-At the bottom, **System tool…** hands the image to the burning program of your system (see [With another
-program](#with-another-program)), **Verify a disc** reads back a disc that was burned before (see
-[Checking a disc](#checking-a-disc)), and **Burn** starts the burn.
+Under the options, **System tool…** hands the image to the burning program of your system (see [With
+another program](#with-another-program)) and **Verify a disc** reads back a disc that was burned before (see
+[Checking a disc](#checking-a-disc)); at the bottom, **Burn** starts the burn.
 
 ### Remembered choices
 

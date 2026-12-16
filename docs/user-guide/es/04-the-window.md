@@ -54,7 +54,7 @@ solo su icono y los comandos de **Organizar** se reúnen en un solo botón; el m
 El panel de la izquierda tiene tres partes, una debajo de otra; arrastra la línea que separa dos de ellas
 para dar más sitio a una.
 
-* **Menús**: cada menú en una pequeña imagen numerada; el menú principal lleva una ★ delante de su nombre.
+* **Menús**: cada menú en una pequeña imagen numerada; el menú principal lleva una ★ en la esquina de su imagen.
   Haz clic en uno para abrirlo en el editor; el botón **+**, o la tarjeta **Nuevo menú**, añaden otro. Haz
   clic derecho en un menú para abrirlo, renombrarlo o eliminarlo, o para establecerlo como menú principal.
 * **Títulos y vídeos**: una línea por título, con un punto de color (explicado en

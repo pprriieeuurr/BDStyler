@@ -59,7 +59,7 @@ sich in einer Schaltfläche; die Größenanzeige bleibt.
 Der Bereich links hat drei Teile untereinander; ziehen Sie die Trennlinie zwischen zwei Teilen, um einem
 mehr Platz zu geben.
 
-* **Menüs**: jedes Menü als kleines nummeriertes Bild; vor dem Namen des Hauptmenüs steht ein ★. Klicken
+* **Menüs**: jedes Menü als kleines nummeriertes Bild; in der Ecke des Bildes des Hauptmenüs steht ein ★. Klicken
   Sie auf eines, um es im Editor zu öffnen; die Schaltfläche **+** oder die Karte **Neues Menü** legt
   eines an. Mit einem Rechtsklick auf ein Menü öffnen, umbenennen oder löschen Sie es oder legen es als
   Hauptmenü fest.

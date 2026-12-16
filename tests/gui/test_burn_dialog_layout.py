@@ -114,6 +114,31 @@ def test_the_dialog_holds_in_its_minimum_width(
     assert room_missing(dialog) == []
 
 
+@pytest.mark.parametrize("state", STATES)
+@pytest.mark.parametrize("speaks", i18n.available_languages())
+def test_the_dialog_holds_in_its_minimum_width_in_a_wider_font(
+    speaks: str, state: str, in_state: Callable[[str, str], BurnDialog], wider_font: None
+) -> None:
+    """DejaVu Sans, the font of the CI on Linux, is wider than Segoe UI or Arial: with the system
+    tool and the check beside the buttons that end the dialog, the footer asked for up to 712 px
+    there, and the two checks side by side for 673.
+    """
+    dialog = in_state(speaks, state)
+    assert dialog.minimumWidth() == WIDTH
+    assert room_missing(dialog) == []
+
+
+@pytest.mark.parametrize("state", STATES)
+def test_the_footer_holds_only_the_buttons_that_end_the_dialog(
+    state: str, in_state: Callable[[str, str], BurnDialog]
+) -> None:
+    dialog = in_state("es", state)
+    for button in (dialog.system_button, dialog.verify_button):
+        assert dialog.isAncestorOf(button) and not dialog.footer.isAncestorOf(button)
+    for button in (dialog.close_button, dialog.cancel_button, dialog.burn_button):
+        assert dialog.footer.isAncestorOf(button)
+
+
 def test_the_five_languages_are_there() -> None:
     assert {"fr", "en", "de", "es", "it"} <= set(i18n.available_languages())
 

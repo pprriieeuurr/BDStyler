@@ -334,10 +334,35 @@ class BurnDialog(ShellDialog):
         checks.addWidget(self.verify_check)
         checks.addWidget(self.eject_check)
         checks.addStretch(1)
-        grid.addLayout(checks, 1, 1, 1, 3)
+        # from the left edge, under the labels: "Comprobar el disco después de la grabación" and
+        # the ejection side by side are the widest row of the dialog
+        grid.addLayout(checks, 1, 0, 1, 4)
         align_form_labels(drive_form, extra=(speed_label,))
         layout.addWidget(options)
         self._fill_speeds(())
+
+        # The two ways around the burn itself, in the body: with the buttons of the footer, the
+        # footer asked for more than the 640 px of the dialog in German, Spanish and Italian.
+        self.system_button = dialog_button(tr("Outil du système…"))
+        self.system_button.setToolTip(
+            tr(
+                "L'outil de gravure du système grave une image ISO : un dossier ne peut pas lui "
+                "être confié d'ici. Compilez le disque avec son image ISO, ou utilisez « "
+                "bdstyler-cli burn --system-tool »."
+            )
+            if self._folder
+            else tr(
+                "Confier plutôt l'image à l'outil de gravure du système : pour un autre disque, "
+                "ou un graveur que BDStyler ne voit pas"
+            )
+        )
+        self.verify_button = dialog_button(tr("Vérifier un disque"))
+        tools = QHBoxLayout()
+        tools.setSpacing(10)
+        tools.addWidget(self.system_button)
+        tools.addWidget(self.verify_button)
+        tools.addStretch(1)
+        layout.addLayout(tools)
 
         self.note_label = QLabel(
             tr(
@@ -392,23 +417,6 @@ class BurnDialog(ShellDialog):
         layout.addStretch(0)  # nothing spreads in a dialog made taller while idle
 
         self.footer_layout.setContentsMargins(20, 10, 20, 10)
-        self.system_button = dialog_button(tr("Outil du système…"))
-        self.system_button.setToolTip(
-            tr(
-                "L'outil de gravure du système grave une image ISO : un dossier ne peut pas lui "
-                "être confié d'ici. Compilez le disque avec son image ISO, ou utilisez « "
-                "bdstyler-cli burn --system-tool »."
-            )
-            if self._folder
-            else tr(
-                "Confier plutôt l'image à l'outil de gravure du système : pour un autre disque, "
-                "ou un graveur que BDStyler ne voit pas"
-            )
-        )
-        self.verify_button = dialog_button(tr("Vérifier un disque"))
-        self.footer_layout.addWidget(self.system_button)
-        self.footer_layout.addWidget(self.verify_button)
-        self.footer_layout.addStretch(1)
         self.close_button = dialog_button(tr("Fermer"))
         self.cancel_button = dialog_button(tr("Arrêter la gravure"), "danger")
         self.cancel_button.setVisible(False)  # while it burns, or a series waits for its next disc

@@ -6,7 +6,8 @@ their object name or by a dynamic property:
 * ``QPushButton[variant="primary"]`` (the accent gradient), ``="secondary"``, ``="ghost"``,
   ``="danger"``; ``QPushButton:default`` of a dialog looks primary.
 * ``QToolButton[variant="tool"]``: an icon over its name (the toolbar), ``="icon"``: an icon alone,
-  ``="row"``: a command of a list.
+  ``="row"``: a command of a list, ``="step"``: a short text with no room to spare (the steps of
+  the preview of a title, in a panel of 310 px).
 * ``QLabel[role="caption"]`` (small capitals), ``="muted"``, ``="subtle"``, ``="title"``,
   ``="heading"``, ``="section"``.
 * ``QFrame[card="true"]``, ``QFrame[separator="true"]``.
@@ -224,6 +225,7 @@ QToolButton[popupMode="1"]::menu-button {{
 }}
 QToolButton[variant="tool"] {{ padding: 6px 6px 4px 6px; font-size: 12px; }}
 QToolButton[variant="row"] {{ padding: 4px 8px; text-align: left; }}
+QToolButton[variant="step"] {{ padding: 4px 2px; }}
 QToolButton[variant="box"] {{ background: {control}; border-color: {field_border}; }}
 QToolButton[variant="box"]:hover {{ background: {hover}; }}
 

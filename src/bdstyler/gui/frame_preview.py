@@ -94,6 +94,9 @@ _MESSAGE_WEIGHT = 0.75
 _DETAIL_LIMIT = 160
 #: The step buttons repeat while held: delay and period (ms).
 _REPEAT_DELAY_MS, _REPEAT_PERIOD_MS = 400, 100
+#: Space between the step buttons and the instant (px): the row of the fine steps is the widest of
+#: the preview, and a font wider than the usual ones (DejaVu Sans) would push it past the panel.
+_STEP_SPACING = 2
 _RGBA = QImage.Format.Format_RGBA8888
 
 
@@ -343,10 +346,12 @@ class FramePreview(QWidget):
         # The coarse steps flank the slider; the fine ones and the instant are under it: a panel
         # of 310 px has no room for six buttons and the instant in one row.
         moving = QHBoxLayout()
+        moving.setSpacing(_STEP_SPACING)
         moving.addWidget(self.back_ten)
         moving.addWidget(self.slider, 1)
         moving.addWidget(self.forward_ten)
         controls = QHBoxLayout()
+        controls.setSpacing(_STEP_SPACING)
         controls.addWidget(self.back_second)
         controls.addWidget(self.back_frame)
         controls.addStretch(1)
@@ -379,6 +384,7 @@ class FramePreview(QWidget):
         while it is held (the seeks are debounced, so the picture follows the last one).
         """
         button = QToolButton()
+        button.setProperty("variant", "step")  # a short text: no room for the padding of the others
         button.setText(text)
         button.setToolTip(f"{name} ({keys})")
         button.setAccessibleName(name)

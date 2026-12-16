@@ -366,6 +366,16 @@ def test_the_preview_speaks_each_language_and_stays_as_narrow(
         assert not re.search(r"[àâçéèêëîïôûùüÿœæ«»]| [:;?!]", " ".join(words))
 
 
+def test_the_preview_stays_as_narrow_in_a_wider_font(
+    make_preview: Make, qapp: QApplication, wider_font: None
+) -> None:
+    """DejaVu Sans, the font of the CI on Linux, is wider than Segoe UI or Arial: the row of the
+    fine steps and of the instant asked for 277 px there, 17 more than the panel gives it.
+    """
+    preview = make_preview(Title(name="slot"), shown=False)
+    assert preview.minimumSizeHint().width() <= 260  # the panel has 310 px, margins included
+
+
 # --------------------------------------------------------------------------- #
 # Lifetime
 # --------------------------------------------------------------------------- #
