@@ -345,10 +345,10 @@ class Toolbar(QWidget):
         # Named for screen readers where the narrow bar leaves them their icon alone.
         self.compile_button.setAccessibleName(tr("Compiler"))
         self.burn_button.setAccessibleName(tr("Graver"))
-        for button in (self.compile_button, self.burn_button):
-            button.setMinimumHeight(36)
-            button.setStyleSheet("font-weight: 600; padding: 6px 16px;")
-            row.addWidget(button)
+        for push in (self.compile_button, self.burn_button):
+            push.setMinimumHeight(36)
+            push.setStyleSheet("font-weight: 600; padding: 6px 16px;")
+            row.addWidget(push)
         self._level = 0
         self.set_metrics(metrics)
 

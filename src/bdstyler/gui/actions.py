@@ -488,14 +488,15 @@ class WindowActions(QMainWindow):
             if name not in ("act_grid_step", "act_accent", "act_clear_recent")
         ]
         named: list[QAction] = [getattr(self, name) for name in names]
+        window = cast("MainWindow", self)  # the actions of the guides are made by another mixin
         return [
             *named,
             *self.shape_actions.values(),
             *self.align_actions.values(),
             *self.distribute_actions.values(),
             *self.state_actions.values(),
-            self.act_grid_step,
-            *self.grid_step_actions.values(),
+            window.act_grid_step,
+            *window.grid_step_actions.values(),
         ]
 
     def _searchable_commands(self) -> list[QAction]:

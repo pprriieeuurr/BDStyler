@@ -163,7 +163,8 @@ class WindowChrome:
 
     def handle(self, event_type: QByteArray | bytes, message: int) -> tuple[bool, int] | None:
         """The answer to a native message, or ``None`` to leave it to Qt."""
-        if bytes(event_type) != b"windows_generic_MSG":
+        kind = event_type.data() if isinstance(event_type, QByteArray) else event_type
+        if kind != b"windows_generic_MSG":
             return None
         msg = _Msg.from_address(int(message))
         code = msg.message
@@ -275,7 +276,7 @@ class ChromeMixin(_Widget):
         if self._chrome is not None:
             self._chrome.refresh()
 
-    def nativeEvent(self, eventType: QByteArray | bytes, message: int) -> object:
+    def nativeEvent(self, eventType: Any, message: int) -> object:  # the stubs differ
         chrome = self._chrome
         if chrome is not None and QApplication.instance() is not None:
             answer = chrome.handle(eventType, message)

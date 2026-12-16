@@ -100,6 +100,9 @@ class ShellDialog(ChromeMixin, QDialog):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
+        #: The layout of the dialog: what ``layout()`` gives, which the stubs of Qt allow to be
+        #: ``None``.
+        self.outer_layout = outer
         self.header = DialogHeader(self)
         outer.addWidget(self.header)
         body = QWidget()

@@ -65,7 +65,7 @@ class TaskDialog(ShellDialog):
         if fraction > 0:
             self.bar.setRange(0, _STEPS)
             self.bar.setValue(round(fraction * _STEPS))
-        needed = self.layout().totalHeightForWidth(self.width())
+        needed = self.outer_layout.totalHeightForWidth(self.width())
         if needed > self.height():
             self.resize(self.width(), needed)  # a long message takes more lines
 

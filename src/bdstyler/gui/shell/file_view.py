@@ -769,7 +769,7 @@ class FileView(QWidget):
         self.create_button.clicked.connect(self._create)
         self._painted.append((self.create_button, "arrow_right", "accent_text"))
         for widget in (self.ready_label, self.create_button):
-            self.details_panel.actions.addWidget(
+            self.details_panel.action_row.addWidget(
                 widget, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
             )
 
@@ -1006,14 +1006,15 @@ class FileView(QWidget):
         self._show_ready()
 
     def _show_ready(self, *_args: object) -> None:
-        item = self.variants.currentItem()
         if not self.create_button.isEnabled():
             self.ready_label.setText("")
-        elif item is None:
+        elif self.variants.currentRow() < 0:  # no color chosen
             self.ready_label.setText(tr("Prêt à modifier"))
         else:
             self.ready_label.setText(
-                tr("Prêt à modifier • Coloris {name}").format(name=item.text())
+                tr("Prêt à modifier • Coloris {name}").format(
+                    name=self.variants.currentItem().text()
+                )
             )
 
     def _create(self, *_args: object) -> None:

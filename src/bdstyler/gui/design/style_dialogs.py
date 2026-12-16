@@ -55,7 +55,7 @@ def size_to_content(dialog: ShellDialog) -> None:
     window stops at two thirds of the screen, which would squeeze the wrapped texts of a dialog
     on a small one. Once built, before it is shown.
     """
-    layout = dialog.layout()
+    layout = dialog.outer_layout
     width = max(dialog.minimumWidth(), dialog.sizeHint().width())
     if layout.hasHeightForWidth():
         height = layout.totalHeightForWidth(width)
@@ -69,7 +69,7 @@ def size_to_content(dialog: ShellDialog) -> None:
 
 def grow_to_content(dialog: ShellDialog) -> None:
     """Makes ``dialog`` higher when a text that changed asks for more room."""
-    layout = dialog.layout()
+    layout = dialog.outer_layout
     layout.activate()
     needed = layout.totalHeightForWidth(dialog.width())
     if needed > dialog.height():

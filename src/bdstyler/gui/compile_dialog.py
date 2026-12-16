@@ -500,8 +500,8 @@ class CompileDialog(ShellDialog):
         self.compile_button.setDefault(True)
         self.burn_button = dialog_button(tr("Graver le disque…"), "primary", "disc_burn")
         self.burn_button.setVisible(False)
-        for widget in (self.estimate, self.open_button, self.diagnose_button):
-            self.footer_layout.addWidget(widget)
+        for part in (self.estimate, self.open_button, self.diagnose_button):
+            self.footer_layout.addWidget(part)
         self.footer_layout.addStretch(1)
         self.add_footer(
             self.cancel_button, self.close_button, self.compile_button, self.burn_button
@@ -1088,7 +1088,7 @@ class CompileDialog(ShellDialog):
         if not self.testAttribute(Qt.WidgetAttribute.WA_Resized):
             # wide as the concept drawing, tall as its content, both as the screen allows
             width = 940
-            height = self.layout().totalHeightForWidth(width)
+            height = self.outer_layout.totalHeightForWidth(width)
             fit_to_screen(self, width, max(height, self.sizeHint().height()))
         super().showEvent(event)
 

@@ -574,7 +574,7 @@ class _Description(QWidget):
 class TemplateDetails(QWidget):
     """What the chosen template holds and, beside it, the choice of its colors; for a template
     of the user, which has none, what can be done with it. A view can put what creates the
-    project in :attr:`actions`, beside the colors or below them (:meth:`set_wide`).
+    project in :attr:`action_row`, beside the colors or below them (:meth:`set_wide`).
     """
 
     variantChosen = Signal()  # a variant was double-clicked, or Enter pressed on it
@@ -652,13 +652,13 @@ class TemplateDetails(QWidget):
 
         #: What a view does with the template: its buttons. A row below the colors, or a column
         #: at the bottom beside them.
-        self.actions = QBoxLayout(QBoxLayout.Direction.LeftToRight)
-        self.actions.setSpacing(12)
-        self.actions.addStretch(1)
+        self.action_row = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        self.action_row.setSpacing(12)
+        self.action_row.addStretch(1)
         self._right = QBoxLayout(QBoxLayout.Direction.TopToBottom)
         self._right.setSpacing(8)
         self._right.addWidget(self.side)
-        self._right.addLayout(self.actions)
+        self._right.addLayout(self.action_row)
 
         layout = QHBoxLayout(self)  # (a spacing here would also be that of the columns)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -670,11 +670,11 @@ class TemplateDetails(QWidget):
         self.show_template(None)
 
     def set_wide(self, wide: bool) -> None:
-        """:attr:`actions` beside the colors (``wide``), or below them."""
+        """:attr:`action_row` beside the colors (``wide``), or below them."""
         across, down = QBoxLayout.Direction.LeftToRight, QBoxLayout.Direction.TopToBottom
         self._right.setDirection(across if wide else down)
         self._right.setSpacing(24 if wide else 6)
-        self.actions.setDirection(down if wide else across)
+        self.action_row.setDirection(down if wide else across)
 
     def show_template(self, template: Offered | None) -> None:
         """Describes ``template`` and offers its variants; empty for ``None``."""

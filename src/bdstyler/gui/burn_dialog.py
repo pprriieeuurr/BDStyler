@@ -579,7 +579,7 @@ class BurnDialog(ShellDialog):
         than the screen unless its content asks for it, and moved up to stay on it; it never
         shrinks by itself.
         """
-        layout = self.layout()
+        layout = self.outer_layout
         # what has just changed inside a box reaches the layout of the dialog through posted
         # events: they are delivered first, as QWidget.adjustSize does
         QCoreApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest.value)
@@ -605,7 +605,7 @@ class BurnDialog(ShellDialog):
     # ------------------------------------------------------------------ the drives
     def showEvent(self, event: QShowEvent) -> None:
         if not self.testAttribute(Qt.WidgetAttribute.WA_Resized):
-            fit_to_screen(self, 720, self.layout().totalHeightForWidth(720))
+            fit_to_screen(self, 720, self.outer_layout.totalHeightForWidth(720))
         super().showEvent(event)
         if not self._looked and self._look is None:
             self.look(list_drives=True)
