@@ -1572,6 +1572,183 @@ class TestVideoCopy:
         _, film, bonus = (call["command"] for call in fake_kit.encodes)
         assert [option(film, "-b:v"), option(bonus, "-b:v")] == [str(r) for r in expected]
 
+    # ------------------------------------------------------------------ the bar of a refusal
+    @staticmethod
+    def reports(message: str, seen: list[tuple[str, float]]) -> list[float]:
+        """The fractions that ``message`` was reported at, in order."""
+        return [fraction for text, fraction in seen if text == message]
+
+    @pytest.fixture
+    def all_copied(self, fake_kit: SimpleNamespace, copying: DiscPlan) -> DiscPlan:
+        """Every movie of the disc is to be copied: the film (4 s) and the bonus (8 s). The copy of
+        the film is refused once its clip is examined (two of its chapters fall on the same IDR
+        picture), the bonus's is taken.
+        """
+        fake_kit.media["bonus.mkv"] = media(Path("bonus.mkv"), seconds=8.0)
+        film, bonus = copying.titles
+        return dataclasses.replace(
+            copying,
+            titles=(
+                dataclasses.replace(film, chapters=(0.0, 1.9, 2.1)),
+                dataclasses.replace(bonus, copy_video=True, chapters=(0.0, 2.1)),
+            ),
+        )
+
+    def test_the_bar_goes_on_while_a_copy_that_was_refused_is_encoded(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, all_copied: DiscPlan
+    ) -> None:
+        """The copies took the 80 % of the bar for themselves, and the bar stood there while the
+        title of the refused copy was encoded (hours, with the time left that grew)."""
+        seen: list[tuple[str, float]] = []
+        self.write(
+            all_copied, prepared, progress=lambda text, fraction: seen.append((text, fraction))
+        )
+        assert [option(call["command"], "-c:v") for call in fake_kit.encodes] == [
+            "copy", "copy", "x264",
+        ]  # fmt: skip
+        fractions = [fraction for _, fraction in seen]
+        assert fractions == sorted(fractions) and fractions[-1] == 1.0
+        # The film's 4 s are copied first: 0.4 of the 1.2 that both copies cost, of the 80 %.
+        refused = 0.8 * 0.4 / 1.2
+        # What is left of the bar is shared again between the bonus's copy (0.8), the encoding of
+        # the film (4.0) and what comes after the clips, at the cost it had (a quarter of 1.2).
+        scale = (1 - refused) * 4.8 / (4.8 + 0.3)
+        taken = refused + scale * 0.8 / 4.8
+        end = refused + scale
+        examined = self.reports("Examen de la vidéo copiée : title01.m2ts", seen)
+        assert max(examined) == pytest.approx(refused)  # where the bar is when the copy is refused
+        assert self.reports("Encodage du film 1/2 : Film", seen) == pytest.approx(
+            [taken, (taken + end) / 2, end]
+        )
+        assert end > 0.8  # the encoding has what the copies had no room to leave it
+        writing = self.reports("Écriture du disque : listes de lecture, menus, index…", seen)
+        assert writing == pytest.approx([end])  # what comes after begins where the clips end
+        # the correction of the ATS had the bar from 92 % (the last 40 % of what comes after the
+        # clips): it has the same part of what is left of it, and ends the bar
+        ats = [f for text, f in seen if text.startswith(("Analyse des PCR", "Réécriture des ATS"))]
+        assert min(ats) > end + (1 - end) * 0.6 and max(ats) == pytest.approx(1.0)
+
+    def test_a_disc_whose_copies_are_all_taken_has_the_bar_it_always_had(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, all_copied: DiscPlan
+    ) -> None:
+        film, bonus = all_copied.titles
+        plan = dataclasses.replace(
+            all_copied, titles=(dataclasses.replace(film, chapters=(0.0, 2.1)), bonus)
+        )  # both copies are taken
+        seen: list[tuple[str, float]] = []
+        self.write(plan, prepared, progress=lambda text, fraction: seen.append((text, fraction)))
+        assert len(fake_kit.encodes) == 2
+        writing = self.reports("Écriture du disque : listes de lecture, menus, index…", seen)
+        assert writing == [bdmvkit_writer._ENCODE_SHARE]  # exactly, as the folder always began
+        assert max(f for text, f in seen if text.startswith(("Copie", "Examen"))) == pytest.approx(
+            bdmvkit_writer._ENCODE_SHARE
+        )
+        # and the correction of the ATS has the bar from 92 % to its end, as it always had
+        ats = [f for text, f in seen if text.startswith(("Analyse des PCR", "Réécriture des ATS"))]
+        assert min(ats) > bdmvkit_writer._DISC_SHARE and max(ats) == pytest.approx(1.0)
+
+    def test_the_only_copy_refused_is_encoded_beside_the_movies_that_were_encoded_from_the_start(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        """The film's copy (the only one, so the last to be made) is refused once its clip is
+        examined; the bonus (600 s) was to be encoded from the start. What is left of the bar is
+        shared again between the encodings of both and what comes after the clips."""
+        fake_kit.copied_video = copied_video(avc, tmp_path, idr=False)
+        seen: list[tuple[str, float]] = []
+        self.write(copying, prepared, progress=lambda text, fraction: seen.append((text, fraction)))
+        assert [option(call["command"], "-c:v") for call in fake_kit.encodes] == [
+            "copy", "x264", "x264",
+        ]  # fmt: skip
+        fractions = [fraction for _, fraction in seen]
+        assert fractions == sorted(fractions) and fractions[-1] == 1.0
+        refused = 0.8 * 0.4 / 600.4  # the film's 4 s copied, at a tenth of their cost
+        # Left to do: the encodings of the film (4) and of the bonus (600), and what comes after
+        # the clips, at the cost it had in the plan (a quarter of 600.4).
+        scale = (1 - refused) * 604.0 / (604.0 + 0.25 * 600.4)
+        assert self.reports("Encodage du film 1/2 : Film", seen) == pytest.approx(
+            [refused, refused + scale * 2 / 604, refused + scale * 4 / 604]
+        )
+        end = refused + scale
+        assert self.reports("Encodage du film 2/2 : Bonus", seen) == pytest.approx(
+            [refused + scale * 4 / 604, refused + scale * 304 / 604, end]
+        )
+        assert end > 0.8  # the clips end after the share that the plan gave them
+        writing = self.reports("Écriture du disque : listes de lecture, menus, index…", seen)
+        assert writing == pytest.approx([end])
+
+    def test_the_last_copy_refused_leaves_the_bar_to_its_encoding(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, all_copied: DiscPlan
+    ) -> None:
+        """Two copies; the first is taken and the second, the last, refused: the copies had taken
+        all of the 80 %, the bar goes on through the encoding all the same."""
+        film, bonus = all_copied.titles
+        plan = dataclasses.replace(
+            all_copied,
+            titles=(
+                dataclasses.replace(film, chapters=(0.0, 2.1)),
+                dataclasses.replace(bonus, chapters=(0.0, 1.9, 2.1)),
+            ),
+        )
+        seen: list[tuple[str, float]] = []
+        self.write(plan, prepared, progress=lambda text, fraction: seen.append((text, fraction)))
+        assert [option(call["command"], "-c:v") for call in fake_kit.encodes] == [
+            "copy", "copy", "x264",
+        ]  # fmt: skip
+        fractions = [fraction for _, fraction in seen]
+        assert fractions == sorted(fractions) and fractions[-1] == 1.0
+        # 4 and 8 s copied at a tenth of their cost: both took the 0.8 of the plan; the encoding
+        # of the bonus (8) and what comes after the clips (a quarter of 1.2) share what is left
+        scale = 0.2 * 8.0 / (8.0 + 0.3)
+        encoding = self.reports("Encodage du film 2/2 : Bonus", seen)
+        assert encoding == pytest.approx([0.8, 0.8 + scale / 2, 0.8 + scale])
+        writing = self.reports("Écriture du disque : listes de lecture, menus, index…", seen)
+        assert writing == pytest.approx([0.8 + scale])
+
+    def test_a_refusal_among_several_copies_changes_the_bar_from_there_on_only(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan, tmp_path: Path
+    ) -> None:
+        """Three movies copied, the middle one refused: the first keeps the part of the bar that
+        the plan gave it, and what comes after the refusal is planned again."""
+        extra = tmp_path / "media" / "extra.mkv"
+        extra.write_bytes(b"x")
+        fake_kit.media["bonus.mkv"] = media(Path("bonus.mkv"), seconds=8.0)
+        fake_kit.media["extra.mkv"] = media(extra, seconds=12.0)
+        film, bonus = copying.titles
+        bonus = dataclasses.replace(bonus, copy_video=True, chapters=(0.0, 1.9, 2.1))  # refused
+        last = dataclasses.replace(
+            bonus, number=3, source_id="extra", name="Extra", source=extra, chapters=(0.0,)
+        )
+        plan = dataclasses.replace(copying, titles=(film, bonus, last))
+        seen: list[tuple[str, float]] = []
+        self.write(plan, prepared, progress=lambda text, fraction: seen.append((text, fraction)))
+        assert [option(call["command"], "-c:v") for call in fake_kit.encodes] == [
+            "copy", "copy", "copy", "x264",
+        ]  # fmt: skip
+        assert Path(fake_kit.encodes[-1]["command"][-1]).name == "title02.m2ts"  # the bonus
+        fractions = [fraction for _, fraction in seen]
+        assert fractions == sorted(fractions) and fractions[-1] == 1.0
+        # 4, 8 and 12 s copied at a tenth of their cost: the film takes 0.4 of the 2.4 of the 80 %
+        # as planned, the bonus 0.8 of it, up to the refusal.
+        first = 0.8 * 0.4 / 2.4
+        refused = first + 0.8 * 0.8 / 2.4
+        # The bar left is shared between the copy of the last movie (1.2), the encoding of the
+        # bonus (8.0) and what comes after the clips, at the cost it had (a quarter of 2.4).
+        scale = (1 - refused) * 9.2 / (9.2 + 0.6)
+        third = refused + scale * 1.2 / 9.2
+        examined = {
+            number: max(self.reports(f"Examen de la vidéo copiée : title0{number}.m2ts", seen))
+            for number in (1, 2, 3)
+        }  # where the bar is when the copy of each movie has been examined
+        assert examined == pytest.approx({1: first, 2: refused, 3: third})
+        end = refused + scale
+        encoding = self.reports("Encodage du film 2/3 : Bonus", seen)
+        assert encoding == pytest.approx([third, (third + end) / 2, end])
+
 
 class TestCopyEstimates:
     """Before anything is copied: the room of a copy as the analysis estimates it."""
